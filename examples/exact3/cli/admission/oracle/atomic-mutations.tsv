@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+admission/atomic.lsrk	7	1	state.len<6	true	refused	10	if state.len<6: return -1
+admission/atomic.lsrk	9	1	>	>=	refused	8	if prior>8 or reply>3 or state[2]>length or state[1]>=1000: return -2
+admission/atomic.lsrk	9	1	or	and	refused	12	if prior>8 or reply>3 or state[2]>length or state[1]>=1000: return -2
+admission/atomic.lsrk	10	1	and	or	refused	6	if (prior==0 or prior==6) and reply!=0: return -2
+admission/atomic.lsrk	11	1	!=	==	refused	8	if count!=0 and (prior!=3 or reply!=0): return -2
+admission/atomic.lsrk	11	1	or	and	refused	8	if count!=0 and (prior!=3 or reply!=0): return -2
+admission/atomic.lsrk	11	1	count!=0 and (prior!=3 or reply!=0)	false	refused	9	if count!=0 and (prior!=3 or reply!=0): return -2
+admission/atomic.lsrk	18	1	==	!=	refused	21	if prior==8 or (prior==7 and reply==0): op=0
+admission/atomic.lsrk	18	1	prior==8 or (prior==7 and reply==0)	false	refused	13	if prior==8 or (prior==7 and reply==0): op=0
+admission/atomic.lsrk	26	1	==	!=	refused	16	else if prior==3 and reply==2: op=3
+admission/atomic.lsrk	27	1	reply!=0	true	refused	11	else if reply!=0:
+admission/atomic.lsrk	30	1	prior<3	true	refused	7	if prior<3: op=0
+admission/atomic.lsrk	31	1	==	!=	refused	9	else if prior==7: op=8
+admission/atomic.lsrk	34	1	>	>=	refused	129	if count>length-written: return -2
+admission/atomic.lsrk	40	1	written<length	false	refused	7	if written<length: op=3
+admission/atomic.lsrk	42	1	op==2	true	refused	22	if op==2:
+admission/atomic.lsrk	42	1	op==2	false	refused	9	if op==2:
+admission/atomic.lsrk	43	1	dst.len==0	false	refused	7	if dst.len==0: return -1
+admission/atomic.lsrk	52	1	p>dst.len	true	refused	8	if p>dst.len: return -1
+admission/atomic.lsrk	54	1	==	!=	refused	8	if op==3:
+admission/atomic.lsrk	55	1	written==length	true	refused	11	if written==length: op=4
+admission/atomic.lsrk	61	1	p>dst.len	true	refused	18	if p>dst.len: return -1
+admission/atomic.lsrk	61	1	>	>=	refused	8	if p>dst.len: return -1
+admission/atomic.lsrk	64	1	==	!=	refused	33	if op==0: state[0]=9

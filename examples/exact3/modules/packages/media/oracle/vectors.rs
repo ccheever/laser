@@ -5,6 +5,29 @@ fn main() {
     reducers();
     edges();
     let init = MediaReducer.initial_state();
+    let mut resumed = ReducerState {
+        session: json!([]),
+        durable: json!({}),
+    };
+    step(
+        "otherArray",
+        &resumed,
+        1,
+        "other",
+        0,
+        Target::Ios,
+        json!(null),
+    );
+    resumed.session = json!({"pcmCapacity":0,"pcmRing":[]});
+    step(
+        "resumeZero",
+        &resumed,
+        2,
+        "pcmChunk",
+        0,
+        Target::Ios,
+        json!(null),
+    );
     let special = ReducerState {
         session: json!({"a":[],"recording":false,"rr":1,"other":{"a":"b"},"z":true}),
         durable: json!({"preserved":1}),

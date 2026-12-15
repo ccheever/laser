@@ -18,7 +18,7 @@ FAULTS = [
     ('href','href needs','href wants'),
     ('route','Unsafe href','unsafe href'),
     ('fragment','routeHrefBase(r.slice(0,i))','routeHrefBase(r.slice(0,0))'),
-    ('hook count','start: end)>=0','start: end)<0'),
+    ('hook count','if again>=0: return -10','if again<0: return -10'),
     ('hook message','restore the DOM','repair the DOM'),
     ('equal length impostor','base_compare(a: token, b: name)==0','token.len==name.len'),
     ('SVG core','circle,ellipse','circle,oval'),
@@ -34,6 +34,15 @@ FAULTS = [
     ('MathML attributes','display,mathvariant','DISPLAY,mathvariant'),
     ('capacity','s.len>dst.len-n','s.len>=dst.len-n'),
     ('URL choice','sink: 1, custom:', 'sink: 2, custom:'),
+    ('style lookahead','rest.len<7: break','rest.len<6: break'),
+    ('script dashes','if c!=45: dashes=0','if c!=46: dashes=0'),
+    ('hook kept for the next part','(WEB_SANITIZE_ROUTE.len-1)','(WEB_SANITIZE_ROUTE.len-2)'),
+    ('carried hook','if count==1: return -10','if count==2: return -10'),
+    ('kept reference','if kept<WEB_SANITIZE_KEPT: state','if kept<WEB_SANITIZE_KEPT-1: state'),
+    ('compacted ring','for k in 0..<10:','for k in 0..<9:'),
+    ('head length','total<=as_u64(4294967295)','total<as_u64(4294967295)'),
+    ('part minimum','s.len<WEB_SANITIZE_PART','s.len<=WEB_SANITIZE_PART'),
+    ('cut scalar','if last==1 or valid>as_u64(s.len)','if valid>as_u64(s.len)'),
 ]
 
 
@@ -56,7 +65,7 @@ def audit(stage,clean,maximum):
     shutil.copyfile('sanitize.lsrk',src/'sanitize.lsrk')
     out = work/'faults.tsv'
     env = dict(os.environ,WEB_MUTATE=str(Path('oracle/mutate.py').resolve()))
-    command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"'
+    command = 'python3 -B "$WEB_MUTATE"'
     cmd = ['kmutate',str(src/'sanitize.lsrk'),'--root',str(src),'--max',str(maximum),
            '--jobs','2','--seed','1191','--timeout','90','--out',str(out),'--run',command]
     stage['commands'].append(clean('WEB_MUTATE=$GROUP/oracle/mutate.py '+shlex.join(cmd)))

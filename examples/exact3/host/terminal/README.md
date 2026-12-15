@@ -166,11 +166,11 @@ for file in *.lsrk; do
         --run "python3 -B oracle/fault.py ${file%.lsrk}" \
         --out "$TMPDIR/${file%.lsrk}.tsv"
 done
-python3 -B oracle/recheck.py oracle/mutation-results.tsv
+python3 -B oracle/recheck.py oracle/audit-sample.tsv
 ```
 
-The raw sample in oracle/mutation-results.tsv predates the extra boundary tests. Recheck repeats missed substitutions on the expanded tests and reports each matching column where the seed location was ambiguous. See oracle/rechecks.tsv and mutation-survivors.tsv. The two constants in lib.lsrk have no kmutate candidates. A targeted change to the cell width is part of the default gate.
+The audit sample is in oracle/audit-sample.tsv with results in oracle/audit-rechecks.tsv. The historical sample in oracle/mutation-results.tsv predates the extra boundary tests. Recheck repeats missed substitutions on the expanded tests and reports each matching column where the seed location was ambiguous. See oracle/rechecks.tsv and mutation-survivors.tsv. The two constants in lib.lsrk have no kmutate candidates. A targeted change to the cell width is part of the default gate.
 
 ## Accounting
 
-The 18 local K implementation files contain 2,152 lines. Vendor sources are separate. The adapter has 302 Rust and 744 Python lines, including the trace and bypass controls. The oracle has 2,588 Rust, 616 Python and 906 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.
+The 18 local K implementation files contain 2,152 lines. Vendor sources are separate. The adapter has 302 Rust and 744 Python lines, including the trace and bypass controls. The oracle has 2,588 Rust, 621 Python and 935 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.

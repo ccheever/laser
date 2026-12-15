@@ -1,0 +1,38 @@
+from batch import refuse
+
+def mutations(run,body,tests):
+    seeds=[
+        ('bare dash','s.len>1 and','s.len>=1 and','argv_12'),
+        ('dash option','s[0]==45','s[0]==46','argv_13'),
+        ('host name','text: s): return false','text: s): return true','argv_90'),
+        ('duration prefix','s[0]!=43','s[0]!=45','argv_46'),
+        ('negative zero',' or bits[0]==0x8000000000000000','','argv_51'),
+        ('finite','bits[0]<0x7ff','bits[0]<=0x7ff','argv_59'),
+        ('duration sign','if not xcli_v_clock','if xcli_v_clock','argv_50'),
+        ('float parse','bits.as_mut_slice())!=0: return false','bits.as_mut_slice())!=0: return true','argv_63'),
+        ('JSON delimiter','s[i+1]!=34','s[i+1]!=35','argv_24'),
+        ('JSON suffix','if end!=s.len','if end==s.len','argv_31'),
+        ('JSON whitespace',' or s[end]==10','','argv_33'),
+        ('type option','if not xcli_v_position(s: s.take(i))','if xcli_v_position(s: s.take(i))','argv_28'),
+        ('decoded NUL','if tmp[j]==0','if tmp[j]==1','argv_25'),
+        ('text flag','--text=','--test=','argv_36'),
+        ('input NUL','if s[i]==0','if s[i]==1','argv_20'),
+        ('first space','and first==s.len','and first!=s.len','argv_10'),
+        ('history','b"back"','b"Back"','argv_1'),
+        ('node prefix','arg.len>=5','arg.len>5','argv_15'),
+        ('unknown operation','b"open")!=0','b"other")!=0','argv_66'),
+        ('type arity','if typing: xcli_p_u(edit d:,edit p:,x: 4)','if typing: xcli_p_u(edit d:,edit p:,x: 3)','argv_40'),
+        ('verdict','key: b"verdict"','key: b"status"','replays_5'),
+        ('counterexample','b"counterexample"','b"example"','replays_6'),
+        ('inputs','b"inputs"','b"input"','replays_7'),
+        ('fact text','key: b"fact"','key: b"name"','replays_11'),
+        ('explanation','from launch','after launch','replays_9'),
+        ('nonstring','if event!=6: return false','if event!=6: break','replays_8'),
+        ('empty inputs','if count==0: return false','if count==0: return true','replays_8'),
+        ('count','count+=1','count+=2','replays_12'),
+        ('rollback','p=keep','p=0','replays_7'),
+        ('claims','key: b"claims"','key: b"input"','replays_5'),
+        ('properties','key: b"properties"','key: b"props"','replays_6'),
+        ('item depth','event==4 and st[1]==1','event==4 and st[1]==2','replays_13'),
+    ]
+    return refuse(run,body,tests,['verify'],[(k,a,b,'verify_'+case) for k,a,b,case in seeds],8,'release')

@@ -1,0 +1,56 @@
+pub fn test_web_projection_decisions() -> bool:
+	facets no_gc, fuel
+	if web_projection_decisions(live: false, style_turn: true, fragment: false, bare: true, defer_cover: false, router: true, joined: true, emitted: false, refused: true, auth: false, route_launch: true, resources: true)!=93: return false
+	if web_projection_decisions(live: true, style_turn: false, fragment: true, bare: false, defer_cover: false, router: true, joined: true, emitted: true, refused: false, auth: true, route_launch: true, resources: false)!=1: return false
+	if web_projection_decisions(live: false, style_turn: false, fragment: false, bare: true, defer_cover: false, router: true, joined: true, emitted: false, refused: false, auth: false, route_launch: false, resources: false)!=2: return false
+	if web_projection_decisions(live: false, style_turn: false, fragment: true, bare: true, defer_cover: false, router: true, joined: true, emitted: false, refused: false, auth: false, route_launch: false, resources: false)!=32: return false
+	var tree: FixedArray[u32,9]=fixed_new()
+	tree[0]=2
+	tree[1]=1
+	tree[3]=2
+	tree[5]=1
+	tree[6]=3
+	if web_projection_mounted_live_style_choice(tree.as_slice())!=0: return false
+	tree[8]=1
+	if web_projection_mounted_live_style_choice(tree.as_slice())!=1: return false
+	tree[0]=4
+	if web_projection_mounted_live_style_choice(tree.as_slice())!=-3: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	if web_projection_unsupported(field: 3, message: b"error", edit dst: buf.as_mut_slice())!=31: return false
+	return buf.as_slice().eq_at(0,b"Static settlement failed: error")
+
+pub fn test_web_projection_inputs() -> bool:
+	facets no_gc, fuel
+	var refs: FixedArray[u32,8]=fixed_new()
+	refs[4]=1
+	refs[6]=1
+	var slots: FixedArray[u32,1]=fixed_new()
+	slots[0]=9
+	var gates: FixedArray[u32,2]=fixed_new()
+	gates[0]=10
+	gates[1]=11
+	var spans: FixedArray[u32,2]=fixed_new()
+	spans[1]=2
+	var slot_seen: FixedArray[u8,1]=fixed_new()
+	var resource_seen: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	if web_projection_viewport_inputs(refs: refs.as_slice(), slots: slots.as_slice(), resources: spans.as_slice(), gates: gates.as_slice(), edit slot_seen: slot_seen.as_mut_slice(), edit resource_seen: resource_seen.as_mut_slice(), edit codes: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if slot_seen[0]!=0 or resource_seen[0]!=0: return false
+	if web_projection_viewport_inputs(refs: refs.as_slice(), slots: slots.as_slice(), resources: spans.as_slice(), gates: gates.as_slice(), edit slot_seen: slot_seen.as_mut_slice(), edit resource_seen: resource_seen.as_mut_slice(), edit codes: dst.as_mut_slice())!=3: return false
+	if dst[0]!=9 or dst[1]!=10 or dst[2]!=11: return false
+	if web_projection_viewport_inputs(refs: refs.as_slice(), slots: slots.as_slice(), resources: spans.as_slice(), gates: gates.as_slice(), edit slot_seen: slot_seen.as_mut_slice(), edit resource_seen: resource_seen.as_mut_slice(), edit codes: dst.as_mut_slice())!=0: return false
+	if web_projection_painted_region(parent: 0, arm: 0, first: 0, count: 1, mounted: slot_seen.as_slice(), active: resource_seen.as_slice())!=3: return false
+	resource_seen[0]=0
+	if web_projection_painted_region(parent: 0, arm: 0, first: 0, count: 1, mounted: slot_seen.as_slice(), active: resource_seen.as_slice())!=0: return false
+	return web_projection_painted_region(parent: 0, arm: 4294967295, first: 0, count: 1, mounted: slot_seen.as_slice(), active: resource_seen.as_slice())==1
+
+pub fn test_web_projection_region_bounds() -> bool:
+	facets no_gc, fuel
+	let bits=b"\x01"
+	let none=WEB_PROJECTION_NONE
+	if web_projection_painted_region(parent: 1, arm: 0, first: 0, count: 1, mounted: bits, active: bits)!=0: return false
+	if web_projection_painted_region(parent: 0, arm: 1, first: 0, count: 1, mounted: bits, active: bits)!=0: return false
+	if web_projection_painted_region(parent: none, arm: 0, first: 1, count: 1, mounted: b"", active: bits)!=0: return false
+	if web_projection_painted_region(parent: none, arm: none, first: 2, count: 0, mounted: b"", active: bits)!=0: return false
+	if web_projection_painted_region(parent: none, arm: none, first: 1, count: 0, mounted: b"", active: bits)!=1: return false
+	return web_projection_painted_region(parent: none, arm: none, first: 0, count: 0, mounted: b"", active: b"")==1

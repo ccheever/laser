@@ -21,6 +21,7 @@ fn main() {
         })
         .collect();
     let mode = std::env::args().nth(1).unwrap();
+    if mode == "wide" { return wide_cases(); }
     if mode == "generate" {
         let mut seed = 0x13ba74d58c9_u64;
         let mut next = || {

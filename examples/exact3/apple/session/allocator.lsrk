@@ -1,0 +1,42 @@
+// 64-bit Apple GlobalAlloc. One decision per completed host operation.
+// Request fields are verb, byte count, alignment. A failed over-aligned
+// replacement must not release the old block. Never touch a host pointer.
+@export_abi
+pub fn apple_session_allocator(op: u32, size: u64, align: u64, replacement: u64, phase: u32, ok: bool, field: u32) -> u64:
+	var verb: u64=8
+	var bytes: u64=0
+	var boundary: u64=0
+	if phase==0:
+		if op==2:
+			verb=5
+		else:
+			bytes=size
+			if op==3: bytes=replacement
+			if bytes==0: bytes=1
+			if align<=16:
+				verb=1
+				if op==1: verb=2
+				if op==3: verb=3
+			else:
+				let limit: u64=9223372036854775808
+				if op==3 and replacement>limit-align:
+					verb=9
+					bytes=0
+				else:
+					verb=4
+					boundary=align
+	else if not ok:
+		verb=9
+	else if align>16:
+		if op==1 and phase==1:
+			verb=6
+			bytes=size
+		if op==3:
+			if phase==1:
+				verb=7
+				bytes=size
+				if replacement<size: bytes=replacement
+			if phase==2: verb=5
+	if field==0: return verb
+	if field==1: return bytes
+	return boundary

@@ -1,0 +1,49 @@
+// A checked counter reports failure before the caller overwrites its word.
+record GcLooksCounter:
+	value: u64
+	overflow: bool
+
+@export_abi
+pub fn gc_looks_advance(current: u64) -> GcLooksCounter:
+	return GcLooksCounter(value: current+%1, overflow: current==18446744073709551615)
+
+// The original expression short circuits on clear before adding two.
+// 0 keeps the log, 1 resets the reader, 2 signals arithmetic overflow.
+@export_abi
+pub fn gc_looks_cursor(serial, emptied, since: u64) -> u32:
+	if since<emptied: return 1
+	if since>18446744073709551613: return 2
+	if gc_looks_starts_over(serial:, emptied:, since:): return 1
+	return 0
+
+// The two native logs have different value types. K asks for one serial
+// at a time and preserves u64 positions without transcribing either log.
+// 0 returns the cut, 1 requests a serial, 2 reports overflow, 3 bad range.
+record GcLooksLogProbe:
+	first: u64
+	end: u64
+	index: u64
+	action: u32
+
+@export_abi
+pub fn gc_looks_log_probe(first, end, bound, event: u64, resume, expire: bool) -> GcLooksLogProbe:
+	var p=GcLooksLogProbe(first:, end:, index: first, action: 3)
+	if first>end: return p
+	if resume:
+		if first==end: return p
+		let mid=first+(end-first)/2
+		var discard=event<=bound
+		if expire:
+			let next=gc_looks_advance(current: event)
+			if next.overflow:
+				p.action=2
+				return p
+			discard=next.value<bound
+		if discard:
+			p.first=mid+1
+		else:
+			p.end=mid
+	p.index=p.first+(p.end-p.first)/2
+	p.action=0
+	if p.first<p.end: p.action=1
+	return p

@@ -16,7 +16,7 @@ new writers select component fills and lower leaf sizing, including
 the default canvas dimensions. See README.md for transport details.
 The check uses the lead's stock scratch-copy helper and compiler.py.
 
-The latest stock run fails 115 contract tests, including
-six runner cases in this group. The adapter failed those tests and
-the Forma CPU budget at forma_rows_check.rs:478. The earlier stock
-run also failed that budget. No Rust tests or shared ledgers changed.
+Both full runs on compiler 91ed8193 failed the same 116 contract
+tests, including the six runner cases in scope and the Forma budget.
+All 19 dependent tests passed in both runs. The full check remains
+red. No Rust tests or shared ledgers changed.

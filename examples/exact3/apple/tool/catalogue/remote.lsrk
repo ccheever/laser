@@ -1,0 +1,17 @@
+from "types.lsrk" import AtFailure
+
+// Non-Unix builds have no process or filesystem requests for any
+// catalogue entry. The caller owns message slot zero for this result.
+const AT_REMOTE_MAC: Slice[u8]=b"build Apple archives on a Mac with Xcode"
+
+@export_abi
+pub fn at_catalogue_remote(entry: u32, edit result: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if entry>4 or result.len<2: return 0
+	let size=AT_REMOTE_MAC.len
+	if dst.len<size: return -as_i64(size)
+	let error=AtFailure(tag: 1, payload: 0)
+	for j in 0..<size: dst[j]=AT_REMOTE_MAC[j]
+	result[0]=as_u32(error.tag)
+	result[1]=error.payload
+	return as_i64(size)

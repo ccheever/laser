@@ -1,0 +1,23 @@
+// Wharf picture in points. These are also published as Rust constants.
+const GN_WHARF_WIDTH: u32=960
+const GN_WHARF_HEIGHT: u32=540
+
+// The caller lends 25 bytes. Low and high bytes name the action and
+// key lengths, followed by the player. 0 ends the table, 0xffff refuses
+// a short loan, and 0xfffe requests a panic with the returned message.
+@export_abi
+pub fn gn_wharf_key(index: u32, accepted: bool, edit dst: Slice[u8]) -> u32:
+	if dst.len<25: return 65535
+	if not accepted:
+		let error=b"Wharf's keys are distinct"
+		for j in 0..<error.len: dst[j]=error[j]
+		return 65534
+	if index>=7: return 0
+	let words=b"leftArrowLeftleftKeyArightArrowRightrightKeyDdropSpacedropArrowDowndropKeyS"
+	let start=b"\x00\x0d\x15\x24\x2d\x36\x43\x4b"
+	let names=b"\x04\x04\x05\x05\x04\x04\x04"
+	let at=as_u32(start[index])
+	let n=as_u32(start[index+1])-at
+	let action=as_u32(names[index])
+	for j in 0..<n: dst[j]=words[at+j]
+	return action+((n-action)<<8)

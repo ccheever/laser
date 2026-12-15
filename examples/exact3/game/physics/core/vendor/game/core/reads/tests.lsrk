@@ -196,3 +196,13 @@ fn gc_read_test_debug_name(tag: u32, expected: Slice[u8]) -> bool:
 	if dst[0]!=0: return false
 	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
 	return dst.as_slice().eq_at(0, expected)
+
+pub fn test_gc_read_initial_and_full_mask() -> bool:
+	let r=gc_read_begin(recording: true, wake: false, faults: 0)
+	let context=r.context
+	if context.active or context.owned or r.wake or r.aborted: return false
+	var spill: FixedArray[u64, 1]=fixed_new()
+	let mask=gc_read_mark(first: 0, edit spill: spill.as_mut_slice(), used: 0, slot: 127)
+	if not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 127): return false
+	if gc_read_has_slot(bank: mask, spill: spill.as_slice().take(0), slot: 127): return false
+	return not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 128)
