@@ -5,6 +5,37 @@ fn cl_end(x, span: u32) -> u32:
 	if span>4294967295-x: return 4294967295
 	return x+span
 
+// A merged span stores a tagged pointer to its last cell, whose
+// link holds the successor. IDs fit in 31 bits because src has 3 words
+// per cell. This keeps one scratch word per input even for sparse rows.
+fn cl_span_tail(links: Slice[u32], id: u32) -> u32:
+	if links[id]>=2147483648: return links[id]-2147483648
+	return id
+
+fn cl_coalesce(src, dst: Slice[u32], edit links: Slice[u32], row: u32) -> void:
+	facets fuel
+	var tail: u32=0
+	var head: u32=0
+	var end: u32=0
+	var until: u32=0
+	while links[tail]!=0:
+		let cur=links[tail]
+		let last=cl_span_tail(links: links, id: cur)
+		let expires=src[cur*3-2]+dst[cur*2]
+		let right=cl_end(x: dst[last*2-1], span: src[last*3-1])
+		if expires<=row or (end>=right and until>=expires):
+			links[tail]=links[last]
+		else if until==expires and end>=dst[cur*2-1]:
+			links[head]=2147483648+last
+			tail=last
+			end=right
+		else:
+			head=cur
+			tail=last
+			end=right
+			until=expires
+	return
+
 // Source is row count then (row, colspan, rowspan) in DOM order within
 // one row group. Destination is capped column count then (x, covers).
 @export_abi
@@ -23,10 +54,13 @@ pub fn cl_form_group(src: Slice[u32], edit dst: Slice[u32], edit links: Slice[u3
 	var columns: u32=0
 	var x: u32=0
 	var prev: u32=0
+	var added=false
 	for i in 0..<n:
 		let p=1+i*3
 		let row=src[p]
 		if row!=last:
+			if added: let _=cl_coalesce(src:, dst: dst, edit links:, row:)
+			added=false
 			last=row
 			x=0
 			prev=0
@@ -35,22 +69,25 @@ pub fn cl_form_group(src: Slice[u32], edit dst: Slice[u32], edit links: Slice[u3
 			let q=id*3-2
 			let at=dst[id*2-1]
 			if at>x: break
+			let tail=cl_span_tail(links: links, id:)
 			if src[q]+dst[id*2]<=row:
-				links[prev]=links[id]
+				links[prev]=links[tail]
 			else:
-				let end=cl_end(x: at, span: src[q+1])
+				let end=cl_end(x: dst[tail*2-1], span: src[tail*3-1])
 				if end>x: x=end
-				prev=id
+				prev=tail
 		var covers=src[p+2]
 		if covers==0 or covers>rows-row: covers=rows-row
 		dst[i*2+1]=x
 		dst[i*2+2]=covers
 		if covers>1:
+			added=true
 			links[i+1]=links[prev]
 			links[prev]=i+1
 			prev=i+1
 		x=cl_end(x:, span: src[p+1])
 		if x>columns: columns=x
+	if added: let _=cl_coalesce(src:, dst: dst, edit links:, row: last)
 	if columns>4096: columns=4096
 	dst[0]=columns
 	return 0

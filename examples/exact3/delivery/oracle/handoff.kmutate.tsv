@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+handoff.lsrk	6	1	hashes.len%32!=0 or hashes.len/32!=sizes.len+1	false	refused	1	if hashes.len%32!=0 or hashes.len/32!=sizes.len+1: return 0
+handoff.lsrk	6	1	!=	==	refused	2	if hashes.len%32!=0 or hashes.len/32!=sizes.len+1: return 0
+handoff.lsrk	11	1	i!=0	false	refused	2	if i!=0: p=del_copy(edit dst:,pos: p,data: b",")
+handoff.lsrk	30	1	index[0]==count	false	refused	2	if index[0]==count: return 2
+handoff.lsrk	42	1	not present	true	refused	4	if not present: return 7
+handoff.lsrk	42	1	not	(removed)	refused	3	if not present: return 7
+handoff.lsrk	44	1	and	or	refused	3	if done==3 and present: return 6
+handoff.lsrk	53	1	not present	false	refused	2	if not present: return 4
+handoff.lsrk	54	1	not matched	true	refused	2	if not matched: return 1
+handoff.lsrk	55	1	==	!=	refused	2	if done==2 and not present: return 4
+handoff.lsrk	55	1	done==2 and not present	true	refused	2	if done==2 and not present: return 4
+handoff.lsrk	56	1	done==3 and present	true	refused	2	if done==3 and present: return 5
+handoff.lsrk	56	1	done==3 and present	false	refused	2	if done==3 and present: return 5
+handoff.lsrk	64	1	or	and	refused	3	if j.len!=2 or done!=j[0] or done>4: return 7
+handoff.lsrk	64	1	>	>=	refused	3	if j.len!=2 or done!=j[0] or done>4: return 7
+handoff.lsrk	66	1	==	!=	refused	3	if done==1 and n==0: op=5
+handoff.lsrk	67	1	==	!=	refused	2	if done==2 and status==1: op=4
+handoff.lsrk	67	1	==	!=	refused	2	if done==2 and status==1: op=4
+handoff.lsrk	68	1	done==3 and status==0	true	refused	2	if done==3 and status==0: op=2
+handoff.lsrk	69	1	and	or	refused	2	if done==4 or (done==3 and status==0):
+handoff.lsrk	69	1	==	!=	refused	3	if done==4 or (done==3 and status==0):
+handoff.lsrk	69	1	or	and	refused	2	if done==4 or (done==3 and status==0):
+handoff.lsrk	72	1	j[1]==n	false	refused	2	if j[1]==n: op=5
+handoff.lsrk	81	1	failed	true	refused	2	if failed: return 8
+handoff.lsrk	81	1	failed	false	refused	2	if failed: return 8
+handoff.lsrk	83	1	done==3 and (not present or not matching or installed==stage)	false	refused	2	if done==3 and (not present or not matching or installed==stage): return 7
+handoff.lsrk	83	1	==	!=	refused	3	if done==3 and (not present or not matching or installed==stage): return 7
+handoff.lsrk	83	1	==	!=	refused	2	if done==3 and (not present or not matching or installed==stage): return 7
+handoff.lsrk	83	1	and	or	refused	3	if done==3 and (not present or not matching or installed==stage): return 7
+handoff.lsrk	83	1	not	(removed)	refused	2	if done==3 and (not present or not matching or installed==stage): return 7
+handoff.lsrk	91	1	failed	true	refused	2	if failed: return 8
+handoff.lsrk	92	1	done==1	false	refused	2	if done==1:
+handoff.lsrk	92	1	==	!=	refused	2	if done==1:
+handoff.lsrk	94	1	not	(removed)	refused	2	if not domain or not channel: return 6
+handoff.lsrk	95	1	==	!=	refused	3	if done==2:
+handoff.lsrk	96	1	not checkpoint or targets<floor or targets<active	false	refused	3	if not checkpoint or targets<floor or targets<active: return 7
+handoff.lsrk	96	1	not checkpoint or targets<floor or targets<active	true	refused	3	if not checkpoint or targets<floor or targets<active: return 7
+handoff.lsrk	105	1	failed	false	refused	2	if failed: return 5
+handoff.lsrk	106	1	==	!=	refused	3	if done==2 and not attempt: return 4
+handoff.lsrk	106	1	done==2 and not attempt	true	refused	1	if done==2 and not attempt: return 4

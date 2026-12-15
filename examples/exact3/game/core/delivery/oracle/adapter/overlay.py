@@ -5,6 +5,7 @@ import sys
 
 root = Path(sys.argv[1]) / 'integrated'
 src = root / 'game/core/src'
+(src / 'save/lz.rs').write_bytes(Path(__file__).with_name('lz.rs').read_bytes())
 file = src / 'outbox.rs'
 original = file.read_text()
 head = original[:original.index('/// What a tick emitted')]

@@ -49,7 +49,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 
 ## Runtime contract
 
-`sources.txt` selects 19 production files, 1,967 lines. The lead join
+`sources.txt` selects 19 production files, 1,985 lines. The lead join
 supplies the shared rows, snapshot 004 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust
@@ -74,12 +74,24 @@ rows. Use the same token stream and source ID throughout a frame.
 
 A zero status returns the result or publication handle. Status 101 through
 145 requests a child production or delivery of an intermediate row. A
-failed child propagates immediately. Diagnostics 401 through 429 carry a
+failed child propagates immediately. Diagnostics 401 through 429 (428 is reserved) carry a
 token, child span or attribute index. Low nonzero statuses signal a failed
 loan. Drop an unfinished frame on cancellation or refusal. Retry with
 fresh scratch. Only a trusted driver may provide saved phases and name
 tables. The adapter reserves six row words per
 token plus eight, four words per event and a growable byte loan.
+`cs_view_capacity` checks the original 64-bit counts before narrowing.
+The document may have at most `floor((2^32 - 1) / 11)` tokens. Byte
+counts and key counts must each be below `CS_NONE`. Overflow in the
+suggested scratch size saturates at the largest usable length. The
+adapter reports an out-of-domain document as `syntax-view-capacity`.
+An extent-only caller has no error channel and requires a valid document.
+
+The K entry checks frame space, token count and cursor, UTF-8, then
+ordered key boundaries. A short frame or event loan gives `CS_STACK_FULL`,
+a short row loan gives `CS_TOKEN_FULL` and short output gives
+`CS_TEXT_FULL`. An invalid key order or unknown operation gives
+`CS_OVERFLOW`. The phase and token internals remain trusted inputs.
 
 The K code chooses grammar, progress, nesting, lowering, field values,
 publication order and diagnostic text. The test driver packs tokens once
@@ -94,12 +106,12 @@ heading helper re-export. It leaves every Rust test and fixture unchanged.
 ## Reproduction
 
 Run `./check.sh` with the tools and caches from PORTING.md, `RUST_TREE`
-pointing to the pinned Exact3 tree and `KPORT` pointing to the pin files.
-Without `KPORT`, set `K_PIN` and `EXACT3_PIN`. The script prints its
+pointing to the pinned Exact3 tree and the environment exporting
+`K_PIN` (or `LASER_PIN`) and `EXACT3_PIN`. The script prints its
 scratch directory. It links the original release rlib, compares the full
 harvest and boundary cases, runs the three-arm tests and Wasm, runs
 Cargo through the native adapter, seeds faults and writes `evidence.json`
-only after successful checks. Use `./check.sh build` for just the Lean
+in scratch only after successful checks. Use `./check.sh build` for just the Lean
 and target builds and `./check.sh bench` for the matched extent workload.
 
 The frozen fixtures in `oracle/` are `extents.txt`, zlib-compressed Rust
@@ -111,7 +123,22 @@ private frames include intermediate K state. `observe.py` obtains
 independent Rust cursors and diagnostic exits for direct comparisons.
 See [research.md](research.md) for what these projections omit.
 
-The adapter directory contains 1,493 lines, including tracing and scratch
-setup. Other harness code, check scripts and private tests total 993 lines.
+`oracle/generate.rs` compares the unmodified public raw parser with
+the adapter on two seeded streams. Every document in the first must
+reach all thirty operation IDs. The second mixes nested declarations,
+line endings, malformed syntax and empty or long values and also runs
+through both CST parsers. Direct calls compare the lookaheads and
+extent result with their original Rust methods. The parser accepts
+`str`. A separate byte stream compares the ABI UTF-8 check with
+`std::str::from_utf8`. The first mismatch reports seed, index and input.
+The driver also suppresses each call in turn and requires a different
+observable answer. The Cargo test build excludes those controls.
+
+Selector offsets retain both words of the original `f64`. Debug comparison
+distinguishes signed zeros and compares NaNs by class. The lexer has no
+NaN numeric literal. Frozen frame comparisons check the underlying words
+for the representable selectors.
+
+The adapter and test line counts are tracked separately in research.md.
 These figures exclude data files, generated code and the shared lead
 harness. None of the scaffolding counts toward port coverage.

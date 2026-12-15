@@ -187,3 +187,45 @@ pub fn cp_clocks_finish(flags, ms: u32, live, ok: bool, nominal, done, cutoff: f
 	let same=cp_clocks_same_key(a: advanced[1], b: slot[1], x: advanced[2], y: slot[2], left: old, right: current)
 	if not same or f64_from_bits(slot[3])!=f64_from_bits(advanced[3]): slot[6]=1
 	return cp_reschedule_live(flags:, ms:, nominal:, done:, cutoff:, edit slot:)
+
+// A batch needs a router only after the empty check. The session lends
+// code and result handles, never an evaluator closure.
+@export_abi
+pub fn cp_clocks_batch(count: u64, boot, router: bool) -> u32:
+	if count==0: return 0
+	if not boot and not router: return 6
+	return 1
+
+// Phases 0..2 are start, gate completed, key completed. The low byte
+// requests gate (1), key (2), a decision (3), skip (4), or refusal (5).
+// Bit 8 carries the gate completion into the decision.
+@export_abi
+pub fn cp_clocks_eval(flags, phase, gate_tag: u32, gate_bits: u64, failed: bool) -> u32:
+	if failed or flags>31 or phase>2: return 5
+	let gated=(flags&CP_CLOCKS_GATE)!=0
+	if (flags&24)==0: return 4
+	if gated and phase==0: return 1
+	let on=not gated or (gate_tag==3 and gate_bits==1)
+	if not on: return 3
+	if (flags&CP_CLOCKS_KEY)!=0 and phase<2: return 2
+	return 259
+
+// The caller lends a frame across invoke, even if the action traps.
+// Words are active, saved presence, saved bits, current presence and bits.
+@export_abi
+pub fn cp_clocks_invoke(edit frame: Slice[u64], begin, present: bool, old, nominal: u64) -> u32:
+	if frame.len!=5: return 1
+	if begin:
+		if frame[0]!=0: return 1
+		frame[0]=1
+		frame[1]=0
+		if present: frame[1]=1
+		frame[2]=old
+		frame[3]=1
+		frame[4]=nominal
+	else:
+		if frame[0]!=1: return 1
+		frame[0]=0
+		frame[3]=frame[1]
+		frame[4]=frame[2]
+	return 0

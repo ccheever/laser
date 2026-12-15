@@ -15,7 +15,11 @@ pub fn records<'a>(tables: impl IntoIterator<Item = &'a str>) -> Option<Vec<Stri
         ends.push(tags.len().try_into().unwrap());
     }
     let mut offsets = vec![0; ends.len()];
-    let mut dst = vec![0; 8192 * ends.len()];
+    let mut dst = vec![
+        0;
+        crate::locales_projection::format_capacity(ends.len())
+            .expect("format batch exceeds ABI byte count")
+    ];
     match cl_ffi::cl_formats_records(&tags, &ends, &mut dst, &mut offsets).unwrap() {
         0 => None,
         u32::MAX => panic!("invalid format projection"),

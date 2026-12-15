@@ -123,6 +123,11 @@ record P2Point:
 	x: f64
 	y: f64
 
+record P2Vertex:
+	next: u32
+	present: bool
+	point: P2Point
+
 record P2Part:
 	start: u32
 	size: u32
@@ -167,6 +172,57 @@ record P2Ends:
 	lo: u32
 	hi: u32
 	count: u32
+
+// The scheduler serializes these twelve words in this order. The bucket
+// stores i32 bits. A joint tag of zero makes the last two words inactive.
+record P2RowKey:
+	a: u32
+	b: u32
+	bucket: u32
+	low: u32
+	lowgen: u32
+	high: u32
+	highgen: u32
+	part0: u32
+	part1: u32
+	joint: u32
+	entity: u32
+	generation: u32
+
+// Endpoint values are borrowed for the duration of one operation.
+record P2Endpoint:
+	position: GMV2
+	rotation: GMV2
+	velocity: P2BodyVel
+
+record P2Constraint:
+	key: P2RowKey
+	locator: u64
+	row: P2Row
+	custom: bool
+	contacts: u32
+	x0: GMV2
+	x1: GMV2
+	y0: GMV2
+	y1: GMV2
+	radii: GMV2
+	restitution: f32
+	rest: f32
+	impulses: P2Impulses
+	geom: GMV2
+	touching: bool
+	close0: bool
+	close1: bool
+	rate: GMV2
+
+record P2Updated:
+	state: P2Constraint
+	pair: P2Pair
+
+record P2Path:
+	action: u32
+	status: u32
+	pose: GMPose
 
 // Convex part and the optional adjacency of a one-sided segment.
 record P2Hull:
@@ -223,3 +279,29 @@ record P2Open:
 	b: u32
 	c: u32
 	d: u32
+
+// Input columns and the derived body returned on a successful read.
+record P2Columns:
+	kind: u32
+	ccd: u32
+	reserved0: u32
+	reserved1: u32
+	flags: u32
+	linear_damping: f32
+	angular_damping: f32
+	gravity: f32
+	centre: GMV2
+	inverse: f32
+	inertia: f32
+	force: GMV2
+	torque: f32
+	v: GMV2
+	spin: f32
+	active: u32
+
+record P2Read:
+	status: u32
+	motion: P2Motion
+	mass: f32
+	inertia: f32
+	prescribed: GMV2

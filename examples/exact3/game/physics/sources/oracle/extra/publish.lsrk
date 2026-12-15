@@ -1,0 +1,35 @@
+pub fn test_ps_publish_order() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var expected: FixedArray[u32, 7]=fixed_new()
+	expected[0]=1
+	expected[1]=2
+	expected[2]=1
+	expected[3]=2
+	expected[4]=3
+	expected[5]=4
+	for i in 0..<7:
+		if ps_publish(n: 2, dirty: true, installed: true, edit state: state.as_mut_slice())!=expected[i]: return false
+	if state[0]!=2: return false
+	var clean: FixedArray[u32, 2]=fixed_new()
+	if ps_publish(n: 1, dirty: false, installed: true, edit state: clean.as_mut_slice())!=1: return false
+	if ps_publish(n: 1, dirty: false, installed: true, edit state: clean.as_mut_slice())!=4: return false
+	var empty: FixedArray[u32, 2]=fixed_new()
+	if ps_publish(n: 0, dirty: false, installed: false, edit state: empty.as_mut_slice())!=3: return false
+	return ps_publish(n: 0, dirty: false, installed: false, edit state: empty.as_mut_slice())==4
+
+pub fn test_ps_omit_indices() -> bool:
+	facets fuel
+	var previous: FixedArray[u64, 3]=fixed_new()
+	previous[0]=1
+	previous[1]=2
+	previous[2]=3
+	var keys: FixedArray[u64, 1]=fixed_new()
+	keys[0]=2
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if ps_omitted(keys: keys.as_slice(), previous: previous.as_slice(), edit indices: dst.as_mut_slice())!=2: return false
+	return dst[0]==0 and dst[1]==2
+
+pub fn test_ps_root_observations() -> bool:
+	if not ps_needs_kind(explicit_root: false, motion: 0) or ps_needs_kind(explicit_root: true, motion: 0): return false
+	if not ps_needs_kind(explicit_root: true, motion: 1) or ps_needs_kind(explicit_root: false, motion: 1): return false
+	return ps_needs_kind(explicit_root: true, motion: 3) and not ps_needs_kind(explicit_root: false, motion: 2)

@@ -1,0 +1,148 @@
+fn rc_case_users(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let named=(i&16)!=0
+	let shared=(i&32)!=0
+	var users: FixedArray[u64,2]=fixed_new()
+	if rc_gpu_users(edit users: users.as_mut_slice(),named:,acquire: false,shared:)!=0: return false
+	if rc_gpu_users(edit users: users.as_mut_slice().take_mut(1),named: false,acquire: true,shared:)!=0: return false
+	users[0]=as_u64(i%3)
+	users[1]=as_u64((i/3)%3)
+	if rc_gpu_users(edit users: users.as_mut_slice(),named:,acquire: true,shared:)!=1: return false
+	if named and users[1]!=as_u64((i/3)%3)+1: return false
+	if not named and users[0]!=as_u64(i%3)+1: return false
+	let code=rc_gpu_users(edit users: users.as_mut_slice(),named:,acquire: false,shared:)
+	if code==0 or (code==3)!=(v.read_u32_le(4)!=0) or (code>1)!=(v.read_u32_le(8)!=0): return false
+	if users[0]!=as_u64(v.read_u32_le(12)) or users[1]!=as_u64(v.read_u32_le(16)): return false
+	users[0]=0xffffffffffffffff
+	return rc_gpu_users(edit users: users.as_mut_slice(),named: false,acquire: true,shared:)==0
+
+fn rc_case_fits(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var id: FixedArray[u32,1]=fixed_new()
+	if rc_gpu_handle(edit next: id.as_mut_slice().take_mut(0),generation: 0)!=0xffffffffffffffff: return false
+	id[0]=0xfffffffe
+	if rc_gpu_handle(edit next: id.as_mut_slice(),generation: 3)!=0x3fffffffe or id[0]!=0xffffffff: return false
+	if rc_gpu_handle(edit next: id.as_mut_slice(),generation: 1)!=0xffffffffffffffff: return false
+	let n=v.read_u64_le(0)
+	let length=as_u64(v.read_u32_le(8))
+	if rc_gpu_fits(offset: n,length:,limit: 1)!=(n<=1 and length<=1-n): return false
+	return rc_gpu_fits(offset: n,length:,limit: 0x7fffffffffffffff)==(v.read_u32_le(12)!=0)
+
+fn rc_case_draw(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var state: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if rc_emit_bind(edit state: state.as_mut_slice().take_mut(3),pipeline: 1,geometry: 2)!=8: return false
+	if rc_emit_bind(edit state: state.as_mut_slice(),pipeline: 0,geometry: 0xffffffff)!=3 or state[2]!=0xffffffff: return false
+	if rc_emit_bind(edit state: state.as_mut_slice(),pipeline: 0,geometry: 0)!=4: return false
+	if rc_emit_bind(edit state: state.as_mut_slice(),pipeline: 2,geometry: 0xffffffff)!=2: return false
+	if rc_emit_bind(edit state: state.as_mut_slice(),pipeline: 2,geometry: 0)!=0: return false
+	if rc_emit_bind(edit state: state.as_mut_slice(),pipeline: 1,geometry: 2)!=6 or state[0]!=1 or state[1]!=1 or state[2]!=2: return false
+	state[3]=i&1
+	let start=v.read_u32_le(12)
+	let action=rc_emit_draw(edit state: state.as_mut_slice(),indexed: (i&32)!=0,first: v.read_u32_le(4),count: 7,base: v.read_u32_le(8),start:,end: start+3,scratch: (i&2)!=0,edit dst: dst.as_mut_slice())
+	if state[3]!=v.read_u32_le(16) or action!=v.read_u32_le(20): return false
+	for j in 0..<4:
+		if dst[j]!=v.read_u32_le(24+j*4): return false
+	for j in 0..<4:
+		if rc_emit_draw(edit state: state.as_mut_slice().take_mut(4-j%2),indexed: true,first: 0xffffffff,count: j/3,base: 0,start: 1,end: j, scratch: false,edit dst: dst.as_mut_slice().take_mut(4-j/2))!=3: return false
+	if rc_emit_draw(edit state: state.as_mut_slice(),indexed: false,first: 0xfffffffe,count: 1,base: 0,start: 0,end: 0,scratch: false,edit dst: dst.as_mut_slice())==3 or dst[1]!=0xffffffff: return false
+	if rc_emit_draw(edit state: state.as_mut_slice(),indexed: false,first: 0xfffffffe,count: 2,base: 0,start: 0,end: 1,scratch: false,edit dst: dst.as_mut_slice())!=3: return false
+	let clip=i%3
+	let current=(i/3)%3
+	let code=rc_emit_clip(current:,clip:,ignore: (i&16)!=0,visible: (i&32)!=0)
+	if (i&16)!=0: return code==1
+	if clip>0 and (i&32)==0: return code==0
+	if clip==current: return code==1
+	if clip==0: return code==2
+	return code==3
+
+fn rc_case_single(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let lazy=(i&1)!=0
+	let eager=(i&2)!=0
+	if rc_pipeline_lazy(lazy:,eager:,left: as_u64(i%3))!=((i&3)==1 and i%3!=0): return false
+	let kind=(i/4)%3
+	let blend=rc_pipeline_blend(kind:,ignore: lazy,alpha: eager)
+	if (lazy or kind==0) and blend!=0: return false
+	if not lazy and kind==1 and blend!=1: return false
+	if not lazy and kind==2 and blend!=2+((i/2)%2): return false
+	return rc_single_sample(depth: lazy,post: eager,disabled: (i&4)!=0,lit: (i&8)!=0,linear: (i&16)!=0)==(v.read_u32_le(4)!=0)
+
+fn rc_case_named(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let known=(i&4)!=0
+	let w=1+((i/16)%2)
+	let h=1+((i/32)%2)
+	let f=1+((i/64)%2)
+	let target=rc_gpu_target(known:,same: f==1,width: 1,height: 1,w:,h:)
+	if (not known or w!=1 or h!=1) and target!=2: return false
+	if known and w==1 and h==1 and target!=f-1: return false
+	let colour=(i&1)!=0
+	let depth=(i&2)!=0
+	if rc_named_sample(depth:,want_depth: colour)!=((i&3)==0 or (i&3)==3): return false
+	if rc_named_retire(colour:,attached: known,depth:)!=((i&7)==6 or colour): return false
+	return rc_named_plan(colour:,depth:,known:,attachment: (i&8)!=0,width: 1,height: 1,fmt: 1,w:,h:,f:)==v.read_u32_le(4)
+
+fn rc_case_held(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	if rc_msaa_views(views: i,acquire: true)!=as_u64(i)+1: return false
+	if rc_msaa_views(views: 0xffffffff,acquire: true)!=0x100000000: return false
+	if i==0 and rc_msaa_views(views: 0,acquire: false)!=0x100000000: return false
+	if i!=0 and rc_msaa_views(views: i,acquire: false)!=as_u64(i-1): return false
+	if rc_msaa_release(all: (i&1)!=0,w: i%3,h: (i/3)%3,width: 1,height: 1)!=(i%2!=0 or i%9==4): return false
+	return rc_msaa_keep(drawing: (i&1)!=0,depth: (i&2)!=0,target: (i&4)!=0,presented: (i&8)!=0,named: (i&16)!=0)==(v.read_u32_le(4)!=0)
+
+fn rc_case_room(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=as_u64(v.read_u32_le(0))
+	if rc_zero_offset(0xffffffffffffff01)!=0xffffffffffffffff or rc_zero_offset(0xffffffffffffff00)!=0xffffffffffffff00: return false
+	if rc_zero_capacity(0x8000000000000001)!=0 or rc_zero_capacity(0x8000000000000000)!=0x8000000000000000: return false
+	return rc_zero_offset(n)==as_u64(v.read_u32_le(4)) and rc_zero_capacity(n)==as_u64(v.read_u32_le(8))
+
+fn rc_case_zero(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u32,18]=fixed_new()
+	if rc_zero_spans(edit spans: spans.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	for i in 0..<18: spans[i]=v.read_u32_le(i*4)
+	let n=rc_zero_spans(edit spans: spans.as_mut_slice())
+	if n!=v.read_u32_le(72): return false
+	for i in 0..<n*3:
+		if spans[i]!=v.read_u32_le(76+i*4): return false
+	return true
+
+fn rc_case_declare(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let stages=v.read_u32_le(0)
+	let n=v.read_u32_le(4)
+	var rows: FixedArray[u64,24]=fixed_new()
+	for i in 0..<n:
+		rows[3*i]=as_u64(i+1)
+		rows[3*i+1]=16
+		rows[3*i+2]=as_u64(stages)
+	if rc_frame_declare(rows: rows.as_slice().take(1),binding: 9,bytes: 4,stages:): return false
+	return rc_frame_declare(rows: rows.as_slice().take(n*3),binding: v.read_u32_le(8),bytes: as_u64(v.read_u32_le(12)),stages:)==(v.read_u32_le(16)!=0)
+
+fn rc_case_write(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=2
+	rows[1]=16
+	rows[3]=5
+	rows[4]=32
+	if rc_frame_data_write(rows: rows.as_slice().take(4),binding: 2,offset: 0,length: 4)!=0: return false
+	return rc_frame_data_write(rows: rows.as_slice(),binding: v.read_u32_le(0),offset: v.read_u64_le(4),length: as_u64(v.read_u32_le(12)))==v.read_u32_le(16)
+
+fn rc_case_mixed(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=v.read_u32_le(0)
+	let n=a+v.read_u32_le(4)
+	var rows: FixedArray[u64,30]=fixed_new()
+	for i in 0..<n:
+		rows[3*i]=as_u64(i+1)
+		rows[3*i+1]=16
+		rows[3*i+2]=1
+		if i>=a: rows[3*i+2]=2
+	return rc_frame_declare(rows: rows.as_slice().take(n*3),binding: 11,bytes: 4,stages: v.read_u32_le(8))==(v.read_u32_le(12)!=0)

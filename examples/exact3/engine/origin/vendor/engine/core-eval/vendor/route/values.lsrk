@@ -1,0 +1,246 @@
+// Zero is null. A value has kind, length, data and capacity. Numeric
+// values reuse the middle words for the low and high halves of a u64.
+// The region is discarded as a unit. Failed allocations latch refusal.
+const RT_TEXT: u32=1
+const RT_LIST: u32=2
+const RT_MAP: u32=3
+const RT_NUM: u32=4
+const RT_YES: u32=5
+const RT_NO: u32=6
+const RT_NONE: u32=4294967295
+
+fn rtInit(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if h.len<16: return false
+	for i in 0..<16:
+		h[i]=0
+	h[4]=16
+	return true
+
+fn rtAlloc(n: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let p=h[4]
+	if h[5]!=0 or n>h.len-p:
+		h[5]=1
+		return 0
+	h[4]=p+n
+	return p
+
+fn rtNew(kind: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let p=rtAlloc(n: 4, edit h: h)
+	if p==0: return 0
+	h[p]=kind
+	h[p+1]=0
+	h[p+2]=0
+	h[p+3]=0
+	return p
+
+fn rtLen(a: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if h[a]>3: return 0
+	return h[a+1]
+
+fn rtAt(a, i: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if i>=rtLen(a: a, h: h): return 0
+	return h[h[a+2]+i]
+
+fn rtSet(a, i, v: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if i<rtLen(a: a, h: h): h[h[a+2]+i]=v
+	return a
+
+fn rtCut(a, n: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if n<rtLen(a: a, h: h): h[a+1]=n
+	return a
+
+fn rtAdd(a, v: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if h[5]!=0 or a==0: return 0
+	let n=rtLen(a: a, h: h)
+	if n==h[a+3]:
+		if n>2147483647:
+			h[5]=1
+			return 0
+		var cap=n*2
+		if n==0: cap=4
+		let p=rtAlloc(n: cap, edit h: h)
+		if p==0: return 0
+		let old=h[a+2]
+		for i in 0..<n:
+			h[p+i]=h[old+i]
+		h[a+2]=p
+		h[a+3]=cap
+	h[h[a+2]+n]=v
+	h[a+1]=n+1
+	return a
+
+fn rtRange(a, lo, hi, dst: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in lo..<hi:
+		let ignored73=rtAdd(a: dst, v: rtAt(a: a, i: i, h: h), edit h: h)
+	return dst
+
+fn rtSub(a, lo, hi: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtRange(a: a, lo: lo, hi: hi, dst: rtNew(kind: h[a], edit h: h), edit h: h)
+
+fn rtCopy(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtSub(a: a, lo: 0, hi: rtLen(a: a, h: h), edit h: h)
+
+fn rtAppend(dst, a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtRange(a: a, lo: 0, hi: rtLen(a: a, h: h), dst: dst, edit h: h)
+
+fn rtWrite(dst: u32, s: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		let ignored87=rtAdd(a: dst, v: as_u32(s[i]), edit h: h)
+	return dst
+
+fn rtStr(s: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtWrite(dst: rtNew(kind: RT_TEXT, edit h: h), s: s, edit h: h)
+
+fn rtIs(a: u32, s: Slice[u8], h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rtLen(a: a, h: h)!=s.len: return false
+	for i in 0..<s.len:
+		if rtAt(a: a, i: i, h: h)!=as_u32(s[i]): return false
+	return true
+
+fn rtCmp(a, b: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let limit100=rtLen(a: a, h: h)
+	for i in 0..<limit100:
+		if i>=rtLen(a: b, h: h) or rtAt(a: a, i: i, h: h)>rtAt(a: b, i: i, h: h): return 2
+		if rtAt(a: a, i: i, h: h)<rtAt(a: b, i: i, h: h): return 0
+	if rtLen(a: a, h: h)<rtLen(a: b, h: h): return 0
+	return 1
+
+fn rtEq(a, b: u32, h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return a==b or (rtLen(a: a, h: h)==rtLen(a: b, h: h) and rtCmp(a: a, b: b, h: h)==1)
+
+fn rtFind(a, pos, c: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let limit110=rtLen(a: a, h: h)
+	for i in pos..<limit110:
+		if rtAt(a: a, i: i, h: h)==c: return i
+	return rtLen(a: a, h: h)
+
+fn rtHas(a, v: u32, h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let limit115=rtLen(a: a, h: h)
+	for i in 0..<limit115:
+		if rtEq(a: rtAt(a: a, i: i, h: h), b: v, h: h): return true
+	return false
+
+fn rtNum(n: u64, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let a=rtNew(kind: RT_NUM, edit h: h)
+	if a==0: return 0
+	h[a+1]=as_u32(n&as_u64(4294967295))
+	h[a+2]=as_u32(n>>32)
+	return a
+
+fn rtN(n: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtNum(n: as_u64(n), edit h: h)
+
+fn rtU(a: u32, h: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if h[a]!=RT_NUM: return 0
+	return as_u64(h[a+1])|(as_u64(h[a+2])<<32)
+
+fn rtInt(a: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rtU(a: a, h: h)>4294967295: return RT_NONE
+	return as_u32(rtU(a: a, h: h))
+
+fn rtBool(v: bool, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if v: return rtNew(kind: RT_YES, edit h: h)
+	return rtNew(kind: RT_NO, edit h: h)
+
+fn rtGet(a: u32, key: Slice[u8], h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let bound=rtLen(a: a, h: h)
+	var i=bound
+	while i>=2:
+		invariant i<=bound
+		i=i-2
+		if rtIs(a: rtAt(a: a, i: i, h: h), s: key, h: h): return rtAt(a: a, i: i+1, h: h)
+	return 0
+
+fn rtFlag(a: u32, key: Slice[u8], h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return h[rtGet(a: a, key: key, h: h)]==RT_YES
+
+fn rtPut(a: u32, key: Slice[u8], v: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rtLen(a: a, h: h)/2
+	for i in 0..<n:
+		if rtIs(a: rtAt(a: a, i: i*2, h: h), s: key, h: h): return rtSet(a: a, i: i*2+1, v: v, edit h: h)
+	let ignored157=rtAdd(a: a, v: rtStr(s: key, edit h: h), edit h: h)
+	return rtAdd(a: a, v: v, edit h: h)
+
+fn rtPair(a, k, v: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let ignored161=rtAdd(a: a, v: k, edit h: h)
+	return rtAdd(a: a, v: v, edit h: h)
+
+// Sorted parameters use a lower bound. A duplicate replaces only its value.
+fn rtLower(a, key: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rtLen(a: a, h: h)/2
+	while lo<hi:
+		invariant lo<=hi
+		let mid=lo+(hi-lo)/2
+		if rtCmp(a: rtAt(a: a, i: mid*2, h: h), b: key, h: h)==0:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo*2
+
+fn rtParam(a, key: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let i=rtLower(a: a, key: key, h: h)
+	if i<rtLen(a: a, h: h) and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h): return rtAt(a: a, i: i+1, h: h)
+	return 0
+
+fn rtInsert(a, key, v: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let i=rtLower(a: a, key: key, h: h)
+	let n=rtLen(a: a, h: h)
+	if i<n and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h):
+		let old=rtAt(a: a, i: i+1, h: h)
+		let ignored187=rtSet(a: a, i: i+1, v: v, edit h: h)
+		return old
+	let ignored189=rtPair(a: a, k: key, v: v, edit h: h)
+	for j in i..<n:
+		let k=n-1-(j-i)
+		let ignored192=rtSet(a: a, i: k+2, v: rtAt(a: a, i: k, h: h), edit h: h)
+	let ignored193=rtSet(a: a, i: i, v: key, edit h: h)
+	let ignored194=rtSet(a: a, i: i+1, v: v, edit h: h)
+	return 0
+
+fn rtSorted(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let m=rtNew(kind: RT_MAP, edit h: h)
+	let n=rtLen(a: a, h: h)/2
+	for i in 0..<n:
+		let ignored201=rtInsert(a: m, key: rtAt(a: a, i: i*2, h: h), v: rtAt(a: a, i: i*2+1, h: h), edit h: h)
+	return m
+
+fn rtSameParams(a, b: u32, h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rtLen(a: a, h: h)!=rtLen(a: b, h: h): return false
+	let limit206=rtLen(a: a, h: h)
+	for i in 0..<limit206:
+		if not rtEq(a: rtAt(a: a, i: i, h: h), b: rtAt(a: b, i: i, h: h), h: h): return false
+	return true

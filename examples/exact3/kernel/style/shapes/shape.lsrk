@@ -1,0 +1,185 @@
+// Header words are shape kind and explicit-position/evenodd bit.
+// Lengths are packed (tag,binary32). Radius tags 2 and 3 are keywords.
+const KS_SHAPE_BAD: u64=0xffffffffffffffff
+const KS_SHAPE_CENTER: u64=0x142480000
+const KS_SHAPE_NEAR: u64=0x200000000
+const KS_SHAPE_FAR: u64=0x300000000
+
+fn ks_shape_length(s: Slice[u8],keyword,nonnegative: bool) -> u64:
+	if keyword:
+		if ks_shape_word(s:,pattern: b"closest-side"): return KS_SHAPE_NEAR
+		if ks_shape_word(s:,pattern: b"farthest-side"): return KS_SHAPE_FAR
+	var end=s.len
+	var tag: u64=0
+	if end!=0 and s[end-1]==37:
+		tag=4294967296
+		end-=1
+	else if end>=2 and ks_word(text: s,first: end-2,end:,pattern: b"px"): end-=2
+	let n=num_parse_f32(s.take(end))
+	if n.status!=0 or (n.bits&0x7fffffff)>=0x7f800000: return KS_SHAPE_BAD
+	if nonnegative and n.bits>0x80000000: return KS_SHAPE_BAD
+	return tag|n.bits
+
+fn ks_shape_token(s: Slice[u8],p: u32) -> u32:
+	for i in p..<s.len:
+		if ks_space(s[i]): return i
+	return s.len
+
+fn ks_shape_polygon(s: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var count: u32=2
+	while true:
+		var end=start
+		while end<s.len and s[end]!=44:
+			end+=1
+		let span=ks_shape_trim(s.tail(start).take(end-start))
+		let part=s.tail(start+span.first).take(span.count)
+		if start==0 and ks_shape_word(s: part,pattern: b"evenodd"):
+			dst[1]=1
+		else if start!=0 or not ks_shape_word(s: part,pattern: b"nonzero"):
+			if count>=130: return 0
+			let a=ks_shape_token(s: part,p: 0)
+			let b=ks_ratio_skip(text: part,at: a)
+			if b==part.len or ks_shape_token(s: part,p: b)!=part.len: return 0
+			let x=ks_shape_length(s: part.take(a),keyword: false,nonnegative: false)
+			let y=ks_shape_length(s: part.tail(b),keyword: false,nonnegative: false)
+			if x==KS_SHAPE_BAD or y==KS_SHAPE_BAD: return 0
+			dst[count]=x
+			dst[count+1]=y
+			count+=2
+		if end==s.len: break
+		start=end+1
+	if count==2: return 0
+	return count
+
+fn ks_shape_box(body: Slice[u8],kind: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let inset=kind==3
+	var n: u32=0
+	var after=false
+	var m: u32=0
+	var p=ks_ratio_skip(text: body,at: 0)
+	var center=false
+	if inset:
+		dst[6]=0
+	else:
+		dst[2]=KS_SHAPE_NEAR
+		dst[3]=KS_SHAPE_NEAR
+		dst[4]=KS_SHAPE_CENTER
+		dst[5]=KS_SHAPE_CENTER
+	while p<body.len:
+		let end=ks_shape_token(s: body,p:)
+		let word=body.tail(p).take(end-p)
+		p=ks_ratio_skip(text: body,at: end)
+		if not after:
+			if (inset and ks_shape_word(s: word,pattern: b"round")) or (not inset and ks_shape_word(s: word,pattern: b"at")):
+				after=true
+				continue
+			if n>=4 or (not inset and n>=kind): return 0
+			let v=ks_shape_length(s: word,keyword: not inset,nonnegative: not inset)
+			if v==KS_SHAPE_BAD: return 0
+			dst[2+n]=v
+			n+=1
+		else if inset:
+			if m!=0: return 0
+			let r=ks_shape_length(s: word,keyword: false,nonnegative: true)
+			if r==KS_SHAPE_BAD: return 0
+			dst[6]=r
+			m=1
+		else if m==0 and ks_shape_word(s: word,pattern: b"center"):
+			center=true
+			m=2
+		else:
+			if center or m>=2: return 0
+			let v=ks_shape_length(s: word,keyword: false,nonnegative: false)
+			if v==KS_SHAPE_BAD: return 0
+			dst[4+m]=v
+			m+=1
+	if inset:
+		if n==0 or (after and m==0): return 0
+		var edges: FixedArray[u64,4]=fixed_new()
+		for i in 0..<n:
+			edges[i]=dst[i+2]
+		let expanded=ks_shape_expand(n:,edit values: edges.as_mut_slice())
+		for i in 0..<4:
+			dst[i+2]=edges[i]
+		return 7
+	if n!=0 and n!=kind: return 0
+	if after:
+		if m!=2: return 0
+		dst[1]=1
+	return 6
+
+@export_abi
+fn ks_css_shape_parse(s: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<130: return 0
+	let span=ks_shape_trim(s)
+	let t=s.tail(span.first).take(span.count)
+	dst[0]=0
+	dst[1]=0
+	if ks_shape_word(s: t,pattern: b"none"): return 2
+	if t.len<2 or t[t.len-1]!=41: return 0
+	var p: u32=0
+	while p<t.len and t[p]!=40:
+		p+=1
+	if p>=t.len-1: return 0
+	let name=t.take(p)
+	let body=t.tail(p+1).take(t.len-p-2)
+	var kind: u32=0
+	if ks_shape_word(s: name,pattern: b"circle"): kind=1
+	else if ks_shape_word(s: name,pattern: b"ellipse"): kind=2
+	else if ks_shape_word(s: name,pattern: b"inset"): kind=3
+	else if ks_shape_word(s: name,pattern: b"polygon"): kind=4
+	else: return 0
+	dst[0]=as_u64(kind)
+	if kind==4: return ks_shape_polygon(s: body,edit dst:)
+	return ks_shape_box(body:,kind:,edit dst:)
+
+fn ks_shape_write(v,pos: u64,edit dst: Slice[u8]) -> u64:
+	if v==KS_SHAPE_NEAR: return num_bytes(edit dst:,pos:,s: b"closest-side")
+	if v==KS_SHAPE_FAR: return num_bytes(edit dst:,pos:,s: b"farthest-side")
+	let p=num_float(edit dst:,pos:,bits: v&0xffffffff,mode: 1,frac: 0)
+	if (v>>32)==1: return num_byte(edit dst:,pos: p,c: 37)
+	return num_bytes(edit dst:,pos: p,s: b"px")
+
+@export_abi
+fn ks_css_shape_css(values: Slice[u64],outside: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if values.len<2: return -1
+	let kind=values[0]
+	var p: u64=0
+	if kind==0: return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: b"none"),cap: dst.len)
+	if kind==1 or kind==2:
+		if values.len<6: return -1
+		if kind==1: p=num_bytes(edit dst:,pos: p,s: b"circle(")
+		else: p=num_bytes(edit dst:,pos: p,s: b"ellipse(")
+		p=ks_shape_write(v: values[2],pos: p,edit dst:)
+		if kind==2:
+			p=num_byte(edit dst:,pos: p,c: 32)
+			p=ks_shape_write(v: values[3],pos: p,edit dst:)
+		if outside or values[1]!=0:
+			p=num_bytes(edit dst:,pos: p,s: b" at ")
+			p=ks_shape_write(v: values[4],pos: p,edit dst:)
+			p=num_byte(edit dst:,pos: p,c: 32)
+			p=ks_shape_write(v: values[5],pos: p,edit dst:)
+	else if kind==3:
+		if values.len<7: return -1
+		p=num_bytes(edit dst:,pos: p,s: b"inset(")
+		for i in 2..<6:
+			if i!=2: p=num_byte(edit dst:,pos: p,c: 32)
+			p=ks_shape_write(v: values[i],pos: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b" round ")
+		p=ks_shape_write(v: values[6],pos: p,edit dst:)
+	else if kind==4:
+		if values.len<4 or values.len%2!=0: return -1
+		p=num_bytes(edit dst:,pos: p,s: b"polygon(")
+		if values[1]!=0: p=num_bytes(edit dst:,pos: p,s: b"evenodd, ")
+		for i in 2..<values.len:
+			if i>2 and i%2==0: p=num_byte(edit dst:,pos: p,c: 44)
+			if i>2: p=num_byte(edit dst:,pos: p,c: 32)
+			p=ks_shape_write(v: values[i],pos: p,edit dst:)
+	else: return -1
+	p=num_byte(edit dst:,pos: p,c: 41)
+	return ks_shape_size(p:,cap: dst.len)

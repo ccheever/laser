@@ -1,13 +1,26 @@
+pub(crate) fn queries(p: &Plan) -> u32 {
+    scan(p, ffi::cl_queries)
+}
+pub(crate) fn surface(p: &Plan) -> u32 {
+    scan(p, ffi::cl_surface)
+}
+fn scan(
+    p: &Plan,
+    op: fn(&[u32], &[u8], &[u8], &mut [u32], &mut [u64]) -> Result<u32, ffi::LaserError>,
+) -> u32 {
+    let q = columns::Tables::new(p);
+    let mut work = vec![0; q.p.len()];
+    let mut output = vec![0; 2 * (q.p.len() + p.code.len()) + 8];
+    loop {
+        match op(&q.p, &q.text, &p.code, &mut work, &mut output).unwrap() {
+            u32::MAX => panic!("bad plan projection"),
+            n if n == u32::MAX - 1 => output.resize(output.len().checked_mul(2).unwrap(), 0),
+            n => return n,
+        }
+    }
+}
 pub(crate) fn command(p: &Plan, bit: u32) -> bool {
-    let q = strings(p);
-    let mut mask = 0;
-    p.each_code(&mut |row| {
-        let code = p.read_code(p.code(row)).0;
-        let flags = ffi::cl_scan_commands(&q.a, &q.text, code).unwrap();
-        assert_ne!(flags, u32::MAX);
-        mask |= flags;
-    });
-    mask & bit != 0
+    queries(p) & bit != 0
 }
 pub(crate) fn paints(p: &Plan) -> (u32, Vec<exact_plan::BindingsId>) {
     let (q, rows) = raw_layers(p);
@@ -25,16 +38,9 @@ pub(crate) fn paints(p: &Plan) -> (u32, Vec<exact_plan::BindingsId>) {
     )
 }
 pub(crate) fn clipboard(p: &Plan, value: &serde_json::Value) -> Result<bool, String> {
-    let mut counts = Vec::new();
-    let required = exact_core_plan::clipboard_writer_required(p);
-    exact_core_plan::any_command(p, |name, argc| {
-        if exact_core_plan::clipboard_command(p, name) {
-            counts.push(u32::try_from(argc).unwrap_or(u32::MAX));
-        }
-        false
-    });
-    let bytes = serde_json::to_vec(value).unwrap();
-    match ffi::cl_clipboard_writer(required, &counts, &bytes).unwrap() {
+    let flags = queries(p);
+    let q = value_rows(value);
+    match ffi::cl_value_grant(flags, &q.a, &q.text).unwrap() {
         0 => Ok(false),
         1 => Ok(true),
         2 => Err("copyText takes one text argument".into()),
@@ -43,20 +49,7 @@ pub(crate) fn clipboard(p: &Plan, value: &serde_json::Value) -> Result<bool, Str
     }
 }
 pub(crate) fn clipboard_link(p: &Plan) -> &'static str {
-    let module = p
-        .modules
-        .iter()
-        .any(|row| exact_core_plan::clipboard_module(p, row));
-    let named = p.strings.iter().any(|name| name == "copyText");
-    let shadowed = p.module_named("copyText").is_some();
-    let mut counts = Vec::new();
-    exact_core_plan::any_command(p, |name, argc| {
-        if name == "copyText" {
-            counts.push(u32::try_from(argc).unwrap_or(u32::MAX))
-        }
-        false
-    });
-    match ffi::cl_clipboard_link(module, named, shadowed, &counts).unwrap() {
+    match (queries(p) >> 10) & 3 {
         0 => "None",
         1 => "Some(exact_core_plan::admit_clipboard::<false>)",
         2 => "Some(exact_core_plan::admit_clipboard::<true>)",

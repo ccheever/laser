@@ -8,12 +8,12 @@ work = Path(env["TMPDIR"]).resolve()
 rust = Path(env.get("RUST_TREE",work/"absent")).resolve()
 laser = env["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode=='replay':
+if mode in ('replay','fault'):
     work=work/('replay-'+(Path(sys.argv[2]).stem if len(sys.argv)>2 else 'all'))
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), compiler=env.get("K_PIN") or env["LASER_PIN"],
                 exact3=env.get("EXACT3_PIN"), rungs={"1":[],"2":[],"3":[]})
-def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,**meta):
+def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,skip_probe=False,**meta):
     opts = env.copy()
     if sys.platform=="darwin" and cmd[:2]==(laser,"test"):
         opts["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
@@ -31,6 +31,10 @@ def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,**meta):
     if m: rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     m=re.search(r'(\d+)/(\d+) passed',s)
     if m: rec.update(passed=int(m[1]),total=int(m[2]))
+    if skip_probe:
+        rec['refused']=result.returncode==42 and 'K calls missing' in s
+        if not rec['refused']: raise RuntimeError('skipped adapter was not detected: '+s[-1000:])
+        return s
     if fixture_probe and result.returncode:
         errors=[line for line in s.splitlines() if line.startswith('error[')]
         if errors and all('error[E0063]: missing field `clipboard` in initializer of `Links`' in line for line in errors) and '.expr:1:1' in s:
@@ -58,7 +62,7 @@ def rust_build():
                 dirs.add(Path(path).parent)
                 libs[item['target']['name']]=path
     args=['-Ldependency='+str(p) for p in sorted(dirs)]
-    for name in ['contract','exact_plan','exact_core_link','exact_core_plan','exact_kernel_style','serde_json']:
+    for name in ['contract','exact_plan','exact_core_link','exact_core_eval','exact_core_plan','exact_kernel_style','serde_json']:
         args.append('--extern='+name+'='+libs[name])
     # Private functions have no public caller exposing their intermediate
     # results. Append accessors in a separate copy, leaving all bodies intact.
@@ -69,9 +73,11 @@ def rust_build():
         'grid':'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
         'box_values':'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
         'style':'pub(crate) use box_values::oracle_units; pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
-        'lib':'pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)} pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
+        'lib':'pub fn clip(p:&Plan)->&str{native::clipboard_admission_link(p)} pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)} pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
     }.items():
         with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
+    from private import access
+    access(copy)
     crates='exact_core exact_core_fetch exact_core_layout exact_core_eval exact_core_plan exact_kernel_style exact_motion exact_num exact_plan exact_scene serde_json'.split()
     flags=['-Ldependency='+str(p) for p in sorted(dirs)]
     flags.extend('--extern='+name+'='+libs[name] for name in crates)
@@ -118,8 +124,12 @@ def main():
     for name in (root/'join.txt').read_text().splitlines():
         path=root/name
         contents=provider(path) if name.startswith('vendor/engine/core-eval/') or '/native/' in name or name.endswith('/motion.lsrk') else path.read_text()
+        if name.startswith('vendor/kernel/schema/'):
+            contents=re.sub(r'(?m)^@export_abi\nfn test_sc_[^\n]+\n(?:\t[^\n]*\n|\n)*','',contents)
+        if name.endswith('/bytecode/vendor/selected.lsrk'):
+            contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 006
         src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'
-    if mode!='replay':
+    if mode not in ('replay','fault'):
         (work/'cl.lsrk').write_text(src)
         run(1,laser,'build','cl.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcl.a')
         if mode=='build':
@@ -127,6 +137,11 @@ def main():
             return
         evidence['rustc']=run(0,'rustc','--version').strip()
         assert evidence['exact3']
+        if mode in ('check','integration','cross'):
+            (work/'catalogue.rs').write_text((root/'oracle/adapter/catalogue.rs').read_text())
+            run(2,'rustc','--edition=2021','-Lnative=abi','-lstatic=cl','catalogue.rs','-o','catalogue')
+            generated=run(2,'./catalogue')
+            (work/'catalogue.txt').write_text(generated)
         if mode=='integration':
             rust_build()
             from adapter.overlay import integrate
@@ -135,13 +150,28 @@ def main():
             return
         rust_build()
         if mode=='bench': return
-    only=sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None
+        if mode in ('cross','check'):
+            from audit import audit
+            audit(root,rust,work,run,evidence)
+            if mode=='cross': return
+        if mode in ('generated','check'):
+            env['CL_ABI']=str(work/'abi')
+            run(2,'rustc','--edition=2021','@deps','-O','-Lnative=abi','-lstatic=cl',root/'oracle/generated.rs','-o','generated')
+            report=run(2,'./generated')
+            print(report,end='')
+            evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',report)})
+            if mode=='generated':return
+    only=sys.argv[2] if mode in ('replay','fault') and len(sys.argv)>2 else None
     tests,count=replay(root,only)
     if only:
         from subset import subset
         src=subset(src,tests)
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     vectors=count if only else len((root/'oracle/vectors.jsonl').read_text().splitlines())
+    if mode=='fault':
+        run(2,laser,'build','suite.lsrk','--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=262144','-o','fault.wasm')
+        run(2,'node',root/'oracle/wasm.js','fault.wasm',str(count),'bounded')
+        return
     run(2,laser,'test','suite.lsrk',vectors=vectors,private=count-vectors)
     assert evidence['rungs']['2'][-1]['passed']==count
     if mode=='replay': return

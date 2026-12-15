@@ -332,3 +332,51 @@ pub fn defaults() {
         );
     }
 }
+
+pub fn diagnostics() {
+    for s in [
+        "",
+        "x",
+        "@AZ[",
+        "ABC\u{301}δ💎",
+        "\0\r\n\t\\\"'",
+        "a\u{1}\u{7f}\u{2060}",
+    ] {
+        let sdk = SdkTarget::parse(s).unwrap_err();
+        let style = parse_style_column(s).unwrap_err();
+        let id = validate_bundle_id(s).unwrap_err();
+        let version = validate_apple_version("field", s).unwrap_err();
+        for (code, extra, error) in [
+            (1, "", sdk),
+            (2, "", style),
+            (3, "", id),
+            (4, "field", version),
+        ] {
+            vector(
+                "lib",
+                format!(
+                    "ast_diagnostic(code: {code},s: {},extra: {},expected: {})",
+                    lit(s),
+                    lit(extra),
+                    lit(error.message)
+                ),
+            );
+        }
+    }
+}
+
+pub fn clipboard_cases() {
+    for source in [
+        "component App:\n  action copy:\n    copyText(\"Diary\")\n  view:\n    button \"Copy\" press=copy\n",
+        "component App:\n  view:\n    text \"Hello\"\n",
+    ]{
+        let plan=contract::compile(source).unwrap();
+        let required=exact_core_plan::clipboard_writer_required(&plan);
+        for v in [serde_json::json!({}),serde_json::json!({"grants":["clipboard.write"]}),serde_json::json!({"grants":[null,["clipboard.write"]]})]{
+            let answer=exact_apple_stamp::clipboard_writer(&plan,&v);
+            let code=match &answer{Ok(false)=>0,Ok(true)=>1,Err(e) if e.starts_with("copyText takes")=>2,Err(_)=>3};
+            cases::trace("clipboard",&format!("{answer:?}"));
+            vector("lib",format!("ast_clip_match(required: {required},manifest: {},code: {code})",lit(v.to_string())));
+        }
+    }
+}

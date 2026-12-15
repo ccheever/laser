@@ -13,7 +13,7 @@ interned references until return. No native pointer is retained.
 | CaptureSites, None, Mapped, WithOmissions, Admission, Verification, Selection, Publication { omissions } | ClCaptureSites tags 0 through 6 and payload | Entry supplies the mode |
 | CaptureSites::from, is_mapped | cl_capture_sites_from, cl_capture_sites_is_mapped | Pure mode conversion |
 | Sites, captures_callers | ClSites, cl_sites_captures_callers | The job owns the active map, then the result owns it |
-| BindingSpans, props, events | ClBindingSpans, cl_sites_record_bindings | Sites owns the last span at each key |
+| BindingSpans, props, events | ClBindingSpans, cl_sites_literal_request, cl_sites_record_bindings | Sites owns the last span at each key |
 | Declared, name, span, instance, component | ClDeclared, cl_sites_declared | Sites owns slots, derives, resources, actions, timers, sequences, tool names |
 | NodeSite, span, end, instance, component_def, parent, slot_hosts, rows, omitted, looks, button, part, library | ClNodeSite, cl_sites_record, cl_sites_style_rows | Sites appends in node order, elements supplies the enclosing context and omissions |
 | ButtonSite, native, bare_reason, migrate | ClButtonSite | Controls supplies the decision, the node retains it |
@@ -42,8 +42,8 @@ a replacement claim.
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 RUST_TREE as in [PORTING.md](../../../PORTING.md). Use the pinned
-toolchain. The check reads exact3-pin and compiler-pin under KPORT,
-or EXACT3_PIN and K_PIN when KPORT is unset. It needs Cargo's offline
+toolchain. The check reads EXACT3_PIN and K_PIN from the environment,
+falling back to exact3-pin and compiler-pin under KPORT. It needs Cargo's offline
 cache, kmutate on PATH, Python 3 and Node. All generated libraries,
 test modules, copies of the Rust tree and logs go under
 `$CARGO_TARGET_DIR/sites`. Use a separate target directory for an
@@ -53,7 +53,10 @@ unrelated Cargo run.
   each vector with [the pinned answers](oracle/vectors.txt), runs K
   parity, Lean, native, fault and Wasm checks, runs kmutate on each
   production source, builds the hosted adapter, runs both Cargo suites
-  and writes [evidence.json](evidence.json).
+  and writes `$CARGO_TARGET_DIR/sites/evidence.json`. Compare it with
+  [the committed result](evidence.json). Only the lead's disposable
+  staging copy needs a newly created local evidence file. The check
+  leaves any existing copy unchanged.
 * For separate runs, `./check.sh core` performs the same steps apart
   from kmutate. `./check.sh mutations` performs the kmutate pass.
   The targeted faults in [faults.py](oracle/faults.py) run in core too.
@@ -89,8 +92,50 @@ classification, lexical scope, expression assembler and Plan builder.
 The joined group consumes these producers' projected rows or responses.
 No generated binding or Rust fixture is needed to build the K library.
 
-The four production sources contain 589 lines. Scaffolding counts from
-`wc -l` are 1,514 lines of oracle code outside adapter, including
-352 K replay lines, and 1,066 lines in adapter, including its Python
+The four production sources contain 613 lines. Scaffolding counts from
+`wc -l` are 2,041 lines of oracle code outside adapter, including
+431 K replay lines, and 1,185 lines in adapter, including its Python
 installer and wrapper. These exclude vectors, reports, the shell entry
 point and compiler-generated bindings. None count toward the port.
+
+## Audit checks
+
+The reference test crate links the same native K library as the adapter.
+[generated.rs](oracle/generated.rs) uses seed 1243 for one million
+origin and declaration projections plus one million authored-arm
+programs. The generator calls the original Rust methods, compares K
+buffers and reports the case ordinal and input at the first mismatch.
+It also checks which one-byte strings Rust admits as UTF-8. Invalid
+strings are checked at the K byte boundary before a Rust String exists.
+Text handling uses no versioned Unicode property tables. The only float
+arithmetic is addition and equality on finite candidate ordinals. Plan
+number payloads are wire data. They are compared as bits, including
+signed zero. There are no generated NaN arithmetic results or platform
+math calls.
+
+The [probe](oracle/adapter/probe.py) instruments a scratch copy of the
+compiler's generated forwarding bindings. Successful returns record
+the exported name once. The normal adapted harvest must match the
+reference's vectors plus the compiled winner, guards and input bodies.
+For each exported operation the probe runs the same executable again
+with that operation short-circuited to its type's default value. Both a
+missing call and a wrong result fail the normal gate. The bypass gate
+also requires an output difference or a failed harvest for every edit.
+The environment probes only observe the tests. No production K path
+depends on them.
+
+The K region checker takes three u64 totals for the two 64-bit hosts.
+It returns the exact Rust diagnostic even above the u32 range. Job
+references remain u32 and the ABI checks lengths before conversion.
+The host checks projection indices before handing them to the ABI.
+A projection that exceeds the job representation cannot be passed to
+the group. This limit is separate from the model's count diagnostic.
+
+Plan access is conditional. The literal request checks the binding kind
+and capture policy first, then checks the offset and length against both
+the wire width and the backing store. Selection receives the full Plan
+byte store. K checks the range only after syntax, conflict and gap tests
+have admitted the row. The adapter translates an invalid range refusal
+back into a panic with the Plan accessor. The reference harness catches
+panics for the same malformed inputs. Refusal and ordinary omission are
+distinct expected outcomes in the K vectors.

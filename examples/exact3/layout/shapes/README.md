@@ -80,7 +80,8 @@ is an unchanged copy of the shared libm implementation at the
    reads Cargo artifact messages to locate every rlib.
 2. [The driver](oracle/compare.rs) captures all 32 calls from the seven
    test functions, checks the [original inputs](oracle/fixtures.jsonl)
-   and [eight audit polygons](oracle/polygons.jsonl), then adds boundary
+   together with [eight tangent regressions](oracle/polygons.jsonl)
+   and [three horizontal cases](oracle/horizontal.jsonl), then adds boundary
    and seeded inputs. Each JSON line holds width, band bounds, row
    words, point coordinates, mask bytes, both edge answers and ordered
    free segments. [vectors.py](oracle/vectors.py) encodes the full
@@ -102,15 +103,16 @@ is an unchanged copy of the shared libm implementation at the
    Rust allocates the buffers and retries on refusal. A trap, malformed
    input or unrepresentable u32 size panics because the Rust signatures
    provide no refusal channel. The original shape and layout-block tests
-   remain unchanged. The repository gate runs offline in a Git clone.
+   remain unchanged. [Three bypasses](oracle/adapter/bypass.py) must each
+   fail an original assertion. The repository gate runs offline in a Git clone.
    A source export lacks the index needed by npm checks, so evidence
    names that skipped step.
 
 ## Scaffolding excluded from coverage
 
-The adapter has 89 Rust lines plus the 75-line shared
-[batch encoder](oracle/batch.rs). Its workspace and runner add 75 lines.
-The other oracle files contain 1,418 code lines, including 814 Rust
+The adapter has 90 Rust lines plus the 75-line shared
+[batch encoder](oracle/batch.rs). Workspace, runner and bypass checks add 110 lines.
+The other oracle files contain 1,435 code lines, including 822 Rust
 lines. The top-level driver has 92 lines. Counts exclude vector data,
 generated bindings, copied declarations and vendored K. The
 [ledger](coverage.csv) counts only the four assigned Rust files.

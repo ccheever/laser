@@ -5,7 +5,7 @@ Target interface at the Exact3 pin. See coverage.csv for what is implemented and
 | Rust surface | K counterpart and owner |
 |---|---|
 | corpus::Entry (id, number, number_lower, sort_key, title, title_lower, path, kind, status, depth, body, body_lower) | llp_entry owns header ranges, numeric sort components and folded fields |
-| corpus::discover_default_root, parse_llp_number, scan_corpus, count_ci | llp_directory, llp_append, llp_directory, llp_append, llp_directory, llp_append, llp_directory, llp_append, llp_root, llp_number, llp_scan, llp_count. Host supplies directory and file completions |
+| corpus::discover_default_root, parse_llp_number, scan_corpus, count_ci | llp_directory, llp_append, llp_root, llp_number, llp_scan, llp_count. Host supplies directory and file completions |
 | LlpReader::starting_at, CallHandler::call | llp_reader, llp_start, llp_request, llp_probe, llp_locate, llp_index and llp_page own dispatch tags, cache slots, index, page, marks, outline and links. Host stores start path and scan results |
 | terminal_contract_path, terminal_links | host path and generated module. Cargo build and interactive main are host boundaries |
 
@@ -17,7 +17,7 @@ Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 ./check.sh bench for raw paired samples. Run ./check.sh build to build K
 without RUST_TREE. The integration gate additionally uses Cargo, rustup,
-Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
+Python 3, clang and Node.js. The generated inputs are in oracle/vectors.txt.
 
 ## Scaffolding
 
@@ -25,8 +25,8 @@ The adapter stores directory scan results and supplies path components,
 filesystem operations and Markdown segment conversion. K assigns corpus
 slots and orders the entries. See research.md for the remaining host work.
 
-The Rust reference and benchmark total 375 lines. The adapter totals 639 Rust
-lines. The shell, Python, Node and K test helpers total 422 lines. All of
+The Rust reference and benchmark total 412 lines. The adapter totals 660 Rust
+lines. The shell, Python, Node and K test helpers total 595 lines. All of
 these counts exclude generated vectors and bindings.
 
 ## Mutation replay
@@ -46,3 +46,26 @@ survivors and timeouts with the expanded tests, run
 same kmutate seed and tool. A Node time limit bounds a nonterminating
 mutant separately from compilation. Read mutation-survivors.tsv where
 present for equivalent changes.
+
+For the partial library files blocks, lib, reader, wire, the samples use
+`--max 6`. The complete source files use the default limit of 40.
+
+## Archived checkout
+
+Set LASER_PIN or K_PIN from the compiler environment. Run `./check.sh`
+with the pinned Rust tree. The check compares freshly harvested vectors
+with oracle/vectors.txt. All generated files including evidence.json
+and vectors.txt go under `$CARGO_TARGET_DIR/app-llp-terminal/`.
+Copy those files back only after reviewing a deliberate refresh.
+The check never rewrites this checkout. `./check.sh build` needs no
+Rust tree or Cargo artifact. `./check.sh bench` measures peak child RSS
+in KiB with Python resource usage and prints paired elapsed times.
+
+The public adapters check lengths before conversion to u32. The ABI
+also checks each slice length. An out-of-range count fails explicitly
+at the adapter boundary. The standalone limits test exercises the last
+representable count and the first rejected one without allocating 4 GiB.
+The native, sanitizer, Pilot and Wasm runs use the normal compiler output.
+Afterwards oracle/trace.py adds counters to a separate copy of the
+generated C test unit and checks that every application K function ran.
+This measures function entry and does not establish full branch coverage.

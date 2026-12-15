@@ -94,3 +94,4 @@ seam.lsrk	return 61+code	if code==3: return 57\n\treturn 61+code
 seam.lsrk	return 61+code	if code==4: return 57\n\treturn 61+code
 seam.lsrk	return 61+code	if code==5: return 57\n\treturn 61+code
 seam.lsrk	return 61+code	if code==6: return 57\n\treturn 61+code
+read.lsrk	labi_special(b:,url:) or labi_is(b:,s: url,word: b"exact-process:")	labi_special(b:,url:)

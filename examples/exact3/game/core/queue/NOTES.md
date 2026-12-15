@@ -32,3 +32,33 @@ queue with `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5
 The root evidence still names dc92ac9b and the current pin is 2f0700f0.
 Queue validates its own seven paths against GROUPS.tsv, the pinned Rust
 file lengths and the local K sources in oracle/evidence.py.
+
+## Queue publication
+
+The publication call takes the operation completion, ordered ticks and
+tags, current decoded count and two detached u32 handle arrays. Reserve
+one spare element per insertion. Handle n means the new value when the
+old length was n. Zero status publishes the first events and arguments
+entries, leaving the argument table alone when arguments is zero. Apply
+the trace and refresh flags from that same result. A failed completion
+publishes nothing. Never retain a handle beyond the provider loan.
+
+History may split the packed log between rows. gc_queue_page consumes
+one complete row and returns a payload span or a pending cursor. Thread
+remaining through the pages and call gc_queue_end once. For checkpoint
+cuts use gc_queue_trim with inclusive true on release and false on
+restore. Check confirmation before moving a live pin. Use gc_queue_charge
+for cumulative u64 bytes. No change to frozen layouts.
+
+At aa1a78cb3 the previous aggregate receipt mismatch cleared. The
+170-source join checked with zero diagnostics, and the standalone
+queue projection matched the version from before this merge.
+
+## Loan sizes and guard construction
+
+After a successful gc_queue_begin, obtain the attached guard with
+gc_queue_new_guard. For set_args and send call gc_queue_frame_loan
+before allocating. Zero refuses the request. The wider gc_queue_frame_size
+returns the mathematical byte count even when the writer cannot represent
+it. The writer reserves the all-ones word for failure. Handle tables
+return a separate status so they can publish a full u32 count.

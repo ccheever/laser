@@ -16,18 +16,18 @@ pub(super) fn observe(plan:&CollectionPlan, app:&str) {
     let mut resources=Vec::new();
     for r in &plan.plan().resources {
         let source=plan.plan().str(r.source).as_bytes();
-        resources.extend((source.len() as u32).to_le_bytes());
+        resources.extend((u32::try_from(source.len()).unwrap()).to_le_bytes());
         resources.extend(source);
     }
     emit(format!("clocks {} {} {} {} x{} x{}",clocks.wake,clocks.wall,reads_elapsed_clock(plan),clocks.bits(),hex(&ops),hex(&resources)));
     let Ok(schema)=wire::schema(plan) else {return};
     let Ok(d)=descriptor(plan,app) else {return};
     let c=&d.collections[0];
-    let mut v=vec![c.id,c.shape,c.version,c.fields.len() as u32,
-        c.primary.len() as u32,c.primary[0],c.primary.get(1).copied().unwrap_or(0),
-        c.order.len() as u32,c.order[0].field,u32::from(c.order[0].descending),
+    let mut v=vec![c.id,c.shape,c.version,u32::try_from(c.fields.len()).unwrap(),
+        u32::try_from(c.primary.len()).unwrap(),c.primary[0],c.primary.get(1).copied().unwrap_or(0),
+        u32::try_from(c.order.len()).unwrap(),c.order[0].field,u32::from(c.order[0].descending),
         c.order.get(1).map_or(0,|x|x.field),d.sources.first().map_or(0,|s|s.id),
-        c.prefix_len as u32, c.holding as u32];
+        u32::try_from(c.prefix_len).unwrap(), c.holding as u32];
     for f in c.fields {v.extend([f.number,f.scalar as u32,u32::from(f.nullable)])}
     emit(format!("catalog {} {} {}",hex(&schema),hex(app.as_bytes()),hex(&v.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>())));
 }

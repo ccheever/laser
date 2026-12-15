@@ -29,7 +29,11 @@ fn math(line: &str) {
                 wide(sum),
                 wide(weight),
                 got.raw(),
-                r.0.to_bits()
+                if r.0.is_nan() {
+                    0x7fc00000
+                } else {
+                    r.0.to_bits()
+                }
             );
         }
         _ => panic!("{line}"),
@@ -85,6 +89,8 @@ pub fn cases(lines: Vec<String>) {
         math(&format!("share {t} {w} {d}"));
     }
     for (c, s, n, w, b) in [
+        (0, 0, 0, 0, 0),
+        (0, 1, 0, 0, 0),
         (0, 0, one, one, 0),
         (0, 1, one, one, 1),
         (0, 4, 3 * one, one, 1),

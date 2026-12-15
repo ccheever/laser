@@ -5,7 +5,10 @@ def read(name):
     return Path(name+".lsrk").read_text()
 
 def join(types):
-    text=read("vendor/base/004/text")
+    text=read("vendor/base/005/text")
+    radix=read("vendor/base/005/radix")
+    pull=read("vendor/base/005/pull")
+    string=read("vendor/base/005/json")
     math=read("vendor/base/005/libm/integral")
     wire=read("vendor/core-eval/wire")
     plan=read("vendor/plan/sources")
@@ -13,13 +16,20 @@ def join(types):
           next(l for l in read("vendor/plan/types").splitlines() if l.startswith("const PLAN_NONE:")),
           next(l for l in plan.splitlines() if l.startswith("const PLAN_RUNNER_OWNED_SOURCES:")),
           plan[plan.index("fn plan_semantics_words("):plan.index("@export_abi\npub fn plan_account_field")],
-          text[text.index("pub fn base_scalar("):text.index("// Case data")],
+          text[text.index("pub fn base_scalar("):text.index("const BASE_PAIRS")],
+          text[text.index("fn base_emit("):text.index("@export_abi\npub fn base_case")],
+          text[text.index("pub fn base_encode_scalar("):text.index("// Deduplicate")],
+          radix[:radix.index("@export_abi\npub fn base_padded")],
+          pull[pull.index("// Default serde_json"):],
+          string[string.index("fn base_unit("):string.index("// Escaping")],
+          string[string.index("pub fn base_unquote("):],
           math[:math.index("@export_abi\npub fn base_roundeven")],
           next(l for l in read("vendor/core-eval/strings").splitlines() if l.startswith("const CE_BAD:")),
           *[l for l in wire.splitlines() if l.startswith("const CE_ARITY:")],
           wire[wire.index("pub fn ce_roster("):wire.index("fn ce_jump_op")],
           read("catalog").split("\n",1)[1]]
     data.extend(Path(p).read_text() for p in Path("join.txt").read_text().splitlines()[1:])
+    data.append(read("generator"))
     src="\n".join(data)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum) (\w+)",src,re.M)
     assert len(set(names))==len(names)

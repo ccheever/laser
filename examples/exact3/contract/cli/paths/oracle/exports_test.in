@@ -1,0 +1,23 @@
+from "exports.lsrk" import cli_package_json, cli_namespace
+
+fn cli_json_match(mode: u32, raw, query: Slice[u8], status: i64, answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32, 896]=fixed_new()
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let n=cli_package_json(mode:, s: raw, query:, edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==status and dst.as_slice().eq_at(0,answer)
+
+pub fn test_cli_json_boundary() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32, 7]=fixed_new()
+	var buf: FixedArray[u8, 4]=fixed_new()
+	var dst: FixedArray[u8, 14]=fixed_new()
+	if cli_package_json(mode: 2, s: b"null", query: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=14: return false
+	if cli_package_json(mode: 2, s: b"null", query: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(13))!=-1: return false
+	if cli_package_json(mode: 2, s: b"null", query: b"", edit nodes: nodes.as_mut_slice().take_mut(6), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_package_json(mode: 2, s: b"null", query: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_package_json(mode: 0, s: b"null", query: b"\xff", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_namespace(b"@exact/reading")!=7 or cli_namespace(b"plain")!=0: return false
+	if cli_namespace(b"bad\xff")!=-2: return false
+	return cli_namespace(b"a/b/")==4

@@ -18,14 +18,16 @@ impl SanitizeError {
     }
 }
 pub fn crc32_ieee(data: &[u8]) -> u32 {
-    clip_crc(data).unwrap()
+    let mut parts = data.chunks(1 << 28);
+    let first = clip_crc(parts.next().unwrap_or_default()).unwrap();
+    parts.fold(first, |crc, part| base_crc32(crc, part, false).unwrap())
 }
 fn result(word: u64, bytes: usize, mut dst: Vec<u8>) -> Result<Vec<u8>, SanitizeError> {
     use SanitizeError::*;
     let chunk_type = (word as u32).to_le_bytes();
     Err(match word >> 32 {
         0 => {
-            dst.truncate(word as usize);
+            dst.truncate(usize::try_from(word).unwrap());
             return Ok(dst);
         }
         1 => PayloadTooLarge {
@@ -50,6 +52,18 @@ pub fn sanitize_png(data: &[u8]) -> Result<Vec<u8>, SanitizeError> {
     result(clip_png(data, &mut buf).unwrap(), data.len(), buf)
 }
 pub(crate) fn html(data: &[u8]) -> Result<Vec<u8>, crate::ffi::ExactClipboardStatus> {
+    if !clip_limit(data.len() as u64).unwrap() {
+        let mut rest = data;
+        while !rest.is_empty() {
+            let n = rest.len().min(1 << 26);
+            let next = clip_utf8_window(&rest[..n], n == rest.len()).unwrap();
+            if next < 0 {
+                return Err(crate::ffi::ExactClipboardStatus::InvalidUtf8);
+            }
+            rest = &rest[usize::try_from(next).unwrap()..];
+        }
+        return Err(crate::ffi::ExactClipboardStatus::PayloadTooLarge);
+    }
     let cap = clip_reserve(3, data.len() as u64, 0).unwrap() as usize;
     let mut buf = vec![0; cap];
     let mut link = vec![0; cap];
@@ -78,6 +92,6 @@ pub(crate) fn plain_text(text: &str) -> String {
     let mut buf = vec![0; text.len()];
     let n = clip_plain(text.as_bytes(), &mut buf).unwrap();
     assert_eq!(n >> 32, 0);
-    buf.truncate(n as usize);
+    buf.truncate(usize::try_from(n).unwrap());
     String::from_utf8(buf).unwrap()
 }

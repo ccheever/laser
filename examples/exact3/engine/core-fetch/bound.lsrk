@@ -1,4 +1,4 @@
-// Accumulate the bounded significand as in base snapshot 005, stopping
+// Accumulate the bounded significand as in base snapshot 006, stopping
 // before overflow. A selected spelled number only needs grammar checks.
 fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
 	let neg=s[r.at]==45
@@ -82,7 +82,7 @@ fn fetch_word(s, word: Slice[u8], edit r: FetchWork) -> bool:
 
 // core-http uses the base 002 name for this helper.
 fn base_quad(s: Slice[u8], at: u32) -> u32:
-	return base_hex4(s:, at:)
+	return base_hex4_strict(s:, at:)
 
 // Feed the shared token reader. A failing byte can flush a pending run.
 // Charge the entire emitted chunk before publishing any part of it.

@@ -1,29 +1,29 @@
 file	line	class	was	became	result	seconds	source
 semantics/edits.lsrk	6	1	n>ranges.len/3 or dst.len!=0 or changed.len!=0	true	refused	0	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
-semantics/edits.lsrk	6	1	or	and	refused	1	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
+semantics/edits.lsrk	6	1	or	and	refused	2	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
 semantics/edits.lsrk	6	1	n>ranges.len/3 or dst.len!=0 or changed.len!=0	false	refused	1	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
 semantics/edits.lsrk	6	1	or	and	refused	1	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
 semantics/edits.lsrk	8	1	sources.len==0	true	refused	1	if sources.len==0: return 1
 semantics/edits.lsrk	9	1	sources.len!=n	false	refused	1	if sources.len!=n: return PLAN_INVALID
-semantics/edits.lsrk	9	1	!=	==	refused	1	if sources.len!=n: return PLAN_INVALID
-semantics/edits.lsrk	12	1	true	false	refused	1	if sources[i]>=2 and ((ranges[i*3]>>32)!=0 or (ranges[i*3+1]>>32)!=0): found=true
+semantics/edits.lsrk	9	1	!=	==	refused	2	if sources.len!=n: return PLAN_INVALID
+semantics/edits.lsrk	12	1	true	false	refused	2	if sources[i]>=2 and ((ranges[i*3]>>32)!=0 or (ranges[i*3+1]>>32)!=0): found=true
 semantics/edits.lsrk	12	1	>=	>	refused	1	if sources[i]>=2 and ((ranges[i*3]>>32)!=0 or (ranges[i*3+1]>>32)!=0): found=true
 semantics/edits.lsrk	13	1	not found	true	refused	1	if not found: return 1
 semantics/edits.lsrk	13	1	not	(removed)	refused	1	if not found: return 1
 semantics/edits.lsrk	20	1	i<n*3	false	refused	1	if i<n*3: slot=(i%n)*3+i/n
 semantics/edits.lsrk	20	1	i<n*3	true	refused	1	if i<n*3: slot=(i%n)*3+i/n
 semantics/edits.lsrk	23	1	>=	>	refused	1	if len==0 or (i<n*2 and (all or sources[i%n]>=2)):
-semantics/edits.lsrk	26	1	>	>=	refused	1	if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
-semantics/edits.lsrk	26	1	start>bytes.len or len>bytes.len-start	true	refused	1	if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
+semantics/edits.lsrk	26	1	>	>=	refused	2	if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
+semantics/edits.lsrk	26	1	start>bytes.len or len>bytes.len-start	true	refused	3	if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
 semantics/edits.lsrk	29	1	seen.at(j)==range	true	refused	1	if seen.at(j)==range:
 semantics/edits.lsrk	32	1	at==PLAN_NONE	true	refused	1	if at==PLAN_NONE:
 semantics/edits.lsrk	32	1	at==PLAN_NONE	false	refused	1	if at==PLAN_NONE:
 semantics/edits.lsrk	35	1	not plan_writer_bytes(edit dst:, b: bytes.tail(start).take(len))	false	refused	1	if not plan_writer_bytes(edit dst:, b: bytes.tail(start).take(len)): return PLAN_CAPACITY
 semantics/edits.lsrk	51	1	t.len!=s.len	true	refused	1	if t.len!=s.len: continue
-semantics/edits.lsrk	51	1	!=	==	refused	1	if t.len!=s.len: continue
+semantics/edits.lsrk	51	1	!=	==	refused	3	if t.len!=s.len: continue
 semantics/edits.lsrk	54	1	!=	==	refused	1	if plan_text_byte(text: t, owned:, data:, i: j)!=s[j]:
 semantics/edits.lsrk	63	1	false	true	refused	1	if platforms>65535: return false
-semantics/edits.lsrk	63	1	platforms>65535	true	refused	1	if platforms>65535: return false
+semantics/edits.lsrk	63	1	platforms>65535	true	refused	2	if platforms>65535: return false
 semantics/edits.lsrk	71	1	false	true	refused	1	if id==PLAN_NONE or i>=as_u64(t.rows): return false
 semantics/edits.lsrk	71	1	id==PLAN_NONE or i>=as_u64(t.rows)	true	refused	1	if id==PLAN_NONE or i>=as_u64(t.rows): return false
 semantics/edits.lsrk	71	1	>=	>	SURVIVED	1	if id==PLAN_NONE or i>=as_u64(t.rows): return false
@@ -32,8 +32,8 @@ semantics/edits.lsrk	90	1	>	>=	refused	1	if end<start or end>binds.len: return f
 semantics/edits.lsrk	92	1	pos>=scratch.len	false	refused	1	if pos>=scratch.len: return false
 semantics/edits.lsrk	96	1	pos>=scratch.len	false	refused	1	if pos>=scratch.len: return false
 semantics/edits.lsrk	96	1	pos>=scratch.len	true	refused	1	if pos>=scratch.len: return false
-semantics/edits.lsrk	96	1	false	true	refused	1	if pos>=scratch.len: return false
-semantics/edits.lsrk	100	1	!=	==	refused	1	if start!=binds.len: return false
+semantics/edits.lsrk	96	1	false	true	refused	2	if pos>=scratch.len: return false
+semantics/edits.lsrk	100	1	!=	==	refused	2	if start!=binds.len: return false
 semantics/edits.lsrk	106	1	==	!=	refused	1	if a==PLAN_NONE or b==PLAN_NONE or c==PLAN_NONE or d==PLAN_NONE or e==PLAN_NONE: return false
 semantics/edits.lsrk	106	1	==	!=	refused	1	if a==PLAN_NONE or b==PLAN_NONE or c==PLAN_NONE or d==PLAN_NONE or e==PLAN_NONE: return false
 semantics/edits.lsrk	106	1	a==PLAN_NONE or b==PLAN_NONE or c==PLAN_NONE or d==PLAN_NONE or e==PLAN_NONE	true	refused	1	if a==PLAN_NONE or b==PLAN_NONE or c==PLAN_NONE or d==PLAN_NONE or e==PLAN_NONE: return false

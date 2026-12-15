@@ -18,13 +18,19 @@ pub fn test_gc_views_anchor_admission() -> bool:
 	if not first.found or missing.found or partial.found or invalid.found or truncated.found: return false
 	if first.rect.x!=1.0 or first.rect.y!=2.0 or first.rect.width!=3.0 or first.rect.height!=4.0: return false
 	var other=gc_views_fixture_view()
+	// An empty final anchor has first == used, including at the end of storage.
+	if gc_view_with_anchor(edit view: other, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"abcdef", rect:)!=0: return false
+	if gc_view_with_anchor(edit view: other, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"", rect:)!=0: return false
+	let empty=gc_view_tick_anchor(view: other, table: table.as_slice(), names: names.as_slice(), name: b"")
+	if not empty.found or empty.rect.y!=2.0 or other.bytes!=6: return false
+	other=gc_views_fixture_view()
 	issuer.last=18446744073709551615
 	return gc_view_with_anchor(edit view: other, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"", rect:)==3 and other.anchors==0
 
 pub fn test_gc_views_scene() -> bool:
 	var view=gc_views_fixture_view()
 	if gc_view_linear_scene(view) or not gc_view_check_scene(view:, supported: false): return false
-	let _=gc_view_lit(edit view:)
+	if not gc_view_lit(edit view:): return false
 	if not gc_view_linear_scene(view) or gc_view_check_scene(view:, supported: false): return false
 	if not gc_view_check_scene(view:, supported: true): return false
 	let size=gc_view_tick_size_points(view)

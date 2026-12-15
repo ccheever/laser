@@ -1,0 +1,5 @@
+file	line	was	became	reason
+positioned.lsrk	254	<	<=	At zero reach either signed saturation operation changes x by zero.
+position.lsrk	3	!=	==	Padding edge and scrollport methods ignore the ratio flag. It is read only during aspect-ratio sizing.
+position.lsrk	107	lb_pw(row:,i: 18)==0	false	The initial vertical routing packet has zero offset, no containing block, a static owner and zero coordinates. Forwarding those fields gives the same zero payload.
+wire.lsrk	5	<	<=	Every four-byte packet is already refused. Even the shortest operation requires a 72-byte packet.

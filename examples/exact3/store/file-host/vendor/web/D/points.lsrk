@@ -1,0 +1,46 @@
+// One path per sorted batch. State holds the next request, phase,
+// end of the bracket, end of the reached prefix, next probe, any hit.
+// 1 seeks the first key. 2 requests another key, 3 its filter result,
+// 4 marks the tail held for the injected defect, 5 reads the prefix,
+// 6 asks for the block descriptor. 0 completes. Read failure aborts.
+@export_abi
+pub fn sw_run_points(edit c: Slice[u32], count: u32, key, first, next: Slice[u8], size: u32, has_next, found, hit, no_filter, long_holds: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=6 or c[0]>count: return SW_NONE
+	if c[1]==1:
+		if found:
+			c[1]=2
+			c[2]=c[0]
+			c[3]=c[0]
+			c[4]=c[0]
+			c[5]=0
+			return 6
+		if c[0]>=count: return SW_NONE
+		c[0]+=1
+		c[1]=0
+	if c[1]==2:
+		let at=c[2]
+		if at<count and (at==c[0] or not has_next or sa_compare(a: key, b: next)<0):
+			c[2]+=1
+			if size<=4096 or (c[3]==at and sa_compare(a: key, b: first)==0): c[3]+=1
+			if c[2]<count: return 2
+		c[1]=3
+		if long_holds and c[3]<c[2]: return 4
+	if c[1]==4:
+		if hit: c[5]=1
+		c[4]+=1
+		c[1]=3
+	if c[1]==3:
+		if c[5]==0 and c[4]<c[3]:
+			c[1]=4
+			return 3
+		c[1]=5
+		if c[5]!=0 or (no_filter and c[3]>c[0]): return 5
+	if c[1]==5:
+		if c[2]<=c[0] or c[2]>count: return SW_NONE
+		c[0]=c[2]
+		c[1]=0
+	if c[1]!=0: return SW_NONE
+	if c[0]==count: return 0
+	c[1]=1
+	return 1

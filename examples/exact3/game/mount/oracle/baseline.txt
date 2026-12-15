@@ -1,0 +1,11 @@
+forecast_due 200000 waits per sample, ns, Rust object 192 B, K interval/minimum/asking + result words 40 B
+pair 0 rust 2467375 k 11819584
+pair 1 rust 15053417 k 1900000
+pair 2 rust 2462416 k 1915625
+pair 3 rust 2860458 k 25351292
+pair 4 rust 2478166 k 4180083
+pair 5 rust 19799000 k 40235834
+pair 6 rust 2462625 k 1920500
+pair 7 rust 15666042 k 1943000
+pair 8 rust 22561084 k 1909250
+

@@ -76,3 +76,30 @@ pub fn test_mcp_paths() -> bool:
 	let b=mcp_paths(s: b" [{\"action\":{\"files\":[{\"file\":\"a\"},{\"file\":\"\"},{\"file\":\"c\"}]}},\"b\",[null,\"d\"]]", fix: true, edit dst: dst.as_mut_slice())
 	let expected=b"{\"action\":{\"files\":[{\"file\":\"<outside-workspace>\"},{\"file\":\"b\"},{\"file\":\"d\"}]}}"
 	return b==as_u64(expected.len) and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
+
+pub fn test_mcp_publish_cap() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	st[0]=1
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 0)!=1 or st[4]!=1: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 0)!=1 or st[4]!=1: return false
+	st[0]=0
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 0)!=1 or st[4]!=1: return false
+	st[0]=0xffffffffffffffff
+	st[4]=0xffffffffffffffff
+	return mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 0)==1 and st[4]==0xffffffffffffffff
+
+pub fn test_mcp_publish_saturation() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	let last: u64=0xffffffffffffffff
+	st[5]=last
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 1, fields: 1, entries: 0)!=1: return false
+	if st[5]!=last or st[6]!=1 or st[7]!=1 or st[8]!=1: return false
+	st[5]=last-1
+	st[6]=last-3
+	st[7]=last-4
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 2, fields: 4, entries: 0)!=1: return false
+	if st[5]!=last or st[6]!=last-1 or st[7]!=last: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 2, fields: 1, entries: 0)!=1: return false
+	return st[5]==last and st[6]==last and st[7]==last and st[8]==3 and st[4]==3

@@ -5,5 +5,5 @@ def install(grid):
     original=path.read_text()
     header=original[:original.index('/// Determine the grid')].replace('use crate::style::{as_self, resolve_alignment};','')
     helpers='\n'.join(Path('lanes/oracle/adapter',f+'.rs').read_text() for f in ('pick','rules'))
-    frame=original[original.index('#[derive(Clone, Copy)]\nstruct LanesItem'):]
+    frame=Path("lanes/oracle/adapter/frame.rs").read_text()
     path.write_text(header+helpers+'\n'+frame)

@@ -13,3 +13,6 @@ base/lz.lsrk	131	<	<=	The extra insertion at stop reads four valid bytes from ip
 base/roll_at.lsrk	20	late==0	false	When late is zero the only due i is now. Both explicit and implicit calls thus use now for both draws, even under the fault.
 base/roll_at.lsrk	35	false	true	Changing the fault argument for the played history cannot change a draw. With late zero the provider uses the current clock and never reads fault.
 delivery/policy.lsrk	72	<	<=	The surviving comparison is before < item. A row occurs once and different tags have different high words, so before cannot equal item. The prior < tick mutation is refused.
+delivery/loan.lsrk	6	>	>=	At equality the cap and the original need are both 1048576.
+delivery/loan.lsrk	6	1048576	1048575	Only the comparison threshold changes. The extra capped size of 1048576 already equals the returned size.
+base/world_chance.lsrk	26	0	1	Every clock branch sets draw before it is read. Invalid text returns before this initializer.

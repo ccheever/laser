@@ -1,0 +1,11 @@
+spanruns	span_bit	mask[row/64]>>(row%64)	mask[row/64]>>(row%63)
+spanruns	span_start	value: base+row	value: row
+spanruns	span_empty	if runs==0: return 0	if runs==0: return 4
+spanruns	span_size	return 4+runs*8	return 4+runs*4
+spanruns	span_bytes	dst[at+i]=as_u8(value>>(i*8))	dst[at+i]=as_u8(value>>(i*7))
+restore	restore_allocator	if slot>=components:	if slot>components:
+restore	restore_max	if changed>18446744073709551615-total:	if changed>=18446744073709551615-total:
+foreigncap	capture_shape	if current!=captured: return false	if current==captured: return false
+foreigncap	capture_kind	if entries[at]==0: return false	if entries[at]==1: return false
+foreigncap	capture_edges	if entries[at+1]!=entries[at+2]: return false	if entries[at+1]==entries[at+2]: return false
+foreigncap	capture_descriptor	if entries.len%3!=0: return false	if entries.len%2!=0: return false

@@ -16,7 +16,19 @@ fn lit(b: impl AsRef<[u8]>) -> String {
     }
     s + "\""
 }
+mod generated;
 fn main() {
+    let args: Vec<_> = std::env::args().collect();
+    if args.len() == 4 {
+        return generated::run(&args[1], args[2].parse().unwrap(), args[3].parse().unwrap());
+    }
+    #[cfg(adapter)]
+    {
+        let last = (u32::MAX as usize) / 4096;
+        assert_eq!(locales_projection::format_capacity(last), Some(last * 4096));
+        assert_eq!(locales_projection::format_capacity(last + 1), None);
+        assert_eq!(locales_projection::format_capacity(usize::MAX), None);
+    }
     times();
     string_cases::run();
     format_cases::run();
@@ -496,6 +508,22 @@ fn directions() {
         "ar-t-h0",
         "ar-t-h0-foo",
         "ar-t-foo",
+        "de-Adlm-A-💬-Arab-h0-ABCDE-IL",
+        "ar-a-💬",
+        "ar-a-💬-ok",
+        "ar-a-ok-💬",
+        "ar-a-💬-u-ca",
+        "ar-x-💬-ok",
+        "ar-t-💬-ok",
+        "ar-u-💬-ok",
+        "ar-a-⚑-ab-x-1",
+        "ar-a-ok-!",
+        "ar-a-ok-!!",
+        "ar-a-ok-!!!!!!!!",
+        "ar-a-ok-!!!!!!!!!",
+        "ar-a-!-ok",
+        "ar-a-!1-ab",
+        "ar-a-💬-A-ab",
         "ar-1901",
         "ar-1901-1994",
         "ar-abcde-abcdf",

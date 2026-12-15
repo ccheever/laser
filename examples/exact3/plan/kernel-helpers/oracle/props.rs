@@ -38,7 +38,8 @@ fn case(id: u16, v: V) {
                     (6, 8)
                 }
                 R::Float(f) => {
-                    expected = f.to_le_bytes().into();
+                    let canonical=if f.is_nan() { f64::from_bits(0x7ff8_0000_0000_0000) } else { f };
+                    expected = canonical.to_le_bytes().into();
                     (7, 8)
                 }
             }

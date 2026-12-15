@@ -31,7 +31,8 @@ fn plan_texts_is(data: Slice[u8], x: PlanText, s: Slice[u8]) -> bool:
 	let t=data.tail(x.offset)
 	return base_compare(a: t.take(x.len), b: s)==0
 
-fn plan_texts_space(c: u32) -> bool:
+@export_abi
+pub fn plan_texts_space(c: u32) -> bool:
 	if c>=9 and c<=13: return true
 	if c>=8192 and c<=8202: return true
 	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288

@@ -11,7 +11,9 @@ impl ViewPort {
         k::ch_lease(&self.0).unwrap()
     }
     pub fn take(&mut self, engine: &mut Engine<'_, impl Store>) -> Answer {
-        self.read(engine, 0, 15, &[])
+        let mut h = vec![0; 8];
+        let cmd = k::ch_take(&self.0, &mut h).unwrap();
+        self.execute(engine, 0, 15, &[], cmd, h)
     }
     pub fn read(
         &mut self,
@@ -28,6 +30,17 @@ impl ViewPort {
             }
             h.resize(h.len() * 2, 0);
         };
+        self.execute(engine, grant, op, b, cmd, h)
+    }
+    fn execute(
+        &mut self,
+        engine: &mut Engine<'_, impl Store>,
+        grant: u64,
+        op: u8,
+        b: &[u8],
+        cmd: u32,
+        mut h: Vec<u64>,
+    ) -> Answer {
         let id = h[5];
         let result = match cmd {
             7 => engine

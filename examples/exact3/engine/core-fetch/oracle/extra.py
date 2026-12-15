@@ -1,4 +1,5 @@
 """Generate K assertions from Rust results at the other ABI entries."""
+from fixtures import verify
 from replay import work, Path, cases, blob, json, re
 
 def lit(s):
@@ -60,7 +61,7 @@ def generate():
                f'return code=={code} and '+' and '.join(checks)]
         other+=test(f'link_{i}',body)
     path=Path('oracle/requests.jsonl')
-    path.write_bytes((work/'requests.jsonl').read_bytes())
+    path=verify(path,(work/'requests.jsonl').read_bytes())
     for i,line in enumerate(path.read_text().splitlines()):
         x=json.loads(line)
         r=x['result']
@@ -74,7 +75,7 @@ def generate():
                 checks.append(matches('output',f't[{10+j*2}]',f't[{11+j*2}]',text))
         other+=test(f'request_{i}',body+['return '+' and '.join(checks)])
     path=Path('oracle/failures.jsonl')
-    path.write_bytes((work/'failures.jsonl').read_bytes())
+    path=verify(path,(work/'failures.jsonl').read_bytes())
     for i,line in enumerate(path.read_text().splitlines()):
         x=json.loads(line)
         check='n>0 and output[0]==0'

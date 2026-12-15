@@ -63,3 +63,41 @@ succeeds. The content paths, source line counts, runtime trace, vector
 hash and unchanged tests were checked separately. No declaration edit
 is requested. The no-content setup case needs the checkpoint owner's
 trace before the test file can be credited in full.
+
+## Request interfaces on 2f0700f0
+
+No shared type changes. For an open game, pass the ordered six-word
+descriptors and starting pairs to `gc_content_setup_request`. Start in
+state zero with no failure. Resume with the returned next state and the
+operation's failure bit. Action 1 checks the source, 2 calls the indicated
+hook with the selected start, 3 prepares a session and 4 checks pending
+edits when no session exists. Action 5 discards the staged roots and
+returns the original failure. Publish only after action zero.
+
+For a read, let `gc_content_provider` choose a directory. Retain the
+returned dependency before dispatch, including on misses. Pass the
+result to `gc_content_read_request`. Zero issues no operation, one asks
+for a typed decode of the byte span, two asks for a clone of the slot.
+Feed success to `gc_content_read_complete`. The transport ABI uses four
+words per entry, holding type and key hashes, then payload and spelling
+spans. Unpack returns offsets into the input and pack takes offsets into
+the supplied pool. A span packs length above offset.
+
+## Combined validation after the request protocol changes
+
+At 9a723f226 the 140-source build with these six Content files passes
+native64 and wasm32. Lean approved 4,927 of 9,050 sites per target.
+The group ledger command still stops on Delivery's prior compiler pin.
+
+## Audit at aa1a78cb3
+
+The combined ledger now accepts each group's receipt separately and
+normalizes the group's wc -l counts back to the assignment counts.
+Content reports 3,711 newlines across nine files. The lead's aggregate
+uses 3,720 assigned lines. The group receipt is written to the run's
+scratch directory. No source or receipt in the checkout changes.
+
+History now implements `gc_checkpoint_open` on GcSim and a pin table.
+The Rust game in tests/content.rs lines 245–252 still opens its typed
+roots through Rust without entering a Content binding. See
+repro/checkpoint.py. No shared type changes requested.

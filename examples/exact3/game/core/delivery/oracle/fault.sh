@@ -7,11 +7,12 @@ trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work"
 case ${1:-delivery} in
   delivery)
-    head -3 base/join | xargs cat > "$work/trial.lsrk"
+    xargs cat < base/join > "$work/trial.lsrk"
     (cd delivery && xargs cat < join && cat oracle/{replay,private,vectors}.lsrk) >> "$work/trial.lsrk"
     ;;
   base|garden)
     xargs cat < base/join > "$work/trial.lsrk"
+    cat delivery/loan.lsrk >> "$work/trial.lsrk"
     python3 delivery/oracle/base_replay.py >> "$work/trial.lsrk"
     if [[ $1 == garden ]]; then
         cat base/roll_at.lsrk delivery/oracle/garden.lsrk >> "$work/trial.lsrk"
@@ -28,7 +29,7 @@ if [[ ${1:-delivery} == garden || ${FAULT_NATIVE:-0} == 1 ]]; then
 else
     awk '/^pub fn test_gc_/ {print "@export_abi"} {print}' trial.lsrk > exported.lsrk
     "$LASER" build exported.lsrk --lean --dev --target=wasm32 -o trial.wasm \
-        --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576
+        --wasm-ld-arg -zstack-size=1048576
     # A flipped table-growth test can leave size stuck at zero. Limit
     # the Wasm execution only. The unmodified suite takes <1 CPU second.
     (ulimit -t 5; exec node "$runner")
