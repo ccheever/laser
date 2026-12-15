@@ -126,3 +126,9 @@ rust peak RSS 2656 KiB
 k 100000 calls 20197826 ns
 k peak RSS 2700 KiB
 ```
+
+A branch-wide whitespace check reported “new blank line at EOF” for
+vendor/svg/common.lsrk, named.lsrk and syntax.lsrk. All three match
+svg-parse/vendor/color at d24040ac byte for byte. They retain those
+lines to satisfy the unchanged snapshot rule. The rest of the diff
+passes the whitespace check.
