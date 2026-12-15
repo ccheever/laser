@@ -83,7 +83,7 @@ The fixed seeds run by `./check.sh` are separate from that sample.
 ## Scaffolding
 
 The Rust generator is 120 lines, the committed vectors
-274 lines, the private K tests 66 lines and the Rust benchmark
+274 lines, the private K tests 85 lines and the Rust benchmark
 35 lines. The runner uses 225 lines of Python, 11 lines of Node
 and 5 shell lines. The Rust adapter, build and client sources total
 246 lines. Generated ABI files stay in the build directory.
