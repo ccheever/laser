@@ -12,7 +12,7 @@ function span(offset,ptr,n){
     memory().writeUInt32LE(n,ret+offset+4)
     return ret+offset
 }
-let pairs=0,blobs=0
+let pairs=0,blobs=0,histories=0
 for(const line of readFileSync("vectors","utf8").split("\n")){
     const [op,...fields]=line.split(" ")
     if(op==="loaded"){
@@ -25,6 +25,17 @@ for(const line of readFileSync("vectors","utf8").split("\n")){
         assert.equal(memory().readUInt32LE(data+8),1)
         assert.equal(memory().readUInt32LE(data+12),current)
         pairs++
+    }
+    if(op==="sealed"){
+        const [kind,setup,current,fill,digest,size]=fields.map(BigInt)
+        const dst=span(48,data,Number(size)+4)
+        assert.equal(k.laser_gc_content_blob_history(kind,Number(setup),Number(current),Number(fill),dst,ret),0)
+        assert.equal(memory().readUInt32LE(ret+24),0)
+        assert.equal(memory().readBigUInt64LE(ret),kind)
+        assert.equal(memory().readBigUInt64LE(ret+8),digest)
+        assert.equal(memory().readUInt32LE(data),Number(size))
+        assert.deepEqual(memory().subarray(data+4,data+Number(size)+4),Buffer.alloc(Number(size),Number(fill)))
+        histories++
     }
     if(op==="maker"){
         const [n,fill,digest,width]=fields.map(BigInt)
@@ -40,5 +51,5 @@ for(const line of readFileSync("vectors","utf8").split("\n")){
         blobs++
     }
 }
-assert(pairs>=3 && blobs>=10)
-console.log(pairs+2*blobs)
+assert(pairs>=3 && blobs>=10 && histories>=8)
+console.log(pairs+2*blobs+histories)

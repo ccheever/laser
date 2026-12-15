@@ -711,3 +711,13 @@ The paired-word generator first attempted to encode a Rust tuple,
 which has no Data implementation (E0277). Encoding its two values
 through stock Data matched all one million cases. The owned digest
 and Blob history comparisons each matched one million cases as well.
+
+[Observed] Each of the three NoContentSetup observations now includes
+Args.bytes at setup, after admission, on open and after load. The third
+uses u32::MAX. All three passed alongside History's own replay. Eight
+computed Blob observations use two different makers, argument changes
+including zero and u32::MAX, and identical setup and current values.
+The stock accessor checks pointer identity across checkpoint, fork
+and restore and compares the loaded bytes. Each original world ran
+setup once. Opened and loaded worlds each reported zero setups.
+The adapted and stock oracle streams matched byte for byte.

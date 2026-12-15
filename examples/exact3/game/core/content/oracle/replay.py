@@ -73,6 +73,17 @@ for line in vectors.splitlines():
 	if data.as_slice().read_u32_le(0)!={count} or data[4]!={fill} or data[{int(size)-1}]!={fill}: return false
 	return gc_content_owned_digest(kind: 7, value: data.as_slice())=={digest}
 ''')
+for line in vectors.splitlines():
+    if not line.startswith("sealed "): continue
+    _,kind,setup,current,fill,digest,n,first,last,setups,opens,loads=line.split()
+    assert [setups,opens,loads]==['1','0','0']
+    tests.append(f'''pub fn test_gc_content_sealed_{setup}_{fill}() -> bool:
+	var data: FixedArray[u8, {int(n)+4}]=fixed_new()
+	let r=gc_content_blob_history(kind: {kind}, setup: {setup}, current: {current}, value: {fill}, edit bytes: data.as_mut_slice())
+	if r.code!=0 or r.digest!={digest} or r.id!={kind} or r.count!={int(n)+4}: return false
+	if data.as_slice().read_u32_le(0)!={n} or data[4]!={first} or data[{int(n)+3}]!={last}: return false
+	return gc_content_hash(data.as_slice())==r.digest
+''')
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)

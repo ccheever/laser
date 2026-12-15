@@ -42,7 +42,7 @@ fn main() {
         if let Some((before, after)) = expected {
             assert_eq!(
                 dst.as_slice(),
-                [encode(&before),encode(&after)].concat(),
+                [encode(&before), encode(&after)].concat(),
                 "pair {i} {seed:016x}"
             );
             pair_ok += 1;
