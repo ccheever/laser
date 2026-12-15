@@ -117,3 +117,14 @@ the domain fold to a K call in the adapter. The observer keeps the
 corresponding reference fold. Both updated modules type-checked. The
 committed digest was harvested before that refactoring. The full check
 rebuilds the observer and checks the digest.
+
+## Integration result
+
+The stock, observer and adapter candidates have SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The original corpus assertion fails at line 1 in every build.
+The stock and adapter passed the same 482 tests, failed the same
+one and ignored the same six. The failing census took 8.04 seconds
+in stock Rust and 243.72 seconds with the adapter. Both were debug
+Cargo runs on a shared machine. Repeated graph projection and eager
+provider calls are likely contributors. I did not isolate their costs.

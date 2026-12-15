@@ -30,3 +30,13 @@ indexing. A row query may append a detached NodesRow to the projection.
 That copy preserves the binding and handler ranges in the original plan.
 The visibility census takes concatenated UTF-8 bytes and explicit key
 sizes so embedded zero bytes cannot create an extra key.
+
+## Integration
+
+With the four Rust bodies replaced, the unchanged core-plan suite has
+457 passes and one failure. The dependent exact-core-cost has 25 passes
+and six ignored. The failing app_and_declared_fixture_plans reports a
+different first line. The candidate contains 83 apps and 103 plans. The
+committed census has 81 apps and 101 plans. The two additional primary
+entries are frame and web-fixture/routes/appearance. Leave the upstream
+ledger unchanged.
