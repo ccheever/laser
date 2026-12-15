@@ -38,7 +38,8 @@ fn cp_join(o,before,after: gp_P,style: cp_Style,t: gp_T,edit patch: Arena[gp_P],
 		if not gp_arc(edit pts: patch,o:,a:,b: tip,t:,edit left:): return false
 		return gp_arc(edit pts: patch,o:,a: tip,b:,t:,edit left:)
 	if style.join==0 and denom>gp_zero:
-		let m=gp_times(p: total,k: gp_two*half*half/denom)
+		let twice: f32=gp_two*half
+		let m=gp_times(p: total,k: twice*half/denom)
 		let limit=half*style.miter
 		if gp_norm(m)<=limit*limit:
 			if not patch.push(gp_add(a: o,b: m)): return false

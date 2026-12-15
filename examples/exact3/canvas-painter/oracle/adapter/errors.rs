@@ -1,70 +1,40 @@
-fn error(code:u32,h:&[u64],source:&str)->CanvasError{
+impl std::fmt::Display for CanvasError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (tag, reason, cap) = match self {
+            Self::Malformed(s) => (0, s.as_str(), 0),
+            Self::Unsupported(s) => (1, *s, 0),
+            Self::Exhausted(s) => (2, *s, 0),
+            Self::Over(s, cap) => (3, *s, *cap),
+        };
+        let mut bytes = vec![0; reason.len() + 256];
+        let n = cp_display(tag, reason.as_bytes(), cap, &mut bytes).map_err(|_| std::fmt::Error)?;
+        f.write_str(std::str::from_utf8(&bytes[..n as usize]).map_err(|_| std::fmt::Error)?)
+    }
+}
+impl std::error::Error for CanvasError {}
+
+fn error(code: u32, h: &[u64], source: &str) -> CanvasError {
     use CanvasError::*;
-    let (at,n,left)=(h[19],h[20],h[21]);
-    let op=||Op::from_code(h[13] as u32).unwrap().name();
-    let reason=match code{
-        1=>return Malformed("empty backing store".into()),
-        2=>return Malformed(format!("record at byte {at} counts {n} operands; {left} remain")),
-        3=>return Malformed("shorter than its header".into()),
-        4=>return Malformed("not a canvas list".into()),
-        5=>return Malformed(format!("version {at}, this host reads 1")),
-        6=>return Malformed(format!("record at byte {at} is truncated")),
-        7=>return Malformed(format!("unknown opcode {} at byte {at}",h[13])),
-        8=>return Malformed(format!("{} with {n} operands at byte {at}",op())),
-        9=>"non-finite operand",
-        10=>"unknown enum operand",
-        11=>"operand exceeds the painter's finite range",
-        12=>"expected a positive length",
-        13=>"colour operands outside their range",
-        14=>"invalid object id",
-        15=>"negative gradient radius",
-        16=>"gradient id already defined",
-        17=>"expected a stop offset from zero to one",
-        18=>"expected alpha from zero to one",
-        19=>"expected paired nonnegative dash lengths",
-        20=>"fewer than nine operands",
-        21=>"image id already defined",
-        22=>"unknown repetition",
-        23=>"pattern was not defined",
-        24=>"expected a non-negative shadow blur",
-        25=>"gradient was not defined",
-        26=>"matrix exceeds the painter's finite range",
-        27=>"image rectangle exceeds the painter's finite range",
-        28=>"image was not defined",
-        29=>"expected x y w h and w × h pixels",
-        30=>"expected 32-bit pixels",
-        31=>return Malformed("image dimensions are zero or do not match its pixels".into()),
-        32=>return Malformed(format!("image source {source:?} was already supplied")),
-        34=>"rectangle exceeds the painter's finite range",
-        40=>return Unsupported("setLineDash without the dash unit"),
-        41=>return Unsupported("FillText"),
-        42=>return Unsupported("StrokeText"),
-        43=>return Unsupported("setLineDash stroke complexity"),
-        44=>return Unsupported("an image its host has not supplied"),
-        45=>return Unsupported("imageSmoothingQuality medium, shrinking"),
-        46=>return Unsupported("imageSmoothingQuality high"),
-        47=>return Unsupported("a pattern with a singular matrix"),
-        48=>return Unsupported("a shadow of a gradient, pattern or image"),
-        49=>return Unsupported("a shadow under an operator"),
-        51=>return Exhausted("a clip"),
-        52=>return Exhausted("dash lengths"),
-        53=>return Exhausted("an image source"),
-        54=>return Exhausted("a gradient stop"),
-        55=>return Exhausted("a gradient stop snapshot"),
-        56=>return Exhausted("a clear"),
-        57=>return Exhausted("a stroke centerline"),
-        58=>return Exhausted("a dashed stroke outline"),
-        59=>return Exhausted("a stroke outline"),
-        61=>return Over("decoded image bytes",IMAGE_BYTES),
-        62=>return Over("shadow blur samples a callback",BLUR_SAMPLES),
-        63=>return Exhausted("a flattened image"),
-        64=>return Exhausted("image data"),
-        65=>return Exhausted("a path verb"),
-        66=>return Exhausted("a flattened path"),
-        67=>return Exhausted("a shadow outline"),
-        68=>return Exhausted("a flattened rectangle"),
-        90=>return Exhausted("allocation"),
-        _=>panic!("unknown status {code}")
+    if code >= 40 {
+        // Const strings are required by the Rust interface.
+        let reason = REASONS[code as usize];
+        return match code {
+            40..=49 => Unsupported(reason),
+            61 => Over(reason, IMAGE_BYTES),
+            62 => Over(reason, BLUR_SAMPLES),
+            _ => Exhausted(reason),
+        };
+    }
+    let quoted;
+    let name = if code == 32 {
+        quoted = format!("{source:?}");
+        quoted.as_str()
+    } else {
+        Op::from_code(h[13] as u32).map_or("", |op| op.name())
     };
-    Malformed(format!("{}: {reason}",op()))
+    let mut dst = vec![0; name.len() + 256];
+    let n = cp_error(h, code, name.as_bytes(), &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    dst.truncate(n as usize);
+    Malformed(String::from_utf8(dst).unwrap())
 }

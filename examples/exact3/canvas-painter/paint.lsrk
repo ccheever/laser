@@ -11,7 +11,8 @@ fn cp_blur(h: Slice[u64],path: u32,sigma: f32) -> u64:
 	facets no_gc, fuel
 	if sigma>gp_limit: return cp_BLUR+1
 	let pi: f32=3.141592653589793
-	let d=gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
+	let scaled: f32=sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)
+	let d=gp_uint(scaled+gp_half)
 	let r=u32_to_f64(3*(d/2+1))
 	var area: u64=1
 	let n=as_u32(h[path])

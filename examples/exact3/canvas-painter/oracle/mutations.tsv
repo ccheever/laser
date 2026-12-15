@@ -11,3 +11,9 @@ clear	extra1	(x+32768)/65536	(x+0)/65536
 radial	extra2	r+dr*u>=0.0	r+dr*u<0.0
 conic	extra3	phi=gp_one-phi	phi=gp_half-phi
 blur	extra6	cp_BLUR: u64=2097152	cp_BLUR: u64=2097152000
+retry	retry	h[24]=end	h[24]=end+1
+image_credit	image_credit	count>(cp_IMAGE_BYTES-h[9])/4	count>=(cp_IMAGE_BYTES-h[9])/4
+snapshot	snapshot	as_u64(n)*3): return 55	as_u64(n)*2): return 55
+double	double	packet[0]=packet[0]+1	packet[0]=packet[0]+2
+dash_credit	dash_credit	if points>left: return 18446744073709551615	if points>=left: return 18446744073709551615
+message	error_buffer	b"unknown opcode "	b"unknown opCode "
