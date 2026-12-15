@@ -22,10 +22,8 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 ## Update 6 in progress
 
 The 335a4d45 library linked with all six groups and the new stored
-responses. The combined suite, checks vectors, targeted mutations
-and timings below have been regenerated. The lead package comparison
-is current. The archive results are current. Waits and carriers are running again. Their
-earlier results below belong to 91ed8193.
+responses. Checks, archive, sources and waits have run again.
+The carrier and editing checks are still in progress.
 
 ## Results
 
@@ -42,7 +40,9 @@ earlier results below belong to 91ed8193.
 
 * Archive passed all 120 cases on each arm. Its check caught 33
   targeted faults and 24 skipped calls. Both oversized routing cases
-  passed. The archive comparison found no changed test outcomes. One million inserts ended
+  passed. Omitting close left a directory even though the test
+  returned zero. The normal archive comparison found no changed
+  test outcomes. One million inserts ended
   with 593,764 spills, 406,199 replacements and 37 live rows.
   A million encodings and a million segment inputs matched Rust.
   Stock and archive-linked runs passed all 14 host-engine tests.
@@ -51,10 +51,11 @@ earlier results below belong to 91ed8193.
   run. I verified the actual browser link and corrected the staging.
   See [the archive run](oracle/runs/archive.json).
 
-* On 91ed8193 waits passed all 140 portable cases. Its native comparison matched
-  14 Plan images and rejected all eight missing adapter calls. Six
-  generated workloads ran one million trials each. The mutation
-  run rejected 198 of 200 changes, with the two equivalent survivors
+* Waits passed all 143 portable cases. Its native comparison matched
+  14 Plan images and rejected eight omitted calls and nine Rust
+  substitutions. Nine generated workloads ran one million trials
+  each. The run rejected 14 audit changes and 291 of 293 sampled
+  mutations, with the two equivalent survivors
   described in waits/mutation-survivors.tsv. Session and host-engine
   together reported 446 passes, 11 failures and 73 ignored. Both
   hourly web cases passed separately. The failure list matched the
