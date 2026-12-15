@@ -59,6 +59,8 @@ def integrate(here, out, root, run, env, timings=False):
     replace('command','    if args == ["--resident"]', '        return crate::resident', 'args')
     replace('command','    let (mut out, mut looks', '    let (description, dir)')
     replace('command','    let (_bundle_lock, staging)', '    println!(\n        "{} files checked','publish')
+    replace('command','fn lock_bundle(', 'fn bundle_parent(', 'lease')
+    replace('command','/// Opens a temporary file', 'fn publication_failed(', 'stage')
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')

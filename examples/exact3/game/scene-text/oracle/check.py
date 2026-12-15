@@ -216,6 +216,8 @@ mutants=[
     ('transport', 'if c<32:', 'if c<=32:'),
     ('transport', 'if not held: return true', 'if held: return true'),
     ('transport', 'flag==0 or flag==7', 'flag==0 and flag==7'),
+    ('transport','job[2]<1023','job[2]<1022'),
+    ('transport','last==2 and status==2','last==2 and status==1'),
     ('transport', 'if job[1]==3', 'if job[1]==0'),
     ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
     ('transport', 'if failed or last>6', 'if failed and last>6'),

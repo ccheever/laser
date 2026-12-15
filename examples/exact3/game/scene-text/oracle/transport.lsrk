@@ -280,3 +280,39 @@ pub fn test_st_session() -> bool:
 		if st_session(edit job: job.as_mut_slice(), completion: 2)!=6: return false
 	job[0]=1
 	return st_session(edit job: job.as_mut_slice(), completion: 1)==5
+
+fn st_file_trace(publish, direct, staging: bool, fault_at: u32, trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,4]=fixed_new()
+	var status: u32=0
+	for i in 0..<trace.len:
+		let op=st_files(edit job: job.as_mut_slice(), publish:, direct:, staging:, status:)
+		if op!=as_u32(trace[i]): return false
+		status=as_u32(i==fault_at)
+	return true
+
+pub fn test_st_file_jobs() -> bool:
+	facets no_gc, fuel
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 99, trace: b"\x01\x02\x03\x04\x05\x01\x02\x03\x04\x05\x0e"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 0, trace: b"\x01\x08\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: false, fault_at: 1, trace: b"\x01\x02\x03\x06\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 6, trace: b"\x01\x02\x03\x04\x05\x01\x02\x03\x06\x07\x08\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 4, trace: b"\x01\x02\x03\x04\x05\x06\x08\x09"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 99, trace: b"\x0b\x0c\x0b\x0c\x0d\x0e"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 2, trace: b"\x0b\x0c\x0b\x12"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 4, trace: b"\x0b\x0c\x0b\x0c\x0d\x12"): return false
+	if not st_file_trace(publish: true, direct: true, staging: false, fault_at: 99, trace: b"\x0f\x10\x11\x0f\x10\x11\x0e"): return false
+	if not st_file_trace(publish: true, direct: true, staging: false, fault_at: 2, trace: b"\x0f\x10\x11\x12"): return false
+	var job: FixedArray[u32,4]=fixed_new()
+	if st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 0)!=1: return false
+	for i in 0..<1023:
+		if st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 2)!=1: return false
+	if job[2]!=1023 or st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 2)!=9: return false
+	if st_lease(last: 0, flags: 1, status: 0)!=11: return false
+	if st_lease(last: 2, flags: 0, status: 2)!=9: return false
+	if st_lease(last: 2, flags: 8, status: 0)!=7: return false
+	if st_lease(last: 5, flags: 0, status: 3)!=6: return false
+	for i in 1..<7:
+		if st_lease(last: i, flags: 0, status: 1)!=10: return false
+		if i<6 and st_lease(last: i, flags: 6, status: 0)!=i+1: return false
+	return st_lease(last: 6, flags: 0, status: 0)==8
