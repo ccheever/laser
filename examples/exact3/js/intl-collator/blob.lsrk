@@ -66,7 +66,7 @@ fn jc_lookup_id(b: Slice[u8], table: Slice[u32], k: u32, locale, attr: Slice[u8]
 	var id=intl_lookup(src: b, start:, locale:, attr:, prefix: false)
 	if id>=table[0]:
 		var resolved: FixedArray[u8, 64]=fixed_new()
-		id=intl_fallback(src: b, index: table, start:, locale:, attr:, prefix: false, priority: 0, edit resolved: resolved.as_mut_slice())
+		id=intl_fallback(src: b, index: table, start:, locale:, attr:, prefix: false, priority: 1, edit resolved: resolved.as_mut_slice())
 	if id>=table[0]: id=intl_lookup(src: b, start:, locale: b"und", attr:, prefix: false)
 	if id>=table[0]: return 0
 	return id+2
@@ -97,11 +97,25 @@ fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids:
 			id=jc_lookup_id(b:, table:, k:, locale: b"und", attr: b"")
 		else:
 			id=jc_lookup_id(b:, table:, k:, locale:, attr:)
-			if id==0 and size>0: id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
-		if id==0: return 8+k
+			// A failed attribute-specific request retries with default
+			// attributes, including failures during deserialization.
+			if size>0 and (k==0 or k==2 or k==7):
+				if id==0 or not jc_payload(b:, table:, id:, k:):
+					id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
+		if id==0:
+			if intl_find(src: b, index: table, hash: jc_hash(k))==INTL_NONE: return 8+k
+			return 910+k
+		if not jc_payload(b:, table:, id:, k:): return 900+k
+		if k==0 or k==4:
+			var view=jc_reader(b:, table:, id:)
+			if k==0:
+				let limit=jc_var(b:, edit r: view, wide: false)
+			let field=jc_bytes(b:, edit r: view, text: false)
+			if k==0 and field.len!=256: return 920
+			if k==4 and (field.len>158 or ((flags&16)==0 and field.len!=158)): return 924
 		ids[k]=id
 		if k==7:
 			var r=jc_reader(b:, table:, id:)
 			flags=as_u32(jc_var(b:, edit r:, wide: false))
-			if r.error!=0: return 6
+			if r.error!=0: return 900+k
 	return 0

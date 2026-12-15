@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+numeric.lsrk	14	1	value<74	true	refused	1	if value<74: return (2+value)<<16
+numeric.lsrk	14	1	<	<=	refused	2	if value<74: return (2+value)<<16
+numeric.lsrk	14	1	value<74	false	refused	1	if value<74: return (2+value)<<16
+numeric.lsrk	15	1	<	<=	refused	1	if value<10234:
+numeric.lsrk	15	1	value<10234	false	refused	2	if value<10234:
+numeric.lsrk	18	1	value<1042490	true	refused	2	if value<1042490:
+numeric.lsrk	18	1	value<1042490	false	refused	2	if value<1042490:
+numeric.lsrk	27	1	<	<=	refused	1	while i<stop:
+numeric.lsrk	28	1	i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0	false	refused	2	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+numeric.lsrk	28	1	<	<=	SURVIVED	0	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+numeric.lsrk	28	1	and	or	refused	2	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+numeric.lsrk	28	1	==	!=	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+numeric.lsrk	31	1	>	>=	SURVIVED	1	if end-i>254: end=i+254
+numeric.lsrk	32	1	>=	>	refused	1	if n>=dst.len: return 4294967295
+numeric.lsrk	32	1	n>=dst.len	true	refused	1	if n>=dst.len: return 4294967295
+numeric.lsrk	32	1	n>=dst.len	false	refused	1	if n>=dst.len: return 4294967295
+numeric.lsrk	33	1	end-i<=7	false	refused	1	if end-i<=7:
+numeric.lsrk	33	1	end-i<=7	true	refused	2	if end-i<=7:
+numeric.lsrk	38	1	compact!=0	false	refused	2	if compact!=0:
+numeric.lsrk	38	1	!=	==	refused	1	if compact!=0:
+numeric.lsrk	45	1	limit-i>2	false	refused	2	while limit-i>2:
+numeric.lsrk	45	1	>	>=	SURVIVED	1	while limit-i>2:
+numeric.lsrk	46	1	jc_digit(b:, t: d.root, cp: chars[limit-1])!=0	false	refused	2	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
+numeric.lsrk	46	1	jc_digit(b:, t: d.root, cp: chars[limit-1])!=0	true	refused	2	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
+numeric.lsrk	46	1	!=	==	refused	1	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
+numeric.lsrk	47	1	jc_digit(b:, t: d.root, cp: chars[limit-2])!=0	false	refused	1	if jc_digit(b:, t: d.root, cp: chars[limit-2])!=0: break
+numeric.lsrk	50	1	i<limit	false	refused	1	while i<limit:
+numeric.lsrk	50	1	<	<=	refused	2	while i<limit:
+numeric.lsrk	52	1	(limit-i)%2==0	true	refused	2	if (limit-i)%2==0:
+numeric.lsrk	52	1	==	!=	refused	2	if (limit-i)%2==0:
+numeric.lsrk	52	1	(limit-i)%2==0	false	refused	1	if (limit-i)%2==0:
+numeric.lsrk	57	1	==	!=	refused	2	if i==limit: code-=1
+numeric.lsrk	57	1	i==limit	true	refused	1	if i==limit: code-=1
+numeric.lsrk	57	1	i==limit	false	refused	1	if i==limit: code-=1
+numeric.lsrk	59	1	shift==0 or i==limit	false	refused	1	if shift==0 or i==limit:
+numeric.lsrk	59	1	or	and	refused	1	if shift==0 or i==limit:
+numeric.lsrk	59	1	==	!=	refused	1	if shift==0 or i==limit:
+numeric.lsrk	60	1	n>=dst.len	false	refused	1	if n>=dst.len: return 4294967295
+numeric.lsrk	60	1	n>=dst.len	true	refused	2	if n>=dst.len: return 4294967295
+numeric.lsrk	60	1	>=	>	refused	1	if n>=dst.len: return 4294967295

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+errors.lsrk	3	1	k==1	false	refused	2	if k==1: return intl_copy(edit dst:, edit w:, data: b"CollationRootV1")
+errors.lsrk	6	1	==	!=	refused	2	if k==4: return intl_copy(edit dst:, edit w:, data: b"CollationDiacriticsV1")
+errors.lsrk	7	1	==	!=	refused	2	if k==5: return intl_copy(edit dst:, edit w:, data: b"CollationJamoV1")
+errors.lsrk	8	1	k==6	false	refused	2	if k==6: return intl_copy(edit dst:, edit w:, data: b"NormalizerNfdTablesV1")
+errors.lsrk	8	1	==	!=	refused	2	if k==6: return intl_copy(edit dst:, edit w:, data: b"NormalizerNfdTablesV1")
+errors.lsrk	9	1	==	!=	refused	1	if k==7: return intl_copy(edit dst:, edit w:, data: b"CollationMetadataV1")
+errors.lsrk	9	1	k==7	false	refused	3	if k==7: return intl_copy(edit dst:, edit w:, data: b"CollationMetadataV1")
+errors.lsrk	15	1	!=	==	refused	2	if base_validate(tag)!=as_u64(tag.len): return 0
+errors.lsrk	15	1	base_validate(tag)!=as_u64(tag.len)	true	refused	2	if base_validate(tag)!=as_u64(tag.len): return 0
+errors.lsrk	16	1	>=	>	refused	2	let malformed=status>=900 and status<=908
+errors.lsrk	17	1	>=	>	refused	2	let identifier=status>=910 and status<=918
+errors.lsrk	18	1	==	!=	refused	2	let invalid=status==920 or status==924
+errors.lsrk	18	1	or	and	refused	2	let invalid=status==920 or status==924
+errors.lsrk	19	1	or	and	refused	2	if not malformed and not identifier and not invalid and (status<8 or status>16): return 0
+errors.lsrk	19	1	not	(removed)	refused	2	if not malformed and not identifier and not invalid and (status<8 or status>16): return 0
+errors.lsrk	21	1	not	(removed)	refused	3	if not intl_copy(edit dst:, edit w:, data: b"Collator("): return 0
+errors.lsrk	22	1	not intl_copy(edit dst:, edit w:, data: tag)	true	refused	3	if not intl_copy(edit dst:, edit w:, data: tag): return 0
+errors.lsrk	24	1	malformed	false	refused	4	if malformed:
+errors.lsrk	26	1	not intl_copy(edit dst:, edit w:, data: b")	true	refused	1	if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Deserialize (marker: DataMarkerId { debug: \""): return 0
+errors.lsrk	27	1	identifier	false	refused	3	if identifier:
+errors.lsrk	32	1	not	(removed)	refused	3	if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error (marker: DataMarkerId { debug: \""): return 0
+errors.lsrk	32	1	not intl_copy(edit dst:, edit w:, data: b")	false	refused	1	if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error (marker: DataMarkerId { debug: \""): return 0
+errors.lsrk	33	1	>=	>	refused	3	if status>=8 and status<=16:
+errors.lsrk	35	1	not intl_copy(edit dst:, edit w:, data: b")	false	refused	1	if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for marker (marker: DataMarkerId { debug: \""): return 0
+errors.lsrk	36	1	not jc_label(k:, edit dst:, edit w:)	true	refused	2	if not jc_label(k:, edit dst:, edit w:): return 0
+errors.lsrk	37	1	not	(removed)	refused	2	if not intl_copy(edit dst:, edit w:, data: b"\", hash: [116, 100, 109, 104"): return 0
+errors.lsrk	40	1	<	<=	refused	1	for i in 0..<4:
+errors.lsrk	41	1	not intl_copy(edit dst:, edit w:, data: b", ")	false	refused	2	if not intl_copy(edit dst:, edit w:, data: b", "): return 0
+errors.lsrk	44	1	not	(removed)	refused	3	if not intl_copy(edit dst:, edit w:, data: buf.as_slice().take(as_u32(n))): return 0
+errors.lsrk	46	1	malformed	false	refused	3	if malformed:
+errors.lsrk	47	1	not intl_copy(edit dst:, edit w:, data: b": postcard")	true	refused	2	if not intl_copy(edit dst:, edit w:, data: b": postcard"): return 0
+errors.lsrk	56	1	==	!=	refused	4	if status==1 and intl_copy(edit dst:, edit w:, data: b"invalid icu.postcard magic header"): return w.at
+errors.lsrk	57	1	not intl_copy(edit dst:, edit w:, data: b"decode icu.postcard: ")	true	refused	2	if not intl_copy(edit dst:, edit w:, data: b"decode icu.postcard: "): return 0
+errors.lsrk	58	1	and	or	refused	2	if status==2 and intl_copy(edit dst:, edit w:, data: b"Hit the end of buffer, expected more data"): return w.at
+errors.lsrk	60	1	status==4 and intl_copy(edit dst:, edit w:, data: b"Found an Option discriminant that wasn't 0 or 1")	true	refused	2	if status==4 and intl_copy(edit dst:, edit w:, data: b"Found an Option discriminant that wasn't 0 or 1"): return w.at
+errors.lsrk	60	1	and	or	refused	2	if status==4 and intl_copy(edit dst:, edit w:, data: b"Found an Option discriminant that wasn't 0 or 1"): return w.at
+errors.lsrk	61	1	==	!=	refused	3	if status==5 and intl_copy(edit dst:, edit w:, data: b"Found a bool that wasn't 0 or 1"): return w.at
+errors.lsrk	61	1	and	or	refused	1	if status==5 and intl_copy(edit dst:, edit w:, data: b"Found a bool that wasn't 0 or 1"): return w.at
+errors.lsrk	62	1	status==6 and intl_copy(edit dst:, edit w:, data: b"Tried to parse invalid utf-8")	false	refused	1	if status==6 and intl_copy(edit dst:, edit w:, data: b"Tried to parse invalid utf-8"): return w.at
+errors.lsrk	62	1	status==6 and intl_copy(edit dst:, edit w:, data: b"Tried to parse invalid utf-8")	true	refused	2	if status==6 and intl_copy(edit dst:, edit w:, data: b"Tried to parse invalid utf-8"): return w.at

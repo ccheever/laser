@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+blob.lsrk	5	1	!=	==	refused	3	if blob[i]!=INTL_MAGIC[i]: return false
+blob.lsrk	5	1	blob[i]!=INTL_MAGIC[i]	false	refused	3	if blob[i]!=INTL_MAGIC[i]: return false
+blob.lsrk	5	1	false	true	refused	3	if blob[i]!=INTL_MAGIC[i]: return false
+blob.lsrk	12	1	r.pos>=r.end	true	refused	2	if r.pos>=r.end:
+blob.lsrk	12	1	>=	>	refused	2	if r.pos>=r.end:
+blob.lsrk	17	1	>	>=	refused	2	if (i==9 and c>1) or (not wide and i==4 and c>15):
+blob.lsrk	17	1	(i==9 and c>1) or (not wide and i==4 and c>15)	true	refused	2	if (i==9 and c>1) or (not wide and i==4 and c>15):
+blob.lsrk	44	1	n==-6	false	refused	1	if n==-6: return 4
+blob.lsrk	48	1	as_u64(n)>as_u64(table.len)	true	refused	2	if as_u64(n)>as_u64(table.len): return 7
+blob.lsrk	48	1	>	>=	refused	3	if as_u64(n)>as_u64(table.len): return 7
+blob.lsrk	53	1	k==1	true	refused	3	if k==1: return 0xee2aab00
+blob.lsrk	54	1	k==2	false	refused	3	if k==2: return 0x96bbc16b
+blob.lsrk	55	1	==	!=	refused	2	if k==3: return 0xc26da1f2
+blob.lsrk	56	1	==	!=	refused	2	if k==4: return 0x232d47c9
+blob.lsrk	57	1	==	!=	refused	3	if k==5: return 0x6819b266
+blob.lsrk	67	1	>=	>	refused	4	if id>=table[0]:
+blob.lsrk	67	1	id>=table[0]	false	refused	2	if id>=table[0]:
+blob.lsrk	69	1	false	true	refused	2	id=intl_fallback(src: b, index: table, start:, locale:, attr:, prefix: false, priority: 1, edit resolved: resolved.as_mut_slice())
+blob.lsrk	70	1	false	true	refused	2	if id>=table[0]: id=intl_lookup(src: b, start:, locale: b"und", attr:, prefix: false)
+blob.lsrk	82	1	i+3<=n and key.eq_at(i,b"-u-")	true	refused	2	if i+3<=n and key.eq_at(i,b"-u-"): end=i
+blob.lsrk	82	1	<=	<	SURVIVED	2	if i+3<=n and key.eq_at(i,b"-u-"): end=i
+blob.lsrk	83	1	<=	<	SURVIVED	1	if i+4<=n and i>end and key.eq_at(i,b"-co-"):
+blob.lsrk	83	1	i+4<=n and i>end and key.eq_at(i,b"-co-")	false	refused	2	if i+4<=n and i>end and key.eq_at(i,b"-co-"):
+blob.lsrk	85	1	start+size<n and key[start+size]!=45	false	refused	3	while start+size<n and key[start+size]!=45: size+=1
+blob.lsrk	93	1	==	!=	refused	2	if k==2 and (flags&8)==0: continue
+blob.lsrk	93	1	==	!=	refused	2	if k==2 and (flags&8)==0: continue
+blob.lsrk	94	1	==	!=	refused	2	if k==0 and (flags&32)==0: continue
+blob.lsrk	96	1	==	!=	refused	2	if k==4 and (flags&16)==0:
+blob.lsrk	96	1	==	!=	refused	4	if k==4 and (flags&16)==0:
+blob.lsrk	102	1	and	or	refused	3	if size>0 and (k==0 or k==2 or k==7):
+blob.lsrk	102	1	or	and	refused	2	if size>0 and (k==0 or k==2 or k==7):
+blob.lsrk	103	1	id==0 or not jc_payload(b:, table:, id:, k:)	false	refused	1	if id==0 or not jc_payload(b:, table:, id:, k:):
+blob.lsrk	103	1	id==0 or not jc_payload(b:, table:, id:, k:)	true	refused	2	if id==0 or not jc_payload(b:, table:, id:, k:):
+blob.lsrk	105	1	id==0	false	refused	2	if id==0:
+blob.lsrk	109	1	k==0 or k==4	true	SURVIVED	1	if k==0 or k==4:
+blob.lsrk	109	1	or	and	refused	1	if k==0 or k==4:
+blob.lsrk	111	1	==	!=	refused	3	if k==0:
+blob.lsrk	114	1	and	or	refused	2	if k==0 and field.len!=256: return 920
+blob.lsrk	114	1	k==0 and field.len!=256	false	refused	3	if k==0 and field.len!=256: return 920
+blob.lsrk	114	1	!=	==	refused	2	if k==0 and field.len!=256: return 920

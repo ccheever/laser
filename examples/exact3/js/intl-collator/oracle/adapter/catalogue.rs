@@ -79,15 +79,13 @@ impl CollatorCatalogue {
             msg.truncate(n as usize);
             return Err(String::from_utf8(msg).unwrap());
         }
-        if (8..=16).contains(&slot) {
+        if (8..=16).contains(&slot) || (900..=928).contains(&slot) {
             let mut msg = vec![0; locale_tag.len() + 256];
             let n = k::jc_missing(locale_tag.as_bytes(), slot, &mut msg).unwrap();
             msg.truncate(n as usize);
             return Err(String::from_utf8(msg).unwrap());
         }
-        if slot < 20 {
-            return Err(format!("Collator({locale_tag}): missing or invalid data"));
-        }
+        assert!((20..852).contains(&slot));
         let mut chars = vec![0; a.len().max(b.len()) * 4];
         let mut left = vec![0; a.len() * 16];
         let mut right = vec![0; b.len() * 16];

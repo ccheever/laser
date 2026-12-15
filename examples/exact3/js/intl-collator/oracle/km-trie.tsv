@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+trie.lsrk	17	1	false	true	refused	2	ces=jc_bytes(b:, edit r:, text: false)
+trie.lsrk	19	1	false	true	refused	2	ctx=jc_bytes(b:, edit r:, text: false)
+trie.lsrk	20	1	or	and	refused	2	if kind>1 or index.len%2!=0 or data.len%4!=0: r.error=6
+trie.lsrk	20	1	!=	==	refused	2	if kind>1 or index.len%2!=0 or data.len%4!=0: r.error=6
+trie.lsrk	21	1	ctx.len%2!=0 or ces.len%8!=0 or ce32.len%4!=0	false	refused	2	if ctx.len%2!=0 or ces.len%8!=0 or ce32.len%4!=0: r.error=6
+trie.lsrk	21	1	or	and	refused	2	if ctx.len%2!=0 or ces.len%8!=0 or ce32.len%4!=0: r.error=6
+trie.lsrk	21	1	!=	==	refused	2	if ctx.len%2!=0 or ces.len%8!=0 or ce32.len%4!=0: r.error=6
+trie.lsrk	29	1	i>=s.len/4	false	refused	3	if i>=s.len/4: return 0
+trie.lsrk	74	1	true	false	refused	2	let tailoring=jc_trie(b:, edit r:, collation: true)
+trie.lsrk	103	1	t.small	false	refused	2	if t.small: count=64
+trie.lsrk	106	1	index.len/2<count	true	refused	3	if index.len/2<count: return false
+trie.lsrk	108	1	jc_u16(b:, s: index, i:)+64>data.len/4	false	refused	2	if jc_u16(b:, s: index, i:)+64>data.len/4: return false
+trie.lsrk	121	1	at<text.len	false	refused	2	while at<text.len:
+trie.lsrk	127	1	n>=chars.len	true	refused	1	if n>=chars.len: return 4294967295
+trie.lsrk	128	1	c>=44032 and c<55204	true	refused	2	if c>=44032 and c<55204:
+trie.lsrk	128	1	<	<=	refused	2	if c>=44032 and c<55204:
+trie.lsrk	140	1	or	and	refused	3	if c==832 or c==833: chars[n]=c-64
+trie.lsrk	140	1	c==832 or c==833	false	refused	2	if c==832 or c==833: chars[n]=c-64
+trie.lsrk	146	1	c==3955 or c==3957 or c==3969	false	refused	3	if c==3955 or c==3957 or c==3969:
+trie.lsrk	146	1	==	!=	refused	2	if c==3955 or c==3957 or c==3969:
+trie.lsrk	152	1	==	!=	refused	2	if v<=1 or (v&0xffffff00)==0xd800:
+trie.lsrk	160	1	(v&0xffe0)!=0	true	refused	2	if (v&0xffe0)!=0:
+trie.lsrk	161	1	<	<=	refused	2	if chars.len-n<2: return 4294967295
+trie.lsrk	169	1	offset>=pool.len/2	true	refused	2	if offset>=pool.len/2:
+trie.lsrk	179	1	offset+len>pool.len/2 or len>chars.len-n	false	refused	3	if offset+len>pool.len/2 or len>chars.len-n: return 4294967295
+trie.lsrk	189	1	!=	==	refused	2	while rank!=0 and j!=0:
+trie.lsrk	189	1	!=	==	refused	2	while rank!=0 and j!=0:
+trie.lsrk	202	1	==	!=	refused	3	if k==1 or k==2 or k==3:
+trie.lsrk	202	1	k==1 or k==2 or k==3	true	refused	3	if k==1 or k==2 or k==3:
+trie.lsrk	202	1	or	and	refused	2	if k==1 or k==2 or k==3:
+trie.lsrk	202	1	k==1 or k==2 or k==3	false	refused	2	if k==1 or k==2 or k==3:
+trie.lsrk	203	1	!=	==	refused	2	let trie=jc_trie(b:, edit r:, collation: k!=3)
+trie.lsrk	207	1	==	!=	refused	2	if k==7: return r.error==0
+trie.lsrk	209	1	and	or	refused	2	if k!=0 and first.len%2!=0: return false
+trie.lsrk	209	1	!=	==	refused	2	if k!=0 and first.len%2!=0: return false
+trie.lsrk	210	1	!=	==	refused	2	if k==5 and first.len%4!=0: return false
+trie.lsrk	210	1	false	true	refused	3	if k==5 and first.len%4!=0: return false
+trie.lsrk	210	1	k==5 and first.len%4!=0	true	refused	2	if k==5 and first.len%4!=0: return false
+trie.lsrk	210	1	==	!=	refused	4	if k==5 and first.len%4!=0: return false
+trie.lsrk	215	1	and	or	refused	3	if k==8 and (first.len<8 or r.pos>=r.end): return false

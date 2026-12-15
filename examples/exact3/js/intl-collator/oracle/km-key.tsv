@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+key.lsrk	5	1	>=	>	refused	1	var result=JcKey(size: 0, option:, numeric: option>=4, error: 0)
+key.lsrk	6	1	tag.len>key.len or option>7	false	refused	2	if tag.len>key.len or option>7:
+key.lsrk	6	1	>	>=	refused	1	if tag.len>key.len or option>7:
+key.lsrk	6	1	tag.len>key.len or option>7	true	refused	1	if tag.len>key.len or option>7:
+key.lsrk	6	1	or	and	refused	2	if tag.len>key.len or option>7:
+key.lsrk	6	1	>	>=	refused	1	if tag.len>key.len or option>7:
+key.lsrk	13	1	result.error!=0	false	refused	1	if result.error!=0: return result
+key.lsrk	13	1	!=	==	refused	2	if result.error!=0: return result
+key.lsrk	13	1	result.error!=0	true	refused	1	if result.error!=0: return result
+key.lsrk	14	1	true	false	refused	1	let parsed=intl_parse(tag:, all_unicode: true, edit key:)
+key.lsrk	16	1	n==0	true	refused	1	if n==0:
+key.lsrk	16	1	==	!=	refused	1	if n==0:
+key.lsrk	16	1	n==0	false	SURVIVED	1	if n==0:
+key.lsrk	20	2	+	-	refused	1	var pos=base+3
+key.lsrk	21	1	<	<=	SURVIVED	1	while pos<n:
+key.lsrk	21	1	pos<n	false	refused	1	while pos<n:
+key.lsrk	23	1	<	<=	refused	1	while end<n and key[end]!=45:
+key.lsrk	23	1	end<n and key[end]!=45	false	refused	2	while end<n and key[end]!=45:
+key.lsrk	23	1	and	or	refused	1	while end<n and key[end]!=45:
+key.lsrk	23	1	!=	==	refused	1	while end<n and key[end]!=45:
+key.lsrk	25	1	==	!=	refused	1	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	==	!=	refused	2	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	and	or	refused	2	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	end-pos==2 and key[pos]==107 and key[pos+1]==110	false	refused	2	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	==	!=	refused	2	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	end-pos==2 and key[pos]==107 and key[pos+1]==110	true	refused	2	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	25	1	and	or	refused	1	if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+key.lsrk	26	1	end==n	false	refused	2	if end==n:
+key.lsrk	26	1	end==n	true	refused	1	if end==n:
+key.lsrk	26	1	==	!=	refused	2	if end==n:
+key.lsrk	27	1	true	false	refused	1	result.numeric=true
+key.lsrk	29	2	+	-	refused	2	var next=end+1
+key.lsrk	30	1	next<n and key[next]!=45	false	refused	1	while next<n and key[next]!=45:
+key.lsrk	30	1	and	or	refused	1	while next<n and key[next]!=45:
+key.lsrk	30	1	<	<=	refused	1	while next<n and key[next]!=45:
+key.lsrk	30	1	!=	==	refused	1	while next<n and key[next]!=45:
+key.lsrk	32	1	true	false	refused	2	if next-end==3: result.numeric=true
+key.lsrk	32	1	==	!=	refused	1	if next-end==3: result.numeric=true
+key.lsrk	32	1	next-end==3	false	refused	1	if next-end==3: result.numeric=true
+key.lsrk	32	1	next-end==3	true	refused	2	if next-end==3: result.numeric=true

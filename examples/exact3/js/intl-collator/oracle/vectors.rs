@@ -103,6 +103,14 @@ fn more() {
         println!("\n@export_abi\npub fn test_jc_missing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 256]=fixed_new()");
         println!("\tif jc_missing(tag: b\"ja\", status: {}, edit dst: dst.as_mut_slice())!={}: return false\n\treturn dst.as_slice().eq_at(0,{})",8+i,msg.len(),bytes(&msg));
     }
+    let mut invalid = blob.clone();
+    assert_eq!(&invalid[46911..46913], &[0xf4, 0x3b]);
+    invalid[46911] = 0xf3;
+    let mut original = CollatorCatalogue::from_postcard(&invalid).unwrap();
+    let msg = original.compare("en", &opts, "a", "b").unwrap_err();
+    assert_eq!((original.cache_len(), original.formatter_builds()), (0, 0));
+    println!("\n@export_abi\npub fn test_jc_typed_error() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 256]=fixed_new()");
+    println!("\tif jc_missing(tag: b\"en\", status: 901, edit dst: dst.as_mut_slice())!={}: return false\n\treturn dst.as_slice().eq_at(0,{})",msg.len(),bytes(&msg));
     println!("\n@export_abi\npub fn test_jc_provider() -> bool:\n\tfacets no_gc, fuel\n\tif jc_default_options()!={}: return false\n\tvar table: FixedArray[u32, 32]=fixed_new()",opts.sensitivity as u32+4*opts.numeric as u32);
     for suffix in [
         vec![],
