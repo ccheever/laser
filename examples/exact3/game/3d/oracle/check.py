@@ -219,6 +219,8 @@ if mode=='bench':
         measure(run,work,oracle,src)
     sys.exit()
 if mode!='integrate': replay(code,tests)
+if sun and mode=='check':
+    info['rungs'][2]['generated_cameras']=driver.cameras(run,work,flags)
 if not sun and mode in ('integrate','check'):
     from adapter.overlay import integrate
     info['rungs'][3]=integrate(run,work,tree)

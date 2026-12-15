@@ -72,6 +72,7 @@ mutations.extend([
     ('let high=z+radius+reach','let high=z+radius-reach'),
     ('let lean: f32=1.25','let lean: f32=1.5'),
     ('if slack<tolerance','if slack>tolerance'),
+    ('if i>=shadows.cascades: break','if i>shadows.cascades: break'),
 ])
 
 def shaders(literal,info):
@@ -124,3 +125,14 @@ mutations.extend([
     ('if unbiased: dst','if not unbiased: dst'),
     ('if index>=3: return 0','if index>3: return 0'),
 ])
+
+def cameras(run,work,flags):
+    """Compare shifted real-valued lenses against the private Rust fit."""
+    shutil.copy(base/'cameras.rs',work)
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g3_native',
+        'abi/g3.rs','-Lnative=.','-lstatic=g3','-o','libg3_native.rlib')
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,
+        '--extern','k=libg3_native.rlib','cameras.rs','-o','cameras')
+    rows,refused=map(int,run('./cameras').split())
+    assert rows>=1_000_000 and 0<refused<rows
+    return dict(seed='286ab3e178de0321',rows=rows,refused=refused)

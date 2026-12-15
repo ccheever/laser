@@ -53,8 +53,10 @@ pub fn test_g3_sun_limits() -> bool:
 	if g3_splits(cam: cam.as_slice().take(15), shadows: s, edit dst: dst.as_mut_slice()): return false
 	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice().take_mut(3)): return false
 	s.cascades=4
-	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice()): return false
-	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice()): return false
+	// The original CPU fit accepts a fourth split. A short destination
+	// still cannot publish. Registration and WGSL reject a fourth pass.
+	if g3_splits(cam: cam.as_slice(), shadows: s, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if g3_cascade_fit(cam: cam.as_slice(), shadows: s, flags: 7, room:, edit dst: dst.as_mut_slice().take_mut(47)): return false
 	return dst[0]==102
 
 @export_abi
