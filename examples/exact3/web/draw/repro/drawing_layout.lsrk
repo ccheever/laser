@@ -1,0 +1,8 @@
+// serde's tuple visitor rejects the missing second element at this offset.
+// Compare with Layout::read(&[Number]).verify(signature, 0).
+pub fn test_draw_short_record_pair() -> bool:
+	let signature=b"{\"version\":3,\"args\":[{\"Record\":[[\"x\"]]}]}"
+	let expected=b"cannot read the module's layout signature: invalid length 1, expected a tuple of size 2 at line 1 column 37"
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=web_draw_selected(s: b"\x00",other: signature,mode: 1,id: 0,edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and web_draw_matches(s: dst.as_slice(),at: 0,word: expected)

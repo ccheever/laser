@@ -1,0 +1,39 @@
+{
+  "ok": false,
+  "passed": 0,
+  "failed": 3,
+  "pilot_fuel": 5000000,
+  "fuel_exhausted": 0,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failures": [
+    {
+      "test": "test_draw_large_read",
+      "pilot": "Ok(0)",
+      "native-o3": "test_draw_large_read 0 0",
+      "native-asan-ubsan": "test_draw_large_read 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_draw_short_record_pair",
+      "pilot": "Ok(0)",
+      "native-o3": "test_draw_short_record_pair 0 0",
+      "native-asan-ubsan": "test_draw_short_record_pair 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_draw_empty_operands",
+      "pilot": "Ok(0)",
+      "native-o3": "test_draw_empty_operands 0 0",
+      "native-asan-ubsan": "test_draw_empty_operands 0 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ],
+  "elapsed_ms": 24815.736
+}
