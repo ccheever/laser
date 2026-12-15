@@ -79,3 +79,85 @@ pub fn test_ea_staged_viewport() -> bool:
 	if ea_resize_with_sample(edit staged:, sample: incoming)!=3 or staged.width!=390.0: return false
 	incoming.keyboard_height=0.0
 	return ea_resize_with_sample(edit staged:, sample: incoming)==0 and staged.width==88.0
+
+pub fn test_ea_view_projection() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,55]=fixed_new()
+	var dst: FixedArray[u32,55]=fixed_new()
+	var rect: FixedArray[u32,4]=fixed_new()
+	if not ea_view_default(empty: false, edit w: w.as_mut_slice()): return false
+	w[0]=1
+	w[1]=2
+	w[3]=2
+	w[4]=1
+	w[5]=1
+	w[6]=65
+	for i in 7..<55:
+		w[i]=0x40000000+i
+	if not ea_view_project(op: 4, w: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<55:
+		if w[i]!=dst[i]: return false
+	if not ea_lookup_edges(w: w.as_slice(), region: 3, edit dst: rect.as_mut_slice()): return false
+	for i in 0..<4:
+		if rect[i]!=w[i+27]: return false
+	if not ea_lookup_segment(w: w.as_slice(), x: 1, y: 0, edit dst: rect.as_mut_slice()): return false
+	for i in 0..<4:
+		if rect[i]!=w[i+43]: return false
+	if not ea_view_project(op: 0, w: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[39]!=w[39] or dst[42]!=w[42]: return false
+	if not ea_view_project(op: 1, w: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[4]!=1 or dst[15]!=w[15] or dst[34]!=w[34]: return false
+	for op in 2..<4:
+		if not ea_view_project(op:, w: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if dst[7]!=w[7] or dst[8]!=w[8] or dst[9]!=w[9] or dst[4]!=0 or dst[6]!=0: return false
+	if ea_view_project(op: 5, w: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if ea_view_project(op: 2, w: w.as_slice(), edit dst: dst.as_mut_slice().tail_mut(1)): return false
+	if not ea_valid_segment(x: 1, y: 2, w: 0, h: 0): return false
+	if ea_valid_segment(x: 0, y: 1, w: 0xbf800000, h: 0): return false
+	for i in 0..<4:
+		w[i]=256
+		if ea_sample_status(w: w.as_slice(), part: 0)!=12: return false
+		w[i]=255
+		if ea_sample_status(w: w.as_slice(), part: 0)!=5: return false
+	let owner=ea_owner_sample()
+	let terms=ea_scroll_terms()
+	let clearance=ea_scroll_clearance()
+	return owner.width==0.0 and owner.cover==0 and terms.keyboard.bottom==0.0 and clearance.credit.left==0.0
+
+pub fn test_ea_view_priority() -> bool:
+	facets no_gc, fuel
+	var v=ea_sample(ea_default_viewport())
+	var f=v.fold
+	f.posture=1
+	f.cols=2
+	f.rows=2
+	f.segment_count=4
+	if ea_validate_fold(f)!=0: return false
+	var rect=ea_zero_rect()
+	if ea_segment(f:, x: 2, y: 0, edit rect:): return false
+	let edge=EaSafeAreaInsets(top: 7.0, right: 3.0, bottom: 1.0, left: 2.0)
+	let z=ea_zero_edges()
+	let fall=ea_edges_or(regions: ea_no_regions(), region: 0, safe_area: edge)
+	let other=ea_edges_or(regions: ea_regions(a: z, b: z, c: z, d: z, e: z), region: 5, safe_area: edge)
+	if fall.top!=7.0 or other.left!=2.0: return false
+	let invalid=EaSafeAreaInsets(top: f32_from_bits(0x7f800000), right: 0.0, bottom: 1.0, left: 2.0)
+	var r=ea_no_regions()
+	r.e=invalid
+	if ea_validate_regions(r)!=0: return false
+	v.keyboard_height=f32_from_bits(0xbf800000)
+	v.width=0.0
+	if ea_validate_sample(v)!=1: return false
+	v.width=1.0
+	v.height=0.0
+	if ea_validate_sample(v)!=1: return false
+	v.height=1.0
+	v.font=0.0
+	if ea_validate_sample(v)!=1: return false
+	var words: FixedArray[u32,55]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	let init=ea_view_default(empty: false, edit w: words.as_mut_slice())
+	words[15]=0x7f800000
+	if ea_sample_status(w: words.as_slice(), part: 0)!=0: return false
+	words[1]=2
+	words[3]=2
+	return not ea_lookup_segment(w: words.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice().tail_mut(1))

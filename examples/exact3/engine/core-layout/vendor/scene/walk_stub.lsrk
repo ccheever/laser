@@ -13,21 +13,9 @@ fn scene_blank(value: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
 	while i<value.len:
-		let c=value[i]
-		i+=1
-		if scene_ascii_space(c) or c==11: continue
-		if c==194 and i<value.len and (value[i]==133 or value[i]==160):
-			i+=1
-			continue
-		if value.len-i<2: return false
-		let b=value[i]
-		let d=value[i+1]
-		i+=2
-		if c==225 and b==154 and d==128: continue
-		if c==226 and b==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175): continue
-		if c==226 and b==129 and d==159: continue
-		if c==227 and b==128 and d==128: continue
-		return false
+		let scalar=base_scalar(s: value, at: i)
+		if not base_whitespace(as_u32(scalar)): return false
+		i=as_u32(scalar>>32)
 	return true
 
 fn scene_equal_word(value: Slice[u8], start, stop: u32, words: Slice[u8], left, right: u32) -> bool:
@@ -81,6 +69,8 @@ fn scene_authored(value: Slice[u8], images: bool) -> u32:
 @export_abi
 fn test_scene_roles_and_input() -> bool:
 	facets no_gc, fuel
+	if scene_input_count(tracked: true, first: 3, second: 2, input: 5)!=6: return false
+	if scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5: return false
 	var facts=SceneFacts(tracked: false, first: 3, second: 2, input: 0)
 	let skipped=scene_count_input(edit facts:)
 	if facts.input!=0: return false
@@ -113,3 +103,9 @@ fn scene_role_error(value: Slice[u8], edit dst: Slice[u8]) -> i64:
 	for i in 0..<suffix.len:
 		dst[prefix.len+value.len+i]=suffix[i]
 	return as_i64(n)
+
+@export_abi
+fn scene_input_count(tracked: bool, first, second, input: u64) -> u64:
+	var facts=SceneFacts(tracked:, first:, second:, input:)
+	let counted=scene_count_input(edit facts:)
+	return facts.input

@@ -15,3 +15,4 @@ routes.lsrk
 calls.lsrk lib.lsrk
 state_test.lsrk
 traps.lsrk
+audit_test.lsrk

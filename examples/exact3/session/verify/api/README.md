@@ -29,17 +29,22 @@ Use `op` with `walk`, `evidence` or `claim` and a nested `value`, or supply top-
 
 The integration adapter retains Rust public types, field accessors and generic value packaging. The caller supplies equality of opaque observations for `observed<T: Eq>`. K checks input sequences, state keys, observations and the attached contract before publication. Test-only deserialization marshals checked values back into the API.
 
+## Integration scope
+
+This is a rung 2 port. In the integration experiment Rust retains Fact name and Display, scope and validator access, evidence kind, simple claim constructors and verdict, Receipt new and with_properties, and field getters. Their K representations and operations are listed above. Stored counterexamples reach the display adapter as previously checked values with recorded inputs equal to inputs and both states set to zero. The primary vectors exercise invalid replays directly, including nested claims, properties, and receipts with more than one problem.
+
+The dependent exits 101. The check reruns the failing tests against stock Rust. After a full run, `./check.sh stock` repeats that control alone. Use a short writable `TMPDIR` for the dependent's Unix socket names. The default is `$CARGO_TARGET_DIR/tmp`. See [research.md](research.md) for the six failures.
+
 ## Reproduction
 
+Set `RUSTUP_TOOLCHAIN=1.100.1`, `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUST_TREE` and `CARGO_TARGET_DIR` in the environment. Use the pinned Rust toolchain and a populated offline Cargo cache. The check obtains the compiler revision from its checkout and records the binary hash and rustc version. Provide the reference pin via `KPORT/exact3-pin` or `EXACT3_PIN`. A standalone compiler also needs `KPORT/compiler-pin` or `K_PIN`. Wasm execution needs wasm-ld and Node.
+
 ```bash
-source /home/ccheever/k-port/lanes/api-small/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/session/verify/api"
+cd examples/exact3/session/verify/api
 ./check.sh
 ./check.sh bench
 ```
 
-The check joins K modules in the order in `oracle/check.py`, regenerates the Rust vectors offline, compares them with `oracle/vectors.jsonl` and writes `evidence.json`. Each vector stores the input object and the exact answer string or null. Use the generator in `oracle/cases.py` for examples. The native, Wasm, three-arm, mutation and integration runs use the lane scratch tree. The independent bench command times the first vector and leaves evidence unchanged.
+The check regenerates 126 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
 
-The harness has 765 source lines directly in `oracle/`. The integration adapter has 176 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 7-line shell launcher. None count toward coverage. Rust and serde run in the test scaffolding. K implements the concrete wire formats used here.
-
-The dependent currently exits 101. The check automatically reruns the failing tests against stock Rust. After a full run, `./check.sh stock` repeats that control alone. See research.md for the six failures.
+The harness has 897 source lines directly in `oracle/`. The integration adapter has 176 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.

@@ -1,0 +1,40 @@
+fn ce_snapshot_load(data: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=data.len/4
+	for i in 0..<n: dst[i]=data.read_u32_le(i*4)
+	return n
+
+fn ce_snapshot_equal(got: Slice[u32], want: Slice[u8]) -> bool:
+	facets fuel
+	let n=want.len/4
+	for i in 0..<n:
+		if got[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn ce_snapshot_replay_index(n, a: u32, data, d, e, p: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var offsets: FixedArray[u32,512]=fixed_new()
+	var each: FixedArray[u32,256]=fixed_new()
+	var ids: FixedArray[u32,256]=fixed_new()
+	let count=ce_snapshot_load(data:, edit dst: rows.as_mut_slice())
+	let all=rows.as_slice()
+	let status=ce_plan_index_new(rows: all.take(count), nodes: n, arms: a, edit offsets: offsets.as_mut_slice(), edit each: each.as_mut_slice(), edit ids: ids.as_mut_slice())
+	if status!=0: return false
+	return ce_snapshot_equal(got: offsets.as_slice(), want: d) and ce_snapshot_equal(got: each.as_slice(), want: e) and ce_snapshot_equal(got: ids.as_slice(), want: p)
+
+pub fn test_ce_snapshot_empty() -> bool:
+	return ce_snapshot_replay_index(n: 0, a: 0, data: b"", d: b"\x00\x00\x00\x00\x00\x00\x00\x00", e: b"", p: b"")
+
+pub fn test_ce_snapshot_reject() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	rows[0]=5
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=2: return false
+	rows[0]=1
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 2, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=1: return false
+	rows[2]=1
+	rows[5]=2
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0: return false
+	return e[0]==1 and d[0]==0 and d[1]==0 and d[2]==1 and p[0]==0

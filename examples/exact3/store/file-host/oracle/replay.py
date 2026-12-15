@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 
-tags = "unit light constant options record admit service match fault tally draw latch publish".split()
-widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17]
+tags = "unit light constant options record admit service match fault tally draw latch publish transfer".split()
+widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17, 20]
 
 
 def encode(n):
@@ -24,6 +24,11 @@ def tests(rows):
     cases = []
     for row in rows:
         name,*words = row.split()
+        if name == "stage":
+            path, answer = (bytes.fromhex(w[1:]) for w in words)
+            check = f"fh_probe_stage(data: DATA, cut: {len(path)})"
+            code.append(test(len(code),path+answer,check))
+            continue
         if name == "class":
             leaf, parent, category = words
             cut = len(leaf)//2

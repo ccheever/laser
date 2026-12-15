@@ -8,6 +8,12 @@ const COLOR_DECREASING: u32=3
 fn color_hue(h1,h2: f64,method: u32,written: bool) -> f64:
 	facets no_gc
 	certify no_alloc, no_trap
+	requires method<=3
+	return color_adjust_hue(h1:,h2:,method:,written:)
+
+fn color_adjust_hue(h1,h2: f64,method: u32,written: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
 	var d=h2-h1
 	if not written:
 		let delta=f64_from_bits(f64_to_bits(d)&0x7fffffffffffffff)-180.0

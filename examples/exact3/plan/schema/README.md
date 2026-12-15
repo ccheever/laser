@@ -3,7 +3,7 @@
 Experimental port of three generator sources and the five digest cases.
 See [coverage](coverage.csv), [evidence](evidence.json) and the
 [measurements](research.md). Shipping Rust stays in place.
-Join after the lead's types, entry, reader and writer in PLAN.md order.
+Load base text once before the lead's reader, then join in PLAN.md order.
 The input owner lends UTF-8 for a synchronous build. The build owns its
 canonical bytes, index, scratch and unpublished output. Publish only after
 validation and successful generation. Discard scratch on failure or trap.
@@ -59,22 +59,53 @@ arena. Append in table order when possible to avoid relocating runs.
 
 ## Reproduction
 
-Use the supplied lane environment or provide LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use an absolute scratch
-TMPDIR for the generated modules and Cargo overlay. The checks use
-Python 3, Node, LLVM ar, the Rust toolchain from the reference workspace
-and the offline registry. No source tree changes are required.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and a scratch TMPDIR.
+The full check and benchmark also need CARGO_TARGET_DIR, RUST_TREE
+(the Exact3 checkout), RUSTUP_TOOLCHAIN=1.100.1 and an offline Cargo
+registry. For an exported reference tree set EXACT3_PIN to its commit.
+The runner resolves the compiler commit by running Git from the binary
+directory. If the executable lives elsewhere, set LASER_REPO to its
+source checkout. Use Python 3, Node, system ar and a compiler toolchain
+with the wasm32 target.
 
-* `./check.sh emit` needs only K, LLVM, Python, Node, the lead files and
-  inputs/format.json.gz. The input expands to the unchanged Exact3 pin.
-  The full check compares it with the reference byte for byte.
-* `./check.sh` refreshes evidence.json. It replays Cargo's Rust answers
-  on optimized native, forced-check sanitizer and Pilot builds, runs the
-  original build executable against scratch schema edits, then replaces
-  the three build sources in scratch for the two integrated suites. It
-  checks that the tests, plan sources, tables and dependent are unchanged.
+* `./check.sh emit` needs no Rust source. It expands inputs/format.json.gz
+  into scratch, emits the typed rows and constants, checks their hashes
+  and verifies the joined native store and portable reader.
+* `./check.sh` prints the location of a new scratch evidence.json.
+  No tracked file changes. It compares the expanded input and the
+  decompressed oracle/vectors.gz with the reference and fresh Rust
+  answers. It runs optimized native, forced-check sanitizer and Pilot
+  replays, native capacity checks, the original build script against
+  schema edits and two unchanged suites in a scratch Cargo overlay.
+  The freestanding arena build is a separately reported compiler probe.
 * `./check.sh bench` prints raw per-call nanoseconds in Rust, K, Rust
   control order and runs a separately instrumented heap probe.
+
+### Mutation replay
+
+After `./check.sh emit`, set PLAN_GENERATED to the printed typed file's
+parent directory. Set PLAN_SHARED to the absolute path of this group's
+parent so each disposable copy can read the frozen declarations. From
+this group directory run the following for each top-level implementation
+file. Keep the TSV in scratch.
+
+```sh
+export PLAN_SHARED="$(cd .. && pwd)"
+for file in *.lsrk; do
+    kmutate "$file" --root . --run "python3 -B oracle/mutate.py $file" \
+        --out "$TMPDIR/${file%.lsrk}.tsv"
+done
+```
+
+A survivor makes kmutate exit nonzero. Compare the results with
+[the equivalence notes](mutation-survivors.tsv). The implementation
+set excludes the immutable base snapshot and the lead's sources.
+The native mutation runner joins the file under test in the disposable
+copy. It uses compressed Rust answers for rows and digests and checked
+output hashes, boundary cases and short writes for generation. The
+output hashes lock the text of the port's emitters. The Rust and Cargo
+comparisons separately check behavior. With the full check, the
+metadata replay runs on all three arms.
 
 ## Digest and descriptor calls
 
@@ -120,14 +151,14 @@ Value for the K byte interface. K parses and canonicalizes that input again.
 This scope excludes the rest of exact-plan. Only the hosted native adapter
 went through Cargo. The Wasm reader uses slices and has no arena owner.
 
-The handwritten K sources total 1,509 lines excluding tests, vendor and
+The handwritten K sources total 1,522 lines excluding tests, vendor and
 scratch output. Scaffolding is separate from port coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust harvest, emit, benchmark and heap probe | 341 |
-| Rust integration adapters | 297 |
-| K tests and isolated budget probe | 246 |
-| Python runners, layout and validation fixtures | 415 |
+| Rust harvest, emit, boundary, benchmark and heap probe | 381 |
+| Rust integration adapters | 312 |
+| K tests including the budget probe | 539 |
+| Python runners, layout and validation fixtures | 727 |
 | Node Wasm checks | 68 |
-| Shell entry | 12 |
+| Shell entry | 5 |

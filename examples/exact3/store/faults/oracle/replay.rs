@@ -12,7 +12,7 @@ fn main(){
     while !bytes.is_empty(){
         let input=pop(&mut bytes);
         let mut want=pop(&mut bytes);
-        let size=want.len() as u32;
+        let size=u32::try_from(want.len()).unwrap();
         want.push(0xdd);
         let mut dst=vec![0xdd;want.len()];
         let n=sf_session(&input,&mut dst);

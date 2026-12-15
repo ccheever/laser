@@ -1,0 +1,30 @@
+// One unpublished placement owns each store. No borrowed cell pointer
+// or table reference survives an operation.
+owner GdPlacementCells:
+	store: GdCellStore=GdCellStore(wide: 0, clearing: false)
+	slots: Arena[u32]=arena_new(0)
+	words: Arena[GdCellWord]=arena_new(0)
+
+	fn set(c, r: u32) -> bool:
+		facets fuel
+		return gd_cell_set(edit store:, edit slots:, edit words:, c:, r:)
+
+	fn clear_step() -> bool:
+		return gd_cells_clear_step(edit store:)
+
+	fn scan(mark: bool, src: Slice[u64], edit dst: Slice[u64]) -> u32:
+		facets fuel
+		if src.len!=14 or dst.len!=4 or store.clearing: return 3
+		let s=GdScan(first_i: as_i64(src[0]), first_b: as_i64(src[1]), end_i: as_i64(src[2]), end_b: as_i64(src[3]), span_i: as_i64(src[4]), span_b: as_i64(src[5]), maximum: as_u32(src[6]), column_flow: src[7]!=0, auto_group: src[8]!=0, locked: src[9]!=0)
+		var p=GdCandidate(col: as_i64(src[10]), row: as_i64(src[11]), x: as_i64(src[12]), y: as_i64(src[13]))
+		var code: u32=0
+		if mark:
+			code=gd_cells_mark(edit store:, edit slots:, edit words:, s:, edit p:)
+		else:
+			code=gd_cells_probe(store:, slots:, words:, s:, edit p:)
+		if code>1: return code
+		dst[0]=as_u64(p.col)
+		dst[1]=as_u64(p.row)
+		dst[2]=as_u64(p.x)
+		dst[3]=as_u64(p.y)
+		return code

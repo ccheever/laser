@@ -1,5 +1,5 @@
 from "shared.lsrk" import CliSpan
-from "text.lsrk" import base_validate, base_scalar
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 from "number.lsrk" import base_digits
 
 // Rust counts byte offsets in the middle of a scalar as raw columns.
@@ -14,11 +14,6 @@ fn cli_column(s: Slice[u8], col: u32) -> u32:
 	if at>col-1: return col-1
 	return count
 
-fn cli_white(x: u32) -> bool:
-	if x>=9 and x<=13: return true
-	if x>=8192 and x<=8202: return true
-	return x==32 or x==133 or x==160 or x==5760 or x==8232 or x==8233 or x==8239 or x==8287 or x==12288
-
 fn cli_trim_count(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var at: u32=0
@@ -28,7 +23,7 @@ fn cli_trim_count(s: Slice[u8]) -> u32:
 		let scalar=base_scalar(s:, at:)
 		at=as_u32(scalar>>32)
 		count+=1
-		if not cli_white(as_u32(scalar)): kept=count
+		if not base_whitespace(as_u32(scalar)): kept=count
 	return kept
 
 fn cli_put(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:

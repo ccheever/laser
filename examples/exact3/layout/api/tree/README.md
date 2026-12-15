@@ -14,6 +14,48 @@ SimpleTree specialize to the corresponding concrete operation.
 | Field snapshots, removed slots, bitmap and ancestor undo | Tree transfers snapshots to txn, which returns them in reverse on rollback or retires on commit. Tree charges each resumed walk. |
 | State dump | Caller owns the output buffer. Tree emits fields in slot order and excludes the turn. |
 
+## Checking the port
+
+From this directory, with the lane environment sourced, run `./check.sh`.
+Use `./check.sh build` for just the two Lean gates and release builds,
+`./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
+for a separate kmutate pass. The audit samples one generated fault from
+each implementation file. Increase TREE_FAULTS for a wider sample.
+A content hash avoids rerunning an identical passing replay within the
+audit. The main gate always regenerates Rust observations and compares
+them with the committed vectors. Use `./check.sh record trial` only for
+an intentional refresh.
+
+A standalone checkout requires LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md, plus the Rust toolchain
+at the Exact3 pin. The check uses the parent API scripts, joins core and
+lengths first and includes leaf/table.lsrk only in tests. The standalone
+build uses the unchanged base 002 text module here. The combined build
+gets that same module once from text/SOURCES.
+
+## Ownership at the Rust boundary
+
+Production K in SOURCES allocates slots, immutable style and text blocks,
+child arrays and undo holds inside caller-supplied memory. It computes
+dependency counts once per shared style. Leaf objects remain opaque and
+the leaf service owns the source table. Transactions own the order in
+which snapshots are returned. The tree alone reverses the slot edits
+and charges ancestor repair. See NOTES.md for buffer and retry contracts.
+
+In the integrated run Rust still owns SimpleTree's backing slots, nested
+Debug implementations and Rc lifetimes. The projected read, admission,
+order, job-mutation and child-walk operations run in K. The adapter lends
+single rows or sibling arrays on demand. Rust also executes the original
+high-level insert, edit and undo bodies in that run. Their standalone K
+counterparts are checked separately. The tests use stock job orchestration.
+The adapters copy a scratch workspace, replace the selected bodies and
+leave the test cases intact.
+
+The adapter directory contains 848 lines of scaffolding, including its
+K wire codecs. The other oracle files contain 1,495 lines of harness
+and test code, excluding vectors, pin and samples. Neither figure counts
+towards Rust lines ported.
+
 ## Public mapping
 
 ### src/style.rs · tree
@@ -97,7 +139,7 @@ SimpleTree specialize to the corresponding concrete operation.
 | `LineCount { 0 }` | `nonzero u8` |
 | `LineCount<Default>::default` | `la_line_count_default` |
 | `NodeInfo { style, children, deps, hints, epoch, style_epoch, has_text, has_leaf }` | `LaNodeInfo` |
-| `LayoutTree` | `LaLayoutTree dispatch` |
+| `LayoutTree` | `la_layout_tree_*` on the tree loans |
 | `LayoutTree::retire_slot` | `la_layout_tree_retire_slot` |
 | `LayoutTree::has_unread_keywords` | `la_layout_tree_has_unread_keywords` |
 | `LayoutTree::contains` | `la_layout_tree_contains` |
@@ -121,12 +163,12 @@ SimpleTree specialize to the corresponding concrete operation.
 | `LayoutTree::calc_table` | `la_layout_tree_calc_table` |
 | `LayoutTree::node_info` | `la_layout_tree_node_info` |
 | `TextVersion { 0 }` | `LaTextVersion` |
-| `TextSourceId` | `LaTextSourceId` |
-| `TextSourceId<PartialEq>::eq` | `la_text_source_id_partial_eq` |
+| `TextSourceId` | Non-recycled u64 session identity |
+| `TextSourceId<PartialEq>::eq` | Identity equality in `la_text_scan_step` |
 | `rendered_text` | `la_rendered_text` |
-| `TextScan` | `LaTextScan` |
+| `TextScan` | Nine u64 checkpoint words |
 | `TextScan::step` | `la_text_scan_step` |
-| `SimpleTree { calc }` | `LaSimpleTree` |
+| `SimpleTree { calc }` | `LaSimpleTree` identity with two u64 storage loans and `LaCalcTable` |
 | `SimpleTree::turn` | `la_simple_tree_turn` |
 | `SimpleTree::begin_turn` | `la_simple_tree_begin_turn` |
 | `SimpleTree::touch_local` | `la_simple_tree_touch_local` |
@@ -145,34 +187,34 @@ SimpleTree specialize to the corresponding concrete operation.
 
 | Rust item and public members | K interface |
 |---|---|
-| `SimpleTree<LayoutTree>::retire_slot` | `la_simple_tree_layout_tree_retire_slot` |
-| `SimpleTree<LayoutTree>::has_unread_keywords` | `la_simple_tree_layout_tree_has_unread_keywords` |
-| `SimpleTree<LayoutTree>::contains` | `la_simple_tree_layout_tree_contains` |
-| `SimpleTree<LayoutTree>::check_subtree` | `la_simple_tree_layout_tree_check_subtree` |
-| `SimpleTree<LayoutTree>::has_leaf_storage` | `la_simple_tree_layout_tree_has_leaf_storage` |
-| `SimpleTree<LayoutTree>::leaf_source` | `la_simple_tree_layout_tree_leaf_source` |
-| `SimpleTree<LayoutTree>::mutations` | `la_simple_tree_layout_tree_mutations` |
-| `SimpleTree<LayoutTree>::has_measured_leaf` | `la_simple_tree_layout_tree_has_measured_leaf` |
-| `SimpleTree<LayoutTree>::children` | `la_simple_tree_layout_tree_children` |
-| `SimpleTree<LayoutTree>::parent` | `la_simple_tree_layout_tree_parent` |
-| `SimpleTree<LayoutTree>::style` | `la_simple_tree_layout_tree_style` |
-| `SimpleTree<LayoutTree>::text_style` | `la_simple_tree_layout_tree_text_style` |
-| `SimpleTree<LayoutTree>::paragraph_limit` | `la_simple_tree_layout_tree_paragraph_limit` |
-| `SimpleTree<LayoutTree>::text` | `la_simple_tree_layout_tree_text` |
-| `SimpleTree<LayoutTree>::text_source` | `la_simple_tree_layout_tree_text_source` |
-| `SimpleTree<LayoutTree>::epoch` | `la_simple_tree_layout_tree_epoch` |
-| `SimpleTree<LayoutTree>::style_epoch` | `la_simple_tree_layout_tree_style_epoch` |
-| `SimpleTree<LayoutTree>::natural_gen` | `la_simple_tree_layout_tree_natural_gen` |
-| `SimpleTree<LayoutTree>::deps` | `la_simple_tree_layout_tree_deps` |
-| `SimpleTree<LayoutTree>::hints` | `la_simple_tree_layout_tree_hints` |
-| `SimpleTree<LayoutTree>::calc_table` | `la_simple_tree_layout_tree_calc_table` |
-| `SimpleTree<LayoutTree>::node_info` | `la_simple_tree_layout_tree_node_info` |
+| `SimpleTree<LayoutTree>::retire_slot` | `la_layout_tree_retire_slot` |
+| `SimpleTree<LayoutTree>::has_unread_keywords` | `la_layout_tree_has_unread_keywords` |
+| `SimpleTree<LayoutTree>::contains` | `la_layout_tree_contains` |
+| `SimpleTree<LayoutTree>::check_subtree` | `la_layout_tree_check_subtree` |
+| `SimpleTree<LayoutTree>::has_leaf_storage` | `la_layout_tree_has_leaf_storage` |
+| `SimpleTree<LayoutTree>::leaf_source` | `la_layout_tree_leaf_source` |
+| `SimpleTree<LayoutTree>::mutations` | `la_layout_tree_mutations` |
+| `SimpleTree<LayoutTree>::has_measured_leaf` | `la_layout_tree_has_measured_leaf` |
+| `SimpleTree<LayoutTree>::children` | `la_layout_tree_children` |
+| `SimpleTree<LayoutTree>::parent` | `la_layout_tree_parent` |
+| `SimpleTree<LayoutTree>::style` | `la_layout_tree_style` |
+| `SimpleTree<LayoutTree>::text_style` | `la_layout_tree_text_style` |
+| `SimpleTree<LayoutTree>::paragraph_limit` | `la_layout_tree_paragraph_limit` |
+| `SimpleTree<LayoutTree>::text` | `la_layout_tree_text` |
+| `SimpleTree<LayoutTree>::text_source` | `la_layout_tree_text_source` |
+| `SimpleTree<LayoutTree>::epoch` | `la_layout_tree_epoch` |
+| `SimpleTree<LayoutTree>::style_epoch` | `la_layout_tree_style_epoch` |
+| `SimpleTree<LayoutTree>::natural_gen` | `la_layout_tree_natural_gen` |
+| `SimpleTree<LayoutTree>::deps` | `la_layout_tree_deps` |
+| `SimpleTree<LayoutTree>::hints` | `la_layout_tree_hints` |
+| `SimpleTree<LayoutTree>::calc_table` | `la_layout_tree_calc_table` |
+| `SimpleTree<LayoutTree>::node_info` | `la_layout_tree_node_info` |
 
 ### src/style/children.rs · tree
 
 | Rust item and public members | K interface |
 |---|---|
-| `BoxChildren` | `LaBoxChildren` |
+| `BoxChildren` | Mode, depth and three u32 words per frame |
 | `BoxChildren::new` | `la_box_children_new` |
 | `BoxChildren::measured` | `la_box_children_measured` |
 | `BoxChildren::restarted` | `la_box_children_restarted` |
@@ -196,31 +238,31 @@ SimpleTree specialize to the corresponding concrete operation.
 
 | Rust item and public members | K interface |
 |---|---|
-| `SimpleTree::state_text` | `la_simple_tree_state_text` |
+| `SimpleTree::state_text` | `la_simple_tree_state_text` for field comparison and `la_tree_state_step` for the Debug writer |
 
 ### src/style/undo.rs · tree
 
 | Rust item and public members | K interface |
 |---|---|
-| `SimpleTree::insert_local` | `la_simple_tree_insert_local` |
-| `SimpleTree::set_style_local` | `la_simple_tree_set_style_local` |
-| `SimpleTree::set_text_style_local` | `la_simple_tree_set_text_style_local` |
-| `SimpleTree::set_paragraph_limit_local` | `la_simple_tree_set_paragraph_limit_local` |
-| `SimpleTree::set_text_local` | `la_simple_tree_set_text_local` |
-| `SimpleTree::reparent_local` | `la_simple_tree_reparent_local` |
+| `SimpleTree::insert_local` | `la_simple_tree_insert` with `local=true` |
+| `SimpleTree::set_style_local` | `la_simple_tree_set_style` with `local=true` |
+| `SimpleTree::set_text_style_local` | `la_simple_tree_set_text_style` with `local=true` |
+| `SimpleTree::set_paragraph_limit_local` | `la_simple_tree_set_paragraph_limit` with `local=true` |
+| `SimpleTree::set_text_local` | `la_simple_tree_set_text` with `local=true` |
+| `SimpleTree::reparent_local` | `la_simple_tree_reparent` with `local=true` |
 | `SimpleTree::remove_one_local` | `la_simple_tree_remove_one_local` |
 
 ### src/job_tree.rs · tree
 
 | Rust item and public members | K interface |
 |---|---|
-| `TreeMutations` | `LaTreeMutations dispatch` |
+| `TreeMutations` | `la_tree_mutations_*` on the tree loans |
 | `TreeMutations::removed_nodes` | `la_tree_mutations_removed_nodes` |
 | `TreeMutations::begin_turn` | `la_tree_mutations_begin_turn` |
 | `TreeMutations::turn` | `la_tree_mutations_turn` |
 | `TreeMutations::touch_local` | `la_tree_mutations_touch_local` |
-| `SimpleTree<TreeMutations>::removed_nodes` | `la_simple_tree_tree_mutations_removed_nodes` |
-| `SimpleTree<TreeMutations>::begin_turn` | `la_simple_tree_tree_mutations_begin_turn` |
-| `SimpleTree<TreeMutations>::turn` | `la_simple_tree_tree_mutations_turn` |
-| `SimpleTree<TreeMutations>::touch_local` | `la_simple_tree_tree_mutations_touch_local` |
+| `SimpleTree<TreeMutations>::removed_nodes` | `la_tree_mutations_removed_nodes` |
+| `SimpleTree<TreeMutations>::begin_turn` | `la_tree_mutations_begin_turn` |
+| `SimpleTree<TreeMutations>::turn` | `la_tree_mutations_turn` |
+| `SimpleTree<TreeMutations>::touch_local` | `la_tree_mutations_touch_local` |
 

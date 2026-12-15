@@ -361,3 +361,37 @@ and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
 The generated file again matched in full. Lean approved 671 and
 retained 241 on native. The codec path header remains in the Rust
 driver. All codec methods now call K.
+
+## Storage declarations
+
+[observed] K now produces all of build/rare.rs and build/cold.rs.
+The driver lends typed values and buffers. K rejects incompatible
+storage flags, computes paths, fills the copy-on-write declarations
+and orders the initializers. Fixed Rust syntax from the two modules
+is in build_templates.lsrk. This claims the generator only. Rust
+still executes the emitted code in the overlay.
+
+[observed] The 45 storage vectors include 32 eight-row selections
+covering all styles, an empty input, three subsections and nine
+captured failures. All 2,692 vectors matched in 98 replay tests per
+arm including Wasm. All 120 mutations were detected. Native Lean
+approved 752 sites and left 266 residual checks. Both workspaces
+passed 153 style and 30 dependent tests. All 211,712 bytes matched.
+
+## Integration at e1c90be60
+
+[observed] The coordinator's third merge has no group directory or
+type request for this crate. All 131 vendored files matched providers
+byte for byte, including base snapshot 004, the updated schema image,
+motion schedules, color platform code and SVG helpers. The style entry
+in SILENT-FINDINGS.md lists two false alarms and no live defects.
+
+[observed] The compiler announcement and the launcher diverged. The
+launcher still exported dc92ac9b. COMPILER.md update 2 and the local
+compiler-next ref both identify 378c10b8. A probe comparing ab with
+a borrowed cc via eq_at passed on all three arms. An undeclared
+ks_missing produced LSR0102. The compiler executable SHA-256 starts
+f7255f63706ab6f3, the same executable used for the storage checkpoint.
+For reproducibility, resolve the latest announcement in the checkout
+and record the executable hash, rustc --version and Exact3 environment
+pin. The earlier evidence named the launcher's compiler revision.

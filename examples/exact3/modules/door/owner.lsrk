@@ -21,6 +21,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])
 	if op>=50 and op<=57: return door_coordinator(edit r:,op:,x:)
 	if op>=60 and op<=70: return door_lease(edit r:,op:,x:)
+	if op>=123 and op<=125: return door_resume(edit r:,op:,x:)
 	if op==75: return door_validate(edit r:,ty: x[0],value: x[1],field: x[2])
 	if op==79: return door_arguments(edit r:,operation: x[0],args: x[1])
 	if op>=71 and op<=78: return as_u64(door_put(edit r:,v: door_input(t: op,x:)))

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/panel-monitor/build.rs,10,build,partial,1,build.lsrk,K requests compile and publication. Rust Contract compiler and filesystem produce the plan.
+apps/panel-monitor/build.rs,10,build,partial,2,build.lsrk,K requests compile and publication. Rust Contract compiler and filesystem produce the plan.
 apps/panel-monitor/src/flipper.rs,140,src,partial,2,flipper.lsrk lib.lsrk,K owns mapping and HTTP exchange. Host owns Unix and thread effects and renders errors.
 apps/panel-monitor/src/lib.rs,148,src,partial,2,lib.lsrk,K owns paths and readings and ring and raster. Host lends buffers and assembles Value.
-apps/panel-monitor/src/main.rs,35,src,partial,1,main.lsrk,K selects CLI operations. Host owns Linux display and frame I/O. Only headless frame tested.
+apps/panel-monitor/src/main.rs,35,src,partial,2,main.lsrk,K selects CLI operations. Host owns Linux display and frame I/O. Only headless frame tested.
 apps/panel-monitor/tests/flipper.rs,47,test,replayed,2,flipper.lsrk,Original socket test plus captured requests and refusals
 apps/panel-monitor/tests/monitor.rs,135,test,replayed,2,lib.lsrk flipper.lsrk,Six original tests plus exact stats and full pixel digests

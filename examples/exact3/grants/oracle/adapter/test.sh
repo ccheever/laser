@@ -13,11 +13,12 @@ assert hashlib.sha256(source.read_bytes()).hexdigest()=="d2eef2efe1d230f86456b29
 shutil.copy(source,work/"urltestdata.json")
 PYDATA
 export GR_ORIGINS="$GR_WORK/origins.k"
-export RUSTFLAGS="-C link-arg=$GR_WORK/grants.o"
+export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=$GR_WORK/grants.o"
 cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example typed
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example public > "$GR_WORK/public.k"
-unset RUSTFLAGS
+cargo test --offline --locked --release --manifest-path "$GR_WORK/oracle/Cargo.toml" --test boundaries
+unset CARGO_ENCODED_RUSTFLAGS
 export GR_ORIGINS="$GR_WORK/origins.rust"
 cargo run --offline --locked --release --manifest-path "$GR_WORK/oracle/Cargo.toml" --example public > "$GR_WORK/public.rust"
 cmp "$GR_WORK/public.rust" "$GR_WORK/public.k"

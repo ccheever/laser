@@ -1,4 +1,4 @@
-// Exact3 LLP 1248 D4: extension wire bytes participate in the table ABI.
+// Exact3 LLP 1248 D4 — extension wire bytes participate in the table ABI.
 fn plan_schema_core_array(s: Slice[u8], ends: Slice[u32], arr: u32, ops: bool, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
 	facets no_gc, fuel
 	if not plan_schema_put(edit dst:, edit w:, text: b"["): return false
@@ -13,14 +13,24 @@ fn plan_schema_core_array(s: Slice[u8], ends: Slice[u32], arr: u32, ops: bool, e
 		p=ends[p]+1
 	return plan_schema_put(edit dst:, edit w:, text: b"]")
 
-fn plan_digest(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+record PlanSchemaDigest:
+	ok: bool
+	bits: u64
+
+fn plan_schema_message(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc
 	var w=PlanSchemaCursor(pos: 0, error: 0)
 	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.SHA256.V1\x00"): return 0
 	if not plan_schema_put(edit dst:, edit w:, text: s): return 0
 	return w.pos
 
-fn plan_core_abi_digest(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+fn plan_digest(s: Slice[u8], edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_message(s:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
+fn plan_schema_core_abi_message(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var w=PlanSchemaCursor(pos: 0, error: 0)
 	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.CORE_ABI.SHA256.V1\x00"): return 0
@@ -35,6 +45,12 @@ fn plan_core_abi_digest(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> 
 	if not plan_schema_copy(edit dst:, edit w:, s:, a: start, b: s.len): return 0
 	return w.pos
 
+fn plan_core_abi_digest(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_core_abi_message(s:, ends:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
 fn plan_schema_before_ops(s: Slice[u8], ends: Slice[u32], p: u32) -> bool:
 	facets no_gc
 	let key=b"opcodes"
@@ -44,7 +60,7 @@ fn plan_schema_before_ops(s: Slice[u8], ends: Slice[u32], p: u32) -> bool:
 		if s[p+1+j]!=key[j]: return s[p+1+j]<key[j]
 	return false
 
-fn plan_table_digest(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: Slice[u8]) -> u32:
+fn plan_schema_table_message(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if table>=s.len or s[table]!=123 or ops>=s.len or s[ops]!=91: return 0
 	var w=PlanSchemaCursor(pos: 0, error: 0)
@@ -86,6 +102,12 @@ fn plan_table_digest(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: 
 	if not plan_schema_copy(edit dst:, edit w:, s:, a: start, b: ends[table]): return 0
 	return w.pos
 
+fn plan_table_digest(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_table_message(s:, ends:, table:, ops:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
 // Inputs are disjoint scratch loans. Publish the answer only after hashing.
 @export_abi
 pub fn plan_schema_digest(input: Slice[u8], mode, id: u32, edit ends: Slice[u32], edit canonical, edit tmp: Slice[u8], edit result: Slice[u64]) -> u32:
@@ -94,19 +116,19 @@ pub fn plan_schema_digest(input: Slice[u8], mode, id: u32, edit ends: Slice[u32]
 	let size=plan_schema_read(input:, edit ends:, edit dst: canonical)
 	if size<0: return as_u32(0-size)
 	let s=canonical.take(as_u32(size))
-	var n: u32=0
+	var hash=PlanSchemaDigest(ok: false, bits: 0)
 	if mode==0:
-		n=plan_digest(s:, edit dst: tmp)
+		hash=plan_digest(s:, edit dst: tmp)
 	else if mode==1:
-		n=plan_core_abi_digest(s:, ends:, edit dst: tmp)
+		hash=plan_core_abi_digest(s:, ends:, edit dst: tmp)
 	else if mode==2:
 		let arr=plan_schema_get(s:, ends:, obj: 0, key: b"tables")
 		let ops=plan_schema_get(s:, ends:, obj: 0, key: b"opcodes")
 		let table=plan_schema_nth(s:, ends:, arr:, i: id)
 		if table==s.len or ops==s.len: return 2
-		n=plan_table_digest(s:, ends:, table:, ops:, edit dst: tmp)
+		hash=plan_table_digest(s:, ends:, table:, ops:, edit dst: tmp)
 	else:
 		return 2
-	if n==0: return 1
-	result[0]=plan_schema_hash(tmp.take(n))
+	if not hash.ok: return 1
+	result[0]=hash.bits
 	return 0

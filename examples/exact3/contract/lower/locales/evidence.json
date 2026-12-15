@@ -1,0 +1,38 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "source_sha256": "89f427213404c79921803992d6311636ebb449eb3b817a06d70ed10c455b7454",
+  "vectors_sha256": "2989b299addba02e2a57fc79dc890873dc7f243646efb6885f181e611baaaf00",
+  "rung1": {
+    "commands": [
+      "laser verify locales.lsrk --lean",
+      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi"
+    ],
+    "approved": 501,
+    "residual": 313
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-plan -p contract-types",
+      "rustc -O vectors.rs (dependencies in check.py)",
+      "./vectors",
+      "laser test parity.lsrk",
+      "laser test faultN.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*",
+      "node oracle/wasm.js 20"
+    ],
+    "tests": 20,
+    "wasm_tests": 20,
+    "vectors": {
+      "time": 51,
+      "css": 89,
+      "margin": 27
+    },
+    "mutations_refused": 5
+  }
+}

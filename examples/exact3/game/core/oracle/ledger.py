@@ -4,6 +4,7 @@ import collections
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -32,6 +33,14 @@ index = {r['rust_path']: r for r in rows}
 assert len(rows) == len(index) == 166 and sum(int(r['rust_lines']) for r in rows) == 55081
 checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
+allowed = {checks['compiler_pin']}
+if args.groups:
+    # While an update is rolling out, compare each independently recorded
+    # group against either the last combined pin or the current pin.
+    if 'KPORT' in os.environ:
+        allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())
+    elif os.environ.get('COMPILER_PIN'):
+        allowed.add(os.environ['COMPILER_PIN'])
 receipts = checks['joined'].get('group_receipts', {})
 for plan in read(g / 'GROUPS.tsv', '\t'):
     group = plan['group']
@@ -43,16 +52,20 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
     raw = (g / group / 'evidence.json').read_bytes()
     recorded = receipts.get(group, {})
-    if hashlib.sha256(raw).hexdigest() != recorded.get('sha256'):
-        if not args.groups:
-            raise ValueError(f'{group} has no matching combined receipt')
-        print(group, 'individual receipt only', file=sys.stderr)
+    matched = hashlib.sha256(raw).hexdigest() == recorded.get('sha256')
+    if not matched and not args.groups:
+        raise ValueError(f'{group} has no matching combined receipt')
     proof = json.loads(raw)
     if group == 'world':
-        level_two = {r['rust_path'] for r in claims if r['rung'] == '2'}
-        assert level_two == set(proof['rungs']['2']['files']), group
-    for pin in ('compiler', 'exact3'):
-        assert proof.get(pin + '_pin', proof.get(pin)) == checks[pin + '_pin'], (group, pin)
+        for level in (2, 3):
+            claimed = {r['rust_path'] for r in claims if int(r['rung']) >= level}
+            covered = proof['rungs'].get(str(level), {}).get('files', [])
+            assert claimed == set(covered), (group, level, claimed ^ set(covered))
+    compiler = proof.get('compiler_pin', proof.get('compiler'))
+    assert compiler in allowed, (group, compiler)
+    assert proof.get('exact3_pin', proof.get('exact3')) == checks['exact3_pin'], group
+    if not matched:
+        print(group, 'individual receipt only at', compiler, file=sys.stderr)
     for claim in claims:
         path = claim['rust_path']
         row = index[path]

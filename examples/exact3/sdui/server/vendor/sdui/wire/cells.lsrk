@@ -155,7 +155,7 @@ fn sw_validate(d, t: Slice[u64], edit g: SwGraph, start, max_calc: u32, series: 
 	return sw_scan(d:, t:, edit g:, start:, max_calc:, initial: 0, series:, check: true)
 
 fn sw_build(d: Slice[u64], edit g: SwGraph) -> u32:
-	let header=sw_headers(d:, frame: false, sandbox: false)
+	let header=sw_graph_headers(d)
 	if header!=0: return header
 	g.n=as_u32(d[0])
 	if g.n>32: return 5
@@ -401,18 +401,13 @@ fn sw_eval(d, t, values: Slice[u64], edit mem: Slice[u8], edit g: SwGraph, start
 
 // Top-level limits precede nested semantic failures. This pass only
 // navigates typed fields. The next pass checks their values in order.
-fn sw_headers(d: Slice[u64], frame, sandbox: bool) -> u32:
-	var g=sw_graph()
-	var p: u32=0
-	if frame:
-		p=3
-		let size=sw_len(d[d.len-1])
-		if size>65536 or (sandbox and size>16384): return 5
+fn sw_calc_offset(d: Slice[u64], start: u32) -> u32:
+	var p=start
 	let n=as_u32(d[p])
-	if n>32: return 5
+	if n>32: return 0
 	p+=1+n*3
 	let tables=as_u32(d[p])
-	if tables>4: return 5
+	if tables>4: return 0
 	p+=1
 	for i in 0..<tables:
 		p+=2+as_u32(d[p+1])
@@ -420,6 +415,12 @@ fn sw_headers(d: Slice[u64], frame, sandbox: bool) -> u32:
 		p+=1
 		for j in 0..<rows:
 			p+=1+2*as_u32(d[p])
+	return p
+
+fn sw_graph_headers(d: Slice[u64]) -> u32:
+	var g=sw_graph()
+	var p=sw_calc_offset(d:, start: 0)
+	if p==0: return 5
 	let calcs=as_u32(d[p])
 	if calcs>64: return 5
 	p+=1
@@ -428,14 +429,77 @@ fn sw_headers(d: Slice[u64], frame, sandbox: bool) -> u32:
 		if g.err!=0: return 7
 	let series=as_u32(d[p])
 	if series>4: return 5
-	if not frame: return 0
+	return 0
+
+// Skip an unvalidated, typed expression without charging graph fuel or
+// consuming the frame's validation stack. Only interpolation changes the
+// grammar. Borrow its tag and count words as links and restore them at
+// the matching end. All other children use a single pending count.
+fn sw_header_skip(edit d: Slice[u64], start: u32) -> u32:
+	var p=start
+	var pending: u32=1
+	var head: u32=0
+	let limit=d.len
+	for step in 0..<limit:
+		if pending==0:
+			if head==0: break
+			let n=as_u32(d[head+1])
+			let done=sw_len(d[head+1])
+			if done==n:
+				let link=d[head]
+				d[head]=9
+				d[head+1]=as_u64(n)
+				pending=sw_len(link)
+				head=as_u32(link)
+				continue
+			d[head+1]=sw_span(p: n, n: done+1)
+			let kind=d[p]
+			p+=1
+			if kind==0: p+=1
+			else: pending=1
+			continue
+		pending-=1
+		let tag=d[p]
+		p+=1
+		if tag==0: p+=2
+		if tag==1 or tag==2: p+=1
+		if tag==4 or tag==5 or tag==8:
+			p+=1
+			pending+=1
+			if tag==5: pending+=1
+		if tag==6: pending+=3
+		if tag==7:
+			pending+=as_u32(d[p+1])
+			p+=2
+		if tag==9:
+			d[p-1]=sw_span(p: head, n: pending)
+			head=p-1
+			pending=0
+			p+=1
+		if tag==10 or tag==11:
+			p+=2
+			if tag==11: p+=1
+			pending+=1
+	return p
+
+fn sw_headers(edit d: Slice[u64], sandbox: bool) -> u32:
+	let size=sw_len(d[d.len-1])
+	if size>65536 or (sandbox and size>16384): return 5
+	var p=sw_calc_offset(d:, start: 3)
+	if p==0: return 5
+	let calcs=as_u32(d[p])
+	if calcs>64: return 5
+	p+=1
+	for i in 0..<calcs:
+		p=sw_header_skip(edit d:, start: p+1)
+	let series=as_u32(d[p])
+	if series>4: return 5
 	p+=1
 	for i in 0..<series:
 		p+=1
 		for j in 0..<4:
 			if j==2: p+=1
-			p=sw_skip(d:, t: d, edit g:, p:)
-			if g.err!=0: return 7
+			p=sw_header_skip(edit d:, start: p)
 	if d[p]>4096 or (sandbox and d[p]>512): return 5
 	return 0
 

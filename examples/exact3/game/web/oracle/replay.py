@@ -130,4 +130,15 @@ def replay(trace,wire,replay_json):
     word=sprite['x']|(sprite['cell']<<8)|(sprite['score']<<16)
     equal('walk','gw_walk(sprite: 0, left: false, right: true)',word)
     written('replay',f'gw_replay({dst}, sprite: {word}, hash: {int(sprite["hash"],16)})',replay_json.strip().encode())
+    for row in trace.splitlines():
+        if row.startswith('name ') and ' Some(' in row:
+            result=json.loads(row.split(' Some(',1)[1][:-1])
+            table,what=result.split(': ',1)
+            label=what[what.index('"'):what.rindex('"')+1]
+            code=1 if 'byte order' in result else 4 if 'reserved' in result else 3
+            written('reason',f'gw_reason({dst}, code: {code}, table: {literal(table.encode())}, label: {literal(label.encode())}, size: 0)',result.encode())
+        if row.startswith(('entry Err(', 'clash Err(')):
+            result=json.loads(row.split('Err(',1)[1][:-1])
+            name,key=re.search(r'named `(.*)` have one id, (0x[0-9a-f]+)',result).groups()
+            written('clash',f'gw_clash({dst}, code: 2, held: {literal(name.encode())}, name: {literal(name.encode())}, key: {literal(key.encode())})',result.encode())
     return '\n'.join(tests)

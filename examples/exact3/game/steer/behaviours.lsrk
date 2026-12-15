@@ -1,13 +1,17 @@
+fn st_arrival_speed(max,dist: f64,slow: f32) -> f64:
+	let st_zero: f32=ST_ZERO
+	var speed=max
+	if slow>st_zero and dist<f32_to_f64(slow): speed=max*(dist/f32_to_f64(slow))
+	return speed
+
 // Inputs have passed argument checks. Preserve binary32 rounding of dt.
 fn st_seek(start,target: GMV3,q: GMQuat,slow,stop: f32,l: StLimits) -> StSteer:
-	let st_zero: f32=ST_ZERO
 	let p=l.plane
 	let d=st_sub(a: st_wp(v: target,p:),b: st_wp(v: start,p:))
 	let dist=st_len(d)
 	if dist<=f32_to_f64(stop): return st_still(q:,p:)
 	let max=f32_to_f64(l.speed)
-	var speed=max
-	if slow>st_zero and dist<f32_to_f64(slow): speed=max*(dist/f32_to_f64(slow))
+	var speed=st_arrival_speed(max:,dist:,slow:)
 	if l.fault!=1: speed=st_min(a: speed,b: dist/f32_to_f64(l.dt))
 	let s=st_motion(q:,want: st_unit(v: d,p:),speed: f64_to_f32(st_min(a: speed,b: max)),l:)
 	if l.fault==1: return s
@@ -66,6 +70,9 @@ fn st_intercept(rel,v: StWide,dist,s,cap: f64) -> f64:
 	let r=f64_sqrt(disc)
 	let x=(-b-r)/(2.0*a)
 	let y=(-b+r)/(2.0*a)
+	return st_first_root(x:,y:,cap:,fb:)
+
+fn st_first_root(x,y,cap,fb: f64) -> f64:
 	if x>=0.0 and (y<0.0 or x<=y): return st_min(a: x,b: cap)
 	if y>=0.0: return st_min(a: y,b: cap)
 	return fb

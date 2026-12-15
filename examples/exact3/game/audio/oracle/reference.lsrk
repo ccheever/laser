@@ -1,0 +1,1266 @@
+@export_abi
+pub fn test_ga_domains() -> bool:
+	facets no_gc, fuel
+	let d=ga_div32(hi: 2147483647, lo: 4294967295, divisor: 0)
+	let c=ga_ceil64(hi: 2147483647, lo: 4294967295, d: 0)
+	if d.valid!=0 or c.valid!=0: return false
+	if ga_slot(2147483647)!=GD_NONE or ga_bus(2147483647)!=GD_NONE: return false
+	if ga_track_past(tick_lo: 0, tick_hi: 1, start_lo: 2, start_hi: 16): return false
+	return gm_exact_colour_channel(a: 2, b: 16, w: 2147483647)==GD_NONE
+@export_abi
+pub fn test_ga_math() -> bool:
+	facets no_gc, fuel
+	let a0=ga_ceil64(hi: 18446744073709551615, lo: 18446744073709551615, d: 18446744073709551615)
+	if a0.valid!=1 or a0.hi!=1 or a0.lo!=1: return false
+	let b0=ga_div32(hi: 18446744073709551615, lo: 18446744073709551615, divisor: 4294967295)
+	if b0.valid!=1 or b0.hi!=4294967297 or b0.lo!=4294967297: return false
+	let a1=ga_ceil64(hi: 18446744073709551615, lo: 18446744073709551608, d: 44100)
+	if a1.valid!=1 or a1.hi!=418293516410647 or a1.lo!=7912440156423806766: return false
+	let b1=ga_div32(hi: 18446744073709551615, lo: 18446744073709551608, divisor: 44100)
+	if b1.valid!=1 or b1.hi!=418293516410647 or b1.lo!=7912440156423806765: return false
+	let a2=ga_ceil64(hi: 1, lo: 0, d: 3)
+	if a2.valid!=1 or a2.hi!=0 or a2.lo!=6148914691236517206: return false
+	let b2=ga_div32(hi: 1, lo: 0, divisor: 3)
+	if b2.valid!=1 or b2.hi!=0 or b2.lo!=6148914691236517205: return false
+	let a3=ga_ceil64(hi: 4294967296, lo: 0, d: 4294967295)
+	if a3.valid!=1 or a3.hi!=1 or a3.lo!=4294967298: return false
+	let b3=ga_div32(hi: 4294967296, lo: 0, divisor: 4294967295)
+	if b3.valid!=1 or b3.hi!=1 or b3.lo!=4294967297: return false
+	let a4=ga_ceil64(hi: 0, lo: 11, d: 800)
+	if a4.valid!=1 or a4.hi!=0 or a4.lo!=1: return false
+	let b4=ga_div32(hi: 0, lo: 11, divisor: 800)
+	if b4.valid!=1 or b4.hi!=0 or b4.lo!=0: return false
+	if ga_fixed(f32_from_bits(1120417056))!=6560400: return false
+	if f32_to_bits(ga_ratio(1315183248))!=1184679989: return false
+	if ga_fixed(f32_from_bits(1109832380))!=2731183: return false
+	if f32_to_bits(ga_ratio(2989075631))!=1194469805: return false
+	if ga_fixed(f32_from_bits(1122165892))!=7434818: return false
+	if f32_to_bits(ga_ratio(3228660290))!=1195405682: return false
+	if ga_fixed(f32_from_bits(1109930724))!=2755769: return false
+	if f32_to_bits(ga_ratio(1579814073))!=1186747417: return false
+	if ga_fixed(f32_from_bits(1127501508))!=11816644: return false
+	if f32_to_bits(ga_ratio(62148292))!=1147999153: return false
+	if ga_fixed(f32_from_bits(1105746584))!=1903443: return false
+	if f32_to_bits(ga_ratio(4112321363))!=1198857483: return false
+	if ga_fixed(f32_from_bits(1124505750))!=8820886: return false
+	if f32_to_bits(ga_ratio(1552324758))!=1186532657: return false
+	if ga_fixed(f32_from_bits(1127642877))!=11958013: return false
+	if f32_to_bits(ga_ratio(1991669501))!=1189965038: return false
+	if ga_fixed(f32_from_bits(1129368632))!=13683768: return false
+	if f32_to_bits(ga_ratio(2513488952))!=1192612044: return false
+	if ga_fixed(f32_from_bits(1130340919))!=14656055: return false
+	if f32_to_bits(ga_ratio(4208960055))!=1199234978: return false
+	if ga_fixed(f32_from_bits(1128995370))!=13310506: return false
+	if f32_to_bits(ga_ratio(3955956266))!=1198246682: return false
+	if ga_fixed(f32_from_bits(1116473090))!=4588417: return false
+	if f32_to_bits(ga_ratio(2957378433))!=1194345988: return false
+	if ga_fixed(f32_from_bits(1132168940))!=16484076: return false
+	if f32_to_bits(ga_ratio(1828423404))!=1188689678: return false
+	if ga_fixed(f32_from_bits(1077237440))!=185691: return false
+	if f32_to_bits(ga_ratio(704828763))!=1177029461: return false
+	if ga_fixed(f32_from_bits(1123161596))!=7932670: return false
+	if f32_to_bits(ga_ratio(1433996030))!=1185608214: return false
+	if ga_fixed(f32_from_bits(1128511045))!=12826181: return false
+	if f32_to_bits(ga_ratio(3770922565))!=1197523894: return false
+	if ga_fixed(f32_from_bits(1127985888))!=12301024: return false
+	if f32_to_bits(ga_ratio(1841017568))!=1188788070: return false
+	if ga_fixed(f32_from_bits(1105348088))!=1853631: return false
+	if f32_to_bits(ga_ratio(270289087))!=1166074438: return false
+	if ga_fixed(f32_from_bits(1124187922))!=8503058: return false
+	if f32_to_bits(ga_ratio(1837219602))!=1188758398: return false
+	if ga_fixed(f32_from_bits(1130943305))!=15258441: return false
+	if f32_to_bits(ga_ratio(652792649))!=1176216397: return false
+	if ga_fixed(f32_from_bits(1125237780))!=9552916: return false
+	if f32_to_bits(ga_ratio(2626798612))!=1193054660: return false
+	if ga_fixed(f32_from_bits(1131012195))!=15327331: return false
+	if f32_to_bits(ga_ratio(1776935011))!=1188287425: return false
+	if ga_fixed(f32_from_bits(1120113868))!=6408806: return false
+	if f32_to_bits(ga_ratio(3059862118))!=1194746314: return false
+	if ga_fixed(f32_from_bits(1063161088))!=56973: return false
+	if f32_to_bits(ga_ratio(973135501))!=1181221754: return false
+	if ga_named(b"")!=14695981039346656037: return false
+	if ga_named(b"\x6d\x61\x73\x74\x65\x72")!=17259658682407053043: return false
+	if ga_named(b"\xcf\x80\x2f\xe9\xbc\x93")!=4606032001895847099: return false
+	return ga_fixed(256.0)==4294967295
+@export_abi
+pub fn test_ga_ledger() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,3]=fixed_new()
+	var w: FixedArray[u64,40]=fixed_new()
+	if ga_ledger_init(edit state: s.as_mut_slice(), seed: 0)!=20480: return false
+	let push0=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 7, kind: 7, present: 1, source: 1, ordinal: 0)
+	let push1=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 3, kind: 7, present: 0, source: 0, ordinal: 1)
+	let push2=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 7, kind: 7, present: 0, source: 0, ordinal: 2)
+	let push3=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 0, kind: 7, present: 1, source: 12884901889, ordinal: 3)
+	let push4=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 3, kind: 7, present: 1, source: 17179869185, ordinal: 4)
+	let push5=ga_ledger_push(edit state: s.as_mut_slice(), edit rows: w.as_mut_slice(), tick: 7, kind: 7, present: 1, source: 21474836481, ordinal: 5)
+	if w[0]!=0: return false
+	if w[1]!=7: return false
+	if w[2]!=1: return false
+	if w[3]!=12884901889: return false
+	if w[4]!=3: return false
+	if w[5]!=3: return false
+	if w[6]!=7: return false
+	if w[7]!=0: return false
+	if w[8]!=0: return false
+	if w[9]!=1: return false
+	if w[10]!=3: return false
+	if w[11]!=7: return false
+	if w[12]!=1: return false
+	if w[13]!=17179869185: return false
+	if w[14]!=4: return false
+	if w[15]!=7: return false
+	if w[16]!=7: return false
+	if w[17]!=0: return false
+	if w[18]!=0: return false
+	if w[19]!=2: return false
+	if w[20]!=7: return false
+	if w[21]!=7: return false
+	if w[22]!=1: return false
+	if w[23]!=1: return false
+	if w[24]!=0: return false
+	if w[25]!=7: return false
+	if w[26]!=7: return false
+	if w[27]!=1: return false
+	if w[28]!=21474836481: return false
+	if w[29]!=5: return false
+	var snapshot: FixedArray[u64,40]=fixed_new()
+	var empty: FixedArray[u64,3]=fixed_new()
+	let saved=ga_ledger_words(state: s.as_slice(), rows: w.as_slice(), edit snapshot: snapshot.as_mut_slice())
+	if ga_ledger_clear(edit state: s.as_mut_slice())!=0 or s[0]!=0 or s[1]!=0: return false
+	if ga_ledger_equal(left: s.as_slice(), right: empty.as_slice(), a: w.as_slice(), b: w.as_slice(), last_a: snapshot.as_slice().take(saved), last_b: w.as_slice().take(0))!=false: return false
+	let updated=ga_ledger_words(state: s.as_slice(), rows: w.as_slice(), edit snapshot: snapshot.as_mut_slice())
+	return ga_ledger_equal(left: s.as_slice(), right: empty.as_slice(), a: w.as_slice(), b: w.as_slice(), last_a: snapshot.as_slice().take(updated), last_b: w.as_slice().take(0))==true
+@export_abi
+pub fn test_ga_retry() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,9]=fixed_new()
+	var p: FixedArray[u64,1]=fixed_new()
+	var undo: FixedArray[u64,2]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var w: FixedArray[u64,32]=fixed_new()
+	w[2]=1
+	w[4]=4294967296
+	w[23]=1
+	let init=ga_stream_begin(edit state: s.as_mut_slice(), history: 9, origin: 13, rate: 48000, hz: 60)
+	if ga_batch(edit state: s.as_mut_slice(), edit places: p.as_mut_slice(), edit undo: undo.as_mut_slice(), rows: w.as_slice(), edit header: h.as_mut_slice())!=1: return false
+	if s[6]!=1: return false
+	if not ga_retry(edit state: s.as_mut_slice(), edit places: p.as_mut_slice(), undo: undo.as_slice(), history: 9, first: 0, origin: 13, count: 2): return false
+	if ga_batch(edit state: s.as_mut_slice(), edit places: p.as_mut_slice(), edit undo: undo.as_mut_slice(), rows: w.as_slice().take(0), edit header: h.as_mut_slice())!=1: return false
+	return h[4]==0 and s[6]==0 and h[1]==13
+@export_abi
+pub fn test_ga_receipt() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	a[0]=1
+	a[1]=3
+	b[0]=800
+	b[1]=801
+	let size=ga_receipt(code: 457, args: a.as_slice(), why: 458, nested: b.as_slice(), text: b"", edit dst: buf.as_mut_slice())
+	let raw=b"\x00\x45\x30\x34\x35\x37\x01\x01\x00\x00\x00\x00\x00\x00\x00\x01\x03\x00\x00\x00\x00\x00\x00\x00\x05\x45\x30\x34\x35\x38\x01\x20\x03\x00\x00\x00\x00\x00\x00\x01\x21\x03\x00\x00\x00\x00\x00\x00"
+	if size!=48: return false
+	for i in 0..<48:
+		if buf[i]!=raw[i]: return false
+	let length=ga_display(code: 457, args: a.as_slice(), why: 458, nested: b.as_slice(), text: b"", edit dst: buf.as_mut_slice())
+	let message=b"\x74\x68\x65\x20\x63\x6f\x6d\x6d\x61\x6e\x64\x20\x61\x74\x20\x73\x65\x71\x75\x65\x6e\x63\x65\x20\x31\x2c\x20\x66\x6f\x72\x20\x74\x69\x63\x6b\x20\x33\x2c\x20\x69\x73\x20\x72\x65\x66\x75\x73\x65\x64\x3a\x20\x61\x6e\x20\x6f\x66\x66\x73\x65\x74\x20\x69\x73\x20\x75\x6e\x64\x65\x72\x20\x69\x74\x73\x20\x74\x69\x63\x6b\x27\x73\x20\x38\x30\x30\x20\x73\x61\x6d\x70\x6c\x65\x73\x2c\x20\x6e\x6f\x74\x20\x38\x30\x31\x3a\x20\x73\x74\x61\x6d\x70\x20\x61\x20\x6c\x61\x74\x65\x72\x20\x74\x69\x63\x6b"
+	if length!=121: return false
+	for i in 0..<121:
+		if buf[i]!=message[i]: return false
+	return true
+@export_abi
+pub fn test_ga_facts() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var l: FixedArray[u64,4]=fixed_new()
+	var v: FixedArray[f32,4]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	v[0]=f32_from_bits(1061158912)
+	v[1]=f32_from_bits(3204448256)
+	v[2]=f32_from_bits(1065353216)
+	v[3]=f32_from_bits(1065353216)
+	l[0]=1074266112
+	l[1]=1061158912
+	l[2]=3
+	let shape=ga_facts(rate: 48000, samples: v.as_slice(), levels: l.as_slice(), onsets: l.as_slice().take(0), dropped: 0, late: 0, edit dst: f.as_mut_slice())
+	if f[2]!=942588734: return false
+	if f[3]!=1074266112: return false
+	if f[4]!=1087472252: return false
+	if f[5]!=1061158912: return false
+	if f[6]!=3223317484: return false
+	if f[9]!=1058013184: return false
+	if f[10]!=1069547520: return false
+	let clean=ga_clean_audible(edit e: e.as_mut_slice())
+	e[0]=e[0]|68
+	e[1]=1040187392
+	e[6]=10
+	let n0=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 0, edit dst: buf.as_mut_slice())
+	let msg0=b"\x61\x75\x64\x69\x6f\x20\x63\x6c\x69\x70\x70\x65\x64\x20\x33\x20\x73\x61\x6d\x70\x6c\x65\x73\x20\x70\x72\x65\x2d\x63\x6c\x61\x6d\x70\x20\x28\x70\x65\x61\x6b\x3d\x32\x2e\x31\x32\x35\x2c\x20\x36\x2e\x35\x20\x64\x42\x46\x53\x29"
+	if n0!=56: return false
+	for i in 0..<56:
+		if buf[i]!=msg0[i]: return false
+	let n1=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 1, edit dst: buf.as_mut_slice())
+	let msg1=b"\x6c\x6f\x6f\x70\x20\x73\x65\x61\x6d\x20\x64\x69\x73\x63\x6f\x6e\x74\x69\x6e\x75\x69\x74\x79\x20\x31\x2e\x35\x30\x30\x30\x20\x65\x78\x63\x65\x65\x64\x73\x20\x6d\x61\x78\x20\x30\x2e\x31\x32\x35\x30"
+	if n1!=49: return false
+	for i in 0..<49:
+		if buf[i]!=msg1[i]: return false
+	let n2=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 2, edit dst: buf.as_mut_slice())
+	let msg2=b"\x64\x63\x20\x6f\x66\x66\x73\x65\x74\x20\x30\x2e\x35\x36\x32\x35\x20\x65\x78\x63\x65\x65\x64\x73\x20\x6d\x61\x78\x20\x30\x2e\x30\x35\x30\x30"
+	if n2!=35: return false
+	for i in 0..<35:
+		if buf[i]!=msg2[i]: return false
+	let n3=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 3, edit dst: buf.as_mut_slice())
+	let msg3=b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x6e\x20\x61\x75\x64\x69\x62\x6c\x65\x20\x6f\x6e\x73\x65\x74\x20\x73\x70\x61\x6e\x2c\x20\x66\x6f\x75\x6e\x64\x20\x6e\x6f\x6e\x65"
+	if n3!=42: return false
+	for i in 0..<42:
+		if buf[i]!=msg3[i]: return false
+	return ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 4, edit dst: buf.as_mut_slice())==0
+@export_abi
+pub fn test_ga_impact_0() -> bool:
+	facets no_gc, fuel
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,160]=fixed_new()
+	let bytes=b"\x00\x00\x19\x4d\x10\x35\x1d\x2c\x15\x1a\xc8\x15\xe5\xf2\x6e\x21\x88\xfd\xae\xba\xf7\xa8\x86\xd2\x43\xf6\x4e\x09\x04\x43\x87\x1c\x8f\x09\x2b\x17\xb7\x43\x2e\x19\x1f\xf4\x01\xdf\x38\xaf\x05\xbb\xef\xed\x11\x1f\x7e\xf6\xa4\x08\xd6\x19\x6b\x26\x1e\x33\xb6\x40\xfa\x13\xfa\xc1\x46\xcd\x1c\xd8\x3b\xe7\xec\xe7\x17\x02\xce\xea\x3c\xf6\x7d\x37\xfd\x4c\x03\x34\x5c\x0a\x6d\xfe\x12\xcf\x42\xdf\x75\xf6\xd4\xeb\x51\xc8\xca\xda\xba\x08\xa2\x18\x12\x42\xfb\x3f\xde\x1a\x6f\xeb\x80\x02\xf5\x01\xa7\xe9\xea\xde\x0f\xd0\xcf\xc8\xd0\xe1\x20\x2c\xd1\x30\x50\x23\x32\x18\x35\x17\x71\x07\x05\x0e\x4f\x0f\xf6\xd6\x22\xbc\x15\xca\xb1\xf1\xa7\xfe\xb1\x20\x49\x21\x32\x0a\xcd\x11\x83\x2d\xd8\x2a\x29\xfe\x1d\xec\xa7\xcb\x55\xc5\xeb\xe0\xc4\x09\x2e\x02\x3d\xf8\x82\x10\xe5\x1c\xba\x2b\xb9\x30\x06\x22\x0e\xe5\xa7\xd2\x5c\xe0\xd1\xe8\x8c\xea\x16\xf2\xa5\xf4\x8e\xef\xa6\x1b\x0c\x3b\xd5\x34\x20\x13\xb4\x02\xe1\xeb\x9f\xe1\x99\xf4\x84\xf0\x70\xda\x50\xd4\xc6\xf9\x4a\x10\xdf\x28\x97\x34\xaf\x20\x58\xff\x20\xfc\xc0\x09\x3a\xf6\xe6\xe6\xfc\xd8\xed\xd3\x9b\xdd\x97\x0c\xc8\x27\x02\x1d\x8c\x15\xb0\x13\x65\x11\x9d\x0b\xda\x0e\xd6\xf0\x22\xd4\x4a\xd6\x93\xed\xee\xfc\x0a\x08\xd0\x10\xd0\x07\xc7\x07\xff\x10\xd0\x14\x33\x06\xce\xfa\x07\xf4\xb4\xf0\x75\xf6\x77\xfe\xa8\x00\x6c\xfe\x70\x00\xc2\x01\x6e\x01\x00\x00"
+	if ga_synthesize(material: 0, rate: 8000, size_scale: 0.5, force: 0.8, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())!=160: return false
+	for j in 0..<160:
+		let x=as_u32(pcm[j])
+		if as_u8(x)!=bytes[j*2] or as_u8(x>>8)!=bytes[j*2+1]: return false
+	return f32_to_bits(ga_crossings(rate: 8000, pcm: pcm.as_slice()))==1148436480
+@export_abi
+pub fn test_ga_impact_1() -> bool:
+	facets no_gc, fuel
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,160]=fixed_new()
+	let bytes=b"\x00\x00\x36\x48\xa6\x55\x75\x41\x2d\x3b\x92\x37\x7e\x1b\x0f\x03\x47\x14\x15\x30\x8e\x1b\x2d\xdf\x59\xb5\x6c\xad\x06\xa9\xf7\xa8\x5d\xce\xe4\x0d\x7b\x2d\x65\x1c\xf2\x0a\xd7\x18\xe7\x2b\x52\x2e\xd3\x35\xc3\x4b\xdf\x48\xab\x13\xc7\xd3\x3a\xba\xb9\xbe\x14\xc1\x70\xc6\x3a\xe1\xaa\xfb\x52\xf4\xfa\xdc\xbb\xe4\xab\x0e\x4a\x33\xac\x42\x76\x4e\xa0\x54\x32\x3a\xfb\x03\x5b\xdf\xb5\xe1\x21\xed\xec\xe6\x7e\xdc\x2b\xdc\xdb\xd5\x1e\xc1\x04\xbc\xfc\xdf\x29\x15\x3e\x34\x8d\x3b\xf9\x3e\x57\x3b\x72\x23\x21\x08\xd7\x06\xe9\x17\x65\x17\x0e\xfc\xc4\xde\x0c\xcd\xeb\xbc\x6f\xb1\x68\xc1\x45\xed\xd5\x12\x72\x1b\x48\x17\xab\x1a\x80\x1f\x2a\x1d\xa8\x20\x6c\x32\x37\x3c\x28\x26\x70\xfc\xc4\xdc\xbe\xcd\x8c\xc4\x74\xc4\xf3\xd7\x84\xf2\x91\xfa\x6e\xf0\xfc\xed\xbc\xfe\x67\x14\x14\x25\xb0\x36\xdb\x45\x02\x3f\xb4\x1d\x6f\xfa\xa8\xea\xd5\xe7\x11\xe4\xf5\xe1\x5a\xe6\x25\xe6\x7d\xd8\xe2\xcc\x83\xd8\x4f\xf7\x41\x14\x42\x27\x13\x35\x9a\x39\x81\x2b\x55\x13\xba\x06\x42\x0a\xae\x0c\xd6\x02\xe2\xf3\x15\xe6\x42\xd5\x52\xc4\xeb\xc3\x41\xdb\x01\xfa\x7c\x0d\x0c\x16\xee\x1b\x9f\x1d\x56\x18\xa8\x15\xcc\x1e\xfc\x29\x7e\x25\x89\x0f\x89\xf8\x6a\xe7\xa3\xda\xa6\xd5\x23\xde\x7e\xee\x79\xf9\x27\xfb\x1d\xfb\xb7\xfe\xb2\x03\x1c\x08\x6f\x0d\x70\x12\x3c\x12\xb4\x0b\xc9\x03\xec\xfe\x0c\xfd\xb7\xfc\x93\xfd\xfe\xfe\x00\x00"
+	if ga_synthesize(material: 1, rate: 8000, size_scale: 0.5, force: 0.8, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())!=160: return false
+	for j in 0..<160:
+		let x=as_u32(pcm[j])
+		if as_u8(x)!=bytes[j*2] or as_u8(x>>8)!=bytes[j*2+1]: return false
+	return f32_to_bits(ga_crossings(rate: 8000, pcm: pcm.as_slice()))==1138819072
+@export_abi
+pub fn test_ga_impact_2() -> bool:
+	facets no_gc, fuel
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,160]=fixed_new()
+	let bytes=b"\x00\x00\xcf\x40\x76\x06\x8a\x1f\x76\x05\x11\x25\xf7\xa8\x2f\xec\x0b\xf4\xdc\x02\xee\xf8\x48\x28\x0b\x47\xbc\xe2\xc6\x02\x60\xe4\x60\xf9\x83\xb5\x89\x11\x13\x24\x74\x10\x8b\x14\x71\x19\xc7\x16\x38\xb5\x56\xf5\xb7\xea\x21\x02\xdb\xec\x5e\x37\x92\x2e\xbe\xf3\xd8\x01\xf0\xf0\xe5\xef\x05\xba\xd9\x16\xd3\x10\x35\x15\x0d\x0d\x8e\x29\xc3\x06\x09\xc8\x9e\xf5\x3f\xea\x45\xfa\xed\xea\x19\x3c\x6c\x1c\x16\x02\x00\x00\xeb\xfd\xd0\xe3\x72\xc6\xf5\x12\x9b\x06\x92\x13\x8d\x0b\xfc\x31\xa8\xfa\xf1\xda\xaa\xf2\xf3\xed\x1a\xef\x2e\xf0\xb8\x37\xf5\x11\xe5\x0a\xdc\x00\x11\x07\x23\xda\x2d\xd5\x79\x0a\x6b\x02\x69\x0d\x33\x0f\x6c\x32\xc8\xf4\x0e\xea\x93\xf0\xb7\xf1\xb6\xe4\x6c\xf8\xa7\x2d\xa8\x0d\x54\x0e\x2f\x05\xd3\x0a\x99\xd5\x19\xe2\x87\x01\xc1\x00\xc3\x05\x5e\x15\xef\x2c\xb9\xf4\x30\xf4\x33\xf1\x35\xf3\xea\xdd\x00\x00\xaa\x21\xca\x0c\x44\x0e\xba\x0b\xe0\x09\x95\xd6\x44\xeb\xb0\xfa\x02\xff\x4d\xff\x35\x1b\x83\x24\x7d\xf8\x20\xfa\x6d\xf4\xfb\xf1\xbe\xdb\xc1\x04\xa1\x16\xcb\x0c\xf9\x0c\x75\x12\x2a\x06\xc9\xdb\x9b\xf0\xc3\xf6\xfc\xfb\x84\xfb\xab\x1e\xdc\x1b\xb5\xfd\x86\xfd\x04\xf9\xf4\xee\xa4\xdd\xe1\x05\xdb\x0c\x8b\x0a\x1e\x0a\xaa\x12\x62\x01\x99\xeb\x78\xf7\x4d\xf9\x37\xfb\x15\xfd\x7a\x0f\x7f\x09\x0c\x01\x00\x00\x29\xff\x0d\xfa\x8b\xf8\xff\x00\x57\x01\x41\x01\x0b\x01\x16\x01\x00\x00"
+	if ga_synthesize(material: 2, rate: 8000, size_scale: 0.5, force: 0.8, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())!=160: return false
+	for j in 0..<160:
+		let x=as_u32(pcm[j])
+		if as_u8(x)!=bytes[j*2] or as_u8(x>>8)!=bytes[j*2+1]: return false
+	return f32_to_bits(ga_crossings(rate: 8000, pcm: pcm.as_slice()))==1149657088
+@export_abi
+pub fn test_ga_impact_3() -> bool:
+	facets no_gc, fuel
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,160]=fixed_new()
+	let bytes=b"\x00\x00\xb7\x36\x67\xc3\xa2\x1c\x47\xf2\xe0\x2b\xf9\xab\x26\x50\x26\xe4\xc5\xea\x51\x17\x13\x04\xb0\xf9\xa9\xda\xde\x55\xf7\xa8\x7e\x2a\xb0\xfa\x3c\x0d\x0b\xd6\x5c\x25\x5c\x0e\x95\xbc\x6e\x48\xec\xda\xf0\x0e\x18\xdb\xfa\x47\x2a\xbd\x1e\x0e\xfe\x24\xbb\xd6\x9f\x0c\x73\xfb\xd9\x28\xb5\xab\xf0\x52\x8c\xdc\x0d\xf9\x6a\x04\xa4\x16\xe9\xea\x1a\xe6\xda\x4b\xee\xb0\x1c\x28\xe7\xf4\x95\x19\x7b\xc7\x6e\x33\x00\x00\xb4\xcc\x2f\x38\xd0\xe6\xa3\x0a\xc7\xd8\x95\x4d\xbe\xb5\x08\x19\xfe\x14\xcd\xe9\x59\xfb\x7b\x07\x87\x21\x9e\xb0\x61\x50\xe7\xd9\x0f\x03\xda\xf4\x30\x27\x6e\xdc\x16\xf3\xc0\x3e\x02\xbd\xfe\x20\x33\xf4\xd7\x20\x6c\xbd\x39\x3e\x4c\xf3\xc8\xdc\x8e\x26\x62\xf5\x69\x02\x5c\xdb\xe5\x4d\x46\xb3\xdb\x1f\xfe\x07\x14\xfb\x72\xea\xcc\x14\x4b\x17\xa8\xb9\x17\x49\x1d\xdc\x62\x08\x7f\xe9\x79\x34\xbd\xcf\x00\x00\x23\x30\xd7\xcb\x29\x16\x03\xf8\x1a\x23\x43\xb8\xe5\x44\x7a\xe9\x54\xeb\x22\x15\x1d\x05\x95\xf7\xdb\xe1\x7f\x49\xa8\xb5\x33\x22\xd9\xfe\x57\x09\x5c\xdb\xdd\x21\xa1\x0b\x85\xc5\x0c\x3e\x9f\xe2\x1a\x09\xc2\xe2\xac\x3d\x01\xc6\x71\x0b\x88\x21\xf1\xdb\xe0\x08\x65\xff\xe7\x20\xeb\xb7\x1d\x44\xbb\xe5\x48\xf8\x6f\x04\x3f\x10\xad\xf0\x25\xf1\x8d\x2b\xb8\xd5\xbf\x12\xb8\xfc\xe5\x09\xa5\xe9\xe3\x12\x00\x00\xee\xf0\x24\x0e\x21\xfb\x31\x01\xc3\xfa\x4d\x08\xab\xfa\xd8\x00\x00\x00"
+	if ga_synthesize(material: 3, rate: 8000, size_scale: 0.5, force: 0.8, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())!=160: return false
+	for j in 0..<160:
+		let x=as_u32(pcm[j])
+		if as_u8(x)!=bytes[j*2] or as_u8(x>>8)!=bytes[j*2+1]: return false
+	return f32_to_bits(ga_crossings(rate: 8000, pcm: pcm.as_slice()))==1162653696
+@export_abi
+pub fn test_ga_impact_4() -> bool:
+	facets no_gc, fuel
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,160]=fixed_new()
+	let bytes=b"\x00\x00\x28\x36\x3a\xf5\x1a\x41\x8d\xc2\x52\xfa\xe6\xda\x9a\x01\x32\x24\xc6\x1d\x8d\x06\x65\xf6\x18\xd4\xa2\xe7\x00\x19\x06\xfa\xc8\x51\xa1\xd3\x40\x12\xed\xca\x25\xe3\x4f\x29\x60\xf3\x9d\x4b\xc9\xe0\x66\xfb\x14\xd8\xf8\xeb\xae\x0e\xe8\x25\xc4\x0f\xf4\x0f\x9d\xdc\x2d\xd8\x31\x0b\xd6\xe3\x09\x57\xfc\xe7\xa9\x1f\xfe\xd9\xa7\xcf\xf7\x16\x00\xe8\x90\x48\x27\xfd\xc4\x06\x05\xe0\x27\xe0\x14\xf3\xac\x21\x6e\x0f\x0d\x26\x7b\xf1\x21\xd4\x78\x03\xc0\xc9\xf7\x4c\x87\xf4\xfe\x2b\x58\xf3\x93\xca\x04\x07\x65\xd8\x60\x37\xae\x0f\x92\x15\x88\xf0\xcc\xe2\x3e\xda\x3d\x15\x17\x04\x24\x31\x30\x0b\xfc\xda\x95\x06\x58\xb4\xdb\x37\x14\xf6\x59\x30\x88\x0f\xdf\xd3\x87\xff\xf7\xcb\x7c\x1c\x34\x14\x64\x20\x81\x03\x9a\xf3\x73\xcb\x94\x07\x10\xf1\x4b\x2d\x37\x21\xe2\xe7\xd8\x14\xc9\xaa\x54\x1f\x39\xee\xd6\x28\xf6\x25\xb6\xe6\x7e\x02\x3c\xc9\xc2\xff\x9a\x0b\x28\x22\x5e\x11\x6c\x0d\xf0\xc9\x90\xff\x1f\xdd\xa0\x1b\x18\x2d\xd2\xf3\xf0\x29\x42\xb0\x6f\x0b\x6f\xe2\x37\x16\xf6\x2f\x7f\xfb\x48\x0d\x3a\xd3\xa6\xe9\x29\xfb\x10\x1a\x0c\x14\x27\x28\xfe\xd3\x36\x01\xea\xcf\xda\x01\x96\x2c\x89\xf8\x89\x3e\xe0\xc2\xa4\x01\xe2\xdc\xf7\xfd\xf1\x23\x88\x08\x67\x13\x24\xef\xd1\xea\x79\xf2\xd8\x06\x13\x05\xd1\x1d\x25\xf3\x11\x05\xa2\xed\x0e\xf8\xfa\x09\xc4\xfc\xa2\x0f\x16\xfa\x6b\x00\xcd\xfc\xf5\xfe\x00\x00"
+	if ga_synthesize(material: 4, rate: 8000, size_scale: 0.5, force: 0.8, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())!=160: return false
+	for j in 0..<160:
+		let x=as_u32(pcm[j])
+		if as_u8(x)!=bytes[j*2] or as_u8(x>>8)!=bytes[j*2+1]: return false
+	return f32_to_bits(ga_crossings(rate: 8000, pcm: pcm.as_slice()))==1159274496
+@export_abi
+pub fn test_ga_delivery() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,32]=fixed_new()
+	let src=b"\x78\x0c\x2f\x95\x9b\x34\x0c\x76\xf3\xe6\x5b\x45\x20\xa0\x86\xef\xcd\x4c\x00\x00\xcd\x0c\x01\x00\x01\x00\x00\x80\x3f\x00\x00\x00\xc0\x00\x00\x40\x40"
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src:, edit row: w.as_mut_slice())!=1: return false
+	if w[0]!=11: return false
+	if w[1]!=0: return false
+	if w[2]!=0: return false
+	if w[3]!=2: return false
+	if w[4]!=11: return false
+	if w[5]!=8257578394448226652: return false
+	if w[6]!=1: return false
+	if w[7]!=17179869191: return false
+	if w[8]!=3: return false
+	if w[9]!=8506231639023488120: return false
+	if w[10]!=17259658682407053043: return false
+	if w[11]!=19661: return false
+	if w[12]!=0: return false
+	if w[13]!=0: return false
+	if w[14]!=0: return false
+	if w[15]!=0: return false
+	if w[16]!=0: return false
+	if w[17]!=68813: return false
+	if w[18]!=0: return false
+	if w[19]!=0: return false
+	if w[20]!=0: return false
+	if w[21]!=0: return false
+	if w[22]!=0: return false
+	if w[23]!=1: return false
+	if w[24]!=1065353216: return false
+	if w[25]!=3221225472: return false
+	if w[26]!=1077936128: return false
+	if w[27]!=0: return false
+	if w[28]!=0: return false
+	if w[29]!=0: return false
+	if w[30]!=0: return false
+	if w[31]!=0: return false
+	if ga_delivery(variant: 0, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src:, edit row: w.as_mut_slice())!=0: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(0), edit row: w.as_mut_slice())!=479 or w[31]!=0: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(7), edit row: w.as_mut_slice())!=479 or w[31]!=7: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(13), edit row: w.as_mut_slice())!=479 or w[31]!=13: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(24), edit row: w.as_mut_slice())!=479 or w[31]!=24: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(26), edit row: w.as_mut_slice())!=479 or w[31]!=26: return false
+	if ga_delivery(variant: 1, tick: 11, kind: 8257578394448226652, placed: 1, source: 17179869191, ordinal: 3, src: src.take(35), edit row: w.as_mut_slice())!=479 or w[31]!=35: return false
+	return true
+@export_abi
+pub fn test_ga_builder() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u64,32]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	let op0=ga_builder(edit row: row.as_mut_slice(), voice: true, op: 0, word: 8506231639023488120, values: empty.as_slice())
+	let op1=ga_builder(edit row: row.as_mut_slice(), voice: true, op: 1, word: 18269735673490137477, values: empty.as_slice())
+	let op2=ga_builder(edit row: row.as_mut_slice(), voice: true, op: 2, word: 1045220557, values: empty.as_slice())
+	let op3=ga_builder(edit row: row.as_mut_slice(), voice: true, op: 3, word: 1061158912, values: empty.as_slice())
+	if row[9]!=8506231639023488120: return false
+	if row[10]!=18269735673490137477: return false
+	if row[11]!=1045220557: return false
+	if row[12]!=1045220557: return false
+	if row[13]!=0: return false
+	if row[14]!=0: return false
+	if row[15]!=0: return false
+	if row[16]!=0: return false
+	if row[17]!=1061158912: return false
+	if row[18]!=1061158912: return false
+	if row[19]!=0: return false
+	if row[20]!=0: return false
+	if row[21]!=0: return false
+	if row[22]!=0: return false
+	return ga_publish(false) and not ga_publish(true)
+@export_abi
+pub fn test_ga_distance() -> bool:
+	facets no_gc, fuel
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(0), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1056964608), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1065353216), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1067450368), seed: 0))!=1061997773: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1086219878), seed: 0))!=1043077585: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1086324736), seed: 0))!=1042983595: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(1142292480), seed: 0))!=987395086: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 1.0, b: 1.0, c: 0.0, d: f32_from_bits(2139095039), seed: 0))!=2097152: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(0), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1056964608), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1065353216), seed: 0))!=1048576000: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1067450368), seed: 0))!=1044000396: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1086219878), seed: 0))!=1022563849: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1086324736), seed: 0))!=1022423281: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(1142292480), seed: 0))!=965850989: return false
+	if f32_to_bits(ga_distance_gain(model: 0, a: 0.5, b: 3.0, c: 0.0, d: f32_from_bits(2139095039), seed: 0))!=0: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(0), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1056964608), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1065353216), seed: 0))!=1063980535: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1067450368), seed: 0))!=1063294194: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1086219878), seed: 0))!=1037930104: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1086324736), seed: 0))!=1036831952: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(1142292480), seed: 0))!=1036831952: return false
+	if f32_to_bits(ga_distance_gain(model: 1, a: 0.5, b: 6.0, c: 0.9, d: f32_from_bits(2139095039), seed: 0))!=1036831952: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(0), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1056964608), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1065353216), seed: 0))!=1065353216: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1067450368), seed: 0))!=1060056819: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1086219878), seed: 0))!=1027968326: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1086324736), seed: 0))!=1027785448: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(1142292480), seed: 0))!=933153569: return false
+	if f32_to_bits(ga_distance_gain(model: 2, a: 1.0, b: 1.7, c: 0.0, d: f32_from_bits(2139095039), seed: 0))!=0: return false
+	return true
+@export_abi
+pub fn test_ga_malformed() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,64]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let src=b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07"
+	let r0=ga_wire(src: b"", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r0.code!=1 or r0.at!=0: return false
+	let r1=ga_wire(src: b"\x01", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r1.code!=1 or r1.at!=1: return false
+	let r2=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r2.code!=1 or r2.at!=12: return false
+	let r3=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r3.code!=1 or r3.at!=16: return false
+	let r4=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r4.code!=1 or r4.at!=19: return false
+	let r5=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r5.code!=1 or r5.at!=24: return false
+	let r6=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r6.code!=1 or r6.at!=28: return false
+	let r7=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r7.code!=2 or r7.at!=28: return false
+	let r8=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r8.code!=1 or r8.at!=39: return false
+	let r9=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r9.code!=1 or r9.at!=44: return false
+	let r10=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r10.code!=1 or r10.at!=45: return false
+	let r11=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r11.code!=1 or r11.at!=46: return false
+	let r12=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r12.code!=1 or r12.at!=56: return false
+	let r13=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r13.code!=1 or r13.at!=57: return false
+	let r14=ga_wire(src: b"\x02\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r14.code!=2 or r14.at!=0: return false
+	let r15=ga_wire(src: b"\x01\x01\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r15.code!=2 or r15.at!=0: return false
+	let r16=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r16.code!=2 or r16.at!=12: return false
+	let r17=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xdc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r17.code!=2 or r17.at!=28: return false
+	let r18=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0b\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r18.code!=2 or r18.at!=44: return false
+	let r19=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r19.code!=0 or r19.at!=0: return false
+	let r20=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x07", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r20.code!=2 or r20.at!=53: return false
+	let r21=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r21.code!=2 or r21.at!=57: return false
+	let r22=ga_wire(src: b"\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00", edit dst: dst.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r22.code!=2 or r22.at!=58: return false
+	return true
+@export_abi
+pub fn test_ga_bank() -> bool:
+	facets no_gc, fuel
+	let src=b"\x01\x00\x00\x00\x05\x00\x00\x00\x6f\x74\x68\x65\x72\x01\x00\x00\x00\x04\x00\x00\x00\x62\x65\x6c\x6c\x06\x00\x00\x96\x43\x00\x00\x00\x00\x00\x01\x44\xac\x00\x00\x08\x00\x00\x00\x00\x80\xff\x7f\x00\x00\xff\xff"
+	var a: FixedArray[u64,24]=fixed_new()
+	var b: FixedArray[u64,48]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	if ga_bank_decode(src: src.take(0), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(4), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(5), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(9), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(16), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(24), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(51), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=472: return false
+	if ga_bank_decode(src: src.take(52), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return false
+	if ga_bank_encode(buses: b.as_slice(), a: a.as_slice(), data: src, edit dst: buf.as_mut_slice())!=52: return false
+	for i in 0..<52:
+		if buf[i]!=src[i]: return false
+	return ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: true, edit info: info.as_mut_slice())==486
+@export_abi
+pub fn test_ga_admission() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,16460]=fixed_new()
+	var w: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	var q: FixedArray[u64,128]=fixed_new()
+	var e: FixedArray[u64,8]=fixed_new()
+	b[0]=17259658682407053043
+	let init=ga_mixer(edit m: m.as_mut_slice(), buses: b.as_slice(), bank: b.as_slice().take(0), rate: 48000, seed: 0, plain: false, edit err: e.as_mut_slice())
+	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: 1, hz: 60, edit info: e.as_mut_slice())!=466: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48001, hz: 60, edit err: e.as_mut_slice())!=451: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 0, edit err: e.as_mut_slice())!=452: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 1, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=453: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	w[32]=0
+	w[33]=0
+	w[34]=8
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=457: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	if e[3]!=459: return false
+	w[32]=2
+	w[33]=0
+	w[34]=0
+	w[41]=5633587625388564440
+	w[42]=18269735673490137477
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=457: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	if e[3]!=464: return false
+	w[32]=0
+	w[33]=0
+	w[34]=5
+	w[41]=0
+	w[42]=99
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=457: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	if e[3]!=463: return false
+	w[32]=0
+	w[33]=800
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=457: return false
+	if ga_count(m: m.as_slice(), field: 0)!=0: return false
+	if e[3]!=458: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=0: return false
+	if ga_count(m: m.as_slice(), field: 0)!=1: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 6, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=454: return false
+	if ga_count(m: m.as_slice(), field: 0)!=1: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 1, rate: 48000, hz: 50, edit err: e.as_mut_slice())!=455: return false
+	if ga_count(m: m.as_slice(), field: 0)!=1: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 4, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=456: return false
+	if ga_count(m: m.as_slice(), field: 0)!=1: return false
+	w[32]=0
+	w[33]=0
+	w[34]=7
+	w[41]=0
+	w[42]=0
+	w[2]=8
+	if ga_push(edit m: m.as_mut_slice(), bank: b.as_slice().take(0), w: w.as_slice(), edit q: q.as_mut_slice(), history: 7, first: 0, rate: 48000, hz: 60, edit err: e.as_mut_slice())!=0: return false
+	if ga_count(m: m.as_slice(), field: 0)!=1: return false
+	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: 1, hz: 51, edit info: e.as_mut_slice())!=467: return false
+	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 1, to: 2, hz: 60, edit info: e.as_mut_slice())!=468: return false
+	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: 1000000, hz: 60, edit info: e.as_mut_slice())!=469: return false
+	if ga_shift(edit m: m.as_mut_slice(), frames: -800)!=471: return false
+	if ga_shift(edit m: m.as_mut_slice(), frames: -799)!=0: return false
+	if ga_shift(edit m: m.as_mut_slice(), frames: -1)!=471: return false
+	if ga_shift(edit m: m.as_mut_slice(), frames: 2)!=0: return false
+	return true
+@export_abi
+pub fn test_ga_plain() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f32,32]=fixed_new()
+	let d=ga_replay(src: b"\x02\x00\x00\x00\x05\x00\x00\x00\x6d\x75\x73\x69\x63\x07\x00\x00\x00\x65\x66\x66\x65\x63\x74\x73\x02\x00\x00\x00\x04\x00\x00\x00\x73\x69\x6e\x65\x01\x00\x00\xa5\x43\x00\x00\x00\x3f\x00\x00\x00\x00\xcd\xcc\x4c\x3d\x9a\x99\x19\x3f\xcd\xcc\xcc\x3d\x08\x00\x00\x00\x74\x72\x69\x61\x6e\x67\x6c\x65\x04\x00\x00\x44\x43\x00\x00\x00\x3f\x00\x00\x00\x00\xcd\xcc\x4c\x3d\x9a\x99\x19\x3f\xcd\xcc\xcc\x3d", batch: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\xb8\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x06\x19\x3e\x00\x00\x00\x00\x1a\x20\x7d\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x5c\xe9\x06\x9a\xcc\xcf\x98\x72\x00\x00\x00\x00\x00\xd8\x5f\x52\xe6\x18\x86\x2e\x4e\x85\x61\xa9\x3e\xcc\x23\x8b\xfd\x00\x80\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x05\x78\xae\x62\x65\x45\x74\xdc\xf4\x8a\x58\x97\x3f\x8b\xe3\xdc\x00\x00\x00\x00\xcd\xcc\x4c\x3f\x05\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x80\xbf", ticks: 1, edit dst: dst.as_mut_slice())
+	if d!=16442084680763075689: return false
+	if f32_to_bits(dst[0])!=0: return false
+	if f32_to_bits(dst[1])!=0: return false
+	if f32_to_bits(dst[2])!=0: return false
+	if f32_to_bits(dst[3])!=0: return false
+	if f32_to_bits(dst[4])!=971757278: return false
+	if f32_to_bits(dst[5])!=971757278: return false
+	if f32_to_bits(dst[6])!=988520076: return false
+	if f32_to_bits(dst[7])!=988520076: return false
+	if f32_to_bits(dst[8])!=998528107: return false
+	if f32_to_bits(dst[9])!=998528107: return false
+	if f32_to_bits(dst[10])!=1005239700: return false
+	if f32_to_bits(dst[11])!=1005239700: return false
+	if f32_to_bits(dst[12])!=1010229389: return false
+	if f32_to_bits(dst[13])!=1010229389: return false
+	if f32_to_bits(dst[14])!=1015232604: return false
+	if f32_to_bits(dst[15])!=1015232604: return false
+	if f32_to_bits(dst[16])!=1018290553: return false
+	if f32_to_bits(dst[17])!=1018290553: return false
+	if f32_to_bits(dst[18])!=1021787839: return false
+	if f32_to_bits(dst[19])!=1021787839: return false
+	if f32_to_bits(dst[20])!=1024560735: return false
+	if f32_to_bits(dst[21])!=1024560735: return false
+	if f32_to_bits(dst[22])!=1026728144: return false
+	if f32_to_bits(dst[23])!=1026728144: return false
+	if f32_to_bits(dst[24])!=1029093027: return false
+	if f32_to_bits(dst[25])!=1029093027: return false
+	if f32_to_bits(dst[26])!=1031646401: return false
+	if f32_to_bits(dst[27])!=1031646401: return false
+	if f32_to_bits(dst[28])!=1033088660: return false
+	if f32_to_bits(dst[29])!=1033088660: return false
+	if f32_to_bits(dst[30])!=1034538875: return false
+	if f32_to_bits(dst[31])!=1034538875: return false
+	return true
+@export_abi
+pub fn test_ga_heard() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f32,32]=fixed_new()
+	let d=ga_replay(src: b"\x02\x00\x00\x00\x05\x00\x00\x00\x6d\x75\x73\x69\x63\x07\x00\x00\x00\x65\x66\x66\x65\x63\x74\x73\x02\x00\x00\x00\x04\x00\x00\x00\x73\x69\x6e\x65\x06\x00\x00\x00\x00\x00\x00\xfa\x43\x01\x00\x00\xa5\x43\x00\x00\x00\x3f\x00\x00\x00\x00\xcd\xcc\x4c\x3d\x9a\x99\x19\x3f\xcd\xcc\xcc\x3d\x08\x00\x00\x00\x74\x72\x69\x61\x6e\x67\x6c\x65\x04\x00\x00\x44\x43\x00\x00\x00\x3f\x00\x00\x00\x00\xcd\xcc\x4c\x3d\x9a\x99\x19\x3f\xcd\xcc\xcc\x3d", batch: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x80\xbb\x00\x00\xb8\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x06\x19\x3e\x00\x00\x00\x00\x1a\x20\x7d\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x5c\xe9\x06\x9a\xcc\xcf\x98\x72\x00\x00\x00\x00\x00\xd8\x5f\x52\xe6\x18\x86\x2e\x4e\x85\x61\xa9\x3e\xcc\x23\x8b\xfd\x00\x80\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x05\x78\xae\x62\x65\x45\x74\xdc\xf4\x8a\x58\x97\x3f\x8b\xe3\xdc\x00\x00\x00\x00\xcd\xcc\x4c\x3f\x05\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x80\xbf", ticks: 1, edit dst: dst.as_mut_slice())
+	if d!=10853630632197506921: return false
+	if f32_to_bits(dst[0])!=0: return false
+	if f32_to_bits(dst[1])!=0: return false
+	if f32_to_bits(dst[2])!=0: return false
+	if f32_to_bits(dst[3])!=0: return false
+	if f32_to_bits(dst[4])!=970807828: return false
+	if f32_to_bits(dst[5])!=970807828: return false
+	if f32_to_bits(dst[6])!=987125950: return false
+	if f32_to_bits(dst[7])!=987125950: return false
+	if f32_to_bits(dst[8])!=996765022: return false
+	if f32_to_bits(dst[9])!=996765022: return false
+	if f32_to_bits(dst[10])!=1003013939: return false
+	if f32_to_bits(dst[11])!=1003013939: return false
+	if f32_to_bits(dst[12])!=1008187511: return false
+	if f32_to_bits(dst[13])!=1008187511: return false
+	if f32_to_bits(dst[14])!=1012087364: return false
+	if f32_to_bits(dst[15])!=1012087364: return false
+	if f32_to_bits(dst[16])!=1015736874: return false
+	if f32_to_bits(dst[17])!=1015736874: return false
+	if f32_to_bits(dst[18])!=1018117675: return false
+	if f32_to_bits(dst[19])!=1018117675: return false
+	if f32_to_bits(dst[20])!=1020664026: return false
+	if f32_to_bits(dst[21])!=1020664026: return false
+	if f32_to_bits(dst[22])!=1023344285: return false
+	if f32_to_bits(dst[23])!=1023344285: return false
+	if f32_to_bits(dst[24])!=1024769050: return false
+	if f32_to_bits(dst[25])!=1024769050: return false
+	if f32_to_bits(dst[26])!=1026197848: return false
+	if f32_to_bits(dst[27])!=1026197848: return false
+	if f32_to_bits(dst[28])!=1027649445: return false
+	if f32_to_bits(dst[29])!=1027649445: return false
+	if f32_to_bits(dst[30])!=1029110157: return false
+	if f32_to_bits(dst[31])!=1029110157: return false
+	return true
+@export_abi
+pub fn test_ga_ring_0() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 4)!=32: return false
+	if ga_ring_capacity(m.as_slice())!=4: return false
+	s[0]=f32_from_bits(0)
+	s[1]=f32_from_bits(1036831949)
+	s[2]=f32_from_bits(1065353216)
+	s[3]=f32_from_bits(1066192077)
+	s[4]=f32_from_bits(1073741824)
+	s[5]=f32_from_bits(1074161254)
+	s[6]=f32_from_bits(1077936128)
+	s[7]=f32_from_bits(1078355558)
+	s[8]=f32_from_bits(1082130432)
+	s[9]=f32_from_bits(1082340147)
+	s[10]=f32_from_bits(1084227584)
+	s[11]=f32_from_bits(1084437299)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(12))!=0: return false
+	if ga_ring_len(m.as_slice())!=4: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1084227584: return false
+	if f32_to_bits(d[1])!=1084437299: return false
+	if f32_to_bits(d[2])!=1082130432: return false
+	if f32_to_bits(d[3])!=1082340147: return false
+	if f32_to_bits(d[4])!=1077936128: return false
+	if f32_to_bits(d[5])!=1078355558: return false
+	if f32_to_bits(d[6])!=1073741824: return false
+	if f32_to_bits(d[7])!=1074161254: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1082130432: return false
+	if f32_to_bits(d[1])!=1082340147: return false
+	if f32_to_bits(d[2])!=1077936128: return false
+	if f32_to_bits(d[3])!=1078355558: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 4, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1084227584: return false
+	if f32_to_bits(d[1])!=1084437299: return false
+	if f32_to_bits(d[2])!=1082130432: return false
+	if f32_to_bits(d[3])!=1082340147: return false
+	if f32_to_bits(d[4])!=1077936128: return false
+	if f32_to_bits(d[5])!=1078355558: return false
+	if f32_to_bits(d[6])!=1073741824: return false
+	if f32_to_bits(d[7])!=1074161254: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=4: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1084227584: return false
+	if f32_to_bits(d[3])!=1084437299: return false
+	if f32_to_bits(d[4])!=1082130432: return false
+	if f32_to_bits(d[5])!=1082340147: return false
+	if f32_to_bits(d[6])!=1077936128: return false
+	if f32_to_bits(d[7])!=1078355558: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1084227584: return false
+	if f32_to_bits(d[1])!=1084437299: return false
+	if f32_to_bits(d[2])!=1082130432: return false
+	if f32_to_bits(d[3])!=1082340147: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 4, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1084227584: return false
+	if f32_to_bits(d[3])!=1084437299: return false
+	if f32_to_bits(d[4])!=1082130432: return false
+	if f32_to_bits(d[5])!=1082340147: return false
+	if f32_to_bits(d[6])!=1077936128: return false
+	if f32_to_bits(d[7])!=1078355558: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 4, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true
+@export_abi
+pub fn test_ga_ring_1() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 0)!=8: return false
+	if ga_ring_capacity(m.as_slice())!=1: return false
+	s[0]=f32_from_bits(1327363535)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(1))!=0: return false
+	if ga_ring_len(m.as_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=0: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 100, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 100, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true
+@export_abi
+pub fn test_ga_ring_2() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 1)!=8: return false
+	if ga_ring_capacity(m.as_slice())!=1: return false
+	s[0]=f32_from_bits(1323399148)
+	s[1]=f32_from_bits(1331905689)
+	s[2]=f32_from_bits(1298208784)
+	s[3]=f32_from_bits(1325742466)
+	s[4]=f32_from_bits(1327440003)
+	s[5]=f32_from_bits(1297718640)
+	s[6]=f32_from_bits(1314890617)
+	s[7]=f32_from_bits(1326654232)
+	s[8]=f32_from_bits(1297863071)
+	s[9]=f32_from_bits(1330584858)
+	s[10]=f32_from_bits(1332243968)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(11))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1297863071: return false
+	if f32_to_bits(d[1])!=1330584858: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1297863071: return false
+	if f32_to_bits(d[1])!=1330584858: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true
+@export_abi
+pub fn test_ga_ring_3() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 3)!=24: return false
+	if ga_ring_capacity(m.as_slice())!=3: return false
+	s[0]=f32_from_bits(1331581222)
+	s[1]=f32_from_bits(1325766463)
+	s[2]=f32_from_bits(1323785261)
+	s[3]=f32_from_bits(1328526602)
+	s[4]=f32_from_bits(1317290748)
+	s[5]=f32_from_bits(1317131629)
+	s[6]=f32_from_bits(1331981760)
+	s[7]=f32_from_bits(1320371392)
+	s[8]=f32_from_bits(1331496246)
+	s[9]=f32_from_bits(1330474372)
+	s[10]=f32_from_bits(1316276525)
+	s[11]=f32_from_bits(1329385126)
+	s[12]=f32_from_bits(1322527042)
+	s[13]=f32_from_bits(1326502892)
+	s[14]=f32_from_bits(1308219740)
+	s[15]=f32_from_bits(1327868609)
+	s[16]=f32_from_bits(1326048083)
+	s[17]=f32_from_bits(1332974707)
+	s[18]=f32_from_bits(1333077269)
+	s[19]=f32_from_bits(1325523924)
+	s[20]=f32_from_bits(1318922306)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(21))!=0: return false
+	if ga_ring_len(m.as_slice())!=3: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=3: return false
+	if f32_to_bits(d[0])!=1333077269: return false
+	if f32_to_bits(d[1])!=1325523924: return false
+	if f32_to_bits(d[2])!=1326048083: return false
+	if f32_to_bits(d[3])!=1332974707: return false
+	if f32_to_bits(d[4])!=1308219740: return false
+	if f32_to_bits(d[5])!=1327868609: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1326048083: return false
+	if f32_to_bits(d[1])!=1332974707: return false
+	if f32_to_bits(d[2])!=1308219740: return false
+	if f32_to_bits(d[3])!=1327868609: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 3, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=3: return false
+	if f32_to_bits(d[0])!=1333077269: return false
+	if f32_to_bits(d[1])!=1325523924: return false
+	if f32_to_bits(d[2])!=1326048083: return false
+	if f32_to_bits(d[3])!=1332974707: return false
+	if f32_to_bits(d[4])!=1308219740: return false
+	if f32_to_bits(d[5])!=1327868609: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=3: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=3: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1333077269: return false
+	if f32_to_bits(d[3])!=1325523924: return false
+	if f32_to_bits(d[4])!=1326048083: return false
+	if f32_to_bits(d[5])!=1332974707: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1333077269: return false
+	if f32_to_bits(d[1])!=1325523924: return false
+	if f32_to_bits(d[2])!=1326048083: return false
+	if f32_to_bits(d[3])!=1332974707: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 3, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=3: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1333077269: return false
+	if f32_to_bits(d[3])!=1325523924: return false
+	if f32_to_bits(d[4])!=1326048083: return false
+	if f32_to_bits(d[5])!=1332974707: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 3, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true
+@export_abi
+pub fn test_ga_ring_4() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 9)!=72: return false
+	if ga_ring_capacity(m.as_slice())!=9: return false
+	s[0]=f32_from_bits(1324079031)
+	s[1]=f32_from_bits(1327242748)
+	s[2]=f32_from_bits(1328547651)
+	s[3]=f32_from_bits(1327443230)
+	s[4]=f32_from_bits(1313637544)
+	s[5]=f32_from_bits(1310286926)
+	s[6]=f32_from_bits(1326933682)
+	s[7]=f32_from_bits(1317820220)
+	s[8]=f32_from_bits(1326909859)
+	s[9]=f32_from_bits(1328202449)
+	s[10]=f32_from_bits(1332493318)
+	s[11]=f32_from_bits(1329551413)
+	s[12]=f32_from_bits(1318295957)
+	s[13]=f32_from_bits(1319889359)
+	s[14]=f32_from_bits(1329859938)
+	s[15]=f32_from_bits(1304876478)
+	s[16]=f32_from_bits(1326835812)
+	s[17]=f32_from_bits(1312925996)
+	s[18]=f32_from_bits(1320985172)
+	s[19]=f32_from_bits(1324817523)
+	s[20]=f32_from_bits(1330410612)
+	s[21]=f32_from_bits(1318839904)
+	s[22]=f32_from_bits(1329943043)
+	s[23]=f32_from_bits(1312445499)
+	s[24]=f32_from_bits(1322733179)
+	s[25]=f32_from_bits(1320473108)
+	s[26]=f32_from_bits(1328239311)
+	s[27]=f32_from_bits(1311290156)
+	s[28]=f32_from_bits(1295619166)
+	s[29]=f32_from_bits(1329046158)
+	s[30]=f32_from_bits(1310706384)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(31))!=0: return false
+	if ga_ring_len(m.as_slice())!=9: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1295619166: return false
+	if f32_to_bits(d[1])!=1329046158: return false
+	if f32_to_bits(d[2])!=1328239311: return false
+	if f32_to_bits(d[3])!=1311290156: return false
+	if f32_to_bits(d[4])!=1322733179: return false
+	if f32_to_bits(d[5])!=1320473108: return false
+	if f32_to_bits(d[6])!=1329943043: return false
+	if f32_to_bits(d[7])!=1312445499: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1328239311: return false
+	if f32_to_bits(d[1])!=1311290156: return false
+	if f32_to_bits(d[2])!=1322733179: return false
+	if f32_to_bits(d[3])!=1320473108: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 9, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=9: return false
+	if f32_to_bits(d[0])!=1295619166: return false
+	if f32_to_bits(d[1])!=1329046158: return false
+	if f32_to_bits(d[2])!=1328239311: return false
+	if f32_to_bits(d[3])!=1311290156: return false
+	if f32_to_bits(d[4])!=1322733179: return false
+	if f32_to_bits(d[5])!=1320473108: return false
+	if f32_to_bits(d[6])!=1329943043: return false
+	if f32_to_bits(d[7])!=1312445499: return false
+	if f32_to_bits(d[8])!=1330410612: return false
+	if f32_to_bits(d[9])!=1318839904: return false
+	if f32_to_bits(d[10])!=1320985172: return false
+	if f32_to_bits(d[11])!=1324817523: return false
+	if f32_to_bits(d[12])!=1326835812: return false
+	if f32_to_bits(d[13])!=1312925996: return false
+	if f32_to_bits(d[14])!=1329859938: return false
+	if f32_to_bits(d[15])!=1304876478: return false
+	if f32_to_bits(d[16])!=1318295957: return false
+	if f32_to_bits(d[17])!=1319889359: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=9: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1295619166: return false
+	if f32_to_bits(d[3])!=1329046158: return false
+	if f32_to_bits(d[4])!=1328239311: return false
+	if f32_to_bits(d[5])!=1311290156: return false
+	if f32_to_bits(d[6])!=1322733179: return false
+	if f32_to_bits(d[7])!=1320473108: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1295619166: return false
+	if f32_to_bits(d[1])!=1329046158: return false
+	if f32_to_bits(d[2])!=1328239311: return false
+	if f32_to_bits(d[3])!=1311290156: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 9, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=9: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1295619166: return false
+	if f32_to_bits(d[3])!=1329046158: return false
+	if f32_to_bits(d[4])!=1328239311: return false
+	if f32_to_bits(d[5])!=1311290156: return false
+	if f32_to_bits(d[6])!=1322733179: return false
+	if f32_to_bits(d[7])!=1320473108: return false
+	if f32_to_bits(d[8])!=1329943043: return false
+	if f32_to_bits(d[9])!=1312445499: return false
+	if f32_to_bits(d[10])!=1330410612: return false
+	if f32_to_bits(d[11])!=1318839904: return false
+	if f32_to_bits(d[12])!=1320985172: return false
+	if f32_to_bits(d[13])!=1324817523: return false
+	if f32_to_bits(d[14])!=1326835812: return false
+	if f32_to_bits(d[15])!=1312925996: return false
+	if f32_to_bits(d[16])!=1329859938: return false
+	if f32_to_bits(d[17])!=1304876478: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 9, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true
+@export_abi
+pub fn test_ga_ring_5() -> bool:
+	facets no_gc
+	var m: FixedArray[u32, 3]=fixed_new()
+	var p: FixedArray[f32, 64]=fixed_new()
+	var d: FixedArray[f32, 64]=fixed_new()
+	var s: FixedArray[f32, 64]=fixed_new()
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 20)!=160: return false
+	if ga_ring_capacity(m.as_slice())!=20: return false
+	s[0]=f32_from_bits(1326301763)
+	s[1]=f32_from_bits(1319801505)
+	s[2]=f32_from_bits(1327540142)
+	s[3]=f32_from_bits(1315390549)
+	s[4]=f32_from_bits(1326269833)
+	s[5]=f32_from_bits(1325916257)
+	s[6]=f32_from_bits(1287959560)
+	s[7]=f32_from_bits(1312933466)
+	s[8]=f32_from_bits(1328135667)
+	s[9]=f32_from_bits(1319136120)
+	s[10]=f32_from_bits(1304499900)
+	s[11]=f32_from_bits(1321517113)
+	s[12]=f32_from_bits(1318206506)
+	s[13]=f32_from_bits(1333170917)
+	s[14]=f32_from_bits(1328608008)
+	s[15]=f32_from_bits(1330877642)
+	s[16]=f32_from_bits(1269555373)
+	s[17]=f32_from_bits(1310383748)
+	s[18]=f32_from_bits(1303075117)
+	s[19]=f32_from_bits(1328551940)
+	s[20]=f32_from_bits(1311424565)
+	s[21]=f32_from_bits(1331043827)
+	s[22]=f32_from_bits(1329485157)
+	s[23]=f32_from_bits(1329522287)
+	s[24]=f32_from_bits(1326273356)
+	s[25]=f32_from_bits(1296556524)
+	s[26]=f32_from_bits(1308174790)
+	s[27]=f32_from_bits(1313100725)
+	s[28]=f32_from_bits(1316529226)
+	s[29]=f32_from_bits(1326617257)
+	s[30]=f32_from_bits(1327360854)
+	s[31]=f32_from_bits(1323460936)
+	s[32]=f32_from_bits(1333717044)
+	s[33]=f32_from_bits(1330322518)
+	s[34]=f32_from_bits(1312958148)
+	s[35]=f32_from_bits(1331099383)
+	s[36]=f32_from_bits(1328900805)
+	s[37]=f32_from_bits(1315477665)
+	s[38]=f32_from_bits(1319522042)
+	s[39]=f32_from_bits(1321607957)
+	s[40]=f32_from_bits(1330528793)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(41))!=0: return false
+	if ga_ring_len(m.as_slice())!=20: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1319522042: return false
+	if f32_to_bits(d[1])!=1321607957: return false
+	if f32_to_bits(d[2])!=1328900805: return false
+	if f32_to_bits(d[3])!=1315477665: return false
+	if f32_to_bits(d[4])!=1312958148: return false
+	if f32_to_bits(d[5])!=1331099383: return false
+	if f32_to_bits(d[6])!=1333717044: return false
+	if f32_to_bits(d[7])!=1330322518: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1328900805: return false
+	if f32_to_bits(d[1])!=1315477665: return false
+	if f32_to_bits(d[2])!=1312958148: return false
+	if f32_to_bits(d[3])!=1331099383: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 20, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=20: return false
+	if f32_to_bits(d[0])!=1319522042: return false
+	if f32_to_bits(d[1])!=1321607957: return false
+	if f32_to_bits(d[2])!=1328900805: return false
+	if f32_to_bits(d[3])!=1315477665: return false
+	if f32_to_bits(d[4])!=1312958148: return false
+	if f32_to_bits(d[5])!=1331099383: return false
+	if f32_to_bits(d[6])!=1333717044: return false
+	if f32_to_bits(d[7])!=1330322518: return false
+	if f32_to_bits(d[8])!=1327360854: return false
+	if f32_to_bits(d[9])!=1323460936: return false
+	if f32_to_bits(d[10])!=1316529226: return false
+	if f32_to_bits(d[11])!=1326617257: return false
+	if f32_to_bits(d[12])!=1308174790: return false
+	if f32_to_bits(d[13])!=1313100725: return false
+	if f32_to_bits(d[14])!=1326273356: return false
+	if f32_to_bits(d[15])!=1296556524: return false
+	if f32_to_bits(d[16])!=1329485157: return false
+	if f32_to_bits(d[17])!=1329522287: return false
+	if f32_to_bits(d[18])!=1311424565: return false
+	if f32_to_bits(d[19])!=1331043827: return false
+	if f32_to_bits(d[20])!=1303075117: return false
+	if f32_to_bits(d[21])!=1328551940: return false
+	if f32_to_bits(d[22])!=1269555373: return false
+	if f32_to_bits(d[23])!=1310383748: return false
+	if f32_to_bits(d[24])!=1328608008: return false
+	if f32_to_bits(d[25])!=1330877642: return false
+	if f32_to_bits(d[26])!=1318206506: return false
+	if f32_to_bits(d[27])!=1333170917: return false
+	if f32_to_bits(d[28])!=1304499900: return false
+	if f32_to_bits(d[29])!=1321517113: return false
+	if f32_to_bits(d[30])!=1328135667: return false
+	if f32_to_bits(d[31])!=1319136120: return false
+	if f32_to_bits(d[32])!=1287959560: return false
+	if f32_to_bits(d[33])!=1312933466: return false
+	if f32_to_bits(d[34])!=1326269833: return false
+	if f32_to_bits(d[35])!=1325916257: return false
+	if f32_to_bits(d[36])!=1327540142: return false
+	if f32_to_bits(d[37])!=1315390549: return false
+	if f32_to_bits(d[38])!=1326301763: return false
+	if f32_to_bits(d[39])!=1319801505: return false
+	s[0]=f32_from_bits(1109917696)
+	s[1]=f32_from_bits(2147483648)
+	s[2]=f32_from_bits(1084227584)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(3))!=0: return false
+	if ga_ring_len(m.as_slice())!=20: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=4: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1319522042: return false
+	if f32_to_bits(d[3])!=1321607957: return false
+	if f32_to_bits(d[4])!=1328900805: return false
+	if f32_to_bits(d[5])!=1315477665: return false
+	if f32_to_bits(d[6])!=1312958148: return false
+	if f32_to_bits(d[7])!=1331099383: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=2: return false
+	if f32_to_bits(d[0])!=1319522042: return false
+	if f32_to_bits(d[1])!=1321607957: return false
+	if f32_to_bits(d[2])!=1328900805: return false
+	if f32_to_bits(d[3])!=1315477665: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 20, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=20: return false
+	if f32_to_bits(d[0])!=1109917696: return false
+	if f32_to_bits(d[1])!=2147483648: return false
+	if f32_to_bits(d[2])!=1319522042: return false
+	if f32_to_bits(d[3])!=1321607957: return false
+	if f32_to_bits(d[4])!=1328900805: return false
+	if f32_to_bits(d[5])!=1315477665: return false
+	if f32_to_bits(d[6])!=1312958148: return false
+	if f32_to_bits(d[7])!=1331099383: return false
+	if f32_to_bits(d[8])!=1333717044: return false
+	if f32_to_bits(d[9])!=1330322518: return false
+	if f32_to_bits(d[10])!=1327360854: return false
+	if f32_to_bits(d[11])!=1323460936: return false
+	if f32_to_bits(d[12])!=1316529226: return false
+	if f32_to_bits(d[13])!=1326617257: return false
+	if f32_to_bits(d[14])!=1308174790: return false
+	if f32_to_bits(d[15])!=1313100725: return false
+	if f32_to_bits(d[16])!=1326273356: return false
+	if f32_to_bits(d[17])!=1296556524: return false
+	if f32_to_bits(d[18])!=1329485157: return false
+	if f32_to_bits(d[19])!=1329522287: return false
+	if f32_to_bits(d[20])!=1311424565: return false
+	if f32_to_bits(d[21])!=1331043827: return false
+	if f32_to_bits(d[22])!=1303075117: return false
+	if f32_to_bits(d[23])!=1328551940: return false
+	if f32_to_bits(d[24])!=1269555373: return false
+	if f32_to_bits(d[25])!=1310383748: return false
+	if f32_to_bits(d[26])!=1328608008: return false
+	if f32_to_bits(d[27])!=1330877642: return false
+	if f32_to_bits(d[28])!=1318206506: return false
+	if f32_to_bits(d[29])!=1333170917: return false
+	if f32_to_bits(d[30])!=1304499900: return false
+	if f32_to_bits(d[31])!=1321517113: return false
+	if f32_to_bits(d[32])!=1328135667: return false
+	if f32_to_bits(d[33])!=1319136120: return false
+	if f32_to_bits(d[34])!=1287959560: return false
+	if f32_to_bits(d[35])!=1312933466: return false
+	if f32_to_bits(d[36])!=1326269833: return false
+	if f32_to_bits(d[37])!=1325916257: return false
+	if f32_to_bits(d[38])!=1327540142: return false
+	if f32_to_bits(d[39])!=1315390549: return false
+	if ga_ring_clear(edit ring: m.as_mut_slice())!=0 or ga_ring_len(m.as_slice())!=0: return false
+	s[0]=f32_from_bits(1086324736)
+	s[1]=f32_from_bits(1088421888)
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: p.as_mut_slice(), src: s.as_slice().take(2))!=0: return false
+	if ga_ring_len(m.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 4, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 1, count: 2, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 0, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 20, count: 100, edit dst: d.as_mut_slice())!=0: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: p.as_slice(), back: 0, count: 99, edit dst: d.as_mut_slice())!=1: return false
+	if f32_to_bits(d[0])!=1086324736: return false
+	if f32_to_bits(d[1])!=1088421888: return false
+	return true

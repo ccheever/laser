@@ -1,0 +1,174 @@
+failures:
+
+---- depth::a_pixel_art_view_orders_layers_across_producers stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::a_pixel_art_view_orders_layers_across_producers' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- cutout::seeded_cutout_failures_are_refused stdout ----
+NOT RUN: tile cutout and blend: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'cutout::seeded_cutout_failures_are_refused' panicked at tiles/tests/cutout.rs:82:63:
+an adapter
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- depth::adjacent_layers_are_distinct_at_both_ends_of_a_range stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::adjacent_layers_are_distinct_at_both_ends_of_a_range' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- cutout::cutout_threshold_depth_blends_and_live_change stdout ----
+NOT RUN: tile cutout and blend: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'cutout::cutout_threshold_depth_blends_and_live_change' panicked at tiles/tests/cutout.rs:82:63:
+an adapter
+
+---- depth::seeded_layer_past_the_near_plane_is_refused stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::seeded_layer_past_the_near_plane_is_refused' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- depth::seeded_too_fine_a_layer_step_is_refused stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::seeded_too_fine_a_layer_step_is_refused' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- depth::seeded_reversed_layers_are_refused stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::seeded_reversed_layers_are_refused' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- drawing::seeded_number_offsets_are_refused stdout ----
+NOT RUN: 2D drawing rules: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'drawing::seeded_number_offsets_are_refused' panicked at tiles/tests/drawing.rs:75:58:
+drawing needs an adapter
+
+---- drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z stdout ----
+NOT RUN: 2D drawing rules: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z' panicked at tiles/tests/drawing.rs:75:58:
+drawing needs an adapter
+
+---- depth::seeded_unclamped_layers_are_refused stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::seeded_unclamped_layers_are_refused' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- depth::five_looks_draw_by_layer_across_producers stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::five_looks_draw_by_layer_across_producers' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- depth::z_decides_before_layer stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::z_decides_before_layer' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- drawing::text_and_numbers_share_a_baseline stdout ----
+NOT RUN: 2D drawing rules: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'drawing::text_and_numbers_share_a_baseline' panicked at tiles/tests/drawing.rs:75:58:
+drawing needs an adapter
+
+---- drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused stdout ----
+NOT RUN: 2D drawing rules: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused' panicked at tiles/tests/drawing.rs:75:58:
+drawing needs an adapter
+
+---- depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused stdout ----
+NOT RUN: 2D layer depth: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused' panicked at tiles/tests/depth.rs:241:56:
+layer depth needs an adapter
+
+---- render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks stdout ----
+NOT RUN: tile scopes: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks' panicked at tiles/tests/render_lens.rs:150:54:
+a device for the pixel check
+
+---- gpu::level_pixels_match_the_tile_and_chunk_reports stdout ----
+NOT RUN: tile level: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'gpu::level_pixels_match_the_tile_and_chunk_reports' panicked at tiles/tests/gpu.rs:10:52:
+the tile fixture needs a GPU
+
+---- render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them stdout ----
+NOT RUN: reused tile parts: this machine has no usable adapter: no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in
+
+thread 'render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them' panicked at tiles/tests/render_lens.rs:182:60:
+a device for the pixel check
+
+---- every_test_file_is_registered stdout ----
+
+thread 'every_test_file_is_registered' panicked at tiles/tests/../../render-core/tests/suite/registered.rs:13:5:
+ 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {
+ 7 |   const pinned = /^bun@(\d+\.\d+\.\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);
+ 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);
+ 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;
+10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
+11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again`);
+                                                                ^
+error: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)
+      at $RUST_TREE/game/web/bun-pin.mjs:15:1
+
+Bun v1.3.14 (Linux x64)
+
+
+
+failures:
+    cutout::cutout_threshold_depth_blends_and_live_change
+    cutout::seeded_cutout_failures_are_refused
+    depth::a_pixel_art_view_orders_layers_across_producers
+    depth::adjacent_layers_are_distinct_at_both_ends_of_a_range
+    depth::five_looks_draw_by_layer_across_producers
+    depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused
+    depth::seeded_layer_past_the_near_plane_is_refused
+    depth::seeded_reversed_layers_are_refused
+    depth::seeded_too_fine_a_layer_step_is_refused
+    depth::seeded_unclamped_layers_are_refused
+    depth::z_decides_before_layer
+    drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z
+    drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused
+    drawing::seeded_number_offsets_are_refused
+    drawing::text_and_numbers_share_a_baseline
+    every_test_file_is_registered
+    gpu::level_pixels_match_the_tile_and_chunk_reports
+    render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks
+    render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them
+
+test result: FAILED. 39 passed; 19 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+error: test failed, to rerun pass `-p exact-game-tiles --test suite`
+   Doc-tests exact_game_physics_sources
+
+running 1 test
+test physics/sources/src/lib.rs - (line 4) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+   Doc-tests exact_game_rigid_source
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+   Doc-tests exact_game_tiles
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+error: 1 target failed:
+    `-p exact-game-tiles --test suite`

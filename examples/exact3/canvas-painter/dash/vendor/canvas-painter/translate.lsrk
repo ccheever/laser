@@ -36,12 +36,12 @@ fn cp_materialize(edit h: Slice[u64],g: u32,m: canvas_Matrix,edit verbs: Arena[g
 	let n=as_u32(h[g+1])
 	h[16]=h[16]+as_u64(n)
 	let counter=17+(g-68)/8
-	h[counter]=h[counter]+as_u64(n)
 	let z=cp_p(x: gp_zero,y: gp_zero)
 	for i in 0..<n:
 		if not verbs.push(gp_Verb(tag: 5,a: z,b: z,c: z)): return 90
 	var p=as_u32(h[g])
 	for j in 0..<n:
+		h[counter]=h[counter]+1
 		let tag=as_u32(h[p+1])
 		var a=z
 		var b=z
@@ -106,8 +106,9 @@ fn cp_stroked(edit h: Slice[u64],g: u32,reply: Slice[u64]) -> u32:
 		inv=cp_inverse(matrix)
 		reason=58
 	var verbs: Arena[gp_Verb]=arena_new(0)
-	let status=cp_materialize(edit h:,g:,m: inv,edit verbs:,err: reason)
-	if status!=0: return status
+	if reply.len==0:
+		let status=cp_materialize(edit h:,g:,m: inv,edit verbs:,err: reason)
+		if status!=0: return status
 	let err=cp_outlines(edit h:,verbs:,matrix: m,shadow: cp_shift(h:,m:),shift:,rectangle: rectangle!=0,shade: shadow,held:,reserve: h[g+2],reply:)
 	if err!=0: return err
 	if held==0:
@@ -263,6 +264,10 @@ pub fn cp_translate(edit h: Slice[u64],s: Slice[u8],reply: Slice[u64]) -> u32:
 		let _=cp_copy(edit h:,dst: 232,src: 32,n: 52)
 		let status=cp_record(edit h:,op:,s: s.tail(at+8).take(n),reply:)
 		if status>=cp_GROW:
+			// A cut completion already holds the mapped centreline. Preserve
+			// the corresponding read counters across its suspension.
+			if status==cp_CUT:
+				let _=cp_copy(edit h:,dst: 216,src: 16,n: 3)
 			let _=cp_copy(edit h:,dst: 0,src: 200,n: 24)
 			let _=cp_copy(edit h:,dst: 32,src: 232,n: 52)
 		if status!=0: return status

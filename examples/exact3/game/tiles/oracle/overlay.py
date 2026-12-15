@@ -14,6 +14,8 @@ adapter=Path(__file__).parent/'adapter'
 for p in adapter.glob('*.rs'):
     if p.name=='projection.rs':
         with (game/'collide/src/pair.rs').open('a') as f: f.write('\n'+p.read_text())
+    elif p.name=="identity.rs":
+        with (game/"render-core/src/producer.rs").open("a") as f: f.write("\n"+p.read_text())
     elif p.name=='build.rs': shutil.copyfile(p,game/'tiles/build.rs')
     else: shutil.copyfile(p,game/'tiles/src'/p.name)
 for path in ('lib','query','picture','kept'):
@@ -21,3 +23,5 @@ for path in ('lib','query','picture','kept'):
 for test in (root/'game/tiles/tests').rglob('*'):
     if test.is_file():
         assert test.read_bytes()==(game/test.relative_to(root/'game')).read_bytes()
+shutil.copyfile(adapter.parent/'arrival.rs',game/'tiles/examples/arrival.rs')
+shutil.copyfile(adapter.parent/'format.rs',game/'tiles/examples/formatted.rs')

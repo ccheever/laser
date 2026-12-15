@@ -1,0 +1,101 @@
+import os, subprocess, re, sys
+from pathlib import Path
+from run import RUST, run
+from workspace import mirror, method
+
+folder=Path(__file__).resolve().parent
+out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
+
+def span(s,left,right,body):
+    i=s.index(left)
+    return s[:i]+body+s[s.index(right,i):]
+
+def overlay():
+    work=mirror("txn_overlay")
+    src=work/"layout/api/src"
+    path=src/"incremental.rs"
+    s=path.read_text().replace("use alloc::collections::BinaryHeap;",(folder/"heap.rs").read_text())
+    s=s.replace("BinaryHeap<(usize, NodeKey)>","KHeap").replace("BinaryHeap::new()","KHeap::default()")
+    s=method(s,"inserted",body="txn_k::la_txn_inserted(key.index,self.initial_slots.try_into().unwrap(),self.recycled.contains(&key)).unwrap()")
+    s=span(s,"        if change != crate::style::StyleChangeKind::SelfOnly", "        for anc in crossed", """
+        let p=self.tree.parent(key);
+        let pos=self.tree.style(key).position;
+        let bits=txn_k::la_txn_style_targets(change as u32,p.is_some(),
+            matches!(pos, Position::Absolute|Position::Fixed),placed_by.is_some() && placed_by!=p).unwrap();
+        if change!=crate::style::StyleChangeKind::SelfOnly { self.child_changed(key); }
+        if bits&1!=0 { self.state.txn.mark_dirty(key); }
+        if bits&2!=0 { self.state.txn.mark_dirty(p.unwrap()); }
+        if bits&4!=0 { self.state.txn.mark_dirty(placed_by.unwrap()); }
+""")
+    path.write_text(s)
+    path=src/"incremental/revalidate.rs"
+    s=path.read_text()
+    s=span(s,"            let changed = match","            self.state.arena.release_space", """
+            let old=self.state.accepted_roots.get(&r).copied();
+            let changed=txn_k::la_txn_changed(old.is_some(),old.map_or(0,|x|x.0.0),space_id.0,
+                old.map_or(0,|x|x.1 as u32),solver as u32).unwrap();
+""")
+    s=span(s,"            if self.state.txn.inserted(node)","            if marks.queued.insert(node)", """
+            let parent=self.tree.parent(node);
+            if txn_k::la_txn_skip_new(self.state.txn.inserted(node),self.tree.epoch(node)==self.tree.turn(),
+                self.state.caches.observation(&node).is_some(),
+                parent.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
+                parent.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
+                roots.iter().any(|(r,..)|*r==node)).unwrap() {continue;}
+""")
+    s=span(s,"                    let refused = obs.ineligible","                });", """
+                    txn_k::la_txn_candidate(obs.ineligible,obs.questions.is_empty(),self.tree.contains(parent),
+                        self.tree.style(node).display==Display::None,marks.queued.contains(&parent),
+                        self.tree.has_unread_keywords(node)).unwrap().then_some(parent)
+""")
+    s=span(s,"                            let keep = emitted","                            if emitted", """
+                            let keep=txn_k::la_txn_keep_patch(emitted,!consumed.is_empty(),
+                                self.state.patched_live.contains_key(&node),self.tree.has_measured_leaf(node)).unwrap();
+""")
+    path.write_text(s)
+    path=src/"incremental/rollback.rs"
+    s=path.read_text()
+    tests=s[s.index("#[cfg(test)]"):]
+    s=span(s,"        while budget.charge(1)", "    fn finish_end", """
+        self.txn_effects(budget,true,&mut AncestorUndo::default())
+    }
+
+""")
+    s=span(s,"        while budget.charge(1)", "        self.state.txn.ancestor_undo =", """
+        if self.txn_effects(budget,false,walk) {return Some(replayed);}
+""")
+    s=s.replace("tree.children(parent).len() + added >= 128","txn_k::la_txn_wide(tree.children(parent).len().try_into().unwrap(),added!=0).unwrap()")
+    assert s.endswith(tests)
+    path.write_text(s[:-len(tests)]+(folder/"end.rs").read_text()+"\n"+tests)
+    for f in (RUST/"layout/api/tests").rglob("*rs"):
+        assert f.read_bytes()==(work/f.relative_to(RUST)).read_bytes()
+    return work
+
+def binding():
+    lib=out/"libtxn_k.rlib"
+    run("rustc","--edition=2024","--crate-type=rlib","--crate-name=txn_k","-Copt-level=3",
+        out/"txn.rs",f"-Lnative={out}","-lstatic=txn","-o",lib,cwd=RUST)
+    return f"-Ldependency={out} --extern=txn_k={lib}"
+
+def integrate():
+    work=overlay()
+    flags=binding()
+    env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(out/"adapted")}
+    env.pop("CCC_OVERRIDE_OPTIONS",None)
+    suites=[]
+    for pkg in ("exact-layout","exact-layout-grid"):
+        cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
+        log=out/(pkg+".log")
+        with log.open("w") as f:
+            p=subprocess.run(cmd,cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
+        data=log.read_text()
+        counts=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
+        result=dict(command=" ".join(cmd),exit=p.returncode,
+                    passed=sum(int(c[0]) for c in counts),failed=sum(int(c[1]) for c in counts),
+                    ignored=sum(int(c[2]) for c in counts))
+        if p.returncode:
+            print(data[-2800:])
+            result["failure"]=data[-1400:].replace(str(work),"$MIRROR").replace(str(out),"$OUT")
+        print(result["command"],result["passed"],"passed",flush=True)
+        suites.append(result)
+    return suites
