@@ -313,3 +313,27 @@ pub fn test_cp_direct_refusal() -> bool:
 	msg[0]=0
 	if cp_session_roots(edit roots:, initial: msg.as_slice().take(1))!=0: return false
 	return cp_session_direct(edit roots:, op: 32, edit msg: msg.as_mut_slice())==8 and roots.len==1
+
+pub fn test_cp_root_names() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u64,4]=fixed_new()
+	ends[0]=0x100000002
+	ends[1]=4
+	ends[2]=5
+	ends[3]=6
+	msg[0]=1
+	if cp_session_named(mounted: true, text: b"aaaaab", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=2: return false
+	msg[0]=1
+	if cp_session_named(mounted: false, text: b"aabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0xffffffff: return false
+	msg[0]=1
+	if cp_session_named(mounted: true, text: b"aabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=2: return false
+	msg[0]=1
+	if cp_session_named(mounted: true, text: b"aabaa\xff", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_named(mounted: true, text: b"\xffabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_named(mounted: true, text: b"aabaaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	ends[3]=0x200000006
+	if cp_session_named(mounted: true, text: b"aabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	ends[3]=4
+	if cp_session_named(mounted: true, text: b"aabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	return cp_session_named(mounted: true, text: b"", ends: ends.as_slice(), edit msg: msg.as_mut_slice())==8

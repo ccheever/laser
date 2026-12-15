@@ -42,7 +42,7 @@ engine/core-plan/src/state/data_work_tests.rs,306,test,untouched,0,,session_case
 engine/core-plan/src/state/delivered.rs,466,src,untouched,0,,data
 engine/core-plan/src/state/door_tests.rs,408,test,untouched,0,,session_cases
 engine/core-plan/src/state/guards.rs,396,src,untouched,0,,data
-engine/core-plan/src/state/hooks.rs,1169,src,partial,2,session/queues.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Modal order, log appends, geometry flags, frame storage and frame or measure answers and direct writes with sparse host tokens. Host hooks and settings remain Rust."
+engine/core-plan/src/state/hooks.rs,1169,src,partial,2,session/queues.lsrk;session/names.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Root slot and derive name lookup, modal order, log appends, geometry flags, frame storage and frame or measure answers and direct writes with sparse host tokens. Host hooks and settings remain Rust."
 engine/core-plan/src/state/landed_tests.rs,1390,test,untouched,0,,session_cases
 engine/core-plan/src/state/list.rs,1379,src,untouched,0,,windows
 engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,windows

@@ -188,3 +188,18 @@ two forms while either table is present returns 8.
 A full arena refuses a new slot with 6. Replacing an existing one
 requires no allocation. The adapter holds borrowed graph values at
 these K-selected indices until successful settlement.
+
+## Root declarations
+
+Op 33 looks up a root slot or derive in a borrowed declaration table.
+Pass the query followed by all names in declaration order as the key.
+Word 0 holds the query byte length. Each argument contains an exclusive
+byte end in the low 32 bits and the component ownership flag in the
+high 32 bits. Use 0 for root and 1 for component scope.
+
+On success word 0 gives the first matching root index or 0xffffffff
+on a miss. Unmounted sessions always miss. K validates every UTF-8
+span, flag and end before returning a result. The host can then use
+the index to borrow a graph value. Replacing the plan requires no
+name-cache invalidation. The current native adapter marshals the
+whole table per lookup.

@@ -97,6 +97,13 @@ def adapted_session(work, dest, env, records):
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
     if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
+    names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
+    wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
+    wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    item["named_lookups"] = len(names)
+    if len(requested) != 16 or names != wanted:
+        raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

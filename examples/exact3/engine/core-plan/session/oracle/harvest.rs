@@ -130,6 +130,7 @@ include!("turns.rs");
 fn main() {
     scalar_turns();
     direct_turns();
+    named_root_turns();
     arithmetic_turns();
     division_turns();
     sample_turns();

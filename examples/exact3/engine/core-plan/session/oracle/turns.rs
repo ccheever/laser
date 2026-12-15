@@ -428,3 +428,54 @@ fn direct_turns() {
     record(trace, 32, "", &[], &[], 0, &[]);
     read(&s, &next);
 }
+
+fn named_root_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "root_names";
+    let s = launch(trace, &p, 0., true).unwrap();
+    for query in ["a", "b", "q", "aa", "", "Q", "é", "a\0"] {
+        for derives in [false, true] {
+            let mut text = String::from(query);
+            let mut ends = Vec::new();
+            let mut add = |name: &str, owned: bool| {
+                text.push_str(name);
+                ends.push(text.len() as u64 | (u64::from(owned) << 32));
+            };
+            let answer = if derives {
+                for row in p.derives.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.derive_by_name(query).map(|value| {
+                    (0..p.derives.len())
+                        .find(|&i| {
+                            s.derive(exact_plan::DerivesId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            } else {
+                for row in p.slots.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.slot_by_name(query).map(|value| {
+                    (0..p.slots.len())
+                        .find(|&i| {
+                            s.slot(SlotsId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            };
+            record(
+                trace,
+                33,
+                &text,
+                &ends,
+                &[query.len() as u64],
+                0,
+                &[answer.map_or(u32::MAX as u64, |i| i as u64)],
+            );
+        }
+    }
+}

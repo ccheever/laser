@@ -363,3 +363,21 @@ At compiler 2f0700f0 the 29 traces and ten private tests passed 39/39
 on all arms. There were 1,081 operations and 704/1,216 certified sites.
 The sparse trace used the existing pinned Rust artifacts. A fresh
 Cargo harvest and a mounted adapter replay remain separate checks.
+
+## Root name inspection
+
+The reference decodes the plan from the division fixture and calls
+slot_by_name and derive_by_name. The harness resolves each returned
+borrow to a declaration id by pointer identity. It exercises both
+hits and misses, including case, prefix, non-ASCII, empty and embedded
+zero queries. The private test checks a shadowing component name, two
+identical root names, invalid UTF-8 before and after the match, bad
+flags, decreasing or incomplete ends and an unmounted lookup.
+
+K compares the borrowed byte spans and returns the first matching
+root declaration. The adapter still owns the graph borrow and builds
+a temporary table per lookup. A future stable plan loan could remove
+those copies. The 30 traces and 11 private tests passed 41/41 on the
+three arms, with 1,098 operations and 734/1,252 certified sites.
+The release session owner built. The new name path still needs its
+mounted overlay comparison.

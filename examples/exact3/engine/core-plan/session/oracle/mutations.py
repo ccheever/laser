@@ -129,3 +129,12 @@ EDITS.update({
     "pending_clear": ("if op==32:\n\t\twhile roots.len>0:", "if op==32:\n\t\twhile roots.len>1:"),
     "pending_full": ("if not roots.push(next): return 6", "if not roots.push(next): return 0"),
 })
+
+EDITS.update({
+    "names_owner": ("mounted and (row>>32)==0", "mounted"),
+    "names_first": ("and found==0xffffffff and size==width", "and size==width"),
+    "names_exact": ("and size==width:", "and size>=width:"),
+    "names_tag": ("or (row>>32)>1:", "or (row>>32)>2:"),
+    "names_bytes": ("if text.eq_at(first,query):", "if true:"),
+    "names_mounted": ("if mounted and (row>>32)==0", "if (row>>32)==0"),
+})

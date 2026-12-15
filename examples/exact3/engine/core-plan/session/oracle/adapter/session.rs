@@ -322,3 +322,32 @@ impl Port {
         Some(value)
     }
 }
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn named<'a>(
+        &self,
+        query: &str,
+        rows: impl Iterator<Item = (&'a str, bool)>,
+    ) -> Option<u32> {
+        let mut bytes = String::from(query);
+        let mut ends = Vec::new();
+        for (name, scoped) in rows {
+            bytes.push_str(name);
+            let end = u32::try_from(bytes.len()).expect("plan name offset");
+            ends.push(u64::from(end) | (u64::from(scoped) << 32));
+        }
+        let mut msg = [0; 10];
+        msg[0] = query.len() as u64;
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 33, bytes.as_bytes(), &ends, &mut msg)
+            .unwrap();
+        assert_eq!(status, 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K name {} result {}", ends.len(), msg[0]);
+        }
+        (msg[0] != u64::from(u32::MAX)).then_some(msg[0] as u32)
+    }
+}

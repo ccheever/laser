@@ -168,3 +168,11 @@ def install(root):
     replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
             """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
             state.pending_direct_slots.clear();""")
+    for table, read in [
+        ("slots", "self.slot(SlotsId(index))"),
+        ("derives", "self.derive(exact_plan::DerivesId(index))"),
+    ]:
+        replace(hooks, "        let (index, _) = self\n            .plan\n            ." + table,
+                "\n    }", f"""        let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
+        {read}""")
