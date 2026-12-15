@@ -166,7 +166,7 @@ pub(super) fn lower<const ROWS: u32>(
     };
     match k::cp_links_lower(false, template.is_some(), true, prepared.is_err()).unwrap() {
         0 => Err(prepared.err().unwrap().into()),
-        2 => Ok(Box::new(prepared.unwrap().lower_forest(p, body)?)),
+        2 => Ok(Box::new(prepared.unwrap().lower_forest(p, body)?) as Box<dyn Any>),
         _ => unreachable!(),
     }
 }

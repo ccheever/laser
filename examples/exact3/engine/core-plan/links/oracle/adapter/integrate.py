@@ -62,7 +62,9 @@ def integrate(c,tree):
         if mode=="adapted":
             env["CARGO_TARGET_DIR"]=str(c.work/"adapted-target")
         for package in ["exact-core-plan","exact-core-cost"]:
-            cmd=["cargo","test",*c.cargo,"--no-fail-fast","-p",package,"--","--test-threads=2"]
+            # exact-engine-cost samples the process-wide instruction counter.
+            threads=1 if package=="exact-core-cost" else 2
+            cmd=["cargo","test",*c.cargo,"--no-fail-fast","-p",package,"--",f"--test-threads={threads}"]
             if mode=="adapted":
                 audit=c.work/("audit-"+package)
                 audit.mkdir()

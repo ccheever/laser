@@ -1,5 +1,9 @@
 # Link study
 
+The first sections record the development sequence through 7225ae7b0.
+The steering audit below supersedes those measurements and boundaries.
+The current runs are in evidence.json and baseline.json.
+
 The first slice imports CpSourceLinks from the lead file. On the first
 85 source chains the public Rust probes observe reads_page and has_schedule
 only. Eight tests passed all three arms. Both mutations changed a return
@@ -126,7 +130,7 @@ left three equivalent endpoint comparisons. Adding panel requests
 changed the sample. The final sample refused all 40 in columns, all
 40 in links, all 40 in regions and 39 in catalogue. No timeout. The
 only survivor in the final sample tests for an empty property name.
-The three earlier endpoint equivalences remain documented too.
+The earlier endpoint notes are in the ledger at 7225ae7b0.
 
 The final paired run on the shared machine used 2,097,152 queries per
 arm. Median elapsed times were 3,456,166 ns for K and 27,818,459 ns
@@ -136,7 +140,7 @@ are linked into the measurement executable. This is process memory,
 not a measure of heap retained by the lookup. The spread in raw times
 is large.
 
-## Final differential run
+## Initial differential run
 
 The unmodified public probe and the additional private harvest
 reproduced all 814 rows. The K suite passed 128 tests in the optimized,
@@ -261,3 +265,64 @@ scan, write, field, comparison and route decisions enter K at runtime.
 The first adapter emitter hit Python 3.9's "TypeError: zip() takes no
 keyword arguments". An explicit length assertion before zip now works
 on the system Python. The focused adapted column tests passed 5/5.
+
+
+## Generated inputs and adapter calls
+
+The seed 0x16c0de drives both decimal composition and property keys.
+Each batch mounts 256 nodes in a real core turn. The public flags
+and state callbacks supply the reference after publication. Core
+encodes each carried set, then the driver tries the same bytes with
+a truncated tail and with reserved kind tags. Rust takes a string
+for a view box, so invalid UTF-8 is a separate wire refusal. The
+private parser body is copied byte for byte into the test executable.
+No Rust-derived text is used by the production K build.
+
+The surface check formerly arrived as a combined host flag. K now
+checks the original surface bytes and the image feature independently.
+The regressions cover a proper prefix, a suffix and an equal-length
+case mismatch as well as a terminal surface and a feature-only match.
+
+The adapter audit wraps the dynamic entry bodies in the scratch tree.
+For each exercised entry a first attempt returns early with no ABI
+event. This must fail the same postcondition used on the real call.
+The generated binding marks its symbol only after return from the
+foreign call. Nested checks isolate their own events and propagate
+them to their caller. Each process reports the distinct entries it
+checked. The guard cannot prove the return value was consumed, so the
+tests still compare answers and the replay still mutates K. Pure tag
+conversions and compile-time tables have no such runtime claim.
+
+## Integration diagnostics after steering
+
+At 57ddbe47c the combined graph failed with `duplicate Lean function 198`.
+Dropping the repeated bytecode selected, display radix and display layout
+fragments in scratch passed all seven checks. The lead subsequently fixed
+those selections. At 9a723f226 the parent stopped before verification with
+
+```
+ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+```
+
+Both files also supply the identical sc_flag. The scratch diagnostic
+keeps native's definitions and skips just lines 1–4 of the sites fragment.
+
+The first guard build reported E0308, "expected Result<Box<dyn Any>,
+String>, found Result<Box<Forest>, _>". The call guard puts the body in
+a closure. An explicit conversion to Box<dyn Any> restores the intended
+coercion. All five focused adapted column tests then passed.
+
+An earlier two-thread dependent run on the adapted tree failed at
+engine/core-cost/tests/column_edits.rs:306 with
+
+```
+an_equal_leaf_receipt_keeps_the_next_tail_edit_local
+tail receipt after a size-preserving text edit: 48066529 instructions, untouched 6670395
+```
+
+The stock suite passed 35 tests, the adapted suite 34, both with
+17 ignored. engine/cost/src/counter.rs samples proc_pid_rusage for
+the entire process, including concurrently executing tests. The same
+adapted binary passed that case three times in isolation. The check
+now uses one test thread for both cost suites. No test, threshold,
+package feature or input changed.

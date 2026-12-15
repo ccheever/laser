@@ -7,7 +7,7 @@ exact_core_plan, exact_core, exact_plan and libm from cargo artifact
 JSON. The 877-row replay includes both column fixtures, dispatch and
 region cases.
 
-At 57ddbe47c the joint graph supplies base_read_decimal, its records,
+At 9a723f226 the joint graph supplies base_read_decimal, its records,
 UTF-8, whitespace and the clocks integral helpers. links/join.txt
 adds only the unchanged base_float declaration from base snapshot
 004 ahead of the four group files. Please keep that split. The
@@ -20,10 +20,17 @@ size calculation in oracle/combined.py will need to consult the
 individual group CSVs or an independent size manifest before
 removing the root duplicates.
 
-The shared join duplicates the plan reader, source and layout
-providers and base_compare, base_hex_digit and base_padded outside
-links. Use each once. The sole source of shared records remains
-types.lsrk. See research.md for checks of the combined graph.
+The lead's fix removed the earlier bytecode and display duplicates.
+At 9a723f226 the common join stopped with
+
+```
+ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+```
+
+The first four lines of sites/vendor/schema/selected.lsrk duplicate
+SC_NONE and sc_flag in native/vendor/join0.lsrk. Supply these once
+in the common graph. Keep sc_node and sc_computed from sites.
+No shared record edits are needed.
 
 The four links entry points named by PLAN.md are cp_regions_with,
 cp_carried_kind, cp_column and cp_publish. cp_links_scan borrows a
