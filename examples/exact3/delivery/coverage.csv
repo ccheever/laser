@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,Cursor snapshot reservation release and blob publication. Rust holds backing and pins.
+delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,K requests own source lookup snapshots receipt checks temporary names file order and cursor. Borrowed backing and provider handles.
 delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk,Launch suspension lease and rollback transitions. Rust holds locks and record projections.
 delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
 delivery/src/collection.rs,180,src,partial,2,collection.lsrk,K traversal retention canonical checkpoints batching and failures. Rechecking cleanup order and mutations.

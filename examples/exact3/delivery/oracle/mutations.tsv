@@ -101,3 +101,7 @@ trust	if mode!=0 and trust_future	if mode==0 and trust_future
 trust	if verdict==1:	if verdict==0:
 collection	if done<2: return done+1	if done<=2: return done+1
 collection	state[1]>src.len/32	state[1]>=src.len/32
+assets	if not present: return 8	if not present: return 9
+assets	if length!=8: return 5	if length==8: return 5
+assets	width=9	width=8
+assets	if equal: return i	if equal: return 0

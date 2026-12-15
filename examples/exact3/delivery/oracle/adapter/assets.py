@@ -3,10 +3,18 @@ def install_assets(body,here,read,write):
     s=s[:s.index("    pub fn stage_blob(")]+(here/"blob.rs").read_text()+s[s.index("    pub fn import_embedded_blob("):]
     write("store",s)
     a=read("assets")
-    a=a[:a.index("fn snapshot(")]+(here/"assets.rs").read_text()+a[a.index("pub(crate) fn pin("):]
+    a=a[:a.index("pub(crate) fn release(")]+(here/"lookup.rs").read_text()+a[a.index("pub(crate) struct Transfer"):]
+    a=a[:a.index("pub(crate) fn read_receipt(")]+(here/"receipt.rs").read_text()+(here/"assets.rs").read_text()+a[a.index("impl Read for Asset"):]
     a=a[:a.index("    pub fn new(")]+(here/"reserve.rs").read_text()+a[a.index("    pub fn parent("):]
-    a=a.replace("reader: Cursor<Vec<u8>>,","data:Vec<u8>, position:[u64;1],").replace("reader: Cursor::new(snapshot(file, blob)?),","data:snapshot(file,blob)?,position:[0],")
-    a=body(a,"    fn read(","Ok(delivery_k::assets::del_read_asset(&mut self.position,&self.data,buf).unwrap() as usize)")
+    a=body(a,"    fn read(",'''
+        let mut copied=0;
+        loop {
+            let at=self.position[0];
+            let n=protocol::del_asset_window(at,self.data.len() as u64,(buf.len()-copied) as u64).unwrap() as usize;
+            if n==0{return Ok(copied);}
+            let start=at as usize;
+            copied+=protocol::del_asset_chunk(&mut self.position,&self.data[start..start+n],&mut buf[copied..copied+n]).unwrap() as usize;
+        }''')
     a=body(a,"    fn seek(",'''
         let (mode,mag,neg)=match position {
             SeekFrom::Start(n)=>(0,n,false),
