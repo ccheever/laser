@@ -70,7 +70,9 @@ pub fn cli_source_map_read_development_table(bytes, plan: Slice[u8], edit index:
 		let id=bytes.read_u64_le(p+1)
 		var lo: u32=1
 		var hi=n
-		while lo<hi:
+		// A u32 index needs at most 32 halvings, even for a full loan.
+		for depth in 0..<32:
+			if lo>=hi: break
 			let mid=lo+(hi-lo)/2
 			let cmp=cli_loc_order(bytes:,p: index[mid],kind:,id:)
 			if cmp==0: return -2
