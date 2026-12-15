@@ -41,6 +41,12 @@ mod history_probe {
         let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
         let plan=contract::compile(window).unwrap();
         sample(&Plan::new(&plan));
+        sample_persist();
+        for label in ["link_window_app","split_app","source"] {
+            let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
+            let plan=contract::compile(part).unwrap();
+            sample(&Plan::new(&plan));
+        }
         let arities=Stdlib::ALL.map(|f|char::from_digit(f.arity() as u32,10).unwrap()).iter().collect::<String>();
         println!("arity {arities}");
         let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -100,7 +106,9 @@ mod history_probe {
             movement(&plan,&code,0);
         }
     }
+    // PERSIST
     fn sample(plan:&Plan) {
+        kept::sample_kept(plan);
         use crate::{route_window as w,route_scroll as scroll};
         for id in [None,Some(""),Some("exact.α")] {
             Input::routes(plan,id).record("window_hash",w::app_id_hash(plan,id).as_bytes());

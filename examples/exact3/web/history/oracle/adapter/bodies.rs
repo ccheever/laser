@@ -64,3 +64,13 @@ for (pos,slot) in slots.kept.iter().enumerate(){
     args.text(&check);
 }
 args.string(ffi::web_route_kept_emit,"route_kept_emit")
+// @web_persist eligible_slots
+Input::persisted(plan,census,reached).bytes(ffi::web_persist_slots,"persist_slots")[1..]
+    .iter().enumerate().filter_map(|(i,&ok)|(ok!=0).then_some((i,reached[i]))).collect()
+// @web_persist has_persisted_slots
+Input::persisted(plan,&crate::census::Census::default(),&[]).bytes(ffi::web_persist_slots,"persist_has")[0]!=0
+// @web_persist runtime
+let mut bytes=Input::persist(plan,persisted,settings).bytes(ffi::web_persist_emit,"persist_emit");
+let tag=bytes.remove(0);
+let text=String::from_utf8(bytes).unwrap();
+if tag==0 {Ok(text)}else{Err(text)}

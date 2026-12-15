@@ -45,3 +45,15 @@ mechanism_matrix and seven multi_window_1212 tests. It had the same
 four failing library tests as stock Rust. A trial of exact-session-web
 failed with E0463 for history_ffi. See the saved log. The full build uses
 an isolated target directory and the direct exact-web-routes-check client.
+
+## Persistence and settings
+
+The harvest now includes the actual darkMode and tags fixture from
+static_data_pages and the resizable, fixed, link-window and standalone
+window plans. All 312 vectors matched in wasm32, native, sanitizer and
+Pilot. The typed domain checks include missing slot, empty and reserved
+legacy key, valid fallback namespace and namespace punctuation. The
+manifest shape and serde rejection text still belong to Rust. The K
+runtime distinguishes an unsupported decoder from a short scratch loan
+using an explicit leading result tag. Persistent types reuse the Exact3
+ordinals and list bound fact. No plan type or borrow crosses a call.

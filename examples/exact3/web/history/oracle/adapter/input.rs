@@ -95,3 +95,33 @@ impl Input {
         a
     }
 }
+impl Input {
+    pub fn persisted(plan:&crate::plan::Plan,census:&crate::census::Census,reached:&[u32])->Self {
+        let mut args=Input::new(&[census.embed.is_some() as u32 | ((census.fragment.is_some() as u32)<<1) |
+            ((plan.facts.cold_region.is_some() as u32)<<2),plan.slots.len() as u32]);
+        args.m.extend(plan.slots.iter().map(|s|s.persist as u32|((s.owner.is_some() as u32)<<1)));
+        args.m.extend(reached);
+        args
+    }
+    pub fn persist(plan:&crate::plan::Plan,persisted:&[(usize,u32)],settings:Option<&crate::web_persist::Settings>)->Self {
+        let mut input=Self::default();
+        input.text(&crate::web_keep::plan_digest12(plan));
+        let (name,version)=settings.map(|s|s.history_header()).unwrap_or(("",0));
+        input.text(name);
+        input.m.extend([version,0]);
+        for &(i,id) in persisted {
+            let slot=plan.slot(exact_plan::SlotsId(id));
+            input.m.push(i as u32);
+            input.text(plan.str(slot.name));
+            let ty=plan.type_(slot.ty);
+            let elem=ty.elem.map(|id|plan.type_(id));
+            let scalar=elem.as_ref().unwrap_or(&ty);
+            input.m.extend([ty.kind as u32,elem.as_ref().map_or(u32::MAX,|row|row.kind as u32),
+                plan.list_maximum(slot.ty).map_or(0,|n|n.get()),scalar.fields.len]);
+            for field in scalar.fields.iter(){input.text(plan.str(plan.field(field).name));}
+        }
+        input.m[5]=input.m.len() as u32;
+        if let Some(settings)=settings {settings.history_rows(&mut input);}
+        input
+    }
+}

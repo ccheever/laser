@@ -18,6 +18,7 @@ def install(work, rust, run):
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
     for f,text in changed.items():
         (src/f).write_text(text)
+    (src/'web_settings.rs').write_text((original/'web_settings.rs').read_text()+'\n'+Path('oracle/adapter/settings.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')

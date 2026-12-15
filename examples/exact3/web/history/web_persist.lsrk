@@ -27,3 +27,121 @@ pub fn web_persist_init(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> 
 			n=web_history_add(edit dst:, pos: n, s: data)
 			return web_history_add(edit dst:, pos: n, s: b")")
 	return web_history_add(edit dst:, pos: 0, s: data)
+
+// Header: publication exclusion bits, number of slots, then flags for
+// each slot (persistent, owned) and the indices reached by the caller.
+@export_abi
+pub fn web_persist_slots(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<2 or m[0]>7 or m[1]>m.len-2 or data.len!=0: return -3
+	let start=2+m[1]
+	if dst.len<=m.len-start: return -1
+	dst[0]=0
+	for i in 2..<start:
+		if m[i]>3: return -3
+		if m[i]==1: dst[0]=1
+	for i in start..<m.len:
+		if m[i]>=m[1]: return -3
+		dst[i-start+1]=0
+		if m[0]==0 and m[2+m[i]]==1: dst[i-start+1]=1
+	return as_i64(m.len-start)+1
+
+// A decoder row holds the outer and element kinds, optional list bound,
+// variant count and a name span per variant. TypeKind uses plan ordinals.
+fn web_history_decoder(m: Slice[u32], at: u32, data: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	let outer=m[at]
+	var kind=outer
+	var n=pos
+	if outer==4 or outer==5:
+		kind=m[at+1]
+		if outer==4:
+			n=web_history_add(edit dst:, pos: n, s: b"(v=>v===null?null:")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"(v=>Array.isArray(v)&&")
+			if m[at+2]>0:
+				n=web_history_add(edit dst:, pos: n, s: b"v.length<=")
+				n=web_history_number(edit dst:, pos: n, x: m[at+2])
+				n=web_history_add(edit dst:, pos: n, s: b"&&")
+			n=web_history_add(edit dst:, pos: n, s: b"v.every(x=>")
+	if kind==0:
+		n=web_history_add(edit dst:, pos: n, s: b"(v=>typeof v==='number'&&Number.isFinite(v)?v:undefined)")
+	else if kind==1:
+		n=web_history_add(edit dst:, pos: n, s: b"(v=>typeof v==='boolean'?v:undefined)")
+	else if kind==2:
+		n=web_history_add(edit dst:, pos: n, s: b"(v=>typeof v==='string'")
+		let count=m[at+3]
+		if count!=0:
+			n=web_history_add(edit dst:, pos: n, s: b"&&[")
+			for i in 0..<count:
+				if i>0: n=web_history_add(edit dst:, pos: n, s: b",")
+				n=web_history_text(m:, at: at+4+i*2, data:, edit dst:, pos: n, mode: 1)
+			n=web_history_add(edit dst:, pos: n, s: b"].includes(v)")
+		n=web_history_add(edit dst:, pos: n, s: b"?v:undefined)")
+	else:
+		return -4
+	if outer==4: return web_history_add(edit dst:, pos: n, s: b"(v))")
+	if outer==5: return web_history_add(edit dst:, pos: n, s: b"(x)!==undefined)?v:undefined)")
+	return n
+
+// The result starts with 0 for script or 1 for the exact type refusal.
+// Header: digest, namespace, version, end of slot rows. Each slot starts
+// with reached index and name followed by the decoder row above.
+@export_abi
+pub fn web_persist_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<6 or m[5]<6 or m[5]>m.len: return -3
+	if not web_history_span(m:, at: 0, data:) or not web_history_span(m:, at: 2, data:): return -2
+	if dst.len==0: return -1
+	dst[0]=0
+	let end=m[5]
+	var enabled=false
+	var at: u32=6
+	while at<end:
+		if end-at<7 or m[at+6]>(end-at-7)/2: return -3
+		if not web_history_span(m:, at: at+1, data:): return -2
+		let which=web_history_setting(m:, data:, name: at+1)
+		if which<0: return which
+		if which<as_i64(m.len): enabled=true
+		at+=7+2*m[at+6]
+	var n: i64=1
+	if not enabled:
+		n=web_history_add(edit dst:, pos: n, s: b"const PERSIST_PRE='exact:persist:v1:")
+		n=web_history_text(m:, at: 0, data:, edit dst:, pos: n, mode: 0)
+		n=web_history_add(edit dst:, pos: n, s: b":',PERSIST_SLOTS=[")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"const PERSIST_SLOTS=[")
+	var legacy=false
+	at=6
+	while at<end:
+		if at!=6: n=web_history_add(edit dst:, pos: n, s: b",")
+		n=web_history_add(edit dst:, pos: n, s: b"[")
+		n=web_history_number(edit dst:, pos: n, x: m[at])
+		n=web_history_add(edit dst:, pos: n, s: b",")
+		let setting=as_u32(web_history_setting(m:, data:, name: at+1))
+		if enabled:
+			n=web_history_key(m:, data:, name: at+1, stable: setting<m.len, edit dst:, pos: n)
+		else:
+			n=web_history_text(m:, at: at+1, data:, edit dst:, pos: n, mode: 1)
+		n=web_history_add(edit dst:, pos: n, s: b",")
+		n=web_history_decoder(m:, at: at+3, data:, edit dst:, pos: n)
+		if n==-4:
+			dst[0]=1
+			if enabled:
+				n=web_history_add(edit dst:, pos: 1, s: b"unsupported persisted setting ")
+				return web_history_text(m:, at: at+1, data:, edit dst:, pos: n, mode: 0)
+			n=web_history_add(edit dst:, pos: 1, s: b"persisted slot ")
+			n=web_history_text(m:, at: at+1, data:, edit dst:, pos: n, mode: 0)
+			return web_history_add(edit dst:, pos: n, s: b" has unsupported static-web type")
+		if enabled:
+			n=web_history_add(edit dst:, pos: n, s: b",[")
+			if setting<m.len:
+				if m[setting+2]!=0: legacy=true
+				n=web_history_imports(m:, at: setting, data:, edit dst:, pos: n)
+			n=web_history_add(edit dst:, pos: n, s: b"]")
+		n=web_history_add(edit dst:, pos: n, s: b"]")
+		at+=7+2*m[at+6]
+	if enabled: return web_settings_emit(legacy:, edit dst:, pos: n)
+	return web_history_add(edit dst:, pos: n, s: WEB_HISTORY_PERSIST)
+
+const WEB_HISTORY_PERSIST: Slice[u8]=b"];function persistHydrate(i,def){const e=PERSIST_SLOTS.find(x=>x[0]===i);if(!e)return def;try{const raw=globalThis.localStorage?.getItem(PERSIST_PRE+e[1]);if(raw===null||raw===undefined)return def;const v=e[2](JSON.parse(raw));return v===undefined?def:v;}catch{return def;}}function persistSave(){try{const st=globalThis.localStorage;if(!st)return;const vals=read();for(const [i,k]of PERSIST_SLOTS){const v=vals[i];if(v===undefined)continue;const s=JSON.stringify(v);if(s.length<=65536)st.setItem(PERSIST_PRE+k,s);}}catch{}}"

@@ -7,8 +7,8 @@ web/src/route_scroll.rs,431,src,partial,1,route_scroll.lsrk bytes.lsrk,selector 
 web/src/route_split.rs,567,src,partial,1,route_split.lsrk bytes.lsrk,JS emission from supplied feature facts
 web/src/route_window.rs,119,src,complete,1,route_window.lsrk bytes.lsrk,literal targets and command selection supplied by siblings
 web/src/web_keep.rs,305,src,complete,1,web_keep.lsrk bytes.lsrk,resource flags and fetch parts from sibling facts
-web/src/web_persist.rs,136,src,partial,1,web_persist.lsrk bytes.lsrk,initializer and first commit only
-web/src/web_settings.rs,127,src,untouched,0,,interface only
+web/src/web_persist.rs,136,src,complete,1,web_persist.lsrk bytes.lsrk web_settings.lsrk,selection decoders commit and runtime
+web/src/web_settings.rs,127,src,partial,1,web_settings.lsrk bytes.lsrk,typed domain validation and runtime. serde shape decode upstream
 web/src/tab_keys.rs,156,src,partial,1,tab_keys.lsrk bytes.lsrk,script bytes and ancestor pass only
 web/tests/back_hint.rs,200,test,untouched,0,,interface only
 web/tests/support/window_keys.rs,200,test,untouched,0,,interface only

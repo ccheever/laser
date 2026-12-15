@@ -8,14 +8,14 @@
       "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
     ],
     "snapshot": "006",
-    "source": "0d2626d39fdd4ff70dc80e0c3fad5031b1c0ed43ce5b2a94edec67a8e5d2308b",
+    "source": "d99f2fd09ac41a0c9be93c68e879a3fa31b2b6aff7608e3506ec6956516e1031",
     "native": {
-      "approved": 1010,
-      "residual": 584
+      "approved": 1727,
+      "residual": 874
     },
     "wasm": {
-      "approved": 1010,
-      "residual": 584
+      "approved": 1727,
+      "residual": 874
     }
   },
   "rung2": {
@@ -24,36 +24,18 @@
       "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
       "cargo test --offline --locked -p exact-static-web --lib history_vectors -- --nocapture",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/history.wasm"
     ],
-    "vectors": 165,
-    "digest": "b8d1fdc14dc1406a95d761841458bdb07ce56bb2e97b82b97905a4ca90def2a3",
-    "passed": 166,
+    "vectors": 312,
+    "digest": "59451735cdca45328cd7ff41a7690b62aec7930c8c9b55c51d81a21c59dcf017",
+    "passed": 313,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "refused": [
-      "persistSave();",
-      "m[i]==m[0]",
-      "top!=2",
-      "id<=pc",
-      "origin=2",
-      "if x==92",
-      "if ch==39",
-      "getElementById",
-      "!r._exactTabs"
-    ]
+    "wasm": 312
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
