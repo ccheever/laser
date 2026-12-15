@@ -1,0 +1,112 @@
+{
+  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "2": [
+      {
+        "command": "bash oracle/record.sh",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire",
+        "exit": 0
+      },
+      {
+        "command": "python3 oracle/vectors.py",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire",
+        "exit": 0,
+        "cases": {
+          "seeded_profile_mismatch_and_forbidden_first_party_constructs_refused": 8,
+          "seeded_cycle_duplicate_target_nested_scan_and_non_text_sink_refused": 7,
+          "seeded_nan_formatting_migration_and_skeleton_id_are_deterministic": 15,
+          "seeded_spt1_preset_table_roundtrip_and_raw_sir1_banned_in_x3wd": 16,
+          "seeded_stream_decoder_and_slot_delta_bounds_fail_closed": 481,
+          "seeded_append_node_enforces_stateless_validation_and_item_budget": 10,
+          "boundary_and_seeded": 159
+        },
+        "groups": {
+          "codec": 114,
+          "graph": 27,
+          "format": 75,
+          "style": 10,
+          "stream": 457,
+          "event": 13
+        }
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test wire.lsrk",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "passed": 15,
+        "total": 15,
+        "arms": [
+          "optimized",
+          "forced checks ASan/UBSan",
+          "Pilot"
+        ]
+      },
+      {
+        "command": "python3 /home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire/oracle/mutate.py",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "refused": [
+          "refused 0x100000001b3 -> 0x100000001b5",
+          "refused scale=100.0 -> scale=99.0",
+          "refused if i!=0: -> if i>1:",
+          "refused if m>SW_EVENT_MAX -> if m>=1",
+          "refused if (word>>24)!=0 -> if (word>>24)>1",
+          "refused if w.mode==1 and n>cap -> if w.mode==1 and n>=5",
+          "refused if src[4]!=1 -> if src[4]!=2",
+          "refused or s.frames>=256 -> or s.frames>=255",
+          "refused s.pings=wire_add(a: s.pings, b: 1) -> s.pings=wire_add(a: s.pings, b: 2)"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --release --test sdui_wire",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/ref",
+        "exit": 0,
+        "original_tests": 6
+      },
+      {
+        "command": "cargo run --offline --locked --release --bin compare",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/ref",
+        "exit": 0,
+        "additional_native": [
+          "10360 numeric formats",
+          "8192 styles and tables",
+          "512 JSON and event traces + 4 sizes",
+          "1025 skeleton ids"
+        ]
+      }
+    ],
+    "1": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify production.lsrk --lean --target=native64",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "functions": "73/123"
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build production.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libwire.a",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "approved": 618,
+        "residual": 212
+      }
+    ],
+    "wasm": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build wire.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 --wasm-export laser_test_sw_codec_0 --wasm-export laser_test_sw_codec_40 --wasm-export laser_test_sw_codec_80 --wasm-export laser_test_sw_format_0 --wasm-export laser_test_sw_format_40 --wasm-export laser_test_sw_style_0 --wasm-export laser_test_sw_stream_0 --wasm-export laser_test_sw_event_0",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "sites": "680/949"
+      },
+      {
+        "command": "node /home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire/oracle/wasm.mjs laser_test_sw_codec_0 laser_test_sw_codec_40 laser_test_sw_codec_80 laser_test_sw_format_0 laser_test_sw_format_40 laser_test_sw_style_0 laser_test_sw_stream_0 laser_test_sw_event_0",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "passed": 8
+      }
+    ],
+    "3": []
+  },
+  "passed": true
+}
