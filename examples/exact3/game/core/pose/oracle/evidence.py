@@ -50,7 +50,7 @@ def findings(log):
 
 
 def count(paths):
-    return sum(len(read(p).splitlines()) for p in paths if p.suffix in ('.rs','.py','.sh','.mjs','.lsrk'))
+    return sum(p.read_bytes().count(b'\n') for p in paths if p.suffix in ('.rs','.py','.sh','.mjs','.lsrk'))
 
 
 inputs = {}
@@ -117,7 +117,8 @@ assert [t['passed'] for t in tests.values()] == [4,15,20]
 receipt = dict(
     crate='exact-game-core', group='pose', host=platform.platform(),
     compiler=read('compiler-pin').strip(),
-    exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+    exact3=read('exact3-pin').strip(), rustc=read('rustc-version').strip(),
+    compiler_sha256=digest(os.environ['LASER']),
     rust_sources=inputs, source_sha256=digest('pose.lsrk'),
     replay_sha256=digest('replay.lsrk'),
     scaffold_lines=dict(harness=count(here.iterdir()), adapter=count((here/'adapter').iterdir())),
@@ -151,5 +152,5 @@ receipt = dict(
         ignored_probes=dict(release_timing=timing, refusal_message='passed on both',
             mid_tick='failed on both with identical observation', matched_output=failure)),
     baseline='oracle/bench.csv')
-(root/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+Path('evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
 print(json.dumps(dict(old_step=total, blocks=replay['blocks'], mutations=len(mutations), core=core, drift=dependent)))

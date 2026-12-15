@@ -1,10 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 pin=$(node -p "require(process.env.RUST_TREE+'/package.json').packageManager.split('@')[1]")
-if [[ -x "$HOME/.bun-$pin/bin/bun" ]]; then export PATH="$HOME/.bun-$pin/bin:$PATH"; fi
+if [[ -n ${BUN:-} ]]; then export PATH="$(dirname "$BUN"):$PATH"
+elif [[ -x "$HOME/.bun-$pin/bin/bun" ]]; then export PATH="$HOME/.bun-$pin/bin:$PATH"; fi
 export POSE_ABI="$TMPDIR/abi/pose.rs"
 cd "$RUST_TREE/game"
-mapfile -t libs < <(python3 "$POSE/oracle/libs.py" "$TMPDIR/cargo.jsonl")
+python3 "$POSE/oracle/libs.py" "$TMPDIR/cargo.jsonl" > "$TMPDIR/dependencies"
+libs=()
+while IFS= read -r lib; do libs+=("$lib"); done < "$TMPDIR/dependencies"
 rustc --edition 2021 "$POSE/oracle/adapter/schema.rs" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "${libs[@]}" -Lnative="$TMPDIR" -lstatic=pose -o "$TMPDIR/schema"
 cd "$TMPDIR"
 ./schema > columns
