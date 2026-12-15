@@ -19,6 +19,8 @@ web_mutation_layout
 web_mutation_local
 web_mutation_local_rows
 web_mutation_omitted
+web_mutation_product
+web_mutation_refusal
 web_mutation_release
 web_mutation_reply
 web_mutation_request

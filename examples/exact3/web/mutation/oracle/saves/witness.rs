@@ -36,3 +36,28 @@ fn mutation_save_support(){
     }
     println!("mutation_support {} {blocking} {replies}",rows.len());
 }
+
+#[test]
+fn mutation_product(){
+    use super::saves_product as product;
+    let all=product::candidates();
+    let selected=product::product();
+    let table:serde_json::Value=serde_json::from_str(include_str!("../../apps/web-fixture/saves/histories.json")).unwrap();
+    let spans:Vec<[u32;2]>=serde_json::from_value(table["ranges"].clone()).unwrap();
+    let ranges:Vec<_>=spans.iter().map(|&[begin,end]|k::WebMutationRange{begin,end}).collect();
+    let mut indices=vec![0;all.len()];
+    let count=k::web_mutation_product(all.len() as u32,&ranges,&mut indices).unwrap();
+    assert_eq!(count,selected.len() as i64);
+    for (s,i) in selected.iter().zip(indices){
+        assert_eq!(serde_json::to_value(s).unwrap(),serde_json::to_value(&all[i as usize]).unwrap());
+    }
+    let mut refusals=0;
+    let mut dst=[0;128];
+    for s in &all {
+        let expected=product::refusal(s);
+        let n=k::web_mutation_refusal(&scenario(s),s.case.as_bytes(),&mut dst).unwrap();
+        assert_eq!(expected.unwrap_or("").as_bytes(),&dst[..n as usize],"{}",s.name);
+        refusals+=expected.is_some() as usize;
+    }
+    println!("mutation_product {} {} {} {}",all.len(),count,ranges.len(),refusals);
+}

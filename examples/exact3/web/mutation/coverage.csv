@@ -6,4 +6,4 @@ web/src/mutation_template_tests.rs,248,test,partial,0,oracle/fixtures.json.gz,8 
 web/tests/collection.rs,27,test,replayed,2,oracle/fixtures.json.gz,1 refusal case entered the linked writers
 web/tests/saves.rs,539,test,partial,0,oracle/fixtures.json.gz oracle/saves/history.lsrk,K computes full digest equality and first occurrences for aliases and range reconstruction. Pending full candidate comparison
 web/tests/support/saves.rs,863,test,partial,0,oracle/fixtures.json.gz oracle/saves/support.lsrk oracle/saves/fixtures.tsv,K checks blocking on every candidate and writes engine replies. Rust owns runner and frame extraction. Pending history replay
-web/tests/support/saves_product.rs,417,test,partial,0,oracle/fixtures.json.gz,Product feeds K-backed publications. Candidate history census runs in Rust only
+web/tests/support/saves_product.rs,417,test,partial,0,oracle/fixtures.json.gz oracle/saves/product.lsrk,K selects candidate ranges and reports expected compile refusals. Pending full candidate run against the unchanged Rust fixtures

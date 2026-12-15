@@ -1,0 +1,31 @@
+from "rows.lsrk" import WebMutationScenario, WebMutationRange
+
+// The fixture orders disjoint half-open ranges by end. Consume each
+// once and preserve the order of the original candidate stream.
+@export_abi
+pub fn web_mutation_product(count: u32, ranges: Slice[WebMutationRange], edit indices: Slice[u32]) -> i64:
+	var end: u32=0
+	var n: u32=0
+	for i in 0..<ranges.len:
+		let row=ranges[i]
+		if row.begin<end or row.begin>row.end or row.end>count: return -3
+		end=row.end
+		for j in row.begin..<row.end:
+			if n==indices.len: return -1
+			indices[n]=j
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_mutation_refusal(rows: Slice[WebMutationScenario], name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if rows.len!=1: return -3
+	if name.len>=12 and name.eq_at(0,b"equal-depth-"):
+		var start: u32=0
+		for i in 0..<name.len:
+			if name[i]==45: start=i+1
+		var depth: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: name.tail(start), is_signed: false, edit dst: depth.as_mut_slice())!=0: return -3
+		if depth[0]!=0: return web_mutation_put(edit dst:, pos: 0, text: b"`option<option<?>>` holds")
+	if name.len==0 and rows[0].assign!=0 and as_u64(rows[0].count)*as_u64(rows[0].sends)>1:
+		return web_mutation_put(edit dst:, pos: 0, text: b"mutation actions cannot mix sends and mutation assignments;")
+	return 0

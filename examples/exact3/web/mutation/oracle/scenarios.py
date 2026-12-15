@@ -34,7 +34,9 @@ mod witness {
     assert 0<b<a and c==2*(1<<16)
     histories=[list(map(int,h)) for h in re.findall(r'mutation_histories (\d+) (\d+) (\d+)',text)]
     assert max(h[0] for h in histories)==a and len(histories)==5
-    return dict(histories=histories,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    product=list(map(int,re.search(r'mutation_product (\d+) (\d+) (\d+) (\d+)',text).groups()))
+    assert product[:3]==max(histories)
+    return dict(histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil
