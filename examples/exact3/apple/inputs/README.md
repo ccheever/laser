@@ -34,7 +34,7 @@ check captures, classify verdicts, order producer requests, compact live
 module stamps and notices, and choose whether to retain or discard work.
 The second library handles UTF-8 fixture JSON, debug JSON and Apple URL normalization. It also
 includes Apple link selectors, the engine observation formatter and the K
-engine worker. It uses base snapshot 006. The build checks each vendor
+engine worker. It uses base snapshot 007. The build checks each vendor
 source against the current dependency, including the worker driver.
 
 The transport sibling now has a partial K implementation. Its unchanged
@@ -193,7 +193,7 @@ change this trace.
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 837 lines and vendored K contains 4,570.
+The local K modules contain 837 lines and vendored K contains 4,584.
 The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
 contain 747 lines. Other oracle files contain 998 Python, 575 Rust, 536 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
