@@ -1106,3 +1106,21 @@ pub fn test_ct_name_index() -> bool:
 	if bank.ct_name_id(name: "ab",create: false)!=0: return false
 	if not bank.ct_reset_bank(): return false
 	return bank.ct_name_id(name: "a",create: false)==0
+
+pub fn test_ct_c_string_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var c: FixedArray[u8,3]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	var e: FixedArray[u8,5]=fixed_new()
+	a[0]=97
+	a[1]=255
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: b.as_mut_slice())!=4: return false
+	if b[0]!=97 or b[1]!=239 or b[2]!=191 or b[3]!=189: return false
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: c.as_mut_slice())!=0xffffffff: return false
+	a[2]=98
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: e.as_mut_slice())!=5 or e[4]!=98: return false
+	a[1]=98
+	if ct_c_string(buf: a.as_slice(),path: true,edit dst: c.as_mut_slice())!=3: return false
+	return ct_c_string(buf: a.as_slice(),path: true,edit dst: d.as_mut_slice())==0xffffffff
