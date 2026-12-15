@@ -1716,3 +1716,27 @@ fixed and flexible batches made 220,112 and 247,872, with 87,552 and
 94,272 through the general geometry entry. Lower total call counts
 coincide with slower solves. The counts omit the number of fields
 packed and the cost of each call.
+
+### Reserving geometry input storage
+
+[observed] A [separate trial](oracle/baselines/capacity/README.md)
+changed only the initial capacity of temporary input vectors. It
+matched all 214,893 polls, the 1,024 lane comparisons, the live
+handoffs and the timed checksums. I reran the four geometry and ten
+integrated comparisons, including memory. The ordinary solve took
+133.15% longer than Rust, down from 282.49% in the earlier run.
+Its median process peak was 4,063,232 bytes against 3,833,856 for
+Rust in the trial. The unproven natural-height walk remained costly.
+
+[observed] I then alternated the two compiled variants over six rounds.
+The median time for the ordinary solve fell 45.06% relative to the
+default K overlay. The unchanged Rust median moved +0.89%. Eight of
+ten workloads improved in all six rounds. Resumed lanes and resize
+had at least one reversal. Even with the improvement all ten joined
+medians still favor Rust. The trial has narrower correctness coverage
+than the default and remains an experiment.
+
+[inferred] A typed input buffer with one initialization pass is worth
+testing before changing the traversal algorithm. Compare it against
+both measured variants and inspect every returned diagnostic as well
+as the charged work. Keep the shipping solver in Rust.
