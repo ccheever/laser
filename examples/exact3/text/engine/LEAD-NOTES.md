@@ -82,6 +82,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/lines/prepare.rs`, `src/lines/scheduling_tests.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 * Import [shared/item_rows.lsrk](shared/item_rows.lsrk) for `src/lines/prepare.rs`. Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.
 * Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/lines/prepare.rs`, `src/lines/scheduling_tests.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
+* Import [shared/discretionary.lsrk](shared/discretionary.lsrk) for `src/lines/prepare.rs`. Store the ordered SpacedHyphen entries via te_hyphen_add. te_hyphen_find replaces PreparedRef::spaced_hyphen, including the paragraph-end exception. Following uses Rust declaration order. The glyph handle belongs to the shaping owner.
 
 ### paint
 
@@ -95,6 +96,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/placements.lsrk](shared/placements.lsrk) for `src/lines/paint.rs`, `src/lines/paint/fast.rs`. Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
 * Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines/paint.rs`, `src/lines/paint/ends.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
+* Import [shared/discretionary.lsrk](shared/discretionary.lsrk) for `src/lines/paint.rs`. Store the ordered SpacedHyphen entries via te_hyphen_add. te_hyphen_find replaces PreparedRef::spaced_hyphen, including the paragraph-end exception. Following uses Rust declaration order. The glyph handle belongs to the shaping owner.
 
 ### selection
 
@@ -108,6 +110,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/placements.lsrk](shared/placements.lsrk) for `src/lines.rs`, `src/lines/balance.rs`. Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
 * Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines.rs`, `src/lines/balance.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
+* Import [shared/discretionary.lsrk](shared/discretionary.lsrk) for `src/lines/hyphen.rs`. Store the ordered SpacedHyphen entries via te_hyphen_add. te_hyphen_find replaces PreparedRef::spaced_hyphen, including the paragraph-end exception. Following uses Rust declaration order. The glyph handle belongs to the shaping owner.
 
 ### walk
 

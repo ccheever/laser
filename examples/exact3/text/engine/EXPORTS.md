@@ -149,3 +149,13 @@ Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once o
 `te_retire_page`, `te_retire_front`, `te_retire_commit`
 
 Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
+
+## SpacedHyphen / Following
+
+[shared/discretionary.lsrk](shared/discretionary.lsrk)
+
+`TeDiscretionary` (cell: u32, end: u32, width: f64, glyphs: u32, following: u32)
+
+`te_hyphen_add`, `te_hyphen_find`
+
+Store the ordered SpacedHyphen entries via te_hyphen_add. te_hyphen_find replaces PreparedRef::spaced_hyphen, including the paragraph-end exception. Following uses Rust declaration order. The glyph handle belongs to the shaping owner.
