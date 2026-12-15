@@ -1,0 +1,105 @@
+// Stable slots, holes and hidden previous buffers are part of a clone.
+// Proof comparisons see only renderer observables at the two serials.
+fn gc_looks_copy_words(src: Slice[u64], edit dst: Slice[u64], count: u32) -> bool:
+	facets fuel
+	if count>src.len or count>dst.len: return false
+	for i in 0..<count: dst[i]=src[i]
+	return true
+
+fn gc_looks_copy_indices(src: Slice[u32], edit dst: Slice[u32], count: u32) -> bool:
+	facets fuel
+	if count>src.len or count>dst.len: return false
+	for i in 0..<count: dst[i]=src[i]
+	return true
+
+fn gc_looks_clone(s: GcLooks, rows, log: Slice[u64], order, holes: Slice[u32], edit dst: GcLooks, edit values: Slice[u64], edit events: Slice[u64], edit sorted: Slice[u32], edit free_slots: Slice[u32]) -> bool:
+	if s.ready or s.cursor<s.releases: return false
+	if not gc_looks_copy_words(src: rows, edit dst: values, count: s.slots*GC_LOOKS_ROW): return false
+	if not gc_looks_copy_words(src: log, edit dst: events, count: s.logged*GC_LOOKS_EVENT): return false
+	if not gc_looks_copy_indices(src: order, edit dst: sorted, count: s.live): return false
+	if not gc_looks_copy_indices(src: holes, edit dst: free_slots, count: s.free_count): return false
+	dst=s
+	return true
+
+fn gc_looks_unlike_row(a, b: GcLooks, left, right: Slice[u64], x, y: Slice[u32], keys: Slice[u8], proof: bool) -> u32:
+	facets fuel
+	let n=a.live
+	for i in 0..<n:
+		if i>=b.live: return i
+		let ai=x[i]*GC_LOOKS_ROW
+		let bi=y[i]*GC_LOOKS_ROW
+		let ak=gc_looks_read_key(data: left, at: ai)
+		let bk=gc_looks_read_key(data: right, at: bi)
+		if gc_looks_cmp(a: ak, b: bk, keys:)!=0: return i
+		if proof and left[ai+5]!=right[bi+5]: return i
+		let ar=gc_looks_probe(s: a, rows: left, slot: x[i])
+		let br=gc_looks_probe(s: b, rows: right, slot: y[i])
+		if ar.value!=br.value or ar.has_before!=br.has_before or ar.before!=br.before: return i
+	if n!=b.live: return n
+	return GC_LOOKS_NONE
+
+fn gc_looks_unlike_log(a, b: GcLooks, first, second: Slice[u64], keys: Slice[u8]) -> u32:
+	facets fuel
+	let count=a.logged
+	for i in 0..<count:
+		if i>=b.logged: return i
+		let at=i*GC_LOOKS_EVENT
+		let ak=gc_looks_read_key(data: first, at:)
+		let bk=gc_looks_read_key(data: second, at:)
+		if gc_looks_cmp(a: ak, b: bk, keys:)!=0: return i
+		for j in 4..<8:
+			if first[at+j]!=second[at+j]: return i
+	if count!=b.logged: return count
+	return GC_LOOKS_NONE
+
+fn gc_looks_breaks_equal(a, b: GcSpan, entities: Slice[u64]) -> bool:
+	facets fuel
+	if a.count!=b.count: return false
+	let n=a.count
+	for i in 0..<n:
+		if entities[a.first+i]!=entities[b.first+i]: return false
+	return true
+
+record GcLooksDifference:
+	found: bool
+	key: GcLooksKey
+
+fn gc_looks_first_unlike(a, b: GcLooks, left, right: Slice[u64], x, y: Slice[u32], first, second: Slice[u64], keys: Slice[u8], entities: Slice[u64]) -> GcLooksDifference:
+	let row=gc_looks_unlike_row(a:, b:, left:, right:, x:, y:, keys:, proof: true)
+	if row!=GC_LOOKS_NONE:
+		if row<a.live: return GcLooksDifference(found: true, key: gc_looks_read_key(data: left, at: x[row]*GC_LOOKS_ROW))
+		return GcLooksDifference(found: true, key: gc_looks_read_key(data: right, at: y[row]*GC_LOOKS_ROW))
+	let event=gc_looks_unlike_log(a:, b:, first:, second:, keys:)
+	if event!=GC_LOOKS_NONE:
+		if event<a.logged: return GcLooksDifference(found: true, key: gc_looks_read_key(data: first, at: event*GC_LOOKS_EVENT))
+		return GcLooksDifference(found: true, key: gc_looks_read_key(data: second, at: event*GC_LOOKS_EVENT))
+	let found=a.serial!=b.serial or a.emptied!=b.emptied or not gc_looks_breaks_equal(a: a.breaks, b: b.breaks, entities:)
+	if a.live!=0: return GcLooksDifference(found:, key: gc_looks_read_key(data: left, at: x[0]*GC_LOOKS_ROW))
+	return GcLooksDifference(found:, key: GcLooksKey(instance: true, pair: 4294967295, span: 0, look: 0))
+
+fn gc_looks_clear(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], edit retired: Slice[u64]) -> bool:
+	facets fuel
+	if s.ready or s.releases!=s.cursor or s.serial==18446744073709551615: return false
+	let n=s.live
+	var need=n
+	for i in 0..<n:
+		if rows[order[i]*GC_LOOKS_ROW+9]!=0: need=need+1
+	if need>retired.len: return false
+	var cursor: u32=0
+	for i in 0..<n:
+		let at=order[i]*GC_LOOKS_ROW
+		retired[cursor]=rows[at+7]
+		cursor=cursor+1
+		if rows[at+9]!=0:
+			retired[cursor]=rows[at+8]
+			cursor=cursor+1
+	s.serial=s.serial+1
+	s.emptied=s.serial
+	s.logged=0
+	s.free_count=0
+	s.live=0
+	s.slots=0
+	s.cursor=0
+	s.releases=need
+	s.searches=0
+	return true

@@ -1,0 +1,188 @@
+// The caller stages declarations in publication order and departures
+// last. No committed row changes until every descriptor and release fits.
+// Epoch deliberately survives cancellation, even at the same serial.
+fn gc_looks_prepare(edit s: GcLooks) -> bool:
+	if s.ready or s.cursor<s.releases or s.epoch==18446744073709551615 or s.serial==18446744073709551615: return false
+	s.epoch=s.epoch+1
+	s.staged=0
+	s.adding=0
+	s.removing=0
+	s.logging=0
+	s.releases=0
+	s.cursor=0
+	s.ready=true
+	return true
+
+fn gc_looks_resolve(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], keys: Slice[u8], key: GcLooksKey, slot: u32, born: u64) -> GcLooksRow:
+	if born!=0:
+		let row=gc_looks_probe(s:, rows:, slot:)
+		if gc_looks_hint(born:, actual: row.born, stale: false, search: false): return row
+	return gc_looks_row(edit s:, rows:, order:, keys:, key:)
+
+// Descriptors contain key, kind, slot, birth, scope, token, release count.
+// The first two cases that do not stage are stale departures and duplicate
+// keys. Status 1 ignores a departure. 2 needs storage, 3 is misuse,
+// 4 is a conflicting claim. The caller retains a rejected value.
+fn gc_looks_stage(edit s: GcLooks, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], key: GcLooksKey, value, scope: u64, remove, log_kept: bool, slot: u32, born: u64) -> u32:
+	facets fuel
+	if not s.ready or (not remove and s.removing!=0): return 3
+	if not gc_span_fits(span: gc_looks_span(key.span), limit: keys.len): return 3
+	let old=gc_looks_resolve(edit s:, rows:, order:, keys:, key:, slot:, born:)
+	if remove and (not old.found or old.scope!=scope): return 1
+	let n=s.staged
+	for i in 0..<n:
+		let prior=gc_looks_read_key(data: edits, at: i*GC_LOOKS_EDIT)
+		if gc_looks_cmp(a: prior, b: key, keys:)==0:
+			if remove: return 1
+			return 4
+	if n>=edits.len/GC_LOOKS_EDIT: return 2
+	var dest=old.slot
+	var kind=gc_looks_declaration(added: not old.found, changed: old.value!=value, log_kept:)
+	var drops: u32=0
+	if not old.found:
+		if s.adding<s.free_count:
+			dest=free_slots[s.free_count-1-s.adding]
+		else:
+			dest=s.slots+(s.adding-s.free_count)
+		if dest>=rows.len/GC_LOOKS_ROW or dest>=order.len: return 2
+		s.adding=s.adding+1
+	else:
+		let previous=as_u32(rows[dest*GC_LOOKS_ROW+9])
+		if remove:
+			kind=3
+			drops=1+previous
+			s.removing=s.removing+1
+		else:
+			drops=1
+			if kind==2: drops=previous
+	let at=n*GC_LOOKS_EDIT
+	let _=gc_looks_write_key(edit data: edits, at:, key:)
+	edits[at+4]=as_u64(kind)
+	edits[at+5]=as_u64(dest)
+	edits[at+6]=gc_looks_birth(epoch: s.epoch, prior: old.born)
+	edits[at+7]=scope
+	edits[at+8]=value
+	edits[at+9]=as_u64(drops)
+	if kind!=0: s.logging=s.logging+1
+	s.staged=n+1
+	s.releases=s.releases+drops
+	return 0
+
+fn gc_looks_abort(edit s: GcLooks, edits: Slice[u64], edit retired: Slice[u64]) -> bool:
+	facets fuel
+	if not s.ready or retired.len<s.staged-s.removing: return false
+	let count=s.staged-s.removing
+	for i in 0..<count: retired[i]=edits[(count-1-i)*GC_LOOKS_EDIT+8]
+	s.releases=count
+	s.staged=0
+	s.ready=false
+	return true
+
+fn gc_looks_retire(edit s: GcLooks, retired: Slice[u64], edit value: GcLooksClaim) -> bool:
+	if s.ready or s.cursor>=s.releases or s.cursor>=retired.len: return false
+	value.token=retired[s.cursor]
+	s.cursor=gc_looks_retire_next(cursor: s.cursor, total: s.releases)
+	return true
+
+record GcLooksClaim:
+	token: u64
+
+fn gc_looks_shift(edit order: Slice[u32], pos, slot, live: u32, add: bool) -> bool:
+	facets fuel
+	if add:
+		let tail=live-pos
+		for i in 0..<tail: order[live-i]=order[live-i-1]
+		order[pos]=slot
+	else:
+		let count=live-pos-1
+		for i in 0..<count: order[pos+i]=order[pos+i+1]
+	return true
+
+fn gc_looks_apply_edit(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit free_slots: Slice[u32], keys: Slice[u8], edits: Slice[u64], at: u32, edit retired: Slice[u64], cursor: u32) -> bool:
+	let key=gc_looks_read_key(data: edits, at:)
+	let kind=edits[at+4]
+	let slot=as_u32(edits[at+5])
+	let dest=slot*GC_LOOKS_ROW
+	if kind==3:
+		let pos=gc_looks_search(edit s:, rows:, order:, keys:, key:)
+		let _=gc_looks_shift(edit order:, pos:, slot:, live: s.live, add: false)
+		s.live=s.live-1
+		free_slots[s.free_count]=slot
+		s.free_count=s.free_count+1
+		retired[cursor]=rows[dest+7]
+		if rows[dest+9]!=0: retired[cursor+1]=rows[dest+8]
+		rows[dest+4]=0
+		return true
+	rows[dest+6]=edits[at+7]
+	if kind==0 or kind==4:
+		retired[cursor]=edits[at+8]
+		return true
+	if kind==1:
+		let pos=gc_looks_search(edit s:, rows:, order:, keys:, key:)
+		let _=gc_looks_shift(edit order:, pos:, slot:, live: s.live, add: true)
+		let saved=gc_looks_write_key(edit data: rows, at: dest, key:)
+		s.live=s.live+1
+		if slot==s.slots:
+			s.slots=s.slots+1
+		else:
+			s.free_count=s.free_count-1
+		rows[dest+4]=edits[at+6]
+		rows[dest+9]=0
+	else:
+		if rows[dest+9]!=0: retired[cursor]=rows[dest+8]
+		rows[dest+8]=rows[dest+7]
+		rows[dest+9]=1
+	rows[dest+7]=edits[at+8]
+	rows[dest+5]=s.serial
+	return true
+
+fn gc_looks_expire(edit log: Slice[u64], first, count: u32) -> bool:
+	facets fuel
+	if first==0: return true
+	let words=count*GC_LOOKS_EVENT
+	for i in 0..<words: log[i]=log[first*GC_LOOKS_EVENT+i]
+	return true
+
+fn gc_looks_log(edit log: Slice[u64], edits: Slice[u64], at, index: u32, serial: u64) -> bool:
+	let base=index*GC_LOOKS_EVENT
+	let key=gc_looks_read_key(data: edits, at:)
+	let _=gc_looks_write_key(edit data: log, at: base, key:)
+	log[base+4]=serial
+	log[base+5]=edits[at+4]
+	log[base+6]=edits[at+5]
+	log[base+7]=edits[at+6]
+	if edits[at+4]==3:
+		log[base+6]=0
+		log[base+7]=0
+	if edits[at+4]==4: log[base+5]=2
+	return true
+
+fn gc_looks_publish(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit free_slots: Slice[u32], keys: Slice[u8], edits: Slice[u64], edit log: Slice[u64], edit retired: Slice[u64], breaks: GcSpan) -> bool:
+	facets fuel
+	if not s.ready or s.releases>retired.len or s.staged>edits.len/GC_LOOKS_EDIT: return false
+	if s.slots>rows.len/GC_LOOKS_ROW or s.live+s.adding>order.len: return false
+	if s.free_count>free_slots.len or s.removing>free_slots.len-s.free_count: return false
+	if s.logged>log.len/GC_LOOKS_EVENT: return false
+	var since: u64=0
+	if s.serial>0: since=s.serial-1
+	let keep=gc_looks_changes(s:, log:, since:)
+	var count=keep.count
+	if keep.first==GC_LOOKS_NONE: count=0
+	if s.logging>log.len/GC_LOOKS_EVENT-count: return false
+	if count>0:
+		let _=gc_looks_expire(edit log:, first: keep.first, count:)
+	s.logged=count
+	s.serial=s.serial+1
+	s.breaks=breaks
+	let total=s.staged
+	var cursor: u32=0
+	for i in 0..<total:
+		let at=i*GC_LOOKS_EDIT
+		let _=gc_looks_apply_edit(edit s:, edit rows:, edit order:, edit free_slots:, keys:, edits:, at:, edit retired:, cursor:)
+		cursor=cursor+as_u32(edits[at+9])
+		if edits[at+4]!=0:
+			let saved=gc_looks_log(edit log:, edits:, at:, index: s.logged, serial: s.serial)
+			s.logged=s.logged+1
+	s.ready=false
+	s.staged=0
+	return true

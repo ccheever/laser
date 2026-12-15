@@ -1,0 +1,229 @@
+// Names and canonical payloads live in the session's immutable byte table.
+// Shape IDs select sealed game declarations. The sidecar retains diagnostic
+// field paths and pretty names. Capacity is independent of shape equality.
+record GcPublication:
+	name: GcSpan
+	shape: u32
+
+record GcPublish:
+	declaration: GcPublication
+	bytes: GcSpan
+	refusal: GcPublishPublicationRefusal
+	born: u64
+
+record GcPublishPublicationChange:
+	stated: bool
+	value: GcPublish
+
+record GcLooksProjection:
+	live: u32
+	logged: u32
+	serial: u64
+
+record GcLooksRead:
+	status: u32
+	published: u32
+	requested: u32
+	bytes: GcSpan
+
+fn gc_publication_named(name: GcSpan, shape: u32) -> GcPublication:
+	return GcPublication(name:, shape:)
+
+fn gc_publication_shape(declaration: GcPublication) -> u32:
+	return declaration.shape
+
+fn gc_publish_new(declaration: GcPublication, schema: Slice[u32], blob: Slice[u8], bytes: GcSpan, edit stack: Slice[u32]) -> GcPublish:
+	var refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 5)
+	if gc_span_fits(span: bytes, limit: blob.len) and gc_span_fits(span: declaration.name, limit: blob.len):
+		let part=blob.tail(bytes.first)
+		refusal=gc_publish_limit(schema:, bytes: part.take(bytes.count), edit stack:)
+	return GcPublish(declaration:, bytes:, refusal:, born: 0)
+
+fn gc_publish_name(v: GcPublish) -> GcSpan:
+	return v.declaration.name
+
+fn gc_publish_born(v: GcPublish) -> u64:
+	return v.born
+
+fn gc_publish_bytes(v: GcPublish) -> GcSpan:
+	return v.bytes
+
+fn gc_publish_refusal(v: GcPublish) -> GcPublishPublicationRefusal:
+	return v.refusal
+
+fn gc_looks_bytes_equal(blob: Slice[u8], a, b: GcSpan) -> bool:
+	facets fuel
+	if a.count!=b.count or not gc_span_fits(span: a, limit: blob.len) or not gc_span_fits(span: b, limit: blob.len): return false
+	let n=a.count
+	for i in 0..<n:
+		if blob[a.first+i]!=blob[b.first+i]: return false
+	return true
+
+fn gc_publish_equal(blob: Slice[u8], a, b: GcPublish) -> bool:
+	if a.born!=b.born or a.declaration.shape!=b.declaration.shape: return false
+	let x=a.refusal
+	let y=b.refusal
+	if x.node!=y.node or x.actual!=y.actual or x.limit!=y.limit or x.unit_code!=y.unit_code: return false
+	return gc_looks_bytes_equal(blob:, a: a.declaration.name, b: b.declaration.name) and gc_looks_bytes_equal(blob:, a: a.bytes, b: b.bytes)
+
+fn gc_publish_publication_change_stated(value: GcPublish) -> GcPublishPublicationChange:
+	return GcPublishPublicationChange(stated: true, value:)
+
+fn gc_publish_publication_change_withdrawn(name: GcSpan) -> GcPublishPublicationChange:
+	let declaration=gc_publication_named(name:, shape: 0)
+	let value=GcPublish(declaration:, bytes: GcSpan(first: 0, count: 0), refusal: GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 4), born: 0)
+	return GcPublishPublicationChange(stated: false, value:)
+
+fn gc_publish_publication_change_name(change: GcPublishPublicationChange) -> GcSpan:
+	return change.value.declaration.name
+
+fn gc_publish_publication_change_value(change: GcPublishPublicationChange) -> GcPublish:
+	return change.value
+
+fn gc_publish_publication_change_bytes(change: GcPublishPublicationChange) -> GcSpan:
+	return change.value.bytes
+
+// Publish descriptors are eight words. Log entries add the serial and
+// distinguish a withdrawal by birth zero. No serial wraps to zero.
+fn gc_looks_write_publish(edit data: Slice[u64], at: u32, v: GcPublish) -> bool:
+	let name=v.declaration.name
+	data[at]=gc_looks_pair(a: name.first, b: name.count)
+	data[at+1]=as_u64(v.declaration.shape)
+	data[at+2]=gc_looks_pair(a: v.bytes.first, b: v.bytes.count)
+	data[at+3]=v.born
+	data[at+4]=as_u64(v.refusal.node)
+	data[at+5]=as_u64(v.refusal.actual)
+	data[at+6]=as_u64(v.refusal.limit)
+	data[at+7]=as_u64(v.refusal.unit_code)
+	return true
+
+fn gc_looks_publications(data: Slice[u64], index: u32) -> GcPublish:
+	let at=index*8
+	let declaration=gc_publication_named(name: gc_looks_span(data[at]), shape: as_u32(data[at+1]))
+	let refusal=GcPublishPublicationRefusal(node: as_u32(data[at+4]), actual: as_u32(data[at+5]), limit: as_u32(data[at+6]), unit_code: as_u32(data[at+7]))
+	return GcPublish(declaration:, bytes: gc_looks_span(data[at+2]), refusal:, born: data[at+3])
+
+fn gc_looks_publication_changes(p: GcLooksProjection, log: Slice[u64], since: u64) -> GcSpan:
+	facets fuel
+	var low: u32=0
+	var high=p.logged
+	while low<high:
+		let mid=low+(high-low)/2
+		if log[mid*9+8]<=since:
+			low=mid+1
+		else:
+			high=mid
+	return GcSpan(first: low, count: p.logged-low)
+
+fn gc_looks_publication_change(log: Slice[u64], index: u32) -> GcPublishPublicationChange:
+	let tail=log.tail(index*9)
+	let v=gc_looks_publications(data: tail, index: 0)
+	return GcPublishPublicationChange(stated: v.born!=0, value: v)
+
+fn gc_looks_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> u32:
+	let status=gc_publish_names_get(edit s: names, edit bytes: text, name:)
+	if status==1: return as_u32(names[5])
+	return GC_LOOKS_NONE
+
+fn gc_looks_has_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> bool:
+	return gc_looks_publication(edit names:, edit text:, name:)!=GC_LOOKS_NONE
+
+fn gc_looks_read_publication(edit names: Slice[u64], edit text: Slice[u8], data: Slice[u64], name: Slice[u8], requested: u32) -> GcLooksRead:
+	let pos=gc_looks_publication(edit names:, edit text:, name:)
+	let empty=GcSpan(first: 0, count: 0)
+	if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0, published: 0, requested:, bytes: empty)
+	let current=gc_looks_publications(data:, index: pos)
+	let published=current.declaration.shape
+	if requested!=published: return GcLooksRead(status: 2, published:, requested:, bytes: empty)
+	return GcLooksRead(status: 1, published:, requested:, bytes: current.bytes)
+
+fn gc_looks_projection_begin(edit p: GcLooksProjection, edit log: Slice[u64], serial: u64) -> bool:
+	facets fuel
+	if serial<=p.serial or p.logged>log.len/9: return false
+	var since: u64=0
+	if serial>=2: since=serial-2
+	let keep=gc_looks_publication_changes(p:, log:, since:)
+	let words=keep.count*9
+	for i in 0..<words: log[i]=log[9*keep.first+i]
+	p.logged=keep.count
+	p.serial=serial
+	return true
+
+// This operation uses the unpublished projection. On refusal abandon the
+// candidate as a unit with the rest of the pending frame.
+fn gc_looks_project(edit p: GcLooksProjection, edit names: Slice[u64], edit text: Slice[u8], edit data: Slice[u64], edit log: Slice[u64], blob: Slice[u8], change: GcPublishPublicationChange) -> u32:
+	if p.serial==0 or p.live>data.len/8: return 3
+	if p.logged>=log.len/9: return 2
+	var v=change.value
+	let span=v.declaration.name
+	if not gc_span_fits(span:, limit: blob.len) or v.refusal.unit_code>4: return 3
+	let rest=blob.tail(span.first)
+	let name=rest.take(span.count)
+	if change.stated:
+		let got=gc_publish_names_get(edit s: names, edit bytes: text, name:)
+		if got>1: return got
+		var pos=p.live
+		if got==1:
+			pos=as_u32(names[5])
+			v.born=data[pos*8+3]
+		else:
+			if p.live>=data.len/8: return 2
+			let put=gc_publish_names_insert(edit s: names, edit bytes: text, name:, value: as_u64(pos))
+			if put!=1: return put
+			p.live=p.live+1
+			v.born=p.serial
+		let _=gc_looks_write_publish(edit data:, at: pos*8, v:)
+	else:
+		let removed=gc_publish_names_remove(edit s: names, edit bytes: text, name:)
+		if removed>1: return removed
+		if removed==1:
+			let slot=as_u32(names[5])
+			p.live=p.live-1
+			if slot!=p.live:
+				let moved=gc_looks_publications(data:, index: p.live)
+				let other=moved.declaration.name
+				let tail=blob.tail(other.first)
+				let put=gc_publish_names_insert(edit s: names, edit bytes: text, name: tail.take(other.count), value: as_u64(slot))
+				if put!=1: return put
+				let _=gc_looks_write_publish(edit data:, at: slot*8, v: moved)
+	let saved=gc_looks_write_publish(edit data: log, at: p.logged*9, v:)
+	log[p.logged*9+8]=p.serial
+	p.logged=p.logged+1
+	return 0
+
+// Debug view of an accepted record with a plain printable name. Return
+// GD_NONE if the game needs escaping, a refusal formatter or more space.
+fn gc_publish_debug(edit dst: Slice[u8], blob: Slice[u8], v: GcPublish) -> u32:
+	facets fuel
+	if v.refusal.unit_code!=4: return GD_NONE
+	let name=v.declaration.name
+	if not gc_span_fits(span: name, limit: blob.len) or not gc_span_fits(span: v.bytes, limit: blob.len): return GD_NONE
+	var pos=gd_copy(edit dst:, at: 0, src: b"Publish { name: \x22")
+	let count=name.count
+	for i in 0..<count:
+		let c=blob[name.first+i]
+		if c<32 or c>=127 or c==34 or c==92 or pos>=dst.len: return GD_NONE
+		dst[pos]=c
+		pos=pos+1
+	pos=gd_copy(edit dst:, at: pos, src: b"\x22, bytes: [")
+	let n=v.bytes.count
+	var text: FixedArray[u8, 20]=fixed_new()
+	for i in 0..<n:
+		if i!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+		let written=gd_decimal(edit dst: text.as_mut_slice(), n: as_u64(blob[v.bytes.first+i]))
+		let digits=text.as_slice()
+		pos=gd_copy(edit dst:, at: pos, src: digits.take(written))
+	pos=gd_copy(edit dst:, at: pos, src: b"], refusal: None, born: ")
+	let len=gd_decimal(edit dst: text.as_mut_slice(), n: v.born)
+	let serial=text.as_slice()
+	pos=gd_copy(edit dst:, at: pos, src: serial.take(len))
+	return gd_copy(edit dst:, at: pos, src: b" }")
+
+fn gc_looks_shape_error(edit dst: Slice[u8], name, published, requested: Slice[u8]) -> u32:
+	var at=gd_text(edit dst:, at: 0, part: b"publication `")
+	at=gd_text(edit dst:, at:, part: name)
+	at=gd_text(edit dst:, at:, part: b"` holds ")
+	at=gd_text(edit dst:, at:, part: published)
+	at=gd_text(edit dst:, at:, part: b", requested ")
+	at=gd_text(edit dst:, at:, part: requested)
+	return gd_text(edit dst:, at:, part: b"; fix: use the publisher's Publication declaration")

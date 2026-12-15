@@ -2,7 +2,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "16cb03f40fd5fb6faf99b7d05aa9a26f7ca7ffc25f7025fb9a718c07d1f35472",
+  "library_sha256": "2441c83543c8ba15ecccccb85f31e48184a1229415c764ec4015183b3de6f796",
   "rungs": {
     "1": {
       "commands": [
@@ -12,14 +12,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 348,
-        "total": 599,
-        "residual": 251
+        "approved": 601,
+        "total": 1113,
+        "residual": 512
       },
       "wasm32": {
-        "approved": 348,
-        "total": 599,
-        "residual": 251
+        "approved": 601,
+        "total": 1113,
+        "residual": 512
       }
     },
     "2": {
@@ -27,10 +27,13 @@
         "cargo build --offline --locked -p exact-game-core",
         "rustc oracle/record.rs (see oracle/check.py)",
         "./record",
-        "laser test testlooks.lsrk"
+        "laser test testlooks.lsrk",
+        "laser test mutant.lsrk",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.mjs 93"
       ],
-      "tests": 35,
-      "vectors": 678,
+      "tests": 93,
+      "vectors": 775,
       "mutations": {
         "restarts": [
           [
@@ -117,8 +120,129 @@
             "if pos!=bytes.len: r.unit_code=2",
             "if pos!=bytes.len: r.unit_code=4"
           ]
+        ],
+        "decisions": [
+          [
+            "length>key.len-8",
+            "length>key.len-6"
+          ],
+          [
+            "key[4+i]!=channel[i]",
+            "key[4+i]==channel[i]"
+          ]
+        ],
+        "tracks": [
+          [
+            "if bits!=0: delta=delta+1",
+            "if bits==0: delta=delta+1"
+          ],
+          [
+            "delta>18446744073709551615-start",
+            "delta>=18446744073709551615-start"
+          ],
+          [
+            "full: precise",
+            "full: false"
+          ],
+          [
+            "if fault==2 and ticks==0",
+            "if fault==4 and ticks==0"
+          ],
+          [
+            "target:, ticks:, fault: 0",
+            "target:, ticks: 0, fault: 0"
+          ],
+          [
+            "if not finite and fault!=3",
+            "if not finite and fault==3"
+          ]
+        ],
+        "rows": [
+          [
+            "if row.born!=change.born",
+            "if row.born==change.born"
+          ],
+          [
+            "if change.key.look!=look",
+            "if change.key.look==look"
+          ],
+          [
+            "GC_LOOKS_EVENT+4]<=since",
+            "GC_LOOKS_EVENT+4]<since"
+          ],
+          [
+            "count: s.live",
+            "count: 0"
+          ]
+        ],
+        "transaction": [
+          [
+            "if kind==3:",
+            "if kind==9:"
+          ],
+          [
+            "s.serial=s.serial+1",
+            "s.serial=s.serial+2"
+          ],
+          [
+            "if remove: return 1",
+            "if remove: return 4"
+          ],
+          [
+            "log[base+5]=edits[at+4]",
+            "log[base+5]=2"
+          ]
+        ],
+        "proof": [
+          [
+            "s.emptied=s.serial",
+            "s.emptied=0"
+          ],
+          [
+            "ar.before!=br.before",
+            "false"
+          ],
+          [
+            "first[at+j]!=second[at+j]",
+            "false"
+          ],
+          [
+            "a.emptied!=b.emptied",
+            "false"
+          ]
+        ],
+        "publish": [
+          [
+            "v.born=data[pos*8+3]",
+            "v.born=p.serial"
+          ],
+          [
+            "v.born=p.serial",
+            "v.born=1"
+          ],
+          [
+            "if requested!=published",
+            "if requested==published"
+          ],
+          [
+            "since=serial-2",
+            "since=serial-1"
+          ],
+          [
+            "value: as_u64(slot)",
+            "value: as_u64(slot+1)"
+          ],
+          [
+            "or a.declaration.shape!=b.declaration.shape",
+            "or false"
+          ],
+          [
+            "src: b\"], refusal: None, born: \"",
+            "src: b\"], born: \""
+          ]
         ]
-      }
+      },
+      "wasm_tests": 93
     }
   }
 }

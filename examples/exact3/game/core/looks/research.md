@@ -41,3 +41,25 @@ pair,rust_ns,k_ns
 6,1860027,1828940
 7,1667948,1704403
 ```
+
+The row port uses a local sorted slot index because game/store's
+indexed.rs and bands.rs are untouched at the join. It scans staged
+claims for duplicates and shifts the sorted order on membership edits.
+Neither the large spare-index cost law nor the generic Rust LookValue
+trait is covered by this representation. In the Rust bridge each
+generic Lerp implementation still mixes its own fields. K owns phase,
+deadline, fraction selection and scalar interpolation in the replay.
+The adapter forwards sampling fractions, deadlines, easing, ordinal
+decoding, hint validation, removal and log decisions. It does not install
+the K row store into Rust Frames. The self-contained K row replay reads
+the original Hinted game's edits, not captured row locations.
+
+The publication replay harvests the original Hud game, declaration
+changes, shape mismatches and score debug output. Hinted supplies the
+two original entities, three instance names and removal/reuse sequence.
+A mutation relaxing the ordered ordinal tail length passed five initial
+vectors. A one-byte-short and an exact-length vector now catch it.
+The private proof fixture originally failed the Wasm Lean cutpoint
+gate in test_gc_looks_proof. Splitting the swap loop from each seed
+cleared the gate. The production library and the replay both build
+with Lean. The check compares failure and value data separately.

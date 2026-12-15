@@ -1,0 +1,39 @@
+const GC_LOOKS_TEST_KEYS: Slice[u8]=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"
+
+fn gc_looks_test_key(i: u32) -> GcLooksKey:
+	if i<2: return gc_looks_entity(entity: GcEntity(index: i, generation: 0), look: 1)
+	return GcLooksKey(instance: true, pair: 4294967295, span: gc_looks_pair(a: (i-2)*5, b: 5), look: 1)
+
+fn gc_looks_test_present(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64], mode: u32) -> bool:
+	facets fuel
+	var edits: FixedArray[u64, 60]=fixed_new()
+	var retired: FixedArray[u64, 10]=fixed_new()
+	if not gc_looks_prepare(edit s:): return false
+	for i in 0..<5:
+		if i==2 and mode!=0: continue
+		if i==4 and mode!=2: continue
+		var value=as_u64(i)+1
+		if i>=2: value=as_u64(i)+195
+		let status=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: GC_LOOKS_TEST_KEYS, edit edits: edits.as_mut_slice(), key: gc_looks_test_key(i), value:, scope: 0, remove: false, log_kept: false, slot: 0, born: 0)
+		if status!=0: return false
+	for j in 2..<5:
+		let code=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: GC_LOOKS_TEST_KEYS, edit edits: edits.as_mut_slice(), key: gc_looks_test_key(j), value: 0, scope: 0, remove: true, log_kept: false, slot: 0, born: 0)
+		if code>1: return false
+	if not gc_looks_publish(edit s:, edit rows:, edit order:, edit free_slots: holes, keys: GC_LOOKS_TEST_KEYS, edits: edits.as_slice(), edit log:, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	var claim=GcLooksClaim(token: 0)
+	while gc_looks_retire(edit s:, retired: retired.as_slice(), edit value: claim):
+		if claim.token==0: return false
+	return true
+
+fn gc_looks_test_match(row: GcLooksRow, want: u64) -> bool:
+	if want==18446744073709551615: return not row.found
+	return row.found and row.value==want
+
+fn gc_looks_test_read(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], log: Slice[u64], window: GcSpan, i, instance, kind: u32, value, searched: u64) -> bool:
+	let c=gc_looks_change_at(rows:, order:, log:, window:, i:)
+	if (c.key.instance and instance==0) or (not c.key.instance and instance!=0): return false
+	if c.kind!=kind: return false
+	let v=gc_look_change_value(edit s:, rows:, order:, keys: GC_LOOKS_TEST_KEYS, change: c, look: 1)
+	let wrong=gc_look_change_value(edit s:, rows:, order:, keys: GC_LOOKS_TEST_KEYS, change: c, look: 2)
+	let other=gc_looks_row(edit s:, rows:, order:, keys: GC_LOOKS_TEST_KEYS, key: c.key)
+	return not wrong.found and gc_looks_test_match(row: v, want: value) and gc_looks_test_match(row: other, want: searched)

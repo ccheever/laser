@@ -1,0 +1,18 @@
+retirement dead=true: 2 caught panics, zero references, every copy dropped once
+retirement dead=true: 16 caught panics, zero references, every copy dropped once
+retirement dead=false: 4 caught panics, zero references, every copy dropped once
+retirement dead=false: 32 caught panics, zero references, every copy dropped once
+incremental CheckedCounters seed=false: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedLookups seed=false: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedPageProbes seed=false: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedRowProbes seed=false: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedCounters seed=true: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedLookups seed=true: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedPageProbes seed=true: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+incremental CheckedRowProbes seed=true: scope_slots=1 lookups=1 page_probes=1 row_probes=1
+fields=32 copied=0 bound=0 seed=false
+fields=256 copied=0 bound=0 seed=false
+fields=32 copied=32 bound=0 seed=true
+fields=256 copied=256 bound=0 seed=true
+restores=10: summaries=1 capacity=3
+restores=10000: summaries=1 capacity=3
