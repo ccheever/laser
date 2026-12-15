@@ -1429,3 +1429,10 @@ alter a result. The inner statement parser never returns the depth
 error, and the branch fold always receives a valid index and four
 cells at that call. See mutation-survivors.tsv. Two malformed
 statement windows and one short match slot loan needed more tests.
+
+Both forms of the 105-source twentieth join approved 6,926 of
+10,901 sites on native64 and wasm32. The 3,975 residual sites retain
+checks. The 115 statement traces matched, all 14 parity tests passed
+and all 37 joint mutations were refused. The passing tree, members,
+walk and cursor runs in the earlier base 006 check remain scoped to
+39a698bc3. The nineteenth tree, members and walk runs are separate.

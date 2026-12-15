@@ -1,15 +1,15 @@
 {
-  "scope": "Compiler 9d7587d8 and base 006. Joined through assembly at e03ed7bd3. Focused cursor and lexical runs at 39a698bc3, subsequent parser slices through f5cb858a3. Earlier sections retain their own revisions. No full combined pass.",
-  "upstream": "3b5476346",
+  "scope": "Compiler 9d7587d8 and base 006. Joined through assembly at 5ac49c619. Focused cursor and lexical runs at 39a698bc3, subsequent parser slices through f5cb858a3. Earlier sections retain their own revisions. No full combined pass.",
+  "upstream": "49a000de2",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "aggregate": {
-    "revision": "e03ed7bd3",
+    "revision": "5ac49c619",
     "command": "./check.sh through assembly",
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "base": "006",
-    "standalone_sha256": "97ddb74abf2a0551de32d03d63e6ca393f310f5401d1f3e6742b873ec687bd05",
+    "standalone_sha256": "9dfc36c44e63b5f01a0090301faa4b072c1a11a0fb6f0ee7cdec3b5b67c7bf6b",
     "sources": [
       "vendor/base/fields.lsrk",
       "vendor/base/text.lsrk",
@@ -118,9 +118,9 @@
       "cursor/assembly.lsrk"
     ],
     "graph": {
-      "approved": 6873,
-      "sites": 10825,
-      "residual": 3952,
+      "approved": 6926,
+      "sites": 10901,
+      "residual": 3975,
       "imports": [
         "CsRange",
         "CsSpan",
@@ -135,7 +135,7 @@
         "CsWalk"
       ],
       "sha256": {
-        "graph.lsrk": "bf310e8394bffeb0f9649940b07888004136e4656a968897d6310eed113be3bb",
+        "graph.lsrk": "b6ff85a45992dd5e0f23ed41d7edd3a478bbda77452526dae545d88265845b98",
         "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
       },
       "commands": [
@@ -144,8 +144,8 @@
         "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
       ]
     },
-    "tests": 11,
-    "assembly_sha256": "db429b2070325b7ca3ddb7a256d09d5c892b10050b54edea7c7b70e9722a2a78",
+    "tests": 14,
+    "assembly_sha256": "69385b10ac6ac1e909bb160269f609416e8bf0ea3ea6cfb81b084dff10536866",
     "mutations": [
       "fold_span rejected",
       "fold_retry rejected",
@@ -175,26 +175,21 @@
       "case_refusal rejected",
       "case_rewind rejected",
       "case_line rejected",
-      "case_maps rejected"
+      "case_maps rejected",
+      "typed_slot rejected",
+      "typed_return rejected",
+      "typed_high rejected",
+      "typed_range rejected",
+      "typed_cap rejected",
+      "typed_retry rejected",
+      "typed_error rejected",
+      "typed_refusal rejected"
     ],
     "actions": [
       "44 Wasm statement rows, 69 refusals, 2 control requests",
       "115 native statement traces matched"
     ],
-    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
-    "tree": {
-      "integrated": 168,
-      "dependent": 285,
-      "cli": 126,
-      "additional_comparison": {
-        "passed": 28,
-        "failure_sha256": {
-          "plain_plans_keep_their_wire_image": "7876067b38033392957dd499ac2bb5a19990713a4a8a0209a5264cb3466cb636",
-          "contextual_attributes_are_refused_elsewhere": "9a03a61a137714dd0d997935c3bd677816e448c2ade19b31ad31af3ddcee2479",
-          "miswiring::a_template_location_names_its_path": "18895671b637fdf9064b202fb9b7478b62bff62d9b7c6248ba455a198441a89b"
-        }
-      }
-    }
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
   },
   "groups": {
     "tree": {
@@ -2793,5 +2788,216 @@
       "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc"
     },
     "wasm": "128 Wasm declaration conflict probes, 24 file outcomes matched"
+  },
+  "nineteenth_build": {
+    "revision": "e03ed7bd3",
+    "command": "./check.sh through assembly",
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "base": "006",
+    "standalone_sha256": "97ddb74abf2a0551de32d03d63e6ca393f310f5401d1f3e6742b873ec687bd05",
+    "sources": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "lex/grammar_table.lsrk",
+      "lex/text.lsrk",
+      "lex/lib.lsrk",
+      "lex/debug_ranges.lsrk",
+      "lex/type_display.lsrk",
+      "lex/lex_raw.lsrk",
+      "lex/literals.lsrk",
+      "lex/rows.lsrk",
+      "lex/cook.lsrk",
+      "lex/lexer.lsrk",
+      "lex/queries.lsrk",
+      "tree/state.lsrk",
+      "tree/spelling.lsrk",
+      "tree/schema.lsrk",
+      "tree/store.lsrk",
+      "tree/controls.lsrk",
+      "tree/collections.lsrk",
+      "tree/vnext.lsrk",
+      "tree/merge.lsrk",
+      "tree/ast.lsrk",
+      "tree/transfer.lsrk",
+      "members/tool.lsrk",
+      "members/idioms.lsrk",
+      "members/test_steps.lsrk",
+      "members/params.lsrk",
+      "members/anatomy.lsrk",
+      "members/members.lsrk",
+      "members/payload.lsrk",
+      "walk/binds.lsrk",
+      "walk/walk.lsrk",
+      "walk/spans.lsrk",
+      "cursor/parser.lsrk",
+      "cursor/blocks.lsrk",
+      "cursor/declarations.lsrk",
+      "cursor/names.lsrk",
+      "cursor/cst_build.lsrk",
+      "cursor/cst.lsrk",
+      "cursor/migration.lsrk",
+      "cursor/resolution.lsrk",
+      "cursor/attributes.lsrk",
+      "cursor/signatures.lsrk",
+      "cursor/nodes.lsrk",
+      "cursor/statements.lsrk",
+      "cursor/branches.lsrk",
+      "cursor/matches.lsrk",
+      "cursor/side.lsrk",
+      "expr/look.lsrk",
+      "expr/store.lsrk",
+      "expr/enums.lsrk",
+      "expr/vnext.lsrk",
+      "expr/frames.lsrk",
+      "expr/expr.lsrk",
+      "expr/items.lsrk",
+      "expr/match.lsrk",
+      "expr/template.lsrk",
+      "expr/driver.lsrk",
+      "expr/flow.lsrk",
+      "expr/slate.lsrk",
+      "expr/annotations.lsrk",
+      "expr/arguments.lsrk",
+      "expr/nodes.lsrk",
+      "expr/dispatch.lsrk",
+      "decl/clause.lsrk",
+      "decl/store.lsrk",
+      "decl/types.lsrk",
+      "decl/params.lsrk",
+      "decl/source_decl.lsrk",
+      "decl/mutation.lsrk",
+      "decl/tool.lsrk",
+      "decl/sequence.lsrk",
+      "decl/task.lsrk",
+      "decl/resource.lsrk",
+      "decl/properties.lsrk",
+      "decl/collections.lsrk",
+      "decl/route_path.lsrk",
+      "decl/route_fields.lsrk",
+      "decl/routes.lsrk",
+      "decl/binding.lsrk",
+      "decl/component.lsrk",
+      "decl/entry.lsrk",
+      "view/extent.lsrk",
+      "view/base.lsrk",
+      "view/anatomy.lsrk",
+      "view/theme.lsrk",
+      "view/color_profile.lsrk",
+      "view/decorations.lsrk",
+      "view/keyframes.lsrk",
+      "view/parts.lsrk",
+      "view/states.lsrk",
+      "view/blocks.lsrk",
+      "view/imports.lsrk",
+      "view/members.lsrk",
+      "view/view.lsrk",
+      "view/regions.lsrk",
+      "view/function.lsrk",
+      "view/assertions.lsrk",
+      "view/style.lsrk",
+      "view/api.lsrk",
+      "view/entry.lsrk",
+      "cursor/assembly.lsrk"
+    ],
+    "graph": {
+      "approved": 6873,
+      "sites": 10825,
+      "residual": 3952,
+      "imports": [
+        "CsRange",
+        "CsSpan",
+        "CsDocument",
+        "CsResult",
+        "CsRawToken",
+        "CsRawResult",
+        "CsLexResult",
+        "CsEscape",
+        "CsCstToken",
+        "CsBinds",
+        "CsWalk"
+      ],
+      "sha256": {
+        "graph.lsrk": "bf310e8394bffeb0f9649940b07888004136e4656a968897d6310eed113be3bb",
+        "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
+      },
+      "commands": [
+        "laser verify graph.lsrk --lean --target=native64",
+        "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
+        "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
+      ]
+    },
+    "tests": 11,
+    "assembly_sha256": "db429b2070325b7ca3ddb7a256d09d5c892b10050b54edea7c7b70e9722a2a78",
+    "mutations": [
+      "fold_span rejected",
+      "fold_retry rejected",
+      "fold_outer rejected",
+      "arm_type rejected",
+      "some_tuple rejected",
+      "match_retry rejected",
+      "value_tag rejected",
+      "value_span rejected",
+      "value_name rejected",
+      "value_extent rejected",
+      "value_retry rejected",
+      "value_failure rejected",
+      "value_write rejected",
+      "command_dotted rejected",
+      "command_order rejected",
+      "command_key rejected",
+      "send_alias rejected",
+      "send_source rejected",
+      "send_retry rejected",
+      "verb_span rejected",
+      "verb_bind rejected",
+      "send_bind_error rejected",
+      "command_colon rejected",
+      "case_resume rejected",
+      "case_name rejected",
+      "case_refusal rejected",
+      "case_rewind rejected",
+      "case_line rejected",
+      "case_maps rejected"
+    ],
+    "actions": [
+      "44 Wasm statement rows, 69 refusals, 2 control requests",
+      "115 native statement traces matched"
+    ],
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
+    "tree": {
+      "integrated": 168,
+      "dependent": 285,
+      "cli": 126,
+      "additional_comparison": {
+        "passed": 28,
+        "failure_sha256": {
+          "plain_plans_keep_their_wire_image": "7876067b38033392957dd499ac2bb5a19990713a4a8a0209a5264cb3466cb636",
+          "contextual_attributes_are_refused_elsewhere": "9a03a61a137714dd0d997935c3bd677816e448c2ade19b31ad31af3ddcee2479",
+          "miswiring::a_template_location_names_its_path": "18895671b637fdf9064b202fb9b7478b62bff62d9b7c6248ba455a198441a89b"
+        }
+      }
+    }
+  },
+  "base006_stages": {
+    "revision": "39a698bc3",
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "status": {
+      "cursor": 0,
+      "members": 0,
+      "tree": 0,
+      "walk": 0
+    }
+  },
+  "nineteenth_stages": {
+    "revision": "e03ed7bd3",
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "status": {
+      "members": 0,
+      "tree": 0,
+      "walk": 0
+    }
   }
 }
