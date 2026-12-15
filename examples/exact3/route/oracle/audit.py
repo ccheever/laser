@@ -106,3 +106,5 @@ def boundaries(case, scratch):
     for a in ("", " ", "HTTP://example.com/path", "HTTPS://example.com/path"):
         case(dict(op="location",arg=a))
     case(dict(op="publish", table=odd, checked=True))
+    case(dict(op="names",table=dict(routes=[home,row("p",":q",0)])))
+    case(dict(op="check",table=dict(routes=[home,row("p","/lit/:x",0),row("q","/lit/:y",0)])))
