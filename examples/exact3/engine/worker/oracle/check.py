@@ -85,12 +85,19 @@ def main():
     data=pack.load()
     diff['portable_overlap']=sum(min(len(seq),180) for seq in data.values() if len(seq)>180)
     assert diff['long']['steps']+diff['portable']['steps']-diff['portable_overlap']==diff['native_steps']
+    integration_start=len(commands)
     stock=integration.suites(tree,run)
     result=integration.integrated(tree,work,rust,run)
     assert all(result[k]==v for k,v in stock.items())
     evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
+    mutation_start=len(commands)
     diff['mutations']=mutations()
-    evidence['commands']=commands
+    evidence['identity_command']=commands[2]
+    evidence['commands_by_rung']={
+        '1':commands[:2],
+        '2':commands[3:integration_start]+commands[mutation_start:],
+        '3':commands[integration_start:mutation_start],
+    }
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('worker evidence written',flush=True)
 

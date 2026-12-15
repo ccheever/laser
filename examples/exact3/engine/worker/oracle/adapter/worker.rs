@@ -206,9 +206,13 @@
                 35 => {
                     let (c, r) = pending.pop_front().unwrap();
                     s.store(y, Call::Deliver(c, r));
-                    self.shared.ready.notify_one();
                 }
-                0 => return Ok(()),
+                0 => {
+                    if y[0] != 0 {
+                        self.shared.ready.notify_one();
+                    }
+                    return Ok(());
+                }
                 code => return Err(verdict(code)),
             }
         }

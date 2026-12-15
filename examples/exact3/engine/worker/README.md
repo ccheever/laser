@@ -41,12 +41,12 @@ named offsets and [mailbox.lsrk](mailbox.lsrk) for the dispatcher.
 |---|---|
 | 0 | Limit, clock and AppKit flags. A zero limit refuses startup before spawn. |
 | 1 through 16 | Call tag plus raw observation kind, phase, session, generation, node, node generation and revision. A sample completion supplies presence and binary64 bits. |
-| 17 | Remaining reply count. Repeat for each accepted slot until success or refusal. |
+| 17 | Remaining reply count. Keep the lock for the batch. On completion signal once if K transferred any replies. |
 | 18 | Wait, retire, refresh, or execute the returned slot and method. |
 | 19 and 20 | Select a take and freeze its watermark, then commit revision kind, output counts, host output flag and verdict. The host follows ew_effect between the two calls. |
 | 21 and 22 | Ask for another revision or query settlement. |
 | 23 through 28 | Drain, take revision, take both request lists, take work, take cancellations or read URL. Only a drain rearms the host wake. |
-| 29 and 30 | Stop with join and same-thread flags, then consume the panic result. Release each interrupted or queued call before returning a terminal notice. Defer payload destruction until after unlock and wake. |
+| 29 and 30 | Stop with join and same-thread flags, then consume the panic result. Detach interrupted and queued slots in order before returning a terminal notice. Defer payload destruction until after unlock and wake. |
 
 Responses 0 through 21 use the engine API verdict table. Larger responses
 request an effect. On 34, grow the two backing loans to the requested slot
@@ -65,10 +65,10 @@ hooks. The generated FFI module alone has an unsafe allowance. The adapter
 neither polls for queue credit nor maintains a separate FIFO. State and
 slot position are K outputs. Foreign objects never cross the K ABI.
 
-The implementation has 398 K lines. The 1,468 vendor lines are unchanged
-engine API files and their base dependencies. The adapter has 587 Rust
+The implementation has 405 K lines. The 1,468 vendor lines are unchanged
+engine API files and their base dependencies. The adapter has 591 Rust
 lines plus 30 Python lines. The remaining harness, including check.sh,
-has 1,203 source lines. These counts exclude generated bindings, vectors,
+has 1,239 source lines. These counts exclude generated bindings, vectors,
 documentation and the borrowed reference declarations.
 
 ## Reproduction

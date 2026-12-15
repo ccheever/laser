@@ -25,6 +25,7 @@ const EW_APPKIT: u32=21
 const EW_TAKE: u32=22
 const EW_RUNNING: u32=23
 const EW_MOTION: u32=24
+const EW_DELIVERED: u32=31
 const EW_HEADER: u32=32
 const EW_WIDTH: u32=11
 
@@ -116,7 +117,11 @@ fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	let op=as_u32(x[0])
 	if op==EW_BATCH:
 		let action=ew_pending(edit s:, left: x[1])
-		if action!=EW_PUSH: return action
+		if action!=EW_PUSH:
+			// One signal at the end of a nonempty prefix, even on pressure.
+			y[0]=s[EW_DELIVERED]
+			s[EW_DELIVERED]=0
+			return action
 	if s[EW_STOP]!=0: return EA_ENDED
 	let sync=op==EW_SYNC or op==EW_TURNS
 	if sync and s[EW_COUNT]>=s[EW_LIMIT]: return EW_WAIT
@@ -168,7 +173,9 @@ fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 			s[p+1]=s[EW_SERIAL]
 	let row=ew_row(slot)
 	s[row+2]=as_u64(op)
-	if op==EW_BATCH: s[row+2]=as_u64(EW_DELIVER)
+	if op==EW_BATCH:
+		s[row+2]=as_u64(EW_DELIVER)
+		s[EW_DELIVERED]=1
 	for i in 0..<7:
 		s[row+4+i]=0
 		if post: s[row+4+i]=x[1+i]
