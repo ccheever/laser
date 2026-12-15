@@ -507,3 +507,13 @@ capability cases against the joined archive.
 [observed] On 2f0700f0 the separate kmutate audit of
 capabilities.lsrk seeded 34 changes and the public replay and guard
 controls refused all 34, with zero timeouts.
+
+[observed] The first owning-row kmutate sweep crossed the Update 3
+rollout and exited 1. Of 262 edits, 243 failed tests, none timed out
+and 19 survived. Two new controls cover the physical stride, a missing
+page, one byte short of a second page, copying row 63, a shared Loose
+release, the second snapshot index, manual and automatic accounting,
+invalid edits on occupied short rows, a column overlapping the counters
+and a corrupt length that would read the next tag. All five tests
+passed on Update 3. All 19 surviving changes then failed tests when
+applied individually to the same input.

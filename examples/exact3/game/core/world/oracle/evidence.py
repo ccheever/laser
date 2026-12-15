@@ -75,7 +75,7 @@ owned = json.loads(Path('owned/owned-counts.json').read_text())
 assert owned == dict(start=2, end=2, share=4, read=204, alias=85, count=25, put=21, take=21, push=8)
 assert '2 passed; 0 failed' in Path('owned/rust.log').read_text()
 assert 'Wasm matched the owning row trace' in Path('owned/wasm.log').read_text()
-assert '3/3 passed' in Path('owned/tests.log').read_text()
+assert '5/5 passed' in Path('owned/tests.log').read_text()
 owned_edits = [line.split()[1] for line in Path('owned/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(owned_edits)) == len(owned_edits) == 19
