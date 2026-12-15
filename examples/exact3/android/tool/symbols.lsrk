@@ -1,0 +1,171 @@
+fn at_contains_ci(s, needle: Slice[u8]) -> bool:
+	facets fuel
+	if needle.len>s.len: return false
+	let n=s.len-needle.len+1
+	for i in 0..<n:
+		var same=true
+		for j in 0..<needle.len:
+			var c=s[i+j]
+			if c>=65 and c<=90: c+=32
+			if c!=needle[j]:
+				same=false
+				break
+		if same: return true
+	return false
+
+// Return zero for a clean table and a reversed range for absent symbols.
+@export_abi
+pub fn at_forbidden(s: Slice[u8], naga: bool) -> u64:
+	facets fuel
+	let span=at_trim(s)
+	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+	var pos: u32=0
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let end=at_line_end(s:,pos:,stop:)
+		let line=s.tail(pos).take(end-pos)
+		if naga:
+			if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
+		else:
+			if at_driver(line): return at_span(start: pos,end:)
+		if stop==s.len: break
+		pos=stop+1
+	return 0
+
+fn at_token(s: Slice[u8], start: u32) -> u64:
+	facets fuel
+	var first=s.len
+	var i=start
+	while i<s.len:
+		let cp=base_scalar(s:,at: i)
+		if base_whitespace(as_u32(cp)):
+			if first<s.len: return at_span(start: first,end: i)
+		else:
+			if first==s.len: first=i
+		i=as_u32(cp>>32)
+	return at_span(start: first,end: s.len)
+
+@export_abi
+pub fn at_exports(s: Slice[u8], delivery: bool) -> bool:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var mask: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let line=s.tail(pos).take(stop-pos)
+		let span=at_token(s: line,start: 0)
+		let a=as_u32(span>>32)
+		let b=as_u32(span)
+		if a<b:
+			let slot=at_export(line.tail(a).take(b-a))
+			if slot>=28: return false
+			let bit: u32=1<<slot
+			if (mask&bit)!=0: return false
+			mask=mask|bit
+		if stop==s.len: break
+		pos=stop+1
+	if delivery: return mask==0xfffffff
+	return mask==511
+
+@export_abi
+pub fn at_dynamic(s: Slice[u8], expected: bool) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 1
+	var pos: u32=0
+	var parsed=false
+	var palette=false
+	var exported=false
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let line=s.tail(pos).take(stop-pos)
+		let a=at_token(s: line,start: 0)
+		let b=at_token(s: line,start: as_u32(a))
+		let c=at_token(s: line,start: as_u32(b))
+		let d=at_token(s: line,start: as_u32(c))
+		let key=as_u32(b>>32)
+		let first=as_u32(c>>32)
+		if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+			let ty=line[key]
+			var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+			for i in as_u32(a>>32)..<as_u32(a):
+				if base_nibble(as_u32(line[i]))==16: valid=false
+			if valid:
+				parsed=true
+				let name=line.tail(first).take(as_u32(c)-first)
+				if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
+					palette=true
+					if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+		if stop==s.len: break
+		pos=stop+1
+	if not parsed: return 1
+	if expected and not exported: return 2
+	if not expected and palette: return 3
+	return 0
+
+fn at_driver(s: Slice[u8]) -> bool:
+	if at_contains_ci(s:,needle: b"_development::"): return true
+	if at_contains_ci(s:,needle: b"::development::"): return true
+	if at_contains_ci(s:,needle: b"read_development"): return true
+	if at_contains_ci(s:,needle: b"agent_driver"): return true
+	if at_contains_ci(s:,needle: b"agentdriver"): return true
+	if at_contains_ci(s:,needle: b"dev_driver"): return true
+	if at_contains_ci(s:,needle: b"devdriver"): return true
+	if at_contains_ci(s:,needle: b"exactdrive"): return true
+	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
+	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
+	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
+	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
+	return false
+
+fn at_export(s: Slice[u8]) -> u32:
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
+	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
+	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
+	return 28
+
+@export_abi
+pub fn at_wgsl(s: Slice[u8]) -> u32:
+	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
+	return 0
