@@ -375,3 +375,15 @@ location). Keep the verified XST bytes live for all three offsets.
 | `cli_development_begin` | Bind the plan digest and optional revision to a fresh suffix. The entries field holds the suffix start. |
 | `cli_development_add` | Append one verified location in strictly increasing (kind, id) order. Duplicate, descending and unknown keys fail before insertion. |
 | `cli_development_find` | Binary search the table up to its captured exclusive end, preserving all 64 bits of the ID. |
+
+## Contract overlay replacement
+
+[overlays.lsrk](shared/overlays.lsrk) uses `CliOverlay` from context.lsrk
+and the frozen `CliCompileSession`. `CliOverlayInput` contains raw path,
+canonical key and text IDs, all u32.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_overlays_present` | Check whether a store has any installed rows. |
+| `cli_overlays_replace` | Install all path aliases in order on a fresh store. A refused input or a short arena rolls back the suffix and leaves the current store in place. |
+| `cli_overlays_contains` | Probe an optional missing-file key without dereferencing an absent store or key. |

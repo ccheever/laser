@@ -258,6 +258,12 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/session.rs use `cli_overlays_replace` in
+`shared/overlays.lsrk` for set_contract_overlays and pass an empty
+input arena for clear. In src/cx.rs keep using the old store through
+`cli_contract_text` until the new session store is committed. Never
+reuse a store ID held by a live context, even a context with no rows.
+
 For src/session.rs and src/cx.rs use `shared/active_policy.lsrk` for
 policy-backed source and data reads. Select the active row at cx.policy
 from `cli_session_enter`. Replace per-read budget calculation and
@@ -438,6 +444,11 @@ batch above for the first three paths.
 
 ## paths
 
+For src/resolve.rs import `shared/overlays.lsrk`. Replace the
+nonempty BTreeMap test with `cli_overlays_present` before computing
+a missing-file key. Replace contains_key with `cli_overlays_contains`
+on the same store. Return the key only on a hit.
+
 For src/resolve.rs and src/workspace_policy.rs import
 `shared/active_policy.lsrk`. Use `cli_policy_activate` for
 ActivePolicy::from_policy. Pass the session's active index to
@@ -588,3 +599,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `development.lsrk` join on 335a4d45 passed 54 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `overlays.lsrk` join on 335a4d45 passed 56 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
