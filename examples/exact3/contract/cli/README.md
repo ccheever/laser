@@ -2,7 +2,10 @@
 
 This experimental port targets Exact3 fa6a2bcc. Shipping Rust remains
 the reference. Each group has its own coverage.csv with one row per assigned file.
-The root check compares all tables against the pinned tree. [PLAN](PLAN.md) defines ownership, lifetimes,
+The root check compares every table against the pinned tree. A whole
+table can count physical lines or include each final empty line. The
+crate totals include that line, matching the assignment. The evidence
+lists any tables using physical line counts. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
@@ -62,7 +65,14 @@ runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 40 more sampled mutations per implementation file with kmutate, and
 the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
-The root [evidence.json](evidence.json) indexes group checks and their exits. Each sampled
+The root [evidence.json](evidence.json) indexes group checks and their exits.
+Render, paths, agent and grants share a single integration build.
+When CARGO_BUILD_JOBS is 1 or 2, the root runs up to two group
+drivers concurrently in their separate scratch directories. It then
+runs their shared integration and each independent group in sequence.
+The index rejects missing, stale or differently pinned group results.
+A failure in an independent group still fails the root check. It leaves
+the shared integration runnable so the report retains both results. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
 [Survivors](mutation-survivors.tsv) require an equivalence explanation.
 An unexpected survivor fails the command. The native driver also
@@ -90,10 +100,10 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,481 | 231 |
-| Paths | 4,304 | 1,622 |
-| Agent | 1,767 | 792 |
-| Grants | 2,061 | 501 |
+| Root and render | 1,564 | 231 |
+| Paths | 4,379 | 1,691 |
+| Agent | 2,160 | 792 |
+| Grants | 2,246 | 522 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

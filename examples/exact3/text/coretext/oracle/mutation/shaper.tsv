@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shaper.lsrk	6	1	and	or	refused	3	if x==0x60c or x==0x61b or x==0x61f or (x>=0x621 and x<=0x669): return 2
+shaper.lsrk	7	1	<=	<	refused	3	if x>=0x900 and x<=0x97f: return 3
+shaper.lsrk	16	1	ct_script(x)!=0 or (x>=0x600 and x<=0x6ff and x!=0x61c)	true	refused	3	if ct_script(x)!=0 or (x>=0x600 and x<=0x6ff and x!=0x61c): flags=flags|2
+shaper.lsrk	17	1	and	or	refused	3	if (x>=0x5d0 and x<=0x5ea) or (x>=0x621 and x<=0x64a) or (x>=0x904 and x<=0x939) or (x>=0x2600 and x<=0x27bf) or (x>=0x1f300 and x<=0x1f3fa) or (x>=0x1f400 and x<=0x1f9ff) or (x>=0x1fa70 and x<=0x1faff): flags=flags|4
+shaper.lsrk	17	1	(x>=0x5d0 and x<=0x5ea) or (x>=0x621 and x<=0x64a) or (x>=0x904 and x<=0x939) or (x>=0x2600 and x<=0x27bf) or (x>=0x1f300 and x<=0x1f3fa) or (x>=0x1f400 and x<=0x1f9ff) or (x>=0x1fa70 and x<=0x1faff)	true	refused	4	if (x>=0x5d0 and x<=0x5ea) or (x>=0x621 and x<=0x64a) or (x>=0x904 and x<=0x939) or (x>=0x2600 and x<=0x27bf) or (x>=0x1f300 and x<=0x1f3fa) or (x>=0x1f400 and x<=0x1f9ff) or (x>=0x1fa70 and x<=0x1faff): flags=flags|4
+shaper.lsrk	17	1	>=	>	refused	4	if (x>=0x5d0 and x<=0x5ea) or (x>=0x621 and x<=0x64a) or (x>=0x904 and x<=0x939) or (x>=0x2600 and x<=0x27bf) or (x>=0x1f300 and x<=0x1f3fa) or (x>=0x1f400 and x<=0x1f9ff) or (x>=0x1fa70 and x<=0x1faff): flags=flags|4
+shaper.lsrk	18	1	or	and	refused	3	if x==0x3001 or x==0x3002 or x==0x30fb or x==0xff0c or x==0xff0e: flags=flags|8
+shaper.lsrk	19	1	and	or	refused	4	if (x>=0x2018 and x<=0x201f) or (x>=0x3000 and x<=0x303f) or (x>=0xff00 and x<=0xff65): flags=flags|16
+shaper.lsrk	20	1	(x>=32 and x<=126) or x==0x200b or west	false	refused	3	if (x>=32 and x<=126) or x==0x200b or west: flags=flags|96
+shaper.lsrk	21	1	and	or	refused	4	if (x>=0x964 and x<=0x965) or (x>=0x104a and x<=0x104b) or (x>=0x17d4 and x<=0x17da): flags=flags|32
+shaper.lsrk	52	1	>	>=	SURVIVED	3	if clusters[i]>clusters[i-1]: clusters[i]=clusters[i-1]
+shaper.lsrk	90	1	not	(removed)	refused	4	dst[data.len+1]=as_u64(ct_yes(not rtl and diff>= -0.001 and diff<=0.001))
+shaper.lsrk	90	1	<=	<	refused	4	dst[data.len+1]=as_u64(ct_yes(not rtl and diff>= -0.001 and diff<=0.001))
+shaper.lsrk	99	1	<	<=	refused	5	if runs.len%3!=0 or ranges.len<2 or ranges.len/2<runs.len/3: return 0xffffffff
+shaper.lsrk	150	1	false	true	refused	3	if a>=b or b>=c or c>text.len: return false
+shaper.lsrk	158	1	at<b	false	refused	6	while at<b:
+shaper.lsrk	171	1	as_u32(prev>>32)!=b	false	refused	4	if as_u32(prev>>32)!=b: return false
+shaper.lsrk	174	1	x==32	false	refused	3	if x==32: return ct_neighbor(y) and ct_proof(a: cert, op: 1, prev: other, cur: id)!=0
+shaper.lsrk	176	1	y==45 and x!=45 and ct_neighbor(x)	false	refused	6	if y==45 and x!=45 and ct_neighbor(x): return ct_proof(a: cert, op: 3, prev: other, cur: id)!=0
+shaper.lsrk	184	1	g.len%3!=0 or g.len/3>bits.len or g.len/3>missing.len	true	refused	3	if g.len%3!=0 or g.len/3>bits.len or g.len/3>missing.len: return 0
+shaper.lsrk	185	1	<	<=	refused	5	if cert.len<CT_SLOTS or (cert[6144]&4)==0 or end>text.len or base_validate(text)!=as_u64(text.len): return 0
+shaper.lsrk	201	1	flag==0	false	refused	4	if flag==0:
+shaper.lsrk	228	1	or	and	refused	3	if r[2]!=font or r[9]!=size or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
+shaper.lsrk	241	1	<	<=	refused	4	while lo<r[8] and clusters[lo]<a: lo=lo+1
+shaper.lsrk	262	1	and	or	refused	4	if start and f32_from_bits(g[i+2])!=0.0: return 0xffffffffffffffff
+shaper.lsrk	276	1	not start and ct_cjk(p) and (ct_char(c)&8)!=0	false	refused	4	if not start and ct_cjk(p) and (ct_char(c)&8)!=0: return left
+shaper.lsrk	284	1	<	<=	refused	4	if range.len<6 or g.len%3!=0 or cert.len<CT_SLOTS or (cert[6144]&4)==0: return 0
+shaper.lsrk	288	1	(j==0 and pos==0) or (j==1 and pos==text.len)	false	refused	4	if (j==0 and pos==0) or (j==1 and pos==text.len): continue
+shaper.lsrk	293	1	or	and	refused	4	if (j==0 and pos==0) or (j==1 and pos==text.len): continue
+shaper.lsrk	298	1	j==0 or (ct_char(c)&8)==0	false	refused	4	if j==0 or (ct_char(c)&8)==0:
+shaper.lsrk	318	1	!=	==	refused	3	return (flags&32)!=0 or (inner==32 and (flags&4)!=0)
+shaper.lsrk	343	1	and	or	refused	3	while p<raw.len/3 and as_u32(raw[3*p]>>32)<b:
+shaper.lsrk	346	1	!=	==	refused	3	if raw[i+1]!=face or as_u32(raw[i]>>32)<a or as_u32(raw[i])>b or v>=directions.len: ok=false
+shaper.lsrk	351	1	!=	==	refused	4	if not ok or p==first or hi-lo+1!=p-first: return false
+shaper.lsrk	352	1	p-first==1 and raw[3*first]!=span	true	refused	5	if p-first==1 and raw[3*first]!=span: return false
+shaper.lsrk	354	1	false	true	refused	3	if directions[i]!=directions[hi]: return false
+shaper.lsrk	364	1	bytes>4096	false	refused	5	if bytes>4096: return 0
+shaper.lsrk	365	1	windows>=4	false	refused	6	if windows>=4: return 2
+shaper.lsrk	371	1	false	true	refused	4	if ranges.len%2!=0 or base_validate(text)!=as_u64(text.len): return false
+shaper.lsrk	402	1	(flags&2)==0	false	refused	4	if (flags&2)==0: return 0

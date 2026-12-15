@@ -159,17 +159,23 @@ pub fn test_cp_sites_completions() -> u32:
 	p[28]=4
 	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:66815,rows:0)!=4: return 16
 	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:2097152)!=0: return 17
+	if cp_sites_default(edit dst:dst.as_mut_slice().take_mut(7))!=2: return 29
+	if cp_sites_default(edit dst:dst.as_mut_slice().take_mut(8))!=0: return 30
 	if cp_sites_default(edit dst:dst.as_mut_slice())!=0: return 18
 	if dst[0]!=0 or dst[1]!=0 or dst[2]!=none or dst[3]!=0 or dst[4]!=0 or dst[5]!=none or dst[6]!=0 or dst[7]!=0: return 19
 	var msg: FixedArray[u8, 32]=fixed_new()
+	if cp_sites_diagnostic(kind:274,name:b"",edit dst:msg.as_mut_slice())!=16 or not msg.as_slice().eq_at(0,b"value.prop.start"): return 25
+	if cp_sites_diagnostic(kind:275,name:b"",edit dst:msg.as_mut_slice())!=14 or not msg.as_slice().eq_at(0,b"value.prop.end"): return 26
+	if cp_sites_diagnostic(kind:274,name:b"a",edit dst:msg.as_mut_slice())!=none: return 27
+	if cp_sites_diagnostic(kind:275,name:b"a",edit dst:msg.as_mut_slice())!=none: return 28
 	if cp_sites_diagnostic(kind:8,name:b"dd",edit dst:msg.as_mut_slice())!=25 or not msg.as_slice().eq_at(0,b"value.prop.semanticTag.dd"): return 20
 	if cp_sites_diagnostic(kind:16,name:b"",edit dst:msg.as_mut_slice())!=22: return 21
 	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice())!=16 or not msg.as_slice().eq_at(0,b"value.prop.start"): return 22
 	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice().take_mut(15))!=none: return 23
 	if cp_sites_diagnostic(kind:8,name:b"\xff",edit dst:msg.as_mut_slice())!=none: return 24
 	p[30]=1
-	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return 25
-	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:1,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=none or dst[1]!=none: return 26
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return 31
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:1,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=none or dst[1]!=none: return 32
 	return 0
 
 @export_abi
@@ -236,4 +242,379 @@ pub fn test_cp_sites_boundaries() -> u32:
 	spans[1]=2
 	spans[2]=0
 	if not cp_visibility_selected(keys:b"style.visibility\xc3\xa9",sizes:spans.as_slice()): return 18
+	return 0
+
+@export_abi
+pub fn test_cp_sites_tag_edges() -> u32:
+	var p: FixedArray[u32, 71]=fixed_new()
+	var dst: FixedArray[u32, 9]=fixed_new()
+	let none=CP_SITES_NONE
+	p[0]=1
+	p[1]=26
+	p[2]=2
+	p[3]=36
+	p[26]=none
+	p[27]=none
+	p[30]=2
+	p[36]=33
+	p[39]=44
+	if cp_needs_conditional_descriptions(p.as_slice()): return 1
+	p[33]=1
+	if not cp_needs_conditional_descriptions(p.as_slice()): return 2
+	p[39]=42
+	if cp_needs_conditional_descriptions(p.as_slice()): return 3
+	p[39]=43
+	if not cp_needs_conditional_descriptions(p.as_slice()): return 4
+	p[51]=65546
+	p[56]=2
+	if not cp_sites_known_margin(p:p.as_slice(),v:51): return 5
+	p[56]=1
+	if cp_sites_known_margin(p:p.as_slice(),v:51): return 6
+	p[63]=1
+	if not cp_sites_known_margin(p:p.as_slice(),v:51): return 7
+	p[64]=1
+	if cp_sites_known_margin(p:p.as_slice(),v:51): return 8
+	p[51]=65578
+	p[54]=32
+	p[39]=44
+	if not cp_sites_conditional_scope(p:p.as_slice(),n:26,w:44): return 9
+	if cp_sites_defaults(p:p.as_slice(),n:26,order:1,regional:true,edit dst:dst.as_mut_slice())!=0 or dst[0]!=1 or dst[1]!=52: return 10
+	p[55]=1
+	if cp_sites_conditional_scope(p:p.as_slice(),n:26,w:44): return 11
+	if cp_sites_defaults(p:p.as_slice(),n:26,order:1,regional:true,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return 12
+	if cp_sites_inline_start(p:p.as_slice(),start:26,regional:false)!=52: return 13
+	p[55]=0
+	p[4]=2
+	p[5]=66
+	p[6]=1
+	p[7]=68
+	p[68]=none
+	p[69]=none
+	p[27]=0
+	if not cp_sites_conditional_scope(p:p.as_slice(),n:26,w:44): return 14
+	p[70]=1
+	if cp_sites_conditional_scope(p:p.as_slice(),n:26,w:44): return 15
+	p[27]=none
+	if not cp_sites_conditional_scope(p:p.as_slice(),n:26,w:44): return 16
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:21,flags:0)!=8 or cp_sites_inspect(p:p.as_slice(),n:26,w:22,flags:0)!=0: return 17
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:21,flags:1)!=0: return 18
+	return 0
+
+@export_abi
+pub fn test_cp_sites_graph_edges() -> u32:
+	var p: FixedArray[u32, 90]=fixed_new()
+	var dst: FixedArray[u32, 10]=fixed_new()
+	let none=CP_SITES_NONE
+	for i in 0..<11: p[2*i+1]=26
+	p[0]=2
+	p[1]=26
+	p[2]=2
+	p[3]=46
+	p[24]=none
+	p[26]=none
+	p[27]=none
+	p[36]=0
+	p[37]=none
+	p[38]=1
+	p[40]=1
+	p[46]=65623
+	p[48]=none
+	p[63]=none
+	if not cp_sites_valid(p:p.as_slice(),bytes:0): return 1
+	p[0]=0x80000000
+	p[1]=90
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 2
+	p[1]=26
+	p[0]=2
+	if cp_sites_native_paragraph(p:p.as_slice(),id:1,edit dst:dst.as_mut_slice())!=0 or dst[0]!=1: return 3
+	p[35]=1
+	if cp_sites_native_paragraph(p:p.as_slice(),id:1,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return 4
+	p[35]=0
+	p[40]=0
+	if not cp_sites_foreground_text(p:p.as_slice(),n:36): return 5
+	p[28]=1
+	if cp_sites_foreground_text(p:p.as_slice(),n:36): return 6
+	p[38]=8
+	p[40]=2
+	p[46]=15
+	p[49]=30
+	p[61]=21
+	p[64]=31
+	if cp_sites_form_control(p:p.as_slice(),n:36)!=27: return 7
+	p[49]=0
+	if cp_sites_form_control(p:p.as_slice(),n:36)!=28: return 8
+	p[20]=1
+	p[21]=76
+	if not cp_sites_scoped(p:p.as_slice(),code:b"\x06\x00\x00\x00\x00"): return 9
+	p[24]=0
+	if cp_sites_scoped(p:p.as_slice(),code:b"\x06\x00\x00\x00\x00"): return 10
+	p[46]=65537
+	p[51]=2
+	p[53]=0x3fe00000
+	p[30]=1
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=0 or cp_sites_frame_height(p:p.as_slice(),n:26,port:false)!=32: return 11
+	p[53]=0x3ff00000
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=64: return 12
+	return 0
+
+@export_abi
+pub fn test_cp_sites_layout_edges() -> u32:
+	var p: FixedArray[u32, 96]=fixed_new()
+	var dst: FixedArray[u32, 10]=fixed_new()
+	let none=CP_SITES_NONE
+	p[0]=3
+	p[1]=26
+	p[2]=2
+	p[3]=56
+	p[26]=1
+	p[27]=none
+	p[30]=1
+	p[36]=2
+	p[37]=none
+	p[39]=1
+	p[40]=1
+	p[46]=none
+	p[47]=none
+	p[48]=4
+	p[56]=33
+	p[59]=7
+	p[71]=33
+	p[74]=8
+	if not cp_site_section_header(p:p.as_slice(),n:26): return 1
+	p[59]=8
+	if cp_site_section_header(p:p.as_slice(),n:26): return 2
+	p[28]=5
+	p[56]=65616
+	p[59]=11
+	if cp_site_with_styles(p:p.as_slice(),id:0,axes:0,colour:none,edit dst:dst.as_mut_slice().take_mut(7))!=2: return 3
+	if cp_site_with_styles(p:p.as_slice(),id:0,axes:0,colour:none,edit dst:dst.as_mut_slice().take_mut(8))!=0 or dst[7]!=1: return 4
+	p[59]=10
+	if cp_site_with_styles(p:p.as_slice(),id:0,axes:0,colour:none,edit dst:dst.as_mut_slice())!=0 or dst[7]!=0: return 5
+	p[28]=1
+	p[56]=65541
+	p[57]=1
+	if not cp_sites_foreground_text(p:p.as_slice(),n:26): return 6
+	p[56]=65542
+	if cp_sites_foreground_text(p:p.as_slice(),n:26): return 7
+	// StyleId bits from the pinned foreground_text match. Exercise the
+	// public decision with a written style and no plain-style override.
+	let ink=b"\x00\x01\x02\x03\x04\x05\x0a\x0b\x0c\x0d\x12\x30\x3c\x3d\x3e\x40\x41\x42\x43\x44\x45\x46\x4b\x4c\x75\x85\x8f\x9d\x9e\xb3"
+	var pos: u32=0
+	for style in 0..<257:
+		let accepted=pos<ink.len and style==as_u32(ink[pos])
+		p[56]=65536+style
+		if cp_sites_foreground_text(p:p.as_slice(),n:26)!=accepted: return 12+style
+		if accepted: pos+=1
+	if pos!=ink.len: return 269
+	p[56]=131071
+	if cp_sites_foreground_text(p:p.as_slice(),n:26): return 270
+	p[70]=1
+	if not cp_sites_foreground_text(p:p.as_slice(),n:26): return 271
+	p[70]=0
+	p[57]=0
+	if not cp_sites_foreground_text(p:p.as_slice(),n:26): return 272
+	p[57]=1
+	p[56]=65623
+	p[58]=none
+	p[55]=1
+	p[36]=none
+	if cp_sites_native_paragraph(p:p.as_slice(),id:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return 8
+	p[58]=0
+	if cp_sites_native_paragraph(p:p.as_slice(),id:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=1: return 9
+	p[4]=1
+	p[5]=86
+	p[7]=87
+	p[8]=1
+	p[9]=90
+	p[10]=1
+	p[11]=91
+	p[91]=1
+	p[92]=none
+	if cp_sites_expand(p:p.as_slice(),r:87,pos:0,edit dst:dst.as_mut_slice())!=2 or dst[0]!=1: return 10
+	if cp_sites_expand(p:p.as_slice(),r:94,pos:0,edit dst:dst.as_mut_slice())!=0: return 11
+	return 0
+
+@export_abi
+pub fn test_cp_sites_port_edges() -> u32:
+	var p: FixedArray[u32, 166]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	let none=CP_SITES_NONE
+	p[0]=2
+	p[1]=26
+	p[2]=8
+	p[3]=46
+	p[26]=none
+	p[27]=none
+	p[28]=4
+	p[30]=7
+	p[36]=0
+	p[37]=none
+	p[39]=7
+	p[40]=1
+	p[46]=65569
+	p[51]=1
+	p[56]=3
+	p[57]=4
+	p[61]=65567
+	p[64]=41
+	p[76]=65550
+	p[79]=42
+	p[91]=65570
+	p[92]=1
+	p[94]=1
+	p[106]=65537
+	p[111]=2
+	p[113]=0x3ff00000
+	p[121]=65552
+	p[124]=38
+	p[136]=37
+	p[141]=3
+	p[151]=65537
+	p[156]=2
+	p[158]=0x3ff00000
+	if not cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 1
+	if cp_sites_horizontal_ports(p:p.as_slice(),code:b"",lists:true,edit dst:dst.as_mut_slice())!=0 or dst[0]!=1: return 2
+	p[158]=0x40000000
+	if cp_sites_horizontal_ports(p:p.as_slice(),code:b"",lists:true,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return 3
+	p[125]=1
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 4
+	p[125]=0
+	p[124]=37
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 5
+	p[124]=40
+	if not cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 6
+	p[124]=41
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 7
+	p[124]=40
+	p[141]=4
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 8
+	p[141]=3
+	p[28]=3
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 9
+	p[28]=4
+	p[51]=2
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 10
+	p[46]=65568
+	if cp_sites_horizontal_port(p:p.as_slice(),code:b"",n:26,lists:true): return 11
+	p[46]=65569
+	p[136]=21
+	p[139]=34
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=64: return 12
+	p[137]=1
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=0: return 13
+	return 0
+
+@export_abi
+pub fn test_cp_sites_label_edges() -> u32:
+	var p: FixedArray[u32, 91]=fixed_new()
+	p[0]=2
+	p[1]=26
+	p[2]=3
+	p[3]=46
+	p[26]=1
+	p[27]=CP_SITES_NONE
+	p[28]=1
+	p[30]=3
+	p[46]=65656
+	p[49]=1
+	p[61]=0
+	p[76]=65536
+	if not cp_hidden_label(p:p.as_slice(),n:26): return 1
+	p[38]=1
+	if cp_hidden_label(p:p.as_slice(),n:26): return 2
+	p[38]=0
+	p[76]=65535
+	if cp_hidden_label(p:p.as_slice(),n:26): return 3
+	return 0
+
+@export_abi
+pub fn test_cp_sites_table_edges() -> u32:
+	var p: FixedArray[u32, 71]=fixed_new()
+	let none=CP_SITES_NONE
+	for i in 0..<11: p[2*i]=1
+	p[1]=26
+	p[3]=56
+	p[4]=2
+	p[5]=36
+	p[6]=2
+	p[7]=38
+	p[9]=44
+	p[11]=45
+	p[13]=48
+	p[15]=50
+	p[17]=53
+	p[19]=54
+	p[21]=55
+	p[23]=1
+	p[24]=none
+	p[26]=none
+	p[30]=1
+	p[37]=1
+	p[38]=none
+	p[39]=1
+	p[42]=none
+	p[43]=2
+	p[44]=1
+	p[45]=none
+	p[46]=none
+	p[50]=none
+	p[51]=none
+	p[53]=91
+	p[54]=1
+	p[55]=3
+	p[56]=15
+	p[59]=30
+	if not cp_sites_valid(p:p.as_slice(),bytes:0): return 1
+	if not cp_sites_component(p:p.as_slice(),r:38): return 2
+	p[48]=none
+	if cp_sites_component(p:p.as_slice(),r:38): return 3
+	if cp_sites_enclosing_row(p:p.as_slice(),n:26)!=0: return 4
+	p[41]=none
+	if cp_sites_enclosing_row(p:p.as_slice(),n:26)!=none: return 5
+	if cp_sites_literal(p:p.as_slice(),n:26,key:15)!=30: return 6
+	p[55]=4
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 7
+	p[55]=3
+	p[53]=92
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 8
+	p[53]=91
+	p[52]=1
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 9
+	p[52]=0
+	p[44]=2
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 10
+	p[44]=1
+	p[21]=25
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 11
+	p[21]=55
+	p[54]=2
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 12
+	p[54]=1
+	var dst: FixedArray[u32, 1]=fixed_new()
+	if cp_sites_query(p:p.as_slice(),code:b"",op:1,id:0,a:0,b:0,edit dst:dst.as_mut_slice().take_mut(0))!=2: return 13
+	if cp_sites_query(p:p.as_slice(),code:b"",op:1,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0: return 14
+	return 0
+
+@export_abi
+pub fn test_cp_sites_navigation_edges() -> u32:
+	var p: FixedArray[u32, 91]=fixed_new()
+	let none=CP_SITES_NONE
+	p[0]=2
+	p[1]=26
+	p[2]=3
+	p[3]=46
+	p[26]=none
+	p[27]=none
+	p[30]=2
+	p[36]=0
+	p[37]=none
+	p[39]=2
+	p[40]=1
+	p[46]=51
+	p[61]=52
+	p[76]=21
+	p[79]=6
+	if cp_sites_deferred(p.as_slice())!=1: return 1
+	p[61]=53
+	if cp_sites_deferred(p.as_slice())!=0: return 2
 	return 0

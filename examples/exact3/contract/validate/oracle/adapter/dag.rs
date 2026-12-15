@@ -7,6 +7,16 @@ pub struct DagArena {
     pub created: usize,
 }
 
+fn wide(s: &mut &[u8]) -> u64 {
+    let lo = word(s) as u64;
+    lo | (word(s) as u64) << 32
+}
+fn node_id(s: &mut &[u8]) -> NodeId {
+    NodeId(usize::try_from(wide(s)).unwrap())
+}
+fn split(x: NodeId) -> [u32; 2] {
+    Tape::id(x)
+}
 fn read_node(s: &mut &[u8]) -> DagNode {
     use DagNode::*;
     let k = word(s);
@@ -18,9 +28,7 @@ fn read_node(s: &mut &[u8]) -> DagNode {
         word(s)
     };
     let y = word(s);
-    let xs = (0..word(s))
-        .map(|_| NodeId(word(s) as usize))
-        .collect::<Vec<_>>();
+    let xs = (0..word(s)).map(|_| node_id(s)).collect::<Vec<_>>();
     match k {
         0 => Number(x as u64 | ((y as u64) << 32)),
         1 => Str(name),
@@ -62,7 +70,9 @@ impl DagArena {
             t.cells.clone_from(&self.image);
         }
         t.cells[65] = self.hash_cons as u32;
-        t.cells[67] = self.created.try_into().unwrap();
+        let [lo, hi] = split(NodeId(self.created));
+        t.cells[67] = lo;
+        t.cells[68] = hi;
         t
     }
     fn call(&self, mut t: Tape, cmd: &[u32]) -> (Vec<u32>, Vec<u8>) {
@@ -82,25 +92,38 @@ impl DagArena {
                 cap *= 2;
                 continue;
             }
-            assert_ne!(n, u32::MAX - 1, "invalid node");
             h.truncate(h[1] as usize);
             d.truncate(n as usize);
             return (h, d);
         }
     }
-    fn publish(&mut self, h: Vec<u32>, mut s: &[u8]) {
+    // K answers with status 0, or u32::MAX and the text of Rust's panic.
+    // Either way K's created and its new nodes follow; Rust panics after
+    // its own pushes, so they are published before the panic is raised.
+    fn status(s: &mut &[u8]) -> Option<String> {
+        if word(s) == u32::MAX {
+            Some(text(s))
+        } else {
+            None
+        }
+    }
+    fn publish(&mut self, h: Vec<u32>, mut s: &[u8], panic: Option<String>) {
         self.image = h;
-        self.created = word(&mut s) as usize;
+        self.created = usize::try_from(wide(&mut s)).unwrap();
         for _ in 0..word(&mut s) {
             self.view.push(read_node(&mut s));
         }
         assert!(s.is_empty());
+        if let Some(msg) = panic {
+            panic!("{msg}");
+        }
     }
     fn make(&mut self, t: Tape, cmd: &[u32]) -> NodeId {
         let (h, d) = self.call(t, cmd);
         let mut s = &d[..];
-        let id = NodeId(word(&mut s) as usize);
-        self.publish(h, s);
+        let panic = Self::status(&mut s);
+        let id = if panic.is_none() { node_id(&mut s) } else { NodeId(0) };
+        self.publish(h, s, panic);
         id
     }
     pub fn mk(&mut self, node: DagNode) -> NodeId {
@@ -109,17 +132,25 @@ impl DagArena {
         self.make(t, &[0, a, 0, 0])
     }
     pub fn node(&self, id: NodeId) -> &DagNode {
-        let (_, d) = self.call(self.request(), &[4, id.0 as u32, 0, 0]);
-        &self.view[word(&mut &d[..]) as usize]
+        let [lo, hi] = split(id);
+        let (_, d) = self.call(self.request(), &[4, lo, hi]);
+        let mut s = &d[..];
+        if let Some(msg) = Self::status(&mut s) {
+            panic!("{msg}");
+        }
+        &self.view[node_id(&mut s).0]
     }
     pub fn mk_ternary(&mut self, c: NodeId, t: NodeId, e: NodeId) -> NodeId {
-        self.make(self.request(), &[1, c.0 as u32, t.0 as u32, e.0 as u32])
+        let ([c0, c1], [t0, t1], [e0, e1]) = (split(c), split(t), split(e));
+        self.make(self.request(), &[1, c0, c1, t0, t1, e0, e1])
     }
     pub fn mk_and(&mut self, a: NodeId, b: NodeId) -> NodeId {
-        self.make(self.request(), &[2, a.0 as u32, b.0 as u32, 0])
+        let ([a0, a1], [b0, b1]) = (split(a), split(b));
+        self.make(self.request(), &[2, a0, a1, b0, b1])
     }
     pub fn mk_not(&mut self, a: NodeId) -> NodeId {
-        self.make(self.request(), &[3, a.0 as u32, 0, 0])
+        let [a0, a1] = split(a);
+        self.make(self.request(), &[3, a0, a1])
     }
     pub fn merge_writes(
         &mut self,
@@ -129,14 +160,16 @@ impl DagArena {
         ew: &BTreeMap<u32, NodeId>,
     ) -> BTreeMap<u32, NodeId> {
         let mut t = self.request();
-        let cmd = [5, cond.0 as u32, t.writes(base), t.writes(tw), t.writes(ew)];
+        let [c0, c1] = split(cond);
+        let cmd = [5, c0, c1, t.writes(base), t.writes(tw), t.writes(ew)];
         let (h, d) = self.call(t, &cmd);
         let mut s = &d[..];
+        let panic = Self::status(&mut s);
         let mut rows = BTreeMap::new();
-        while word(&mut s) != 0 {
-            rows.insert(word(&mut s), NodeId(word(&mut s) as usize));
+        while panic.is_none() && word(&mut s) != 0 {
+            rows.insert(word(&mut s), node_id(&mut s));
         }
-        self.publish(h, s);
+        self.publish(h, s, panic);
         rows
     }
     pub fn structurally_equal(
@@ -148,7 +181,11 @@ impl DagArena {
         let mut t = self.request();
         let cmd = [6, t.obs(a), t.obs(b), t.list(declared.iter().copied())];
         let (_, d) = self.call(t, &cmd);
-        let msg = text(&mut &d[..]);
+        let mut s = &d[..];
+        if let Some(msg) = Self::status(&mut s) {
+            panic!("{msg}");
+        }
+        let msg = text(&mut s);
         if msg.is_empty() {
             Ok(())
         } else {

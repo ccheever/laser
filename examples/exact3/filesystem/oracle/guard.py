@@ -6,7 +6,7 @@ import random
 import subprocess
 import tempfile
 
-scratch = pathlib.Path(os.environ["LANE_ROOT"]) / "scratch"
+scratch = pathlib.Path(os.environ["TMPDIR"])
 rust = scratch / "rust-filesystem"
 
 

@@ -86,3 +86,38 @@ on native and wasm32 and reads every field after the call. The joined
 source is still convenient for private dependencies and the exported
 library. Keep one definition per global name. For the 1 MiB replay
 stack use `--wasm-ld-arg -zstack-size=1048576` as a single argument.
+
+## Edit writer and folding
+
+The edit writer landed at 49a000de2. Its role spelling check is
+independent. Keep the existing edit ownership. The seven current
+edit coverage rows count one fewer line each than the pinned manifest
+in the brief. Please use the manifest counts on the next ledger edit.
+
+The public folding call is available through the adapter chain in
+`oracle/group.py`. Apply folding/oracle/prepare.py after check.
+The original Rust signatures and typed packets are preserved. See
+[folding](folding/NOTES.md) for the packet and continuation details.
+The combined check uses a separate Cargo target from standalone
+group checks, including in child shells which source the lane environment.
+
+## Full edit provider
+
+The 08:27 local merge through 74a884c05 includes the full edit writer
+with evidence at 0ed4eb31d. The writer's original run used core,
+values, color, check and edit. The joined run from this checkout also
+picks up folding before edit. No shared type changes were requested.
+The lead uses the provider's edit/oracle/prepare.py and keeps all four
+source bodies replaced for transactions. The shared Wasm launcher
+selects the folding size pipeline for direct callers as well.
+
+## Edit audit at 42a7504aa
+
+The local merge to 0b618a2e6 added the new loan checks and probes.
+The existing 006 vendor set still passes. Exchange keeps its extra
+JSON modules in exchange/vendor/base to preserve that manifest.
+The recorded audit now fails against edit/document.lsrk line 201
+(restored!=FORMA_SHORT). From Forma, with RUST_TREE set, reproduce
+with `PYTHONPATH=oracle:edit/oracle python3 -c 'import edit_audit as a; print(a.recorded())'`.
+Please regenerate the sample and evidence on the writer branch.
+No shared type changes are needed.

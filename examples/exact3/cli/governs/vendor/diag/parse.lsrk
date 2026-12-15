@@ -123,7 +123,7 @@ fn dg_value(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]
 		if fresh:
 			par=node
 			depth+=1
-			if json and depth>=128: break
+			if json and not p.typed and depth>=128: break
 		while par!=parent:
 			let obj=t[par]==4
 			var close: u8=93
@@ -142,46 +142,3 @@ fn dg_value(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]
 			fresh=false
 		if par==parent: return true
 	return dg_fail(edit p:, code: 2)
-
-fn dg_table(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], single: bool) -> u32:
-	facets no_gc, fuel
-	p.i=0
-	if not dg_utf(s):
-		let invalid=dg_fail(edit p:, code: 2)
-		return 0
-	let root=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
-	if root==0: return 0
-	var row=root
-	if dg_at(s:, i: 0, v: b"\xef\xbb\xbf"): p.i=3
-	while dg_space(edit p:, s:, json: false, lines: true):
-		if not single and dg_eat(edit p:, s:, x: 91):
-			let array=dg_eat(edit p:, s:, x: 91)
-			let skipped=dg_space(edit p:, s:, json: false, lines: false)
-			let start=p.i
-			while p.i<s.len and s[p.i]!=93 and s[p.i]!=32 and s[p.i]!=9:
-				p.i+=1
-			if p.i==start: break
-			let tail=s.tail(start)
-			let name=tail.take(p.i-start)
-			let after=dg_space(edit p:, s:, json: false, lines: false)
-			if not dg_eat(edit p:, s:, x: 93): break
-			if array and not dg_eat(edit p:, s:, x: 93): break
-			var node=dg_get(t:, b:, n: root, key: name)
-			if node==0:
-				let key=dg_copy(edit p:, edit b:, v: name)
-				var kind: u64=4
-				if array: kind=3
-				node=dg_add(edit p:, edit t:, parent: root, key:, kind:, val: 0)
-				if node==0 or p.err!=0: return 0
-			else if not array or t[node]!=3: break
-			row=node
-			if array: row=dg_add(edit p:, edit t:, parent: node, key: 0, kind: 4, val: 0)
-			if row==0: return 0
-		else:
-			let key=dg_key(edit p:, edit t:, edit b:, s:, parent: row, json: false)
-			if p.err!=0: return 0
-			if not dg_value(edit p:, edit t:, edit b:, s:, parent: row, key:, json: false): return 0
-		if dg_space(edit p:, s:, json: false, lines: false) and s[p.i]!=10: break
-	if p.i==s.len and p.err==0: return root
-	let bad=dg_fail(edit p:, code: 2)
-	return 0

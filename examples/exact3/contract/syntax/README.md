@@ -770,9 +770,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,709 lines in check.sh and
-the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
-check and oracle add 8,230 lines, including its adapter. The compiler
+Scaffolding measured with wc -l comprises 3,483 lines in check.sh and
+the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
+check and oracle add 8,380 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -883,7 +883,71 @@ beside the contract directory, including when testing an archive.
 The nineteenth join at e03ed7bd3 used compiler 9d7587d8 and base
 006. Both forms on both targets approved 6,873 of 10,825 sites
 with 3,952 residual. The [cursor results](cursor/evidence.json)
-come from a full run of that group at 39a698bc3. The four focused
+come from a full run of that group at a8f5b5be5. The four focused
 changes through 0fc117ad6 are separate entries in lead-evidence.json.
 The lexer regenerated matching input bytes and reused 52 passing
 parity shards from the independent base 006 run.
+
+At 5ac49c619 the expression group's audit response restored its
+three parser files to complete at rung 3. The combined ledger has
+46 complete files at rung 3 (13,149 lines), three complete at rung 2
+(2,189), three partial at rung 3 (1,096), one partial at rung 1
+(1,430) and 40 untouched (23,317). The group ledger and evidence for
+that change are in expr/. The lead's four partial files remain lib.rs,
+parser.rs, parser/blocks.rs and parser/migration.rs.
+
+The focused run at d36774249 adds expression side records, default
+arm repairs and malformed token windows. The cursor passed 88 tests
+and rejected 13 new mutations. The 16 joint tests at 746a1a017
+exercise the lexer, typed bounds and retired arm text together.
+These two entries in lead-evidence.json give the scope of each run.
+
+## Combined evidence on base 006
+
+[evidence.json](evidence.json) records the successful combined run
+at 39a698bc3 on compiler 9d7587d8. Its coverage predates the three
+expression audit restorations. That snapshot had 43 complete files
+at rung 3, three complete at rung 2, seven partial and 40 untouched.
+All seven group commands and the root lexer passed. The lexer
+regenerated all 52 corpus shards and reused their matching parity
+logs. Both ABIs matched 17,332 vectors and all 168 integration
+tests passed. The tree comparison includes the same three failing
+CLI assertions on the stock and adapted builds.
+
+The [separate cursor report](cursor/evidence.json) is at a8f5b5be5
+with 88 tests, 433 rejected mutations and 168 integrations. The
+21st joined build at a8f5b5be5 passed 16 tests and 45 mutations.
+See lead-evidence.json for the distinction between the runs.
+
+At d93169cd3, cs_p_collect_calls turns the expression log into
+the two call sections needed for resolution. The 18 joined tests
+passed, and all 14 new targeted mutations were rejected. Both
+native and Wasm builds matched the 115 action traces. The Rust
+adapter still supplies its own call lists during integration.
+
+## Generated lexical comparisons
+
+The root check compiles the same observer into two isolated copies,
+one with unchanged Rust bodies and one with the installed lexer.
+A seeded generator sends one million UTF-8 sources to both and
+compares raw tokens, logical tokens, private raw indices, numeric
+bits, errors and recovery. Public first-error and all-error entry
+points run separately. Unit queries use ASCII unit candidates, as
+the Rust splitter expects. Another million byte strings verify the
+raw and logical scanners' invalid UTF-8 offsets against Rust string
+validation. Each omission trial suppresses one generated binding in
+isolation and requires a failed comparison or an adapter assertion.
+
+The lead and cursor checks disable Cargo release LTO for standalone
+rustc drivers that link ordinary object code. Tree and members request
+thin LTO explicitly and build their dependencies with the same setting.
+The exact-motion dependency comes from
+the Cargo artifact record of this build.
+
+The cursor group also checks one million generated sources through
+the installed tree and parser interfaces and suppresses each of 64
+cursor calls in turn. Its geometry comparison borrows the raw token
+rows to distinguish a delimiter leaf from the end of a comment.
+Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
+mutation processes. The default is one. All jobs use separate
+filenames and require failure in the selected test family.

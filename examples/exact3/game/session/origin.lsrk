@@ -1,11 +1,17 @@
 // Save prefix length below the table, or a value beyond every valid slice.
 @export_abi
+pub fn gs_split_blob_tail(tail: Slice[u8], total: u64) -> u64:
+	if total<4 or tail.len<4: return 0
+	let end=total-4
+	let n=as_u64(tail.read_u32_le(tail.len-4))
+	if n>end: return 18446744073709551615
+	return end-n
+
+@export_abi
 pub fn gs_split_blob(blob: Slice[u8]) -> u64:
-	if blob.len<4: return 0
-	let end=blob.len-4
-	let n=blob.read_u32_le(end)
-	if n>end: return 4294967296
-	return as_u64(end-n)
+	let save=gs_split_blob_tail(tail: blob, total: as_u64(blob.len))
+	if save==18446744073709551615: return 4294967296
+	return save
 
 // One row is leased at a time. Tags 1, 2 and 3 represent unexpected
 // end, invalid count and invalid byte length. Tag 4 asks the provider to

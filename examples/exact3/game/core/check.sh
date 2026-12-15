@@ -33,17 +33,9 @@ if [[ ${1:-check} == bench ]]; then
     exec bash "$GC_ROOT/oracle/base/check.sh" "$out" bench
 fi
 
-pin() {
-    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
-        cat "$KPORT/compiler-pin"
-    elif [[ -n ${K_PIN:-${LASER_PIN:-${COMPILER_PIN:-}}} ]]; then
-        printf '%s\n' "${K_PIN:-${LASER_PIN:-$COMPILER_PIN}}"
-    else
-        printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
-    fi
-}
+source "$GC_ROOT/oracle/compiler.sh"
 cd "$out"
-pin > compiler-pin
+record_compiler
 if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cat "$KPORT/exact3-pin" > exact3-pin
 else
@@ -57,7 +49,7 @@ if ! bash "$GC_ROOT/oracle/build.sh" "$out"; then
 fi
 if [[ ${1:-check} == build ]]; then
     (( ${#failed[@]} == 0 )) || exit 1
-    cmp compiler-pin <(pin)
+    verify_compiler
     exit 0
 fi
 [[ -f checks ]] || exit 1
@@ -65,6 +57,7 @@ while IFS= read -r group; do
     echo "Checking $group"
     touch "$group.started"
     if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1 &&
+       verify_compiler >> "$group-check.log" 2>&1 &&
        python3 "$GC_ROOT/oracle/base/receipts.py" "$group" >> "$group-check.log" 2>&1; then
         tail -10 "$group-check.log"
         echo "Passed $group"
@@ -83,7 +76,7 @@ if (( ${#failed[@]} )); then
     echo "Checks failed: ${failed[*]}" >&2
     exit 1
 fi
-cmp compiler-pin <(pin)
+verify_compiler
 if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cmp exact3-pin "$KPORT/exact3-pin"
 fi

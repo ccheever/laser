@@ -1,0 +1,626 @@
+record BaseMathFSplit:
+	hi: f32
+	lo: f32
+
+record BaseMathFTurn:
+	sine: f32
+	cosine: f32
+
+record BaseMathFReduced:
+	index: u32
+	x: f64
+
+record BaseMathFFraction:
+	index: u32
+	negative: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64
+
+// @ref LLP 0040.001#drift-motion — the polynomial coefficients, small and
+// medium reductions follow rust-lang/libm 0.2.16, math/{k_sinf,k_cosf,
+// sinf,cosf,rem_pio2f,rem_pio2_large}.rs. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+fn base_m_f_small_sin(x: f64) -> f32:
+	facets no_gc
+	let z=x*x
+	let w=z*z
+	let r=-0.000198393348360966317347+z*0.0000027183114939898219064
+	let s=z*x
+	return f64_to_f32((x+s*(-0.166666666416265235595+z*0.0083333293858894631756))+s*w*r)
+
+fn base_m_f_small_cos(x: f64) -> f32:
+	facets no_gc
+	let z=x*x
+	let w=z*z
+	let r=-0.00138867637746099294692+z*0.0000243904487962774090654
+	return f64_to_f32(((1.0+z*(-0.499999997251031003120))+w*0.0416666233237390631894)+(w*z)*r)
+
+// 24-bit digits of 2/pi in the same order as the software reference.
+fn base_m_f_limb(i: u32) -> u64:
+	facets no_gc
+	if i==0: return 0xa2f983
+	if i==1: return 0x6e4e44
+	if i==2: return 0x1529fc
+	if i==3: return 0x2757d1
+	if i==4: return 0xf534dd
+	if i==5: return 0xc0db62
+	if i==6: return 0x95993c
+	if i==7: return 0x439041
+	if i==8: return 0xfe5163
+	if i==9: return 0xabdebb
+	return 0xc561b7
+
+// Distill the product in base 2^24. Two leading limbs span the binary
+// point. Only the bottom two quotient bits are used by the caller.
+fn base_m_f_fraction(m: u64, start, shift, extra: u32) -> BaseMathFFraction:
+	facets no_gc
+	var f: u64=0
+	var e: u64=0
+	if extra>=2: f=m*%base_m_f_limb(i: start+%5)
+	if extra>=1: e=m*%base_m_f_limb(i: start+%4)+%(f>>24)
+	let d=m*%base_m_f_limb(i: start+%3)+%(e>>24)
+	let c=m*%base_m_f_limb(i: start+%2)+%(d>>24)
+	let b=m*%base_m_f_limb(i: start+%1)+%(c>>24)
+	let a=m*%base_m_f_limb(i: start)+%(b>>24)
+	let cut=as_u32(45)-%shift
+	let top=(a<<24)|(b&0xffffff)
+	let unit64: u64=1
+	let mask=(unit64<<cut)-%1
+	let residual=top&mask
+	let low=((c&0xffffff)<<24)|(d&0xffffff)
+	let last=((e&0xffffff)<<24)|(f&0xffffff)
+	let n=as_u32(top>>cut)
+	let up=residual>(mask>>1)
+	var h=residual
+	var mid=low
+	var end=last
+	if up:
+		h=mask-%h
+		mid=0xffffffffffff-%mid
+		end=0xffffffffffff-%end
+		end=end+%1
+		if end==0x1000000000000:
+			end=0
+			mid=mid+%1
+			if mid==0x1000000000000:
+				mid=0
+				h=h+%1
+	var index=n
+	if up: index=index+%1
+	return BaseMathFFraction(index: index&3, negative: up, a: h>>24, b: h&0xffffff, c: mid>>24, d: mid&0xffffff, e: end>>24, f: end&0xffffff)
+
+fn base_m_f_large_angle(bits: u32) -> BaseMathFReduced:
+	facets no_gc
+	let m=as_u64((bits&0x7fffff)|0x800000)
+	let offset=(bits>>23)-%153
+	let start=offset/24
+	let shift=offset%24
+	var r=base_m_f_fraction(m:, start:, shift:, extra: 0)
+	// The reference extends the product when its top fraction vanishes.
+	if r.a==0:
+		var extra: u32=1
+		if r.b==0: extra=2
+		r=base_m_f_fraction(m:, start:, shift:, extra:)
+	let scale=f64_from_bits(as_u64(shift+%1002)<<52)
+	let step=0.000000059604644775390625
+	let a=u32_to_f64(as_u32(r.a))*scale
+	let b=u32_to_f64(as_u32(r.b))*(scale*step)
+	let c=u32_to_f64(as_u32(r.c))*(scale*step*step)
+	let d=u32_to_f64(as_u32(r.d))*(scale*step*step*step)
+	let e=u32_to_f64(as_u32(r.e))*(scale*step*step*step*step)
+	let f=u32_to_f64(as_u32(r.f))*(scale*step*step*step*step*step)
+	let p=1.57079625129699707031
+	let q=7.54978941586159635335e-8
+	let t=5.39030252995776476554e-15
+	let u=3.28200341580791294123e-22
+	// Accumulate small terms first. Each diagonal excludes the portion
+	// beyond the computed limbs, even where an extra term seems cheap.
+	var x=0.0
+	if r.a==0:
+		if r.b==0: x=f*p+e*q+d*t+c*u
+		x=x+(e*p+d*q+c*t+b*u)
+	x=x+(d*p+c*q+b*t+a*u)
+	x=x+(c*p+b*q+a*t)
+	x=x+(b*p+a*q)
+	x=x+a*p
+	if r.negative: x=-x
+	return BaseMathFReduced(index: r.index, x:)
+
+fn base_m_f_reduce_angle(bits: u32) -> BaseMathFReduced:
+	facets no_gc
+	let x=f32_to_f64(f32_from_bits(bits))
+	if bits<=0x3f490fda: return BaseMathFReduced(index: 0, x:)
+	if bits<=0x4016cbe3: return BaseMathFReduced(index: 1, x: x-1.5707963267948966)
+	if bits<=0x407b53d1: return BaseMathFReduced(index: 2, x: x-3.141592653589793)
+	if bits<=0x40afeddf: return BaseMathFReduced(index: 3, x: x-4.71238898038469)
+	if bits<=0x40e231d5: return BaseMathFReduced(index: 0, x: x-6.283185307179586)
+	if bits>=0x4dc90fdb: return base_m_f_large_angle(bits:)
+	let bias=6755399441055744.0
+	let k=(x*0.636619772367581382433+bias)-bias
+	let r=(x-k*1.57079631090164184570)-k*1.58932547735281966916e-8
+	return BaseMathFReduced(index: as_u32(f64_to_i32_sat(k))&3, x: r)
+
+fn base_m_f_turn_positive(r: BaseMathFReduced) -> BaseMathFTurn:
+	facets no_gc
+	let s=base_m_f_small_sin(x: r.x)
+	let c=base_m_f_small_cos(x: r.x)
+	if r.index==1: return BaseMathFTurn(sine: c, cosine: -s)
+	if r.index==2: return BaseMathFTurn(sine: -s, cosine: -c)
+	if r.index==3: return BaseMathFTurn(sine: -c, cosine: s)
+	return BaseMathFTurn(sine: s, cosine: c)
+
+@export_abi
+fn base_m_f_sin_cos(x: f32) -> BaseMathFTurn:
+	facets no_gc
+	certify no_alloc, no_trap
+	let raw=f32_to_bits(x)
+	let bits=raw&0x7fffffff
+	if bits<0x39800000:
+		let one: f32=1.0
+		return BaseMathFTurn(sine: x, cosine: one)
+	if bits>=0x7f800000: return BaseMathFTurn(sine: x-x, cosine: x-x)
+	let p=base_m_f_turn_positive(r: base_m_f_reduce_angle(bits:))
+	if (raw>>31)==0: return p
+	return BaseMathFTurn(sine: -p.sine, cosine: p.cosine)
+
+// fdlibm algorithms from libm 0.2.16. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+fn base_m_f_mag(x: f32) -> u32:
+	return f32_to_bits(x)&0x7fffffff
+
+fn base_m_f_abs(x: f32) -> f32:
+	return f32_from_bits(base_m_f_mag(x))
+
+fn base_m_f_signed(v, x: f32) -> f32:
+	if (f32_to_bits(x)>>31)!=0: return -v
+	return v
+
+fn base_m_f_nan() -> f32:
+	return f32_from_bits(0x7fc00000)
+
+fn base_m_f_sqrt(x: f32) -> f32:
+	return f32_sqrt(x)
+
+// Round the magnitude in integer space. The sign survives even at zero.
+fn base_m_f_integral(x: f32, up, nearest: bool) -> f32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let bits=f32_to_bits(x)
+	let m=base_m_f_mag(x)
+	if m>=0x4b000000 or m==0: return x
+	if m<0x3f800000:
+		if up or (nearest and m>=0x3f000000): return base_m_f_signed(v: one, x:)
+		return base_m_f_signed(v: zero, x:)
+	let step=as_u32(1)<<(as_u32(150)-%(m>>23))
+	let mask=step-%1
+	let tail=m&mask
+	let base=bits&(~mask)
+	if (up and tail!=0) or (nearest and tail>=(step>>1)): return f32_from_bits(base+%step)
+	return f32_from_bits(base)
+
+fn base_m_f_round(x: f32) -> f32:
+	return base_m_f_integral(x:, up: false, nearest: true)
+
+fn base_m_f_floor(x: f32) -> f32:
+	let zero: f32=0.0
+	return base_m_f_integral(x:, up: x<zero, nearest: false)
+
+fn base_m_f_ceil(x: f32) -> f32:
+	let zero: f32=0.0
+	return base_m_f_integral(x:, up: x>zero, nearest: false)
+
+fn base_m_f_sin(x: f32) -> f32:
+	let turn=base_m_f_sin_cos(x)
+	return turn.sine
+
+fn base_m_f_cos(x: f32) -> f32:
+	let turn=base_m_f_sin_cos(x)
+	return turn.cosine
+
+fn base_m_f_tan(x: f32) -> f32:
+	let m=base_m_f_mag(x)
+	if m<0x39800000: return x
+	if m>=0x7f800000: return base_m_f_nan()
+	let angle=base_m_f_reduce_angle(bits: m)
+	let a=angle.x
+	let z=a*a
+	let r=0.00297435743359967304927+z*0.00946564784943673166728
+	let t=0.0533812378445670393523+z*0.0245283181166547278873
+	let w=z*z
+	let s=z*a
+	let u=0.333331395030791399758+z*0.133392002712976742718
+	var v=(a+s*u)+(s*w)*(t+w*r)
+	if (angle.index&1)!=0: v=-1.0/v
+	return base_m_f_signed(v: f64_to_f32(v), x:)
+
+fn base_m_f_r(z: f32) -> f32:
+	let one: f32=1.0
+	let a: f32=1.6666586697e-1
+	let b: f32=-4.2743422091e-2
+	let c: f32=-8.6563630030e-3
+	let d: f32=-7.0662963390e-1
+	return z*(a+z*(b+z*c))/(one+z*d)
+
+fn base_m_f_asin(x: f32) -> f32:
+	let half: f32=0.5
+	let one: f32=1.0
+	let m=base_m_f_mag(x)
+	if m>0x3f800000: return base_m_f_nan()
+	if m<0x3f000000: return x+x*base_m_f_r(x*x)
+	let z=(one-base_m_f_abs(x))*half
+	let s=f64_sqrt(f32_to_f64(z))
+	let angle=1.570796326794896558-2.0*(s+s*f32_to_f64(base_m_f_r(z)))
+	return base_m_f_signed(v: f64_to_f32(angle), x:)
+
+fn base_m_f_acos(x: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let pio2_hi: f32=1.5707962513
+	let pio2_lo: f32=7.5497894159e-8
+	let m=base_m_f_mag(x)
+	if m>0x3f800000: return base_m_f_nan()
+	if x==one: return zero
+	if x==-one: return two*pio2_hi
+	if m<=0x32800000: return pio2_hi
+	if m<0x3f000000: return pio2_hi-(x-(pio2_lo-x*base_m_f_r(x*x)))
+	let z=(one-base_m_f_abs(x))*half
+	let s=base_m_f_sqrt(z)
+	if x<zero: return two*(pio2_hi-(s+(base_m_f_r(z)*s-pio2_lo)))
+	let df=f32_from_bits(f32_to_bits(s)&0xfffff000)
+	let c=(z-df*df)/(s+df)
+	return two*(df+(base_m_f_r(z)*s+c))
+
+fn base_m_f_atan(x: f32) -> f32:
+	let one: f32=1.0
+	let two: f32=2.0
+	let pio2_hi: f32=1.5707962513
+	let pio2_lo: f32=7.5497894159e-8
+	let m=base_m_f_mag(x)
+	if m<0x39800000 or m>0x7f800000: return x
+	if m>=0x4c800000: return base_m_f_signed(v: pio2_hi, x:)
+	var a=base_m_f_abs(x)
+	var hi=pio2_hi
+	var lo=pio2_lo
+	if m>=0x401c0000:
+		a=-one/a
+	else if m>=0x3f980000:
+		let bp: f32=1.5
+		a=(a-bp)/(one+bp*a)
+		hi=f32_from_bits(0x3f7b985e)
+		lo=f32_from_bits(0x33140fb4)
+	else if m>=0x3f300000:
+		a=(a-one)/(a+one)
+		hi=f32_from_bits(0x3f490fda)
+		lo=f32_from_bits(0x33222168)
+	else if m>=0x3ee00000:
+		a=(two*a-one)/(two+a)
+		hi=f32_from_bits(0x3eed6338)
+		lo=f32_from_bits(0x31ac3769)
+	let z=a*a
+	let w=z*z
+	let p: f32=3.3333328366e-1
+	let q: f32=-1.9999158382e-1
+	let r: f32=1.4253635705e-1
+	let s: f32=-1.0648017377e-1
+	let t: f32=6.1687607318e-2
+	let correction=a*(z*(p+w*(r+w*t))+w*(q+w*s))
+	if m<0x3ee00000: return base_m_f_signed(v: a-correction, x:)
+	return base_m_f_signed(v: hi-((correction-lo)-a), x:)
+
+fn base_m_f_atan2(y, x: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let pi: f32=3.141592741
+	let ix=base_m_f_mag(x)
+	let iy=base_m_f_mag(y)
+	if ix>0x7f800000 or iy>0x7f800000: return base_m_f_nan()
+	if x==one: return base_m_f_atan(y)
+	let neg=(f32_to_bits(x)>>31)!=0
+	if iy==0 or ix==0x7f800000:
+		if iy==0x7f800000:
+			let three: f32=3.0
+			let quarter: f32=0.25
+			if neg: return base_m_f_signed(v: three*pi*quarter, x: y)
+			return base_m_f_signed(v: pi*quarter, x: y)
+		if neg: return base_m_f_signed(v: pi, x: y)
+		return base_m_f_signed(v: zero, x: y)
+	if ix==0 or ix+%0xd000000<iy or iy==0x7f800000:
+		return base_m_f_signed(v: pi*half, x: y)
+	var z=zero
+	if not (neg and iy+%0xd000000<ix): z=base_m_f_atan(base_m_f_abs(y/x))
+	if neg: z=pi-(z-f32_from_bits(0xb3bbbd2e))
+	return base_m_f_signed(v: z, x: y)
+
+// fdlibm algorithms from libm 0.2.16. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+// exp and pow only need exponents from -150 to 128. A double
+// product by a power of two is exact before the final f32 rounding.
+fn base_m_f_scale(x: f32, n: i32) -> f32:
+	let factor=f64_from_bits(as_u64(as_u32(n+%1023))<<52)
+	return f64_to_f32(f32_to_f64(x)*factor)
+
+fn base_m_f_exp(x: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let exp_ln2_hi: f32=6.9314575195e-01
+	let exp_ln2_lo: f32=1.4286067653e-06
+	let exp_inv_ln2: f32=1.4426950216e+00
+	let exp_p1: f32=1.6666625440e-1
+	let exp_p2: f32=-2.7667332906e-3
+	let m=base_m_f_mag(x)
+	if m>0x7f800000: return x
+	if x>=f32_from_bits(0x42b17218): return f32_from_bits(0x7f800000)
+	if x<=-f32_from_bits(0x42cff1b5): return zero
+	if m<=0x39000000: return one+x
+	var n: i32=0
+	var hi=x
+	var lo=zero
+	if m>0x3eb17218:
+		var k=base_m_f_signed(v: one, x:)
+		if m>0x3f851592:
+			let biased=exp_inv_ln2*x+base_m_f_signed(v: half, x:)
+			k=f64_to_f32(i32_to_f64(f64_to_i32_sat(f32_to_f64(biased))))
+		n=f64_to_i32_sat(f32_to_f64(k))
+		hi=x-k*exp_ln2_hi
+		lo=k*exp_ln2_lo
+	let a=hi-lo
+	let xx=a*a
+	let c=a-xx*(exp_p1+xx*exp_p2)
+	let y=one+(a*c/(two-c)-lo+hi)
+	return base_m_f_scale(x: y, n:)
+
+fn base_m_f_high(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&0xfffff000)
+
+fn base_m_f_log(x: f32, binary: bool) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let log_ln2_hi: f32=6.9313812256e-01
+	let log_ln2_lo: f32=9.0580006145e-06
+	let log_lg1: f32=0.66666662693
+	let log_lg2: f32=0.40000972152
+	let log_lg3: f32=0.28498786688
+	let log_lg4: f32=0.24279078841
+	var ix=f32_to_bits(x)
+	if x==zero: return f32_from_bits(0xff800000)
+	if (ix>>31)!=0: return base_m_f_nan()
+	if ix>=0x7f800000: return x
+	if x==one: return zero
+	var k: i32=0
+	if ix<0x00800000:
+		k=-25
+		ix=f32_to_bits(x*f32_from_bits(0x4c000000))
+	ix=ix+%0x4afb0d
+	k=k+%as_i32(ix>>23)-%127
+	let dk=f64_to_f32(i32_to_f64(k))
+	let f=f32_from_bits((ix&0x007fffff)+%0x3f3504f3)-one
+	let s=f/(two+f)
+	let z=s*s
+	let w=z*z
+	let r=z*(log_lg1+w*log_lg3)+w*(log_lg2+w*log_lg4)
+	let h=half*f*f
+	if not binary: return s*(h+r)+dk*log_ln2_lo-h+f+dk*log_ln2_hi
+	let hi=base_m_f_high(f-h)
+	let lo=f-hi-h+s*(h+r)
+	let inv=f32_from_bits(0x3fb8b000)
+	return (lo+hi)*f32_from_bits(0xb9389ad4)+lo*inv+hi*inv+dk
+
+fn base_m_f_ln(x: f32) -> f32:
+	return base_m_f_log(x:, binary: false)
+
+fn base_m_f_log2(x: f32) -> f32:
+	return base_m_f_log(x:, binary: true)
+
+// Keep the high and low terms separate through multiplication by y.
+fn base_m_f_pow_log(m: u32, huge: bool) -> BaseMathFSplit:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let pow_l1: f32=6.0000002384e-01
+	let pow_l2: f32=4.2857143283e-01
+	let pow_l3: f32=3.3333334327e-01
+	let pow_l4: f32=2.7272811532e-01
+	let pow_l5: f32=2.3066075146e-01
+	let pow_l6: f32=2.0697501302e-01
+	let pow_cp: f32=9.6179670095e-01
+	let pow_cp_h: f32=9.6191406250e-01
+	let pow_cp_l: f32=-1.1736857402e-04
+	let pow_ivln2: f32=1.4426950216e+00
+	let pow_ivln2_h: f32=1.4426879883e+00
+	let pow_ivln2_l: f32=7.0526075433e-06
+	if huge:
+		let quarter: f32=0.25
+		let third: f32=0.333333333333
+		let t=f32_from_bits(m)-one
+		let w=t*t*(half-t*(third-t*quarter))
+		let u=pow_ivln2_h*t
+		let v=t*pow_ivln2_l-w*pow_ivln2
+		let hi=base_m_f_high(u+v)
+		return BaseMathFSplit(hi:, lo: v-(hi-u))
+	var ix=m
+	var n: i32=0
+	if ix<0x800000:
+		n=-24
+		ix=f32_to_bits(f32_from_bits(ix)*f32_from_bits(0x4b800000))
+	n=n+%as_i32(ix>>23)-%127
+	let j=ix&0x7fffff
+	ix=j|0x3f800000
+	var bp=one
+	var dph=zero
+	var dpl=zero
+	var adjust: u32=0x400000
+	if j>=0x5db3d7:
+		n=n+%1
+		ix=ix-%0x800000
+	else if j>0x1cc471:
+		bp=one+half
+		dph=f32_from_bits(0x3f15c000)
+		dpl=f32_from_bits(0x35d1cfdc)
+		adjust=0x600000
+	let a=f32_from_bits(ix)
+	let u=a-bp
+	let v=one/(a+bp)
+	let s=u*v
+	let sh=base_m_f_high(s)
+	let th=f32_from_bits((((ix>>1)&0xfffff000)|0x20000000)+%adjust)
+	let tl=a-(th-bp)
+	let sl=v*((u-sh*th)-sh*tl)
+	let z=s*s
+	let poly=pow_l1+z*(pow_l2+z*(pow_l3+z*(pow_l4+z*(pow_l5+z*pow_l6))))
+	let r=z*z*poly+sl*(sh+s)
+	let three: f32=3.0
+	let h=base_m_f_high(three+sh*sh+r)
+	let l=r-((h-three)-sh*sh)
+	let p=sh*h
+	let q=sl*h+l*s
+	let ph=base_m_f_high(p+q)
+	let pl=q-(ph-p)
+	let zh=pow_cp_h*ph
+	let zl=pow_cp_l*ph+pl*pow_cp+dpl
+	let t=f64_to_f32(i32_to_f64(n))
+	let hi=base_m_f_high(zh+zl+dph+t)
+	return BaseMathFSplit(hi:, lo: zl-(((hi-t)-dph)-zh))
+
+fn base_m_f_pow_exp(logarithm: BaseMathFSplit, y: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let pow_p1: f32=1.6666667163e-01
+	let pow_p2: f32=-2.7777778450e-03
+	let pow_p3: f32=6.6137559770e-05
+	let pow_p4: f32=-1.6533901999e-06
+	let pow_p5: f32=4.1381369442e-08
+	let pow_lg2: f32=6.9314718246e-01
+	let pow_lg2_h: f32=6.93145752e-01
+	let pow_lg2_l: f32=1.42860654e-06
+	let pow_ovt: f32=4.2995665694e-08
+	let y1=base_m_f_high(y)
+	let pl=(y-y1)*logarithm.hi+y*logarithm.lo
+	var ph=y1*logarithm.hi
+	let total=pl+ph
+	let upper: f32=128.0
+	let lower: f32=-150.0
+	if total>upper or (total==upper and pl+pow_ovt>total-ph): return f32_from_bits(0x7f800000)
+	if total<lower or (total==lower and pl<=total-ph): return zero
+	var n: i32=0
+	if base_m_f_abs(total)>half:
+		let integer=base_m_f_round(total)
+		n=f64_to_i32_sat(f32_to_f64(integer))
+		ph=ph-integer
+	let t=f32_from_bits(f32_to_bits(pl+ph)&0xffff8000)
+	let u=t*pow_lg2_h
+	let v=(pl-(t-ph))*pow_lg2+t*pow_lg2_l
+	let z=u+v
+	let w=v-(z-u)
+	let a=z*z
+	let poly=pow_p1+a*(pow_p2+a*(pow_p3+a*(pow_p4+a*pow_p5)))
+	let b=z-a*poly
+	let r=z*b/(b-two)-(w+z*w)
+	return base_m_f_scale(x: one-(r-z), n:)
+
+fn base_m_f_powf(x, y: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let ix=base_m_f_mag(x)
+	let iy=base_m_f_mag(y)
+	if iy==0 or x==one: return one
+	if ix>0x7f800000 or iy>0x7f800000: return base_m_f_nan()
+	let infinity=f32_from_bits(0x7f800000)
+	if iy==0x7f800000:
+		if ix==0x3f800000: return one
+		if (ix>0x3f800000)==(y>zero): return infinity
+		return zero
+	if y==one: return x
+	if y==-one: return one/x
+	if y==two: return x*x
+	let neg=(f32_to_bits(x)>>31)!=0
+	if y==half and not neg: return base_m_f_sqrt(x)
+	var sign=one
+	if neg:
+		if base_m_f_floor(y)!=y:
+			if ix!=0 and ix!=0x7f800000: return base_m_f_nan()
+		else if iy<0x4b800000:
+			if (as_u32(f64_to_i32_sat(f32_to_f64(y)))&1)!=0: sign=-one
+	if ix==0 or ix==0x7f800000 or ix==0x3f800000:
+		if y<zero: return sign/base_m_f_abs(x)
+		return sign*base_m_f_abs(x)
+	let huge=iy>0x4d000000
+	if huge and (ix<0x3f7ffff8 or ix>0x3f800007):
+		if (ix>0x3f800000)==(y>zero): return infinity
+		return zero
+	return sign*base_m_f_pow_exp(logarithm: base_m_f_pow_log(m: ix, huge:), y:)
+
+fn base_m_f_expm1(v: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let three: f32=3.0
+	let six: f32=6.0
+	let quarter: f32=0.25
+	let a=base_m_f_mag(v)
+	if a>=0x4195b844:
+		if v<zero: return -one
+		if a>0x42b17217: return f32_from_bits(0x7f800000)
+	if a<0x33000000: return v
+	var k: i32=0
+	var x=v
+	var c=zero
+	if a>0x3eb17218:
+		var t=base_m_f_signed(v: one,x: v)
+		if a>=0x3f851592:
+			let p=f32_from_bits(0x3fb8aa3b)*v+base_m_f_signed(v: half,x: v)
+			t=f64_to_f32(i32_to_f64(f64_to_i32_sat(f32_to_f64(p))))
+		k=f64_to_i32_sat(f32_to_f64(t))
+		let hi=v-t*f32_from_bits(0x3f317180)
+		let lo=t*f32_from_bits(0x3717f7d1)
+		x=hi-lo
+		c=(hi-x)-lo
+	let hfx=half*x
+	let hxs=x*hfx
+	let q1: f32= -3.3333212137e-2
+	let q2: f32=1.5807170421e-3
+	let r=one+hxs*(q1+hxs*q2)
+	let t=three-r*hfx
+	var e=hxs*((r-t)/(six-x*t))
+	if k==0: return x-(x*e-hxs)
+	e=x*(e-c)-c-hxs
+	if k== -1: return half*(x-e)-half
+	if k==1:
+		if x< -quarter: return -two*(e-(x+half))
+		return one+two*(x-e)
+	let scale=f32_from_bits(as_u32(127+%k)<<23)
+	if k<0 or k>56:
+		let y=x-e+one
+		if k==128: return y*two*f32_from_bits(0x7f000000)-one
+		return y*scale-one
+	let inverse=f32_from_bits(as_u32(127-%k)<<23)
+	if k<23: return (x-e+(one-inverse))*scale
+	return (x-(e+inverse)+one)*scale

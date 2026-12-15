@@ -27,9 +27,9 @@ fn g2_fixture_layout(text: Slice[u8], custom, align: u32, edit dst: Slice[u32]) 
 	var pairs: FixedArray[u32, 3]=fixed_new()
 	if custom==0:
 		if g2_ascii_set(edit words: table.as_mut_slice())!=95: return 1
-		return g2_layout(text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 31, glyphs: table.as_slice(), pairs: pairs.as_slice().take(0), edit dst:)
+		return g2_layout(last_zero: false, text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 31, glyphs: table.as_slice(), pairs: pairs.as_slice().take(0), edit dst:)
 	if not g2_fixture(edit glyphs: table.as_mut_slice(), edit pairs: pairs.as_mut_slice()): return 1
-	return g2_layout(text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 0, glyphs: table.as_slice().take(24), pairs: pairs.as_slice(), edit dst:)
+	return g2_layout(last_zero: false, text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 0, glyphs: table.as_slice().take(24), pairs: pairs.as_slice(), edit dst:)
 
 fn g2_feed(h: u64, word: u32) -> u64:
 	var v=h
@@ -158,7 +158,7 @@ pub fn g2_corners(bounds: Slice[u32], edit points: Slice[u32]) -> bool:
 // Request 1..4 projects a corner, 5 projects the center. A failed
 // projection cancels the entire row. Only 6 authorizes publication.
 @export_abi
-pub fn g2_projection(done: u32, ok: bool, x, y, z: u32, edit box_words: Slice[u32]) -> u32:
+pub fn g2_projection(last_zero: bool, done: u32, ok: bool, x, y, z: u32, edit box_words: Slice[u32]) -> u32:
 	if box_words.len!=5 or not ok or done>5: return 0
 	if done==0:
 		box_words[0]=0x7f7fffff
@@ -169,8 +169,20 @@ pub fn g2_projection(done: u32, ok: bool, x, y, z: u32, edit box_words: Slice[u3
 	if done==5:
 		box_words[4]=z
 		return 6
-	if f32_from_bits(x)<f32_from_bits(box_words[0]): box_words[0]=x
-	if f32_from_bits(y)<f32_from_bits(box_words[1]): box_words[1]=y
-	if f32_from_bits(x)>f32_from_bits(box_words[2]): box_words[2]=x
-	if f32_from_bits(y)>f32_from_bits(box_words[3]): box_words[3]=y
+	box_words[0]=f32_to_bits(g2_minimum(a: f32_from_bits(box_words[0]), b: f32_from_bits(x), last_zero:))
+	box_words[1]=f32_to_bits(g2_minimum(a: f32_from_bits(box_words[1]), b: f32_from_bits(y), last_zero:))
+	box_words[2]=f32_to_bits(g2_maximum(a: f32_from_bits(box_words[2]), b: f32_from_bits(x), last_zero:))
+	box_words[3]=f32_to_bits(g2_maximum(a: f32_from_bits(box_words[3]), b: f32_from_bits(y), last_zero:))
 	return done+1
+
+// Finite bounds start at +/-MAX. Ignore a NaN sample. Rust targets may
+// select the incoming zero or prefer -0 for min and +0 for max.
+fn g2_minimum(a, b: f32, last_zero: bool) -> f32:
+	if b<a or a!=a: return b
+	if a==b and (last_zero or f32_to_bits(b)==0x80000000): return b
+	return a
+
+fn g2_maximum(a, b: f32, last_zero: bool) -> f32:
+	if b>a or a!=a: return b
+	if a==b and (last_zero or f32_to_bits(b)==0): return b
+	return a

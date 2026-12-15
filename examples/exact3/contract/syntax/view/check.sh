@@ -13,6 +13,7 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
+python3 "$view/oracle/stage.py" | tee base.log
 python3 "$src/oracle/join.py" "$here" lex tree members cursor view
 "$LASER" verify joined.lsrk --lean --target=native64 > verify.log
 grep "LEAN " verify.log
@@ -33,13 +34,12 @@ fi
 printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > compiler-pin
 printf '%s\n' "${EXACT3_PIN:?}" > exact3-pin
 rustc --version > rustc
-(cd "$RUST_TREE" && cargo build --offline --locked --release --message-format=json -p contract-syntax) > artifacts.jsonl
+source "$view/oracle/compile.sh"
 python3 "$src/oracle/harvest.py" setup
 export CS_CAPTURE="$here/harvest.bin"
 (cd work && cargo test --offline --locked -p contract-syntax) > harvest.log 2>&1 || { tail -50 harvest.log; exit 1; }
 unset CS_CAPTURE
 python3 "$src/oracle/harvest.py" collect | tee harvest.txt
-source "$view/oracle/compile.sh"
 compile_driver vectors
 ./vectors > extents.txt
 cmp extents.txt "$view/oracle/extents.txt"
@@ -52,6 +52,7 @@ grep -q 'FAIL test_cs_view_extent' mutant.log
 python3 "$view/oracle/adapter/install.py"
 rustc --edition 2024 --crate-name view_ffi --crate-type rlib "$here/abi/joined.rs" -O -L "$here" -l static=view -o "$here/libview_ffi.rlib"
 source "$view/oracle/compare.sh"
+source "$view/oracle/scale.sh"
 source "$view/oracle/generate.sh"
 ./generate 1000000 > generated.log &
 paired=$!

@@ -1,0 +1,137 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "parse": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 262,
+      "faults": 27
+    },
+    "fix": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 43,
+      "faults": 18
+    },
+    "catalog": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 331,
+      "faults": 35
+    }
+  },
+  "shared": {
+    "records": [
+      "XcliBudget",
+      "XcliFlag",
+      "XcliArg",
+      "XcliBounds",
+      "XcliTarget",
+      "XcliOp",
+      "XcliGrammar",
+      "XcliLine",
+      "XcliToken",
+      "XcliCall",
+      "XcliEffect",
+      "XcliCompletion",
+      "XcliStep"
+    ],
+    "fields": 67,
+    "tests": 13,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "joined": {
+    "sources": [
+      "manual/grammar.lsrk",
+      "manual/words.lsrk",
+      "manual/spec.lsrk",
+      "manual/help.lsrk",
+      "manual/reference.lsrk",
+      "parse/vendor/diag/types.lsrk",
+      "parse/vendor/diag/text.lsrk",
+      "parse/vendor/diag/pool.lsrk",
+      "parse/vendor/diag/parse.lsrk",
+      "parse/vendor/diag/json.lsrk",
+      "parse/vendor/diag/record.lsrk",
+      "parse/line.lsrk",
+      "parse/tokens.lsrk",
+      "parse/output.lsrk",
+      "parse/refusals.lsrk",
+      "parse/parse.lsrk",
+      "fix/model.lsrk",
+      "fix/findings.lsrk",
+      "fix/replace.lsrk",
+      "fix/file.lsrk",
+      "catalog/version.lsrk",
+      "catalog/help.lsrk",
+      "catalog/input.lsrk",
+      "catalog/vendor/diag/data.lsrk",
+      "catalog/envelope.lsrk",
+      "catalog/output.lsrk",
+      "catalog/operations.lsrk",
+      "catalog/vendor/diag/apply.lsrk",
+      "catalog/vendor/diag/bridge.lsrk",
+      "catalog/vendor/diag/build.lsrk",
+      "catalog/vendor/diag/catalog.lsrk",
+      "catalog/vendor/diag/emit.lsrk",
+      "catalog/vendor/diag/fixture.lsrk",
+      "catalog/vendor/diag/ingest.lsrk",
+      "catalog/vendor/diag/refusal.lsrk",
+      "catalog/vendor/diag/render.lsrk",
+      "catalog/vendor/diag/revision.lsrk",
+      "catalog/vendor/diag/trees.lsrk",
+      "catalog/vendor/diag/walk.lsrk",
+      "catalog/archive.lsrk",
+      "catalog/explain.lsrk",
+      "catalog/build.lsrk",
+      "catalog/revision.lsrk"
+    ],
+    "pending": [],
+    "native": {
+      "approved": 3806,
+      "residual": 2287,
+      "command": [
+        "$LASER",
+        "build",
+        "joined.lsrk",
+        "--release",
+        "--lean",
+        "--emit-abi",
+        "abi",
+        "--static-lib",
+        "libjoined.a",
+        "--json"
+      ]
+    },
+    "wasm32": {
+      "approved": 3806,
+      "residual": 2287,
+      "command": [
+        "$LASER",
+        "build",
+        "joined.lsrk",
+        "--release",
+        "--lean",
+        "--target=wasm32",
+        "--wasm-export",
+        "laser_xcli_word",
+        "--wasm-ld-arg",
+        "-z",
+        "--wasm-ld-arg",
+        "stack-size=2097152",
+        "--json"
+      ]
+    }
+  }
+}

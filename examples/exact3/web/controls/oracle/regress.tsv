@@ -1,0 +1,53 @@
+file	line	class	was	became
+admission.lsrk	26	1	>	>=
+admission.lsrk	31	1	<=	<
+admission.lsrk	34	1	<=	<
+admission.lsrk	50	1	false	true
+admission.lsrk	81	1	event==3	false
+admission.lsrk	89	1	x[p]==4	false
+admission.lsrk	114	1	kind!=8 and binding!=0 and (m[p+3]&12)!=12	true
+admission.lsrk	139	1	or	and
+admission.lsrk	170	1	or	and
+admission.lsrk	236	1	or	and
+cold.lsrk	73	1	>=	>
+decisions.lsrk	77	1	base_validate(text.tail(at).take(n))!=as_u64(n)	false
+decisions.lsrk	85	1	rows.len%8!=0	false
+decisions.lsrk	89	1	or	and
+decisions.lsrk	89	1	rows[a]>=34 or rows[a+3]>1	false
+decisions.lsrk	91	1	err!=0	false
+decisions.lsrk	92	1	rows[a+3]!=0	false
+report.lsrk	4	1	<	<=
+facts.lsrk	9	1	text	false
+fragments.lsrk	12	1	true	false
+fragments.lsrk	17	1	true	false
+fragments.lsrk	29	1	>=	>
+fragments.lsrk	48	1	base_validate(pending)!=as_u64(pending.len)	true
+fragments.lsrk	50	1	!=	==
+fragments.lsrk	50	1	only!=0 and not h.removable	true
+fragments.lsrk	50	1	not	(removed)
+fragments.lsrk	50	1	and	or
+needs.lsrk	6	1	node==0	false
+needs.lsrk	11	1	==	!=
+needs.lsrk	11	1	name.len==5 and name.eq_at(0,b"range")	false
+needs.lsrk	12	1	and	or
+needs.lsrk	15	1	and	or
+needs.lsrk	44	1	(row&512)!=0	false
+needs.lsrk	83	1	field==1	false
+needs.lsrk	84	1	field==2	false
+needs.lsrk	130	1	<	<=
+ordinary.lsrk	15	1	not only	true
+ordinary.lsrk	68	1	h.text	true
+ordinary.lsrk	88	1	h.text	true
+report.lsrk	4	1	false	true
+report.lsrk	4	1	p<0	false
+rows.lsrk	71	1	(web_control_flags(bits)&512)!=0	false
+rows.lsrk	116	1	h.textarea	false
+rows.lsrk	156	1	h.editable	false
+text_writer.lsrk	3	1	or	and
+text_writer.lsrk	9	1	single	false
+text_writer.lsrk	79	1	true	false
+writer.lsrk	5	1	p<0	false
+writer.lsrk	5	1	false	true
+writer.lsrk	7	1	>	>=
+writer.lsrk	9	1	false	true
+writer.lsrk	12	1	true	false

@@ -83,9 +83,9 @@ impl Port {
 }
 
 // The graph remains the owner of publication. Offer the K writer a
-// synchronous snapshot only when every slot and parameter is numeric.
+// synchronous snapshot of root and parameter scalars. Other entries carry tag 2.
 #[cfg(not(exact_core_no_std))]
-pub(super) fn number_action(
+pub(super) fn scalar_action(
     plan: &super::Plan,
     state: &super::State,
     id: super::ActionsId,
@@ -94,6 +94,14 @@ pub(super) fn number_action(
 ) -> bool {
     use super::{SlotsId, Value};
     let action = &plan.actions[id.0 as usize];
+    fn project(value: &Value) -> (u8,u64) {
+        match value {
+            Value::Number(n) => (0,n.to_bits()),
+            Value::Bool(v) => (1,u64::from(*v)),
+            _ => (2,0),
+        }
+    }
+    let mut tags = [0u8;768];
     let mut initial = [0u64; 256];
     let mut args = [0u64; 512];
     let n = plan.slots.len();
@@ -102,28 +110,18 @@ pub(super) fn number_action(
     }
     for (i, bits) in initial[..n].iter_mut().enumerate() {
         let slot = &state.graph.slots[i];
-        if slot.cell.is_none() {
-            return false;
-        }
-        let Some(value) = slot.value.as_number() else {
-            return false;
-        };
-        *bits = value.to_bits();
+        (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
     }
-    for (slot, value) in &state.pending_direct_slots {
-        let Some(bits) = initial[..n].get_mut(slot.0 as usize) else {
-            return false;
-        };
-        let Some(value) = value.as_number() else {
-            return false;
-        };
-        *bits = value.to_bits();
+    if !state.pending_direct_slots.is_empty() {
+        let port = state.session_port.as_ref().unwrap();
+        if !port.overrides(state, n, true, |i, value| {
+            if state.graph.slots[i].cell.is_none() { return false; }
+            (tags[i], initial[i]) = project(value);
+            true
+        }) { return false; }
     }
     for (i, value) in params.iter().enumerate() {
-        let Some(value) = value.as_number() else {
-            return false;
-        };
-        args[i] = value.to_bits();
+        (tags[n+i], args[i]) = project(value);
     }
     let mut used = params.len();
     for i in action.writes.iter() {
@@ -137,25 +135,35 @@ pub(super) fn number_action(
         params.len() as u64,
     ];
     let mut stores = [0u64; 768];
-    let status = native::ffi::cp_session_intents(
-        plan.code(action.body),
-        &initial[..n],
-        &args[..used],
-        &mut msg,
-        &mut stores,
-    )
-    .unwrap();
+    let tags = &tags[..n+params.len()];
+    let mixed = tags.iter().any(|&tag| tag != 0);
+    let status = if mixed {
+        native::ffi::cp_session_scalars(plan.code(action.body), tags, &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    } else {
+        native::ffi::cp_session_intents(plan.code(action.body), &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    }.unwrap();
     if status != 0 {
         return false;
     }
     let port = state.session_port.as_ref().unwrap();
     for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
         let slot = SlotsId(row[0] as u32);
-        writes.push((slot, Value::Number(f64::from_bits(row[1]))));
+        let value = match row[0] >> 32 {
+            0 => Value::Number(f64::from_bits(row[1])),
+            1 => Value::Bool(row[1] != 0),
+            t => panic!("scalar tag {t}"),
+        };
+        writes.push((slot, value));
         port.store_pc(slot, id.0, row[2] as u32);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K action {} stores {}", id.0, msg[0]);
+        if mixed {
+            std::eprintln!("K scalar {} stores {:?}", id.0, &stores[..msg[0] as usize * 3]);
+        } else {
+            std::eprintln!("K action {} stores {}", id.0, msg[0]);
+        }
     }
     true
 }
@@ -628,7 +636,14 @@ impl Port {
                     text.push_str(b);
                     decide(2, a.len() as u64, 0, text.as_bytes()) == 1
                 } else {
-                    decide(3, (value == other) as u64, 0, &[]) == 1
+                    let answer = native::ffi::cp_session_other(
+                        &mut value.to_bytes(), &mut other.to_bytes(),
+                    ).unwrap();
+                    assert!(answer <= 1);
+                    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                        std::eprintln!("K resource 3 decision {answer}");
+                    }
+                    answer == 1
                 }
             }
             code => panic!("resource decision {code}"),
@@ -1030,5 +1045,410 @@ impl Port {
             std::eprintln!("K component {chain:?}");
         }
         chain
+    }
+}
+
+impl Port {
+    pub(super) fn preorder<'a>(
+        &'a self,
+        roots: &[SlotId],
+        reader: &'a exact_core::scene_delta::ReaderProjection,
+    ) -> impl Iterator<Item = SlotId> + 'a {
+        let pack = |id: SlotId| (id.generation as u64) << 32 | id.slot as u64;
+        let mut ids: Vec<_> = roots.iter().copied().map(pack).collect();
+        let mut msg = [0; 10];
+        assert_eq!(self.0.borrow_mut().send(0, 61, &[], &ids, &mut msg).unwrap(), 0);
+        core::iter::from_fn(move || {
+            if msg[0] == 0 { return None; }
+            let bits = msg[1];
+            let slot = SlotId { slot: bits as u32, generation: (bits >> 32) as u32 };
+            let order = reader.child_order(slot);
+            ids.clear();
+            ids.extend((0..order.len()).filter_map(|i| order.get(i)).map(pack));
+            msg[0] = bits;
+            assert_eq!(self.0.borrow_mut().send(0, 69, &[], &ids, &mut msg).unwrap(), 0);
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K preorder {bits} {},{},{}", msg[0], msg[1], msg[2]);
+            }
+            Some(slot)
+        })
+    }
+}
+
+include!("params.rs");
+include!("number_pages.rs");
+
+pub(super) fn check_parameters(
+    p: &super::Plan,
+    row: &exact_plan::ActionsRow,
+    params: &[super::Value],
+) -> Result<(), super::ActionError> {
+    use exact_core_eval::ValueError;
+    if params.is_empty() { return Ok(()); }
+    let table = ParamSchema::new(p);
+    let mut stack = [0; 192];
+    let mut extra = Vec::new();
+    for (id, arg) in row.params.iter().zip(params) {
+        let param = p.param(id);
+        let name = p.str(param.name);
+        let status = if let Some((status, _)) = number_pages(&table, 0, name.as_bytes(), param.ty.0, arg) {
+            status
+        } else {
+            loop {
+                let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+                let n = native::ffi::cp_session_param(
+                    name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
+                    &mut arg.to_bytes(), frames,
+                ).unwrap();
+                if n != u32::MAX - 7 { break n; }
+                let size = frames.len() * 2;
+                extra.resize(size, 0);
+            }
+        };
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K param {name} {} {status}", param.ty.0);
+        }
+        let error = match status {
+            0 => continue,
+            1 => ValueError::Type,
+            2 => ValueError::NonFinite,
+            3 => ValueError::StringTooLong,
+            _ => panic!("parameter status {status}"),
+        };
+        return Err(super::ActionError::argument(error, p.str(row.name), name));
+    }
+    Ok(())
+}
+
+impl Port {
+    pub(super) fn surface(&self, text: &[u8], ends: &[u64], input: [u64; 7]) -> (u64, usize) {
+        let mut msg = [0; 10];
+        msg[..7].copy_from_slice(&input);
+        assert_eq!(self.0.borrow_mut().send(0, 71, text, ends, &mut msg).unwrap(), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K surface {} {} {}", input[5], msg[0], msg[1]);
+        }
+        (msg[0], msg[1] as usize)
+    }
+
+    pub(super) fn surface_literal(plan: &super::Plan, code: &[u8]) -> Option<super::Value> {
+        use super::Value;
+        let mut dst = [0; 3];
+        let status = native::ffi::cp_literal(code, &mut dst).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K surface literal {status} {} {}", dst[1], dst[2]);
+        }
+        if status != 0 { return None; }
+        Some(match dst[1] {
+            0 => Value::Bool(dst[2] != 0),
+            1 => Value::Number(f64::from_bits(dst[2])),
+            2 => Value::str(plan.str(exact_plan::StrId(dst[2] as u32))),
+            _ => unreachable!(),
+        })
+    }
+}
+
+include!("window.rs");
+
+impl Port {
+    pub(super) fn window_rows(
+        &self, plan: &super::Plan, rows: &[usize], old: u32, next: u32,
+    ) -> Vec<usize> {
+        let (text, ends) = window_schema(plan, rows);
+        let mut cursor = 0;
+        let mut result = Vec::new();
+        loop {
+            let mut msg = [0; 10];
+            msg[..3].copy_from_slice(&[old.into(), next.into(), cursor]);
+            assert_eq!(self.0.borrow_mut().send(0, 73, &text, &ends, &mut msg).unwrap(), 0);
+            let page = &msg[..2+msg[1] as usize];
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K window {old} {next} {cursor} {page:?}");
+            }
+            result.extend(page[2..].iter().map(|&j| rows[j as usize]));
+            if msg[0] == 0 { return result; }
+            assert!(msg[0] > cursor);
+            cursor = msg[0];
+        }
+    }
+}
+
+impl Port {
+    pub(super) fn refresh(&self, name: &str, data: bool, sources: &[&str]) -> bool {
+        let mut text = name.as_bytes().to_vec();
+        let ends = sources.iter().map(|s| {
+            text.extend(s.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let mut msg = [0; 10];
+        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
+        assert_eq!(self.0.borrow_mut().send(0, 74, &text, &ends, &mut msg).unwrap(), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K refresh {name} {}", msg[0]);
+        }
+        msg[0] != 0
+    }
+}
+
+// At most one immutable type projection per settlement. No projection
+// is retained across plan replacement or allocated for an empty turn.
+#[derive(Default)]
+pub(super) struct TypeCheck(core::cell::OnceCell<ParamSchema>, pub(super) core::cell::Cell<u32>);
+
+impl TypeCheck {
+    pub(super) fn check(&self, p: &super::Plan, kind: u32, ty: exact_plan::TypesId, v: &super::Value) -> u32 {
+        let table = self.0.get_or_init(|| ParamSchema::new(p));
+        if let Some((status, visits)) = number_pages(table, kind, &[], ty.0, v) {
+            if kind == 3 { self.1.set(visits); }
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K candidate {kind} {} {status}", ty.0);
+            }
+            return status;
+        }
+        let mut stack = [0; 192];
+        let mut extra = Vec::new();
+        loop {
+            let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+            let status = native::ffi::cp_session_candidate(
+                kind, ty.0, &table.rows, &table.fields, &table.names, &mut v.to_bytes(), frames,
+            ).unwrap();
+            if status != u32::MAX - 7 {
+                assert!(matches!((kind, status), (1, 0..=3) | (2, 0..=2) | (3, 0 | 4)));
+                if kind == 3 { self.1.set(frames[0]); }
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K candidate {kind} {} {status}", ty.0);
+                }
+                return status;
+            }
+            let size = frames.len()*2;
+            extra.resize(size, 0);
+        }
+    }
+
+    pub(super) fn write(&self, p: &super::Plan, ty: exact_plan::TypesId, v: &super::Value) -> Result<(), exact_core_eval::ValueError> {
+        use exact_core_eval::ValueError;
+        Err(match self.check(p, 1, ty, v) {
+            0 => return Ok(()),
+            1 => ValueError::Type,
+            2 => ValueError::NonFinite,
+            3 => ValueError::StringTooLong,
+            n => panic!("write status {n}"),
+        })
+    }
+}
+
+pub(super) fn fold(
+    mut writes: Vec<(super::SlotsId, super::Value)>,
+    router: Option<super::SlotsId>,
+) -> (Vec<(super::SlotsId, super::Value)>, Option<usize>) {
+    let ids = writes.iter().map(|(slot, _)| slot.0).collect::<Vec<_>>();
+    let mut order = vec![0; writes.len()];
+    let key = router.map_or(0, |id| id.0 as u64 + 1);
+    let status = native::ffi::cp_session_fold(&ids, key, &mut order).unwrap();
+    assert_ne!(status, u64::MAX);
+    order.truncate(status as u32 as usize);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K fold {key} {ids:?} {status} {order:?}");
+    }
+    let slots = order.into_iter().map(|i| {
+        let (id, value) = &mut writes[i as usize];
+        (*id, core::mem::take(value))
+    }).collect();
+    (slots, (status >> 32).checked_sub(1).map(|pos| pos as usize))
+}
+
+pub(super) fn access(kind: u32, allowed: bool, linked: bool, book: bool, root: bool, local: bool,
+                     slot: u32, fields: &[u64]) -> u32 {
+    let code = native::ffi::cp_session_access(kind, allowed, linked, book, root, local,
+                                              u64::from(slot), fields).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K access {kind} {code}");
+    }
+    code
+}
+
+pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usize, super::Demand> {
+    use super::Demand::*;
+    if rows.is_empty() { return Default::default(); }
+    let table = [Observe, More, Retry, MoreOrRetry, Refresh];
+    let (keys, tags): (Vec<_>, Vec<_>) = rows.iter().map(|(id, demand)| {
+        (u32::try_from(*id).unwrap(), table.iter().position(|v| v == demand).unwrap() as u8)
+    }).unzip();
+    let mut order = vec![0; keys.len()];
+    let mut out = vec![0; keys.len()];
+    let n = native::ffi::cp_session_demands(&keys, &tags, &mut order, &mut out).unwrap() as usize;
+    assert!(n <= keys.len());
+    out.truncate(n);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K demands {keys:?} {tags:?} {out:?}");
+    }
+    out.into_iter().map(|row| ((row >> 32) as usize, table[row as u32 as usize])).collect()
+}
+
+pub(super) fn slot_source(local: bool, owned: bool, readable: bool, changed: bool, pending: bool) -> u32 {
+    let source = native::ffi::cp_session_slot_source(local, owned, readable, changed, pending).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        let flags = (local as u32) | ((owned as u32) << 1) | ((readable as u32) << 2)
+            | ((changed as u32) << 3) | ((pending as u32) << 4);
+        std::eprintln!("K slot {flags} {source}");
+    }
+    source
+}
+
+pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> u32 {
+    let flags = native::ffi::cp_session_alias(id, deriving, kind, linked).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K alias {id} {deriving} {kind} {} {flags}", linked as u32);
+    }
+    flags
+}
+
+pub(super) fn time_stage(
+    current: Option<&crate::live_time::TimeContext>,
+    next: Option<&crate::live_time::TimeContext>,
+) -> bool {
+    let epoch = |ctx: &crate::live_time::TimeContext| ctx.epoch_at_zero.to_bits();
+    let offset = |ctx: &crate::live_time::TimeContext| ctx.utc_offset.to_bits();
+    let stage = native::ffi::cp_session_time_stage(
+        current.is_some(), next.is_none(),
+        current.map_or(0, epoch), next.map_or(0, epoch),
+        current.map_or(0, offset), next.map_or(0, offset),
+        current.map_or(&[][..], |v| v.locale.as_bytes()),
+        next.map_or(&[][..], |v| v.locale.as_bytes()),
+        current.map_or(&[][..], |v| v.time_zone.as_bytes()),
+        next.map_or(&[][..], |v| v.time_zone.as_bytes()),
+    ).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, stage as u8);
+    }
+    stage
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn setting_row(p: &super::Plan, id: super::SlotsId) -> u64 {
+    let row = p.slot(id);
+    u64::from(id.0) | (u64::from(row.persist) << 32) | (u64::from(row.owner.is_some()) << 33)
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn settings(stage: &str, attached: bool, rows: &mut [u64]) -> usize {
+    let n = native::ffi::cp_session_settings(attached, u32::try_from(rows.len()).unwrap(), rows).unwrap() as usize;
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() && attached {
+        std::eprintln!("K settings {stage} {} {:?}", rows.len(), &rows[..n]);
+    }
+    n
+}
+
+mod viewport { include!("viewport.rs"); }
+
+pub(super) fn initial_viewport(
+    space: exact_core::layout_seam::Constraints,
+    inputs: &exact_core::layout_seam::SessionInputs, ios: bool,
+) -> ([f32;2],exact_core_data::viewport::Sample) {
+    let [a,b,c,d] = inputs.insets;
+    let host = inputs.viewport_points.map(|p| p.map(f32::to_bits));
+    let env = inputs.layout_env.as_ref().map(viewport::env_words);
+    let mut result = [0;36];
+    assert!(native::ffi::cp_session_viewport(&[space.width,space.height,a,b,c,d],
+        host.as_ref().map_or(&[], |p| &p[..]), env.as_ref().map_or(&[], |p| &p[..]),
+        inputs.viewport_preferences, inputs.body.points().to_bits(), ios, &mut result).unwrap());
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K viewport {} {} {}", host.is_some() as u8, env.is_some() as u8, result[7]);
+    }
+    ([result[34],result[35]].map(f32::from_bits), viewport::decode(&result))
+}
+
+pub(super) fn layout_points(space: exact_core::layout_seam::Constraints) -> [f32;2] {
+    let pair = native::ffi::cp_session_points(space.width, space.height).unwrap();
+    [pair as u32,(pair>>32) as u32].map(f32::from_bits)
+}
+
+pub(super) fn resize(
+    current: &mut exact_core_data::viewport::Sample, next: &[u32], body: f32,
+) -> Option<exact_core_data::viewport::Sample> {
+    let mut words = viewport::words(current);
+    let mut old = [0;34];
+    let status = native::ffi::cp_session_resize(body.to_bits(), next, &mut words, &mut old).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K resize {} {status}", next.len());
+    }
+    match status {
+        0 => None,
+        1 => { *current=viewport::decode(&words); Some(viewport::decode(&old)) },
+        _ => panic!("invalid viewport projection"),
+    }
+}
+
+pub(super) use viewport::words as sample_words;
+
+pub(super) fn graph(mut facts: [u64;10]) -> [u64;10] {
+    let source = facts;
+    assert_eq!(native::ffi::cp_session_graph(&mut facts).unwrap(),0);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K graph {:?} {:?}",source,&facts[..5]);
+    }
+    facts
+}
+
+pub(super) fn initializer(plan: &super::Plan, index: usize, second: bool) -> u32 {
+    let row = &plan.slots[index];
+    let router = plan.router.map_or(u64::MAX, |r|r.0.into());
+    let phase = native::ffi::cp_session_initializer(second,row.owner.is_some(),row.late,
+        u32::try_from(index).unwrap(),router).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K init {} {} {} {} {router} {phase}",second as u8,row.owner.is_some() as u8,row.late as u8,index);
+    }
+    phase
+}
+
+pub(super) fn boot_order(
+    plan: &super::Plan, data: bool, router: Option<u32>, hold: Option<u32>,
+    guard: &alloc::collections::BTreeSet<usize>, order: Vec<usize>,
+) -> (Vec<u64>, usize) {
+    let optional = |v: Option<u32>| v.map_or(u64::MAX,u64::from);
+    let spans: Vec<_> = plan.derives.iter().map(|d|
+        (u64::from(d.body.offset)<<32)|u64::from(d.body.len)).collect();
+    let resources: Vec<_> = guard.iter().map(|&v| u32::try_from(v).unwrap()).collect();
+    let mut ids: Vec<_> = order.into_iter().map(|v| v as u64).collect();
+    let mut scratch=vec![0;spans.len()+ids.len()];
+    let n=native::ffi::cp_session_boot_order(data,optional(router),optional(hold),
+        &plan.code,&spans,&resources,&mut ids,&mut scratch).unwrap();
+    assert!(n<=ids.len() as u64);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K boot order {n} {:?}",ids);
+    }
+    (ids,n as usize)
+}
+
+impl Port {
+    fn overrides(
+        &self, state: &super::State, size: usize, strict: bool,
+        mut load: impl FnMut(usize, &super::Value) -> bool,
+    ) -> bool {
+        let mut next = 0;
+        loop {
+            let mut msg = [0; 10];
+            msg[..3].copy_from_slice(&[next, size as u64, strict as u64]);
+            if self.call(94, &mut msg) != 0 { return false; }
+            let rows = &msg[2..2 + msg[1] as usize];
+            if !strict && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K snapshot {} {} {:?}", next, msg[0], rows);
+            }
+            for &row in rows {
+                let (slot, value) = &state.pending_direct_slots[row as u32 as usize];
+                assert_eq!(u64::from(slot.0), row >> 32);
+                if !load(slot.0 as usize, value) { return false; }
+            }
+            if msg[0] == u64::MAX { return true; }
+            assert!(msg[0] > next);
+            next = msg[0];
+        }
+    }
+
+    pub(super) fn marked_snapshot(&self, state: &super::State, values: &mut [super::Value]) {
+        assert!(self.overrides(state, values.len(), false, |i, value| {
+            values[i] = value.clone();
+            true
+        }));
     }
 }

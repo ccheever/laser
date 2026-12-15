@@ -1,0 +1,51 @@
+// A setup transaction is private until the revision is read. Job holds
+// the outstanding request, failing step and whether the lease owns a
+// device. The driver returns exactly the request it completed. A stale
+// completion cannot retire an unrelated device. Cleanup preserves blame.
+@export_abi
+pub fn ios_setup(edit job: Slice[u32], completed: u32, ok, occupied: bool) -> u32:
+	if job.len<3 or job[0]!=completed or completed>=18: return 20
+	var step=completed+1
+	if completed==16:
+		job[2]=0
+		step=17
+	else:
+		if completed==17:
+			step=19
+		else:
+			if completed==10 and ok: job[2]=1
+			if not ok or (completed==12 and occupied):
+				job[1]=completed
+				step=19
+				if completed>=9: step=17
+				if job[2]!=0: step=16
+			else:
+				if completed==15:
+					job[2]=0
+					step=18
+	job[0]=step
+	return step
+
+// Reinstallation first finishes retiring the prior publication. After
+// swapping, a failed start restores both the publication and open marker.
+@export_abi
+pub fn ios_reinstall(prev: u32, ok, absent, same_witness: bool) -> u32:
+	if prev==7:
+		if not ok: return 8
+		return 9
+	if not ok and (prev!=2 or not absent): return 10
+	if prev==5 and same_witness: return 7
+	if prev<7: return prev+1
+	return 0
+
+// Shutdown revokes the PID only after a successful stop.
+@export_abi
+pub fn ios_stop(prev: u32, pid: i32, ok: bool) -> u32:
+	if prev==0:
+		if pid!=0: return 1
+		return 2
+	if prev==1:
+		if not ok: return 4
+		return 2
+	if prev==2: return 3
+	return 0

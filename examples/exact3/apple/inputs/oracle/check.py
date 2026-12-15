@@ -1,6 +1,7 @@
+from audit import audit
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge, integration, mutants, fixture
+import schedule,arm, linked, edge, integration, mutants, fixture
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -26,7 +27,7 @@ def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
     if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
         return p.stdout+p.stderr
     if p.returncode:
-        (root/'last-failure.log').write_text(p.stdout+p.stderr)
+        if mode!='mutant': (root/'last-failure.log').write_text(p.stdout+p.stderr)
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
     return p.stdout
@@ -36,7 +37,7 @@ def source():
 
 def build():
     program=root/'inputs.lsrk'
-    program.write_text(source())
+    program.write_text(audit(source()))
     proof=json.loads(run(laser,'verify',program,'--lean','--json'))
     assert proof['ok'] and proof['lean_certify_ok']
     print(run(laser,'build',program,'--release','--lean','--emit-abi',root/'abi',
@@ -47,8 +48,8 @@ def build():
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
-    program.write_text(source()+tests)
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()
+    program.write_text(audit(source()+tests))
     result=run(laser,'test',program)
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
@@ -70,7 +71,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
     for name in sorted(Path('vendor').rglob('*')):
-        if name.suffix not in ('.lsrk','.rs','.py'): continue
+        if name.suffix not in ('.lsrk','.rs','.py','.h'): continue
         path=name.relative_to('vendor')
         if path.parts[0]=='base':
             snapshots=sorted(Path('../../base/snapshot').glob('[0-9]*'))

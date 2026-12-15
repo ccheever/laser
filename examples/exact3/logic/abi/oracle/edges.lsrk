@@ -17,6 +17,12 @@ pub fn test_labi_session_edges() -> bool:
 	if output.len!=3 or output.at(2)!=51: return false
 	if labi_slots_full(1073741822) or not labi_slots_full(1073741823): return false
 	if not labi_slots_full(1073741824): return false
+	var slots2: Arena[LabiSlot]=arena_new(0)
+	if labi_select(edit slots: slots2,canvas: 9,generation: 0,retire: false)!=1: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 0,retire: false)!=5: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 0,retire: false)!=4: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 1,retire: false)!=6: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 1,retire: true)!=7: return false
 	var slots: Arena[LabiSlot]=arena_new(1)
 	if labi_select(edit slots:,canvas: 1,generation: 0,retire: false)!=4294967294: return false
 	return slots.len==0
@@ -43,11 +49,17 @@ pub fn test_labi_snapshot_edges() -> bool:
 	f[2]=1
 	f[3]=name
 	f[4]=labi_span(start: 1,size: 1)
+	for i in 0..<dst.len:
+		dst[i]=255
 	var w=LabiWriter(pos: 0,index: 0,error: 0)
-	if not labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
-	if w.pos!=23 or w.index!=5 or dst[9]!=1 or dst[17]!=97 or dst[22]!=98: return false
-	w.index=0
-	w.pos=0
+	if not labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"a\xff"): return false
+	if w.pos!=23 or w.index!=5 or dst[9]!=1 or dst[12]!=0 or dst[17]!=97 or dst[22]!=255: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"\xffb"): return false
+	if w.error!=57: return false
+	// A fresh writer: an out-of-range entry name is refused by the guard
+	// itself, not by an error left over from the previous call.
+	w=LabiWriter(pos: 0,index: 0,error: 0)
 	f[3]=labi_span(start: 2,size: 1)
 	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
 	if w.error!=57: return false
@@ -73,6 +85,7 @@ pub fn test_labi_keys() -> bool:
 	keys[4]=5
 	keys[5]=12
 	if not labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"ax"): return false
+	if labi_allowed(b: b"y",name:,keys: keys.as_slice(),names: b"ax"): return false
 	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"a"): return false
 	if labi_ticket(keys: keys.as_slice(),resource: 4)!=11: return false
 	if labi_ticket(keys: keys.as_slice(),resource: 5)!=12: return false
@@ -201,6 +214,19 @@ pub fn test_labi_socket_loans() -> bool:
 	f[4]=0
 	f[7]=3
 	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=57 or w.index!=8: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=2147483648
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=57 or w.index!=8: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=4294967296
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=20: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=0
+	f[8]=2
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice().take(9),b: b"",mode: 0): return false
 	return w.error==57
 
 pub fn test_labi_version_loan() -> bool:
@@ -229,3 +255,1201 @@ pub fn test_labi_exact_write() -> bool:
 	w.pos=0
 	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: short.as_slice(),b: b""): return false
 	return w.error==57
+
+// Direct checks for write/encode/dispatch edge guards not surfaced by wire suffix replay.
+pub fn test_labi_writer_and_field_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	// write.lsrk:166 — labi_sequence returns false on loop error.
+	var seq: FixedArray[u64, 1]=fixed_new()
+	seq[0]=2
+	if labi_sequence(edit w:,edit dst: dst.as_mut_slice(),f: seq.as_slice(),b: b"",kind: 0): return false
+	if w.error!=57: return false
+	// write.lsrk:227,229 — labi_later validates cursor and origin spans for long poll.
+	var lf: FixedArray[u64, 31]=fixed_new()
+	lf[0]=1
+	lf[2]=LABI_ABSENT
+	lf[17]=labi_span(start: 1,size: 1)
+	lf[18]=0
+	lf[26]=LABI_ABSENT
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: lf.as_slice(),b: b""): return false
+	if w.error!=57: return false
+	lf[17]=0
+	lf[18]=labi_span(start: 1,size: 1)
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: lf.as_slice(),b: b""): return false
+	if w.error!=57: return false
+	// encode.lsrk:139 — socket op 0 (text) checks UTF-8 while op 1 (binary) accepts raw bytes.
+	var ef: FixedArray[u64, 13]=fixed_new()
+	ef[4]=1
+	ef[5]=7
+	ef[6]=0
+	ef[7]=0
+	ef[8]=labi_span(start: 0,size: 1)
+	ef[9]=LABI_ABSENT
+	ef[10]=LABI_ABSENT
+	ef[11]=0
+	ef[12]=0
+	if (labi_encode(mode: 4,f: ef.as_slice(),b: b"\xff",edit dst: dst.as_mut_slice())>>32)!=57: return false
+	ef[6]=1
+	if (labi_encode(mode: 4,f: ef.as_slice(),b: b"\xff",edit dst: dst.as_mut_slice())>>32)!=0: return false
+	// encode.lsrk:228 — mode 12 writes raw value bytes.
+	var vf: FixedArray[u64, 1]=fixed_new()
+	vf[0]=labi_span(start: 0,size: 2)
+	let raw=labi_encode(mode: 12,f: vf.as_slice(),b: b"ab",edit dst: dst.as_mut_slice())
+	if raw!=6 or dst[0]!=2 or dst[4]!=97 or dst[5]!=98: return false
+	// dispatch.lsrk:86 — overlay answered flag is preserved in decoded fields.
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var fields: FixedArray[u64, 32]=fixed_new()
+	let ov1=b"\x0c\x00\x00\x00\x05\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x01"
+	let d1=labi_decode(mode: 0,b: ov1,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d1>>32)!=0 or fields[as_u32(d1)-1]!=1: return false
+	let ov0=b"\x0c\x00\x00\x00\x05\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00"
+	let d0=labi_decode(mode: 0,b: ov0,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d0>>32)!=0 or fields[as_u32(d0)-1]!=0: return false
+	// dispatch.lsrk:189 — call_reply overload flag 0 clears span to LABI_ABSENT, flag 1 keeps it.
+	let cr0=b"\x0c\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x\x00\x03"
+	let r0=labi_decode(mode: 4,b: cr0,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (r0>>32)!=0 or fields[as_u32(r0)-3]!=LABI_ABSENT: return false
+	let cr1=b"\x0c\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00x\x00\x03"
+	let r1=labi_decode(mode: 4,b: cr1,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (r1>>32)!=0 or fields[as_u32(r1)-3]==LABI_ABSENT: return false
+	if fields[1]!=0 or fields[2]!=0: return false
+	// draw.lsrk:7 — retire draw emits kind flag 1.
+	let dr=b"\x0c\x00\x00\x00\x05\x01\x09\x00\x00\x00\x00\x00\x00\x00"
+	let rr=labi_decode(mode: 1,b: dr,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if rr!=5 or fields[3]!=9 or fields[4]!=1: return false
+	// draw.lsrk:45 — draw flags bit 0 (rtl) and bit 1 (p3) decode independently.
+	let dp=b"\x0c\x00\x00\x00\x05\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02"
+	let rp=labi_decode(mode: 1,b: dp,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (rp>>32)!=0 or fields[as_u32(rp)-2]!=0 or fields[as_u32(rp)-1]!=1: return false
+	// decode.lsrk:43,48 — grants high bit absent before grants, set on post-grant error without corrupting low bit, absent on error 99.
+	let bad_ver=b"\x00\x00\x00\x00"
+	let bv=labi_decode(mode: 0,b: bad_ver,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (bv>>32)!=21 or (as_u32(bv)&2147483648)!=0: return false
+	let after_g=b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let ag=labi_decode(mode: 0,b: after_g,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (ag>>32)!=as_u64(PLAN_TRUNCATED) or as_u32(ag)!=2147483656: return false
+	var small: FixedArray[u64, 8]=fixed_new()
+	let after_g_ok=b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let ag99=labi_decode(mode: 0,b: after_g_ok,keys: keys.as_slice(),names: b"",edit fields: small.as_mut_slice())
+	return (ag99>>32)==99 and (as_u32(ag99)&2147483648)==0
+
+// read.lsrk:90 Rust reads every call name before it asks the data source
+// for grants. A bad first name of two refuses without the grants bit; the
+// same call with valid names and a cut snapshot count carries it.
+pub fn test_labi_names_before_grants() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var fields: FixedArray[u64, 32]=fixed_new()
+	let bad=b"\x0c\x00\x00\x00\x03\x01\x00\x00\x00s\x06\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\xff\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let d=labi_decode(mode: 0,b: bad,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d>>32)!=as_u64(PLAN_BAD_UTF8) or (as_u32(d)&2147483648)!=0: return false
+	let cut=b"\x0c\x00\x00\x00\x03\x01\x00\x00\x00s\x06\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00a\x00\x00"
+	let c=labi_decode(mode: 0,b: cut,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	return (c>>32)==as_u64(PLAN_TRUNCATED) and (as_u32(c)&2147483648)!=0
+
+// Host-contract checks on text spans the adapter lends to labi_encode.
+// Rust supplies these fields as String or &str and its decoder reads
+// them as text, so a span that is not UTF-8 is refused with 57, and
+// the same descriptor with valid text encodes. Raw fields accept 0xff.
+fn labi_utf8_case(mode: u32, f: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return labi_encode(mode:,f:,b: b"a\xff",edit dst: dst.as_mut_slice())>>32
+
+pub fn test_labi_encode_text_fields() -> u32:
+	facets no_gc, fuel
+	// encode.lsrk:14 outcome failure message
+	var f1: FixedArray[u64, 3]=fixed_new()
+	f1[0]=1
+	f1[1]=0
+	f1[2]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f1.as_slice())!=0: return 100
+	f1[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f1.as_slice())!=57: return 101
+	f1[2]=labi_span(start: 0,size: 1)
+	// encode.lsrk:29-36 outcome text message
+	var f2: FixedArray[u64, 7]=fixed_new()
+	f2[0]=5
+	f2[1]=0
+	f2[2]=labi_span(start: 0,size: 1)
+	f2[3]=labi_span(start: 0,size: 1)
+	f2[4]=labi_span(start: 0,size: 1)
+	f2[5]=0
+	f2[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=0: return 200
+	f2[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 201
+	f2[2]=labi_span(start: 0,size: 1)
+	f2[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 202
+	f2[3]=labi_span(start: 0,size: 1)
+	f2[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 203
+	f2[4]=labi_span(start: 0,size: 1)
+	f2[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 204
+	f2[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:34 outcome binary message data is raw
+	var f3: FixedArray[u64, 7]=fixed_new()
+	f3[0]=5
+	f3[1]=1
+	f3[2]=labi_span(start: 0,size: 1)
+	f3[3]=labi_span(start: 0,size: 1)
+	f3[4]=labi_span(start: 0,size: 1)
+	f3[5]=0
+	f3[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=0: return 300
+	f3[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 301
+	f3[2]=labi_span(start: 0,size: 1)
+	f3[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 302
+	f3[3]=labi_span(start: 0,size: 1)
+	f3[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 303
+	f3[6]=labi_span(start: 0,size: 1)
+	f3[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=0: return 304
+	f3[4]=labi_span(start: 0,size: 1)
+	// encode.lsrk:43 outcome surface name
+	var f4: FixedArray[u64, 4]=fixed_new()
+	f4[0]=7
+	f4[1]=0
+	f4[2]=labi_span(start: 0,size: 1)
+	f4[3]=0
+	if labi_utf8_case(mode: 8,f: f4.as_slice())!=0: return 400
+	f4[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f4.as_slice())!=57: return 401
+	f4[2]=labi_span(start: 0,size: 1)
+	// encode.lsrk:49 call source
+	var f5: FixedArray[u64, 9]=fixed_new()
+	f5[0]=0
+	f5[1]=labi_span(start: 0,size: 1)
+	f5[2]=labi_span(start: 0,size: 1)
+	f5[3]=0
+	f5[4]=0
+	f5[5]=0
+	f5[6]=0
+	f5[7]=0
+	f5[8]=0
+	if labi_utf8_case(mode: 0,f: f5.as_slice())!=0: return 500
+	f5[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 0,f: f5.as_slice())!=57: return 501
+	f5[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:109,116 effects write name; value bytes are raw
+	var f6: FixedArray[u64, 12]=fixed_new()
+	f6[0]=0
+	f6[1]=0
+	f6[2]=0
+	f6[3]=1
+	f6[4]=labi_span(start: 0,size: 1)
+	f6[5]=labi_span(start: 0,size: 1)
+	f6[6]=0
+	f6[7]=0
+	f6[8]=LABI_ABSENT
+	f6[9]=LABI_ABSENT
+	f6[10]=0
+	f6[11]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=0: return 600
+	f6[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=57: return 601
+	f6[4]=labi_span(start: 0,size: 1)
+	f6[5]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=0: return 602
+	f6[5]=labi_span(start: 0,size: 1)
+	// encode.lsrk:152 effects locked name
+	var f7: FixedArray[u64, 7]=fixed_new()
+	f7[0]=0
+	f7[1]=0
+	f7[2]=0
+	f7[3]=0
+	f7[4]=0
+	f7[5]=LABI_ABSENT
+	f7[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 4,f: f7.as_slice())!=0: return 700
+	f7[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f7.as_slice())!=57: return 701
+	f7[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:158-168 overlay source, mutation and write source
+	var f8: FixedArray[u64, 10]=fixed_new()
+	f8[0]=labi_span(start: 0,size: 1)
+	f8[1]=labi_span(start: 0,size: 1)
+	f8[2]=labi_span(start: 0,size: 1)
+	f8[3]=1
+	f8[4]=9
+	f8[5]=labi_span(start: 0,size: 1)
+	f8[6]=labi_span(start: 0,size: 1)
+	f8[7]=labi_span(start: 0,size: 1)
+	f8[8]=LABI_ABSENT
+	f8[9]=0
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=0: return 800
+	f8[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 801
+	f8[0]=labi_span(start: 0,size: 1)
+	f8[5]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 802
+	f8[5]=labi_span(start: 0,size: 1)
+	f8[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 803
+	f8[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:185 draw surface
+	var f9: FixedArray[u64, 17]=fixed_new()
+	f9[0]=7
+	f9[1]=0
+	f9[2]=1
+	f9[3]=labi_span(start: 0,size: 1)
+	f9[4]=labi_span(start: 0,size: 1)
+	f9[5]=0
+	f9[6]=0
+	f9[7]=0
+	f9[8]=0
+	f9[9]=0
+	f9[10]=0
+	f9[11]=0
+	f9[12]=0
+	f9[13]=0
+	f9[14]=0
+	f9[15]=0
+	f9[16]=0
+	if labi_utf8_case(mode: 1,f: f9.as_slice())!=0: return 900
+	f9[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 1,f: f9.as_slice())!=57: return 901
+	f9[3]=labi_span(start: 0,size: 1)
+	// encode.lsrk:223 draw reply message
+	var f10: FixedArray[u64, 4]=fixed_new()
+	f10[0]=0
+	f10[1]=0
+	f10[2]=0
+	f10[3]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 6,f: f10.as_slice())!=0: return 1000
+	f10[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 6,f: f10.as_slice())!=57: return 1001
+	f10[3]=labi_span(start: 0,size: 1)
+	// encode.lsrk:243-244 metadata app and grants
+	var f11: FixedArray[u64, 2]=fixed_new()
+	f11[0]=labi_span(start: 0,size: 1)
+	f11[1]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=0: return 1100
+	f11[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=57: return 1101
+	f11[0]=labi_span(start: 0,size: 1)
+	f11[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=57: return 1102
+	f11[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:257 overlay refusal text
+	var f12: FixedArray[u64, 2]=fixed_new()
+	f12[0]=2
+	f12[1]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 5,f: f12.as_slice())!=0: return 1200
+	f12[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 5,f: f12.as_slice())!=57: return 1201
+	f12[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:228 raw bytes mode
+	var f13: FixedArray[u64, 1]=fixed_new()
+	f13[0]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 12,f: f13.as_slice())!=0: return 1300
+	f13[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 12,f: f13.as_slice())!=0: return 1301
+	f13[0]=labi_span(start: 0,size: 1)
+	return 0
+
+// Host-contract checks in labi_later and labi_answer (encode mode 7).
+// A text span that is not UTF-8 is refused with 57; a name the seam
+// grammar refuses becomes a refusal answer (tag 4) before it is written.
+fn labi_later_case(f: Slice[u64], want: u64, first: u32) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let r=labi_encode(mode: 7,f:,b: b"a\xffGEThttps://ximage/jpegdefault",edit dst: dst.as_mut_slice())
+	if (r>>32)!=want: return false
+	return first==256 or as_u32(dst[0])==first
+
+pub fn test_labi_later_text_fields() -> u32:
+	facets no_gc, fuel
+	// write.lsrk:297 ordered request
+	var f1: FixedArray[u64, 32]=fixed_new()
+	f1[0]=1
+	f1[1]=LABI_ABSENT
+	f1[2]=0
+	f1[3]=LABI_ABSENT
+	f1[4]=0
+	f1[5]=LABI_ABSENT
+	f1[6]=LABI_ABSENT
+	f1[7]=LABI_ABSENT
+	f1[8]=0
+	f1[9]=0
+	f1[10]=LABI_ABSENT
+	f1[11]=labi_span(start: 2,size: 3)
+	f1[12]=labi_span(start: 5,size: 9)
+	f1[13]=labi_span(start: 0,size: 0)
+	f1[14]=0
+	f1[15]=0
+	f1[16]=0
+	f1[17]=0
+	f1[18]=LABI_ABSENT
+	f1[19]=LABI_ABSENT
+	f1[20]=0
+	f1[21]=0
+	f1[22]=0
+	f1[23]=0
+	f1[24]=0
+	f1[25]=0
+	f1[26]=LABI_ABSENT
+	f1[27]=LABI_ABSENT
+	f1[28]=0
+	f1[29]=0
+	f1[30]=0
+	f1[31]=0
+	if not labi_later_case(f: f1.as_slice(),want: 0,first: 1): return 1
+	// write.lsrk:157 grant scope
+	var f2: FixedArray[u64, 32]=fixed_new()
+	f2[0]=1
+	f2[1]=LABI_ABSENT
+	f2[2]=0
+	f2[3]=LABI_ABSENT
+	f2[4]=0
+	f2[5]=LABI_ABSENT
+	f2[6]=LABI_ABSENT
+	f2[7]=LABI_ABSENT
+	f2[8]=0
+	f2[9]=0
+	f2[10]=labi_span(start: 1,size: 1)
+	f2[11]=labi_span(start: 2,size: 3)
+	f2[12]=labi_span(start: 5,size: 9)
+	f2[13]=labi_span(start: 0,size: 0)
+	f2[14]=0
+	f2[15]=0
+	f2[16]=0
+	f2[17]=0
+	f2[18]=LABI_ABSENT
+	f2[19]=LABI_ABSENT
+	f2[20]=0
+	f2[21]=0
+	f2[22]=0
+	f2[23]=0
+	f2[24]=0
+	f2[25]=0
+	f2[26]=LABI_ABSENT
+	f2[27]=LABI_ABSENT
+	f2[28]=0
+	f2[29]=0
+	f2[30]=0
+	f2[31]=0
+	if not labi_later_case(f: f2.as_slice(),want: 57,first: 256): return 2
+	// write.lsrk:297 method
+	var f3: FixedArray[u64, 32]=fixed_new()
+	f3[0]=1
+	f3[1]=LABI_ABSENT
+	f3[2]=0
+	f3[3]=LABI_ABSENT
+	f3[4]=0
+	f3[5]=LABI_ABSENT
+	f3[6]=LABI_ABSENT
+	f3[7]=LABI_ABSENT
+	f3[8]=0
+	f3[9]=0
+	f3[10]=LABI_ABSENT
+	f3[11]=labi_span(start: 1,size: 1)
+	f3[12]=labi_span(start: 5,size: 9)
+	f3[13]=labi_span(start: 0,size: 0)
+	f3[14]=0
+	f3[15]=0
+	f3[16]=0
+	f3[17]=0
+	f3[18]=LABI_ABSENT
+	f3[19]=LABI_ABSENT
+	f3[20]=0
+	f3[21]=0
+	f3[22]=0
+	f3[23]=0
+	f3[24]=0
+	f3[25]=0
+	f3[26]=LABI_ABSENT
+	f3[27]=LABI_ABSENT
+	f3[28]=0
+	f3[29]=0
+	f3[30]=0
+	f3[31]=0
+	if not labi_later_case(f: f3.as_slice(),want: 57,first: 256): return 3
+	// write.lsrk:298 url
+	var f4: FixedArray[u64, 32]=fixed_new()
+	f4[0]=1
+	f4[1]=LABI_ABSENT
+	f4[2]=0
+	f4[3]=LABI_ABSENT
+	f4[4]=0
+	f4[5]=LABI_ABSENT
+	f4[6]=LABI_ABSENT
+	f4[7]=LABI_ABSENT
+	f4[8]=0
+	f4[9]=0
+	f4[10]=LABI_ABSENT
+	f4[11]=labi_span(start: 2,size: 3)
+	f4[12]=labi_span(start: 1,size: 1)
+	f4[13]=labi_span(start: 0,size: 0)
+	f4[14]=0
+	f4[15]=0
+	f4[16]=0
+	f4[17]=0
+	f4[18]=LABI_ABSENT
+	f4[19]=LABI_ABSENT
+	f4[20]=0
+	f4[21]=0
+	f4[22]=0
+	f4[23]=0
+	f4[24]=0
+	f4[25]=0
+	f4[26]=LABI_ABSENT
+	f4[27]=LABI_ABSENT
+	f4[28]=0
+	f4[29]=0
+	f4[30]=0
+	f4[31]=0
+	if not labi_later_case(f: f4.as_slice(),want: 57,first: 256): return 4
+	// write.lsrk:173 header name
+	var f5: FixedArray[u64, 34]=fixed_new()
+	f5[0]=1
+	f5[1]=LABI_ABSENT
+	f5[2]=0
+	f5[3]=LABI_ABSENT
+	f5[4]=0
+	f5[5]=LABI_ABSENT
+	f5[6]=LABI_ABSENT
+	f5[7]=LABI_ABSENT
+	f5[8]=0
+	f5[9]=0
+	f5[10]=LABI_ABSENT
+	f5[11]=labi_span(start: 2,size: 3)
+	f5[12]=labi_span(start: 5,size: 9)
+	f5[13]=labi_span(start: 0,size: 0)
+	f5[14]=0
+	f5[15]=0
+	f5[16]=0
+	f5[17]=0
+	f5[18]=LABI_ABSENT
+	f5[19]=LABI_ABSENT
+	f5[20]=0
+	f5[21]=0
+	f5[22]=0
+	f5[23]=0
+	f5[24]=0
+	f5[25]=0
+	f5[26]=LABI_ABSENT
+	f5[27]=LABI_ABSENT
+	f5[28]=0
+	f5[29]=0
+	f5[30]=0
+	f5[31]=1
+	f5[32]=labi_span(start: 1,size: 1)
+	f5[33]=labi_span(start: 0,size: 1)
+	if not labi_later_case(f: f5.as_slice(),want: 57,first: 256): return 5
+	// write.lsrk:175 header value
+	var f6: FixedArray[u64, 34]=fixed_new()
+	f6[0]=1
+	f6[1]=LABI_ABSENT
+	f6[2]=0
+	f6[3]=LABI_ABSENT
+	f6[4]=0
+	f6[5]=LABI_ABSENT
+	f6[6]=LABI_ABSENT
+	f6[7]=LABI_ABSENT
+	f6[8]=0
+	f6[9]=0
+	f6[10]=LABI_ABSENT
+	f6[11]=labi_span(start: 2,size: 3)
+	f6[12]=labi_span(start: 5,size: 9)
+	f6[13]=labi_span(start: 0,size: 0)
+	f6[14]=0
+	f6[15]=0
+	f6[16]=0
+	f6[17]=0
+	f6[18]=LABI_ABSENT
+	f6[19]=LABI_ABSENT
+	f6[20]=0
+	f6[21]=0
+	f6[22]=0
+	f6[23]=0
+	f6[24]=0
+	f6[25]=0
+	f6[26]=LABI_ABSENT
+	f6[27]=LABI_ABSENT
+	f6[28]=0
+	f6[29]=0
+	f6[30]=0
+	f6[31]=1
+	f6[32]=labi_span(start: 0,size: 1)
+	f6[33]=labi_span(start: 1,size: 1)
+	if not labi_later_case(f: f6.as_slice(),want: 57,first: 256): return 6
+	// write.lsrk:285 cache mode
+	var f7: FixedArray[u64, 32]=fixed_new()
+	f7[0]=1
+	f7[1]=LABI_ABSENT
+	f7[2]=0
+	f7[3]=LABI_ABSENT
+	f7[4]=0
+	f7[5]=LABI_ABSENT
+	f7[6]=LABI_ABSENT
+	f7[7]=LABI_ABSENT
+	f7[8]=0
+	f7[9]=0
+	f7[10]=LABI_ABSENT
+	f7[11]=labi_span(start: 2,size: 3)
+	f7[12]=labi_span(start: 5,size: 9)
+	f7[13]=labi_span(start: 0,size: 0)
+	f7[14]=0
+	f7[15]=0
+	f7[16]=0
+	f7[17]=0
+	f7[18]=LABI_ABSENT
+	f7[19]=LABI_ABSENT
+	f7[20]=0
+	f7[21]=0
+	f7[22]=0
+	f7[23]=0
+	f7[24]=0
+	f7[25]=0
+	f7[26]=labi_span(start: 1,size: 1)
+	f7[27]=LABI_ABSENT
+	f7[28]=0
+	f7[29]=0
+	f7[30]=0
+	f7[31]=0
+	if not labi_later_case(f: f7.as_slice(),want: 57,first: 256): return 7
+	// write.lsrk:285 valid cache mode
+	var f8: FixedArray[u64, 32]=fixed_new()
+	f8[0]=1
+	f8[1]=LABI_ABSENT
+	f8[2]=0
+	f8[3]=LABI_ABSENT
+	f8[4]=0
+	f8[5]=LABI_ABSENT
+	f8[6]=LABI_ABSENT
+	f8[7]=LABI_ABSENT
+	f8[8]=0
+	f8[9]=0
+	f8[10]=LABI_ABSENT
+	f8[11]=labi_span(start: 2,size: 3)
+	f8[12]=labi_span(start: 5,size: 9)
+	f8[13]=labi_span(start: 0,size: 0)
+	f8[14]=0
+	f8[15]=0
+	f8[16]=0
+	f8[17]=0
+	f8[18]=LABI_ABSENT
+	f8[19]=LABI_ABSENT
+	f8[20]=0
+	f8[21]=0
+	f8[22]=0
+	f8[23]=0
+	f8[24]=0
+	f8[25]=0
+	f8[26]=labi_span(start: 24,size: 7)
+	f8[27]=LABI_ABSENT
+	f8[28]=0
+	f8[29]=0
+	f8[30]=0
+	f8[31]=0
+	if not labi_later_case(f: f8.as_slice(),want: 0,first: 12): return 8
+	// write.lsrk:282 preload grammar refuses before writing
+	var f9: FixedArray[u64, 32]=fixed_new()
+	f9[0]=1
+	f9[1]=LABI_ABSENT
+	f9[2]=0
+	f9[3]=LABI_ABSENT
+	f9[4]=0
+	f9[5]=LABI_ABSENT
+	f9[6]=LABI_ABSENT
+	f9[7]=LABI_ABSENT
+	f9[8]=0
+	f9[9]=0
+	f9[10]=LABI_ABSENT
+	f9[11]=labi_span(start: 2,size: 3)
+	f9[12]=labi_span(start: 5,size: 9)
+	f9[13]=labi_span(start: 0,size: 0)
+	f9[14]=0
+	f9[15]=0
+	f9[16]=0
+	f9[17]=0
+	f9[18]=LABI_ABSENT
+	f9[19]=LABI_ABSENT
+	f9[20]=0
+	f9[21]=0
+	f9[22]=0
+	f9[23]=0
+	f9[24]=0
+	f9[25]=0
+	f9[26]=LABI_ABSENT
+	f9[27]=labi_span(start: 1,size: 1)
+	f9[28]=0
+	f9[29]=0
+	f9[30]=0
+	f9[31]=0
+	if not labi_later_case(f: f9.as_slice(),want: 0,first: 4): return 9
+	// write.lsrk:304 long poll
+	var f10: FixedArray[u64, 33]=fixed_new()
+	f10[0]=1
+	f10[1]=64
+	f10[2]=0
+	f10[3]=LABI_ABSENT
+	f10[4]=0
+	f10[5]=LABI_ABSENT
+	f10[6]=LABI_ABSENT
+	f10[7]=LABI_ABSENT
+	f10[8]=0
+	f10[9]=0
+	f10[10]=LABI_ABSENT
+	f10[11]=labi_span(start: 2,size: 3)
+	f10[12]=labi_span(start: 5,size: 9)
+	f10[13]=labi_span(start: 0,size: 0)
+	f10[14]=1
+	f10[15]=0
+	f10[16]=0
+	f10[17]=0
+	f10[18]=labi_span(start: 0,size: 1)
+	f10[19]=labi_span(start: 0,size: 1)
+	f10[20]=0
+	f10[21]=0
+	f10[22]=0
+	f10[23]=0
+	f10[24]=0
+	f10[25]=0
+	f10[26]=LABI_ABSENT
+	f10[27]=LABI_ABSENT
+	f10[28]=0
+	f10[29]=0
+	f10[30]=0
+	f10[31]=0
+	f10[32]=0
+	if not labi_later_case(f: f10.as_slice(),want: 0,first: 10): return 10
+	// write.lsrk:304 poll cursor grammar refuses
+	var f11: FixedArray[u64, 33]=fixed_new()
+	f11[0]=1
+	f11[1]=64
+	f11[2]=0
+	f11[3]=LABI_ABSENT
+	f11[4]=0
+	f11[5]=LABI_ABSENT
+	f11[6]=LABI_ABSENT
+	f11[7]=LABI_ABSENT
+	f11[8]=0
+	f11[9]=0
+	f11[10]=LABI_ABSENT
+	f11[11]=labi_span(start: 2,size: 3)
+	f11[12]=labi_span(start: 5,size: 9)
+	f11[13]=labi_span(start: 0,size: 0)
+	f11[14]=1
+	f11[15]=0
+	f11[16]=0
+	f11[17]=0
+	f11[18]=labi_span(start: 1,size: 1)
+	f11[19]=labi_span(start: 0,size: 1)
+	f11[20]=0
+	f11[21]=0
+	f11[22]=0
+	f11[23]=0
+	f11[24]=0
+	f11[25]=0
+	f11[26]=LABI_ABSENT
+	f11[27]=LABI_ABSENT
+	f11[28]=0
+	f11[29]=0
+	f11[30]=0
+	f11[31]=0
+	f11[32]=0
+	if not labi_later_case(f: f11.as_slice(),want: 0,first: 4): return 11
+	// write.lsrk:305 poll origin grammar refuses
+	var f12: FixedArray[u64, 33]=fixed_new()
+	f12[0]=1
+	f12[1]=64
+	f12[2]=0
+	f12[3]=LABI_ABSENT
+	f12[4]=0
+	f12[5]=LABI_ABSENT
+	f12[6]=LABI_ABSENT
+	f12[7]=LABI_ABSENT
+	f12[8]=0
+	f12[9]=0
+	f12[10]=LABI_ABSENT
+	f12[11]=labi_span(start: 2,size: 3)
+	f12[12]=labi_span(start: 5,size: 9)
+	f12[13]=labi_span(start: 0,size: 0)
+	f12[14]=1
+	f12[15]=0
+	f12[16]=0
+	f12[17]=0
+	f12[18]=labi_span(start: 0,size: 1)
+	f12[19]=labi_span(start: 1,size: 1)
+	f12[20]=0
+	f12[21]=0
+	f12[22]=0
+	f12[23]=0
+	f12[24]=0
+	f12[25]=0
+	f12[26]=LABI_ABSENT
+	f12[27]=LABI_ABSENT
+	f12[28]=0
+	f12[29]=0
+	f12[30]=0
+	f12[31]=0
+	f12[32]=0
+	if not labi_later_case(f: f12.as_slice(),want: 0,first: 4): return 12
+	// write.lsrk:255 surface capture
+	var f13: FixedArray[u64, 32]=fixed_new()
+	f13[0]=1
+	f13[1]=LABI_ABSENT
+	f13[2]=0
+	f13[3]=LABI_ABSENT
+	f13[4]=1
+	f13[5]=labi_span(start: 0,size: 1)
+	f13[6]=labi_span(start: 0,size: 1)
+	f13[7]=labi_span(start: 14,size: 10)
+	f13[8]=0
+	f13[9]=0
+	f13[10]=LABI_ABSENT
+	f13[11]=labi_span(start: 2,size: 3)
+	f13[12]=labi_span(start: 0,size: 0)
+	f13[13]=labi_span(start: 0,size: 0)
+	f13[14]=0
+	f13[15]=0
+	f13[16]=0
+	f13[17]=0
+	f13[18]=LABI_ABSENT
+	f13[19]=LABI_ABSENT
+	f13[20]=0
+	f13[21]=0
+	f13[22]=0
+	f13[23]=0
+	f13[24]=0
+	f13[25]=0
+	f13[26]=LABI_ABSENT
+	f13[27]=LABI_ABSENT
+	f13[28]=0
+	f13[29]=0
+	f13[30]=0
+	f13[31]=0
+	if not labi_later_case(f: f13.as_slice(),want: 0,first: 7): return 13
+	// write.lsrk:255 surface name
+	var f14: FixedArray[u64, 32]=fixed_new()
+	f14[0]=1
+	f14[1]=LABI_ABSENT
+	f14[2]=0
+	f14[3]=LABI_ABSENT
+	f14[4]=1
+	f14[5]=labi_span(start: 1,size: 1)
+	f14[6]=labi_span(start: 0,size: 1)
+	f14[7]=labi_span(start: 14,size: 10)
+	f14[8]=0
+	f14[9]=0
+	f14[10]=LABI_ABSENT
+	f14[11]=labi_span(start: 2,size: 3)
+	f14[12]=labi_span(start: 0,size: 0)
+	f14[13]=labi_span(start: 0,size: 0)
+	f14[14]=0
+	f14[15]=0
+	f14[16]=0
+	f14[17]=0
+	f14[18]=LABI_ABSENT
+	f14[19]=LABI_ABSENT
+	f14[20]=0
+	f14[21]=0
+	f14[22]=0
+	f14[23]=0
+	f14[24]=0
+	f14[25]=0
+	f14[26]=LABI_ABSENT
+	f14[27]=LABI_ABSENT
+	f14[28]=0
+	f14[29]=0
+	f14[30]=0
+	f14[31]=0
+	if not labi_later_case(f: f14.as_slice(),want: 57,first: 256): return 14
+	// write.lsrk:258 surface restore
+	var f15: FixedArray[u64, 32]=fixed_new()
+	f15[0]=1
+	f15[1]=LABI_ABSENT
+	f15[2]=0
+	f15[3]=LABI_ABSENT
+	f15[4]=2
+	f15[5]=labi_span(start: 0,size: 1)
+	f15[6]=labi_span(start: 0,size: 1)
+	f15[7]=labi_span(start: 14,size: 10)
+	f15[8]=0
+	f15[9]=0
+	f15[10]=LABI_ABSENT
+	f15[11]=labi_span(start: 2,size: 3)
+	f15[12]=labi_span(start: 0,size: 0)
+	f15[13]=labi_span(start: 0,size: 0)
+	f15[14]=0
+	f15[15]=0
+	f15[16]=0
+	f15[17]=0
+	f15[18]=LABI_ABSENT
+	f15[19]=LABI_ABSENT
+	f15[20]=0
+	f15[21]=0
+	f15[22]=0
+	f15[23]=0
+	f15[24]=0
+	f15[25]=0
+	f15[26]=LABI_ABSENT
+	f15[27]=LABI_ABSENT
+	f15[28]=0
+	f15[29]=0
+	f15[30]=0
+	f15[31]=0
+	if not labi_later_case(f: f15.as_slice(),want: 0,first: 8): return 15
+	// write.lsrk:258 restore name
+	var f16: FixedArray[u64, 32]=fixed_new()
+	f16[0]=1
+	f16[1]=LABI_ABSENT
+	f16[2]=0
+	f16[3]=LABI_ABSENT
+	f16[4]=2
+	f16[5]=labi_span(start: 1,size: 1)
+	f16[6]=labi_span(start: 0,size: 1)
+	f16[7]=labi_span(start: 14,size: 10)
+	f16[8]=0
+	f16[9]=0
+	f16[10]=LABI_ABSENT
+	f16[11]=labi_span(start: 2,size: 3)
+	f16[12]=labi_span(start: 0,size: 0)
+	f16[13]=labi_span(start: 0,size: 0)
+	f16[14]=0
+	f16[15]=0
+	f16[16]=0
+	f16[17]=0
+	f16[18]=LABI_ABSENT
+	f16[19]=LABI_ABSENT
+	f16[20]=0
+	f16[21]=0
+	f16[22]=0
+	f16[23]=0
+	f16[24]=0
+	f16[25]=0
+	f16[26]=LABI_ABSENT
+	f16[27]=LABI_ABSENT
+	f16[28]=0
+	f16[29]=0
+	f16[30]=0
+	f16[31]=0
+	if not labi_later_case(f: f16.as_slice(),want: 57,first: 256): return 16
+	// write.lsrk:259 restore payload is raw
+	var f17: FixedArray[u64, 32]=fixed_new()
+	f17[0]=1
+	f17[1]=LABI_ABSENT
+	f17[2]=0
+	f17[3]=LABI_ABSENT
+	f17[4]=2
+	f17[5]=labi_span(start: 0,size: 1)
+	f17[6]=labi_span(start: 1,size: 1)
+	f17[7]=labi_span(start: 14,size: 10)
+	f17[8]=0
+	f17[9]=0
+	f17[10]=LABI_ABSENT
+	f17[11]=labi_span(start: 2,size: 3)
+	f17[12]=labi_span(start: 0,size: 0)
+	f17[13]=labi_span(start: 0,size: 0)
+	f17[14]=0
+	f17[15]=0
+	f17[16]=0
+	f17[17]=0
+	f17[18]=LABI_ABSENT
+	f17[19]=LABI_ABSENT
+	f17[20]=0
+	f17[21]=0
+	f17[22]=0
+	f17[23]=0
+	f17[24]=0
+	f17[25]=0
+	f17[26]=LABI_ABSENT
+	f17[27]=LABI_ABSENT
+	f17[28]=0
+	f17[29]=0
+	f17[30]=0
+	f17[31]=0
+	if not labi_later_case(f: f17.as_slice(),want: 0,first: 8): return 17
+	// write.lsrk:269 canvas capture
+	var f18: FixedArray[u64, 32]=fixed_new()
+	f18[0]=1
+	f18[1]=LABI_ABSENT
+	f18[2]=0
+	f18[3]=LABI_ABSENT
+	f18[4]=3
+	f18[5]=labi_span(start: 0,size: 1)
+	f18[6]=labi_span(start: 0,size: 1)
+	f18[7]=labi_span(start: 14,size: 10)
+	f18[8]=0
+	f18[9]=0
+	f18[10]=LABI_ABSENT
+	f18[11]=labi_span(start: 2,size: 3)
+	f18[12]=labi_span(start: 0,size: 0)
+	f18[13]=labi_span(start: 0,size: 0)
+	f18[14]=0
+	f18[15]=0
+	f18[16]=0
+	f18[17]=0
+	f18[18]=LABI_ABSENT
+	f18[19]=LABI_ABSENT
+	f18[20]=0
+	f18[21]=0
+	f18[22]=0
+	f18[23]=0
+	f18[24]=0
+	f18[25]=0
+	f18[26]=LABI_ABSENT
+	f18[27]=LABI_ABSENT
+	f18[28]=0
+	f18[29]=0
+	f18[30]=0
+	f18[31]=0
+	if not labi_later_case(f: f18.as_slice(),want: 0,first: 17): return 18
+	// write.lsrk:269 canvas name
+	var f19: FixedArray[u64, 32]=fixed_new()
+	f19[0]=1
+	f19[1]=LABI_ABSENT
+	f19[2]=0
+	f19[3]=LABI_ABSENT
+	f19[4]=3
+	f19[5]=labi_span(start: 1,size: 1)
+	f19[6]=labi_span(start: 0,size: 1)
+	f19[7]=labi_span(start: 14,size: 10)
+	f19[8]=0
+	f19[9]=0
+	f19[10]=LABI_ABSENT
+	f19[11]=labi_span(start: 2,size: 3)
+	f19[12]=labi_span(start: 0,size: 0)
+	f19[13]=labi_span(start: 0,size: 0)
+	f19[14]=0
+	f19[15]=0
+	f19[16]=0
+	f19[17]=0
+	f19[18]=LABI_ABSENT
+	f19[19]=LABI_ABSENT
+	f19[20]=0
+	f19[21]=0
+	f19[22]=0
+	f19[23]=0
+	f19[24]=0
+	f19[25]=0
+	f19[26]=LABI_ABSENT
+	f19[27]=LABI_ABSENT
+	f19[28]=0
+	f19[29]=0
+	f19[30]=0
+	f19[31]=0
+	if not labi_later_case(f: f19.as_slice(),want: 57,first: 256): return 19
+	// write.lsrk:270 canvas path
+	var f20: FixedArray[u64, 32]=fixed_new()
+	f20[0]=1
+	f20[1]=LABI_ABSENT
+	f20[2]=0
+	f20[3]=LABI_ABSENT
+	f20[4]=3
+	f20[5]=labi_span(start: 0,size: 1)
+	f20[6]=labi_span(start: 1,size: 1)
+	f20[7]=labi_span(start: 14,size: 10)
+	f20[8]=0
+	f20[9]=0
+	f20[10]=LABI_ABSENT
+	f20[11]=labi_span(start: 2,size: 3)
+	f20[12]=labi_span(start: 0,size: 0)
+	f20[13]=labi_span(start: 0,size: 0)
+	f20[14]=0
+	f20[15]=0
+	f20[16]=0
+	f20[17]=0
+	f20[18]=LABI_ABSENT
+	f20[19]=LABI_ABSENT
+	f20[20]=0
+	f20[21]=0
+	f20[22]=0
+	f20[23]=0
+	f20[24]=0
+	f20[25]=0
+	f20[26]=LABI_ABSENT
+	f20[27]=LABI_ABSENT
+	f20[28]=0
+	f20[29]=0
+	f20[30]=0
+	f20[31]=0
+	if not labi_later_case(f: f20.as_slice(),want: 57,first: 256): return 20
+	// write.lsrk:272 canvas media
+	var f21: FixedArray[u64, 32]=fixed_new()
+	f21[0]=1
+	f21[1]=LABI_ABSENT
+	f21[2]=0
+	f21[3]=LABI_ABSENT
+	f21[4]=3
+	f21[5]=labi_span(start: 0,size: 1)
+	f21[6]=labi_span(start: 0,size: 1)
+	f21[7]=labi_span(start: 1,size: 1)
+	f21[8]=0
+	f21[9]=0
+	f21[10]=LABI_ABSENT
+	f21[11]=labi_span(start: 2,size: 3)
+	f21[12]=labi_span(start: 0,size: 0)
+	f21[13]=labi_span(start: 0,size: 0)
+	f21[14]=0
+	f21[15]=0
+	f21[16]=0
+	f21[17]=0
+	f21[18]=LABI_ABSENT
+	f21[19]=LABI_ABSENT
+	f21[20]=0
+	f21[21]=0
+	f21[22]=0
+	f21[23]=0
+	f21[24]=0
+	f21[25]=0
+	f21[26]=LABI_ABSENT
+	f21[27]=LABI_ABSENT
+	f21[28]=0
+	f21[29]=0
+	f21[30]=0
+	f21[31]=0
+	if not labi_later_case(f: f21.as_slice(),want: 57,first: 256): return 21
+	// write.lsrk:261 media span outside the loan, refused before writing
+	var f22: FixedArray[u64, 32]=fixed_new()
+	f22[0]=1
+	f22[1]=LABI_ABSENT
+	f22[2]=0
+	f22[3]=LABI_ABSENT
+	f22[4]=3
+	f22[5]=labi_span(start: 0,size: 1)
+	f22[6]=labi_span(start: 0,size: 1)
+	f22[7]=labi_span(start: 40,size: 1)
+	f22[8]=0
+	f22[9]=0
+	f22[10]=LABI_ABSENT
+	f22[11]=labi_span(start: 2,size: 3)
+	f22[12]=labi_span(start: 0,size: 0)
+	f22[13]=labi_span(start: 0,size: 0)
+	f22[14]=0
+	f22[15]=0
+	f22[16]=0
+	f22[17]=0
+	f22[18]=LABI_ABSENT
+	f22[19]=LABI_ABSENT
+	f22[20]=0
+	f22[21]=0
+	f22[22]=0
+	f22[23]=0
+	f22[24]=0
+	f22[25]=0
+	f22[26]=LABI_ABSENT
+	f22[27]=LABI_ABSENT
+	f22[28]=0
+	f22[29]=0
+	f22[30]=0
+	f22[31]=0
+	if not labi_later_case(f: f22.as_slice(),want: 57,first: 256): return 22
+	var d22: FixedArray[u8, 128]=fixed_new()
+	if labi_encode(mode: 7,f: f22.as_slice(),b: b"a\xffGEThttps://ximage/jpegdefault",edit dst: d22.as_mut_slice())!=244813135872: return 122
+	// write.lsrk:320 error text
+	var f23: FixedArray[u64, 2]=fixed_new()
+	f23[0]=2
+	f23[1]=labi_span(start: 1,size: 1)
+	if not labi_later_case(f: f23.as_slice(),want: 57,first: 256): return 23
+	// write.lsrk:320 valid error text
+	var f24: FixedArray[u64, 2]=fixed_new()
+	f24[0]=2
+	f24[1]=labi_span(start: 0,size: 1)
+	if not labi_later_case(f: f24.as_slice(),want: 0,first: 2): return 24
+	return 0
+
+// encode.lsrk:121 the socket ops of a reply must fit the rest of the
+// descriptor: one op with overload and locked name exactly fits, two do
+// not and are refused before any op is written (13 bytes: flag, topics,
+// draws and writes counts).
+pub fn test_labi_effects_op_bound() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var f: FixedArray[u64, 11]=fixed_new()
+	f[4]=1
+	f[5]=7
+	f[8]=labi_span(start: 0,size: 1)
+	f[9]=LABI_ABSENT
+	f[10]=labi_span(start: 0,size: 1)
+	let fits=labi_encode(mode: 4,f: f.as_slice(),b: b"a",edit dst: dst.as_mut_slice())
+	if (fits>>32)!=0: return 1
+	f[4]=2
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_send_effects(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"a"): return 2
+	if w.error!=57 or w.pos!=13: return 3
+	return 0
+
+// encode.lsrk:237 the header mode writes the version and the requested op.
+pub fn test_labi_header_mode() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u64, 1]=fixed_new()
+	f[0]=3
+	let n=labi_encode(mode: 11,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())
+	if n!=5 or dst[0]!=12 or dst[1]!=0 or dst[4]!=3: return 1
+	return 0
+
+// write.lsrk:5,8,25,48 the first error wins: once a writer has failed,
+// reading, putting and sending neither move it nor replace the error.
+pub fn test_labi_first_error_wins() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u64, 2]=fixed_new()
+	f[0]=7
+	f[1]=9
+	var w=LabiWriter(pos: 0,index: 0,error: 20)
+	if labi_next(edit w:,f: f.as_slice())!=0 or w.index!=0 or w.error!=20: return 1
+	w=LabiWriter(pos: 0,index: 2,error: 0)
+	if labi_next(edit w:,f: f.as_slice())!=0 or w.error!=57: return 2
+	w=LabiWriter(pos: 0,index: 0,error: 20)
+	if labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 1,v: 300): return 3
+	if w.error!=20 or w.pos!=0: return 4
+	w=LabiWriter(pos: 0,index: 0,error: 20)
+	if labi_send(edit w:,edit dst: dst.as_mut_slice(),b: b"a",s: labi_span(start: 5,size: 1),kind: 0): return 5
+	if w.error!=20 or w.pos!=0: return 6
+	return 0
+
+// write.lsrk:140 only codes with a reason have text; the adapter formats
+// the others (truncation, counts, UTF-8, value tags, typed errors).
+pub fn test_labi_message_codes() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if labi_message(code: 1,edit dst: dst.as_mut_slice())!=0: return 1
+	if labi_message(code: 54,edit dst: dst.as_mut_slice())!=0: return 2
+	if labi_message(code: 82,edit dst: dst.as_mut_slice())!=0: return 3
+	if labi_message(code: 99,edit dst: dst.as_mut_slice())!=0: return 4
+	if labi_message(code: 81,edit dst: dst.as_mut_slice())!=59 or dst[0]!=97 or dst[58]!=101: return 5
+	return 0
+
+// write.lsrk:61 an exact-size loan receives the last byte too.
+pub fn test_labi_exact_loan() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	var f: FixedArray[u64, 1]=fixed_new()
+	f[0]=labi_span(start: 0,size: 2)
+	if labi_encode(mode: 12,f: f.as_slice(),b: b"ab",edit dst: dst.as_mut_slice())!=6: return 1
+	if dst[0]!=2 or dst[4]!=97 or dst[5]!=98: return 2
+	return 0
+
+// dispatch.lsrk:126,130,141 permission and ticket layouts: an empty loan
+// grants nothing, a span may end exactly at names.len, and tickets are
+// (resource, ticket) pairs after the name spans.
+pub fn test_labi_key_layouts() -> u32:
+	facets no_gc, fuel
+	var k: FixedArray[u64, 5]=fixed_new()
+	if labi_allowed(b: b"x",name: labi_span(start: 0,size: 1),keys: k.as_slice().take(0),names: b"x"): return 1
+	if labi_ticket(keys: k.as_slice().take(0),resource: 1)!=LABI_ABSENT: return 2
+	k[0]=1
+	k[1]=labi_span(start: 1,size: 0)
+	if not labi_allowed(b: b"",name: labi_span(start: 0,size: 0),keys: k.as_slice().take(2),names: b"x"): return 3
+	k[0]=0
+	k[1]=5
+	k[2]=7
+	k[3]=7
+	k[4]=9
+	if labi_ticket(keys: k.as_slice(),resource: 7)!=9: return 4
+	if labi_ticket(keys: k.as_slice(),resource: 5)!=7: return 5
+	if labi_ticket(keys: k.as_slice(),resource: 9)!=LABI_ABSENT: return 6
+	return 0

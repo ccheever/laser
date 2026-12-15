@@ -175,3 +175,15 @@ Other successes return 0. Return 2 for error or 3 for cancellation.
 The second word is the number of live handles after the last operation.
 The third word retains the first failure status. The job terminates at
 0 or 7. A new search requires a new job.
+
+## Recording
+
+Pack each case as name, module hash and raw Lean observations. Pass the
+observation counts separately. Append the input digest and the program
+names after the last case. dt_record writes the version 2 JSON object in
+sorted key order with a final newline. The quoting scratch needs at most
+six bytes per input byte plus two bytes for the longest string. Keep
+the data, exclusive ends and counts live through a retry. A nonnegative
+length commits only that prefix. Negative results discard the output.
+Code -1 requests more output, -2 refuses invalid UTF-8, -3 refuses a
+malformed span or count table and -4 requests more quoting storage.

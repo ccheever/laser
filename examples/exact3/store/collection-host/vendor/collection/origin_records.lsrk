@@ -412,7 +412,7 @@ pub fn col_stage_emit(edit h: Slice[u64],i: u32,edit dst: Slice[u8]) -> u32:
 		for j in 0..<n:
 			dst[j]=ca_byte(h:,p: head,i: j)
 	let total=h[24]+6+h[as_u32(h[p])]+as_u64(n)
-	if total>CA_MAX_BATCH: return 403
+	if total>SAPI_MAX_BATCH_BYTES: return 403
 	h[24]=total
 	h[5]=h[p]
 	h[6]=as_u64(n)

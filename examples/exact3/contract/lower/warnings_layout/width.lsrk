@@ -1,0 +1,178 @@
+fn cl_wl_container(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return cl_wl_box(d:, i: i) or cl_wl_in(d:, i: i, s: b"scroll|form")
+
+fn cl_wl_fills(d: Slice[u8], i: u32, r: Arena[u32], listed: bool) -> bool:
+  facets no_gc, fuel
+  if not cl_wl_container(d:, i: i) or (listed and cl_wl_is(d:, i: i, s: b"section")): return false
+  let display=cl_wl_get(d:, r:, s: b"display")
+  let dir=cl_wl_get(d:, r:, s: b"flex-direction")
+  if dir!=0 and cl_wl_kind(d:, i: dir)!=31: return false
+  if display==0 and not cl_wl_in(d:, i: i, s: b"row|column"): return true
+  if cl_wl_word_is(d:, i: display, s: b"block|flow-root", mode: 0): return true
+  if display!=0 and not cl_wl_word_is(d:, i: display, s: b"flex|inline-flex", mode: 0): return false
+  if dir==0: return cl_wl_is(d:, i: i, s: b"column")
+  return cl_wl_prefix(d:, i: dir, prefix: b"column", trim: false)
+
+fn cl_wl_positive(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var n=s.len
+  if cl_wl_suffix(s:, suffix: b"rem"):
+    n-=3
+  else if cl_wl_suffix(s:, suffix: b"em") or cl_wl_suffix(s:, suffix: b"px"):
+    n-=2
+  else if cl_wl_suffix(s:, suffix: b"%"):
+    n-=1
+  let v=num_parse_f64(s.take(n))
+  return v.status==0 and f64_from_bits(v.bits)>0.0
+
+fn cl_wl_pad(s: Slice[u8], index: u32) -> bool:
+  facets no_gc, fuel
+  let part=cl_wl_token(s:, index:)
+  let t=s.tail(part.lo)
+  return cl_wl_positive(t.take(part.hi-part.lo))
+
+fn cl_wl_border(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_wl_pad(s:, index: 0): return false
+  var styled=false
+  var j: u32=0
+  while j<s.len:
+    let rest=s.tail(j)
+    let part=cl_wl_token(s: rest, index: 0)
+    if part.lo==part.hi: break
+    let t=rest.tail(part.lo)
+    let w=t.take(part.hi-part.lo)
+    if cl_wl_one(s: w, words: b"none|hidden", fold: false): return false
+    if cl_wl_one(s: w, words: b"solid|dashed|dotted|double|groove|ridge", fold: false): styled=true
+    j+=part.hi
+  return styled
+
+fn cl_wl_inset(d: Slice[u8], r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var sides: u32=0
+  for j in 0..<r.len:
+    let a=r.at(j)
+    if cl_wl_x(d:, i: a)==0: continue
+    var mask: u32=0
+    if cl_wl_in(d:, i: a, s: b"padding|padding-inline"): mask=3
+    if cl_wl_in(d:, i: a, s: b"padding-left|padding-inline-start"): mask=1
+    if cl_wl_in(d:, i: a, s: b"padding-right|padding-inline-end"): mask=2
+    if cl_wl_in(d:, i: a, s: b"border|border-inline"): mask=12
+    if cl_wl_is(d:, i: a, s: b"border-left"): mask=4
+    if cl_wl_is(d:, i: a, s: b"border-right"): mask=8
+    if mask==0: continue
+    let v=cl_wl_val(d:, i: a)
+    if cl_wl_kind(d:, i: v)==30 and mask>=4: continue
+    var set: u32=0
+    if cl_wl_kind(d:, i: v)==30 and cl_wl_num(d:, i: v)>0.0: set=mask
+    if cl_wl_kind(d:, i: v)==31:
+      let t=d.tail(cl_wl_start(d:, i: v))
+      let s=t.take(cl_wl_len(d:, i: v))
+      if mask>=4:
+        if cl_wl_border(s): set=mask
+      else:
+        var count: u32=0
+        for k in 0..<5:
+          let part=cl_wl_token(s:, index: k)
+          if part.lo==part.hi: break
+          count+=1
+        if count==1:
+          if cl_wl_pad(s:, index: 0): set=mask
+        else if cl_wl_is(d:, i: a, s: b"padding"):
+          if count>=2 and count<=4:
+            if cl_wl_pad(s:, index: 1): set=3
+            if count==4:
+              set=set&2
+              if cl_wl_pad(s:, index: 3): set=set|1
+        else if cl_wl_is(d:, i: a, s: b"padding-inline") and count==2:
+          if cl_wl_pad(s:, index: 0): set=1
+          if cl_wl_pad(s:, index: 1): set=set|2
+        else:
+          continue
+    sides=(sides&(15-mask))|set
+  return sides!=0
+
+fn cl_wl_wide(d: Slice[u8], r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var v: u32=0
+  for j in 0..<r.len:
+    let a=r.at(j)
+    if cl_wl_x(d:, i: a)!=0 and cl_wl_is(d:, i: a, s: b"width"): v=cl_wl_val(d:, i: a)
+  if cl_wl_kind(d:, i: v)!=31 or cl_warnings_width_last(d:, r:, s: b"box-sizing")!=0: return false
+  let pos=cl_wl_get(d:, r:, s: b"position")
+  let display=cl_wl_get(d:, r:, s: b"display")
+  if pos!=0 and not cl_wl_word_is(d:, i: pos, s: b"static|relative", mode: 0): return false
+  if cl_wl_word_is(d:, i: display, s: b"none", mode: 0): return false
+  let t=d.tail(cl_wl_start(d:, i: v))
+  let s=t.take(cl_wl_len(d:, i: v))
+  let q=cl_wl_trim(s)
+  if q.hi==q.lo or s[q.hi-1]!=37: return false
+  let number=cl_wl_parse(s.take(q.hi-1))
+  return number.status==0 and f64_from_bits(number.bits)==100.0 and cl_wl_inset(d:, r:)
+
+fn cl_warnings_width(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var state: Arena[u32]=arena_new(0)
+  var r: Arena[u32]=arena_new(0)
+  var p: u32=0
+  if not state.push(1): return CL_NONE
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    let parent=cl_wl_up(d:, i: i)
+    var flags=state.at(parent)
+    if cl_wl_kind(d:, i: i)==2: flags=flags&2
+    if cl_wl_kind(d:, i: i)==1:
+      r.clear()
+      let known=cl_warnings_width_rows(d:, i:, edit r:)
+      if known==CL_NONE: return CL_NONE
+      let fill=(flags&1)!=0
+      flags=flags&2
+      if known==1:
+        if fill and cl_wl_container(d:, i: i) and cl_wl_wide(d:, r:):
+          let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 2, edit seen:)
+          if duplicate==CL_NONE: return CL_NONE
+          if duplicate==0:
+            let at=p
+            p=cl_wl_begin(d:, i:, code: 2, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"`width=\x22100%\x22` with padding is wider than its parent by the padding (the width is of the content, as in CSS's `content-box`), so it runs past its parent and, on a phone, past the screen's right side: drop the width (a block or a stretched flex item fills its parent; give a `flex=1` field `min-width=0`) or say `box-sizing=\x22border-box\x22`")
+            p=cl_wl_finish(edit o:, at:, p:)
+            if p==CL_NONE: return p
+        if cl_wl_fills(d:, i:, r:, listed: flags!=0): flags=flags|1
+        if cl_wl_is(d:, i: i, s: b"list"): flags=flags|2
+    if not state.push(flags): return CL_NONE
+  return p
+
+// One reply byte. 0 unknown, 1 vertical or non-flex, 2 horizontal.
+fn cl_wl_axis_word(d: Slice[u8], s: Slice[u8], dir: bool) -> u32:
+  facets no_gc, fuel
+  var a=cl_wl_raw(d:, i: 0, s:)
+  var mode: u32=2
+  if a==0:
+    mode=0
+    var j: u32=1
+    while j<cl_wl_end(d:, i: 0):
+      if cl_wl_kind(d:, i: j)==22 and cl_wl_is(d:, i: j, s:):
+        a=j
+        break
+      j=cl_wl_end(d:, i: j)
+  if a==0:
+    if dir: return 2
+    return 1
+  let i=cl_wl_val(d:, i: a)
+  if dir:
+    if cl_wl_word_is(d:, i:, s: b"row|row-reverse|initial|unset", mode:): return 2
+    if cl_wl_word_is(d:, i:, s: b"column|column-reverse", mode:): return 1
+  else:
+    if cl_wl_word_is(d:, i:, s: b"block|grid|initial|unset", mode:): return 1
+    if cl_wl_word_is(d:, i:, s: b"flex", mode:): return 2
+  return 0
+
+fn cl_warnings_horizontal_flex(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if o.len==0: return CL_NONE
+  var v=cl_wl_axis_word(d:, s: b"display", dir: false)
+  if v==2: v=cl_wl_axis_word(d:, s: b"flex-direction", dir: true)
+  o[0]=as_u8(v)
+  return 1

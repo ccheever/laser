@@ -8,11 +8,21 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters','effects') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','animation','sockets') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
-    if focus=='sun':
+    if focus=='sockets':
+        from sockets.oracle import driver
+    elif focus=='animation':
+        from animation.oracle import driver
+    elif focus=='models':
+        from models.oracle import driver
+    elif focus=='visibility':
+        from visibility.oracle import driver
+    elif focus=='geometry':
+        from geometry.oracle import driver
+    elif focus=='sun':
         from sun.oracle import driver
     elif focus=='effects':
         from effects.oracle import driver
@@ -52,10 +62,13 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters','effects'):
+    if focus in (None,'clusters','effects','geometry','visibility','models','animation','sockets'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
+    if focus in ('animation','sockets'):
+        flags.extend(['--extern','exact_game_clips='+libs['exact_game_clips']])
+        flags.extend(['--extern','exact_game_clips_indexed='+libs['exact_game_clips_indexed']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
         return flags
@@ -179,7 +192,7 @@ def replay(code,tests):
         ('roughness: 0x3f000000','roughness: 0x3f000001'),
         ('v.mask=v.mask|128','v.mask=v.mask|64'),
         ('gd_fnv1a(b"ModelLook")','gd_fnv1a(b"modelLook")'),
-        ('if (over.mask&2)!=0','if (over.mask&2)==0'),
+        ('if (over.mask&2)!=0: m.metallic=over.metallic','if (over.mask&2)==0: m.metallic=over.metallic'),
         ('row.read_u32_le(26)','row.read_u32_le(22)'),
         ('bits<=0x3f800000','bits<0x3f800000'),
         ('gm_v3_dot(a: v, b: v)>zero','gm_v3_dot(a: v, b: v)>=zero'),
@@ -232,6 +245,8 @@ if mode=='bench':
         measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
     elif focus=='clusters':
         measure(run,work,driver.base,src,harvest(),'144384 point and spot illuminance samples')
+    elif focus=='geometry':
+        measure(run,work,driver.base,src,harvest(),'96 boulders across three subdivision levels')
     else:
         measure(run,work,oracle,src)
     sys.exit()

@@ -6,7 +6,13 @@ api.memory.grow(1);
 const names = Object.keys(api).filter(name => name.startsWith("laser_test_web_"));
 for (const name of names) {
   new Uint8Array(api.memory.buffer)[pos] = 0;
-  if (api[name](pos) || new Uint8Array(api.memory.buffer)[pos] !== 1) {
+  let status;
+  try {
+    status = api[name](pos);
+  } catch (cause) {
+    throw new Error(name, { cause });
+  }
+  if (status || new Uint8Array(api.memory.buffer)[pos] !== 1) {
     throw new Error(name);
   }
 }

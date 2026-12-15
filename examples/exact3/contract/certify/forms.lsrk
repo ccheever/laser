@@ -105,15 +105,35 @@ fn cc_floor(x,d: cv_Wide) -> cv_Wide:
 		return cv_neg(cv_add(l: q, r: cv_small(1)))
 	return cv_floor(x:, divisor: d)
 
+fn cc_min(x: cv_Wide) -> bool:
+	facets no_gc, fuel
+	return x.hi==cv_SIGN and x.lo==0
+
+// Signed l - r with Rust's overflow condition.
+fn cc_minus(l,r: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	let n=cv_neg(r)
+	let x=cv_plus(l:, r: n, signed: false)
+	let over=((l.hi^r.hi)&(l.hi^x.hi))>=cv_SIGN
+	return cv_Wide(hi: x.hi, lo: x.lo, bad: over or l.bad or r.bad)
+
+fn cc_tighter(edit h: Slice[u32],at: u32,b: cv_Wide,upper: bool) -> u32:
+	facets no_gc, fuel
+	if at==0: return cc_save(edit h:, x: b)
+	let old=cc_w(h:, a: at)
+	if upper and cv_less(l: b, r: old): return cc_save(edit h:, x: b)
+	if not upper and cv_less(l: old, r: b): return cc_save(edit h:, x: b)
+	return at
+
+// infer_bounds reads every inequality before form_bounds looks up the
+// domain. For a negative coefficient it evaluates -rhs, then - c, then
+// -c; a debug overflow in the earliest such row panics. Rows are kept
+// newest first, so the last fault seen is the earliest in Rust's order.
 fn cc_infer(edit h: Slice[u32],st,name: u32) -> u32:
 	facets no_gc, fuel
-	let d=cc_find(h:, rows: h[st], name:)
-	if d==0: return 0
 	var lo: u32=0
 	var hi: u32=0
-	if h[d+3]!=0:
-		lo=h[h[d+3]]
-		hi=h[h[d+3]+1]
+	var fault: u32=0
 	var it=h[st+1]
 	while it!=0 and h[2]==0:
 		let row=h[it]
@@ -122,12 +142,21 @@ fn cc_infer(edit h: Slice[u32],st,name: u32) -> u32:
 			let c=cc_w(h:, a: h[term+1])
 			let rhs=cc_w(h:, a: h[row])
 			if c.hi>=cv_SIGN:
-				let b=cc_floor(x: cv_add(l: cv_add(l: cv_neg(rhs), r: cv_neg(c)), r: cv_neg(cv_small(1))), d: cv_neg(c))
-				if lo==0 or cv_less(l: cc_w(h:, a: lo), r: b): lo=cc_save(edit h:, x: b)
-			else:
-				let b=cc_floor(x: rhs, d: c)
-				if hi==0 or cv_less(l: b, r: cc_w(h:, a: hi)): hi=cc_save(edit h:, x: b)
+				let t=cc_minus(l: cv_neg(rhs), r: c)
+				if cc_min(rhs): fault=2
+				else:
+					if t.bad: fault=3
+					else:
+						if cc_min(c): fault=2
+						else: lo=cc_tighter(edit h:, at: lo, b: cc_floor(x: cv_add(l: t, r: cv_neg(cv_small(1))), d: cv_neg(c)), upper: false)
+			else: hi=cc_tighter(edit h:, at: hi, b: cc_floor(x: rhs, d: c), upper: true)
 		it=h[it+1]
+	if fault!=0: return cc_panic(edit h:, code: fault)
+	let d=cc_find(h:, rows: h[st], name:)
+	if d==0: return 0
+	if h[d+3]!=0:
+		lo=cc_tighter(edit h:, at: lo, b: cc_w(h:, a: h[h[d+3]]), upper: false)
+		hi=cc_tighter(edit h:, at: hi, b: cc_w(h:, a: h[h[d+3]+1]), upper: true)
 	return cc_pair(edit h:, a: lo, b: hi)
 
 fn cc_range(edit h: Slice[u32],a,b: cv_Wide) -> u32:
@@ -146,12 +175,15 @@ fn cc_span(edit h: Slice[u32],v: u32,st: u32) -> u32:
 		let coeff=cc_w(h:, a: h[p+1])
 		let a=cv_times(l: cc_w(h:, a: h[iv]), r: coeff)
 		let b=cv_times(l: cc_w(h:, a: h[iv+1]), r: coeff)
+		// The first failed variable ends the walk, as `?` does.
+		if a.bad or b.bad: return 0
 		if cv_less(l: a, r: b):
 			lo=cv_add(l: lo, r: a)
 			hi=cv_add(l: hi, r: b)
 		else:
 			lo=cv_add(l: lo, r: b)
 			hi=cv_add(l: hi, r: a)
+		if lo.bad or hi.bad: return 0
 		p=h[p+2]
 	return cc_range(edit h:, a: lo, b: hi)
 
@@ -167,14 +199,22 @@ fn cc_arith(edit h: Slice[u32],st,op,x,y: u32) -> u32:
 	facets no_gc, fuel
 	if h[x]!=1 or h[y]!=1: return cc_error(edit h:, t: b"non-int")
 	if cc_fi(edit h:, st:, v: x)==0 or cc_fi(edit h:, st:, v: y)==0: return 0
+	// Rust bounds the written operands in order and stops at the first
+	// failure; multiplication then puts the variable side first.
+	let msg=b"cannot prove binary64 safe-integer bound \xc2\xb1(2^53 - 1)"
+	let sx=cc_span(edit h:, v: x, st:)
+	if sx==0 or h[2]!=0: return cc_error(edit h:, t: msg)
+	let sy=cc_span(edit h:, v: y, st:)
+	if sy==0 or h[2]!=0: return cc_error(edit h:, t: msg)
 	var a=x
 	var b=y
+	var l=sx
+	var r=sy
 	if op==2 and h[y+2]!=0:
 		a=y
 		b=x
-	let l=cc_span(edit h:, v: a, st:)
-	let r=cc_span(edit h:, v: b, st:)
-	let msg=b"cannot prove binary64 safe-integer bound \xc2\xb1(2^53 - 1)"
+		l=sy
+		r=sx
 	if not cc_safe(h:, p: l) or not cc_safe(h:, p: r): return cc_error(edit h:, t: msg)
 	let al=cc_w(h:, a: h[l])
 	let ah=cc_w(h:, a: h[l+1])

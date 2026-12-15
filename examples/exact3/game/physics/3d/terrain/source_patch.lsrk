@@ -1,0 +1,114 @@
+// A face is nine vertex words, seven (ordinal, exposed) pairs, then
+// three (across, fan count) rows followed by their XYZ points.
+record P3SourceLayout:
+	status: u32
+	count: u32
+	vertices: u32
+	triangles: u32
+	words: u32
+
+@export_abi
+fn p3_source_layout(src: Slice[u32]) -> P3SourceLayout:
+	facets fuel
+	var layout=P3SourceLayout(status: 7, count: 0, vertices: 0, triangles: 0, words: 0)
+	if src.len==0 or src[0]==0: return layout
+	let count=src[0]
+	let end=as_u64(src.len)
+	var at: u64=1
+	var ghosts: u64=0
+	for i in 0..<count:
+		at=at+23
+		for j in 0..<3:
+			if at+2>end: return layout
+			let across=src[as_u32(at)]
+			if across>1: return layout
+			let extra=as_u64(across)+as_u64(src[as_u32(at)+1])
+			at=at+2+3*extra
+			ghosts=ghosts+extra
+	if at!=end: return layout
+	layout.count=count
+	layout.vertices=as_u32(3*as_u64(count)+ghosts)
+	layout.triangles=as_u32(as_u64(count)+ghosts)
+	let words=p3_mesh_words(n: layout.vertices, t: layout.triangles)
+	layout.status=8
+	if words>4294967295: return layout
+	layout.words=as_u32(words)
+	layout.status=0
+	return layout
+
+fn p3_source_ghost(edit s: Slice[u32], m: P3Mesh, v, index, tri: u32, p: GMV3) -> u32:
+	let end=p3_mesh_put(edit s:, at: m.vertices.start+3*index, p:)
+	let a=m.triangles.start+3*tri
+	s[a]=v
+	s[a+1]=v
+	s[a+2]=index
+	return tri+1
+
+@export_abi
+fn p3_source_patch(src: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	let layout=p3_source_layout(src)
+	if layout.status!=0: return layout.status
+	let count=layout.count
+	if s.len<layout.words or tmp.len<2*count: return 8
+	let n=p3_mesh_normal(a: p3_mesh_vec(s: src, at: 1), b: p3_mesh_vec(s: src, at: 4), c: p3_mesh_vec(s: src, at: 7))
+	if gm_v3_eq(a: n, b: gm_v3_zero()): return 4
+	for j in 0..<layout.words: s[j]=0
+	s[0]=layout.vertices
+	s[1]=layout.triangles
+	s[2]=1
+	s[3]=2*count-1
+	let eps: f32=1.0e-6
+	s[4]=f32_to_bits(eps)
+	let m=p3_mesh_view(s)
+	let list=m.incident.start+layout.vertices+1
+	var low=f32_from_bits(0x7f800000)
+	var high=f32_from_bits(0xff800000)
+	var lo=gm_v3_splat(low)
+	var hi=gm_v3_splat(high)
+	var at: u32=1
+	var ghost=count
+	var vertex=3*count
+	var used: u32=0
+	for i in 0..<count:
+		tmp[i]=i
+		let end=p3_mesh_put(edit s:, at: m.normals.start+3*i, p: n)
+		var mask: u32=0
+		for j in 0..<6:
+			if src[at+10+2*j]==0: mask=mask|(1<<j)
+		s[m.interior.start+i]=mask
+		let points=at
+		at=at+23
+		for j in 0..<3:
+			let v=3*i+j
+			let p=p3_mesh_vec(s: src, at: points+3*j)
+			let next=p3_mesh_put(edit s:, at: m.vertices.start+3*v, p:)
+			lo=p3_mesh_min(a: lo, b: p)
+			hi=p3_mesh_max(a: hi, b: p)
+			let dot=gm_v3_dot(a: p, b: n)
+			low=gm_min(a: low, b: dot)
+			high=gm_max(a: high, b: dot)
+			s[m.triangles.start+v]=v
+			s[m.neighbors.start+v]=0xffffffff
+			s[m.incident.start+v]=used
+			s[list+used]=i
+			used=used+1
+			let across=src[at]
+			let fan=src[at+1]
+			at=at+2
+			for k in 0..<across+fan:
+				if k<across:
+					s[m.neighbors.start+v]=ghost
+				else:
+					s[list+used]=ghost
+					used=used+1
+				ghost=p3_source_ghost(edit s:, m:, v:, index: vertex, tri: ghost, p: p3_mesh_vec(s: src, at:))
+				vertex=vertex+1
+				at=at+3
+	for i in 3*count..<layout.vertices+1: s[m.incident.start+i]=used
+	s[m.spans.start]=f32_to_bits(low)
+	s[m.spans.start+1]=f32_to_bits(high)
+	let after=p3_mesh_put(edit s:, at: 5, p: lo)
+	let written=p3_mesh_put(edit s:, at: after, p: gm_v3_add(a: hi, b: gm_v3_zero()))
+	let nodes=p3_mesh_tree(edit s:, m:, edit tmp:, count:, root: 0)
+	return 0

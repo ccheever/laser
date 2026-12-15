@@ -1,0 +1,80 @@
+decoration	if mode<3: return sc_css(mode:,s:)	if mode<3: return sc_css(mode: 1,s:)
+snap	sc_axes(id)|sc_flag	sc_axes(id)|2|sc_flag
+align	sc_along(value: id,vertical: true)	sc_along(value: id,vertical: false)
+touch	sc_locate(rows: sc_values(b"TouchAction")	sc_locate(rows: sc_values(b"ScrollSnapAlign")
+pinch	sc_pinch(id),mask: 256	sc_pinch(id),mask: 0
+pans	return sc_pans(id)|	return id|
+features	return sc_font_parse(s:,axes:,edit pairs:)	return sc_font_parse(s:,axes: true,edit pairs:)
+variations	return sc_font_parse(s:,axes:,edit pairs:)	return sc_font_parse(s:,axes: false,edit pairs:)
+fontCSS	return sc_font_css(pairs:,axes:,edit dst:)	return sc_font_css(pairs:,axes: false,edit dst:)
+get	return sc_font_get(pairs:,tag:)	return sc_font_get(pairs:,tag: 0)
+fromAxes	return sc_from_axes(src:,edit pairs:)	return sc_from_axes(src: src.take(0),edit pairs:)
+search	if keys[mid]==id:	if keys[mid]!=id:
+found	0x100000000|as_u64(mid)	0x200000000|as_u64(mid)
+insert	return as_u64(lo)	return as_u64(hi)+1
+heading	level<1: return 2	level<=1: return 2
+role	b: b"heading"): return 0	b: b"Heading"): return 0
+link	return href.len>0	return href.len>=0
+value	role:,has_value: present	role:,has_value: not present
+switch	return 0xffc00003ffc00002	return 0xffc00002ffc00003
+fileSize	x: 347.0,y: 25.0	x: 346.0,y: 25.0
+progressSize	x: 160.0,y: 16.0	x: 160.0,y: 17.0
+mark	return 0xffc00001ffc00001	return 0x4248000042480000
+option	text and sc_eq(a: tag,b: b"option")	text or sc_eq(a: tag,b: b"option")
+label	sep=p!=0	sep=p==0
+labelGap	if sep: p=num_byte(edit dst:,pos: p,c: 32)	if sep: p=num_byte(edit dst:,pos: p,c: 33)
+defaultMax	high,fallback: 100.0	high,fallback: 101.0
+min	if b<a: b=a	if b>a: b=a
+zero	f64_to_bits(a)&f64_to_bits(b)	f64_to_bits(a)|f64_to_bits(b)
+any	pattern: b"any"): dst[2]=0.0	pattern: b"any"): dst[2]=1.0
+step	if delta>0.0: dst[2]=delta	if delta>=0.0: dst[2]=delta
+lower	if v<low: return low	if v<low: return high
+upper	if v>high: return high	if v>high: return low
+invalid	not (low<=high): return false	not (low<high): return false
+fallback	low+(high-low)/2.0	low+(high-low)/3.0
+round	(clamped-low)/step+0.5	(clamped-low)/step+0.4
+backstep	if snapped>high: snapped-=step	if snapped>=high: snapped-=step
+progress	if b<=0.0: b=1.0	if b<0.0: b=1.0
+fraction	return value/high	return high/value
+maxLength	limit<0 or as_u64(limit)>maxIndex	limit<=0 or as_u64(limit)>maxIndex
+textarea	sc_eq(a: tag,b: b"textarea"): return limit	sc_eq(a: tag,b: b"textarea"): return -1
+scalar	if used>limit: break	if used>=limit: break
+unicode	if c>65535: return 2	if c>65535: return 1
+prefix	prefix+=ks_pt_units(as_u32(old))	prefix+=1
+suffix	suffix+=ks_pt_units(old)	suffix+=1
+changed	p!=before.len or p!=after.len	p!=before.len and p!=after.len
+boundary	if offset<=start: return offset	if offset<start: return offset
+inside	if offset<oldEnd: return start	if offset<=oldEnd: return start
+saturate	if shift>0xffffffff-newEnd: return 0xffffffff	if shift>0xffffffff-newEnd: return 0
+clamp	if a>=b or a>=len: return 0	if a>b or a>=len: return 0
+trim	if end>len: end=len	if end>len: end=0
+before	b: as_u32(bounds>>32),len: change[3]	b: as_u32(bounds>>32),len: change[4]
+after	ks_pt_clamp(a:,b:,len: change[4])	ks_pt_clamp(a:,b:,len: change[3])
+collapse	white!=1 and white!=4	white!=2 and white!=4
+preserve	white==3: marks[at]=2	white==3: marks[at]=1
+zwsp	c!=8203): marks[pending]=1	c==8203): marks[pending]=1
+glyph	marks[at]=3	marks[at]=1
+lineHeight	if present!=0: return f32_from_bits(bits)	if present==0: return f32_from_bits(bits)
+limit	clamp==0 or count<as_u64(clamp)	clamp==0 or count<=as_u64(clamp)
+growth	line[8]+= (line[1]-line[4])	line[8]+= (line[1]+line[4])
+trailing	line[3]+=w	line[3]=w
+wrap	if limited and line[0]>0.0 and line[0]+w>limit:	if limited and line[0]>0.0 and line[0]+w<limit:
+split	if split and limited and width>limit	if not split and limited and width>limit
+breaks	white!=2 and white!=4 and meta[8]!=1	white!=2 and white!=4 and meta[8]!=0
+baseline	height*baseline	height+baseline
+inline	let boxH=f32_from_bits(runs[p+9])	let boxH=f32_from_bits(runs[p+8])
+first	if j==first: left=	if j!=first: left=
+last	if j==last: right=	if j!=last: right=
+space	line[3]+=w	line[3]-=w
+empty	if not any: return 0	if not any: return 1
+cap	line[7]-0.7*size	line[7]-0.6*size
+oldValue	old=values[at]	old=keys[at]
+shiftKey	keys[i]=keys[i+1]	keys[i]=keys[i]
+shiftValue	values[i]=values[i+1]	values[i]=values[i]
+addKey	keys[i]=keys[i-1]	keys[i]=keys[i]
+addValue	values[i]=values[i-1]	values[i]=values[i]
+replaceValue	else: values[at]=value	else: values[at]=old
+absent	else if value!=SC_NONE:	else if value==SC_NONE:
+capacity	count==keys.len or count==values.len	count==keys.len and count==values.len
+spelling	first+=sc_len(sc_child(p: rows,i:))	first+=1
+nameCount	id>=sc_len(rows): return 0	id>sc_len(rows): return 0

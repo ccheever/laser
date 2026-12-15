@@ -1,0 +1,35 @@
+// Once a fragment fails, no subsequent write may turn its refusal into
+// a successful length. The caller discards the entire private destination.
+fn web_controls_put(edit d: Slice[u8], edit p: i64, s: Slice[u8]) -> bool:
+	facets fuel
+	if p<0: return false
+	let pos=as_u32(p)
+	if pos>d.len or s.len>d.len-pos:
+		p=-1
+		return false
+	for i in 0..<s.len: d[pos+i]=s[i]
+	p=p+as_i64(s.len)
+	return true
+
+fn web_controls_decimal(edit d: Slice[u8], edit p: i64, n: u32) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var at: u32=10
+	var v=n
+	while at>0:
+		at=at-1
+		digits[at]=as_u8(v%10)+48
+		v=v/10
+		if v==0: break
+	return web_controls_put(edit d:, edit p:, s: digits.as_slice().tail(at))
+
+fn web_controls_early(h: WebControlsState) -> bool:
+	return h.selected and h.text and not h.fresh_only
+
+fn web_controls_text_only(h: WebControlsState) -> bool:
+	return h.text and not h.general_events and not h.checked and not h.range and not h.calendar and not h.select and not h.editable
+
+fn web_controls_write(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
+	if not h.text_writer: return web_controls_put(edit d:, edit p:, s: b"n.value=n.model;")
+	if h.range: return web_controls_put(edit d:, edit p:, s: b"if(n.type==='range')n.value=n.model;else writeTextarea(n,n.model);")
+	return web_controls_put(edit d:, edit p:, s: b"writeTextarea(n,n.model);")

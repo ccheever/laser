@@ -6,8 +6,10 @@ fn gs_edge(x: f32, limit: u32) -> u32:
 	let v=x-half
 	if not (v>0.0): return 0
 	let wide=f32_to_f64(v)
-	let bound=i64_to_f64(as_i64(limit))
-	if wide>=bound: return limit
+	let bound=f32_to_f64(f64_to_f32(u32_to_f64(limit)))
+	if wide>=bound:
+		if bound==4294967296.0: return 4294967295
+		return as_u32(f64_to_i64_sat(bound))
 	let base=f64_to_i64_sat(wide)
 	if i64_to_f64(base)<wide: return as_u32(base)+1
 	return as_u32(base)

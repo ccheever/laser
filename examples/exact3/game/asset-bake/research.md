@@ -208,3 +208,56 @@ A stock comparison reproduced the scene-text timeout. The stock
 limits target passed 16 tests and failed one. The latest coordination
 merge includes compiler 9d7587d8. Counts in evidence.json from earlier
 pins describe historical stages only. Verification is in progress.
+
+### From sheets to model imports
+
+The stock sprite fixture drives the Aseprite parser and boundary
+calculations. The time and motion probes extract private Rust code
+verbatim from the pin. Metadata and time values use a flat buffer so
+the reader and all K consumers see the same offsets. Scratch ABI glue
+still projects records. The tree traversal uses an explicit stack and
+stores both local and world matrices. Motion curves, palette assembly
+and the enclosing bake transaction still execute Rust.
+
+A mutation removed model-clips from the publication stream. The first
+fixture set lacked clips. The added case carries a genuine clip. The
+sheet probes now observe the speculative storage request as well as
+the resulting pixels. The previous comparison missed a mutation that
+requested allocation even with RefusedAfterHeld disabled.
+
+### Geometry and animation
+
+The rigid importer now consumes descriptor rows and world matrices,
+grouping into direct output ranges. The asset lane's unchanged model
+writer produces and validates the record. The 34 geometry vectors
+include hostile GLBs, winding, normalized colours and relative UV
+pictures. The sampler harness extracts the stock curve loop. Its 45
+cases compare per-key bits, errors and tangent scaling. The K adapter
+still receives typed loans and the animation caller assembles clips
+in Rust. These are focused results pending whole-suite verification.
+
+### Motion records and examples
+
+The skin palette compares joint and inverse bind pairs before a stable
+node sort. The inverse permutation maps each skin index to its final
+palette entry. A four-byte packed joint vector precedes four binary32
+weights. The unmodified asset animation writer and skeleton composition,
+math vector operations, indexed clips reader and clips interpolation
+are joined by the harness. Math definitions come from the indexed
+clips lane's generated vendor copy. Rust still projects public records
+and gathers the example's input streams, including the arm fixture.
+
+### Update 5 compatibility
+
+The indexed sampler carries its own version of the clips cursor.
+Use that whole dependency set for this graph. A direct join to current
+clips produced LSR0105, since its window fields have widened. The
+vendored snapshot directories are unmodified. The asset record and
+facts sources were refreshed from the coordination merge. Compiler
+91ed8193 failed the Lean gate on base_scale10, gm_large_angle and
+gci_curve. The graph bypasses the two unused angle constructors.
+proof_fallback.lsrk holds two local stand-ins for the decimal
+scaler and the cursor read loop. The rest of the indexed sampler,
+its interpolation, and the decimal arithmetic remain upstream.
+The direct examples passed four cases with the upstream bodies.
+Run the complete check to measure the replacement bodies.

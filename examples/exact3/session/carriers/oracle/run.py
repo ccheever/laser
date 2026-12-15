@@ -1,0 +1,130 @@
+import json, os, platform, shutil, subprocess, sys
+from pathlib import Path
+
+env = os.environ
+root = Path.cwd()
+build = Path(env["CARGO_TARGET_DIR"]).resolve() / "carriers"
+build.mkdir(exist_ok=True, parents=True)
+laser = env["LASER"]
+tree = Path(env["RUST_TREE"]).resolve()
+evidence = dict(host=platform.platform(),rust_pin=env["EXACT3_PIN"],compiler_pin=env["K_PIN"],
+                rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+stage = {}
+def run(*cmd, cwd=build, expect=True):
+    args = list(map(str,cmd))
+    name = " ".join(args).replace(laser,"$LASER").replace(str(build),"$BUILD").replace(str(root),"$GROUP")
+    stage.setdefault("commands",[]).append(name)
+    print(name,flush=True)
+    result = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    if (result.returncode == 0) != expect:
+        print(result.stdout[-2500:],result.stderr[-2500:])
+        raise RuntimeError(name)
+    return result.stdout
+
+def sources():
+    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split() if not p.startswith("vendor/"))
+
+def compile_k():
+    global stage
+    stage = evidence["rung1"] = {}
+    (build/"channel.lsrk").write_text(sources())
+    shutil.copy("../types.lsrk",build)
+    vendor=Path("vendor/base/text.lsrk")
+    matched=[p.parent.name for p in sorted(Path("../../base/snapshot").glob("*/text.lsrk")) if p.read_bytes()==vendor.read_bytes()]
+    assert matched
+    print("text.lsrk matches",matched)
+    stage["base"]=matched
+    shutil.copy(vendor,build)
+    for target in ("native64","wasm32"):
+        data=json.loads(run(laser,"verify","channel.lsrk","--lean","--target="+target,"--json"))
+        assert data["ok"] and data["lean_certify_ok"]
+        n=data["lean_approved_sites"]
+        stage[target]=dict(approved=n,residual=data["lean_total_sites"]-n)
+    run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a")
+    run(laser,"build","channel.lsrk","--lean","--release","--target=wasm32","-o","channel.wasm")
+
+def reference():
+    src=(tree/"session/src/carried.rs").read_text()
+    def between(a,b):
+        return src[src.index(a):src.index(b,src.index(a))]
+    # Compile the private wake methods verbatim against opaque callback payloads.
+    (build/"private.rs").write_text("impl Carried {\n"+between("    pub fn set_wake","    pub fn receive")+"}\n"+
+        between("#[derive(Default)]\nstruct Inbox","    fn put(&self")+"}\n")
+    shutil.copy("oracle/wake.rs",build)
+    run("rustc","-Awarnings","--edition=2021","-O","wake.rs","-L.","-lstatic=carrier","-o","wake")
+    return run("./wake")
+
+def replay(vectors):
+    # Used by the lead's runpy renderer.
+    import runpy
+    return runpy.run_path("oracle/render.py")["wake_tests"](vectors)
+
+def suite():
+    global stage
+    stage = evidence["rung2"] = {}
+    v=reference()
+    if sys.argv[1:]==["bench"]:
+        print(run("./wake","bench"))
+        return
+    path=Path("oracle/wake.tsv")
+    if sys.argv[1:]==["record"]: path.write_text(v)
+    assert path.read_text()==v
+    stage["wake_vectors"]=len(v.splitlines())
+    from render import replay
+    src=(tree/"session/src/carried.rs").read_text()
+    (build/"body.rs").write_text(src[src.index("/// Development observation"):src.index("    /// Open a hostless")]+"}\n")
+    shutil.copy("oracle/trace.rs",build)
+    run("rustc","-Awarnings","--edition=2021","trace.rs","-o","trace")
+    trace=run("./trace")
+    path=Path("oracle/trace.tsv")
+    if sys.argv[1:]==["record"]: path.write_text(trace)
+    assert trace==path.read_text()
+    stage["events"]=len(trace.splitlines())-trace.count("#")
+    code=sources()+"\n"+replay()
+    (build/"tests.lsrk").write_text(code)
+    result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--json"))
+    assert result["ok"] and result["passed"]==code.count("pub fn test_")
+    assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    stage.update(passed=result["passed"],arms=result["arms"])
+    run(laser,"build","tests.lsrk","--lean","--release","--target=wasm32","-o","tests.wasm")
+    stage["wasm"]=int(run("node",root/"oracle/wasm.js","tests.wasm"))
+    assert stage["wasm"]==result["passed"]
+    shutil.copy("oracle/compare.rs",build)
+    run("rustc","--edition=2021","-O","compare.rs","-L.","-lstatic=carrier","-o","compare")
+    valid,invalid=map(int,run("./compare").split())
+    stage["generated"]=dict(valid=valid,invalid=invalid)
+    assert valid+invalid==1000000
+    stage["rejected"]=[]
+    # Use compact deterministic traces for the seeds. The two large storm
+    # cases exercise queue pressure once per arm above.
+    import re
+    compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
+    for i,line in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        label,old,new=line.split("\t")
+        assert code.count(old)==1,(label,code.count(old))
+        filename=f"seed_{i}.lsrk"
+        (build/filename).write_text(compact.replace(old,new))
+        result=json.loads(run(laser,"test",filename,"--pilot-fuel","200000000","--json",expect=False))
+        assert result["failed"]>0 and not result["fuel_exhausted"],label
+        stage["rejected"].append(label)
+    from adapter.probe import probe
+    stage["adapter_skips"]=probe(tree,build,run)
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+if __name__=="__main__":
+    compile_k()
+    if sys.argv[1:] not in (["build"],["pipe"]): suite()
+    if not sys.argv[1:] or sys.argv[1:]==["pipe"]:
+        from adapter.integration import integrated
+        # The test-only unmatched seed lives outside the product module.
+        overlay=build/"adapter"
+        overlay.mkdir(exist_ok=True)
+        for f in ("types.lsrk","text.lsrk"):
+            shutil.copy(build/f,overlay)
+        (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
+        run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
+        if sys.argv[1:]:
+            from adapter.pipe import run as run_pipe
+            run_pipe(tree,overlay,build.parent)
+        elif not integrated(tree,overlay,evidence):
+            raise SystemExit(1)
