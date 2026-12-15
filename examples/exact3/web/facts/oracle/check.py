@@ -48,6 +48,8 @@ def build():
             upstream = base/version/path.name
         if path.read_bytes() != upstream.read_bytes():
             raise ValueError(f'{path} differs from {upstream}')
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shutil.copyfile('vendor/base/006/digest.lsrk',work/'digest.lsrk')
     src = work/'webfacts.lsrk'
     src.write_text(module(Path('.')))
     stage['sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -78,7 +80,11 @@ def compare():
         '-L',work,'-lstatic=webfacts','-o',work/'compare',env=dict(env,BINDINGS=str(work/'webfacts.rs')))
     yes,no = map(int,run(work/'compare','2100000').split())
     assert yes+no==2100000 and min(yes,no)>=1000000
-    stage['generated'] = dict(seed='7acc98b144ca29d1',marked=yes,unmarked=no)
+    stage['generated'] = dict(seed='7acc98b144ca29d1',marked=yes,unmarked=no,branch_variants=yes)
+    stage['skip_refused'] = []
+    for name in ['mark','guard','branch']:
+        run(work/'compare','100',name,reject=True,cwd=work)
+        stage['skip_refused'].append(name)
 
 
 def tests(src):
@@ -103,7 +109,14 @@ def tests(src):
         ('return suffix','last.op!=40','last.op!=39'),
         ('reuse','if guards[test]==0:', 'if guards[test]>=0:'),
         ('room','if dst.len-used<3:', 'if dst.len-used<=3:'),
-        ('guard body','dst[n+3]=7','dst[n+3]=8')]
+        ('guard body','dst[n+3]=7','dst[n+3]=8'),
+        ('timer order','row=ids[index]','row=index'),
+        ('style demand','return choice or length','return choice and length'),
+        ('live path','if ordinal==PLAN_NONE: return true','if ordinal==PLAN_NONE: return false'),
+        ('route map','if id==region: return','if id!=region: return'),
+        ('map hash','v: as_u64(size)','v: as_u64(id)'),
+        ('component exclusion','kind!=1 or component[i]==0','kind!=1 or component[i]!=0'),
+        ('child identity','rows[used+3]=i','rows[used+3]=kind')]
     path = work/'seeded.lsrk'
     stage['refused'] = []
     for label, good, bad in faults:

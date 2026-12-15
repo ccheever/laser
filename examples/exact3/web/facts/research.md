@@ -25,3 +25,14 @@ counts publish output. Tests include an alias cycle, false and true
 variants of each reserved name, non-Boolean fields and strict prefixes.
 They do not reproduce the optional bake executable or the surrounding
 publication fixtures. Neither Rust test file is counted as replayed.
+
+The plan view slice uses a retained sorted child index. K constructs it
+by heap sort in the caller's reserved words. Queries use a lower bound
+and return IDs for exactly one table and key. The upstream component
+flag is still a plan input. The differential obtains it from Exact3,
+and unmodified children_all independently tests it. A synthetic
+component between two ordinary regions exercises preservation of IDs.
+The route name guard's unmatched decision is an input until the regions
+group supplies its implementation. ConstantDerives uses the exact-plan
+little-endian writer and the current base SHA-256 module. An empty map
+does not hash the empty message. Its digest is all zeroes.

@@ -29,8 +29,8 @@ publication tests as replayed.
 
 Run `./check.sh` with the environment in the parent README for Rust
 differential checks, Lean, K replay, Wasm and seeded faults. `./check.sh k`
-uses committed vectors without the Rust checkout. The first harness has
-531 lines of code plus 53 JSON lines and no integration adapter.
+uses committed vectors without the Rust checkout. The harness has
+902 lines of code plus 85 JSON lines and no integration adapter.
 
 Supply a single byte store and word arrays. A byte span is an offset and
 length. Derives use two spans for name and body. Resources use one span
@@ -42,3 +42,32 @@ a region ID, a Boolean and a derive ID. On its first occurrence, call
 web_baked_guard with that Boolean and derive ID. Its last nine bytes
 encode the constant body (three) and reference (six). The prefix is the
 derive name. Discard output on a negative result.
+
+## Selection and indexes
+
+Import the WebPlan, WebTimers and WebRouterCache descriptors from the
+shared file. web_plan_new takes a plan handle and fresh timer and facts
+handles. web_plan_selection and web_plan_projection take the source
+descriptor, a new owner for the output and, in projection, the booted
+plan handle. The returned descriptor has no source map. The projection
+drops the source router cache. Reissue timer rows in selection order
+including repeats, with a separate presence bit for an empty selection.
+
+For web_plan_baked_path the nodes are pairs of parent ID and arm ID.
+Region rows contain parent ID, arm ID, first arm, arm count and baked
+ordinal. The arms array gives each arm's region. Use 0xffffffff for
+absent nodes, arms and ordinals. web_plan_view_nodes returns original
+indices in source order. web_plan_route_arm borrows sorted pairs and
+the unmatched-name decision from the regions owner.
+
+For web_plan_children_index concatenate the parent and arm pairs for
+nodes, regions, uses and slots. Supply the four counts and one component
+flag per region from exact-plan. Output is sorted in place in the reserved
+word slice and contains the key, table ordinal and source ID. Retain the
+returned word count for all later web_plan_children calls. The resulting
+IDs remain in input order within a table and key. The publication owns
+and frees the backing slices. A negative count never publishes a prefix.
+
+web_constants_hash takes strictly increasing (derive ID, offset, length)
+triples and an immutable UTF-8 byte store. It returns 32 when the digest
+is available and 0 on invalid input or insufficient space.

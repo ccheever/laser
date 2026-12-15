@@ -10,14 +10,14 @@
       "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
     ],
-    "sha256": "2c510e492d6d6b74c28d55ca92759c369b2bb0f38dbd76e441b176dd821889d2",
+    "sha256": "d02bf5deb06349f8a86f3c88f8bf61d833c2ac62558a4d3ef130cf06b3fc72ce",
     "native64": {
-      "approved": 482,
-      "residual": 172
+      "approved": 701,
+      "residual": 275
     },
     "wasm32": {
-      "approved": 482,
-      "residual": 172
+      "approved": 701,
+      "residual": 275
     }
   },
   "rung2": {
@@ -28,9 +28,19 @@
       "$TMPDIR/original",
       "rustc --edition=2021 -Cpanic=abort -O $TMPDIR/compare.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=webfacts -o $TMPDIR/compare",
       "$TMPDIR/compare 2100000",
+      "$TMPDIR/compare 100 mark",
+      "$TMPDIR/compare 100 guard",
+      "$TMPDIR/compare 100 branch",
       "$LASER test $TMPDIR/testfacts.lsrk --json",
       "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm 58",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 92",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
@@ -41,20 +51,26 @@
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json"
     ],
-    "vectors": 53,
-    "sha256": "0238458a6279eb79053f64d91fa05b9def61268f588eb774fd2e44cc8de47b9b",
+    "vectors": 85,
+    "sha256": "5595188964ae99a2b117a294f514f88171ed4a35b0e3cb78a8278468170beb86",
     "generated": {
       "seed": "7acc98b144ca29d1",
       "marked": 1064250,
-      "unmarked": 1035750
+      "unmarked": 1035750,
+      "branch_variants": 1064250
     },
-    "passed": 58,
+    "skip_refused": [
+      "mark",
+      "guard",
+      "branch"
+    ],
+    "passed": 92,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 58,
+    "wasm_calls": 92,
     "refused": [
       "arm polarity",
       "guard spelling",
@@ -64,7 +80,14 @@
       "return suffix",
       "reuse",
       "room",
-      "guard body"
+      "guard body",
+      "timer order",
+      "style demand",
+      "live path",
+      "route map",
+      "map hash",
+      "component exclusion",
+      "child identity"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

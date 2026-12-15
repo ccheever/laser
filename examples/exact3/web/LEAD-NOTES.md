@@ -26,3 +26,11 @@ your NOTES.md. Include a consumer and the required fields or signature.
 
 Build route_embed.lsrk before windows.lsrk to share the private framing
 constants. The lead harness runs this group from the web root.
+
+## facts
+
+The baked branch and marker operations, immutable plan descriptors,
+timer projection, child index and view lookup, route-arm lookup and
+constant hash are now available. See [the facts interface](facts/README.md)
+for row shapes. Use the same frozen WebPlan and WebTimers. The published
+slice does not yet include engine boot, settlement or the list writer.

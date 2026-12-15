@@ -63,3 +63,36 @@ pub fn test_web_facts_large_id() -> bool:
 	if web_baked_guard(value: 2, id: 1, edit dst: dst.as_mut_slice())!=-1: return false
 	if web_baked_guard(value: 0, id: 305419896, edit dst: dst.as_mut_slice())!=30: return false
 	return dst.as_slice().eq_at(21, b"\x01\x00\x28\x07\x78\x56\x34\x12\x28")
+
+pub fn test_web_facts_handles() -> bool:
+	let initial=web_plan_new(plan: 1, timers: 2, facts: 3)
+	if initial.plan!=1 or initial.timers!=2 or initial.facts!=3 or initial.router_cache!=0: return false
+	var source=initial
+	source.idref_sources=8
+	source.locations=6
+	source.router_cache=3
+	let selected=web_plan_selection(source:, timers: 4, facts: 5)
+	if selected.locations!=6 or selected.router_cache!=3 or selected.idref_sources!=0: return false
+	let next=web_plan_projection(source:, booted: 7, timers: 9, facts: 2)
+	if next.plan!=7 or next.router_cache!=0 or next.locations!=6: return false
+	let timers=web_timers_select(source: WebTimers(rows: 5, selected: 0), ids: 12)
+	if timers.rows!=5 or timers.selected!=12: return false
+	let cache=WebRouterCache(key: 1, routes: 93)
+	let old=b"0123456789abcdef0123456789abcdef"
+	let same=web_router_for_publication(cache:, current: old, key: old, slot: 2)
+	if same.key!=1 or same.routes!=93: return false
+	let fresh=web_router_for_publication(cache:, current: old, key: b"0123456789abcdef0123456789abcdeg", slot: 2)
+	return fresh.key==2 and fresh.routes==0
+
+pub fn test_web_facts_limits() -> bool:
+	var words: FixedArray[u32,6]=fixed_new()
+	let none=words.as_slice().take(0)
+	if web_plan_route_arm(region: 4, active: true, unmatched: true, pairs: none)!=1: return false
+	if web_plan_route_arm(region: 4, active: false, unmatched: true, pairs: none)!=-1: return false
+	if web_timers_row(count: 0, selected: true, ids: words.as_slice(), index: 0)!=-1: return false
+	if web_plan_baked_path(parent: 0, arm: PLAN_NONE, nodes: words.as_slice(), regions: none, arms: none): return false
+	if web_plan_baked_path(parent: 9, arm: PLAN_NONE, nodes: words.as_slice(), regions: none, arms: none): return false
+	if web_plan_baked_arm(arm: 1, regions: none, arms: none): return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_constants_hash(rows: words.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return web_constants_hash(rows: words.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())==0

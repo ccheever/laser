@@ -1,5 +1,6 @@
 """Generate K cases from checked-in rows, including original edit payloads."""
 import json
+from views import views
 from pathlib import Path
 
 
@@ -53,7 +54,9 @@ def replay(root):
         row = json.loads(text)
         op = row['op']
         lines.append(f'pub fn test_web_facts_{op}_{i}() -> bool:')
-        lines.extend('\t'+line for line in {'branch':branch,'mark':mark}[op](row))
+        gen = {'branch':branch,'mark':mark}.get(op)
+        body = gen(row) if gen else views(row,array,literal)
+        lines.extend('\t'+line for line in body)
     return '\n'.join(lines)+'\n'+(root/'oracle/refusal.lsrk').read_text()
 
 
@@ -62,7 +65,8 @@ def module(root, mutated=None):
     def source(name):
         base = mutated if mutated and '/' not in name else root
         return (base/name).read_text()
-    return '\n'.join(map(source, files))+'\n'
+    lines = '\n'.join(map(source, files)).splitlines()
+    return '\n'.join(sorted(lines,key=lambda line: not line.startswith('from ')))+'\n'
 
 
 if __name__ == '__main__':
