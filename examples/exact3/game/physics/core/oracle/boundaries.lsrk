@@ -87,6 +87,9 @@ pub fn test_extra_tier_inputs() -> bool:
 	return not pc_same_input(root: true, row: PC_ROW_MASSPROPS2D, now: row.take(0), prior: row)
 
 pub fn test_extra_tier_kinematic() -> bool:
+	if pc_push_request(watching: false, cursor: 0)!=2 or pc_push_request(watching: false, cursor: 1)!=0: return false
+	for i in 0..<4:
+		if pc_push_request(watching: true, cursor: i)!=((i+%1)&3): return false
 	let p=gm_pose_identity()
 	if pc_target_write(present: true, active: 1, old: p, next: p): return false
 	var keys: FixedArray[u64, 2]=fixed_new()

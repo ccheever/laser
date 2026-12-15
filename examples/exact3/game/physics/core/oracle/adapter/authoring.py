@@ -178,7 +178,42 @@ fn pc_same<T:exact_game_data::Data>(root:bool,row:u32,now:Option<T>,old:Option<T
     p.write_text(code)
     p=src/'tier_kinematic.rs'
     code=p.read_text()+pose
-    code=code.replace('dt.is_finite() && dt > 0.','pc_abi::pc_kinematic_dt(true,dt).unwrap()==0')
+    a=code.index('            let dt = w')
+    b=code.index('            let linear',a)
+    code=code[:a]+"""
+            let resource=w.try_resource::<PhysicsConfig>();
+            let dt=resource.as_ref().map_or(0.,|x|x.dt);
+            match pc_abi::pc_kinematic_dt(resource.is_some(),dt).unwrap(){
+                1=>return Err(StepError::Invalid("physics resources not set")),
+                2=>return Err(StepError::Invalid("dt")),
+                _=>{}
+            }
+"""+code[b:]
+    a=code.index('        w.get::<Rigid>(entity)')
+    b=code.index('        "kinematic root"',a)
+    code=code[:a]+"""
+        {let motion=w.get::<Rigid>(entity).map(|r|u32::from(r.motion_kind));
+         let check=|parent|pc_abi::pc_kinematic_root(motion.is_some(),motion.unwrap_or_default(),parent).unwrap();
+         check(false)&&check(w.parent(entity).is_some())},
+"""+code[b:]
+    a=code.index('    if movers.is_empty()')
+    b=code.index('    let (index,',a)
+    code=code[:a]+"""
+    let mut result=None;
+    let mut pushed=None;
+    let mut cursor=0;
+    loop{
+        match pc_abi::pc_push_request(!movers.is_empty(),cursor).unwrap(){
+            1=>w.capability_mut::<Physics>().state.2.pushes=Some(Vec::new()),
+            2=>result=Some(step(w)),
+            3=>pushed=w.capability_mut::<Physics>().state.2.pushes.take(),
+            0=>break,_=>unreachable!()
+        }
+        cursor+=1;
+    }
+    let report=result.unwrap()?;
+    if pushed.is_none(){return Ok((report,Vec::new()));}
+"""+code[b:]
     code=code.replace('position(pose.0) != position(target.pose) || pose.0.rotation != target.pose.rotation','pc_abi::pc_kinematic_mover(target.active,&pc_pose(pose.0),&pc_pose(target.pose),array(V::ZERO).len()==2).unwrap()')
     code=code.replace('sort_unique(&mut movers);','''let key=|id:EntityKey|u64::from(id.index)<<32|u64::from(id.generation);
     let keys=movers.into_iter().map(key).collect::<Vec<_>>();
