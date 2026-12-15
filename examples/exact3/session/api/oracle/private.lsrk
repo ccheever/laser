@@ -174,3 +174,10 @@ pub fn test_sa_error_event() -> bool:
 	if sa_output_json(s: b"[1]true", edit scratch: buf.as_mut_slice()): return false
 	if sa_output_json(s: b"[{}", edit scratch: buf.as_mut_slice()): return false
 	return sa_output_json(s: b"[\x22x\x22,-1.0e3] ", edit scratch: buf.as_mut_slice())
+
+pub fn test_sa_nullable_string() -> bool:
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if sa_wire(kind: 9, s: b"null", edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0, b"null"): return false
+	if sa_wire(kind: 9, s: b"\x22a\x22", edit dst: buf.as_mut_slice())!=3: return false
+	if sa_wire(kind: 9, s: b"true", edit dst: buf.as_mut_slice())!=-2: return false
+	return sa_wire(kind: 1, s: b"null", edit dst: buf.as_mut_slice()) == -2
