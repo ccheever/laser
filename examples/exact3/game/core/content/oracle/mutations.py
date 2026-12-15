@@ -213,3 +213,10 @@ strides=['lists.len%2!=0','columns.len%6!=0','tools.len%3!=0','nodes.len%9!=0',
          'members.len%6!=0','assets.len%7!=0']
 for a,b in zip(strides,strides[1:]):
     faults.append(([writer],a+' or '+b,a+' and '+b,462))
+for fn,old,new in [('gc_content_latest','if duplicate:', 'if false:'),
+                   ('gc_content_latest','i>q.first','i>=q.first'),
+                   ('gc_content_latest','r.id==id and r.digest==digest','r.id==id or r.digest==digest'),
+                   ('gc_content_latest','seed.id==id and seed.digest==digest','seed.id==id or seed.digest==digest'),
+                   ('gc_content_take_due','r.tick>tick','r.tick>=tick'),
+                   ('gc_content_take_due','q.first==q.end','false')]:
+    faults.append(([fn],old,new,463))

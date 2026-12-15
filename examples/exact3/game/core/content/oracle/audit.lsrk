@@ -101,3 +101,24 @@ pub fn test_gc_content_private_table_strides() -> bool:
 		else:
 			if n!=36 or dst[0]!=2: return false
 	return true
+pub fn test_gc_content_private_live_queue() -> bool:
+	var a: FixedArray[GcContentQueued, 3]=fixed_new()
+	a[0]=GcContentQueued(tick: 0, id: 8, digest: 12, slot: 1, root: 2)
+	a[1]=GcContentQueued(tick: 5, id: 7, digest: 12, slot: 4, root: 0)
+	a[2]=GcContentQueued(tick: 5, id: 7, digest: 12, slot: 4, root: 1)
+	var b: FixedArray[GcContentQueued, 1]=fixed_new()
+	b[0]=GcContentQueued(tick: 0, id: 7, digest: 12, slot: 4, root: 3)
+	let rows=a.as_slice()
+	let initial=b.as_slice()
+	var q=GcContentWindow(first: 1, end: 3)
+	if gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: true).kind!=0: return false
+	if gc_content_latest(q:, rows:, initial:, id: 8, digest: 12, duplicate: false).kind!=0: return false
+	if gc_content_latest(q:, rows:, initial:, id: 7, digest: 13, duplicate: false).kind!=0: return false
+	let latest=gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: false)
+	if latest.kind!=1 or latest.root!=1 or latest.slot!=4 or latest.digest!=12: return false
+	if gc_content_take_due(edit q:, rows:, tick: 4).kind!=0 or q.first!=1: return false
+	if gc_content_take_due(edit q:, rows:, tick: 5).root!=0 or q.first!=2: return false
+	if gc_content_take_due(edit q:, rows:, tick: 6).root!=1 or q.first!=3: return false
+	if gc_content_take_due(edit q:, rows:, tick: 6).kind!=0: return false
+	let seed=gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: false)
+	return seed.kind==2 and seed.root==3

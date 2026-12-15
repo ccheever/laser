@@ -40,7 +40,11 @@ assert {'command_value','look_read','look_decode','codec','declared'}<=counts.ke
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
-assert {"*",*bake_entries}<=set(skips) and len(skips)>=12
+queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
+assert {"*",*bake_entries,*queue_entries}<=set(skips) and len(skips)>=15
+receipt['rung2']['session_steps']=int(Path("session.count").read_text())
+assert receipt['rung2']['session_steps']>=100000
+receipt['rung2']['additional_commands'].append('rustc oracle/session.rs with generated bindings')
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
 checked=Path("wasm-core.log").is_file()
@@ -104,6 +108,8 @@ for name in ["gc_content_command_tool", "gc_content_extent_text", "gc_authoring_
     cases=sorted(case for case in scene_tests if name in calls.get(case,[]))
     assert cases, name
     witnesses[name]=cases
+for entry in queue_entries:
+    assert any(case.startswith("content_initialisers::") and entry in entries for case,entries in calls.items()),entry
 receipt["rung3"]={
     "bake_calls":bakes,
     "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",

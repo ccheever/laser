@@ -60,6 +60,8 @@ if [[ $profile == release ]]; then
 fi
 CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/decimal.rs" -o "$TMPDIR/decimal"
 "$TMPDIR/decimal" | tee "$TMPDIR/decimal.count"
+CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/session.rs" -o "$TMPDIR/session"
+"$TMPDIR/session" | tee "$TMPDIR/session.count"
 . "$GROUP/oracle/generated.sh"
 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"

@@ -563,3 +563,20 @@ The replay passed 463 cases and caught 134 targeted faults. The five
 million comparisons matched. Core, Scene and selected Scene Text passed
 887, 127 and 27 tests. The prior seed 19 sample in oracle/sample-review.tsv
 ran with 9d7587d8. Its results remain historical for the unchanged inputs.
+
+[Observed] The live queue previously projected every edit into a fresh
+word table, took a position from K and inserted it into a Rust VecDeque.
+The new session.lsrk binds the window and rows once. K inserts stably,
+selects the most recent matching pending or initial resource, reuses
+a freed root and advances the window one publication at a time. Rust
+lends capacity and retains the game-specific Rc behind each live slot.
+The empty and future cases leave the shared session untouched.
+
+[Observed] The first seed 19 sample found that the high water mark was
+always the window end. Removing that duplicate field and branch gave
+48 refusals on 48 attempts, zero timeouts (oracle/sample-session.tsv).
+Run SAMPLE_SEED=19 SAMPLE_SIZE=48 SAMPLE_JOBS=1 oracle/sample.sh session.lsrk.
+The driver builds this standalone module and runs its generated Rust ABI
+against a committed life vector and a 100,000-step seeded VecDeque
+comparison. A local K record array has no as_mut_slice method. The
+read-only and cursor operations also run in the three-arm replay.
