@@ -56,3 +56,21 @@ See shapes/NOTES.md for the two shape tables, segment layout and
 required caller storage. The shared build now includes svg_parse_d.
 A second SVG consumer should add any missing roots to the provider
 selection. Avoid a second copy of this parser in the joined source.
+
+## Provider selection
+
+shapes/oracle/provider.py selects the color and SVG providers
+together. Add roots and whole vendor paths in the consuming
+group's oracle/inputs.py. For other consumers add the group name
+to the provider's input list. Keep the import in the focused
+runner too. The resulting combined source must have only one
+declaration per name.
+
+## Group tests
+
+Use oracle/reference.inc for Rust helpers shared between the
+fixed example and a generated comparison. oracle/generated.py
+can define generated(cargo, ex, stage, env). Put the comparison
+in a temporary example inside ex, call the original Rust and
+the candidate bindings with env and remove that example before
+the original tests. Keep all candidate logic in the K sources.

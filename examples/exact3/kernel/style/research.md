@@ -919,3 +919,22 @@ each and timelines 25. All 85 binding skips changed output or
 failed. The stock and integrated trees each passed 153 style
 and 30 SVG tests. Both production targets had 2,451 approved
 and 1,101 residual sites.
+
+## Colors integration
+
+[observed] The source-only build produced the same native archive
+as the group build. Provider declarations come from the vendored
+color, SVG and num sources. The Rust color dependency uses libm
+0.2.16 directly for conversion. The color library selects all the
+transfer helpers from the provider's own source, without adding
+any local platform math. See colors/research.md for initial build
+failures and mutation outcomes. The repository check passed all
+22 tests, the issue check and 1,674 references in 271 LLP files.
+
+[decision] Retain the Rust mutex, text index, Arc storage and
+thread registration in the overlay. K owns the commands and
+persistent counters, slot generation packing and mark and sweep
+decisions. Rust retains the process availability callback,
+declaration guards and public snapshots. The color visitor can
+classify all row codecs before the remaining row types have K
+owners. Traversing and settling those Rust types stays partial.

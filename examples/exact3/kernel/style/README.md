@@ -681,3 +681,10 @@ the link cell, owns public strings and invokes the resolver.
 For a bounded parallel run set KS_FAULT_JOBS=2. The default runs
 one fault at a time. Both paths require the same positive controls,
 three-arm refusal of each fault and the same skipped-call checks.
+
+The [color group](colors/README.md) owns the legacy and wide
+parsers, component and CSS conversion, profile selection, mark
+bits, table commands, counters and sweep plan. The
+[entry points](colors/NOTES.md) use the same provider declarations
+as shapes. The Rust host still retains its string and slot maps,
+locks and thread scopes.
