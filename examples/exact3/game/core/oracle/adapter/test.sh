@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 out=${1:?scratch directory}
-export GC_ABI="$out/abi/gc.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
+export GC_ABI="$out/combined/joined.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="-Lnative=$out"
 python3 "$GC_ROOT/oracle/adapter/overlay.py" "$out"
 cd "$out/integrated/game"

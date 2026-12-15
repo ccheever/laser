@@ -141,7 +141,7 @@ fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], e
 		let reset=jv_settle(edit rows:, edit data:, ok: false)
 		if not dst.push(1): return false
 		return jv_error_text(edit buf: dst, s:, c:, code: e)
-	if not jv_types(s: spec, edit types:, edit fields:): return false
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
 	let envelope=t[0]
 	var candidate=envelope.raw
 	let limit=t.len

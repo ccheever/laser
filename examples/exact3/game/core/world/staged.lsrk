@@ -26,11 +26,13 @@ fn gc_world_staging(edit store: Slice[u32], n: u32) -> bool:
 	facets no_gc, fuel
 	if store[3]!=0: return false
 	let layout=gc_world_layout(store.len)
-	if n>layout.capacity-store[0]-store[5]: return false
+	let plan=gs_upcoming(len: store[1], free: store[1]-store[0], retired: store[5], count: n, skip: false)
+	if plan.count>layout.capacity-store[1]: return false
 	if n>layout.break_limit-store[4]: return false
 	var index: u32=0
 	for k in 0..<n:
 		var generation: u32=0
+		if k==plan.first: index=store[1]
 		while index<store[1]:
 			let slot=gc_world_slot(index)
 			if store[slot+1]==0 and store[slot]!=GC_WORLD_RETIRED:

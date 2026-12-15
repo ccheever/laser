@@ -1,0 +1,16 @@
+owner CdBook:
+	deadlines: Arena[CdDue]=arena_new(0)
+
+	fn open(rows: u32) -> bool:
+		return cd_deadlines(edit tree: deadlines, rows:)
+
+	fn set(index: u32, at: u64, tag, id: u32) -> bool:
+		return cd_set_due(edit tree: deadlines, index:, key: CdDue(at:, tag:, id:))
+
+	fn first_at() -> u64:
+		let best=cd_first(deadlines)
+		return best.at
+
+	fn first_kind() -> u64:
+		let best=cd_first(deadlines)
+		return (as_u64(best.tag)<<32)|as_u64(best.id)

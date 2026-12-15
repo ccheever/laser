@@ -1,0 +1,77 @@
+fn gc_content_rows_case(keys: Slice[u8], count, first, changed, steady: u32, work, total: u64) -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 384]=fixed_new()
+	var after: FixedArray[u64, 384]=fixed_new()
+	var data: FixedArray[u8, 512]=fixed_new()
+	var next: FixedArray[u8, 512]=fixed_new()
+	var changes: FixedArray[u64, 256]=fixed_new()
+	var value: FixedArray[u8, 4]=fixed_new()
+	var used: u32=0
+	var pos: u32=0
+	for i in 0..<count:
+		let n=keys.read_u32_le(pos)
+		let key=keys.tail(pos+4).take(n)
+		pos=pos+4+n
+		if i!=0: value[0]=as_u8(i-1)
+		let set=gc_look_rows_set(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: i, used:, name: b"Style", key:, bytes: value.as_slice())
+		if set.code!=0: return false
+		used=set.used
+	let size=count*6
+	let all=rows.as_slice().take(size)
+	let original=data.as_slice().take(used)
+	if gc_sim_lend_look_rows(rows: all, data: original, old: all.take(0), previous: b"", edit changes: changes.as_mut_slice())!=first: return false
+	for i in 0..<size: after[i]=all[i]
+	for i in 0..<used: next[i]=original[i]
+	pos=0
+	var probes: u64=0
+	for i in 0..<count:
+		let n=keys.read_u32_le(pos)
+		let key=keys.tail(pos+4).take(n)
+		pos=pos+4+n
+		let read=gc_out_look_row(rows: all, name: b"Style", key:, keys:, delivery: false)
+		if read.code!=0 or read.dependency!=1 or read.slot!=i or read.count!=4: return false
+		probes=probes+as_u64(read.probes)
+		if i==(count/2)+1:
+			value[0]=as_u8(i)
+			let set=gc_look_rows_set(edit rows: after.as_mut_slice(), edit storage: next.as_mut_slice(), count:, used:, name: b"Style", key:, bytes: value.as_slice())
+			if set.code!=0 or set.slot!=i or set.used!=used: return false
+			let updated=gc_global_out_look_row(rows: after.as_slice().take(size), name: b"Style", key:, keys:, delivery: false)
+			if updated.code!=0 or as_u64(updated.probes)!=work or next[updated.first]!=as_u8(i): return false
+	if total!=probes: return false
+	let newer=after.as_slice().take(size)
+	let latest=next.as_slice().take(used)
+	if gc_sim_lend_look_rows(rows: newer, data: latest, old: all, previous: original, edit changes: changes.as_mut_slice())!=changed: return false
+	if gc_sim_lend_look_rows(rows: newer, data: latest, old: newer, previous: latest, edit changes: changes.as_mut_slice())!=steady: return false
+	return gc_sim_lend_look_rows(rows: all.take(0), data: b"", old: newer, previous: latest, edit changes: changes.as_mut_slice())==count
+
+fn gc_content_collision_case(a, b: Slice[u8], refused: bool) -> bool:
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var data: FixedArray[u8, 48]=fixed_new()
+	let first=gc_look_rows_set(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: 0, used: 0, name: b"Style", key: a, bytes: b"1")
+	let second=gc_look_rows_set(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: 1, used: first.used, name: b"Style", key: b, bytes: b"2")
+	return first.code==0 and (second.code==753)==refused and data[a.len]==49 and first.used==second.used
+
+fn gc_content_bake_case(description: u64, value: u32) -> bool:
+	let bake=gc_authoring_look_bake_new(description:, count: 1)
+	if gc_authoring_look_bake_description(bake)!=description: return false
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	data[0]=as_u8(value)
+	rows[0]=gd_fnv1a(b"Style")
+	rows[1]=gd_fnv1a(b"clear")
+	rows[4]=4
+	let keys=b"\x05\x00\x00\x00clear"
+	let global=gc_global_out_look_row(rows: rows.as_slice(), name: b"Style", key: b"clear", keys:, delivery: false)
+	let view=gc_view_tick_look_row(rows: rows.as_slice(), name: b"Style", key: b"clear", keys:)
+	return global.code==0 and global.dependency==1 and view.code==0 and view.dependency==0 and view.first==global.first and data.as_slice().read_u32_le(view.first)==value
+
+fn gc_content_part_case(bytes: Slice[u8], expected, digest: u64, code, decoded: u32) -> bool:
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var storage: FixedArray[u8, 32]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	ids[0]=gd_fnv1a(b"Style")
+	var codecs: FixedArray[u32, 1]=fixed_new()
+	codecs[0]=3
+	if gc_look_part_digest(bytes)!=digest: return false
+	let r=gc_look_part_read(bytes:, expected:, ids: ids.as_slice(), codecs: codecs.as_slice(), edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice())
+	return r.code==code and (code!=0 or r.decoded==decoded)

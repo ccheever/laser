@@ -26,3 +26,8 @@ pub fn gc_development_reason(code: u32, delivery: bool, edit dst: Slice[u8]) -> 
 		if delivery: return gd_copy(edit dst:, at: 0, src: b"E0761")
 		return gd_copy(edit dst:, at: 0, src: b"E0761: development commands cannot be recorded until capsules mark them; stop recording first")
 	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_events_delivery_check(pending, delivery: bool) -> u32:
+	if pending and delivery: return 760
+	return 0

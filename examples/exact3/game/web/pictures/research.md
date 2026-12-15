@@ -1,0 +1,7 @@
+# Web picture results
+
+The web and 2D ports are absent. Local wp_start and wp_next form the request protocol for their session and producer calls. The game supplies a callback and the web dependency owns refusal details, catalogue storage, the frame encoder and the byte vectors. The asset snapshot is vendored unchanged. The shell borrows the asset ID supplied by the binding. K owns all input transfers, ordering, short-circuit rules, development seeds, recorded frame choice and digest serialization. The adapter is a synchronous dispatcher. A short destination refuses before changing any byte. Valid catalogues fit a u32 buffer since each digest corresponds to a larger catalogue row.
+
+Four real catalogues exercise zero, one, two and nine seeded records. Initially the harness expected a bad digest error for an empty catalogue. Rust returned 0 because no record was requested. The corrected assertion checks both the ignored case and errors for wanted rows. The same harness runs on the adapter, including input and output effects. Easel exercises successful delivery and upload. The macro itself binds Rust symbols and the Wasm smoke test covers digest publication, not a browser.
+
+The paired baseline times 20,000 absent calls. Both sides allocate refusal messages in the same session dependency. The extra request crossings cost time. RSS is process-wide. The host and short run do not establish shipping parity.

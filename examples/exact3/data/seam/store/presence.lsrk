@@ -1,0 +1,35 @@
+// 0 no policy, 1 mandatory, 2 optional. Occupancy is absent, plain,
+// pending or locked in the order used by seam_presence_parse.
+@export_abi
+pub fn seam_store_presence_settle(policy,said: u32,bytes: bool) -> u32:
+	if policy==0: return 0
+	if said>=1 and said<=4: return said
+	if not bytes: return 1
+	if policy==1: return 3
+	return 2
+
+@export_abi
+pub fn seam_store_presence_writes_locked(policy,occ: u32) -> bool:
+	return (occ==1 and policy==1) or seam_presence_locked(occ)
+
+@export_abi
+pub fn seam_store_presence_has(admitted,bytes: bool,occ: u32) -> bool:
+	if not admitted: return false
+	if occ==0: return bytes
+	return occ!=1
+
+// Receipt bits request a marker update, removal of plaintext, a host read,
+// and an increment of the revision. Only a transition to absence wakes readers.
+@export_abi
+pub fn seam_store_presence_adopt(before,after: u32,bytes: bool) -> u32:
+	if before==0 or (before==after and (after!=2 or bytes)): return 0
+	if after==2:
+		if not bytes: return 5
+		return 1
+	if before!=1 and after==1: return 11
+	return 3
+
+@export_abi
+pub fn seam_store_presence_entry(name: Slice[u8],known: bool) -> bool:
+	facets no_gc, fuel
+	return gr_starts(s: name,p: gr_PRESENCE_PREFIX) and (name.len==gr_PRESENCE_PREFIX.len or known)

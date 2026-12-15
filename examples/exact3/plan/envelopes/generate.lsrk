@@ -5,11 +5,15 @@ fn plan_collection_schema(data: Slice[u8], regions: u32, edit dst: Arena[u8], ed
 	if ends.len<3: return false
 	var tape: FixedArray[u32, 8192]=fixed_new()
 	var buf: FixedArray[u8, 8192]=fixed_new()
-	let n=base_json(s: data, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let n=plan_schema_read(input: data, edit ends: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n<=0: return false
+	// Digest canonicalization discards prose. Envelope deserialization
+	// still rejects any undeclared top-level member, including prose.
+	let root=base_space(s: data, start: 0)
+	if plan_env_count(s: data, pos: root, kind: 123)!=20: return false
 	let all=buf.as_slice()
 	let s=all.take(as_u32(n))
-	if plan_env_count(s:, pos: 0, kind: 123)!=20: return false
+	if s[0]!=123 or plan_schema_count(s:, ends: tape.as_slice(), arr: 0)!=20: return false
 	let mark=dst.len
 	if not plan_env_account(s:, edit dst:): return plan_writer_rollback(edit dst:, mark:)
 	let account=dst.len

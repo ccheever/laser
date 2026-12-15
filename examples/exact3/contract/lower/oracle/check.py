@@ -1,11 +1,14 @@
 """Rebuild in scratch. Prior evidence is never read by the checks."""
 from pathlib import Path
+from inventory import audit
+from join import library
 import collections, csv, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
 src = Path(__file__).resolve().parent.parent
 oracle = src / 'oracle'
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
+inventory = audit(src, tree)
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='lower.', dir=target))
@@ -44,15 +47,11 @@ for d in [target / 'release/deps', *sorted(target.glob('release/build/*/*/out'))
 for name in ['contract_lower', 'contract_syntax', 'exact_kernel_style']:
     deps.extend(['--extern', f'{name}={target}/release/lib{name}.rlib'])
 
-names = ['identity', 'operand', 'bytes', 'error', 'warning_rank', 'style_table', 'style_names']
-for name in names:
-    shutil.copyfile(src/'foundation'/f'{name}.lsrk', work/f'{name}.lsrk')
+shutil.copyfile(src/'foundation/operand.lsrk', work/'operand.lsrk')
 shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
 # Native record import is checked independently of the single-module wasm build.
 run(laser, 'build', 'operand.lsrk', '--release', '--lean', '--static-lib', 'liboperand.a', log='import')
-def joined(p):
-    return ''.join(line for line in p.read_text().splitlines(True) if not line.startswith('from '))
-source = joined(src/'vendor/base/text.lsrk').expandtabs(2)+'\n'+'\n'.join(joined(work/(n+'.lsrk')) for n in ['types', *names])
+source = library()
 (work/'lower.lsrk').write_text(source)
 verify = run(laser,'verify','lower.lsrk','--lean',log='lean').stdout
 approved, sites = map(int, re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
@@ -60,6 +59,8 @@ print('Lean', approved, '/', sites, flush=True)
 run(laser,'build','lower.lsrk','--release','--lean','--static-lib','liblower.a',
     '--emit-abi','abi',log='native')
 if bench:
+    from adapter.rom import tables
+    (work/'rom.rs').write_text(tables())
     driver('bench', '-L', work, '-l', 'static=lower')
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
     sys.exit(0)
@@ -120,8 +121,32 @@ def parity(code, name, success=True):
 parity_log = parity(source+replay(cases),'parity').stdout
 print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
-assert passed==total and total>0
+assert passed==total and total>0 and '3-arm parity' in parity_log
+vectors = oracle/'vectors.tsv'
+if vectors.read_text()!=raw:
+    sys.exit('oracle drift, inspect scratch vectors.log')
 mutations = [
+    ('operand','width!=16','width!=7'),
+    ('operand','if result.len<1: return 2','if result.len<1: return 5'),
+    ('display','span.len!=5','span.len>5'),
+    ('display','row.len<9 or id.len>data.len or message.len>data.len-id.len: return 2',
+               'row.len<9 or id.len>data.len or message.len>data.len-id.len: return 5'),
+    ('display','if status!=1: return CL_NONE', 'if status!=1: return 1'),
+    ('display','if not cl_text(id) or not cl_text(message): return CL_NONE\n  var n=cl_decimal',
+               'if not cl_text(id): return CL_NONE\n  var n=cl_decimal'),
+    ('merge','if count>=order.len: return CL_NONE\n  order[count]=i','if count>=order.len: return count\n  order[count]=i'),
+    ('merge','or split>size', 'or split>=size'),
+    ('merge','a.line!=b.line or a.col!=b.col','a.line!=b.line'),
+    ('merge','or a.line!=b.line or','or'),
+    ('merge','if not cl_same(a: ai.tail','if cl_same(a: ai.tail'),
+    ('merge','return cl_same(a: am.tail','return not cl_same(a: am.tail'),
+    ('keep','if rows.len%9!=0: return CL_NONE','if rows.len%9!=0: return 0'),
+    ('line','if ends.len==0 or not cl_text(close): return CL_NONE','if ends.len==0 or not cl_text(close): return 0'),
+    ('line','if start!=sites.len: return CL_NONE','if start!=sites.len: return 0'),
+    ('line','if not cl_text(said): return CL_NONE','if not cl_text(said): return 0'),
+    ('press','if not cl_text(name): return CL_NONE\n  let scale', 'if not cl_text(name): return 0\n  let scale'),
+    ('rank','if not cl_text(id) or not cl_text(message): return CL_NONE\n  if cl_warning_rank_web_only',
+            'if not cl_text(id) or not cl_text(message): return 0\n  if cl_warning_rank_web_only'),
     ('lookup','h&511','h&255'),
     ('lookup','if same: return stored-1','if same: return stored'),
     ('lookup','filtercss CSS Filter Effects 1','filtercss CSS Filter Effects 2'),
@@ -155,6 +180,7 @@ mutations = [
     ('line','says how to repair each','says how to repair all'),
     ('line',"says each token's repair","says one token's repair"),
     ('identity','0x100000001b3','0x100000001b5'),
+    ('identity','contract-lower 0.1.0','contract-lower 0.1.1'),
     ('operand','n>maximum','n>=maximum'),
     ('operand','maximum=255','maximum=254'),
     ('operand','maximum=4294967295','maximum=4294967294'),
@@ -170,22 +196,32 @@ for i,(tag,old,new) in enumerate(mutations):
 print(len(mutations),'mutations refused')
 run(laser,'build','lower.lsrk','--release','--lean','--target=wasm32',
     '--wasm-export','laser_cl_compiler_identity','--wasm-export','laser_cl_next_local',log='wasm')
-run('node',oracle/'wasm.js',log='wasm_run')
-vectors = oracle/'vectors.tsv'
-if vectors.exists() and vectors.read_text()!=raw:
-    sys.exit('oracle drift, inspect scratch vectors.log')
-vectors.write_text(raw)
-ev = dict(pins=pins, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
+suite=(work/'parity.lsrk').read_text().replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
+(work/'suite.lsrk').write_text(suite)
+entrypoints=re.findall(r'^pub fn (test_cl_\w+)\(',suite,re.M)
+assert len(entrypoints)==total
+wasm=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+         *[x for name in entrypoints for x in ('--wasm-export','laser_'+name)],log='wasm_suite').stdout
+wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
+print('Running unmodified Rust test suites through the K library',flush=True)
+print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
+integration=json.loads((work/'integration.json').read_text())
+ev = dict(pins=pins, inventory=inventory, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
           vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(commands=['laser verify lower.lsrk --lean',
                      'laser build lower.lsrk --release --lean --static-lib liblower.a --emit-abi abi',
                      'laser build operand.lsrk --release --lean --static-lib liboperand.a',
                      'laser build lower.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_compiler_identity --wasm-export laser_cl_next_local',
-                     'node oracle/wasm.js'], approved=approved, residual=sites-approved, wasm_calls=3),
+                     'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_* (one flag per test)',
+                     'node oracle/wasm.js '+str(total)], approved=approved, residual=sites-approved, wasm_calls=3),
           rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (see oracle/check.py)',
                                './vectors','laser test parity.lsrk','laser test mutN.lsrk'],
                      tests=passed, vectors={t:len(v) for t,v in cases.items()},
-                     mutations_refused=len(mutations)),
-          rung3=None)
+                     mutations_refused=len(mutations),
+                     wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
+          rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building liblower.a',
+                     replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))],
+                     suites=integration))
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

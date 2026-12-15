@@ -3,7 +3,7 @@ const {instance:{exports:w}}=await WebAssembly.instantiate(read('expand.wasm'));
 const base=w.memory.grow(8)*65536;
 const mem=new Uint8Array(w.memory.buffer,base);
 const slots=new Uint32Array(w.memory.buffer,base);
-const source=name=>name==='sampling'?read('sampling.def'):read(new URL(name+'.def',import.meta.url));
+const source=name=>read(new URL(name+'.def',import.meta.url));
 const defs=Buffer.concat([Buffer.from('fn min(a:f32,b:f32) fn max(a:f32,b:f32) fn select(f:f32,t:f32,c:bool) fn f32(x:u32) fn u32(x:f32) '),...['mix','pose','ramp','sampling'].map(source)]);
 let joined='';
 for (const name of ['mix','pose','ramp','sampling']) {

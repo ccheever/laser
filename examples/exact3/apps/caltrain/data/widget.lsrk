@@ -9,6 +9,7 @@ fn ct_timeline(edit b: Slice[u8], edit w: CtWriter, now: f64) -> bool:
 	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
 	var date=now
 	var j: u32=0
+	var cursor: u32=0
 	let _=ct_tag(edit b:, edit w:, v: 4)
 	for row in 0..<20:
 		let _=ct_tag(edit b:, edit w:, v: 3)
@@ -25,9 +26,16 @@ fn ct_timeline(edit b: Slice[u8], edit w: CtWriter, now: f64) -> bool:
 		let _=ct_tag(edit b:, edit w:, v: 0)
 		let _=ct_tag(edit b:, edit w:, v: 0)
 		let _=ct_tag(edit b:, edit w:, v: 0)
-		if j>=n: break
-		let next=ct_time(code: codes[j], offset: s.offset, today:)+1.0
-		if next==date: break
-		date=next
+		// At large dates the rounding of at+1 can leave at unchanged.
+		// Deduplicate adjacent dates independently of the visible pair.
+		var changed=false
+		while cursor<n:
+			let next=ct_time(code: codes[cursor], offset: s.offset, today:)+1.0
+			cursor+=1
+			if next!=date:
+				date=next
+				changed=true
+				break
+		if not changed: break
 	let _=ct_tag(edit b:, edit w:, v: 0)
 	return true

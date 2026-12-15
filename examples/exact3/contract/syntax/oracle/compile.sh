@@ -5,7 +5,7 @@ done
 compile_driver() {
     local driver=$1
     shift
-    (cd "$LANE_ROOT/rust"
+    (cd "$RUST_TREE"
      rustc --edition 2024 -O -C panic=abort "$src/oracle/$driver.rs" "${deps[@]}" \
        --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" "$@" -o "$here/$driver")
 }

@@ -1,0 +1,54 @@
+
+@export_abi
+pub fn seam_process_kind_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"spawn"): return 1
+	if gr_eq(a: s,b: b"execFile"): return 2
+	if gr_eq(a: s,b: b"execPath"): return 3
+	if gr_eq(a: s,b: b"loginEnv"): return 4
+	if gr_eq(a: s,b: b"appEnv"): return 5
+	return 0
+
+@export_abi
+pub fn seam_process_kind_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"spawn")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"execFile")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"execPath")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"loginEnv")
+	if id==5: return gr_put(edit dst:,p: 0,s: b"appEnv")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_process_declared_name(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let k=seam_process_kind_parse(s)
+	if k==4: return gr_put(edit dst:,p: 0,s: b"loginShellEnvironment")
+	if k==5: return gr_put(edit dst:,p: 0,s: b"appEnvironment")
+	return seam_process_kind_name(id: k,edit dst:)
+
+@export_abi
+pub fn seam_process_op_name(op: u32,declared: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if declared: p=gr_put(edit dst:,p: 0,s: b"child.")
+	if op==0: return gr_put(edit dst:,p:,s: b"write")
+	if op==1: return gr_put(edit dst:,p:,s: b"end")
+	if op==2: return gr_put(edit dst:,p:,s: b"kill")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_process_size(op: u32,bytes: u64) -> u64:
+	if op==0: return bytes
+	return 0
+
+@export_abi
+pub fn seam_process_summary(body: Slice[u8],program: bool,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if body.len>tmp.len or body.len>dst.len: return SEAM_NONE
+	if base_accept(body):
+		if program: return seam_json_string(s: body,key: b"program",edit tmp:,edit dst:)
+		let n=seam_json_string(s: body,key: b"kind",edit tmp:,edit dst:)
+		if n!=SEAM_NONE: return n
+	if program: return SEAM_NONE
+	return gr_put(edit dst:,p: 0,s: b"process")

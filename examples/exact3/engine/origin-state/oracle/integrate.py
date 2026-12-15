@@ -7,7 +7,12 @@ T=S/'tree'
 D=T/'engine/origin-state'
 I=S/'int'
 def create():
-    if not T.exists():shutil.copytree(R,T,symlinks=True)
+    # Rebuild only our disposable integration copy. Reusing the directory
+    # would collide with symlinks and could leave stale adapter modules.
+    assert T==Path(os.environ['CARGO_TARGET_DIR'])/'origin-state-work'/'tree'
+    if T.exists():
+        shutil.rmtree(T)
+    shutil.copytree(R,T,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     I.mkdir(exist_ok=True)
     for name in ['Cargo.toml','Cargo.lock','build.rs']:shutil.copy(A/name,I)
     shutil.copy(A/'build.rs',D)
@@ -35,7 +40,7 @@ def create():
     write('lib.rs',root+lines('lib',(1178,None)))
     write('fold.rs',lines('fold',(16,25),(48,52),(67,87),(128,137),(160,164),(199,205))+(A/'fold.rs').read_text())
     write('vm.rs',(A/'vm.rs').read_text())
-    write('time.rs',lines('time',(1,33),(90,98),(104,129),(233,258))+(A/'time.rs').read_text()+lines('time',(332,None)))
+    write('time.rs',lines('time',(1,33),(90,98),(104,129),(233,247))+(A/'time.rs').read_text()+lines('time',(332,None)))
     assert (D/'src/fold_tests.rs').read_bytes()==(src/'fold_tests.rs').read_bytes()
     assert (T/'engine/origin/development/tests/compiled.rs').read_bytes()==(R/'engine/origin/development/tests/compiled.rs').read_bytes()
 if __name__=='__main__':

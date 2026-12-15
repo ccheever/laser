@@ -40,3 +40,24 @@ assert.deepEqual(expand(typed.replace('16777216.0f32','16777216.0')), {cpu:'',te
 const particle = expand('fn particle_height(lift: f32, fall: f32, age: u32) -> f32 { let t = f32(age); return lift * t - fall * t * t; }');
 assert(particle.text.includes('return lift * t - fall * t * t;'));
 write('particle.lsrk',particle.cpu.replaceAll('gm_', 'gc_sampling_'));
+if (process.argv.includes('--replay')) {
+    const variant=changed.cpu.match(/pub fn gm_exact_track_ease[^]*?(?=pub fn gm_exact_track_units)/)[0]
+        .replace('gm_exact_track_ease','gc_motion_variant');
+    const rust=read('sampling.wgsl');
+    const literal=Array.from(rust,x=>'\\x'+x.toString(16).padStart(2,'0')).join('');
+    write('shader.lsrk',read('sampling.lsrk','utf8')+variant+
+        expand(typed).cpu.replace('gm_e(', 'gc_motion_typed(')+`
+pub fn test_gc_text() -> bool:
+    facets fuel
+    let expected=b"${literal}"
+    let actual=GC_SAMPLING_TEXT
+    if actual.len!=expected.len: return false
+    for i in 0..<expected.len:
+        if actual[i]!=expected[i]: return false
+    return true
+pub fn test_gc_shader_change() -> bool:
+    let t: f32=0.25
+    let changed=gc_motion_variant(curve: 3,t:)
+    return changed==f64_to_f32(0.1875) and changed!=gc_sampling_exact_track_ease(curve: 3,t:) and gc_motion_typed()==f64_to_f32(0.0)
+`.replaceAll('    ','\t'));
+}

@@ -117,7 +117,7 @@ fn main() {
         });
         assert!(clean);
         let kind = if source == 2 { 2 } else { source };
-        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
+        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(path: b\"{part}\",op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
         println!("// Published bytes {payload:?}");
     }
 }

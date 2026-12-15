@@ -1,0 +1,94 @@
+{
+  "package": "exact-game-mesh-gen",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 9,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 9,
+        "residual": 0
+      }
+    },
+    "2": {
+      "vectors": [
+        "colour"
+      ],
+      "three_arm": 1,
+      "wasm": 1,
+      "rejected": [
+        "quantization"
+      ],
+      "sha256": "65ee78461bc2ef5032dc50d8630e449321121c725327ebf589811741ac994c24"
+    }
+  },
+  "commands": [
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "llvm-ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-mesh-gen -p exact-game-3d -p exact-game-core",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/3bd0fb4d93b5032a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/0635955977f8f9fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/c820197a973aadcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh-gen/525d7c8963435c30/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_mesh_gen=$CARGO_TARGET_DIR/debug/libexact_game_mesh_gen.rlib --extern exact_game_3d=$CARGO_TARGET_DIR/debug/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_colour",
+      "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-mesh-gen",
+      "code": 0
+    }
+  ],
+  "source_sha256": "a25cce3b4cea32fbe6e17c9e3d5760df5e372d9654d61bb6a53ed210e1f17167",
+  "stock": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+  }
+}

@@ -20,7 +20,7 @@ cd "$s"
 export LASER_CACHE_DIR="$s/laser-cache/trust-$(shasum -a 256 trust.lsr | cut -d" " -f1)"
 rm -f "$s/libtrust_k.a"
 "$LASER" build trust.lsr --target=native64 --lean --release --emit-abi trustabi --static-lib libtrust_k.a
-ring=$(cargo build --manifest-path ref/Cargo.toml --offline --locked --release --message-format=json | python3 -c 'import sys,json; print(next(a["filenames"][0] for a in map(json.loads,sys.stdin) if a.get("target",{}).get("name")=="ring"))')
+ring=$(cargo build --manifest-path ref/Cargo.toml --offline --locked --release --message-format=json | python3 -c 'import sys,json; print(next(a["filenames"][0] for a in list(map(json.loads,sys.stdin)) if a.get("target",{}).get("name")=="ring"))')
 rustc -O -C lto=thin -C panic=abort --edition=2021 -L dependency="$deps" --extern ring="$ring" --extern exact_trust="$CARGO_TARGET_DIR/release/libexact_trust.rlib" tcheck.rs -L . -lstatic=trust_k -o trust-check
 if [[ ${1:-} == bench ]]; then
   python3 "$here/../data/crypto/oracle/pairs.py" "$s/trust-check"
