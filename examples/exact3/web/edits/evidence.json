@@ -5,14 +5,14 @@
   "host": "Darwin arm64",
   "rung1": {
     "command": "laser verify web.lsrk --lean",
-    "approved": 598,
-    "residual": 477
+    "approved": 1434,
+    "residual": 716
   },
   "differential": {
-    "vectors": 95,
+    "vectors": 214,
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 11,
+    "passed": 126,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -22,6 +22,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4207.879
-  }
+    "elapsed_ms": 5998.162
+  },
+  "range_sweep": {
+    "output": "1000000 cases, 227385 shifts\n",
+    "peak_rss_bytes": 2850816
+  },
+  "build": "laser build web.lsrk --release --lean --emit-abi abi --static-lib libweb.a",
+  "wasm": "laser build web.lsrk --release --lean --target=wasm32 --wasm-export laser_web_paint_shift"
 }

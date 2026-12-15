@@ -1,6 +1,9 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
+from native import link,native
+from stage import stage
 from join import joined, root
+from paint import generate
 from ranges import cases, replay
 
 env=os.environ
@@ -49,11 +52,12 @@ def harvest(tree):
 def tests(program):
     rows=list(map(json.loads,vector.read_text().splitlines()))
     testfile=work/'tests.lsrk'
-    testfile.write_text(program+'\n'.join(replay(rows))+'\n')
+    paint=json.loads((root/'oracle/paint.json').read_text())
+    testfile.write_text(program+'\n'.join(generate(paint))+'\n'+'\n'.join(replay(rows))+'\n')
     result=json.loads(run(laser,'test',testfile,'--json'))
     print(result,flush=True)
     assert result['ok'] and result['passed'] and len(result['arms'])==3
-    return {'vectors':len(rows),'command':'laser test tests.lsrk --json',**result}
+    return {'vectors':len(rows)+len(paint),'command':'laser test tests.lsrk --json',**result}
 
 def main():
     if 'replay' in sys.argv:
@@ -65,14 +69,31 @@ def main():
     (work/'verify.log').write_text(log)
     a,n=map(int,re.search(r'LEAN CHECKED .*?([0-9]+)/([0-9]+) sites',log).groups())
     print('Lean',a,n-a)
+    run(laser,'build','web.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libweb.a')
+    run(laser,'build','web.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_web_paint_shift')
+    lib=link(work)
     if 'build' in sys.argv: return
     tree=Path(env['RUST_TREE']).resolve()
-    harvest(tree)
+    if 'bench' in sys.argv:
+        report=native(work,tree,lib,True)
+        report['workload']='Contract opacity replacement, 10000 calls each, alternating order. Rust and K nanoseconds. Combined process peak RSS.'
+        (root/'baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
+    if 'local' not in sys.argv:
+        harvest(tree)
+        scratch=stage(tree,work)
+        env['WEB_CAPTURE']=str(work/'paint.json')
+        run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_edits_capture',cwd=scratch)
+        assert (work/'paint.json').read_bytes()==(root/'oracle/paint.json').read_bytes()
+    sweep=native(work,tree,lib)
+    assert '1000000 cases' in sweep['output']
     result=tests(joined(True))
     evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.system()+' '+platform.machine(),
                   rung1=dict(command='laser verify web.lsrk --lean',approved=a,residual=n-a),
-                  differential=result)
+                  differential=result,range_sweep=sweep,
+                  build='laser build web.lsrk --release --lean --emit-abi abi --static-lib libweb.a',
+                  wasm='laser build web.lsrk --release --lean --target=wasm32 --wasm-export laser_web_paint_shift')
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__':

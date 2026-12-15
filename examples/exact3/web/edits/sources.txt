@@ -1,1 +1,5 @@
+bytes.lsrk
 paint_ranges.lsrk
+omission.lsrk
+paint_parts.lsrk
+paint_edit.lsrk
