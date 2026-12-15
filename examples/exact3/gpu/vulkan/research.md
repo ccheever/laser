@@ -104,3 +104,85 @@ cases, agree on the 25 result words, both lists, support bits, sampler
 and every diagnostic byte. The supplement passes 16 tests in each
 workspace. The 59 stock and 59 overlay tests have identical names.
 The two runs use separate targets. These are overlapping suites.
+
+## Final core evidence on 2f0700f0
+
+The main library and replay import shared.lsrk unchanged. This removes the
+schema concatenation for both. The separate GvSlots owner still needs a
+standalone module. The joined copy is made in scratch from the same file.
+The main build reports 193 of 270 sites approved by Lean. It elides 118
+checks and keeps 77 residual runtime checks. The owner command reports
+success separately without site counts. No generated bindings are checked
+in. The two GPU vendor trees match the available production sources byte
+for byte. The device predicate is extracted unchanged to avoid pulling
+in the rest of the validation graph. No local stand-in remains.
+
+The delivery and filesystem pilots illustrate the two forms needed here.
+Retain an owning continuation for asynchronous work. A short, pure profile
+probe can recompute from recorded answers. Each new lookup executes only
+once, even when K replays the prefix. No lookup is made on the mandatory
+robustness failure. At most 16 words of response storage are lent. The
+selection path is quadratic in that small bounded lookup count. It is
+off the per-command path. The provider still controls each external
+answer. A malformed or untrusted completion history must never be passed
+in as internal state.
+
+The expanded supplemental target runs the 12 presentation cases, the
+three profile unit tests, four profile selection tests lifted verbatim
+from support/profile_tests.rs and the harvester. All 20 pass on both
+sides and the latter's byte stream matches all 7,301 reference values.
+The four lifted tests are extra checks. Their file belongs to the
+adapter group and has no lead coverage row. All 13 instrumented call
+sites in the safe bindings completed in this suite. In the default 59
+tests, only four named timing tests reached K. The stock and overlay
+test result streams are kept separate from their diagnostics. Initial
+interleaving of a deliberate generation timeout on stderr split a passing
+assertion's test name and result across two lines. The checker now also
+requires the parsed list length to equal the libtest summary.
+
+The replay runs 185 tests on optimized native, ASan/UBSan native and
+Pilot. The four per-file campaigns each mutate 40 sites using seed 1.
+Conversion, timing and profile each refused all 40, slots refused 39.
+The sole accepted edit is equivalent at key 8. All 15 targeted changes
+compiled and caused failed assertions. A random campaign is a sample
+of possible faults. It cannot establish absence of untested behavior.
+
+[Second measurement](oracle/texture-2f0700f0.csv) used the updated pin
+and the same seven pairs on the shared Darwin arm64 host. The Rust median
+was 19.07 ms, K 34.96 ms. Rust peak RSS was 2,277,376 to 2,293,760
+bytes and K 2,277,376 to 2,310,144 bytes. Every 6,291,456-call sample
+again produced 323158016. K took longer in both runs. The second sample
+had substantial contention and the two runs are insufficient to attribute
+a timing change to a compiler revision.
+
+## Cross-target results and gaps
+
+The original Vulkan library has no macOS or wasm32 body. The native tests
+that run here use private source imports and an in-memory driver. Rust
+still owns the unported queue, native resources and host effects. There
+has been no native Vulkan qualification, independent audit, live game
+dependent result, cancellation trace for an integrated queue or proof
+that a panicking callback would observe the same partial progress.
+
+The Android checks use generated Rust metadata, no native macOS object
+code. In the first dependent trial, rustc reported E0463 for
+exact_gpu_vulkan. Cargo could locate the direct bridge but its metadata
+was missing from the transitive search path. Adding that path and staging
+the sibling game workspace fixed this adapter issue. Both stock and
+overlay check the production features, exact-game-android library and
+exact-game-android-surface-ffi test target. The physical Android runtime
+was not exercised. The next two diagnostics are present in stock and
+overlay on this target. They remain failures. They are recorded by the
+check separately from the portable tests.
+
+    error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope
+       --> vulkan/src/../tests/support/host_window.rs:59:25
+    error[E0433]: cannot find module or crate `exact_game_render_core` in this scope
+       --> android/tests/mobile_audio.rs:64:19
+       --> android/tests/support/mobile_soak.rs:83:19
+
+The library's surface-tests feature uses the absent Window variant. The
+game test manifest gives the renderer dev dependency to Linux and macOS.
+The Linux check path pairs exact-gpu-census tests with the disposable GPU
+overlay and requires a successful K selection call. That path needs a
+Linux host, Vulkan support and the validator. It remains unverified here.
