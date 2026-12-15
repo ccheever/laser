@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "e14f817a4690c946f5da9267230b5835513ed7ccc22a2efd286d8796e580e879",
+  "source_sha256": "2371feadbe5ac3912ff8f3f017a496234324ffd2221edee546da389f1c4021c9",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,13 +10,13 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 1062,
-      "residual": 1394,
+      "approved": 1061,
+      "residual": 1398,
       "functions": 209
     },
     "wasm32": {
-      "approved": 1062,
-      "residual": 1394,
+      "approved": 1061,
+      "residual": 1398,
       "functions": 209
     }
   },
@@ -36,6 +36,7 @@
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "seeded": 16,
       "paint": 4,
       "delivery": 4,
       "bundle": 176,
@@ -58,8 +59,8 @@
       "motion": 22,
       "chain": 268
     },
-    "parity_tests": 62,
-    "wasm": "wasm32 62 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
+    "parity_tests": 63,
+    "wasm": "wasm32 63 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
       "refused model",
       "refused motion",
@@ -86,13 +87,14 @@
       "refused writer",
       "refused compose",
       "refused example",
+      "refused seeded",
       "refused geometry",
       "refused paint",
       "refused header"
     ],
-    "vector_count": 1132,
-    "vectors_sha256": "362a54fb7ac12d03af171f558fbdb769c572f8a48f577511d458d191071512b1",
-    "mutation_count": 28
+    "vector_count": 1148,
+    "vectors_sha256": "58d1c56911cc4e93b66f41e25c9e42c4ec237320c28bedd2a7b5f99092a31dbd",
+    "mutation_count": 29
   },
   "3": {
     "commands": [
