@@ -1,0 +1,123 @@
+// The plan supplies validated binding pairs, node quads (parent, arm,
+// first binding, count) and (parent, enclosing arm) for each arm.
+@export_abi
+pub fn web_modes_parent(parent, arm: u32, regions: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var site=parent
+	var link=arm
+	while site==KH_NO and link!=KH_NO:
+		site=regions[link*2]
+		link=regions[link*2+1]
+	return site
+
+@export_abi
+pub fn web_modes_style_binding(rows: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/2
+	for k in 0..<n:
+		let i=n-1-k
+		if rows[i*2]==1 and rows[i*2+1]==id: return i
+	return KH_NO
+
+@export_abi
+pub fn web_modes_chain(nodes, regions, bindings: Slice[u32], site: u32, edit chain: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var at=site
+	var n: u32=0
+	while at!=KH_NO:
+		let row=at*4
+		let count=nodes[row+3]
+		for i in 0..<count:
+			let b=nodes[row+2]+i
+			if web_modes_pin(kind:bindings[b*2],id:bindings[b*2+1]):
+				if chain.len-n<2: return -1
+				chain[n]=nodes[row+1]
+				chain[n+1]=b
+				n+=2
+		at=web_modes_parent(parent:nodes[row],arm:nodes[row+1],regions:)
+	let swaps=n/4
+	for j in 0..<swaps:
+		let lo=j*2
+		let hi=n-2-lo
+		for k in 0..<2:
+			let first=chain[lo+k]
+			chain[lo+k]=chain[hi+k]
+			chain[hi+k]=first
+	return as_i64(n)
+
+@export_abi
+pub fn web_modes_literal_text(text, writes: u32) -> bool:
+	return text!=0 and writes==0
+
+@export_abi
+pub fn web_modes_fixed(literals: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<literals.len:
+		if literals[i]==0: return false
+	return true
+
+@export_abi
+pub fn web_modes_changing(literals: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return not web_modes_fixed(literals)
+
+@export_abi
+pub fn web_modes_folded(plan, literals: Slice[u8], enabled, count: u32, edit digits: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if web_modes_varies(enabled:,axes:kh_count(p:plan,t:14),pins:count): return KH_NO
+	var base: u32=0
+	var pos: u32=0
+	for i in 0..<count:
+		if literals.len-pos<4: return KH_NO
+		let len=literals.read_u32_le(pos)
+		if len==KH_NO: return KH_NO
+		pos+=4
+		if len>literals.len-pos: return KH_NO
+		let word=literals.tail(pos).take(len)
+		let pinned=kh_window_with(p:plan,base:,pins:word,pairs:false,edit digits:)
+		if pinned==0: return KH_NO
+		base=as_u32(pinned)
+		pos+=len
+	return base
+
+@export_abi
+pub fn web_modes_control(plan: Slice[u8], folded: u32, edit tuples: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if folded!=KH_NO:
+		if tuples.len==0: return -1
+		tuples[0]=folded
+		return 1
+	let n=kh_tuples(plan)
+	if tuples.len<n: return -1
+	for i in 0..<n:
+		tuples[i]=i
+	return as_i64(n)
+
+@export_abi
+pub fn web_modes_attached(pin, direct, parent_pin, regions, folded, form: u32) -> bool:
+	return pin!=0 and direct!=0 and parent_pin!=0 and regions==0 and folded==KH_NO and form==0
+
+@export_abi
+pub fn web_modes_children(has_pin: u32, nodes: Slice[u32], attached: Slice[u8], edit sites: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if has_pin==0: return 0
+	var n: u32=0
+	for i in 0..<nodes.len:
+		if attached[i]!=0:
+			if n==sites.len: return -1
+			sites[n]=nodes[i]
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_modes_inputs(site, pin, attached: u32, children: Slice[u32], edit sites: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if pin!=0 and attached==0:
+		if sites.len==0: return -1
+		sites[0]=site
+		n=1
+	if children.len>sites.len-n: return -1
+	for i in 0..<children.len:
+		sites[n+i]=children[i]
+	return as_i64(n+children.len)

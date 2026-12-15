@@ -1,0 +1,88 @@
+// The plan lends validated kernel-helper tables 0 (text) and 14 (axes).
+// The high-order axis is written first. Each axis uses the suffix radix.
+fn web_modes_option(s: Slice[u8], digit: u32) -> WebSpan:
+	facets no_gc, fuel
+	var start: u32=0
+	for j in 0..<digit:
+		start+=gr_find(s:s.tail(start), c:124)+1
+	return WebSpan(start:, count:gr_find(s:s.tail(start), c:124))
+
+fn web_modes_word(edit dst: Slice[u8], edit p: i64, plan: Slice[u8], i, digit: u32, quoted: bool) -> unit:
+	facets no_gc, fuel
+	let a=kh_str(p:plan, id:kh_get(p:plan,t:14,i:i*2))
+	let name=plan.tail(a+4).take(plan.read_u32_le(a))
+	let b=kh_axis(p:plan,i:)
+	let values=plan.tail(b+4).take(plan.read_u32_le(b))
+	let span=web_modes_option(s:values,digit:)
+	let value=values.tail(span.start).take(span.count)
+	if quoted:
+		web_modes_piece(edit dst:, edit p:, s:name)
+		web_modes_put(edit dst:, edit p:, s:b"=")
+		web_modes_piece(edit dst:, edit p:, s:value)
+	else:
+		web_modes_put(edit dst:, edit p:, s:name)
+		web_modes_put(edit dst:, edit p:, s:b"=")
+		web_modes_put(edit dst:, edit p:, s:value)
+
+fn web_modes_tuple(edit dst: Slice[u8], edit p: i64, plan: Slice[u8], tuple: u32, quoted: bool) -> unit:
+	facets no_gc, fuel
+	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+	var stride=kh_tuples(plan)
+	let count=kh_count(p:plan,t:14)
+	for i in 0..<count:
+		let radix=kh_radix(p:plan,i:)
+		stride=stride/radix
+		if i!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+		web_modes_word(edit dst:, edit p:, plan:, i:, digit:tuple/stride%radix, quoted:)
+	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+
+@export_abi
+pub fn web_modes_words(plan: Slice[u8], tuple: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:false)
+	return p
+
+@export_abi
+pub fn web_modes_pin(kind, id: u32) -> bool:
+	return kind==1 and id==211
+
+@export_abi
+pub fn web_modes_retained(changing, enabled: u32) -> bool:
+	return changing!=0 or enabled!=0
+
+@export_abi
+pub fn web_modes_paint(node, tuple, guard: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b"if(")
+	web_modes_put(edit dst:, edit p:, s:guard)
+	web_modes_put(edit dst:, edit p:, s:node)
+	web_modes_put(edit dst:, edit p:, s:b".getAttribute('data-exact-mode')!==")
+	web_modes_put(edit dst:, edit p:, s:tuple)
+	web_modes_put(edit dst:, edit p:, s:b")")
+	web_modes_put(edit dst:, edit p:, s:node)
+	web_modes_put(edit dst:, edit p:, s:b".setAttribute('data-exact-mode',")
+	web_modes_put(edit dst:, edit p:, s:tuple)
+	web_modes_put(edit dst:, edit p:, s:b");")
+	return p
+
+@export_abi
+pub fn web_modes_child_runtime(window: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b"function pinChildren(node,row){\n")
+	if window!=0:
+		web_modes_put(edit dst:, edit p:, s:b"  if(row.mode&&row.mode!==node._row?.mode)mountPin(node,row.mode);\n  if(!row.pins||row.pins===node._row?.pins)return;\n")
+	web_modes_put(edit dst:, edit p:, s:WEB_MODES_CHILDREN)
+	web_modes_put(edit dst:, edit p:, s:b"    ")
+	if p<0: return -1
+	if window!=0:
+		web_modes_put(edit dst:, edit p:, s:b"if(child)mountPin(child,tuple);")
+	else:
+		let used=web_modes_paint(node:b"child", tuple:b"tuple", guard:b"child&&", edit dst:dst.tail_mut(as_u32(p)))
+		if used<0: return -1
+		p+=used
+	web_modes_put(edit dst:, edit p:, s:b"\n  }\n}\n")
+	return p

@@ -114,3 +114,78 @@ pub fn gc_read_poses_marked(entity: u64, present: bool) -> GcTreeMarked:
 	var bit: u32=0
 	if present: bit=1
 	return GcTreeMarked(entity:, present: bit)
+
+// Pull marked Transform words from a column. The stream owner supplies
+// a page loan until request 1. Request 2 needs exactly the indicated
+// relation, pose and matrix words. Request 3 emits a complete prefix.
+record GcTreeScan:
+	request: u32
+	word: u32
+	count: u32
+
+@export_abi
+pub fn gc_tree_scan(page, links, poses, matrices: u64, rows, word: u32, marks: Slice[u64], all, answered: bool, relation, pose, matrix: u64, edit dst: Slice[u32]) -> GcTreeScan:
+	var s=GcTreeScan(request: 0, word:, count: 0)
+	if not gc_tree_page(page:, links:, poses:, matrices:, all:): return s
+	s.request=4
+	if rows==0 or rows%64!=0 or rows/64>marks.len: return s
+	if page>0xffffffff/as_u64(rows): return s
+	let base=as_u32(page)*rows
+	if rows-1>0xffffffff-base: return s
+	if word>=rows/64:
+		s.request=1
+		return s
+	if not all and not answered:
+		s.request=2
+		return s
+	let n=gc_tree_collect(start: base+word*64, word: marks[word], links: relation, poses: pose, matrices: matrix, all:, edit dst:)
+	if n>64: return s
+	s.request=3
+	s.count=n
+	s.word=word+1
+	return s
+
+// One pull of a presence iterator. Only resolve a live handle for a
+// yielded index. Removal marks can resolve to the next generation.
+record GcTreeLookup:
+	request: u32
+	index: u32
+	present: u32
+
+@export_abi
+pub fn gc_tree_presence(has: bool, index: u32, present: bool) -> GcTreeLookup:
+	var p=GcTreeLookup(request: 0, index:, present: 0)
+	if has:
+		p.request=1
+		if present: p.present=1
+	return p
+
+// Store observations are supplied in the order selected by this cursor.
+// The last completed write advances both merge positions, even for
+// skipped rows. The caller never keeps a borrowed entity across a write.
+record GcTreePlaceCursor:
+	request: u32
+	index: u32
+	at: u32
+	roots_at: u32
+	moved_at: u32
+	searches: u32
+	merged: u64
+	placed: u64
+
+@export_abi
+pub fn gc_tree_placement(set, roots, moved: Slice[u32], at, root_at, moved_at: u32, observed, alive, parented, member: bool, faults: u64) -> GcTreePlaceCursor:
+	var c=GcTreePlaceCursor(request: 0, index: 0, at:, roots_at: root_at, moved_at:, searches: 0, merged: 0, placed: 0)
+	if at>=set.len: return c
+	c.index=set[at]
+	c.request=1
+	if not observed: return c
+	let step=gc_tree_place(roots:, moved:, root_at:, moved_at:, index: c.index, alive:, parented:, member:, faults:)
+	c.request=step.action+2
+	c.roots_at=step.roots_at
+	c.moved_at=step.moved_at
+	c.searches=step.searches
+	c.merged=step.merged
+	if step.action!=0: c.placed=1
+	c.at=at+1
+	return c

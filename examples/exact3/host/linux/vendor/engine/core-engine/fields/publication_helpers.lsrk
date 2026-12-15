@@ -115,23 +115,77 @@ fn ce_fields_rank(order: Slice[u32], table: u32) -> u32:
 		if order[i]==table: return i+1
 	return 0
 
+// A stable binary partition. Each prefix is a stack of completed
+// power-of-two runs. Merge [zeros ones] [zeros ones] by rotating the
+// middle runs. Only their zero counts need to live across iterations.
+fn ce_fields_reverse(a, b: u32, edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	var i=a
+	var end=b
+	while i<end:
+		end-=1
+		let k=keys[i]
+		let t=tables[i]
+		keys[i]=keys[end]
+		tables[i]=tables[end]
+		keys[end]=k
+		tables[end]=t
+		i+=1
+	return 0
+
+fn ce_fields_partition(order: Slice[u32], by_rank: bool, mask: u64, edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	var zeros: FixedArray[u32,32]=fixed_new()
+	let n=tables.len
+	for i in 0..<n:
+		var value=keys[i]
+		if by_rank: value=as_u64(ce_fields_rank(order:,table:tables[i]))
+		var right: u32=0
+		if (value&mask)==0: right=1
+		var split=i
+		var size: u32=1
+		var depth: u32=0
+		while split>0 and ((split&size)!=0 or i==n-1):
+			if (split&size)!=0:
+				let left=zeros[depth]
+				let a=split-size+left
+				if a<split and right!=0:
+					let _=ce_fields_reverse(a:,b:split,edit tables:,edit keys:)
+					let _=ce_fields_reverse(a:split,b:split+right,edit tables:,edit keys:)
+					let _=ce_fields_reverse(a:,b:split+right,edit tables:,edit keys:)
+				right+=left
+				split-=size
+			if depth==31: return 0
+			depth+=1
+			size=size<<1
+		zeros[depth]=right
+	return 0
+
+// Stable LSD ordering preserves input order for different unknown
+// tables with equal keys. Skip all bit positions constant in this batch.
 @export_abi
 pub fn ce_sort_removals(order: Slice[u32], edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
 	facets fuel
 	if tables.len!=keys.len: return 2
-	for i in 0..<tables.len:
-		let table=tables[i]
-		let rank=ce_fields_rank(order:,table:)
-		let key=keys[i]
-		var j=i
-		while j>0:
-			let prev=ce_fields_rank(order:,table:tables[j-1])
-			if prev<rank or (prev==rank and keys[j-1]<=key): break
-			tables[j]=tables[j-1]
-			keys[j]=keys[j-1]
-			j-=1
-		tables[j]=table
-		keys[j]=key
+	if tables.len<2: return 0
+	var varying: u64=0
+	var ranks: u32=0
+	let first=ce_fields_rank(order:,table:tables[0])
+	for i in 1..<tables.len:
+		varying=varying|(keys[i]^keys[0])
+		ranks=ranks|(ce_fields_rank(order:,table:tables[i])^first)
+	var mask: u64=1
+	while varying!=0:
+		if (varying&1)!=0:
+			let _=ce_fields_partition(order:,by_rank:false,mask:,edit tables:,edit keys:)
+		varying=varying>>1
+		mask=mask<<1
+	mask=1
+	while ranks!=0:
+		if (ranks&1)!=0:
+			let _=ce_fields_partition(order:,by_rank:true,mask:,edit tables:,edit keys:)
+		ranks=ranks>>1
+		mask=mask<<1
 	return 0
 
 // Size words are supplied by the target layout. Each side contributes

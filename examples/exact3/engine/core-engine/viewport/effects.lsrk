@@ -1,0 +1,107 @@
+// One exchange is lent exclusively to a synchronous viewport operation.
+// Words 0..5 carry CeRequest in order. Word 6 holds the last answer,
+// 7 the requested run count or layout turn, 8 the sampled clock.
+// No pointers, Rust closures or borrowed views cross a suspension.
+const CE_VIEWPORT_STALE:u32=35
+const CE_VIEWPORT_FAILED:u32=36
+
+fn ce_viewport_issue(edit f:Slice[u64],op,slot,payload,capacity:u32) -> u32:
+	if f.len<9: return CE_VIEWPORT_SHORT
+	if f[0]==18446744073709551615: return CE_VIEWPORT_STALE
+	let req=CeRequest(serial:f[0]+1,epoch:f[1],operation:op,handle:slot,payload:,capacity:)
+	f[0]=req.serial
+	f[2]=as_u64(req.operation)
+	f[3]=as_u64(req.handle)
+	f[4]=as_u64(req.payload)
+	f[5]=as_u64(req.capacity)
+	return req.operation
+
+fn ce_viewport_ready(f:Slice[u64]) -> bool:
+	return f.len>=9 and f[2]==0 and f[0]!=18446744073709551615
+
+// The first two operations call an installed driver factory or attach
+// function. 3 and 4 address the retirement grants in their original order.
+@export_abi
+pub fn ce_viewport_hook(host:Slice[u32],edit f:Slice[u64]) -> u32:
+	if not ce_viewport_ready(f): return CE_VIEWPORT_STALE
+	let op=ce_viewport_apply(host)
+	if op==0: return CE_VIEWPORT_STALE
+	f[1]=as_u64(host[2])
+	return ce_viewport_issue(edit f:,op:,slot:host[1],payload:0,capacity:1)
+
+@export_abi
+pub fn ce_viewport_retire(edit f:Slice[u64]) -> u32:
+	if not ce_viewport_ready(f): return CE_VIEWPORT_STALE
+	f[1]=1
+	return ce_viewport_issue(edit f:,op:3,slot:1,payload:0,capacity:1)
+
+// 5 requests the strut as a single loan. 6 requests one source run by
+// zero-based offset. Only a complete list permits measurement (7).
+@export_abi
+pub fn ce_viewport_spans(count:u32,edit f:Slice[u64]) -> u32:
+	if not ce_viewport_ready(f): return CE_VIEWPORT_STALE
+	f[1]=1
+	f[7]=as_u64(count)
+	if count==0: return ce_viewport_issue(edit f:,op:5,slot:1,payload:0,capacity:1)
+	return ce_viewport_issue(edit f:,op:6,slot:1,payload:0,capacity:1)
+
+// Request 8 reads the live clock. A recording already carries its
+// time. A missing clock skips both advance and the temporary change key.
+// 9 advances, 10 sets the key, 11 calls layout, 12 clears the key.
+@export_abi
+pub fn ce_viewport_clock(epoch:u64,turn:u32,opened,enabled,recorded:bool,ms:f64,edit f:Slice[u64]) -> u32:
+	if not ce_viewport_ready(f) or turn<1 or turn>5: return CE_VIEWPORT_STALE
+	f[1]=epoch
+	f[7]=as_u64(turn)
+	f[8]=0
+	if not opened:
+		f[7]=0
+		if enabled and not recorded: return ce_viewport_issue(edit f:,op:8,slot:1,payload:0,capacity:1)
+		return 0
+	if not enabled: return ce_viewport_issue(edit f:,op:11,slot:1,payload:turn,capacity:1)
+	if not recorded: return ce_viewport_issue(edit f:,op:8,slot:1,payload:0,capacity:1)
+	f[8]=f64_to_bits(ms)
+	return ce_viewport_issue(edit f:,op:9,slot:1,payload:0,capacity:1)
+
+fn ce_viewport_accept(req:CeRequest,reply:CeCompletion) -> bool:
+	if reply.serial!=req.serial or reply.epoch!=req.epoch or reply.handle!=req.handle: return false
+	if reply.count>req.capacity or reply.status>1: return false
+	if reply.status==1: return reply.count==0
+	if req.operation==8: return true
+	return reply.count==req.capacity
+
+// A clock value is a separate scalar, with no byte buffer transferred.
+// A stale or oversized reply cannot advance the cursor or drop a loan.
+@export_abi
+pub fn ce_viewport_reply(serial,epoch:u64,op,handle,status,count,value:u32,clock:u64,edit f:Slice[u64]) -> u32:
+	if f.len<9: return CE_VIEWPORT_SHORT
+	if op<1 or op>12 or as_u64(op)!=f[2]: return CE_VIEWPORT_STALE
+	let req=CeRequest(serial:f[0],epoch:f[1],operation:op,handle:as_u32(f[3]),payload:as_u32(f[4]),capacity:as_u32(f[5]))
+	let reply=CeCompletion(serial:,epoch:,status:,handle:,count:,bytes:0,payload:value)
+	if not ce_viewport_accept(req:,reply:): return CE_VIEWPORT_STALE
+	if op==3 or op==4:
+		if value>1: return CE_VIEWPORT_STALE
+	if status!=0:
+		f[2]=0
+		f[6]=as_u64(CE_VIEWPORT_FAILED)
+		return CE_VIEWPORT_FAILED
+	if op==3 and ce_viewport_poll(value==1)==2:
+		return ce_viewport_issue(edit f:,op:4,slot:2,payload:0,capacity:1)
+	if op==6:
+		if f[4]>=f[7]: return CE_VIEWPORT_STALE
+		let next=f[4]+1
+		if next<f[7]: return ce_viewport_issue(edit f:,op:6,slot:1,payload:as_u32(next),capacity:1)
+	if op==5 or op==6: return ce_viewport_issue(edit f:,op:7,slot:1,payload:0,capacity:3)
+	if op==8:
+		if f[7]==0:
+			f[2]=0
+			return 0
+		if count==0: return ce_viewport_issue(edit f:,op:11,slot:1,payload:as_u32(f[7]),capacity:1)
+		f[8]=clock
+		return ce_viewport_issue(edit f:,op:9,slot:1,payload:0,capacity:1)
+	if op==9: return ce_viewport_issue(edit f:,op:10,slot:1,payload:0,capacity:1)
+	if op==10: return ce_viewport_issue(edit f:,op:11,slot:1,payload:as_u32(f[7]),capacity:1)
+	if op!=12: f[6]=as_u64(reply.payload)
+	if op==11: return ce_viewport_issue(edit f:,op:12,slot:1,payload:0,capacity:1)
+	f[2]=0
+	return 0

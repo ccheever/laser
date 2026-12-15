@@ -1,0 +1,3 @@
+file	line	was	became	reason
+observed.lsrk	47	<	<=	The preceding equality branch returns immediately. Only nonzero comparisons reach line 47.
+schedule.lsrk	46	false	true	The changed argument is region. ses_wait_scope reads region only for a cut, and this lookup passes cut=false. Flipping cut itself fails test_ses_compact_scope.

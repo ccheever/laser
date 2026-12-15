@@ -1,0 +1,154 @@
+# Web data study
+
+## Fixed string queries
+
+Count reads the complete trimmed module, accepts canonical decimal u16
+units and visits the two surrogate halves of an astral scalar separately.
+Base snapshot 006 supplies UTF-8 and Unicode whitespace. Joining it in
+scratch lets Lean see the no-allocation path through base_scalar.
+The unmodified private Count impl is included verbatim by the Rust oracle.
+The standalone probe can compare this logic without the web build.
+The Rust plan and publication still own the surrounding control flow.
+
+The initial 47 three-arm tests include 46 oracle rows. One million seeded
+pairs per function additionally exercise malformed and valid inputs natively.
+The bench times 30,000 calls on the same 512 ASCII bytes, alternating order
+over seven pairs. The first median elapsed times were 14.63 ms Rust and
+61.23 ms K. Both processes reported 15,992 KiB high-water RSS on Linux.
+Process peak includes launch overhead and is too coarse for heap claims.
+K validates UTF-8 and also counts visits. Rust borrows a str. This is a
+boundary baseline under shared load and establishes no replacement parity.
+See baseline.json. Keep shipping Rust.
+
+## Entry and fold
+
+The scratch join uses unchanged exact-plan types, reader, opcode layout,
+decoder and source classification. The view in oracle/adapter/rows.rs
+flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
+The second facts join includes plan.lsrk and list_maximum.lsrk. The
+adapter projects plan fields and maxima into the facts ABI. Mode 4
+selects the first bounded nested field and emits its diagnostic.
+Settlement, a complete Plan and answer transport remain in Rust. K walks derives, slots and resource
+inputs, distinguishing initializer dependencies from direct reads.
+It selects known resources, checks refreshes and writes, tracks the first
+failure row and remaps retained positions and bytecode reads. It builds
+request keys, indexes the per-evaluation answer cache and visits each
+nested record type in field order. Rust still supplies PlanBuilder, calls
+contract::bake, owns the Value pool, checks conformance, formats mismatch
+errors and rebuilds page keys. These are partial rows.
+
+The appended private Rust oracle uses original methods in a disposable
+copy. Eleven compiled plans match on read order, PCs, opcodes, operands,
+entry status and successful selection. Initial adapter trial passed 13
+app-data and three home_data tests. The missing esbuild failure also
+occurred in the reference. See oracle/failures/reference.txt.
+
+## Browser carrier
+
+The ESM oracle appends private tests in scratch. It invokes Rust on
+forbidden names, edits, dispatcher output and hook replacement, and
+captures 92 cases. A further 27 cases use compiled types and arguments.
+The K code heap-sorts edits by position, decreasing end and original
+order. It consumes overlapping removals without swallowing a preceding
+replacement. Its argument encoder uses a bounded stack of 33 frames.
+It stages the exact source bytes, including the handling of copied lists
+for pagination. The runtime emitter is committed K. A build never reads
+Rust to generate browser code. Asset hashes use snapshot 006 SHA-256,
+including an eight-byte big-endian length before each grouped module.
+Selection takes one UTF-8 store with validated WebSpan descriptors.
+It produces an ordered bitmap, keeping duplicate source rows distinct.
+
+The full TypeScript path still needs OXC parse nodes, semantic references,
+spans, import resolution and the package-operation graph. Static lists of
+forbidden names alone cannot decide lexical scope. The unmodified alias
+test reaches the missing bundler before its browser assertions. The JS
+toolchain, directory resolver, local module bundling and plan attachment
+remain in Rust. Browser fixture exports exercise document production,
+without launching a browser.
+
+## Evaluator and diagnostics
+
+K uses the base JSON string decoder on a successful reply, preserving
+the binary suffix. It checks the framing before the process status, then
+the write result, JSON, length and hex digits. Rust launches and waits
+for the child, parses refusal objects, decodes the plan and constructs
+the final diagnostic with its provenance. Type checking uses K to order
+outcomes, render messages, normalize paths and convert byte columns to
+source positions. The first implementation counted columns from the end
+of the input for a line beyond EOF. The new test requires column four
+for the three-byte string abc even when the requested line is eight.
+The correction rescans the clamped prefix.
+
+## Evidence limits
+
+The reference helpers appended to scratch use the pinned crate's private
+methods verbatim. Only Count is also extracted verbatim for the direct
+native fuzz and timing probes. The three-arm replay checks committed
+bytes and status values. Entry vectors capture diagnostic objects and
+name sets but currently compare the status, selected rows and read tuples
+only. The adapter consumes precomputed facts and translates the selected
+row back to a Rust diagnostic. Its answer table stores Rust Values, with
+K maintaining the serialized request index. No stateful cancellation,
+process restart or full builder differential is claimed.
+
+Mutation checks use kmutate seed 1, eight sampled faults per implementation
+file. The per-file check compiles the transitive definitions needed by
+its tests, including the unchanged reference vectors. The full replay
+uses the complete facts and data join. A sample cannot establish coverage
+of every branch. The first audit exposed missing tests for slot cycles,
+invalid derive spans, exact-fit writes, empty JSON strings, grouped hashes,
+module providers and fresh page calls. Adding tests found a cutoff where
+the visited set must distinguish initializer reads from direct reads.
+The explicit upper bound follows from two modes per input, slot or derive
+span. Mutating the duplicate check now terminates with a refusal on the
+cycle test instead of growing the work queue without limit.
+
+The final 197 tests comprise 176 Rust rows and 21 private tests. All
+passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
+The Lean run approved 1,695 sites on each target and retained 923
+runtime checks, including shared dependencies. Of 96 sampled mutations,
+94 were rejected. The remaining comparisons have equivalence arguments
+in mutation-survivors.tsv. The four dedicated Count mutations also failed
+their tests. Passing this sample does not establish file-wide parity.
+
+The original Rust crate reproduces two authored-data failures. The
+reference and adapted build observed the same provenance digest beginning
+e9c94f4f, where the fixture expects 2cdb808e. The other failure requires
+rolldown/parseAst. The local TypeScript alias test fails in both builds
+for missing bin/esbuild. No snapshots or tool versions were changed.
+
+A monolithic cargo test began compiling 86 integration binaries, each of the
+first three measuring 161 to 175 MiB. The older adapter run was stopped
+during that compile. The clean runner now stages four targets at a time.
+Running the original and linked trees against one Cargo target also
+exposed stale build-script link settings (E0463). The scratch manifest
+now selects a separately named adapter build script. The original Rust
+copy is checked after the linked run. Earlier failed build and command
+outputs remain in oracle/failures/retry and retry2. One retry erroneously
+placed a fixture label in the package argument. The corrected command
+appears in suite.py. The manifest and build script changes are confined
+to the scratch copy.
+
+The lead's revised join imports its owners helper. The first rebuild
+failed to locate that sibling. oracle/assemble.py now puts the lead
+oracle directory on the Python import path during assembly and restores
+the caller's path afterwards. The earlier suite continued with its
+already linked archive while the group reran the focused checks in an
+independent Cargo target. The dependency updates in contract/cli/bake
+cover scheduling and finite arguments. The Rust evaluator still owns
+session callbacks and answers. The active group does not yet expose
+the matching resource input spans.
+
+The original join certified 1,445 sites and retained 757 runtime checks
+per target. With the larger facts group the totals rose to 1,695 and
+923. The lead's revised assembly also normalizes leading tabs to pairs
+of spaces. Mixing the new assembly with the original test indentation
+was rejected at the first test body. The replay harness now follows the
+lead's indentation before appending the tests. Native, Pilot and wasm
+all passed the same 197 cases afterwards.
+
+The diagnostic probe links Cargo's exact-plan library and compares the
+original private without_carrier body with the adapter's K call. A
+matrix of six limits, six types, four paths and three reasons gives
+432 native comparisons. The original record field order matters for
+the first refusal. This probe is supplemental to the 197 portable tests.

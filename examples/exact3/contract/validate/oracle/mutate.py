@@ -8,10 +8,10 @@ import signal
 import subprocess
 import sys
 from replay import Slice
+from join import join
 
 prefix = sys.argv[1]
-src = '\n'.join(Path(f+'.lsrk').read_text().replace('from "fields.lsrk" import base_Decimal, base_Width\n','').expandtabs(2)
-                for f in Path('sources.txt').read_text().split())
+src = join()
 private = Path('oracle/private.lsrk')
 if private.exists():
     src += "\n"+private.read_text().expandtabs(2)

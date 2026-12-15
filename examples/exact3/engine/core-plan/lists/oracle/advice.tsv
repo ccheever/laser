@@ -1,0 +1,41 @@
+4294967295	list.extent-range. Reduce the number or height of list rows so their total fits the signed 1/64-point layout range.
+lookup	node.List
+lookup	prop.virtualized
+lookup	prop.initialItemCount
+lookup	prop.reachMargin
+lookup	handlers.event.reachstart
+lookup	handlers.event.reachend
+lookup	handlers.event.reorderdrop
+lookup	command.scrollIntoView
+repair	list.window-unlinked	Regenerate the product links with the virtual-window entry
+repair	list.window-content	Give the virtualized list one keyed loop as its only content
+repair	list.row-root	Give each windowed row one flow root and put its conditional content inside it
+repair	list.nested-window	Use an eager list inside a windowed row
+repair	list.intrinsic-row-height	Give the measured text or its enclosing row a definite row height
+repair	list.grouped-cells	Use an ungrouped list or select the grouped-cell host
+repair	list.scroll-overflow	Use auto, scroll or hidden vertical overflow on the eager list so the layout supplies its scroll extent
+repair	list.eager-cross-size	Give the list a positive fixed width, or give its keyed block row a positive minimum width without horizontal margins, translation or scaling
+repair	list.content-alignment	Start the list content at its block start instead of aligning overflowing rows to the center or end
+repair	list.collapsing-margin	Put the vertical spacing inside the row or use a flex parent to contain the list margin
+repair	list.window-flex-percentage-height	Give the flex row a fixed height or its descendants fixed height bounds
+repair	list.row-percentage-height	Use fixed height bounds or height 100% through definite boxes in a horizontal flex strip. For a block view, choose a fixed parent height and a percentage that resolves exactly on the 1/64-point grid in every branch. Keep the parent in block flow without vertical padding, borders or height limits
+repair	list.row-percentage-inset	Give vertical padding and margins inside the row fixed point lengths
+repair	list.row-image	Use a row with supported content until image layout and publication are available
+repair	list.row-margin	Give the outer row nonnegative fixed vertical margins
+repair	list.row-flex-basis	Give the outer row a fixed height and leave its flex basis automatic
+repair	list.row-position	Keep the outer row in normal flow and position content inside it
+repair	list.root-inset	Place the list inside a positioned container and move that container
+repair	list.root-direction	Put the right-to-left list inside a full-width container
+repair	list.percentage-box	Give the list fixed lengths for percentage flex basis, horizontal flex padding and rounded corners
+repair	list.window-axis	Use a vertical block list
+repair	list.window-insets	Put padding and spacing inside each row
+repair	list.window-policy	Use `scroll-start="start"` and omit `scroll-restoration`, `keep-mounted` and `estimated-item-width`. `scrollFollowEnd` controls later updates separately.
+repair	list.edge-without-window	Attach reachend to a virtualized list
+repair	list.estimate	Give the row estimate a positive literal height
+repair	list.estimate-precision	Give the estimate in 1/64-point steps within the signed layout range
+repair	list.initial-count	Use a literal initial row count from 1 through 64
+repair	list.reach-margin	Use one or two nonnegative px or percent lengths
+repair	list.follow-end	Set scrollFollowEnd to a literal boolean on a virtualized list
+repair	value.prop.virtualized	Set virtualized to a literal boolean on a list
+repair	value.prop.initialItemCount	Set initialItemCount on a virtualized list
+repair	value.prop.reachMargin	Set reachMargin on a virtualized list

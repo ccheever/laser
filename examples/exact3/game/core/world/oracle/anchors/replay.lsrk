@@ -1,0 +1,62 @@
+// Anchor is the only saved column. Fragile and Loose are derived and
+// their clones, edits and destructors must never enter the digest.
+fn gc_anchor_compare(input: Slice[u8], tag: u32, store, column: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if store[0]!=5 or store[1]!=5: return false
+	var total: u64=0
+	for i in 0..<5:
+		let at=gc_world_slot(i)
+		if store[at+1]!=1 or column[2*i]!=store[at]: return false
+		let index=gc_twin_word(v: gd_hasher(), word: as_u64(i))
+		total=total+%gc_twin_scalar(index:, value: column[2*i+1])
+	let prefix=gc_stage_columns(store:, tick: 0)
+	let result=gc_twin_finish(gc_twin_column(v: prefix, id: input.read_u64_le(0), total:))
+	let start=8+tag*16
+	return result==input.read_u64_le(start) and result==input.read_u64_le(start+8)
+
+@export_abi
+pub fn gc_anchors_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=72: return 1
+	var storage: FixedArray[u32, 176]=fixed_new()
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var entries: FixedArray[u32, 28]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u64, 4]=fixed_new()
+	let store=storage.as_mut_slice()
+	let column=rows.as_mut_slice()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=ids.as_mut_slice()
+	for test in 0..<2:
+		if not gc_world_new(edit store:): return 2
+		for i in 0..<5:
+			let e=gc_world_spawn(edit store:, bytes: b"")
+			if e.index!=i or e.generation!=0: return 3
+			column[2*i]=e.generation
+			column[2*i+1]=i
+		if test==0:
+			let e=GcEntity(index: 0, generation: 0)
+			let loan=gc_world_get_anchor(column:, edit stack:, edit terms:, edit tickets:, entity: e, write: true)
+			if loan.status!=0: return 4
+			if not gc_guard_write(edit column:, stack:, tickets:, loan:, value: 9): return 5
+			let pages=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: GS_NONE, write: false)
+			if pages.status!=2: return 6
+			if not gc_guard_write(edit column:, stack:, tickets:, loan:, value: 10): return 7
+			if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan:): return 8
+			if not gc_anchor_compare(input:, tag: 0, store:, column:): return 9
+		else:
+			if not gc_anchor_compare(input:, tag: 1, store:, column:): return 10
+			var checkpoint: FixedArray[u32, 186]=fixed_new()
+			for i in 0..<176: checkpoint[i]=store[i]
+			for i in 0..<10: checkpoint[176+i]=column[i]
+			if not gc_world_despawn(edit store:, entity: GcEntity(index: 2, generation: 0)): return 11
+			let next=gc_world_spawn(edit store:, bytes: b"")
+			if next.index!=2 or next.generation!=1: return 12
+			column[2*next.index]=next.generation
+			column[2*next.index+1]=9
+			if not gc_anchor_compare(input:, tag: 2, store:, column:): return 13
+			for i in 0..<176: store[i]=checkpoint[i]
+			for i in 0..<10: column[i]=checkpoint[176+i]
+			if not gc_anchor_compare(input:, tag: 3, store:, column:): return 14
+	return 0

@@ -1,0 +1,162 @@
+// Fixed values use Rust decimal syntax. Layout values additionally require
+// the CSS grammar, a signed grid point and a lossless trip through f32.
+fn cp_lists_fixed(d:Slice[u32],s:Slice[u8],v:u32,css:bool,edit n:f64) -> bool:
+	if d[v]==1:
+		n=cp_lists_number(d:,v:)
+		return true
+	if d[v]!=2 or d[v+2]<2: return false
+	let text=s.tail(d[v+1]).take(d[v+2])
+	if not text.eq_at(text.len-2,b"px"): return false
+	let value=text.take(text.len-2)
+	if css and not num_is_css_number(value): return false
+	let x=base_read_decimal(s:value,single:false)
+	if x.status!=0: return false
+	n=f64_from_bits(x.bits)
+	return true
+
+fn cp_lists_units(d:Slice[u32],s:Slice[u8],v:u32) -> i32:
+	var n:f64=0.0
+	if not cp_lists_fixed(d:,s:,v:,css:true,edit n:) or n<0.0: return -1
+	let units=n*64.0
+	let truncated=f64_to_i32_sat(units)
+	if units!=i64_to_f64(as_i64(truncated)) or f32_to_f64(f64_to_f32(n))!=n: return -1
+	return truncated
+
+fn cp_lists_contains(d:Slice[u32],s:Slice[u8],v:u32,t:Slice[u8]) -> bool:
+	if d[v]!=2 or d[v+2]<t.len: return false
+	let limit=d[v+2]-t.len+1
+	for i in 0..<limit:
+		if s.eq_at(d[v+1]+i,t): return true
+	return false
+
+fn cp_lists_scoped(d:Slice[u32],b:u32) -> bool:
+	for i in 0..<d[b+11]:
+		let at=d[b+10]+2*i
+		let op=d[at]
+		let flags=d[at+1]
+		if op==7 or op==9 or op==37 or op==38 or op==39: return false
+		if (op==10 or op==11 or op==47) and flags==0: return false
+		if op==6:
+			if (flags&3)!=0 or (d[b+7]==6 and (flags&4)!=0) or (flags&24)==8: return false
+	return true
+
+// A missing closed domain differs from a valid empty domain.
+record CpListsValues:
+	first:u32
+	count:u32
+	ok:bool
+
+fn cp_lists_values(d:Slice[u32],b:u32,local:bool) -> CpListsValues:
+	let v=d[b+2]
+	if d[v]!=0: return CpListsValues(first:v,count:1,ok:true)
+	var at=b+3
+	if local and d[b]==CP_LISTS_MIN_WIDTH: at=b+5
+	let n=d[at+1]
+	return CpListsValues(first:d[at],count:n,ok:n!=CP_LISTS_VIEW and (not local or cp_lists_scoped(d:,b:)))
+
+fn cp_lists_style(d:Slice[u32],id,key:u32,unique:bool) -> u32:
+	if id==CP_LISTS_VIEW: return CP_LISTS_VIEW
+	var found=CP_LISTS_VIEW
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		if d[b]==key:
+			if found!=CP_LISTS_VIEW: return CP_LISTS_VIEW
+			if not unique: return b
+			found=b
+	return found
+
+const CP_LISTS_COLUMN:u32=1
+const CP_LISTS_FIXED:u32=2
+const CP_LISTS_BLOCK:u32=3
+const CP_LISTS_FLOW:u32=4
+const CP_LISTS_POSITIVE_GRID:u32=5
+const CP_LISTS_STATIC:u32=6
+const CP_LISTS_NONFLEX:u32=7
+const CP_LISTS_GRID:u32=8
+const CP_LISTS_POSITIVE:u32=9
+const CP_LISTS_NONZERO:u32=10
+const CP_LISTS_ZERO:u32=11
+const CP_LISTS_NONRTL:u32=12
+const CP_LISTS_OVERFLOW:u32=13
+const CP_LISTS_ALIGN:u32=14
+const CP_LISTS_ABSOLUTE:u32=15
+const CP_LISTS_BASIS:u32=16
+const CP_LISTS_CORNER:u32=17
+const CP_LISTS_FLEX:u32=18
+const CP_LISTS_ROW:u32=19
+const CP_LISTS_STRIP:u32=20
+const CP_LISTS_INSET:u32=21
+const CP_LISTS_FULL:u32=22
+const CP_LISTS_NONNEGATIVE:u32=23
+const CP_LISTS_AUTO:u32=24
+const CP_LISTS_UNITS:u32=25
+
+fn cp_lists_allows(d:Slice[u32],s:Slice[u8],v,rule:u32) -> bool:
+	var n:f64=0.0
+	if rule==CP_LISTS_COLUMN: return cp_lists_word(d:,s:,v:,t:b"column") or cp_lists_word(d:,s:,v:,t:b"column-reverse")
+	if rule==CP_LISTS_FIXED: return cp_lists_fixed(d:,s:,v:,css:false,edit n:)
+	if rule==CP_LISTS_BLOCK: return cp_lists_word(d:,s:,v:,t:b"block")
+	if rule==CP_LISTS_FLOW: return cp_lists_word(d:,s:,v:,t:b"static") or cp_lists_word(d:,s:,v:,t:b"relative")
+	if rule==CP_LISTS_POSITIVE_GRID: return cp_lists_units(d:,s:,v:)>0
+	if rule==CP_LISTS_STATIC: return cp_lists_word(d:,s:,v:,t:b"static")
+	if rule==CP_LISTS_NONFLEX: return not cp_lists_word(d:,s:,v:,t:b"flex")
+	if rule==CP_LISTS_GRID: return cp_lists_word(d:,s:,v:,t:b"grid")
+	if rule==CP_LISTS_POSITIVE: return cp_lists_fixed(d:,s:,v:,css:false,edit n:) and n>0.0
+	if rule==CP_LISTS_NONZERO: return not cp_lists_fixed(d:,s:,v:,css:false,edit n:) or n!=0.0
+	if rule==CP_LISTS_NONRTL: return not cp_lists_word(d:,s:,v:,t:b"rtl")
+	if rule==CP_LISTS_OVERFLOW: return cp_lists_word(d:,s:,v:,t:b"auto") or cp_lists_word(d:,s:,v:,t:b"scroll") or cp_lists_word(d:,s:,v:,t:b"hidden")
+	if rule==CP_LISTS_ALIGN: return not (cp_lists_word(d:,s:,v:,t:b"center") or cp_lists_word(d:,s:,v:,t:b"end") or cp_lists_word(d:,s:,v:,t:b"flex-end"))
+	if rule==CP_LISTS_CORNER: return cp_lists_fixed(d:,s:,v:,css:false,edit n:) or cp_lists_word(d:,s:,v:,t:b"0%")
+	if rule==CP_LISTS_FLEX: return cp_lists_word(d:,s:,v:,t:b"flex")
+	if rule==CP_LISTS_ROW: return cp_lists_word(d:,s:,v:,t:b"row")
+	if rule==CP_LISTS_NONNEGATIVE: return cp_lists_fixed(d:,s:,v:,css:false,edit n:) and n>=0.0
+	if rule==CP_LISTS_AUTO: return cp_lists_word(d:,s:,v:,t:b"auto")
+	if rule==CP_LISTS_UNITS: return cp_lists_units(d:,s:,v:)>=0
+	let absolute=not cp_lists_contains(d:,s:,v:,t:b"%")
+	if rule==CP_LISTS_ABSOLUTE: return absolute
+	if rule==CP_LISTS_FULL: return absolute or cp_lists_word(d:,s:,v:,t:b"100%")
+	if rule==CP_LISTS_INSET: return absolute or cp_lists_word(d:,s:,v:,t:b"0%")
+	if rule==CP_LISTS_STRIP:
+		if d[v+3]!=0 or not absolute or cp_lists_contains(d:,s:,v:,t:b"var("): return false
+		return cp_lists_units(d:,s:,v:)>0 or d[v+4]!=0
+	if rule==CP_LISTS_BASIS and absolute: return true
+	if rule!=CP_LISTS_ZERO and rule!=CP_LISTS_BASIS: return false
+	if cp_lists_fixed(d:,s:,v:,css:false,edit n:): return n==0.0
+	return cp_lists_word(d:,s:,v:,t:b"auto") or cp_lists_word(d:,s:,v:,t:b"0") or cp_lists_word(d:,s:,v:,t:b"0%")
+
+fn cp_lists_every_value(d:Slice[u32],s:Slice[u8],b,rule:u32,local:bool) -> bool:
+	if b==CP_LISTS_VIEW: return false
+	let values=cp_lists_values(d:,b:,local:)
+	if not values.ok: return false
+	for i in 0..<values.count:
+		let v=values.first+5*i
+		if local and d[v+3]!=0: return false
+		if not cp_lists_allows(d:,s:,v:,rule:): return false
+	return true
+
+fn cp_lists_has(d:Slice[u32],s:Slice[u8],id,key,rule:u32) -> bool:
+	return cp_lists_every_value(d:,s:,b:cp_lists_style(d:,id:,key:,unique:false),rule:,local:false)
+
+fn cp_lists_block(d:Slice[u32],s:Slice[u8],id:u32,flow:bool) -> bool:
+	if flow:
+		let kind=d[cp_lists_node(id)]
+		if (kind!=0 and kind!=4) or cp_lists_enabled(d:,id:): return false
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		let k=d[b]
+		if k==CP_LISTS_SEMANTIC_TAG or k==CP_LISTS_POPOVER or k==CP_LISTS_NAVIGATION_KEY or k==CP_LISTS_NAVIGATION_SPLIT: return false
+		if k==CP_LISTS_DISPLAY and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_BLOCK,local:true): return false
+		if flow and k==CP_LISTS_SAFE_AREA: return false
+		if flow and k==CP_LISTS_POSITION_TYPE and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_FLOW,local:true): return false
+	return true
+
+// Foreign predicate protocol. A missing literal requests the closed
+// domain. Any rejected callback ends the traversal immediately.
+@export_abi
+pub fn cp_lists_predicate(event:u32,accepted:bool) -> u32:
+	if event==0:
+		if accepted: return 2
+		return 3
+	if event==1 or event==2:
+		if accepted: return 1
+	return 0

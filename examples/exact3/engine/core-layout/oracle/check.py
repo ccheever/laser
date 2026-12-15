@@ -45,7 +45,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk",
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk","windows.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
 def unique_names(k):
@@ -55,6 +55,17 @@ def unique_names(k):
         raise ValueError(f"duplicate joined names {duplicates}")
 
 unique_names(production)
+base_versions={}
+for directory in sorted(Path("vendor").rglob("base")):
+    if not directory.is_dir() or directory.parent.name!="vendor":
+        continue
+    audit_log=run("python3","../../base/refresh.py",directory,cwd=root)
+    for line in audit_log.replace(str(root)+"/","").splitlines():
+        print(line,flush=True)
+        if "\t" in line:
+            name,versions=line.split("\t")
+            base_versions[name]=versions.split(",")
+assert base_versions
 (work/"cl.lsrk").write_text(production)
 # The lane environment can lag the deployed binary. Check Update 2
 # independently and retain both the supplied pin and executable hash.
@@ -93,7 +104,7 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::{scroll,interior};pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal","observations","undo"]:
     name=module+".rs"
@@ -125,6 +136,7 @@ if bench:
 generated=json.loads(run(exe,"generated"))
 assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
 generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
+                      "cl_copy_window","cl_edit_window","cl_window_slots",
                       "cl_reservation_at","cl_reservation_write","cl_res_change"]
 (work/"generated.json").write_text(json.dumps(generated))
 vectors = run(exe)
@@ -160,6 +172,12 @@ assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.valu
 run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","replay.wasm")
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
+# F11 is an equivalent mutation. Recheck it separately from the sampled sweep.
+equiv=audit.suite("text_edit")
+assert equiv.count("as_u64(mid)*%")==1
+(work/"f11.lsrk").write_text(equiv.replace("as_u64(mid)*%","as_u64(mid)*"))
+f11=json.loads(run(laser,"test","f11.lsrk","--target=native64","--json"))
+assert f11["ok"] and f11["passed"]==equiv.count("pub fn test_cl_")
 mutations={}
 # One mutation test, one wasm build and at most two Cargo jobs.
 pool=ThreadPoolExecutor(max_workers=2)
@@ -175,11 +193,12 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
         continue
     name,a,b=line.split(" | ")
     # Shared predicates in the packed and live representations are faulted separately.
-    if name in ("reservation conditional", "reservation cleared"):
+    if name in ("reservation conditional", "reservation cleared", "line length",
+                "edit resumed", "edit call identity", "window finished"):
         assert production.count(a)==common.count(a)==2
     else:
         assert production.count(a)==common.count(a)==1,(name,a)
-    mutant=common.replace(a,b,1)
+    mutant=b.join(common.rsplit(a,1)) if name=="window finished" else common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
     assert bad["failed"]>0 and bad["failed"]+bad["passed"]==mutant.count("pub fn test_cl_")
@@ -190,18 +209,23 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
 del tests["elapsed_ms"]
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
-            rungs={"1":dict(commands=commands["1"],lean=proof,dependencies=dependency_check.splitlines()),
+            rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
-                            rejected_mutations=list(mutations)),
+                            equivalent_F11=f11['passed'],rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()
 sweep_run.result().check_returncode()
 result["rungs"]["2"]["kmutate"]=json.loads((work/"sweep.json").read_text())
 integration=json.loads((work/"integration.json").read_text())
 assert integration["digest"]==result["k_sha256"]
-result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",
+stock=json.loads((work/"stock.json").read_text())
+assert stock["rust"]==result["rust"] and stock["host"]==result["host"] and stock["rustc"]==rustc
+matches={pkg: (integration["results"][pkg]==control) for pkg,control in stock["results"].items()}
+(root/"oracle/stock.json").write_text(json.dumps(stock,indent=2)+"\n")
+result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",stock=stock,matched=matches,
                           packages=integration["results"], complete=False)
 (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print(tests,proof,counts,wasm,len(mutations))
+assert all(matches.values()),matches
 sys.exit(integration_run.result().returncode)

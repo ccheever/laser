@@ -1,66 +1,80 @@
 # Layout API lists
 
-All three assigned sources reached rung 3 on branch
-`lane/layout-api-g-lists`. The highest-rung totals are three files and
-1,697 lines at rung 3, zero at each of 0, 1, 2 and 4. There are no
-assigned test rows. The counts follow the lead's oracle/scope.tsv.
-All 69 K names in the interface tables resolve. No changes to shared
-declarations or external dependency ports are needed.
+The three assigned source files total 1,697 Rust lines, all complete
+at rung 3 on branch `lane/layout-api-g-lists`. Rungs 0, 1, 2 and 4
+each have zero files at that highest rung. No test files are assigned
+to this group. All 69 K names in the interface tables resolve. See
+[coverage.csv](coverage.csv) and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
-See [the audit response](AUDIT-RESPONSE.md) for F1 through F8 and the
-[coverage ledger](coverage.csv) for the allocation of responsibilities.
+## Compiler update 4
 
-## Results
-
-Compiler 2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
-See [evidence.json](evidence.json) for the full pins and trace digests.
+The full gate ran from a clean export of aa7a1eded with lane variables
+unset, using the pinned Rust workspace and warm caches. The merge of
+74a884c05 changed none of the joined lists inputs. I checked the
+effective source digest again after the merge. Compiler 9d7587d8,
+rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
 
 | Check | Result |
 |---|---|
-| native64 and wasm32 release builds with Lean | 1,348 of 2,472 sites approved per target, 1,124 checks retained |
-| Optimized native, forced ASan/UBSan, Pilot and Wasm | 123 tests each, plus 307 direct Wasm normalization calls |
-| Focused executable mutations | 67 of 67 rejected |
-| Sampled kmutate edits | 214 of 220 rejected, six equivalent, no reported timeouts |
-| Unmodified exact-layout release tests with adapter | 112 passed |
-| Unmodified exact-layout-grid release tests with adapter | 65 passed |
-| Debug publication including writer misuse | 6 passed |
-| Adapted oracle | Eight streams matched byte for byte |
-| Skipped K calls | All 27 individual early returns rejected |
-| Repository checks | All four passed including 22 caps tests |
+| Group production join | 811 symbols, SHA-256 starting c5469742 |
+| Lean release verification and builds for native64 and wasm32 | 1,367 of 2,534 sites approved per target, 1,167 checks retained |
+| Optimized native, ASan/UBSan, Pilot and Wasm | 129 passed on each, plus 307 direct Wasm normalization calls |
+| Focused executable mutations | 71 of 71 rejected |
+| Sampled kmutate edits | 214 of 220 rejected, six equivalent, zero timeouts |
+| Unmodified exact-layout release suite with adapter | 112 passed |
+| Unmodified exact-layout-grid release suite with adapter | 65 passed |
+| Debug publication, including writer misuse | 6 passed |
+| Adapted generator | Eight streams matched byte for byte |
+| K bypass faults | All 27 individual early returns rejected |
+| Release formatter and unwind checks | Both arms matched the committed transcript |
+| Seeded interner comparison | Five sizes through one million inputs per kind matched |
+| K-only build and vectors from an isolated API archive | Both targets built, 129 passed |
+| Repository checks | All four passed, including 22 caps tests |
 
-The first full audit run started from an export of the committed
-layout API sources in scratch with new Cargo and compiler caches.
-It passed 121 tests on each arm. I later moved the remaining child
-list formatting into K. The 122-test iteration was interrupted during
-mutations (exit 143) to add an empty-clone check. The final gate used
-a fresh export of 652cc061c with the same caches and no lane variables.
-I also ran `./check.sh build` and `./check.sh vectors` with both Rust
-tree variables unset.
+The [evidence](evidence.json) records both pins, the platform, the full
+digest, result counts and the second churn run. The shared table matches
+published base snapshots 003 through 006. Every coverage path in scope
+appears once in the Exact3 coverage files.
 
-I separately linked the Rust adapter to the M8, M12 and zero-payload
-mutants, then tested a missing give flush. All four failed the adapter
-comparison. The [response](AUDIT-RESPONSE.md) records the exact differences.
-These probes are separate from the 27 automatic skipped-call checks.
+The Rust reference supplied 307 normalization answers and their hashes,
+42 interner operations, 285 lane steps, 14 child lifetime cases, 15 drain
+traces and 27,222 distinct placed children. The eighth stream compares
+formatting, equality and lane snapshots. A separate unwind build covers
+formatter options, panic text and release edits. The adapter supplies
+typed projections, weak arena identities, storage growth, trait sinks
+and graph event delivery. The other groups remain Rust in these suites.
 
-The reference run captured inputs across 112 tests. The streams contain
-307 normalization answers and their hashes, 42 interner operations,
-285 lane steps, 14 child lifetime cases, 15 drain traces and 27,222
-distinct placed children. The eighth stream compares formatting,
-equality and lane snapshots. The digest comparison regroups the child
-values. Integration preserves the original test sequence.
+The first post-repair gate caught a surviving child-length mutation.
+Its output included `miss child length` and `AssertionError`. Added
+explicit reads at the logical end and in an occupied spare slot. The
+clean rerun rejected this edit and the audit's published-write mutation.
+The earlier release driver also required the matching Cargo unwind
+profile. See [BLOCKERS.md](BLOCKERS.md) for details.
 
-K owns allocation within each loan, edits, interning, copy-on-write,
-publication, cancellation and release decisions. The adapter supplies
-backing buffers, typed references, weak arena identities and Rust trait
-calls. The other groups, including the graph event sink, stay Rust in
-the adapted suites. Rust warns about unused INLINE_LIST_CAP, Chunk.retain
-and FragmentArena.own after ownership moves to K.
+## Costs
 
-The seven [normalization pairs](oracle/audit_samples.csv) measured median
-K 8.43 ms and 2,416 KiB peak process RSS against Rust 4.17 ms and
-2,400 KiB. The repeated Rust control took 4.08 ms. K was slower in all seven
-pairs. Timings include the call boundary. No shipping replacement or
-grid speed claim follows.
+At 400,000 inputs per kind the old adapter took 64.67 seconds in the
+mixed churn test. The repaired adapter took 0.37 seconds in the standalone
+comparison. At one million per kind it took 1.13 seconds against 0.30
+seconds in Rust. Free stacks preserve unused capacity by size until
+reuse or final removal. The [seven normalization pairs](oracle/update4_samples.csv)
+measured median K 7.07 ms and 2,416 KiB peak RSS against Rust 4.03 ms
+and 2,400 KiB. The Rust control took 3.02 ms. K remained slower in
+all seven pairs. See [research.md](research.md) for methods and limits.
+
+## Shared API integration
+
+No lists blocker remains. The lead's `../check.sh build` stopped at
+`AssertionError: update the recorded compiler pin`. The shared pin still
+names 2f0700f0. I left the lead's files unchanged. After checking the
+toolchain pin against both the lists and coordinator pins, I called
+the same combined builder and peer replay directly. The join covered
+111 sources and 2,584 symbols. Both targets approved 7,404 of 12,927
+sites with 5,523 checks retained. The Wasm module had zero imports
+and passed 66,112 product cases. All three peer arms passed 24 replay
+batches, 35 private tests and 13 projection batches covering 1,024 host
+calls, 480 forwarding calls and 205 projection pairs. The combined
+vendor check warned about other groups' text and tree snapshots.
 
 ## Integration history
 

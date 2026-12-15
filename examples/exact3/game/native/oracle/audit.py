@@ -35,9 +35,14 @@ assert e['rung2']['tests']==sum(len(p.read_text().splitlines()) for p in Path('o
 assert set(name for name,_,_ in e['rung2']['mutations'])==set(files)
 if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     packages=e['rung3']['packages']
-    assert all(v['exit']==0 and v['passed'] and v['entries'] for v in packages.values())
+    # One real dependent is required for integration. Preserve every
+    # package exit code. The shell also fails on any additional failed test.
+    assert all(packages[name]['exit']==0 and packages[name]['passed'] and packages[name]['entries']
+               for name in ('exact-game-native','exact-game-guide'))
     traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
     assert len(traces)==e['trace_rows']
+    assert any(t['package']=='exact-game-guide' and t['thread'].endswith('guide_game_runs_end_to_end')
+               and 'gn_capture' in t['entered'].split() for t in traces)
     for package,stats in packages.items():
         seen={entry for row in traces if row['package']==package for entry in row['entered'].split()}
         assert seen==set(stats['entries']),package

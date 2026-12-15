@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from inputs import harvest
+from inputs import generated, harvest
 from mutations import EDITS
 from source import implementation, tests, portable
 sys.path.insert(0, str(Path("../oracle").resolve()))
@@ -67,6 +67,31 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
+    (callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+     literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if callbacks != 1_000_000 or combined == 0:
+        raise ValueError("incomplete callback or demand comparison")
+    evidence["rungs"]["2"][-1].update(callbacks=callbacks, demands_combined=combined, callback_seed="da7a55c014f1")
+    if batches != 1_000_004 or not 0 < routed < batches:
+        raise ValueError("incomplete fold comparison")
+    evidence["rungs"]["2"][-1].update(batches=batches, routed=routed, fold_seed="da7a55c014f0")
+    if min(writes, derives, replies) < 1_000_000 or inspected == 0:
+        raise ValueError("incomplete settlement comparison")
+    evidence["rungs"]["2"][-1].update(writes=writes, derives=derives, replies=replies, inspected=inspected)
+    if refresh + keep < 1_000_000 or min(refresh, keep) <= 0:
+        raise ValueError("incomplete terminal comparison")
+    evidence["rungs"]["2"][-1].update(terminal_refresh=refresh, terminal_skip=keep)
+    if reads + ignored < 1_000_000 or min(reads, ignored) <= 0:
+        raise ValueError("incomplete window comparison")
+    evidence["rungs"]["2"][-1].update(window_refresh=reads, window_skip=ignored)
+    if min(selected, skipped, literals, expressions) <= 0 or min(selected + skipped, literals + expressions) < 1_000_000:
+        raise ValueError("incomplete canvas comparison")
+    evidence["rungs"]["2"][-1].update(selected_drawers=selected, skipped_drawers=skipped,
+                                      literals=literals, expressions=expressions)
+    if total < 1_000_000 or valid + mismatch + nonfinite != total or min(valid, mismatch, nonfinite, invalid) <= 0:
+        raise ValueError("incomplete parameter comparison")
+    evidence["rungs"]["2"][-1].update(generated=total, accepted=valid, type_errors=mismatch,
+                                      nonfinite=nonfinite, malformed=invalid, seed="a6c017aa7018")
     (WORK / "trace.lsrk").write_text(source + suite)
     if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
         raise ValueError("session verification missing")

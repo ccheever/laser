@@ -6,15 +6,47 @@ pub(crate) struct Packet {
     pub edges: Vec<u32>,
     pub pool: Vec<u8>,
     pub ids: BTreeMap<u32, u32>,
+    pub overflow: bool,
     intern: BTreeMap<String, u32>,
 }
 
+pub const CAPACITY: &str = "link transfer exceeds scene capacity";
+
+pub fn fits(base: usize, count: usize) -> bool {
+    base.checked_add(count)
+        .is_some_and(|end| u32::try_from(end).is_ok())
+}
+
 impl Packet {
+    pub fn check(&self) -> Result<(), String> {
+        if self.overflow {
+            Err(CAPACITY.into())
+        } else {
+            Ok(())
+        }
+    }
+    fn reserve_text(&mut self, count: usize) -> bool {
+        if !count
+            .checked_add(4)
+            .is_some_and(|n| fits(self.pool.len(), n))
+        {
+            self.overflow = true;
+            return false;
+        }
+        true
+    }
+
     pub fn new(nodes: BTreeSet<u32>) -> Self {
+        if nodes.len() >= (u32::MAX / 32) as usize {
+            return Self {
+                overflow: true,
+                ..Self::default()
+            };
+        }
         let ids = nodes
             .into_iter()
             .enumerate()
-            .map(|(i, node)| (node, u32::try_from((i + 1) * 32).unwrap()))
+            .map(|(i, node)| (node, ((i + 1) * 32) as u32))
             .collect::<BTreeMap<_, _>>();
         Self {
             words: vec![0; (ids.len() + 1) * 32],
@@ -30,9 +62,11 @@ impl Packet {
         if let Some(&id) = self.intern.get(s) {
             return id;
         }
-        let id = u32::try_from(self.pool.len()).unwrap();
-        self.pool
-            .extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        if !self.reserve_text(s.len()) {
+            return 0;
+        }
+        let id = self.pool.len() as u32;
+        self.pool.extend((s.len() as u32).to_le_bytes());
         self.pool.extend(s.as_bytes());
         self.intern.insert(s.into(), id);
         id
@@ -56,8 +90,12 @@ impl Packet {
         }
     }
     pub fn children(&mut self, row: &mut [u32], children: &[u32]) {
-        row[5] = self.edges.len().try_into().unwrap();
-        row[6] = children.len().try_into().unwrap();
+        if !fits(self.edges.len(), children.len()) {
+            self.overflow = true;
+            return;
+        }
+        row[5] = self.edges.len() as u32;
+        row[6] = children.len() as u32;
         for &c in children {
             self.edges.push(self.at(c));
         }
@@ -120,4 +158,20 @@ impl Packet {
         }
         p
     }
+}
+
+#[test]
+fn packet_capacity() {
+    let mut p = Packet::new(Default::default());
+    let max = u32::MAX as usize;
+    assert!(fits(max - 1, 1));
+    assert!(!fits(max, 1));
+    assert!(p.reserve_text(max - 6));
+    assert!(!p.reserve_text(max - 5));
+    assert_eq!(
+        p.check().unwrap_err(),
+        "link transfer exceeds scene capacity"
+    );
+    assert!(!p.reserve_text(usize::MAX));
+    assert_eq!(p.pool.len(), 2);
 }

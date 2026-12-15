@@ -1,0 +1,145 @@
+
+@export_abi
+pub fn test_vfy_serve_messages_1() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_serve_text(op: 1,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"Read the rule for x"): return false
+  if vfy_serve_text(op: 2,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"exact"): return false
+  if vfy_serve_text(op: 3,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"explain"): return false
+  if vfy_serve_text(op: 4,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=55 or not buf.as_slice().eq_at(0,b"unknown --merge mode `x`; use key, exact-state, or path"): return false
+  if vfy_serve_text(op: 5,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=28 or not buf.as_slice().eq_at(0,b"EXACT_VERIFY_STRICT_LOWERING"): return false
+  if vfy_serve_text(op: 6,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"Nothing ran."): return false
+  if vfy_serve_text(op: 7,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"version"): return false
+  if vfy_serve_text(op: 8,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"--json"): return false
+  if vfy_serve_text(op: 9,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"Report this defect"): return false
+  if vfy_serve_text(op: 10,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"verify failed: x"): return false
+  if vfy_serve_text(op: 11,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"claims"): return false
+  if vfy_serve_text(op: 12,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"properties"): return false
+  if vfy_serve_text(op: 13,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"verdict"): return false
+  if vfy_serve_text(op: 14,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"fact"): return false
+  return true
+
+@export_abi
+pub fn test_vfy_serve_messages_15() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_serve_text(op: 15,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"detail"): return false
+  if vfy_serve_text(op: 16,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=14 or not buf.as_slice().eq_at(0,b"counterexample"): return false
+  if vfy_serve_text(op: 17,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"inputs"): return false
+  if vfy_serve_text(op: 18,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"checkpoint"): return false
+  if vfy_serve_text(op: 19,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x; y"): return false
+  if vfy_serve_text(op: 20,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"x -> checkpoint y"): return false
+  if vfy_serve_text(op: 21,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"x does not hold: y"): return false
+  if vfy_serve_text(op: 22,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=34 or not buf.as_slice().eq_at(0,b"The app is not verified, hostless."): return false
+  if vfy_serve_text(op: 23,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"obligation"): return false
+  if vfy_serve_text(op: 24,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"open obligation"): return false
+  if vfy_serve_text(op: 25,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x: y"): return false
+  if vfy_serve_text(op: 26,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=48 or not buf.as_slice().eq_at(0,b"verification coverage is incomplete (99 unknown)"): return false
+  if vfy_serve_text(op: 27,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=63 or not buf.as_slice().eq_at(0,b"The app is not verified until all open obligations are decided."): return false
+  return true
+
+@export_abi
+pub fn test_vfy_serve_debug() -> bool:
+  if vfy_serve(op: 3,a: true,b: false,x: b"",n: 0,m: 0)!=0: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"restores-panic",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"request-skips-presentation",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"call-skips-later-cancelled",n: 0,m: 0)!=3: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"request-stops-at-first-failure",n: 0,m: 0)!=4: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"request-wrong-failure-word",n: 0,m: 0)!=5: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"result-redirects-duplicate",n: 0,m: 0)!=6: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"termination-omits-render",n: 0,m: 0)!=7: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"termination-drops-warning",n: 0,m: 0)!=8: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"scene-skips-unread",n: 0,m: 0)!=9: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"timer-skips-deadline",n: 0,m: 0)!=10: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"url-uses-live",n: 0,m: 0)!=11: return false
+  if vfy_serve(op: 3,a: true,b: false,x: b"other",n: 0,m: 0)!=0: return false
+  return true
+
+@export_abi
+pub fn test_vfy_serve_options() -> bool:
+  if vfy_serve(op: 0,a: false,b: false,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 5,a: false,b: false,x: b"",n: 0,m: 0)!=3: return false
+  if vfy_serve(op: 7,a: false,b: false,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 0,a: false,b: true,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 5,a: false,b: true,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 7,a: false,b: true,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 4,a: false,b: false,x: b"",n: 0,m: 90)!=90: return false
+  if vfy_serve(op: 9,a: false,b: false,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 0,a: true,b: false,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 5,a: true,b: false,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 7,a: true,b: false,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 0,a: true,b: true,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 5,a: true,b: true,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 7,a: true,b: true,x: b"",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 4,a: true,b: false,x: b"",n: 0,m: 90)!=0: return false
+  if vfy_serve(op: 9,a: true,b: false,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: false,b: false,x: b"key",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: true,b: false,x: b"key",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: false,b: false,x: b"exact-state",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: true,b: false,x: b"exact-state",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 1,a: false,b: false,x: b"path",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: true,b: false,x: b"path",n: 0,m: 0)!=3: return false
+  if vfy_serve(op: 1,a: false,b: false,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 1,a: true,b: false,x: b"",n: 0,m: 0)!=4: return false
+  if vfy_serve(op: 2,a: false,b: false,x: b"1",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 2,a: false,b: false,x: b"true",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 2,a: false,b: false,x: b"TRUE",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 2,a: false,b: false,x: b"0",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 2,a: false,b: false,x: b" true",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 6,a: false,b: false,x: b"false",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 8,a: false,b: false,x: b"",n: 0,m: 0)!=1: return false
+  if vfy_serve(op: 6,a: false,b: false,x: b"unknown",n: 0,m: 0)!=2: return false
+  if vfy_serve(op: 8,a: false,b: false,x: b"",n: 1,m: 0)!=2: return false
+  if vfy_serve(op: 6,a: false,b: false,x: b"held",n: 0,m: 0)!=3: return false
+  if vfy_serve(op: 8,a: false,b: false,x: b"",n: 2,m: 0)!=0: return false
+  if vfy_serve(op: 10,a: false,b: false,x: b"",n: 0,m: 0)!=0: return false
+  return true
+
+@export_abi
+pub fn test_vfy_serve_frames() -> bool:
+  var frames: FixedArray[u32,4]=fixed_new()
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 0)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=3: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 5)!=3: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 2)!=2: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 5)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 1)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=5: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 1)!=1: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 2)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 5)!=4: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=4: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=6: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=5: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=6: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=3: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 1)!=1: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 2)!=2: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 4)!=5: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 5)!=6: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=4: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 3)!=3: return false
+  if vfy_wire(edit frames: frames.as_mut_slice(),tag: 6)!=0: return false
+  if vfy_wire(edit frames: frames.as_mut_slice().take_mut(1),tag: 1)!=0: return false
+  frames[0]=3
+  return vfy_wire(edit frames: frames.as_mut_slice(),tag: 1)==0
+
+@export_abi
+pub fn test_vfy_serve_unknown_message() -> bool:
+  var dst: FixedArray[u8,128]=fixed_new()
+  var j: FixedArray[u64,1]=fixed_new()
+  return vfy_serve_text(op: 28,job: j.as_slice(),x: b"",y: b"",z: b"",u: b"",n: 0,m: 0,edit dst: dst.as_mut_slice())==0

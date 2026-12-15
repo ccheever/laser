@@ -117,6 +117,9 @@ def assemble(groups, order):
         add(Path('native/vendor/schema/rows.lsrk'))
     if 'engine' in selected and 'windows' not in selected:
         production.insert(0, Path('windows/bounds.lsrk'))
+    if 'engine' in selected and 'viewport' not in selected:
+        for path in ce_providers.viewport:
+            add(Path(path + '.lsrk'))
     # Fields selects individual functions and the active Unicode table.
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.
@@ -137,6 +140,11 @@ def assemble(groups, order):
         if 'SceneWindow' not in symbols:
             add(Path('vendor/scene/types.lsrk'))
         add(Path('vendor/scene/row_pairs.lsrk'))
+        column = ce_providers.column_index()
+        if 'sc_column_index' in symbols:
+            assert column.strip() in '\n'.join(chunks)
+        else:
+            append('vendor/kernel/schema/metrics.lsrk (sc_column_index)', column.splitlines())
         predicate = ce_providers.kept_declaration()
         if 'cd_kept_declared' in symbols:
             assert predicate.strip() in '\n'.join(chunks)

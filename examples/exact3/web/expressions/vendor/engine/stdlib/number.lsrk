@@ -1,0 +1,81 @@
+const STDLIB_SIGN: u64=0x8000000000000000
+const STDLIB_INF: u64=0x7ff0000000000000
+const STDLIB_NAN: u64=0x7ff8000000000000
+const STDLIB_MAX: usize=~0
+
+// Clearing the fractional significand bits also preserves negative zero.
+fn stdlib_trunc(bits: u64) -> u64:
+	let exp=(bits>>52)&2047
+	if exp<1023: return bits&STDLIB_SIGN
+	if exp>=1075: return bits
+	return bits&(~0<<(1075-exp))
+
+@export_abi
+fn stdlib_round(bits: u64) -> u64:
+	let whole=stdlib_trunc(bits)
+	if whole==bits: return bits
+	let x=f64_from_bits(bits)
+	let t=f64_from_bits(whole)
+	if x-t>=0.5: return f64_to_bits(t+1.0)
+	if t-x>0.5: return f64_to_bits(t-1.0)
+	return whole
+
+@export_abi
+fn stdlib_max(a,b: u64) -> u64:
+	if (a&~STDLIB_SIGN)>STDLIB_INF or (b&~STDLIB_SIGN)>STDLIB_INF: return STDLIB_NAN
+	let x=f64_from_bits(a)
+	let y=f64_from_bits(b)
+	if x>y or (x==y and a<STDLIB_SIGN): return a
+	return b
+
+@export_abi
+fn stdlib_min(a,b: u64) -> u64:
+	if (a&~STDLIB_SIGN)>STDLIB_INF or (b&~STDLIB_SIGN)>STDLIB_INF: return STDLIB_NAN
+	let x=f64_from_bits(a)
+	let y=f64_from_bits(b)
+	if x<y or (x==y and a>=STDLIB_SIGN): return a
+	return b
+
+fn stdlib_uint(x: f64) -> u64:
+	if x>=18446744073709551616.0: return as_u64(STDLIB_MAX)
+	var v: u64=0
+	if x>=9223372036854775808.0:
+		v=STDLIB_SIGN|as_u64(f64_to_i64_sat(x-9223372036854775808.0))
+	else:
+		v=as_u64(f64_to_i64_sat(x))
+	if v>as_u64(STDLIB_MAX): return as_u64(STDLIB_MAX)
+	return v
+
+@export_abi
+fn stdlib_range_count(bits: u64) -> StdlibCount:
+	if (bits&~STDLIB_SIGN)>=STDLIB_INF: return StdlibCount(value: 0, status: 2)
+	let x=f64_from_bits(bits)
+	if x<0.0 or bits!=stdlib_trunc(bits): return StdlibCount(value: 0, status: 1)
+	return StdlibCount(value: stdlib_uint(x), status: 0)
+
+@export_abi
+fn stdlib_at_index(length: usize, bits: u64) -> StdlibCount:
+	let n=as_u64(length)
+	var size=i64_to_f64(as_i64(n))
+	if n>=STDLIB_SIGN: size=i64_to_f64(as_i64((n>>1)|(n&1)))*2.0
+	var i=f64_from_bits(stdlib_trunc(bits))
+	if (bits&~STDLIB_SIGN)>STDLIB_INF: i=0.0
+	if i<0.0: i=size+i
+	if i<0.0 or i>=size: return StdlibCount(value: 0, status: 1)
+	return StdlibCount(value: stdlib_uint(i), status: 0)
+
+@export_abi
+fn stdlib_parse_number(s: Slice[u8]) -> StdlibCount:
+	let t=stdlib_trim(s)
+	let none=StdlibCount(value: 0, status: 1)
+	if t.status!=0 or t.start==t.end: return none
+	let rest=s.tail(t.start)
+	let text=rest.take(t.end-t.start)
+	let d=stdlib_decimal(text)
+	if d.status!=0 or (d.bits&~STDLIB_SIGN)>=STDLIB_INF: return none
+	if (d.bits&~STDLIB_SIGN)==0:
+		for i in 0..<text.len:
+			let c=text[i]
+			if c==69 or c==101: break
+			if c>=49 and c<=57: return none
+	return StdlibCount(value: d.bits, status: 0)

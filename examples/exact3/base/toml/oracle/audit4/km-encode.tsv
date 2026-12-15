@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+encode.lsrk	12	1	false	true	refused	5	let count=base_digits(bits: as_u64(a)|(as_u64(b)<<32), is_signed: false, edit dst: digits.as_mut_slice())
+encode.lsrk	16	1	kind==14	false	refused	5	if kind==14:
+encode.lsrk	17	1	a>text.len or b>text.len-a	false	refused	5	if a>text.len or b>text.len-a: return -1
+encode.lsrk	17	1	>	>=	refused	6	if a>text.len or b>text.len-a: return -1
+encode.lsrk	17	1	>	>=	refused	4	if a>text.len or b>text.len-a: return -1
+encode.lsrk	18	1	as_u32(base_validate(text.tail(a).take(b)))!=b	true	refused	5	if as_u32(base_validate(text.tail(a).take(b)))!=b: return -1
+encode.lsrk	22	1	!=	==	refused	6	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	!=	==	refused	6	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	and	or	refused	5	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	and	or	refused	5	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	23	1	and	or	refused	5	if kind==9 and (a>1 or b!=0): return -1
+encode.lsrk	27	1	>	>=	SURVIVED	6	if offset>dst.len: offset=dst.len
+encode.lsrk	29	1	<	<=	SURVIVED	4	if size<0: return -1
+encode.lsrk	29	1	size<0	false	SURVIVED	5	if size<0: return -1
+encode.lsrk	37	1	and	or	refused	5	return next>0 and next<=4294967295
+encode.lsrk	37	1	<=	<	refused	5	return next>0 and next<=4294967295
+encode.lsrk	45	1	>=	>	refused	6	if start>=end or end>source.len: return -1
+encode.lsrk	45	1	start>=end or end>source.len	true	refused	5	if start>=end or end>source.len: return -1
+encode.lsrk	45	1	or	and	refused	4	if start>=end or end>source.len: return -1
+encode.lsrk	48	1	not base_toml_output_fits(next:)	false	refused	6	if not base_toml_output_fits(next:): return -1
+encode.lsrk	54	1	s.len==0	true	refused	6	if s.len==0: return false
+encode.lsrk	54	1	s.len==0	false	refused	5	if s.len==0: return false
+encode.lsrk	55	1	<	<=	refused	1	for j in 0..<s.len:
+encode.lsrk	57	1	>=	>	refused	5	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	57	1	c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122)	true	refused	5	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	57	1	>=	>	refused	5	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	57	1	c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122)	false	refused	5	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	57	1	and	or	refused	5	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	64	1	==	!=	refused	6	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	64	1	not be_key(s: key) or fields.len==0	false	refused	4	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	64	1	or	and	refused	5	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	65	1	==	!=	refused	5	if data.len==0:
+encode.lsrk	71	1	p!=0	true	refused	5	if p!=0: i=base_toml_write(edit dst:, at: i, src: b"\n")
+encode.lsrk	71	1	p!=0	false	refused	5	if p!=0: i=base_toml_write(edit dst:, at: i, src: b"\n")
+encode.lsrk	77	1	data.len-p<2	false	refused	5	if data.len-p<2: return -1
+encode.lsrk	81	1	and	or	refused	6	while f<fields.len and fields[f]!=0: f+=1
+encode.lsrk	83	1	f==fields.len or not be_key(s: name)	true	refused	5	if f==fields.len or not be_key(s: name): return -1
+encode.lsrk	83	1	or	and	refused	7	if f==fields.len or not be_key(s: name): return -1
+encode.lsrk	88	1	not	(removed)	refused	5	if not base_toml_output_fits(next:): return -1
+encode.lsrk	88	1	not base_toml_output_fits(next:)	false	refused	5	if not base_toml_output_fits(next:): return -1

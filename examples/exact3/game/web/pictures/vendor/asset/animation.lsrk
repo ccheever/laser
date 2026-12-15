@@ -149,18 +149,25 @@ pub fn ga_animation(b: Slice[u8], edit spans: Slice[u32]) -> u32:
 		spans[i]+=40
 	var pos=40+as_u64(geo)
 	pos+=as_u64(nodes)*56
+	if pos>as_u64(b.len): return 827
 	spans[7]=as_u32(pos)
 	pos+=as_u64(joints)*56
+	if pos>as_u64(b.len): return 827
 	spans[8]=as_u32(pos)
 	pos+=as_u64(clips)*24
+	if pos>as_u64(b.len): return 827
 	spans[9]=as_u32(pos)
 	pos+=as_u64(b.read_u32_le(56))*8
+	if pos>as_u64(b.len): return 827
 	spans[10]=as_u32(pos)
 	pos+=as_u64(b.read_u32_le(24))*20
+	if pos>as_u64(b.len): return 827
 	spans[11]=as_u32(pos)
 	pos+=as_u64(clips)*as_u64(nodes)*24
+	if pos>as_u64(b.len): return 827
 	spans[12]=as_u32(pos)
 	pos+=as_u64(b.read_u32_le(28))*56
+	if pos>as_u64(b.len): return 827
 	spans[13]=as_u32(pos)
 	pos+=as_u64(b.read_u32_le(32))
 	if pos!=as_u64(b.len) or pos>GA_MAX: return 827

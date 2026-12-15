@@ -38,10 +38,10 @@
     "commands": [
       "cargo run --offline --locked -p exact-apple-tool --example at_reference",
       "cmp actual.jsonl oracle/vectors.jsonl",
+      "node oracle/wasm.js plan_portable.wasm 127",
       "node oracle/wasm.js portable.wasm 240",
       "laser test mutant.lsrk (one per explicit seed)",
-      "./oracle/mutants.sh",
-      "node oracle/wasm.js plan_portable.wasm 127"
+      "./oracle/mutants.sh"
     ],
     "vectors": 240,
     "generated": {
@@ -58,6 +58,7 @@
       "passed": 127
     },
     "wasm_passed": 240,
+    "plan_wasm_passed": 127,
     "explicit_failures": {
       "event": 6,
       "order": 16,
@@ -90,8 +91,7 @@
         "refused": 5,
         "equivalent": 0
       }
-    },
-    "plan_wasm_passed": 127
+    }
   },
   "rung3": {
     "claimed": false,
@@ -130,6 +130,5 @@
         "filtered": 0
       }
     ]
-  },
-  "extra_check": "The portable plan replay was also run separately via python3 -B oracle/check.py build on the same pin."
+  }
 }

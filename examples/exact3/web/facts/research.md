@@ -25,3 +25,35 @@ counts publish output. Tests include an alias cycle, false and true
 variants of each reserved name, non-Boolean fields and strict prefixes.
 They do not reproduce the optional bake executable or the surrounding
 publication fixtures. Neither Rust test file is counted as replayed.
+
+The plan view slice uses a retained sorted child index. K constructs it
+by heap sort in the caller's reserved words. Queries use a lower bound
+and return IDs for exactly one table and key. The upstream component
+flag is still a plan input. The differential obtains it from Exact3,
+and unmodified children_all independently tests it. A synthetic
+component between two ordinary regions exercises preservation of IDs.
+The route name guard's unmatched decision is an input until the regions
+group supplies its implementation. ConstantDerives uses the exact-plan
+little-endian writer and the current base SHA-256 module. An empty map
+does not hash the empty message. Its digest is all zeroes.
+
+List admission walks an explicit frame stack. A fixed point on the
+type graph marks each type that can reach a bounded list. Emit nested
+checks only for those children, preserving source order and escaping
+the path independently of the expression. Demand is set only when the
+whole result fits. The maximum, visit and helper writers use the same
+case distinctions as the original entry points. The inline-script
+escape is the sanitize owner's web_escape_inline_script, applied to the
+base 006 JSON quoting of the path. The standalone check inlines the
+sanitize source and its contract URL files unchanged (oracle/peers). The
+joined build already holds them, so it drops the sanitize import.
+The resource owner's extended decision and the expression owner's
+finite helper bytes remain inputs. The comparison gets them directly
+from the original web crate. The publication tests still require those
+other owners and the full renderer.
+
+The line separator and paragraph separator in a path are legal within
+JSON strings. Python splitlines also split those scalars and corrupted
+the vector stream. The reader now uses only ASCII LF as a record end.
+The native generated binding lives in a separate rlib to preserve the
+reference crate's ban on unsafe Rust.

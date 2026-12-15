@@ -25,5 +25,9 @@
   ],
   "observers": [
     "./through"
-  ]
+  ],
+  "neutral": {
+    "snd_reader": "The adapter has a single reader in slot zero.",
+    "snd_init": "New storage is zeroed before initialization."
+  }
 }

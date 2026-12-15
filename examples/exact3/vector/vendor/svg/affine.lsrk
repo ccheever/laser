@@ -4,7 +4,9 @@ const SVG_ONE: f32=1.0
 fn svg_valid(v: f32) -> bool:
 	return (f32_to_bits(v)&0x7f800000)!=0x7f800000
 
+@export_abi
 fn svg_identity() -> SvgAffine:
+	certify no_alloc
 	return SvgAffine(a: 1.0,b: 0.0,c: 0.0,d: 1.0,e: 0.0,f: 0.0,ok: true)
 
 fn svg_no_matrix() -> SvgAffine:
@@ -34,7 +36,8 @@ fn svg_invert(m: SvgAffine) -> SvgAffine:
 	let det=m.a*m.d-m.b*m.c
 	let eps: f32=1.0e-12
 	if not svg_valid(det) or (det<eps and det> -eps): return svg_no_matrix()
-	let i=SVG_ONE/det
+	let one: f32=SVG_ONE
+	let i=one/det
 	return SvgAffine(a: m.d*i,b: -m.b*i,c: -m.c*i,d: m.a*i,e: (m.c*m.f-m.d*m.e)*i,f: (m.b*m.e-m.a*m.f)*i,ok: true)
 
 @export_abi

@@ -11,6 +11,8 @@ import subprocess
 import sys
 import check as c
 import combined
+import bridge
+import review
 import integration
 
 name = sys.argv[1]
@@ -34,7 +36,7 @@ def build():
     ]:
         out = c.run([c.LASER,"build","hybrid.lsrk","--release","--lean",*flags])
         print(out,flush=True)
-        a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        a,b = map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))",out).groups())
         lean[target] = dict(approved=a,residual=b-a)
     return lean
 
@@ -43,6 +45,7 @@ def harvest():
     tree = c.workspace()
     pkg = tree / "android/hybrid"
     trace.unlink(missing_ok=True)
+    (work/"cache.log").unlink(missing_ok=True)
     (pkg/"src/ah_trace.rs").write_text((c.ROOT/"oracle/trace.rs").read_text())
     with (pkg/"src/lib.rs").open("a") as out:
         out.write("\npub mod ah_trace;\n")
@@ -59,9 +62,11 @@ def harvest():
         args = ["--config","profile.test.package.exact-android.opt-level=3",*args]
     cmd = ["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,*args]
     env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",AH_ABI=str(work/"abi"),
-               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_MODE=mode,AH_RESULTS=str(metrics))
+               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_CACHE_LOG=str(work/"cache.log"),AH_MODE=mode,AH_RESULTS=str(metrics))
     c.LOG.append(" ".join(cmd))
     counts = integration.suite(tree,cmd,env,work/"capture.log")
+    if "trace_counts" in config and mode not in ("stress","bench"):
+        counts["detail"]=config["trace_counts"](work)
     return counts
 
 
@@ -78,6 +83,12 @@ def replay():
     driver = (c.ROOT/"oracle/group.lsrk").read_text().replace("GROUP",name)
     src = program+c.literal("TRACES",raw)+body+"\n"+driver
     (work/"cases.lsrk").write_text(src)
+    if mode=="mutant":
+        # Run every exported test, including the complete captured trace.
+        assert src.count("pub fn test_ah_")==src.count("@export_abi\npub fn test_ah_")
+        c.run([c.LASER,"build","cases.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg=-zstack-size=524288","-o","cases.wasm"])
+        c.run(["node",str(c.ROOT/"oracle/group.js"),name,"all"])
+        return
     out = c.run([c.LASER,"test","cases.lsrk","--pilot-fuel","200000000"])
     print(out,flush=True)
     passed,total = map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
@@ -86,11 +97,21 @@ def replay():
 
 
 def main():
-    if mode=="replay":
+    if mode in ("replay","mutant"):
         replay()
         return
     lean = build()
     if mode=="build":
+        return
+    config = runpy.run_path(str(oracle/"setup.py"))
+    if config.get("FLAGS"):
+        c.FLAGS+=" "+config["FLAGS"]
+    c.FEATURES=[*c.FEATURES,*config.get("FEATURES",[])]
+    if mode=="faults":
+        review.directed(c,replay()[1],config["CHANGES"])
+        return
+    if mode=="adapter":
+        print(bridge.exercise(c,name,config["TARGETS"]))
         return
     counts = harvest()
     if mode=="capture":
@@ -109,12 +130,18 @@ def main():
     if trace.read_bytes()!=vectors.read_bytes():
         raise SystemExit("inspect changed trace at "+str(trace))
     info,src = replay()
-    c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean","-o","cases.wasm"])
+    c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean",*config.get("WASM_TEST_FLAGS",[]),"-o","cases.wasm"])
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
-    result = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    adapter=bridge.exercise(c,name,config["TARGETS"]) if "install" in config else {}
+    c.release_workspace()
+    faults=review.directed(c,src,config["CHANGES"])
+    mechanical=review.audit(c,name,mode=="audit")
+    result = dict(adapter=adapter,mechanical=mechanical,faults=faults,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                   rustc=c.run(["rustc","--version"]).strip(),host=platform.platform(),
                   reference=counts,native=native,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
                   commands=c.LOG)
+    if "provider_evidence" in config:
+        result["provider"]=config["provider_evidence"](work)
     (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 
 
