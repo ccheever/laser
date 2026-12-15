@@ -381,3 +381,29 @@ those copies. The 30 traces and 11 private tests passed 41/41 on the
 three arms, with 1,098 operations and 734/1,252 certified sites.
 The release session owner built. The new name path still needs its
 mounted overlay comparison.
+
+## Timer inspection
+
+The session standalone build selects the clock group's initial slot,
+gate and interval declarations from its manifest source. The full
+graph already supplies those functions. The lead owns the projection
+of armed finite timers in declaration order. The clock group owns
+timer scheduling. The Rust adapter still lowers code and retains the
+published timer slots and keys.
+
+A six-timer mount exercises an interval, one-shot, gated, slower,
+frame and repeated interval at 1,024.5 ms. The two plans vary the
+initial boolean gate. The original armed_timers result supplies exact
+indices and deadline bits. Each snapshot is read from the beginning,
+the second page, the end and beyond the end. Private snapshots cover
+both infinities, NaN, negative zero, a disabled timer with a finite
+deadline, bad tags, odd input length, a missing session and a full
+seven-row output loan. The adapter can project the full snapshot in
+one pass. Op 34 only previews unkeyed initial rows with gate answers.
+It does not publish to the graph.
+
+The stock Cargo harvest produced 1,108 operations. The 32 traces
+and 12 private tests passed 44/44 on all arms. The first fixed-page
+version certified 804/1,341 sites. Adding the full output loan and
+private test raised this to 812/1,352. The release owner built.
+Mounted replay of this slice remains separate.

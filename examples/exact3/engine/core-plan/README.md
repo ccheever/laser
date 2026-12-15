@@ -135,9 +135,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,308 lines and the index Rust adapter has 357. The
-session oracle has 1,888 lines and its adapter has 353 lines of Rust
-and 178 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,312 lines and the index Rust adapter has 357. The
+session oracle has 1,993 lines and its adapter has 384 lines of Rust
+and 192 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -998,7 +998,7 @@ earn no source coverage.
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
-| `Session::armed_timers` | `cp_session_armed_timers` | session |
+| `Session::armed_timers` | `cp_session_armed` | session |
 | `Session::is_live_slot` | `cp_session_is_live_slot` | session |
 | `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
 | `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |

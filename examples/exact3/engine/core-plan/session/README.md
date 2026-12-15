@@ -203,3 +203,26 @@ span, flag and end before returning a result. The host can then use
 the index to borrow a graph value. Replacing the plan requires no
 name-cache invalidation. The current native adapter marshals the
 whole table per lookup.
+
+## Timer inspection
+
+Op 34 previews the initial deadlines of unkeyed timers at launch.
+Each argument packs interval_ms in the high word. The low bits are
+frame, once, change and gated in clocks order, with the supplied gate
+answer in bit 8. The caller must supply the actual gate answer. Keyed
+timers require further evaluation. The standalone build reads the
+clocks provider from ../clocks/timers.lsrk and the combined graph
+supplies that provider once.
+
+Op 35 inspects an immutable snapshot. The arguments are alternating
+armed flags and raw next_ms bits. On both operations word 0 gives the
+number of eligible timers to skip on input and the total armed finite
+count on output. Words 1–8 return up to four index and deadline pairs
+in declaration order. Ignore unused words. An unmounted session has
+no active timers. A malformed input returns 8.
+
+The mounted graph can call cp_session_armed with the same snapshot
+and an output buffer of one plus twice the timer count, skipping zero.
+The result then fits in one call. Rust retains the live slots, borrowed
+code and keys. The adapter initializes each slot through cp_clocks_init
+before the Rust gate step, which still processes key and gate effects.

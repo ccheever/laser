@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,383 and 934 production K lines respectively. All twenty
+and session, 1,383 and 991 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 9a723f226. The
 lead answered their notes without changing the shared layout. All
@@ -44,9 +44,9 @@ The index compares 54 scalar vectors and 1,433 operations over 20
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
 Node. All 22 stateful and private tests passed. The latest 40 sampled
 changes failed after adding collision, splice and partial-spread cases.
-Session passed 41/41 with 1,098 operations in 30 traces and 11
-private tests. Lean certified 734/1,252 sites. This slice includes
-root name lookup, frame storage, journal selection, command partitioning
+Session passed 44/44 with 1,108 operations in 32 traces and 12
+private tests. Lean certified 812/1,352 sites. This slice includes
+timer views, root name lookup, frame storage, journal selection, command partitioning
 and pending direct writes across refusal. Node ran 66 launch and
 modal cases on the preceding slice. The earlier mounted overlay
 initially failed E0425 at state/list/feedback.rs:762. Routing that

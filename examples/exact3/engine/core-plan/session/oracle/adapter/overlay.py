@@ -176,3 +176,17 @@ def install(root):
                 "\n    }", f"""        let index = self.port.named(name,
             self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
         {read}""")
+    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
+            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
+        slots.push(TimerSlot {
+            gate,
+            key,
+            armed: initial[0] != 0,
+            current_key: None,
+            next_ms: f64::from_bits(initial[3]),
+            frame_base: f64::from_bits(initial[4]),
+            frame_k: initial[5],
+            rearmed_live: initial[6] != 0,
+        });""")
+    replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
+            "        port::armed(&state.timers)")

@@ -138,3 +138,12 @@ EDITS.update({
     "names_bytes": ("if text.eq_at(first,query):", "if true:"),
     "names_mounted": ("if mounted and (row>>32)==0", "if (row>>32)==0"),
 })
+
+EDITS.update({
+    "timer_armed": ("if armed==0 or not cp_clocks_finite(deadline):", "if not cp_clocks_finite(deadline):"),
+    "timer_time": ("not cp_clocks_finite(deadline)", "false"),
+    "timer_skip": ("if n>=skip and n-skip<as_u64((msg.len-1)/2):", "if n>skip and n-skip<as_u64((msg.len-1)/2):"),
+    "timer_page": ("msg[at]=as_u64(index)", "msg[at]=n"),
+    "timer_gate": ("let gate=(raw&256)!=0", "let gate=false"),
+    "timer_flags": ("let flags=raw&255", "let flags=0"),
+})

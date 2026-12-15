@@ -337,3 +337,31 @@ pub fn test_cp_root_names() -> bool:
 	ends[3]=4
 	if cp_session_named(mounted: true, text: b"aabaaa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	return cp_session_named(mounted: true, text: b"", ends: ends.as_slice(), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_armed_view() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	var rows: FixedArray[u64,14]=fixed_new()
+	for i in 0..<7:
+		rows[i*2]=1
+		rows[i*2+1]=as_u64(i)
+	rows[0]=0
+	rows[3]=0x7ff0000000000000
+	rows[5]=0xfff0000000000000
+	rows[7]=0x7ff8000000000001
+	rows[9]=0x8000000000000000
+	if cp_session_armed(mounted: true, rows: rows.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[1]!=4 or msg[2]!=rows[9] or msg[5]!=6 or msg[6]!=6: return false
+	msg[0]=1
+	if cp_session_armed(mounted: true, rows: rows.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[1]!=5 or msg[2]!=5: return false
+	if cp_session_armed(mounted: false, rows: rows.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	if cp_session_armed(mounted: true, rows: rows.as_slice().take(3), edit msg: msg.as_mut_slice())!=8: return false
+	var wide: FixedArray[u64,15]=fixed_new()
+	for i in 0..<7:
+		rows[i*2]=1
+		rows[i*2+1]=as_u64(i)
+	if cp_session_armed(mounted: true, rows: rows.as_slice(), edit msg: wide.as_mut_slice())!=0: return false
+	if wide[0]!=7 or wide[13]!=6 or wide[14]!=6: return false
+	rows[0]=2
+	return cp_session_armed(mounted: true, rows: rows.as_slice(), edit msg: msg.as_mut_slice())==8

@@ -479,3 +479,54 @@ fn named_root_turns() {
         }
     }
 }
+
+fn timer_views() {
+    for active in [false, true] {
+        let source = r#"component App
+  state ticks = 0
+  state active = ENABLE
+  action tick
+    ticks = ticks + 1
+  task pulse mount
+    every(100, tick)
+  task delayed mount
+    after(30, tick)
+  task gated when active
+    every(250, tick)
+  task slow mount
+    every(500, tick)
+  task redraw mount
+    every(frame, tick)
+  task repeat mount
+    every(100, tick)
+  view
+    text `${ticks.toString()}`
+"#
+        .replace("ENABLE", if active { "true" } else { "false" });
+        let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
+        let trace = if active { "timer_on" } else { "timer_off" };
+        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let facts: Vec<_> = p
+            .timers
+            .iter()
+            .map(|row| {
+                assert!(!row.keyed);
+                u64::from(row.frame)
+                    | u64::from(row.once) << 1
+                    | u64::from(row.change) << 2
+                    | u64::from(row.gated) << 3
+                    | u64::from(active && row.gated) << 8
+                    | (row.interval_ms as u64) << 32
+            })
+            .collect();
+        let armed = s.armed_timers();
+        assert_eq!(armed.len(), 5 + usize::from(active));
+        for skip in [0, 4, armed.len(), armed.len() + 1] {
+            let mut answer = vec![armed.len() as u64];
+            for &(i, deadline) in armed.iter().skip(skip).take(4) {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
+        }
+    }
+}

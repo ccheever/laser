@@ -351,3 +351,34 @@ impl Port {
         (msg[0] != u64::from(u32::MAX)).then_some(msg[0] as u32)
     }
 }
+
+pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
+    let flags = u32::from(row.frame)
+        | (u32::from(row.once) << 1)
+        | (u32::from(row.change) << 2)
+        | (u32::from(row.gated) << 3)
+        | (u32::from(row.keyed) << 4);
+    let mut slot = [0; 7];
+    let status = native::ffi::cp_clocks_init(flags, row.interval_ms, now, &mut slot).unwrap();
+    assert_eq!(status, 0);
+    slot
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
+    let mut rows = Vec::with_capacity(timers.len() * 2);
+    for slot in timers {
+        rows.extend([u64::from(slot.armed), slot.next_ms.to_bits()]);
+    }
+    let mut out = vec![0; rows.len() + 1];
+    let status = native::ffi::cp_session_armed(true, &rows, &mut out).unwrap();
+    assert_eq!(status, 0);
+    let total = out[0] as usize;
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K timers {} armed {total}", timers.len());
+    }
+    out[1..1 + total * 2]
+        .chunks_exact(2)
+        .map(|pair| (pair[0] as usize, f64::from_bits(pair[1])))
+        .collect()
+}
