@@ -18,6 +18,26 @@ evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
 
+def inputs():
+    # A coordinator merge can land during a long check. Discard mixed runs.
+    digest = hashlib.sha256()
+    sources = []
+    skip = {tmp.parent/("layout-block"+part) for part in ("","-geometry","-bench","-corpus")}
+    for root, dirs, files in os.walk("."):
+        dirs[:] = [name for name in dirs if name not in (".git","__pycache__") and
+                   (Path(root)/name).resolve() not in skip]
+        sources.extend(Path(root)/name for name in files)
+    for path in sorted(sources):
+        if path.name not in ("SOURCES","GROUPS.tsv","coverage.csv","PLAN.md") and path.suffix not in (
+                ".lsrk",".rs",".py",".mjs",".sh",".txt",".xz"):
+            continue
+        if not path.is_file():
+            continue
+        digest.update(str(path).encode()+b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def verify(target):
     r = json.loads(run(laser,"verify",tmp/"library.lsrk","--target="+target,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
@@ -105,6 +125,7 @@ def main():
         raise SystemExit("Usage: check.sh [build|bench|corpus|paragraph]")
     if mode=="check":
         evidence.unlink(missing_ok=True)
+        started = inputs()
     pin = compiler_pin()
     library, built = native()
     if mode=="bench":
@@ -136,6 +157,7 @@ def main():
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
+        "inputs_sha256":started,
         "scope":"bands.rs, margin_trim.rs, logical.rs and geometry.rs",
         "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
         "supplemental_vertical":vertical_extra,
@@ -144,6 +166,7 @@ def main():
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
     }
     assert compiler_pin()==pin
+    assert inputs()==started, "Block sources changed during check. Rerun in a stable checkout."
     Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)

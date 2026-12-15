@@ -100,6 +100,7 @@ fn cp_clock_timer_vectors() {
         (0., FRAME_MS, 100.),
         (1000. + FRAME_MS, FRAME_MS, 1000. + 2.5 * FRAME_MS),
         (0., 0.1, 0.3),
+        (0., 0.1, 1.7),
         (0., 0.1, 0.6),
     ] {
         let expected = beat_after(beat, delta, t);

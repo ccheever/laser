@@ -1,5 +1,5 @@
 use crate::{Boundary, CannotTake, Harness, Prepared, Subject, ffi::*, pack};
-use exact_model::{DoorSubject, Model, PressMode, Schedule, Verdict};
+use exact_model::{PressMode, Schedule, Verdict};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
@@ -115,7 +115,7 @@ impl Harness {
         let mut rows = Rows::new();
         let mut m = vec![0; 96 + 10 * schedule.commands.len()];
         assert!(ee_expect_new(&mut m, prepared.app as _, prepared.host() as _).unwrap());
-        let mut model = Model::new(prepared.app, 100, PressMode::Posted);
+        let mut model = crate::session::Session::new(prepared.app, PressMode::Posted);
         for (step, command) in schedule.commands.iter().enumerate() {
             let mut expected = None;
             let sides = ee_sides(&counts).unwrap();

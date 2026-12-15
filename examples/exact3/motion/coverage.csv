@@ -10,25 +10,25 @@ motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_sl
 motion/src/engine/animate.rs,485,src,complete,3,engine_animate.lsrk,"Playback changes, interruption and pending clocks"
 motion/src/engine/clock.rs,280,src,complete,3,engine_clock.lsrk,"Phase, direction, seek and binary remainder"
 motion/src/engine/first_frame.rs,173,src,complete,3,engine_first_frame.lsrk,First-frame and interrupted value selection
-motion/src/engine/hold.rs,953,src,partial,0,engine_hold.lsrk engine.lsrk velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS. Awaiting full check"
+motion/src/engine/hold.rs,953,src,complete,3,engine_hold.lsrk engine.lsrk velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
 motion/src/engine/links.rs,278,src,complete,3,engine_links.lsrk,"Full and settling routes, time checks, observation and publication"
-motion/src/engine/path.rs,179,src,partial,0,engine_path.lsrk,K snapshot and player decisions. Integrated preflight passed. Awaiting full mutation run
-motion/src/engine/played.rs,249,src,partial,0,engine_played.lsrk,K snapshot and player decisions. Integrated preflight passed. Awaiting full mutation run
+motion/src/engine/path.rs,179,src,complete,3,engine_path.lsrk,K snapshot and player decisions
+motion/src/engine/played.rs,249,src,complete,3,engine_played.lsrk,K snapshot and player decisions
 motion/src/engine/schedule.rs,64,src,complete,3,engine_schedule.lsrk,Frame deadlines and discrete changes
 motion/src/engine/slots.rs,168,src,complete,3,engine_slots.lsrk,"Sparse lookup, compaction, growth and release. Host supplies backing buffers"
 motion/src/engine/timeline.rs,283,src,complete,3,engine_timeline.lsrk,"Timeline bindings, seeks and release"
-motion/src/gesture/arena/mod.rs,899,src,untouched,0,,Group 15 arena
-motion/src/gesture/arena/step.rs,1309,src,untouched,0,,Group 15 arena
-motion/src/gesture/commit.rs,411,src,partial,0,gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests. Awaiting joined run"
+motion/src/gesture/arena/mod.rs,899,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
+motion/src/gesture/arena/step.rs,1309,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
+motion/src/gesture/commit.rs,411,src,complete,3,gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests"
 motion/src/gesture/dsl.rs,646,src,partial,0,gesture_dsl.lsrk gesture_program.lsrk gesture_types.lsrk,"Parsing, declaration staging, validation and dependency graph. Awaiting full run"
-motion/src/gesture/mod.rs,90,src,partial,0,gesture_mod.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior. Full run pending"
+motion/src/gesture/mod.rs,90,src,complete,3,gesture_mod.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
 motion/src/gesture/program.rs,870,src,partial,0,gesture_program.lsrk gesture_mod.lsrk vendor/color/math.lsrk,"Validation, constructors, transfer, velocity, detent projection. Awaiting joined run"
 motion/src/gesture/reorder/a11y.rs,313,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/helpers.rs,603,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/mod.rs,1121,src,untouched,0,,Group 16 reorder
 motion/src/gesture/runtime.rs,1465,src,untouched,0,,Group 17 runtime
 motion/src/gesture/script.rs,266,src,partial,0,gesture_script.lsrk gesture_types.lsrk math.lsrk,"Script allocation, gestures, execution requests and refusal. Awaiting full run"
-motion/src/gesture/types.rs,784,src,partial,0,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior. Full run pending"
+motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
 motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
 motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
 motion/src/parse.rs,705,src,complete,3,parse.lsrk word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
@@ -40,28 +40,28 @@ motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All thr
 motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
 motion/src/word.rs,132,src,complete,3,types.lsrk word.lsrk vendor/num,UTF-8 and numeric grammar. Scratch adapter packs borrowed keyword tables
 motion/tests/bounded_motion_1209.rs,38,test,replayed,3,oracle/transition.rs oracle/property.rs,All eight selector inputs and the wire table. Original case integrated
-motion/tests/it/animation.rs,805,test,partial,0,oracle/animation.rs oracle/players.rs oracle/playback.rs,Playback observations harvested. Awaiting joined run and coverage review
+motion/tests/it/animation.rs,805,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/cadence.rs,61,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/clock.rs,310,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/culling_and_cause.rs,366,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
-motion/tests/it/descriptor.rs,146,test,partial,0,oracle/tracks.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
+motion/tests/it/descriptor.rs,146,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/easing.rs,315,test,replayed,3,oracle/easing.rs oracle/animation_parse.rs,"All nine cases integrated. Progress, validation and animation arguments also harvested"
-motion/tests/it/engine.rs,635,test,partial,0,oracle/engine.rs oracle/velocity.rs oracle/tracks.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
-motion/tests/it/first_frame.rs,514,test,partial,0,oracle/players.rs oracle/playback.rs oracle/tracks.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
+motion/tests/it/engine.rs,635,test,replayed,3,oracle/engine.rs oracle/velocity.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
+motion/tests/it/first_frame.rs,514,test,replayed,3,oracle/players.rs oracle/playback.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/gesture/commit.rs,484,test,partial,0,oracle/gesture_commit.rs,Commit actions and wire payloads harvested. Gesture runtime remains
 motion/tests/it/gesture/dsl.rs,125,test,partial,0,oracle/gesture_dsl.rs,Direct and runtime declarations harvested. Execution requires runtime
-motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs oracle/gesture_script.rs,Specs and script execution observed. Arena pending
+motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs oracle/gesture_script.rs oracle/gesture_arena_mod.rs,All arena cases observed. Full run pending
 motion/tests/it/gesture/program.rs,1095,test,partial,0,oracle/gesture_program.rs,Program calls observed. Runtime and arena remain
 motion/tests/it/gesture/reorder.rs,1461,test,untouched,0,,Group 16 reorder
 motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reorder
-motion/tests/it/height.rs,198,test,partial,0,oracle/engine.rs oracle/players.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
-motion/tests/it/hold.rs,465,test,partial,0,oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
+motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
+motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration
 motion/tests/it/paint.rs,412,test,replayed,3,oracle/color.rs oracle/property.rs oracle/animation_parse.rs oracle/players.rs,All original cases integrated through K playback and engine
-motion/tests/it/path.rs,142,test,partial,0,oracle/path.rs oracle/tracks.rs,Track and handoff calls harvested. Full run and coverage review pending
-motion/tests/it/played.rs,198,test,partial,0,oracle/tracks.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
+motion/tests/it/path.rs,142,test,replayed,3,oracle/path.rs oracle/tracks.rs,"All original cases integrated through K engine, playback and hold paths"
+motion/tests/it/played.rs,198,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/presence.rs,239,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
 motion/tests/it/schedule.rs,177,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/spring.rs,465,test,replayed,3,oracle/spring.rs oracle/spring.lsrk oracle/engine.rs,Sampling and frames harvested. Last case exercises K engine spring lowering in integration
-motion/tests/it/transform_hold.rs,462,test,partial,0,oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
+motion/tests/it/transform_hold.rs,462,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/uikit.rs,475,test,replayed,3,oracle/uikit.rs oracle/uikit.lsrk,All 14 cases including measured fixture against both integrated K modules

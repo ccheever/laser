@@ -68,14 +68,14 @@
     },
     {
       "file": "base/page/owner.lsrk",
-      "sha256": "29b6ac80fc9c7e3dd49b05ac743b6972a0113a3103529507b35a29e8f38b1d3c",
+      "sha256": "907710a41d3528bd7f1f9b87ed1b79182f13275cca507b3949381016182cceed",
       "seeded": 6,
       "refused": 6,
       "equivalent": 0
     },
     {
       "file": "base/page/slab.lsrk",
-      "sha256": "0a295569ef7e5a87a3446fe35802d5e7a763889b62927005f5556fb0eeda7fba",
+      "sha256": "861d01f19e849c4cb030581273ca2ce02624b4d44cf5465b4d5cc1dc1a987d86",
       "seeded": 40,
       "refused": 40,
       "equivalent": 0

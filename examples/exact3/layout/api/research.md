@@ -604,3 +604,113 @@ tests passed on three arms and in Wasm. Twelve separate faults failed
 one or more tests with passing controls. Using a hyphen in the first
 trial's file name produced an invalid C identifier for the ROM symbol
 on the joined source. Generated test names now use underscores.
+
+## Intrinsic answers alongside box holds
+
+The parent only compares the two intrinsic sizes in revalidate.rs.
+Equal answers reuse their input with the new node epoch. The existing
+two-word loan can carry the full epoch under tag 2. This removes any
+need for a separate allocation or a release queue entry. The answer
+still advances the transaction and participates in the ordered discard
+of a rejected run. The old observation remains unchanged on cancellation.
+Tests include a negative pair, an epoch with every bit set, a short loan
+and release with no graph storage. Nine private cases passed on all
+three K arms and direct Wasm. Four new faults in size comparison, epoch
+width, discard order and release each failed at least one test. These are
+private ownership checks, outside the per-file differential claims.
+
+## Retained observation snapshots
+
+The journal records the index of its own 74-word snapshot, including
+the standing prefix and an independent accepted fragment. The snapshot
+uses observe's ordered retain effects and clears only the cloned pending
+cursor. A failed late retain must undo earlier graph and space holds,
+including outgoing exclusion and break edges, before publishing a token.
+The inverse cannot retire the borrowed live answer. No extra FIFO is
+required for that path.
+
+A release batch reserves its full queue cost before the first change.
+Six questions plus the accepted fragment bound the work. Checking
+earlier actions on the same ID avoids a copy of the complete graph.
+Private tests force the last hold of a repeated fragment to overflow,
+try a 73-word snapshot, change just the generation and try the queue one
+entry short. Commit and rollback keep different live rows. All twelve
+session checks passed on three arms and direct Wasm with 24 separate
+mutation failures. No Rust coverage promotion. Snapshot backing is
+indexed by undo slot even for a sparse mix of record kinds. Whole-job
+cost and memory remain unmeasured.
+
+## Loan and retirement mutation audit
+
+With 40 kmutate seeds per file the original four-stream Wasm replay
+and private tests missed 11 loan changes and 14 retirement changes.
+The directory reader uses typed operations directly, bypassing the
+read dispatcher. New private tests call it for lazy insertion, length,
+emptiness and a missing key. They exercise the last doubling below
+overflow, the eight-page shrink threshold, exact drain capacity, dense
+ring wrap with a gap and an exact seven-word diagnostic result.
+
+The unmodified control passed 21/21 three-arm private checks. Replaying
+the surviving edits one at a time on those checks rejected all 11 loan
+edits and 11 of the 14 retirement edits. Three changes have the same
+result on a valid input. See mutation-survivors.tsv. No timeout or
+compile failure entered these totals.
+
+## Joining evidence from target directories
+
+Lengths, text and leaf write evidence into their target directories.
+The root previously saw only a process status for these. The collector
+now records a target report only if its file identity or metadata changed
+during that group run. A scratch trial left an old report on failure,
+then wrote a new one on success. Only the second contributed counts.
+Observe and jobs use a direct list of integration suites. Keep their
+counts too, and preserve the original dictionaries for groups such
+as text that identify suites by name.
+
+## Installing a mixed run
+
+A staged row can consume layout, measure and intrinsic answers together.
+The transaction loan retains its ownership until the entire release
+batch fits. In particular a previously accepted ID can also be the
+answer to several questions. The mixed test uses three old holds on
+one ID, two new IDs and a changed intrinsic epoch. An undersized FIFO,
+a missing space and a saturated accepted retain all refuse before the
+old row changes. The first test only supplied a missing old space.
+That let the stale incoming space mutation survive because a second
+check still refused it. Supplying a live old space and a missing new
+hold catches the difference.
+
+The original long setup loop failed Lean's cutpoint check even though
+the native, sanitizer and Pilot run passed. Extracting only the three
+allocations and retains into a separate helper passed the Wasm build.
+Thirteen private tests passed all three arms and direct Wasm. All 30
+seeded changes failed one or more tests with passing controls. The mixed
+case supplies retained provider answers directly. It does not show
+complete transaction integration.
+
+## Consuming map cursors and equality
+
+A borrowed iteration position alone cannot distinguish the start from
+repeated exhaustion. Consuming iteration now carries the remaining
+number of entries in the upper half of the same word as the cursor.
+K determines the token, exhaustion and every remaining size. The
+adapter moves the indicated Rust pair. Map equality issues ordered
+lookups and stops at the first mismatch. Rust supplies generic equality
+on the selected key and value. The K table still uses a different bucket
+order and does not implement all of the public hashbrown API.
+
+The unmodified Rust generator added 126 commands under two hash policies.
+It checks each size hint, a second and third terminal next, overwritten
+and missing keys, deletions and token reuse. All 715 prior streams are
+unchanged. The replay compares an order-independent digest. This cannot
+detect all collisions or show identical traversal cost.
+
+## Mark traversal limits
+
+The marks audit changed word equality and separately changed the
+descent stop condition. Both edits stalled the Wasm replay. The
+interrupted runs are excluded. The low six bits of a key select a
+bit in one word. Thus a descent has at most 58 branch choices, while
+finding the first differing bit takes at most 57 shifts. Use those
+finite bounds and check a path with every split occupied. This avoids
+an unbounded search through an invalid split sequence.

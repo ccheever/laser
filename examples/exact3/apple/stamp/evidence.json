@@ -1,0 +1,48 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "checks": [
+    {
+      "rung": 2,
+      "command": "laser test suite.lsrk",
+      "tests": 32,
+      "vectors": {
+        "manifest_impact": 372
+      },
+      "arms": [
+        "O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "laser verify ast.lsrk --target=native64 --lean --json",
+      "approved": 40,
+      "residual": 33
+    },
+    {
+      "rung": 1,
+      "command": "laser verify ast.lsrk --target=wasm32 --lean --json",
+      "approved": 40,
+      "residual": 33
+    },
+    {
+      "rung": 2,
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 && node oracle/run.js suite.wasm",
+      "tests": 32
+    },
+    {
+      "rung": 2,
+      "command": "laser test mutant.lsrk",
+      "refused": "manifest_impact",
+      "fault": [
+        "return as_u32(table[tag])",
+        "return 0"
+      ]
+    }
+  ],
+  "reference_run": "committed vectors only"
+}

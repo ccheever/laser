@@ -1,0 +1,1192 @@
+pub fn base_ascii_byte(c: u8, upper: bool) -> u8:
+	if upper and c>=97 and c<=122: return c-32
+	if not upper and c>=65 and c<=90: return c+32
+	return c
+
+
+pub fn base_ascii_eq(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if base_ascii_byte(c: a[i], upper: false)!=base_ascii_byte(c: b[i], upper: false): return false
+	return true
+
+
+record ScSpan:
+	a: u32
+	b: u32
+
+
+record ScHeight:
+	number: f64
+	share: bool
+	fit: bool
+	large: bool
+	parsed: bool
+	valid: bool
+
+
+const SC_NONE: u32=4294967295
+
+fn sc_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:,b:)==0
+
+
+fn sc_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+
+fn sc_ci(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if sc_lower(a[i])!=sc_lower(b[i]): return false
+	return true
+
+
+fn sc_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+
+fn sc_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+
+fn sc_utf8(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+
+
+fn sc_skip(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		if not sc_space(s[i]): return i
+	return s.len
+
+
+fn sc_word(s: Slice[u8], pos: u32) -> ScSpan:
+	let a=sc_skip(s:,pos:)
+	for i in a..<s.len:
+		if sc_space(s[i]): return ScSpan(a:,b:i)
+	return ScSpan(a:,b:s.len)
+
+
+fn sc_flag(on: bool, mask: u32) -> u32:
+	if on: return mask
+	return 0
+
+
+fn sc_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+
+fn sc_css_number(s: Slice[u8]) -> bool:
+	var first: u32=0
+	if s.len==0: return false
+	if s[0]==45 or s[0]==43: first=1
+	var dot=false
+	var digits=false
+	for i in first..<s.len:
+		let c=s[i]
+		if c==46 and not dot:
+			dot=true
+			digits=false
+		else:
+			if sc_lower(c)==101:
+				if not digits: return false
+				var p=i+1
+				if p<s.len and (s[p]==43 or s[p]==45): p+=1
+				if p==s.len: return false
+				for j in p..<s.len:
+					if not sc_digit(s[j]): return false
+				return true
+			if not sc_digit(c): return false
+			digits=true
+	return digits
+
+
+fn sc_float(s: Slice[u8], css: bool) -> f32:
+	if css and not sc_css_number(s): return f32_from_bits(0x7fc00000)
+	let d=base_read_decimal(s:,single:true)
+	if d.status!=0: return f32_from_bits(0x7fc00000)
+	return f32_from_bits(as_u32(d.bits))
+
+
+fn sc_suffix(s,end: Slice[u8]) -> bool:
+	return s.len>=end.len and sc_ci(a:s.tail(s.len-end.len),b:end)
+
+fn sc_angle(s: Slice[u8]) -> f32:
+	var n=s.len
+	var k: f32=1.0
+	if sc_suffix(s:,end:b"deg"):
+		n-=3
+	else if sc_suffix(s:,end:b"grad"):
+		n-=4
+		k=0.9
+	else if sc_suffix(s:,end:b"rad"):
+		n-=3
+		k=180.0/3.141592653589793
+	else if sc_suffix(s:,end:b"turn"):
+		n-=4
+		k=360.0
+	return sc_float(s:s.take(n),css:true)*k
+
+
+fn sc_axis(s: Slice[u8]) -> u32:
+	if s.len!=1: return SC_NONE
+	let c=sc_lower(s[0])
+	if c<120 or c>122: return SC_NONE
+	return as_u32(c)-120
+
+
+fn sc_rotation(s: Slice[u8], edit dst: Slice[f32]) -> bool:
+	if dst.len<4 or not sc_utf8(s): return false
+	let a=sc_word(s:,pos:0)
+	let b=sc_word(s:,pos:a.b)
+	let c=sc_word(s:,pos:b.b)
+	let d=sc_word(s:,pos:c.b)
+	if a.a==s.len or sc_skip(s:,pos:d.b)!=s.len: return false
+	let first=s.tail(a.a).take(a.b-a.a)
+	let second=s.tail(b.a).take(b.b-b.a)
+	var x: f32=0.0
+	var y: f32=0.0
+	var z: f32=1.0
+	var angle: f32=0.0
+	if b.a==s.len:
+		if not sc_ci(a:first,b:b"none"): angle=sc_angle(first)
+	else if c.a==s.len:
+		var axis=sc_axis(first)
+		angle=sc_angle(second)
+		if first.len!=1 or not sc_finite(angle):
+			axis=sc_axis(second)
+			angle=sc_angle(first)
+		if axis==SC_NONE: return false
+		if axis!=2: z=0.0
+		if axis==0: x=1.0
+		if axis==1: y=1.0
+	else:
+		if d.a==s.len: return false
+		let third=s.tail(c.a).take(c.b-c.a)
+		let last=s.tail(d.a).take(d.b-d.a)
+		if sc_css_number(first):
+			x=sc_float(s:first,css:true)
+			y=sc_float(s:second,css:true)
+			z=sc_float(s:third,css:true)
+			angle=sc_angle(last)
+		else:
+			x=sc_float(s:second,css:true)
+			y=sc_float(s:third,css:true)
+			z=sc_float(s:last,css:true)
+			angle=sc_angle(first)
+		if not sc_finite(x) or not sc_finite(y) or not sc_finite(z): return false
+		if x==0.0 and y==0.0 and z==0.0: return false
+	if not sc_finite(angle): return false
+	dst[0]=x
+	dst[1]=y
+	dst[2]=z
+	dst[3]=angle
+	return true
+
+
+fn sc_height(s: Slice[u8]) -> ScHeight:
+	let fit=sc_eq(a:s,b:b"fit-content")
+	let large=sc_eq(a:s,b:b"large")
+	if fit or large or sc_eq(a:s,b:b"medium"):
+		return ScHeight(number:50.0,share:true,fit:,large:,parsed:true,valid:true)
+	let share=s.len>0 and s[s.len-1]==37
+	let d=base_read_decimal(s:s.take(s.len-sc_flag(on:share,mask:1)),single:false)
+	let number=f64_from_bits(d.bits)
+	let parsed=d.status==0
+	let finite=(d.bits&0x7ff0000000000000)!=0x7ff0000000000000
+	let valid=parsed and finite and number>0.0 and (not share or number<=100.0)
+	return ScHeight(number:,share:,fit:false,large:share and number>=100.0,parsed:,valid:)
+
+
+fn sc_detents(s: Slice[u8], edit bad: Slice[u32]) -> u32:
+	if bad.len<2 or not sc_utf8(s): return 4
+	var start: u32=0
+	var count: u32=0
+	var fit=false
+	var fit_ok=true
+	var large=false
+	var prev=false
+	var share=false
+	var last: f64=0.0
+	var order=ScSpan(a:0,b:0)
+	for i in 0..<s.len:
+		if s[i]==32:
+			start=i+1
+			continue
+		if i+1<s.len and s[i+1]!=32: continue
+		let word=s.tail(start).take(i+1-start)
+		let h=sc_height(word)
+		if not h.valid:
+			bad[0]=start
+			bad[1]=i+1
+			return 1
+		count+=1
+		if h.fit: fit=true
+		if (count==1 and not h.fit) or (count==2 and not sc_eq(a:word,b:b"large")) or count>2: fit_ok=false
+		if order.b!=0: continue
+		if large:
+			order=ScSpan(a:start,b:i+1)
+		else if h.large:
+			large=true
+		else if not h.fit:
+			if prev and (share!=h.share or h.number<=last): order=ScSpan(a:start,b:i+1)
+			prev=true
+			share=h.share
+			last=h.number
+	if fit and not fit_ok: return 2
+	if order.b==0: return 0
+	bad[0]=order.a
+	bad[1]=order.b
+	return 3
+
+// Unlike validate, order accepts arbitrary strings, including empty words.
+
+fn num_format_width(single: bool) -> NumWidth:
+	if single:
+		return NumWidth(p: 23, min_e: -149, max_e: 104, min_k: -46, max_k: 39, sign: 0x80000000, inf: 0x7f800000, nan: 0x7fc00000, limit: 16777216, power: 10)
+	return NumWidth(p: 52, min_e: -1074, max_e: 971, min_k: -324, max_k: 309, sign: 0x8000000000000000, inf: 0x7ff0000000000000, nan: 0x7ff8000000000000, limit: 9007199254740992, power: 22)
+
+// 800 retained digits and a decimal point exponent above -324 bound
+// 10^1123. Even shifting that denominator by 53 takes fewer than
+// 3840 bits. The numerator needs at most 2658+1074 bits.
+
+fn num_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> u32:
+	var carry=as_u64(digit)
+	for i in 0..<used:
+		let v=as_u64(a[i])*as_u64(factor)+carry
+		a[i]=as_u32(v)
+		carry=v>>32
+	if carry==0: return used
+	a[used]=as_u32(carry)
+	return used+1
+
+
+fn num_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
+	var size=used
+	let groups=exponent/9
+	for i in 0..<groups:
+		size=num_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
+	var power: u32=1
+	let rem=exponent%9
+	for i in 0..<rem:
+		power=power*10
+	if power==1: return size
+	return num_multiply(edit a:, used: size, factor: power, digit: 0)
+
+
+fn num_shift(edit a: FixedArray[u32, 120], used, bits: u32) -> u32:
+	let words=bits>>5
+	let part=bits&31
+	var size=used+words
+	if part!=0:
+		let top=a[used-1]>>(32-part)
+		if top!=0:
+			a[size]=top
+			size=size+1
+	for j in 0..<used:
+		let i=used-1-j
+		var v=a[i]<<part
+		if part!=0 and i>0:
+			v=v|(a[i-1]>>(32-part))
+		a[i+words]=v
+	for j in 0..<words:
+		a[j]=0
+	return size
+
+
+fn num_compare(a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> i32:
+	if n<m: return -1
+	if n>m: return 1
+	for j in 0..<n:
+		let i=n-1-j
+		if a[i]!=b[i]:
+			if a[i]<b[i]: return -1
+			return 1
+	return 0
+
+
+fn num_subtract(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
+	var borrow: u64=0
+	for i in 0..<n:
+		var v=as_u64(a[i])-%borrow
+		if i<m: v=v-%as_u64(b[i])
+		a[i]=as_u32(v)
+		borrow=v>>63
+	for j in 0..<n:
+		let i=n-1-j
+		if a[i]!=0: return i+1
+	return 1
+
+
+fn num_halve(edit a: FixedArray[u32, 120], used: u32) -> u32:
+	var carry: u32=0
+	for j in 0..<used:
+		let i=used-1-j
+		let v=a[i]
+		a[i]=(v>>1)|carry
+		carry=v<<31
+	if used>1 and a[used-1]==0: return used-1
+	return used
+
+
+fn num_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f: NumWidth) -> u64:
+	var b: FixedArray[u32, 120]=fixed_new()
+	b[0]=1
+	var n=used
+	var m: u32=1
+	if scale>=0:
+		n=num_scale10(edit a:, used: n, exponent: as_u32(scale))
+	else:
+		m=num_scale10(edit a: b, used: m, exponent: as_u32(0-scale))
+	let nb=n*32-clz32(a[n-1])
+	let mb=m*32-clz32(b[m-1])
+	let width=f.p+1
+	var e=as_i64(nb)-as_i64(mb)-as_i64(width)
+	if e<f.min_e: e=f.min_e
+	if e<0:
+		n=num_shift(edit a:, used: n, bits: as_u32(0-e))
+	else:
+		m=num_shift(edit a: b, used: m, bits: as_u32(e))
+	m=num_shift(edit a: b, used: m, bits: width)
+	var q: u64=0
+	let count=width+1
+	for i in 0..<count:
+		q=q<<1
+		if num_compare(a:, n:, b:, m:)>=0:
+			n=num_subtract(edit a:, n:, b:, m:)
+			q=q|1
+		if i<width:
+			m=num_halve(edit a: b, used: m)
+	// Keep the low bit of a two-bit-wide leading quotient as the
+	// guard. Everything after it, including any decimal tail, is sticky.
+	var up=false
+	if (q>>width)!=0:
+		up=(q&1)!=0 and ((q&2)!=0 or tail or n!=1 or a[0]!=0)
+		q=q>>1
+		e=e+1
+	else:
+		if n!=1 or a[0]!=0:
+			n=num_shift(edit a:, used: n, bits: 1)
+		let half=num_compare(a:, n:, b:, m:)
+		up=half>0 or (half==0 and (tail or (q&1)!=0))
+	if up:
+		q=q+1
+		if (q>>width)!=0:
+			q=q>>1
+			e=e+1
+	if e>f.max_e: return f.inf
+	return (as_u64(e-f.min_e)<<f.p)+q
+
+
+fn num_decimal_slow(s: Slice[u8], start, end: u32, k: i64, f: NumWidth) -> u64:
+	var a: FixedArray[u32, 120]=fixed_new()
+	var used: u32=1
+	var size: u32=0
+	var chunk: u32=0
+	var power: u32=1
+	for i in start..<end:
+		let c=as_u32(s[i])
+		if c==46: continue
+		if size==800:
+			if power!=1: used=num_multiply(edit a:, used:, factor: power, digit: chunk)
+			return num_exact(edit a:, used:, scale: k-800, tail: true, f:)
+		chunk=chunk*10+(c-48)
+		power=power*10
+		size=size+1
+		if power==1000000000:
+			used=num_multiply(edit a:, used:, factor: power, digit: chunk)
+			chunk=0
+			power=1
+	if power!=1: used=num_multiply(edit a:, used:, factor: power, digit: chunk)
+	return num_exact(edit a:, used:, scale: k-as_i64(size), tail: false, f:)
+
+
+// For a 19-digit input and |scale| <= 27, a nonzero magnitude
+// cannot be subnormal. The product may still overflow binary32.
+// For j in 1..27 the reciprocal is floor(2^(64+floor(log2(5^j))) / 5^j).
+
+fn num_inverse(j: u32) -> u64:
+	if j==1: return 0xcccccccccccccccc
+	if j==2: return 0xa3d70a3d70a3d70a
+	if j==3: return 0x83126e978d4fdf3b
+	if j==4: return 0xd1b71758e219652b
+	if j==5: return 0xa7c5ac471b478423
+	if j==6: return 0x8637bd05af6c69b5
+	if j==7: return 0xd6bf94d5e57a42bc
+	if j==8: return 0xabcc77118461cefc
+	if j==9: return 0x89705f4136b4a597
+	if j==10: return 0xdbe6fecebdedd5be
+	if j==11: return 0xafebff0bcb24aafe
+	if j==12: return 0x8cbccc096f5088cb
+	if j==13: return 0xe12e13424bb40e13
+	if j==14: return 0xb424dc35095cd80f
+	if j==15: return 0x901d7cf73ab0acd9
+	if j==16: return 0xe69594bec44de15b
+	if j==17: return 0xb877aa3236a4b449
+	if j==18: return 0x9392ee8e921d5d07
+	if j==19: return 0xec1e4a7db69561a5
+	if j==20: return 0xbce5086492111aea
+	if j==21: return 0x971da05074da7bee
+	if j==22: return 0xf1c90080baf72cb1
+	if j==23: return 0xc16d9a0095928a27
+	if j==24: return 0x9abe14cd44753b52
+	if j==25: return 0xf79687aed3eec551
+	if j==26: return 0xc612062576589dda
+	if j==27: return 0x9e74d1b791e07e48
+
+	return 0
+
+// @ref LLP 0040#decimal-input — zero means that the lower and upper
+// bounds straddle a possible midpoint. Use long division in that case.
+
+fn num_medium(d: u64, scale: i64, single: bool) -> u64:
+	var p: u32=52
+	var bias: i64=1023
+	if single:
+		p=23
+		bias=127
+	var j=scale
+	if j<0: j=0-j
+	// This integer multiplier gives floor(j*log2(10)) on 0..27.
+	var e=(j*217706)/65536
+	var factor: u64=1
+	if scale<0:
+		factor=num_inverse(j: as_u32(j))
+		e=0-e-1
+	else:
+		let k=as_u32(j)
+		for i in 0..<k:
+			factor=factor*%5
+		factor=factor<<as_u64(clz64(factor))
+	let shift=clz64(d)
+	let a=d<<as_u64(shift)
+	let mask: u64=0xffffffff
+	let high=a>>32
+	let low=a&mask
+	let x=factor&mask
+	let y=factor>>32
+	let t=(high*%x)+%((low*%x)>>32)
+	let u=(low*%y)+%(t&mask)
+	let head=(high*%y)+%(t>>32)+%(u>>32)
+	// The leading bit of the full product is 126 or 127. Divide
+	// the top word into the retained significand and discarded bits.
+	let top=63-clz64(head)
+	let discard=as_u64(top-p)
+	var q=head>>discard
+	let half=as_u64(1)<<(discard-1)
+	let rest=head&((half<<1)-1)
+	if scale<0:
+		// The truncated factor can underestimate the high word by
+		// less than two units including its omitted low half.
+		if rest>=half-1 and rest<=half: return 0
+		if rest>half: q=q+1
+	else:
+		if rest>half or (rest==half and ((q&1)!=0 or (a*%factor)!=0)): q=q+1
+	let exponent=e+as_i64(top)+1-as_i64(shift)
+	if single and exponent>127: return 0x7f800000
+	return (as_u64(exponent+bias-1)<<as_u64(p))+q
+
+
+fn num_decimal_fast(d: u64, scale: i64, single: bool) -> u64:
+	var power=scale
+	if power<0: power=0-power
+	var p: f64=1.0
+	let count=as_u32(power)
+	for i in 0..<count:
+		p=p*10.0
+	let x=i64_to_f64(as_i64(d))
+	if single:
+		let a=f64_to_f32(x)
+		let b=f64_to_f32(p)
+		if scale<0: return as_u64(f32_to_bits(a/b))
+		return as_u64(f32_to_bits(a*b))
+	if scale<0: return f64_to_bits(x/p)
+	return f64_to_bits(x*p)
+
+
+fn num_bad_decimal() -> NumDecimal:
+	return NumDecimal(bits: 0, status: 2)
+
+
+fn num_special(s: Slice[u8], start: u32, f: NumWidth, sign: u64) -> NumDecimal:
+	let n=s.len-start
+	if n!=3 and n!=8: return num_bad_decimal()
+	var word: u64=0
+	for i in start..<s.len:
+		word=(word<<8)|(as_u64(s[i])|32)
+	if word==0x696e66 or word==0x696e66696e697479:
+		return NumDecimal(bits: sign|f.inf, status: 0)
+	if word==0x6e616e: return NumDecimal(bits: sign|f.nan, status: 0)
+	return num_bad_decimal()
+
+
+fn num_read_decimal(s: Slice[u8], single: bool) -> NumDecimal:
+	facets no_gc
+	certify no_alloc
+	if s.len==0: return NumDecimal(bits: 0, status: 1)
+	let f=num_format_width(single:)
+	var sign: u64=0
+	var at: u32=0
+	let first=as_u32(s[0])
+	if first==45: sign=f.sign
+	if first==45 or first==43: at=1
+	if at==s.len: return num_bad_decimal()
+	if (as_u32(s[at])|32)>=105: return num_special(s:, start: at, f:, sign:)
+	var digits: u32=0
+	var integer: u32=0
+	var dot=false
+	var start: u32=0
+	var end: u32=0
+	var lead: u32=0
+	var length: u32=0
+	var d: u64=0
+	var value: u64=0
+	for i in at..<s.len:
+		let c=as_u32(s[i])
+		if c==46 and not dot:
+			dot=true
+			at=i+1
+			continue
+		if c<48 or c>57: break
+		if not dot: integer=integer+1
+		if end==0 and c!=48:
+			start=i
+			lead=digits
+		digits=digits+1
+		if c!=48:
+			end=i+1
+			length=digits-lead
+		if digits-lead<=19:
+			d=d*10+as_u64(c-48)
+			if c!=48: value=d
+		at=i+1
+	if digits==0: return num_bad_decimal()
+	var exp: i64=0
+	if at<s.len:
+		if (as_u32(s[at])|32)!=101: return num_bad_decimal()
+		at=at+1
+		if at==s.len: return num_bad_decimal()
+		let c=as_u32(s[at])
+		if c==43 or c==45: at=at+1
+		if at==s.len: return num_bad_decimal()
+		for j in at..<s.len:
+			let u=as_u32(s[j])
+			if u<48 or u>57: return num_bad_decimal()
+			if exp<65536: exp=exp*10+as_i64(u-48)
+		if c==45: exp=0-exp
+	let k=as_i64(integer)-as_i64(lead)+exp
+	if length==0 or k<=f.min_k: return NumDecimal(bits: sign, status: 0)
+	if k>f.max_k: return NumDecimal(bits: sign|f.inf, status: 0)
+	let scale=k-as_i64(length)
+	if length<=19 and value<=f.limit and scale>=0-f.power and scale<=f.power:
+		return NumDecimal(bits: sign|num_decimal_fast(d: value, scale:, single:), status: 0)
+	if length<=19 and scale>=-27 and scale<=27:
+		let candidate=num_medium(d: value, scale:, single:)
+		if candidate!=0: return NumDecimal(bits: sign|candidate, status: 0)
+	let bits=num_decimal_slow(s:, start:, end:, k:, f:)
+	return NumDecimal(bits: sign|bits, status: 0)
+
+fn num_is_css_number(word: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_alloc
+	var dot=false
+	var exponent=false
+	var digit=false
+	var sign=true
+	for i in 0..<word.len:
+		let c=as_u32(word[i])
+		if c>=48 and c<=57:
+			digit=true
+		else if sign and (c==43 or c==45):
+			sign=false
+			continue
+		else if c==46 and not dot and not exponent:
+			dot=true
+			digit=false
+		else if (c==69 or c==101) and not exponent and digit:
+			exponent=true
+			digit=false
+			sign=true
+			continue
+		else:
+			return false
+		sign=false
+	return digit
+
+
+fn num_parse_f64(s: Slice[u8]) -> NumDecimal:
+	return num_read_decimal(s:, single: false)
+
+
+fn num_utf8(s: Slice[u8]) -> bool:
+	var need: u32=0
+	var lo: u32=128
+	var hi: u32=191
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if need!=0:
+			if c<lo or c>hi: return false
+			need=need-1
+			lo=128
+			hi=191
+		else if c>=128:
+			if c<194 or c>244: return false
+			need=1
+			if c>=224: need=2
+			if c>=240: need=3
+			if c==224: lo=160
+			if c==237: hi=159
+			if c==240: lo=144
+			if c==244: hi=143
+	return need==0
+
+
+record ColorTriple:
+	x: f64
+	y: f64
+	z: f64
+
+
+fn color_magnitude(v: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
+
+
+fn color_sign_of(v: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_bits(v)>>63)
+
+
+fn color_scale(v: f64,n: i32) -> f64:
+	if n>1023: return (v*f64_from_bits(0x7fe0000000000000))*2.0
+	if n< -1022:
+		let first=v*f64_from_bits(0x0350000000000000)
+		return first*f64_from_bits(as_u64(n+1993)<<52)
+	return v*f64_from_bits(as_u64(n+1023)<<52)
+
+
+fn color_exp_polynomial(x: f64) -> f64:
+	let t=x*x
+	let p= -1.6533902205465252e-6+t*4.1381367970572385e-8
+	let q= -0.0027777777777015593+t*(0.00006613756321437934+t*p)
+	return x-t*(0.16666666666666602+t*q)
+
+// Only positive nonintegral exponents of the RGB and PQ curves.
+
+record ColorReduced:
+	r: f64
+	tail: f64
+	quadrant: u32
+
+// 24-bit chunks of 2/pi in little-endian words.
+
+const COLOR_TWO_OVER_PI: Slice[u8]=b"\x83\xf9\xa2\x00\x44\x4e\x6e\x00\xfc\x29\x15\x00\xd1\x57\x27\x00\xdd\x34\xf5\x00\x62\xdb\xc0\x00\x3c\x99\x95\x00\x41\x90\x43\x00\x63\x51\xfe\x00\xbb\xde\xab\x00\xb7\x61\xc5\x00\x3a\x6e\x24\x00\xd2\x4d\x42\x00\x49\x06\xe0\x00\x09\xea\x2e\x00\x1c\x92\xd1\x00\xeb\x1d\xfe\x00\x29\xb1\x1c\x00\xe8\x3e\xa7\x00\xf5\x35\x82\x00\x44\xbb\x2e\x00\x9c\xe9\x84\x00\xb4\x26\x70\x00\x41\x7e\x5f\x00\xd6\x91\x39\x00\x53\x83\x39\x00\x9c\xf4\x39\x00\x8b\x5f\x84\x00\x28\xf9\xbd\x00\xf8\x1f\x3b\x00\xde\xff\x97\x00\x0f\x98\x05\x00\x11\x2f\xef\x00\x0a\x5a\x8b\x00\x6d\x1f\x6d\x00\xcf\x7e\x36\x00\x09\xcb\x27\x00\x46\x4f\xb7\x00\x9e\x66\x3f\x00\x2d\xea\x5f\x00\xba\x27\x75\x00\xe5\xeb\xc7\x00\x3d\x7b\xf1\x00\xf7\x39\x07\x00\x92\x52\x8a\x00\xfb\x6b\xea\x00\x1f\xb1\x5f\x00\x08\x5d\x8d\x00\x30\x03\x56\x00\x7b\xfc\x46\x00\xf0\xab\x6b\x00\x20\xbc\xcf\x00\x36\xf4\x9a\x00\xe3\xa9\x1d\x00\x5e\x61\x91\x00\x08\x1b\xe6\x00\x85\x99\x65\x00\xa0\x14\x5f\x00\x8d\x40\x68\x00\x80\xd8\xff\x00\x27\x73\x4d\x00\x06\x06\x31\x00\xca\x56\x15\x00\xc9\xa8\x73\x00\x7b\xe2\x60\x00\x6b\x8c\xc0\x00"
+
+
+fn color_chunk(i: u32) -> u64:
+	if i>=66: return 0
+	return as_u64(COLOR_TWO_OVER_PI.read_u32_le(i*4))
+
+// Direct construction of the needed convolution window. An integer
+// accumulator holds three products of two 24-bit digits plus carry.
+
+record ColorAnglePart:
+	top: u32
+	n: u32
+	neg: bool
+
+
+fn color_distill(x,y,z: u64,base,length: u32,q0: i32,edit iq: FixedArray[u32,20]) -> ColorAnglePart:
+	var n=0
+	var neg=false
+	var count=length
+	var carry: u64=0
+	let limit=count+1
+	for i in 0..<limit:
+		let j=base+count-i
+		let term=x*color_chunk(j)+y*color_chunk(j-%1)+z*color_chunk(j-%2)+carry
+		if i==count:
+			carry=term
+			break
+		iq[i]=as_u32(term)&0xffffff
+		carry=term>>24
+	var width=24
+	var top=0
+	if q0<0:
+		width=as_u32(0-q0)
+		n=as_u32(carry>>as_u64(width))&7
+		top=as_u32(carry)&((1<<width)-1)
+	else:
+		width=24-as_u32(q0)
+		n=((as_u32(carry)<<as_u32(q0))+(iq[count-1]>>width))&7
+		count=count-1
+		top=iq[count]&((1<<width)-1)
+	neg=top>=(1<<(width-1))
+	if neg:
+		n=n+1
+		var borrow=0
+		for j in 0..<count:
+			let value=iq[j]+borrow
+			iq[j]=(0-%value)&0xffffff
+			if value!=0: borrow=1
+		top=(1<<width)-top-borrow
+	if q0>=0:
+		iq[count]=top
+		count=count+1
+		top=0
+	return ColorAnglePart(top:,n:,neg:)
+
+
+fn color_leading(iq: FixedArray[u32,20],count: u32) -> u32:
+	var leading=count
+	for k in 0..<count:
+		if iq[leading-1]!=0: break
+		leading=leading-1
+	return leading
+
+
+fn color_angle_term(q: FixedArray[f64,20],pp: FixedArray[f64,5],i,j: u32) -> f64:
+	var part=0.0
+	for k in 0..<5:
+		if k>j: break
+		part=part+pp[k]*q[i+k]
+	return part
+
+
+fn color_compress(iq: FixedArray[u32,20],size,n: u32,neg: bool,q0: i32) -> ColorReduced:
+	var pp: FixedArray[f64,5]=fixed_new()
+	pp[0]=1.570796251296997
+	pp[1]=7.549789415861596e-8
+	pp[2]=5.390302529957765e-15
+	pp[3]=3.282003415807913e-22
+	pp[4]=1.270655753080676e-29
+	var q: FixedArray[f64,20]=fixed_new()
+	var fq: FixedArray[f64,20]=fixed_new()
+	let count=size-1
+	var scale=color_scale(v: 1.0,n: q0)
+	for j in 0..<size:
+		let i=count-j
+		q[i]=scale*i64_to_f64(as_i64(iq[i]))
+		scale=scale/16777216.0
+		fq[j]=color_angle_term(q:,pp:,i:,j:)
+	var hi=0.0
+	for j in 0..<size:
+		hi=hi+fq[count-j]
+	var lo=fq[0]-hi
+	for j in 1..<size:
+		lo=lo+fq[j]
+	if neg: return ColorReduced(r: -hi,tail: -lo,quadrant: n&3)
+	return ColorReduced(r: hi,tail: lo,quadrant: n&3)
+
+
+fn color_large_angle(a: f64) -> ColorReduced:
+	let bits=f64_to_bits(a)
+	let m=(bits&0xfffffffffffff)|0x10000000000000
+	let x=m>>29
+	let y=(m>>5)&0xffffff
+	let z=(m&31)<<19
+	let e0=as_i32(bits>>52)-1046
+	var base=0
+	if e0>3: base=as_u32(e0-3)/24
+	var q0=e0-24*as_i32(base+1)
+	var iq: FixedArray[u32,20]=fixed_new()
+	var count=4
+	var n=0
+	var neg=false
+	for pass in 0..<12:
+		let part=color_distill(x:,y:,z:,base:,length: count,q0:,edit iq:)
+		let top=part.top
+		n=part.n
+		neg=part.neg
+		if top!=0:
+			iq[count]=top&0xffffff
+			if top>=0x1000000:
+				count=count+1
+				iq[count]=top>>24
+				q0=q0+24
+			break
+		// Cancellation needs another chunk until at least four
+		// consecutive positions follow the leading nonzero chunk.
+		let leading=color_leading(iq:,count:)
+		if leading>4:
+			q0=q0-24*as_i32(count+1-leading)
+			count=leading-1
+			break
+		count=count+1
+	return color_compress(iq:,size: count+1,n:,neg:,q0:)
+
+
+fn color_reduce(a: f64,ix: u32) -> ColorReduced:
+	if ix>=0x413921fb: return color_large_angle(a)
+	var f=(a*0.6366197723675814+6755399441055744.0)-6755399441055744.0
+	var medium=true
+	if ix<=0x400f6a7a and (ix&0xfffff)!=0x921fb:
+		medium=false
+		f=1.0
+		if ix>0x4002d97c: f=2.0
+	else if ix>0x400f6a7a and ix<=0x401c463b and ix!=0x4012d97c and ix!=0x401921fb:
+		medium=false
+		f=3.0
+		if ix>0x4015fdbc: f=4.0
+	var r=a-f*1.5707963267341256
+	var w=f*6.077100506506192e-11
+	var hi=r-w
+	let ex=ix>>20
+	if medium and ex>16+(as_u32(f64_to_bits(color_magnitude(hi))>>52)):
+		let t=r
+		w=f*6.077100506303966e-11
+		r=t-w
+		w=f*2.0222662487959506e-21-((t-r)-w)
+		hi=r-w
+		if ex>49+(as_u32(f64_to_bits(color_magnitude(hi))>>52)):
+			let u=r
+			w=f*2.0222662487111665e-21
+			r=u-w
+			w=f*8.4784276603689e-32-((u-r)-w)
+			hi=r-w
+	return ColorReduced(r: hi,tail: (r-hi)-w,quadrant: as_u32(f64_to_i32_sat(f))&3)
+
+
+fn color_sincos(v: f64) -> ColorTriple:
+	let a=color_magnitude(v)
+	let ix=as_u32(f64_to_bits(a)>>32)
+	if ix>=0x7ff00000: return ColorTriple(x: v-v,y: v-v,z: 0.0)
+	var arg=ColorReduced(r: a,tail: 0.0,quadrant: 0)
+	if ix>0x3fe921fb: arg=color_reduce(a:,ix:)
+	let x=arg.r
+	let y=arg.tail
+	let z=x*x
+	let w=z*z
+	let s1= -0.16666666666666632
+	let sr=0.00833333333332249+z*( -0.0001984126982985795+z*2.7557313707070068e-6)+z*w*( -2.5050760253406863e-8+z*1.58969099521155e-10)
+	let p=z*x
+	var sine=x-((z*(0.5*y-p*sr)-y)-p*s1)
+	if ix<=0x3fe921fb: sine=x+p*(s1+z*sr)
+	if ix<0x3e500000: sine=x
+	let cr=z*(0.0416666666666666+z*( -0.001388888888887411+z*2.480158728947673e-5))+w*w*( -2.7557314351390663e-7+z*(2.087572321298175e-9-z*1.1359647557788195e-11))
+	let hz=0.5*z
+	let h=1.0-hz
+	var cosine=h+(((1.0-h)-hz)+(z*cr-x*y))
+	if ix<0x3e46a09e: cosine=1.0
+	var c=cosine
+	var s=sine
+	if arg.quadrant==1:
+		c= -sine
+		s=cosine
+	if arg.quadrant==2:
+		c= -cosine
+		s= -sine
+	if arg.quadrant==3:
+		c=sine
+		s= -cosine
+	if color_sign_of(v)!=0: s= -s
+	return ColorTriple(x: c,y: s,z: 0.0)
+
+const MOTION_NONE: u32=4294967295
+
+record MotionSpan:  // owner-relative, end exclusive
+	first: u32
+	count: u32
+
+
+record MotionCurve:  // MotionEasing ordinal, stop pairs borrowed separately
+	x1: f64
+	y1: f64
+	x2: f64
+	y2: f64
+	kind: u32
+	count: u32
+	position: u32
+
+
+record MotionSpringCurve:
+	alpha: f64
+	squared: f64
+	r1: f64
+	r2: f64
+	stable: f64
+	regime: u32
+	error: u32
+
+
+record MotionSpringMath:
+	decay: f64
+	cosine: f64
+	sine: f64
+	e1: f64
+	e2: f64
+	expm1: f64
+	retry: u32
+
+
+record MotionSpringAxis:
+	position: f64
+	speed: f64
+	retry: u32
+
+
+record MotionNumber:
+	value: f64
+	present: bool
+
+
+record MotionSpringConfig:
+	stiffness: f64
+	damping: f64
+	mass: f64
+
+
+record MotionSpringSample:
+	displacement: f64
+	velocity: f64
+
+
+record MotionTransition:
+	property: u32  // TransitionProperty
+	duration: f64
+	delay: f64
+	timing: u32  // TimingFunction
+
+
+fn motion_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+
+const MOTION_WORD_EASING_KEYWORDS: Slice[u8]=b"\x06linear\x04ease\x07ease-in\x08ease-out\x0bease-in-out\x0astep-start\x08step-end"
+
+const MOTION_PARSE_EASING_FUNCTIONS: Slice[u8]=b"\x0ccubic-bezier\x05steps\x06linear\x0d-exact-spring"
+
+
+fn motion_fold(c: u8) -> u32:
+	let n=as_u32(c)
+	if n>=65 and n<=90: return n+32
+	return n
+
+
+fn motion_equal_ascii(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if motion_fold(a[i])!=motion_fold(b[i]): return false
+	return true
+
+
+fn motion_word_is_number(word: Slice[u8]) -> bool:
+	return num_is_css_number(word)
+
+
+fn motion_no_number() -> MotionNumber:
+	return MotionNumber(value: 0.0, present: false)
+
+
+fn motion_word_number(word: Slice[u8]) -> MotionNumber:
+	// CSS accepts overflowing syntax. The enclosing grammar decides whether
+	// infinity is a valid value and which diagnostic names the original word.
+	if not motion_word_is_number(word): return motion_no_number()
+	let d=num_parse_f64(word)
+	return MotionNumber(value: f64_from_bits(d.bits), present: d.status==0)
+
+
+fn motion_word_strip_unit(word, suffix: Slice[u8]) -> i64:
+	if suffix.len>word.len or not num_utf8(word) or not num_utf8(suffix): return -1
+	let at=word.len-suffix.len
+	let tail=word.tail(at)
+	if motion_equal_ascii(a: tail, b: suffix): return as_i64(at)
+	return -1
+
+
+fn motion_word_time(word: Slice[u8]) -> MotionNumber:
+	let ms=motion_word_strip_unit(word:, suffix: b"ms")
+	if ms>=0:
+		let n=motion_word_number(word.take(as_u32(ms)))
+		return MotionNumber(value: n.value*0.001, present: n.present)
+	let s=motion_word_strip_unit(word:, suffix: b"s")
+	if s<0: return motion_no_number()
+	return motion_word_number(word.take(as_u32(s)))
+
+
+fn motion_word_time_like(word: Slice[u8]) -> bool:
+	var end=motion_word_strip_unit(word:, suffix: b"ms")
+	if end<0: end=motion_word_strip_unit(word:, suffix: b"s")
+	if end<=0: return false
+	let n=as_u32(end)
+	var start=0
+	if word[0]==43 or word[0]==45: start=1
+	if start<n and word[start]==46: start+=1
+	if start>=n: return false
+	return word[start]>=48 and word[start]<=57
+
+
+fn motion_word_lookup(word, table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=0
+	var index=0
+	while at<table.len:
+		let n=as_u32(table[at])
+		at+=1
+		let tail=table.tail(at)
+		if n>tail.len: return MOTION_NONE
+		if motion_equal_ascii(a: word, b: tail.take(n)): return index
+		at+=n
+		index+=1
+	return MOTION_NONE
+
+
+fn motion_word_easing_call(word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not num_utf8(word): return MOTION_NONE
+	for i in 0..<word.len:
+		if word[i]==40:
+			return motion_word_lookup(word: word.take(i), table: MOTION_PARSE_EASING_FUNCTIONS)
+	return MOTION_NONE
+
+
+const MOTION_EASING_MAX_LINEAR_STOPS: u32=64
+
+fn motion_magnitude(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+
+fn motion_easing_validate(c: MotionCurve, stops: Slice[f64]) -> u32:
+	if c.kind<=4: return 0
+	if c.kind==5:
+		if not motion_finite(c.x1) or not motion_finite(c.y1) or not motion_finite(c.x2) or not motion_finite(c.y2): return 1
+		if c.x1<0.0 or c.x1>1.0 or c.x2<0.0 or c.x2>1.0: return 2
+		return 0
+	if c.kind==6:
+		if c.count==0: return 3
+		if c.count==1 and c.position==2: return 4
+		if c.count>65535 or c.position>=4: return MOTION_NONE
+		return 0
+	if c.kind!=7 or stops.len%2!=0: return MOTION_NONE
+	if stops.len<4: return 5
+	let n=stops.len/2
+	if n>MOTION_EASING_MAX_LINEAR_STOPS: return 8
+	var last=0.0
+	for i in 0..<n:
+		let x=stops[2*i]
+		let y=stops[2*i+1]
+		if not motion_finite(x) or not motion_finite(y): return 1
+		if x<0.0 or x>1.0: return 7
+		if x<last: return 6
+		last=x
+	return 0
+
+
+const MOTION_LN2_HIGH: f64=0.6931471803691238
+
+const MOTION_LN2_LOW: f64=1.9082149292705877e-10
+
+
+fn motion_log_scale(x: f64, hi: u32) -> i32:
+	if hi<=0x3fd62e42: return 0
+	if hi<0x3ff0a2b2:
+		if x<0.0: return -1
+		return 1
+	var half=0.5
+	if x<0.0: half= -0.5
+	return f64_to_i32_sat(1.4426950408889634*x+half)
+
+
+fn motion_math_exp(x: f64) -> f64:
+	if x!=x: return x
+	if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if x< -745.1332191019411: return 0.0
+	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
+	if bits<=0x3e300000: return 1.0+x
+	let k=motion_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*MOTION_LN2_HIGH
+	let lo=f*MOTION_LN2_LOW
+	let r=hi-lo
+	let c=color_exp_polynomial(r)
+	return color_scale(v: 1.0+(r*c/(2.0-c)-lo+hi), n: k)
+
+
+fn motion_math_expm1(x: f64) -> f64:
+	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
+	if bits>=0x4043687a:
+		if x!=x: return x
+		if x<0.0: return -1.0
+		if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if bits<0x3c900000: return x
+	let k=motion_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*MOTION_LN2_HIGH
+	let lo=f*MOTION_LN2_LOW
+	let r=hi-lo
+	let c=(hi-r)-lo
+	let half=0.5*r
+	let h=r*half
+	let q4=4.008217827329362e-6+h*( -2.0109921818362437e-7)
+	let q2=0.0015873015872548146+h*( -0.0000793650757867488+h*q4)
+	let q=1.0+h*( -0.03333333333333313+h*q2)
+	let t=3.0-q*half
+	let e=h*((q-t)/(6.0-r*t))
+	if k==0: return r-(r*e-h)
+	let delta=r*(e-c)-c-h
+	if k== -1: return 0.5*(r-delta)-0.5
+	if k==1:
+		if r< -0.25: return -2.0*(delta-(r+0.5))
+		return 1.0+2.0*(r-delta)
+	let scale=f64_from_bits(as_u64(1023+k)<<52)
+	if k<0 or k>56:
+		let y=r-delta+1.0
+		if k==1024: return y*2.0*f64_from_bits(0x7fe0000000000000)-1.0
+		return y*scale-1.0
+	let inverse=f64_from_bits(as_u64(1023-k)<<52)
+	if k<20: return (r-delta+(1.0-inverse))*scale
+	return (r-(delta+inverse)+1.0)*scale
+
+
+const MOTION_SPRING_REST_THRESHOLD: f64=0.001
+
+const MOTION_SPRING_MAX_DURATION: f64=10.0
+
+const MOTION_SPRING_SAMPLE_RATE: f64=240.0
+
+
+fn motion_spring_config_default() -> MotionSpringConfig:
+	return MotionSpringConfig(stiffness: 100.0, damping: 10.0, mass: 1.0)
+
+
+fn motion_spring_sample_at_rest(s: MotionSpringSample) -> bool:
+	return motion_magnitude(s.displacement)<MOTION_SPRING_REST_THRESHOLD and motion_magnitude(s.velocity)<MOTION_SPRING_REST_THRESHOLD
+
+
+fn motion_osc_validate(k,d,m,alpha,squared,discriminant: f64) -> u32:
+	facets no_gc
+	if not motion_finite(x: k): return 1
+	if not motion_finite(x: d): return 2
+	if not motion_finite(x: m): return 3
+	if k<=0.0: return 4
+	if d<0.0: return 5
+	if m<=0.0: return 6
+	if not motion_finite(x: alpha) or not motion_finite(x: squared) or not motion_finite(x: discriminant): return 7
+	return 0
+
+
+fn motion_spring_coefficients(stiffness,damping,mass: f64) -> MotionSpringCurve:
+	facets no_gc
+	certify no_alloc, no_trap
+	let alpha=damping/(2.0*mass)
+	let squared=stiffness/mass
+	let disc=alpha*alpha-squared
+	let eps=squared*0.000000000001
+	let error=motion_osc_validate(k: stiffness,d: damping,m: mass,alpha:,squared:,discriminant: disc)
+	if disc< -eps:
+		return MotionSpringCurve(alpha:,squared:,r1: f64_sqrt(-disc),r2: 0.0,stable: 0.0,regime: 0,error:)
+	if motion_magnitude(x: disc)<=eps:
+		return MotionSpringCurve(alpha:,squared:,r1: 0.0,r2: 0.0,stable: 0.0,regime: 1,error:)
+	let root=f64_sqrt(disc)
+	return MotionSpringCurve(alpha:,squared:,r1: -alpha+root,r2: -alpha-root,stable: -squared/(alpha+root),regime: 2,error:)
+
+
+fn motion_osc_result(x,v: f64) -> MotionSpringAxis:
+	facets no_gc
+	return MotionSpringAxis(position: x,speed: v,retry: 0)
+
+

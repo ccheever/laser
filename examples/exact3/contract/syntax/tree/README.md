@@ -38,15 +38,24 @@ assigned to tree.
 ## Checks
 
 Run `./check.sh` with the environment in PORTING.md, including RUST_TREE.
-The pin files under KPORT supply build IDs. Without them set K_PIN and
-EXACT3_PIN. The default check rebuilds both targets, captures a fresh
+Set K_PIN (or LASER_PIN) and EXACT3_PIN to the build revisions. The default check rebuilds both targets, captures a fresh
 Rust test run, compares the generated vectors byte for byte, replays
 them on three builds and Wasm, requires the seeded faults to fail, and
-runs contract-syntax and contract-validate through the adapter. It writes
-[evidence.json](evidence.json) on success. Use `./check.sh mutate --max 10`
+runs contract-syntax and contract-validate through the adapter. Each run writes a new
+evidence.json in the scratch directory it prints. The checked-in
+[evidence.json](evidence.json) is a snapshot of a successful run.
+The generated Rust bindings record successful returns once per process.
+The original test counts exclude supplemental adapter probes. The
+check fails if any tree export remains uncalled after both passes.
+
+Use `./check.sh mutate --max 40`
 for a separate kmutate sample. Set TREE_FILES to a space-separated subset
 of sources.txt to choose implementation files. Equivalent survivors also
 cause kmutate to exit nonzero. See [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The codec treats f64 cells as opaque bits. This preserves signed zeros
+and NaN payloads during transfer. No tree operation computes a floating
+result. There are no Unicode tables or platform math calls in this group.
 
 Use `./check.sh build` without Rust and `./check.sh bench` for the
 paired optimized baseline. The primary workload is splitting state
@@ -271,10 +280,10 @@ times per batch. A shared-host sample does not establish parity.
 
 ## Scaffolding
 
-The harness has 1,497 lines of Rust, Python, JS and shell under oracle/
-plus 51 lines of check.sh. The adapter under oracle/adapter/ adds 958
+The harness has 1,619 lines of Rust, Python, JS and shell under oracle/
+plus 52 lines of check.sh. The adapter under oracle/adapter/ adds 1,166
 lines including its generators. Separate from these counts are 785 lines
-of frozen K vectors, 541 lines of K tests, generated bindings and scratch
+of frozen K vectors, 958 lines of K tests, generated bindings and scratch
 code. None count toward coverage.
 
 The adapter requires finite loans within u32 bounds. It consumes a

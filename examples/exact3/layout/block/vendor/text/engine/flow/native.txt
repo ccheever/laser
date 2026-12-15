@@ -1,1 +1,4 @@
 paragraph.lsrk
+store.lsrk
+publish.lsrk
+views.lsrk

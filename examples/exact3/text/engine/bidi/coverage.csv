@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/engine/src/bidi.rs,1015,src,partial,3,bidi/bidi.lsrk bidi/embedding.lsrk bidi/visual.lsrk,"K owns controls, explicit and implicit levels, override and bracket stacks, checkpoint eligibility and visual stepping. Rust still builds isolate matches and runs, fast LTR arrays and typed results."
+text/engine/src/bidi/sequence.rs,172,src,partial,3,bidi/sequence.lsrk,"K resolves W1–W7 and N0–N2 with charged cursors and linked bracket matches. Rust gathers indexed loans, polls and allocates the typed result."
+text/engine/src/linebreak/css.rs,698,src,partial,3,bidi/css.lsrk,"K decides forced, soft, emergency and omitted breaks including CSS tailoring. Rust retains flow projection, segmentation calls, boundary lookup and typed output."

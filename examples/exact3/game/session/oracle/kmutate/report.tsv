@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+report.lsrk	2	2	&	|	refused	1	return f32_from_bits(f32_to_bits(x)&2147483647)
+report.lsrk	6	2	-	+	refused	1	let v=x-half
+report.lsrk	7	1	not (v>0.0)	false	refused	1	if not (v>0.0): return 0
+report.lsrk	7	1	not (v>0.0)	true	refused	1	if not (v>0.0): return 0
+report.lsrk	7	1	not	(removed)	refused	1	if not (v>0.0): return 0
+report.lsrk	7	1	>	>=	SURVIVED	1	if not (v>0.0): return 0
+report.lsrk	10	1	wide>=bound	false	refused	1	if wide>=bound: return limit
+report.lsrk	10	1	>=	>	SURVIVED	1	if wide>=bound: return limit
+report.lsrk	10	1	wide>=bound	true	refused	1	if wide>=bound: return limit
+report.lsrk	12	1	<	<=	refused	1	if i64_to_f64(base)<wide: return as_u32(base)+1
+report.lsrk	12	1	i64_to_f64(base)<wide	false	refused	1	if i64_to_f64(base)<wide: return as_u32(base)+1
+report.lsrk	12	1	i64_to_f64(base)<wide	true	refused	1	if i64_to_f64(base)<wide: return as_u32(base)+1
+report.lsrk	12	2	+	-	refused	1	if i64_to_f64(base)<wide: return as_u32(base)+1
+report.lsrk	18	2	-	+	refused	1	return two*(gs_abs_f32(right-left)+gs_abs_f32(bottom-top))
+report.lsrk	18	2	+	-	refused	1	return two*(gs_abs_f32(right-left)+gs_abs_f32(bottom-top))
+report.lsrk	18	2	-	+	refused	1	return two*(gs_abs_f32(right-left)+gs_abs_f32(bottom-top))
+report.lsrk	25	1	width!=0 and height>plane.len/width	false	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	1	and	or	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	1	width!=0 and height>plane.len/width	true	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	1	>	>=	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	1	!=	==	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	1	false	true	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	25	3	0	1	refused	1	if width!=0 and height>plane.len/width: return false
+report.lsrk	30	2	<<	>>	refused	1	let value=(as_u64(f32_to_bits(depth))<<32)|as_u64(tint)
+report.lsrk	30	2	|	&	refused	1	let value=(as_u64(f32_to_bits(depth))<<32)|as_u64(tint)
+report.lsrk	30	3	32	33	refused	1	let value=(as_u64(f32_to_bits(depth))<<32)|as_u64(tint)
+report.lsrk	31	1	or	and	SURVIVED	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	31	1	<=	<	SURVIVED	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	31	1	true	false	refused	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	31	1	<=	<	SURVIVED	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	31	1	x1<=x0 or y1<=y0	true	refused	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	31	1	x1<=x0 or y1<=y0	false	SURVIVED	1	if x1<=x0 or y1<=y0: return true
+report.lsrk	32	1	<	<=	refused	0	for y in y0..<y1:
+report.lsrk	33	1	<	<=	refused	0	for x in x0..<x1:
+report.lsrk	34	2	+	-	refused	1	let i=y*width+x
+report.lsrk	35	1	depth>=f32_from_bits(as_u32(plane[i]>>32))	true	refused	1	if depth>=f32_from_bits(as_u32(plane[i]>>32)): plane[i]=value
+report.lsrk	35	1	depth>=f32_from_bits(as_u32(plane[i]>>32))	false	refused	1	if depth>=f32_from_bits(as_u32(plane[i]>>32)): plane[i]=value
+report.lsrk	35	1	>=	>	refused	1	if depth>=f32_from_bits(as_u32(plane[i]>>32)): plane[i]=value
+report.lsrk	35	2	>>	<<	refused	1	if depth>=f32_from_bits(as_u32(plane[i]>>32)): plane[i]=value
+report.lsrk	36	1	true	false	refused	1	return true

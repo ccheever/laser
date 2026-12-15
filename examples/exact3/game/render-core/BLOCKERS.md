@@ -94,12 +94,9 @@ before reading a payload id.
 
 ## Integration dependencies
 
-Eleven other groups own the remaining 115 files. At d45a2a5d3
-their directories and requests were absent. The outstanding groups
-are values (8), keys (10), spatial (10), assets (6), records (10),
-producer (12), device (13), arrival (7), sync (12), passes (9)
-and frame (18). Do not duplicate their implementations. The
-temporary RC_SCREEN_DEPTH mirrors view.rs until values lands.
+The steering now assigns unstaffed work to the lead in dependency order.
+Pending groups are work in progress. The values build shares the
+schedule projection depth constant.
 The order fixture directly constructs Rust chunks and mutates
 entries in tests/unit/span_bounds.rs. Observer callbacks accept
 borrowed slices of the real owner values. K selects their locations,
@@ -369,3 +366,27 @@ This verified at 3/4 with `cannot prove __t0.len >= 64`. Binding
 before taking 64 words verified at 4/4. For an editable page, write
 the population through that same loan. A separate access to the
 parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
+
+## Values boundaries
+
+* Compile the disposable overlay with the literal construction
+  `Camera { pose, lens }` in the camera adapter. Rust gives E0639,
+  `cannot create non-exhaustive struct using struct expression`.
+  Copying the input and assigning both fields fixes that compile failure.
+  The public camera and the listed Place witness remain host types.
+  An independent `impl Component for Place` must supply `const LISTED:
+  Listed`. The witness is defined by the Rust components macro. Compare
+  `game/store/src/component.rs` and the single-list invocation in looks.rs.
+* The refusal sidecar still discovers format strings from the declarations
+  in src/refusal.rs. The minimal consumer in tests/refusal_wire.rs also
+  calls Refusal::write with a closure that returns its own error type.
+  K writes the chunks and boundaries. The host executes that fallible
+  closure, traverses the public Rust enum and renders development panics.
+  To reproduce the boundary, run the refusal_wire case with a one-byte
+  short sink as in the unmodified test. The wire writer must propagate
+  its exact error and stop. This does not establish a K panic runtime.
+* The first overlay still applied the mirrored development view in Rust.
+  rc_mirrored now owns that operation. The native replay of view.rs needs cfg(test) fault
+  dispatch and a non-exhaustive host camera. The original zero-shift
+  cases call new::<2> and new::<3> and distinguish the signs of zero.
+  Preserve the explicit f32 zero in rc_view_build.
