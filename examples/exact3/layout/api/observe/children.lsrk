@@ -291,3 +291,18 @@ pub fn la_obs_frame_refusal(entering, waiting, frame, reading, typed: bool) -> u
 		if waiting: return 2
 	if reading and not typed: return 3
 	return 0
+
+// ColdContext borrows a sorted view of a live overlay directory. Read
+// exactly the leaf count so the last key needs no successor or sentinel.
+@export_abi
+pub fn la_obs_overlay_view(t: Slice[u64], edit keys: Slice[u64]) -> bool:
+	facets fuel
+	if t.len<4: return keys.len==0
+	if t[3]!=as_u64(keys.len): return false
+	var key: u64=0
+	for i in 0..<keys.len:
+		let p=la_obs_lower_leaf(t:, key:)
+		if p==0: return false
+		keys[i]=t[p+1]
+		if i+1<keys.len: key=keys[i]+1
+	return true

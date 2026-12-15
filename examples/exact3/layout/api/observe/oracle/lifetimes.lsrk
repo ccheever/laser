@@ -307,3 +307,57 @@ pub fn test_la_obs_input_flags() -> bool:
 		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 4, kind: 2, space: 0, flags:, answer: 30064771080): return false
 		if r[10]!=flags+1 or r[22+10*(i/2)]!=flags: return false
 	return true
+
+// Exercise a window which starts inside a literal, and a logical literal
+// position above 4 GiB without allocating a multi-gigabyte fixture.
+pub fn test_la_obs_state_window() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 29]=fixed_new()
+	var owners: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var plan: FixedArray[u64, 12]=fixed_new()
+	var pos=as_u64(0)-%3
+	plan[0]=4294967300
+	let _=la_obs_text(edit dst: dst.as_mut_slice().take_mut(2), edit pos:, s: b"abcdef")
+	if dst[0]!=100 or dst[1]!=101 or dst[2]!=0 or pos!=3: return false
+	let _=la_obs_leaf(edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit pos:, data: b"", span: 5)
+	if plan[1]!=1 or plan[2]!=4294967303 or plan[3]!=5: return false
+	let _=la_obs_leaf(edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit pos:, data: b"", span: 6)
+	if plan[1]!=LA_OBS_MAX: return false
+	m[2]=4
+	m[3]=3
+	m[16]=2
+	m[17]=1
+	var blank: FixedArray[u64, 1]=fixed_new()
+	let empty=blank.as_slice().take(0)
+	var empty_ids: FixedArray[u32, 1]=fixed_new()
+	let ids=empty_ids.as_slice().take(0)
+	var size: u64=0
+	for i in 0..<11:
+		plan[0]=3
+		var n: u32=10
+		if i==1: n=1
+		if i==2: n=9
+		if i==3: n=8
+		if i==4: n=12
+		if i==5: plan[0]=9223372036854775808
+		if i==6: m[2]=0
+		if i==7: m[2]=5
+		if i==8:
+			m[2]=4
+			plan[0]=4294967297
+		if i==9: plan[0]=9223372036854775807
+		if i==10: plan[0]=0
+		let got=la_obs_state_plan(m: m.as_slice(), rows: empty, questions: empty, counts: empty, checks: empty, pending: ids, held: ids, data: b"", edit order: order.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dst: dst.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(n))
+		if i>0 and i<8:
+			if got!=0: return false
+			continue
+		if i==0:
+			size=got
+			if size<64 or dst[0]!=115 or dst[1]!=105 or dst[2]!=111: return false
+		if got!=size or plan[1]!=4 or plan[2]!=23 or plan[4]!=36: return false
+		for j in 0..<4:
+			if plan[3+2*j]!=as_u64(4-j): return false
+		if i==10 and (dst[0]!=115 or dst[1]!=101 or dst[2]!=115): return false
+	return true

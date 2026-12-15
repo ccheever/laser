@@ -28,24 +28,23 @@ impl std::ops::Deref for Overlays {
     type Target=BTreeSet<usize>;
     fn deref(&self)->&Self::Target {
         self.cold.get_or_init(|| {
-            let mut view=BTreeSet::new();
-            let mut next=0;
-            loop {
-                let p=k::la_obs_lower_leaf(&self.index.0,next).unwrap() as usize;
-                if p==0 { break; }
-                let key=self.index.0[p+1];
-                view.insert(usize::try_from(key).unwrap());
-                let Some(after)=key.checked_add(1) else {break};
-                next=after;
-            }
-            view
+            let mut keys=vec![0;self.index.len()];
+            assert!(k::la_obs_overlay_view(&self.index.0,&mut keys).unwrap());
+            keys.into_iter().map(|key|usize::try_from(key).unwrap()).collect()
         })
     }
 }
 impl Overlays {
     fn retirement(self)->impl Iterator<Item=()> {
+        // FragmentArena uses the upper size hint for immediate disposal.
         let n=self.index.len();
-        (0..n).map(move |_| {let _=&self;})
+        let mut cursor=[0,u32::try_from(n).unwrap()];
+        std::iter::from_fn(move || {
+            let _=&self;
+            match k::la_bookmarks_clear(&mut cursor,&[]).unwrap() {
+                2=>Some(()), 0=>None, _=>unreachable!(),
+            }
+        }).take(n)
     }
 }
 
