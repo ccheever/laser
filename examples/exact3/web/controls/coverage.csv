@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/control/admission.rs,1298,src,untouched,0,,Interface only
+web/src/control/facts.rs,125,src,untouched,0,,Interface only
+web/src/control/gesture-values.rs,7,src,untouched,0,,Interface only
+web/src/control/needs.rs,130,src,untouched,0,,Interface only
+web/src/control/ordinary.rs,402,src,untouched,0,,Interface only
+web/src/control/text.rs,281,src,untouched,0,,Interface only
+web/tests/control_slice.rs,404,test,untouched,0,,Interface only
+web/tests/native_control_repairs.rs,546,test,untouched,0,,Interface only
+web/tests/native_controls.rs,1136,test,untouched,0,,Interface only
