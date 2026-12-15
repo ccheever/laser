@@ -111,3 +111,44 @@ pub fn test_cl_tags_refusal() -> bool:
   if cl_roles_check(text: b"foo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
   if cl_roles_check(text: b"fo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
   return cl_tags_requires_authored_value(b"outline") and not cl_tags_requires_authored_value(b"width")
+
+fn cl_tags_test_validation(mode: u32, a, b: Slice[u8], parent: bool, code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  var status: u64=0
+  if mode==0:
+    status=cl_tags_validate_list(tag: a, attrs: b, edit dst: dst.as_mut_slice())
+  if mode==1:
+    status=cl_tags_check_exclusion(fixed: a, attrs: b, parent:, edit dst: dst.as_mut_slice())
+  if mode==2:
+    status=as_u64(cl_tags_flex_container(tag: a, attrs: b, edit dst: dst.as_mut_slice()))
+  if mode==3:
+    status=as_u64(cl_tags_multicol_on_flex(tag: a, name: b, edit dst: dst.as_mut_slice()))
+  let bytes=dst.as_slice()
+  if status!=code or as_u32(status)!=expected.len: return false
+  return cl_same(a: bytes.take(expected.len), b: expected)
+
+pub fn test_cl_tags_bad_attr_stream() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_tags_valid(b"\x01"): return false
+  if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xff"): return false
+  if cl_tags_valid(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00\xff"): return false
+  if cl_tags_valid(b"\x04\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x09\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x03\x00\x00\x00\x00\x01\x00\x00\x00x"): return false
+  if cl_tags_flex_container(tag: b"row", attrs: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_multicol_on_flex(tag: b"row", name: b"columns", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_check_exclusion(fixed: b"x", attrs: b"", parent: true, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_tags_validate_list(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_tags_validate_list(tag: b"list", attrs: b"\x00\x0b\x00\x00\x00\x00\x00\x00\x00item-height", edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_tags_short_style() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  dst[0]=91
+  let ordinal=cl_tags_attr(b"width")
+  if cl_tags_entry(ordinal:, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return dst[0]==91

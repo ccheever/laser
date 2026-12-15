@@ -110,7 +110,7 @@ contract/lower/src/symbols/ink.rs,100,src,untouched,0,,graphics
 contract/lower/src/symbols/tint.rs,225,src,untouched,0,,graphics
 contract/lower/src/tables.rs,339,src,untouched,0,,attributes
 contract/lower/src/tagged_enums.rs,243,src,untouched,0,,expressions
-contract/lower/src/tags.rs,1501,src,partial,2,tags/tables.lsrk tags/lookup.lsrk,Lookup and property types only. Rust retains validation and tree passes
+contract/lower/src/tags.rs,1501,src,partial,2,tags/tables.lsrk tags/lookup.lsrk tags/validation.lsrk,Lookup and validation replayed. Tree integration under test
 contract/lower/src/tags/valued.rs,67,src,complete,2,tags/valued.lsrk tags/lookup.lsrk tags/tables.lsrk,Admission and full row order
 contract/lower/src/termination.rs,1107,src,untouched,0,,term
 contract/lower/src/termination/code.rs,814,src,untouched,0,,term

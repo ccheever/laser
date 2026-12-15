@@ -32,3 +32,36 @@ The timing workload is tag lookup on every admitted tag and a miss per
 tag. Alternate Rust and K first across twelve pairs, compare full payload
 checksums and include a Rust control. Report peak process RSS. The ratio
 of median paired times is descriptive only. Shipping stays on Rust.
+
+## Validation and traversal
+
+The attribute stream preserves duplicates. A first match decides wrap
+and list refusals. A last match decides display, effective position and
+href. The Rust oracle runs the original private visitors. Class-free
+transform fixtures use a receiver that asserts the input has no class.
+They use Rust's real overflow implementation. The adapter calls the real
+class and overflow dependencies and passes the resulting projections.
+K derives effective position and scrolling, follows parent links through
+regions, stops at a definite panel, resolves literal and dynamic IDs,
+and emits unique recipient keys. It checks link descendants and requests
+the fixed or conditional binding. The caller still owns code generation,
+physical storage and Rust AST reconstruction.
+
+The initial tree replay failed host case 17. An unrelated scroller and
+a selected sibling had the same span and instance. Rust publishes that
+key once. The replay had demanded the first node with the key, even if
+unselected. It now compares every published key field in order, preserves
+the count and checks that only elements are returned. The duplicate-key
+case remains in the fixture. The full tree run passed all 224 tests on
+three arms and Wasm. Lean retained 455 of 1,075 checks. Splitting the
+preview traversal from sibling marking resolved the failed cutpoint.
+
+In [24 paired samples](oracle/bench.csv), each arm handled 196,608
+matched names and misses per pair with identical checksums over complete
+descriptors. The median K/Rust time ratio was 2.97 and Rust/Rust was
+1.00. Peak process RSS was 1,536 KiB. Both used one reusable output
+array. This includes two ABI crossings for a K hit and Rust conversion
+to the same bytes. It excludes plan assembly, contention control and any
+measurement of the independent memory footprint. Mutation jobs ran
+during sampling. The shared host and small sample limit inference.
+Reproduce with `./tags/check.sh bench` at the crate root.
