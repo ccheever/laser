@@ -1,5 +1,6 @@
 from collections import defaultdict
 exec((root/'oracle/entries.py').read_text())
+exec((root/'oracle/controls.py').read_text())
 
 def integrate():
     dest=mirror()
@@ -118,7 +119,8 @@ def integrate():
             'ls_poll':('1','wake::tests::a_pending_wake_wins_over_a_ready_listener'),
             'ls_admit':('true','host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease'),
         }
-        traced=(work/'traced.rs').read_text()
+        clean=(work/'traced.rs').read_text()
+        traced=clean
         tests=[]
         for binding,(value,name) in faults.items():
             assert binding in calls[pkg+' '+name],(binding,name)
@@ -136,6 +138,8 @@ def integrate():
         failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
         assert sorted(failed)==sorted(tests) and 'refused' in log,log[-2000:]
         results['skipped_call_refused']={fn:name for fn,(_,name) in faults.items()}
+        (work/'traced.rs').write_text(clean)
+        results['wrong_answers_refused']=result_controls(base,dest)
         return results
     finally:
         for p in (root/'oracle/adapter').glob('*.rs'):

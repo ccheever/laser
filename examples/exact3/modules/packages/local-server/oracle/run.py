@@ -120,17 +120,27 @@ def program(vectors,mutant=False):
     for i,expr in enumerate(vectors.splitlines()):
         tests+=f'\npub fn test_ls_{i}() -> bool:\n\tfacets fuel\n\treturn {expr}\n'
     tests+='\n'+(root/'oracle/private.lsrk').read_text()
-    if mutant:
+    if mutant=='digit':
+        assert src.count('c<48 or c>57: return false')>=1
+        original=(root/'authority.lsrk').read_text()
+        assert original.count('c>57')==1 and src.count(original)==1
+        src=src.replace(original,original.replace('c>57','c>58'))
+    elif mutant:
         src=src.replace('return n==port','return n!=port')
     return src+tests
 def replay(vectors,mutant=False):
     tests=program(vectors,mutant)
-    f='mutant.lsrk'  if mutant else 'replay.lsrk'
+    f='digit.lsrk' if mutant=='digit' else 'mutant.lsrk' if mutant else 'replay.lsrk'
     (work/f).write_text(tests)
-    log=run(laser,'test',f,fail=mutant)
+    log=run(laser,'test',f,fail=bool(mutant))
     (work/(f+'.log')).write_text(log)
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
     assert b==tests.count('pub fn test_') and (a<b if mutant else a==b),log[-1500:]
+    if mutant=='digit':
+        rejected={int(x) for x in re.findall(r'FAIL test_ls_(\d+):',log)}
+        cases=vectors.splitlines()
+        for host in ['localhost::','127.0.0.1:8:','[::1]:1:']:
+            assert any(f'b"{host}"' in cases[i] for i in rejected),host
     return b-a if mutant else b
 
 if sys.argv[1:2]==['probe']:
@@ -186,6 +196,7 @@ try:
     evidence['rung3']=integrate()
     evidence['dependent_hourly']=swift_check()
     evidence['rung2']['mutated_port_failures']=replay(answers,True)
+    evidence['rung2']['mutated_digit_failures']=replay(answers,'digit')
 finally:
     if sampler:
         assert sampler.wait()==0,'mutation campaign failed'
