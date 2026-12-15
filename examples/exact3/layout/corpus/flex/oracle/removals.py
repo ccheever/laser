@@ -56,6 +56,9 @@ os.execv(sys.argv[1],sys.argv[1:])
 wrapper.chmod(0o755)
 env['RUSTC_WORKSPACE_WRAPPER']=str(wrapper)
 results['added_input']={str(fixture):hashlib.sha256((RUST/fixture).read_bytes()).hexdigest()}
+if sys.argv[1:] == ['named']:
+    from named import audit
+    raise SystemExit(audit(workspace, rules, env, results))
 for name,drawn in [('flex_rule_removals',False),('flex_draw_removals',True)]:
     original=RUST/'layout/corpus/tests'/(name+'.rs')
     assert original.read_bytes()==(tests/original.name).read_bytes()
