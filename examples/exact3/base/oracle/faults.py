@@ -46,7 +46,7 @@ def base(name, work):
     if 'from "fields.lsrk"' in raw:
         deps.append(P('fields.lsrk'))
     extra = {'json':['text','number','radix','pull'],'pull':['text','radix'],
-             'ignore':['radix'],'ascii':['radix'],'unicode':['text']}
+             'ignore':['text','radix','pull'],'ascii':['radix'],'unicode':['text']}
     deps.extend(P(n+'.lsrk') for n in extra.get(unit, []))
     tests = P('oracle/regressions')/path
     tail = tests.read_text() if tests.exists() else ''

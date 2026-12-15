@@ -137,3 +137,31 @@ fn bulk_vectors() {
         );
     }
 }
+
+// This derive supplies only independent Rust answers. The K fixture
+// pulls the same stream and dispatches the unknown field itself.
+fn typed_vectors() {
+    #[derive(serde::Deserialize)]
+    struct Known { id: u8 }
+    let mut i=100;
+    for n in [0,1,125,126,127,128,129,200,512,1024] {
+        for (open,close) in [("[","]"),(r#"{"k":"#, "}") ] {
+            for broken in [false,true] {
+                let s = format!(r#"{{"x":{}0{},"id":7}}"#,open.repeat(n),
+                                close.repeat(n-usize::from(broken && n>0)));
+                let value=serde_json::from_str::<serde_json::Value>(&s)
+                    .map_or_else(|e|json_error(s.as_bytes(),&e).0, |_|0);
+                let id=serde_json::from_str::<Known>(&s).map_or(-2,|v|v.id as i64);
+                start(i);
+                i+=1;
+                println!("\tlet doc: Slice[u8]={}\n\tvar stack: FixedArray[u8, 1024]=fixed_new()",lit(s.as_bytes()));
+                println!("\tif value_fixture(doc)!={value}: return false");
+                println!("\tif typed_fixture(s: doc, edit stack: stack.as_mut_slice().take_mut({n}))!={id}: return false");
+                if n>0 && !broken {
+                    println!("\tif typed_fixture(s: doc, edit stack: stack.as_mut_slice().take_mut({}))!=-1: return false",n-1);
+                }
+                end();
+            }
+        }
+    }
+}

@@ -197,7 +197,7 @@ fn main() {
             event_vectors();
         }
         "checksum" => checksum(),
-        "ignore" => ignored_vectors(),
+        "ignore" => { ignored_vectors(); typed_vectors(); },
         "bulk" => bulk_vectors(),
         "allchars" => allchars(),
         "vector" => vector(),

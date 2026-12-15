@@ -119,7 +119,7 @@ def check(name):
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
     inputs = {"json": ["text", "number", "radix", "pull"],
-              "pull": ["text", "radix"], "ignore": ["radix"], "ascii": ["radix"]}
+              "pull": ["text", "radix"], "ignore": ["text", "radix", "pull"], "ascii": ["radix"]}
     if name in inputs:
         for dep in inputs[name]:
             path = Path(dep + ".lsrk")
@@ -130,6 +130,9 @@ def check(name):
                 # in the standalone target unit, after copying the real module.
                 source = source[:source.index("fn base_exact(")] + source[source.index("@export_abi\npub fn base_digits("):]
             deps += re.sub(r"(?m)^from .*\n", "", source)
+    if name == "ignore":
+        vectors = Path("oracle/typed.lsrk").read_text() + "\n" + vectors
+        (d / "vectors.lsrk").write_text(vectors)
     if raw.startswith("from "):
         imported = d / "imports.lsrk"
         imported.write_text(raw + "\n" + tests)
@@ -238,11 +241,20 @@ def bulk(group="bulk"):
     print(group, "passed", info["tests"], flush=True)
 
 
-if sys.argv[1:] in (["bench"], ["bench-merge"]):
+if sys.argv[1:] in (["bench"], ["bench-merge"], ["bench-json"]):
     d = scratch / "bench"
     d.mkdir(exist_ok=True)
-    name = "merge" if sys.argv[1]=="bench-merge" else "text"
-    native(Path(name+".lsrk"), d)
+    name = {"bench": "text", "bench-merge": "merge", "bench-json": "json"}[sys.argv[1]]
+    if name=="json":
+        metadata = json.loads(run("cargo","metadata",*cargo[:-1],"--format-version","1"))
+        package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
+        os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
+        inputs = ["fields", "text", "number", "radix", "pull", "json"]
+        joined = "\n".join(Path(p+".lsrk").read_text() for p in inputs)
+        (d/"json.lsrk").write_text(re.sub(r"(?m)^from .*\n", "", joined).replace("pub record ", "record "))
+        native(d/"json.lsrk", d)
+    else:
+        native(Path(name+".lsrk"), d)
     differential(name, d, True)
 else:
     requested = sys.argv[1:] or modules
