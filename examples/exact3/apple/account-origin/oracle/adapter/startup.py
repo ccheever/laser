@@ -48,4 +48,28 @@ def adapt(text,part):
         read
     }
 ''')
-    return text
+    text=text.replace('Mutex<Option<Answers>>','Mutex<Option<Cache>>')
+    text=text.replace('Mutex::new(answers)','Mutex::new(answers.map(Cache::from))')
+    text=text.replace('= Some(answers);','= Some(Cache::from(answers));')
+    text=text.replace('Some(Answers::default())','Some(Cache::default())')
+    text=text.replace('.unwrap_or_default()', '.unwrap_or_default().export()')
+    text=text.replace('a.reads.get(name)','a.values.get(a.index(name))')
+    text=text.replace('.reads.insert(name.into(),','.put(name,').replace('.reads.remove(name)', '.remove(name)')
+    text=part(text,'        *lock(&self.trying) = Some', 'fn mode(', """
+        let mut f = Some(f);
+        let mut done = None;
+        let mut step=0;
+        loop {
+            step=crate::k::ao_trying(step).unwrap();
+            match step {
+                1=>*lock(&self.trying)=Some(thread::current().id()),
+                2=>done=Some(f.take().unwrap()()),
+                3=>*lock(&self.trying)=None,
+                4=>*lock(&self.primed)=None,
+                0=>return done.unwrap(),
+                _=>unreachable!(),
+            }
+        }
+    }
+""")
+    return text.replace('pub(crate) struct Start', (here/'cache.rs').read_text()+'pub(crate) struct Start')
