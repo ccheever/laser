@@ -137,6 +137,10 @@ pub fn test_cp_bytecode_text_limits() -> bool:
 	if not cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 0, word: b"abc"): return false
 	if cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 0, word: b"abd"): return false
 	if cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 1, word: b"abc"): return false
+	// The first two words outside the string table alias row zero.
+	// Comparing the bytes without checking the index would succeed.
+	p[6]=1
+	p[7]=3
 	if cp_bytecode_same(p: p.as_slice(), text: b"+abcabc", a: 0, b: 2): return false
 	if not cp_bytecode_same(p: p.as_slice(), text: b"+abcabc", a: 0, b: 1): return false
 	if cp_bytecode_same(p: p.as_slice(), text: b"+abcabd", a: 0, b: 1): return false
