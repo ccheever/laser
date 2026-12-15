@@ -17,6 +17,8 @@ def run(*args,cwd=None,refuse=False):
     return p.stdout.strip('\n')
 
 def pin(name):
+    value = os.getenv('K_PIN',os.getenv('LASER_PIN')) if name=='compiler' else os.getenv('EXACT3_PIN')
+    if value: return value
     f=P(os.environ.get('KPORT','.'))/(name+'-pin')
     return f.read_text().strip() if f.exists() else run('git','rev-parse','HEAD',cwd=rust if name=='exact3' else P(laser).resolve().parent)
 
@@ -49,7 +51,7 @@ fn test_ce_spec_{i}() -> bool:
 	var buf: FixedArray[u8,80]=fixed_new()
 	let want={answer}
 	let n=ce_native_spec(title:{a},symbol:{b},detail:{c},edit dst:buf.as_mut_slice().take_mut(want.len))
-	if n!=want.len or not buf.as_slice().eq_at(0,want): return false
+	if n!=want.len or not buf.as_slice().eq_at(0,{answer}): return false
 	return ce_native_spec(title:{a},symbol:{b},detail:{c},edit dst:buf.as_mut_slice().take_mut(n-1))==4294967295
 """
     return tests+"""
