@@ -1,0 +1,3 @@
+file	line	change	reason
+core/scan_owner.lsrk	12	mode==1 to true	The extra cursor initialization only touches the private grapheme cursor. Modes 2 through 4 never read it and the owner admits exactly one begin. The extra scan can still cost time.
+flow/store.lsrk	99	rows.len>0 to rows.len>=0	An open entry must already have a corresponding committed start row. A failed append poisons the session before another insert can read the stack. No active store with a matching opening has zero rows.

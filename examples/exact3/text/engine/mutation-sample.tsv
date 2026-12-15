@@ -1,0 +1,86 @@
+file	line	class	was	became	result	seconds
+core/grapheme.lsrk	15	1	==	!=	refused	2
+core/grapheme.lsrk	40	1	!=	==	refused	2
+core/grapheme.lsrk	50	1	>=	>	refused	2
+core/grapheme.lsrk	69	1	te_work_due_chunk(edit work:, n:)	false	refused	2
+core/grapheme.lsrk	74	1	>	>=	refused	2
+core/linebreak.lsrk	88	1	==	!=	refused	3
+core/linebreak.lsrk	111	1	or	and	refused	3
+core/linebreak.lsrk	121	1	==	!=	refused	3
+core/linebreak.lsrk	126	1	or	and	refused	3
+core/linebreak.lsrk	142	1	==	!=	refused	3
+core/owner.lsrk	22	1	drain.mode!=0	false	refused	1
+core/owner.lsrk	22	1	false	true	refused	1
+core/owner.lsrk	27	1	false	true	refused	1
+core/owner.lsrk	39	1	index<0	true	refused	1
+core/owner.lsrk	44	1	drain.mode!=0	false	refused	1
+core/pages.lsrk	9	1	false	true	refused	5
+core/pages.lsrk	27	1	width==0	true	refused	1
+core/pages.lsrk	27	1	==	!=	refused	1
+core/pages.lsrk	63	1	cursor.written>count or cursor.pending>count-cursor.written	false	refused	4
+core/pages.lsrk	64	1	>	>=	refused	3
+core/parts.lsrk	12	1	not	(removed)	refused	1
+core/parts.lsrk	14	1	true	false	refused	2
+core/parts.lsrk	25	1	index>=rows.len	false	refused	3
+core/parts.lsrk	32	1	true	false	refused	2
+core/parts.lsrk	73	1	te_work_due(edit work:)	true	refused	1
+core/retire.lsrk	15	1	!=	==	refused	1
+core/retire.lsrk	15	1	job.stage!=0 or full>16777215 or fifo.len==0	true	refused	1
+core/retire.lsrk	15	1	or	and	refused	1
+core/retire.lsrk	20	1	not la_fragment_arena_retire_values(edit fifo:, handle: job.handle, upper:)	false	refused	1
+core/retire.lsrk	49	1	not more	true	refused	1
+core/scan.lsrk	30	1	mode!=3 or seed.len!=3	false	refused	2
+core/scan.lsrk	34	1	!=	==	refused	2
+core/scan.lsrk	75	1	not te_scan_store(edit rows:, src: buffer.as_slice(), count:, limit:)	false	refused	2
+core/scan.lsrk	95	1	not te_scan_store(edit rows:, src: buffer.as_slice(), count:, limit:)	true	refused	2
+core/scan.lsrk	121	1	result==0	false	refused	2
+core/scan_owner.lsrk	12	1	mode==1	true	SURVIVED	2
+core/scan_owner.lsrk	12	1	==	!=	refused	2
+core/scan_owner.lsrk	14	1	true	false	refused	2
+core/scan_owner.lsrk	26	1	!=	==	refused	1
+core/scan_owner.lsrk	31	1	job.phase!=2	true	refused	2
+core/work.lsrk	6	1	work.scheduled==0	true	refused	2
+core/work.lsrk	6	1	false	true	refused	2
+core/work.lsrk	6	1	==	!=	refused	2
+core/work.lsrk	20	1	due	false	refused	2
+core/work.lsrk	20	1	due	true	refused	2
+flow/index.lsrk	13	1	b==9 or b==10 or b==13 or (b==32 and space)	false	refused	2
+flow/index.lsrk	14	1	==	!=	refused	2
+flow/index.lsrk	15	1	true	false	refused	2
+flow/index.lsrk	49	1	<	<=	refused	2
+flow/index.lsrk	78	1	==	!=	refused	2
+flow/item_owner.lsrk	11	1	false	true	refused	2
+flow/item_owner.lsrk	13	1	true	false	refused	2
+flow/item_owner.lsrk	52	1	rows.len>0	false	refused	2
+flow/item_owner.lsrk	52	1	rows.len>0	true	refused	2
+flow/item_owner.lsrk	60	1	state.state!=3	true	refused	2
+flow/items.lsrk	6	1	or	and	refused	2
+flow/items.lsrk	41	1	kind==5	false	refused	2
+flow/items.lsrk	78	1	at<byte	false	refused	3
+flow/items.lsrk	104	1	==	!=	refused	2
+flow/items.lsrk	109	1	or	and	refused	2
+flow/owner.lsrk	9	1	j.phase!=0 or flags>3 or scheduled>1	true	refused	1
+flow/owner.lsrk	9	1	>	>=	refused	1
+flow/owner.lsrk	32	1	j.phase!=10	true	refused	1
+flow/owner.lsrk	37	1	j.phase!=10	false	refused	1
+flow/owner.lsrk	37	1	j.phase!=10	true	refused	1
+flow/paragraph.lsrk	91	1	==	!=	refused	15
+flow/paragraph.lsrk	108	1	is_edge	true	refused	3
+flow/paragraph.lsrk	126	1	or	and	refused	3
+flow/paragraph.lsrk	219	1	or	and	refused	18
+flow/paragraph.lsrk	254	1	false	true	refused	15
+flow/publish.lsrk	5	1	j.phase!=10 or j.written>rows.len	false	refused	2
+flow/publish.lsrk	5	1	!=	==	refused	2
+flow/publish.lsrk	11	1	not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp)	false	refused	2
+flow/publish.lsrk	11	1	not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp)	true	refused	2
+flow/publish.lsrk	11	1	not	(removed)	refused	2
+flow/store.lsrk	87	1	kind==1	true	refused	3
+flow/store.lsrk	89	1	>	>=	refused	3
+flow/store.lsrk	96	1	opening.node==node	true	refused	2
+flow/store.lsrk	99	1	>	>=	SURVIVED	2
+flow/store.lsrk	129	1	state.state!=1 or at>rows.len or dst.len%7!=0	false	refused	3
+flow/whitespace.lsrk	24	1	or	and	refused	2
+flow/whitespace.lsrk	62	1	needs==0	false	refused	4
+flow/whitespace.lsrk	71	1	not te_flow_control(cp)	true	refused	2
+flow/whitespace.lsrk	87	1	==	!=	refused	2
+flow/whitespace.lsrk	96	1	text[i]>=128	false	refused	2
