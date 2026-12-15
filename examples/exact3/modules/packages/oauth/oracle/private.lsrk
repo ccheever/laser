@@ -89,3 +89,14 @@ pub fn test_oa_token_commit() -> bool:
   if oa_refresh_token(image: b"", edit dst: b.as_mut_slice())!=-3: return false
   if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"", identity: b"", flags: 1, expires: 0, edit dst: a.as_mut_slice())!=26: return false
   return oa_refresh_token(image: a.as_slice().take(26), edit dst: b.as_mut_slice())==0 and s[1]==2
+
+pub fn test_oa_host_requests() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  if oa_host(edit state: state.as_mut_slice(), op: 3, completed: 7, failed: false)!=8: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 1, completed: 1, failed: true)!=9: return false
+  if oa_host(edit state: state.as_mut_slice(), op: 2, completed: 0, failed: false)!=4: return false
+  if state[12]!=1: return false
+  var dst: FixedArray[u8, 80]=fixed_new()
+  if oa_redact(tag: 0, edit dst: dst.as_mut_slice())!=-2: return false
+  if oa_redact(tag: 14, edit dst: dst.as_mut_slice())<=0: return false
+  return oa_is(s: dst.as_slice(), at: 0, word: b"RevocationFailed")
