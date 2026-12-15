@@ -2046,3 +2046,14 @@ For `src/view.rs`, keep overlay slots in a table with its own owner
 namespace. Prepare against the retained birth, commit once per serial
 and keep the pending cleanup list if clearing aborts. Share immutable
 values with a proof only through a new claim.
+
+### Archives and consumers of base/join
+
+The production join now uses current Game Data text and digest and
+the provider's GDSip declaration. The four supporting Base functions
+match snapshot 007. Source verification runs before building. Keep
+using base/join once. For a standalone direct import of the older pair,
+select the four current files from base/join together, in manifest
+order. A direct inclusion of current/text.lsrk alone misses the three
+text primitives and base_digits. The old paths remain available to
+independent group checks until those checks migrate.
