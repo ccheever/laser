@@ -6,6 +6,7 @@ from parser_cases import loan
 from replay import lit
 from operations import operations
 from explain import explanations
+from tables import capture,tables
 from schema_cases import inputs,outputs
 import run
 
@@ -20,6 +21,10 @@ if mode in ('all','bench'):
     run.report['rustc']=run.run('rustc','--version').strip()
     run.link('../catalog/oracle/schemas.rs','schemas')
     run.run(work/'schemas')
+    capture(run.tree,Path((work/'rust-builder').read_text()),work)
+    for file in ['tables.bin','tables.json']:
+        assert (work/file).read_bytes()==(oracle/file).read_bytes(),file
+    run.report['builder_vectors']=len(json.loads((work/'tables.json').read_text()))
     for file in ['input.jsonl','output.jsonl']:
         assert (work/file).read_bytes()==(oracle/file).read_bytes(),file
     env=(run.tree/'cli/tables/envelope.schema.json').read_bytes()
@@ -56,7 +61,7 @@ for index,(verb,args,target,want) in enumerate(cases):
     tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
 tests='\n'.join(tests)+'\n'
 if mode!='sample':
-    run.report['tests']=run.replay(body,tests+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle))
+    run.report['tests']=run.replay(body,tests+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle)+tables(oracle))
     print(run.report['tests'],flush=True)
 if mode in ('all','k','bench'):
     run.build(body)
@@ -96,7 +101,7 @@ pub fn xcli_files_probe(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) 
 	if not xcli_ce_files(tree: s, edit tmp:, edit d: dst, edit p:): return -1
 	return as_i64(p)
 ''')
-    flags=[s for name in ['files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
+    flags=[s for name in ['catalog','files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
     wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'
     run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],
@@ -115,7 +120,7 @@ if mode=='bench':
     from timing import measure
     measure(work,oracle,run.report)
 if mode=='all':
-    from faults import mutations,schema_mutations,ops_mutations,explain_mutations
-    run.report['mutations']=mutations(run,body,tests)+schema_mutations(run,body,oracle)+ops_mutations(run,body,oracle)+explain_mutations(run,body,oracle)
+    from faults import mutations,schema_mutations,ops_mutations,explain_mutations,build_mutations
+    run.report['mutations']=mutations(run,body,tests)+schema_mutations(run,body,oracle)+ops_mutations(run,body,oracle)+explain_mutations(run,body,oracle)+build_mutations(run,body,oracle)
     (oracle.parent/'evidence.json').write_text(json.dumps(run.report,indent=2)+'\n')
 shutil.rmtree(work)

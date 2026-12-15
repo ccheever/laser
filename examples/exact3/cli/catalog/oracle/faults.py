@@ -104,3 +104,27 @@ def explain_mutations(run,body,oracle):
         labels.append(label)
         print('Refused',label,flush=True)
     return labels
+
+
+def build_mutations(run,body,oracle):
+    from tables import tables
+    prefix='pub fn test_xcli_build_'
+    split=tables(oracle).split(prefix)
+    seeds=[
+        ('global requirement','if json and strict and help: return true','if strict and help: return true','need'),
+        ('duplicate operation','stop: row, i: verb','stop: 0, i: verb','minimum'),
+        ('integer interval','i: lo))<=as_i64','i: lo))>=as_i64','reverse'),
+        ('schema object','b[as_u32(pair)]==123','b[as_u32(pair)]==91','array'),
+        ('non unix','if not unix and e[h+7]>=20','if unix and e[h+7]>=20','other'),
+        ('side effect','b"SideEffect::"','b"Effect::"','minimum'),
+        ('argument bounds','b", range: Some(("','b", range: Some("','edges'),
+    ]
+    import json
+    cases=[row[0] for row in json.loads((oracle/'tables.json').read_text())]
+    labels=[]
+    for label,before,after,case in seeds:
+        test=split[0]+prefix+split[cases.index(case)+1]
+        assert run.replay(change(body,'build',before,after),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels

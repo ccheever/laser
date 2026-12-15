@@ -223,4 +223,23 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         if(code<0){ assert.equal(code,-1); lo=m }else hi=m
     }
 }
+{
+    const data=read('tables.bin')
+    const rows=JSON.parse(read('tables.json'))
+    const table=(src,unix,cap,events=65536,bytes=131072)=>invoke('catalog',
+        loan(0,src),Number(unix),slice(2,events),slice(5,bytes),slice(9,cap))
+    for(const [name,unix,at,n,size] of rows){
+        const src=data.subarray(at,at+n),want=data.subarray(at+n,at+n+size)
+        assert.equal(table(src,unix,size),size,name)
+        assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
+        assert.equal(table(src,unix,size-1),-1,name)
+    }
+    const [,,at,n]=rows[2]
+    const minimum=data.subarray(at,at+n)
+    assert.equal(table(minimum,1,4096,1),-1)
+    assert.equal(table(minimum,1,4096,65536,minimum.length-1),-1)
+    assert.equal(table(Buffer.from('bad = ['),1,4096),-2)
+    assert.equal(table(Buffer.from('hosts = []'),1,4096),-3)
+    assert.equal(table(Buffer.from(minimum.toString().replace('verb=', 'extra=true\nverb=')),1,4096),-3)
+}
 console.log(calls)

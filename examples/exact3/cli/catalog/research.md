@@ -98,3 +98,26 @@ failure tests for quoted fields. Five more were detected. The six
 remaining cases are listed in mutation-survivors.tsv. The first
 retest tried to replace the letters or inside record and failed to
 compile. The corrected replay replaces the operator token.
+
+## Diagnostic and operation fault checks
+
+[observed] Each file had 24 further automatic mutations. Of these,
+38 were refused. The Wasm probes caught seven more by checking failure
+propagation, minimal buffers, a full unsigned budget and invalid JSON.
+The remaining three cases are in mutation-survivors.tsv. One tests
+a root that cannot be invalid for the committed 61 diagnostic records.
+This is a constraint on the evidence. Changing the immutable data
+requires repeating the comparison.
+
+[observed] The original help fault selector became ambiguous when
+explain used the same target locator. The check stopped with
+“AssertionError: let at=xcli_target_at(line:, target:)”. The revised
+driver selects both the implementation file and the expression. This
+keeps the other callers unchanged while testing a fault.
+
+[inferred] Reconstructing the diagnostic table from TOML for every
+invocation adds work. Measure it before proposing storage changes.
+A single private pool for the row and record works with the existing
+language. The separate table builder uses that port's event indices
+and projects declaration order directly. No additional shared record
+was required.

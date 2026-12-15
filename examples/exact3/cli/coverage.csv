@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/build.rs,343,build,untouched,0,,catalog
+cli/build.rs,343,build,partial,1,catalog/build.lsrk,Validates TOML and emits both platform tables. Revision discovery and Cargo directives remain Rust. Parser error details differ. Faults pending.
 cli/src/build_why.rs,52,src,untouched,0,,release
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
 cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.

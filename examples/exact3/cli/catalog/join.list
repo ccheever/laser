@@ -18,3 +18,4 @@ vendor/diag/trees.lsrk
 vendor/diag/walk.lsrk
 archive.lsrk
 explain.lsrk
+build.lsrk

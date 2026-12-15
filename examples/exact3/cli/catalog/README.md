@@ -49,3 +49,39 @@ The Rust harness calls the original operation handler. Its 60 outcomes
 are concatenated in ops.bin with offsets and arguments in ops.json.
 Both files are compared byte for byte on each full run. Rust converts
 K's finished result back into an Outcome for the original callers.
+
+## Diagnostic archive
+
+xcli_explain borrows the immutable diagnostic TOML and a framed archive
+of the original names, input bytes, record JSON and repaired files.
+The Rust generator copies each field without formatting it. K reads
+the table, selects the matching fixture, replaces invalid UTF-8 in file
+text, parses and renders the record and builds both output channels.
+Unknown names use the parser's original range and distance functions.
+The owner lends node storage, decoded bytes, JSON tape, one temporary
+file buffer and output. Negative one requires more space. Negative two
+signals an invalid immutable archive. Neither publishes an outcome.
+
+The catalog vendors the rest of the needed diag modules unchanged.
+The digest and 13-word TOML reader come from that port's snapshot.
+The reader needs its private number and Unicode helpers in one module
+to prove no allocation. The staging step in oracle/diag_reader.py at
+the CLI root keeps the original base field declarations imported once.
+
+## Build script
+
+xcli_catalog receives untrusted TOML, a platform bit, a mutable event
+tape and a decoded byte buffer. It validates shape, names, declarations,
+host rules, integer bounds and schemas in K. It writes a u32 outcome
+and the generated Rust table or a semantic error. Only a complete result
+is publishable. A negative result signals short storage (−1), TOML
+syntax (−2) or a type mismatch (−3). The oracle runs the pinned build
+script executable in a private directory with the same input. It
+compares both platform tables and semantic errors byte for byte.
+
+This is a partial build port. Cargo still generates the actual shipping
+table. Git revision discovery and Cargo environment and linker output
+remain in Rust. Syntax and type failures do not yet reproduce the
+original source excerpts. Rust debug string escapes can differ for
+control and nonprinting characters in synthetic rows. The frozen table
+uses only the shared forms.
