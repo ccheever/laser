@@ -23,8 +23,9 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 | Rust | Planned K | State owner |
 |---|---|---|
-| `Images::Images` | `canvas_images_Images` | image table, pixel buffer or recorder |
+| `Images` | `canvas_images_Images` | image table, pixel buffer or recorder |
 | `Images::size` | `canvas_images_size` | image table, pixel buffer or recorder |
+| Images::take_requests, pending, answer, broken, release | canvas_images_take_requests, pending, answer, broken, release | image table |
 | `ImageSlot` | `canvas_ImageSlot` | image table, pixel buffer or recorder |
 | `images_in` | `canvas_images_in` | image table, pixel buffer or recorder |
 | `ImageTable` | `canvas_ImageTable` | image table, pixel buffer or recorder |
@@ -200,7 +201,7 @@ Images methods operate on the image table, TextEngine.measure on a run.
 | `RawMetrics` | `canvas_RawMetrics` | font parser and run metrics |
 | `RawMetrics::to_array` | `canvas_rawmetrics_to_array` | font parser and run metrics |
 | `RawMetrics::from_slice` | `canvas_rawmetrics_from_slice` | font parser and run metrics |
-| `TextEngine::TextEngine` | `canvas_textengine_TextEngine` | font parser and run metrics |
+| `TextEngine` | `canvas_textengine_TextEngine` | font parser and run metrics |
 | `TextEngine::measure` | `canvas_textengine_measure` | font parser and run metrics |
 | `Estimate` | `canvas_Estimate` | font parser and run metrics |
 | `TextMetrics` | `canvas_TextMetrics` | font parser and run metrics |
@@ -350,3 +351,16 @@ Images methods operate on the image table, TextEngine.measure on a run.
 | `base64_decode` | `canvas_base64_decode` | reply decoder and output spans |
 | `reply` | `canvas_reply` | reply decoder and output spans |
 | SeamReply | lists, frame, error, notes | reply decoder and output spans |
+
+## Replay
+
+From this directory in the lane, after sourcing lane-env.sh, run
+
+```bash
+(cd "$LANE_ROOT/rust" && cargo build --locked --offline --release -p exact-canvas -p exact-vector)
+bash oracle/check.sh
+```
+
+The script joins K sources in filename order, runs native parity, verifies
+each target, executes the Wasm tests in Node and links the generated bindings
+with oracle/check.rs. The unmodified crate is the reference only.

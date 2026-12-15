@@ -78,3 +78,16 @@ maps to a K record visitor, with UTF-8 and variant tags owned by the encoder.
 | Join | Miter, Round, Bevel | record builder or checked wire cursor |
 | Row | site, what | record builder or checked wire cursor |
 | Dynamic | Fill, Stroke, Color | record builder or checked wire cursor |
+
+## Replay
+
+From this directory in the lane, after sourcing lane-env.sh, run
+
+```bash
+(cd "$LANE_ROOT/rust" && cargo build --locked --offline --release -p exact-canvas -p exact-vector)
+bash oracle/check.sh
+```
+
+The script joins K sources in filename order, runs native parity, verifies
+each target, executes the Wasm tests in Node and links the generated bindings
+with oracle/check.rs. The unmodified crate is the reference only.
