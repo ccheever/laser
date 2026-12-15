@@ -1,5 +1,92 @@
 # Looks audit response
 
+## Final audit at 49a000de2
+
+The reviewer verified the two complete rows, all nine other coverage
+statuses and the prior fixes. All twelve independent mutations were
+already rejected somewhere in the check. The following additions make
+the two missing forms of evidence directly reproducible.
+
+### 1. Native continuation across the slice boundary
+
+[The wide-name test](oracle/wide.rs) runs inside the ordinary generated
+comparison. The original Rust Names and the native adapter both insert
+a 4,294,967,296-byte name. Lookups use its shorter prefix, its longer
+extension and its exact bytes. These keys all agree through u32::MAX
+bytes. The answer depends on the second window. The fixture compares
+answers and work after each lookup, removes the name and verifies the
+empty lookup. The native run observed three lookups, four charged
+probes including removal, and a longest key of 4,294,967,297 bytes.
+The K tests also force a short continuation, an offset overflow and
+an unequal first window. Large synthetic positions still test index
+width independently of allocation.
+
+### 2. Targeted mutations
+
+[The regular driver](oracle/mutations.py) now seeds D1 through D6 in
+order, plus loss of continuation and an incorrect continuation offset.
+The first six restart edits are also the reviewer's R1 through R6.
+Each change is confined to a production copy. The clean test program
+must pass, and the changed program must fail during parity testing.
+
+| Fault | K case exercising the distinction |
+|---|---|
+| D1 shift equality, D2 rebuild charge | directory_rebuild |
+| D3 exact remaining reserve | directory_bounds |
+| D4 last legal comparison and exhaustion | directory_odd, directory_rebuild |
+| D5 last linear probe | directory_linear |
+| D6 odd binary search size | directory_odd |
+| Continuation decision and offset | directory_window |
+| R1 coalescing at equality | observer_floor_capacity |
+| R2 first free slot | observer_capacity |
+| R3 retained AnotherHistory | observer_nonmonotonic |
+| R4 previous tick | observer_0 |
+| R5 absent cursor | observer_absent |
+| R6 first minimum | observer_capacity |
+
+### 3. Reproducing the mutation sample
+
+Use `./check.sh scan` for the separate 40-edit sample per file.
+[The scan report](mutation-scan.json) records the source, test join
+and ordered sample hashes, counts and exact surviving edits. It can
+also be assembled from per-file TSVs after verifying the source and
+test join. See [the equivalence reasons](mutation-survivors.tsv).
+On 9d7587d8 the twelve final samples rejected 466 of 480 with no
+timeouts. All 14 remaining edits match the equivalence table by file,
+line, original token and replacement. The older track entry remains
+as historical documentation.
+
+### 4. Partial and replayed rows
+
+The review reported limited reading depth for these rows and found
+no incorrect result there. I followed both remaining production rows
+through the log reads and expiry code. K now selects each serial probe
+and the returned index for both typed logs. The adapter supplies a
+serial at the requested position and lends or drains the selected
+range. K also checks presentation serial and epoch advancement.
+
+The previous adapter returned false for `Looks::default().starts_over`
+at u64::MAX-1 and u64::MAX. Rust panics when adding two, even in the
+game's release profile. The regression failed against the old bridge.
+[The reader check](log_window.lsrk) now returns status 2. The adapter
+maps it to the original panic. A clear still takes precedence.
+[Boundary cases](oracle/edges_log_window.lsrk) include u64::MAX-2,
+the two overflows, ties, expired serials, empty and invalid ranges and
+the last representable position. Five targeted faults cover the new
+logic. The generated differential compares one million cases each for
+reads, expiry, advancement and the reader decision.
+
+The [coverage ledger](coverage.csv) keeps looks.rs and publish.rs
+partial. Game-specific mutable equality, cloning, release, interpolation,
+typed frame storage, Data codecs, shape matching, formatting and projection
+handles still require Rust. The seven test rows retain their stated
+specializations. The lead-owned shared data files are unchanged by this
+group. STALE-BASE.tsv lists no game/core paths.
+
+---
+
+## Prior audit at f871cbfb9
+
 The independent run at f871cbfb9 found two incorrect coverage claims.
 I suspended both claims before making changes and committed the
 regressions first (3450a6a8f). The current [ledger](coverage.csv)

@@ -524,3 +524,84 @@ check verified all 11 paths against GROUPS.tsv, the lead's inventory,
 the pinned Rust sources and the port-wide CSVs. The lead's aggregate
 validator stopped on Delivery's Update 3 receipt as described in
 NOTES.md. No sibling files or validator changes are included here.
+
+## Final audit at 49a000de2
+
+The new review verified all claims. Its clean run had 2,933 approvals
+out of 5,502 sites per target. The last group archive had been joined
+against earlier siblings. The current build adds a shared native log
+search and checked serial arithmetic. Its two targets each approve
+2,938 of 5,511 sites with 2,573 checks retained. In the 139 Looks
+functions, the verifier leaves 540 sites active. The four additional
+sites concern midpoint arithmetic and advancing past a probe.
+Midpoints use first + (end - first) / 2 after checking the range.
+A resumed range is nonempty, so the successor of its midpoint is at
+most end. K tests use the last valid u64 position and reject a
+reversed range and resumption of an empty range.
+
+The log probe now decides the first entry after a reader's serial or
+the first one retained at presentation begin. Looks and publication
+rows have different Rust types. The adapter lends the serial at the
+requested position and applies the returned cut. No extra serial
+array is built. The differential generator checks one million sorted
+logs, including duplicate serials, empty logs and upper-range values.
+It compares both partitions with Rust's partition_point as used by
+both original implementations. It checks cursor and increment results
+on the same iterations. These four comparisons use a second generator
+so the old nine input streams and their counts stay reproducible.
+
+The overflow witness at a8dbc66a4 passed in the Rust reference.
+The old adapter exited 101 because it returned false instead of
+panicking for since = u64::MAX - 1. The check now runs both that
+input and u64::MAX, plus the last valid cursor u64::MAX - 2. A
+cleared reader returns early even when adding two would overflow.
+The game workspace checks overflow in all profiles. The separate
+fixed-point phase calculation remains debug-only.
+
+The wide-name comparison reserves a zero-filled UTF-8 string and
+writes only the suffix. This avoids populating a four-GiB vector
+with nonzero characters. Linux reported a 1,536 KiB maximum resident
+set for the isolated comparison and 1,048,670 minor faults. This
+measurement is specific to the host's lazy zero pages. The test
+still needs more than four GiB of virtual address space. The native
+comparison uses the unmodified adapter, including its u32::MAX window
+and the generated ABI length conversion. A successful lookup and two
+different misses have identical first windows. The continuation must
+distinguish the three outcomes without charging a second probe.
+
+The updated observer benchmark ran eight alternating pairs of 50,000
+restores and each checksum was 1,250,025,000. The Rust observer and
+active state total 16 + 112 bytes. K borrows 128 bytes. Rust's median
+was 1.589 ms and K's was 4.272 ms. Both paths show large outliers
+on this shared host. The benchmark exercises the observer alone.
+
+| Pair | Rust ns | K ns |
+|---|---:|---:|
+| 0 | 1443677 | 3760737 |
+| 1 | 1698800 | 5214809 |
+| 2 | 1436357 | 7274021 |
+| 3 | 1387543 | 1734644 |
+| 4 | 7417516 | 4782280 |
+| 5 | 4418674 | 1871319 |
+| 6 | 1479611 | 4851573 |
+| 7 | 4423081 | 1866171 |
+
+The separate mutation pass on compiler 9d7587d8 used 40 edits per
+file and seed 1. I ran disjoint file lists through oracle/scan.py,
+then regenerated the final results for log_window after removing an
+unused wrapping mode. Each unchanged copy had to pass before seeding.
+The scan started with previously harvested main cases. I compared
+their test bodies and vectors byte for byte with this run's fresh
+harvest. The report collector rebuilt each dependency and case join,
+verified it against the actual scan input, and compared the production
+source with the scanned copy. I also compared each TSV source line
+with the checkout. The report excludes durations and retains hashes
+of the ordered results. Each of the 14 surviving edits matches an
+explanation. There were no timeouts. The 11 earlier files reproduced
+their prior 426 of 440 result and log_window refused all 40.
+
+The combined 190-source library passed both native64 and wasm32 on
+49a000de2 plus the Looks changes. Each target approved 6,552 of 11,869
+sites, leaving 5,317 checks. The group build without RUST_TREE,
+EXACT3_BASE, EXACT3_PIN or KPORT yielded the same K, static library
+and Wasm bytes as the full archive.
