@@ -235,6 +235,11 @@ pub fn test_ce_state_limits() -> bool:
 	h[1]=1
 	h[2]=3
 	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	var single: FixedArray[u64, 1]=fixed_new()
+	h[2]=2
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: one.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: single.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
 	h[2]=0
 	h[0]=0xfffffffffffffffe
 	return ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())==0

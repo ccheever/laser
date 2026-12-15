@@ -47,7 +47,7 @@ pub fn test_ce_state_batch_limits() -> bool:
 	if ce_state_write_batch(input: b"", ends: odd.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
 	ends[0]=1
 	ends[1]=2
-	if ce_state_write_batch(input: b"x\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: odd.as_mut_slice())!=CE_SPACE: return false
+	if ce_state_write_batch(input: b"x\xff", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: odd.as_mut_slice())!=CE_SPACE: return false
 	if ce_state_write_batch(input: b"x\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_SPACE: return false
 	if ce_state_write_batch(input: b"x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
 	ends[1]=0
