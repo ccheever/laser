@@ -11,7 +11,8 @@ with tempfile.TemporaryDirectory() as directory:
     out = Path(directory)
     source = out/'location.lsrk'
     parts = [Path(m+'.lsrk').read_text().expandtabs(2) for m in Path('modules').read_text().splitlines()]
-    source.write_text('\n'.join(parts)+'\n'+Path('oracle/replay.lsrk').read_text())
+    source.write_text('\n'.join(parts)+'\n'+Path('oracle/replay.lsrk').read_text()
+                      +'\n'+Path('oracle/sweep-probes.lsrk').read_text())
     log = subprocess.check_output([os.environ['LASER'], 'build', source, '--target=native64',
                                    '--dev', '--lean', '--emit-abi', out], text=True)
     obj = Path(re.search(r'^  obj: (.+)$', log, re.M)[1])

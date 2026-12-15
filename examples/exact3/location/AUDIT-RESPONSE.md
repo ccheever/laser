@@ -1,9 +1,105 @@
 # Location audit response
 
-The audited K implementation returned the same answers as Rust whenever
-the caller supplied enough memory. The changes cover missing cases, remove
-host assumptions and handle short workspace loans in the replay drivers.
-The K implementation and the original Rust tests remain unchanged.
+## Round 2
+
+### R2-1. Legacy fallback
+
+I reproduced the production failure before changing K. With detail before
+the home and inbox tabs and a missing route, `/nope` produced
+`FAIL #0 op=25 trap=0 mismatch=3`. Rust returned UnknownRoute with detail
+`home` and K reported success. The reconstructed matrix produced 119
+mismatches. The reviewer reported 97 on their matrix. The audit supplied
+the minimal input and the table and URL categories, without the full binary
+corpus or an exact list of all strings.
+
+The legacy path in loc_fallback now copies places, contexts and the
+implied context from the first live route before validating the one-row
+fallback table. An inherited reference to home therefore fails lookup with
+Rust's detail and fix. The typed and fragment-aware paths still build an
+independent fallback. The adapter continues to send legacy calls through
+operation 25.
+
+The first 1,680 records in oracle/round2.rs use 12 tables, two parameter
+sets and 23 URLs. The three URL operations have 552 records each, plus
+24 construction checks. All 20,767 operation-25 records now match Rust.
+The r2-fallback mutation removes legacy inheritance to recreate the defect.
+The declared.rs row remains at rung 1 pending independent review.
+
+### R2-2. Stored values and projections
+
+| Mutation | Regression check |
+|---|---|
+| n1 | Operations 16 and 17 restore 64 destinations and refuse 65 with the stored count diagnostic. Private tests distinguish the generic tree limit. |
+| n2 | A column in a modal or phone-only modal inherits its enclosing pane. Operations 19–22 trace both widths, including a nested outer outlet and cold Back. |
+| n3 | The recorder edits a two-outlet Rust serialization. Repeated names fail and reversed names reserialize in sorted order. |
+| n4 | An optional unsigned parent parameter and text child parameter share the name q. Numeric, non-numeric and absent values check inheritance and projection. |
+
+The recorder includes the five stored cases through both restore forms
+and ten trees through eight operations. Further cases exercise depth,
+invalid frames, owner lifetimes and context chains. The named Wasm suite
+reinstates all four mutations and requires observable result mismatches.
+
+### R2-3. Missing refusal sites
+
+The comparator checks the complete reason, detail and suggested fix.
+The committed subset is regenerated and checked for each of the ten fix
+strings on every full run.
+
+| Rust path | Operation and input |
+|---|---|
+| codec.rs | 13 rejects an empty outlet name. 72 encodes a raw destination without its required path parameter. |
+| model.rs | 56 submits an extra parameter, the wrong kind and a page outside the finite set. 16 and 17 read an explicitly stored implied context. |
+| redirect.rs | 24 rewrites with a missing target mapping, a missing source capture and a valid mapping. |
+| restore.rs | 16 and 17 check the 64/65 destination and 8/9 level boundaries using edited Rust serializations. |
+
+### R2-4. Reproduction and runtime
+
+The full check takes the compiler pin from K_PIN and records the actual
+rustc version. It verifies the committed mutation corpus and runs two
+focused Pilot batches concurrently. It retains all prior checks. Every
+guard test lends a local array to its helper when it needs private indexed
+state. This avoids repeatedly executing identical zero-argument tests in
+the verifier. See research.md for the completed run, the two interrupted
+development runs and the reviewer's loaded-host timing.
+
+### R2-5. Reading and coverage
+
+The review identified no further discrepancy in the compared code.
+Invalid parent names fail table construction before chain traversal.
+The ledger now names the new fallback, typed value, modal and storage
+cases. The row statuses and rungs still distinguish algorithm ownership
+from replay of original tests. The narrow third audit belongs to the
+coordinator.
+
+### File-by-file mutation sweep
+
+The default seed produced 997 mutations across 26 implementation files.
+The initial run recorded 716 refusals and 281 survivors. I replayed the
+survivors at the same source offsets with expanded tests. That refused
+259 more, including two ticket-loop replays that exceeded the 15-second
+limit on short loans. The old query arithmetic was a real boundary hazard.
+A scalar reproducer trapped on all three arms. The fix computes the bound
+in u64. The independent sweep also injects a synthetic length into the
+query builder to check that it takes the capacity branch before copying.
+
+I reran the tool on the changed codec. Its revised sample replaces the
+old codec sample in mutation-sweep.tsv. Combining those 40 cases with
+the results for the unchanged sources gives 975 refusals and 22 equivalent
+survivors. Seven are edits to the policy test itself. The separate
+mutation-survivors.tsv explains each one, plus the original codec equality
+case marked initial-32 that fell out of the new sample. Sample numbers
+count data rows from one in each file's line-sorted kmutate output.
+
+The sweep counts include failing builds, traps, assertion failures and
+replay timeouts. Only the 59 named Wasm mutations use the stricter
+answer-mismatch gate. The sweep is a deterministic sample. It does not
+exhaust the space of possible edits.
+
+## Round 1 history
+
+The following results describe the earlier revision. Its audited sample
+matched Rust whenever the caller supplied enough memory. The second
+round above covers the subsequently reported legacy defect.
 
 ## F1. Running from a different checkout
 
