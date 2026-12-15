@@ -154,7 +154,7 @@ pub fn test_cp_paint_inline() -> bool:
 
 fn cp_paint_check_prepare(unit: u64, inputs: Slice[u8], expected: bool) -> bool:
 	facets no_gc, fuel
-	var ops: FixedArray[u32,21]=fixed_new()
+	var ops: FixedArray[u32,28]=fixed_new()
 	ops[0]=8
 	ops[2]=2
 	ops[3]=0xff0000ff
@@ -162,6 +162,7 @@ fn cp_paint_check_prepare(unit: u64, inputs: Slice[u8], expected: bool) -> bool:
 	ops[6]=2
 	ops[7]=1
 	ops[14]=10
+	ops[21]=3
 	var rows: FixedArray[u32,16]=fixed_new()
 	var bindings: FixedArray[u32,16]=fixed_new()
 	for i in 0..<inputs.len:

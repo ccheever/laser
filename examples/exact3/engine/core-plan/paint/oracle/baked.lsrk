@@ -189,3 +189,11 @@ pub fn test_cp_paint_baked_clear_forms() -> bool:
 	rows[7]=2
 	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
 	return table[0]==2 and cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 21, hi: 0, clears: true)==1
+
+fn cp_paint_check_forest(forest,key: u32, expected: bool) -> bool:
+	var nodes: FixedArray[u32,3]=fixed_new()
+	nodes[1]=1
+	nodes[2]=forest
+	var ids: FixedArray[u32,1]=fixed_new()
+	ids[0]=key
+	return cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: ids.as_slice())==expected

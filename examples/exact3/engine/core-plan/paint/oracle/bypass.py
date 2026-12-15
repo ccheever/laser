@@ -54,7 +54,7 @@ def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
         cp_shadow_list_new cp_shadow_list_layers cp_shadow_list_equal cp_paint_op cp_paint_inputs_symbol
         cp_paint_indexed cp_paint_op_equal cp_paint_lifetime cp_paint_text_find cp_paint_text cp_baked_scalar_kind
         cp_paint_link_step cp_paint_prepare cp_baked_request cp_baked_prepare_with
-        cp_baked_scalar_clear cp_baked_needs_table cp_baked_get""".split())
+        cp_baked_scalar_clear cp_baked_needs_table cp_baked_get cp_baked_mounts_any cp_paint_retain""".split())
     print("Adapter calls",calls,flush=True)
     if required-calls.keys():
         raise ValueError(f"unexercised adapter entries {required-calls.keys()}")

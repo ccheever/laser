@@ -117,12 +117,15 @@ def suite(focus=None):
     lines=[]
     for row in vectors.splitlines():
         kind,*a=row.split("\t")
-        groups={"paint":("op","symbol","indexed"),"baked":("clear","table","mounted"),"rows":("prepare",),
+        groups={"paint":("op","symbol","indexed"),"baked":("clear","table","mounted","forest"),"rows":("prepare",),
                 "motion":("press","shadow","anim"),"paint_field":("field",)}
         if focus and kind not in groups[focus]: continue
         if kind=="prepare":
             unit,inputs,ok=a
             lines.append(f'cp_paint_check_prepare(unit: {unit}, inputs: b"{inputs}", expected: {ok})')
+        elif kind=="forest":
+            forest,key,expected=a
+            lines.append(f"cp_paint_check_forest(forest: {forest}, key: {key}, expected: {expected})")
         elif kind=="mounted":
             key,written,guarded,exists,left,right=a
             lines.append(f"cp_paint_check_mounted(index: {key}, written: {written}, guarded: {guarded}, present: {exists}, a: {left}, b: {right})")
