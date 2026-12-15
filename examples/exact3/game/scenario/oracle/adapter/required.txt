@@ -18,9 +18,9 @@ sc_decode
 sc_decode_error
 sc_digest
 sc_dimensions
-sc_drive
 sc_drive_message
-sc_encode
+sc_drive_rows
+sc_emit
 sc_enqueue
 sc_entries
 sc_entry_tick

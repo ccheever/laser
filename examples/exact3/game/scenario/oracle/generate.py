@@ -3,6 +3,7 @@ from pathlib import Path
 
 def compare(s,r,run,flags,ev):
     (s/'command_block.rs').write_text('{\n'+Path('oracle/adapter/program.rs').read_text()+'\n}')
+    (s/'encode_block.rs').write_text('{\n'+Path('oracle/adapter/encode.rs').read_text()+'\n}')
     run('rustc',*flags,'-L',s,'-lstatic=sc',Path('oracle/generated.rs').resolve(),'-o',s/'generated',cwd=r)
     out=s/'generated-inputs'
     out.mkdir(exist_ok=True)

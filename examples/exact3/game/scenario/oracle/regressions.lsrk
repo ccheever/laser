@@ -126,3 +126,54 @@ pub fn test_sc_audit_fields() -> bool:
 	if sc_observe_value(tag: 2,raw: 0,generation: 0,edit dst: dst.as_mut_slice())!=5: return false
 	if sc_observe_value(tag: 2,raw: 2,generation: 0,edit dst: dst.as_mut_slice())!=SC_NONE: return false
 	return sc_observe_value(tag: 3,raw: 4294967296,generation: 0,edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_limits_encoder() -> bool:
+	if not sc_contiguous(4294967294) or sc_contiguous(4294967295) or sc_contiguous(4294967296): return false
+	var st: FixedArray[u64,3]=fixed_new()
+	var counts: FixedArray[u64,3]=fixed_new()
+	var values: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,28]=fixed_new()
+	for i in 0..<6:
+		values[i]=as_u64(i)+7
+	let v=values.as_slice()
+	for i in 0..<3:
+		counts[i]=4294967296
+		if sc_emit(edit st: st.as_mut_slice(),counts: counts.as_slice(),values: v,edit dst: dst.as_mut_slice())!=6: return false
+		counts[i]=4294967295
+		let op=sc_emit(edit st: st.as_mut_slice(),counts: counts.as_slice(),values: v,edit dst: dst.as_mut_slice())
+		if i==0 and (op!=1 or st[2]!=4 or dst[3]!=255): return false
+		if i==1:
+			if op!=2 or st[2]!=28 or dst[0]!=7 or dst[8]!=8 or dst[16]!=9 or dst[27]!=255: return false
+			st[1]=4294967294
+			if sc_emit(edit st: st.as_mut_slice(),counts: counts.as_slice(),values: v,edit dst: dst.as_mut_slice())!=3: return false
+			if st[2]!=8 or dst[0]!=10 or st[1]!=4294967295: return false
+		if i==2 and (op!=4 or st[2]!=4 or st[1]!=0 or dst[3]!=255): return false
+	st[1]=4294967294
+	if sc_emit(edit st: st.as_mut_slice(),counts: counts.as_slice(),values: v,edit dst: dst.as_mut_slice())!=5: return false
+	if st[1]!=4294967295 or st[2]!=16 or dst[0]!=11 or dst[8]!=12: return false
+	return sc_emit(edit st: st.as_mut_slice(),counts: counts.as_slice(),values: v,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_sc_limits_drive_guards() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	st[1]=1
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b,size: 9,end: 0,ok: true)!=SC_NONE: return false
+	st[0]=7
+	st[3]=1
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b.take(7),size: 8,end: 0,ok: true)!=2: return false
+	if sc_decode_window(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b,size: 9,end: 0,ok: true)!=1: return false
+	var s: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	var o: FixedArray[u64,1]=fixed_new()
+	if sc_plan(edit state: s.as_mut_slice(),tag: 7,ticks: 1,offsets: o.as_slice(),edit rows: dst.as_mut_slice())!=4294967294: return false
+	if sc_plan(edit state: s.as_mut_slice(),tag: 12,ticks: 1,offsets: o.as_slice(),edit rows: dst.as_mut_slice())!=SC_NONE: return false
+	var a: FixedArray[u32,3]=fixed_new()
+	var ticks: FixedArray[u64,2]=fixed_new()
+	var cursors: FixedArray[u64,2]=fixed_new()
+	ticks[1]=8
+	cursors[1]=1
+	if sc_drive_rows(edit state: a.as_mut_slice(),pins: ticks.as_slice(),cursors: cursors.as_slice(),packed: false,inputs: o.as_slice(),tick: 0,paused: false,loaded: false)!=4: return false
+	return sc_drive_rows(edit state: a.as_mut_slice(),pins: ticks.as_slice(),cursors: cursors.as_slice(),packed: false,inputs: o.as_slice(),tick: 0,paused: false,loaded: false)==2

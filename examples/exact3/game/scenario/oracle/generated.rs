@@ -6,6 +6,10 @@ use std::{ffi::OsString,os::unix::ffi::OsStringExt};
 #[allow(dead_code,unused_imports)]
 mod scenario_k { include!(concat!(env!("S"),"/abi/sc.rs")); }
 include!("adapter/decode.rs");
+trait KEncode {fn wire(&self)->Vec<u8>;}
+impl KEncode for Drive {
+    fn wire(&self)->Vec<u8>{include!(concat!(env!("S"),"/encode_block.rs"))}
+}
 struct Empty;
 impl Game for Empty {
     type Args=();
@@ -71,13 +75,22 @@ fn main(){
     let seed=0x5eed_2311_00ab_cdefu64;
     let mut r=Rng(seed);
     let mut counts=[0usize;6];
+    let mut fields=0;
+    for bits in [0,0x80000000,0x7f800000,0xff800000,0x7fc00102,1,0x7f7fffff,0x3dcccccd,0x4f800000]
+        .into_iter().chain((0..4096).map(|_|r.next() as u32)) {
+        let mut dst=[0;64];
+        let n=scenario_k::sc_observe_value(1,u64::from(bits),0,&mut dst).unwrap();
+        let expected=f32::from_bits(bits).to_string();
+        assert_eq!(&dst[..n as usize],expected.as_bytes(),"observation field {bits:08x}");
+        fields+=1;
+    }
     let words=["uninterrupted","loaded","restarted","write","run","","\r","\0","A\nB","ß","💡"];
     for i in 0..1_000_000usize {
         let input=drive(&mut r,i);
         let stock=data::decode::<Drive>(&input).map(|d|d.encode()).map_err(|e|e.to_string());
         for windowed in [false,true] {
             let k=if windowed {read_drive(&input,true)} else {decode_drive(&input)};
-            let actual=k.map(|d|d.encode());
+            let actual=k.map(|d|d.wire());
             assert_eq!(stock,actual,"seed {seed} iteration {i} windowed {windowed} input {input:02x?}");
         }
         counts[usize::from(stock.is_err())]+=1;
@@ -102,6 +115,6 @@ fn main(){
         assert_eq!(expected,actual,"command {seed}/{i} {args:?}");
         counts[4+usize::from(expected.as_ref().is_err_and(|s|s.starts_with("usage:")))]+=1;
     }
-    println!("{{\"seed\":{seed},\"drive\":[{},{}],\"history\":[{},{}],\"command\":[{},{}]}}",
+    println!("{{\"seed\":{seed},\"display\":{fields},\"drive\":[{},{}],\"history\":[{},{}],\"command\":[{},{}]}}",
              counts[0],counts[1],counts[2],counts[3],counts[4],counts[5]);
 }

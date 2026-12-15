@@ -100,6 +100,12 @@ def main():
         stats=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
         n=stats['lean_approved_sites']
         verified[arch]=dict(approved=n,residual=stats['lean_total_sites']-n)
+    # Compare only like compiler versions. An update must first establish
+    # its own measured baseline. A new residual check needs explicit review.
+    baseline=json.loads(Path('evidence.json').read_text())
+    if baseline['laser']==os.environ.get('K_PIN',os.environ.get('LASER_PIN')):
+        for arch,counts in verified.items():
+            assert counts['residual']<=baseline['rungs']['1'][arch]['residual'],(arch,counts)
     ev['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi' )

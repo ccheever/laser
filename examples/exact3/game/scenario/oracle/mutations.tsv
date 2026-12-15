@@ -168,3 +168,6 @@ audit	result[12]=f32_to_bits(w)	result[12]=0
 audit	if raw==1: return sc_write	if raw==0: return sc_write
 limits	st[7]=st[4]	st[7]=st[3]
 limits	state[2]=4+args	state[2]=3+args
+limits	if counts[2]>4294967295: return 6	if counts[2]>=4294967295: return 6
+limits	x: values[4],n: 8	x: values[5],n: 8
+limits	if tag==7: return 4294967294	if tag==7: return SC_NONE
