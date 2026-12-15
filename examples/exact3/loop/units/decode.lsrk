@@ -196,6 +196,60 @@ fn lo_units_decode_sequence(s: Slice[u8], e: Slice[u32], n: u32, edit dst: Slice
 fn lo_units_decode_message(dst: Slice[u8], n: u32, ending: Slice[u8]) -> bool:
 	return n>=ending.len and dst.eq_at(n-ending.len,ending)
 
+fn lo_units_decode_prefix(dst: Slice[u8], word: Slice[u8]) -> bool:
+	return dst.len>=word.len and dst.eq_at(0,word)
+
+// The single entry of a platform table when it names linux or macos with
+// a value serde refuses: anything but an empty table or array. Else 0.
+fn lo_units_decode_platform(e: Slice[u32], text: Slice[u8]) -> u32:
+	let node=base_toml_get(events: e, text:, parent: 0, key: b"platform")
+	if node==0 or e[node]>4: return 0
+	let c=e[node+10]
+	if c==0 or e[c+11]!=0: return 0
+	let key=text.tail(e[c+2]).take(e[c+4])
+	if key.len!=5 or not (key.eq_at(0,b"linux") or key.eq_at(0,b"macos")): return 0
+	let tag=e[c]
+	if tag<=6 and e[c+8]==0: return 0
+	return c
+
+// serde's refusal for the value of a unit variant, after tail. Returns
+// the counted length.
+fn lo_units_decode_variant(s: Slice[u8], e: Slice[u32], c: u32, edit dst: Slice[u8], tail: u32) -> u32:
+	facets fuel
+	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+	var at=tail+ctx
+	let tag=e[c]
+	if tag<=4: at=base_toml_write(edit dst:, at:, src: b"expected empty table")
+	else if tag<=6: at=base_toml_write(edit dst:, at:, src: b"expected empty array")
+	else:
+		at=base_toml_write(edit dst:, at:, src: b"expected table, found ")
+		if tag==14: at=base_toml_write(edit dst:, at:, src: b"string")
+		else if tag==7: at=base_toml_write(edit dst:, at:, src: b"integer")
+		else if tag==8: at=base_toml_write(edit dst:, at:, src: b"float")
+		else if tag==9: at=base_toml_write(edit dst:, at:, src: b"boolean")
+		else: at=base_toml_write(edit dst:, at:, src: b"datetime")
+	at=base_toml_write(edit dst:, at:, src: b"\n")
+	return at-tail
+
+// Replace the excerpt before the message at dst[tail+start..tail+m) with
+// one for span k, width. Returns the new start<<32|m, or all ones when
+// dst is short.
+fn lo_units_decode_reframe(s: Slice[u8], k, width, tail, start, m: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let need=base_toml_context(s:, start: k, width:, edit dst: dst.tail_mut(dst.len))
+	let body=m-start
+	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+	if need>start:
+		var j=body
+		while j>0:
+			j-=1
+			dst[tail+need+j]=dst[tail+start+j]
+	else:
+		for j in 0..<body:
+			dst[tail+need+j]=dst[tail+start+j]
+	let written=base_toml_context(s:, start: k, width:, edit dst: dst.tail_mut(tail))
+	return (as_u64(written)<<32)|as_u64(written+body)
+
 // Bytes the projection used in dst: the furthest key or string end.
 fn lo_units_decode_used(rows: Slice[u32], used: u32) -> u32:
 	facets fuel
@@ -225,6 +279,11 @@ pub fn lo_units_decode(file, s: Slice[u8], edit events: Slice[u32], edit text: S
 		if n>dst.len-tail: return 0
 		return lo_units_decode_refusal(file:, n:, start: n, edit dst:)
 	var size=as_u32(read)
+	// The vendored projection accepts any value under a unit variant given
+	// as a table. Retag such a table so the projection refuses it where
+	// serde visits it, then name the value as serde does.
+	let bad=lo_units_decode_platform(e: events.take(size), text:)
+	if bad!=0: events[base_toml_get(events: events.take(size), text:, parent: 0, key: b"platform")]=7
 	var projected=base_toml_project(s:, events: events.take(size), text:, schema: 4, edit rows:, edit dst:)
 	if projected==0: return 0
 	var found: FixedArray[u32, 3]=fixed_new()
@@ -253,8 +312,25 @@ pub fn lo_units_decode(file, s: Slice[u8], edit events: Slice[u32], edit text: S
 			i-=1
 			dst[tail+i]=dst[i]
 		var start: u32=0
-		if rows[2]==1: start=base_toml_context(s:, start: rows[0], width: rows[1]-rows[0], edit dst: dst.tail_mut(tail))
-		return lo_units_decode_refusal(file:, n: as_u32(n), start:, edit dst:)
+		var m=as_u32(n)
+		if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b"wanted string or table\n"):
+			// The retagged platform table: serde's unit variant wants it empty.
+			let w=lo_units_decode_variant(s:, e: events.take(size), c: bad, edit dst:, tail:)
+			if as_u64(w)+p>as_u64(dst.len): return 0
+			return lo_units_decode_refusal(file:, n: w, start: 0, edit dst:)
+		if rows[2]==1:
+			start=base_toml_context(s:, start: rows[0], width: rows[1]-rows[0], edit dst: dst.tail_mut(tail))
+			// serde names a variant given as a table by its key. Move the
+			// excerpt from the value to that key.
+			let node=base_toml_get(events: events.take(size), text:, parent: 0, key: b"platform")
+			if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b"unknown variant "):
+				// Words 2 and 3 of an entry hold its key's source span.
+				let c=events[node+10]
+				let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+				if moved==0xffffffffffffffff: return 0
+				start=as_u32(moved>>32)
+				m=as_u32(moved)
+		return lo_units_decode_refusal(file:, n: m, start:, edit dst:)
 	let used=as_u32(projected)
 	let count=lo_units_decode_rows(s:, events: events.take(size), text:, rows:, used:, dst:, edit unit:)
 	if count<=0 or not sequence: return count

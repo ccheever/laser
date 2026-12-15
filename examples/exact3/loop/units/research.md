@@ -980,3 +980,32 @@ number. Imported from separate modules they fail the Lean gate under
 335a4d45 (`base_toml_sorted failed certify no_alloc`). The unit build
 and the combined driver therefore stage one base.lsrk joining fields,
 number, text and the six TOML modules, and rewrite those imports.
+
+## Mutation triage of the validation, settings and selection slices
+
+The first kmutate sweeps of the twelve new slices left 56 survivors.
+Retesting each one against the strengthened harness refused 23. The
+harness had four real gaps:
+
+* No test called the message functions with a code outside their table.
+  definition.js, settings.js and limits.js now require 0 and an
+  untouched buffer for codes such as 0, 8, 23 and 4.
+* A path or command that is not UTF-8 has no Rust debug spelling.
+  definition.js and settings.js now require the refusal word for one.
+* The reply-3 owner loop in declared.lsrk ran even without an owner. A
+  Rust row with an empty package name and no owner now distinguishes it.
+* Selection used exact timing names, but no changed path was spelled
+  with a leading `./`. 32 harvested rows add that spelling.
+
+Five more definition rows and one settings row (a blank build reason
+after a valid one) came from the pinned Rust. After fresh sweeps, 33
+survivors remain over 1,538 seeded faults. Each has a reason in
+mutation-survivors.tsv. Gate tags never take the value 3, and bit 0 is
+clear under a true gate. A binary search tolerates any midpoint. Some
+fixed buffers are larger than their contents. The reply-0 reset makes
+some stores redundant. A missing budget is projected as 0. The two
+Awaited words are absent together. The pinned browser limit and early
+target count are both 4. Two mutants turn a binary search into an
+endless loop, and one moves a span start out of range so the scan never
+ends. oracle/retry.py reruns these three. Each was stopped after 120 s,
+while the unchanged check finished in about one second.
