@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Bare rustc also links the harvested release artifacts on macOS.
+export CARGO_PROFILE_RELEASE_LTO=false
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${K_PIN:?}"
 here=$(cd "$(dirname "$0")" && pwd -P)
 mode=${1:-check}
