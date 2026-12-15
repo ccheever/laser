@@ -70,6 +70,7 @@ pub fn test_ea_review_reserved_identities() -> bool:
 
 pub fn test_ea_review_half_clear() -> bool:
 	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
 	var report: FixedArray[u64,6]=fixed_new()
 	var live: FixedArray[u64,6]=fixed_new()
 	report[1]=1
@@ -79,5 +80,53 @@ pub fn test_ea_review_half_clear() -> bool:
 		if i==1: report[5]=0x7fc0000000000000
 		if i==2: report[5]=0xc0a0000000000000
 		if i==3: report[5]=0x42c80000
-		if ea_image_request(scope: 7, requested: 7, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=EA_APP_REFUSED: return false
+		if ea_image_request(scope: 7, requested: 7, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
 	return live[5]==0x3f8000003f800000
+
+pub fn test_ea_review_stamp() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,20]=fixed_new()
+	if ea_stamp_valid(0) or not ea_stamp_valid(1): return false
+	if ea_stamp_write(stamp: 0, edit dst: b.as_mut_slice())!=-2: return false
+	if ea_stamp_write(stamp: 10, edit dst: b.as_mut_slice().take_mut(1))!=-1: return false
+	if ea_stamp_write(stamp: 0xffffffffffffffff, edit dst: b.as_mut_slice())!=20: return false
+	if ea_stamp_read(b.as_slice())!=0xffffffffffffffff or ea_stamp_read(b" \t1\n")!=1: return false
+	if ea_stamp_read(b"18446744073709551616")!=0 or ea_stamp_read(b"0")!=0: return false
+	return ea_stamp_read(b"1x")==0 and ea_stamp_read(b"1.0")==0 and ea_stamp_read(b"-1")==0
+
+pub fn test_ea_review_bucket() -> bool:
+	facets no_gc, fuel
+	var report: FixedArray[u64,18]=fixed_new()
+	var live: FixedArray[u64,12]=fixed_new()
+	var work: FixedArray[u32,7]=fixed_new()
+	for i in 0..<2:
+		live[i*6+4]=4294967296
+		live[i*6+2]=as_u64(i)*5
+		report[i*6+1]=1
+		report[i*6+2]=live[i*6+2]
+		report[i*6+4]=live[i*6+4]
+		report[i*6+5]=0x3f80000040000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice().take_mut(6))!=EA_QUEUE_FULL: return false
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice())!=EA_ACCEPTED: return false
+	if live[5]!=report[5] or live[11]!=report[11]: return false
+	for j in 0..<6: report[12+j]=report[6+j]
+	report[17]=0x3f80000041000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice())!=EA_APP_REFUSED: return false
+	return live[11]==report[11]
+
+pub fn test_ea_review_view_messages() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	if ea_view_message(code: 0, edit dst: b.as_mut_slice())!=-2: return false
+	if ea_view_message(code: 1, edit dst: b.as_mut_slice())!=60 or base_compare(a: b.as_slice().take(60), b: b"viewport width, height, and font must be finite and positive")!=0: return false
+	if ea_view_message(code: 2, edit dst: b.as_mut_slice())!=48 or base_compare(a: b.as_slice().take(48), b: b"safe area insets must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 3, edit dst: b.as_mut_slice())!=47 or base_compare(a: b.as_slice().take(47), b: b"keyboard_height must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 4, edit dst: b.as_mut_slice())!=34 or base_compare(a: b.as_slice().take(34), b: b"layout region inset must be finite")!=0: return false
+	if ea_view_message(code: 5, edit dst: b.as_mut_slice())!=58 or base_compare(a: b.as_slice().take(58), b: b"viewport fold posture must be 0 (continuous) or 1 (folded)")!=0: return false
+	if ea_view_message(code: 6, edit dst: b.as_mut_slice())!=51 or base_compare(a: b.as_slice().take(51), b: b"viewport fold cols and rows must each be at least 1")!=0: return false
+	if ea_view_message(code: 7, edit dst: b.as_mut_slice())!=45 or base_compare(a: b.as_slice().take(45), b: b"viewport fold grid exceeds maximum 4 segments")!=0: return false
+	if ea_view_message(code: 8, edit dst: b.as_mut_slice())!=39 or base_compare(a: b.as_slice().take(39), b: b"1x1 viewport fold must carry 0 segments")!=0: return false
+	if ea_view_message(code: 9, edit dst: b.as_mut_slice())!=50 or base_compare(a: b.as_slice().take(50), b: b"viewport fold segment_count must equal cols * rows")!=0: return false
+	if ea_view_message(code: 10, edit dst: b.as_mut_slice())!=63 or base_compare(a: b.as_slice().take(63), b: b"viewport fold hinge coordinates must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 11, edit dst: b.as_mut_slice())!=67 or base_compare(a: b.as_slice().take(67), b: b"viewport fold segment rect must have finite non-negative dimensions")!=0: return false
+	return ea_view_message(code: 12, edit dst: b.as_mut_slice())==-2 and ea_view_message(code: 11, edit dst: b.as_mut_slice().take_mut(1))==-1

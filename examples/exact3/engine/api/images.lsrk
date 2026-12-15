@@ -6,32 +6,44 @@ fn ea_image_row(rows: Slice[u64], index: u32) -> EaImageSize:
 	let dims=rows[i+5]
 	return EaImageSize(session: rows[i], revision: rows[i+1], node: as_u32(rows[i+2]), generation: as_u32(rows[i+3]), source:, width: f32_from_bits(as_u32(dims)), height: f32_from_bits(as_u32(dims>>32)))
 
-// Natural size and live image rows use the same immutable source byte arena.
-// Resolve all changes against the old rows before applying any update.
-fn ea_image_index(header: EaImageBatch, row: EaImageSize, live: Slice[u64], bytes: Slice[u8]) -> u32:
+// The caller lends 3*slots+1 words. Open addressing uses 2*slots+1
+// buckets and the final slots hold one pending report per live image.
+// A hash collision never establishes identity. Compare the full key.
+fn ea_image_bucket(row: EaImageSize, live: Slice[u64], bytes: Slice[u8], work: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let slots=live.len/6
-	if row.revision==0 or row.revision>header.revision: return slots
+	let buckets=2*(live.len/6)+1
+	var h=as_u64(row.node)*2654435761+as_u64(row.generation)
 	let a=row.source
-	for i in 0..<slots:
-		let current=ea_image_row(rows: live, index: i)
-		if current.node!=row.node or current.generation!=row.generation: continue
+	for i in 0..<a.count:
+		h=((h&0xffffffff)^as_u64(bytes[a.start+i]))*16777619
+	var pos=as_u32(h%as_u64(buckets))
+	for i in 0..<buckets:
+		let slot=work[pos]
+		if slot==0: return pos
+		let current=ea_image_row(rows: live, index: slot-1)
 		let b=current.source
-		if a.count!=b.count: continue
-		if base_compare(a: bytes.tail(a.start).take(a.count), b: bytes.tail(b.start).take(b.count))==0: return i
-	return slots
+		if current.node==row.node and current.generation==row.generation and a.count==b.count:
+			if base_compare(a: bytes.tail(a.start).take(a.count), b: bytes.tail(b.start).take(b.count))==0: return pos
+		pos+=1
+		if pos==buckets: pos=0
+	return buckets
 
 @export_abi
-pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], captions: Slice[u8]) -> u32:
+pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], captions: Slice[u8], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let slots=live.len/6
 	let total=reports.len/6
 	let header=EaImageBatch(session:, revision:, native_button_sizing:)
 	if reports.len%6!=0 or live.len%6!=0: return EA_APP_REFUSED
+	let buckets=2*slots+1
+	if work.len<buckets+slots: return EA_QUEUE_FULL
+	for k in 0..<buckets+slots: work[k]=0
 	for j in 0..<slots:
 		if live[j*6+2]>4294967295 or live[j*6+3]>4294967295: return EA_APP_REFUSED
 		let row=ea_image_row(rows: live, index: j)
 		if ea_observation_text(value: bytes, offset: row.source.start, count: row.source.count)!=EA_ACCEPTED: return EA_APP_REFUSED
+		let bucket=ea_image_bucket(row:, live:, bytes:, work:)
+		if work[bucket]==0: work[bucket]=j+1
 	if total==0: return EA_IDLE
 	var result=EA_DROPPED
 	for i in 0..<total:
@@ -44,23 +56,25 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 			if r.source.count!=0 and not header.native_button_sizing: return EA_APP_REFUSED
 		else:
 			if r.source.count==0 or not ea_finite(r.width) or not ea_finite(r.height) or r.width<=0.0 or r.height<=0.0: return EA_APP_REFUSED
-		let index=ea_image_index(header:, row: r, live:, bytes:)
-		if index==slots: continue
+		if r.revision==0 or r.revision>header.revision: continue
+		let bucket=ea_image_bucket(row: r, live:, bytes:, work:)
+		if work[bucket]==0: continue
+		let index=work[bucket]-1
 		if clear and r.source.count!=0:
 			if index>=captions.len or captions[index]==0: return EA_APP_REFUSED
 		let prev=ea_image_row(rows: live, index: index)
-		for j in 0..<i:
-			let prior=ea_image_row(rows: reports, index: j)
-			if prior.node!=r.node or prior.generation!=r.generation: continue
-			if ea_image_index(header:, row: prior, live:, bytes:)==index:
-				if prior.width!=r.width or prior.height!=r.height: return EA_APP_REFUSED
+		let pending=work[buckets+index]
+		if pending!=0:
+			let prior=ea_image_row(rows: reports, index: pending-1)
+			if prior.width!=r.width or prior.height!=r.height: return EA_APP_REFUSED
+		work[buckets+index]=i+1
 		if result==EA_DROPPED: result=EA_IDLE
 		if prev.width!=r.width or prev.height!=r.height: result=EA_ACCEPTED
 	if result!=EA_ACCEPTED: return result
-	for i in 0..<total:
-		let r=ea_image_row(rows: reports, index: i)
-		let index=ea_image_index(header:, row: r, live:, bytes:)
-		if index<slots:
+	for index in 0..<slots:
+		let pending=work[buckets+index]
+		if pending!=0:
+			let r=ea_image_row(rows: reports, index: pending-1)
 			live[index*6+5]=as_u64(f32_to_bits(r.width))|(as_u64(f32_to_bits(r.height))<<32)
 	return result
 
@@ -98,11 +112,11 @@ fn ea_image_wire(item: EaImageSize, bytes: Slice[u8], edit dst: Slice[u8]) -> i6
 
 // The companion publisher checks one construction per batch, including
 // when a replacement reused all the numeric image identities.
-fn ea_scoped_sizes(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], edit reads: u32) -> u32:
+fn ea_scoped_sizes(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], edit reads: u32, edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	reads+=1
 	if scope!=requested: return EA_STALE_GENERATION
-	return ea_image_sizes(session:, revision:, native_button_sizing: false, reports:, edit live:, bytes:, captions: b"")
+	return ea_image_sizes(session:, revision:, native_button_sizing: false, reports:, edit live:, bytes:, captions: b"", edit work:)
 
 @export_abi
 pub fn ea_encode_image(words: Slice[u64], bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -134,7 +148,7 @@ pub fn ea_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u
 	return n
 
 @export_abi
-pub fn ea_image_request(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8]) -> u32:
+pub fn ea_image_request(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var reads: u32=0
-	return ea_scoped_sizes(scope:, requested:, session:, revision:, reports:, edit live:, bytes:, edit reads:)
+	return ea_scoped_sizes(scope:, requested:, session:, revision:, reports:, edit live:, bytes:, edit reads:, edit work:)

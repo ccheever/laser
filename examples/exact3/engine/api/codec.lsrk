@@ -28,7 +28,8 @@ fn ea_json_float(s: Slice[u8], single: bool, edit dst: Slice[u64]) -> u32:
 	var v=f64_from_bits(bits)
 	if tag!=11:
 		if tag==9 and (bits>>63)!=0:
-			v=i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0
+			let two: f64=2.0
+			v=i64_to_f64(as_i64((bits>>1)|(bits&1)))*two
 		else: v=i64_to_f64(as_i64(bits))
 	if single: dst[0]=as_u64(f32_to_bits(f64_to_f32(v)))
 	else: dst[0]=f64_to_bits(v)

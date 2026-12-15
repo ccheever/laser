@@ -50,7 +50,8 @@ pub fn ea_failure_shape(tag: u32, bytes: Slice[u8]) -> u32:
 	if base_validate(bytes)!=as_u64(bytes.len): return 255
 	return ea_failure_index(ea_draw_failure(tag:, text: ea_range(bytes)))
 
-fn ea_failure_wire(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+@export_abi
+pub fn ea_failure_wire(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let field=ea_failure_shape(tag:, bytes:)
 	if field==255: return -2
@@ -94,7 +95,8 @@ pub fn ea_failure_read(s: Slice[u8], edit text: Slice[u8]) -> i64:
 		return n*4+as_i64(i)
 	return -2
 
-fn ea_box_wire(words: Slice[u32], edit dst: Slice[u8]) -> i64:
+@export_abi
+pub fn ea_box_wire(words: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if words.len!=4: return -2
 	var n: u32=0
@@ -129,7 +131,8 @@ pub fn ea_box_read(s: Slice[u8], edit words: Slice[u32], edit stack: Slice[u8]) 
 	return true
 
 // Each list ends at the corresponding cumulative offset in the byte store.
-fn ea_list_wire(ends: Slice[u32], bytes: Slice[u8], frame: bool, edit dst: Slice[u8]) -> i64:
+@export_abi
+pub fn ea_list_wire(ends: Slice[u32], bytes: Slice[u8], frame: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var n=gm_add(edit dst:, at: 0, text: b"{\x22lists\x22:[")
 	var j: u32=0

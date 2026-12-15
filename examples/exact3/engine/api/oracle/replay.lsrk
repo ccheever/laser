@@ -219,6 +219,7 @@ fn ea_replay(stream: Slice[u8]) -> bool:
 
 fn ea_batch_vector(p: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
 	let bytes=p.tail(128)
 	let split=p.read_u32_le(56)
 	let session=p.read_u64_le(16)
@@ -243,7 +244,7 @@ fn ea_batch_vector(p: Slice[u8]) -> bool:
 		reports[i*6+4]=as_u64(split)|(as_u64(bytes.len-split)<<32)
 		reports[i*6+5]=dims
 	var reads: u32=0
-	let result=ea_scoped_sizes(scope: p.read_u64_le(0), requested: p.read_u64_le(8), session:, revision:, reports: reports.as_slice().take(6*n), edit live: live.as_mut_slice(), bytes:, edit reads:)
+	let result=ea_scoped_sizes(scope: p.read_u64_le(0), requested: p.read_u64_le(8), session:, revision:, reports: reports.as_slice().take(6*n), edit live: live.as_mut_slice(), bytes:, edit reads:, edit work: lookup.as_mut_slice())
 	if result!=p.read_u32_le(120) or reads!=1: return false
 	if result==EA_ACCEPTED: return live[5]==dims
 	return live[5]==before
