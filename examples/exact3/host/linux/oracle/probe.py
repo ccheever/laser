@@ -6,6 +6,7 @@ import re
 import sys
 
 groups={
+    'bdf':('atlas','compile bdf_refusal bdf_edges'),
     'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
     'frame':('draw inner ppm colour snap contains','frame_bounds collapsed decimal'),

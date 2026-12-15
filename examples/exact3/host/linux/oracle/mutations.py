@@ -3,6 +3,20 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("bdf_num","value>2147483647","value>=2147483647","test_lx_bdf_edges"),
+    ("bdf_bits","x>=16","x>16","test_lx_bdf_edges"),
+    ("bdf_bits","s.len==0 or s.len>8","s.len==0 and s.len>8","test_lx_bdf_edges"),
+    ("bdf_bits","s.len>8 or x>=16","s.len>8 and x>=16","test_lx_bdf_edges"),
+    ("bdf_bits","s.len==0 or s.len>8 or x>=16","false","test_lx_bdf_edges"),
+    ("bdf_scan","if cursor<src.len: cursor+=1","if false: cursor+=1","test_lx_bdf_edges"),
+    ("bdf_scan","as_u64(rows)>as_u64(table.len)","as_u64(rows)>=as_u64(table.len)","test_lx_bdf_edges"),
+    ("bdf_scan","bits>65535","false","test_lx_bdf_edges"),
+    ("bdf_scan","dx<0 or w+%dx>16","false","test_lx_bdf_edges"),
+    ("bdf_scan","top>=0 and as_u32(top)<rows","true","test_lx_bdf_edges"),
+    ("bdf_scan","top>=0 and as_u32(top)<rows","top>=0 or as_u32(top)<rows","test_lx_bdf_edges"),
+    ("bdf_scan","slot>=count","slot>count","test_lx_bdf_edges"),
+    ("bdf","dst.len<3515","false","test_lx_bdf_edges"),
+    ("compile_font","table[record_at+3+row]","table[record_at+3]","test_lx_compile"),
     ("label_push","children[children.len-1-i]","children[i]","test_lx_walk"),
     ("walk","focused and pos==","focused and pos!=","test_lx_walk"),
     ("turn","done<=3: return 4","done<3: return 4","test_lx_turn"),

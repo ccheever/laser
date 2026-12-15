@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/linux/build.rs,86,build,partial,2,bdf.lsrk glyphs.lsrk,K decodes the supported strike. File I/O and compile-time embedding outside K. General BDF diagnostics and other strikes missing
+host/linux/build.rs,86,build,partial,2,bdf.lsrk glyphs.lsrk,K parses and emits fonts and requests host I/O. Cargo integration rerun pending
 host/linux/src/answer.rs,128,src,partial,3,answer.lsrk,K consumes tokens and owns mailbox cursor and wake sequencing. Rust retains native Plan Value encoding and performs synchronized handoff
 host/linux/src/font.rs,122,src,partial,3,font.lsrk glyphs.lsrk,K requests workspace and joins measured runs and publishes line spans. Rust projects public strings and glyph borrows. Integration rerun pending
 host/linux/src/frame.rs,384,src,partial,3,frame.lsrk types.lsrk,K controls pixel and PPM allocation requests plus bounds and raster and partial row scaling. Rust lends backing arrays. Integration rerun pending

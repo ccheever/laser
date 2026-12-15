@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from install import install
+from build_check import compare_build
 from mutations import negative_cases, seeds
 
 env = os.environ
@@ -21,7 +22,7 @@ assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
 def run(*args, cwd=None, reject=False):
     label = " ".join(map(str, args)).replace(str(d), "$TMPDIR").replace(laser, "laser")
-    label = label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    label = label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(str(tree),"$RUST_TREE")
     print(label, flush=True)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, cwd=cwd)
     evidence["commands"].append([label, p.returncode])
@@ -164,6 +165,9 @@ def integrate(root, examples):
     bindings.write_text(re.sub(r"^pub fn ((?:lx_|base_)\w+)\(.*\{$",instrument,
                                bindings.read_text(),flags=re.M))
     env.pop("LX_REFUSE",None)
+    # Run the stock build script from the pinned tree. Check the K build
+    # machine separately, then use that same executable inside Cargo.
+    evidence["build_script"]=compare_build(d,tree/"host/linux",bindings,run)
     counts={}
     for name in ["linux","windows"]:
         log=cargo(root,"test","-p","exact-"+name,"--message-format=json")
@@ -212,7 +216,7 @@ def integrate(root, examples):
     # Keep the obligation even if an adapter body is replaced with
     # a constant. Three internal helpers run through their K caller.
     exports=set(re.findall(r"^pub fn (lx_\w+)\(",bindings.read_text(),re.M))
-    expected=exports-{"lx_bdf","lx_held_codes","lx_physical","lx_pass"}
+    expected=exports-set(evidence["build_script"]["bypass"])-{"lx_bdf","lx_held_codes","lx_physical","lx_pass"}
     missing=sorted((expected|used)-set(called))
     print("Bypass refusals",len(called),"unexercised",missing,flush=True)
     evidence["bypass"]=dict(refused=called,unexercised=missing)

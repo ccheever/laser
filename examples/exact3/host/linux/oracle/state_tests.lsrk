@@ -396,3 +396,38 @@ pub fn test_lx_walk() -> bool:
   if lx_label_part(cursor:,text: b"abc",edit dst: bytes.as_mut_slice())!=0xffffffffffffffff: return false
   if lx_label_part(cursor:,text: b"ab",edit dst: bytes.as_mut_slice())!=4294967299: return false
   return bytes.as_slice().eq_at(0,b" ab")
+
+pub fn test_lx_compile() -> bool:
+  facets fuel
+  var table: FixedArray[u32,17]=fixed_new()
+  var output: FixedArray[u8,192]=fixed_new()
+  let src=b"FONT_ASCENT 1\nFONT_DESCENT 1\nBBX 1 1 0 0\nENCODING 66\nDWIDTH 4\nBITMAP\n8\nENDCHAR\nENCODING 65\nDWIDTH 3\nBITMAP\n4\nENDCHAR"
+  let expected=b"pub const ASCENT: u32 = 1;\npub const LINE: u32 = 2;\npub const FIRST: u32 = 65;\npub static GLYPHS: [(u8, [u16; 2]); 2] = [\n    (3, [16384, 0]),\n    (4, [32768, 0]),\n];\n"
+  if lx_compile_font(src:,edit table: table.as_mut_slice().take_mut(16),edit dst: output.as_mut_slice())!=4294967313: return false
+  if lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: output.as_mut_slice().take_mut(0))!=8589934592+as_u64(expected.len): return false
+  if lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: output.as_mut_slice().take_mut(expected.len))!=as_u64(expected.len): return false
+  if not output.as_slice().eq_at(0,expected): return false
+  if lx_bdf_bits(s: b"+a",x: 0)!=2560 or lx_bdf_bits(s: b"+",x: 0)!=65536: return false
+  if lx_build_step(done: 0,success: true,result: 0)!=1: return false
+  if lx_build_step(done: 2,success: false,result: 0)!=102: return false
+  if lx_build_step(done: 3,success: true,result: 0)!=6: return false
+  if lx_build_step(done: 3,success: true,result: 4294967296)!=4: return false
+  if lx_build_step(done: 3,success: true,result: 8589934592)!=5: return false
+  if lx_build_step(done: 3,success: true,result: 12884901888)!=203: return false
+  if lx_build_step(done: 6,success: true,result: 0)!=7: return false
+  return lx_build_step(done: 7,success: false,result: 0)==107
+
+pub fn test_lx_bdf_edges() -> bool:
+  facets fuel
+  if lx_bdf_num(line: b"  ",at: 0)!=0 or lx_bdf_num(line: b"2147483647",at: 0)!=45097156607: return false
+  if lx_bdf_bits(s: b"0",x: 16)!=65536 or lx_bdf_bits(s: b"000000000",x: 0)!=65536: return false
+  var dst: FixedArray[u8,1]=fixed_new()
+  if lx_bdf(src: b"\n",edit dst: dst.as_mut_slice())!=1: return false
+  var t: FixedArray[u32,18]=fixed_new()
+  if lx_bdf_scan(src: b"ENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(8))!=4294967305: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nZ",panel: false,edit table: t.as_mut_slice())!=25769803779: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 17 1 0 0\nBITMAP\nF",panel: false,edit table: t.as_mut_slice())!=30064771076: return false
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=38654705669: return false
+  t[10]=17
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nF\nF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
+  return t[10]==17
