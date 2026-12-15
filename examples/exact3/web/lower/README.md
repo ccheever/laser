@@ -149,7 +149,7 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter, oracle has 302 lines of Rust, 771 of Python, 16
+Outside the adapter, oracle has 302 lines of Rust, 770 of Python, 16
 of Node and 571 of K tests and fixtures. The adapter adds 152 lines of
 Rust and 12 lines of Python. The Python integration driver includes
 the source substitution snippets for capture, reuse and choice evidence.

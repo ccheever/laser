@@ -9,7 +9,7 @@ A malformed wire ordinal has a separate tag and fails closed.
 
 [Eleven raw pairs](oracle/baseline.csv) follow one warmup. Each sample
 classifies 100,000 passes of 63 calls with an identical checksum. Rust
-took 6.81 ms at median and K 19.98 ms including the generated ABI.
+took 6.25 ms at median and K 19.31 ms including the generated ABI.
 Both classifiers use scalar locals, zero heap bytes and no retained
 storage. This is a storage accounting baseline, not process RSS. The
 Rust compiler can inline the match. The measurement includes K call
@@ -195,3 +195,22 @@ Node verified all 63 standard calls and 189 embed calls. The newer
 repository check again hit its deadline. All four components passed
 separately with 22 budget tests, 310 LLP documents and 2,120 references
 across 49,072 files, without errors or unchecked references.
+
+The routes dependent and its stock control each reported 85 passed,
+six failed and 21 ignored. The optional second dependent exact-session-web
+uses hard-coded temporary paths outside the lane in its library helper
+and CLI. I identified this after running the library, stopped the CLI
+during its builds and removed the optional package from subsequent runs.
+The library reported six passes and 62 failures including denied loopback
+and failed browser server starts. See [session output](oracle/failure-session.txt)
+and the [91ed8193 integration run](oracle/previous-integration.json). The
+required web and routes commands and their tests are unchanged. The
+hourly finite-values target passed again in the integrated run.
+
+Compiler 335a4d45 can pass additional shared records and named predicates.
+The active traversal, complete expression and engine providers remain
+unavailable. Lower already allocates its own temporary graph, worklists
+and stacks. The remaining joins use private implementation details,
+including the plan reader proof and streaming digest compression. There
+is no duplicate definition of the shared web records to remove. The
+timing table now uses this compiler.
