@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-fetch/src/lib.rs,439,src,partial,1,select.lsrk,Lean build and ongoing adapter testing
+engine/core-fetch/src/lib.rs,439,src,partial,1,request.lsrk failure.lsrk select.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/listed.rs,151,src,partial,1,listed.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/listed/tests.rs,170,test,replayed,1,select.lsrk,original tests run in native adapter
 engine/core-fetch/src/select.rs,890,src,partial,1,select.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/select/bound.rs,236,src,partial,1,bound.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/select/bound/fields.rs,242,src,partial,1,fields.lsrk,Lean build and ongoing adapter testing
-engine/core-fetch/src/select/bound/tests.rs,653,test,untouched,0,,interface only
+engine/core-fetch/src/select/bound/tests.rs,653,test,replayed,1,bound.lsrk fields.lsrk,original tests run in native adapter
 engine/core-fetch/src/select/paged.rs,227,src,partial,1,paged.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/select/paged/link.rs,190,src,partial,1,link.lsrk url.lsrk,Lean build and ongoing adapter testing
 engine/core-fetch/src/select/paged_tests.rs,452,test,replayed,1,select.lsrk,original tests run in native adapter
