@@ -35,3 +35,21 @@ The large Rust cost tests still use the host's ordered index. Frozen
 types with nested flags and spans require the planned join. The shared
 column specialization uses the real Reads column recorder and a checked
 sum. A generic Rust callback still needs its host result storage.
+
+## Test boundary and counterexamples
+
+The unmodified core tests and Drift use a scratch overlay. The frame
+adapter forwards scope validation, wake and retry decisions, fault
+bits, saturation, declaration retention, duplicate checks, sorted
+target selection and the fold action. The full K frame transaction
+runs separately on recorded values. No runtime move of a Rust Box,
+Rc, loan, closure or destructor across the K boundary is assumed.
+
+Kmutate ran with seed 1 and three edits per file. The first ordering
+attempt was interrupted. In the completed six-file sample, seven
+changes survived. The replay now observes the decision to sort even
+when the output order is equal, selects a strict subset of membership,
+starts a turn with an empty prior bank, distinguishes rows sharing
+a column, checks that a failed prepare cannot allocate and checks both
+release capacity and a real staged deadline. The retained edits include
+two additional faults in heap child choice and deduplication.

@@ -11,7 +11,7 @@ game/core/src/tests/present_prepare.rs,906,test,untouched,0,,frames
 game/core/src/tests/present_reads.rs,138,test,untouched,0,,frames
 game/core/src/tests/present_table.rs,132,test,untouched,0,,frames
 game/core/src/tests/scope_turns.rs,397,test,untouched,0,,frames
-game/core/tests/gather.rs,593,test,untouched,0,,frames
+game/core/tests/gather.rs,593,test,partial,1,frames/targets.lsrk,Two 500-member order traces. Cost laws require store marks.
 game/core/tests/present_cost.rs,127,test,untouched,0,,frames
-game/core/tests/present_fixes.rs,497,test,untouched,0,,frames
+game/core/tests/present_fixes.rs,497,test,partial,1,frames/oracle/replay.lsrk,Outside reads and conditional declarations. Host proof and diagnostics pending.
 game/core/tests/scopes_at_one_place.rs,67,test,partial,1,frames/oracle/replay.lsrk,Two globals at the same site. Replaying full trace.

@@ -1,5 +1,7 @@
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
+from receipt import finish
+from adapter.receipt import bridge
 import json
 import os
 from pathlib import Path
@@ -24,6 +26,9 @@ def run(rung, *cmd, cwd=None):
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
     commands[str(rung)].append(line)
+    if cmd[0]=='rustc' and '-O' in cmd:
+        line=re.sub(r'(-Ldependency=\S+ )+', '[Cargo dependency paths] ',line)
+        commands[str(rung)][-1]=line
     p = sp.run(cmd, text=True, cwd=cwd, stdout=sp.PIPE)
     if p.returncode:
         print(p.stdout[-3000:])
@@ -71,6 +76,11 @@ def harvest():
     with Path('order.rs').open('a') as source:
         source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
                      '\n'+(oracle/'world.rs').read_text()+'\n}\n')
+        shared=(game/'core/src/present/shared.rs').read_text().split('mod tests {',1)[1]
+        shared=shared.split('    fn holds<',1)[0].replace('use crate::*;', 'use exact_game_core::*;')
+        source.write('\nmod folds {\n'+shared+(oracle/'folds.rs').read_text()+'\n}\n')
+        source.write('\nmod outside {\n'+(game/'core/tests/present_fixes.rs').read_text()+
+                     '\n'+(oracle/'outside.rs').read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
         f'exact_game_core={release}/libexact_game_core.rlib',*paths,
@@ -81,11 +91,12 @@ def harvest():
         print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
         sys.exit()
     rows = run(2,'./order')
-    trace = ''.join(x[6:] for x in rows.splitlines(True) if x.startswith('world '))
-    rows = ''.join(x for x in rows.splitlines(True) if not x.startswith('world '))
-    if mode=='harvest':
-        (oracle/'world.txt').write_text(trace)
-    assert trace==(oracle/'world.txt').read_text()
+    for name in ['world','fold','outside']:
+        trace=''.join(x[len(name)+1:] for x in rows.splitlines(True) if x.startswith(name+' '))
+        if mode=='harvest':
+            (oracle/(name+'.txt')).write_text(trace)
+        assert trace and trace==(oracle/(name+'.txt')).read_text()
+    rows = ''.join(x for x in rows.splitlines(True) if x.startswith('['))
     Path('order.txt').write_text(rows)
     if mode=='harvest':
         (oracle/'order.txt').write_text(rows)
@@ -114,11 +125,24 @@ def replay():
     trace = (oracle/'world.txt').read_text().splitlines()
     payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
     tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
+    prior=0
+    for i,line in enumerate((oracle/'fold.txt').read_text().splitlines()):
+        n,first,second,ran,added,changed,kept,total=map(int,line.split())
+        if i%4==0: prior=0
+        tests += [f'pub fn test_gc_frames_fold_{i}() -> bool:',
+                  f'\treturn gc_frames_test_folds(n: {n}, first: {first}, second: {second}, prior: {prior}, ran: {ran}, added: {added}, changed: {changed}, kept: {kept}, sum: {total})']
+        prior=first
+    rows=(oracle/'outside.txt').read_text().splitlines()
+    assert len(rows)==28
+    for i in range(7):
+        payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
+        tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
+                  f'\treturn gc_frames_test_outside(b"{payload}")']
     Path('tests.lsrk').write_text(library()+'\n'+'\n'.join(tests)+'\n')
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=39
+    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=56
     print(n,'three-arm tests passed',flush=True)
     if mode!='replay':
         src=Path('tests.lsrk').read_text()
@@ -143,5 +167,14 @@ result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               library_sha256=hashlib.sha256(library().encode()).hexdigest(),
               rungs={'1':dict(**stats, commands=commands['1']),
                      '2':dict(tests=n,commands=commands['2'])})
+sp.run(['python3','-B',oracle/'mutate.py'],check=True)
+integrated=output/'bridge'
+integrated.mkdir()
+(integrated/'frames.lsrk').write_text(bridge())
+run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
+    '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)
+print(run(3,'bash',oracle/'adapter/check.sh',cwd=integrated))
+print(run(3,'python3','-B',oracle/'adapter/timings.py',cwd=integrated))
+finish(result,output,integrated)
 assert compiler==pin()
 (home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

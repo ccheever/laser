@@ -48,6 +48,8 @@ fn main() {
         return;
     }
     world::trace();
+    folds::trace();
+    outside::trace();
     for n in [8000, 64000] {
         let mut s = Sim::new::<Gather>(Field { n, k: 500 }, 1, Identity::default()).unwrap();
         s.advance(2, &Settings::default());

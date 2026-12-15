@@ -100,4 +100,5 @@ fn gc_frames_targets(edit p: GcPresent, s: GcFramesScopes, old, marks: Slice[u64
 		let _=gc_frames_refuse(edit p:, code: 2)
 		return 0
 	let result=gc_frames_order(edit ids: ids.take_mut(count), force: false)
+	p.comparisons=gc_frames_charge(current: p.comparisons, delta: result.comparisons)
 	return result.count

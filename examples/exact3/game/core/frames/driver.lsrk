@@ -46,6 +46,7 @@ record GcPresent:
 	active: u32
 	used: u32
 	until: u64
+	comparisons: u64
 	report: GcPresentReport
 
 fn gc_frames_new() -> GcFramesScopes:
@@ -104,7 +105,7 @@ fn gc_frames_begin(edit s: GcFramesScopes, old, marks: Slice[u64], now, revision
 	let all=gc_frames_all(unfinished: s.unfinished, keep: false, outside: changed, stale: s.stale, now:, prior: s.clock, different: not s.published or settings!=s.settings, miss: false, rerun: false)
 	s.unfinished=true
 	let report=GcPresentReport(added: 0, changed: 0, removed: 0, kept: 0, scopes_rerun: 0, scopes_always: 0, outside_changed: changed, has_outside_read: changed, outside_read: GcHandle(slot: outside, generation: as_u32(s.since&4294967295)))
-	return GcPresent(turn: 0, entries: 0, clock: now, revision:, reset:, settings:, all:, fixed: not gc_frames_reset_sequence(stale: s.stale, published: s.published), status:, active: 0, used: 0, until: 0, report:)
+	return GcPresent(turn: 0, entries: 0, clock: now, revision:, reset:, settings:, all:, fixed: not gc_frames_reset_sequence(stale: s.stale, published: s.published), status:, active: 0, used: 0, until: 0, comparisons: 0, report:)
 
 fn gc_frames_refuse(edit p: GcPresent, code: u32) -> bool:
 	if p.status==0: p.status=code
