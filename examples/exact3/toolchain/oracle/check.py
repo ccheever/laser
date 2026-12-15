@@ -102,6 +102,9 @@ def integration(which):
     r=subprocess.run(cmd,cwd=work,stdout=subprocess.PIPE,text=True)
     entries=[json.loads(line) for line in r.stdout.splitlines()]
     rungs['3']['commands'].extend(entries)
+    if mode==['full']:
+        from case_reports import save_cases
+        save_cases(root,work,report,entries)
     for item in entries:
         print(item['command'],item['passed'],'passed',item['failed'],'failed',item['calls'],'payload calls',item['storage_calls'],'storage calls',flush=True)
     if r.returncode or not entries:

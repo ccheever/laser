@@ -94,7 +94,8 @@ Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
 `./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
-The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
+The default `./check.sh` refreshes each case report from the linked
+toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
@@ -135,7 +136,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,992 | 522 |
+| oracle | 2,038 | 522 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,624 | 1,317 |
 | signing/oracle | 1,003 | 155 |
