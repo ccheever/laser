@@ -12,6 +12,7 @@ def stage(work):
         path = P(f"../{group}/{name}.lsrk")
         if group=="styles":
             copied=P("vendor/styles/escape.lsrk")
+            assert P("vendor/styles/layout.lsrk").read_bytes()==P("../styles/layout.lsrk").read_bytes()
             assert copied.read_bytes()==path.read_bytes(), "refresh the shared styles escaper"
             path=copied
         text = path.read_text()

@@ -172,3 +172,11 @@ reported 60.75. Both runs printed the following failures.
 Invoked separately under Node 24.18.0, the budget tests passed 22/22,
 issue format passed and ref-check reported 310 LLP docs, 2,120 references
 in 49,074 files, zero errors and zero unchecked.
+
+The independent escape provider's header imports WebLayoutDefaults for
+its sibling layout writer. Without that writer the partial graph gave
+`[LSR0202] unused import WebLayoutDefaults from module types`. Vendoring
+the unchanged 78-line layout sibling as well makes the graph self-contained.
+With the explicit order, CSS plus automatic peers passed laser check
+(1,025/2,340 checks deleted) and the unheld assembly took 471 source
+files. Copies under vendor are excluded from CSS coverage.
