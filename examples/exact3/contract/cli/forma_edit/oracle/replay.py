@@ -25,7 +25,8 @@ def quotes(data):
 def selected(parts):
     result=''
     for part in parts.split():
-        if part=='quote':
+        if part=='plan':result+=(here/'plan_guards.lsrk').read_text()
+        elif part=='quote':
             result+=quotes((here/'vectors.tsv').read_text())
         elif part=='small':
             result+=small.tests((here/'small.tsv').read_text(),lit)

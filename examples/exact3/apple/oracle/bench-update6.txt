@@ -1,0 +1,10 @@
+accessibility_walk 1000000 calls, nanoseconds, registry_bytes=40
+pair=0 k=1863041 rust=1792333
+pair=1 k=2194417 rust=1748417
+pair=2 k=1995125 rust=1742667
+pair=3 k=2023959 rust=1761417
+pair=4 k=2115917 rust=1839875
+pair=5 k=2294625 rust=2152042
+pair=6 k=2083958 rust=1527083
+pair=7 k=2208750 rust=1807000
+pair=8 k=2160333 rust=1524000

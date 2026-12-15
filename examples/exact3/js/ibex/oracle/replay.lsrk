@@ -48,3 +48,20 @@ pub fn test_ibx_ascii_block() -> bool:
 	if ibx_block(raw: plain,wide: true,end: 14,i: 0): return false
 	if ibx_block(raw: b"\x80\x00b\x00c\x00d\x00e\x00f\x00g\x00h\x00",wide: true,end: 16,i: 0): return false
 	return ibx_block(raw: plain,wide: true,end: 16,i: 0)
+
+@export_abi
+pub fn test_ibx_latin_blocks() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,125]=fixed_new()
+	for i in 0..<40:
+		raw[2*i]=233
+	dst[0]=77
+	if ibx_reservation(raw: raw.as_slice(),wide: true,left: 125)!=125: return false
+	if ibx_reservation(raw: raw.as_slice(),wide: true,left: 85)!=85: return false
+	if ibx_string(raw: raw.as_slice(),wide: true,edit dst: dst.as_mut_slice(),start: 0,limit: 84)!=0 or dst[0]!=77: return false
+	if ibx_string(raw: raw.as_slice(),wide: true,edit dst: dst.as_mut_slice(),start: 0,limit: 85)!=85: return false
+	if dst[0]!=2 or dst[1]!=80: return false
+	for i in 0..<40:
+		if dst[5+2*i]!=195 or dst[6+2*i]!=169: return false
+	return true

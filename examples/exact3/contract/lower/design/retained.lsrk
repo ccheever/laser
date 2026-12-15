@@ -1,0 +1,17 @@
+// The producer interns equal declarations, view maps and carried attributes
+// to the same key for this call. Snapshot IDs stay local to one generation.
+fn cl_design_reuse(offer: ClDesignScan, declared, views, carried: u32) -> bool:
+  return offer.declared==declared and offer.views==views and offer.carried_rows==carried
+
+// A lite visit leaves the offer intact. A full visit consumes it, even
+// when an input changed. Bits request typing, reuse, rebuild, publication.
+@export_abi
+pub fn cl_theme_retained_scan(keep, stop: bool, declared, views, carried: u32, offer: Slice[u32]) -> u32:
+  if not keep: return 0
+  if offer.len!=0 and offer.len!=5: return CL_NONE
+  var action: u32=5
+  if offer.len==5:
+    let old=ClDesignScan(declared: offer[0], views: offer[1], carried_rows: offer[2], read: offer[3], rows: offer[4])
+    if cl_design_reuse(offer: old, declared:, views:, carried:): action=3
+  if not stop: action=action|8
+  return action

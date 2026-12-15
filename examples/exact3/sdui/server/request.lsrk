@@ -162,3 +162,11 @@ pub fn ss_static_type(rel: Slice[u8],edit dst: Slice[u8]) -> u64:
 	let r=as_u64(ss_msg_put(edit b: dst,at: 0,s: b"text/html; charset=utf-8"))
 	if ss_http_eq(a: rel,b: b"artifacts/index.html"): return r|4294967296
 	return r
+
+@export_abi
+pub fn ss_site_integrity(js: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<51: return 0
+	let offset=ss_msg_put(edit b: dst,at: 0,s: b"sha256-")
+	let digest=web_sha256_b64(bytes: js,edit dst: dst.tail_mut(offset))
+	// A 32-byte hash occupies eleven padded groups in the remaining 44 bytes.
+	return offset+as_u32(digest)

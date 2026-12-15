@@ -1,0 +1,56 @@
+fn cl_graphics_load(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=raw.len/4
+  for i in 0..<n:
+    dst[i]=raw.read_u32_le(i*4)
+  return n
+
+fn cl_graphics_tree_case(text, rows, tags, answers, calls, expected: Slice[u8], hoist, success, plain: bool) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,768]=fixed_new()
+  var b: FixedArray[u32,128]=fixed_new()
+  var replies: FixedArray[u32,128]=fixed_new()
+  var stack: FixedArray[u32,256]=fixed_new()
+  var folded: FixedArray[u32,257]=fixed_new()
+  var dst: FixedArray[u32,644]=fixed_new()
+  let n=cl_graphics_load(raw: rows,edit dst: a.as_mut_slice())
+  let m=cl_graphics_load(raw: tags,edit dst: b.as_mut_slice())
+  let nodes=a.as_slice().take(n)
+  let owners=b.as_slice().take(m)
+  if cl_svg_plain(text:,nodes:,owners:)!=plain: return false
+  return cl_graphics_exercise(text:,nodes:,owners:,answers:,calls:,expected:,hoist:,success:,edit replies: replies.as_mut_slice(),edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+fn cl_graphics_exercise(text: Slice[u8], nodes, owners: Slice[u32], answers, calls, expected: Slice[u8], hoist, success: bool, edit replies: Slice[u32], edit stack: Slice[u32], edit folded: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let total=calls.len/4
+  let steps=total+1
+  for i in 0..<steps:
+    var code: u32=0
+    if hoist:
+      code=cl_svg_hoist(text:,nodes:,owners:,replies: replies,edit stack: stack,edit folded: folded,edit dst: dst)
+    else:
+      code=cl_svg_constant_children(text:,nodes:,owners:,replies: replies,edit stack: stack,edit dst: dst)
+    if i<total:
+      let key=calls.read_u32_le(i*4)
+      if code!=3 or dst[0]!=key: return false
+      replies[key]=answers.read_u32_le(key*4)
+    else:
+      if not success: return code==0
+      if code!=1 or dst[0]!=expected.len/4: return false
+      return cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:)
+  return false
+
+@export_abi
+pub fn test_cl_graphics_tree_capacity() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,6]=fixed_new()
+  a[0]=1
+  a[1]=1
+  a[4]=1
+  var empty: FixedArray[u32,1]=fixed_new()
+  let s=empty.as_slice().take(0)
+  var stack: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+  if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==2 and dst[1]==0 and dst[2]==0

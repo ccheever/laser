@@ -40,3 +40,24 @@ pub fn test_duo_short_write() -> bool:
 	var w=DuoWriter(pos: 0, seed: 0, draws: 0, factor: 0, full: false)
 	if duo_put(edit w:, edit dst: b.as_mut_slice(), s: b"ab"): return false
 	return w.full and w.pos==0 and b[0]==0
+
+// The empty keyboard record has a 22-byte prefix followed by a five-byte
+// list tag. No part of a tag may be written on a short loan.
+pub fn test_keyboard_tag_room() -> bool:
+	var short_buf: FixedArray[u8, 26]=fixed_new()
+	var exact: FixedArray[u8, 27]=fixed_new()
+	var spare: FixedArray[u8, 28]=fixed_new()
+	short_buf[22]=255
+	spare[27]=255
+	if duo_query(s: b"keyboardRows", argc: 0, size: 0, factor: 1, edit dst: short_buf.as_mut_slice())!=-1: return false
+	if short_buf[22]!=255: return false
+	if duo_query(s: b"keyboardRows", argc: 0, size: 0, factor: 1, edit dst: exact.as_mut_slice())!=27: return false
+	if duo_query(s: b"keyboardRows", argc: 0, size: 0, factor: 1, edit dst: spare.as_mut_slice())!=27: return false
+	if exact[22]!=6 or exact.as_slice().read_u32_le(23)!=0 or spare[27]!=255: return false
+	return base_compare(a: exact.as_slice(), b: spare.as_slice().take(27))==0
+
+pub fn test_unknown_before_arguments() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	if duo_answer(s: b"keyboardRows", argc: 1, edit dst: b.as_mut_slice())!=-3: return false
+	if duo_answer(s: b"keyboardrows", argc: 1, edit dst: b.as_mut_slice())!=-2: return false
+	return duo_answer(s: b"keyboardrows", argc: 0, edit dst: b.as_mut_slice())==-2

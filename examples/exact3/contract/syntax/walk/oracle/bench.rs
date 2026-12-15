@@ -17,11 +17,8 @@ fn time(iterations: usize, mut call: impl FnMut() -> u32) -> u128 {
 fn main() {
     let file = parse(&std::fs::read_to_string("case0").unwrap()).unwrap();
     let nodes = &file.components[0].view;
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.nodes(nodes);
+    let mut p = Shared::default();
+    let root = p.deep_nodes(nodes);
     let d = &p.d;
     let mut stack = vec![0; d.rows.len() / 4];
     let mut dst = stack.clone();
@@ -56,11 +53,8 @@ fn main() {
             .fold(0, |h, &i| fold(h, lines[i as usize]))
     };
     let projected = || {
-        let mut p = Shared {
-            deep: true,
-            ..Default::default()
-        };
-        let root = p.nodes(black_box(nodes));
+        let mut p = Shared::default();
+        let root = p.deep_nodes(black_box(nodes));
         let out =
             p.d.collect(5, root)
                 .iter()

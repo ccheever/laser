@@ -640,3 +640,85 @@ The sort run overlapped the archive manifest scan. A repository
 check overlapped the frame build and ended before timed frames.
 Every integrated interval included zero. Peak RSS rose by 80 to
 128 KiB across the four workloads.
+
+## Third audit and compiler 335a4d45
+
+[observed] A native call and a read of its result are insufficient
+evidence of substitution. In the reviewer's F2 edit, black_box kept
+the call and all the inputs. Both counters stayed unchanged. Injecting
+a different colour *after* the call exposed the returned Rust value.
+The experiment in [the response](AUDIT-RESPONSE.md) now backs the
+MIR check with a test of what reaches the caller. The normal binding
+has no substitution and neither benchmark includes it.
+
+[observed] The arithmetic profile is part of the atlas interface.
+Plain rustc -O wraps the byte product. The pinned game workspace
+enables overflow checks even under Cargo release. I used the original
+methods and a common refusal sink in all three configurations. The
+reported input also crosses the linked Cargo release boundary.
+Supplying the mode costs one boolean at the constructor, flat planner
+and fill, and colour lookup. The constructor uses one u64 output
+word for the expected byte count. Glyph image validation always uses
+checked multiplication. The two APIs require different outcomes on
+the same dimensions. New guards cover a full 128-byte layout, the
+129th byte, image overflow, invalid cell precedence and the last
+representable four-byte pixel in a u32 window.
+
+[observed] The borrowed row representation removed two conversions
+from every custom layout. Each prepared glyph uses eight u32 words
+and each kerning pair uses three. Rust retains two boxed slices per
+set. The previous layout reconstructed both temporary vectors for
+each call. The new representation keeps the arrays supplied to K
+during preparation and reuses them by shared borrow. This saves the
+two nonempty temporary allocations and their copies by inspection.
+The frame comparison below does not isolate that saving. Calls still
+cross the scalar and slice ABI. Registered callbacks, scoped reports
+and render ids outlive internal K loans. The negative probes and the
+remaining work are listed in [the blockers](BLOCKERS.md).
+
+[observed] A three-word page cursor selects the fixture and alternates
+between the target and resolved frame of each pair. K calculates the
+next byte extent and writes a length-prefixed frame to the lent tail.
+Only a final cursor can request page publication. The host retains
+the frame objects, calls the GPU encoder and reserves the output.
+This adds no heap allocation inside K. The external fixture, encoded
+vectors and outer packet still consume host memory.
+
+[observed] The new [sort samples](oracle/order-round3.csv) share the
+65,536-byte input and eight-byte accumulator. The three medians for
+524,288 calls were 786,208 ns for optimized Rust, 776,750 ns for K
+and 786,542 ns for repeated Rust. All 21 triples returned the same
+digest. K's paired change was −0.59% [−1.24%, +11.99%]. The control
+gave +0.03% [−0.13%, +0.13%]. The 95% intervals use 5,000 bootstrap
+resamples of paired ratios with seed 2031. The run overlapped the
+clean check. Neither loop allocates per call. Both use forced call
+boundaries. Shipping Rust can inline.
+
+### Integrated frames on 335a4d45
+
+[observed] The [84 paired triples](oracle/frames-round3.csv) used the
+pinned game release profile, identical fixtures, three warmup triples
+and 21 recorded triples per workload. Each process ran 10,000 warm
+CPU frames. The comparison excludes setup, packet encoding and device
+submission from time. Peak RSS includes them where present. The original
+Rust executable was 2,712,864 bytes and the uninstrumented mixed one
+2,846,720 bytes. The outputs matched byte for byte, including warmups.
+Time columns are median ns per frame. Percentage columns give paired
+medians and 95% intervals with the same resampling rule as sort.
+Positive values mean slower execution.
+
+| Workload | Rust | Mixed | Rust repeat | Mixed vs Rust | Repeat vs Rust | Peak RSS KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 245.22 | 264.76 | 261.24 | +7.62% [−0.47%, +15.58%] | +3.28% [+0.47%, +9.18%] | 4,032 / 4,096 / 4,048 |
+| 16,384 particles | 966.46 | 946.77 | 910.83 | −5.82% [−13.01%, +21.39%] | −4.14% [−20.55%, +6.83%] | 4,592 / 4,640 / 4,592 |
+| Lantern 50 | 1,721.44 | 1,594.00 | 1,535.23 | −0.86% [−13.59%, +10.74%] | −1.23% [−13.14%, +3.97%] | 7,232 / 7,216 / 7,248 |
+| Lantern 80 | 1,764.36 | 1,851.64 | 1,984.58 | +4.82% [−7.14%, +32.82%] | +3.20% [−4.04%, +19.85%] | 7,280 / 7,264 / 7,296 |
+
+[decision] Keep shipping Rust. All four mixed intervals include zero.
+The repeat itself drifted by +3.28% on empty frames. Median peak RSS
+changed by −16 to +64 KiB. No other benchmark or build from this lane
+ran during timed frames. The machine was shared. The comparison still
+includes Rust storage and callbacks. The next performance pass should
+measure the time in ABI calls and record publication before changing
+the batching strategy. The data do not justify relaxing ownership or
+bounds checks.

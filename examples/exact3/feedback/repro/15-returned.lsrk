@@ -1,0 +1,6 @@
+fn apply(x: u32, accept: fn(u32) -> bool) -> fn(u32) -> bool:
+	return accept
+fn even(x: u32) -> bool:
+	return (x&1)==0
+pub fn test_even() -> bool:
+	return apply(2, even) and not apply(1, even)

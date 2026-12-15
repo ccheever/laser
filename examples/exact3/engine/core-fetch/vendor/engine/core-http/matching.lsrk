@@ -190,10 +190,13 @@ const HTTP_STALE: u32=31
 @export_abi
 pub fn http_slot(present: bool, slot, generation: u32, edit s: Slice[u32], edit ids: Slice[u64]) -> bool:
 	let i=s[11]
-	if not present or i>=ids.len or i>=s[13] or s[12]==0:
+	if not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0:
 		s[12]=HTTP_STALE
 		return false
-	ids[i]=(as_u64(slot)<<32)|as_u64(generation)
+	// Before the first paid queue request only the cursor head is live.
+	var at=i
+	if ids.len==1: at=0
+	ids[at]=(as_u64(slot)<<32)|as_u64(generation)
 	s[11]=i+1
 	return true
 

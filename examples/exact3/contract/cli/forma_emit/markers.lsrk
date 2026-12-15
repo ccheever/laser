@@ -1,0 +1,160 @@
+const CLI_FE_NONE: u32=0xffffffff
+const CLI_FE_END: Slice[u8]=b"// forma:end"
+
+record CliFeLine:
+	end: u32
+	next: u32
+
+// Rust lines strips CR only when it was followed by LF.
+fn cli_fe_line(s: Slice[u8], at: u32) -> CliFeLine:
+	for i in at..<s.len:
+		if s[i]==10:
+			if i>at and s[i-1]==13: return CliFeLine(end: i-1, next: i+1)
+			return CliFeLine(end: i, next: i+1)
+	return CliFeLine(end: s.len, next: s.len)
+
+fn cli_fe_line_number(edit dst: Slice[u8], line: u32) -> i64:
+	facets fuel
+	let p=base_padded(x: as_u64(line), hex: false, upper: false, width: 0, at: 0, edit dst:)
+	return cli_fe_put(edit dst:, p:, s: b"\n")
+
+@export_abi
+pub fn cli_fe_without(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or s.read_u32_le(0)!=2: return -2
+	let base=s.tail(cli_fe_start(s:, i: 0)).take(cli_fe_size(s:, i: 0))
+	let marker=s.tail(cli_fe_start(s:, i: 1))
+	var open=CLI_FE_NONE
+	var close=CLI_FE_NONE
+	var at: u32=0
+	var index: u32=0
+	while at<base.len:
+		let span=cli_fe_line(s: base, at:)
+		let line=base.tail(at).take(span.end-at)
+		let trim=cli_fe_trim(line)
+		let word=line.tail(trim.start).take(trim.end-trim.start)
+		if open==CLI_FE_NONE and cli_fe_eq(a: word, b: marker): open=index
+		if open!=CLI_FE_NONE and cli_fe_eq(a: word, b: CLI_FE_END):
+			close=index
+			break
+		index+=1
+		at=span.next
+	var p: i64=0
+	if open==CLI_FE_NONE:
+		p=cli_fe_put(edit dst:, p:, s: b"N\n")
+		p=cli_fe_put(edit dst:, p:, s: base)
+		return p
+	if close==CLI_FE_NONE:
+		p=cli_fe_put(edit dst:, p:, s: b"E\x60")
+		p=cli_fe_put(edit dst:, p:, s: marker)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 has no \x60")
+		p=cli_fe_put(edit dst:, p:, s: CLI_FE_END)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 after it: mend the markers, then import")
+		return p
+	p=cli_fe_line_number(edit dst:, line: open)
+	at=0
+	index=0
+	var any=false
+	while at<base.len:
+		let span=cli_fe_line(s: base, at:)
+		if index<open or index>close:
+			let line=base.tail(at).take(span.end-at)
+			p=cli_fe_put(edit dst:, p:, s: line)
+			p=cli_fe_put(edit dst:, p:, s: b"\n")
+			any=true
+		at=span.next
+		index+=1
+	if not any:
+		p=cli_fe_put(edit dst:, p:, s: b"\n")
+	return p
+
+fn cli_fe_indent(edit dst: Slice[u8], p: i64, n: u32) -> i64:
+	if p<0: return p
+	let at=as_u32(p)
+	if n>dst.len-at: return -1
+	for i in 0..<n:
+		dst[at+i]=32
+	return p+as_i64(n)
+
+fn cli_fe_block(edit dst: Slice[u8], p0: i64, s: Slice[u8], indent: u32) -> i64:
+	facets fuel
+	var p=p0
+	p=cli_fe_indent(edit dst:, p:, n: indent)
+	p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: false)
+	p=cli_fe_put(edit dst:, p:, s: b"\n")
+	var i: u32=2
+	while i<s.read_u32_le(0):
+		p=cli_fe_indent(edit dst:, p:, n: indent)
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: false)
+		p=cli_fe_put(edit dst:, p:, s: b" = ")
+		p=cli_fe_write(edit dst:, p:, s:, i: i+1, quote: false)
+		if cli_fe_size(s:, i: i+2)>0:
+			p=cli_fe_put(edit dst:, p:, s: b"  scheme=fixed")
+		p=cli_fe_put(edit dst:, p:, s: b"\n")
+		i+=3
+	p=cli_fe_indent(edit dst:, p:, n: indent)
+	p=cli_fe_put(edit dst:, p:, s: CLI_FE_END)
+	p=cli_fe_put(edit dst:, p:, s: b"\n")
+	return p
+
+// First pass finds insertion line and indentation. Second pass writes
+// the normalized base once. Nothing is published until both succeed.
+@export_abi
+pub fn cli_fe_render_css(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	let count=s.read_u32_le(0)
+	if count<2 or (count-2)%3!=0: return -2
+	let base=s.tail(cli_fe_start(s:, i: 0)).take(cli_fe_size(s:, i: 0))
+	var insert=s.read_u32_le(4)
+	var indent: u32=2
+	var theme=CLI_FE_NONE
+	var inside=false
+	var measured=false
+	var last: u32=0
+	var at: u32=0
+	var index: u32=0
+	while at<base.len:
+		let span=cli_fe_line(s: base, at:)
+		let line=base.tail(at).take(span.end-at)
+		let trim=cli_fe_trim(line)
+		if trim.end>trim.start:
+			last=index+1
+			if inside:
+				if line[0]!=32:
+					inside=false
+				else:
+					if not measured: indent=trim.start
+					measured=true
+					theme=last
+			if theme==CLI_FE_NONE and cli_fe_eq(a: line.take(trim.end), b: b"theme"):
+				inside=true
+				theme=last
+		at=span.next
+		index+=1
+	let append_theme=insert==CLI_FE_NONE and theme==CLI_FE_NONE
+	if insert==CLI_FE_NONE:
+		insert=theme
+		if append_theme:
+			if last>0xfffffffb: return -3
+			insert=last+2
+	if not append_theme and insert>index: return -2
+	if insert>0xfffffffd: return -3
+	var p=cli_fe_line_number(edit dst:, line: insert+2)
+	at=0
+	index=0
+	while at<base.len:
+		if append_theme and index==last: break
+		if index==insert:
+			p=cli_fe_block(edit dst:, p0: p, s:, indent:)
+		let span=cli_fe_line(s: base, at:)
+		let line=base.tail(at).take(span.end-at)
+		p=cli_fe_put(edit dst:, p:, s: line)
+		p=cli_fe_put(edit dst:, p:, s: b"\n")
+		at=span.next
+		index+=1
+	if append_theme:
+		p=cli_fe_put(edit dst:, p:, s: b"\ntheme\n")
+	if append_theme or index==insert:
+		p=cli_fe_block(edit dst:, p0: p, s:, indent:)
+	return p

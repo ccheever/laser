@@ -1,12 +1,19 @@
 {
   "shared": "laser check group.lsrk (sibling types.lsrk)",
   "wasm_suite": {
+    "tools_on_path": {
+      "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+      "wasm-ld": "Homebrew LLD 21.1.8",
+      "node": "v24.20.0"
+    },
+    "source_sha256": "88e75c3e5adc72c5ec6c82fa66a5ed9c923d1e5f5e2a0ddbcda0f96a2c81c2fe",
+    "wasm_sha256": "21d56b65f66b237b4cad482d2b812f18cec188de01398c8136327b91786f3c96",
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
     "run": "node oracle/wasm-tests.mjs replay.wasm <count>",
-    "passed": 226,
-    "bytes": 529680
+    "passed": 228,
+    "bytes": 530797
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin arm64",
@@ -19,7 +26,7 @@
     "vectors": 284,
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 226,
+    "passed": 228,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -29,7 +36,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 21371.181
+    "elapsed_ms": 16866.21
   },
   "range_sweep": {
     "output": "1000000 cases, 227385 shifts\n",
@@ -50,6 +57,21 @@
     "paint": "cargo test --offline --locked -p exact-static-web --lib web_edits_capture",
     "range_vectors": 101,
     "paint_vectors": 183
+  },
+  "gate_tests": {
+    "accepted": [
+      "clean",
+      "reproduced"
+    ],
+    "rejected": [
+      "no stock result",
+      "changed panic",
+      "new failure",
+      "crash",
+      "lost target",
+      "same location with different message",
+      "scoped failure"
+    ]
   },
   "integration": {
     "linked-scoped": {
@@ -192,7 +214,8 @@
       "comparison": {
         "only_linked": [],
         "only_stock": [],
-        "different_locations": []
+        "different_locations": [],
+        "different_messages": []
       }
     },
     "stock-web": {
@@ -285,9 +308,19 @@
       "comparison": {
         "only_linked": [],
         "only_stock": [],
-        "different_locations": []
+        "different_locations": [],
+        "different_messages": []
       }
     }
+  },
+  "integration_gate": {
+    "passed": true,
+    "errors": [],
+    "reproduced_failures": {
+      "routes": 6,
+      "web": 50
+    },
+    "rung3": false
   },
   "feed": {
     "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --exact tokens::feed_probe::repeat_feed_shadow",
@@ -380,9 +413,10 @@
   "semantic_mutations": {
     "command": "laser test seeded.lsrk --json per oracle/targeted.py",
     "failed_tests_by_seed": {
+      "token_policy": 1,
       "coalesce": 1,
       "unique_readers": 2,
-      "render": 1,
+      "render": 2,
       "delta": 1,
       "code": 2,
       "account": 4,
@@ -393,7 +427,7 @@
       "selector": 18,
       "shift_key": 1
     },
-    "refused": 12
+    "refused": 13
   },
   "mutations": {
     "omission": {
@@ -438,9 +472,5 @@
       "refused": 40,
       "equivalent": 0
     }
-  },
-  "run_notes": [
-    "The first concurrent mutation sweep stopped at an unchanged-copy failure. The corrected sweep was run separately on all seven production files. Omission, paint_edit and proof were sampled again with added tests.",
-    "The final replay and wasm_suite include the extra guard tests. The semantic seeds ran with both the earlier 224-test suite and the final tests. Counts are for the final suite. The production program was byte-identical."
-  ]
+  }
 }

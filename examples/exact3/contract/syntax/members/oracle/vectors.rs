@@ -62,6 +62,17 @@ fn methods(inputs: &mut BTreeSet<String>) {
             inputs.insert(format!("form\t{}\t{n}\t{recv}", hex(name)));
         }
     }
+    for name in ["foo", "trim", "length"] {
+        for i in [
+            1u64 << 32,
+            (1u64 << 32) + 1,
+            1u64 << 63,
+            u64::MAX - 1,
+            u64::MAX,
+        ] {
+            inputs.insert(format!("arg\t{}\t{i}", hex(name)));
+        }
+    }
     let mut seed = 73u32;
     for _ in 0..48 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -303,13 +314,12 @@ fn main() {
                 };
                 members::splice(&mut Component::default(), cut, Component::default());
             }
-            "oversize" => {
-                let _ = argument("trim", (u32::MAX as usize) + 1);
-            }
             _ => unreachable!(),
         }
         return;
     }
+    #[cfg(trace)]
+    members_ffi::begin_trace();
     let mut inputs = std::fs::read_to_string("inputs.tsv")
         .unwrap()
         .lines()
@@ -360,6 +370,12 @@ fn main() {
     for s in inputs {
         diagnostic(&s);
     }
+    #[cfg(trace)]
+    std::fs::write(
+        std::env::var("CS_ROUTES").unwrap(),
+        members_ffi::end_trace().join("\n"),
+    )
+    .unwrap();
 }
 mod edits;
 #[path = "adapter/view.rs"]

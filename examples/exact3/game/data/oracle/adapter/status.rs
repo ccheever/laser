@@ -1,11 +1,25 @@
 pub(crate) fn status(r: gd_ffi::GDReader) -> Result<(), DecodeError> {
+    status_at(r, 0)
+}
+
+pub(crate) fn window(bytes: &[u8]) -> Result<&[u8], DecodeError> {
+    if !gd_ffi::gd_limit(bytes.len() as u64).unwrap() {
+        return Err(DecodeError::TooLong {
+            capacity: u32::MAX as usize,
+            len: bytes.len(),
+        });
+    }
+    Ok(bytes)
+}
+
+pub(crate) fn status_at(r: gd_ffi::GDReader, start: usize) -> Result<(), DecodeError> {
     use DecodeError::*;
     let (ty, tag, at) = (r.ty, r.tag, r.at as usize);
     Err(match r.code {
         0 => return Ok(()),
-        1 => End { at },
+        1 => End { at: start + at },
         2 => Invalid {
-            at,
+            at: start + at,
             what: match r.why {
                 1 => "a bool",
                 2 => "a length within the bytes",

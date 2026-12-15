@@ -81,7 +81,10 @@ fn generate<'a>(
         _ => unreachable!(),
     };
     assert_eq!(
-        (a >> 32, &out[..a as u32 as usize]),
+        (
+            a >> 32,
+            &out[..usize::try_from(a & u64::from(u32::MAX)).unwrap()]
+        ),
         (tag, msg.as_bytes()),
         "case {i} {mime:?}"
     );

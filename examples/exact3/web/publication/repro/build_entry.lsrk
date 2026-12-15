@@ -1,0 +1,5 @@
+from "types.lsrk" import WebPrepared, WebMeasure
+
+// Publication consumes an outcome handle once, after staged delivery.
+pub fn web_publication_need_output(destination: u32, draft: WebPrepared, measure: WebMeasure) -> u32:
+	return web_output_write(destination:, draft:, measure:)

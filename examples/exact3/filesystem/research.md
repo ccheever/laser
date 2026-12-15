@@ -190,7 +190,7 @@ failed with K. The additional K failure was
 It passed in the first paired run and failed in an earlier stock run
 (scratch/stock-dep.log). The cause remains unresolved.
 
-## Current run
+## Earlier run on 91ed8193
 
 [observed] The branch fast-forward to 0b618a2e6 included the compiler
 sources for Update 4. Neither SILENT-FINDINGS nor STALE-BASE listed
@@ -300,7 +300,7 @@ same separate temporary directory under LASER_CACHE_DIR. Bindings
 and archives use FS_BUILD_DIR irrespective of the test temporary path.
 
 
-## Final integrated comparison
+## Earlier integration on 91ed8193
 
 [observed] The branch merge d25442609 contains the Update 5 compiler.
 The crates tree matches the pin and the merge left the filesystem
@@ -316,3 +316,155 @@ exactly. The 10 ms write test measured 13.149619 ms with K and
 The 110 dependent library tests passed on each backend. The failure
 names and commands are in evidence.json. Rung 3 requires the whole
 dependent package to pass. The evidence stops at rung 2.
+
+## Response to the independent audit
+
+[observed] The review found no wrong output on completed inputs. It
+timed out at 300 seconds on 4,000 flat names. The old visitor replayed
+the entire log, reconstructed a sorted prefix by shifting offsets and
+scanned each growing object again. K now owns a persistent traversal
+cursor with return indices, pending leaf, completion position, held
+directory chain and unpublished output nodes. It builds each sorted
+stream with a heap in a local arena and saves the ordered offsets in
+the byte store. A K continuation advances reads and enumeration
+without starting the enclosing call over on each chunk. Sorted keys
+can append directly to a JSON object.
+
+[observed] The inventory path now stores its eight SHA-256 words,
+pending block and a single 64 KiB read window in the loan. The byte
+total is u64. The final hash overwrites the same region after close.
+The recorder saves a completion position with each inventory write so
+the replay can run K before the next write. Storing only the finished
+digest in a receipt would have tested the host instead of the K hash.
+
+[observed] While checking the replacement reader I found that I had
+copied the interrupted-read retry from the read-to-end entry. Inventory
+uses File::read with error propagation. Adding an interrupted completion
+produced this failure before the correction.
+
+~~~
+  FAIL test_fs_inventory_interrupted: pilot=Ok(0) arm1=`test_fs_inventory_interrupted 0 0` arm2=`test_fs_inventory_interrupted 0 0`
+~~~
+
+[observed] A synthetic interrupted inventory now returns errno 4 after
+closing the file. The ordinary reader retries at the same offset and
+propagates errno 5. The mkdir and size probes exercise 17 versus 18
+and the two sides of the signed file size limit. Synthetic span headers
+exercise a sum of 2³² without allocating 4 GiB. See the
+[audit response](AUDIT-RESPONSE.md) for the controls and test names.
+
+### Scale after the traversal change
+
+[observed] Fresh processes, one measurement each in seconds on the
+shared Linux machine. The sizes are directory entries for the first
+eight samples and bytes for the final three. Both status and bytes
+must match. The full set is in evidence.json.
+
+| Operation | Size | Rust | K |
+|---|---:|---:|---:|
+| names | 500 | 0.0041 | 0.0055 |
+| inventory | 500 | 0.0077 | 0.0159 |
+| names | 1,000 | 0.0044 | 0.0065 |
+| inventory | 1,000 | 0.0130 | 0.0333 |
+| names | 2,000 | 0.0121 | 0.0177 |
+| inventory | 2,000 | 0.0372 | 0.0645 |
+| names | 4,000 | 0.0209 | 0.0437 |
+| inventory | 4,000 | 0.0705 | 0.1123 |
+| get | 16,777,216 | 0.1410 | 0.1410 |
+| inventory | 16,777,216 | 0.0155 | 0.1090 |
+| inventory | 4,294,967,297 | 4.7727 | 33.9344 |
+
+[observed] The wide sparse file ended with a single X byte. Its
+inventory count and digest agreed with stock. In a separate run before
+the interrupted-read correction, GNU time reported 3,072 KiB peak
+RSS for K and 1,536 KiB for Rust. The response was
+
+~~~
+{"value":{"data":{"bytes":4294967297,"sha256":"e6ab574adf6fe3c4b9c3c95e47b31765f1794a69f3599ce15306cbc2b9316989"}}}
+~~~
+
+[observed] I separately ran the optimized CLI pair at 176524931
+on one random file per size. Each process wrote to a pipe. I compared
+the SHA-256 digest of the complete output stream, including the final
+newline. Wall seconds and peak RSS in KiB came from GNU time. The
+original audit measured 35.32 seconds and 1.57 GB for a 256 MiB K
+read on the older implementation. The samples were taken at different
+times and machine loads.
+
+| Input MiB | Rust s | K s | Rust KiB | K KiB |
+|---|---:|---:|---:|---:|
+| 16 | 0.23 | 0.16 | 44,252 | 33,024 |
+| 64 | 0.59 | 0.48 | 174,940 | 89,088 |
+| 256 | 2.35 | 2.24 | 698,424 | 393,984 |
+
+[inferred] Each completed directory costs O(n log n) comparisons. A
+request can still replay its initial path, arguments and lock checks.
+Explicit path lists and copy publication can replay earlier work.
+Out-of-order JSON insertions can still cost quadratic time. Inventory
+retains a log row per kernel call and one result per file. Frames and
+directory names remain allocated until request completion. A single
+Rust Vec and a fully materialized request or result may exceed the
+u32 slice limit. The directory and CLI rows remain partial.
+
+### Update 6 checks
+
+[observed] A local sparse clone of f3f06defe contained the filesystem
+crate and the published base. The check was launched from outside
+the checkout. A separate empty-cache build used only K sources,
+the source order and the joiner, with RUST_TREE and EXACT3_BASE unset.
+The joined code matched byte for byte and the compiler emitted the
+same verification hash. The current compiler accepts public nested
+record imports and edit loans. The join still selects private helpers
+and fixed-array digest operations from the unmodified snapshot.
+
+[observed] The first Wasm link on Clang 18.1.3 failed with
+`undefined symbol: memmove` for repeated checkpoint copies. I
+stopped that run after the process comparison. The compiler wrapper
+requests bulk memory so that overlapping moves lower to memory.copy.
+The independently rerun Wasm module had no imports. The native
+and Wasm counts below include private probes.
+
+* Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039, rustc 1.100.1 (20ddd0171 2026-11-25).
+* Native hash `22643a9023441ad2c55c817b8479964a6498e1af3f7920a31e87d5dc1e3bd552`.
+* Native Lean approved 1,710 of 2,335 sites. The 625 residual checks stay enabled.
+* Wasm Lean approved 1,724 of 2,381 sites. Node passed 46 private tests and 178 receipts.
+
+[observed] The native differential passed 224 tests on optimized, forced-check
+sanitizer and Pilot builds. K matched 846 process executions and
+21 scale cases. Each generated decoder entry matched on
+1,000,000 inputs including errors. The refusals numbered
+615,549 for JSON, 689,280 for indexes and 448,258 for Base64.
+The check covered 5 distinct racing inputs on stable fixtures.
+
+All 30 named mutations failed the targeted tests. Of
+480 kmutate edits across 13 implementation files, 469 were refused
+and 11 were equivalent with zero timeouts. Four previously
+sampled equivalences were rerun separately. The live adapter passed
+19 tests, including 18 unmodified tests. All 18 public trace observations
+matched. The gate observed 22 K entries and rejected 23 bypasses,
+including the exact Rust visitor substitution.
+
+The contract package passed 2,274 tests with K and 2,275 with
+stock Rust. K failed 117 and ignored 4. Stock failed 116 and ignored
+4. The runs shared 116 failing test names.
+In the full pair, only the adapter failed `forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The full check returned 1. Both dependent invocations exited 101.
+The failing names, commands, compiler identity and counts are recorded
+in evidence.json. Rung 3 remains blocked.
+
+[observed] The sole difference in the full pair was the 10 ms Forma CPU budget
+at contract/cli/tests/it/forma_rows_check.rs line 478. The adapter
+run reported 11.914777 ms. I reran just that test with stock first,
+then restored the adapter through the integration script. Both
+isolated invocations exited 101. Stock took 11.466694 ms and the
+adapter took 12.108316 ms. The integration control observed 22 K
+entries. The isolated adapter test recorded zero completed calls
+through those entries. Its timed body parses a design and checks
+102 in-memory rows. The timing failure reproduces on stock and
+remains in the recorded full comparison.
+
+```bash
+cargo test --offline --locked -p contract --test it \
+  forma_rows_check::a_worst_case_write_is_checked_within_the_budget \
+  -- --exact --test-threads=1
+```

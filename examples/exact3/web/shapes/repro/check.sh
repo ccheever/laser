@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export TMPDIR="$CARGO_TARGET_DIR/shapes-repro"
 mkdir -p "$TMPDIR"
 cp vendor/base/*.lsrk ../types.lsrk ../sanitize/vendor/contract/{shared,url}.lsrk "$TMPDIR/"
@@ -15,7 +17,7 @@ cp vendor/base/*.lsrk ../types.lsrk ../sanitize/vendor/contract/{shared,url}.lsr
 "$LASER" test "$TMPDIR/repro.lsrk" --json
 # Resolve the pinned URL crate using Cargo's reported artifacts.
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_DIR="$TMPDIR/target"
-cargo build --offline --locked --manifest-path "${RUST_TREE:-$LANE_ROOT/rust}/Cargo.toml" \
+cargo build --offline --locked --manifest-path "$RUST_TREE/Cargo.toml" \
     -p url --message-format=json > "$TMPDIR/build.jsonl"
 python3 -B - <<'PY'
 import json,os,subprocess

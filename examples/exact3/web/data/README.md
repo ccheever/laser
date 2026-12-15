@@ -41,29 +41,41 @@ The table above describes destinations. The five source files are partial.
 The following interfaces are in the joined production build.
 
 * count.lsrk recognizes the canonical module and counts UTF-16 code units.
+  It checks literal resource ownership, signatures, arguments and reads.
   entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
   builds the request, maintains the serialized-key cache and checks
-  record orders. fold.lsrk maps retained indices and rewrites reads.
+  record orders and wire values. The adapter delegates canonical value
+  validation to the plan group’s value readers through evaluate.lsrk.
+  fold.lsrk maps retained indices and rewrites reads.
   The facts join handles baked guard edits and list-limit diagnostics.
-  The adapter still owns the plan view, selected name set, typed values,
+  registry.lsrk builds the selected names and answer type map in an
+  arena, emits typed spans, and stores wire answers in request order.
+  Rust recreates the public BTreeSet from selected plan loans. The
+  adapter still owns the plan view, out-of-wire callback objects,
   settlement calls and builder. The three entry operations consume
   different projections. They do not yet form a complete entry owner.
 * selection.lsrk checks resource and page membership. esm.lsrk owns
-  forbidden names, module size, availability and overlapping edits.
+  forbidden names, the extra-byte read limit, import and path decisions,
+  bundling mode, availability and overlapping edits.
   assets.lsrk frames hashes and emits asset paths. arguments.lsrk,
   runtime.lsrk and wire.lsrk encode arguments, rows, JS and hooks. Rust
   keeps source lookup, expression lowering, the OXC graph, file reads,
   local bundling, attachments and the module and asset maps.
 * protocol.lsrk selects the evaluator and checks its response frame.
-  types_check.lsrk selects checker outcomes and computes messages and
-  ranges. Rust keeps the toolchain, process, refusal object codec,
-  declaration provider, diagnostic metadata and source map lookups.
+  It reads the usual Refusal object. Rust still handles compatibility
+  cases and serde_json errors. types_check.lsrk selects the source plan,
+  names and checker outcomes and computes messages and ranges. Rust
+  keeps the toolchain, plan codec, process execution, declaration
+  provider, checker, diagnostic metadata and source map lookups.
+* requests.lsrk controls the checker, evaluator and module read jobs.
+  Each host completion must match the epoch, serial and operation in
+  the private job. Rust retains the file, process and checker handles.
 
 The byte writers return a length, -1 for capacity, -2 for bad UTF-8
 or -3 for an invalid descriptor. The read decoder instead returns
 -2 minus the bad PC. A caller discards scratch on failure. Each entry
 attempt owns its K arenas. Inputs and span tables last one call. The
-caller owns the destination, cache storage and backing answer values.
+caller lends the destination and cache buffers and retains opaque values.
 The host boundary passes scalars and slices. The adapter applies only
 to a disposable scratch copy and checks the original test files.
 
@@ -90,9 +102,9 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 448 lines.
-The other Rust harness files total 240 lines. The wasm runner is 14
-lines. The 828 lines of Python stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 631 lines.
+The other Rust harness files total 657 lines. The wasm runner is 14
+lines. The 944 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -106,9 +118,10 @@ traced names with the test declarations in the original file. It also
 records a SHA-256 hash of the library for the integration run.
 
 For separate phases, run python3 -B oracle/harvest.py, ./check.sh vectors,
-python3 -B oracle/limits.py,
+python3 -B oracle/limits.py, python3 -B oracle/bypass.py,
 ./check.sh mutations and python3 -B oracle/suite.py in that order. Run
-python3 -B oracle/reference.py for the stock authored-data comparison.
+python3 -B oracle/reference.py for the stock authored-data and app-data
+comparisons.
 ./check.sh collect combines the scratch phase reports into evidence.json.
 Use one unchanged checkout and one target directory for those phases.
 The benchmark has a separate scratch directory to preserve replay inputs.
@@ -116,5 +129,5 @@ The --scope option on suite.py runs the lane, library and dependent
 tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
-check.sh adds 18 shell lines. The private K tests currently have 329
+check.sh adds 18 shell lines. The private K tests currently have 582
 lines. None of those files count toward source ownership.

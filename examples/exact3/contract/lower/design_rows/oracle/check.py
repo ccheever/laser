@@ -1,0 +1,81 @@
+from pathlib import Path
+import hashlib, json, os, platform, re, shutil, subprocess, sys
+from overlay import harvest, here
+from replay import emit
+
+root=here.parent
+parent=Path(os.environ.get('DR_PARENT',root.parent))
+sys.path.insert(0,str(parent/'oracle'))
+from join import library,joined,import_records
+from deps import deps
+from tool_identity import identity, require_unchanged
+env=os.environ
+laser=env['LASER']
+target=Path(env['CARGO_TARGET_DIR']).resolve()
+work=target/'design_rows'
+work.mkdir(exist_ok=True,parents=True)
+env['TMPDIR']=str(work)
+tree=Path(env['RUST_TREE']).resolve()
+commands=[]
+initial=identity()
+def run(*args,cwd=work):
+    args=list(map(str,args))
+    commands.append(' '.join(args).replace(str(work),'$WORK').replace(laser,'$LASER'))
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (cwd/f'log{len(commands)}' if 'KMUTATE_ROOT' in env else work/f'log{len(commands)}').write_text(p.stdout)
+    if p.returncode:
+        print(p.stdout[-4000:])
+        sys.exit(f'{commands[-1]} returned {p.returncode}')
+    return p.stdout
+
+def source():
+    inputs=[root/f for f in (root/'sources.txt').read_text().splitlines()]
+    return import_records(library(extra=['number','table'])+'\n'+deps()+'\n'+'\n'.join(joined(f).expandtabs(2) for f in inputs))
+def digest(data):
+    return hashlib.sha256(data.encode()).hexdigest()
+
+def oracle():
+    ref=target/'dr_ref'
+    harvest(ref,tree)
+    raw=work/'vectors.jsonl'
+    raw.unlink(missing_ok=True)
+    env['DESIGN_VECTORS']=str(raw)
+    run('cargo','test','--offline','--locked','-p','contract-lower','--lib','harvest_design_rows',cwd=ref)
+    return raw.read_text()
+
+def main():
+    shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
+    k=source()
+    (work/'rows.lsrk').write_text(k)
+    if sys.argv[1:]==['bench']:
+        from bench import bench
+        run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
+        return bench(run,tree,target,work,here)
+    committed=here/'vectors.jsonl'
+    data=oracle()
+    if sys.argv[1:]==['harvest']: committed.write_text(data)
+    assert data==committed.read_text(),'Rust results drifted'
+    tests=emit(k,data)+'\n'+(here/'negative.lsrk').read_text()
+    count=tests.count('pub fn test_cl_design_rows_')
+    (work/'suite.lsrk').write_text(k+tests)
+    verified=run(laser,'verify','rows.lsrk','--lean')
+    good,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verified).groups())
+    print('Lean',good,total,flush=True)
+    run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
+    parity=run(laser,'test','suite.lsrk','--pilot-fuel','200000000')
+    print(parity,flush=True)
+    all_tests=count+len(re.findall(r'^(?:pub )?fn test_',k,re.M))
+    assert f'{all_tests}/{all_tests} passed' in parity and '3-arm parity' in parity and count
+    run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
+    shutil.copyfile(here/'wasm.js',work/'wasm.js')
+    print(run('node','wasm.js',count))
+    from overlay import integrated
+    counts=integrated(run,work,target,tree)
+    report=dict(initial,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
+        rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
+        rung2=dict(vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
+        commands=commands)
+    require_unchanged(initial,'design rows')
+    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if __name__=='__main__': main()

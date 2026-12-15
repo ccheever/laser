@@ -33,6 +33,8 @@ fn os_contract_heap(edit h:Arena[u32]) -> u32:
 	if os_equiv(h:,a:u,b:v): return 11
 	let _=os_add(edit h:,v:,x:ab)
 	if os_equiv(h:,a:u,b:v): return 12
+	if os_remove(edit h:,v:,i:1,swap:false)!=ab: return 14
+	if os_at(h:,v:,i:1)!=0 or os_at(h:,v:,i:0)!=no: return 15
 	return 0
 
 fn os_contract_keys(edit h:Arena[u32]) -> u32:
@@ -146,22 +148,45 @@ fn os_contract_slots(edit h:Arena[u32]) -> u32:
 	if h[OS_RELEASE]!=1: return 7
 	return 0
 
+fn os_notebook_fixture(edit h:Arena[u32],app,name,field,ops,flags:u32) -> bool:
+	let order=os_vec(edit h:,tag:0)
+	for i in 0..<4:
+		let _=os_add(edit h:,v:order,x:0)
+	let _=os_add(edit h:,v:order,x:1)
+	let fields=os_vec(edit h:,tag:0)
+	let f=os_pack(edit h:,a:field,b:1-(flags&1),c:0,d:0)
+	let _=os_add(edit h:,v:fields,x:f)
+	let resources=os_vec(edit h:,tag:0)
+	let other=os_text(edit h:,s:b"exactTimu")
+	let _=os_add(edit h:,v:resources,x:other)
+	if flags>=2:
+		let clock=os_text(edit h:,s:b"exactTime")
+		let _=os_add(edit h:,v:resources,x:clock)
+	let view=os_pack(edit h:,a:order,b:0,c:resources,d:0)
+	return os_notebook(h:,app:,name:,fields:,ops:,view:)
+
 fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 	let app=os_text(edit h:,s:b"com.exact.notebook")
 	let name=os_text(edit h:,s:b"notes")
 	let field=os_text(edit h:,s:b"updatedAt")
+	var bytes:Arena[u8]=arena_new(0)
+	let span=os_span_text(h:,p:field,edit text:bytes)
+	if not span.lent or span.offset!=0 or span.len!=9: return 26
+	var cells:Arena[u64]=arena_new(0)
+	if not os_padding(edit cells:,width:3,value:7): return h[h.len]
+	if cells[0]!=0 or cells[1]!=7 or cells[2]!=0: return 28
 	let ops=os_vec(edit h:,tag:0)
-	if os_notebook(h:,app:,name:,field:,ops:,flags:3): return 1
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 1
 	let _=os_add(edit h:,v:ops,x:1)
 	let _=os_add(edit h:,v:ops,x:2)
-	if not os_notebook(h:,app:,name:,field:,ops:,flags:3): return 2
-	if os_notebook(h:,app:,name:,field:,ops:,flags:1): return 3
-	if os_notebook(h:,app:,name:,field:,ops:,flags:2): return 4
-	if os_notebook(h:,app:name,name:,field:,ops:,flags:3): return 5
-	if os_notebook(h:,app:,name:field,field:,ops:,flags:3): return 6
-	if os_notebook(h:,app:,name:,field:name,ops:,flags:3): return 7
+	if not os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 2
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:1): return 3
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:2): return 4
+	if os_notebook_fixture(edit h:,app:name,name:,field:,ops:,flags:3): return 5
+	if os_notebook_fixture(edit h:,app:,name:field,field:,ops:,flags:3): return 6
+	if os_notebook_fixture(edit h:,app:,name:,field:name,ops:,flags:3): return 7
 	let _=os_add(edit h:,v:ops,x:3)
-	if os_notebook(h:,app:,name:,field:,ops:,flags:3): return 8
+	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 8
 	let order=os_vec(edit h:,tag:0)
 	let _=os_add(edit h:,v:order,x:1)
 	let _=os_call(edit h:,op:50,a:order,b:0,c:0,d:0,e:0,x:0)
@@ -171,6 +196,7 @@ fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 		let _=os_add(edit h:,v:order,x:i)
 	let _=os_add(edit h:,v:order,x:1)
 	if os_order_field(h:,order:,authority:0)!=0x04030201: return 11
+	if os_call(edit h:,op:47,a:order,b:0,c:0,d:0,e:0,x:0)!=0x04030201: return 29
 	if os_order_field(h:,order:,authority:1)!=OS_NONE: return 12
 	let _=os_call(edit h:,op:50,a:order,b:0,c:0,d:0,e:0,x:0)
 	if h[OS_POS]!=0: return 13
@@ -185,12 +211,31 @@ fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 	h[entry+4]=3
 	if os_call(edit h:,op:55,a:0,b:4,c:0,d:0,e:0,x:0)!=1: return 16
 	if os_call(edit h:,op:55,a:0,b:5,c:0,d:0,e:0,x:0)!=0: return 17
+	h[entry+3]=OS_NONE
+	if os_call(edit h:,op:55,a:0,b:2,c:0,d:0,e:0,x:0)!=0: return 30
+	h[entry+3]=4
+	h[entry+4]=OS_NONE
+	if os_call(edit h:,op:55,a:0,b:2,c:0,d:0,e:0,x:0)!=0: return 31
 	h[OS_LATCH]=1
 	h[OS_UNSHOWN]=1
 	let _=os_call(edit h:,op:25,a:1,b:0,c:0,d:0,e:0,x:0)
 	if h[OS_LATCH]!=1 or h[OS_UNSHOWN]!=0: return 18
 	let _=os_call(edit h:,op:25,a:1,b:1,c:0,d:0,e:0,x:0)
 	if h[OS_LATCH]!=0: return 19
+	let rows=os_vec(edit h:,tag:0)
+	let _=os_sample_row(edit h:,v:rows,k:b"a",title:b"T")
+	let run=os_run(edit h:,src:rows,asked:1)
+	if os_call(edit h:,op:33,a:run,b:0,c:0,d:0,e:0,x:0)!=1: return 20
+	h[OS_KEY]=2
+	let _=os_call(edit h:,op:45,a:1,b:1,c:9,d:11,e:0,x:0)
+	if h[OS_SECOND]!=4: return 21
+	let flags=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:flags,x:0)
+	if os_call(edit h:,op:48,a:flags,b:0,c:0,d:0,e:0,x:0)!=0: return 22
+	let _=os_add(edit h:,v:flags,x:1)
+	if os_call(edit h:,op:48,a:flags,b:0,c:0,d:0,e:0,x:0)!=1: return 23
+	if os_call(edit h:,op:54,a:1,b:0,c:0,d:0,e:0,x:1)!=1: return 24
+	if os_call(edit h:,op:54,a:1,b:0,c:0,d:0,e:0,x:0)!=0: return 25
 	return 0
 
 fn os_contract_capture(edit h:Arena[u32]) -> u32:
@@ -401,10 +446,12 @@ fn os_contract_failures(edit h:Arena[u32]) -> u32:
 	if h[entry]!=1 or h[h[entry+1]]!=0: return 2
 	h[a]=7
 	h[OS_SERVED]=1
+	h[OS_UNFENCED]=1
 	h[OS_ASK]=1
 	h[owed]=0
 	let _=os_answer(edit h:,answer:a,current:true)
 	if h[OS_ASK]!=1 or h[owed]!=2 or h[OS_RETAKE]!=1: return 3
+	h[OS_UNFENCED]=0
 	h[a]=8
 	h[owed]=0
 	let _=os_answer(edit h:,answer:a,current:true)
@@ -520,6 +567,7 @@ fn os_contract_publication(edit h:Arena[u32]) -> u32:
 	if h[OS_LATCH]!=1: return 3
 	let retry=os_begin(edit h:)
 	let _=os_publish(edit h:,offered:retry,stood:true,mark:false)
+	if h[OS_FIRST]!=1 or h[OS_PHASE]!=0: return 10
 	if h[OS_LATCH]!=1: return 4
 	let _=os_publish(edit h:,offered:0,stood:true,mark:true)
 	if h[OS_LATCH]!=0: return 5
@@ -655,4 +703,109 @@ fn os_contract_depth(edit h:Arena[u32]) -> u32:
 	let _=os_add(edit h:,v:fields,x:b)
 	let step=os_step(edit h:,kind:3,key:0,data:fields)
 	if os_merged(edit h:,s:step,row:)==row: return 3
+	return 0
+
+fn os_contract_reclaim(edit h:Arena[u32]) -> u32:
+	var weak:FixedArray[u32,3]=fixed_new()
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=0: return 1
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	if h[OS_PREFIX]!=os_mark(h): return 2
+	let dead=os_text(edit h:,s:b"gone")
+	let _=os_alloc(edit h:,n:1024)
+	let text=os_text(edit h:,s:b"kept")
+	let row=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:row,x:text)
+	let list=os_vec(edit h:,tag:5)
+	let some=os_vec(edit h:,tag:7)
+	let one=os_number(edit h:,bits:f64_to_bits(1.0))
+	let _=os_add(edit h:,v:some,x:one)
+	let _=os_add(edit h:,v:list,x:some)
+	let _=os_add(edit h:,v:row,x:list)
+	let base=h[OS_BASE]
+	let _=os_add(edit h:,v:base,x:row)
+	h[base+3]=row
+	h[OS_SHOWN]=base
+	weak[0]=row
+	weak[1]=dead
+	weak[2]=text
+	let count=os_reclaim(edit h:,edit weak:weak.as_mut_slice())
+	if count!=os_mark(h) or count!=h[OS_LIVE_WORDS] or count>=512: return 3
+	if h[OS_SHOWN]!=h[OS_BASE] or weak[1]!=0 or weak[0]==0: return 4
+	if h[h[OS_BASE]+3]!=weak[0] or os_at(h:,v:h[OS_BASE],i:0)!=weak[0]: return 5
+	if os_at(h:,v:weak[0],i:0)!=weak[2] or not os_eq(h:,a:weak[2],s:b"kept"): return 6
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=count: return 7
+	let moved_list=os_at(h:,v:weak[0],i:1)
+	let moved_some=os_at(h:,v:moved_list,i:0)
+	let moved_one=os_at(h:,v:moved_some,i:0)
+	if os_load(h:,p:moved_one)!=f64_to_bits(1.0): return 10
+	let item=os_at(h:,v:h[OS_WORK],i:0)
+	if h[item]!=1: return 8
+	let next=os_text(edit h:,s:b"append")
+	let run=h[OS_BASE]
+	let _=os_add(edit h:,v:run,x:next)
+	if os_at(h:,v:run,i:1)!=next: return 9
+	return 0
+
+// Relocate a pending Set, an owed value, scalar site indices and a deleted
+// compound-key bucket. Each live leaf here has just one incoming edge.
+fn os_contract_forward(edit h:Arena[u32]) -> u32:
+	var weak:FixedArray[u32,4]=fixed_new()
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	// Two five-word runs, five vectors and one four-word work item.
+	let expected=h[OS_PREFIX]+10+5*4+1+4
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=expected: return 1
+	let _=os_alloc(edit h:,n:800)
+	let op=os_op(edit h:,epoch:17,counter:23)
+	let head=os_head(edit h:,seq:13,op:0)
+	let steps=os_vec(edit h:,tag:0)
+	let key=os_text(edit h:,s:b"key")
+	let fields=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:fields,x:1)
+	let val=os_text(edit h:,s:b"val")
+	let _=os_add(edit h:,v:fields,x:val)
+	let step=os_step(edit h:,kind:3,key:,data:fields)
+	let _=os_add(edit h:,v:steps,x:step)
+	let _=os_work(edit h:,kind:2,a:op,b:head,c:steps)
+	let owed=os_text(edit h:,s:b"owed")
+	let _=os_owe(edit h:,slot:11,val:owed)
+	let stage=os_stage(edit h:)
+	h[OS_STAGED]=stage
+	let indices=h[stage+2]
+	let _=os_add(edit h:,v:indices,x:3)
+	let table=os_table(edit h:,count:1)
+	let page=os_pack(edit h:,a:0,b:0,c:table,d:0)
+	h[OS_PAGE]=page
+	let dead=os_text(edit h:,s:b"dead")
+	let bucket=h[table+1]
+	h[bucket]=OS_NONE
+	h[bucket+1]=dead
+	weak[0]=val
+	weak[1]=owed
+	weak[2]=dead
+	weak[3]=key
+	let count=os_reclaim(edit h:,edit weak:weak.as_mut_slice())
+	if count>=800 or weak[0]==0 or weak[1]==0 or weak[2]!=0 or weak[3]==0: return 2
+	let work=os_at(h:,v:h[OS_WORK],i:1)
+	if os_load(h:,p:h[work+1])!=17 or os_load(h:,p:h[work+2])!=13: return 3
+	let point=os_at(h:,v:h[work+3],i:0)
+	if h[point]!=3 or h[point+1]!=weak[3]: return 4
+	if os_at(h:,v:h[point+2],i:0)!=1 or os_at(h:,v:h[point+2],i:1)!=weak[0]: return 5
+	let write=os_at(h:,v:h[OS_OWED],i:0)
+	if h[write]!=11 or h[write+1]!=weak[1]: return 6
+	if os_at(h:,v:h[h[OS_STAGED]+2],i:0)!=3: return 7
+	if not os_eq(h:,a:weak[0],s:b"val") or not os_eq(h:,a:weak[1],s:b"owed"): return 8
+	return 0
+
+fn os_contract_threshold(edit h:Arena[u32]) -> u32:
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	let n=os_mark(h)
+	let _=os_alloc(edit h:,n:65535-n)
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=0: return 1
+	let _=os_alloc(edit h:,n:1)
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=1: return 2
+	if os_call(edit h:,op:6,a:OS_EPOCH,b:0,c:0,d:0,e:0,x:37)!=0: return 3
+	h[OS_LIVE_WORDS]=32769
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=0: return 4
+	h[OS_LIVE_WORDS]=32768
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=1: return 5
 	return 0

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+verdict.lsrk	9	1	totals.len<3	true	refused	16	if totals.len<3: return 1
+verdict.lsrk	10	1	>	>=	refused	14	if same>1 or base_validate(file)!=as_u64(file.len): return 2
+verdict.lsrk	10	1	same>1 or base_validate(file)!=as_u64(file.len)	true	refused	10	if same>1 or base_validate(file)!=as_u64(file.len): return 2
+verdict.lsrk	11	1	>	>=	refused	12	if totals[0]>as_u64(sizes.len) or totals[0]>as_u64(seen.len): return 2
+verdict.lsrk	12	1	>	>=	refused	12	if totals[1]>as_u64(names.len): return 2
+verdict.lsrk	13	1	cost>0xffffffffffffffff-totals[2]	false	refused	15	if cost>0xffffffffffffffff-totals[2]: return 1
+verdict.lsrk	20	1	>	>=	refused	11	if size>end-pos or seen[i]>1: return 2
+verdict.lsrk	22	1	!=	==	refused	11	if slot!=n: return 2
+verdict.lsrk	26	1	slot==n	false	refused	11	if slot==n:
+verdict.lsrk	27	1	==	!=	refused	12	if n==sizes.len or n==seen.len or file.len>names.len-end: return 1

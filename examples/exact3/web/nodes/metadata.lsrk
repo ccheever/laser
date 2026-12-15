@@ -106,3 +106,36 @@ const WEB_NODES_RESERVED: Slice[u8]=b"accept accessibilitybusy accessibilitydisa
 const WEB_NODES_PAINT: Slice[u8]=b"exact-slider-track-height exact-slider-track-color exact-slider-fill exact-slider-thumb-shadow exact-slider-thumb-hover-shadow exact-slider-thumb-active-shadow exact-slider-thumb-transition exact-slider-thumb-size exact-slider-thumb-color exact-swatch-border exact-swatch-radius exact-backdrop-color exact-backdrop-filter exact-selection-color exact-selection-background exact-scrollbar-color"
 
 const WEB_NODES_SCROLL: Slice[u8]=b"\nfunction scrollOffsets(node,attrs){\n  for(const axis of ['scrollLeft','scrollTop']){\n    const value=attrs[axis];\n    if(value===undefined||node._offsets?.[axis]===value)continue;\n    (node._offsets??={})[axis]=value;\n    if(node.isConnected){\n      if(node[axis]!==value)node[axis]=value;\n    }else queueMicrotask(()=>{if(node.isConnected&&node._offsets[axis]===value)node[axis]=value;});\n  }\n}\n"
+fn sc_suffix(s,end: Slice[u8]) -> bool:
+	return s.len>=end.len and sc_ci(a:s.tail(s.len-end.len),b:end)
+
+// The plan bridge supplies its icon-source override if present.
+// op=0 returns the viewBox, op=1 the complete SVG path markup.
+@export_abi
+pub fn web_nodes_art(source: Slice[u8], op: u32, edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(source): return -2
+	if op>1 or source.len<7 or not source.eq_at(0,b"symbol:"): return -3
+	let name=source.tail(7)
+	var tiny: FixedArray[u8,1]=fixed_new()
+	let flags=sc_symbol(s: name, platform: 0, op: 3, edit dst: tiny.as_mut_slice())
+	if flags==0 or flags>7: return -3
+	if op==0:
+		let n=sc_symbol(s: name, platform: 0, op: 2, edit dst:)
+		if n==SC_SHORT: return -1
+		if n==SC_NONE: return -3
+		return as_i64(n)
+	var scratch: Arena[u8]=arena_new(dst.len)
+	for i in 0..<dst.len:
+		if not scratch.push(0): return -1
+	let size=sc_symbol(s: name, platform: 0, op: 1, edit dst: scratch.as_mut_slice())
+	if size==SC_SHORT: return -1
+	if size==SC_NONE: return -3
+	return web_nodes_symbol(paths: scratch.as_slice().take(size), filled: (flags&2)!=0, even: (flags&4)!=0, edit dst:)
+
+@export_abi
+pub fn web_nodes_art_error(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(source): return -2
+	if source.len<7 or not source.eq_at(0,b"symbol:"): return web_nodes_put(edit dst:, pos: 0, data: b"symbol source needs its namespace")
+	var p=web_nodes_put(edit dst:, pos: 0, data: b"imageSource ")
+	p=web_nodes_put(edit dst:, pos: p, data: source)
+	return web_nodes_put(edit dst:, pos: p, data: b" has no licensed portable web glyph; supply application SVG art or a browser image URL")
