@@ -680,6 +680,17 @@ impl Version{
 ''')
     segment('../probe/drive','label.line(\n        out,\n        "first-sync-summary",','\n}', '''let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
     label.line(out,"first-sync-summary",format_args!("{fields}"))''')
+    segment('../probe/drive','    let mut slices = 0;', '    let ns = output::ns(started.elapsed());', '''    let mut completed=[0;2];
+    let started=Instant::now();
+    loop {
+        engine.store().measure();
+        let more=engine.reclaim().unwrap();
+        totals.add(&engine.store().take_commit().expect("a slice commits"));
+        assert!(k::col_probe_drain(&mut completed,0).unwrap());
+        if k::col_probe_prepare(5,more).unwrap()==6 { break }
+    }
+    let slices=completed[0];
+''')
     drive.write_text(drive.read_text()
         .replace('assert_eq!(ticket.captured_seq, seq - 1);','assert!(k::col_probe_capture(seq,ticket.captured_seq).unwrap());')
         .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,size as u32,ack.counts.inserted,0,seq,ack.seq).unwrap());')
