@@ -15,7 +15,7 @@ if [[ ${1:-} == mutate || ${1:-} == bounds ]]; then
 fi
 if [[ $# == 0 || ${1:-} == all ]]; then
     python3 -u oracle/check.py
-    python3 -u oracle/audit.py bounds
+    python3 -u oracle/audit.py bounds --record
     if [[ ${1:-} == all ]]; then
         python3 -u oracle/audit.py mutate
     fi
