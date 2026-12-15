@@ -1,0 +1,54 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "library_sha256": "1fe87fb40d7d1b31f7b449a757d3527203ab06da06c9e7266e2f6d9eae28ff5d",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify looks.lsrk --lean --target=native64 --json",
+        "laser build looks.lsrk --lean --target=native64 --release --static-lib liblooks.a --emit-abi abi",
+        "laser verify looks.lsrk --lean --target=wasm32 --json",
+        "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
+      ],
+      "native64": {
+        "approved": 230,
+        "total": 357,
+        "residual": 127
+      },
+      "wasm32": {
+        "approved": 230,
+        "total": 357,
+        "residual": 127
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core",
+        "rustc oracle/record.rs (see oracle/check.py)",
+        "./record",
+        "laser test testlooks.lsrk"
+      ],
+      "tests": 8,
+      "vectors": 500,
+      "mutations": [
+        [
+          "s[5]<tick",
+          "s[5]>tick"
+        ],
+        [
+          "arg<s[3]",
+          "arg<=s[3]"
+        ],
+        [
+          "s[at]<=arg",
+          "s[at]<arg"
+        ],
+        [
+          "s[4]==2",
+          "s[4]==9"
+        ]
+      ]
+    }
+  }
+}

@@ -87,3 +87,8 @@ two-present log. Tracks and declarations are caller values.
 |function `Looks::publication_name_work`|`gc_looks_publication_name_work`|Name index|
 |function `Looks::seed_publication_name_work`|`gc_looks_seed_publication_name_work`|Name index|
 |enum `Restart` &nbsp; Restore (0), AnotherHistory|`GcRestart`|Lazy observer|
+
+Run `./check.sh` with RUST_TREE pointing at Exact3, the two Laser tools
+and both cache directories set as in PORTING.md. Use `./check.sh build`
+for just the two production targets without Rust. The Rust harness is
+scaffolding and is excluded from coverage.
