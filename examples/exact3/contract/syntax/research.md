@@ -313,3 +313,10 @@ non-JSON mode. Test loans are the exact message length and one byte
 shorter. A scratch subset script initially reported
 'SyntaxError: unmatched ]' in its generated slice. I fixed the
 subset runner and kept the committed loop over all mutations.
+
+[observed] While the first combined sweep was replaying lex shards,
+the coordinator pin moved from dc92ac9b to 378c10b8. Running cmp
+against the starting pin reported 'differ: byte 1, line 1'. Discard
+the mixed cycle for evidence. The opt-in shard cache uses the starting
+pin and program bytes, so it cannot substitute a prior-pin pass for a
+fresh result. The cursor check now also snapshots and compares pins.
