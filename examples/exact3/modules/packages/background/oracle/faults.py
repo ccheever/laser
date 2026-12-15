@@ -11,6 +11,10 @@ def pack(x):
 
 def run(name,args):
     # A mutated cursor can stop advancing. Bound only the Node replay.
+    if name=='node':
+        # A version manager can leave a child running if only its shim dies.
+        binary=subprocess.check_output(['node','-p','process.execPath'],text=True).strip()
+        args=[binary,*args[1:]]
     try:
         subprocess.run(args,check=True,timeout=15 if name=='node' else None)
     except subprocess.TimeoutExpired:
