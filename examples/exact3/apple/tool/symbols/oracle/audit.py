@@ -30,6 +30,9 @@ def bypass(work,flags,run):
 
 def seeds(work,laser,tests,run):
     changes={
+        "missing v0 prefix":('if not at_symbols_starts(s:, word: b"__R"): return 0', 'if s.len==0: return 0'),
+        "full byte arena":("if not buf.push(s[i]): return false", "if not buf.push(s[i]): return true"),
+        "Unicode range start":(r"\x00\x03\x00\x70\x03\x00",r"\x02\x03\x00\x70\x03\x00"),
         "legacy prefix":('word: b"__ZN"', 'word: b"__YX"'),
         "argument role":("if part==1 and code!=1","if part==1 and code==1"),
         "suffix":("symbol[end]!=36","symbol[end]!=37"),

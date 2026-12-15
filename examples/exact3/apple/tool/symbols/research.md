@@ -2,7 +2,7 @@
 
 The initial 53 names agreed under all three arms. The short scanner
 validates the borrowed bytes using base 006. Rust already has a str. The
-seven alternating pairs in bench.json timed 1,060,000 calls each with
+original seven alternating pairs timed 1,060,000 calls each with
 an offset and length assertion per call. The first run took roughly 9 ms
 in optimized Rust and 23 ms in K. Peak process RSS was 1,900,544 bytes
 for each. The measurement includes the generated call boundary and
@@ -77,9 +77,10 @@ radix accumulation, ordered insertion, Debug formatting, Unix path
 comparison and the continuation stack. There is no missing Exact3
 library dependency. The Product caller supplies its bundle path.
 
-The latest seven pairs in bench.json have median times of 10.397 ms
-for Rust and 28.407 ms for K per 1,060,000 calls. The median paired
-ratio is 2.775. Both processes reported 1,900,544 bytes peak RSS.
+With the extra negative prefix case the seven pairs in bench.json cover
+1,080,000 calls each. Median time was 12.098 ms for Rust and 38.196 ms
+for K. The median paired ratio was 3.177. Median peak process RSS was
+1,900,544 bytes for each.
 This short, shared-machine benchmark is noisy and measures the scanner
 only. It gives no basis for a replacement or an integrated speed claim.
 
@@ -100,3 +101,34 @@ assigned files ran in full. The dependent's success establishes that it
 still builds and passes with the replacement installed. Its tests do not
 establish call coverage for all ledger entries. The bypass probes check
 that separately. No crate-wide rung 3 or independent review is claimed.
+
+
+## Compiler update 4 audit
+
+The three dynamic needle comparisons now use base_compare on bounded
+slices. The two remaining eq_at calls have literal needles. Prefix,
+suffix and equality tests use windows with a different last byte, short
+inputs and empty slices. The first test spelling called tail directly
+on a literal and got LSR0107. Binding the bytes before taking the view
+worked. Replay now checks each output byte without the production
+comparison helper. Production Lean approvals rose from 583 to 586 and
+residual sites fell from 342 to 338. The combined scan found no duplicate
+declarations. No floats, signed 64-bit slices or large local arrays are
+needed. The largest production fixed array is 20 bytes.
+
+The first new names sweep let the removal of the v0 prefix guard through.
+Rust returned no root for __XC3std and the committed case now rejects
+that mutation. The next sweep accepted an ignored byte push failure.
+The new one-byte arena probe checks the exact fill and the next write,
+including a failed write in the middle of a single append. Both faults
+also run as directed mutations. The Unicode range table offers no
+automatic mutation sites. A directed change to the start of the range
+containing U+0301 now checks the table against the Rust diagnostic.
+
+The generator records a separate counter for every comparison. In addition
+to the 14 earlier operations, it drives both file APIs over real fixtures
+and checks the original crate's results and errors. Generated output
+storage is sized to the reference answer. The file cases use a second
+seed, preserving the original map and symbol sequence. A clean archive
+with only the shared types supplied beside the group passed the native
+replay with RUST_TREE pointing to an absent directory.

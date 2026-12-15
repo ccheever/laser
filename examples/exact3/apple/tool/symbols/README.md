@@ -91,7 +91,15 @@ tree, captured vectors and K modules can be audited separately.
 | `./check.sh join` | Assemble the current groups in lead order, normalize indentation only in scratch and verify the library with Lean. |
 | `./check.sh integrate` | Run the wider library baseline, install the adapter only in scratch, rerun the ledger and library and run a real dependent. Writes integration.json and propagates failures. |
 | `./check.sh all` | Run the default, joined, automatic mutation and integration checks together. The known Swift ceiling failure yields a nonzero exit. |
-| `./check.sh bench` | Time seven alternating process pairs for the 53-name corpus and record wall time and peak process RSS in bench.json. |
+| `./check.sh bench` | Time seven alternating process pairs for the 54-name corpus and record wall time and peak process RSS in bench.json. |
+
+The generated comparison counts each successful match separately and
+requires at least a million for every listed operation. This includes
+the initial product path request and the two filesystem jobs driven to
+completion against real files. The seeded path cases mix readable and
+missing paths, non-UTF-8 names, rejected paths, redundant separators,
+dot components, a malformed map and a nested resource. The Rust answers
+include complete diagnostics. All operations use bytes or integers.
 
 The independent Rust harness links Cargo's unmodified library for public
 calls. Its test module includes ledger_tests.rs unchanged. Rust's private
@@ -100,8 +108,8 @@ and benchmark also compile the original ledger sources with optimization.
 The adapter replaces ledger.rs only in a disposable workspace, leaving
 ledger_tests.rs intact and removing the Rust v0 call path.
 
-Counted separately from the port, oracle/ contains 953 Rust lines, 439
-Python lines, 14 shell lines, 11 JavaScript lines and 105 K test lines
+Counted separately from the port, oracle/ contains 1,036 Rust lines, 446
+Python lines, 14 shell lines, 11 JavaScript lines and 149 K test lines
 outside adapter/. The adapter has 291 Rust lines plus 34 lines for
 constant emission and linking and 61 lines of integration probes.
 Compiler bindings are scratch output. No scaffolding is credited in
