@@ -13,7 +13,7 @@ fn ruling_record(p:&Plan) {
         let jobs=style_jobs(p,&v,&scope,&pan);
         let sites=views::sites(p);
         let t=views::bytecode::Tables::new(p);
-        let catalogue=views::stamp_catalogue(p,&jobs);
+        let catalogue=stamp_catalogue(p,&jobs);
         let metrics=theme_words(p,&v);
         let providers=presentation_flags(p,&jobs,&catalogue);
         let mut names=std::collections::BTreeMap::new();
@@ -150,6 +150,18 @@ fn ruling_cases(bound:&Plan) {
         *p.bindings.to_mut()=rows;
         ruling_record(&p);
     }
+    // Check the entire pinned vocabulary, independently of whether
+    // another classifier would already have accepted a particular ID.
+    let all:Vec<_>=(0u16..256).map(|id|BindingsRow{
+        kind:BindingKind::Style,id,expr:words[0],written:true,..b}).collect();
+    let saved=std::mem::replace(p.bindings.to_mut(),all);
+    let count=n.bindings.len;
+    n.bindings.len=256;
+    *p.nodes.to_mut()=vec![n];
+    ruling_record(&p);
+    *p.bindings.to_mut()=saved;
+    n.bindings.len=count;
+    *p.nodes.to_mut()=vec![n];
     // Nonempty field tables separate the start offsets of the
     // field and binding columns in the core-plan projection.
     for _ in 0..5 {
@@ -213,4 +225,16 @@ fn theme_words(p:&Plan,_:&views::Views)->Vec<u8> {
         u8::from(fixed) | u8::from(unset)<<1
     }).collect();
     words
+}
+
+fn stamp_catalogue(p:&Plan,jobs:&[u32])->Vec<u8> {
+    let providers=jobs.chunks_exact(3).map(|j|{
+        let b=p.bindings.get(j[1] as usize).unwrap();
+        let id=b.id as u32;
+        let (name,basic,heading,_)=exact_scene_images::uikit_style(id).unwrap();
+        assert_eq!(name,views::STYLE_LABELS[id as usize]);
+        let scene=exact_scene::uikit_style(id).is_some_and(|r|r.1);
+        u8::from(basic) | u8::from(heading)<<1 | u8::from(scene)<<2
+    }).collect();
+    providers
 }

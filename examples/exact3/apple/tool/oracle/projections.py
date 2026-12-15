@@ -71,7 +71,7 @@ def declarations(path, source):
     if name.endswith("vendor/kernel/schema/rom.lsrk"):
         return selected(source, "SC_ROM")
     if name.endswith("vendor/kernel/schema/build/rows.lsrk"):
-        return selected(source, "sc_kind sc_len sc_child sc_is sc_field sc_group sc_row sc_locate")
+        return selected(source, "sc_kind sc_len sc_child sc_is sc_field sc_group sc_row sc_locate sc_bool sc_nat sc_row_id sc_by_id")
     if name.endswith("vendor/kernel/schema/metrics.lsrk"):
         return selected(source, "sc_metric_kind sc_named sc_cell")
     if name.endswith("vendor/kernel/schema/common.lsrk"):

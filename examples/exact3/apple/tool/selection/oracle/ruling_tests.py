@@ -15,6 +15,10 @@ def test_lines(i,r,literal):
         blob=b"".join(x.to_bytes(4,"little") for x in r[k])
         lines.extend([f"\tvar {k}: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
             f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}.as_mut_slice()): return false"])
+    lines.extend([f"\tvar flags: FixedArray[u8, {n//3+1}]=fixed_new()",
+        f"\tflags[{n//3}]=77",
+        f"\tif at_selection_style_catalogue(bindings:, jobs: jobs.as_slice().take({n}), edit dst: flags.as_mut_slice())!={n//3}: return false",
+        f"\tif flags[{n//3}]!=77 or base_compare(a: flags.as_slice().take({n//3}), b: catalogue)!=0: return false"])
     names=len(r["metrics"])//2
     size_rows=len(r["theme_rows"])
     lines.extend([f"\tvar words: FixedArray[u8, {names+1}]=fixed_new()",
@@ -29,7 +33,7 @@ def test_lines(i,r,literal):
         f"\tvar bytes: FixedArray[u8, {max(1,text)}]=fixed_new()",
         f"\tvar policies: FixedArray[u8, {n//3+1}]=fixed_new()",
         f"\tpolicies[{n//3}]=78",
-        f"\tif at_selection_presentation_flags(p: bc.as_slice(), names:, pool:, jobs: jobs.as_slice().take({n}), catalogue:, edit work: seen.as_mut_slice(), edit values: vals.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: policies.as_mut_slice())!={n//3}: return false",
+        f"\tif at_selection_presentation_flags(p: bc.as_slice(), names:, pool:, jobs: jobs.as_slice().take({n}), catalogue: flags.as_slice().take({n//3}), edit work: seen.as_mut_slice(), edit values: vals.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: policies.as_mut_slice())!={n//3}: return false",
         f"\tif policies[{n//3}]!=78 or not policies.as_slice().eq_at(0,providers): return false"])
     sl=len(r["sites"])
     b=len(r["bindings"])//24
@@ -97,6 +101,18 @@ def comparison(r):
     values=2*(work+len(r["pool"])//2)+8
     text=len(r["names"])//2
     lines.append(f"uint32_t seen[{work}];uint64_t vals[{values}];uint8_t bytes[{text+1}],policies[{n//3+1}];policies[{n//3}]=78;")
+    lines.append(f"uint8_t group[{n//3+1}];group[{n//3}]=77;")
+    def scene(expect="UINT32_MAX",count=n,cap=n//3):
+        return (f"if(laser_at_selection_style_catalogue(bindings,(LaserSliceU32){{req,{count}}},"
+                f"(LaserMutSliceU8){{group,{cap}}},&id)||id!={expect})return 1;")
+    if n:
+        lines.extend([scene(count=n-1),scene(cap=n//3-1),
+                      "uint32_t first=req[1];req[1]=bindings.len/12;"+scene()+"req[1]=first;",
+                      "uint8_t invalid[12]={1,0,1};uint32_t item[3]={0};"
+                      "if(laser_at_selection_style_catalogue((LaserSliceU8){invalid,12},(LaserSliceU32){item,3},"
+                      "(LaserMutSliceU8){group,1},&id)||id!=UINT32_MAX)return 1;"])
+    lines.extend([scene(n//3),f"if(group[{n//3}]!=77||memcmp(group,catalogue.ptr,{n//3}))return 1;",
+                  "catalogue.ptr=group;"])
     def policy(expect="UINT32_MAX",count=n,room=n//3,ws=work,vs=values,ts=text):
         return (f"if(laser_at_selection_presentation_flags((LaserSliceU32){{bc,{work}}},names,pool,(LaserSliceU32){{req,{count}}},catalogue,"
                 f"(LaserMutSliceU32){{seen,{ws}}},(LaserMutSliceU64){{vals,{vs}}},(LaserMutSliceU8){{bytes,{ts}}},"

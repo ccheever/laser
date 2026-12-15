@@ -408,7 +408,15 @@ answers, tier and product flags and the invalid-handle pairs. It emits
 ordered site and code pairs. Codes below 65536 are style IDs, 65536
 means pan and the two remaining codes are 65536 plus a handle property
 ID. Both calls return a word count or PLAN_NONE. Publish only the
-successful prefix. The adapter resolves names through the scene table.
+successful prefix. The adapter maps style bits to the pinned field spellings.
+
+at_selection_style_catalogue takes the binding bytes and request triples
+and emits one byte per request. Bit 0 is image-enabled UIKit support,
+bit 1 is heading-only support and bit 2 is basic scene support. A short
+output, partial triple, unknown style bit or invalid binding index returns
+PLAN_NONE. Discard partial bytes on failure. The caller lends this column
+to at_selection_presentation_flags. No Rust style predicate participates
+in the adapter.
 
 at_selection_presentation_flags accepts the core-plan bytecode tables,
 their text and code, the request triples and the low three catalogue
@@ -422,7 +430,7 @@ The returned bytes feed the stamp classifier.
 
 at_selection_stamp_answers receives plan columns, a sites table, the
 request triples and two columns of classification inputs. Per request,
-bits 0 through 4 are basic UIKit, heading-only, scene, presentation and
+bits 0 through 4 are image-enabled UIKit, heading-only, basic scene, presentation and
 planar rotation. Per string, bits 0 and 1 report a fixed theme value
 and a Web metric of unset. The K classifier reads the direct expression,
 written flag, gesture bit and conflict bit itself. Lend the site table

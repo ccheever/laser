@@ -856,3 +856,25 @@ changes on the direct-string call have the same token and line. The
 checker now counts occurrences and requires both explanations. The
 eight remaining changes preserve the result. This was a targeted
 repeat, separate from the earlier full sweep.
+
+## UIKit style catalogue
+
+scene/build.rs computes three membership flags. The schema supplies the
+field name and its layout and text properties. The scene file lists
+carried, native, image-only and heading fields. catalogue.lsrk uses the
+kernel K reader directly. oracle/scene_tables.py verifies the four name
+lists and the static Rust error labels against the pinned inputs.
+There is no upstream K uikit_style accessor in this checkout. Replace
+the local membership queries once it lands.
+
+The reference calls both exact_scene_images and exact_scene and checks
+the name of every field. Four product combinations now include every
+style bit. Of the 6,504 requests, 3,492 have no support flag, 2,884
+have both catalogue flags, 76 have image support alone and 52 have
+all three flags. The oracle compared 3,046 refusals in source order.
+The first comparison trapped in the prefix check on a short name.
+Guarding the seven bytes before eq_at fixed it. The matrix also rejects
+an incomplete request, a short destination, a binding just past the end
+and style 256. The probe saw 1,332 calls to the K catalogue. All 96
+adapter bypasses failed. The native and Wasm runs passed 3,825 vectors
+and five private checks per arm on the 151-source comparison.

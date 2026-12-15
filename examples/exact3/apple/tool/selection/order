@@ -110,3 +110,4 @@ blur.lsrk
 ../vendor/kernel/schema/build/rows.lsrk
 ../vendor/kernel/schema/metrics.lsrk
 theme.lsrk
+catalogue.lsrk

@@ -165,6 +165,14 @@ missing command or receipt operation in NOTES.md.
 
 ## symbols
 
+On 0b618a2e6, symbols/check.sh passed 575 cases per target, 20
+standalone adapter checks and 14 bypasses. It then failed at
+oracle/check.py:182 with RuntimeError: stale evidence mutations.json.
+The joined group source in order hashes to ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.
+Both mutations.json and integration.json name 81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19.
+Please refresh both from the current source and rerun the default
+checker. Retain the Swift failure and the stale-evidence guard.
+
 The 0b618a2e6 standalone SDK update and order file are accepted. No
 shared record change is needed. The previous ledger slice passed 571
 native and 571 Wasm comparisons here. The Swift ceiling still applies
