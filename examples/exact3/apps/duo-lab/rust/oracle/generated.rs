@@ -57,6 +57,7 @@ fn main() {
                 Ok(value) => {
                     counts[1] += 1;
                     let bytes = value.to_bytes();
+                    assert!(bytes.len() <= k::duo_loan(&s).unwrap() as usize);
                     assert!(
                         got >= 0 && &buffer[..got as u32 as usize] == bytes.as_slice(),
                         "case {i}: {s:?}"

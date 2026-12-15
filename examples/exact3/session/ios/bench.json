@@ -1,8 +1,9 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
   "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
   "rung1": {
     "commands": [
@@ -30,28 +31,28 @@
     "rust": {
       "max_rss_bytes": 1933312,
       "raw": [
-        "(24577542, 640000)"
+        "(2234667, 640000)"
       ]
     },
     "k": {
-      "max_rss_bytes": 1949696,
+      "max_rss_bytes": 1933312,
       "raw": [
-        "(17281334, 640000)"
+        "(36522875, 640000)"
       ]
     },
     "paired": {
-      "max_rss_bytes": 1998848,
+      "max_rss_bytes": 2015232,
       "raw": [
-        "rust 2719792 k 10230292 hits 640000",
-        "k 23490500 rust 9851084 hits 640000",
-        "rust 2226542 k 2993333 hits 640000",
-        "k 20547250 rust 2237583 hits 640000",
-        "rust 2232166 k 6650334 hits 640000",
-        "k 25945417 rust 30808542 hits 640000",
-        "rust 2232167 k 15139209 hits 640000",
-        "k 19208167 rust 2224000 hits 640000",
-        "rust 2661125 k 12396333 hits 640000",
-        "k 20872000 rust 2558084 hits 640000"
+        "rust 17679709 k 51344792 hits 640000",
+        "k 82946917 rust 2229208 hits 640000",
+        "rust 47161125 k 18126708 hits 640000",
+        "k 50372917 rust 8156458 hits 640000",
+        "rust 2229208 k 38660125 hits 640000",
+        "k 91863375 rust 39517000 hits 640000",
+        "rust 35290750 k 36156041 hits 640000",
+        "k 31421334 rust 47909666 hits 640000",
+        "rust 27148375 k 20544334 hits 640000",
+        "k 36892166 rust 2097000 hits 640000"
       ]
     }
   },

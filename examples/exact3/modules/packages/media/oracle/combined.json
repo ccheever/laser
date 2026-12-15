@@ -1,9 +1,9 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_pin_command": "cat $KPORT/compiler-pin",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin_command": "$K_PIN",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -11,10 +11,92 @@
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "source_sha256": "e29eac5db1b9e16c9c628aca19b4717981328804d7f36bf735340959ae8bf772",
+    "vendor": {
+      "device/fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ],
+      "device/ignore.lsrk": [
+        "006"
+      ],
+      "device/json.lsrk": [
+        "006"
+      ],
+      "device/number.lsrk": [
+        "006"
+      ],
+      "device/pull.lsrk": [
+        "006"
+      ],
+      "device/radix.lsrk": [
+        "006"
+      ],
+      "device/text.lsrk": [
+        "005",
+        "006"
+      ],
+      "media/ignore.lsrk": [
+        "006"
+      ],
+      "media/pull.lsrk": [
+        "006"
+      ],
+      "media/radix.lsrk": [
+        "006"
+      ],
+      "media/text.lsrk": [
+        "005",
+        "006"
+      ],
+      "photos/ignore.lsrk": [
+        "006"
+      ],
+      "photos/pull.lsrk": [
+        "006"
+      ],
+      "photos/radix.lsrk": [
+        "006"
+      ],
+      "photos/text.lsrk": [
+        "005",
+        "006"
+      ],
+      "sign-in/digest.lsrk": [
+        "006"
+      ],
+      "sign-in/fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ],
+      "sign-in/ignore.lsrk": [
+        "006"
+      ],
+      "sign-in/json.lsrk": [
+        "006"
+      ],
+      "sign-in/number.lsrk": [
+        "006"
+      ],
+      "sign-in/pull.lsrk": [
+        "006"
+      ],
+      "sign-in/radix.lsrk": [
+        "006"
+      ],
+      "sign-in/text.lsrk": [
+        "005",
+        "006"
+      ]
+    },
+    "definitions": 245,
+    "source_sha256": "fcee24d72accc8c1fbf8bf2c5b2262d4515e51836941bc41ac2fed133b252e41",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 1228,
-    "residual": 389
+    "approved": 1678,
+    "residual": 678
   },
   "integration": {
     "commands": [

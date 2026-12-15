@@ -1,0 +1,3 @@
+pub fn rest(bytes: Slice[u8], n: u64) -> u32:
+	if n>as_u64(bytes.len): return 0
+	return bytes.tail(n).len

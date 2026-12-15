@@ -51,7 +51,7 @@ fn two_pass(input: &[u8], dst: &mut [u8]) -> usize {
         return 0;
     }
     dst[0] = 2;
-    dst[1..5].copy_from_slice(&(n as u32).to_le_bytes());
+    dst[1..5].copy_from_slice(&(u32::try_from(n).unwrap()).to_le_bytes());
     let mut pos = 5;
     for ch in chars() {
         pos += ch.encode_utf8(&mut dst[pos..]).len();

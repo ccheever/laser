@@ -1,0 +1,133 @@
+fn plan_values_wire_tag(v: PlanValue) -> u8:
+	facets no_gc
+	let t=plan_value_tag(v)
+	if t==3: return 2
+	if t==4: return 3
+	if t==5 and v.payload==0: return 4
+	return as_u8(t)
+
+fn plan_values_encode_one(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let t=plan_values_wire_tag(v)
+	if t>7 or not dst.push(t): return false
+	if t==0: return plan_writer_f64(edit dst:, v: v.payload)
+	if t==1: return dst.push(as_u8(v.payload))
+	if t==2:
+		let n=plan_value_text_len(slots:, v:)
+		if not plan_writer_u32(edit dst:, v: n): return false
+		return plan_str_push_to(slots:, cells:, v:, edit dst:)
+	if t>=6:
+		let span=plan_items_as_slice(slots:, v:)
+		return plan_writer_u32(edit dst:, v: span.len)
+	return true
+
+fn plan_values_next(walk: Arena[PlanRowsIter]) -> PlanRowsIter:
+	facets no_gc
+	return walk.at(walk.len-1)
+
+// Keep a single cursor per ancestor, even for very large sibling sets.
+fn plan_values_write(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var walk: Arena[PlanRowsIter]=arena_new(0)
+	var v=root
+	while true:
+		if plan_values_shared(v) and not plan_values_live(slots:, v:): return false
+		if not plan_values_encode_one(slots:, cells:, v:, edit dst:): return false
+		if plan_values_wire_tag(v)>=5:
+			let it=plan_items_iter(slots:, v:)
+			if it.front<it.back:
+				if not walk.push(it): return false
+		if walk.len==0: return true
+		var next=plan_values_next(walk)
+		v=cells.at(next.front)
+		next.front+=1
+		if next.front==next.back:
+			walk.pop()
+		else:
+			walk[walk.len-1]=next
+	return false
+
+fn plan_value_encode(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if plan_values_write(slots:, cells:, root: v, edit dst:): return true
+	return plan_writer_rollback(edit dst:, mark:)
+
+fn plan_value_to_bytes(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=0: return false
+	return plan_value_encode(slots:, cells:, v:, edit dst:)
+
+record PlanValuesPair:
+	left: u32
+	right: u32
+	remaining: u32
+
+fn plan_values_pair(walk: Arena[PlanValuesPair]) -> PlanValuesPair:
+	facets no_gc
+	return walk.at(walk.len-1)
+
+fn plan_value_eq(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue) -> bool:
+	facets no_gc, fuel
+	var walk: Arena[PlanValuesPair]=arena_new(0)
+	return plan_values_compare_walk(slots:, cells:, a:, b:, edit walk:)
+
+fn plan_values_compare_walk(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue, edit walk: Arena[PlanValuesPair]) -> bool:
+	facets no_gc, fuel
+	var x=a
+	var y=b
+	while true:
+		let tag=plan_values_wire_tag(x)
+		if tag!=plan_values_wire_tag(y): return false
+		if tag==0:
+			if f64_from_bits(x.payload)!=f64_from_bits(y.payload): return false
+		if tag==1 and x.payload!=y.payload: return false
+		if tag==2 and not plan_str_eq(slots:, cells:, a: x, b: y): return false
+		if tag>=5:
+			if not plan_values_live(slots:, v: x) or not plan_values_live(slots:, v: y): return false
+			let p=plan_items_as_slice(slots:, v: x)
+			let q=plan_items_as_slice(slots:, v: y)
+			if p.len!=q.len: return false
+			if p.len>0:
+				if not walk.push(PlanValuesPair(left: p.start, right: q.start, remaining: p.len)): return false
+		if walk.len==0: return true
+		var frame=plan_values_pair(walk)
+		x=cells.at(frame.left)
+		y=cells.at(frame.right)
+		frame.remaining-=1
+		if frame.remaining==0:
+			walk.pop()
+		else:
+			frame.left+=1
+			frame.right+=1
+			walk[walk.len-1]=frame
+	return false
+
+fn plan_items_eq(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue) -> bool:
+	facets no_gc, fuel
+	return plan_value_eq(slots:, cells:, a:, b:)
+
+@export_abi
+pub fn plan_values_roundtrip(data: Slice[u8], edit dst: Slice[u8], edit usage: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if usage.len<2: return PLAN_NONE
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var result: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	let v=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_sticky_failed(r): return PLAN_NONE
+	if not plan_value_encode(slots:, cells:, v:, edit dst: result): return PLAN_NONE
+	usage[0]=slots.len
+	usage[1]=cells.len
+	let n=result.len
+	if not plan_value_release(edit slots:, cells:, v:): return PLAN_NONE
+	if not plan_writer_into_vec(edit dst: result, edit result: dst): return PLAN_NONE
+	return n
+
+fn plan_values_encode_limit(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8], remaining: u32) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_value_encode(slots:, cells:, v:, edit dst:): return false
+	if dst.len-mark>remaining: return plan_writer_rollback(edit dst:, mark:)
+	return true

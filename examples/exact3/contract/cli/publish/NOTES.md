@@ -16,7 +16,8 @@ transaction a private cursor and non-escaping channel. Request opcodes
 No shared record change requested. The driver and command must replay the
 captured inputs before the two integration rows can be marked replayed.
 The lead inventory counts newline separators plus one for each Rust file.
-This gives 1,255 lines for the five paths whose physical count is 1,250.
+This gives 1,255 inventory lines. The group uses the supported physical
+line convention consistently for all five rows, matching the brief at 1,250.
 
 The selector and directory walker are separate. Stage scan.lsrk after
 surface.lsrk. Local requests 44–50 read the declaration time, open a

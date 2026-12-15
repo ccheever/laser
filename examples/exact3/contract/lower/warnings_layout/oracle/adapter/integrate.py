@@ -1,13 +1,19 @@
 from collections import Counter
 from pathlib import Path
-import os,json,re,shutil,subprocess
+import os,json,re,shutil,subprocess,hashlib
 here=Path(__file__).resolve().parent
 
 def link(work,ref,src,w,forward=True):
     ffi=src.parent/'wl_ffi'
     ffi.mkdir()
-    (ffi/'Cargo.toml').write_text('[package]\nname="wl-ffi"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="layout.rs"\n')
-    (ffi/'build.rs').write_text('''fn main(){
+    # A cached build script can still watch a different checkout's archive.
+    # Give each implementation and generated ABI a distinct Cargo identity.
+    digest=hashlib.sha256((work/'liblayout.a').read_bytes()+(work/'abi/layout.rs').read_bytes()).hexdigest()
+    version='0.1.0-k'+digest
+    (ffi/'Cargo.toml').write_text(f'[package]\nname="wl-ffi"\nversion="{version}"\nedition="2024"\n[lib]\npath="layout.rs"\n')
+    (ffi/'build.rs').write_text('// '+digest+'\n'+'''fn main(){
+        println!("cargo:rerun-if-changed=build.rs");
+        println!("cargo:rerun-if-env-changed=WL_LIB");
         println!("cargo:rustc-link-search=native={}",std::env::var("WL_LIB").unwrap());
         println!("cargo:rustc-link-lib=static=layout");
         println!("cargo:rerun-if-changed={}/liblayout.a",std::env::var("WL_LIB").unwrap());
@@ -17,7 +23,7 @@ def link(work,ref,src,w,forward=True):
     lock=ref/'Cargo.lock'
     s=lock.read_text()
     i=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependencies = [')
-    lock.write_text(s[:i]+'\n "wl-ffi",'+s[i:]+'\n[[package]]\nname = "wl-ffi"\nversion = "0.1.0"\n')
+    lock.write_text(s[:i]+'\n "wl-ffi",'+s[i:]+'\n[[package]]\nname = "wl-ffi"\nversion = "'+version+'"\n')
     if forward:
         shutil.copyfile(here/'forward.rs',w/'forward.rs')
         with (src/'warnings.rs').open('a') as f:f.write('\nmod forward;\n')
@@ -38,7 +44,35 @@ def replace(src,w):
                 text+='pub(super) fn '+item+'(v:&[super::Node],s:&[super::StyleDecl],o:&mut Vec<super::LowerError>){super::forward::view('+str(op)+',v,s,o)}\n'
         (w/(name+'.rs')).write_text(text)
 
+def cli(work,ref,tag,cmd):
+    # The pinned Runner can reject a computed style before the assertion
+    # expecting style.overflow_x. Compare the actual unmodified test runs.
+    p=subprocess.run(cmd,cwd=ref,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(tag+'.log')).write_text(p.stdout)
+    tests=dict(re.findall(r'^test ((?:fixed_beside|transform_binding)::\w+) \.\.\. (ok|FAILED)$',p.stdout,re.M))
+    summary=re.search(r'test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
+    assert summary and tests,p.stdout[-1200:]
+    passed,failed,ignored=map(int,summary.groups()[1:])
+    assert passed==list(tests.values()).count('ok') and failed==list(tests.values()).count('FAILED')
+    assert all(any(name.startswith(module+'::') and state=='ok' for name,state in tests.items())
+               for module in ('fixed_beside','transform_binding'))
+    failures={}
+    if failed:
+        case='transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values'
+        reason='implement missing format-7 constructs: {"style-binding.computed": 1}'
+        assert p.returncode==101 and failed==1 and tests.get(case)=='FAILED',p.stdout[-1200:]
+        assert 'transform_binding.rs:630:9:\n'+reason+'\n' in p.stdout,p.stdout[-1200:]
+        failures[case]=reason
+    else:
+        assert p.returncode==0
+    return tests,dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,failures=failures)
+
 def test(work,run,stage):
+    cargo=['cargo','test','--offline','--locked','-p']
+    command=cargo+['contract','--test','it','--','fixed_beside::','transform_binding::']
+    os.environ['RUST_TEST_THREADS']='2'
+    baseline,original=cli(work,stage(pristine=True),'contract-original',command)
+    print('contract-original',original,flush=True)
     ref,src,w=stage()
     link(work,ref,src,w)
     replace(src,w)
@@ -48,20 +82,26 @@ def test(work,run,stage):
     assert inputs
     (w/'edits_cases.rs').write_text(json.dumps(inputs))
     with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod harvest;\n')
-    results={}
-    cargo=['cargo','test','--offline','--locked','-p']
-    for name in ['contract-lower','exact-core-eval']:
+    results={'contract-original':original}
+    for name in ['contract-lower','exact-core-eval','contract']:
         trace=work/(name+'.trace')
         trace.unlink(missing_ok=True)
         os.environ['WL_TRACE']=str(trace)
         cmd=cargo+[name]
         if name=='contract-lower':cmd+=['--','--skip','warnings::forward::layout_abi','--skip','warnings::harvest::']
-        log=run(cmd,name,ref)
-        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
-        passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
-        assert passed and not failed and trace.stat().st_size>0
-        results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
-                         calls=trace.stat().st_size,ops=sorted(set(trace.read_bytes())))
+        if name=='contract':
+            observed,results[name]=cli(work,ref,name,command)
+            assert observed==baseline and results[name]==original,(observed,baseline)
+            assert {5,11,12,16}<=set(trace.read_bytes())
+            results[name]['by_op']=dict(sorted(Counter(trace.read_bytes()).items()))
+        else:
+            log=run(cmd,name,ref)
+            counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+            passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
+            assert passed and not failed
+            results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored)
+        assert trace.stat().st_size>0
+        results[name].update(calls=trace.stat().st_size,ops=sorted(set(trace.read_bytes())))
         print(name,results[name],flush=True)
     del os.environ['WL_TRACE']
     cmd=cargo+['contract-lower','--lib','--no-run','--message-format=json']

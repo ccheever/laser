@@ -1,10 +1,10 @@
 from pathlib import Path as P
 import shutil
 
-def stage(tmp):
+def stage(tmp, group=P.cwd()):
     for file in P('vendor/contract').glob('*.lsrk'):
         shutil.copy(file,tmp/file.name)
-    shutil.copy('../sanitize/sanitize.lsrk',tmp)
+    shutil.copy(group.parent/"sanitize/sanitize.lsrk",tmp)
     imports={}
     lines=[]
     for p in sorted(P('.').glob('*.lsrk')):

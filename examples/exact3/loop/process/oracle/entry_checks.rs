@@ -31,7 +31,27 @@ fn lo_entry_witness() {
     if enabled("fixture_text") {
         assert_eq!(crate::test_environment::cargo_home(dir),dir.join("target/fixture-cargo-home"));
     }
+    if enabled("failure_text") {
+        let expired=crate::lease::Lease::acquire(&dir.join("short"),Duration::ZERO).unwrap();
+        assert_eq!(expired.check().unwrap_err(),"lease expired; retry the operation with a fresh lease");
+        assert_eq!(crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap(),
+                   "lock needs a parent directory");
+    }
     if enabled("step_lease") || enabled("holder_error") {
+        // Rust derives the directory entry ".." for "..b". Publication
+        // must fail in this private subdirectory and leave no live holder.
+        let parent=dir.join("double-dot");
+        let invalid=crate::lease::Lease::acquire(&parent.join("..b"),Duration::ZERO);
+        assert!(invalid.is_err());
+        assert!(!parent.join("..holder.json").exists());
+        let dot=dir.join(".lock");
+        let max=crate::lease::Lease::acquire(&dot,Duration::from_secs(u64::MAX)).unwrap();
+        let holder=dir.join(".lock.holder.json");
+        let stored=std::fs::read_to_string(&holder).unwrap();
+        assert!(stored.ends_with(&format!(":{}}}",u64::MAX)));
+        max.check().unwrap();
+        drop(max);
+        assert!(!holder.exists());
         let path=dir.join("a.lock");
         let _lease=crate::lease::Lease::acquire(&path,Duration::from_secs(30)).unwrap();
         assert!(path.with_extension("holder.json").is_file());

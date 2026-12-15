@@ -1,0 +1,26 @@
+@export_abi
+pub fn gc_ordinal_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8, 72]=fixed_new()
+	let buffer=tmp.as_mut_slice()
+	var p: u32=0
+	for i in 0..<96:
+		if input.len-p<10: return 1
+		let count=input.read_u32_le(p)
+		let k=input.read_u32_le(p+4)
+		let row=input[p+8]!=0
+		let size=as_u32(input[p+9])
+		p+=10
+		if input.len-p<size or size>72: return 2
+		buffer[0]=255
+		let short=gc_staging_bounds(count:, k:, row:, edit text: buffer.take_mut(71))
+		if buffer[0]!=255: return 3
+		if size==0:
+			if short!=0: return 4
+		else if short!=GD_NONE: return 5
+		let n=gc_staging_bounds(count:, k:, row:, edit text: buffer)
+		if n!=size or not gd_match(src: input, pat: buffer.take(size), at: p): return 6
+		if size==0 and buffer[0]!=255: return 7
+		p+=size
+	if p!=input.len: return 8
+	return 0

@@ -1,11 +1,70 @@
 {
+  "supplement": {
+    "ok": true,
+    "passed": 6,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 9313.144
+  },
+  "refused_by_supplement": [
+    [
+      "bake.lsrk",
+      "56",
+      "<",
+      "<="
+    ],
+    [
+      "kept.lsrk",
+      "6",
+      "false",
+      "true"
+    ],
+    [
+      "kept.lsrk",
+      "61",
+      "size<=4294966655",
+      "true"
+    ],
+    [
+      "kept.lsrk",
+      "77",
+      "m<1",
+      "false"
+    ],
+    [
+      "shapes.lsrk",
+      "121",
+      "false",
+      "true"
+    ],
+    [
+      "writer.lsrk",
+      "42",
+      "or",
+      "and"
+    ]
+  ],
   "command": "./oracle/audit.sh *.lsrk",
   "seed": 41,
   "by_source": {
     "arms.lsrk": {
       "refused": 40
     },
+    "bake.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
     "bindings.lsrk": {
+      "refused": 40
+    },
+    "column.lsrk": {
       "refused": 40
     },
     "environment.lsrk": {
@@ -13,6 +72,14 @@
       "SURVIVED": 1
     },
     "factories.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "kept.lsrk": {
+      "SURVIVED": 6,
+      "refused": 34
+    },
+    "links.lsrk": {
       "refused": 39,
       "SURVIVED": 1
     },
@@ -27,19 +94,21 @@
       "refused": 40
     },
     "shapes.lsrk": {
-      "refused": 36,
-      "SURVIVED": 4
+      "refused": 35,
+      "SURVIVED": 5
     },
     "views.lsrk": {
-      "refused": 18
+      "refused": 40
     },
     "writer.lsrk": {
-      "refused": 40
+      "refused": 39,
+      "SURVIVED": 1
     }
   },
-  "sampled": 378,
-  "refused": 366,
-  "equivalent": 12,
+  "sampled": 560,
+  "refused": 537,
+  "equivalent": 16,
+  "supplemental_refusals": 7,
   "unexpected": [],
   "errors": []
 }
