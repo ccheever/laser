@@ -1,4 +1,5 @@
 """Rebuild the reference in a disposable workspace and compare the committed vectors."""
+import profiles
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -27,6 +28,7 @@ def harvest():
     tests=tree/"vulkan/tests"
     (tests/"gv_core.rs").write_text((tests/"presentation.rs").read_text()+"\n"+Path("oracle/harvest.rs").read_text())
     shutil.copyfile("oracle/timing.rs",tests/"gv_time.rs")
+    shutil.copyfile("oracle/profile.rs",tests/"gv_profile.rs")
     args=["cargo","test","--manifest-path",tree/"Cargo.toml","--locked","--offline","-p","exact-gpu-vulkan","--test","gv_core","--features","surface-tests"]
     result=run(args,"harvest.log",env={**os.environ,"GV_VECTORS":str(S/"vectors")})
     assert "test gv_harvest ... ok" in result
@@ -35,11 +37,15 @@ def harvest():
 def replay():
     tests=[]
     traces={}
+    profile_rows=[]
     slots=bytearray()
     count=0
     for line in Path("oracle/vectors").read_text().splitlines():
         op,*data=line.split()
-        if op=="slot":
+        if op=="profile":
+            profile_rows.append(profiles.encode(data))
+            count+=1
+        elif op=="slot":
             import struct
             slots.extend(struct.pack("<III8Q",*map(int,data)))
             count+=1
@@ -100,6 +106,9 @@ def replay():
     tests.append(Path("oracle/slots_tests.lsrk").read_text())
     b="".join(f"\\x{x:02x}" for x in slots)
     tests.append(f'pub fn test_gv_slot_trace() -> bool:\n\treturn gv_test_slots(b"{b}")\n')
+    assert len(profile_rows)==493 and count==7301
+    tests.append(Path("oracle/profile_tests.lsrk").read_text())
+    tests.extend(profiles.tests(profile_rows))
     (S/"replay.lsrk").write_text((S/"gv.lsrk").read_text()+"\n".join(tests))
     report=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
     assert report["ok"] and report["passed"]==len(tests) and len(report["arms"])==3
@@ -107,7 +116,11 @@ def replay():
     return dict(vectors=count,tests=report["passed"],arms=report["arms"])
 
 def build():
-    src=Path("shared.lsrk").read_text()+"\n".join(Path("core",p).read_text() for p in Path("core/join.txt").read_text().splitlines())
+    table=Path("vendor/device/table.lsrk").read_text()
+    start=table.index("pub fn gd_has(")
+    prefix=Path("shared.lsrk").read_text()+Path("vendor/base/005/radix.lsrk").read_text()+table[start:table.index("\n\n",start)]+"\n\n"
+    (S/"schema.lsrk").write_text(prefix)
+    src=prefix+"\n".join(Path("core",p).read_text() for p in Path("core/join.txt").read_text().splitlines())
     (S/"gv.lsrk").write_text(src+"\n")
     r=run([laser,"build",S/"gv.lsrk","--lean","--release","--emit-abi",S/"abi","--static-lib",S/"libgv.a"],"lean.log")
     print(r.splitlines()[0],file=sys.stderr)
@@ -139,7 +152,7 @@ def mutations():
         refused[name]=stats["failed"]
     return refused
 
-if mode in ("record","check"):
+if mode in ("record","integration","check"):
     n=harvest()
     if mode=="record":
         shutil.copyfile(S/"vectors","oracle/vectors")

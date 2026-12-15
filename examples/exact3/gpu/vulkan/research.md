@@ -85,3 +85,22 @@ allocation refusal. The production owner still grows on demand. A surviving
 equivalent shortcut is explained in mutation-survivors.tsv. The two K
 examples informed reservation order and arena ownership. No code was
 copied from either.
+
+## Profile negotiation
+
+The portable oracle asks both modes for their extension lists. It records
+each extension lookup in order, including a repeated render-pass query.
+K replays the supplied prefix and suspends at the first unanswered lookup.
+No profile field is published before the last answer. On refusal the adapter
+borrows a static copy of the K message to satisfy the Rust lifetime.
+Capability grants use the unchanged device bit predicate and snapshot 005
+radix formatter. No additional platform math is needed. Binary32
+anisotropy uses the positive finite exponent and significand directly.
+The period check handles both signs of zero, infinities and NaNs.
+
+All 493 profiles, including the three inline test scenarios, version
+edges, individual features, extension removals and deterministic random
+cases, agree on the 25 result words, both lists, support bits, sampler
+and every diagnostic byte. The supplement passes 16 tests in each
+workspace. The 59 stock and 59 overlay tests have identical names.
+The two runs use separate targets. These are overlapping suites.

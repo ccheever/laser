@@ -16,6 +16,14 @@ def integrate(s,run):
     for f in sorted(Path("oracle/adapter").glob("*.rs")):
         shutil.copyfile(f,tree/"vulkan/src"/f.name)
         installed.append(f.name)
+    # Keep the exact data declarations and the complete inline test module.
+    profile=tree/"vulkan/src/profile.rs"
+    original=profile.read_text()
+    profile.write_text(original[:original.index("impl Path {")]
+                       +original[original.index("/// The API and optional operations"):original.index("impl Profile {")]
+                       +Path("oracle/adapter/profile.in").read_text()+"\n"
+                       +original[original.index("#[derive(Default)]"):])
+    installed.append(profile.name)
     with (tree/"vulkan/src/preflight.rs").open("a") as f:
         f.write(Path("oracle/adapter/bound.in").read_text())
     (s/"bridge.rs").write_text('include!("abi/gv.rs");\npub mod slot {include!("slotabi/gvslots.rs");}\n')
@@ -34,7 +42,7 @@ def integrate(s,run):
     assert names(stock)==names(log) and test_count(stock)==test_count(log)
     assert "test timing::tests::the_eleventh_picture_evicts_the_oldest ... ok" in log
     tests=tree/"vulkan/tests"
-    for filename in ("gv_core.rs","gv_time.rs"):
+    for filename in ("gv_core.rs","gv_time.rs","gv_profile.rs"):
         shutil.copyfile(s/"reference/vulkan/tests"/filename,tests/filename)
     path=s/"integration-vectors"
     result=run([*args,tree/"Cargo.toml","--test","gv_core","--features","surface-tests"],

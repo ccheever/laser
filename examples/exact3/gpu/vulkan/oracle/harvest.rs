@@ -3,6 +3,9 @@
 #[path = "../src/convert.rs"]
 mod convert;
 mod gv_time;
+#[path = "../src/profile.rs"]
+mod profile;
+mod gv_profile;
 use std::io::Write;
 fn formats() -> [Format; 16] {
     use Format::*;
@@ -42,6 +45,7 @@ fn gv_harvest() {
     conversions(&mut out);
     gv_time::harvest(&mut out);
     slot_vectors(&mut out);
+    gv_profile::harvest(&mut out);
     out.flush().unwrap();
 }
 
