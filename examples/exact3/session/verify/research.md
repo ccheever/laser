@@ -156,3 +156,29 @@ integrated allocation costs remain open.
 | Head | −4.0 | −5.3 to +2.2 | −0.5 |
 | Restored panic | +2.2 | −5.8 to +7.1 | +0.1 |
 | Ordinary event | −3.6 | −11.6 to +5.8 | +1.2 |
+
+## Journal and child process
+
+A borrowed line cursor and ten u64 slots suffice to parse the record.
+Rust supplies handles for processes and files. K advances on each result
+without repeating prior effects. The current journal keeps all duplicate
+paths with an ordinal search from the end. A file with many updates to
+one path retains more memory than the original map. Compare an index and
+one retained value per path in the optimization pass.
+
+[observed] The parser agreed on one million generated lines including
+signed and overflowing unsigned keys. An independent million generated
+panic logs agreed with the private Rust extractor. A first test trapped on
+a prefix comparison longer than its haystack. The corrected recognizer
+checks remaining bytes before each eq_at. A mutation consumed an extra
+empty line after the last LF. Final trimming hid the difference. Test the
+private length before trimming as well as the public message.
+
+Time 128 opens and reads of 64 records with two lookups per read. Both
+implementations use the same warm 1998-byte file. The journal holder is
+56 bytes on each side. K also uses an 80-byte row loan. Map nodes, string
+capacities and resident memory remain unmeasured. A first run reduced
+time by 22.5% (5.6 to 30.9%, control −2.6%). No claim covers longer files
+or the process round trip. The Debug helper is vendored unchanged from
+kernel/style. Its dependencies are selected by whole function without
+translating identifiers or constants. No new language feature is needed.

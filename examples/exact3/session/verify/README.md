@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 1048 Rust lines and 441 Python and JavaScript lines. The
-adapter contains 851 Rust lines before generated bindings and constants.
+oracle contains 1397 Rust lines and 483 Python and JavaScript lines. The
+adapter contains 1148 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -128,3 +128,25 @@ methods and translates terminal answers for type dispatch, calls and
 the two unavailable location views. The six actual engine cases exercise
 both run and replay, and the nine synthetic substring cases supplement
 them. The mutation group is seed.
+
+## Child journal and lifecycle
+
+K parses journal lines, rejects malformed numeric keys, splits input lists,
+and selects the most recent matching entry. The host retains appended
+strings and reached values by index. The index is currently a reverse
+linear scan. The adapter owns the file descriptors, process, socket,
+session directory and the result returned by the session. K requests
+individual actions, selects retries and completion, builds names and
+diagnostics, and converts panic logs to single-line entries. The adapter
+supplies the host's display of I/O errors and exit status and the external
+session API's debug representation of an unexpected reply. The Rust
+standard library acquires and releases the handles. File writes that the
+reference treats as best effort have the same policy here.
+
+The reference binary doubles as a local subprocess to test crash,
+annotation, retry and exit outside a fork. The normal handle exchange is
+covered by scripted K completions. The original embedded tests are appended
+unchanged to the scratch adapter. Run replay child for mutations. Debug
+quoting uses the unchanged kernel/style debug code and its escape data.
+The join selects ks_append and the two required num writer functions
+from the vendored files. The quote helper receives validated strings.

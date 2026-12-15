@@ -3,24 +3,24 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "75ef542fd54e1598b2fecd1e1b8ce4bf5ef661c5c10365586f828c1c41599be9",
+  "source_sha256": "9c9baec31a30ae4018314fdd56b0b2ff3d36e588f1d14584fbb7a8841cdf641b",
   "rung1": {
     "laser build --release --lean": {
-      "lean_approved": 544,
-      "lean_total": 996,
-      "checks_emitted": 336,
+      "lean_approved": 675,
+      "lean_total": 1176,
+      "checks_emitted": 385,
       "verification_mode": "lean4"
     },
     "laser build --target=wasm32 --release --lean": {
-      "lean_approved": 544,
-      "lean_total": 996,
-      "checks_emitted": 336,
+      "lean_approved": 675,
+      "lean_total": 1176,
+      "checks_emitted": 385,
       "verification_mode": "lean4"
     }
   },
   "rung2": {
     "laser test": {
-      "passed": 459,
+      "passed": 512,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,7 +29,7 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 459,
+    "node oracle/wasm.js": 512,
     "python3 oracle/cargo.py + reference": {
       "seed": 15,
       "failure_view": 45,
@@ -37,9 +37,11 @@
       "index": 8,
       "statics": 19,
       "inventory": 159,
-      "scene": 72
+      "scene": 72,
+      "child": 47
     },
     "extended": {
+      "child": "journal 1000000 messages 1000000",
       "seed": "seed 2 restored panics in 6 launches",
       "failure_view": "guards 1000000 plans 5",
       "reference": "",
@@ -49,6 +51,13 @@
       "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_child",
+      "vfy_child_text",
+      "vfy_previous",
+      "vfy_input",
+      "vfy_record",
+      "vfy_noted",
+      "vfy_journal",
       "vfy_seed",
       "vfy_seed_answer",
       "vfy_target",
@@ -77,7 +86,7 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 284
+    "archived_kmutate": 324
   },
   "rung3": {
     "cargo build --offline --locked -p exact-cli --bins": {

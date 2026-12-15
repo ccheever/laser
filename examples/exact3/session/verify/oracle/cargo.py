@@ -15,7 +15,16 @@ with (out/'original.rs').open('w') as f:
     for module in ['key','failure_view','seed']:
         path=(tree/'session/verify/src'/(module+'.rs')).resolve()
         print(f'#[allow(dead_code)] #[path={json.dumps(str(path))}] mod {module};',file=f)
-args = ['cargo','build','--offline','--locked','-p','exact-session-verify',
+# Expose private helpers inside the oracle only. The pinned file is a
+# byte-identical prefix of this module, including all its own tests.
+child=(tree/'session/verify/src/child.rs').read_bytes()
+(out/'original_child.rs').write_bytes(child+b"""
+pub fn oracle_note(at:&Path,value:&str)->Result<bool,String>{noted(at,value)}
+pub fn oracle_message(value:&str)->String{message(value)}
+""")
+with (out/'original.rs').open('a') as f:
+    print('#[allow(dead_code)] #[path="original_child.rs"] mod original_child;',file=f)
+args = ['cargo' ,'build','--offline','--locked','-p','exact-session-verify',
         '--config','profile.dev.package.exact-session-verify.opt-level=3',
         '--message-format=json-render-diagnostics']
 log = subprocess.check_output(args, cwd=tree, text=True)

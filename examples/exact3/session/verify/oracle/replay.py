@@ -14,6 +14,9 @@ groups = {
 }
 
 groups['scene']=groups['inventory']+['scene_checks.lsrk']
+groups['child']=groups['scene']+['statics.lsrk','vendor/kernel-style/debug_data.lsrk',
+    'vendor/num/writer.lsrk','vendor/kernel-style/position_try.lsrk',
+    'vendor/kernel-style/debug.lsrk','child.lsrk']
 
 def literal(data):
     if isinstance(data,str):
@@ -29,6 +32,17 @@ def cases(group):
             yield (f'vfy_compare(core: {literal(core)}, present: {str(key is not None).lower()}, '
                    f'key: {literal(key or [])}, force: {str(force).lower()}, expected: {literal(expected)}, '
                    f'sha: {literal(digest)})')
+    elif group=='child':
+        for typ,*row in records('child'):
+            if typ=='note':
+                data,printed,want=map(literal,row)
+                yield f'vfy_note_case(data: {data},printed: {printed},expected: {want})'
+            if typ=='parse':
+                data,kind,path,key,val,inputs=row
+                yield f'vfy_journal_case(data: {literal(data)},kind: {kind},path: {literal(path)},key: {key},value: {literal(val)},inputs: {literal(inputs)})'
+            if typ=='record':
+                op,path,key,cp,want=row
+                yield f'vfy_record_case(op: {op},path: {literal(path)},key: {key},checkpoint: {literal(cp)},expected: {literal(want)})'
     elif group=='seed':
         for reason,want in records('seed'):
             yield f'vfy_seed_case(present: {str(reason is not None).lower()},reason: {literal(reason or "")},want: {literal(want or "")})'
@@ -68,10 +82,20 @@ def trace(stream):
     print('  return true',file=stream)
     return len(rows)
 
+def k_source(path):
+    # Pull only the three writer functions that debug.lsrk calls. Keep the
+    # original vendor files intact, including unrelated number and CSS code.
+    body=Path(path).read_text()
+    deps={'vendor/num/writer.lsrk':['num_byte','num_char'],
+          'vendor/kernel-style/position_try.lsrk':['ks_append']}
+    if path in deps:
+        body='\n'.join(re.search(r'^fn '+name+r'\(.*(?:\n\t.*)*',body,re.M)[0] for name in deps[path])
+    return body.splitlines()
+
 def join(program,tests,group=None):
     selected = [group] if group else list(groups)
     sources = list(dict.fromkeys(p for key in selected for p in groups[key]))
-    lines = [line.expandtabs(2) for p in sources for line in Path(p).read_text().splitlines()
+    lines = [line.expandtabs(2) for p in sources for line in k_source(p)
              if not line.startswith('from ')]
     src = '\n'.join(lines)+'\n'
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)

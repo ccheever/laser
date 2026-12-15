@@ -2,7 +2,22 @@ include!(concat!(env!("VFY_BUILD"), "/original.rs"));
 mod requests {
     pub use crate::failure_view::{failure_read, Target};
 }
+mod journal;
 mod panics;
+#[allow(dead_code)]
+mod replay {
+    pub struct Reached {
+        pub key: u64,
+        pub checkpoint: String,
+        pub inputs: Vec<String>,
+    }
+    pub struct Dir(pub std::path::PathBuf);
+    pub fn fresh() -> Result<std::path::PathBuf, String> {
+        let path = std::env::temp_dir().join(format!("vfy-child-{}", std::process::id()));
+        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
+        Ok(path)
+    }
+}
 #[allow(dead_code)]
 mod walk {
     pub trait Inspect {
@@ -91,9 +106,12 @@ fn main() {
             scene::bench();
             witness::bench();
             panics::bench();
+            journal::bench();
         }
         "failure_view" => witness::run(),
         "scene" => scene::run(),
+        "child" => journal::run(),
+        "--session" => journal::child(),
         "seed" => panics::run(),
         "scan" => scan::run(),
         "index" => index::run(),
