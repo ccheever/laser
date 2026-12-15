@@ -106,3 +106,27 @@ complete path before evaluating a stable sort with duplicate collapse,
 a span hash set or a retained line index. Require the same malformed
 input checks, cleanup, call order and duplicate handling in every
 comparison. These experiments establish no adoption threshold.
+
+## Integrated checks
+
+[observed] The pinned library and final mixed build each passed six
+portable map cases, 29 source map cases and 13 source location cases.
+All six portable cases reach the adapter. The other files include
+compiler diagnostics and refusal paths which need no K map. Their
+passing status alone cannot establish replay through K.
+
+Each Contract run passed 2,275 tests, failed 116, ignored two, and
+aborted on stack_depth::deep_whens_fit_a_small_stack. The harness
+recovered 516 previously unreported outcomes by listing the same test
+binary, running the remaining stack tests individually and selecting
+the other unreported cases by exact name. The selected thread still
+overflowed. Both exact-agent-mcp runs passed 19 tests. The sets of
+failing and aborted names agree. The failing targets were compile_cost,
+it, llp1248_wave1, pages, ported and vnext. Cargo returned 101 for
+each run. See the recorded output and comparison in evidence.json.
+
+[observed] The notes app instruction ceiling was 33,762,858. The
+reference minimum was 34,678,120 and the final adapted minimum was
+35,950,228. Matching failures do not exclude a regression. This
+observation is a reason to measure the integrated path under controlled
+load. Keep shipping Rust and leave rung 3 open.
