@@ -20,6 +20,11 @@ pub fn test_wm_capacity() -> u32:
 	a[3]=4
 	let hold=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if hold!=1 or b[0]!=5 or s[1]!=WM_INVALID or s[WM_HEADER+WM_FIRST+4*WM_SLOT+9]!=0: return 4
+	a[0]=31
+	let short_edge=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"tap;pan",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(9))
+	if short_edge!=0xfffffffe or b[0]!=10 or s[58]!=0: return 5
+	let exact_edge=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"tap;pan",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(10))
+	if exact_edge!=0 or b[1]!=257 or s[58]!=0: return 6
 	return 0
 
 // A newer manual hold can invalidate either half of a transform pair.

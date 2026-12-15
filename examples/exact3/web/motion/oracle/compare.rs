@@ -143,7 +143,25 @@ fn test_buffers() {
         wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges).unwrap(),
         0
     );
+    assert_eq!(
+        wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges[..9]).unwrap(),
+        u32::MAX - 1
+    );
+    assert_eq!(b[0], 10);
+    assert_eq!(
+        wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges[..10]).unwrap(),
+        0
+    );
     assert_eq!(b[..2], [5232, 257]);
+    for count in [255u32, 256, 257, 300] {
+        let dsl = vec!["tap"; count as usize].join(";");
+        assert_eq!(
+            wm_call(&mut s[..3872], &a, dsl.as_bytes(), &mut b, &mut edges).unwrap(),
+            0
+        );
+        let expected = 3872 + 144 + count.min(256) * 608 + count.saturating_sub(256) * 8;
+        assert_eq!(b[..2], [u64::from(expected), 257]);
+    }
     a[1] = 8;
     a[0] = 30;
     assert_eq!(
