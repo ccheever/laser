@@ -8,7 +8,7 @@
       0
     ],
     [
-      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --json",
+      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
       0
     ],
     [
@@ -16,6 +16,18 @@
       0
     ],
     [
+      "laser build $TMPDIR/cases.lsrk --release --lean --target=wasm32 -o $TMPDIR/svg.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js $TMPDIR/svg.wasm",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
       "laser test $TMPDIR/cases.lsrk --json",
       1
     ],
@@ -26,23 +38,69 @@
     [
       "laser test $TMPDIR/cases.lsrk --json",
       1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file -p contract-lower",
+      0
     ]
   ],
-  "vectors": 53,
+  "vectors": {
+    "VECTOR": 53,
+    "XML": 53,
+    "SIZE": 32
+  },
   "rung1": {
-    "approved": 67,
-    "residual": 39
+    "approved": 543,
+    "residual": 307
   },
   "rung2": {
     "ok": true,
-    "passed": 53,
+    "passed": 139,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 903.069
+    "elapsed_ms": 3282.98
   },
-  "mutations": 3
+  "wasm": 139,
+  "mutations": 9,
+  "integration": [
+    109,
+    18,
+    6,
+    13,
+    3,
+    1,
+    0,
+    12,
+    1,
+    6,
+    32,
+    4,
+    30,
+    0,
+    0
+  ]
 }

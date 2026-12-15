@@ -1,0 +1,59 @@
+fn svg_expect(data: Slice[u8],i,j: u32,want: Slice[u8],edit p: u32) -> bool:
+	if want.len-p<4 or want.read_u32_le(p)!=j-i: return false
+	p+=4
+	if not svg_at(s: want,p:,t: data.tail(i).take(j-i)): return false
+	p+=j-i
+	return true
+
+fn svg_xml_case(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,192]=fixed_new()
+	let rc=svg_xml(s:,mode: 0,limit: 1048576,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())
+	var p: u32=1
+	if want[0]==255:
+		if rc<2 or meta[3]!=want.read_u32_le(1): return false
+		p=5
+		return svg_expect(data: dst.as_slice(),i: 0,j: meta[4],want:,edit p:) and p==want.len
+	if rc!=0 or meta[2]!=as_u32(want[0]): return false
+	var k: u32=0
+	while k<meta[0]:
+		let kind=rows[k]
+		if p==want.len or as_u32(want[p])!=kind: return false
+		p+=1
+		if kind<=3:
+			if want.read_u32_le(p)!=rows[k+1]: return false
+			p+=4
+		if kind==5:
+			if not svg_expect(data: dst.as_slice(),i: rows[k+2],j: rows[k+3],want:,edit p:): return false
+		else:
+			if not svg_expect(data: s,i: rows[k+2],j: rows[k+3],want:,edit p:): return false
+			if kind==4 and not svg_expect(data: dst.as_slice(),i: rows[k+4],j: rows[k+5],want:,edit p:): return false
+		k+=6
+	return p==want.len
+
+fn svg_size_case(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,192]=fixed_new()
+	var size: FixedArray[u32,9]=fixed_new()
+	let rc=svg_natural(s:,edit data: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: size.as_mut_slice())
+	if want.len==0: return rc==2
+	if rc!=0 or size[0]!=as_u32(want[0]): return false
+	for i in 1..<9:
+		if i>=3 and i<=6 and (size[0]&4)==0: continue
+		if size[i]!=want.read_u32_le(1+(i-1)*4): return false
+	return true
+
+@export_abi
+pub fn test_svg_budget() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,32]=fixed_new()
+	let s=b"<style>a<![CDATA[b]]></style>"
+	if svg_xml(s:,mode: 0,limit: 1,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=18: return false
+	if svg_xml(s:,mode: 0,limit: 2,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(4),edit meta: meta.as_mut_slice())!=1: return false
+	if svg_xml(s:,mode: 0,limit: 2,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	return meta[0]==24 and meta[1]==2
