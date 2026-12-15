@@ -87,3 +87,36 @@ pub fn test_cl_styles_class_project_capacity() -> bool:
   if cl_styles_class_project(name: b"x", rows: b"", kinds: b"\x04\x00", target: 0, box_rows: true, reply: 0, count: 0)!=CL_TAGS_BAD: return false
   if cl_styles_class_longhand(name: b"x", row: 256, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_styles_class_longhand(name: b":hover width", row: 0, edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_styles_test_absolute(input, names: Slice[u8], want: u32) -> bool:
+  facets no_gc, fuel
+  var seen: FixedArray[u8,8]=fixed_new()
+  let count=as_u32(input[0])
+  if count>8: return false
+  var view: u32=0
+  for i in 0..<count+1:
+    var p: u32=1
+    for j in 0..<view:
+      p+=4+input.read_u32_le(p)
+    let size=input.read_u32_le(p)
+    let next=cl_styles_absolute(events: input.tail(p+4).take(size), names:, edit seen: seen.as_mut_slice().take_mut(count))
+    if next<2: return next==want
+    view=next-1
+    if view>count: return false
+  return false
+
+pub fn test_cl_styles_absolute_bounds() -> bool:
+  facets no_gc, fuel
+  var seen: FixedArray[u8,1]=fixed_new()
+  let use_a=b"\x04\x01\x00\x00\x00A"
+  let names=use_a.tail(1)
+  for i in 1..<use_a.len:
+    if cl_styles_absolute(events: use_a.take(i), names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<names.len:
+    if cl_styles_absolute(events: use_a, names: names.take(i), edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  let row=b"\x02\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  for i in 1..<row.len:
+    if cl_styles_absolute(events: row.take(i), names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_absolute(events: b"\x01\x01\x00\x00\x00\xff", names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())!=2: return false
+  return cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())==0

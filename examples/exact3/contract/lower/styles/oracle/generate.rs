@@ -36,7 +36,60 @@ impl Rng {
     }
 }
 
+mod absolute {
+    use super::{Rng, k};
+    include!("absolute_ref.rs");
+
+    pub fn compare(rng: &mut Rng, stream: &str) {
+        let span = Span::default();
+        let tag = rng.pick(&["text", "scroll", "canvas", "image", stream]);
+        let name = rng.pick(&[
+            "position",
+            "position",
+            "-exact-exit-animation",
+            "-exact-layout-transition",
+            "height",
+            stream,
+        ]);
+        let text = rng.pick(&["sticky", "static", "relative", "absolute", stream]);
+        let value = if rng.next() % 4 == 0 {
+            Expr::Ident(text.into(), span)
+        } else {
+            Expr::Str(text.into(), span)
+        };
+        let row = Attr {
+            name: name.into(),
+            value,
+            written: true,
+            span,
+        };
+        let (attrs, class) = if rng.next() % 2 == 0 {
+            (vec![row], vec![])
+        } else {
+            (vec![], vec![row])
+        };
+        let nodes = [Node::Element {
+            tag: tag.into(),
+            attrs,
+            children: vec![],
+            span,
+            positional: vec![],
+            instance: 0,
+        }];
+        let cx = Lowerer {
+            class: Ok(&class),
+            components: Components { defs: vec![] },
+        };
+        let events = input::view(&nodes, |_| class.clone());
+        assert_eq!(
+            k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
+            cx.may_hold_absolute(&nodes) as u32,
+            "{tag:?} {name:?} {text:?}"
+        );
+    }
+}
 fn main() {
+    let mut position_rng = Rng(0x1074_0001);
     let mut rng = Rng(0x1121_1045_1081);
     let mut count = 0;
     let mut invalid = 0;
@@ -112,6 +165,7 @@ fn main() {
         if i % 65536 == 0 {
             stream.push_str(&"(".repeat(65535));
         }
+        absolute::compare(&mut position_rng, &stream);
         ranges.resize(stream.len() + 2, 0);
         for atom in [false, true] {
             let expected = if atom {
@@ -184,6 +238,14 @@ fn main() {
             );
             assert_eq!(
                 k::cl_styles_bundled_faces(b"body", &bad, &data, &mut bytes).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            let mut events = vec![1];
+            events.extend(u32::try_from(bad.len()).unwrap().to_le_bytes());
+            events.extend(&bad);
+            assert_eq!(
+                k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
                 u32::MAX,
                 "{i} {bad:?}"
             );

@@ -30,3 +30,4 @@ type_bindings.lsrk
 vertical.lsrk
 class_defaults.lsrk
 class_project.lsrk
+absolute.lsrk

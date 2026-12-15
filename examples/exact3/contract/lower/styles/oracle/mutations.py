@@ -349,3 +349,18 @@ seeds += [
     ('class_project','if as_u32(table[at+4])!=row: continue','if as_u32(table[at+4])==row: continue'),
     ('class_project','let prefix=name.take(cl_tags_state_offset(name))','let prefix=name.take(0)'),
 ]
+seeds += [
+    ('absolute','b: b"-exact-exit-animation"): return true','b: b"-exact-exit-animation"): return false'),
+    ('absolute','b: b"-exact-layout-transition"): return true','b: b"-exact-layout-transition"): return false'),
+    ('absolute','if not literal: return true','if literal: return true'),
+    ('absolute','b: b"static"): return false','b: b"static"): return true'),
+    ('absolute','b: b"relative"): return false','b: b"relative"): return true'),
+    ('absolute','return not cl_same(a: value, b: b"sticky")','return cl_same(a: value, b: b"sticky")'),
+    ('absolute','if kind==5: return 1\n    if events.len','if kind==5: return 0\n    if events.len'),
+    ('absolute','cl_tags_tag(name)==CL_NONE or','cl_tags_tag(name)!=CL_NONE or'),
+    ('absolute','b: b"canvas"): return 1','b: b"canvas"): return 0'),
+    ('absolute','if seen[i]==0: seen[i]=1','if seen[i]==1: seen[i]=1'),
+    ('absolute','seen[i]=2\n      return i+2','seen[i]=1\n      return i+2'),
+    ('absolute','if cl_same(a: key, b: name):\n      if seen','if not cl_same(a: key, b: name):\n      if seen'),
+    ('absolute','if i!=seen.len: return CL_NONE\n  return 1','if i!=seen.len: return CL_NONE\n  return 0'),
+]

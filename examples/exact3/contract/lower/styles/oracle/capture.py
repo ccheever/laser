@@ -31,6 +31,13 @@ def prepare(work):
     (work/'projection_input.rs').write_text((here/'adapter/class_projection.rs').read_text().split('pub(crate) fn longhands(')[0])
     (work/'four_sided.rs').write_text(section('values','pub(crate) fn four_sided(', '/// A literal style value'))
     (work/'pairs.rs').write_text(section('shorthands','pub(crate) const PAIRS:', 'fn is_symmetric_logical('))
+    source=(rust/'class.rs').read_text()
+    start=source.rindex("impl Lowerer<'_> {")
+    assert 'fn may_hold_absolute(' in source[start:]
+    (work/'absolute_body.rs').write_text(source[start:])
+    (work/'absolute_input.rs').write_text((here/'adapter/absolute.rs').read_text().split('pub(crate) fn absolute(')[0])
+    shutil.copyfile(here/'absolute_ref.rs',work/'absolute_ref.rs')
+    shutil.copyfile(here/'absolute_cases.rs',work/'absolute_cases.rs')
     shutil.copyfile(here/'projection_cases.rs',work/'projection_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])

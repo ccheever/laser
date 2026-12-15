@@ -425,3 +425,27 @@ Reply 2 after appending a component or 3 for refusal. For operations
 A zero length declines the whole projection. Keep the original attribute
 span and written bit for indexed replacements. All ones on either
 surface rejects the loan or protocol.
+
+### Absolute descendants
+
+cl_styles_absolute takes the syntax events for a single view, a stable
+component name table, and a mutable byte per definition. Begin with the
+root view and zero bytes. Use little-endian u32 byte lengths for every
+UTF-8 field, including each name in the table. Preserve definition order.
+Emit each node before its descendants and include the children of a use.
+For an element emit its own attributes followed by its resolved class
+attributes. Failure to resolve the class contributes no class attributes.
+
+| Event byte | Fields |
+|---|---|
+| 1 | Tag |
+| 2 | Attribute name and literal string |
+| 3 | Attribute name with any other expression |
+| 4 | Component name |
+| 5 | Children slot, no fields |
+
+Results 0 and 1 are final answers. For any other result except CL_NONE,
+subtract two and project the view at that definition index. Reuse the
+same name table and state for the next call. K marks the first definition
+of a name pending with byte 1 and marks a requested definition with 2.
+Discard state after an answer or a malformed input refusal (CL_NONE).

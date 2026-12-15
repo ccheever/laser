@@ -34,6 +34,7 @@ mod anatomy {
 mod class_cases;
 use contract_lower::style_names;
 mod projection_cases;
+mod absolute_cases;
 mod values {
     use super::*;
     use exact_kernel_style::style::sides as box_sides;
@@ -110,6 +111,7 @@ use tokens::theme;
 fn main() {
     class_cases::run();
     projection_cases::run();
+    absolute_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

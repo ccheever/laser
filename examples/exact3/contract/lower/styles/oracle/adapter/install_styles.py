@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
@@ -28,6 +29,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_absolute_k;\n')
         file.write('\nmod lower_projection_k;\n')
         file.write('\nmod lower_class_k;\n')
         file.write('\nmod lower_style_k;\n')
@@ -41,6 +43,10 @@ def install_styles(lower, tag_data):
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
+            start=text.index('fn may_hold_absolute(')
+            opening=text.index('{',start)+1
+            end=text.index('\n    }',opening)
+            text=text[:opening]+'\n        crate::lower_absolute_k::absolute(self, nodes)'+text[end:]
             text = replace(text,'fn default_axes(','    crate::lower_style_k::axes(attrs)')
             text = replace(text,'fn longhands(', '    crate::lower_projection_k::longhands(a)')
             text = replace(text,'fn absent(','    crate::lower_class_k::absent(a, unwritten, span)')

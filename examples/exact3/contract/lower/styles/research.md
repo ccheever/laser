@@ -520,3 +520,28 @@ Of 1,232 cases, 429 declined expansion, 685 used the original expression
 and 118 used projected values. All 106 focused three-arm tests passed.
 Lean approved 3,182 of 5,151 sites in the release build. Ten new
 mutations await replay. The full class arm selection remains Rust.
+
+## Positioning under a class
+
+The pinned may_hold_absolute is an existential test with no published
+diagnostics. Its class lookup discards errors. That permits scanning a
+whole syntax view, including slot fills, and visiting pending definitions
+in table order. K selects the first matching definition, even when two
+contexts have the same name. An unknown component, an unknown tag or
+a slot is conservative. The two motion attributes count for any value.
+Only literal static, relative and sticky are exempt on a position row.
+
+The adapter uses the existing Node::walk syntax iterator and class_rows
+as producers. Projecting the entire selected view can do more class work
+than the original early return. The component name table and the syntax
+projection still allocate on the Rust side. K controls which definitions
+to expand, avoids revisiting them and decides the result.
+
+The unmodified method from class.rs ran with fixture class and component
+services. Its 235 inputs include unknown and duplicate definitions,
+nested uses, both arms of a When, children, class errors and string and
+nonstring attribute values. Lean approved 3,219 of 5,196 sites on the
+style prefix. The release library built and 45 focused three-arm tests
+passed, including private boundary cases. The full mutation launcher
+now reads sources.txt, covering all 33 implementation files. The
+first focused pass does not establish mutation or adapter coverage.
