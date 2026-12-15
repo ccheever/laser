@@ -44,3 +44,12 @@ def visit(root):
         'impl Graph {', v[v.index('    fn frame_at('):v.index('#[cfg(test)]')],
         '}',
     ])
+
+
+def validation(s):
+    from pathlib import Path
+    return '\n'.join([
+        'mod validators {',Path('oracle/derive.rs').read_text(),
+        s[s.index('    if !boot_ranges'):s.index('pub(crate) fn dependencies')],
+        function(s,'projected'), Path('oracle/derive_cases.rs').read_text(), '}'
+    ])

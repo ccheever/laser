@@ -27,6 +27,18 @@ def install():
     println!("cargo:rustc-link-search={}", env!("DERIVES_LIB"));
     println!("cargo:rerun-if-changed={}/libderives_k.rlib",env!("DERIVES_LIB"));'''))
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate derives_k;\n')
+    # Reference bodies are visible only to the extra comparison tests.
+    for rust,kname in [('derive','reference_derive'),('leaf_updates','reference_leaf')]:
+        body=(original/(rust+'.rs')).read_text().split('#[cfg(test)]')[0]
+        if rust=='derive':
+            a=body.index('#[derive(Default)]')
+            b=body.index('/// Cache only',a)
+            body=body[:a]+'use crate::derive::BodyChecks;\n'+body[b:]
+        (src/(kname+'.rs')).write_text(body)
+    shutil.copyfile('oracle/reference.rs',src/'derives_reference.rs')
+    with (src/'lib.rs').open('a') as f:
+        for m in ['reference_leaf','reference_derive','derives_reference']:
+            f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
     binding=(work/'webderives.rs').read_text()
     def observe(m):
         return m[0]+'\n    if std::env::var_os("DERIVES_TRACE").is_some(){eprintln!("DERIVES_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
@@ -54,9 +66,9 @@ def install():
     visit=visit.replace('edges: vec![Vec::new(); next],','''edges: vec![Vec::new(); next],
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')
     visit=visit[:visit.index('struct Branch {')]+visit[visit.index('impl Graph {'):]
-    visit=visit[:visit.index('    fn close(')]+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
+    visit=visit[:visit.index('    fn close(')]+'}\n'+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
     visit=visit.replace('graph.close(&[secret]);','graph.close(&[secret])?;').replace('graph.close(&seeds);','graph.close(&seeds)?;')
-    (src/'visit_writes.rs').write_text(visit)
+    (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
     assert runtime==(original/'derive.js').read_bytes()
@@ -71,6 +83,7 @@ def install():
     if (adapter/'derive.py').exists():
         import runpy
         derive=runpy.run_path(str(adapter/'derive.py'))['patch'](derive)
+    derive=derive.replace('    read: std::cell::','    pub(crate) read: std::cell::').replace('    candidate: std::cell::','    pub(crate) candidate: std::cell::')
     (src/'derive.rs').write_text(derive)
     for line in Path('coverage.csv').read_text().splitlines()[1:]:
         path,_,kind,*_=line.split(',')
@@ -102,4 +115,51 @@ if __name__=='__main__':install()
 
 def focused():
     return run('focused','exact-static-web','--lib','--','--include-ignored','--nocapture',
-               'derive::tests::','leaf_updates::tests::','visit_writes::tests::')
+               'derive::tests::','leaf_updates::tests::','visit_writes::tests::','derives_reference::')
+
+def suite():
+    results={'focused':focused()}
+    if not results['focused']['exit']:
+        results['fixtures']=run('fixtures','exact-static-web','--test','modal_derive','--test','state_inputs','--','--include-ignored','--nocapture')
+        results['dependent']=run('dependent','exact-web-routes-check','--','--nocapture')
+        results['library']=run('library','exact-static-web','--lib')
+    (work/'results.json').write_text(json.dumps(results,indent=2,sort_keys=True)+'\n')
+    return results
+
+
+def control():
+    global tree
+    linked=tree
+    tree=work/'stock'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/'target').mkdir(exist_ok=True)
+    try:
+        result=run('stock-routes','exact-web-routes-check')
+        (work/'stock.json').write_text(json.dumps(result,indent=2)+'\n')
+        return result
+    finally:
+        tree=linked
+
+
+def full_web():
+    # Group targets so the largest transient is a handful of binaries.
+    manifest=tree/'Cargo.toml'
+    info=json.loads(subprocess.check_output(['cargo','metadata','--offline','--locked',
+        '--no-deps','--format-version=1','--manifest-path',manifest]))
+    web=next(p for p in info['packages'] if p['name']=='exact-static-web')
+    targets=sorted(t['name'] for t in web['targets'] if 'test' in t['kind'] and t['test'])
+    results={}
+    for at in range(0,len(targets),6):
+        name=f'web{at:02d}'
+        args=[a for target in targets[at:at+6] for a in ('--test',target)]
+        results[name]=run(name,'exact-static-web',*args)
+        (work/'full.json').write_text(json.dumps(results,indent=2)+'\n')
+        log=(work/(name+'.log')).read_text()
+        for match in re.finditer(r'(?m)^ +Running tests/[^\n]+\.rs \(([^\n]+)\)$',log):
+            exe=(tree/match[1]).resolve()
+            if exe.is_relative_to(Path(env['CARGO_TARGET_DIR']).resolve()) and 'exact-static-web' in exe.parts and exe.is_file() and os.access(exe,os.X_OK):
+                exe.unlink()
+    results['doc']=run('doc','exact-static-web','--doc')
+    (work/'full.json').write_text(json.dumps(results,indent=2)+'\n')
+    return results
