@@ -442,11 +442,13 @@ pub(crate) fn extended(plan: &Plan) -> bool {
 
 pub(crate) fn has_record(plan: &Plan) -> bool {
     let t = Types::new(plan);
-    k::web_sources_records(
+    let status = k::web_sources_records(
         &plan.resources.iter().map(|r| r.ty.0).collect::<Vec<_>>(),
         &t.rows,
     )
-    .unwrap()
+    .unwrap();
+    assert!(status >= 0, "source type index out of bounds");
+    status == 1
 }
 
 pub(crate) fn keyed(plan: &Plan) -> bool {
@@ -550,7 +552,12 @@ pub(crate) fn state(plan: &Plan, slot: &exact_plan::SlotsRow) -> Checked<()> {
                 .slots
                 .get(arg as usize)
                 .is_some_and(|s| k::web_sources_root_slot(s.owner.is_some(), s.late).unwrap());
-        flags.push(disposition | ((root as u8) << 2));
+        let missing = match i.op {
+            Opcode::LoadSlot => arg as usize >= plan.slots.len(),
+            Opcode::LoadResource => arg as usize >= plan.resources.len(),
+            _ => false,
+        };
+        flags.push(disposition | ((root as u8) << 2) | ((missing as u8) << 3));
     }
     let status = k::web_sources_state(
         index,
@@ -563,6 +570,7 @@ pub(crate) fn state(plan: &Plan, slot: &exact_plan::SlotsRow) -> Checked<()> {
         &args,
     )
     .unwrap();
+    assert_ne!(status, -3, "source initializer index out of bounds");
     if status < 0 {
         let why = write_k(256, |out| k::web_sources_error(status, out))?;
         return Err(if status == -81 {

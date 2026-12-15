@@ -62,11 +62,12 @@ pub fn web_sources_log_flags(platform, world, app, paged: bool) -> u8:
 	if paged: flags=flags|4
 	return flags
 
-pub fn web_sources_records(roots, rows: Slice[u32]) -> bool:
+pub fn web_sources_records(roots, rows: Slice[u32]) -> i32:
 	facets fuel
 	for i in 0..<roots.len:
-		if web_sources_has_record(root: roots[i], rows:)==1: return true
-	return false
+		let result=web_sources_has_record(root: roots[i], rows:)
+		if result!=0: return result
+	return 0
 
 pub fn web_sources_slot(names: Slice[u32], name: u32) -> u32:
 	facets fuel

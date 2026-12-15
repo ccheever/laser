@@ -22,9 +22,14 @@ pub fn web_sources_state(index, router: u32, owner, late, persist: bool, code, f
 		let mode=flags[i]
 		var allowed=(mode&1)!=0
 		if op==6:
-			allowed=((late or owner) and (mode&4)!=0) or arg<index or router==arg
+			// Bit 3 reports a missing operand row. A missing router
+			// and a forged maximum slot id must never compare equal.
+			if (mode&8)!=0 and (late or owner): return -3
+			allowed=((late or owner) and (mode&4)!=0) or arg<index or (router!=4294967295 and router==arg)
+			if not allowed and (mode&8)!=0: return -3
 		else if op==8:
 			allowed=late or owner
+			if not allowed and (mode&8)!=0: return -3
 		else if op==10 or op==11 or op==47:
 			allowed=owner
 		else if op==34 or op==35 or op==41 or op==42 or op==44 or op==46 or op==51 or op==52:

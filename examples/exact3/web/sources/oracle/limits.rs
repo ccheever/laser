@@ -43,6 +43,26 @@ fn capture_source_limits() {
     );
     drop(plan);
 
+    let mut forged = contract::compile(&input).unwrap();
+    forged.slots[0].init.offset = u32::try_from(forged.code.len()).unwrap();
+    forged.slots[0].init.len = 5;
+    forged
+        .code
+        .to_mut()
+        .extend([exact_plan::Opcode::LoadSlot as u8, 255, 255, 255, 255]);
+    let plan = Plan::new(&forged);
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        state(&plan, &plan.slots[0])
+    }))
+    .is_err());
+
+    let mut bad_type = contract::compile(&input).unwrap();
+    bad_type.resources[0].ty.0 = u32::MAX;
+    let plan = Plan::new(&bad_type);
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { has_record(&plan) })).is_err()
+    );
+
     let mut invalid = contract::compile(&input).unwrap();
     invalid
         .code

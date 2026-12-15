@@ -5,6 +5,8 @@ import json,re
 # The witness is the unchanged passing test with only its callee renamed.
 # A helper fault also needs its immediate consumer under the same suffix.
 FAULTS=[
+    ('missing_operand','state','router!=4294967295 and router==arg','router==arg'),
+    ('record_order','records','if result!=0:', 'if result==1:'),
     ('keyed_admission','keyed','router or pages','router and pages'),
     ('count_limit','count','value>4294967295','value>=4294967295'),
     ('state_refusals','state','if owner and persist:', 'if owner or persist:'),
