@@ -1,4 +1,5 @@
-use super::*;
+use super::pack;
+use exact_gpu_painter::*;
 use std::fmt::Write;
 
 fn vector(mode: u32, input: &[u32], credit: u64, left: u64, output: Option<Vec<u32>>) {
@@ -126,5 +127,39 @@ pub fn harvest() {
             0,
             Some(pack::mask_words(&stack.apply(shape))),
         );
+    }
+    for (n, sigma) in [
+        (64, 2.),
+        (512, 16.),
+        (8, -1.),
+        (8, 1e30),
+        (8, 5000.),
+        (8, f32::INFINITY),
+        (8, f32::NAN),
+        (8, f32::MAX),
+        (8, 0.),
+        (8, 0.5),
+        (8, 0.75),
+        (8, 1.5),
+        (8, 2.),
+        (8, 3.5),
+        (8, 3.),
+        (8, 7.),
+    ] {
+        let side = n as f32 / 4.;
+        let path = Path::rect(side, side, side, side);
+        let mut words = vec![n, sigma.to_bits()];
+        words.extend(pack::path_words(&path, id));
+        let cost = blur_samples(&path, sigma, n, n).unwrap_or(u64::MAX);
+        vector(6, &words, cost, cost, Some(vec![]));
+        if n == 8 && cost <= BLUR_SAMPLES {
+            let m = crate::private_blur::blur(&path, FillRule::NonZero, sigma, n, n);
+            let mut answer = vec![0; 10];
+            for s in &m.spans {
+                answer.extend([s.x, s.y, s.width, s.bytes.len() as u32]);
+                answer.extend(s.bytes.iter().copied().map(u32::from));
+            }
+            vector(7, &words, 0, 0, Some(answer));
+        }
     }
 }

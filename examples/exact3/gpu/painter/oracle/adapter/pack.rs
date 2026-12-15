@@ -1,4 +1,5 @@
 use super::*;
+use painter_types::SparseStripMask;
 
 pub fn path_words(path: &Path, t: Transform) -> Vec<u32> {
     let mut words = t.0.map(f32::to_bits).to_vec();

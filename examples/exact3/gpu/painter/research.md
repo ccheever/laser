@@ -49,3 +49,15 @@ integration. Removing the rounding bias still passed for two half pixels.
 An eighth-pixel offset exposed the difference. Keep both inputs. Rust
 retains saved Rc states in the adapter, with K computing scissor detection,
 crop, intersection and outside gaps. K also has a flat stack primitive.
+
+## Shadow blur
+
+K bounds the control hull, accounts for reachable offscreen pixels, rasterizes
+the shifted contour and filters the image. Private reference functions are
+compiled directly from the pinned Rust modules in the harness, alongside
+the linked public API. The mask oracle compares small shadows at eight
+deviations and the integration tests check edges and filter counts on
+larger canvases. Sixteen charge comparisons include nonfinite inputs and
+the two step-law sizes. A maximum u64 is the ABI refusal sentinel. Inputs
+larger than a job's approved budget must never enter the filtering path.
+The adapter still owns list-level admission.

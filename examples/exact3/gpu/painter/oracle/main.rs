@@ -1,3 +1,5 @@
+extern crate exact_gpu_painter as painter_types;
+include!(concat!(env!("S"), "/private.rs"));
 mod geometry;
 #[path = "adapter/pack.rs"]
 mod pack;

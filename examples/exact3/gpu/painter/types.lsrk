@@ -60,3 +60,9 @@ record gp_Rect:
 	y: u32
 	width: u32
 	height: u32
+
+record gp_Box:
+	x: f64
+	y: f64
+	r: f64
+	b: f64

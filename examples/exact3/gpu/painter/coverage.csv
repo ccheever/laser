@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,
 gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,
-gpu/painter/src/blur.rs,250,src,untouched,0,,
+gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk,Kernel charge crop and both filter regimes. Valid precharged jobs
 gpu/painter/src/clip.rs,204,src,partial,2,clip.lsrk types.lsrk,Mask crop intersection and outside. Rust still retains saved Rc states
 gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk,reads_destination only
 gpu/painter/src/encode.rs,649,src,untouched,0,,
