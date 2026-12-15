@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	7	1	and	or	refused	5	if end!=i+6 and end!=i+7: return false
+selection.lsrk	65	1	not	(removed)	refused	14	if not wb_is(s:, ts:, i: block+1, word: b"match") or not wb_eq(s:, ts:, a: block+2, b: param): return 13
+selection.lsrk	94	1	not wb_is(s:, ts:, i: i+1, word: b"=>")	false	refused	9	if not wb_is(s:, ts:, i: i+1, word: b"=>"): return 15
+selection.lsrk	101	1	size<0	true	refused	5	if size<0: return 14
+selection.lsrk	164	1	t.kind==59 or (t.kind==123 and not use_item)	false	refused	12	if t.kind==59 or (t.kind==123 and not use_item): break
+selection.lsrk	168	1	not	(removed)	refused	5	if not runner or chosen==WB_BAD: return 7

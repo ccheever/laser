@@ -128,13 +128,20 @@ fn main() {
                         == &adapted[..67]
             })
             .unwrap();
-        assert!(Command::new("node")
+        let trace = Command::new("node")
             .args(["-e", include_str!("guest.js")])
             .arg(&wasm_path)
             .arg(guest)
-            .status()
-            .unwrap()
-            .success());
+            .output()
+            .unwrap();
+        assert!(
+            trace.status.success(),
+            "{}",
+            String::from_utf8_lossy(&trace.stderr)
+        );
+        if !dev {
+            print!("{}", String::from_utf8(trace.stdout).unwrap());
+        }
         assert_eq!(&reference[67..], &adapted[67..]);
         let bytes = &reference[67..];
         println!(

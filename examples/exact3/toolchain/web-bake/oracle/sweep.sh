@@ -3,12 +3,19 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR/sweep"
+if [[ $# == 0 ]]; then
+    set -- lib refusal bytes admission decode interpreter errors numeric memory vm rust selection metadata manifest main wasm_abi
+fi
 for file in "$@"; do
     group=vm
+    count=8
     case "$file" in
-        lib) group=work ;;
+        lib) group=work; count=40 ;;
+        admission|errors) group=admission ;;
         refusal|bytes) group=refusal ;;
-        selection|rust|manifest|metadata|main|wasm_abi) group=cli ;;
+        selection|rust|manifest|metadata|main|wasm_abi) group=cli; count=6 ;;
     esac
-    kmutate "$file.lsrk" --max "${MAX_FAULTS:-8}" --root . --run "python3 oracle/mutate.py $group" --out "$TMPDIR/sweep/$file.tsv" || test -s "$TMPDIR/sweep/$file.tsv"
+    dest="$TMPDIR/sweep/$file.tsv"
+    kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --root . --run "python3 oracle/mutate.py $group" --out "$dest"
+    awk -F '\t' 'NR>1 && $6!="refused" {exit 1} END {if (NR<2) exit 1}' "$dest"
 done

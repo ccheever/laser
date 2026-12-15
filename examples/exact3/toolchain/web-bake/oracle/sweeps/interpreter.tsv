@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+interpreter.lsrk	13	1	!=	==	refused	3	if err.tag!=PLAN_OK:
+interpreter.lsrk	18	1	!=	==	refused	3	if plan_value_tag(root)!=7: return 11
+interpreter.lsrk	37	1	ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR	false	refused	4	if ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR: return 99
+interpreter.lsrk	46	1	opened!=0	true	refused	6	if opened!=0: return opened
+interpreter.lsrk	57	1	copied==WB_BAD	true	refused	3	if copied==WB_BAD: return 99
+interpreter.lsrk	67	1	true	false	refused	4	if true:
+interpreter.lsrk	91	1	completed==0	true	refused	4	if completed==0:
+interpreter.lsrk	99	1	mode==1	true	refused	4	if mode==1: return 4

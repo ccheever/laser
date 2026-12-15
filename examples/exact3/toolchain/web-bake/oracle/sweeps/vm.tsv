@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+vm.lsrk	39	1	f.results==1	false	refused	4	if f.results==1:
+vm.lsrk	69	1	stack.at(m.sp)==0	false	refused	4	if stack.at(m.sp)==0:
+vm.lsrk	96	1	false	true	refused	3	if p==WB_BAD: return false
+vm.lsrk	114	1	i>=index[10]	true	refused	4	if i>=index[10]: return false
+vm.lsrk	116	1	==	!=	refused	3	if target==0 or target>index[12]: return false
+vm.lsrk	166	1	true	false	refused	5	return true
+vm.lsrk	171	1	or	and	refused	4	if op==67 or op==68:
+vm.lsrk	200	1	m.fuel==0	true	refused	4	if m.fuel==0: return 7

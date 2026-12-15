@@ -133,3 +133,11 @@ pub fn test_wb_publication_failure() -> bool:
 		if step!=2 and wb_publish(step:, trace: false, failed: false)!=step+1: return false
 	if wb_publish(step: 2, trace: false, failed: false)!=4: return false
 	return wb_publish(step: 8, trace: true, failed: false)==8
+
+fn wb_guest_trace(input: Slice[u8], obj, source, size: u32, high: u64) -> bool:
+	facets fuel
+	if wb_open(size: 0, align: 1)!=as_u64(obj): return false
+	if (wb_alloc(input.len)>>32)!=as_u64(input.len): return false
+	if wb_answer(input)!=((as_u64(source)<<32)+10): return false
+	if wb_give(ptr: 0, len: size)!=high: return false
+	return wb_free(ptr: 7, len: size)==(high+7)

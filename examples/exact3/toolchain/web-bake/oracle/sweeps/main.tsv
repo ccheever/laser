@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	8	1	==	!=	refused	0	if argc==0: return 5
+main.lsrk	8	1	argc==0	true	refused	0	if argc==0: return 5
+main.lsrk	15	1	==	!=	refused	0	if code==4: return wb_put(edit dst:, at: 0, s: b"Expected exact-web-bake plan APP PACKAGE")
+main.lsrk	21	1	not	(removed)	refused	0	if error.len!=0 and (source or error.len!=18 or not error.eq_at(0,b"web.rust-bake-plan")): return 3
+main.lsrk	63	1	start!=0	true	refused	4	if start!=0: n=wb_put(edit dst:, at: n, s: b",")
+main.lsrk	85	1	==	!=	refused	0	if count==1: return 1

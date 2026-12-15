@@ -138,3 +138,32 @@ pub fn test_wb_next_body_is_not_a_label() -> bool:
 	var idx: FixedArray[u32,32]=fixed_new()
 	if wb_body(s: b"\x00\x02\x40\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
 	return idx[19]==0
+
+pub fn test_wb_control_bounds() -> bool:
+	facets fuel
+	var frames: Arena[WbFrame]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,40]=fixed_new()
+	idx[29]=4
+	if not wb_push(edit stack:, edit m:, v: 0): return false
+	if not wb_control(s: b"\x40\x01\x01\x0b", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 4): return false
+	if m.sp!=0 or m.pc!=4 or frames.len!=0: return false
+	m.pc=0
+	return not wb_control(s: b"", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 12)
+
+pub fn test_wb_growth_and_constant() -> bool:
+	facets fuel
+	var frames: Arena[WbFrame]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,16]=fixed_new()
+	var mem: FixedArray[u8,16]=fixed_new()
+	var state: FixedArray[u64,3]=fixed_new()
+	idx[1]=1
+	if not wb_push(edit stack:, edit m:, v: 1): return false
+	let s=b"\x40\x00\x43\x01\x02\x03\x04"
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	if m.pages!=1 or stack.at(0)!=0xffffffff: return false
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	return m.pc==s.len and stack.at(1)==0x04030201

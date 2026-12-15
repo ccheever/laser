@@ -37,7 +37,10 @@ def build(unit,body):
     for target,flags in [('native',['--emit-abi','abi','--static-lib','lib'+unit+'.a']),
                          ('wasm32',['--target=wasm32','-o',unit+'.wasm'])]:
         log=run(1,laser,'build',path,'--lean','--release',*flags,quiet=True)
-        a,b=map(int,re.search(r'(\d+)/(\d+)',log).groups())
+        pattern = (r'(\d+)/(\d+) CheckIr sites approved by Lean' if target=='native'
+                   else r'LEAN (\d+)/(\d+)')
+        a,b=map(int,re.search(pattern,log).groups())
+        assert 0<=a<=b
         evidence['lean'][unit+'_'+target]=dict(approved=a,residual=b-a)
 
 def replay(unit,source,faults):
@@ -191,7 +194,7 @@ evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
 fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
 replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0'),('fields[1]=1','fields[1]=0')])
-vm=join(sections['interp']+['oracle/evaluate'])+vectors('modules','vm')
+vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
 replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
 adapter()
 compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')

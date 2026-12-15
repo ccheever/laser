@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	11	1	==	!=	refused	2	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+refusal.lsrk	12	1	n>dst.len or dst.len-n<2	true	refused	2	if n>dst.len or dst.len-n<2: return 0xffffffff
+refusal.lsrk	15	1	cp==0	true	refused	3	if cp==0: code=48
+refusal.lsrk	18	1	==	!=	refused	2	if cp==13: code=114
+refusal.lsrk	28	1	seen	true	refused	3	if seen:
+refusal.lsrk	29	1	>=	>	refused	5	if n>=dst.len: return 0xffffffff
+refusal.lsrk	65	1	or	and	refused	3	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+refusal.lsrk	109	1	not	(removed)	refused	2	if not present: return 2
