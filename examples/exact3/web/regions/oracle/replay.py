@@ -28,6 +28,35 @@ def replay(rows):
                 data=b("const rows=['π'];" if press else "const full=[];")
                 call=f'web_regions_loader(kernel: {kernel}, manifest: {data}, hints: b"hint();", capture: b"capture();", press: {boolean(press)}, flags: {flags}, DST, edit detail: info.as_mut_slice())'
             yield strings(name,call,want)
+        elif kind=="chunk":
+            value,want=args
+            yield strings(name,f'web_regions_chunk(source: {b(value)}, DST)',want)
+        elif kind in ("map","stack"):
+            store=""
+            rows=[]
+            if kind=="map":
+                table,module,want,digest=args
+                table=[(k,v) for k,v in table.items()]
+            else:
+                index,table,want=args
+            for fields in table:
+                for item in fields:
+                    if isinstance(item,int):
+                        rows.append(item)
+                    else:
+                        rows.extend([len(store.encode()),len(item.encode())])
+                        store+=item
+            prefix=array("rows",rows or [0])
+            desc="rows.as_slice()" if rows else "rows.as_slice().take(0)"
+            common=f'store: {b(store)}, rows: {desc}'
+            if kind=="map":
+                prefix+='\tvar hash: FixedArray[u8,44]=fixed_new()\n'
+                call=f'web_regions_map({common}, module: {b(module or "")}, shared: {boolean(module is not None)}, DST, edit digest: hash.as_mut_slice())'
+                test=strings(name,call,want).replace('return n==',f'return hash.as_slice().eq_at(0,{b(digest)}) and n==')
+            else:
+                call=f'web_regions_attach_stack({common}, index: {index}, visits: b"", dynamic: true, literal: false, DST)'
+                test=strings(name,call,want)
+            yield test.replace('\tvar dst:',prefix+'\tvar dst:')
         elif kind=='sri':
             path,*results=args
             for fn,want in zip(['sri','verified','declaration'],results):

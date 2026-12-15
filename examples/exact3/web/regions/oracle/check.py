@@ -40,7 +40,7 @@ def tests():
     import replay as cases
     yield from cases.replay(json.loads(Path("oracle/regions.json").read_text()))
     if Path("oracle/ownership.lsrk").exists():
-        yield Path("oracle/ownership.lsrk").read_text()
+        yield from re.split(r"(?=^pub fn test_web_regions_)",Path("oracle/ownership.lsrk").read_text(),flags=re.M)
     yield """pub fn test_web_regions_loader_misuse() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
@@ -62,6 +62,12 @@ def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
     for f in Path("vendor").glob("*/*.lsrk"):
         shutil.copy(f,d)
+    policy=(d/"chunk_policy.lsrk").read_text()
+    imports=('from "types.lsrk" import WebChunkCapabilities\n'
+             'from "text.lsrk" import base_validate\n'
+             'from "digest.lsrk" import base_sha256\n'
+             'from "codec.lsrk" import base_decode64, base_encode64\n')
+    (d/"chunk_policy.lsrk").write_text(imports+policy)
     return "\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
 
 def replay(d,src,wasm=False):

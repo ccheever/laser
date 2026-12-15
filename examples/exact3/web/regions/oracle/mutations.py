@@ -5,6 +5,10 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if not prop or not href:","if not prop and not href:","scalar_decisions"),
+    ("if not dynamic:\n\t\tif visits.len","if dynamic:\n\t\tif visits.len","stack_bounds"),
+    ("if digest.len<44:", "if digest.len<=44:", "map"),
+    ("pos+=43","pos+=42","chunk"),
     ("ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
     ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
     ("i<as_i64(at)","i<=as_i64(at)","loader_0"),

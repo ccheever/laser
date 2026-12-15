@@ -96,3 +96,31 @@ pub fn web_regions_scalar(store: Slice[u8], urls, slots, bindings, actions: Slic
 		rc=web_regions_print(store:, rows: actions, fmt: b"r.querySelector('[data-k=\"n$n\"]').onclick=e=>{e.stopPropagation();turn(()=>{$x});};", edit dst:, edit pos:)
 	if rc<0: return rc
 	return as_i64(pos)
+
+// A scalar script has no live frame. Classify the bytecode at its use
+// site, after the active owner has expanded transitive derive reads.
+// 0 handler, 1 live text, 2 URL binding, 3 structural dependency.
+@export_abi
+pub fn web_regions_scalar_admit(role, router, event, args: u32, navigation, unique, prop, text, href, url_read, local_write: bool, ops: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if role>3 or ops.len%3!=0: return -3
+	if role==3:
+		if url_read or local_write: return 0
+		return 2
+	if role==0:
+		if event==13 or navigation: return 2
+		if event!=0 or args!=0: return 0
+	if role==1:
+		if not local_write: return 2
+		if not prop or not text: return 0
+	if role==2:
+		if not url_read: return 2
+		if not prop or not href: return 0
+		if (web_regions_router(router:, ops:)&4)!=0: return 0
+	if not unique: return 0
+	for i in 0..<ops.len/3:
+		let op=ops[i*3]
+		if op==9 or op==10 or op==11 or op==47: return 0
+		if role==0 and op==35: return 0
+		if role==2 and op==6 and ops[i*3+1]!=router: return 0
+	return 1

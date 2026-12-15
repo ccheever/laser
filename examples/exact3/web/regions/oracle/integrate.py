@@ -8,6 +8,7 @@ root=Path(os.environ.get("RUST_TREE",".")).resolve()
 def prepare():
     if not (tree/"Cargo.toml").exists():
         shutil.copytree(root,tree,dirs_exist_ok=True,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    (tree/"target").mkdir(exist_ok=True)
     for path in ["regions.rs","scalar_region.rs","literal_regions.rs","region_cold.rs","region_drafts.rs",
                  "regions/loader.rs","regions/name_guards.rs","regions/eligibility.rs"]:
         shutil.copyfile(root/"web/src"/path,tree/"web/src"/path)
@@ -127,6 +128,10 @@ def install(d):
             press.unwrap_or_default().as_bytes(),self.module_url,shared_url.is_some(),press.is_some(),dst,&mut map_at)).unwrap();
         *html=bytes.into_bytes();
         map.attach(import_map,file,map_at[0] as usize);''')
+    patch("region_cold.rs","        let mut imports =", "\n    }\n\n    pub(super) fn attach(",(adapter/"map.rs").read_text())
+    patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
+    from adapter import decisions
+    decisions.install(patch)
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d}")
 
 def integrated(d,quick=False):

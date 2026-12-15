@@ -44,6 +44,21 @@ fn web_regions_harvest() {
             cases.push(json!(["view",text,literal::continuation_view(text)]));
         }
     }
+    for raw in ["","a","</script>","café","long string".repeat(100).as_str()] {
+        let mut files=Files::new();
+        cases.push(json!(["chunk",raw,chunk(&mut files,raw)]));
+        for module in [None,Some(raw)] {
+            let mut integrity=BTreeMap::new();
+            if raw!="" {
+                integrity.insert("/regions/key".to_string(),raw.to_string());
+                integrity.insert(raw.to_string(),"value".to_string());
+            }
+            let map=cold::Map::new(&integrity,module);
+            let mut maps=Default::default();
+            map.attach(&mut maps,"index",0);
+            cases.push(json!(["map",integrity,module,map.markup,maps["index"].1]));
+        }
+    }
     let source="const view=()=>[]";
     let head=crate::expr::SCRIPT_START;
     let first=head.len()+"A;B;const view=".len();
@@ -71,6 +86,16 @@ fn web_regions_harvest() {
         let compiled=contract::compile(source).unwrap();
         let plan=Plan::new(&compiled);
         let runner=projection::boot(compiled.clone(),"/").unwrap();
+        let table=plan.routes.iter().map(|r|{
+            let pattern=plan.str(r.pattern);
+            (r.parent.map_or(0,|p|p.0+1),r.notfound as u32 | (r.tab as u32)<<1,
+             plan.str(r.name),pattern,exact_location::url::canonical(pattern))
+        }).collect::<Vec<_>>();
+        for index in 0..table.len() {
+            let mut script=cold::ColdScript::inline(String::new());
+            cold::attach_stack(&plan,index,None,&mut script,true,false).unwrap();
+            cases.push(json!(["stack",index,table,script.code]));
+        }
         let router=plan.router.map_or(u32::MAX,|v|v.0);
         let slots=plan.slots.iter().map(|s| {
             let literal=exact_plan::bytecode::is_literal(&plan,plan.code(s.init));

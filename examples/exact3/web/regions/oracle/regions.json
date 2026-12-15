@@ -2197,6 +2197,125 @@
   "const regionViews=new Map();let regionCandidate=null;éconst view=()=>{const name=routeTop()[1];if(regionCandidate?.[0]===name)return regionCandidate[1];const factory=regionViews.get(name);if(!factory)throw Error('Region not loaded: '+name);return factory();}"
  ],
  [
+  "chunk",
+  "",
+  "regions/47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU.js"
+ ],
+ [
+  "map",
+  {},
+  null,
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\"},\"integrity\":{}}</script>",
+  "557b0gHlyXqg5bHs6+FTGQehOjPjsCZOufaQGhL1yI0="
+ ],
+ [
+  "map",
+  {},
+  "",
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\",\"regions/url\":\"/\"},\"integrity\":{}}</script>",
+  "qmK4KhOQ46LM8ibnNsChXY4NZg606LTw3kLE6I8QUeI="
+ ],
+ [
+  "chunk",
+  "a",
+  "regions/ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs.js"
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "a",
+   "a": "value"
+  },
+  null,
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\"},\"integrity\":{\"/regions/key\":\"a\",\"a\":\"value\"}}</script>",
+  "Mg2YtHjJib8NgYlC5HyPolg3JDXMNetvRoOn9+HjTSw="
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "a",
+   "a": "value"
+  },
+  "a",
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\",\"regions/url\":\"/a\"},\"integrity\":{\"/regions/key\":\"a\",\"a\":\"value\"}}</script>",
+  "RngUoMQpoOTwSM2RdRP0uwnT8nikzoGcIgbXLJCl4n0="
+ ],
+ [
+  "chunk",
+  "</script>",
+  "regions/bJZWIQoCAnGcHMPzO7pRITXCa7jZcNI1BVLnXSV2Mco.js"
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "</script>",
+   "</script>": "value"
+  },
+  null,
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\"},\"integrity\":{\"/regions/key\":\"\\u003c/script>\",\"\\u003c/script>\":\"value\"}}</script>",
+  "+wQUjlsLanFAB91vLMTpPbrgRc2LG8Hfhxp81qmSqxI="
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "</script>",
+   "</script>": "value"
+  },
+  "</script>",
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\",\"regions/url\":\"/\\u003c/script>\"},\"integrity\":{\"/regions/key\":\"\\u003c/script>\",\"\\u003c/script>\":\"value\"}}</script>",
+  "6hwpx71Sge5j1a5P22f+iJfWyEPELD0/WeTJK8+cgg0="
+ ],
+ [
+  "chunk",
+  "café",
+  "regions/hQ99xDkQ_4kPiHnA7Sb-aXyToGetk6fVD0ZqcCipv04.js"
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "café",
+   "café": "value"
+  },
+  null,
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\"},\"integrity\":{\"/regions/key\":\"café\",\"café\":\"value\"}}</script>",
+  "uYUOOJG8VmfcNdL/5CvT4oVMrp1048uE6p6pfVP9nVI="
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "café",
+   "café": "value"
+  },
+  "café",
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\",\"regions/url\":\"/café\"},\"integrity\":{\"/regions/key\":\"café\",\"café\":\"value\"}}</script>",
+  "edrJXetvmtIbywEIOZNrjvnqGk6Kz/Tg8DysZ8P0OHA="
+ ],
+ [
+  "chunk",
+  "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string",
+  "regions/JS4wzxIdXQXueFRXlSkeCH82dnTvJMCqjJSkb1z4M5U.js"
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string",
+   "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string": "value"
+  },
+  null,
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\"},\"integrity\":{\"/regions/key\":\"long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string\",\"long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string\":\"value\"}}</script>",
+  "Vu6dv++nFxKKHAkNXBGiq3pgIuDsvy/UbrqiHvWndiQ="
+ ],
+ [
+  "map",
+  {
+   "/regions/key": "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string",
+   "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string": "value"
+  },
+  "long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string",
+  "<script type=\"importmap\">{\"imports\":{\"regions/\":\"/regions/\",\"regions/url\":\"/long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string\"},\"integrity\":{\"/regions/key\":\"long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string\",\"long stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong stringlong string\":\"value\"}}</script>",
+  "p239zh/NghtE+Sjz8LvKmnb22l27Za3RNPa7TGZpbO8="
+ ],
+ [
   "continuation",
   0,
   "<script>(()=>{A;B;const view=()=>[];function commitView(){patch(r,prepared);routeCommit();}})();</script>",
@@ -2309,6 +2428,48 @@
   "prefix routeInput(destination,owner);",
   "routeInput(destination,owner);",
   7
+ ],
+ [
+  "stack",
+  0,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    1,
+    0,
+    "item",
+    "/b",
+    "/b"
+   ]
+  ],
+  "regionState.stack=[routeTop()];"
+ ],
+ [
+  "stack",
+  1,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    1,
+    0,
+    "item",
+    "/b",
+    "/b"
+   ]
+  ],
+  "regionState.stack=[routeTop()];{const stack=regionState.stack,leaf=stack[0];stack.unshift([0,\"home\",\"/\",'',leaf[4].map(()=>''),'']);}"
  ],
  [
   "eligible",
@@ -2975,6 +3136,90 @@
    "4294967295": 0
   },
   1
+ ],
+ [
+  "stack",
+  0,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    0,
+    0,
+    "detail",
+    "/detail",
+    "/detail"
+   ],
+   [
+    0,
+    1,
+    "notfound",
+    "",
+    "/"
+   ]
+  ],
+  "regionState.stack=[routeTop()];"
+ ],
+ [
+  "stack",
+  1,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    0,
+    0,
+    "detail",
+    "/detail",
+    "/detail"
+   ],
+   [
+    0,
+    1,
+    "notfound",
+    "",
+    "/"
+   ]
+  ],
+  "regionState.stack=[routeTop()];"
+ ],
+ [
+  "stack",
+  2,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    0,
+    0,
+    "detail",
+    "/detail",
+    "/detail"
+   ],
+   [
+    0,
+    1,
+    "notfound",
+    "",
+    "/"
+   ]
+  ],
+  "regionState.stack=[routeTop()];{const stack=regionState.stack,leaf=stack[0];stack.unshift([0,\"home\",\"/\",'',leaf[4].map(()=>''),'']);}"
  ],
  [
   "eligible",
@@ -3656,6 +3901,48 @@
   false,
   {},
   2
+ ],
+ [
+  "stack",
+  0,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    1,
+    0,
+    "detail",
+    "/detail",
+    "/detail"
+   ]
+  ],
+  "regionState.stack=[routeTop()];"
+ ],
+ [
+  "stack",
+  1,
+  [
+   [
+    0,
+    0,
+    "home",
+    "/",
+    "/"
+   ],
+   [
+    1,
+    0,
+    "detail",
+    "/detail",
+    "/detail"
+   ]
+  ],
+  "regionState.stack=[routeTop()];{const stack=regionState.stack,leaf=stack[0];stack.unshift([0,\"home\",\"/\",'',leaf[4].map(()=>''),'']);}"
  ],
  [
   "eligible",

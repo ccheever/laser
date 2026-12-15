@@ -106,3 +106,7 @@ let events=plan.nodes.iter().filter(|n|included(plan,n.parent,n.arm)).flat_map(|
 let mut dst=vec![0;events.len()];
 let n=regions_k::web_regions_handlers(&events,plan.facts.cold_region.is_some(),&mut dst).unwrap();
 dst[..usize::try_from(n).unwrap()].iter().map(|&e|exact_plan::EventKind::from_wire(e).unwrap()).collect()
+// regions.rs chunk
+let path=write_k(|dst|regions_k::web_regions_chunk(source.as_bytes(),dst)).unwrap();
+files.insert(path.clone(),source.as_bytes().to_vec());
+path
