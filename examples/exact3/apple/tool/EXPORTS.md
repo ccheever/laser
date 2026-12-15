@@ -70,3 +70,14 @@ at_inputs_resolved records the computed digest and host directory.
 at_inputs_publish appends an early bypass or a resolved row to
 Arena[AtInputs]. at_inputs_get returns a valid row by index. Optional
 absence uses 4294967295.
+
+## Recipe read callback
+
+Stage `shared/recipe_read.lsrk` with AtRequest and AtCompletion. AtRecipeRead
+holds the pending request, policy, outcome, errno and returned byte loan.
+at_recipe_read_begin selects the watch or read operation. Pass the exact
+generation, sequence, operation and path handle to at_recipe_read_complete.
+A false return rejects the completion without editing the request. Outcome
+0 is pending, 1 publishes the byte loan, 2 records tracked-source absence,
+and 3 propagates failure. The private policy dispatch selects a named K
+predicate for required or optional reads.

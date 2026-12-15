@@ -127,6 +127,18 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtRequest and AtCompletion from types.lsrk and AtRecipeRead,
+at_recipe_read_begin and at_recipe_read_complete from shared/recipe_read.lsrk.
+Replace the captured read in Catalogue::load_with and load_recipes
+(catalogue.rs, 1,439 lines) and the watch-then-read closure in
+Inputs::load_from (catalogue_inputs.rs, 1,487 lines). Pass watched=true
+only if the K snapshot already has an observation or the caller requires
+a direct read. With operation 4, finish the file-state observation and
+record its optional state before replying. Operation 8 invokes the
+borrowed read provider once. Only the tracked-source branch that
+accepts NotFound sets optional=true. Keep its package roots even when
+the file is absent. All other call sites propagate the original error.
+
 Use AtInputs and AtSettings from types.lsrk and the calls in
 shared/input_rows.lsrk. In catalogue_inputs.rs (1,487 lines) replace
 both Self constructors in Inputs::load_from with at_inputs_new. Preserve
@@ -220,6 +232,18 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Import AtRequest and AtCompletion from types.lsrk and AtRecipeRead,
+at_recipe_read_begin and at_recipe_read_complete from shared/recipe_read.lsrk.
+Replace the captured read in Catalogue::load_with and load_recipes
+(catalogue.rs, 1,439 lines) and the watch-then-read closure in
+Inputs::load_from (catalogue_inputs.rs, 1,487 lines). Pass watched=true
+only if the K snapshot already has an observation or the caller requires
+a direct read. With operation 4, finish the file-state observation and
+record its optional state before replying. Operation 8 invokes the
+borrowed read provider once. Only the tracked-source branch that
+accepts NotFound sets optional=true. Keep its package roots even when
+the file is absent. All other call sites propagate the original error.
 
 Use AtInputs and AtSettings from types.lsrk and the calls in
 shared/input_rows.lsrk. In catalogue_inputs.rs (1,487 lines) replace

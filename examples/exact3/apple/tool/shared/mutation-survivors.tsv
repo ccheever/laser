@@ -8,3 +8,4 @@ shared/recipe_set.lsrk	17	1	2	The private comparator is used only for sign and e
 shared/recipe_set.lsrk	18	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
 shared/recipe_set.lsrk	60	and	or	Weakens the precondition only. Both output arenas are empty for every legal call.
 shared/input_rows.lsrk	35	<	<=	Weakens the index precondition only. All in-range callers read the same arena element.
+shared/recipe_read.lsrk	45	1	2	Only relaxes the precondition for a mode the constructor cannot emit. Required and optional reads are unchanged.

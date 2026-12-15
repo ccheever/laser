@@ -18,7 +18,8 @@ env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
-         "set":["recipe_set","recipe_rows"], "input":["input_rows"]}
+         "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "read":["recipe_read"]}
 
 
 def configure(name):

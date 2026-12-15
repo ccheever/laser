@@ -873,3 +873,13 @@ The sweep rejected 29 of 30 changes. Only a weaker caller precondition
 survived. The 331-source build passed on both targets with 13,213
 approvals and 7,695 residuals. Five ABI calls passed. See
 joined-catalogue-inputs.json. No row status changes for this interface.
+
+## Watched reads
+
+The read callback shared by the two catalogue files (2,926 lines) now
+has a typed continuation and a named predicate for each policy. Two tests
+on both targets cover duplicates, stale completions, watch failure, raw
+errors and absent tracked inputs. The sweep rejected 92 of 93 changes.
+The remaining change admits an invalid policy excluded by construction.
+The 332-source release builds each recorded 13,374 approvals and 7,540
+residuals. The five Wasm calls passed. See joined-recipe-read.json.

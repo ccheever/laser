@@ -3,7 +3,7 @@ catalogue::load_recipes(recipes)	storage	apple/tool/src/build/catalogue.rs,apple
 catalogue::load_recipes(packages)	map	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue::load_recipes(targets)	map	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue_inputs::Inputs	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
-catalogue::load_recipes(read)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open
+catalogue::load_recipes(read)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue_inputs::Snapshot	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open
 catalogue_store::Store	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open
