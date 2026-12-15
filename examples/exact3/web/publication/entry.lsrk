@@ -177,3 +177,17 @@ pub fn web_publication_embed_policy(development, fragment, present, recorded: bo
 	let job=web_build_recorded_embed(options:, embed:, handle: 1, recording: rec, tag:)
 	if job.phase!=WEB_PUBLICATION_PREPARE: return 0xffffffff
 	return job.cold|(job.measure<<8)|(job.transport<<16)
+
+// The accepted attempt transfers its embed handle to a fresh census.
+// A refusal leaves the caller's previous census intact. The Rust bridge
+// holds the typed objects indexed by these handles for just this call.
+@export_abi
+pub fn web_publication_embed_start(options: WebBuild, embed: WebEmbedBuild, handle, recording: u32, tag: Slice[u8], edit census: WebCensus) -> WebPublication:
+	facets no_gc, fuel
+	var job=web_build_embed(options:, embed:, handle:, tag:)
+	if recording!=0:
+		job=web_build_recorded_embed(options:, embed:, handle:, recording:, tag:)
+	if job.phase==WEB_PUBLICATION_PREPARE:
+		census=WebCensus(compile_session: 0, refusals: 0, additional_refusals: 0, expected: 0, emitted: 0, document_handlers: 0, emitted_handlers: 0, sites: 0, selections: 0, styles: 0, regions: 0, embed: job.embed, asset_cache: 0, activation_cache: 0, publication_work: 0, bindings: 0, controls: 0, routes: 0, paint: 0, scripts: 0, feature_flags: 0)
+		job.embed=0
+	return job

@@ -6,11 +6,25 @@ for name,file in [('PRIVATE_POLICY','policy.rs'),('BINDINGS','publication.rs'),(
     os.environ[name]=str(work/file)
 os.environ['HAPTIC_JS']=str(src/'press-haptic.js')
 p=work/'scale.rs'
-p.write_text(Path('oracle/modules.rs').read_text().split('fn main()')[0]+Path('oracle/scale.rs').read_text())
+prefix=Path('oracle/modules.rs').read_text().split('fn main()')[0]
+source=(src/'route_window.rs').read_text()
+start=source.index('pub(crate) fn app_id_hash')
+body=source[start:source.index('\n}',start)+2]
+prefix=prefix.replace('struct Plan {','struct Plan { routes: Vec<Route>,')
+prefix=prefix[:prefix.index('mod route_window')] + """
+#[derive(Clone,Copy)]
+struct Id(u32);
+struct Route { name: &'static str, pattern: &'static str, parent: Option<Id> }
+impl Plan { fn str(&self, s: &'static str) -> &'static str { s } }
+mod route_window {
+    use sha2::{Digest,Sha256};
+    use super::Plan;
+""" + body + "\n}\n" + prefix[prefix.index('mod press_haptic'):]
+p.write_text(prefix+Path('oracle/scale.rs').read_text())
 subprocess.run(['rustc','--edition=2021','-O','-Awarnings',p,'@'+str(work/'rust.args'),'-L',work,'-lstatic=publication','-o',work/'scale'],check=True)
-count=int(subprocess.check_output([work/'scale'],text=True))
+count,regions=map(int,subprocess.check_output([work/'scale'],text=True).split())
 assert count==1000000
-result=dict(region_combinations=3*(1<<17),generated_modules=count,generated_embed_usage=count,generated_summaries=count,
+result=dict(region_combinations=regions,generated_modules=count,generated_route_modules=count,generated_embed_starts=count,generated_embed_usage=count,generated_summaries=count,
             command='python3 -B oracle/scale.py',compiler_pin=os.environ['K_PIN'],
             rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 print(result)

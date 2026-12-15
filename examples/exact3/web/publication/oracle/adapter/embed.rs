@@ -49,17 +49,23 @@ pub fn build_recorded_embed(options: &Build, embed: &EmbedBuild,
     let tag=embed.custom_element.as_deref().unwrap_or_default().as_bytes();
     let present=embed.custom_element.is_some();
     let fragment=options.fragment.is_some();
-    let choice=publication::web_publication_embed_policy(options.development,
-        fragment,present,recording.is_some(),embed.history as u32,tag).unwrap();
-    if choice==u32::MAX {
+    let build=publication::WebBuild { app:1, destination:1, development:options.development.into(),
+        fragment:fragment.into() };
+    let desc=publication::WebEmbedBuild { history:embed.history as u32, custom_element:present.into() };
+    let mut initial=publication::WebCensus::default();
+    let job=publication::web_publication_embed_start(build,desc,1,recording.is_some().into(),
+        tag,&mut initial).unwrap();
+    if job.phase==4 {
         return usage(render(|dst| publication::web_publication_embed_usage(
             fragment,present,tag,dst).unwrap()));
     }
     let mut census=census::Census::default();
-    census.embed=Some(embed.clone());
+    assert_eq!(job.phase,1);
+    census.embed=[None,Some(embed)][initial.embed as usize].cloned();
+    let recording=[None,recording][job.recording as usize];
     let cold=[ColdEntries::Automatic,ColdEntries::Full,ColdEntries::CompareDeferred];
     let transports=[drawing::Transport::Worker,drawing::Transport::PageTrial];
     let measures=[crate::Measure::ExactBrotli,crate::Measure::RawOnly];
-    build_for(options,recording,cold[(choice&255) as usize],
-        transports[(choice>>16) as usize],measures[((choice>>8)&255) as usize],&mut census)
+    build_for(options,recording,cold[job.cold as usize],
+        transports[job.transport as usize],measures[job.measure as usize],&mut census)
 }

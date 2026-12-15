@@ -1,6 +1,8 @@
 {
   "region_combinations": 393216,
   "generated_modules": 1000000,
+  "generated_route_modules": 1000000,
+  "generated_embed_starts": 1000000,
   "generated_embed_usage": 1000000,
   "generated_summaries": 1000000,
   "command": "python3 -B oracle/scale.py",

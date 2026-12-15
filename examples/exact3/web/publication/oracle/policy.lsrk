@@ -63,6 +63,20 @@ pub fn test_web_publication_options() -> bool:
 	let bad=web_build_with_cold_entries(options:, cold: 3)
 	return raw.measure==1 and lab.transport==1 and compare.cold==2 and compare.phase==1 and bad.phase==4
 
+pub fn test_web_publication_embed_transfer() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
+	let embed=WebEmbedBuild(history: 2, custom_element: 4)
+	var c=web_publication_test_census(refused: 6, regions: 7)
+	let bad=web_publication_embed_start(options:, embed:, handle: 9, recording: 0, tag: b"x-", edit census: c)
+	if bad.phase!=4 or c.refusals!=6 or c.regions!=7: return false
+	let nil=web_publication_embed_start(options:, embed:, handle: 0, recording: 8, tag: b"x-a", edit census: c)
+	if nil.phase!=4 or c.refusals!=6: return false
+	let recorded=web_publication_embed_start(options:, embed:, handle: 9, recording: 8, tag: b"x-a", edit census: c)
+	if recorded.recording!=8 or recorded.embed!=0 or recorded.cold!=1 or recorded.phase!=1: return false
+	if c.embed!=9 or c.refusals!=0 or c.regions!=0 or c.asset_cache!=0 or c.compile_session!=0: return false
+	let fresh=web_publication_embed_start(options:, embed:, handle: 3, recording: 0, tag: b"x-z", edit census: c)
+	return fresh.phase==1 and fresh.recording==0 and fresh.measure==0 and fresh.transport==0 and c.embed==3
+
 pub fn test_web_publication_diagnostics() -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()
 	var ends: FixedArray[u32, 3]=fixed_new()
