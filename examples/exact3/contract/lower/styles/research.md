@@ -1390,3 +1390,14 @@ passed all 51 on both targets at 962/1,084. The 750 Rust choices,
 four private controls and 44 seeded faults are recorded in arena335.
 The fault pass found 41 witnesses in the first 48 cases and three
 in the following 192. The full joined adapter has yet to use this ABI.
+
+The generator at 18c8588d1c includes the state adapter and the
+unmodified Rust choice, unset, capture-avoidance and case builders.
+It compares complete syntax including spans or the typed error.
+Seed 0x11212029 generates ternary and match trees, opaque lets, absent
+leaves and variable reads including the hidden base name. One million
+cases matched. All 499,968 ill-formed byte sequences in the text stream
+were refused as match names with the output unchanged. All 17 binding
+bypasses failed the comparison. The focused run used the same library
+as this generator, with 207 native tests and 5,316/8,367 library sites
+certified on 335a4d45.
