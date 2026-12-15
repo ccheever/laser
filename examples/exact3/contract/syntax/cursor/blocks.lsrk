@@ -276,3 +276,41 @@ pub fn cs_p_body_step(start, child, seq, required: u32, tokens: Slice[u32], text
   state[5]=p.pos
   state[6]=emitted
   return CsResult(status: code, value:)
+
+// A typed loan has one handle per side table. Zero designates an
+// empty table. Option edits use CS_NONE. The last word is the next
+// binder counter itself. The cursor and event log remain live.
+fn cs_p_side_handles(row: Slice[u32]) -> CsParser:
+  var p=cs_p_init(1)
+  p.names=row[0]
+  p.expression_ranges=row[1]
+  p.free=row[2]
+  p.retired=row[3]
+  p.edits=row[4]
+  p.canonical_option_edits=row[5]
+  p.methods=row[6]
+  p.recovered=row[7]
+  p.hidden=row[8]
+  p.opt_seq=row[9]
+  return p
+
+@export_abi
+pub fn cs_p_side_frame(active, saved: Slice[u32], edit next: Slice[u32]) -> bool:
+  if active.len!=10 or next.len<10: return false
+  var p=cs_p_side_handles(row: active)
+  if saved.len==0:
+    let before=cs_p_discard_begin(edit p:)
+  else:
+    if saved.len!=10: return false
+    let restored=cs_p_discard_end(edit p:, saved: cs_p_side_handles(row: saved))
+  next[0]=p.names
+  next[1]=p.expression_ranges
+  next[2]=p.free
+  next[3]=p.retired
+  next[4]=p.edits
+  next[5]=p.canonical_option_edits
+  next[6]=p.methods
+  next[7]=p.recovered
+  next[8]=p.hidden
+  next[9]=p.opt_seq
+  return true

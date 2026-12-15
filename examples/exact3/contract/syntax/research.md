@@ -1113,3 +1113,18 @@ root now checks each rung-three source against its declared owner,
 including all four lex paths. Tests removing lex, decl or cursor
 from the joined group list each failed as expected. The run
 resumed at the ledger with the corrected driver.
+
+## Discard rollback
+
+The host now lends two typed table slots per invocation. K chooses
+the active slots on entry and exit, along with the next binder
+counter. A separate depth return uses the K conditional frame.
+Native and Wasm approved 1,672 of 2,788 sites. All 168 integration
+tests and both installed statement probes passed. Wasm matched 64
+discard frames, invalid loan checks and depth returns. The first
+Wasm run had the previous export list, and a private test used the
+reserved binding out. The corrected replay passed 73 tests on all
+three builds. Three mutation anchors occurred twice and now include
+the following field. All 22 focused mutations were rejected. Keep
+blocks partial at rung 3 while Rust schedules typed children and
+keeps the typed side tables.

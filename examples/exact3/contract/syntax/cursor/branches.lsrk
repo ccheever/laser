@@ -162,3 +162,11 @@ pub fn cs_p_if_chain(arms: Slice[u32], otherwise: u32, edit rows: Slice[u64]) ->
       rows[at+i]=fields[i]
     if index>0: tail+=1
   return CsResult(status: CS_ST_IF, value: count)
+
+// Restore the caller's depth for a successful or failed branch child.
+@export_abi
+pub fn cs_p_if_return(depth, entered: u32) -> u32:
+  var p=cs_p_init(1)
+  p.stmt_depth=depth
+  let child=cs_p_if_finish(edit p:, entered:, child: CsResult(status: CS_OK, value: 0))
+  return p.stmt_depth

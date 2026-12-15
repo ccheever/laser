@@ -596,3 +596,16 @@ and keyword token. Publish each non-root row as a singleton list
 at the next ID after the previous tail. The last row is the root.
 An empty chain, malformed triple, insufficient space or exhausted
 handle range refuses the entire write.
+
+## Discarded statements
+
+Use cs_p_side_frame with ten words. In order they name the active
+names, expression ranges, free calls, retired syntax, edits, option
+edits, methods, recovered errors and hidden names, followed by the
+binder counter. Provide no saved words on entry. The result selects
+empty tables, disables canonical option edits and keeps the counter.
+Use the child state and all ten saved words to return, including
+after an error. Position and CST events stay live on both transitions.
+The host supplies typed storage and exchanges only the slots selected
+by K. cs_p_if_return restores the depth across an entire conditional
+chain even when a nested callback fails.

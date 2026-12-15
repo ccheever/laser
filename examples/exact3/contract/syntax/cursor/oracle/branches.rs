@@ -35,7 +35,9 @@
     pub(super) fn stmt_if(&mut self, action: Span) -> R<Stmt> {
         let entered = self.stmt_depth;
         let result = self.branch_chain(action);
-        self.stmt_depth = entered;
+        self.stmt_depth = syntax_ffi::cs_p_if_return(
+            self.stmt_depth.try_into().unwrap(), entered.try_into().unwrap(),
+        ).unwrap().try_into().unwrap();
         result
     }
 

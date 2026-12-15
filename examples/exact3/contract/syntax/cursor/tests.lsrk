@@ -667,3 +667,31 @@ pub fn test_cs_cursor_chain() -> bool:
     if rows[i*4]!=as_u64(13-i) or rows[i*4+1]!=as_u64(33-i): return false
     if rows[i*4+2]!=as_u64(46+i) or rows[i*4+3]!=as_u64(7-i): return false
   return true
+
+pub fn test_cs_cursor_isolation() -> bool:
+  if cs_p_if_return(depth: 61, entered: 52)!=52: return false
+  var saved: FixedArray[u32, 10]=fixed_new()
+  var child: FixedArray[u32, 10]=fixed_new()
+  var restored: FixedArray[u32, 10]=fixed_new()
+  for i in 0..<10:
+    saved[i]=i+12
+    child[i]=91
+    restored[i]=77
+  let empty=saved.as_slice().take(0)
+  if cs_p_side_frame(active: saved.as_slice().take(9), saved: empty, edit next: child.as_mut_slice()): return false
+  if cs_p_side_frame(active: saved.as_slice(), saved: empty, edit next: child.as_mut_slice().take_mut(9)): return false
+  if child[0]!=91 or child[9]!=91: return false
+  if not cs_p_side_frame(active: saved.as_slice(), saved: empty, edit next: child.as_mut_slice()): return false
+  for i in 0..<9:
+    if i==5:
+      if child[i]!=CS_NONE: return false
+    else if child[i]!=0: return false
+  if child[9]!=21: return false
+  for i in 0..<10:
+    child[i]=80+i
+  if cs_p_side_frame(active: child.as_slice(), saved: saved.as_slice().take(9), edit next: restored.as_mut_slice()): return false
+  if restored[0]!=77 or restored[9]!=77: return false
+  if not cs_p_side_frame(active: child.as_slice(), saved: saved.as_slice(), edit next: restored.as_mut_slice()): return false
+  for i in 0..<10:
+    if restored[i]!=i+12: return false
+  return true

@@ -718,3 +718,30 @@ const branches=repairCases("branches",(u32,bytes)=>{
   chains++
 })
 console.log(branches,"Wasm branch vectors,",chains,"completed chains matched")
+
+let isolated=0
+for(let level=1;level<=64;level++) {
+  const active=new Uint32Array(mem.buffer,leaves,10)
+  const saved=new Uint32Array(mem.buffer,stack,10)
+  const next=new Uint32Array(mem.buffer,events,10)
+  for(let i=0;i<10;i++) saved[i]=active[i]=i+level
+  if(level%2===0) saved[5]=active[5]=0xffffffff
+  const side=(a,b,c)=>api.laser_cs_p_side_frame(pair(0,leaves,a),pair(1,stack,b),pair(2,events,c),out)
+  for(const [a,b,c] of [[9,0,10],[10,9,10],[10,0,9],[10,10,9]]) {
+    next.fill(23)
+    assert.equal(side(a,b,c),0)
+    assert.equal(mem[out],0)
+    assert(next.every(n=>n===23))
+  }
+  assert.equal(side(10,0,10),0)
+  assert.equal(mem[out],1)
+  assert.deepEqual([...next],[0,0,0,0,0,0xffffffff,0,0,0,level+9])
+  for(let i=0;i<10;i++) active[i]=level+i+1000
+  assert.equal(side(10,10,10),0)
+  assert.equal(mem[out],1)
+  assert.deepEqual([...next],[...saved])
+  assert.equal(api.laser_cs_p_if_return(64,level,out),0)
+  assert.equal(words[24],level)
+  isolated++
+}
+console.log(isolated,"Wasm discard frames and depth restorations matched")

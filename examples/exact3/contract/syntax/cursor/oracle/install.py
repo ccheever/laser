@@ -128,3 +128,5 @@ code = file.read_text()
 a = code.index("    /// Parse action `match`")
 assert code[a:].count("fn ") == 1
 file.write_text(code[:a] + (adapter / "matches.rs").read_text())
+replace("parser/blocks.rs", "    /// Execute ", "    pub(super) fn block_or_brace<T>(",
+        (adapter / "discard.rs").read_text() + "\n")
