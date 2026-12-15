@@ -2,7 +2,7 @@
 
 ## Ownership and open boundaries
 
-The fifteen local K files declare 105 web functions. Seven source and
+The fifteen local K files declare 108 web functions. Seven source and
 example rows have complete implementations. K controls Canvas2D's game
 decisions and replay, the panic receipt, reload and the schema generator.
 The hook requests atomics, locking, downcasts and payload formatting.
@@ -35,7 +35,7 @@ row applies only to the K operations in coverage.csv.
 
 ## Sources and helper inventory
 
-* Base 004 supplies UTF-8 scalar decoding, validation, whitespace,
+* Base 005 supplies UTF-8 scalar decoding, validation, whitespace,
   comparison, radix and decimal digits, shortest float rendering and
   SHA-256. The local Debug exponent rule resides in oracle/format.lsrk.
   It serves the separate compiler-format fixture only.
@@ -72,6 +72,13 @@ array totals per function were 20 bytes in the runtime, 1,326 in the web
 suite and 1,920 in the float unit. The scan counts explicit FixedArray
 storage. It does not measure total native or Wasm stack usage.
 
+The runtime uses no platform math functions. The base snapshot supplies
+Unicode 18 property tables. The check regenerates the expected Debug
+spelling, whitespace and control properties from the pinned Rust standard
+library for all 1,112,064 scalars and compares them with the compiled K
+functions. The stamp generator compares missing results by NaN class
+and all other results by bits. Its NaN input has specified bits.
+
 ## Evidence and limits
 
 The stock harness writes 54 stamp observations and 865 trace records
@@ -83,10 +90,24 @@ The Rust game tests exercise the original callbacks. The K-only replay
 extracts 350 distinct assertions, including the canonical 18-row wire
 fixture. It uses recorded field values for some writer checks. That
 is weaker than replaying a complete game in K. The integrated comparison
-covers the surrounding calls. 47 additional tests cover private state,
-bad loans, equalities and release decisions. All 397 pass optimized,
-ASan/UBSan, Pilot and freestanding Wasm. Lean approved 405 sites and
-retained 142 checks across 128 functions on each target.
+covers the surrounding calls. 55 additional tests cover private state,
+bad loans, equalities and release decisions. All 405 pass optimized,
+ASan/UBSan, Pilot and freestanding Wasm. Lean approved 415 sites and
+retained 147 checks across 133 functions on each target.
+
+A second probe checks 16 observations in both workspaces. It exercises
+the 65,506-byte publication limit and its precedence against BOM and
+control rejections, print panic text, the warmup and clock paths, held
+action bytes, binding changes, pad bounds and publication readers.
+The two stock and linked traces agree on every observation.
+
+The native binding log begins after the constant generator exits.
+It observed 97 of 104 exported web bindings directly at run time.
+K calls gw_claim, gw_receipt, gw_name, gw_prefix and gw_scope internally.
+Release Wasm calls gw_message_slot on diagnostic reads. The poisoned
+release path through gw_message_code has direct K tests only. The
+integrated native guard test exercises a different diagnostic path.
+No runtime behavior is credited for generating constants.
 
 Both Cargo workspaces passed the same 52 tests. They comprise 40 web
 tests including the Canvas2D example, two bridge tests and ten fixture
@@ -101,7 +122,7 @@ stamped press and release, clock flush, snapshot, save and load.
 No browser DOM, GPU hardware or JavaScript test suite was exercised.
 
 The fast negative suite clones individual functions and redirects a
-specific regression to each mutant. All 145 named web faults failed their
+specific regression to each mutant. All 149 named web faults failed their
 tests. One Debug exponent mutation failed separately. The independent
 audit applies kmutate to copies of each implementation file. It selects
 tests by transitive calls and uses 16 representative cases for the
@@ -111,6 +132,24 @@ contracts. See mutation-audit.tsv and mutation-survivors.tsv. The seeded sample
 cannot establish that every possible change is caught.
 
 ## Misses and corrections
+
+* The new sample initially accepted six non-equivalent faults. Two
+  changed overflow detection in gw_extent. Two changed the optional
+  child or uncapped string rule. Two changed the empty-key header or
+  the disabled publication reader flag. Added tests for those cases,
+  including all 16 reader and queue flag combinations. The repeated
+  sweeps refused all 120 faults across those three files.
+* Width checks now cover additions before allocation, packet and
+  aggregate refusal counts, frame storage, device counts, schema
+  indices and queue capacity. The adapter reports refused input loans
+  through the session or schema error path. Panic writers lend at most
+  a representable prefix. K chooses truncation or typed overflow long
+  before that bound. The tests use scalar counts for 32-bit extremes.
+* A fresh archive ran the full check on Linux x86-64. File digests and
+  modification times under game/web were unchanged. The K-only build
+  repeated with RUST_TREE, EXACT3_BASE and EXACT3_PIN unset. The same
+  scripts use environment tools on both platforms. macOS arm64 remains
+  unverified here.
 
 * The first pass of the new compiler audit found no silent hazard in
   the web sources. The build scans the joined web, test and formatting
@@ -159,7 +198,7 @@ cannot establish that every possible change is caught.
 [Raw samples](oracle/bench.txt) cover 500,000 stamp and consume pairs
 per measurement. Both optimized paths use the same eight timestamps,
 one warmup, alternating order and a checked rolling sum. The median of
-nine samples was 923,669 ns for Rust and 2,479,484 ns for K including
+nine samples was 1,035,239 ns for Rust and 2,771,597 ns for K including
 two generated binding calls per pair. The retained field sizes were
 16 and 8 bytes respectively with no per-call allocation. This measures
 stamp storage alone. Process memory, full session latency and queue
