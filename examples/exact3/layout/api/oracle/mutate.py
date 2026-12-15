@@ -104,6 +104,9 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("radix last shift", "for i in 0..<63:\n\t\tif diff<=1:", "for i in 0..<62:\n\t\tif diff<=1:"),
+    ("radix last split", "for i in 0..<120:\n\t\tif meta[edge]", "for i in 0..<119:\n\t\tif meta[edge]"),
+    ("radix moved root", "if hole!=last:", "if hole==last:"),
     ("map stale capacity","if (head>>32)>2: return LA_MAP_BAD","if false: return LA_MAP_BAD"),
     ("mark stop","for i in 0..<58:\n\t\tif nodes[at]<=stop","for i in 0..<57:\n\t\tif nodes[at]<=stop"),
     ("last mark split","for i in 0..<57:\n\t\t\tif (diff&split)","for i in 0..<56:\n\t\t\tif (diff&split)"),

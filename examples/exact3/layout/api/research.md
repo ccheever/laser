@@ -847,3 +847,29 @@ and a duplicate overlay insertion, removes the older record, and
 tries a second removal before consuming the displaced overlays.
 All 20 cases passed on the three arms and standalone Wasm. They use
 supplied callback decisions and make no claim for the Rust provider.
+
+## Split depth and compaction
+
+The 128-bit directory key reserves its low eight bits for slots.
+A valid descending path has at most 120 splits, with at most 63
+shifts to locate the top differing bit within either limb. Bound
+both searches and exercise each possible split in one tree. Remove
+the zero key first so that the last branch, the root, has to move
+into the first hole. Check the incoming root edge immediately, then
+remove every remaining key.
+
+With the old unbounded search, changing hole!=last to hole==last
+in the radix audit left the Wasm reader running for 145 seconds.
+I stopped that reader. Exclude its exit status from the rejection
+count. The new 26-test three-arm control passed. Reversing the
+comparison in isolation, cutting off one split and cutting off
+one shift each failed one test with 25 controls passing. The
+first attempt to seed the shorter search matched three loops.
+The injector refused it. Matching the edge read as well uniquely
+targets the search. All 154 named core seed sites are unique.
+
+The new consuming and comparison operations in maps also ran
+through the ordinary K binding. The file from the uninstrumented
+adapter and the stock answers agree on all 717 owners and 44,440
+operations. The SHA-256 of the 1,424,948 bytes is
+2e772c3205d481c8423a3ddd433e065d19f1c086d9bca1dc8a52beaef31a6a86.
