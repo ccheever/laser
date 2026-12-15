@@ -48,22 +48,32 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs', 'config_cases.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs', 'config_cases.rs','extra.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
+    build_source=(rust/'host/macos/src/build.rs').read_text()
+    resources=(rust/'host/macos/src/resources.rs').read_text()
+    helpers='use std::collections::BTreeMap;\n'
+    for fn in ['sha256_hex','swift_job_flags']:
+        start=build_source.index('fn '+fn+'(')
+        helpers+=build_source[start:build_source.index('\n}',start)+2]+'\n'
+    start=resources.index('fn folded(')
+    helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
+    (work/'stock_helpers.rs').write_text(helpers)
     private = ['calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
         for m in private))
     args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
     for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
-                'exact_schema','exact_pkg_webview','serde_json']:
+                'exact_schema','exact_pkg_webview','serde_json','icu_normalizer','icu_casemap','sha2']:
         args += ['--extern', f'{lib}={libs[lib]}']
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
         args += ['-L', f'dependency={path}']
     run(*args)
+    env.pop('EXACT_HOURLY_SWIFT_CACHE',None)
     output = run('./harvest', rust / 'host/macos')
-    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv']:
+    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv']:
         path = Path('oracle') / file.name
         if 'record' in sys.argv:
             path.write_bytes(file.read_bytes())

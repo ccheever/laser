@@ -49,3 +49,56 @@ def metadata(src, replace):
             '''                if !crate::adapter::k::mac_pack_entry(entry.file_type().map_err(|e|e.to_string())?.is_file(),
                     entry.file_name().as_encoded_bytes()).unwrap()''')
     replace(p,'    for (index, (from, to, existed))','\n}',open('oracle/adapter/publication.rs').read())
+    p=src/'admit.rs'
+    p.write_text(p.read_text().replace('pub use exact_apple_tool::admit::format_refusal_guidance;',
+                    'pub use crate::adapter::format_refusal_guidance;'))
+    p=src/'reader.rs'
+    replace(p,'        if let Some((header, _)) = src.split_once', '        let file = root',
+            '''        let path = match crate::adapter::k::mac_document(src.as_bytes()).unwrap() {
+            -2 => return Err(refuse("requires a local HTML file inside the app directory")),
+            -1 => continue,
+            start => &src[start as usize..],
+        };
+''')
+    p=src/'resources.rs'
+    replace(p,'    if name.is_empty()', '    {\n        return Err("use a relative path',
+            '    if !crate::adapter::k::mac_component(name.as_bytes()).unwrap()\n')
+    replace(p,'    const PRIVATE:', '    {\n        return Err(',
+            '    if crate::adapter::k::mac_private(key.as_bytes()).unwrap()\n')
+    replace(p,'    const RESERVED:', ' {\n        return Err("choose a name outside',
+            '    if crate::adapter::k::mac_reserved(root.as_bytes()).unwrap()')
+    p=src/'calls.rs'
+    replace(p,'    if origin && exact_apple_tool', '        if dir.join("app.json").is_file()',
+            '''    let mut sources=exact_core_plan::app_sources(plan);
+    let job=crate::adapter::providers(origin,origin && exact_apple_tool::build::native_views::local::has_calls(plan),
+        has_ts,config.store && dir.join("store.rs").is_file(),config,&mut sources)?;
+    if job==0 {return Ok(None);}
+    if job==2 {
+''')
+    p=src/'build.rs'
+    replace(p, '    let val: serde_json::Value = serde_json::from_str(&text)', '\n}',
+            '''    crate::adapter::index(&text).map(|slots|slots[20]!=0)
+        .map_err(|e|format!("parse {}: {e}",manifest_path.display()))''')
+    p=src/'lib.rs'
+    replace(p,'fn launches_documents(', 'fn default_worker_engine()', '')
+    replace(p,'        let value: serde_json::Value =','        let mut config = Self::defaults_for',
+            '''        let slots=crate::adapter::index(text).map_err(|e|format!("parse app.json: {e}"))?;
+        let values=slots[..18].iter().map(|&at|crate::adapter::value_at(text,at)).collect::<Vec<_>>();
+        let pick=|i:usize|values[i].as_ref();
+''')
+    import re
+    text=p.read_text()
+    for i,key in enumerate(['name','id','version','buildNumber']):
+        pat=r'value\s*\.pointer\("/app/'+key+r'"\)\s*\.or_else\(\|\| value.get\("'+key+r'"\)\)'
+        text,n=re.subn(pat,f'pick({i})',text)
+        assert n==1
+    text=text.replace('if let Some(macos) = value.pointer("/host/macos") {','{')
+    text=text.replace('if let Some(win) = macos.get("window") {','{')
+    text=text.replace('launches_documents(&value)','slots[21]!=0')
+    for i,key in enumerate('protocol_handlers start_url launch minimumOS activationPolicy workerEngine store storeSources workspace width height minWidth minHeight keepRunning'.split(),4):
+        text,n=re.subn(r'(value|macos|win)\s*\.get\("'+key+r'"\)',f'pick({i})',text)
+        assert n==1,(key,n)
+    p.write_text(text)
+    p=src/'build.rs'
+    p.write_text(p.read_text().replace('hash.update(crate::links::IMAGE_PIXELS);',
+                                      'hash.update(crate::adapter::image_pixels());'))

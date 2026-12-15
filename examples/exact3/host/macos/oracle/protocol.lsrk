@@ -89,3 +89,59 @@ pub fn test_mac_workspace_roles() -> bool:
 			else if role!=required: return false
 	if mac_workspace_kind(index:2,panes:2,dividers:1,kind:2,ty:b"button")!=2: return false
 	return mac_workspace_kind(index:5,panes:2,dividers:1,kind:4,ty:b"password")==4
+
+pub fn test_mac_publish_empty() -> bool:
+	facets fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	return mac_publish(swapped:b"",completion:0,edit state:state.as_mut_slice())==5
+
+pub fn test_mac_providers_choices() -> bool:
+	facets fuel
+	let a=b"\x01\x00\x00\x00a"
+	let b=b"\x01\x00\x00\x00b"
+	let ab=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var r: FixedArray[u8,2]=fixed_new()
+	if mac_providers(origin:true,swift:true,typescript:true,store:true,file:true,sources:ab,native:a,edit retained:r.as_mut_slice())!=3: return false
+	if mac_providers(origin:true,swift:false,typescript:true,store:false,file:false,sources:ab,native:a,edit retained:r.as_mut_slice())!=4: return false
+	if mac_providers(origin:true,swift:false,typescript:false,store:true,file:false,sources:ab,native:a,edit retained:r.as_mut_slice())!=4: return false
+	if mac_providers(origin:false,swift:true,typescript:true,store:true,file:false,sources:ab,native:a,edit retained:r.as_mut_slice())!=5: return false
+	if mac_providers(origin:false,swift:true,typescript:true,store:true,file:true,sources:ab,native:b"",edit retained:r.as_mut_slice())!=6: return false
+	if mac_providers(origin:false,swift:true,typescript:false,store:true,file:true,sources:ab,native:b"",edit retained:r.as_mut_slice())!=0: return false
+	if mac_providers(origin:false,swift:true,typescript:true,store:true,file:true,sources:ab,native:ab,edit retained:r.as_mut_slice())!=8: return false
+	if mac_providers(origin:false,swift:true,typescript:true,store:true,file:true,sources:a,native:ab,edit retained:r.as_mut_slice().take_mut(1))!=4294967303: return false
+	if mac_providers(origin:false,swift:true,typescript:true,store:true,file:true,sources:ab,native:b,edit retained:r.as_mut_slice())!=1: return false
+	if r[0]!=1 or r[1]!=0: return false
+	if mac_providers(origin:false,swift:true,typescript:false,store:true,file:true,sources:ab,native:a,edit retained:r.as_mut_slice())!=2: return false
+	if r[0]!=0 or r[1]!=1: return false
+	return mac_providers(origin:false,swift:false,typescript:false,store:false,file:false,sources:a,native:a,edit retained:r.as_mut_slice())==9
+
+pub fn test_mac_validate_distinct() -> bool:
+	facets fuel
+	if mac_distinct(names:b"\x01\x00\x00\x00 ",workspace:true): return false
+	if mac_distinct(names:b"\x00",workspace:false): return false
+	if mac_distinct(names:b"\x01\x00\x00\x00\xff",workspace:true): return false
+	if mac_distinct(names:b"\x00\x00\x00\x00",workspace:false): return false
+	return mac_distinct(names:b"\x01\x00\x00\x00X",workspace:true)
+
+pub fn test_mac_plist_packets() -> bool:
+	facets fuel
+	if mac_checked_list(data:b"\x01",expected:1): return false
+	if mac_checked_list(data:b"\x01\x00\x00\x00",expected:1): return false
+	if mac_checked_list(data:b"\x01\x00\x00\x00\xff",expected:1): return false
+	if mac_checked_list(data:b"",expected:1): return false
+	return mac_checked_list(data:b"\x00\x00\x00\x00",expected:1)
+
+pub fn test_mac_manifest_precedence() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,22]=fixed_new()
+	var tape: FixedArray[u32,512]=fixed_new()
+	let s=b"{\"name\":0,\"app\":{\"n\\u0061me\":null},\"worlds\":{\"one\":\"x\",\"one\":false},\"launch_handler\":{\"client_mode\":[false,\"bad\",\"navigate-new\",\"auto\"]}}"
+	if mac_manifest(s:, edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice())!=0: return false
+	if slots[0]>=s.len or s[slots[0]]!=110 or slots[1]!=s.len: return false
+	if slots[20]!=0 or slots[21]!=1: return false
+	let other=b"{\"worlds\":{\"a\":\"x\"},\"launch_handler\":{\"client_mode\":[\"auto\",\"navigate-new\"]}}"
+	if mac_manifest(s:other,edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice())!=0: return false
+	if slots[20]!=1 or slots[21]!=0: return false
+	if mac_manifest(s:b"{}",edit tape:tape.as_mut_slice().take_mut(1),edit slots:slots.as_mut_slice())!=1: return false
+	if mac_manifest(s:b"{}",edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice().take_mut(21))!=1: return false
+	return mac_manifest(s:b"[] 9",edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice())==2
