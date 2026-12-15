@@ -1940,3 +1940,19 @@ include the text baseline, known width, min and max contributions,
 an invalid request after a good result and the fixed ratio. The input
 contains the text measurements already. Rendering and shaping are
 outside this comparison.
+
+## Compiler 3214567e and e8e8008207
+
+The import experiment again built 130/138 independent record consumers
+on both targets. The eight rejections all have a sum dependency. The
+joined run at e95c480ded certified 7,759/13,698 sites for production
+and 2,606/3,994 for shared tests on each target. The source and totals
+were unchanged from the previous join. Approvals rose by 14 and three.
+The 66 tests and 18 negative controls passed alongside the full joined
+replay. Evidence for this command is at 36de61e0c7. The group checks
+run separately.
+
+The version 2 test reader caught an extra requested path and a rejected
+entry in separate trials. A two-file negative trial completed both files
+and reported four successes and one genuine failure. The harness requires
+a complete result for every entry even in a negative trial.

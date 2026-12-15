@@ -1479,3 +1479,12 @@ remains with the lead. Lists and scene changed check inputs in this
 merge. No group changed its NOTES.md. The lead now checks version 2
 laser test reports, including the requested file, complete status
 and every test outcome, for positive and seeded negative runs.
+
+### lengths, tree and jobs
+
+On 3214567e, lengths still needs LaCalcTerm in the entry. Tree and
+jobs still need LaRefusal there. Keep the shared preamble for these
+records. The remaining nine groups can import every shared record
+they use with the PLAN.md recipe. Retain the preamble for any private
+functions, sums or constants they reference. All 130 eligible layouts
+passed construction and cross-module reads on both targets.
