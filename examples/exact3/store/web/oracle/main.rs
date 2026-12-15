@@ -5,6 +5,7 @@ mod codecs;
 mod journal;
 mod records;
 mod replay;
+mod memtable;
 mod work;
 mod slot;
 use exact_store_web::native as web;
@@ -54,6 +55,8 @@ fn crc() {
 }
 
 fn main() {
+    println!("{}",include_str!("row_tests.lsrk"));
+    memtable::tests();
     crc();
     matrix();
     codecs::tests();

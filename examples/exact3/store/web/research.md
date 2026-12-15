@@ -152,3 +152,45 @@ remain platform concerns. The native adapter was tested on x86-64 only.
 [observed] The observation join passed all 568 three-arm tests and
 568 Wasm tests. It rejected 106 seeded changes. Both targets approved
 799 of 1,330 sites. Integrated counts stayed at 456 passed, 141 ignored.
+
+## Row storage and ordering
+
+[observed] The nonempty row owner now follows the reference policy
+for growing buffers, isolating large values, finding the insertion
+leaf, and appending or bisecting a full leaf. The merge retains a
+six-word handle until adjacent rising runs have been merged, then
+publishes four-word handles. Equal prefixes request the two full keys.
+The first eight bytes alone cannot distinguish short keys with zero
+suffixes. Examples exercise nine and ten zero bytes, tombstones, equal
+keys, a full leaf at both ends and on either side of the midpoint,
+alternating front and back cursors, repeated overwrites, deletes,
+and deterministic keys from tests/checks/rows.rs.
+
+[observed] The initial integrated failure was
+`checks::tree_law::opening_a_run_costs_the_same_at_every_size`.
+Cargo printed `346 passed; 1 failed; 100 ignored` and
+`"an open of a log with no record built a replay's checksum tables"`.
+The two traces reported 8 allocations, 1072 and 1712 bytes held.
+The limit is seven allocations. The extra allocation came from a
+one-element key histogram on an empty open. K now returns the required
+histogram length directly, including zero. The same suites then passed.
+The pre-fix log is in lane scratch/failedtree.log.
+
+[observed] Returning a borrowed key from the K test helper triggered
+`[LSR1002] ... returns a second-class view without exactly one project
+root parameter`. Adding project gave `expected parameter or edit
+parameter`. Returning SwRange instead lets the caller take the loan.
+The histogram loop used a division as its end and verify reported
+`scan.function 181 failed Lean cutpoint check`. Binding the quotient
+to a local worked. The check now also scans for duplicate definitions
+and unresolved methods and reserves 1 MiB of stack for Wasm tests.
+
+[observed] All 589 cases passed on all three execution arms and Wasm.
+The 126 source edits include 20 in group B. On each target the joined
+module had 1,003 approved sites out of 1,759. The unmodified ordered-map
+suite applied the full 8,000-edit stream to both insertion paths,
+including the 5,000-edit replay prefix. Laser test uses smaller windows
+from its key generator and independent split, merge and cursor cases.
+Four hourly open and replay workloads passed separately. The active
+suite leaves them ignored in its own totals. No performance inference
+is made from the scheduled tests on this shared machine.

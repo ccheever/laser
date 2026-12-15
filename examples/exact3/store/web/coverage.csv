@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
 store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
 store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk,Directory options admission only. Rust owns store and directory.
-store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is a separate Rust provider."
+store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
 store/web/src/maintenance.rs,1258,src,untouched,0,,group G
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
 store/web/src/native/crc_tests.rs,112,test,replayed,3,A/crc.lsrk A/eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
@@ -32,7 +32,7 @@ store/web/src/native/runs/write.rs,1066,src,untouched,0,,group J
 store/web/src/observe.rs,95,src,untouched,0,,group H
 store/web/src/observe/write.rs,188,src,untouched,0,,group H
 store/web/src/reads.rs,298,src,untouched,0,,group H
-store/web/src/rows.rs,393,src,untouched,0,,group B
+store/web/src/rows.rs,393,src,complete,3,B/rows.lsrk B/order.lsrk,"K buffer policy, handle pages, cursor and merge. Adapter supplies requested storage, loans and test counters."
 store/web/src/run.rs,1022,src,untouched,0,,group D
 store/web/src/run/build.rs,458,build,untouched,0,,group D
 store/web/src/run/levels.rs,640,src,untouched,0,,group D
@@ -62,7 +62,7 @@ store/web/tests/checks/levels.rs,581,test,untouched,0,,group D
 store/web/tests/checks/maintenance.rs,568,test,untouched,0,,group G
 store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
 store/web/tests/checks/next.rs,546,test,untouched,0,,group H
-store/web/tests/checks/open_law.rs,569,test,untouched,0,,group C
+store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
 store/web/tests/checks/owed.rs,1223,test,untouched,0,,group G
 store/web/tests/checks/owed/drop.rs,393,test,untouched,0,,group G
 store/web/tests/checks/owed/harness.rs,475,test,untouched,0,,group G
@@ -76,10 +76,10 @@ store/web/tests/checks/read_buffers.rs,71,test,untouched,0,,group D
 store/web/tests/checks/read_checksum.rs,144,test,untouched,0,,group D
 store/web/tests/checks/read_merge.rs,155,test,untouched,0,,group H
 store/web/tests/checks/reads.rs,232,test,untouched,0,,group H
-store/web/tests/checks/replay_law.rs,453,test,untouched,0,,group B
+store/web/tests/checks/replay_law.rs,453,test,replayed,3,B/rows.lsrk B/order.lsrk C/replay.lsrk,All seven replay and ordering cases including the hourly stage table. Store shell remains Rust.
 store/web/tests/checks/reserved.rs,290,test,untouched,0,,group C
 store/web/tests/checks/room.rs,1051,test,untouched,0,,group G
-store/web/tests/checks/rows.rs,176,test,untouched,0,,group B
+store/web/tests/checks/rows.rs,176,test,replayed,3,B/rows.lsrk B/order.lsrk,All three ordered-map cases integrated including the two seeded refusals.
 store/web/tests/checks/run.rs,156,test,untouched,0,,group D
 store/web/tests/checks/run_law.rs,478,test,untouched,0,,group D
 store/web/tests/checks/six.rs,761,test,untouched,0,,group G
