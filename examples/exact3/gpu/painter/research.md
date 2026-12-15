@@ -197,3 +197,24 @@ successful completion replies. This measures neither shader execution nor
 image equality, memory caps on Metal, nor the timing of a real device.
 The integration suites separately test delayed retirements. See
 [evidence.json](evidence.json) for the per-scene lengths and hashes.
+
+## Device driver and list bridge
+
+The adapter packs all nine kinds of command into the K list. K advances
+over the records and selects admission, empty-path skips, group barriers
+and refusals. Rust still holds the original list for its dynamic objects
+and dispatches geometry requests. The production raster lookup now uses
+K key slots indexing a flat loan of optional shared bitmaps, including
+failed rasterizations. A private test accepts HashMap and keeps a map
+conversion at the test boundary. The glyph and blur queues now use flat
+slots with a consuming K cursor. This retains slot storage after a pop.
+
+The driver adds 134 vectors and 18 negative controls. Checks include
+turns, shader availability, texture pitches, partial coverage rows,
+both uniform buffer offsets, tile and mask limits, continuation widths,
+RGBA samples and signed zero in blend constants. K owns frame byte range
+publication, using the executor's loan. The adapter resizes and zeroes
+that loan before each append. Admission also copies the command payloads.
+These costs are absent from the predicate timing. The device callbacks
+and dynamic shaders remain Rust. The six integration failures and the
+wire match are unchanged after installing these transitions.

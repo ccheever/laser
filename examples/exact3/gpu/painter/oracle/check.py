@@ -1,3 +1,4 @@
+import driver
 import frames
 import copies
 import engine
@@ -133,12 +134,13 @@ for j,(old,new,idx) in enumerate([
 exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)
 copies.check(s,r,target,run,test,e,laser)
+driver.check(s,r,target,run,test,e,laser)
 adapter.integrate(s,r,run,e)
 frames.compare(s,r,target,run,e)
 e["totals"] = dict(
-    vectors=e["rung2"]["vectors"]+e["rung2"]["geometry"]+sum(e[k]["vectors"] for k in ("engine","copies","exgl")),
+    vectors=e["rung2"]["vectors"]+e["rung2"]["geometry"]+sum(e[k]["vectors"] for k in ("engine","copies","exgl","driver")),
     rejected_mutations=sum(x.get("mutation",False) for x in e["runs"]),
-    wasm=e["wasm"]+sum(e[k]["wasm"] for k in ("engine","copies","exgl")),
+    wasm=e["wasm"]+sum(e[k]["wasm"] for k in ("engine","copies","exgl","driver")),
     frames=sum(x["frames"] for x in e["frames"]),
     wire_bytes=sum(x["bytes"] for x in e["frames"]))
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

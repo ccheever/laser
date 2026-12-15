@@ -5,7 +5,7 @@ def compare(s,r,target,run,e):
     device=next((target/"release").rglob("libexact_gpu_device*.rlib"))
     args=["--edition=2024","-O","-L","dependency="+str(device.parent),"--extern","exact_gpu_device="+str(device)]
     extras=[]
-    for name in ['gp_k','gp_engine','gp_copy','gp_exgl']:
+    for name in ['gp_k','gp_engine','gp_copy','gp_exgl','gp_driver']:
         extras+=['--extern',name+'='+str(s/('lib'+name+'.rlib'))]
     lib=s/"libadapted.rlib"
     run("rustc",*args,"--crate-type=rlib","--crate-name=exact_gpu_painter",

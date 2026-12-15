@@ -14,22 +14,54 @@ fn prepare_run(origin: [f32; 2], line: &ExglLine, run: &ExglRun) -> Vec<u32> {
     src
 }
 
-fn positioned(
+#[derive(Default)]
+pub(crate) struct RasterLoans {
+    keys: Vec<u32>,
+    pixels: Vec<Option<Arc<GlyphBitmap>>>,
+}
+
+// Private tests also call prepare_doc with the original HashMap argument.
+// Translate the loan on entry and restore it on return.
+fn from_map(
     origin: [f32; 2],
     doc: &ExglDoc,
     default_color: Color,
     rast: &mut dyn GlyphRasterizer,
     cache: &mut HashMap<GlyphKey, Option<Arc<GlyphBitmap>>>,
 ) -> (VecDeque<PreparedGlyph>, Vec<DecoRect>) {
-    let mut glyphs = VecDeque::new();
-    let mut decos = vec![];
-    let mut keys = vec![0; 4 + 3 * cache.len()];
-    for k in cache.keys() {
-        assert_ne!(
-            gp_k::gp_raster_key(&mut keys, k.face_index, k.gid as u32, k.size_bits).unwrap(),
-            u64::MAX
+    let mut loans = RasterLoans::default();
+    loans.keys.resize(4 + 3 * cache.len(), 0);
+    for (k, v) in cache.drain() {
+        let p =
+            gp_k::gp_raster_key(&mut loans.keys, k.face_index, k.gid.into(), k.size_bits).unwrap();
+        assert_eq!(p as u32 as usize, loans.pixels.len());
+        loans.pixels.push(v);
+    }
+    let result = positioned(origin, doc, default_color, rast, &mut loans);
+    for (k, v) in loans.keys[1..].chunks_exact(3).zip(loans.pixels) {
+        cache.insert(
+            GlyphKey {
+                face_index: k[0],
+                gid: k[1] as u16,
+                size_bits: k[2],
+            },
+            v,
         );
     }
+    result
+}
+
+pub(crate) fn positioned(
+    origin: [f32; 2],
+    doc: &ExglDoc,
+    default_color: Color,
+    rast: &mut dyn GlyphRasterizer,
+    loans: &mut RasterLoans,
+) -> (VecDeque<PreparedGlyph>, Vec<DecoRect>) {
+    let mut glyphs = VecDeque::new();
+    let mut decos = vec![];
+    let keys = &mut loans.keys;
+    let cache = &mut loans.pixels;
     for line in &doc.lines {
         for run in &line.runs {
             let color = run_premul_color(run.color_rgba, default_color);
@@ -45,17 +77,17 @@ fn positioned(
                     size_bits: run.size_bits,
                 };
                 let request =
-                    gp_k::gp_raster_key(&mut keys, key.face_index, key.gid as u32, key.size_bits)
+                    gp_k::gp_raster_key(keys, key.face_index, key.gid as u32, key.size_bits)
                         .unwrap();
                 assert_ne!(request, u64::MAX);
                 if request >> 32 != 0 {
-                    cache.insert(
-                        key,
+                    assert_eq!(request as u32 as usize, cache.len());
+                    cache.push(
                         rast.rasterize(key.face_index, key.gid, key.size_bits)
                             .map(Arc::new),
                     );
                 }
-                if let Some(bitmap) = &cache[&key]
+                if let Some(bitmap) = &cache[request as u32 as usize]
                     && bitmap.width > 0
                     && bitmap.height > 0
                 {

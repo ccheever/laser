@@ -176,5 +176,5 @@ def install(src,replace):
     file=src/'glyph.rs'
     with file.open('a') as f:
         f.write((here/'positions.rs').read_text())
-    replace(file,'pub(crate) fn prepare_doc(', 'positioned(origin,doc,default_color,rast,raster_cache)')
+    replace(file,'pub(crate) fn prepare_doc(', 'from_map(origin,doc,default_color,rast,raster_cache)')
     replace(file,'pub(crate) fn clip_glyph_to_mask(', 'clipped(g,clip,canvas_w,canvas_h)')

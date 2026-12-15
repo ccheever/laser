@@ -4,16 +4,16 @@ gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,Metal host and b
 gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk,Kernel charge crop and both filter regimes. Valid precharged jobs
 gpu/painter/src/clip.rs,204,src,complete,2,clip.lsrk types.lsrk,Scissors and masks plus save and restore by value
 gpu/painter/src/destination.rs,328,src,complete,2,destination.lsrk copies.lsrk encode.lsrk,Tile splitting and copy planner. Fragment names from shaders.lsrk. Errors by status
-gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk passes.lsrk,Staging checks and instances and render passes. Host drains queues and builds upload commands
-gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk positions.lsrk vendor/base/001/text.lsrk,EXGL codec and atlas banks. Positions and decoration and mask coverage. Rust holds raster callbacks and pending uploads
-gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk list.lsrk,Flight slots and reply state. Rust still builds replay batches and drives executor
+gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk passes.lsrk driver.lsrk,Staging checks and instances and render passes. Cursor and coalescing and uploads. Rust dispatches batch loop
+gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk positions.lsrk driver.lsrk vendor/base/001/text.lsrk,Codec and banks and positioning and raster keys and clipped samples. Rust retains Arc pixels and pending queue
+gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk list.lsrk driver.lsrk color.lsrk,Flight and replies and turn requests and command admission. Rust builds replay batches and retains dynamic objects
 gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner tint and uniforms
 gpu/painter/src/gpu_tests.rs,1495,test,replayed,2,gpu.lsrk list.lsrk passes.lsrk oracle/adapter,All 25 incl hourly cases on native adapter. Embedded seeded controls retained
-gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk list.lsrk,Ordered list payloads and style. Rust retains Arc and dynamic shader objects
+gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk list.lsrk driver.lsrk,K owns command records and admission. Public Rust Vec and dynamic shader handles retained
 gpu/painter/src/path.rs,419,src,complete,2,types.lsrk path.lsrk turn.lsrk builders.lsrk,Path construction and transforms plus charged flattening and clipping
 gpu/painter/src/path_tests.rs,95,test,replayed,2,path.lsrk raster.lsrk oracle/geometry.rs,Coordinate and antipodal cases plus both allowance sizes. Rust retains deliberately broken controls
 gpu/painter/src/raster.rs,275,src,complete,2,types.lsrk raster.lsrk path.lsrk,Stable strip sweep and mask storage. Adapter replaces raster_contours
-gpu/painter/src/resources.rs,804,src,partial,2,resources.lsrk bindings.lsrk vendor/device/schema.lsrk,All four resource families and pipeline creation and destruction. Rust appends frame bytes
+gpu/painter/src/resources.rs,804,src,complete,2,resources.lsrk bindings.lsrk driver.lsrk vendor/device/schema.lsrk,Creation and release and pipeline descriptors and frame byte appends
 gpu/painter/src/shaders.rs,69,src,complete,2,shaders.lsrk wgsl vendor/device/schema.lsrk,All four shader byte strings and vertex layout
 gpu/painter/src/stroke.rs,127,src,complete,2,types.lsrk path.lsrk stroke.lsrk,Stroke expansion includes open and closed contours and allowance failure
 gpu/painter/tests/coverage_oracle.rs,158,test,replayed,2,oracle/geometry.rs,All six fixtures harvested. Unchanged tests also ran on adapter
