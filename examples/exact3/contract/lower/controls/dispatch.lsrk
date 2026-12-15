@@ -78,6 +78,8 @@ pub fn cl_controls_run(op: u32, q: Slice[u8], edit dst: Slice[u8]) -> u32:
     if flag: context=arg
     return cl_controls_check_native_button(q:, list:, nodes:, context:, edit dst:)
   if op==36 and nodes<q.len:
-    if cl_controls_is_badge(q:, p: cl_controls_child(q:, p: nodes)): return cl_controls_reply(edit dst:, code: 1)
+    let first=cl_controls_child(q:, p: nodes)
+    if first==q.read_u32_le(nodes) or q.read_u32_le(first)!=q.read_u32_le(nodes): return CL_NONE-1
+    if cl_controls_is_badge(q:, p: first): return cl_controls_reply(edit dst:, code: 1)
     return cl_controls_reply(edit dst:, code: 0)
   return CL_NONE-1

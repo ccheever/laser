@@ -18,7 +18,7 @@ def harvest(tree):
     raw='\n'.join(sorted(set(trace.read_text().splitlines())))+'\n'
     return raw,result
 if __name__=='__main__':
-    raw,result=harvest(Path(env.get('RUST_TREE') or Path(env['LANE_ROOT'])/'rust'))
+    raw,result=harvest(Path(env['RUST_TREE']))
     (work/'test.tsv').write_text(raw)
     print(len(raw.splitlines()))
 

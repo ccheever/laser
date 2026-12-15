@@ -19,6 +19,10 @@ def install(lower,capture=False,probes=False):
             if op in [29,30]: body=body.replace("let answer=","let answer:Option<Vec<contract_syntax::Attr>>=")
             if op==37: body=body.replace("let answer=","let answer:Result<Option<ButtonSite>,LowerError>=")
             if op==38: body=body.replace("let answer=","let answer:Result<Option<Attr>,LowerError>=")
+            if op==8:
+                body=body.replace('let answer=(||{ORIGINAL_BODY})();',"""let answer=match std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{ORIGINAL_BODY})){
+                    Ok(v)=>v,Err(e)=>{p.record(8,Ok(vec![4]));std::panic::resume_unwind(e)}
+                };""")
         else: body=decode
         replace(m,name,('use crate::controls_wire::{Packet,u,text};\n'+setup+'\n'+body).replace('OP',str(op)))
     def packet(tag='""',flags='0',arg='""',attrs='attrs',span='Default::default()'):
@@ -44,7 +48,7 @@ def install(lower,capture=False,probes=False):
         p.close(i);''',
         '''vec![match answer.as_ref().map(|a|&a.value){None=>0,Some(Expr::Bool(true,_))=>3,
         Some(Expr::Ternary(_,a,_,_))=>if matches!(**a,Expr::Bool(true,_)){1}else{2},_=>panic!()}]''',
-        '''let mask=p.call(OP).unwrap()[0];if mask==0{return None}
+        '''let mask=p.call(OP).unwrap()[0];if mask==0{return None} if mask==4{unreachable!("class rows checked before default surface")}
         let value=if mask==3{Expr::Bool(true,span)}else{
         let Expr::Ternary(c,..)=&attrs.iter().find(|a|a.name=="class").unwrap().value else{unreachable!()};
         Expr::Ternary(c.clone(),Box::new(Expr::Bool(mask==1,span)),Box::new(Expr::Bool(mask==2,span)),span)};
@@ -55,7 +59,7 @@ def install(lower,capture=False,probes=False):
         let answer=(||{ORIGINAL_BODY})();
         let req=attrs.iter().find(|a|a.name=="tipImage").map(|a|{
             let i=p.spans.iter().find(|(_,s)|*s==a.span).unwrap().0;
-            (i as u32).to_le_bytes().to_vec()}).unwrap_or_default();
+            u32::try_from(i).unwrap().to_le_bytes().to_vec()}).unwrap_or_default();
         p.record(9,match &answer{Err(e) if e.id.starts_with("lower-tip-")=>Err(e.clone()),_=>Ok(req)});
         answer''')
     else:
@@ -115,7 +119,7 @@ def install(lower,capture=False,probes=False):
     wrap('controls','range_attrs',30,packet('tag','control.is_some() as u8','control.unwrap_or("")'),
       '''{let mut b=vec![];if let Some(rows)=&answer{
       for (i,(a,r)) in attrs.iter().zip(rows).enumerate(){if !matches!(a.value,Expr::Str(..)) && (a.value!=r.value || matches!(&r.value,Expr::Template(x,_) if matches!(&x[..],[contract_syntax::TemplatePart::Expr(e)] if e==&a.value))){
-      b.extend((i as u32).to_le_bytes());match &r.value{Expr::Str(s,_)=>{b.push(s.len() as u8);b.extend(s.as_bytes())},Expr::Template(..)=>b.push(0),_=>unreachable!()}}}}b}''',
+      b.extend(u32::try_from(i).unwrap().to_le_bytes());match &r.value{Expr::Str(s,_)=>{b.push(u8::try_from(s.len()).unwrap());b.extend(s.as_bytes())},Expr::Template(..)=>b.push(0),_=>unreachable!()}}}}b}''',
       '''let b=p.call(OP).unwrap();if b.is_empty(){return None}
       let mut rows=attrs.to_vec();let mut i=0;
       while i<b.len(){let a=&mut rows[u(&b[i..])];let n=b[i+4] as usize;i+=5;let span=a.value.span();
@@ -133,7 +137,7 @@ def install(lower,capture=False,probes=False):
         '''{let mut b=vec![];if answer{
         let last=bindings.last().unwrap();b.push(last.id as u8);
         let i=bindings[..before].iter().rposition(|r|r.kind==BindingKind::Prop&&r.id==PropId::Checked as u16&&r.expr==last.expr).unwrap();
-        b.extend((i as u32).to_le_bytes());}b}''',
+        b.extend(u32::try_from(i).unwrap().to_le_bytes());}b}''',
         '''let b=p.call(OP).unwrap();if b.is_empty(){return false}
         assert_eq!(b[0],PropId::AccessibilityChecked as u8);
         let expr=bindings[u(&b[1..])].expr;
@@ -146,8 +150,9 @@ def install(lower,capture=False,probes=False):
         i=ss.index('let answer=',ss.index('fn tag('))
         file.write_text(ss[:i]+'let original=t.clone();'+ss[i:])
     wrap('controls','native_tag',34,packet(attrs='&[]'),'crate::controls_wire::descriptor(&answer)','crate::controls_wire::descriptor(&p.call(OP).unwrap())',True)
-    import ast,json
-    font=ast.literal_eval(re.search(r'^const CL_CONTROLS_FONT: Slice\[u8\]=(.*)',(here.parents[1]/'headings.lsrk').read_text(),re.M)[1]).decode().split(chr(0))
+    import json
+    font=['-exact-title1','-exact-title2','-exact-title3','-exact-headline',
+          '-exact-heading-title-weight','-exact-heading-small-title-weight']
     wire+='\npub fn font_word(code:u8)->&\'static str{match code{'+''.join(str(c)+'=>'+json.dumps(w)+',' for c,w in zip([1,2,3,8,10,11],font))+'_=>unreachable!()}}'
     if capture:
         file=lower/'headings.rs'
@@ -179,10 +184,10 @@ def install(lower,capture=False,probes=False):
           let at=if title{match &children[0]{Node::Element{positional,..}=>positional[0].span(),_=>unreachable!()}}
              else{attrs.iter().rev().find(|a|a.name=="aria-label").unwrap().span};
           let ptr=p.spans.iter().find(|(i,s)|*s==at && p.data[*i+4]==1 && crate::controls_wire::u(&p.data[*i..])==i+9+crate::controls_wire::u(&p.data[*i+5..])).unwrap().0;
-          b.extend((ptr as u32).to_le_bytes());
+          b.extend(u32::try_from(ptr).unwrap().to_le_bytes());
           let m=match &result[title as usize]{Node::Element{tag,children,..}if tag=="column"=>children.len(),_=>0};
           let f=result.len()-title as usize-(m>0) as usize-1;
-          b.extend((m as u32).to_le_bytes());b.extend((f as u32).to_le_bytes());
+          b.extend(u32::try_from(m).unwrap().to_le_bytes());b.extend(u32::try_from(f).unwrap().to_le_bytes());
         }
         p.record(10,Ok(b));answer''')
     else:
@@ -200,7 +205,7 @@ def install(lower,capture=False,probes=False):
     wrap('menu_rows','notes',19,packet(attrs='&[]')+'p.nodes(nodes,None,false);let mark=out.len();',
         '''{let mut b=vec![];for e in &out[mark..]{
          let pos=p.spans.iter().find(|(i,s)|*s==e.span && p.data[*i+4]==1).unwrap().0;
-         b.extend((pos as u32).to_le_bytes());b.extend((e.message.len() as u32).to_le_bytes());b.extend(e.message.as_bytes());}b}''',
+         b.extend(u32::try_from(pos).unwrap().to_le_bytes());b.extend(u32::try_from(e.message.len()).unwrap().to_le_bytes());b.extend(e.message.as_bytes());}b}''',
         '''let b=p.call(OP).unwrap();let mut i=0;
         while i<b.len(){let pos=u(&b[i..]);let n=u(&b[i+4..]);i+=8;
         out.push(LowerError{id:"lower-menu-row-popover",span:p.span(pos),message:text(&b[i..i+n])});i+=n;}''',True)
@@ -208,7 +213,7 @@ def install(lower,capture=False,probes=False):
         setup=packet('name',attrs='&[]') if op==21 else packet('tag','control.is_some() as u8','control.unwrap_or("")','&[]')+'p.atom(0,name,Default::default());'
         wrap('fields',fn,op,setup,'answer.as_deref().unwrap_or("").as_bytes().to_vec()','let b=p.call(OP).unwrap();(!b.is_empty()).then(||text(&b))',True)
     wrap('fields','textfield_elsewhere',23,packet(),
-        '''answer.map(|a|(p.spans.iter().find(|(_,s)|*s==a.span).unwrap().0 as u32).to_le_bytes().to_vec()).unwrap_or_default()''',
+        '''answer.map(|a|u32::try_from(p.spans.iter().find(|(_,s)|*s==a.span).unwrap().0).unwrap().to_le_bytes().to_vec()).unwrap_or_default()''',
         '''let b=p.call(OP).unwrap();if b.is_empty(){None}else{Some(&attrs[p.attr_index(u(&b))])}''',True)
     for module,fn,op in [('fields','disables',24),('controls','native_row',25)]:
         wrap(module,fn,op,packet(flags='id as u8',attrs='&[]'),'vec![answer as u8]','p.call(OP).unwrap()[0]!=0',True)
@@ -221,8 +226,8 @@ def install(lower,capture=False,probes=False):
         let before=bindings.len();let errors=self.errors.len();''',
         '''{let mut b=vec![*value as u8+2*(bindings.len()>before) as u8];
         for e in &self.errors[errors..]{
-          b.extend((p.spans.iter().find(|(_,s)|*s==e.span).unwrap().0 as u32).to_le_bytes());
-          b.extend((e.message.len() as u32).to_le_bytes());
+          b.extend(u32::try_from(p.spans.iter().find(|(_,s)|*s==e.span).unwrap().0).unwrap().to_le_bytes());
+          b.extend(u32::try_from(e.message.len()).unwrap().to_le_bytes());
           b.extend(e.message.as_bytes());
         }b}''',
         '''let b=p.call(OP)?;
@@ -236,7 +241,7 @@ def install(lower,capture=False,probes=False):
         if b[0]&2!=0{let none=self.fixed(true,"none");bindings.push(crate::style_row(StyleId::Appearance,none,crate::IMPLIED));}
         Ok(b[0]&1!=0)'''.replace('~',chr(96)))
     wrap('controls','control',11,packet('tag','native_button as u8'),
-        'vec![crate::controls_wire::KINDS.iter().position(|v|v==value).unwrap() as u8]',
+        'vec![u8::try_from(crate::controls_wire::KINDS.iter().position(|v|v==value).unwrap()).unwrap()]',
         'p.call(OP).map(|b|crate::controls_wire::KINDS[b[0] as usize])')
     wrap('controls','check_nesting',12,packet('tag',arg='parent.unwrap_or("")',attrs='&[]',span='span'))
     wrap('controls','check_search_results',13,packet('tag',arg='parent.unwrap_or("")'))
@@ -254,6 +259,16 @@ def install(lower,capture=False,probes=False):
         sys.path.insert(0,str(here))
         from static_rows import retire
         retire(lower,replace)
+        fields=lower/'fields.rs'
+        fields.write_text(fields.read_text().replace('Eq, Default)]','Eq)]').replace('#[default]','')+"""
+impl Default for Profile {
+    fn default() -> Self {
+        match cl_ffi::ffi::cl_fields_default().unwrap() {
+            0 => Self::Web, 1 => Self::Terminal, _ => unreachable!()
+        }
+    }
+}
+""")
         words=set(re.findall(r'"(lower-[a-z0-9-]+)"',''.join((Path(os.environ['RUST_TREE'])/'contract/lower/src'/f.name).read_text() for f in lower.glob('*.rs') if (Path(os.environ['RUST_TREE'])/'contract/lower/src'/f.name).exists())))
         wire+='\nfn static_word(s:&[u8])->&\'static str{match s{'+''.join('b"'+w+'"=>"'+w+'",' for w in sorted(words))+'_=>panic!("unknown id {:?}",s)}}'
     (lower/'controls_wire.rs').write_text('#![allow(unused)]\n'+wire)

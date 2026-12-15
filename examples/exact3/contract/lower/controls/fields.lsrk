@@ -3,6 +3,11 @@ pub fn cl_fields_profile(terminal: bool) -> ClProfile:
   if terminal: return ClProfile(tag: 1, payload: CL_NONE)
   return ClProfile(tag: 0, payload: CL_NONE)
 
+@export_abi
+pub fn cl_fields_default() -> u32:
+  let profile=cl_fields_profile(false)
+  return profile.tag
+
 pub fn cl_fields_placeholder_refusal(name, tag, control: Slice[u8], present: bool, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_controls_starts(s: name, word: b"::placeholder ") or cl_same(a: tag, b: b"textarea") or cl_same(a: control, b: b"field"): return 0

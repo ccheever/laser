@@ -1,0 +1,20 @@
+pub fn test_cl_controls_limits() -> bool:
+  facets no_gc, fuel
+  if cl_fields_default()!=0: return false
+  var q: FixedArray[u8,36]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  q[0]=36
+  q[9]=18
+  q[18]=27
+  q[27]=36
+  if cl_controls_run(op: 36, q: q.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: 0, word: CL_NONE)!=4: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: 1, word: 0)!=CL_NONE: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: CL_NONE-1, word: 0)!=CL_NONE: return false
+  for i in 0..<4:
+    q[32+i]=255
+  if cl_controls_valid(q.as_slice()): return false
+  for i in 0..<4:
+    q[32+i]=0
+    q[27+i]=255
+  return not cl_controls_valid(q.as_slice())

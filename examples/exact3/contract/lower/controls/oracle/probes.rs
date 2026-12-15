@@ -193,7 +193,7 @@ fn implied() {
             let mut attrs = vec![a(part, v, 2)];
             for x in ["tip", "id", "x"] {
                 let _ = tips::check(&mut cx::LowerCx::default(), &attrs, sp(1));
-                attrs.push(a(x, "a", attrs.len() as u32 + 2));
+                attrs.push(a(x, "a", u32::try_from(attrs.len()).unwrap() + 2));
             }
         }
     }
@@ -519,4 +519,34 @@ fn public_contract() {
     assert!(controls::media_accept("video/*"));
     assert_eq!(Profile::default(), Profile::Web);
     assert_ne!(Profile::Web, Profile::Terminal);
+}
+
+#[test]
+fn malformed_class_arms() {
+    for left in [true, false] {
+        let mut class = a("class", "a?b", 3);
+        let Expr::Ternary(_, yes, no, _) = &mut class.value else {
+            unreachable!()
+        };
+        **if left { yes } else { no } = Expr::Str("invalid".into(), sp(5));
+        let mut attrs = vec![class];
+        let implied = |rows: &[Attr]| popover_surface::implied(rows, sp(1), &|_| None);
+        assert!(implied(&attrs).is_none());
+        attrs.push(a("popover", "auto", 2));
+        let panic = std::panic::catch_unwind(|| implied(&attrs)).unwrap_err();
+        let msg = panic
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| panic.downcast_ref::<&str>().copied())
+            .unwrap();
+        assert!(
+            msg.ends_with("class rows checked before default surface"),
+            "{msg}"
+        );
+        for guard in ["role", "background"] {
+            attrs.push(a(guard, "menu", 4));
+            assert!(implied(&attrs).is_none());
+            attrs.pop();
+        }
+    }
 }

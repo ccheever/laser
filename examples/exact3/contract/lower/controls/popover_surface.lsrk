@@ -35,6 +35,10 @@ pub fn cl_popover_surface_implied(q: Slice[u8], list, classes: u32) -> u32:
   let v=cl_controls_child(q:, p: a)
   let first=cl_controls_child(q:, p: classes)
   if as_u32(q[v+4])!=2 and as_u32(q[v+4])!=4: return 3
+  if as_u32(q[v+4])==4:
+    let left=cl_controls_child(q:, p: v)
+    let right=q.read_u32_le(left)
+    if as_u32(q[left+4])!=2 or as_u32(q[right+4])!=2: return 4
   let yes=not cl_controls_authored(q:, list: first)
   var no=yes
   if as_u32(q[v+4])==4: no=not cl_controls_authored(q:, list: q.read_u32_le(first))

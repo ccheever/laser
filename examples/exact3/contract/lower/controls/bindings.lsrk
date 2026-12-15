@@ -105,7 +105,7 @@ fn cl_controls_numeric(q: Slice[u8], value: u32, edit dst: Slice[u8], at: u32) -
   var number: FixedArray[u64,1]=fixed_new()
   if not cl_values_numeric_literal(kinds: words.as_slice().take(len), bits: bits[0], edit number: number.as_mut_slice()): return CL_NONE
   let rendered=num_js(edit dst: dst.tail_mut(at+1), bits: number[0])
-  if rendered.status!=0: return CL_NONE
+  if rendered.status!=0 or rendered.end>255: return CL_NONE
   dst[at]=as_u8(rendered.end)
   return at+1+rendered.end
 

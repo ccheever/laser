@@ -191,7 +191,7 @@ pub const CONTEXT: [Option<&str>; 5] = [
     Some("a menu row (put the button directly in the popover or its section)"),
 ];
 pub fn context(s: Option<&str>) -> u8 {
-    CONTEXT.iter().position(|v| *v == s).unwrap() as u8
+    u8::try_from(CONTEXT.iter().position(|v| *v == s).unwrap()).unwrap()
 }
 impl Packet {
     pub fn span(&self, i: usize) -> Span {

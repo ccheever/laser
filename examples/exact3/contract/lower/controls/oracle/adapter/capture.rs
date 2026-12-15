@@ -68,7 +68,7 @@ pub fn canonical(e: &Expr, b: &mut Vec<u8>) {
     match e {
         Expr::Str(s, _) => {
             b.push(1);
-            b.extend((s.len() as u32).to_le_bytes());
+            b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
             b.extend(s.as_bytes())
         }
         Expr::Ternary(_, a, c, _) => {
@@ -86,16 +86,16 @@ pub fn canonical(e: &Expr, b: &mut Vec<u8>) {
 pub fn descriptor(t: &crate::tags::Tag) -> Vec<u8> {
     let mut b = vec![t.node_type as u8];
     b.extend(t.positional.map_or(u16::MAX, |id| id as u16).to_le_bytes());
-    b.push(t.fixed_styles.len() as u8);
-    b.push(t.fixed_props.len() as u8);
+    b.push(u8::try_from(t.fixed_styles.len()).unwrap());
+    b.push(u8::try_from(t.fixed_props.len()).unwrap());
     for &(id, s) in t.fixed_styles {
         b.push(id as u8);
-        b.push(s.len() as u8);
+        b.push(u8::try_from(s.len()).unwrap());
         b.extend(s.as_bytes())
     }
     for &(id, s) in t.fixed_props {
         b.extend((id as u16).to_le_bytes());
-        b.push(s.len() as u8);
+        b.push(u8::try_from(s.len()).unwrap());
         b.extend(s.as_bytes())
     }
     b

@@ -14,7 +14,7 @@ laser=env['LASER']
 commands=collections.defaultdict(list)
 def run(key,*args,cwd=work,rung=2,refuse=False):
     print(key,flush=True)
-    if key=="wasm": commands[rung].append("laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per test in oracle/portable.py")
+    if key=="wasm": commands[rung].append("laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per batch in oracle/portable.py")
     if key.startswith("omit_"): commands[rung].append("CL_OMIT_OP="+key[5:]+" $PROBES controls_probes::")
     if key=="probes": commands[rung].append("$PROBES controls_probes::")
     if key not in ("wasm","probes") and not key.startswith("omit_"):
@@ -111,13 +111,29 @@ def faults(code,raw,extra):
     assert set(survivors)==documented,survivors
     return dict(wildcard=1,selectors=len(failed),kmutate_seed=41,
         seeded=sum(v[0] for v in by_file.values()),refused=sum(v[1] for v in by_file.values()),
-        equivalent=len(survivors),seeded_and_refused_by_file=by_file)
+        equivalent=len(survivors),history_sha256=sha((work/"mutations.json").read_bytes()),seeded_and_refused_by_file=by_file)
+
+def snapshots():
+    directories=sorted(p for p in (root.parents[1]/'base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    selected={}
+    for name in ['fields','text','checksum','radix','cursor','number']:
+        file=root/'vendor/base'/(name+'.lsrk')
+        matches=[d.name for d in directories if (d/file.name).exists() and (d/file.name).read_bytes()==file.read_bytes()]
+        print(file.name,'base snapshots',matches,flush=True)
+        assert matches and matches[-1]==directories[-1].name
+        selected[name]=matches[-1]
+    for path in sources(src):
+        if path.parent!=src:
+            assert path.read_bytes()==(root/path.relative_to(src)).read_bytes(),path
+    return selected
 
 def main():
     sys.path.insert(0,str(here/'adapter'))
     from integrate import integrate,counts
     from harvest import harvest,packets
     from portable import wasm
+    from generated import generated
+    base=snapshots()
     code=program()
     os.chdir(work)
     Path('controls.lsrk').write_text(code)
@@ -128,39 +144,38 @@ def main():
     if 'k-only' not in sys.argv:
         tree=Path(env['RUST_TREE']).resolve()
         raw=picker(tree)
-        if 'harvest' in sys.argv: vector.write_text(raw)
         assert vector.read_text()==raw
         samples=benchmark()
         if 'bench' in sys.argv: return
         observed,stock=harvest(tree)
         (work/'test.tsv').write_text(observed)
-        if 'harvest' in sys.argv: (here/'vectors.tsv').write_text(observed)
         assert observed==(here/'vectors.tsv').read_text(),'private harvest drift'
     raw=vector.read_text()
     extra=(here/'vectors.tsv').read_text()
     if 'k-only' not in sys.argv: stats=compare(extra)
-    suite=code+replay(raw)+packets(extra)
+    suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()
     Path('suite.lsrk').write_text(suite)
     result=run('parity',laser,'test','suite.lsrk')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
     print(result[-180:])
     assert f'{len(names)}/{len(names)} passed' in result and '3-arm' in result
-    wasm(suite,names)
+    batches=wasm(suite,names)
     if 'k-only' in sys.argv: return
+    generated_counts=generated(tree)
     adapted=integrate(tree,work,run)
     seeded=faults(code,raw,extra)
     version=subprocess.check_output([laser,'--version'],text=True).strip()
     assert env['K_PIN'] in version
-    evidence=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],laser=version),
+    evidence=dict(base=base,host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],laser=version),
         rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
         command='bash check.sh',source_sha256=sha(code.encode()),types_sha256=sha(Path('types.lsrk').read_bytes()),
         vectors_sha256=sha((raw+extra).encode()),bench=samples,
         rung1=dict(commands=commands[1],approved=ok,residual=total-ok),
         rung2=dict(commands=commands[2],vectors=len(raw.splitlines())+len(extra.splitlines()),picker=len(raw.splitlines()),
-                   tests=len(names),wasm=len(names),parity=result.strip().splitlines()[-1],mutations=seeded,
+                   tests=len(names),wasm=len(names),wasm_batches=batches,generated=generated_counts,parity=result.strip().splitlines()[-1],mutations=seeded,
                    instrumented_reference=counts(stock),**stats),
         rung3=dict(commands=commands[3],suites=adapted))
-    (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if __name__=='__main__':
     sys.modules['check']=sys.modules[__name__]
     main()
