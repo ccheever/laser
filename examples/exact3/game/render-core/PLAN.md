@@ -28,8 +28,10 @@ development-only. The typed refusal code is the decimal part of Edddd,
 with a span of arguments in wire order.
 
 At compiler dc92ac9, stage types.lsrk unchanged beside native consumers
-and use e.g. `from "types.lsrk" import RcExtent, RcTile`. The lead tested
-both names from the full file in a native Lean library build. Public
+and use e.g. `from "types.lsrk" import RcExtent, RcTile`. The lead exercised
+all 98 names and 484 fields from the unchanged file using a native Lean
+library build and three-arm tests. Use imports for native work, including
+record-only test dependencies. No selective schema generation is needed. Public
 integer fields permit native imports. Use u32 raw binary32 payloads,
 u8 flags 0 or 1 and explicit tag plus payload for shared alternatives.
 Reject unknown tags. Use direct f32 arithmetic inside a function, with
@@ -44,8 +46,8 @@ bytes. Retain no borrowed slice, pointer, or host type id.
 
 Native scalar and slice calls can stay separate. A function taking or
 returning a record, an edit loan of owner state, nested records, native
-sums and arena access still require the same source. For these joins,
-Wasm and the single-file test driver, stage the needed dependency files,
+sums and arena access still require the same source. For these joins
+and explicit --target=native64 or --target=wasm32 builds, stage the needed dependency files,
 types.lsrk once, then group bodies in the order below and the test suffix.
 Strip resolved local imports from the scratch join only. Vendor game/core,
 game/math, gpu/device and gpu/manifest unchanged. Include only used units.

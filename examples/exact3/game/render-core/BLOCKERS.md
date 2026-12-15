@@ -102,3 +102,72 @@ Rust. The frame integration still pays for representation changes and
 calls across the ABI. Leave production Rust in place. The assignment
 also rules out independent reviewers, so the Astra 6.3, Fable and Neon
 seats remain open and no rung 4 is claimed.
+
+### Native result, explicit targets and record tests
+
+At dc92ac9 the schema probe imported all 98 records and round-tripped
+484 fields with native compilation and three-arm tests. Keep the schema
+unchanged. The restrictions below still affect scheduled passes and
+storage. Each example uses the tiny fields.lsrk above.
+
+A Rust constructor such as ScheduledPass::color returns a value. I want
+to call an equivalent constructor in a sibling module.
+
+```text
+// value.lsrk
+from "fields.lsrk" import RcTile
+pub fn rc_value(x: u32) -> RcTile:
+	return RcTile(x:)
+
+// ret.lsrk
+from "value.lsrk" import rc_value
+pub fn rc_result() -> u32:
+	let t=rc_value(1)
+	return t.x
+```
+
+`"$LASER" build ret.lsrk --lean --release --emit-abi returned` printed
+
+```text
+ret.lsrk: K line 1: [LSR0203] public symbol value.rc_value cannot be imported into K because its result is not scalar
+```
+
+For the frame's tile metadata I want the native import to work on
+both explicit targets. The following file passes `laser test app.lsrk`
+in all three arms.
+
+```text
+// app.lsrk
+from "fields.lsrk" import RcTile
+pub fn test_import() -> bool:
+	let t=RcTile(x: 1)
+	return t.x==1
+```
+
+Both `laser build app.lsrk --lean --release --target=native64 --emit-abi native`
+and `laser build app.lsrk --lean --release --target=wasm32 -o app.wasm`
+printed `--target requires a standalone K or Beam source file`. The root
+build resolves imports in the ordered standalone source for these targets.
+
+For value fields such as FrameAt.phase I would like to share a float.
+
+```text
+// wrong.lsrk
+pub record RcFloat:
+	x: f32
+
+// float.lsrk
+from "wrong.lsrk" import RcFloat
+pub fn rc_read(row: RcFloat) -> f32:
+	return row.x
+```
+
+`laser build float.lsrk --lean --release --emit-abi bad` printed the
+following message with the scratch directory elided.
+
+```text
+float.lsrk: K line 1: wrong.lsrk: K line 2: public record fields require a fixed-width integer
+```
+
+Use the existing u32 phase bits. Sums use the frozen tag and payload.
+No shared record in this crate currently needs the float exception.

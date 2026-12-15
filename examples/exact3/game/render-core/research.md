@@ -278,3 +278,20 @@ shipping. The projection interval crosses zero. The close matched fit
 result also crosses zero. No adoption or parity claim follows. Retain
 shipping Rust and repeat the full measurement when the other eleven
 owners have joined.
+
+## Shared import experiment after dispatch
+
+[observed] At dc92ac9 the generated native consumer in oracle/imports.py
+imports the complete types.lsrk unchanged. It constructs each record
+with distinct field values, echoes it through a locally defined exported
+function and checks every result field. The native release Lean build and
+98/98 three-arm tests passed for all 484 fields. The test exercises a
+local function with an imported type. A cross-file function that itself
+takes or returns a record still triggers LSR0203. Explicit native64 and
+Wasm targets require standalone sources. See BLOCKERS.md for reproducers.
+
+[inferred] Use the frozen declaration directly for native record imports
+and scalar or slice calls. Keep the ordered join for record arguments,
+record results and both explicit targets. The root check compiles a
+single schema and production bodies in manifest order. Group checks run
+in disposable copies to leave each group's evidence under its writer.
