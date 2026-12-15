@@ -121,8 +121,10 @@ row counts from file lengths and checks both completion logs.
 
 ## Round 1 result on dc92ac9b
 
-The full check exited 0. The 6,349 replay checks, 128 suite checks and
-all 97 mutation rejections were specific to that compiler. Both targets
+The earlier check exited 0 with 6,349 replay checks and 128 suite
+checks. It reported 97 mutation rejections. F11 invalidates one of those
+results because that compiler silently accepted an unknown name. Only
+96 of the original 97 were valid tests. Both targets
 matched the 103,512 full packets and one million additional scalar rows.
 The original Rust tests passed through K (18 debug, 14 release and one
 explicit exhaustive release), along with three additional adapter checks
@@ -202,3 +204,17 @@ edits gives the last two counts in the table. The
 remaining edit. The 16 regressions run in check.sh. This exploratory
 sample is separate from the 101 named edits, each of which must produce
 a test failure on every full run.
+
+### Round 2 result
+
+The full check exited 0 on 378c10b8 in a fresh build and cache directory
+outside the checkout. The [receipt](evidence.json) records 6,350 replay
+checks, 129 suite checks (19 shared with replay), 16 additional checks
+and 101 named mutation failures. Native and Wasm each matched 103,512
+packets and one million additional scalar rows. The native sweep covered
+all 2^32 square-root inputs. The adapter passed the original math tests
+(18 debug, 14 release and one explicit exhaustive release), three extra
+checks per profile and 130 audio tests. Both targets verified with
+504 of 590 library sites approved, or 605 of 747 with the packet probe.
+The remaining sites keep runtime checks. The two verifier examples are
+covered by the overflow refusal tests.

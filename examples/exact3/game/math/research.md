@@ -202,8 +202,8 @@ check. The historical mutation totals above used a different method and
 are superseded. The original paired timing remains the only baseline.
 
 [observed] The unedited control exhausted the five Rust streams and
-passed 22 fixtures and four overflow refusals. All 97 edits were
-rejected. The integrated run passed the original math tests (18 debug,
+passed 22 fixtures and four overflow refusals. The runner reported 97
+rejections. Round 2 invalidated the shader edit, leaving 96 valid results. The integrated run passed the original math tests (18 debug,
 14 release, one explicit exhaustive release), three additional adapter
 tests in each profile and 130 audio tests including docs. The earlier
 failure of the generic Debug spelling is now guarded by the audio suite

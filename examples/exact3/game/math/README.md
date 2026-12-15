@@ -130,6 +130,8 @@ generated bindings. None counts toward the assigned Rust lines.
 Both Rust test files are replayed. The earlier K tests remain additional
 checks. The assigned manifest counts the trailing empty line, giving
 1,487 lines across six files. Counting LF bytes with wc gives 1,481.
+In coverage.csv order those physical counts are 177, 51, 238, 606,
+302 and 107. The ledger retains the coordinator's assigned lengths.
 
 ## Floating-point portability
 
