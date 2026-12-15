@@ -1,4 +1,4 @@
-def install(src):
+def install(src,here):
     path=src/'calls.rs'
     s=path.read_text()
     def section(start,end,new):
@@ -40,4 +40,5 @@ def install(src):
             _=>unreachable!()
         }
 ''')
+    section('        let output = json!({"seq":', '        *count = output.len();',(here/'writer.rs').read_text())
     path.write_text(s)

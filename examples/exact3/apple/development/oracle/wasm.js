@@ -1,5 +1,5 @@
 const fs = require("node:fs")
-const mod = new WebAssembly.Module(fs.readFileSync("replay.wasm"))
+const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2] || "replay.wasm"))
 const e = new WebAssembly.Instance(mod, {}).exports
 const at = e.memory.grow(1)*65536
 const result = new Uint8Array(e.memory.buffer,at,1)

@@ -50,10 +50,12 @@ fn main() {
     let old = [1; 256];
     let new = [2; 256];
     if mode == "control" {
+        assert!(dev_batch(1,b"[]",b"[]",b"null",b"",0,0,0,&mut []).unwrap()>0);
         assert_eq!(dev_held(true,true,4).unwrap(),2);
         assert_eq!(dev_sequence(1,1,true,true,true,true).unwrap(),1);
         assert_eq!(dev_settle(false,false,true,false).unwrap(),3);
         assert!(dev_seed(true,b"app-calls-scan-history").unwrap());
+        assert_eq!(dev_plan_status(true,true,37).unwrap(),37);
         assert_eq!(dev_flags(true,true).unwrap(),3);
         assert_eq!(dev_candidate(0,&[1;5],&[1;5]).unwrap(),2);
         assert_eq!(dev_missing(true,123,&[]).unwrap(),1);

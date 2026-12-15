@@ -79,3 +79,9 @@ pub fn dev_design(done: u32,ok,publication,drain: bool) -> u32:
   if done==1 or done==2: return 3
   if done==3: return 4
   return 0
+
+// The plan decoder returns a typed dependency completion.
+@export_abi
+pub fn dev_plan_status(present,decoded: bool,flags: u32) -> u32:
+  if not present or not decoded: return 0
+  return flags

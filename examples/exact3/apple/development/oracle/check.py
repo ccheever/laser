@@ -15,6 +15,7 @@ def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
     line = ' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(str(root),'$PORT').replace(laser,'$LASER')
     if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
+    if args[0]=='cargo' and 'RUSTFLAGS' in env: line='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+line
     print(line[:180],flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
     report['commands'].append(dict(command=line,status=p.returncode))
@@ -59,8 +60,8 @@ def build(s,tests):
         orig,mut=line.split(' => ')
         assert s.count(orig)==1,orig
         (work/'fault.lsrk').write_text(s.replace(orig,mut)+tests)
-        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
-        assert 'mismatch' in run('node',root/'oracle/wasm.js',reject=True)
+        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','fault.wasm')
+        assert 'mismatch' in run('node',root/'oracle/wasm.js','fault.wasm',reject=True)
     print(report['lean'],result)
 s,tests=source()
 if sample:
@@ -99,7 +100,7 @@ def compile_rs(src,dst,deps,*flags):
     report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
-    names=re.findall(r'^test (\S+) \.\.\.(?! ignored)',data,re.M)
+    names=re.findall(r'^test (\S+)(?: - should panic)? \.\.\.(?! ignored)',data,re.M)
     assert len(names)==int(re.search(r'test result: ok\. (\d+) passed',data)[1]), data[-1800:]
     return names
 def probe(deps):
@@ -136,13 +137,15 @@ def controls(entries,deps):
     del env['OMIT']
 
 def save():
+    report['mutations']={f.stem:len(f.read_text().splitlines())-1 for f in sorted((root/'oracle').glob('*.tsv'))}
+    report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
     report['lines']={str(f.relative_to(root)):len(f.read_bytes().splitlines()) for f in sorted(root.rglob('*')) if f.suffix in {'.rs','.py','.js','.sh','.lsrk'}}
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
 probe('sha2')
-controls('dev_bind dev_flags dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed'.split(),'sha2')
+controls('dev_bind dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
 shutil.copytree(crate/'src',src)
@@ -157,7 +160,7 @@ report['integrated']=tests('./mixed_test')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])
 import adapter.calls
-adapter.calls.install(src)
+adapter.calls.install(src,root/"oracle/adapter")
 default=report.pop('stock')
 libs.clear()
 dirs.clear()
@@ -170,4 +173,21 @@ compile_rs(src/'lib.rs','calls_test',deps+' serde','--test','--cfg','exact_app_c
 report['calls_integrated']=tests('./calls_test')
 assert sorted(report['calls_integrated'])==sorted(report['calls_stock'])
 assert any('mistyped' in t for t in report['calls_stock'])
+wire=(root/'oracle/wire_probe.rs').read_text().replace('// INSERT WRITER',(root/'oracle/adapter/writer.rs').read_text())
+(work/'wire.rs').write_text('#[path="mixed/calls_wire.rs"] mod calls_wire;\n'+wire)
+compile_rs('wire.rs','wire_test','serde serde_json exact_engine_api exact_scene')
+report['wire_comparisons']=int(run('./wire_test'))
+env['RUSTFLAGS']='--cfg exact_native'
+env['CARGO_TARGET_DIR']=str(target/'native')
+libs.clear()
+dirs.clear()
+default=report.pop('stock')
+artifacts('exact-apple-development',('--features','app-calls'))
+report['native_stock']=report.pop('stock')
+report['stock']=default
+report['native_flags']=env['RUSTFLAGS']
+compile_rs(src/'lib.rs','native_test',deps,'--test','--cfg','exact_native')
+report['native_integrated']=tests('./native_test')
+assert sorted(report['native_integrated'])==sorted(report['native_stock'])
+assert any('resident_alert' in t for t in report['native_stock'])
 save()

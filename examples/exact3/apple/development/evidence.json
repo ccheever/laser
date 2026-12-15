@@ -24,43 +24,59 @@
       "status": 0
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
-      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
       "status": 0
     },
     {
-      "command": "node $PORT/oracle/wasm.js",
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
       "status": 1
     },
     {
@@ -101,6 +117,10 @@
     },
     {
       "command": "OMIT=dev_flags ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_plan_status ./skip control",
       "status": 101
     },
     {
@@ -148,6 +168,10 @@
       "status": 101
     },
     {
+      "command": "OMIT=dev_batch ./skip control",
+      "status": 101
+    },
+    {
       "command": "rustc --edition=2021 -O lib.rs --test --extern [exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2] -lstatic=port",
       "status": 0
     },
@@ -156,7 +180,7 @@
       "status": 0
     },
     {
-      "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
+      "command": "RUSTFLAGS=\"--cfg exact_app_calls\" cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
     {
@@ -170,6 +194,30 @@
     {
       "command": "./calls_test --test-threads=1",
       "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O wire.rs  --extern [serde serde_json exact_engine_api exact_scene] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./wire_test",
+      "status": 0
+    },
+    {
+      "command": "RUSTFLAGS=\"--cfg exact_native\" cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/native/release/build/exact-apple-development/7113fb2ecd04ae58/out/exact_apple_development-7113fb2ecd04ae58 --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs --test --cfg exact_native --extern [exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./native_test --test-threads=1",
+      "status": 0
     }
   ],
   "sources": {
@@ -177,20 +225,21 @@
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "calls.lsrk": "acf95a2a9035ccf55370c5b54eb54a99a69de1b055648141046c19c9167a80a0",
-    "listener.lsrk": "f26585f2809a63bb8b7ba15e86687abc3a3be91c221555aff3f10f9b9dd27ab6",
+    "calls_wire.lsrk": "2bf470e15c665e85769e1bb165b1fd77601ced2225a87338eb183c9757836950",
+    "listener.lsrk": "1da4c1492e70bdf3bc35a347af335a2de6d69cb00c3cfc8ef56472985c3c56f6",
     "selections.lsrk": "28c95bdd63b3998ad2c2cd89325046f2b55b34bc8f6a4e266d380b52403fbb1f"
   },
   "base": "006",
   "vectors": 18,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "232/293 CheckIr sites approved by Lean, 61 residual",
+  "lean": "252/317 CheckIr sites approved by Lean, 65 residual",
   "wasm": {
-    "tests": 26,
-    "lean": "321/383"
+    "tests": 29,
+    "lean": "348/414"
   },
   "laser_test": {
     "ok": true,
-    "passed": 26,
+    "passed": 29,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -200,7 +249,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1111.053
+    "elapsed_ms": 915.512
   },
   "generated": "bind and role inputs each 1000000",
   "timing": {
@@ -211,90 +260,91 @@
     ],
     "pairs": [
       [
-        9328583,
-        4314208,
-        2958917
+        2252917,
+        3386750,
+        2245458
       ],
       [
-        2960584,
-        4320542,
-        2954166
+        2933292,
+        4211959,
+        2935583
       ],
       [
-        2958584,
-        4330209,
-        2947083
+        2234417,
+        3381375,
+        2443458
       ],
       [
-        2967375,
-        4309875,
-        2954375
+        2233208,
+        4119291,
+        2926708
       ],
       [
-        3118958,
-        4303834,
-        2972708
+        2895584,
+        4231000,
+        2906416
       ],
       [
-        2241917,
-        4396458,
-        2231208
+        2228250,
+        3361333,
+        2337125
       ],
       [
-        2951291,
-        4319291,
-        2973791
+        2228875,
+        3777208,
+        2269750
       ],
       [
-        2245125,
-        3409833,
-        2248875
+        2922625,
+        3428334,
+        2711583
       ],
       [
-        9922750,
-        6740041,
-        3692625
+        2858417,
+        3405333,
+        2931333
       ],
       [
-        4627875,
-        4274458,
-        2929875
+        2368458,
+        4321209,
+        2236208
       ],
       [
-        2235541,
-        17734375,
-        2239000
+        2345042,
+        3364417,
+        2233416
       ],
       [
-        2516625,
-        4324583,
-        2239458
+        3877000,
+        4910542,
+        3014417
       ],
       [
-        2949208,
-        4333875,
-        2934959
+        2240458,
+        3371250,
+        2255500
       ],
       [
-        2948000,
-        4335458,
-        2959417
+        2935209,
+        3386292,
+        2817958
       ],
       [
-        2239000,
-        3387792,
-        3077458
+        2684416,
+        3366917,
+        2932625
       ]
     ],
-    "median_ratio": 1.4636086046568224,
+    "median_ratio": 1.4611905577596782,
     "range": [
-      0.4624719531358621,
-      7.932923171617071
+      1.1536800275551076,
+      1.8445621724443044
     ]
   },
   "skips_refused": [
     "dev_bind",
     "dev_flags",
+    "dev_plan_status",
     "dev_candidate",
     "dev_missing",
     "dev_role",
@@ -305,7 +355,8 @@
     "dev_sequence",
     "dev_held",
     "dev_settle",
-    "dev_seed"
+    "dev_seed",
+    "dev_batch"
   ],
   "integrated": [
     "reply_tests::abort_preserves_the_reply_for_retry",
@@ -328,6 +379,28 @@
     "calls::resident_app_calls_use_core_engine",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
   ],
+  "calls_integrated": [
+    "calls::a_mistyped_call_reply_keeps_its_cause_in_inspection",
+    "calls::resident_app_calls_use_core_engine",
+    "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
+  ],
+  "wire_comparisons": 10000,
+  "native_stock": [
+    "reply_tests::abort_preserves_the_reply_for_retry",
+    "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
+    "reply_tests::design_replacement_settles_the_carriers_older_edits_in_order",
+    "reply_tests::duplicate_has_the_door_verdict_without_a_second_engine_turn",
+    "reply_tests::legacy_lookup_visits_each_catalogue_row_at_most_once",
+    "reply_tests::legacy_owner_can_retry_with_the_outstanding_record",
+    "reply_tests::legacy_owner_cannot_answer_ended_work",
+    "reply_tests::mounted_position_lookup_uses_the_installed_publication",
+    "reply_tests::old_construction_does_not_answer_the_reused_ticket",
+    "reply_tests::plan_flags_derive_runtime_bits_without_info_plist",
+    "reply_tests::resident_alert_checks_the_construction_before_running_a_turn",
+    "reply_tests::seeded_null_and_corrupt_plan_return_zero_flags",
+    "reply_tests::the_wire_record_must_match_session_and_owner",
+    "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
+  ],
   "stock": [
     "reply_tests::abort_preserves_the_reply_for_retry",
     "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
@@ -343,24 +416,44 @@
     "reply_tests::the_wire_record_must_match_session_and_owner",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
   ],
-  "calls_integrated": [
-    "calls::a_mistyped_call_reply_keeps_its_cause_in_inspection",
-    "calls::resident_app_calls_use_core_engine",
+  "native_flags": "--cfg exact_native",
+  "native_integrated": [
+    "reply_tests::abort_preserves_the_reply_for_retry",
+    "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
+    "reply_tests::design_replacement_settles_the_carriers_older_edits_in_order",
+    "reply_tests::duplicate_has_the_door_verdict_without_a_second_engine_turn",
+    "reply_tests::legacy_lookup_visits_each_catalogue_row_at_most_once",
+    "reply_tests::legacy_owner_can_retry_with_the_outstanding_record",
+    "reply_tests::legacy_owner_cannot_answer_ended_work",
+    "reply_tests::mounted_position_lookup_uses_the_installed_publication",
+    "reply_tests::old_construction_does_not_answer_the_reused_ticket",
+    "reply_tests::plan_flags_derive_runtime_bits_without_info_plist",
+    "reply_tests::resident_alert_checks_the_construction_before_running_a_turn",
+    "reply_tests::seeded_null_and_corrupt_plan_return_zero_flags",
+    "reply_tests::the_wire_record_must_match_session_and_owner",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
   ],
+  "mutations": {
+    "calls_wire": 17,
+    "selections": 40
+  },
+  "seeded_faults": 7,
   "lines": {
     "calls.lsrk": 26,
+    "calls_wire.lsrk": 38,
     "check.sh": 6,
-    "listener.lsrk": 81,
-    "oracle/adapter/calls.py": 43,
+    "listener.lsrk": 87,
+    "oracle/adapter/calls.py": 44,
     "oracle/adapter/flags.rs": 27,
     "oracle/adapter/lookup.rs": 12,
-    "oracle/adapter/overlay.py": 29,
+    "oracle/adapter/overlay.py": 32,
     "oracle/adapter/selections.rs": 28,
-    "oracle/check.py": 173,
-    "oracle/probe.rs": 125,
-    "oracle/tests.lsrk": 93,
+    "oracle/adapter/writer.rs": 10,
+    "oracle/check.py": 193,
+    "oracle/probe.rs": 127,
+    "oracle/tests.lsrk": 113,
     "oracle/wasm.js": 14,
+    "oracle/wire_probe.rs": 24,
     "selections.lsrk": 39,
     "vendor/base/ascii.lsrk": 63,
     "vendor/base/digest.lsrk": 261,

@@ -26,4 +26,7 @@ def install(src,here):
             (&mut *session.cast::<Session>()).engine()?.engine.replace_design_plan(&bytes)?;
             assert_eq!(ffi::dev_design(op,true,true,drain).unwrap(),4);
 ''')
+    section('    if bytes.is_null() {\n        return 0;', '\n}\n/// # Safety', '''    let plan=if bytes.is_null(){None}else{exact_plan::Plan::decode(slice::from_raw_parts(bytes,len)).ok()};
+    ffi::dev_plan_status(!bytes.is_null(),plan.is_some(),plan.as_ref().map_or(0,plan_flags)).unwrap()''')
+    s=s.replace('matches!(verdict, Verdict::Accepted | Verdict::CommitRefused)','ffi::dev_disposition(verdict==Verdict::Accepted,verdict==Verdict::CommitRefused,false).unwrap()!=0')
     path.write_text(s)

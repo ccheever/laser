@@ -91,3 +91,29 @@ pub fn test_dev_held() -> bool:
   if dev_seed(flag: false,value: b"app-calls-scan-history") or dev_seed(flag: true,value: b"app-calls-scan-historY"): return false
   if dev_seed(flag: true,value: b"app-calls-scan-historyy"): return false
   return dev_seed(flag: true,value: b"app-calls-scan-history")
+
+pub fn test_dev_batch() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=dev_batch(seq: 18446744073709551615,released: b"[]",cancelled: b"[2]",verdict: b"null",inspection: b"{}",keys: 3,turns: 15,visits: 4,edit dst: dst.as_mut_slice())
+  let expected=b"{\x22appCalls\x22:{\x22cancelled\x22:[2],\x22inspection\x22:{},\x22released\x22:[],\x22verdict\x22:null,\x22work\x22:{\x22keys\x22:3,\x22ticket_visits\x22:4,\x22turns\x22:15}},\x22seq\x22:18446744073709551615}"
+  let value=dst.as_slice()
+  return n==as_u64(expected.len) and value.eq_at(0,expected)
+
+pub fn test_dev_batch_short() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1]=fixed_new()
+  let n=dev_batch(seq: 1,released: b"[]",cancelled: b"[]",verdict: b"null",inspection: b"",keys: 0,turns: 0,visits: 0,edit dst: d.as_mut_slice())
+  let expected=b"{\x22appCalls\x22:{\x22cancelled\x22:[],\x22released\x22:[],\x22verdict\x22:null,\x22work\x22:{\x22keys\x22:0,\x22ticket_visits\x22:0,\x22turns\x22:0}},\x22seq\x22:1}"
+  return n==as_u64(expected.len) and d[0]==0
+
+pub fn test_dev_plan_status() -> bool:
+  if dev_plan_status(present: false,decoded: true,flags: 63)!=0: return false
+  if dev_plan_status(present: true,decoded: false,flags: 63)!=0: return false
+  return dev_plan_status(present: true,decoded: true,flags: 37)==37
+
+pub fn test_dev_number_capacity() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,2]=fixed_new()
+  if dev_number(edit dst: d.as_mut_slice(),at: 0,n: 10)!=2: return false
+  return d[0]==49 and d[1]==48
