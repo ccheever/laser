@@ -40,7 +40,7 @@ macro_rules! export {
         #[no_mangle]
         pub unsafe extern "C" fn exact_logic_output_len(s:usize)->u32{
             let len=unsafe{(&*(s as *const $crate::Session<$data>)).output().len()};
-            $crate::export_guard(6,s as u64,0,len as u32)
+            $crate::export_guard(6,s as u64,0,<u32 as ::std::convert::TryFrom<usize>>::try_from(len).unwrap_or(0))
         }
     };
 }

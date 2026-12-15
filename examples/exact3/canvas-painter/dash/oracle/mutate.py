@@ -8,7 +8,7 @@ edits = [
     ('insufficient credit','if m.left<n:', 'if m.left<=n:'),
     ('work','m.work+=1','m.work+=2'),
     ('transition limit','DASH_LIMIT: u32=262144','DASH_LIMIT: u32=262143'),
-    ('wide length','f64_sqrt(x*x+y*y)','f64_sqrt(x*x)'),
+    ('wide length','base_sqrt(f64_to_bits(x*x+y*y))','base_sqrt(f64_to_bits(x*x))'),
     ('column scale','let s=gp_hi(a: x,b: y)','let s=x'),
     ('quadratic flatness','gp_abs(y))>tol','gp_abs(y))>tol+tol'),
     ('cubic flatness','dash_apart(a: v,b: c)>tol','dash_apart(a: v,b: c)>tol+tol'),

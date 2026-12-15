@@ -69,11 +69,13 @@ bit for bit across processes. This sample cannot prove global uniqueness.
 The drawing serial has its own lock and explicit exhaustion refusal.
 
 [observed] Native -O3, ASan/UBSan with forced checks, Pilot and Wasm
-each passed 366 tests. There were 284 frame chunks, 14 K checks and 68
-matrix cases. The standalone K build passed all 14 checks with RUST_TREE,
-LANE_ROOT and KPORT unset. Lean approved 1,561 of 2,291 sites for each
-API target, leaving 730 runtime checks. The replay Wasm build approved
-2,036 of 2,959 and the separate matrix builds approved 148 of 178.
+each passed 398 tests. There were 284 frame chunks, 45 direct K checks,
+68 matrix vectors and one matrix boundary test. The standalone K
+build passed 121 checks with RUST_TREE, LANE_ROOT and KPORT unset.
+It replays seven compact sample chunks in place of the full log.
+Lean approved 2,179 of 2,942 sites for each API target, leaving 763
+runtime checks. The replay Wasm build approved 2,654 of 3,610 and
+the separate matrix builds approved 157 of 187.
 Native comparisons matched 10,009 readings, 3,072 verdict and access
 count cases and 20,000 viewport cases. The sweep varies six identity
 and authority faults, three classes, two doors, four outcomes and two
@@ -94,9 +96,52 @@ native::rebuilding_only_the_companion_discards_the_old_native_callback
 test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 99 filtered out
 ~~~
 
+## Independent rerun
+
+[observed] The pinned compiler is 378c10b8. The reference and the
+scratch overlay both use rustc 1.100.1. The two reported silent
+findings were negative language probes containing Rust declarations.
+They now have .invalid extensions. The build copies them to scratch
+and asserts the two rejection diagnostics. The joined-source audit
+rejects untyped arithmetic on float literals outside the f64 library.
+
+[observed] The viewport overlay replaces seven const methods with
+runtime calls to the generated K library. This costs callers the
+ability to use those methods in const expressions. The drawing
+adapter now uses K to construct acknowledgements and project session
+and stamp. K validates packed u8 fields and u32 image identities
+before narrowing. Tests cover refusal order, including stale scope
+before wrong session and invalid reported identity, and invalid
+source bytes before a full output buffer. Reply identity exhaustion
+releases the lock and returns a refusal that the adapter maps to
+the Rust panic.
+
+[observed] The first kmutate pass left 287 survivors in 920 edits
+to the API join. Cases added since then exercise signed zero,
+decimal ties, an exponent next to overflow with a leading zero,
+UTF-8 limits, escaped characters, table bounds, image dimensions,
+scratch exhaustion and zero-length inputs. The matrix has its own
+40 edits. Three development sweep shells reported a trailing syntax error
+after the running shell script was edited. I discarded those runs
+for the final comparison and repeated all files in the clean archive.
+The final counts are 940 refusals, 20 equivalent survivors
+and zero timeouts. The declaration-only types file had no candidate.
+The per-file totals and the reasons for each surviving edit are in
+mutation-results.tsv and mutation-survivors.tsv. Repeated edits on
+the same line have an occurrence number in kmutate output order.
+
+[observed] The extra sweep uses laser lower-k and the compiler's checked
+Pilot library with five million fuel per test. It includes 776 committed
+sample records or the 68 stock matrix observations and a boundary test.
+The ordinary gate still runs the fresh replay on all arms. The separate
+negative checks for 66 API variants share unchanged code to limit
+compiler work. Each changed function and its transitive callers get a
+distinct name. The runner requires an attributed failure and falls
+back to an isolated variant when a batch cannot supply it.
+
 ## Authoring friction
 
-[observed] Pin dc92ac9b accepts public records made of fixed-width
+[observed] Pin 378c10b8 accepts public records made of fixed-width
 integers. Geometry uses floats. Authority uses private checked records.
 Functions pass nested records. The update removed no joins or duplicate
 declarations here. types.lsrk remains the single declaration site.
@@ -140,11 +185,40 @@ A hyphen in the temporary matrix mutant name produced the undeclared C
 identifier matrix_BASE_CONTEXT. Using changed_matrix.lsrk produced actual
 test failures on the mutations.
 
-[observed] I ran the gate in stages after these corrections. All 70
+[observed] The original port passed the full gate with the new compiler
+and toolchain before the audit changes (366 checks, 58,759 inputs).
+The updated default gate ran from a clean Git archive on Linux x86-64.
+The standalone build and a complete kmutate rerun used a second
+archive. Both manifests check contents and modification times in the
+crate directory. I could not run this on a macOS arm64 host. All 70
 default and 108 selected API tests passed. exact-engine-worker passed 41.
 The adapter also matched 103 collection cases, 62 scoped batches and
 28 image and drawing wire cases. The two ignored failures matched stock
 and harvest. No timing run was repeated after the original baseline.
+
+[observed] The first archive run of the expanded overlay stopped at
+the selected link. The new archive exported all three symbols, while
+both cached ea-k rlibs contained the previous api.o. The errors were
+
+~~~
+rust-lld: error: undefined symbol: laser_ea_ack_words
+rust-lld: error: undefined symbol: laser_ea_draw_field
+rust-lld: error: undefined symbol: laser_ea_view_project
+~~~
+
+Cargo could reuse an executable built with the previous workspace path
+embedded by env!. The script now reads CARGO_MANIFEST_DIR at runtime.
+The library name carries a prefix of its SHA-256 so changed K code
+also changes the link request. On the first retry Cargo reused the old
+script output, including its old link search path. The same three
+errors recurred. The bridge now takes a package version derived from
+the library, binding source and overlay path. A focused preflight with
+the warm cache embedded the current object byte for byte. I then
+repeated the whole gate from a new archive and a fresh scratch overlay,
+retaining the Cargo cache. For each profile I extracted api.o with ar
+from the newly built ea-k rlib. Both objects matched the current
+native object byte for byte. Both link search paths named the new
+workspace.
 
 ## One arrival_ingress baseline
 

@@ -82,6 +82,8 @@ assert sum(replay['cases'].values()) == replay['packets']
 assert replay['blocks'] == 2+(replay['packets']+63)//64
 wasm = read('wasm.log').splitlines()
 assert wasm == ['data_vectors 1', f"roots {replay['roots']}", f"packets {replay['packets']}"]
+extra = json.loads(read('probe.log').splitlines()[0])
+assert extra['ok'] and extra['passed']==1 and extra['failed']==0
 world = load('world.json')
 assert world['ok'] and world['passed']==1 and world['failed']==0
 mutations = load('mutations.json')
@@ -139,8 +141,8 @@ receipt = dict(
         'laser build replay.lsrk --lean --release --target=native64 --emit-abi full --static-lib libreplay.a',
         'rustc -O oracle/complete.rs with libreplay.a, then ./compare',
         'laser build replay.lsrk --lean --release --target=wasm32 -o replay.wasm',
-        'node oracle/wasm.mjs', 'bash oracle/world.sh', 'python3 oracle/mutate.py'],
-        harvest=reference, arms=world['arms'], joined_world_tests=world['passed'],
+        'node oracle/wasm.mjs', 'python3 oracle/probe.py', 'bash oracle/world.sh', 'python3 oracle/mutate.py'],
+        harvest=reference, arms=world['arms'], joined_world_tests=world['passed'], private_edges=extra['passed'],
         replay=replay, wasm=wasm, data=dict(wrappers=2, length_boundaries=41, values=101,
         turn=int.from_bytes(vectors['data'][17464:17468],'little'), columns=5),
         vector_sha256={k:digest(k+'.bin') for k in vectors},

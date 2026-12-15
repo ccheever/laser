@@ -1,0 +1,136 @@
+// Decode the observer's counted byte fields. These spans refer to the
+// immutable vector for this call only.
+fn gc_queue_field(src: Slice[u8], edit r: GcEventsReader) -> GcSpan:
+	let n=gc_events_u32(src:, edit r:)
+	let p=r.pos
+	let _=gc_events_take(src:, edit r:, n:)
+	return GcSpan(first: p, count: n)
+
+fn gc_queue_test_moves(event, held, want: Slice[u8], fault: u32) -> bool:
+	var r=gc_events_start()
+	let n=gc_events_count(src: held, edit r:)
+	var count: u32=0
+	var used: u32=4
+	for i in 0..<n:
+		let start=r.pos
+		if not gc_events_event(src: held, edit r:, slots: true): return false
+		let row=held.tail(start).take(r.pos-start)
+		if gc_queue_consume(event:, held: row, fault:): continue
+		if not want.eq_at(used, row): return false
+		used+=row.len
+		count+=1
+	return want.read_u32_le(0)==count and used==want.len
+
+fn gc_queue_test_order(event, pending, want: Slice[u8]) -> bool:
+	var ticks: FixedArray[u64, 64]=fixed_new()
+	var tags: FixedArray[u8, 64]=fixed_new()
+	var positions: FixedArray[u32, 65]=fixed_new()
+	var r=gc_events_start()
+	let n=gc_events_count(src: pending, edit r:)
+	if n>64 or want.read_u32_le(0)!=n+1: return false
+	for i in 0..<n:
+		positions[i]=r.pos
+		ticks[i]=pending.read_u64_le(r.pos)
+		tags[i]=pending[r.pos+9]
+		if not gc_events_event(src: pending, edit r:, slots: true): return false
+	positions[n]=r.pos
+	let rank=gc_queue_position(ticks: ticks.as_slice().take(n), tags: tags.as_slice().take(n), tick: event.read_u64_le(0))
+	let index=as_u32(rank)
+	if index>n: return false
+	let at=positions[index]
+	var args: u64=0
+	for i in 0..<index:
+		if tags[i]==4: args+=1
+	if args!=(rank>>32) or want.len!=pending.len+event.len: return false
+	if not want.eq_at(4, pending.tail(4).take(at-4)): return false
+	if not want.eq_at(at, event): return false
+	return want.eq_at(at+event.len, pending.tail(at))
+
+fn gc_queue_test_frame(event: Slice[u8], now: u64) -> bool:
+	if event.read_u64_le(0)!=now or event[8]!=0: return true
+	let tag=event.read_u32_le(9)
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var size: u32=0
+	if tag==4:
+		size=gc_sim_set_args(edit dst: dst.as_mut_slice(), now:, same_type: true, encoded: event.tail(17))
+	else:
+		if tag!=5: return true
+		let n=event.read_u32_le(13)
+		size=gc_sim_send(edit dst: dst.as_mut_slice(), now:, topic: event.tail(17).take(n), payload: event.tail(21+n))
+	return size==event.len and dst.as_slice().eq_at(0, event)
+
+fn gc_queue_test_pause(src: Slice[u8], start, count: u32, now: u64, paused, folded: bool) -> bool:
+	var pos=start
+	var ticks: FixedArray[u64, 64]=fixed_new()
+	var values: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<count:
+		ticks[i]=src.read_u64_le(pos)
+		values[i]=src[pos+8]
+		pos=pos+9
+	let state=gc_queue_pause(now:, initial: src[23]!=0, folded: src[24]!=0, ticks: ticks.as_slice().take(count), values: values.as_slice().take(count))
+	return state.paused==paused and state.folded==folded and pos==src.len
+
+fn gc_queue_test_admission(src: Slice[u8]) -> bool:
+	let now=src.read_u64_le(0)
+	let active=src[8]!=0
+	let capsule=src[9]!=0
+	let fault=src.read_u32_le(10)
+	let seed=src[14]
+	let serial=src.read_u64_le(15)
+	var r=gc_events_start()
+	r.pos=25
+	let e=gc_queue_field(src:, edit r:)
+	let b=gc_queue_field(src:, edit r:)
+	let q=gc_queue_field(src:, edit r:)
+	let h=gc_queue_field(src:, edit r:)
+	let l=gc_queue_field(src:, edit r:)
+	let status=gc_events_u32(src:, edit r:)
+	let paused=src[r.pos]!=0
+	let folded=src[r.pos+1]!=0
+	r.pos+=2
+	let next=gc_queue_field(src:, edit r:)
+	let kept=gc_queue_field(src:, edit r:)
+	let result=gc_queue_field(src:, edit r:)
+	let count=gc_events_u32(src:, edit r:)
+	if r.error!=0 or count>64: return false
+	let event=src.tail(e.first).take(e.count)
+	let pending=src.tail(q.first).take(q.count)
+	let held=src.tail(h.first).take(h.count)
+	let log=src.tail(l.first).take(l.count)
+	let want=src.tail(result.first).take(result.count)
+	var buffer: FixedArray[u8, 1024]=fixed_new()
+	let p=gd_copy(edit dst: buffer.as_mut_slice(), at: 0, src: src.tail(b.first).take(b.count))
+	let end=gd_copy(edit dst: buffer.as_mut_slice(), at: p, src: pending)
+	if end>buffer.len: return false
+	let request=gc_sim_input(event:, now:, active:, capsule:, delivery: false, buffered: buffer.as_slice().take(end), fault:)
+	let code=gc_queue_finish(request:, decoded: event.len>17, accept_any: false, content_code: gc_queue_content(false))
+	if code!=status: return false
+	if not gc_queue_test_frame(event:, now:): return false
+	if code!=0:
+		return log.len==want.len and want.eq_at(0, log) and q.count==next.count and src.eq_at(next.first, pending) and h.count==kept.count and src.eq_at(kept.first, held)
+	if not gc_queue_test_order(event:, pending:, want: src.tail(next.first).take(next.count)): return false
+	if not gc_queue_test_moves(event:, held:, want: src.tail(kept.first).take(kept.count), fault:): return false
+	let used=gd_copy(edit dst: buffer.as_mut_slice(), at: 0, src: log)
+	let write=gc_queue_trace(edit log: buffer.as_mut_slice(), used:, active: active or seed==1, serial:, now:, event:)
+	if write.status!=0 or write.used!=want.len or not buffer.as_slice().eq_at(0, want): return false
+	return gc_queue_test_pause(src:, start: r.pos, count:, now:, paused:, folded:)
+
+fn gc_queue_test_view(log: Slice[u8], since, cursor: u64, n: u32, size: u64, ok: bool, count: u32, want: Slice[u8]) -> bool:
+	let usage=gc_sim_input_log_usage(log)
+	if usage.count!=n or usage.bytes!=size or usage.status!=0: return false
+	if gc_sim_input_cursor(log)!=cursor: return false
+	let view=gc_sim_inputs_queued(log:, since:)
+	if not ok: return view.status==7
+	if view.status!=0 or view.count!=count: return false
+	var p=view.first
+	var at: u32=0
+	for i in 0..<count:
+		let len=log.read_u32_le(p+16)+12
+		if not want.eq_at(at, log.tail(p+8).take(len)): return false
+		p+=8+len
+		at+=len
+	return p==log.len and at==want.len
+
+@export_abi
+pub fn gc_queue_test_wasm(src: Slice[u8]) -> bool:
+	return gc_queue_test_admission(src)

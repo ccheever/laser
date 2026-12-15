@@ -17,6 +17,7 @@ fn vector(op: u8, input: &[u8], expected: &[u8]) {
 fn main() {
     strings();
     slot_edges();
+    unvalidated_tables();
     i18n::harvest();
     surface::harvest();
     for s in [
@@ -336,5 +337,42 @@ fn slot_edges() {
             e => panic!("{e:?}"),
         }
         vector(6, &validation(&p), &result);
+    }
+}
+
+// The borrowed PlanBuilder view is observable before validation. Ask the
+// pinned library which duplicate it selects and which unsorted keys it misses.
+fn unvalidated_tables() {
+    for keys in ["cabad", "aabbb", "bbbb", "baba", "ba", "b", ""] {
+        let rows: Vec<_> = keys
+            .as_bytes()
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                (
+                    match c {
+                        b'a' => "a",
+                        b'b' => "b",
+                        b'c' => "c",
+                        _ => "d",
+                    },
+                    ["C", "A", "B", "A2", "D"][i],
+                )
+            })
+            .collect();
+        let mut b = PlanBuilder::new(0, 0);
+        b.locale("en", false, "", &rows);
+        let p = b.plan();
+        for locale in ["en", "absent"] {
+            for key in ["b", "a", "c", "d", "e", ""] {
+                let mut x = tables(p);
+                string(&mut x, locale);
+                string(&mut x, key);
+                let index = p.localized(locale, key).map_or(u32::MAX, |v| {
+                    u32::try_from(rows.iter().position(|r| r.1 == v).unwrap()).unwrap()
+                });
+                vector(8, &x, &index.to_le_bytes());
+            }
+        }
     }
 }

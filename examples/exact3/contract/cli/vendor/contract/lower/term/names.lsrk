@@ -1,0 +1,204 @@
+// Names and messages share a byte arena. A packed range has its start
+// in the high word. No range escapes on a refused reservation.
+fn cl_term_put(edit m: Slice[u64], edit b: Slice[u8], word: Slice[u8]) -> bool:
+  facets fuel
+  let at=as_u32(m[52])
+  if word.len>b.len-at:
+    m[21]=2
+    return false
+  for i in 0..<word.len: b[at+i]=word[i]
+  m[52]+=as_u64(word.len)
+  return true
+
+fn cl_term_range(m: Slice[u64], start: u32) -> u64:
+  return (as_u64(start)<<32)|(m[52]-as_u64(start))
+
+fn cl_term_copy_name(edit m: Slice[u64], edit b: Slice[u8], name: u64) -> bool:
+  facets fuel
+  let at=as_u32(m[52])
+  let start=as_u32(name>>32)
+  let len=as_u32(name)
+  if len>b.len-at:
+    m[21]=2
+    return false
+  for i in 0..<len: b[at+i]=b[start+i]
+  m[52]+=as_u64(len)
+  return true
+
+fn cl_term_decimal(edit m: Slice[u64], edit b: Slice[u8], n: u64) -> bool:
+  facets fuel
+  var buf: FixedArray[u8,20]=fixed_new()
+  var x=n
+  var pos: u32=20
+  while true:
+    pos-=1
+    buf[pos]=as_u8(48+x%10)
+    x=x/10
+    if x==0: break
+  let data=buf.as_slice()
+  return cl_term_put(edit m:, edit b:, word: data.tail(pos))
+
+fn cl_term_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], id: u32) -> bool:
+  let row=cl_term_row(p:, table: 26, i: id)
+  let tail=text.tail(p[row])
+  return cl_term_put(edit m:, edit b:, word: tail.take(p[row+1]))
+
+fn cl_term_site_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], site: u32) -> u64:
+  let start=as_u32(m[52])
+  let tag=as_u32(m[site+1])
+  let i=as_u32(m[site+2])
+  var at: u32=0
+  if tag==0:
+    let _=cl_term_put(edit m:, edit b:, word: b"action `")
+    at=cl_term_row(p:, table: 0, i:)
+  else if tag==1:
+    let _=cl_term_put(edit m:, edit b:, word: b"derive `")
+    at=cl_term_row(p:, table: 1, i:)+5
+  else if tag==2:
+    let _=cl_term_put(edit m:, edit b:, word: b"initializer of state `")
+    at=cl_term_row(p:, table: 10, i:)
+  else if tag==3:
+    let _=cl_term_put(edit m:, edit b:, word: b"handler `")
+    at=cl_term_row(p:, table: 4, i: as_u32(m[site+3]))+2
+  else if tag==4:
+    let _=cl_term_put(edit m:, edit b:, word: b"timer `")
+    at=cl_term_row(p:, table: 6, i:)
+  else if tag==5:
+    let _=cl_term_put(edit m:, edit b:, word: b"sequence `")
+    at=cl_term_row(p:, table: 7, i:)
+  else if tag==6:
+    let _=cl_term_put(edit m:, edit b:, word: b"resource `")
+    at=cl_term_row(p:, table: 12, i:)
+  else if tag==7:
+    let kind=p[cl_term_row(p:, table: 3, i:)+2]
+    if kind==0:
+      let _=cl_term_put(edit m:, edit b:, word: b"render condition")
+    else if kind==1:
+      let _=cl_term_put(edit m:, edit b:, word: b"render match")
+    else:
+      let _=cl_term_put(edit m:, edit b:, word: b"render loop")
+  else:
+    let _=cl_term_put(edit m:, edit b:, word: b"render node")
+  if tag<7:
+    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[at])
+    let _=cl_term_put(edit m:, edit b:, word: b"`")
+  if p[cl_term_row(p:, table: 26, i: p[56])+1]!=0:
+    let _=cl_term_put(edit m:, edit b:, word: b" in entry `")
+    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[56])
+    let _=cl_term_put(edit m:, edit b:, word: b"`")
+  return cl_term_range(m:, start:)
+
+fn cl_term_input_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], x: u64) -> u64:
+  let e=cl_term_entry(edit m:, space: 9, x:, y: 0)
+  if m[21]!=0: return 0
+  if m[e]!=0: return m[e]
+  let start=as_u32(m[52])
+  let tag=cl_term_tag(x)
+  let i=as_u32(x)
+  if tag<=7:
+    var table: u32=10
+    if tag==0:
+      let _=cl_term_put(edit m:, edit b:, word: b"The reply to `")
+      table=12
+    else if tag==1:
+      let _=cl_term_put(edit m:, edit b:, word: b"The mutation reply to `")
+      table=19
+    else if tag==2:
+      let _=cl_term_put(edit m:, edit b:, word: b"State `")
+    else if tag==3:
+      let _=cl_term_put(edit m:, edit b:, word: b"Snapshot input `")
+    else if tag==4:
+      let _=cl_term_put(edit m:, edit b:, word: b"Restored state `")
+    else if tag==5:
+      let _=cl_term_put(edit m:, edit b:, word: b"Carried state `")
+    else if tag==6:
+      let _=cl_term_put(edit m:, edit b:, word: b"Late state `")
+    else:
+      let _=cl_term_put(edit m:, edit b:, word: b"The host locale `")
+    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table:, i:)])
+    let _=cl_term_put(edit m:, edit b:, word: b"`")
+  else if tag==8:
+    let row=cl_term_row(p:, table: 0, i:)
+    let index=as_u32(x>>32)&65535
+    if index<p[row+2]:
+      let _=cl_term_put(edit m:, edit b:, word: b"Input `")
+      let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table: 21, i: p[row+1]+index)])
+      let _=cl_term_put(edit m:, edit b:, word: b"`")
+    else:
+      let _=cl_term_put(edit m:, edit b:, word: b"Input ")
+      let _=cl_term_decimal(edit m:, edit b:, n: as_u64(index)+1)
+    let _=cl_term_put(edit m:, edit b:, word: b" to action `")
+    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[row])
+    let _=cl_term_put(edit m:, edit b:, word: b"`")
+  else if tag==9:
+    let _=cl_term_put(edit m:, edit b:, word: b"The URL or navigation state")
+  else if tag==10:
+    let _=cl_term_put(edit m:, edit b:, word: b"The number of retained navigation visits")
+  else if tag==11 or tag==12:
+    if i==CL_TERM_NONE:
+      if tag==11:
+        let _=cl_term_put(edit m:, edit b:, word: b"A route parameter")
+      else:
+        let _=cl_term_put(edit m:, edit b:, word: b"The URL query")
+    else:
+      if tag==11:
+        let _=cl_term_put(edit m:, edit b:, word: b"The route parameter `")
+      else:
+        let _=cl_term_put(edit m:, edit b:, word: b"The URL query parameter `")
+      let _=cl_term_name(edit m:, edit b:, p:, text:, id: i)
+      let _=cl_term_put(edit m:, edit b:, word: b"`")
+  else if tag==13:
+    let _=cl_term_put(edit m:, edit b:, word: b"The clock")
+  else if tag==14:
+    let _=cl_term_put(edit m:, edit b:, word: b"The presented view's geometry")
+  else if tag==15:
+    let _=cl_term_put(edit m:, edit b:, word: b"Files shared with the app")
+  else if tag==16:
+    if i==CL_TERM_NONE:
+      let _=cl_term_put(edit m:, edit b:, word: b"The enclosing render row's item or index")
+    else:
+      let _=cl_term_put(edit m:, edit b:, word: b"The item or index from render region ")
+      let _=cl_term_decimal(edit m:, edit b:, n: as_u64(i))
+  else if tag==17:
+    let _=cl_term_put(edit m:, edit b:, word: b"The analysis reached its 256-value branch snapshot limit")
+  else if tag==18:
+    let _=cl_term_put(edit m:, edit b:, word: b"The analysis reached its callback nesting limit")
+  else if tag==19:
+    let _=cl_term_put(edit m:, edit b:, word: b"The analysis could not interpret 1 affected body site")
+  else:
+    let _=cl_term_put(edit m:, edit b:, word: b"A value computed by the plan")
+  let result=cl_term_range(m:, start:)
+  m[e]=result
+  m[22]+=1+as_u64(as_u32(result))
+  return result
+
+// Store the state and incomplete flags beside the shared formatted list.
+fn cl_term_names(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], root: u32) -> u32:
+  facets fuel
+  let e=cl_term_entry(edit m:, space: 10, x: as_u64(root), y: 0)
+  if m[21]!=0: return 0
+  if m[e]!=0 and m[39]!=5: return as_u32(m[e])
+  let dst=cl_term_alloc(edit m:, n: 3)
+  m[e]=as_u64(dst)
+  let n=as_u32(m[root+5])
+  let start=as_u32(m[root+4])
+  let ranges=cl_term_alloc(edit m:, n:)
+  if m[21]!=0: return 0
+  for i in 0..<n:
+    let x=m[start+i]
+    let t=cl_term_tag(x)
+    if t==2 or (t>=4 and t<=6): m[dst+1]=1
+    if t==19: m[dst+2]=1
+    let name=cl_term_input_name(edit m:, edit b:, p:, text:, x:)
+    m[ranges+i]=name
+  if m[root]==0:
+    m[dst]=m[ranges]
+  else:
+    let at=as_u32(m[52])
+    for j in 0..<n:
+      if j!=0:
+        let _=cl_term_put(edit m:, edit b:, word: b", ")
+      let _=cl_term_copy_name(edit m:, edit b:, name: m[ranges+j])
+    m[dst]=cl_term_range(m:, start: at)
+    m[22]+=m[root+6]+m[52]-as_u64(at)
+  return dst

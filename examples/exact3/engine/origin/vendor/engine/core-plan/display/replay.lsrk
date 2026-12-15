@@ -1,0 +1,42 @@
+// Oracle packets use little-endian word arrays followed by the borrowed pool.
+fn cp_display_case(packet: Slice[u8]) -> bool:
+	facets fuel
+	let op=packet.read_u32_le(0)
+	let n=packet.read_u32_le(4)
+	let m=packet.read_u32_le(8)
+	let result=packet.read_u32_le(12)
+	let nw=packet.read_u32_le(16)
+	let nb=packet.read_u32_le(20)
+	var a: FixedArray[u32, 5000]=fixed_new()
+	var work: FixedArray[u32, 4096]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for j in 0..<n:
+		a[j]=packet.read_u32_le(24+j*4)
+	let pos=24+n*4
+	let text=packet.tail(pos).take(m)
+	var room: u32=4096
+	var bytes: u32=1024
+	if op>=100:
+		room=0
+		bytes=1
+	if op==210: room=6
+	if op==11:
+		let first=cp_display_query(op: 10, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if first!=result: return false
+	let got=cp_display_query(op: op%100, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice().take_mut(room), edit dst: dst.as_mut_slice().take_mut(bytes))
+	if got!=result: return false
+	for j in 0..<nw:
+		if work[j]!=packet.read_u32_le(pos+m+j*4): return false
+	for j in 0..<nb:
+		if dst[j]!=packet[pos+m+nw*4+j]: return false
+	return true
+
+fn cp_display_batch(data: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<data.len:
+		let size=data.read_u32_le(pos)
+		pos+=4
+		if not cp_display_case(data.tail(pos).take(size)): return false
+		pos+=size
+	return true

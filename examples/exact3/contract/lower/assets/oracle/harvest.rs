@@ -28,6 +28,8 @@ impl Rows {
 }
 #[derive(Default)]
 struct Lowerer<'a> {
+    font_files:Vec<(PathBuf,PathBuf,u64,Option<SystemTime>)>,
+    font_stacks:BTreeMap<String,StacksId>,declared_fonts:BTreeMap<String,DeclaredFont>,
     b:Rows, errors:Vec<LowerError>, marker:std::marker::PhantomData<&'a ()>
 }
 fn profiles() {
@@ -98,6 +100,7 @@ fn hints() {
 }
 fn main() {
     profiles();
+    declarations();
     hints();
     icons::observe();
     fonts::observe();
@@ -123,5 +126,36 @@ mod cx {
     pub struct LowerCx {
         pub icons:Vec<Resolved>,pub targets:Vec<Target>,pub icon_paths:Option<Vec<std::path::PathBuf>>,
         pub icons_used:Vec<String>,pub icons_computed:bool,pub icons_refused:Vec<String>,
+    }
+}
+use exact_plan::{FamiliesId,StacksId,StackMemberKind};
+use std::{path::{Path,PathBuf},collections::BTreeMap,time::SystemTime};
+mod font_axes;
+struct DeclaredFont {stack:StacksId,faces:Vec<(u16,bool)>}
+impl Rows {
+    fn font_family(&mut self,_:&str,_:&[exact_plan::builder::Face<'_>])->FamiliesId{FamiliesId(0)}
+    fn font_stack(&mut self,_:&[(StackMemberKind,Option<FamiliesId>)])->StacksId{StacksId(8)}
+    fn sound(&mut self,name:&str,frames:u32,rate:u32,channels:u8,digest:&str){
+        self.0.push((name.into(),format!("{frames} {rate} {channels}"),digest.into()));
+    }
+}
+fn declarations(){
+    use contract_syntax::{FontDecl,FontFaceDecl,SoundDecl};
+    let span=Span::default();
+    for (index,path) in ["a.ttf","a.TTF","a.woff2","assets/.ttf","assets/font.txt","assets/../a.otf","/a.ttf","fonts/face.otf","assets/f.WoFf2","a.OTF/."].into_iter().enumerate() {
+        let mut file=File::default();
+        file.fonts.push(FontDecl{name:"Example".into(),span,faces:vec![FontFaceDecl{weight:None,italic:false,source:path.into(),span}]});
+        let mut l=Lowerer::default();
+        let e=l.declare_fonts(&file,(index>0).then(||Path::new("."))).unwrap_err();
+        println!("fontdecl\t{}\t{}\t{}\t{}",hex(path.as_bytes()),index>0,e.id=="lower-font-format",hex(e.message.as_bytes()));
+    }
+    std::fs::create_dir_all("media/assets").unwrap();
+    std::fs::write("media/assets/test.wav",b"bad").unwrap();
+    for (index,path) in ["a","a","assets/../clip.wav","/clip","not/clip.wav","assets/test.wav"].into_iter().enumerate(){
+        let mut file=File::default();
+        file.sounds.push(SoundDecl{source:path.into(),span});
+        let mut l=Lowerer::default();
+        let e=l.declare_sounds(&file,(index>0).then(||Path::new("media"))).unwrap_err();
+        println!("sounddecl\t{}\t{}\t{}\t{}",hex(path.as_bytes()),index>0,e.id=="lower-sound-format",hex(e.message.as_bytes()));
     }
 }

@@ -1,0 +1,59 @@
+
+@export_abi
+pub fn seam_failure_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"offline"): return 1
+	if gr_eq(a: s,b: b"timeout"): return 2
+	if gr_eq(a: s,b: b"refused"): return 3
+	if gr_eq(a: s,b: b"shape"): return 4
+	if gr_eq(a: s,b: b"storage"): return 5
+	if gr_eq(a: s,b: b"error"): return 6
+	return 0
+
+@export_abi
+pub fn seam_failure_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"offline")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"timeout")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"refused")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"shape")
+	if id==5: return gr_put(edit dst:,p: 0,s: b"storage")
+	if id==6: return gr_put(edit dst:,p: 0,s: b"error")
+	return SEAM_NONE
+
+// FailureKind uses Rust declaration order starting at zero.
+@export_abi
+pub fn seam_failure_of_kind(kind: u32) -> u32:
+	if kind==0: return 1
+	if kind==4: return 2
+	if kind==1: return 3
+	return 6
+
+// Zero denotes Unavailable, otherwise retain both lent text spans in Failed.
+@export_abi
+pub fn seam_failure_seam_error(name,reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=seam_failure_parse(name)
+	if code!=0 and code!=6: return code
+	if reason.len==0: return 0
+	return 6
+
+fn seam_failure_error(message: SeamSpan) -> SeamFailure:
+	return SeamFailure(code: 6,message:,reason: SeamSpan(start: 0,end: 0))
+
+@export_abi
+pub fn seam_failure_exposed_code(id: u32,reason: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(reason): return SEAM_NONE
+	if reason.len!=0: return gr_put(edit dst:,p: 0,s: reason)
+	return seam_failure_name(id:,edit dst:)
+
+@export_abi
+pub fn seam_failure_new(message: Slice[u8],edit fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(message) or fields.len<3: return false
+	let v=seam_failure_error(SeamSpan(start: 0,end: message.len))
+	fields[0]=v.code
+	fields[1]=v.message.end
+	fields[2]=v.reason.end
+	return true
