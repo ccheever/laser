@@ -7,7 +7,7 @@ o=g/'oracle'
 def read(p): return p.read_text()
 src=read(data/'text.lsrk')+read(data/'digest.lsrk')
 src+=''.join(read(g/f) for f in read(g/'join').split())
-src+=''.join(read(o/(f+'.lsrk')) for f in ('replay','map_replay','edges','order'))
+src+=''.join(read(o/(f+'.lsrk')) for f in ('replay','map_replay','edges','order','boundaries'))
 src+=subprocess.check_output(['python3','generate.py'],cwd=o,text=True)
 tests=re.findall(r'^pub fn (test_gc_pages_\w+)\(\) -> (bool|u32):',src,re.M)
 assert len(tests)>=25
@@ -18,6 +18,6 @@ for i,(name,ty) in enumerate(tests,1):
 src+='\treturn 0\n'
 with tempfile.TemporaryDirectory() as w:
     Path(w,'vectors.lsrk').write_text(src)
-    output=subprocess.check_output([os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True,timeout=25)
+    output=subprocess.check_output(['timeout','-k','1','15',os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True)
     print(output)
     assert output.strip()=='0',output
