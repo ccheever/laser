@@ -398,3 +398,19 @@ fn seam_guard_auth_progress() -> bool:
 	var tmp: FixedArray[u8,4]=fixed_new()
 	let n=seam_auth_next(query: b"a&",edit cursor: pos.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit key: k.as_mut_slice(),edit value: v.as_mut_slice())
 	return n==4294967296 and pos[0]==2
+
+fn seam_guard_auth_policy() -> bool:
+	facets no_gc, fuel
+	if seam_auth_parse(b"app:relative").colon!=0: return false
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if seam_auth_decode(s: b"a+b",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if not seam_auth_bent(b"http:\\x") or not seam_auth_bent(b"https://x\t"): return false
+	if not seam_auth_bent(b"https:\ny") or not seam_auth_bent(b"HTTP:\rz"): return false
+	if seam_auth_loopback(s: b"https://127.0.0.1:9000/x",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1:9000/x?y",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1:9000/",fixture: false,agent: false)!=0: return false
+	if seam_auth_loopback(s: b"http://127.0.0.1/x",fixture: false,agent: false)!=0: return false
+	let grant=b"auth.session https://x.test"
+	let n=seam_test_auth(op: 3,s: b"https://x.test/sign",b: b"https://other.test/.exact/auth/callback",c: grant,d: grant,e: b"https://other.test",x: false,y: true,edit dst: dst.as_mut_slice())
+	return n>0 and n<256 and gr_starts(s: dst.as_slice().take(n),p: b"outside the app's grants (auth.callback")
