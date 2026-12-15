@@ -354,3 +354,11 @@ observations per arm and 191 refused mutations. Each library build
 approved 649/1,183 sites. The integrated core suite passed 887 with
 19 ignored and Drift passed 16. This receipt covers the scratch bridge,
 before the hash, checkpoint planner, map test and saved column additions.
+
+[observed] The restore planner automatic audit returned 1, with 62
+refused, zero timeouts and one real gap. Dividing the word count by
+four instead of five had the same answer through three input rows.
+The expanded four-row test passed all three arms on the original.
+The exact surviving edit now fails test_gc_restore_digest_options,
+with Pilot reporting slice.at(22) out of bounds (len=20). Retain that
+edit in the regular mutation suite.

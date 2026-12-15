@@ -54,7 +54,7 @@ assert 'Wasm matched restore.bin' in Path('wasm.log').read_text()
 assert '4/4 passed' in Path('restore-tests.log').read_text()
 restore_edits = [line.split()[1] for line in Path('restore-mutants.log').read_text().splitlines()
                  if line.startswith('rejected ')]
-assert len(set(restore_edits)) == len(restore_edits) == 19
+assert len(set(restore_edits)) == len(restore_edits) == 20
 column_events = len(Path('columns.txt').read_text().splitlines())
 assert column_events == 92 and '5 passed; 0 failed' in Path('columns.log').read_text()
 assert 'Wasm matched columns.bin' in Path('wasm.log').read_text()

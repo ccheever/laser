@@ -84,6 +84,7 @@ if sys.argv[1:] == ['restore']:
         'capture_missing': ('if content and known:', 'if content:'),
         'capture_sealed': ('known: true, digest:)', 'known: true, digest: 0)'),
         'capture_absent': ('known: false, digest: 0', 'known: false, digest: 1'),
+        'restore_divisor': ('let slots=words.len/5', 'let slots=words.len/4'),
         'stride': ('words.len%5!=0', 'words.len%4!=0'),
         'short_refusal': ('return 4294967295', 'return 0'),
         'content_fault': ('skip_content and content', 'false'),
