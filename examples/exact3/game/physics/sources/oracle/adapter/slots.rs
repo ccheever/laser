@@ -177,11 +177,12 @@ fn update<K: Name>(map: &mut PagedMap<K, Slot>, key: K, index: Option<u32>) {
 }
 struct Numbers {
     added:Vec<u64>,
+    next:u64,
     state:[u64;5],
 }
 impl Numbers {
     fn new(first:u32)->Self{
-        Self{added:Vec::new(),state:[first.into(),first.into(),0,0,0]}
+        Self{next:first.into(),added:Vec::new(),state:[first.into(),first.into(),0,0,0]}
     }
     fn assign<K: Name>(
         &mut self,
@@ -191,7 +192,9 @@ impl Numbers {
         owner: Entity,
     ) -> Result<u32, Refusal> {
         self.added.resize(self.state[4] as usize+5,0);
+        self.state[0]=self.next;
         let id=k::ps_intern(&rows(live),&key.key(),last.into(),&mut self.added,&mut self.state).unwrap();
+        self.next=self.state[0];
         id.try_into().map_err(|_| Refusal::local(4,owner,None,""))
     }
 }
