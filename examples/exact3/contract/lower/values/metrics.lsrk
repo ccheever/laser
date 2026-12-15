@@ -30,3 +30,13 @@ pub fn cl_values_refuse_authored(name, text: Slice[u8], written: bool, kind: u32
   n=cl_put(edit dst:, pos: n, part: b"\x22`: `")
   n=cl_put(edit dst:, pos: n, part: text)
   return cl_put(edit dst:, pos: n, part: b"` is a metric of the platform's own look, which the compiler writes and an author does not; write the value you mean (a number, a text style such as `-exact-body`, a colour role)")
+
+// Rust's grouped() has a debug-only schema assertion. Supply its panic
+// text separately so release callers still get the original spelling.
+@export_abi
+pub fn cl_values_metric_assert(written: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(written): return CL_NONE
+  if sc_named(written)!=SC_NONE: return 0
+  let n=cl_put(edit dst:, pos: 0, part: written)
+  return cl_put(edit dst:, pos: n, part: b" is no metric of the schema")

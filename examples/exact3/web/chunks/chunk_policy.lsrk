@@ -92,12 +92,51 @@ fn web_chunks_hash_token(edit dst: Slice[u8], edit pos: u32, digest: Slice[u8]) 
 	if not web_chunks_put(edit dst:, edit pos:, text: digest): return false
 	return web_chunks_put(edit dst:, edit pos:, text: b"'")
 
-fn web_chunks_seen(store: Slice[u8], rows: Slice[u32], start, end: u32, name: Slice[u8]) -> bool:
+// Sort validated keys by spelling and then by input ordinal. The last of
+// each equal run supplies a document, the first supplies a connect origin.
+record WebChunksKey:
+	start: u32
+	count: u32
+	row: u32
+	begin: u32
+	size: u32
+
+fn web_chunks_key_compare(store: Slice[u8], a, b: WebChunksKey) -> i32:
+	return base_compare(a: store.tail(a.start).take(a.count), b: store.tail(b.start).take(b.count))
+
+fn web_chunks_less(store: Slice[u8], a, b: WebChunksKey) -> bool:
+	let cmp=web_chunks_key_compare(store:, a:, b:)
+	if cmp==0: return a.row<b.row
+	return cmp<0
+
+fn web_chunks_sift(store: Slice[u8], edit keys: Arena[WebChunksKey], root, end: u32) -> unit:
 	facets fuel
-	for i in start..<end:
-		let other=store.tail(rows[i*2]).take(rows[i*2+1])
-		if web_chunks_equal(a: other, b: name): return true
-	return false
+	var i=root
+	let pivot=keys.at(root)
+	while i<end/2:
+		var child=i*2+1
+		if child+1<end and web_chunks_less(store:, a: keys.at(child), b: keys.at(child+1)): child+=1
+		let item=keys.at(child)
+		if not web_chunks_less(store:, a: pivot, b: item): break
+		keys[i]=item
+		i=child
+	keys[i]=pivot
+
+fn web_chunks_sort(store: Slice[u8], edit keys: Arena[WebChunksKey]) -> unit:
+	facets fuel
+	let total=keys.len
+	var start=total/2
+	while start>0:
+		start-=1
+		web_chunks_sift(store:, edit keys:, root: start, end: total)
+	var end=keys.len
+	while end>1:
+		end-=1
+		let top=keys.at(0)
+		let item=keys.at(end)
+		keys[end]=top
+		keys[0]=item
+		web_chunks_sift(store:, edit keys:, root: 0, end:)
 
 // Rows are (start,count) pairs in script, style, origin order. Each
 // spelling is validated separately so no scalar can straddle two rows.
@@ -143,9 +182,20 @@ fn web_chunks_csp(store: Slice[u8], rows: Slice[u32], scripts, styles: u32, allo
 	if mode==1:
 		if not web_chunks_finish(edit dst:, edit pos:, caps:): return -1
 		if not web_chunks_put(edit dst:, edit pos:, text: b"; connect-src 'self'"): return -1
+	var skip: Arena[u8]=arena_new(0)
+	if mode==1:
+		var keys: Arena[WebChunksKey]=arena_new(0)
+		for i in hashes..<count:
+			if not keys.push(WebChunksKey(start: rows[i*2], count: rows[i*2+1], row: i-hashes, begin: 0, size: 0)): return -1
+			if not skip.push(0): return -1
+		web_chunks_sort(store:, edit keys:)
+		for i in 0..<keys.len:
+			let key=keys.at(i)
+			if i>0 and web_chunks_key_compare(store:, a: keys.at(i-1), b: key)==0:
+				skip[key.row]=1
 	for i in hashes..<count:
 		let origin=store.tail(rows[i*2]).take(rows[i*2+1])
-		if mode==1 and web_chunks_seen(store:, rows:, start: hashes, end: i, name: origin): continue
+		if mode==1 and skip.at(i-hashes)==1: continue
 		if not web_chunks_put(edit dst:, edit pos:, text: b" "): return -1
 		if not web_chunks_put(edit dst:, edit pos:, text: origin): return -1
 	if mode!=1:

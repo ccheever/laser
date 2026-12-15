@@ -60,6 +60,46 @@ fn check_text(n:i64,buf:&[u8],expected:&str,which:&str,i:usize,input:&[u8]) {
         hex(input),String::from_utf8_lossy(&buf[..buf.len().min(n.max(0) as usize)]));
 }
 
+// Bias the stream towards equal-length keys whose last byte decides
+// equality. The hash selects inputs only. Rust canonical paths and ICU
+// folding determine ownership independently of the bucket number.
+fn colliding_slugs() -> Vec<(String,String)> {
+    let mut pairs=Vec::new();
+    for prefix in 0..256 {
+        let mut table=std::collections::BTreeMap::new();
+        for ch in (b'a'..=b'z').chain(b'0'..=b'9') {
+            let slug=format!("{prefix}{}",ch as char);
+            let path=format!("/p/{slug}");
+            let hash=path.bytes().fold(2166136261u32,|h,b|(h^u32::from(b)).wrapping_mul(16777619));
+            if let Some(first)=table.insert(hash%257,slug.clone()) {
+                pairs.push((first,slug));
+            }
+        }
+    }
+    assert!(!pairs.is_empty());
+    pairs
+}
+
+fn check_chain(pair:&(String,String),words:&mut [u32],dst:&mut [u8]) {
+    assert!(k::cli_page_begin(words).unwrap());
+    let mut keys=std::collections::BTreeMap::new();
+    let (a,b)=pair;
+    for (owner,slug) in [(7,a.clone()),(7,b.clone()),(7,a.to_uppercase()),(7,b.to_uppercase()),(8,a.clone()),(8,b.clone())] {
+        let url=exact_route::canonical(&substitute_single_param("/p/:slug",&exact_route::encode_route_segment(&slug).unwrap()));
+        let key=folded(&url);
+        let old=keys.get(&key).copied();
+        let expected=match old {None=>0,Some(id) if id==owner=>16,_=>17};
+        keys.entry(key).or_insert(owner);
+        let pos=words[5];
+        let got=k::cli_eval_route_pages(2,owner,0,b"/p/:slug",slug.as_bytes(),b"",words,dst).unwrap();
+        assert_eq!(got,expected,"chain {pair:?} owner={owner} slug={slug:?}");
+        if let Some(previous)=old {
+            assert_eq!((words[3],words[5]),(previous,pos),"chain {pair:?} {slug:?}");
+            assert_eq!(&dst[..words[4] as usize],url.as_bytes(),"chain {pair:?} {slug:?}");
+        }
+    }
+}
+
 fn generated(count:usize) {
     const SEED:u64=0x9d75_87d8_3e51_76c1;
     let mut g=Stream(SEED);
@@ -79,6 +119,7 @@ fn generated(count:usize) {
     let mut key=vec![0;4096];
     let mut seen=vec![0;8192];
     let mut slot_state=[0u32;6];
+    let pairs=colliding_slugs();
     let mut short=0;
     for i in 0..count {
         let r=g.next();
@@ -225,6 +266,7 @@ fn generated(count:usize) {
             assert_eq!(k::cli_format_value(&encoded,&mut stack,&mut dst[..cap]).unwrap(),-1,"capacity {i} {a:?}");
             short+=1;
         }
+        if i%31==0 {check_chain(&pairs[(i/31)%pairs.len()],&mut words,&mut dst);}
         let pattern=format!("/p{}/:slug",r%997);
         let slug=valid.unwrap_or("");
         let actual=if valid.is_none() {6} else {segment(&bytes)};
@@ -296,6 +338,46 @@ fn generated(count:usize) {
         let expected=contract::previews_json(&pv).to_string();
         check_text(k::cli_previews_json(&rows,&text,&mut stack,&mut dst).unwrap(),&dst,&expected,"preview",i,&rows);
         let c=&mut graph.components[0];
+        let label=if i%3==0 {"pages"} else {&s};
+        let external=r&1!=0;
+        let mut attributes=Vec::new();
+        let mut labels=String::new();
+        let mut pure=Vec::new();
+        let mut last=None;
+        for (row,key,external) in [(0,label,external),(0,"pages",false),(1,s.as_str(),false),(2,"pages",external)] {
+            if key=="pages" && last!=Some(row) {
+                last=Some(row);
+                if !external {pure.push((attributes.len()/4) as u32);}
+            }
+            attributes.extend([row,labels.len() as u32,key.len() as u32,u32::from(external)]);
+            labels.push_str(key);
+        }
+        let mut selected=[0;4];
+        let n=k::cl_compile_route_pages_plan(labels.as_bytes(),&attributes,&mut selected).unwrap();
+        assert_eq!(n as usize,pure.len(),"attributes {labels:?} {attributes:?}");
+        assert_eq!(&selected[..n as usize],pure.as_slice(),"selection {labels:?} {attributes:?}");
+        let mode=(i%3) as u32;
+        let owner=format!("C{}",r%313);
+        let query=match i%5 {
+            0=>s.clone(),1=>owner.clone(),2=>format!("{owner}.{s}"),3=>format!("{owner}/{s}"),_=>format!("{owner}.{s}x")
+        };
+        let expected=match mode {
+            0=>query==s,
+            1=>query==s || query==format!("{owner}.{s}"),
+            _=>query==owner || query==format!("{owner}.{s}")
+        };
+        assert_eq!(k::cli_why_select(mode,owner.as_bytes(),s.as_bytes(),query.as_bytes()).unwrap(),
+                   expected as u32,"select {mode} {owner:?} {s:?} {query:?}");
+        let expr=Expr::Call(s.clone(),vec![Expr::Ident(owner,span),Expr::Number(1.,span),
+                         Expr::Call(query,vec![Expr::Ident(s.clone(),span)],span)],span);
+        let events=reference_events(&expr);
+        let want=expected_refs(&expr);
+        let len=k::cli_why_refs(&events,&mut stack,&mut dst).unwrap();
+        assert_eq!(len,want.len() as i64,"refs size {events:?}");
+        assert_eq!(&dst[..want.len()],&want,"refs {events:?}");
+        let bad=[i as u8,0,0,0,0];
+        let n=k::cli_why_refs(&bad,&mut stack,&mut dst).unwrap();
+        assert_eq!(n,match bad[0] {0=>0,1|2=>4,_=>-2},"tag {bad:?}");
         let names=["a","b","d","other"];
         c.name=format!("A{r}");
         c.derives[0].expr=Expr::Ident(names[(r%4) as usize].into(),span);

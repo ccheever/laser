@@ -163,7 +163,7 @@ at Rust optimization levels 0, 1, 2, 3, s and z.
 ## Scaffolding
 
 There are 2,608 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 5,211 lines, check.sh 17
+The oracle, replay checks and drivers take 5,214 lines, check.sh 17
 and the adapter 3,653, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
@@ -173,8 +173,10 @@ Arithmetic NaN results compare by class. Outside the mixed-zero
 ties described above, arithmetic results compare bit for bit,
 including signed zero. Encoded words and payload bytes always
 compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
-and EXACT3_PIN from the environment and records rustc --version. The test
-driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
+and EXACT3_PIN from the environment and records rustc --version.
+The full run also records the compiler and Lean checker digests.
+If either differs at the end, the run fails before writing evidence.
+The test driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
 without optimization to check the large local arrays.
 
 

@@ -1,0 +1,128 @@
+// Latest (clock, window, item, deadline, armed, ended). Token zero means
+// no item. A deadline of u64::MAX remains a real deadline.
+fn door_latest(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc
+	if op==20:
+		var fresh=door_row(t: 20,a: x[0],b: x[1])
+		if fresh.b==0: fresh.b=1
+		return as_u64(door_put(edit r:,v: fresh))
+	var s=r.at(1)
+	if s.f==1: return 0
+	if op==21:
+		let old=s.c
+		s.c=x[1]
+		if s.a==1 and s.e==0:
+			s.e=1
+			s.d=18446744073709551615
+			if x[0]<=s.d-s.b: s.d=x[0]+s.b
+		r[1]=s
+		return old
+	if op==22 and (s.e==0 or x[0]<s.d): return 0
+	if op==24: s.f=1
+	let result=s.c
+	s.c=0
+	s.e=0
+	s.d=0
+	r[1]=s
+	return result
+
+// 30 stream (lossy, capacity, producer, delivery, first lost, last lost,
+// terminal, cause). 31 item (payload, producer). The ring starts at slot
+// two and grows only to capacity. Row zero describes one offered record.
+fn door_stream(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==30:
+		var fresh=door_row(t: 30,a: x[0],b: x[1])
+		if fresh.b==0: fresh.b=1
+		fresh.c=1
+		fresh.d=1
+		let init=door_put(edit r:,v: fresh)
+		return as_u64(door_put(edit r:,v: door_row(t: 32,a: 0,b: 0)))
+	var s=r.at(1)
+	var q=r.at(2)
+	let lossy=s.a==1
+	// After a completed delivery, the host may now drop exactly the
+	// reported slots. Read this list before the next push or delivery.
+	if op==38:
+		if x[0]>=q.e: return 0
+		let item=r.at(3+as_u32((q.d+x[0])%s.b))
+		return item.a
+	if op==37:
+		if x[0]>=q.b: return 0
+		let item=r.at(3+as_u32((q.a+x[0])%s.b))
+		r[0]=item
+		return item.a
+	if op==36: return door_bit(s.e!=0)
+	if op==31:
+		let seq=s.c
+		if lossy: s.c+=1
+		if s.g!=0:
+			r[1]=s
+			if lossy: return seq
+			return s.g
+		if q.b>=s.b:
+			if not lossy:
+				r[1].g=2
+				return 2
+			let lost=r.at(3+as_u32(q.a))
+			r[0]=lost
+			if s.e==0: s.e=lost.b
+			s.f=lost.b
+			q.a=(q.a+1)%s.b
+			q.b-=1
+		let slot=3+as_u32((q.a+q.b)%s.b)
+		// In the host protocol a zero loan id asks K to choose the ring
+		// slot. Differential replay can instead supply a value token.
+		var token=x[0]
+		if token==0: token=as_u64(slot)-2
+		r[0].c=token
+		let item=door_row(t: 31,a: token,b: seq)
+		if slot==r.len:
+			let added=door_put(edit r:,v: item)
+		else:
+			r[slot]=item
+		q.b+=1
+		r[1]=s
+		r[2]=q
+		if lossy: return seq
+		return 0
+	if op==35:
+		if s.g==0: r[1].g=1
+		return 0
+	if not lossy and s.g>=2: return 0
+	let gap=door_bit(s.e!=0)
+	var n=x[0]
+	if n==0: n=1
+	if n>q.b+gap: n=q.b+gap
+	if op==32: return n
+	if op==33:
+		if x[1]>=n: return 0
+		if gap==1 and x[1]==0:
+			var g=door_row(t: 33,a: s.f-s.e+1,b: s.d)
+			g.c=s.e
+			g.d=s.f
+			r[0]=g
+			return 2
+		let slot=3+as_u32((q.a+x[1]-gap)%s.b)
+		var v=r.at(slot)
+		v.c=s.d+x[1]
+		r[0]=v
+		return 1
+	// A suspended batch has no effects, even on delivery sequence.
+	if n==0 or x[1]==1:
+		r[2].e=0
+		return 0
+	q.d=q.a
+	q.e=n-gap
+	r[0]=door_row(t: 34,a: q.e,b: door_bit(x[1]==2))
+	s.e=0
+	s.f=0
+	q.a=(q.a+n-gap)%s.b
+	q.b-=n-gap
+	if lossy: s.d+=n
+	if x[1]==2:
+		s.g=3
+		s.h=x[2]
+	r[1]=s
+	r[2]=q
+	return n

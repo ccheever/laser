@@ -7,7 +7,7 @@
     "carriers",
     "editing"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "commands": [
     "$LASER test records.lsrk --json",
     "$LASER build records.lsrk --lean --release --target=wasm32 -o records.wasm",
@@ -275,15 +275,15 @@
   },
   "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
   "native64": {
-    "approved": 3105,
-    "residual": 2024
+    "approved": 3109,
+    "residual": 2020
   },
   "wasm32": {
-    "approved": 3105,
-    "residual": 2024
+    "approved": 3109,
+    "residual": 2020
   },
   "artifacts": {
     "libsession.a": 428452,
-    "session.wasm": 363582
+    "session.wasm": 363576
   }
 }

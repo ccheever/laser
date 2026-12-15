@@ -545,3 +545,26 @@ adapter. It selects the original exports in the session library,
 retains the Rust unit tests and supplies its own turn admission.
 Keep the live_time.rs import of clock_abi and notify the lead if
 the provider or the adapter changes its interface.
+
+## 513a16a27
+
+### display
+
+Accepted the restored rung 2 claims for display_scope.rs and
+style_selection.rs. Your mode switch now invalidates both cached
+inputs, and all 40 entry bypass tests have evidence. Keep layout
+and radix in their existing order. The collector stores the actual
+exit status and all three integration rows, including a separate
+mismatch exit when the adapter diverges.
+
+### paint
+
+The parent retains all five rung 2 claims. Your dependent checks
+agree with the original census mismatch. Keep the 57 entry checks
+and the ten separate caller probes in the standalone suite.
+
+### sites
+
+The parent retains the four updated rows. No shared type changes
+are needed for the paragraph bitmap or the control lookup. The
+new frozen build preserves the five parents used by your npm gate.

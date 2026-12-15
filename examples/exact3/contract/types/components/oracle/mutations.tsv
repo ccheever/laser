@@ -1,0 +1,53 @@
+placed	-exact-menu-keys -exact-menu-remove	-exact-menu-key -exact-menu-remove
+navigation	needle: b"navigation"	needle: b"navigations"
+aria	needle: b"aria-"	needle: b"arias-"
+colon	needle: b":",start: 0)>=0	needle: b":",start: 0)>0
+exact	key: b"@exact_rm"	key: b"@exact_r"
+literal	p[0]<4 or	p[0]<3 or
+handler	p[0]<4 or p[1]!=0	p[0]<4 or p[1]==0
+attr-id	testId id alt href	testId ix alt href
+root	i==0 and not ct_cp_word	i==1 and not ct_cp_word
+interior	text image hr progress	text imag hr progress
+image	and p[row+5]!=0	and p[row+5]==0
+attr	if p[at+4]==0: return false	if p[at+4]!=0: return false
+appearance	native=false	native=true
+native	if native: return false	if not native: return false
+named	named=p[row+4]!=0	named=p[row+4]==0
+link	not ct_ag_eq(a: tag,b: b"link")	ct_ag_eq(a: tag,b: b"link")
+label	a: b"text",b: a.tail	a: b"test",b: a.tail
+roots	p[20]!=1	p[20]!=0
+element	i==0 and kind!=0	i==0 and kind==0
+style	kind>=3	kind>3
+hole	kind<=8	kind<8
+ambient	0..<11:	0..<10:
+resolved	p[at]==0 or p[at+1]!=0	p[at]==0 or p[at+1]!=0 and false
+persist	start: settings,count: p[15]	start: settings,count: 0
+untyped	p[params+i]==0	p[params+i]!=0
+effect	start: states,count: p[14]	start: states,count: 0
+body	p[stmts+i]>4	p[stmts+i]>5
+action-prop	p[at+3]==11	p[at+3]==10
+free	start: reads,count: p[19]	start: reads,count: 0
+candidate	ct_cp_declarations(p:,a:) and	ct_cp_declarations(p:,a:) or
+absent	: return id	: return 0
+parents	view column row",key:	view columns row",key:
+blocked	a11y-merge popover role	a11y-merge popover roles
+ancestor	parent==2 or p[node]==3	parent==2 or p[node]==4
+bad	button canvas dialog	buttons canvas dialog
+context	key: b"contextTarget"	key: b"contextTargets"
+slots	h[8*i+1]>=2	h[8*i+1]>2
+reachable	i==0 or p[row+2]!=0	i==0 or p[row+2]==0
+many	h[slot+2]>=8	h[slot+2]>8
+unknown	used>=8	used>8
+use-context	h[links+2*j+1]!=1	h[links+2*j+1]==1
+missing-prop	start: p[at+6],count: p[at+5]	start: p[at+6],count: 0
+slot	p[at+7]!=0 and p[row+5]==0	p[at+7]!=0 and p[row+5]!=0
+stateful	p[10+11*(inner-1)+6]!=0	p[10+11*(inner-1)+6]==0
+nested	if target<=1: return false	if target<=1: return true
+cycle	depth==0 or depth>=level	depth==0 and depth>=level
+depth	1..<17:	1..<16:
+taint	h[8*(target-1)+4]=1	h[8*(target-1)+4]=0
+prune	h[8*i+5]!=0	h[8*i+5]==0
+gate	if mode==0: return 0	if mode==1: return 0
+route	p[row+2]!=0 or p[row+3]==0	p[row+2]==0 or p[row+3]==0
+repeat	used<2 and mode!=2	used<2 and mode==2
+chosen	p[row+4]!=0: h[slot+3]=1	p[row+4]==0: h[slot+3]=1

@@ -82,3 +82,11 @@ joined.json list exposed two further collisions.
     records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk
     modes/vendor/modes_join.lsrk: duplicate num_byte also defined in styles/support/printer.lsrk
     edits/vendor/num/records.lsrk: duplicate NumDecimal also defined in styles/support/printer.lsrk
+
+At 0b618a2e6 with 91ed8193 and the appended shared records, the same
+seven-group build again exposed all 36 image functions. Native and
+Wasm each reported 4,713 approved and 2,340 residual sites for the
+combined graph. The 42-group assembly and the 41-group control without
+images both stopped before compilation with this diagnostic.
+
+    edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk

@@ -549,3 +549,115 @@ fn model_arrivals() {
         }
     }
 }
+
+// Round 3: edges the exhaustive kmutate run of record.lsrk left alive.
+fn third_audit() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    // Lengths around the six-byte prefix, with each prefix fault.
+    for tag in 1u8..=2 {
+        for len in 0..=30 {
+            for fault in 0..4 {
+                let mut b = vec![0u8; len];
+                let head = [b'E', b'X', b'A', b'R', tag, 2];
+                let n = len.min(6);
+                b[..n].copy_from_slice(&head[..n]);
+                match fault {
+                    1 if len > 0 => b[0] = b'X',
+                    2 if len > 4 => b[4] = 9,
+                    3 if len > 5 => b[5] = 1,
+                    _ => (),
+                }
+                check_bytes(tag, &b);
+            }
+        }
+    }
+    // Picture headers: sizes, grid borders, palette lengths, rectangles.
+    let header = |w: u32, h: u32, form: u8, border: u8, indexed: u8, a: u32, rows: u32| {
+        let mut b = vec![b'E', b'X', b'A', b'R', 1, 2, 0, indexed];
+        b.extend(w.to_le_bytes());
+        b.extend(h.to_le_bytes());
+        b.extend([form, border, 0, 0]);
+        b.extend(a.to_le_bytes());
+        b.extend(rows.to_le_bytes());
+        b
+    };
+    let body = |b: &mut Vec<u8>, n: u64| b.extend((0..n).map(|i| (i % 251) as u8));
+    for (w, h) in [(3, 357913941), (32768, 32768), (1, 1073741823), (1, 1073741824), (65536, 16384), (1 << 31, 1 << 31)] {
+        for indexed in [0, 1] {
+            let mut b = header(w, h, 0, 0, indexed, 1, 1);
+            if indexed == 1 {
+                b.extend(1u32.to_le_bytes());
+                b.extend([1, 2, 3, 4]);
+            }
+            check_bytes(1, &b);
+        }
+    }
+    for border in 0u8..=3 {
+        for cell in 1u32..=8 {
+            for (a, rows) in [(2, 1), (1, 2), (2, 2)] {
+                let (w, h) = (cell * a, cell * rows);
+                let mut b = header(w, h, 0, border, 0, a, rows);
+                body(&mut b, u64::from(w * h * 4));
+                check_bytes(1, &b);
+            }
+        }
+    }
+    for len in 28..=40 {
+        let mut b = header(1, 1, 0, 0, 1, 1, 1);
+        b.extend(1u32.to_le_bytes());
+        b.extend([9, 8, 7, 6, 0]);
+        b.resize(len, 0);
+        check_bytes(1, &b);
+    }
+    for count in [0u32, 1, 2, 256, 257] {
+        let mut b = header(2, 1, 0, 0, 1, 1, 1);
+        b.extend(count.to_le_bytes());
+        body(&mut b, u64::from(count.min(300)) * 4);
+        b.extend([0, 1]);
+        check_bytes(1, &b);
+    }
+    // One named rectangle near each edge of a 6x5 picture.
+    for (x, y, rw, rh) in [
+        (0, 0, 6, 5), (1, 0, 5, 5), (1, 0, 6, 5), (0, 1, 6, 4), (0, 1, 6, 5), (5, 4, 1, 1), (6, 0, 1, 1),
+        (0, 5, 1, 1), (0, 0, 0, 1), (0, 0, 1, 0), (u32::MAX, 0, 2, 1), (0, u32::MAX, 1, 2), (2, 2, u32::MAX, 1),
+    ] {
+        let mut b = header(6, 5, 1, 0, 0, 1, 0);
+        b.extend(7u64.to_le_bytes());
+        for v in [x, y, rw, rh, 0, 0] {
+            b.extend(v.to_le_bytes());
+        }
+        body(&mut b, 6 * 5 * 4);
+        check_bytes(1, &b);
+    }
+    // Sound headers: channels, packing, counts and lengths.
+    for channels in 0u8..=3 {
+        for packed in 0u8..=2 {
+            for (rate, n, extra) in [(48000u32, 4u32, 0i32), (0, 4, 0), (1, 0, 0), (1, 3, 0), (1, 4, 2), (1, 4, -2), (1, 1, 0)] {
+                let mut b = vec![b'E', b'X', b'A', b'R', 2, 2, channels, packed];
+                b.extend(rate.to_le_bytes());
+                b.extend(n.to_le_bytes());
+                let len = (n as i32 * 2 + extra).max(0) as u64;
+                body(&mut b, len);
+                check_bytes(2, &b);
+            }
+        }
+    }
+    // The sound writers: what each writes, or that it panics.
+    for channels in 0u8..=3 {
+        for rate in [0u32, 1, 48000] {
+            for samples in [&[][..], &[7i16][..], &[1, -2][..], &[3, -4, 5][..], &[i16::MIN, i16::MAX, 0, -1][..]] {
+                for packed in [false, true] {
+                    let out = catch_unwind(AssertUnwindSafe(|| match packed {
+                        false => record::write_sound(rate, channels, samples),
+                        true => record::write_packed_sound(rate, channels, samples),
+                    }));
+                    let mut row = rate.to_le_bytes().to_vec();
+                    row.extend([channels, packed as u8, out.is_err() as u8, samples.len() as u8]);
+                    row.extend(samples.iter().flat_map(|v| v.to_le_bytes()));
+                    row.extend(out.unwrap_or_default());
+                    send("soundwrite", &row);
+                }
+            }
+        }
+    }
+}

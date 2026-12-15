@@ -1,8 +1,8 @@
     let result=cl_ffi::cl_next_local((*locals).into()).unwrap();
-    *locals=result as u16;
+    *locals=u16::try_from(result & 0xffffffff).expect("local count");
     u16::try_from(result>>32).map_err(|_| LowerError {
         id: OPERAND_LIMIT,
-        message: "this expression binds a local past the 65535 one action or view body holds at once: move part of it into an action or a shared function".into(),
+        message: crate::expr::limit_message(3,0,""),
         span,
     })
 }

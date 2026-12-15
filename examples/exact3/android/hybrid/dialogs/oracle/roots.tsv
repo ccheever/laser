@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+dialogs/roots.lsrk	10	1	key==id	false	refused	2	if key==id: return mid
+dialogs/roots.lsrk	24	1	false	true	refused	2	if x[4]!=0 and x[ah_dg_base(x)+x[4]-2]==cur: return false
+dialogs/roots.lsrk	26	1	j==n	true	refused	2	if j==n: break
+dialogs/roots.lsrk	28	1	true	false	refused	3	if x[p+14]!=0: return true
+dialogs/roots.lsrk	28	1	x[p+14]!=0	false	refused	2	if x[p+14]!=0: return true
+dialogs/roots.lsrk	30	1	cur==0	true	refused	3	if cur==0: break
+dialogs/roots.lsrk	35	1	<	<=	refused	2	if meta.len<3: return false
+dialogs/roots.lsrk	35	1	false	true	refused	2	if meta.len<3: return false
+dialogs/roots.lsrk	39	1	true	false	refused	3	return true
+dialogs/roots.lsrk	47	1	false	true	refused	3	if dst.len<n+2+x[10]+x[12]: return false
+dialogs/roots.lsrk	47	1	dst.len<n+2+x[10]+x[12]	false	refused	3	if dst.len<n+2+x[10]+x[12]: return false
+dialogs/roots.lsrk	50	1	==	!=	refused	2	if x[5]!=0 or x[9]==0:
+dialogs/roots.lsrk	54	1	!=	==	refused	2	if x[p+15]!=0 and x[p+7]!=0: dst[i+2]=1
+dialogs/roots.lsrk	54	1	x[p+15]!=0 and x[p+7]!=0	true	refused	4	if x[p+15]!=0 and x[p+7]!=0: dst[i+2]=1
+dialogs/roots.lsrk	56	1	true	false	refused	2	return true
+dialogs/roots.lsrk	57	1	<	<=	refused	0	for i in 0..<n: dst[i+2]=x[AH_DG_HEAD+i*AH_DG_ROW+14]
+dialogs/roots.lsrk	63	1	j==n	false	refused	3	if j==n: continue
+dialogs/roots.lsrk	63	1	==	!=	refused	3	if j==n: continue
+dialogs/roots.lsrk	64	1	!=	==	refused	3	let commanded=x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0
+dialogs/roots.lsrk	76	1	==	!=	refused	2	if j==n or dst[j+2]==0 or x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0: continue
+dialogs/roots.lsrk	76	1	==	!=	refused	2	if j==n or dst[j+2]==0 or x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0: continue
+dialogs/roots.lsrk	76	1	or	and	refused	4	if j==n or dst[j+2]==0 or x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0: continue
+dialogs/roots.lsrk	76	1	!=	==	refused	3	if j==n or dst[j+2]==0 or x[AH_DG_HEAD+j*AH_DG_ROW+7]!=0: continue
+dialogs/roots.lsrk	79	1	!=	==	refused	2	if table!=x[16]:
+dialogs/roots.lsrk	83	1	dst[0]!=0	false	SURVIVED	2	if dst[0]!=0: return true
+dialogs/roots.lsrk	84	1	<	<=	refused	0	for i in 0..<x[13]:
+dialogs/roots.lsrk	88	1	j==n	false	refused	2	if j==n: break
+dialogs/roots.lsrk	89	1	dst[j+2]!=0	false	refused	3	if dst[j+2]!=0:

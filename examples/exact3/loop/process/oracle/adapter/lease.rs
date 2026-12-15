@@ -72,9 +72,8 @@ impl Driver {
         }
         match self.state[15] {
             0 if self.state[11] != 3 => Ok(()),
-            40 => Err("lock needs a parent directory".into()),
+            40 | 48 => Err(crate::process::lo_failure(self.state[15])),
             42 => Err(String::from_utf8(self.bytes[..self.state[12] as usize].to_vec()).unwrap()),
-            48 => Err("lease expired; retry the operation with a fresh lease".into()),
             54 => {
                 let s=&self.state;
                 let path=Path::new(OsStr::from_bytes(&self.bytes[192..][..s[27] as usize]));

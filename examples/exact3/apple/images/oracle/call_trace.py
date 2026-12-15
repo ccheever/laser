@@ -24,7 +24,7 @@ fn aim_trace_call(name: &'static str) {
 # Apply one change to the *completed* reply per rerun. All calls still
 # execute. Only a consumer of the result can distinguish these reruns.
 replies={
-    'aim_read':'if data==[255] {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',
+    'aim_read':'if data==[255] || data=="a😀".as_bytes() {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',
     'aim_live':'if actual==5 && expected==3 {out_ret=!out_ret;}',
     'aim_dialog_list':'if let Some(flag)=flags.first_mut(){*flag^=1;}',
     'aim_source_slot':'out_ret=0;',
@@ -33,7 +33,25 @@ replies={
     'aim_field_search':'out_ret=3;',
 }
 
+# These completed replies are checked with the stock tests. Each tag
+# names the existing fixture also used by a pre-call bypass.
+stock={
+    'aim_exports':('export','out_ret |= 1u64<<32;'),
+    'aim_finish_take':('finish_take','out_ret=0;'),
+    'aim_finish_entry':('ack','if tag==1 {out_ret=5;}'),
+    'aim_post':('shown','out_ret=false;'),
+    'aim_scroll_step':('scroll','out_ret=0;'),
+    'aim_batch':('size','out_ret=2;'),
+    'aim_size_start':('size','out_ret=1;'),
+    'aim_size_range':('size','out_ret=false;'),
+    'aim_size_source':('size','out_ret=false;'),
+    'aim_size_result':('size','out_ret=false;'),
+    'aim_apply_sizes':('size','out_ret=false;'),
+    'aim_message':('size','if kind==3 {dst[0]=88;}'),
+}
+
 def instrument(work):
+    controls={**replies,**{op:edit for op,(_,edit) in stock.items()}}
     for key in ('AIM_ABI','AIM_STORE'):
         lines=Path(os.environ[key]).read_text().splitlines(True)
         new=[]
@@ -48,8 +66,8 @@ def instrument(work):
                          (name.startswith('store.') and line.strip().startswith('status(') and '?;' in line)):
                 hits.add(name)
                 new.append('super::aim_trace_call("'+name+'");\n')
-                if name in replies:
-                    new.append('if std::env::var("AIM_REPLY").as_deref()==Ok("'+name+'"){'+replies[name]+'}\n')
+                if name in controls:
+                    new.append('if std::env::var("AIM_REPLY").as_deref()==Ok("'+name+'"){'+controls[name]+'}\n')
                 name=None
         required='aim_exports' if key=='AIM_ABI' else 'store.append'
         assert required in hits,hits

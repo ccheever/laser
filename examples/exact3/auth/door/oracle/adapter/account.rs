@@ -30,42 +30,38 @@ fn project(
     ok: bool,
     retryable: bool,
 ) -> Result<Value, String> {
-    const LIMIT: &str = "account record exceeds portable slice size";
-    let mut names = Vec::new();
-    for id in plan.type_(ty).fields.iter() {
-        let name = plan.str(plan.field(id).name);
-        names.extend_from_slice(&u32::try_from(name.len()).map_err(|_| LIMIT)?.to_le_bytes());
-        names.extend_from_slice(name.as_bytes());
-    }
-    let mut dst = vec![0; 128];
+    let fields = plan.type_(ty).fields;
+    let mut ids = fields.iter();
+    let mut values = Vec::new();
+    let mut error = String::new();
+    let mut name = "";
+    let mut job = [0; 3];
+    let mut text = [0; 48];
     loop {
-        let n = match ad_bindings::ad_record(
-            &names,
+        let op = ad_bindings::ad_project(
+            &mut job,
+            fields.len,
+            &name.as_bytes()[..name.len().min(10)],
             outcome,
             state,
-            a.as_bytes(),
-            b.as_bytes(),
             ok,
             retryable,
-            &mut dst,
-        ) {
-            Err(ad_bindings::LaserError::OverflowTrap) => return Err(LIMIT.into()),
-            other => other.unwrap(),
-        };
-        match n {
-            0 => {
-                let size = ad_bindings::ad_capacity(dst.len().try_into().unwrap(), 0).unwrap();
-                if size == 0 {
-                    return Err(LIMIT.into());
-                }
-                dst.resize(size as usize, 0);
-            }
-            -9223372036854775807 => return Err("invalid account record packet".into()),
-            n if n < 0 => {
-                dst.truncate(usize::try_from(-n).unwrap());
-                return Err(String::from_utf8(dst).unwrap());
-            }
-            n => return Ok(Value::from_bytes(&dst[..usize::try_from(n).unwrap()]).unwrap()),
+            &mut text,
+        )
+        .unwrap();
+        let literal = || std::str::from_utf8(&text[..job[2] as usize]).unwrap();
+        match op {
+            0 => return Ok(Value::record(values)),
+            1 => name = plan.str(plan.field(ids.next().unwrap()).name),
+            2 => values.push(Value::str(a)),
+            3 => values.push(Value::str(b)),
+            4 => values.push(Value::str(literal())),
+            5 | 6 => values.push(Value::Bool(op == 6)),
+            7 | 9 => error.push_str(literal()),
+            8 => error.push_str(name),
+            10 => return Err(error),
+            12 => values.push(Value::str("")),
+            _ => unreachable!("invalid projection continuation"),
         }
     }
 }

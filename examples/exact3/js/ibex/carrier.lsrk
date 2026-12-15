@@ -36,6 +36,7 @@ pub fn ibx_invoke(edit counter: Slice[u64], done: u32, success, replaced: bool) 
 	if done==1: return 2
 	if done==2: return 3
 	if done==3:
+		if replaced and counter[0]==18446744073709551615: return 8
 		if replaced: counter[0]+=1
 		return 4
 	if done==4: return 5

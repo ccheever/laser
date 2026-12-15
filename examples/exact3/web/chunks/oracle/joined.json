@@ -1,50 +1,19 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "integration": "74a884c057df7e6e731810d014cb0e8b14c445ef",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "integration": "513a16a2721815c52a9d2a446b9cd73a886a4025",
   "command": "web/oracle/join.py build in GROUPS.tsv order",
-  "pair": {
-    "sources": [
-      "chunks/vendor/base/codec.lsrk",
-      "embed/route_embed.lsrk",
-      "embed/windows.lsrk",
-      "chunks/imports.lsrk",
-      "chunks/chunk_api.lsrk",
-      "chunks/chunk_policy.lsrk",
-      "chunks/chunk_documents.lsrk",
-      "chunks/chunk_js.lsrk",
-      "chunks/chunk_closure.lsrk"
-    ],
-    "sha256": {
-      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
-      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
-      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-      "webjoined.lsrk": "182ffd386f0b83b42b5efbc35e509a5063e4909bf8046f7de48d38e8078a8b61"
-    },
-    "native64": {
-      "approved": 1100,
-      "residual": 736
-    },
-    "wasm32": {
-      "approved": 1100,
-      "residual": 736
-    },
-    "public_functions": {
-      "embed": 10,
-      "chunks": 13
-    },
-    "embed": {
-      "calls": 189,
-      "bytes": 207195
-    }
+  "all": {
+    "groups": 41,
+    "assembly": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
   },
-  "seven_groups": {
+  "without_records": {
+    "groups": 40,
+    "assembly": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
+  },
+  "seven": {
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
+      "draw/vendor/base/006/ignore.lsrk",
       "chunks/vendor/base/codec.lsrk",
       "edits/vendor/base/fields.lsrk",
       "edits/vendor/base/radix.lsrk",
@@ -86,11 +55,13 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "images/imports.lsrk",
       "images/bytes.lsrk",
       "images/img_dims.lsrk",
       "images/paths.lsrk",
       "images/media.lsrk",
+      "images/index.lsrk",
       "images/assets.lsrk",
       "images/flow.lsrk",
       "images/walk.lsrk",
@@ -123,8 +94,10 @@
       "edits/vendor/color/common.lsrk",
       "edits/vendor/color/syntax.lsrk",
       "edits/vendor/color/parse.lsrk",
+      "edits/vendor/motion/linked.lsrk",
       "edits/bytes.lsrk",
       "edits/paint_ranges.lsrk",
+      "edits/shadow.lsrk",
       "edits/paint_parts.lsrk",
       "edits/paint_edit.lsrk",
       "edits/proof.lsrk",
@@ -132,29 +105,70 @@
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-      "webjoined.lsrk": "9d1ec043f7fe998e375b7c41699b0eea4c9a9d30760241ee7afe6207bc90418f"
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "webjoined.lsrk": "5b503839313c3a5009f68a4270e0bb25c6b61fb8f009b47b08cf82ad99e17f4c"
     },
     "native64": {
-      "approved": 5012,
-      "residual": 2546
+      "approved": 6098,
+      "residual": 3119
     },
     "wasm32": {
-      "approved": 5012,
-      "residual": 2546
+      "approved": 6098,
+      "residual": 3119
     },
     "public_functions": {
       "embed": 10,
       "chunks": 13,
       "sanitize": 16,
-      "facts": 23,
-      "images": 33,
-      "draw": 19,
-      "edits": 28
+      "facts": 24,
+      "images": 36,
+      "draw": 21,
+      "edits": 46
     },
     "embed": {
       "calls": 189,
-      "bytes": 641083
+      "bytes": 747758
     }
+  },
+  "pair": {
+    "sources": [
+      "chunks/vendor/base/codec.lsrk",
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "chunks/imports.lsrk",
+      "chunks/chunk_api.lsrk",
+      "chunks/chunk_policy.lsrk",
+      "chunks/chunk_documents.lsrk",
+      "chunks/chunk_js.lsrk",
+      "chunks/chunk_closure.lsrk"
+    ],
+    "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "webjoined.lsrk": "39ef62168b0c1e160b5f7e532ecefab340796d9092a911d0a1ede369db3de585"
+    },
+    "native64": {
+      "approved": 1153,
+      "residual": 753
+    },
+    "wasm32": {
+      "approved": 1153,
+      "residual": 753
+    },
+    "public_functions": {
+      "embed": 10,
+      "chunks": 13
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 215566
+    },
+    "command": "./check.sh joined"
   }
 }

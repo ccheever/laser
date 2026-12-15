@@ -78,14 +78,7 @@ def revision(value):
         raise ValueError("Expected a full git revision")
     return value
 
-# Prefer the checkout that built this executable. A packaged binary can
-# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
-binary=Path(shutil.which(laser) or laser).resolve()
-tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
-if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
-    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
-else:
-    compiler_pin=revision(os.environ["K_PIN"])
+compiler_pin=revision(os.environ["K_PIN"])
 reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
 evidence = dict(crate=package,exact3_pin=reference,
     compiler_pin=compiler_pin,

@@ -11,7 +11,7 @@ fn gd_replay_error(v: Slice[u8]) -> bool:
 	let n=v.read_u32_le(28)
 	let data=v.tail(32)
 	var dst: FixedArray[u8, 256]=fixed_new()
-	let size=gd_error_text(r:, what: data.take(n), edit dst: dst.as_mut_slice())
+	let size=gd_describe(r:, offset: as_u64(r.at), length: as_u64(r.why), what: data.take(n), edit dst: dst.as_mut_slice())
 	return size==data.read_u32_le(n) and gd_match(src: dst.as_slice(), pat: data.tail(n+4), at: 0)
 
 fn gd_replay_wire(v: Slice[u8]) -> bool:
@@ -55,7 +55,8 @@ fn gd_replay_spans(v: Slice[u8]) -> bool:
 	let m=data.read_u32_le(n)
 	let x=data.tail(n+4)
 	let src=x.take(m)
-	var r=gd_field_bytes(nodes: nodes.as_slice(), src:, edit ends: ends.as_mut_slice())
+	var work: FixedArray[u32, 195]=fixed_new()
+	var r=gd_field_bytes(nodes: nodes.as_slice(), src:, edit ends: ends.as_mut_slice(), edit stack: work.as_mut_slice())
 	r.pos=0
 	if not gd_outcome(r:, v: x, p: m): return false
 	if r.code!=0: return true
