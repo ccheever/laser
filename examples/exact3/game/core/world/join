@@ -29,4 +29,5 @@ vendor/game/store/query/dense.lsrk
 dense/order.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk
+dense/readers.lsrk
 dense/digest.lsrk

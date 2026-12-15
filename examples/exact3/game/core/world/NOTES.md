@@ -601,3 +601,13 @@ three-arm controls passed. A second sweep is in progress.
 [observed] The unchanged dense digest control at bd6fc9283 passed
 16 three-arm tests, 21 initial worlds, 1,912 steps and six digests
 on native and Wasm. Its 27 compiled mutations were refused.
+
+[observed] The two original dense reader tests and a 12-row
+control produced 162 pairs of frames. Native and Wasm matched
+160 frames and refused both missing-last-row seeds. Four native
+three-arm tests cover the 1 and 12-row layouts. All 16 targeted
+edits built and caused a mismatch. At tick 36 in the 513-row case,
+index 468 appeared in the subtree and marked lists with no live
+pose. The last layout replaces index 468 in the empty page instead.
+It adds a Count scope without removing a previous one. The two
+cases distinguish removal, reuse and previous absence.

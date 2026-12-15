@@ -46,6 +46,15 @@ if 'dense_interrupt' in proof['2']:
                       'Count watches, refusal after panic and opening the prior checkpoint. Readers and repeated save and restore remain Rust.'))
     changes['tests/dense/twins.rs'] = ('oracle/interrupt/replay.lsrk',
         'Dense setup, ticks, replaced slots, uncached hash fold and panic after a write. Rust owns ordinary traversal, present and unwinding.')
+if 'dense_readers' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/readers.lsrk oracle/readers/replay.lsrk',
+        notes.replace('Readers and repeated save and restore remain Rust.',
+                      'Changed sets, page ranges and presentation counters. Repeated save and restore remain Rust.'))
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' dense/readers.lsrk',
+        notes.replace('Rust owns ordinary traversal, present and unwinding.',
+                      'K projects change sets and Shown counters. Rust owns ordinary traversal, rendering and unwinding.'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',

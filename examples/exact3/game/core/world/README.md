@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 7,962 lines of oracle code include the Rust observers, K replay driver,
+Its 8,215 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -178,6 +178,20 @@ tick and opens the copy with a fresh watch. The ordinary digest
 entry has neither a watch nor a panic tick. The fixtures compare
 numeric Count fields, the rejection and the hash. Unwinding, the
 rendered diagnostic and source locations stay in the Rust oracle.
+
+## Dense readers
+
+Loan gc_twin_marked one u32 per allocator slot for the duration
+of a tick. The two loops set the write bits at the point of mutation.
+An empty slice disables collection. Drain the marks before stepping
+again. [The reader operations](dense/readers.lsrk) use them to
+distinguish live changes, removals and retained values. Pose page
+bounds are half-open offsets within a 512-row page. The current
+Twins layouts have no hierarchy and each Count scope produces
+one Shown value. [The test](oracle/readers/replay.lsrk) checks
+the seven ordered change lists, both work counters and six numeric
+report fields. The no-outside-read case is checked in the Rust
+observation. General scope ownership and rendering live elsewhere.
 
 ## Copy-on-write column
 
@@ -499,6 +513,6 @@ suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
 adapter also matched six resource and four capability probes.
 
 The later wide map, retained differences, Drift checkpoint, direct
-and guarded Transform edits, dense pose and panic fixtures have separate
+and guarded Transform edits, dense pose, reader and panic fixtures have separate
 focused results. Their new scopes stay out of coverage.csv until
 another complete group run confirms them.

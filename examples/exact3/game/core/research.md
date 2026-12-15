@@ -719,3 +719,14 @@ in two layouts. Native and Wasm matched both and detected the
 missing-event seed. The 12-row case passed both three-arm tests.
 Wasm rejected all 14 compiled mutations. K has a poison state and
 separate retained backing. Rust owns unwinding and formats the reason.
+
+[observed] [Dense readers](world/dense/readers.lsrk) tracked both
+loop writes and slot reuse. The Rust observer retained all original
+comparisons. It emitted 4,663,448 bytes of text covering 162 pairs
+of frames. The K check compares seven ordered lists, two work counts
+and six presentation fields per frame. Native and Wasm matched
+the four 40-tick runs and refused both last-row omissions. Pilot,
+native and sanitizer agreed in the 1 and 12-row games. All 16 edits
+were rejected. General hierarchy, presentation and rendering remain
+separate. [The observer](world/oracle/readers/observe.py) records
+the text under scratch and the repository retains its digest.

@@ -73,7 +73,7 @@ fn gc_twin_setup(edit rows: Slice[u32], layout: GcTwinLayout) -> GsAllocator:
 
 // A set bit means the complete term tuple is present. Lend each run
 // once, never across a page boundary. Page end includes the last row.
-fn gc_twin_visit(edit rows: Slice[u32], len, mask: u32, edit watch: GcTwinWrite, panics: bool) -> u32:
+fn gc_twin_visit(edit rows: Slice[u32], len, mask: u32, edit watch: GcTwinWrite, edit marks: Slice[u32], panics: bool) -> u32:
 	if watch.poison: return GS_NONE
 	var mem: FixedArray[u64, 8]=fixed_new()
 	let words=mem.as_mut_slice()
@@ -100,12 +100,19 @@ fn gc_twin_visit(edit rows: Slice[u32], len, mask: u32, edit watch: GcTwinWrite,
 						watch.before=rows[p+3]
 						watch.after=value
 						watch.seen+=1
+					if marks.len!=0:
+						let index=page+run.first+i
+						marks[index]=marks[index]|1
+						if rows[p+3]==value: marks[index]=marks[index]|16
 					rows[p+3]=value
 					rows[p+2]=rows[p+2]+%(value>>7)
 					if panics:
 						watch.poison=true
 						return GS_NONE
 				else:
+					if marks.len!=0:
+						let index=page+run.first+i
+						marks[index]=marks[index]|2
 					let q=gc_twin_quat(rows:, at: p+5)
 					let spin=gc_twin_quat(rows:, at: gc_twin_spin(flags: rows[p+1], size: rows.len))
 					let turn=gc_twins_math_q_mul(a: spin, b: q)
@@ -115,13 +122,20 @@ fn gc_twin_visit(edit rows: Slice[u32], len, mask: u32, edit watch: GcTwinWrite,
 		page+=last
 	return page
 
-fn gc_twin_advance(edit rows: Slice[u32], edit a: GsAllocator, tick, n, panic_at: u32, edit watch: GcTwinWrite) -> u32:
+// Optional marks belong to the tick and are drained before the next
+// advance. Bits record Count with Heat, Transform, replacement, prior
+// Count presence and unchanged Count value, in that order.
+fn gc_twin_marked(edit rows: Slice[u32], edit a: GsAllocator, tick, n, panic_at: u32, edit watch: GcTwinWrite, edit marks: Slice[u32]) -> u32:
 	if watch.poison: return GS_NONE
+	if marks.len!=0:
+		if marks.len<a.len: return GS_NONE
+		for i in 0..<a.len:
+			marks[i]=(rows[i*9+1]&2)<<2
 	watch.seen=0
 	let panics=panic_at!=0 and tick==panic_at
-	let end=gc_twin_visit(edit rows:, len: a.len, mask: 7, edit watch:, panics:)
+	let end=gc_twin_visit(edit rows:, len: a.len, mask: 7, edit watch:, edit marks:, panics:)
 	if end==GS_NONE: return GS_NONE
-	let high=gc_twin_visit(edit rows:, len: end, mask: 8, edit watch:, panics: false)
+	let high=gc_twin_visit(edit rows:, len: end, mask: 8, edit watch:, edit marks:, panics: false)
 	if tick%37==36 and n>1:
 		// In this game the only hole before a tick can be the last
 		// row. Releasing a live row makes it the lowest free index.
@@ -130,10 +144,15 @@ fn gc_twin_advance(edit rows: Slice[u32], edit a: GsAllocator, tick, n, panic_at
 		rows[p]=gs_allocator_despawn(edit a:, index:, generation: rows[p], keep: false)
 		let fresh=gs_allocator_spawn(edit a:, candidate: index)
 		let at=fresh*9
+		if marks.len!=0: marks[fresh]=marks[fresh]|5
 		rows[at+1]=7
 		rows[at+2]=0
 		rows[at+3]=7
 	return high
+
+fn gc_twin_advance(edit rows: Slice[u32], edit a: GsAllocator, tick, n, panic_at: u32, edit watch: GcTwinWrite) -> u32:
+	var blank: FixedArray[u32, 1]=fixed_new()
+	return gc_twin_marked(edit rows:, edit a:, tick:, n:, panic_at:, edit watch:, edit marks: blank.as_mut_slice().take_mut(0))
 
 fn gc_twin_tick(edit rows: Slice[u32], edit a: GsAllocator, tick, n: u32) -> u32:
 	var watch=gc_twin_watch(GS_NONE)
