@@ -424,3 +424,70 @@ Every export pair regressed. The integrated median favored the mixed
 build, but the control varied from −43.3% to +236.0%. That variation
 precludes a parity claim. Keep shipping Rust. The process peaks include
 shared engine and test work.
+
+## Independent audit follow-up
+
+[observed] The independent Linux run of 74a884c05 found no differing
+output. Its generation mutation passed both replay and integration.
+Its read mutation returned Rust's result after a genuine K call. The
+first [response](AUDIT-RESPONSE.md) reproductions used copies under the
+lane scratch directory. The original generation edit now fails the
+replay and the paired entry probe. A variant returning Rust's result
+only for present buffers matched all ordinary observations and failed
+the changed-reply experiment. Per-test operation presence and dependence
+on its answer are different properties. Testing both was necessary.
+
+[observed] Earlier in this pass the shared compiler changed. A sample
+build failed with `failed to spawn laser-lean-check: No such file or
+directory` during the update. The same sample passed with the rebuilt
+checker. The implementation mutation runs were restarted after that
+update. The first size trace comparison failed on missing aim_span.
+Comparing both configurations showed exactly that removal and the new
+aim_size_range check for the identity test. It checks the actual end
+of each source in u64 instead of rejecting an entire wide arena.
+
+[observed] The previous dimension index shifted all later rows at each
+descending insert. The new index grows at half capacity and reuses its
+dense row storage. An allocation failure rolls the bucket count back
+before disturbing any existing slots. Changing a rollback comparison
+from greater to greater-or-equal previously caused a timeout on an
+empty arena. The rollback now counts only successfully appended slots
+and a bounded test checks that a failed second growth leaves four rows
+readable and updatable. The export index keeps chains of spans and uses
+full equality even for colliding names. The first wide mutation sample
+missed a partial marker, an exact declaration width and malformed
+candidate state. The added K cases reject all three.
+
+[inferred] The ordinary rewriter spends four additional bytes per
+normalized line on buckets and one more u32 link per declaration,
+excluding allocator slack. A dimension table of capacity C uses 4C
+logical bytes for its index plus the dense records. It keeps capacity
+after removals. Insertion and lookup are expected constant time for
+well-distributed keys. Deliberately clustered hashes can still degrade
+both indices. These are storage calculations, separate from process RSS.
+
+[observed] This pass keeps the typed Rust engine, producer and payload
+boundaries described above. The size, dialog and export changes remove
+specific whole-input width checks. Host Vec allocation and the u32
+capacity of the K queue and dimension arenas are still finite. Physical
+multi-gigabyte end-to-end inputs, alternate typography and exact_vectors
+remain unmeasured. No test results for the stock native configuration
+without reports are inferred from the supplemental fixture edits.
+
+[observed] A subsequent forward-growth fault suppressed allocation and
+another held capacity at eight. Both led to timeouts. Growth now has a
+counted bound and the test verifies the doubled capacity at the fifth
+insert. The final run checks the storage cases and committed Rust queue
+trace first, then runs the full Wasm replay for any surviving edit.
+The two equivalent changes are recorded in
+[mutation-survivors.tsv](mutation-survivors.tsv). The second only
+rewrites the last record and its own index before deleting them.
+
+[observed] A clean archive of the crate and its vendored input sources
+built without RUST_TREE on compiler 91ed8193. All 129 tests passed in
+the Pilot, optimized native code, sanitized native code and release
+Wasm. The owner smoke and 40,000-key comparison passed. Lean approved
+479 of 799 sites and verified 100 of 151 functions. The 320 residual
+checks include dynamic window and slot bounds. Runtime checks remain
+enabled. These totals cover the joined portable library. The separate
+native owner also builds with Lean enabled.
