@@ -43,3 +43,8 @@ pub(crate) use hoist::{constant_children,hoist_conditional_svg};
     replace('/// Refuse an invalid SVG structure','fn timeline_bound','')
     replace('fn check_length_text(', 'fn default_part(',(here/'lengths.rs').read_text())
     svg.write_text(text)
+    replace('    pub(crate) fn declare_keyframes(', '    pub(crate) fn compose_animation(', (here/'frames.rs').read_text())
+    replace('pub(crate) fn animation_reason(', '#[path="svg/hoist.rs"]','')
+    replace('fn check_length_text(', 'fn project(', '')
+    replace('fn timeline_bound(', 'fn check_svg_attrs_with(', (here/'choices.rs').read_text()+(here/'literals.rs').read_text())
+    svg.write_text(text.replace('use std::cell::Cell;', ''))

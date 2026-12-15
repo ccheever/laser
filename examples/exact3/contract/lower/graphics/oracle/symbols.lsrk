@@ -26,3 +26,9 @@ fn cl_graphics_symbol_case(text, exprs, data, catalog: Slice[u8], op: u32, prior
     return n==message.len and bytes.as_slice().eq_at(0,message)
   n=cl_symbols(text:,e: e.as_slice().take(m),data:,cat: cat.as_slice().take(k),op:,prior:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit bytes: bytes.as_mut_slice())
   return cl_graphics_effects(actual: dst.as_slice(),n:,expected:,bytes: bytes.as_slice(),message:)
+
+@export_abi
+pub fn test_cl_graphics_symbols_empty_token() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,1]=fixed_new()
+  return cl_graphics_token(sf: b"",edit dst: buf.as_mut_slice(),pos: 1)==1

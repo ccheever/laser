@@ -46,7 +46,7 @@ fn attrs(){
 #[test]
 fn lengths(){
     for name in ["x1","refX","refY","dx"] {
-        for t in ["","50%","1 PX","1px","7in 2cm,3mm 1pt 1pc","em","2rem","x","calc(5px)","a x-Func (1)","(","a\0b","2e\0","aE\0","\0e\0","c\0","\0X","\0p\0","\0q","\0\0","top","left","bottom","center","right","  center\0","cen\0","\0ter","\0en\0","20px,3ex","2\t7vw","\u{2003}left\u{2003}"] {
+        for t in ["","50%","1 PX","1px","7in 2cm,3mm 1pt 1pc","em","2rem","x","calc(5px)","a x-Func (1)","(","a\0b","2e\0","aE\0","\0e\0","c\0","\0X","\0p\0","\0q","\0\0","top","left","bottom","center","right","  center\0","x\0","en\0","cen\0","\0ter","\0en\0","20px,3ex","2\t7vw","\u{2003}left\u{2003}"] {
             let (_,msg)=outcome(crate::svg::graphics_length(name,t));
             println!("VECTOR {}",json!(["length",name,t,msg]));
         }

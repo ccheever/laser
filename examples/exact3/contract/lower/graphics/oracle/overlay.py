@@ -37,6 +37,7 @@ def integrate(tree,work,run):
     from adapter.install import install
     stage_dir,lower=stage(tree,work)
     install(lower)
+    fold_service(lower)
     ffi=work/'libcl_ffi.rlib'
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
         'abi/graphics.rs','-O','-L','.','-l','static=graphics','-o',ffi)
@@ -69,3 +70,16 @@ pub(crate) fn graphics_attribute(tag:&str,inside:bool,a:&Attr,f:&dyn Fn(&Attr)->
     check_svg_attrs_with(tag,inside,std::slice::from_ref(a),f)
 }
 ''')
+
+def fold_service(lower):
+    # Use styles' projection for the constant and condition dependency.
+    style=here.parents[1]/'styles/oracle/adapter'
+    def read(name):
+        return re.sub(r'(?m)^.*crate::tags::record\(.*$', '',(style/name).read_text())
+    (lower/'lower_fold_graph.rs').write_text(read('fold_graph.rs')+'\n'+read('fold_link.rs'))
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod lower_fold_graph;\n')
+    path=lower/'keyframes.rs'
+    raw=path.read_text()
+    adapter=read('fold.rs').split('// The pinned private')[0]
+    adapter=adapter[adapter.index('struct Reply'):adapter.index('\n}',adapter.index('pub(crate) fn condition'))+2]
+    path.write_text(raw[:raw.index('pub(crate) fn constant(')]+'use crate::lower_fold_graph::FoldGraph;\n'+adapter+raw[raw.index('\n}',raw.index('pub(crate) fn condition'))+2:])

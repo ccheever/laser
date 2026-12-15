@@ -8,8 +8,8 @@ def lit(v):
         return 'b"'+''.join(chr(b) if 32<=b<127 and b not in [34,92] else '\\x%02x'%b for b in v)+'"'
     return str(v).lower()
 
-def expr(name,**args):
-    return name+'('+','.join(k+': '+lit(v) for k,v in args.items())+')'
+def expr(function,**args):
+    return function+'('+','.join(k+': '+lit(v) for k,v in args.items())+')'
 
 def case(row):
     if row[0]=='tree':
@@ -37,7 +37,7 @@ def suite(rows,cases):
     unique=list(map(json.loads,dict.fromkeys(rows)))
     for key,size in [('tree',3),('ink',10),('tint',6)]:
         result+=generate(key,[case(r) for r in unique if r[0]==key],size)
-    return result+symbol_tests(unique)
+    return result+symbol_tests(unique)+svg_tests(unique)
 
 def symbol_tests(unique):
     checks=[]
@@ -68,3 +68,44 @@ def symbol_tests(unique):
         checks.append(check(3,ids,''))
         if e[0]==2: checks.append(check(4,[],constant or '',constant is None))
     return Path('oracle/symbols.lsrk').read_text()+generate('symbols',checks,8)
+
+def svg_tests(unique):
+    import re
+    checks=[]
+    for r in unique:
+        if r[0]=='only':
+            checks.append('cl_svg_only_prop('+lit(r[1])+')=='+lit(r[2]))
+        if r[0]=='refused':
+            tag,msg=r[1:]
+            code=0 if not msg else next(i for i,k in enumerate(['','`textPath`','not in','refused','SMIL']) if i and msg.startswith(k))
+            checks.append('cl_svg_refused_tag('+lit(tag)+')=='+str(code))
+        if r[0]=='content':
+            _,tag,inside,parent,msg=r
+            checks.append(expr('cl_graphics_svg_case',op=0,tag=tag,name=parent or '',text='',inside=inside,present=parent!=None,handler=False,expected=0,message=msg))
+        if r[0]=='length':
+            _,name,t,msg=r
+            checks.append(expr('cl_graphics_svg_case',op=1,tag='',name=name,text=t,inside=False,present=False,handler=False,expected=0,message=msg))
+        if r[0]=='attr':
+            _,tag,inside,name,handler,err,msg,called=r
+            k={'lower-svg-attr':1,'lower-attr-tag':2,'lower-attr-value':3,'':0}[err]
+            if not k and not called:k=4
+            if not k and name in 'textX textY textDx textDy x1 y1 x2 y2 fx fy fr markerWidth markerHeight refX refY'.split():
+                k=5
+                msg={'textX':'x','textY':'y','textDx':'dx','textDy':'dy'}.get(name,name)
+            checks.append(expr('cl_graphics_svg_case',op=2,tag=tag,name=name,text='  url(#test)' if name=='clip-path' else '1',inside=inside,present=False,handler=handler,expected=k,message=msg))
+        if r[0]=='coerce':
+            _,tag,inside,text,words,nums,at,result=r
+            assert len(set(nums))<=1
+            msg=b''
+            expected=[]
+            value=0
+            for name,op,s,bits in result or []:
+                a=len(msg)
+                msg+=name.encode()
+                b=len(msg)
+                msg+=s.encode()
+                expected.extend([a,b-a,op,b,len(msg)-b])
+                if op==1:value=bits
+            repair=re.search(r'is spelled `([^`]+)`',at[1])[1] if at else ''
+            checks.append(expr('cl_graphics_coerce_case',tag=tag,inside=inside,text=text,rows=words,number=next(iter(nums),0),index=at[0] if at else 0,repair=repair,changed=int(result!=None),expected=expected,bytes=msg,value=value))
+    return Path('oracle/svg.lsrk').read_text()+generate('svg',checks,8)

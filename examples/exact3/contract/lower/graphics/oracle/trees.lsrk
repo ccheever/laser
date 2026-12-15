@@ -39,3 +39,18 @@ fn cl_graphics_exercise(text: Slice[u8], nodes, owners: Slice[u32], answers, cal
       if code!=1 or dst[0]!=expected.len/4: return false
       return cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:)
   return false
+
+@export_abi
+pub fn test_cl_graphics_tree_capacity() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,6]=fixed_new()
+  a[0]=1
+  a[1]=1
+  a[4]=1
+  var empty: FixedArray[u32,1]=fixed_new()
+  let s=empty.as_slice().take(0)
+  var stack: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+  if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==2 and dst[1]==0 and dst[2]==0
