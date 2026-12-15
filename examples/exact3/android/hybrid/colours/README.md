@@ -22,8 +22,8 @@ scheme or accent override. Auto accent ends its own search. A scope
 change returns a mask for the scheme walk, accent walk, deletion or
 replacement of the cached entry. Visit results independently request
 marking a node visited, publishing it and expanding its children.
-The session still holds the maps, root set and traversal stack. It
-provides access to the snapshot and the reverse index from ancestors
+K stores the sent keys, root set and visited set. The session lends
+the pending traversal stack, snapshot and reverse index from ancestors
 to text nodes. The role action tells the caller which subscriptions
 to remove or create and whether to enqueue paint or role work.
 
@@ -51,7 +51,22 @@ mechanical sample. `./colours/check.sh bench` runs nine pairs of
 200,000 palette imports. Inputs are in the native word representation
 of each side before timing. Each line prints Rust then K nanoseconds.
 
-The two implementation files contain 315 K lines. Group scaffolding
-includes 318 Rust adapter lines, 359 Rust oracle lines, 213 K replay
-lines, 90 Python lines and ten shell lines. These counts exclude
+The three implementation files contain 401 K lines. Group scaffolding
+includes 375 Rust adapter lines, 496 Rust oracle lines, 264 K replay
+lines, 102 Python lines and ten shell lines. These counts exclude
 generated bindings, provider copies and the parent check utilities.
+
+## Retained colour scopes
+
+The session lends a zeroed bank to `ah_scope_store`. K allocates
+six-word rows from the bank and links them by descending bit masks.
+Leaves contain a node ID and the frozen AhScopeKey fields. Internal
+nodes distinguish the highest differing ID bit, so a lookup visits
+at most 32 branches. Removal returns a leaf and any redundant fork
+to the free list. A short insert returns all ones before changing
+the links. Grow the same zero-extended bank and retry. A bank with
+four header words and 2n−1 rows fits n live entries. Operations
+0–4 read, write, remove, reset and count. The created session,
+scope walks and whole-delta encoder share this API. An unmodified
+standalone Rust unit test creates a HashMap explicitly. A test-only
+implementation lets it lend that map through the same interface.

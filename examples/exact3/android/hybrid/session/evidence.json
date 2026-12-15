@@ -1,0 +1,189 @@
+{
+  "adapter": {
+    "passed": 129,
+    "failed": 0,
+    "ignored": 3,
+    "bypass_refused": [
+      "ah_session_admit",
+      "ah_session_route",
+      "ah_session_target",
+      "ah_session_admit@2",
+      "ah_session_route@2",
+      "ah_session_route@1",
+      "ah_session_route@3",
+      "ah_session_route@4",
+      "ah_session_route@5",
+      "ah_session_route@6"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "session/boot.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "session/input.lsrk": {
+        "tried": 46,
+        "refused": 45,
+        "equivalent": 1
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "if s.len>dst.len: return AH_SE_SHORT",
+      "if s.len>=dst.len: return AH_SE_SHORT"
+    ],
+    [
+      "x[0]==0 and x[2]!=0",
+      "x[0]!=0 and x[2]!=0"
+    ],
+    [
+      "cl_plan_uses_accent_color(bindings:) or",
+      "cl_plan_uses_accent_color(bindings:) and"
+    ],
+    [
+      "if x[2]==2: return AH_SE_OPEN",
+      "if x[2]==2: return 0"
+    ],
+    [
+      "s:b\"empty app.ibc bytecode",
+      "s:b\"empty app.ibx bytecode"
+    ],
+    [
+      "if (missing&1)!=0",
+      "if (missing&1)==0"
+    ],
+    [
+      "if x[6]==0: return false",
+      "if x[6]!=0: return false"
+    ],
+    [
+      "if x[3]==0 or x[4]!=0",
+      "if x[3]==0 and x[4]!=0"
+    ],
+    [
+      "return x[7]==0 or",
+      "return x[7]!=0 or"
+    ],
+    [
+      "if x[3]!=0 or x[0]==x[4]",
+      "if x[3]!=0 and x[0]==x[4]"
+    ],
+    [
+      "if x[1]==2: return x[0]|256",
+      "if x[1]!=2: return x[0]|256"
+    ],
+    [
+      "if x[1]!=1: return 0",
+      "if x[1]==1: return 0"
+    ],
+    [
+      "if local!=0 and (kind==1 or kind==3)",
+      "if local!=0 and (kind==1 or kind==2)"
+    ],
+    [
+      "if v==4 and kind==5",
+      "if v==4 and kind==4"
+    ],
+    [
+      "if v==1 and kind==9",
+      "if v==0 and kind==9"
+    ],
+    [
+      "if x[2]!=0 and x[3]!=0: action=action|2",
+      "if x[2]!=0 or x[3]!=0: action=action|2"
+    ],
+    [
+      "if x[1]>x[0]: return x[1]",
+      "if x[1]<x[0]: return x[1]"
+    ],
+    [
+      "if x[1]!=0: installs=installs|8",
+      "if x[1]!=0: installs=installs|4"
+    ]
+  ],
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 130,
+    "failed": 0,
+    "ignored": 3,
+    "detail": {
+      "observed": 1777,
+      "unique": 255
+    }
+  },
+  "native": {
+    "target": [
+      1000000,
+      887804,
+      112196
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "session/vendor/scene/read.lsrk",
+    "session/vendor/engine/core-link/predicates.lsrk",
+    "session/boot.lsrk",
+    "session/input.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 100,
+      "residual": 52
+    },
+    "wasm32": {
+      "approved": 100,
+      "residual": 52
+    }
+  },
+  "replay": {
+    "vectors": 255,
+    "cases": {
+      "1": 82,
+      "11": 3,
+      "12": 5,
+      "13": 3,
+      "14": 9,
+      "15": 6,
+      "16": 11,
+      "17": 1,
+      "18": 2,
+      "19": 60,
+      "2": 5,
+      "20": 2,
+      "3": 66
+    },
+    "tests": 7,
+    "arms": 3
+  },
+  "wasm": 255,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
+    "node $ROOT/oracle/group.js session",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion",
+    "AH_SKIP=ah_session_admit dynamic_colours check_colour_boot_admission_covers",
+    "AH_SKIP=ah_session_route exact_android dark_mode_switches",
+    "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
+    "AH_SKIP=ah_session_admit@2 ibex_carrier corrupt_empty_or_missing_ibc",
+    "AH_SKIP=ah_session_route@2 session a_box_with_a_press_handler",
+    "AH_SKIP=ah_session_route@1 exact_android dark_mode_switches",
+    "AH_SKIP=ah_session_route@3 flight_1247 stacked_modal_dismiss",
+    "AH_SKIP=ah_session_route@4 flight_1247 stacked_modal_dismiss",
+    "AH_SKIP=ah_session_route@5 session a_box_with_a_press_handler",
+    "AH_SKIP=ah_session_route@6 session a_box_with_a_press_handler",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

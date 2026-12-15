@@ -1,0 +1,104 @@
+fn ah_vm_intents(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	var p: u32=0
+	var q: u32=0
+	while p<x.len:
+		let n=ah_jni_window_intent(open:x[p]!=0,flag:x[p+1]!=0,target:x[p+2]!=0,edit dst:d.as_mut_slice())
+		if n!=want.read_u32_le(q) or not want.eq_at(q+4,d.as_slice().take(n)): return false
+		q+=4+n
+		p+=3
+		for i in 0..<2:
+			let size=x.read_u32_le(p)
+			let id=d[6+i]
+			if id!=0 and as_u32(id)!=i+1: return false
+			if id==0:
+				if want.read_u32_le(q)!=0: return false
+				q+=4
+			else:
+				if not want.eq_at(q,x.tail(p).take(4+size)): return false
+				q+=4+size
+			p+=4+size
+		if want.read_u32_le(q)!=1 or want[q+4]!=d[5]: return false
+		q+=5
+	return p==x.len and q==want.len
+
+fn ah_jni_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag>10: return ah_jni_select(op:tag-10,a:scene_wide(b:x,i:0),b:scene_wide(b:x,i:8))==scene_wide(b:want,i:0)
+	if tag==5: return ah_vm_intents(x:,want:)
+	var n: i64=0
+	if tag==4: n=as_i64(ah_jni_decimal(value:scene_wide(b:x,i:0),edit dst:store))
+	else if tag==3:
+		let count=x.len/8
+		for i in 0..<count: st[i]=scene_wide(b:x,i:8*i)
+		n=ah_jni_aborted(ids:st.take(count),total:as_u64(count),first:true,edit dst:store)
+	else: n=ah_jni_string(op:tag,src:x,edit dst:store)
+	return n==as_i64(want.len) and store.eq_at(0,want)
+
+@export_abi
+pub fn test_ah_jni_short() -> bool:
+	facets fuel
+	var one: FixedArray[u8,1]=fixed_new()
+	var two: FixedArray[u8,2]=fixed_new()
+	var three: FixedArray[u8,3]=fixed_new()
+	var four: FixedArray[u8,4]=fixed_new()
+	if ah_jni_string(op:1,src:b"a",edit dst:one.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:1,src:b"a",edit dst:two.as_mut_slice())!=2: return false
+	if ah_jni_string(op:1,src:b"ab",edit dst:three.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:1,src:b"a\xf0\x90\x80\x80",edit dst:four.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:1,src:b"\xf0\x90\x80\x80",edit dst:three.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:1,src:b"\xf0\x90\x80\x80",edit dst:four.as_mut_slice())!=4: return false
+	if ah_jni_string(op:2,src:b"ab",edit dst:one.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:2,src:b"ab",edit dst:two.as_mut_slice())!=2: return false
+	if ah_jni_string(op:3,src:b"",edit dst:one.as_mut_slice())!=-1: return false
+	return ah_jni_string(op:0,src:b"",edit dst:one.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ah_jni_invalid() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	for tag in 1..<3:
+		if ah_jni_string(op:tag,src:b"a\x80",edit dst:d.as_mut_slice())!=-1: return false
+		if ah_jni_string(op:tag,src:b"\xed\xa0\x80",edit dst:d.as_mut_slice())!=-1: return false
+		if ah_jni_string(op:tag,src:b"\xf0",edit dst:d.as_mut_slice())!=-1: return false
+	return true
+
+@export_abi
+pub fn test_ah_jni_abort_chunk() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	var small: FixedArray[u8,3]=fixed_new()
+	var short: FixedArray[u8,11]=fixed_new()
+	var full: FixedArray[u8,12]=fixed_new()
+	var tail: FixedArray[u8,8]=fixed_new()
+	var header: FixedArray[u8,4]=fixed_new()
+	if ah_jni_aborted(ids:a.as_slice().take(0),total:2,first:true,edit dst:header.as_mut_slice())!=4: return false
+	if header.as_slice().read_u32_le(0)!=2: return false
+	a[0]=0x1234567887654321
+	if ah_jni_aborted(ids:a.as_slice(),total:2,first:true,edit dst:small.as_mut_slice())!=-1: return false
+	if ah_jni_aborted(ids:a.as_slice(),total:2,first:true,edit dst:short.as_mut_slice())!=-1: return false
+	if ah_jni_aborted(ids:a.as_slice(),total:2,first:true,edit dst:full.as_mut_slice())!=12: return false
+	if full.as_slice().read_u32_le(0)!=2: return false
+	if ah_jni_aborted(ids:a.as_slice(),total:2,first:false,edit dst:tail.as_mut_slice())!=8: return false
+	return scene_wide(b:tail.as_slice(),i:0)==a[0]
+
+@export_abi
+pub fn test_ah_jni_number_room() -> bool:
+	facets fuel
+	var short: FixedArray[u8,19]=fixed_new()
+	var full: FixedArray[u8,20]=fixed_new()
+	var digit: FixedArray[u8,1]=fixed_new()
+	if ah_jni_decimal(value:10,edit dst:digit.as_mut_slice())!=0: return false
+	if ah_jni_decimal(value:9,edit dst:digit.as_mut_slice())!=1: return false
+	if ah_jni_decimal(value:0xffffffffffffffff,edit dst:short.as_mut_slice())!=0: return false
+	return ah_jni_decimal(value:0xffffffffffffffff,edit dst:full.as_mut_slice())==20 and full.as_slice().eq_at(0,b"18446744073709551615")
+
+@export_abi
+pub fn test_ah_jni_slots() -> bool:
+	var short: FixedArray[u8,7]=fixed_new()
+	var fields: FixedArray[u8,8]=fixed_new()
+	if ah_jni_window_intent(open:false,flag:false,target:false,edit dst:short.as_mut_slice())!=0: return false
+	if ah_jni_window_intent(open:true,flag:false,target:false,edit dst:fields.as_mut_slice())!=4: return false
+	if fields[6]!=1 or fields[7]!=0: return false
+	if ah_jni_window_intent(open:false,flag:false,target:true,edit dst:fields.as_mut_slice())!=5: return false
+	return fields[6]==0 and fields[7]==0 and ah_jni_select(op:8,a:1,b:1)==0

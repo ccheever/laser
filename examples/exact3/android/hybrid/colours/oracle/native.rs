@@ -90,9 +90,77 @@ fn ah_generated() {
         painted += usize::from(want.is_some());
         total += 1;
     }
+    let mut keys = std::collections::HashMap::<u32, [u32; 4]>::new();
+    let mut bank = vec![0; 10];
+    let mut stores = 0;
+    let mut deletes = 0;
+    let mut growths = 0;
+    for i in 0..1_000_000 {
+        let v = roll(&mut seed);
+        let id = match v % 5 {
+            0 => 0,
+            1 => u32::MAX,
+            2 => v,
+            _ => v % 512,
+        };
+        let op = if i % 4096 == 4095 {
+            3
+        } else {
+            roll(&mut seed) % 3
+        };
+        let mut row = [
+            roll(&mut seed),
+            roll(&mut seed),
+            roll(&mut seed),
+            roll(&mut seed),
+        ];
+        let before = row;
+        let mut expected = before;
+        let want = match op {
+            0 | 2 => {
+                let old = if op == 0 {
+                    keys.get(&id).copied()
+                } else {
+                    keys.remove(&id)
+                };
+                if let Some(value) = old {
+                    expected = value;
+                    if op == 2 {
+                        deletes += 1;
+                    }
+                    1
+                } else {
+                    0
+                }
+            }
+            1 => {
+                keys.insert(id, row);
+                1
+            }
+            3 => {
+                keys.clear();
+                1
+            }
+            _ => unreachable!(),
+        };
+        let mut got = k::ah_scope_store(op, id, &mut bank, &mut row).unwrap();
+        if got == u32::MAX {
+            assert_eq!(op, 1);
+            bank.resize(2 * bank.len() + 2, 0);
+            growths += 1;
+            got = k::ah_scope_store(op, id, &mut bank, &mut row).unwrap();
+        }
+        assert_eq!((got, row), (want, expected), "{i} {op} {id} {before:?}");
+        assert_eq!(
+            k::ah_scope_store(4, 0, &mut bank, &mut []).unwrap() as usize,
+            keys.len(),
+            "{i} {op} {id} {before:?}"
+        );
+        stores += 1;
+    }
     std::fs::write(
         path,
-        format!("palette {total} {accepted}\nmaterial {total} {painted}\n"),
+        format!("palette {total} {accepted}\nmaterial {total} {painted}\nscopes {stores} {deletes} {growths}\n"),
     )
     .unwrap();
 }

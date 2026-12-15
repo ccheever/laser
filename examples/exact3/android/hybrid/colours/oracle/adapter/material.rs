@@ -11,25 +11,25 @@ pub(crate) fn chain(snap: &Snapshot, node: u32) -> Vec<u32> {
 pub(crate) fn effective_dark(snap: &Snapshot, node: u32, host: bool, ignore: bool) -> bool {
     k::ah_effective_scope(&chain(snap, node), host, ignore, false).unwrap() != 0
 }
-fn update(sent: &mut HashMap<u32, ScopeKey>, id: u32, row: [u32; 4], op: u32, live: bool) -> u32 {
-    let (a, b, c, d) = sent.get(&id).copied().unwrap_or_default();
+fn update(sent: &mut impl ScopeRows, id: u32, row: [u32; 4], op: u32, live: bool) -> u32 {
+    let [a, b, c, d] = sent.get_row(id).unwrap_or_default();
     let action = k::ah_scope_delta(op, &[a, b, c, d], &row, live).unwrap();
     if action & 4 != 0 {
-        sent.remove(&id);
+        sent.drop_row(id);
     }
     if action & 8 != 0 {
-        sent.insert(id, (row[0], row[1], row[2], row[3]));
+        sent.put_row(id, row);
     }
     action
 }
-pub(crate) fn record_whole_scope(snap: &Snapshot, id: u32, sent: &mut HashMap<u32, ScopeKey>) {
+pub(crate) fn record_whole_scope(snap: &Snapshot, id: u32, sent: &mut impl ScopeRows) {
     update(sent, id, scope(snap, id), 4, true);
 }
 pub(crate) fn collect_scope_invalidations(
     snap: &Snapshot,
     rev: &Revision,
     moved: &[u32],
-    sent: &mut HashMap<u32, ScopeKey>,
+    sent: &mut impl ScopeRows,
 ) -> ScopeInvalidations {
     let mut scheme = Vec::new();
     let mut accent = Vec::new();
@@ -58,22 +58,25 @@ pub(crate) fn collect_scope_invalidations(
         notify(r.node, 3, [r.scheme, r.accent, r.light, r.dark], true)
     }
     let walk = |mut work: Vec<u32>, accent: bool| {
-        let roots: BTreeSet<_> = work.iter().copied().collect();
-        let mut visited = BTreeSet::new();
+        let mut roots = ScopeStore::new();
+        for &id in &work {
+            roots.put_row(id, [0; 4]);
+        }
+        let mut visited = ScopeStore::new();
         let mut published = Vec::new();
         while let Some(id) = work.pop() {
             let item = snap.item(id);
             let result = k::ah_scope_visit(
                 accent,
-                roots.contains(&id),
-                visited.contains(&id),
+                roots.get_row(id).is_some(),
+                visited.get_row(id).is_some(),
                 item.is_some(),
                 crate::dynamic_colours::node_follows_accent(snap, id),
                 scope(snap, id)[accent as usize],
             )
             .unwrap();
             if result & 1 != 0 {
-                visited.insert(id);
+                visited.put_row(id, [0; 4]);
             }
             if result & 2 != 0 {
                 published.push(id);

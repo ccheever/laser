@@ -63,7 +63,7 @@ unchanged. The delta group now supplies the shared colour rotation
 ah_delta_rgba_to_argb. The probe covered actual search, decimal,
 captured-submit and reveal/conceal plans plus a recoloured scene
 through Producer::walked. Rust still constructs the scene and owns the
-unported Session. Projecting the whole table per node in the adapter
+session object. Projecting the whole table per node in the adapter
 can cost quadratic work per frame. A production integration should
 lend a single retained row array per revision.
 
@@ -529,3 +529,251 @@ The output occupies 43 bytes. Each side reuses 256 bytes with
 no allocation during a write. K writes the four-byte length and
 then copies the bytes in a loop. The raw sample in
 `delta/oracle/bench.tsv` records whole batches in nanoseconds.
+
+The motion flag for a second curve requires both support and the
+row bit. A mutation replacing the conjunction with disjunction
+survived until the replay tried each input alone. The motion
+binary search has one equivalent comparator edit recorded in
+`delta/mutation-survivors.tsv`. The tree cases include a missing
+root, a repeated child, a full work stack and exact output space.
+An absent clip with nonzero unused coordinates tests the reuse
+of a stale record, which the Rust projection normally clears.
+
+## Flight
+
+A single transition function owns one publication at a time.
+The replay supplies recorded completions one at a time, verifies
+every intermediate request number, then compares the result and
+all twelve persistent words. A take that observes an existing loan
+requests no work. When an engine refuses an acknowledgement the
+same loan is retained. The next publication after a local refusal
+uses the current snapshot and receives a fresh identity. The
+adapter never retains a pointer across an engine call.
+
+The first input corpus covered every real effect except 22 through
+24. Those are the disabled-colour branch and failing snapshot
+application. Private K cases drive these paths to the retry limit.
+The inactive Rust enum stores no payload. A private test dirties
+the hidden sequence word to catch a read after retirement. The
+single exported ABI can also be disabled for individual operations
+by the test package. The normal joined package has no such switch.
+
+The sequence lookup baseline alternates native Rust and the K ABI.
+Nine batches of one million queries after warmup measured medians
+of 5.37 and 13.46 ns per call respectively. K borrowed the same
+two 104-byte arrays every time. Neither side allocates per call.
+The checksums and paired times are in `flight/oracle/bench.tsv`.
+
+## Session
+
+The scene port supplies the eight-word header, numeric lookup,
+revision and generation test and input flags. The adapter lends
+one requested slot, the original revision, effect interactivity
+and inherited inert. It uses the native snapshot's exception path
+for chrome. The core-link colour predicates consume high and low
+halves of every binding word. Rust still provides the role bit,
+engine, plan decoder, bytecode, app state
+and general loader. K chooses the next action after post and drain,
+including whether to pump as an activation.
+
+The first timing run compared a ready record to a full snapshot
+lookup. A second run timed the projection as well. The median for
+the Rust call was 144.36 ns. The K ABI took 15.20 ns with a prepared
+record and 137.54 ns including projection. The measurement rotates
+three arms in nine batches of 200,000 after warmup. The fixture
+is one live input on a small tree. The 64-byte row loan and 72-byte
+metadata loan are on the stack. The comparison excludes boot and
+does not measure an entire input turn. See
+[session measurements](session/oracle/bench.tsv).
+
+## Window
+
+A mechanical change to the maximum comparison exposed a real
+difference between the first K version and the pinned Rust binary.
+For opposite signed zeros, Rust selected the second operand on
+this host in debug and release. The revised tests send both
+orders to resize and compare the raw padding bits. The maximum
+also handles a NaN on either side. The two surviving naming edits
+use the scalar path for some or all of an already validated repeated
+byte. That optimization only runs after the 65th scheme byte.
+
+[Window measurements](window/oracle/bench.tsv) use the Rust
+function from the pin, the generated ABI and that ABI followed
+by constructing the same owned string. Median times were 78.18,
+21.95 and 57.68 ns. The final run compiled the extracted original
+function and window/oracle/native.rs together with rustc --test -O,
+linking the same release archive as the comparison. The check's
+bench mode builds that driver in the full package. Nine rotated
+batches of 200,000 calls after warmup cycle four short inputs.
+The K name buffer is 65 bytes independent of input length. A
+four-megabyte scheme is covered by replay, outside the timing set.
+The Rust call still owns the public error string and formatting.
+
+## Window integration and JNI
+
+The joined native and Wasm build through window approved 3,481
+of 6,116 sites on each target. The check exposed JNI on Linux in a
+test-only build of the scratch package. The function table tests
+can observe the exact UTF-16 units and the bytes passed to ThrowNew.
+They leave Android reference lifetime, object identity, pending
+thread exceptions and activity delivery unverified. The two
+platform-only files forward clipboard and palette operations to
+existing session work. The group has no independent copy of the
+session, scene or application registry.
+
+A byte literal needs a named slice before indexing. A field
+replacement in the first Rust probe also matched loader_now_ms.
+The probe now replaces the longer name first. Mechanical testing
+found missing short-output cases for the count-only first chunk
+and the second scalar on a partly filled string loan.
+
+[JNI measurements](jni/oracle/bench.tsv) use the optimized test
+driver for 200,000 calls per batch across nine rotated batches
+after warmup. The median original UTF-16 conversion was 303.35 ns,
+the K conversion into a prepared byte slice 188.33 ns and the
+adapter 385.76 ns. The replacement spends additional time allocating
+and collecting 16-bit words. Its temporary byte allocation is at
+most 128 KiB per chunk in addition to the owned result. The sample
+includes embedded NUL, supplementary scalars and bidirectional text.
+It excludes calls to ART. No whole-session speed gain follows from
+these measurements.
+
+## Compiler update 6 and retained storage
+
+Each of the 14 groups now has a standalone coverage ledger and
+a check. The compiler changed during two overlapping comparisons
+on 2026-12-15. The partial aggregate logs and the two queued runs
+from update 5 are excluded from the final counts. A later launch
+overlapped the installation of the scope table and stopped before
+the adapter phase. The new aggregate copies all group sources before
+starting workers. Two checks may overlap the K-only phases. The
+existing package lease keeps the Rust captures and replacements
+exclusive through the end of each suite.
+
+The shared AhScopeKey record now crosses the K module boundary
+for a session-owned table. A binary radix tree replaces the
+material adapter's persistent HashMap. K owns lookup, insertion,
+overwrite, deletion, recycling and reset, plus the sets used when
+walking a changed scope. A four-word header and two six-word slots
+per key suffice, with the last internal slot unused. The caller
+retains a zero-extended bank and grows it only after an unsuccessful
+insert. There is no scan of prior scene IDs on insertion. On one
+million generated operations K matched the reference, including
+106,223 successful removals and ten growths. The table carries
+IDs 0 and u32::MAX as ordinary keys. A separate three-arm sequence
+covers shared prefixes, overwrites, reuse and reset. The tests
+also exercise exact and one-word-short banks.
+
+The compiler's borrowed arenas end at the invocation boundary.
+The native owner ABI needs one root and fixed initial storage.
+Neither makes Android VM pointers, Plan or a Rust Snapshot usable
+as K values. The session lends compact data to the existing K
+owners. Retained values are represented by offsets or IDs. Keeping
+the host's objects and effects outside the K release remains a
+limitation of these partial rows.
+
+## Combined results on compiler update 6
+
+The full check passed on Linux x86_64 with glibc 2.39 and Rust
+1.100.1. The pins are Laser `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`
+and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The [root
+evidence](evidence.json) records the manifest order and exit codes.
+Each group's evidence contains its own commands and samples. All
+134 vendored K files matched blobs in the merged Exact3 port at
+b6a8643bd7. Every copy from base matched snapshot 006.
+
+The joined library built for native and wasm32. Lean approved 3,545
+sites on each target and left 2,703 residual. The shared declaration
+probe covered 31 imported records and four locally joined sums.
+The lead reference selection passed 47 tests. With the replacements
+installed together, the unchanged host suite passed 178 and ignored
+12. The alternate tab configuration passed 12 and ignored one.
+The latter overlaps the main suite.
+
+| Group | Three-arm tests | Vectors | Native cases | Directed faults caught | Mechanical edits refused | Edits tried | Bypasses caught |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 30 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 10 | 125 | 1,000,000 | 12 | 102 | 106 | 11 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 8 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 15 | 338 | 2,000,000 | 18 | 142 | 144 | 21 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 19 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 9 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 156 | 6,881 | 32,000,000 | 224 | 2,022 | 2,053 | 189 |
+
+Each vector count is the number of Rust observations replayed in K.
+The three arms are native optimized, forced checks with sanitizers
+and Pilot. The Wasm replay matched the vector count in every group.
+Native counts add the primary generated comparisons by entry point.
+The same input can exercise several entries. The separate platform
+math comparisons are excluded.
+
+The lead's 15 bypasses include all seven navigation calls. The other
+groups ran their own bypass checks. Directed edits were executed
+again. The standard check reviewed the recorded mechanical samples
+against the source. Of 2,053 sampled edits, 31 survived. Each has
+an equivalence argument in the corresponding mutation-survivors.tsv.
+Run `./check.sh audit` to generate fresh samples.
+
+The 36 files with differential evidence contain 15,209 physical
+Rust lines. Of the 30 source rows, 24 still have Rust or host work.
+Only six test files have full input replay. The remaining 38 files
+account for 24,524 lines. Two are the JNI clipboard and palette
+bridges. The other 36 contain platform, source, feature, engine or
+other tests without complete replay. Passing a Rust suite alone
+cannot promote those files. The workspace has no dependent of
+exact-android, so none of the rows reaches rung 3.
+
+### Field packing on the joined release
+
+The [nine measured pairs](oracle/bench-335a4d45.tsv) use the same
+field packer protocol as the original baseline. The median for a
+million calls was 3.008 ms in Rust (1.735 to 6.251 ms) and 16.115 ms
+through the K ABI (12.292 to 17.336 ms). K was slower in every pair.
+Checksums were 262143508704 throughout. The Rust allocator counted
+zero bytes in both loops. The earlier limitations apply. This was
+a shared host during another build. The timings include ABI overhead
+and say little about the cost of a complete Android frame.
+
+### Disabled Back control
+
+The optional predictive Back fixture has an incompatible expectation
+at the Rust pin. The disabled-guard-top case in
+`tests/predictive_back/jvm.rs` sets up a disabled Back button, expects
+an accepted turn at line 75 and then expects the top visit to change.
+The stock engine's `dispatch_dialog_back` drops this event. The session
+returns false. Both the unmodified package and the adapter fail before
+invoking Kotlin. A diagnostic in a separate scratch package identified
+the fifth case. No test or reference behavior was changed for the run.
+
+The engine's expected behavior is covered in
+`engine/core-engine/tests/audit_p2p3_regressions.rs`. Its regression
+passed when run from the reference root with the pinned Rust compiler.
+
+```sh
+RUSTFLAGS="--cfg exact_native" cargo test --offline --locked \
+  -p exact-core-engine --test audit_p2p3_regressions -- \
+  disabled_back_keeps_the_editor_until_its_own_control_is_enabled --exact
+```
+
+### Host suites run separately
+
+With the final 14-group library, the optional `./check.sh jvm`
+ran four ignored tests. Pointer occlusion, the full and stub Kotlin
+hosts and native views passed. Predictive Back failed at the same
+Rust assertion as the stock package. The command exited 1. Eight
+other ignored tests require installing and driving Android APKs.
+
+A separate run of the stock Rust package with the same build flags
+and package configuration as the adapter matched all 190 test names
+and outcomes, including the 12 ignored cases. The alternate tab build
+matched all 13, including its one ignored case. The ordinary root
+check runs the 47-case lead reference selection and each group's own
+captures before recording the joined replacement suite.

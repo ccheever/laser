@@ -85,3 +85,28 @@ The joined hostless tests retain the device and JVM ignore attributes.
 The separate JVM mode selects the four host suites by name. Its
 scratch package links the same K functions. A successful Kotlin-only
 case does not establish a Rust dependent or a K replay of Kotlin.
+
+## Session and window
+
+On update 5, delta supplies the byte rotation used by the field
+hints writer. Flight owns the publication decision. The session
+checks the target and chooses a drain and pump policy. Window
+requests a simple or placed resize and decides when to restore
+saved navigation. The window adapter can coexist with the session
+adapter because the former calls the latter's resize method. The
+engine and the storage backing a Rust session remain in Rust.
+The shared layouts have not changed. The individual group ledgers
+list the live boundaries and the tests still outside K.
+
+## Compiler update 6
+
+The lead implemented all 14 groups. No other group writer or change
+to the shared declarations arrived through b6a8643bd7. The manifest
+keeps the assigned paths and dependencies. Read the coverage tables
+for the remaining Rust and platform ownership in each group.
+
+The combined check verified all 31 imported records and four locally
+joined sums on both targets. The session's material table uses the
+original AhScopeKey declaration. Each group consumes the same copy
+of types.lsrk. The native replacement runs the joined library.
+The separate JNI check uses a mock function table on Linux.

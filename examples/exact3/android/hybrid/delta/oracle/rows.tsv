@@ -1,0 +1,27 @@
+file	line	class	was	became	result	seconds	source
+delta/rows.lsrk	7	1	!=	==	refused	5	if x[13]!=0: flags=flags|(0x4000000)
+delta/rows.lsrk	9	1	(state&x[26+i])!=0	true	refused	7	if (state&x[26+i])!=0: flags=flags|(0x100000<<i)
+delta/rows.lsrk	9	1	!=	==	refused	9	if (state&x[26+i])!=0: flags=flags|(0x100000<<i)
+delta/rows.lsrk	11	1	(state&x[32])!=0	true	refused	7	if (state&x[32])!=0: flags=flags|(0x40000000)
+delta/rows.lsrk	11	1	!=	==	refused	9	if (state&x[32])!=0: flags=flags|(0x40000000)
+delta/rows.lsrk	13	1	(state&x[34])!=0	true	refused	5	else if (state&x[34])!=0: flags=flags|(0x10000000)
+delta/rows.lsrk	14	1	(state&x[35])!=0	false	refused	9	else if (state&x[35])!=0: flags=flags|(0x8000000)
+delta/rows.lsrk	15	1	and	or	refused	8	if (state&x[29])==0 and (state&x[36])!=0: flags=flags|(0x80000000)
+delta/rows.lsrk	24	1	dst.len<31 or (valued and dst.len<35)	false	refused	8	if dst.len<31 or (valued and dst.len<35): return AH_DL_SHORT
+delta/rows.lsrk	25	1	!=	==	refused	7	let covered=x[12]!=0 or (x[9]&x[37])!=0
+delta/rows.lsrk	27	1	<	<=	refused	1	for i in 1..<10:
+delta/rows.lsrk	33	1	!=	==	refused	9	dst[5]=ah_delta_wire_role(raw:x[2],images:x[15]!=0)
+delta/rows.lsrk	37	1	!=	==	refused	9	if covered or x[11]!=0: dst[30]=1
+delta/rows.lsrk	46	1	or	and	refused	8	if x.len<17 or dst.len<52: return AH_DL_SHORT
+delta/rows.lsrk	50	1	x[14]!=0	false	refused	9	if x[14]!=0: bg=0x1e293bff
+delta/rows.lsrk	64	1	<	<=	refused	10	if x.len<23 or dst.len<23: return AH_DL_SHORT
+delta/rows.lsrk	64	1	or	and	refused	7	if x.len<23 or dst.len<23: return AH_DL_SHORT
+delta/rows.lsrk	68	1	!=	==	refused	8	else if x[2]!=0:
+delta/rows.lsrk	68	1	x[2]!=0	false	refused	10	else if x[2]!=0:
+delta/rows.lsrk	76	1	x[4]!=0	false	refused	8	if x[4]!=0: size=x[5]
+delta/rows.lsrk	77	1	x[9]!=0	true	refused	8	if x[9]!=0: weight=x[9]
+delta/rows.lsrk	79	1	x[10]==2	false	refused	9	if x[10]==2: align=1
+delta/rows.lsrk	80	1	x[10]==3 or x[10]==6	false	refused	6	else if x[10]==3 or x[10]==6: align=2
+delta/rows.lsrk	89	1	family>65535	true	refused	6	if family>65535: family=65535
+delta/rows.lsrk	93	1	x[21]==0	false	refused	5	if x[21]==0: flags=flags|(32)
+delta/rows.lsrk	112	1	x[0]!=0	true	refused	8	if x[0]!=0: value=x[i+1]
