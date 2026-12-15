@@ -49,3 +49,23 @@ For bindings, the same generation must cover WebRowPlanDeps, the row
 plan's code and arm handles, dependency set, fast slot and optional
 key. A projection row address is valid only during the page call.
 Do not use it as a long-lived handle for another plan generation.
+
+## For the lead
+
+At 549c1a092f the nodes group imports web_assets_url_for from
+images.lsrk. The ordered images group already defines web_assets_url_for
+in paths.lsrk. The joiner's vendor lookup instead picks
+images/vendor/contract/lower/assets/images.lsrk, which defines cl_images_hint.
+The four-group join of sanitize, images, nodes and projection reports
+LSR0102 on cl_text and cl_put and LSR0203 on web_assets_url_for. The
+38-group assembly also retains the import beside the local definition.
+
+In oracle/join.py, when each imported name is already in origin and
+the file names a joined peer, resolve the import against local declarations
+before searching vendors. In particular remove the images.lsrk import
+of web_assets_url_for when images is present and owns that symbol.
+Keep the check that each name resolves. No type change is necessary.
+
+I checked the diagnosis by removing only the redundant import from
+the scratch join of four groups. The same laser check then succeeded
+on 10 modules with zero diagnostics. The shared joiner is unchanged.

@@ -188,3 +188,44 @@ seed cannot find its expected button fragment. The tabs test reports a
 routes source line ceiling violation. No records or test inputs changed.
 The tests through this adapter exercise two writers. Settlement, route
 movement, helper selection, admission and publication are still Rust.
+
+## Mixed writer tracing and browser bytes
+
+The native mixed experiment replaced escape and record_region_link,
+with no fallback in either writer. The harness logs a test thread's
+first successful call to each binding. Twenty-eight web test names and
+46 dependent test names reached escape. Nine web tests also reached
+record_region_link. No dependent case recorded the latter call.
+The web batches yielded 30 passes, 3 failures and 6 ignored cases.
+These numbers include tests that never reached a writer. The hatch
+test passed. The browser subset selected six tests with no server or
+browser driver. It passed five. counter_closure_ratchet measured 1,262
+raw bytes and 495 Brotli bytes against 494 allowed. The same cargo
+test command in a clean stock copy gave the identical six outcomes.
+See oracle/browser-stock.txt. All eight failures across both suites
+reproduced without K.
+
+The mixed trace predates integration 549c1a092f. The two writers use
+projection and base text only. After that merge I compared generated
+projection.c, text.c and projection.rs against the traced build.
+Removing only the compiler's path-bearing command comment on line 3
+left all three byte-identical. The mixed binaries were not rerun for
+the nodes and sanitize changes. The evidence combines the separately
+executed stages, including the mixed failure. The all mode provides
+one serial command for repeating them.
+
+## Dependency refresh at 549c1a092f
+
+The nodes owner now stages the kernel schema and the image writers.
+The projection harness calls that owner's stage_modules and sources
+in its directory. The change from text snapshot 006 to 007 leaves
+the bytes unchanged. The lead assembler generated 76,692 lines from
+563 sources across 38 groups after applying its hold list. This is an
+assembly count only. The four-group subset of sanitize, images, nodes
+and projection retains a redundant import of web_assets_url_for.
+The vendor selected by basename contains cl_images_hint and needs its
+own private helpers. laser check emitted 31 diagnostics including
+LSR0102 and LSR0203. A scratch filename with a hyphen was also rejected
+as an invalid native K module name. Calling the file resolved.lsrk and
+removing the redundant import gave zero diagnostics on 10 modules.
+See NOTES.md for the proposed change. No sibling source changed.
