@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 from join import manifest
-from adapter.routes import check
+from adapter.routes import check, direct
 
 
 def publish(work):
@@ -23,6 +23,7 @@ def publish(work):
     joined['coverage_by_rung'] = counts
     integration = report['rungs']['3']
     integration['trace_summary'] = check(work)
+    integration['direct_probes'] = direct(work, integration['refused_bypasses'])
     cases = dict(integration['group_cases'])
     cases['storage'] = dict(integration['storage_cases'], order=integration['order_queries'],
                             pose_ends_readback=integration['pose_ends_readback'])

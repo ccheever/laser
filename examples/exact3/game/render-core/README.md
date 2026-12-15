@@ -154,7 +154,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 935 | 943 | 247 | 1,279 |
+| root | 935 | 1,072 | 247 | 1,287 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
@@ -167,7 +167,7 @@ copies and generated build outputs earn no ownership credit.
 | sync | 159 | 93 | 88 | 57 |
 | passes | 232 | 154 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,422 | 3,970 | 2,738 | 2,376 |
+| Total | 4,422 | 4,099 | 2,738 | 2,384 |
 
 ## Public interface contract
 
@@ -787,3 +787,15 @@ check. The script builds a fresh scratch copy missing only the fault
 switch in the joined K guard. It requires the seeded case to fail
 at its catch_unwind assertion and the positive case to pass with
 device output. The vendor source stays unchanged.
+
+## Early returns
+
+The integrated suite trace and [direct probes](oracle/adapter/direct.rs)
+are separate. The former requires a failing positive test after
+suppressing the successful K call. The latter covers binding entries
+that the traced programs did not reach, including the default constant.
+It uses the same K archive and generated binding with checked-in Rust
+vectors for capabilities, layer bounds, lighting receipts and shader
+origins. It also checks the membership and tile boundaries. After
+the unmodified probe succeeds, each suppressed call must fail in its
+own process. These probes add no original Rust test cases.

@@ -45,3 +45,35 @@ def check(work):
     assert p.returncode and 'BYPASSED gmsh_limit' in p.stdout and 'test result: FAILED' in p.stdout
     report['mesh_positive_witness'] = case
     return report
+
+
+def direct(work, positive):
+    from pathlib import Path
+    probe = Path(__file__).with_name('direct.rs')
+    exe = work/'direct'
+    cwd = work/'overlay/game'
+    subprocess.run(['rustc','--edition=2021','-O',probe,'-Lnative='+str(work),'-lstatic=joined',
+                    '-o',exe],cwd=cwd,env=dict(os.environ,OUT_DIR=str(work)),check=True)
+
+    def exercise(mode):
+        result = subprocess.run([exe],cwd=cwd,env=dict(os.environ,RC_CHECK_CALL=mode),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/('direct-'+mode+'.log')).write_text(result.stdout)
+        return result
+
+    trace = exercise('trace')
+    assert trace.returncode==0,trace.stdout
+    names = sorted(set(re.findall(r'ENTERED (rc_\w+)',trace.stdout)))
+    assert names
+    for name in names:
+        fault = exercise(name)
+        assert fault.returncode and 'BYPASSED '+name in fault.stdout, name
+    # Require a rejection for every runtime entry the overlay references.
+    used = set()
+    for crate in ['render-core','mesh','data']:
+        for path in (cwd/Path(crate)/'src').rglob('*.rs'):
+            used.update(re.findall(r'::((?:rc_|gmsh_)\w+)\(',path.read_text()))
+    missing = used - set(names) - set(positive)
+    assert not missing, sorted(missing)
+    return dict(command='rustc --edition=2021 -O oracle/adapter/direct.rs -Lnative=$work -lstatic=joined',
+                refused=names,referenced=len(used))
