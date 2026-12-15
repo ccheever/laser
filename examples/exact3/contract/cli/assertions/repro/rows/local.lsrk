@@ -1,0 +1,12 @@
+record CliProbeRow:
+	start: u32
+	size: u32
+
+fn cli_probe_write(edit rows: Slice[CliProbeRow]) -> bool:
+	if rows.len==0: return false
+	rows[0]=CliProbeRow(start: 0,size: 1)
+	return true
+
+pub fn test_cli_local_loan() -> bool:
+	var rows: FixedArray[CliProbeRow,1]=fixed_new()
+	return cli_probe_write(edit rows: rows.as_mut_slice())

@@ -27,11 +27,11 @@ behind the target interface.
 
 | Area | Owned by K | Still owned by Rust |
 |---|---|---|
-| Route pages | `cl_compile_route_pages_plan` selects the first pure pages attribute per row, skipping rows whose first pages attribute is external. `cli_pages_step` drives lowering and evaluation requests, row and enum lookup, list charges, URL reservations, item leases, final table verification request and publication. `cli_pages_diagnostic` writes pass, ID and message. | Checked file, external-call tags, repeated selection during lowering and plan publication, evaluator and trap detail, route table implementation, spans and materialization of the Rust map |
-| Constant assertions | `cli_assert_step` controls operand order, budget failures and diagnostics. `cli_assert_cache` owns the derive index. K compares and formats typed prefix values, including NaNs. | Plan, evaluator, payload storage, host restrictions, trap details and construction of CompileError records |
-| Scenarios | `cli_turn_step`, `cli_turn_binding` and `cli_turn_error` handle budgets, preconditions, arguments, action and expectation order, binding names and step errors. K also classifies effects, ranks lifted names, checks refinements, stages slot handles, commits or rolls back and renders changes. | AST walks, substitution, checking and lowering, VM, value payloads, conformance checks, recomputation and error spans |
+| Route pages | `cl_compile_route_pages_plan` selects the first pure pages attribute per row, skipping rows whose first pages attribute is external. `cli_pages_step` drives lowering and evaluation requests, row and enum lookup, list charges, URL reservations, item leases, final table verification request and publication. K stores VM results and indexes string spans with `cli_page_list`. `cli_pages_diagnostic` writes pass, ID and message. | Checked file, external-call tags, repeated selection during lowering and plan publication, evaluator and trap detail, route table implementation, spans and materialization of the Rust map |
+| Constant assertions | `cli_assert_step` controls operand order, budget failures and diagnostics. `cli_assert_cache` owns the derive index and `cli_payload_put` stores its values. K compares and formats typed prefix values, including NaNs. | Plan, evaluator, ABI conversion, host restrictions, trap details and construction of CompileError records |
+| Scenarios | `cli_turn_step`, `cli_turn_binding` and `cli_turn_error` handle budgets, preconditions, arguments, action and expectation order, binding names and step errors. K also classifies effects, ranks lifted names, checks refinements, owns committed and staged slot bytes, compacts candidate snapshots, schedules derives, stores their values, commits or rolls back and renders changes. | AST walks, substitution, checking and lowering, VM steps and execution, argument conversion, conformance checks and error spans |
 | Previews | Event validation, option ordering and replacement, JSON quoting and number output, component selection and document writing | Syntax walk, fallback expression Debug, serde_json::Value conversion of result |
-| Why | `cli_why_step` orders read and overlay requests and handles partial recovery. `cli_why_select` checks bare, member and API queries. `cli_why_refs` collects sorted, distinct names from identifier and call events. K also computes transitive readers, injection propagation, cycle handling and ordered deduplication. | Filesystem, graph and AST providers, event projection and view edges, spans, caller searches and serde_json::Value assembly |
+| Why | `cli_why_step` orders read and overlay requests and handles partial recovery. `cli_why_select` checks bare, member and API queries. `cli_why_refs` collects sorted, distinct names from identifier and call events. `cli_link_index` and `cli_link_query` group providers and injectors in declaration order. K also computes transitive readers, injection propagation, cycle handling and ordered deduplication. | Filesystem, graph and AST providers, event projection and view edges, spans, caller searches and serde_json::Value assembly |
 
 The [link probes](repro/README.md) identify missing providers and their
 affected source ranges. They stay outside the production join.
@@ -47,7 +47,7 @@ attempt with unknown charge.
 
 The unmodified test files stay Rust. The assigned suite includes a
 syntax-only round trip and compiler and editor tests that never reach
-a K query. The test row stays at rung 0. No row claims rung 3.
+a K query. The test row stays at rung 0. Six of ten cases reach this group. No row claims rung 3.
 
 ## Reproduction
 
@@ -65,7 +65,7 @@ nonzero on failure, including the stock failures. Raw logs remain in
 `$CARGO_TARGET_DIR/assertions`. The two Cargo runs use the lead's
 scratch-copy and compiler helpers. Only the copy receives adapter edits.
 
-For individual phases, use `./check.sh differential`, `./check.sh audit`
+For individual phases, use `./check.sh differential`, `./check.sh audit`,
 `./check.sh suites` or `./check.sh gate`. Each writes a phase report in
 scratch. `./check.sh k` verifies, builds and runs both the three-arm tests
 and Wasm comparisons against the committed vectors without a Rust tree.
@@ -74,7 +74,20 @@ See [the audit response](AUDIT-RESPONSE.md) for observed calls and limits.
 over a fixed mixed corpus and records paired checksums, timings and
 peak process RSS in [baseline.json](baseline.json).
 
-The group has 1,344 lines of implementation K in 12 files excluding
-unchanged vendors. Generated bindings are build output. Numeric payloads
+The 15 implementations and one shared record file total 1,545 lines of K
+excluding unchanged vendors. The top-level oracle has 3,005 lines of
+scaffolding excluding vectors and retained results. The adapter has 955
+lines, including its installer. Generated bindings are build output. Numeric payloads
 cross the ABI as raw bits. The oracle compares NaNs by class and checks
 the language's NaN equality and the rendered diagnostics separately.
+
+## Mutation reuse
+
+The default check matches the current per-file replay against
+[recorded runs](oracle/retained.json) by SHA-256. It hashes the module,
+the generated K tests with their selected vector inputs and imported
+siblings. For typed payload arrays it also checks the Wasm probes.
+A changed input runs kmutate. Unchanged results keep their original
+compiler pin. To force a single sweep use `./check.sh audit links.lsrk`.
+Every default run still executes the targeted mutations and binding
+omissions against the current compiler.

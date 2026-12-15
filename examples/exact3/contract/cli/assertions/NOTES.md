@@ -15,7 +15,9 @@ Stage the shared schema once, then use the dependency list in
 unchanged vendored files, normalizes indentation and lifts imports.
 The local order is segment, location store and URL, route_pages, lower bytes and selector, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
-page_errors, page_pass, assert_flow, turns, matches. Stage base 006 files as siblings. In an aggregate join use
+page_errors, page_pass, assert_flow, turns, matches, payloads, links and
+leases. Stage the base 006 files and payload_rows.lsrk as siblings.
+In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
 or test_cli_. Base, location, lower, number and evaluator symbols retain their
@@ -99,7 +101,9 @@ A scenario has one table for slots and one for derive results. The
 first half of the slot table is the committed state, the second is
 the current write set. `cli_payload_snapshot` follows the transaction
 handles and compacts selected bytes into a fresh candidate. Only a
-successful recomputation commits it. `cli_derive_order` selects
+successful recomputation commits it. Lend room for the used bytes
+plus one byte per slot, since several initial Unit slots can share a
+single byte before the first snapshot. `cli_derive_order` selects
 executable ownerless derives in declaration order. The VM bridge
 converts values at reads and writes. The borrowed `slot` API has one
 temporary result, replaced on each call.
