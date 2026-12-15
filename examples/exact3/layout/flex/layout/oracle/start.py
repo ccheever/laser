@@ -79,7 +79,7 @@ if q[0]==0{return FlexScratch::default()}
 let mut items=core::mem::take(&mut self.items);
 let mut targets=core::mem::take(&mut self.targets);
 if q[1]==0{items=Vec::new()}else{items.clear()}
-if q[2]==0{targets=Vec::new()}else{targets.clear()}
+if q[2]==0{targets=Targets::default()}else{targets.clear()}
 FlexScratch{items,targets}""",
         "hold_final":"""
 let slot=&mut self.items[idx].final_id;

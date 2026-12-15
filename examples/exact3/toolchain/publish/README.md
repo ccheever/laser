@@ -76,12 +76,18 @@ publication.
 ## Unix publication stage
 
 `xtc_publish_stage` keeps the request, ticket, first error, size,
-written prefix, publication bit and creation mode in a seven-word
+written prefix, publication bit, mode, generation and role in a nine-word
 loan. Actions 0, 5 and 6 start creation, inspection and commits
 directory creation. Action 1 completes the pending request. A prepared
 stage waits for action 2 to install, 3 to replace the head or 4 to
 abandon. Every request carries a new ticket. A stale response, excess
-write count or attempt to reuse a terminal job returns 255.
+write count or attempted reuse of a terminal job returns 255.
+Drop on an already consumed lease returns no operation. K checks the
+file and name generations through [the shared lease](../shared/lease.lsrk).
+The Rust shim passes the requested syscall result back with its ticket.
+The check tries both skipping and replacing each call to xtc_publish_stage,
+xtc_publish_name and xtc_stage_text. A wrong result must fail the
+corresponding operation or argument assertion.
 
 Operations 1 to 5 request entropy, exclusive no-follow creation,
 write, file sync and close. On a short write K advances the prefix.

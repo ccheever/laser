@@ -105,6 +105,14 @@ def check():
     try:
         overlay.install(folder)
         install_selection(overlay.tool)
+        # The diagnostics subgraph also uses this driver with a smaller
+        # archive. Only the full graph exports the store operations.
+        store = None
+        if "pub fn at_store_prune(" in (folder/"abi/apple_join.rs").read_text():
+            spec = importlib.util.spec_from_file_location("store_overlay", "catalogue/oracle/store_overlay.py")
+            store = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(store)
+            store.install(overlay.work, folder, joined=True)
         spec = importlib.util.spec_from_file_location("field_probe", "selection/oracle/adapter/probe.py")
         probe = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(probe)
@@ -123,6 +131,8 @@ def check():
                 "a_selection_that_disagrees_with_the_plan_is_refused_by_name_before_linking",
             ], "joined/origin.log"),
         ]
+        if store is not None:
+            results.extend(store.check(joined=True))
     finally:
         os.environ["AT_WORK"] = previous
     return results

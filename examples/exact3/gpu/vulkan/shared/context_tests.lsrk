@@ -1,0 +1,29 @@
+from "context.lsrk" import GvContextLease, gv_context_find, gv_context_store, gv_context_observe, gv_context_can_release
+
+@export_abi
+pub fn test_gv_context_table() -> bool:
+	facets fuel
+	var rows: Arena[GvContextLease]=arena_new(0)
+	var item=GvContextLease(generation: 15, instance: 4294967401, physical: 4294967402, device: 4294967403, queue: 4294967404, family: 20, profile: 21, properties: 22, compiler: 23, memory: 24, idle: 25, lost: 1)
+	if not gv_context_store(edit rows:, item:): return false
+	let alt0=GvContextLease(generation: 1, instance: 4294967401, physical: 4294967402, device: 4294967403, queue: 4294967404, family: 20, profile: 21, properties: 22, compiler: 23, memory: 24, idle: 25, lost: 1)
+	if not gv_context_store(edit rows:, item: alt0): return false
+	if gv_context_find(rows:, generation: alt0.generation)!=1: return false
+	item.lost=0
+	if not gv_context_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_context_find(rows:, generation: item.generation)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.lost!=0 or other.lost!=1: return false
+	if gv_context_observe(edit row: item, result: 2) or item.lost!=0: return false
+	if not gv_context_observe(edit row: item, result: -4) or item.lost!=1: return false
+	if gv_context_observe(edit row: item, result: -4) or gv_context_can_release(item): return false
+	item.idle=0
+	return gv_context_can_release(item)
+
+@export_abi
+pub fn reject_2_context(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvContextLease]=arena_new(0)
+	let item=GvContextLease(generation: 15, instance: 4294967401, physical: 4294967402, device: 4294967403, queue: 4294967404, family: 20, profile: 21, properties: 22, compiler: 23, memory: 24, idle: 25, lost: n)
+	return gv_context_store(edit rows:, item:)

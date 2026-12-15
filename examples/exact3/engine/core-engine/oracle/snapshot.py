@@ -61,7 +61,8 @@ def main(args):
                 print(f'Source changed during check. Results retained in {scratch}/evidence.json.',
                       file=sys.stderr)
                 return run.returncode or 1
-            (checkout / 'evidence.json').write_text(raw)
+            destination = checkout / 'shared' if args == ['seams'] else checkout
+            (destination / 'evidence.json').write_text(raw)
         elif not run.returncode and args != ['bench']:
             raise RuntimeError('No fresh check evidence')
         return run.returncode

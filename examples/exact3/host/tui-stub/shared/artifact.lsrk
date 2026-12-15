@@ -1,0 +1,51 @@
+from "text.lsrk" import TuiText, tui_text_create
+
+// Source bytes are opaque. Mask bits 1 plan and 2 bytecode distinguish
+// missing payloads from present zero-length payloads. Scope is one ring.
+pub record TuiArtifact:
+	epoch: u64
+	mask: u32
+	plan: u32
+	ibc: u32
+
+pub fn tui_artifact_create(edit bytes: Arena[u8],edit spans: Arena[TuiText],edit rows: Arena[TuiArtifact],epoch: u64,mask: u32,plan,ibc: Slice[u8]) -> u32:
+	requires mask<=3
+	facets fuel
+	var p: u32=0xffffffff
+	var i: u32=0xffffffff
+	if (mask&1)!=0:
+		p=tui_text_create(edit bytes:,edit rows: spans,role: 0,raw: plan)
+		if p==0xffffffff: return p
+	if (mask&2)!=0:
+		i=tui_text_create(edit bytes:,edit rows: spans,role: 1,raw: ibc)
+		if i==0xffffffff: return i
+	let slot=rows.len
+	if not rows.push(TuiArtifact(epoch:,mask:,plan: p,ibc: i)): return 0xffffffff
+	return slot
+
+pub fn tui_artifact_find(rows: Arena[TuiArtifact],epoch: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		if rows.at(i).epoch==epoch: return i
+	return 0xffffffff
+
+// Copy on write. The snapshot borrowed before a replacement stays valid.
+pub fn tui_artifact_edit(edit bytes: Arena[u8],edit spans: Arena[TuiText],edit rows: Arena[TuiArtifact],slot: u32,epoch: u64,bytecode: bool,raw: Slice[u8]) -> bool:
+	facets fuel
+	if slot>=rows.len: return false
+	var row=rows.at(slot)
+	if row.epoch!=epoch: return false
+	var role: u32=0
+	if bytecode: role=1
+	let idx=tui_text_create(edit bytes:,edit rows: spans,role:,raw:)
+	if idx==0xffffffff: return false
+	if bytecode:
+		row.ibc=idx
+		row.mask=row.mask|2
+	else:
+		row.plan=idx
+		row.mask=row.mask|1
+	rows[slot]=row
+	return true

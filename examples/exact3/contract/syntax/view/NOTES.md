@@ -16,7 +16,7 @@ the combined K production join.
 
 The Rust cursor's `literal_line` returns a successful empty line on a
 closing brace. Its enclosing indented block then stays at the same token.
-The 18 cases in `oracle/nonprogress.json` do not return stock parser
+The 19 cases in `oracle/nonprogress.json` do not return stock parser
 answers under bounded execution. The group guard checks before requesting
 an indented literal line. Keep that guard when linking the final cursor.
 The group harness checks the K diagnostic separately from equality counts.

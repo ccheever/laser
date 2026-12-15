@@ -32,6 +32,8 @@ def adapt(src):
     order.adapt(src,measure.item.replace)
     import route
     route.adapt(src,measure.item.replace)
+    from adapter import targets
+    targets.install(src)
 
 
 def library(dest="layoutabi"):

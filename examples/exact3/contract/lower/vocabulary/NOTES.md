@@ -9,6 +9,34 @@ cl_vocab_attrs, cl_vocab_renamed and cl_vocab_html_tags, each a sequence
 of NUL-terminated UTF-8 names. Pass each name to the corresponding
 cl_tags lookup to obtain its immutable descriptor ordinal.
 
+### Installing the combined adapter
+
+The Rust adapter requires the optional providers described above. For the
+standalone order see oracle/join_group.py. Before import_records append
+the result of vocabulary/oracle/motion.py's provider(group_path, base)
+to the joined source. It skips declarations already present by name.
+Compare the versions before doing so if the parent adds motion separately.
+The ABI must include motion_dsl_capacity, cl_dataset_gesture,
+cl_dataset_shadow and cl_dataset_transition. The production sources.txt
+alone supports explicit service replies without that adapter.
+
+In a combined scratch crate bind cl_ffi once, then call install on the
+lower src folder while its five module bodies still have their pinned
+form. The build phase needs the K-generated vocabulary constants too.
+See generate.rs and run.py under oracle/adapter. Supply the final K ABI
+and library there. Keep the parent build script if it already consumes
+those constants and registers cl_ffi. The standalone build script is for
+a crate without another adapter. No change to the shared records.
+
+The remaining service calls are job-local. Entry owns the syntax file,
+typed result, analysis and lower_all result until check_source returns.
+Use one expression generation throughout a binding batch. Discard the
+private assembler on any refusal. Keep parser and values replies tied to
+the same attribute occurrence and preserve the first error. The caller
+projects class-expanded rows in preorder and lends shipped target names
+and descriptions. Supply both hint messages to cl_vocab_refusal and
+the native module flag to cl_vocab_open_set.
+
 ## Borrowed projections
 
 * cl_dataset_data_words and cl_dataset_hatch_words take component roots
@@ -39,3 +67,25 @@ cl_tags lookup to obtain its immutable descriptor ordinal.
   takes a kernel bit number. cl_vocab_style_hosts takes the bit and
   zero-based entry, writing host, NUL, scope, NUL, none byte and reason.
   The schema image supplies defaults, image hints and hosts directly.
+
+## Optional standalone providers
+
+The lead can continue joining sources.txt. A caller that owns motion and
+kernel style already has the provider side of the reply interface. The
+standalone harness also stages the selected motion, number and paint
+declarations from vendor, followed by motion.lsrk. oracle/motion.py
+uses whole declarations reachable from that file in dependency order.
+The shared base text functions are identical to motion's copy. Do not
+include them twice. All motion records are private to this provider.
+
+* cl_dataset_transition expects 99 + twice the text length f64 lanes.
+  It returns whether motion parsed one shadow with easing. The normal
+  cl_dataset_part_value safety test also applies.
+* For cl_dataset_gesture reserve 121 f64 lanes per possible recognizer
+  up to 256, plus 5 lanes per possible relation. The high word of
+  motion_dsl_capacity is the clause bound. Zero means accepted, CL_NONE
+  signals provider storage failure, other values are diagnostic lengths.
+* cl_dataset_shadow accepts a sequence of prior color replies. Return
+  3 requests the next byte range. Answer 1 for a valid light-dark or
+  fixed color and 0 otherwise. Zero status accepts the complete shadow
+  and 1 refuses. Row validation and order belong to the paint reader.

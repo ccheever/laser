@@ -2,7 +2,8 @@
 
 ## For the lead
 
-No change to the shared type declarations is needed.
+Keep the original types file and import the new pool and view from
+shared/records.lsrk. See [exports](../EXPORTS.md).
 
 ## What callers can use
 
@@ -27,14 +28,19 @@ either the binary32 value or a text length. A caller retries with that
 many bytes when the length exceeds capacity. A result tag of 0 means
 no conversion, 1 a number, 2 a string, 3 no length, 4 pixels only
 and 5 a nonnegative length. The K table carries the row permissions
-for all 256 schema IDs. The current adapter returns static Rust
-references for WrongKind and preserves the const declarations.
+for all 256 schema IDs. The Rust overlay projects the public constants and static
+WrongKind borrows from units.lsrk. ks_cells_reason supplies the actual
+bytes checked for each refusal.
 
 ## Remaining dependencies
 
 The Rust carrier still owns environment snapshots, local inset
-diagnostics and link publication. It supplies comparison objects,
-resolved dimensions and two basis values until the calc and rows
-owners provide them. Grid and comparison reads supply the remaining
+diagnostics and link publication. ks_cells_request uses a KsDimension and signals whether to
+resolve through the enclosing style module or supply the projected
+comparison. ks_cells_comparison stores the resolved tree once, using
+two header words plus two words per node. Its stack needs one word
+per node. It calls ks_calc_value on basis zero and, when needed,
+10,000. The high word of its result is zero for point bits, one for
+the original dimension and four for invalid workspace. Grid and comparison reads supply the remaining
 font dependencies. Browser serialization needs the comparison CSS
 and its decoded identifier stream. See coverage.csv.

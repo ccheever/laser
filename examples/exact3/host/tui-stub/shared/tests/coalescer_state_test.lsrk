@@ -1,0 +1,26 @@
+from "coalescer_state.lsrk" import TuiCoalescerStateRow, tui_coalescer_state_create, tui_coalescer_state_find, tui_coalescer_state_edit
+
+pub fn test_tui_coalescer_state_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiCoalescerStateRow]=arena_new(0)
+	var full: Arena[TuiCoalescerStateRow]=arena_new(1)
+	var item=TuiCoalescerStateRow(owner: 1, token: 1, source: 1, dirty: 1, dirty_all: 1, trailing: 1, trailing_all: 1, in_flight: 1, tickets: 1)
+	if tui_coalescer_state_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_coalescer_state_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_coalescer_state_create(edit rows:,item:)!=0: return false
+	if tui_coalescer_state_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_coalescer_state_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_coalescer_state_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.source=2
+	item.owner=2
+	if tui_coalescer_state_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_coalescer_state_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).source!=1: return false
+	if tui_coalescer_state_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_coalescer_state_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).source!=2: return false
+	if tui_coalescer_state_create(edit rows:,item:)!=2: return false
+	return tui_coalescer_state_find(rows:,owner: 1,token: 1)==2 and tui_coalescer_state_find(rows:,owner: 1,token: 2)==1

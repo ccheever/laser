@@ -53,17 +53,17 @@
     "P3Basis": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Basis`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 420: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 419:1 (5537..5556): public record P3Basis needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Rotation": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3Rotation`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 425: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 423:1 (5581..5603): public record P3Rotation needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Tensor": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Tensor`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 428: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 427:1 (5625..5645): public record P3Tensor needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Axes": {
       "kind": "sum",
@@ -73,57 +73,57 @@
     "P3Spin": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Spin`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 438: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 437:1 (5716..5734): public record P3Spin needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3FreeSpin": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3FreeSpin`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 446: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 445:1 (5818..5840): public record P3FreeSpin needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Turn": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Turn`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 453: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 452:1 (5908..5926): public record P3Turn needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3VolumeMoment": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..40): module `fields` does not export public symbol `P3VolumeMoment`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 459: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 457:1 (5967..5993): public record P3VolumeMoment needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Mass": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Mass`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 463: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 462:1 (6034..6052): public record P3Mass needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3MassProperties": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..42): module `fields` does not export public symbol `P3MassProperties`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 468: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 467:1 (6095..6123): public record P3MassProperties needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Body": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Body`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 476: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 474:1 (6305..6323): public record P3Body needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Box": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Box`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 501: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 500:1 (6698..6715): public record P3Box needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Hull": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Hull`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 505: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 504:1 (6733..6751): public record P3Hull needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Mesh": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Mesh`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 513: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 512:1 (6848..6866): public record P3Mesh needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Shapes": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Shapes`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 527: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): missing type `P3Span` required by import from `expose`"
     },
     "P3Kind": {
       "kind": "sum",
@@ -133,67 +133,67 @@
     "P3Geometry": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3Geometry`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 538: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 537:1 (7170..7192): public record P3Geometry needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Part": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Part`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 548: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 547:1 (7284..7302): public record P3Part needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Witness": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Witness`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 552: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 551:1 (7334..7355): public record P3Witness needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Patch": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Patch`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 558: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 557:1 (7387..7406): public record P3Patch needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3GeoScratch": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..38): module `fields` does not export public symbol `P3GeoScratch`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 569: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 568:1 (7530..7554): public record P3GeoScratch needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Proxy": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Proxy`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 584: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 582:1 (7744..7763): public record P3Proxy needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Derived": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Derived`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 595: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): missing type `P3Span` required by import from `expose`"
     },
     "P3BodyVel": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3BodyVel`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 614: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 613:1 (8220..8241): public record P3BodyVel needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3BodyPose": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3BodyPose`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 618: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 617:1 (8260..8282): public record P3BodyPose needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Roll": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Roll`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 623: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 621:1 (8302..8320): public record P3Roll needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Row": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Row`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 627: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 626:1 (8416..8433): public record P3Row needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3RowPoints": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..37): module `fields` does not export public symbol `P3RowPoints`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 649: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 647:1 (8702..8725): public record P3RowPoints needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Group": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Group`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 654: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): missing type `P3Span` required by import from `expose`"
     },
     "P3Op": {
       "kind": "sum",
@@ -203,7 +203,7 @@
     "P3Sweep": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Sweep`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 669: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 668:1 (8925..8944): public record P3Sweep needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Event": {
       "kind": "sum",
@@ -213,27 +213,27 @@
     "P3Hit": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Hit`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 681: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 680:1 (9044..9061): public record P3Hit needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Flight": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Flight`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 691: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 689:1 (9133..9153): public record P3Flight needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Drift": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Drift`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 703: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): missing type `P3Span` required by import from `expose`"
     },
     "P3Solver": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Solver`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 715: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 714:1 (9520..9540): public record P3Solver needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3ToolReport": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..38): module `fields` does not export public symbol `P3ToolReport`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 735: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 734:1 (9829..9853): public record P3ToolReport needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     },
     "P3Kernel": {
       "kind": "sum",
@@ -243,7 +243,7 @@
     "P3Physics": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Physics`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 751: public record fields require a fixed-width integer, f32 or f64"
+      "public_probe": "expose.lsrk:   [LSR0203] Error line 746:1 (9991..10012): public record P3Physics needs a nonempty Copy layout with fixed-width numbers, bool or public record fields"
     }
   }
 }

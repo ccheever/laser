@@ -1,0 +1,62 @@
+// Sites 0 and 1 sync renamed targets and timestamp under trust.
+// Site 2 syncs the trust entry under the origin. Sites 3 and 4
+// sync a witness and a root after replacement or exposure.
+pub record XtcSync:
+	site: u32
+	pending: u32
+	ticket: u64
+	observed: bool
+	failed: u32
+
+sum XtcSyncSite:
+	Stage
+	Origin
+	Witness
+	Root
+
+fn xtc_sync_site(site: u32) -> XtcSyncSite:
+	if site<2: return XtcSyncSite.Stage
+	if site==2: return XtcSyncSite.Origin
+	if site==3: return XtcSyncSite.Witness
+	return XtcSyncSite.Root
+
+fn xtc_sync_request(site: u32) -> u32:
+	match xtc_sync_site(site):
+		XtcSyncSite.Stage: return 4
+		XtcSyncSite.Origin: return 6
+		XtcSyncSite.Witness: return 13
+		XtcSyncSite.Root: return 15
+
+pub fn xtc_sync_open(site: u32, ticket: u64, observed: bool) -> XtcSync:
+	requires site<5
+	facets no_gc, fuel
+	return XtcSync(site:,pending: xtc_sync_request(site),ticket:,observed:,failed: 0)
+
+fn xtc_sync_observed(site: u32) -> u32:
+	match xtc_sync_site(site):
+		XtcSyncSite.Stage: return 5
+		XtcSyncSite.Origin: return 7
+		XtcSyncSite.Witness: return 14
+		XtcSyncSite.Root: return 16
+
+fn xtc_sync_linear(site: u32) -> u32:
+	if site==2: return 8
+	return 0
+
+// A failed sync must never dispatch a success hook. Preserve the failed
+// operation for forward recovery and consume the matching ticket once.
+fn xtc_sync_apply(edit row: XtcSync, op: u32, ticket: u64, ok: bool, after: fn(u32) -> u32) -> u32:
+	facets no_gc, fuel
+	if row.pending==0 or row.pending!=op or row.ticket!=ticket: return 255
+	row.pending=0
+	if not ok:
+		row.failed=op
+		return 0
+	return after(row.site)
+
+pub fn xtc_sync_complete(edit row: XtcSync, op: u32, ticket: u64, ok: bool) -> u32:
+	requires row.site<5
+	facets no_gc, fuel
+	if row.observed:
+		return xtc_sync_apply(edit row:,op:,ticket:,ok:,after: xtc_sync_observed)
+	return xtc_sync_apply(edit row:,op:,ticket:,ok:,after: xtc_sync_linear)

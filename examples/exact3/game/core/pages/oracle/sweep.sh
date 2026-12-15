@@ -7,7 +7,9 @@ shift
 mkdir -p "$dest"
 status=0
 for section in "$@"; do
-    export PAGES_PROJECTION=0
+    export PAGES_PROJECTION=0 PAGES_CELLS=0 PAGES_KEYS=0
+    if [[ $section == cells ]]; then export PAGES_CELLS=1; fi
+    if [[ $section == keycells ]]; then export PAGES_KEYS=1; fi
     file="$section.lsrk"
     if [[ $section == store ]]; then
         export PAGES_PROJECTION=1

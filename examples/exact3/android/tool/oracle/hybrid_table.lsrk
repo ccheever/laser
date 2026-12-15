@@ -57,6 +57,8 @@ pub fn test_hybrid_abi_edges() -> bool:
 	if at_package(s: b"  a.b ",edit dst: dst.as_mut_slice().take_mut(3))!=3 or dst[0]!=97 or dst[1]!=46 or dst[2]!=98: return false
 	if at_package(s: b"  a.b ",edit dst: dst.as_mut_slice().take_mut(2))!= -2: return false
 	if at_package(s: b"   ",edit dst: dst.as_mut_slice())!= -1: return false
+	// Text that is not UTF-8 (at_trim reports start 3, end 0) is refused.
+	if at_package(s: b"a.\xff",edit dst: dst.as_mut_slice())!= -1: return false
 	var opts: FixedArray[u32,10]=fixed_new()
 	var starts: FixedArray[u32,4]=fixed_new()
 	starts[1]=3
@@ -74,7 +76,11 @@ pub fn test_hybrid_abi_edges() -> bool:
 	let one=b"\x01\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00z"
 	if at_vectors(bytes: one,edit slots: slots.as_mut_slice().take_mut(2),edit detail: detail.as_mut_slice())!=0: return false
 	if at_vectors(bytes: one,edit slots: slots.as_mut_slice().take_mut(1),edit detail: detail.as_mut_slice())!=8: return false
-	return at_vectors(bytes: one,edit slots: slots.as_mut_slice(),edit detail: detail.as_mut_slice().take_mut(1))==8
+	if at_vectors(bytes: one,edit slots: slots.as_mut_slice(),edit detail: detail.as_mut_slice().take_mut(1))!=8: return false
+	// One record long enough for three: slots are sized by the count, not by
+	// the byte length.
+	let long=b"\x01\x00\x00\x00\x07\x00\x00\x00\x1e\x00\x00\x00zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+	return at_vectors(bytes: long,edit slots: slots.as_mut_slice().take_mut(2),edit detail: detail.as_mut_slice())==0
 
 // Text that is not UTF-8 cannot come from Rust's &str; K refuses it.
 pub fn test_world_abi_edges() -> bool:

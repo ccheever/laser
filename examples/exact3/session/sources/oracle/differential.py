@@ -27,9 +27,16 @@ def compare(run,tree,target,dest):
         if match[1] not in used:
             return match[0]
         entries.append(match[1])
-        return (match[0]+f"\n    if crate::SKIP.load(crate::Ordering::SeqCst)=={len(entries)}"
-                ' { eprintln!("omitted {}",stringify!('+match[1]+')); return Ok(Default::default()); }')
-    lib=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<.*?> \{",inject,
+        head=match[0].split("\n",1)[0]
+        body=match[0][len(head):]
+        assert "    Ok(out_ret)" in body
+        alternate="!out_ret" if "Result<bool," in head else "if out_ret==0 {1} else {0}"
+        after=(f"    if crate::SKIP.load(crate::Ordering::SeqCst)==1000+{len(entries)}"
+                ' { eprintln!("replaced {}",stringify!('+match[1]+')); return Ok('+alternate+'); }')
+        return (head+f"\n    if crate::SKIP.load(crate::Ordering::SeqCst)=={len(entries)}"
+                ' { eprintln!("omitted {}",stringify!('+match[1]+')); return Ok(Default::default()); }'
+                +body.replace("    Ok(out_ret)",after+"\n    Ok(out_ret)"))
+    lib=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<.*?> \{[\s\S]*?^}",inject,
                (dest/"sources.rs").read_text(),flags=re.M)
     assert set(entries)==used and entries
     lib+=f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n"
@@ -45,5 +52,6 @@ def compare(run,tree,target,dest):
     results=json.loads(output[0])
     assert results["iterations"]>=1_000_000 and 0<results["stale"]<results["iterations"]
     results["adapter_skips_rejected"]=output[1:]
+    results["adapter_replacements_rejected"]=output[1:]
     print(results,flush=True)
     return results

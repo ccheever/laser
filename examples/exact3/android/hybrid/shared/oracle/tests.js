@@ -1,0 +1,38 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const code = new WebAssembly.Module(fs.readFileSync("cases.wasm"));
+assert.deepEqual(WebAssembly.Module.imports(code), []);
+const instance = new WebAssembly.Instance(code).exports;
+const slot = instance.memory.grow(1) * 65536;
+const bytes = new Uint8Array(instance.memory.buffer);
+let count = 0;
+for (const [name, run] of Object.entries(instance)) {
+  if (!name.startsWith("laser_test_ah_")) continue;
+  bytes[slot] = 0;
+  assert.equal(run(slot), 0, name);
+  assert.equal(bytes[slot], 1, name);
+  count++;
+}
+if (instance.laser_ah_live_reset !== undefined) {
+  const view = new DataView(instance.memory.buffer);
+  for (const i of [8,16,24]) {
+    view.setUint32(slot+i, slot+32+i, true);
+    view.setUint32(slot+i+4, 0, true);
+  }
+  // Empty index with no destination storage. K does not permit a
+  // zero-length FixedArray, so exercise the exact empty loan here.
+  view.setUint32(slot+32, slot+96, true);
+  view.setUint32(slot+36, 1, true);
+  view.setUint32(slot+96, 0, true);
+  view.setBigUint64(slot, 3n, true);
+  assert.equal(instance.laser_ah_live_index(slot+32, slot+8, slot+16, slot+24, slot), 0);
+  assert.equal(view.getBigUint64(slot, true), 0n);
+  bytes[slot] = 1;
+  assert.equal(instance.laser_ah_live_reset(slot + 8, slot), 0);
+  assert.equal(bytes[slot], 0);
+  bytes[slot] = 1;
+  assert.equal(instance.laser_ah_live_publish(slot + 8, slot + 16, slot + 24, slot), 0);
+  assert.equal(bytes[slot], 0);
+}
+assert.ok(count > 0);
+console.log(count);

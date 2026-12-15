@@ -151,7 +151,9 @@ def integration(stock_answers):
             missing = set(required.read_text().split()) - tests
             assert not missing, missing
     bypass = audit.bypass(tmp, expected, stock_answers)
-    return dict(claimed=False, dependents=dependents, stock=len(stock), adapter=len(adapted),
+    import ownership
+    helpers=ownership.helpers(tmp,target,cargo,run)
+    return dict(claimed=False, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 
@@ -188,6 +190,8 @@ if mode == "record":
 assert answers == vectors.read_text(), "oracle drift"
 
 data["groups"] = groups.joined(run, tmp, laser, production(), root)
+run("bash", "-c", 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . "$0"', "./shared/check.sh")
+data["shared"]=json.loads(read("shared/evidence.json"))["suites"]
 replay = test(answers)
 wasm = tmp / "tui.wasm"
 run(laser, "build", tmp / "cases.lsrk", "--release", "--lean", "--target=wasm32", "-o", wasm)

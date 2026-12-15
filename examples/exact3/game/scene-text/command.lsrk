@@ -155,3 +155,24 @@ pub fn st_lease(last, flags, status: u32) -> u32:
 	if last==5: return 6
 	if last==6: return 8
 	return 10
+
+// Directory requests: 1 open, 2 next entry, 3 read UTF-8. Terminals
+// 0 complete, 4 directory error, 5 injected entry error, 6 file error.
+// An entry name is one OS component. A leading dot alone is not a stem.
+@export_abi
+pub fn st_directory(last, status: u32, name: Slice[u8], inject: bool) -> u32:
+	if last==0 and status==0: return 1
+	if last==1 or last==3:
+		if status==1: return 2
+		if status==2:
+			if last==1: return 4
+			return 6
+	if last==2:
+		if status==2: return 4
+		if status==3:
+			if inject: return 5
+			return 0
+		if status==1:
+			if name.len>6 and name.eq_at(name.len-6,b".scene"): return 3
+			return 2
+	return 7

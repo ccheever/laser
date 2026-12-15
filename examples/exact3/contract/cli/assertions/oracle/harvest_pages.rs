@@ -186,3 +186,23 @@ fn selection_vectors() {
         println!("selection\t{}\t{}\t{}\t{}",hex(names.as_bytes()),bytes(&fields),bytes(&answer),answer.len());
     }
 }
+
+fn lease_vectors(){
+    let mut cases=values();
+    cases.push(Value::list(vec![Value::str(""),Value::str("é"),Value::Unit,Value::str("a\0b"),
+                                Value::some(Value::str("n")),Value::str("π")]));
+    for v in cases {
+        let wire=prefix(&v);
+        let mut spans=Vec::new();
+        let count=if let Value::List(items)=v {
+            let mut at=5u64;
+            for x in items.iter() {
+                let range=x.as_str().map_or(0,|s| ((at+5)<<32)|s.len() as u64);
+                spans.extend_from_slice(&range.to_le_bytes());
+                at+=prefix(x).len() as u64;
+            }
+            items.len() as i64
+        } else {-2};
+        println!("lease\t{}\t{}\t{count}",hex(&wire),hex(&spans));
+    }
+}

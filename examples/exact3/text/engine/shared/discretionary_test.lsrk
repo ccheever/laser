@@ -1,0 +1,18 @@
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
+
+@export_abi
+fn test_te_discretionary() -> bool:
+	var rows: Arena[TeDiscretionary]=arena_new(0)
+	if te_hyphen_add(edit rows:, cell: 1, end: 1, width: 0.0, glyphs: 0, following: 0): return false
+	if not te_hyphen_add(edit rows:, cell: 2, end: 5, width: 1.5, glyphs: 4, following: 1): return false
+	if te_hyphen_add(edit rows:, cell: 1, end: 4, width: 0.0, glyphs: 2, following: 0): return false
+	if not te_hyphen_add(edit rows:, cell: 5, end: 6, width: 3.0, glyphs: 7, following: 3): return false
+	if te_hyphen_find(rows:, start: 2, end: 3, count: 6)!=2: return false
+	if te_hyphen_find(rows:, start: 2, end: 4, count: 6)!=0: return false
+	if te_hyphen_find(rows:, start: 3, end: 5, count: 6)!=2: return false
+	if te_hyphen_find(rows:, start: 0, end: 5, count: 6)!=0: return false
+	if te_hyphen_find(rows:, start: 0, end: 6, count: 7)!=2: return false
+	if te_hyphen_find(rows:, start: 0, end: 7, count: 7)!=2: return false
+	if rows.len<2: return false
+	if rows.at(1).glyphs!=7 or rows.at(0).width!=1.5 or rows.at(1).following!=3: return false
+	return te_hyphen_find(rows:, start: 5, end: 6, count: 6)==1

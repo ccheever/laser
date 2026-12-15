@@ -1,0 +1,24 @@
+from "functions.lsrk" import ClFunctionEntry, cl_fn_add, cl_fn_find
+
+@export_abi
+pub fn cl_fn_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  var declaration: u32=0
+  var body: u32=0
+  if op==0: declaration=value
+  if op==1: body=value
+  return cl_fn_add(edit rows:, generation: 0, names: b"x", start: 0, length: 1, declaration:, body:, shared_body: 0, edit slots: slots.as_mut_slice())==0
+
+@export_abi
+pub fn cl_fn_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  var slots: FixedArray[u64,4]=fixed_new()
+  let names=b"ab"
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 0, length: 1, declaration: 41, body: 1, shared_body: 2, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 1, length: 1, declaration: 42, body: 3, shared_body: 4, edit slots: slots.as_mut_slice())!=4294967295: return false
+  if rows.len!=1 or rows.at(0).first_decl!=41: return false
+  if cl_fn_find(rows:, generation: 0, names:, start: 1, length: 1, edit slots: slots.as_mut_slice())!=4294967295: return false
+  return cl_fn_find(rows:, generation: 0, names:, start: 0, length: 1, edit slots: slots.as_mut_slice())==0

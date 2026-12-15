@@ -1,0 +1,43 @@
+from "fields.lsrk" import vector_RecordHeader, vector_PaintRow
+
+@export_abi
+fn vector_pack_record(header: vector_RecordHeader,box_words: Slice[u32],label: Slice[u8],nodes: Slice[u32],rows: Slice[vector_PaintRow],edit dst: Slice[u32]) -> u32:
+	requires box_words.len==4 and dst.len>=4
+	facets no_gc, fuel
+	dst[0]=header.has_box+2*header.slice_mode+4*header.has_label
+	dst[1]=0
+	if header.fit!=0: dst[1]=1+header.x+3*header.y
+	dst[2]=header.nodes
+	dst[3]=rows.len
+	var pos=4
+	if header.has_box!=0:
+		if dst.len-pos<4: return 0
+		for j in 0..<4:
+			dst[pos+j]=box_words[j]
+		pos+=4
+	if header.has_label!=0:
+		if label.len>=dst.len-pos: return 0
+		dst[pos]=label.len
+		pos+=1
+		for j in 0..<label.len:
+			dst[pos+j]=as_u32(label[j])
+		pos+=label.len
+	if nodes.len>dst.len-pos: return 0
+	for i in 0..<nodes.len:
+		dst[pos+i]=nodes[i]
+	pos+=nodes.len
+	if rows.len>(dst.len-pos)/2: return 0
+	for j in 0..<rows.len:
+		dst[pos]=rows[j].site
+		dst[pos+1]=rows[j].what
+		pos+=2
+	return pos
+
+// The buffer contains the complete encoding or its diagnostic.
+@export_abi
+fn vector_encode_record(r: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let result=vector_try_encode(r:,edit dst:)
+	if as_u32(result)==0: return result
+	let size=vector_encode_error(result:,edit dst:)
+	return (as_u64(size)<<32)|as_u64(as_u32(result))

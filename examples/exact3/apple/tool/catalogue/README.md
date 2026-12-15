@@ -55,4 +55,64 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The harness has 32 Rust reference lines, 31 Rust adapter lines and 183 Python and shell lines.
+The harness has 240 Rust reference lines, 155 Rust adapter lines and 587 Python and shell lines.
+
+## Cargo arguments
+
+at_catalogue_arguments takes raw argument bytes and a nondecreasing
+offset array from zero to the input length. The caller owns both loans.
+The result begins with the index of the first separator or argument
+count, then the value indices for package, target and target directory.
+A missing value has index 0xffffffff. Every subsequent word pair is a
+half-open configuration range in the raw bytes.
+
+at_catalogue_archive_path also takes a workspace byte loan and a flag
+selecting directory only. Byte zero carries success (0) or an internal
+failure (4). The remaining bytes hold the Unix path or error. No NUL
+terminator is included. Both exports return zero for invalid spans, a
+negative required size on short storage and a positive count on success.
+Counts are in output words for arguments and bytes for paths. The caller
+discards an incomplete prefix before retrying.
+
+## Cache entries
+
+at_store_check accepts the entry key, record and archive read statuses
+and the record and digest bytes. Status 0 is pending, 1 success, 2 not
+found and 3 other error. It returns 0 for a miss, 1 to read the record,
+2 to hash the archive, 3 for a hit and 4 to return the original I/O error.
+
+at_store_digest borrows 11 private words, a 64-byte tail and a destination
+of 64 bytes. Initialize with operation 0 and no chunk. Operation 1 consumes
+1 through 131072 bytes. Operation 2 takes no bytes and writes the final
+lowercase hex digest. A return of 1 requests more data, 2 publishes the
+digest and 0 refuses a malformed call. The caller discards the work area
+on read failure. at_store_build_lock publishes the two-byte builder stripe
+path. A negative result requests that many bytes with the sign reversed.
+
+For each live directory entry call at_store_stat before requesting metadata.
+Zero skips the name, 1 requests archive metadata, 2 requests the entry's
+modification time, 3 admits the row, 4 admits it with zero bytes and 5
+propagates the I/O error. Only 64-byte ASCII hexadecimal names accepted by
+at_store_entry_key reach the ordering step. Use one row per directory name.
+Pass Unix seconds as two's complement u64, subsecond nanoseconds and byte
+sizes. at_store_prune receives these columns, concatenated names, incoming
+bytes, the budget and four disjoint scratch slices of one element per row.
+It returns -1 on shape error. Only the indicated prefix of slots is public.
+Remove those indices in order under the original lock. Stop on any error.
+
+## Store initialization
+
+Use the single-row operations from [the shared module](../shared/store_rows.lsrk)
+for a store handle. The machine lookup takes a 20-word job. Words 9 through
+16 carry the request. The last three carry the root handle, byte budget and
+disabled flag. Echo generation, sequence, operation and handle on completion,
+then the presence bit, zero error, zero data and byte count. Keep the raw
+Unix bytes alive across calls. A negative return requests more space and
+does not consume the completion. Operation 24 reads an environment variable.
+A terminal byte of 0 introduces an absolute path and 4 introduces the error.
+
+The checker compares all 36 environment traces, including empty values
+and non-UTF-8 paths. One copy of the Rust method uses the host platform.
+The other inverts only the platform constant. It does not exercise a
+second operating system. The check runs the full arena API separately
+because the large streamed digest fixture needs a custom Wasm stack.

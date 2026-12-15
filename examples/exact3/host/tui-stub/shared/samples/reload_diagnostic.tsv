@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+reload_diagnostic.lsrk	11	1	rows.push(item)	true	refused
+reload_diagnostic.lsrk	11	1	rows.push(item)	false	refused
+reload_diagnostic.lsrk	12	3	0xffffffff	0x100000000	refused
+reload_diagnostic.lsrk	12	3	0xffffffff	0xfffffffe	refused
+reload_diagnostic.lsrk	17	1	i!=0	false	refused
+reload_diagnostic.lsrk	17	1	!=	==	refused
+reload_diagnostic.lsrk	17	3	0	1	refused
+reload_diagnostic.lsrk	18	3	1	0	refused
+reload_diagnostic.lsrk	18	3	1	2	refused
+reload_diagnostic.lsrk	20	1	r.owner==owner and r.token==token	false	refused
+reload_diagnostic.lsrk	20	1	==	!=	refused
+reload_diagnostic.lsrk	20	1	r.owner==owner and r.token==token	true	refused
+reload_diagnostic.lsrk	20	1	and	or	refused
+reload_diagnostic.lsrk	20	1	==	!=	refused
+reload_diagnostic.lsrk	21	3	0xffffffff	0xfffffffe	refused
+reload_diagnostic.lsrk	21	3	0xffffffff	0x100000000	refused
+reload_diagnostic.lsrk	24	1	<	<=	SURVIVED
+reload_diagnostic.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	true	refused
+reload_diagnostic.lsrk	26	1	false	true	refused
+reload_diagnostic.lsrk	26	1	!=	==	refused
+reload_diagnostic.lsrk	26	1	or	and	refused
+reload_diagnostic.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	false	refused
+reload_diagnostic.lsrk	26	1	!=	==	refused
+reload_diagnostic.lsrk	28	1	true	false	refused

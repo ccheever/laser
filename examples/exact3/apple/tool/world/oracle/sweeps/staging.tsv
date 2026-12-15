@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+staging.lsrk	17	1	==	!=	refused	13	if phase==4:
+staging.lsrk	33	1	or	and	refused	12	if next==1 or (next>=8 and next<=10): op=4
+staging.lsrk	36	1	or	and	refused	12	if next==6 or next==7: op=13
+staging.lsrk	111	1	j[6]>as_u64(members.len)	true	refused	12	if j[6]>as_u64(members.len): return -4294967296
