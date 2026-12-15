@@ -20,7 +20,7 @@ def run(rung, *cmd, cwd=work, **kwargs):
     if rung:
         step = dict(command=label, exit=p.returncode)
         evidence["rungs"][str(rung)].append(step)
-        m = re.search(r'(\d+)/(\d+) sites', log)
+        m = re.search(r'(\d+)/(\d+) CheckIr sites', log)
         if m:
             step.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     if p.returncode:
@@ -36,27 +36,21 @@ def harvest():
               "-p","exact-core-plan","--message-format=json", cwd=tree, env=env)
     items = [json.loads(line) for line in raw.splitlines()]
     libs = [Path(f) for i in items for f in i.get("filenames",[]) if f.endswith((".rlib",".so",".dylib"))]
-    modules = ["exact_core_plan", "exact_plan"]
+    modules = ["exact_core_plan", "exact_plan", "exact_core", "exact_schema", "exact_core_data", "exact_core_eval"]
     args = sorted({f"-Ldependency={f.parent}" for f in libs})
     for name in modules:
         lib, = [f for f in libs if f.stem.split("-")[0]=="lib"+name]
         args.extend(["--extern",f"{name}={lib}"])
     env["OUT_DIR"], = [i["out_dir"] for i in items if "out_dir" in i and "exact-core-plan" in i["package_id"]]
     src = (root/"oracle/harvest.rs").read_text().replace('"src/',f'"{tree}/engine/core-plan/src/')
+    src = src.replace('"tests/',f'"{tree}/engine/core-plan/tests/')
     (work/"harvest.rs").write_text(src)
     run(2,"rustc","--edition=2021",*args,"harvest.rs","-o","harvest",env=env)
     return run(2,"./harvest")
 
-def join():
-    return (root/"../types.lsrk").read_text()+"\n"+(root/"catalog.lsrk").read_text().split("\n",1)[1]
+from join import join
 
-def tests(data):
-    code = "\npub fn test_cp_catalogue_hosts() -> bool:\n"
-    for row in data.splitlines():
-        op, h, c, want = row.split()
-        assert op=="viewport"
-        code += f"\tif cp_catalogue_uikit_viewport(host: {h}, column: {c})!={want}: return false\n"
-    return code+"\treturn true\n"
+from replay import tests
 
 def main(mode):
     vectors = root/"oracle/vectors.tsv"
@@ -67,11 +61,11 @@ def main(mode):
     evidence["exact3"]=os.environ.get("EXACT3_PIN") or run(None,"git","rev-parse","HEAD",cwd=os.environ["RUST_TREE"]).strip()
     evidence["compiler"]=os.environ.get("LASER_PIN") or (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
     data = vectors.read_text()
-    assert harvest()==data, "reference vectors changed"
+    if mode!="replay": assert harvest()==data, "reference vectors changed"
     shutil.copy(root/"../types.lsrk",work)
     shutil.copy(root/"catalog.lsrk",work)
     run(1,laser,"check","catalog.lsrk")
-    src=join()
+    src=join("../types.lsrk")
     (work/"catalogue.lsrk").write_text(src)
     run(1,laser,"build","catalogue.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libcatalogue.a")
     (work/"tests.lsrk").write_text(src+tests(data))

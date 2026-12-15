@@ -8,4 +8,3 @@ fn snapshot_name<'a>(rows:impl Iterator<Item=(bool,&'a str)>,name:&str,roots:boo
     let id=snapshot_abi::snapshot::ce_snapshot_named(&data,&names,name.as_bytes(),roots).unwrap();
     Some(id.checked_sub(1)? as usize)
 }
-

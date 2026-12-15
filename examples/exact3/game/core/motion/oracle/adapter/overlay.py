@@ -13,7 +13,12 @@ with (core/'sample_adapter.rs').open('w') as stream:
     assert len(functions)==8
     for name,args,ret in functions:
         vals=','.join(arg.split(':')[0] for arg in args.split(','))
-        print(f'pub fn {name}({args})->{ret}{{ crate::motion::gc_sampling_{name}({vals}).unwrap() }}',file=stream)
+        gate = {
+            'exact_track_past': 'accept_past(tick_hi,start_hi)',
+            'exact_track_fraction': 'accept_fraction(tick_lo,tick_hi,phase,start_lo,start_hi,start_phase,ticks)'
+        }.get(name)
+        guard = f'assert!(crate::motion::gc_sampling_{gate}.unwrap(), "attempt to subtract with overflow");' if gate else ''
+        print(f'pub fn {name}({args})->{ret}{{ {guard} crate::motion::gc_sampling_{name}({vals}).unwrap() }}',file=stream)
 lib=core/'lib.rs'
 lib.write_text(lib.read_text().replace('pub mod sampling;', '#[path="sample_adapter.rs"]\npub mod sampling;')+'''
 #[allow(unsafe_code,unused_imports,dead_code)]

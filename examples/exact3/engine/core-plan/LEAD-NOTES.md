@@ -142,3 +142,54 @@ A scratch build of the unmodified links/oracle/public.rs with
 using the Cargo artifact paths succeeded. It emitted 179 rows, 94
 additional rows followed by the previous 85 unchanged. This diagnostic
 does not replace the default gate.
+
+## Integration at 57ddbe47c
+
+### bytecode
+
+Accepted the projected reader in vendor/selected.lsrk and the
+manifest. The parent supplies ce_instruction, CE_BAD, CE_SPACE,
+CE_WIDTH, base_scalar and base_validate. The projection now supplies
+base_compare, plan_read_code and its prerequisites. Keep the
+standalone projection check against the group snapshot.
+
+### links
+
+Accepted the manifest and the local catalogue snapshot. The parent
+uses the manifest for fields and number, clocks for integral and
+supplies whitespace and UTF-8 once. No schema change. The group
+now has the three Rust dependencies and the columns replay.
+
+### display
+
+Keep the imported layout and radix files in the manifest. The lead
+removed the duplicate selections. The combined library verified
+2,392 of 5,016 sites and both native owners linked with it.
+No shared record changes requested in this merge.
+
+## window_cases
+
+Ready to start with the compact band in state/list/revealed_tests.rs
+around line 343. The original loop varies the mounted slot count from
+38 to 30 and uses eight offsets. Capture the actual index inputs,
+including measured row 100, and replay the compact windows through ops
+33–34. See index/README.md and oracle/adapter/index.rs. The surrounding
+row_window and feedback calls still need the windows group.
+
+## display_cases
+
+Ready to start with the rejected and accepted plans in bound_display.rs.
+See display/oracle/integration.py for the observer and the overlay.
+Keep the original plan mutations and the assertions about missing
+links. The K scope, block and guard routines are available now.
+
+## hello_cases
+
+Ready to start with grid_columns.rs and selection.rs. Reuse the
+display group’s entry point and projections for template and selection
+checks. Link behavior and mounted layout remain separate observations.
+
+All test groups should keep their cases and replay under their own
+directory. Leave production fragments in the implementing group.
+Report partial progress in research, and mark a file replayed only
+when every case's inputs execute against K.

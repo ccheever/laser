@@ -20,6 +20,17 @@ def select(code, tests):
         pending.extend(set(re.findall(r"\b\w+\b",names[n])) & names.keys() - keep)
     return "".join(unit for key,unit in names.items() if key in keep)
 seeds = [
+    ("malformed_control","attrs.len%3!=0","false","invalid_control_rows"),
+    ("short_output","if n>=order.len: return CS_NONE","if n>=order.len: return 0","metadata_limits"),
+    ("app_count","left>1 or right>1","left>1 and right>1","metadata_limits"),
+    ("empty_key","mid<start or end<mid","mid<=start or end<mid","empty_key"),
+    ("mark","if site.len<5 or cs_expr_expression_id","if site.len<5 and cs_expr_expression_id","span"),
+    ("wide_cell","if value>4294967295: return CS_NONE","if value>4294967295: return 0","descriptor_limits"),
+    ("range_count","if id>=t.ranges or id>=kinds.len","if id>t.ranges or id>=kinds.len","range_capacity"),
+    ("u16","if kind==1: return id<=65535","if kind==1: return id<65535","scalar_limits"),
+    ("byte","if kind==3: return id<=255","if kind==3: return id<255","scalar_limits"),
+    ("transfer_header","program.len%3!=0 or lengths.len<5","program.len%3!=0 and lengths.len<5","transfer_limits"),
+    ("arm_order","if body>=arm: return CS_NONE","if body>arm: return CS_NONE","earlier_arm"),
     ("visitor","if shape.start==CS_NONE: return CS_NONE","if shape.start!=CS_NONE: return CS_NONE","word_visitor"),
     ("edges","if v>=4294967295: return false","if v>4294967295: return false","rebase_lists"),
     ("effects","if tag==10 and call==CS_NONE","if tag==10","@cs_tree_test_ast"),

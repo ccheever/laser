@@ -130,3 +130,7 @@ faults.extend([
     (['gc_content_string'],'not raw and not gd_utf8(bytes)','false',427),
     (['gc_content_node_equal'],'a.len<10','a.len<=10',427),
 ])
+faults.extend([
+    (['gc_registration_computed'],'if plan.len<6:', 'if plan.len<=6:',429),
+    (['gc_registration_supplied'],'plan[2]=1','plan[2]=0',429),
+])

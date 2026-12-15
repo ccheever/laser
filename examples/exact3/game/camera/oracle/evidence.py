@@ -1,0 +1,15 @@
+import json, os, platform, subprocess
+from pathlib import Path
+w=Path(os.environ['TMPDIR'])
+def verify(target):
+    x=json.loads((w/(target+'.json')).read_text())
+    assert x['ok'] and x['lean_certify_ok'] and x['verification_mode']=='lean4'
+    n=x['lean_approved_sites']
+    return dict(approved=n,residual=x['lean_total_sites']-n)
+data=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
+    rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+    rung1=dict(command='laser verify --lean --target=TARGET --json and laser build --lean --release',
+        native64=verify('native64'),wasm32=verify('wasm32')),
+    rung2=dict(command='cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test',
+        vectors=len((w/'rect.tsv').read_text().splitlines()),tests=1,mutants_refused=1))
+Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

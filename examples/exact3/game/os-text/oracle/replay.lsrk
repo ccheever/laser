@@ -111,6 +111,8 @@ fn replay_got_shape(data: Slice[u8]) -> bool:
 		let text=row.tail(20)
 		let raw=text.tail(size)
 		let want=raw.tail(len)
+		let space=got_shape_space(text: text.take(size), raw: raw.take(len))
+		if space<5+10*want.read_u32_le(12) or space>5+10*(size+len): return false
 		let n=got_shape(text: text.take(size), raw: raw.take(len), bits: row.read_u32_le(8), color: row.read_u32_le(12), deco: row.read_u32_le(16), edit dst: dst.as_mut_slice())
 		if n!=5+10*want.read_u32_le(12): return false
 		for j in 0..<n:
@@ -118,8 +120,39 @@ fn replay_got_shape(data: Slice[u8]) -> bool:
 		i+=20+size+len+4*n
 	return i==data.len
 
+fn got_session_probes() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u32,2]=fixed_new()
+	if got_inspect(s: s.as_slice(), field: 4)!=2564: return false
+	if got_install(edit s: s.as_mut_slice(), request: 0, apple: false, edit slots: slots.as_mut_slice())!=1: return false
+	if slots[0]!=0 or slots[1]!=0 or got_route(s.as_slice())!=1: return false
+	if got_install(edit s: s.as_mut_slice(), request: 0, apple: true, edit slots: slots.as_mut_slice())!=4: return false
+	if slots[0]!=0 or slots[1]!=2 or got_route(s.as_slice())!=4: return false
+	if got_inspect(s: s.as_slice(), field: 3)!=2: return false
+	if got_install(edit s: s.as_mut_slice(), request: 2, apple: true, edit slots: slots.as_mut_slice())!=2: return false
+	if slots[0]!=2 or slots[1]!=1 or got_route(s.as_slice())!=2: return false
+	if got_inspect(s: s.as_slice(), field: 3)!=0: return false
+	s[1]=7
+	s[2]=9
+	if got_inspect(s: s.as_slice(), field: 0)!=7 or got_inspect(s: s.as_slice(), field: 1)!=9: return false
+	if got_install(edit s: s.as_mut_slice(), request: 3, apple: false, edit slots: slots.as_mut_slice())!=3: return false
+	if slots[0]!=1 or slots[1]!=1 or got_route(s.as_slice())!=2: return false
+	if got_inspect(s: s.as_slice(), field: 2)!=3 or s[1]!=0 or s[2]!=0: return false
+	if got_install(edit s: s.as_mut_slice(), request: 1, apple: true, edit slots: slots.as_mut_slice())!=1: return false
+	if slots[0]!=1 or slots[1]!=0: return false
+	var doc: FixedArray[u32,5]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var src: FixedArray[u8,3]=fixed_new()
+	spans[0]=0xffffffff
+	spans[1]=1
+	spans[3]=0xffffffff
+	let y=got_doc_finish(edit doc: doc.as_mut_slice(), edit spans: spans.as_mut_slice(), edit source: src.as_mut_slice(), text: b"xyz", height: 0, gap: 0)
+	return y==0 and spans[0]==3 and spans[1]==3 and spans[2]==0 and spans[3]==3
+
 fn replay_got_cache(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not got_session_probes(): return false
 	var state: FixedArray[u64,2564]=fixed_new()
 	var pool: FixedArray[u8,1024]=fixed_new()
 	var hit: FixedArray[u32,2]=fixed_new()
@@ -200,23 +233,29 @@ fn got_document(data: Slice[u8]) -> u32:
 	let expected=data.tail(8)
 	var source: FixedArray[u8,128]=fixed_new()
 	var line: FixedArray[u32,512]=fixed_new()
-	var y: u32=0
-	var at: u32=0
+	var spans: FixedArray[u32,100]=fixed_new()
+	var doc: FixedArray[u32,5]=fixed_new()
 	var i=size+8
 	for j in 0..<4:
 		let row=data.tail(i)
 		let len=row.read_u32_le(0)
 		let text=row.tail(12)
-		if row.read_u32_le(8)!=y: return 0
+		if doc[0]!=j or not got_doc_next(edit doc: doc.as_mut_slice(), count: 4, bytes: len): return 0
+		if doc[4]!=doc[3]+len: return 0
 		let n=got_shape(text: text.take(len), raw: text.take(0), bits: row.read_u32_le(4), color: 0, deco: 0, edit dst: line.as_mut_slice())
 		if n==0: return 0
-		y=got_banner(edit line: line.as_mut_slice(), edit source: source.as_mut_slice(), at:, text: text.take(len), y:, gap:)
 		let glyphs=line[3]
 		for k in 0..<glyphs:
-			if line[13+10*k]!=text.read_u32_le(len+8*k) or line[14+10*k]!=text.read_u32_le(len+8*k+4): return 0
-		at+=len+1
+			spans[2*k]=line[13+10*k]
+			spans[2*k+1]=line[14+10*k]
+		let pairs=spans.as_mut_slice()
+		let y=got_doc_finish(edit doc: doc.as_mut_slice(), edit spans: pairs.take_mut(2*glyphs), edit source: source.as_mut_slice(), text: text.take(len), height: line[2], gap:)
+		if row.read_u32_le(8)!=y: return 0
+		for k in 0..<glyphs:
+			if pairs[2*k]!=text.read_u32_le(len+8*k) or pairs[2*k+1]!=text.read_u32_le(len+8*k+4): return 0
 		i+=12+len+glyphs*8
-	if at!=size+1 or not got_matches(a: source.as_slice(), b: expected, n: size): return 0
+	if got_doc_next(edit doc: doc.as_mut_slice(), count: 4, bytes: 0): return 0
+	if doc[1]!=size or not got_matches(a: source.as_slice(), b: expected, n: size): return 0
 	return i
 
 fn replay_got_banner(data: Slice[u8]) -> bool:

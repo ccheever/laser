@@ -1,0 +1,13 @@
+fn cs_ex_replay(words, text, answers: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 352]=fixed_new()
+  let n=answers.len*11
+  if n>352 or words.len!=n*4: return false
+  for i in 0..<n: a[i]=words.read_u32_le(i*4)
+  let all=a.as_slice()
+  let tokens=all.take(n)
+  for pos in 0..<answers.len:
+    for mode in 0..<5:
+      let bit=(as_u32(answers[pos])>>mode)&1
+      if cs_ex_look(mode:, pos:, tokens:, text:)!=(bit==1): return false
+  return true
