@@ -162,6 +162,9 @@ for status in ["-3","0","0.5","1","4294967294","4294967295","4294967296","500000
 for head in ['always','after clock','after "run"']:
     for line in ['writes none','only writes x','command run','expect state x == 1']:
         inputs.add(f'{head} "p":\n  {line}\n')
+# Only a leading colon opens a typed path parameter.
+for segment in ["docs:uint", ":docs:uint", "docs:", "docs::uint", "::uint", "a//b:bool"]:
+    inputs.add(f'routes App:\n  docs "/{segment}" Page\n')
 # The optional block colon is only consumed immediately before a line end.
 for tail in [":",": x",": 1",""]:
     inputs.add("component Bad"+tail+"\n  state live = 1\n")
