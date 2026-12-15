@@ -262,3 +262,12 @@ Import SesStartCounter(enabled, narrow, value) from
 for a 32-bit or 64-bit target. ses_counter_commit increments only on
 successful start and wraps at the selected width. ses_counter_read
 requires counting to be enabled.
+
+## Work slots
+
+Import SesWork from `types.lsrk` and SesWorkRecord(work, kind,
+started_ms, finished_ns, verdict, state) from `shared/work.lsrk`.
+ses_work_add follows admission order, with open kind 0 and verify
+kind 1. ses_work_finish records one verdict. ses_work_result returns
+it for a finish at or before the supplied monotonic deadline. A zero
+completion tick is valid.

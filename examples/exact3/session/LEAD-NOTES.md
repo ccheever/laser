@@ -531,3 +531,12 @@ ses_counter_commit and ses_counter_read from shared/start_counter.lsrk.
 Store a single cell per observer shared by all clones. Serialize updates
 under the host lock. Commit on a successful process start only.
 Use narrow on wasm32. The channel lifetime count is separate.
+
+## jobs
+
+For Work in handles.rs import SesWorkRecord, ses_work_add,
+ses_work_finish and ses_work_result from shared/work.lsrk with SesWork
+from types.lsrk. Allocate a row at the ticket from ses_handle_start.
+Keep the directory and metadata handles until close. The finish flag
+distinguishes an actual zero instant from a running worker. Use
+OpenVerdict from exact-session-api for the returned handle.
