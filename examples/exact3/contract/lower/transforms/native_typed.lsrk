@@ -1,3 +1,5 @@
+from "types.lsrk" import ClDeclaredView
+
 const CL_EVENT_MARKER: Slice[u8]=b"exact:event:"
 
 // Pack the trimmed half-open byte range. Caller has validated UTF-8.
@@ -398,3 +400,16 @@ pub fn cl_native_typed_view_event(data: Slice[u8], args, params: Slice[u32], tag
           pos=cl_put(edit dst:, pos:, part: b"\x60")
   if pos==CL_NONE: return 0xffffffffffffffff
   return (code<<32)|as_u64(pos)
+
+// Resolve the action in the job's borrowed root name table. The status
+// in the high word is the action input of cl_native_typed_view_event.
+// The low word selects the parameter vector and builder action.
+@export_abi
+pub fn cl_native_typed_action(data, name: Slice[u8], names: Slice[u32], ident: bool) -> u64:
+  facets no_gc, fuel
+  if not ident: return 0
+  let count=names.len/2
+  for i in 0..<count:
+    if cl_tx_match(data:, id: names[i*2], name:):
+      return 8589934592+as_u64(names[i*2+1])
+  return 4294967296

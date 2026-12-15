@@ -539,3 +539,34 @@ pub fn mapped_edges() {
         }
     }
 }
+
+// Freeze two plans from the public compiler for generated comparisons.
+pub fn generated_plans() {
+    let dir = std::path::PathBuf::from(std::env::var_os("FETCH_VECTORS").unwrap());
+    for (name, source) in [
+        ("rows", r#"type Item = {
+  id: number,
+  title: string,
+}
+source feed() -> Item[]:
+  url "https://example.com/items"
+  pointer "/items"
+component App:
+  resource items = feed() as shape Item[] else empty()
+  view:
+    text "items"
+"#),
+        ("load", r#"source load(id: string) -> string:
+  url "https://example.com/items/{id}"
+  header "X-Id" "{id}"
+  method "POST"
+  body json
+component App:
+  resource item = load("a") as shape string
+  view:
+    text item
+"#),
+    ] {
+        std::fs::write(dir.with_file_name(name), contract::compile(source).unwrap().encode()).unwrap();
+    }
+}

@@ -1,0 +1,183 @@
+pub fn test_ps_ordered() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 5]=fixed_new()
+	keys[0]=0xffffffffffffffff
+	keys[1]=5
+	keys[2]=5
+	keys[3]=0
+	keys[4]=7
+	var order: FixedArray[u32, 5]=fixed_new()
+	if ps_order(keys: keys.as_slice(), edit order: order.as_mut_slice())!=5: return false
+	if order[0]!=3 or order[1]!=1 or order[2]!=2 or order[3]!=4 or order[4]!=0: return false
+	var sorted: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5: sorted[i]=keys[order[i]]
+	if ps_lookup(keys: sorted.as_slice(), owner: 5)!=1: return false
+	if ps_lookup(keys: sorted.as_slice(), owner: 6)!=5: return false
+	if ps_lookup(keys: sorted.as_slice(), owner: 0xffffffffffffffff)!=4: return false
+	return ps_lookup(keys: sorted.as_slice().take(0), owner: 0)==0
+
+pub fn test_ps_route() -> bool:
+	if ps_kind(store: 1, input: 1, prior: 2)!=0 or ps_kind(store: 2, input: 2, prior: 0)!=0: return false
+	if ps_kind(store: 3, input: 3, prior: 2)!=6 or ps_kind(store: 3, input: 0, prior: 2)!=1: return false
+	if ps_kind(store: 1, input: 2, prior: 1)!=5 or ps_kind(store: 2, input: 1, prior: 0)!=2: return false
+	if ps_settle(receipt: 1, input: 0) or ps_settle(receipt: 2, input: 1) or ps_settle(receipt: 1, input: 3): return false
+	if not ps_settle(receipt: 1, input: 2) or not ps_settle(receipt: 2, input: 3): return false
+	if ps_provenance(owner: 1, seen: 2, present: true) or ps_provenance(owner: 2, seen: 2, present: false): return false
+	if not ps_provenance(owner: 1, seen: 1, present: true): return false
+	if ps_register(true)!=1 or ps_register(false)!=3: return false
+	return ps_step(solved: false, refused: true)==1 and ps_step(solved: false, refused: false)==2 and ps_step(solved: true, refused: false)==0
+
+pub fn test_ps_publication() -> bool:
+	if not ps_saved(has_previous: false, previous: 5, owner: 5, receipt: 5, motion_ok: true, slots_ok: true): return false
+	if ps_saved(has_previous: true, previous: 5, owner: 5, receipt: 5, motion_ok: true, slots_ok: true): return false
+	if not ps_saved(has_previous: true, previous: 4, owner: 5, receipt: 5, motion_ok: true, slots_ok: true): return false
+	if ps_saved(has_previous: true, previous: 4, owner: 5, receipt: 6, motion_ok: true, slots_ok: true): return false
+	if ps_saved(has_previous: true, previous: 4, owner: 5, receipt: 5, motion_ok: false, slots_ok: true): return false
+	if ps_saved(has_previous: true, previous: 4, owner: 5, receipt: 5, motion_ok: true, slots_ok: false): return false
+	if ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: true, before: 9, after: 9)!=4: return false
+	if ps_revision(known: true, prior: true, same_root: true, same_binding: false, same_motion: true, before: 9, after: 9)!=14: return false
+	if ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: false, before: 9, after: 9)!=12: return false
+	if ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: true, before: 9, after: 10)!=8: return false
+	if ps_revision(known: false, prior: true, same_root: true, same_binding: true, same_motion: true, before: 9, after: 9)!=9: return false
+	if ps_revision(known: true, prior: false, same_root: true, same_binding: true, same_motion: true, before: 9, after: 9)!=9: return false
+	if ps_revision(known: true, prior: true, same_root: false, same_binding: true, same_motion: true, before: 9, after: 9)!=9: return false
+	return ps_commit(dirty: true, installed: true) and ps_commit(dirty: false, installed: false) and not ps_commit(dirty: false, installed: true)
+
+pub fn test_ps_stale_slots() -> bool:
+	facets fuel
+	var key: FixedArray[u64, 2]=fixed_new()
+	var other: FixedArray[u64, 4]=fixed_new()
+	key[1]=1
+	other[2]=2
+	other[3]=1
+	if not ps_stale(wake: false, key: key.as_slice(), other: other.as_slice()): return false
+	key[0]=2
+	return ps_stale(wake: true, key: key.as_slice(), other: other.as_slice()) and not ps_stale(wake: false, key: key.as_slice(), other: other.as_slice())
+
+fn ps_material_check(alive: bool, f, r: f32, sensor: bool, a: Slice[u32]) -> u32:
+	return ps_check_binding(alive:, friction: f, restitution: r, sensor:, offset: a.tail(22), motion: a)
+
+pub fn test_ps_binding_limits() -> bool:
+	var a: FixedArray[u32, 28]=fixed_new()
+	if ps_material_check(alive: false, f: -1.0, r: 1.0, sensor: true, a: a.as_slice())!=1: return false
+	if ps_material_check(alive: true, f: -1.0, r: 1.0, sensor: true, a: a.as_slice())!=2: return false
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: true, a: a.as_slice())!=3: return false
+	if ps_material_check(alive: true, f: 0.0, r: 0.0, sensor: false, a: a.as_slice())!=0: return false
+	if ps_material_check(alive: true, f: f32_from_bits(0x7f800000), r: 0.0, sensor: false, a: a.as_slice())!=2: return false
+	if ps_material_check(alive: true, f: 0.0, r: f32_from_bits(0x7fc00000), sensor: false, a: a.as_slice())!=2: return false
+	if ps_material_check(alive: true, f: 0.0, r: f32_from_bits(0x3f800001), sensor: false, a: a.as_slice())!=2: return false
+	if ps_material_check(alive: true, f: 0.0, r: -1.0, sensor: false, a: a.as_slice())!=2: return false
+	a[2]=0x4a000000
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: false, a: a.as_slice())!=0: return false
+	a[2]=0xca000001
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: false, a: a.as_slice())!=4: return false
+	a[0]=3
+	a[1]=1
+	a[16]=0x3f800000
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: false, a: a.as_slice())!=5: return false
+	a[16]=0
+	a[15]=1
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: false, a: a.as_slice())!=5: return false
+	a[1]=0
+	a[22]=1
+	if ps_material_check(alive: true, f: 0.0, r: 1.0, sensor: false, a: a.as_slice())!=3: return false
+	a[2]=0x49800000
+	a[4]=0xc9800000
+	if not ps_domain(a.as_slice()): return false
+	a[4]=0xc9800001
+	if ps_domain(a.as_slice()): return false
+	a[4]=0
+	a[0]=0x49800001
+	return not ps_domain(a.as_slice())
+
+pub fn test_ps_root_motion() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 10]=fixed_new()
+	var m: FixedArray[u32, 22]=fixed_new()
+	for i in 6..<10:
+		p[i]=0x3f800000
+		m[i+2]=p[i]
+		m[i+12]=p[i]
+	if ps_root(live: false, parent: false)!=6 or ps_root(live: true, parent: true)!=6 or ps_root(live: true, parent: false)!=0: return false
+	if ps_ancestor(body: true, pose: p.as_slice(), parent: true)!=7 or ps_ancestor(body: false, pose: p.as_slice(), parent: false)!=8: return false
+	if ps_ancestor(body: false, pose: p.as_slice(), parent: true)!=0: return false
+	if not ps_agrees(attached: false, kind: 256, current: p.as_slice(), target: p.as_slice().take(0), motion: m.as_slice()): return false
+	if not ps_agrees(attached: false, kind: 0, current: p.as_slice(), target: p.as_slice().take(0), motion: m.as_slice()): return false
+	if ps_agrees(attached: false, kind: 2, current: p.as_slice(), target: p.as_slice().take(0), motion: m.as_slice()): return false
+	if ps_agrees(attached: false, kind: 0, current: p.as_slice(), target: p.as_slice(), motion: m.as_slice()): return false
+	m[0]=1
+	if not ps_agrees(attached: true, kind: 1, current: p.as_slice(), target: p.as_slice(), motion: m.as_slice()): return false
+	if not ps_agrees(attached: true, kind: 1, current: p.as_slice(), target: p.as_slice().take(0), motion: m.as_slice()): return false
+	if ps_agrees(attached: true, kind: 0, current: p.as_slice(), target: p.as_slice(), motion: m.as_slice()): return false
+	if not ps_continuous(previous: m.as_slice(), motion: m.as_slice()): return false
+	m[2]=1
+	if ps_continuous(previous: m.as_slice(), motion: m.as_slice()): return false
+	if ps_agrees(attached: true, kind: 1, current: p.as_slice(), target: p.as_slice(), motion: m.as_slice()): return false
+	m[0]=2
+	if not ps_agrees(attached: true, kind: 1, current: p.as_slice(), target: p.as_slice().take(0), motion: m.as_slice()): return false
+	if ps_agrees(attached: true, kind: 1, current: p.as_slice(), target: p.as_slice(), motion: m.as_slice()): return false
+	m[0]=3
+	m[2]=0
+	return not ps_continuous(previous: m.as_slice(), motion: m.as_slice())
+
+pub fn test_ps_continuity_retains_depth() -> bool:
+	var a: FixedArray[u32, 22]=fixed_new()
+	var b: FixedArray[u32, 22]=fixed_new()
+	a[0]=1
+	b[0]=1
+	a[14]=0x3f800000
+	if ps_continuous(previous: a.as_slice(), motion: b.as_slice()): return false
+	b[4]=0x3f800000
+	return ps_continuous(previous: a.as_slice(), motion: b.as_slice())
+
+pub fn test_ps_attempt_retry() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 9]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	if ps_begin(limit: 511, inputs: 2, old: 2, edit state: s.as_mut_slice())!=2 or s[6]!=512 or s[4]!=0: return false
+	if ps_begin(limit: 512, inputs: 2, old: 2, edit state: s.as_mut_slice())!=0 or s[4]!=512: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=3 or s[1]!=1: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=5: return false
+	keys[1]=1
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=5: return false
+	if ps_begin(limit: 1536, inputs: 2, old: 1, edit state: s.as_mut_slice())!=0 or s[7]!=1: return false
+	tags[1]=3
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=3 or s[1]!=1: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=3 or s[1]!=2: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=4 or s[1]!=1: return false
+	if ps_change(edit state: s.as_mut_slice())!=0 or s[5]!=1536: return false
+	if ps_stage(count: 1, edit state: s.as_mut_slice())!=0 or s[4]!=768: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=6: return false
+	if ps_begin(limit: 1280, inputs: 1, old: 1, edit state: s.as_mut_slice())!=0: return false
+	tags[0]=1
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_change(edit state: s.as_mut_slice())!=0 or ps_change(edit state: s.as_mut_slice())!=2: return false
+	if ps_change(edit state: s.as_mut_slice())!=2 or ps_stage(count: 1, edit state: s.as_mut_slice())!=2: return false
+	if s[6]!=2304 or s[4]!=256 or s[5]!=1280: return false
+	if ps_begin(limit: 0, inputs: 0, old: 0, edit state: s.as_mut_slice())!=0: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=0 or s[0]!=3: return false
+	if ps_finish(flags: 4, edit state: s.as_mut_slice()): return false
+	return ps_finish(flags: 9, edit state: s.as_mut_slice()) and ps_finish(flags: 4, edit state: s.as_mut_slice())
+
+pub fn test_ps_preserve_binding_depth() -> bool:
+	facets fuel
+	var motion: FixedArray[u32, 22]=fixed_new()
+	var now: FixedArray[u32, 10]=fixed_new()
+	var target: FixedArray[u32, 10]=fixed_new()
+	var offset: FixedArray[u32, 3]=fixed_new()
+	motion[0]=1
+	motion[1]=1
+	for i in 6..<10:
+		now[i]=0x3f800000
+		target[i]=now[i]
+		motion[i+2]=now[i]
+		motion[i+12]=now[i]
+	motion[4]=0x4a000001
+	if ps_check_binding(alive: true, friction: 0.0, restitution: 0.0, sensor: false, offset: offset.as_slice(), motion: motion.as_slice())!=4: return false
+	motion[4]=0
+	target[2]=0x40400000
+	if ps_agrees(attached: true, kind: 1, current: now.as_slice(), target: target.as_slice(), motion: motion.as_slice()): return false
+	motion[14]=target[2]
+	return ps_agrees(attached: true, kind: 1, current: now.as_slice(), target: target.as_slice(), motion: motion.as_slice())

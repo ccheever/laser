@@ -228,6 +228,13 @@ fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit d
 			let end=bt_scalar_end(s:, start: at)
 			tape[p]=ms_t_wide(v: s.tail(at).take(end-at), edit digits: digits.as_mut_slice())
 			tape[p+6]=end
+			if tape[p]==15:
+				// Classification proved the magnitude fits u64.
+				var value: u64=0
+				for j in 0..<39:
+					value=value*%10+as_u64(digits[j]-48)
+				tape[p+8]=as_u32(value&4294967295)
+				tape[p+9]=as_u32(value>>32)
 		p+=13
 	return result
 

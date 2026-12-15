@@ -35,13 +35,23 @@ The port leaves the ledger, app set and tests unchanged.
 
 ## Other integration findings
 
-The previous missing providers landed in 57ddbe47c. The lead's
-combined build now reports `duplicate Lean function 198`. The 30
-duplicate declarations come from the shared bytecode and links providers.
-The display group contributes no duplicate. A scratch join following
-display/NOTES.md built with 2,388 approved and 2,623 residual sites.
-The shared ledger still contains three stale display rows. The lead
-owns both shared files and has the required changes in display/NOTES.md.
+The old `duplicate Lean function 198` error at 57ddbe47c came from
+bytecode and links. The merged graph at 9a723f226 now stops on a
+different pair of providers. The first diagnostic is
+
+    ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+
+Supplying SC_NONE and sc_flag once in scratch revealed
+
+    [LSR0102] Error line 6730:2 (286334..286375): unknown K function `base_read_decimal`
+    [LSR0102] Error line 9785:2 (400806..400845): unknown K function `base_read_decimal`
+    [LSR0102] Error line 9872:2 (403126..403204): unknown K function `base_read_decimal`
+    [LSR0105] Error line 9875:2 (403264..403322): integer literal 9218868437227405312 does not fit `u32`
+
+The scratch join passed all seven steps after using the full links
+number and fields providers and the system linker. The shared ledger
+duplicates three display rows. See display/NOTES.md for both lead
+requests. The display checkout contains only group changes.
 
 Two candidates for the dependent check already failed on stock Rust.
 The direct dependent exact-engine-origin passed and is used by check.sh.
@@ -137,3 +147,14 @@ An initial standalone build using bare mktemp on macOS allocated outside
 the explicit TMPDIR. I moved those files into scratch and changed the
 launcher to pass a template rooted at TMPDIR. A new clean export built
 with no Rust directory and all outputs under the requested scratch root.
+
+The first 503-change run after adding boundary cases found one more
+observable change beyond the five equivalent substitutions.
+
+    SURVIVED blocks.lsrk:47  `and` -> `or`   if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+    RuntimeError: mutation check incomplete or survivor ledger differs
+
+The old panel was safe even with the erroneous choice. Two new cases
+supply an unsafe panel with no block candidate. Repeating the substitution
+in scratch now fails with `packet 410 rejected (status 0)`. The correct K
+passes both cases. No ledger exception was added for this mutation.

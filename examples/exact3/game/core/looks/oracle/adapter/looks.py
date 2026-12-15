@@ -31,9 +31,23 @@ def route(s):
     s=replace(s,'pub fn deadline(', '''let d=crate::gc::gc_looks_deadline(self.start.0,self.ticks,self.phase.bits() as u32).unwrap();
         d.finite.then_some(Tick(d.tick))''')
     i=s.index('        let words = |tick: Tick|')
-    j=s.index('        if fraction <=',i)
-    s=s[:i]+'''        let fraction=crate::gc::gc_looks_fraction(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,_fault as u32).unwrap();
+    j=s.index('\n}',s.index('    /// What a seeded sample',i))
+    s=s[:i]+'''        let request=crate::gc::gc_looks_sample_request(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,_fault as u32).unwrap();
+        match request.action {
+            0 => self.value,
+            1 => self.target,
+            2 => self.value.lerp(self.target,f32::from_bits(request.weight)),
+            _ => unreachable!(),
+        }
+    }'''+s[j:]
+    i=s.index('        assert!(',s.index('    fn retarget_with('))
+    j=s.index('        Track {',i)
+    s=s[:i]+'''        let finite=ticks==0 || _fault==3 || target.is_finite();
+        match crate::gc::gc_looks_retarget_check(ticks,finite,_fault as u32).unwrap() {
+            0 => (),
+            1 => panic!("a track retarget needs at least one tick; pass a positive duration"),
+            2 => panic!("a track retarget needs a finite target; pass a value with finite fields"),
+            _ => unreachable!(),
+        }
 '''+s[j:]
-    i=s.index('    /// What a seeded sample')
-    s=s[:i]+s[s.index('\n}',i):]
     return s.replace('use crate::sampling;','')

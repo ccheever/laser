@@ -48,4 +48,9 @@ fn main() {
             );
         }
     }
+    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        if let Some(line) = status.lines().find(|line| line.starts_with("VmHWM:")) {
+            println!("# joint clock process {line}");
+        }
+    }
 }

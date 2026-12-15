@@ -135,10 +135,7 @@ struct Session {
     keys: Keys,
 }
 fn mask(keys: &Keys) -> u32 {
-    keys::NAMES[..3]
-        .iter()
-        .enumerate()
-        .fold(0, |bits, (i, name)| bits | ((keys.has(name) as u32) << i))
+    k::ha_mask(&keys.values).unwrap()
 }
 impl Session {
     fn new(opts: Options) -> Self {
@@ -184,7 +181,7 @@ impl Session {
     }
     fn advance(&mut self, printed: &str, seq: i64, kind: &str, a: &str, arg: &str, notice: bool) {
         let scrubbed;
-        let s = if !notice && kind == "submit" {
+        let s = if k::ha_redact_prompt(kind.as_bytes(), notice).unwrap() {
             scrubbed = keys::scrub(keys::trim(a), &self.keys.secrets());
             &scrubbed
         } else {
@@ -218,11 +215,10 @@ impl Session {
         };
         if next.m[16] != 0 {
             let result = if next.m[16] == 1 {
-                let path = std::env::temp_dir().join(format!(
-                    "exact3-harness-{}-{}.png",
-                    std::process::id(),
-                    next.m[17]
-                ));
+                let mut filename = [0; 64];
+                let len = k::ha_image_path(std::process::id(), next.m[17], &mut filename).unwrap();
+                let path = std::env::temp_dir()
+                    .join(std::str::from_utf8(&filename[..len as usize]).unwrap());
                 let mut png = [0; 1620];
                 let n = k::ha_png(&mut png).unwrap();
                 assert_eq!(n, 1620);
@@ -266,50 +262,81 @@ impl HarnessData {
             inner: Arc::new(Mutex::new(Session::new(opts))),
         }
     }
+    fn access<T>(&self, op: u32, action: impl FnOnce(&mut Session) -> T) -> T {
+        let mut step = 0;
+        let mut ok = true;
+        let mut guard = None;
+        let mut action = Some(action);
+        let mut result = None;
+        loop {
+            step = k::ha_access(op, step, ok, false).unwrap();
+            match step {
+                1 => match self.inner.lock() {
+                    Ok(g) => guard = Some(g),
+                    Err(_) => ok = false,
+                },
+                2..=7 => result = Some(action.take().unwrap()(guard.as_deref_mut().unwrap())),
+                8 | 12 => drop(guard.take()),
+                9 => return result.unwrap(),
+                11 => panic!("poisoned session"),
+                _ => unreachable!(),
+            }
+        }
+    }
     pub fn push_background_notice(&self, t: &str) {
-        self.inner.lock().unwrap().advance("", 0, "", t, "", true)
+        self.access(2, |s| s.advance("", 0, "", t, "", true))
     }
     pub fn retired_count(&self) -> usize {
-        self.inner.lock().unwrap().store.m[3] as usize
+        self.access(3, |s| s.store.m[3] as usize)
     }
     pub fn entry_count(&self) -> usize {
-        self.inner.lock().unwrap().store.m[1] as usize
+        self.access(3, |s| s.store.m[1] as usize)
     }
     pub fn active_model(&self) -> String {
-        let Value::Record(r) = self.inner.lock().unwrap().view("inline") else {
+        let Value::Record(r) = self.access(4, |s| s.view("inline")) else {
             unreachable!()
         };
         r[0].as_str().unwrap().into()
     }
     pub fn entry_models(&self) -> Vec<(String, String)> {
-        let Value::Record(r) = self.inner.lock().unwrap().view("fullscreen") else {
-            unreachable!()
-        };
-        let Value::List(entries) = &r[7] else {
-            unreachable!()
-        };
-        entries
-            .iter()
-            .filter_map(|v| {
-                let Value::Record(f) = v else { unreachable!() };
-                let model = f[5].as_str()?;
-                (!model.is_empty()).then(|| (f[1].as_str().unwrap().into(), model.into()))
-            })
-            .collect()
+        self.access(5, |s| {
+            let mut b = vec![0; 256];
+            loop {
+                let n = k::ha_models(&s.store.m, &mut b).unwrap();
+                if n == 0 {
+                    b.resize(b.len() * 2, 0);
+                    continue;
+                }
+                let Value::List(entries) = read(&mut &b[..n as usize]) else {
+                    unreachable!()
+                };
+                return entries
+                    .iter()
+                    .map(|v| {
+                        let Value::Record(f) = v else { unreachable!() };
+                        (f[0].as_str().unwrap().into(), f[1].as_str().unwrap().into())
+                    })
+                    .collect();
+            }
+        })
     }
 }
 impl CallHandler for HarnessData {
     fn call(&mut self, src: &str, args: &[Value]) -> Result<Value, String> {
-        if src != "session" {
-            return Err(format!("unknown harness source `{src}`"));
+        let mut b = vec![0; src.len() + 32];
+        let n = k::ha_select(src.as_bytes(), &mut b).unwrap();
+        if n > 0 {
+            b.truncate(n as usize);
+            return Err(String::from_utf8(b).unwrap());
         }
         let get = |i| args.get(i).and_then(Value::as_str).unwrap_or("");
         let seq = args.get(3).and_then(Value::as_number).unwrap_or(0.) as i64;
-        let mut s = self.inner.lock().unwrap();
-        s.advance(get(1), seq, get(4), get(5), get(6), false);
-        Ok(s.view(get(0)))
+        self.access(6, |s| {
+            s.advance(get(1), seq, get(4), get(5), get(6), false);
+            Ok(s.view(get(0)))
+        })
     }
     fn poll_changed(&mut self) -> bool {
-        k::ha_poll(&mut self.inner.lock().unwrap().store.m).unwrap()
+        self.access(1, |s| k::ha_poll(&mut s.store.m).unwrap())
     }
 }

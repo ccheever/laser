@@ -1,0 +1,23 @@
+// Regression fixture for {"x": <discarded>, "id": 7}. The caller
+// supplies the stack. A Value pre-pass would reject deep unknown data.
+fn typed_fixture(s: Slice[u8], edit stack: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: st.as_mut_slice())!=3: return -2
+	if base_pull(s:, edit state: st.as_mut_slice())!=5: return -2
+	let skipped=base_skip_field(s:, edit state: st.as_mut_slice(), edit stack:)
+	if skipped<0: return skipped
+	if base_pull(s:, edit state: st.as_mut_slice())!=5: return -2
+	if base_pull(s:, edit state: st.as_mut_slice())!=9: return -2
+	let id=st[5]
+	if base_pull(s:, edit state: st.as_mut_slice())!=4: return -2
+	if base_pull(s:, edit state: st.as_mut_slice())!=0: return -2
+	return as_i64(id)
+
+fn value_fixture(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0 or event>=16: return event
+	return 36

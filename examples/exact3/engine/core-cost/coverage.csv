@@ -1,31 +1,31 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-cost/build.rs,52,build,untouched,0,,
-engine/core-cost/examples/hello_core.rs,78,example,untouched,0,,
-engine/core-cost/examples/hello_core_all.rs,44,example,untouched,0,,
-engine/core-cost/examples/hello_core_flex.rs,44,example,untouched,0,,
-engine/core-cost/examples/hello_core_flex_buttons.rs,44,example,untouched,0,,
-engine/core-cost/examples/hello_core_inline.rs,44,example,untouched,0,,
-engine/core-cost/examples/launch/report.rs,16,example,untouched,0,,
-engine/core-cost/examples/launch_core.rs,10,example,untouched,0,,
-engine/core-cost/examples/notes_core.rs,60,example,untouched,0,,
-engine/core-cost/examples/rows_core.rs,41,example,untouched,0,,
-engine/core-cost/src/calibrate.rs,303,src,untouched,0,,
-engine/core-cost/src/classes.rs,239,src,untouched,0,,
+engine/core-cost/build.rs,52,build,complete,2,build.lsrk lib.lsrk sources.lsrk,K drives 44 ordered build effects. Rust executes requested file and dependency calls
+engine/core-cost/examples/hello_core.rs,78,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/hello_core_all.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/hello_core_flex.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/hello_core_flex_buttons.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/hello_core_inline.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/launch/report.rs,16,example,complete,2,launch.lsrk,K requests argument measurement printing and process retention. Host executes requested effects
+engine/core-cost/examples/launch_core.rs,10,example,adapter,2,launch.lsrk,Binds the one open handle to the K launch driver. Recorded both branches and actual baseline only
+engine/core-cost/examples/notes_core.rs,60,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/rows_core.rs,41,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/src/calibrate.rs,303,src,partial,1,calibrate.lsrk,Host driver and macOS readings
+engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare.lsrk,Host side projection and hits
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
-engine/core-cost/src/drive.rs,1008,src,untouched,0,,
-engine/core-cost/src/judge.rs,321,src,untouched,0,,
-engine/core-cost/src/lib.rs,159,src,untouched,0,,
-engine/core-cost/src/notes.rs,340,src,untouched,0,,
-engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,32 exact results or refusals
-engine/core-cost/tests/admission.rs,53,test,untouched,0,,
-engine/core-cost/tests/classes.rs,154,test,untouched,0,,
-engine/core-cost/tests/column_edits.rs,307,test,untouched,0,,
-engine/core-cost/tests/counted.rs,79,test,untouched,0,,
-engine/core-cost/tests/deciding.rs,782,test,untouched,0,,
-engine/core-cost/tests/judge.rs,482,test,untouched,0,,
-engine/core-cost/tests/laws.rs,352,test,untouched,0,,
-engine/core-cost/tests/notes.rs,117,test,untouched,0,,
-engine/core-cost/tests/peak.rs,91,test,untouched,0,,
-engine/core-cost/tests/phases.rs,277,test,untouched,0,,
-engine/core-cost/tests/product.rs,447,test,untouched,0,,
-engine/core-cost/tests/table.rs,823,test,untouched,0,,
+engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk,Host effects and sample assembly
+engine/core-cost/src/judge.rs,321,src,partial,2,judge.lsrk rows.lsrk phases.lsrk,Host labels and callbacks
+engine/core-cost/src/lib.rs,159,src,partial,1,lib.lsrk,K parses counters and selects session. Host retains plans and engine construction
+engine/core-cost/src/notes.rs,340,src,partial,2,notes.lsrk compare.lsrk vendor/cost/text.lsrk,Host capabilities and diagnostics
+engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,46 exact results or refusals
+engine/core-cost/tests/admission.rs,53,test,partial,1,sources.lsrk lib.lsrk,2 cases. K selects products and rewrites scroll. Host compiles and checks admission
+engine/core-cost/tests/classes.rs,154,test,replayed,1,classes.lsrk compare.lsrk grid.lsrk,Both case bodies replay in a separate probe without the macOS guard
+engine/core-cost/tests/column_edits.rs,307,test,partial,1,accounting.lsrk,3 enabled cases. K selects metering for phase calls only. Tail receipt needs macOS
+engine/core-cost/tests/counted.rs,79,test,replayed,1,lib.lsrk drive.lsrk rows.lsrk,Both ignored tests exercised over real engine counters under debug assertions
+engine/core-cost/tests/deciding.rs,782,test,partial,1,drive.lsrk rows.lsrk,Separate probes of all 5 profile inputs for two turns. No macOS readings
+engine/core-cost/tests/judge.rs,482,test,replayed,2,judge.lsrk rows.lsrk calibrate.lsrk phases.lsrk,11 cases. 470 callback groups. Three builds compare ordered bracket keys on 27 unique groups
+engine/core-cost/tests/laws.rs,352,test,untouched,0,,Requires calibrated arm64 macOS instruction counter and control leg
+engine/core-cost/tests/notes.rs,117,test,replayed,2,notes.lsrk compare.lsrk classes.lsrk,3 cases. Three builds check actions. Native compares complete lines and frames on actual engines
+engine/core-cost/tests/peak.rs,91,test,partial,1,drive.lsrk rows.lsrk,8 child operations in a separate probe. macOS physical footprint unavailable
+engine/core-cost/tests/phases.rs,277,test,replayed,1,lib.lsrk drive.lsrk accounting.lsrk,4 ordinary cases through session selection and 1 release test through the 5-mark K driver
+engine/core-cost/tests/product.rs,447,test,untouched,0,,Portable symbol test has no crate calls. Other cases require macOS linker maps and launch readings
+engine/core-cost/tests/table.rs,823,test,partial,1,lib.lsrk drive.lsrk rows.lsrk,All four run. Two ignored cases fail on stock and adapter including one before the K call

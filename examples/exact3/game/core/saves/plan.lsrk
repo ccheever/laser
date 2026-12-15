@@ -1,0 +1,189 @@
+// An immutable descriptor is source, destination, kind (0 dropped,
+// 1 renamed, 2 typed). The destination of a drop is unused. Returning
+// step indices lets the game dispatch typed transforms without addresses.
+record GcSavesPlan:
+	code: u32
+	id: u64
+	count: u32
+	removed: bool
+	typed: bool
+
+@export_abi
+pub fn gc_saves_plan(id: u64, steps: Slice[u64], content: bool, edit chosen: Slice[u32]) -> GcSavesPlan:
+	var p=GcSavesPlan(code: 0, id:, count: 0, removed: false, typed: false)
+	if steps.len%3!=0:
+		p.code=1
+		return p
+	let n=steps.len/3
+	for i in 0..<n:
+		let k=i*3
+		if steps[k]!=p.id: continue
+		let kind=steps[k+2]
+		if kind>2:
+			p.code=1
+			return p
+		if kind==2 and content: continue
+		if p.count>=chosen.len:
+			p.code=12
+			return p
+		chosen[p.count]=i
+		p.count+=1
+		if kind==0:
+			p.removed=true
+			break
+		p.id=steps[k+1]
+		if kind==2: p.typed=true
+	return p
+
+// Preparation actions. 0 passthrough, 1 discard, 2 rewrite, 3 finish
+// against the registered target first. The ordinary path skips row work
+// on all pure renames and drops, even for an otherwise unknown type.
+@export_abi
+pub fn gc_saves_prepare(report, selected, typed, removed, equal_wire: bool, fault: u32) -> u32:
+	if not report and fault!=1 and not typed:
+		if removed: return 1
+		return 0
+	if removed: return 2
+	if report or fault!=0:
+		if not selected and fault!=1 and equal_wire: return 0
+		return 3
+	return 2
+
+// A changed layout alone is a record change. A supplied added field
+// differs from a default, and neither is a removal.
+@export_abi
+pub fn gc_saves_change(before, after: Slice[u8], compatible, removed: bool) -> bool:
+	if removed: return false
+	if not compatible or before.len!=after.len: return true
+	return not before.eq_at(0, after)
+
+// Resolve all saved resources before invoking any initializer. The first
+// refusal in wire order wins. IDs need not follow registration order.
+record GcSavesAdmission:
+	code: u32
+	index: u32
+	slot: u32
+
+@export_abi
+pub fn gc_saves_classes(saved, registered: Slice[u64], edit slots: Slice[u32]) -> GcSavesAdmission:
+	let n=saved.len/2
+	let m=registered.len/2
+	if saved.len%2!=0 or registered.len%2!=0 or slots.len<n: return GcSavesAdmission(code: 12, index: 0, slot: 0)
+	for i in 0..<n:
+		var slot=m
+		for j in 0..<m:
+			if registered[2*j]==saved[2*i]:
+				slot=j
+				break
+		if slot==m: return GcSavesAdmission(code: 1, index: i, slot:)
+		if registered[2*slot+1]!=saved[2*i+1]: return GcSavesAdmission(code: 2, index: i, slot:)
+		slots[i]=slot
+	return GcSavesAdmission(code: 0, index: n, slot: 0)
+
+@export_abi
+pub fn gc_saves_check_digest(saved, current: u64, skip, continued, computed: bool) -> bool:
+	return saved==current or skip or (continued and computed)
+
+// Schema slots are retained in declaration order. An absent key
+// returns the end index, independent of the key's numeric value.
+@export_abi
+pub fn gc_saves_slot(ids: Slice[u64], id: u64) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len
+
+@export_abi
+pub fn gc_saves_rate(saved, current: u32) -> bool:
+	return saved==current
+
+// Detached restore protocol. A request borrows one row until completed.
+// Decode allocator, columns, install into the private store, check links,
+// read resources, read outbox, check every name, then load capabilities.
+// No entry of the candidate is published by a failed operation.
+record GcSavesRestore:
+	action: u32
+	index: u32
+
+@export_abi
+pub fn gc_saves_restore(action, index: u32, ok: bool, columns, resources, names, hooks: u32) -> GcSavesRestore:
+	if not ok or action>8: return GcSavesRestore(action: 10, index: index)
+	var next=action+1
+	var i: u32=0
+	if action==2 or action==5 or action==7 or action==8:
+		if index==4294967295: return GcSavesRestore(action: 10, index: index)
+		next=action
+		i=index+1
+	if next==2 and i>=columns:
+		next=3
+		i=0
+	if next==5 and i>=resources:
+		next=6
+		i=0
+	if next==7 and i>=names:
+		next=8
+		i=0
+	if next==8 and i>=hooks:
+		next=9
+		i=0
+	return GcSavesRestore(action: next, index: i)
+
+// Names are borrowed UTF-8 bytes from already decoded registrations.
+// Each completion advances one comparison or returns the matching index.
+@export_abi
+pub fn gc_saves_name(saved, current: Slice[u8]) -> bool:
+	return saved.len==current.len and saved.eq_at(0, current)
+
+// A live entry is the current resource id and an index into the typed
+// output table. Renaming moves the loan to the end. A typed replacement
+// overwrites the first destination in place. Checks are issued in step
+// order as (prior output index, incoming index) pairs.
+@export_abi
+pub fn gc_saves_hops(steps: Slice[u64], edit live: Slice[u64], edit checks: Slice[u32]) -> u32:
+	let n=steps.len/3
+	if steps.len%3!=0 or live.len/2<n or checks.len/2<n: return 4294967295
+	var count: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		let source=steps[3*i]
+		let target=steps[3*i+1]
+		let mode=steps[3*i+2]
+		if mode>2: return 4294967295
+		let end=count
+		var found=false
+		var origin=as_u64(i)
+		for j in 0..<end:
+			if live[2*j]!=source: continue
+			found=true
+			if mode==2:
+				checks[2*used]=as_u32(live[2*j+1])
+				checks[2*used+1]=i
+				used+=1
+			else: origin=live[2*j+1]
+			count-=1
+			let last=count
+			for k in j..<last:
+				live[2*k]=live[2*k+2]
+				live[2*k+1]=live[2*k+3]
+			break
+		if mode==0 or (mode==1 and not found): continue
+		var at=count
+		if mode==2:
+			let limit=count
+			for j in 0..<limit:
+				if live[2*j]==target:
+					at=j
+					break
+		live[2*at]=target
+		live[2*at+1]=origin
+		if at==count: count+=1
+	return used
+
+// The caller only invokes Rust for an open game transform. Header-only
+// rewrites copy or remove the entire row here.
+@export_abi
+pub fn gc_saves_rewrite(mode: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if mode==2: return 1
+	if mode==0: return 4
+	if mode!=1 or dst.len<src.len: return 6
+	for i in 0..<src.len: dst[i]=src[i]
+	return 5

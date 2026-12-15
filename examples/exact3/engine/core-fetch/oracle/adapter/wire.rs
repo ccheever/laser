@@ -30,6 +30,42 @@ impl<'a> Wire<'a> {
     pub fn range(&mut self, p: usize, s: &str) {
         (self.w[p], self.w[p + 1]) = self.text(s)
     }
+    pub fn plan(&mut self, p: &Plan, ty: TypesId, paths: &[String]) -> Result<u32, String> {
+        let spec = http::spec(p, ty);
+        let nw = self.w.len();
+        let nb = self.b.len();
+        self.reserve(6 * spec.len() + 5);
+        self.b.resize(nb + spec.len() + 128, 0);
+        let mut info = [0; 3];
+        let root = if spec.is_empty() { ty.0 } else { 0 };
+        let id = http::diag::fetch_plan(
+            &spec,
+            root,
+            nw.try_into().unwrap(),
+            nb.try_into().unwrap(),
+            &mut self.w,
+            &mut self.b,
+            &mut info,
+        )
+        .unwrap();
+        assert_ne!(id, 0, "plan transport capacity");
+        self.b.truncate(info[1] as usize);
+        if id == 1 {
+            self.w.truncate(nw);
+            return Err(String::from_utf8(self.b.split_off(nb)).unwrap());
+        }
+        self.w.truncate(info[0] as usize);
+        self.lists |= info[2] != 0;
+        if !paths.is_empty() {
+            let at = self.reserve(paths.len() * 2);
+            for (i, path) in paths.iter().enumerate() {
+                self.range(at + 2 * i, path);
+            }
+            k::fetch_paths(&mut self.w, id, at as u32, paths.len() as u32).unwrap();
+        }
+        Ok(id)
+    }
+    #[cfg(test)]
     pub fn shape(&mut self, s: &Shape, plan: Option<(&Plan, TypesId)>, paths: &[String]) -> u32 {
         let p = self.reserve(5);
         self.w[p] = match s {
@@ -186,25 +222,16 @@ impl<'a> Wire<'a> {
             a.range(head + 4 * i, k);
             a.range(head + 4 * i + 2, v)
         }
-        let n = params.len().min(source.params.len as usize).min(args.len());
-        let shape = a.reserve(5);
-        let values = a.reserve(5);
-        let fields = a.reserve(6 * n);
-        let slots = a.reserve(2 * n);
-        a.w[19] = shape as u32;
-        a.w[20] = values as u32;
-        a.w[shape..shape + 5].copy_from_slice(&[7, 0, n as u32, fields as u32, 0]);
-        a.w[values..values + 5].copy_from_slice(&[7, slots as u32, n as u32, 0, 0]);
         let mut errors = Vec::new();
-        for (i, id) in source.params.iter().take(n).enumerate() {
-            let ty = p.source_param(id).ty;
-            a.range(fields + 6 * i, params[i]);
-            a.w[slots + 2 * i] = a.w[base + 3 * i + 2];
-            match Shape::from_plan(p, ty) {
-                Ok(s) => a.w[fields + 6 * i + 2] = a.shape(&s, Some((p, ty)), &[]),
+        let shapes = a.reserve(source.params.len as usize);
+        for (i, id) in source.params.iter().enumerate() {
+            match a.plan(p, p.source_param(id).ty, &[]) {
+                Ok(ty) => a.w[shapes + i] = ty,
                 Err(why) => errors.push((i, why)),
             }
         }
+        let start = a.reserve(10 + 8 * params.len());
+        k::fetch_variables(&mut a.w, shapes as u32, source.params.len, start as u32).unwrap();
         (a, errors)
     }
     pub fn value(&self, id: u32) -> Value {
@@ -311,6 +338,7 @@ pub fn kind(tag: u64) -> &'static str {
         _ => "invalid pointer",
     }
 }
+#[cfg(test)]
 pub fn execute<'a>(
     shape: &Shape,
     plan: Option<(&Plan, TypesId)>,
@@ -324,10 +352,22 @@ pub fn execute<'a>(
 ) -> Wire<'a> {
     let mut a = Wire::new();
     a.w[2] = a.shape(shape, plan, paths);
+    project(a, path, held, flags, paths, cursor, s, budget)
+}
+pub fn project<'a>(
+    mut a: Wire<'a>,
+    path: &str,
+    held: Option<&'a Value>,
+    flags: u32,
+    paths: &[String],
+    cursor: Option<&str>,
+    s: &[u8],
+    budget: (u64, usize),
+) -> Wire<'a> {
     if let Some(v) = held {
         a.w[3] = a.loan(v)
     }
-    if flags & 1024 != 0 {
+    if k::fetch_hook(false, flags & 1024 != 0, false, 0).unwrap() == 2 {
         a.resource = k::fetch_open_listing(&mut a.w).unwrap();
     }
     a.range(4, path);

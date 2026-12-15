@@ -1,0 +1,37 @@
+fn lc_check_page(markup, before, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1536]=fixed_new()
+	let n=expected.len
+	if lc_box_page_size(markup: markup.len, before: before.len)!=as_u64(n): return false
+	if lc_box_page_page(markup:, before:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+	if dst[0]!=0: return false
+	if lc_box_page_page(markup:, before:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	return dst.as_slice().eq_at(0, expected)
+
+fn lc_check_rows(data, expected: Slice[u8], valid: bool) -> bool:
+	facets fuel
+	var dst: FixedArray[i32, 64]=fixed_new()
+	if not valid: return lc_box_page_read(data:, edit dst: dst.as_mut_slice())== -2
+	let n=expected.len/4
+	if lc_box_page_read(data:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n/6): return false
+	for i in 0..<n:
+		if dst[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	if n==0: return true
+	return lc_box_page_read(data:, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_lc_box_process() -> bool:
+	facets fuel
+	var scratch: FixedArray[i32, 6]=fixed_new()
+	if lc_box_page_read(data: b"[[-4294967297,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
+	if lc_box_page_read(data: b"[[-4294967296,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
+	if lc_box_page_read(data: b"[[4294967296,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if lc_box_page_page(markup: b"\xff", before: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_box_page_page(markup: b"", before: b"\xc2", edit dst: dst.as_mut_slice())!= -2: return false
+	for i in 0..<3:
+		if lc_box_page_next(action: i, success: true)!=i+1: return false
+	if lc_box_page_next(action: 3, success: true)!=5: return false
+	if lc_box_page_next(action: 0, success: false)!=5: return false
+	if lc_box_page_next(action: 2, success: false)!=5: return false
+	if lc_box_page_next(action: 1, success: false)!=4: return false
+	return lc_box_page_next(action: 4, success: true)==5

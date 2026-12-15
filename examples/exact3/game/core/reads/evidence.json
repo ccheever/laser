@@ -1,6 +1,6 @@
 {
   "group": "reads",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": [
     "Linux",
@@ -8,18 +8,18 @@
     "x86_64",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "library_sha256": "809f93a70faad9d822a9a2633d142608e9696196918df39187fbbb2cbb616dff",
+  "library_sha256": "3a042b2addc10dd6953e995802d0a62d675f0e4d8f1b9d399cc0161987f3cb7e",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 158,
-        "total": 274,
-        "residual": 116
+        "approved": 186,
+        "total": 313,
+        "residual": 127
       },
       "wasm32": {
-        "approved": 158,
-        "total": 274,
-        "residual": 116
+        "approved": 186,
+        "total": 313,
+        "residual": 127
       },
       "commands": [
         "laser verify reads.lsrk --lean --target=native64 --json",
@@ -31,7 +31,7 @@
     "2": {
       "clock_vectors": 252,
       "clock_sha256": "886dcc68c4e92f2297e7a247459f2520d639ad94bb6afb13d3852457106c9fa3",
-      "tests": 33,
+      "tests": 35,
       "snapshots": 537,
       "batches": 11,
       "snapshots_sha256": "780465c06dbd3a1148b285bc97105d4ed72afef48cf5093a2449d915b2502e8f",
@@ -42,8 +42,15 @@
         "Pilot",
         "wasm32 replay"
       ],
-      "mutations_rejected": 78,
+      "mutations_rejected": 90,
       "refused": [
+        "tree_filter",
+        "tree_row",
+        "tree_epoch",
+        "tree_reset",
+        "tree_pose",
+        "tree_lives",
+        "tree_unknown",
         "strict",
         "owner_generation",
         "owner_index",
@@ -52,6 +59,11 @@
         "inactive",
         "unobserved",
         "observer",
+        "access_plain",
+        "access_prior",
+        "access_post",
+        "access_bind",
+        "access_unknown",
         "schema",
         "schema_missing",
         "inline",
@@ -157,7 +169,7 @@
         "cargo test --offline --locked -p exact-game-drift",
         "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture read::",
         "cargo test --offline --locked -p exact-game-core --test suite -- --test-threads=1 --nocapture before:: marks:: present_reads::",
-        "cargo test --offline --locked -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars"
+        "cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars"
       ]
     }
   }

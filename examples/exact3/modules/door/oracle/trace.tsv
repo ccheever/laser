@@ -1,0 +1,14 @@
+1	DeclaredRefusal { package_id: "a", reason: "b" }
+2	Unlinked { package_id: "a", slice: "b" }
+3	GrantDenied { capability: "a" }
+4	PathScopeDenied { capability: "a", path: "b" }
+5	UrlScopeDenied { capability: "a", url: "b" }
+6	UserActivationRequired { operation: "a" }
+7	ForegroundRequired { operation: "a" }
+8	InvalidArgument { field: "a", reason: "b" }
+9	Busy { resource: "a" }
+10	ReentrancyError { reason: "a" }
+11	SyncMainCallRefused { operation: "a" }
+12	Cancelled { request_id: 18446744073709551615 }
+13	StaleLease { lease_id: 18446744073709551615 }
+14	SessionDestroyed { session_id: 18446744073709551615 }

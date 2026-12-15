@@ -1,6 +1,6 @@
 # Exact data seam
 
-Experimental port at Exact3 fa6a2bcc. Run `./check.sh` in this directory from the sourced lane.
+Experimental port at Exact3 fa6a2bcc. Run `./check.sh` in this directory with the toolchain environment sourced.
 Run `./check.sh bench` for alternating release samples of preload name validation on the same manifest names.
 Compare nanoseconds per batch after warmup and peak process RSS. Do not infer replacement parity.
 
@@ -10,8 +10,13 @@ This is a partial port. The table below records the destination of
 every public item, including work that still runs in Rust. Each prefix
 groups related operations. Several Rust methods can share one K entry point.
 [Coverage](coverage.csv) names the implemented files.
-[Evidence](evidence.json) lists the exact Rust methods replaced in
-the integration overlay under `rung3.replacements`. A row's highest
+[Evidence](evidence.json) lists executed replacements under
+`rung3.replacements`. A method qualifies when a generated K ABI call
+succeeds on the same thread between method entry and exit, including
+nested callees. `rung3.installed` lists the full overlay and
+`rung3.not_observed` records replacements without that observation. The check requires all methods in
+`oracle/observed.txt` to reach K and at least one such method per
+integrated source row. A row's highest
 rung applies to those operations only. The original crate and its
 dependents remain necessary. There are 19 complete source rows, six
 partial source rows and three replayed test rows. Only the lib row is
@@ -19,15 +24,35 @@ at rung 2. The other 27 rows have integrated coverage.
 
 ### Reproduction
 
-Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`CARGO_TARGET_DIR` and `RUST_TREE` set to absolute paths. With the
-lane environment sourced, `RUST_TREE` defaults to its Rust checkout.
-Use a dedicated target directory per checkout. The check writes its
-temporary files to `$CARGO_TARGET_DIR/seam-check`.
-The script uses the pinned Laser and Lean checker, Cargo and rustc,
-Python 3, Apple clang, system ar and Node. It creates stock and integrated
+Source the toolchain environment. Set `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` to absolute paths.
+The compiler identity is read from `K_PIN` or `LASER_PIN`. The Rust
+version comes from `rustc --version` with `RUSTUP_TOOLCHAIN` set by the
+environment. Without `RUST_TREE` the full check uses `EXACT3_BASE`.
+
+Run `./check.sh k-only` to build the portable Wasm library and native
+hosted archive with no Rust sources. The default `./check.sh` runs
+the entire comparison. It prints a unique working directory under
+`CARGO_TARGET_DIR` at startup and the path of its fresh evidence.json
+on success. It writes the generated vectors.txt there as well. Neither
+command edits the checkout. The committed vectors were collected on
+macOS. The Linux collector uses its native 108-byte sun_path capacity,
+while macOS uses 104. Each collector asks its own Rust reference for
+the results at and around that limit. Numeric results compare by bits
+including signed zero, with NaN results matched by class. JSON output
+and error messages compare byte for byte.
+
+The seeded native generator compares a million rounds of field lookup,
+duplicate keys, strings, numbers, Booleans, quoting, base64, auth URL
+parts, origins, percent decoding, preload validation and HTTP mode
+parsing against stock Rust. It stops at the first difference. This
+supplements the replay for those entries. Other entries use harvested
+cases and guard tests.
+
+The script uses Laser and Lean, Cargo and rustc, Python 3.9 or later,
+clang, system ar and Node. It creates stock and integrated
 workspaces under that directory, including independent
-copies of the lock file. It runs Cargo metadata offline to prune unrelated
+copies of the lock file and separate Cargo target directories. It runs Cargo metadata offline to prune unrelated
 members before using offline locked builds. The integration workspace
 copies the seam sources and replaces method bodies. The tests and
 three dependents are unchanged. A generated bindings crate links the native
@@ -44,12 +69,14 @@ The portable source order is in `order`. The hosted build appends
 Native K can now import plain integer records, but these modules also
 pass nested records and editable arguments. The join removes the
 individual imports. It rejects duplicate declarations and unresolved prefixed calls. Vendor files
-are unchanged copies from d45a2a5d3 and base snapshot 005. See
+are unchanged copies from 9a723f226, with base snapshot 005 and
+grants from 57ddbe47c. The newer grants origin parser failed its Lean
+cutpoint check with compiler 2f0700f0. See
 [research](research.md) for the original build, subsequent dependency
 refresh and remaining differences.
 
-The oracle has 4,387 lines of Rust, K, Python, shell and JavaScript at
-its top level, with 1,469 more under adapter and a 15-line check script.
+The oracle has 4,984 lines of Rust, K, Python, shell and JavaScript at
+its top level, with 1,527 more under adapter and a 20-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
 one unique expression at a time and replays its dependent vectors on
@@ -57,8 +84,8 @@ the three arms. A compile failure fails the gate. The complete positive
 suites run with all dependencies joined.
 
 Run `./oracle/audit.sh` for the separate seeded kmutate audit, or give it
-a module such as `store/socket` to run a single file. The command copies
-the crate per fault and runs a focused join in that copy. It uses the
+a module such as `store/socket` to run a single file. The default list covers every local implementation module.
+The command copies the crate per fault and runs a focused join in that copy. It uses the
 transitive callers and callees of the module, committed Rust vectors
 and direct K tests for ABI boundaries. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See

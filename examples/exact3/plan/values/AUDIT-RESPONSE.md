@@ -95,3 +95,14 @@ for f in vendor/num/*.lsrk; do cmp "$f" "../../num/${f##*/}" || exit 1; done
 
 The check copies the linked modules directly from this group. The
 numeric tests need no generated declaration or sibling checkout.
+
+## Verification
+
+The clean archive of 50e066b87 passed ./check.sh build with no Rust
+source configured and ./check.sh with the pinned Rust tree. It matched
+5062 vectors, passed 75 tests per arm, rejected 53 targeted faults
+and reached all 162 group functions. All 709 sampled edits were
+accounted for across 21 files, with 695 refusals, 14 equivalent edits
+and zero timeouts. Cargo passed 170 tests with three existing ignores.
+The gate warned about the previous receipt. I replaced it with the
+verified scratch result. The archive's 873 files were unchanged.

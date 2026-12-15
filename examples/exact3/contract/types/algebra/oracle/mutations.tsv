@@ -31,4 +31,38 @@ hint	if x==1 and y==1 and not same:	if x==1 and y==1 and same:
 parse_id	(p[3]==1 and x==3)	(p[3]==1 and x==4)
 format_id	if x==1 or x==12: return 0	if x==1 and x==12: return 0
 format_arity	if x==1: return 0	if x==2: return 0
-refuse_op	code: 5, fmt: b"$c is not allowed	code: 4, fmt: b"$c is not allowed\n
+refuse_op	code: 5, fmt: b"$c is not allowed	code: 4, fmt: b"$c is not allowed
+tagged_duplicate	if p[1]!=0 or p[2]!=0: return ct_ag_msg	if p[1]!=0 and p[2]!=0: return ct_ag_msg
+tagged_cycles	if z[target]==0:	if z[target]!=0:
+tagged_register	z[pos+1]=0xffffffff	z[pos+1]=0
+tagged_choices	if i!=5: pos=ct_ag_put	if i==5: pos=ct_ag_put
+tagged_arity	if p[2]!=n: return ct_ag_signature	if p[2]==n: return ct_ag_signature
+tagged_offset	if op==2: return as_u64(offset)<<32	if op==2: return as_u64(offset+1)<<32
+tagged_argument	if op==5: return as_u64(31+offset	if op==5: return as_u64(30+offset
+tagged_layout	fmt: b"$a__$b"	fmt: b"$a_$b"
+finite_contains	if p[i]==0: return 1	if p[i]==3: return 1
+finite_bound	want==9 and p[3]>p[4]: return 0	want==9 and p[3]>=p[4]: return 0
+finite_match	if reply!=7: return 0	if reply==7: return 0
+finite_operand	if form==2 and p[10]==2	if form==2 and p[10]!=2
+finite_member	if p[0]==2: return 0x200000000\n	if p[0]==2: return 0x100000000\n
+finite_assign	p[3]==9 and p[4]>max	p[3]==9 and p[4]>=max
+finite_initializer	if p[0]==1: pos=as_u32(ct_ag_msg	if p[0]==0: pos=as_u32(ct_ag_msg
+finite_suggest	if found<ends.len:	if found>ends.len:
+finite_authored	if (flags&4)!=0: return 2	if (flags&4)==0: return 2
+finite_restore	if mode==1: return 8	if mode==1: return 7
+list_class	b"length"): return 11	b"length"): return 0
+list_concat	if sum>0xffffffff: return 0x200000000	if sum>=0xffffffff: return 0x200000000
+list_flat	if mode==1: sum=as_u64(m)*as_u64(n)	if mode==1: sum=as_u64(m)+as_u64(n)
+list_literal	ct_ag_decimal(n: p[1]+1, pos: 0	ct_ag_decimal(n: p[1], pos: 0
+list_search	if ct_ag_eq(a: value, b: needle): return 0	if ct_ag_eq(a: value, b: needle): return 1
+list_reads	used: nf, insert: false, edit marks: fields)!=0	used: nf, insert: false, edit marks: fields)==0
+list_callback	if p[1]>2 or (p[1]==2	if p[1]>=2 or (p[1]==2
+list_arity	op>=9 and n==1	op>=9 and n==2
+list_range	if exp>=1075: return true	if exp>=1074: return true
+list_join	if (p[6]&16)!=0: return 0x1900000000	if (p[6]&16)==0: return 0x1900000000
+list_slice	if p[7]+1<p[1]: return 0x1600000000	if p[7]+1<=p[1]: return 0x1600000000
+list_sort	d, b: b"desc"	d, b: b"DESC"
+list_view	d[0]<=90	d[0]<90
+list_filter	if t==5 or t==12: return 0x1d00000000	if t==4 or t==12: return 0x1d00000000
+list_includes	if op==8: result=0x1a00000000	if op==7: result=0x1a00000000
+list_map	if p[2]==12: return 0x1c00000000	if p[2]==8: return 0x1c00000000

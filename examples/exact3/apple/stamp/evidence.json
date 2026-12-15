@@ -1,14 +1,54 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "checks": [
     {
+      "rung": 1,
+      "command": "laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a",
+      "libraries": 1
+    },
+    {
+      "rung": 2,
+      "commands": [
+        "cargo rustc --offline --locked -p exact-apple-stamp --lib --message-format=json -- -Copt-level=3",
+        "rustc oracle/harvest.rs",
+        "harvest (compare vectors and trace)"
+      ],
+      "vectors": {
+        "classify": 86,
+        "gesture": 2,
+        "stamp": 7,
+        "publication": 42,
+        "info": 36,
+        "plist": 277,
+        "vectors": 12,
+        "lib": 25,
+        "host_manifest": 120,
+        "fs_confined": 27,
+        "privacy": 11,
+        "build": 4,
+        "manifest_impact": 372
+      }
+    },
+    {
       "rung": 2,
       "command": "laser test suite.lsrk",
-      "tests": 32,
+      "tests": 119,
       "vectors": {
+        "classify": 86,
+        "gesture": 2,
+        "stamp": 7,
+        "publication": 42,
+        "info": 36,
+        "plist": 277,
+        "vectors": 12,
+        "lib": 25,
+        "host_manifest": 120,
+        "fs_confined": 27,
+        "privacy": 11,
+        "build": 4,
         "manifest_impact": 372
       },
       "arms": [
@@ -20,29 +60,170 @@
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=native64 --lean --json",
-      "approved": 40,
-      "residual": 33
+      "approved": 1364,
+      "residual": 839
     },
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=wasm32 --lean --json",
-      "approved": 40,
-      "residual": 33
+      "approved": 1364,
+      "residual": 839
     },
     {
       "rung": 2,
       "command": "laser build suite.lsrk --release --lean --target=wasm32 && node oracle/run.js suite.wasm",
-      "tests": 32
+      "tests": 119
     },
     {
       "rung": 2,
-      "command": "laser test mutant.lsrk",
-      "refused": "manifest_impact",
-      "fault": [
-        "return as_u32(table[tag])",
-        "return 0"
+      "command": "./check.sh seeds",
+      "refusals": [
+        {
+          "file": "manifest_impact.lsrk",
+          "fault": [
+            "return as_u32(table[tag])",
+            "return 0"
+          ],
+          "refused_by": "laser_test_ast_manifest_impact_108"
+        },
+        {
+          "file": "classify.lsrk",
+          "fault": [
+            "return dev and reasons==0",
+            "return dev or reasons==0"
+          ],
+          "refused_by": "laser_test_ast_classify_0"
+        },
+        {
+          "file": "gesture.lsrk",
+          "fault": [
+            "if nodes[i]!=0: return true",
+            "if nodes[i]!=0: return false"
+          ],
+          "refused_by": "laser_test_ast_gesture_wire"
+        },
+        {
+          "file": "lib.lsrk",
+          "fault": [
+            "if done: return 7",
+            "if done: return 6"
+          ],
+          "refused_by": "laser_test_ast_lib_12"
+        },
+        {
+          "file": "host_manifest.lsrk",
+          "fault": [
+            "if schema!=1: return 1",
+            "if schema!=2: return 1"
+          ],
+          "refused_by": "laser_test_ast_host_manifest_96"
+        },
+        {
+          "file": "fs_confined.lsrk",
+          "fault": [
+            "if executable: return 493",
+            "if executable: return 420"
+          ],
+          "refused_by": "laser_test_ast_fs_confined_12"
+        },
+        {
+          "file": "publication.lsrk",
+          "fault": [
+            "if empty: return 2",
+            "if empty: return 3"
+          ],
+          "refused_by": "laser_test_ast_publication_admission"
+        },
+        {
+          "file": "stamp.lsrk",
+          "fault": [
+            "if state==4 and not signer: return 6",
+            "if state==4 and signer: return 6"
+          ],
+          "refused_by": "laser_test_ast_stamp_completion"
+        },
+        {
+          "file": "vectors.lsrk",
+          "fault": [
+            "if templates[i]!=0: return true",
+            "if templates[i]!=0: return false"
+          ],
+          "refused_by": "laser_test_ast_vectors_order"
+        },
+        {
+          "file": "build.lsrk",
+          "fault": [
+            "if actual==0 or wanted[depth]!=actual: return 5",
+            "if actual==0 or wanted[depth]==actual: return 5"
+          ],
+          "refused_by": "laser_test_ast_build_schema"
+        },
+        {
+          "file": "plist.lsrk",
+          "fault": [
+            "return dot and not empty",
+            "return dot or not empty"
+          ],
+          "refused_by": "laser_test_ast_plist_0"
+        },
+        {
+          "file": "info.lsrk",
+          "fault": [
+            "if (flags&4)!=0:",
+            "if (flags&4)==0:"
+          ],
+          "refused_by": "laser_test_ast_info_12"
+        },
+        {
+          "file": "privacy.lsrk",
+          "fault": [
+            "if slots[i]!=0:",
+            "if slots[i]==0:"
+          ],
+          "refused_by": "laser_test_ast_privacy_edges"
+        }
       ]
     }
   ],
-  "reference_run": "committed vectors only"
+  "harvest": {
+    "case": 21,
+    "classify": 89,
+    "stamp": 20,
+    "needed": 2,
+    "bake": 2
+  },
+  "integration": {
+    "attempted_rung": 3,
+    "claimed": false,
+    "scope": "mixed K and Rust. Only replaced bodies are exercised through the ABI.",
+    "checks": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-stamp",
+        "exit": 0,
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles",
+        "exit": 0,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 7
+      }
+    ],
+    "differential_commands": [
+      "cargo build --offline --locked -p exact-apple-stamp --message-format=json",
+      "rustc oracle/harvest.rs",
+      "adapted (compare vectors and trace)"
+    ],
+    "trace": {
+      "case": 21,
+      "classify": 89,
+      "stamp": 20,
+      "needed": 2,
+      "bake": 2
+    },
+    "vectors": 1021
+  }
 }

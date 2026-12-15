@@ -61,13 +61,7 @@ impl LlpReader {
             roots: vec![],
         }
     }
-    fn request(&mut self, op: u32, asked: &str, filter: &str) -> Value {
-        let p = Path::new(asked);
-        let root = if p.is_dir() {
-            p
-        } else {
-            p.parent().unwrap_or(Path::new("."))
-        };
+    fn acquire(&mut self, root: &Path) -> usize {
         let root_key = key(root);
         let slot = k::llp_locate(&self.roots, &root_key).unwrap();
         if slot >> 32 != 0 {
@@ -80,17 +74,59 @@ impl LlpReader {
             remember(&mut self.roots, &root_key, (slot >> 32) as usize);
             self.cache.push((entries, paths));
         }
-        let (entries, paths) = &self.cache[slot as u32 as usize];
-        let current = match k::llp_document(p.is_file(), entries.len() as u32).unwrap() {
-            1 => Some(p),
-            2 => Some(entries[0].path.as_path()),
-            _ => None,
-        };
+        slot as u32 as usize
+    }
+    fn request(&mut self, op: u32, asked: &str, filter: &str) -> Value {
+        let p = Path::new(asked);
+        let mut file = false;
+        let mut ok = true;
+        let mut step = 0;
+        let mut root = p;
+        let mut path = p.to_path_buf();
+        let mut slot = 0;
+        let mut count = 0;
+        let mut s = String::new();
+        loop {
+            step = k::llp_request(op, step, file, count != 0, ok, false).unwrap();
+            match step {
+                1 => file = p.is_file(),
+                2 => {
+                    root = match k::llp_parent(p.is_dir(), p.parent().is_some()).unwrap() {
+                        0 => p,
+                        1 => p.parent().unwrap(),
+                        _ => Path::new("."),
+                    }
+                }
+                3 => {
+                    slot = self.acquire(root);
+                    count = self.cache[slot].0.len();
+                    if op == 3 {
+                        file = p.is_file();
+                    }
+                    if k::llp_document(file, count as u32).unwrap() == 2 {
+                        path = self.cache[slot].0[0].path.clone();
+                    }
+                }
+                4 => match std::fs::read_to_string(&path) {
+                    Ok(text) => s = text,
+                    Err(_) => ok = false,
+                },
+                5 | 6 => break,
+                7 => return output(|b| k::llp_error(asked.as_bytes(), true, b).unwrap()),
+                8 => {
+                    return output(|b| {
+                        k::llp_error(path.to_string_lossy().as_bytes(), false, b).unwrap()
+                    })
+                }
+                _ => unreachable!(),
+            }
+        }
+        let (entries, paths) = &self.cache[slot];
         let locate = |p: &Path| {
             let at = k::llp_locate(paths, &key(p)).unwrap();
             (at >> 32 == 0).then_some(at as usize)
         };
-        let pos = current.and_then(locate);
+        let pos = locate(&path);
         if op == 3 {
             let ranks: Vec<_> = entries
                 .iter()
@@ -137,13 +173,7 @@ impl LlpReader {
                 .unwrap()
             });
         }
-        let Some(path) = current else {
-            return output(|b| k::llp_error(asked.as_bytes(), true, b).unwrap());
-        };
         let filename = path.to_string_lossy();
-        let Ok(s) = std::fs::read_to_string(path) else {
-            return output(|b| k::llp_error(filename.as_bytes(), false, b).unwrap());
-        };
         let neighbors =
             k::llp_neighbors(pos.unwrap_or(usize::MAX) as u32, entries.len() as u32).unwrap();
         let get = |i: u32| {
@@ -173,25 +203,29 @@ impl LlpReader {
             extend(&mut outline, &row[1]);
             extend(&mut marks, &row[2]);
             for (text, href) in markdown::links(&body) {
-                if href.is_empty() {
-                    continue;
-                }
                 let end = k::llp_link(href.as_bytes()).unwrap() as usize;
                 let clean = &href[..end];
                 let target = root.join(clean);
-                let mut path = String::new();
-                let mut number = "";
-                let mut title = "";
-                if end > 0 {
-                    if let Some(e) = locate(&target).map(|j| &entries[j]) {
-                        path = e.path.display().to_string();
-                        number = &e.number;
-                        title = &e.title
-                    } else if target.is_file() {
-                        path = target.display().to_string();
-                        title = clean
-                    }
+                let found = locate(&target);
+                let mut probe =
+                    k::llp_probe(href.as_bytes(), found.is_some(), false, false).unwrap();
+                if probe == 3 {
+                    probe = k::llp_probe(href.as_bytes(), false, true, target.is_file()).unwrap();
                 }
+                let (path, number, title) = match probe {
+                    0 => continue,
+                    1 => (String::new(), "", ""),
+                    2 => {
+                        let e = &entries[found.unwrap()];
+                        (
+                            e.path.display().to_string(),
+                            e.number.as_str(),
+                            e.title.as_str(),
+                        )
+                    }
+                    4 => (target.display().to_string(), "", clean),
+                    _ => unreachable!(),
+                };
                 links.push(output(|b| {
                     k::llp_reference(
                         links.len() as u32,
@@ -238,9 +272,14 @@ impl CallHandler for LlpReader {
     fn call(&mut self, source: &str, args: &[Value]) -> Result<Value, String> {
         let get = |i| args.get(i).and_then(Value::as_str).unwrap_or("");
         match k::llp_reader(source.as_bytes()).unwrap() {
-            1 => Ok(Value::record(vec![Value::str(&self.start)])),
+            1 => Ok(output(|b| {
+                k::llp_start(source.as_bytes(), self.start.as_bytes(), b).unwrap()
+            })),
             op @ 2..=3 => Ok(self.request(op, get(0), get(1))),
-            _ => Err(format!("unknown llp reader source `{source}`")),
+            _ => Err(output(|b| k::llp_start(source.as_bytes(), b"", b).unwrap())
+                .as_str()
+                .unwrap()
+                .into()),
         }
     }
 }
