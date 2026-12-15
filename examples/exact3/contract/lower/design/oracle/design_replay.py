@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 def literal(s):
     return 'b"' + ''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
 
@@ -43,7 +44,7 @@ def replay(rows):
         ['var buf: FixedArray[u32,1]=fixed_new()', 'return cl_theme_retained_scan(keep: true, stop: false, declared: 0, views: 0, carried: 0, offer: buf.as_slice())==CL_NONE'],
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
-    return ''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
+    return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
 def byte_string(data):
     return 'b"'+''.join(f'\\x{b:02x}' for b in data)+'"'
@@ -80,6 +81,9 @@ def private(case):
     if tag=='profile':
         values,has=data
         return [f'return cl_theme_stand_in_profiles({byte_string(b"".join(map(packed,values)))})=={int(has)}']
+    if tag=='reference':
+        context,own,shared,wrong=data
+        return [f'return cl_theme_packages_references(context: {context}, own: {boolean(own)}, icon: false, shared: {boolean(shared)}, sibling: false, named: false, read_name: false, literal: false, overridden: false)=={boolean(wrong)}']
     if tag=='ns':
         name,ns=data
         return [f'return cl_theme_packages_namespace({literal(name)})=={len(name.encode())-len(ns.encode())}']
@@ -112,6 +116,9 @@ def private(case):
         return checks+[f'if chosen[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
     if tag=='expr':
         text,hits,ranges=data
+        if ranges is None:
+            return array('hits',hits)+['var buf: FixedArray[u32,32]=fixed_new()',
+                f'return cl_theme_scan_expressions(text: {literal(text)}, hits: hits.as_slice(), edit ranges: buf.as_mut_slice())==CL_NONE-1']
         checks=array('hits',hits)+['var buf: FixedArray[u32,32]=fixed_new()',
             f'if cl_theme_scan_expressions(text: {literal(text)}, hits: hits.as_slice().take({len(hits)}), edit ranges: buf.as_mut_slice().take_mut({2*len(ranges)}))!={len(ranges)}: return false']
         return checks+[f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false' for i,(p,n) in enumerate(ranges)]+['return true']
@@ -149,6 +156,23 @@ def private(case):
             v=css.index(value,start,rows[8*i+7])
             checks.append(f'if result[{3*j}]!={i} or result[{3*j+1}]!={v} or result[{3*j+2}]!={int(every)}: return false')
         return checks+['return true']
+    if tag=='bind':
+        ids,flags,replacement,role,code,values,unique=data
+        n=len(ids)
+        checks=array('ids',ids)+['var values: FixedArray[u32,16]=fixed_new()',
+            f'if cl_theme_bind(css: ids.as_slice().take({n}), inherited: {byte_string(flags)}, profile: {replacement}, role: {boolean(role)}, edit values: values.as_mut_slice())!={code}: return false']
+        if code&4:
+            checks += [f'if values[{i}]!={v}: return false' for i,v in enumerate(values)]
+        if unique:
+            checks += ['var indices: FixedArray[u32,16]=fixed_new()',
+                f'if cl_theme_measure_distinct(ids: values.as_slice().take({n}), edit dst: indices.as_mut_slice())!={len(unique)}: return false']
+            checks += [f'if values[indices[{i}]]!={v}: return false' for i,v in enumerate(unique)]
+        return checks+['return true']
+    if tag=='profiles':
+        keys,rows,packet,pairs=data
+        checks=array('rows',rows)+['var work: FixedArray[u32,128]=fixed_new()','var result: FixedArray[u32,64]=fixed_new()',
+            f'if cl_theme_profiles(keys: {keys}, rows: rows.as_slice(), text: {byte_string(packet)}, edit work: work.as_mut_slice(), edit result: result.as_mut_slice())!={len(pairs)}: return false']
+        return checks+[f'if result[{2*i}]!={a} or result[{2*i+1}]!={b}: return false' for i,(a,b) in enumerate(pairs)]+['return true']
     if tag=='fold':
         strict,lines,said,ok,kept=data
         answer=(len(said)<<32)+(len(kept) if ok else 0xffffffff)

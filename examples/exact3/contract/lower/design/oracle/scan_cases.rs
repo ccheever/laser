@@ -32,7 +32,20 @@ fn design_scan_vectors() {
             .filter(|w| *w == "ink")
             .map(|w| w.as_ptr() as usize - text.as_ptr() as usize)
             .collect();
-        let ranges: Vec<_> = expressions(text, &|w| w == "ink")
+        let result = std::panic::catch_unwind(|| expressions(text, &|w| w == "ink"));
+        if text == "🎨rgb(ink)" {
+            let panic = result.unwrap_err();
+            let message = panic
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| panic.downcast_ref::<&str>().copied())
+                .unwrap();
+            assert!(message.contains("not a char boundary"), "{message}");
+            println!("DESIGN {}", serde_json::json!(["expr", text, hits, null]));
+            continue;
+        }
+        let ranges: Vec<_> = result
+            .unwrap()
             .into_iter()
             .map(|w| [w.as_ptr() as usize - text.as_ptr() as usize, w.len()])
             .collect();

@@ -107,3 +107,50 @@ fn design_package_vectors() {
         }
     }
 }
+
+#[test]
+fn design_reference_vectors() {
+    let body = "forma pkg\n\ntheme\n  pkg.ink = #111111\n  pkg.paper = #ffffff\n";
+    let source = contract_syntax::DesignSource {
+        path: "pkg.forma".into(),
+        home: "pkg.forma".into(),
+        text: body.into(),
+        source_id: 7,
+        bindable: false,
+        package: Some("pkg".into()),
+        root: None,
+    };
+    let list = [source];
+    let merged = packages::merge(None, &list).0.unwrap();
+    let mut f = forma::check_design(merged, vocab_ref()).unwrap();
+    for context in [1, 2] {
+        for name in [
+            "pkg.paper",
+            "other.ink",
+            "label",
+            "space.md",
+            "pkg.not-standing",
+        ] {
+            let t = &mut f.tokens[0];
+            t.names.clear();
+            t.reads.clear();
+            if context == 2 {
+                t.reads.push(name.into());
+            } else {
+                t.names.push(name.into());
+            }
+            let wrong = packages::references(&f, &list, &[], &[]);
+            assert!(wrong.len() <= 1);
+            println!(
+                "DESIGN {}",
+                serde_json::json!([
+                    "reference",
+                    context,
+                    name == "pkg.paper",
+                    name == "label" || name == "space.md",
+                    !wrong.is_empty()
+                ])
+            );
+        }
+    }
+}

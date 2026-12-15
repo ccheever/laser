@@ -217,3 +217,21 @@ pub fn cl_theme_leaves(nodes: Slice[u32], root: u32, edit work, edit dst: Slice[
     dst[n]=node
     n+=1
   return n
+
+// Origin dispatch. A file still wins when both were authored, after
+// reporting the inline span. Lint consumers suppress the extra diagnostic.
+@export_abi
+pub fn cl_theme_design(file, inline_theme: bool) -> u32:
+  if file:
+    if inline_theme: return 3
+    return 2
+  if inline_theme: return 1
+  return 0
+
+// A component can declare parameters without an app design. After a
+// failed package/app join only these parameters can provide a design.
+@export_abi
+pub fn cl_declare_theme(merged: bool, params: u32) -> u32:
+  if merged: return 1
+  if params!=0: return 2
+  return 0

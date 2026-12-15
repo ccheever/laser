@@ -51,3 +51,13 @@ invalidates the request. Keep the input generation live through bind.
   words per token. Answers are (declaration ordinal, flat value ordinal,
   every tuple is One). The owner lends per-generation IDs, including
   role normalization, and keeps original spelling and CSS available.
+* Binder rows lend exact CSS IDs, an inheritance flag per tuple and an
+  optional profile ID. Read mapped IDs only after admission. Pass the
+  default first for distinct measure selection. Plan selection returns
+  CL_NONE for omitted entries or the u8 Plan code. No borrowed CSS
+  survives release of the interning table.
+* For profiles supply normalized name and value IDs, bounded flag,
+  when count and colour parser acceptance in five words, plus packed
+  trimmed text. Lend twice the sum of key and token counts in work
+  words. Result pairs identify the declaration and its original
+  source value. Freeze originals until all substitutions finish.

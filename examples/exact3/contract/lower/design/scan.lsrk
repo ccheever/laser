@@ -63,6 +63,9 @@ pub fn cl_theme_scan_expressions(text: Slice[u8], hits: Slice[u32], edit ranges:
       else if text[end]==41: depth-=1
       end+=1
     if depth!=0: break
+    // Rust slices from one byte past the last non-identifier scalar.
+    // A multibyte separator makes that offset a continuation byte.
+    if start>0 and text[start-1]>=128: return CL_NONE-1
     while h<hits.len and hits[h]<open: h+=1
     if h<hits.len and hits[h]<end and cl_design_colour(text.tail(start).take(open-start)):
       if ranges.len-n<2: return CL_NONE

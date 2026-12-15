@@ -21,7 +21,8 @@ def install(lower,work):
     b=original.index('    }\n    (Some(merged)',a)
     original=original[:a]+(here/'merge.inc').read_text()+original[b:]
     original=original.replace('BASE.contains(&word)','crate::ffi::cl_theme_packages_base(word.as_bytes()).unwrap()')
-    package.write_text(original)
+    from . import references
+    package.write_text(references.apply(original))
     patch(src/'theme/scan.rs','scan.rs')
     scan=src/'theme/scan.rs'
     original=scan.read_text()
@@ -45,6 +46,10 @@ def install(lower,work):
     import shutil
     shutil.copyfile(here/'projection.rs',src/'theme/design_packet.rs')
     with (src/'theme.rs').open('a') as f: f.write('\nmod design_packet;\n')
+    from . import binder
+    binder.install(src)
+    from . import origins
+    origins.install(src)
     bindings=(work/'abi/design.rs').read_text()
     def trace(match):
         return match[0]+f"""

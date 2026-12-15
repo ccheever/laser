@@ -1,4 +1,5 @@
 """Run in private scratch. Only publish a report for one consistent compiler."""
+from pathlib import Path
 import csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 from stage import work, overlay, stage, lower, oracle
 from join_design import build, root
@@ -42,7 +43,7 @@ def check(source,rows):
     for name in exports:
         args+=['--wasm-export','laser_'+name]
     run('wasm',args)
-    commands['wasm']=commands['wasm'].split(' --wasm-export')[0]+' --wasm-export laser_test_cl_design_{0..%d}'%(n-1)
+    commands['wasm']=commands['wasm'].split(' --wasm-export')[0]+' --wasm-export laser_<each test_cl_design_*>'
     print(run('node',['node',oracle/'wasm.js',str(n)]),flush=True)
     return dict(vectors=len(rows),tests=n,wasm=n)
 
@@ -58,16 +59,24 @@ def mutate(source,rows,selected=None):
 
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
     stats={}
+    failures=[]
     for p in selected or parts:
-        tag={'packages':'span base ns merge','retained':'retain','bind':'fold','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
         table=work/(p+'.tsv')
-        run('mutate_'+p,['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action],trial)
+        try:
+            run('mutate_'+p,['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action],trial)
+        except SystemExit as exc:
+            print(str(exc),flush=True)
+            failures.append(p)
+            continue
         cases=list(csv.DictReader(table.open(),delimiter='\t'))
         assert cases and all(r['result']=='refused' for r in cases)
         stats[p]=len(cases)
+        print(p,stats[p],'mutations refused',flush=True)
+    if failures: sys.exit("Failed mutation checks: "+", ".join(failures))
     return stats
 
 mode=sys.argv[1:]
@@ -100,8 +109,14 @@ if mode[:1]==['mutate']:
     sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
-evidence['rung2']['mutations']=mutate(source,rows)
 from integrate import integrate
-evidence['rung3']=integrate(run)
+from concurrent.futures import ThreadPoolExecutor
+# Seeded copies never use the Cargo overlay or its ABI.
+with ThreadPoolExecutor(max_workers=1) as worker:
+    trials=worker.submit(mutate,source,rows)
+    evidence['rung3']=integrate(run)
+    evidence['rung2']['mutations']=trials.result()
+assert source==build(work)
+evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 require_unchanged(pin,'design')
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2).replace(str(work),'$WORK')+'\n')

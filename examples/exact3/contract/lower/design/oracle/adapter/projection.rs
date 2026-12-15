@@ -81,3 +81,42 @@ pub(super) fn leaf_rows<'a>(expr: &'a Expr) -> (Vec<u32>, Vec<&'a Expr>) {
     visit(expr, &mut BTreeMap::new(), &mut nodes, &mut items);
     (nodes, items)
 }
+
+pub(super) fn css_ids(values: &[String], profile: Option<&str>) -> (Vec<u32>, u32, Vec<String>) {
+    let mut order = Vec::new();
+    let mut ids = BTreeMap::new();
+    let mut intern = |name: &str| {
+        *ids.entry(name.to_owned()).or_insert_with(|| {
+            let key = u32::try_from(order.len()).unwrap();
+            order.push(name.to_string());
+            key
+        })
+    };
+    let keys = values.iter().map(|s| intern(s)).collect();
+    let replacement = profile.map(intern).unwrap_or(u32::MAX);
+    (keys, replacement, order)
+}
+
+pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
+    let mut ids = BTreeMap::new();
+    let mut key = |n: &str| {
+        let k = role_named(n).map(|(id, _)| id).ok_or_else(|| n.to_string());
+        let next = ids.len() as u32;
+        *ids.entry(k).or_insert(next)
+    };
+    let mut rows = vec![];
+    let mut data = vec![];
+    for t in &d.tokens {
+        let text = t.value.value.trim();
+        rows.extend([
+            key(&t.name.value),
+            key(text),
+            u32::from(forma::within_bounds(&t.value.value)),
+            t.whens.len() as u32,
+            u32::from(super::parses(text)),
+        ]);
+        data.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+        data.extend(text.as_bytes());
+    }
+    (ids.len() as u32, rows, data)
+}
