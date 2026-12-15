@@ -36,6 +36,10 @@ def stitch(work, rows, root=root):
     paths = {}
     imports = {}
     bodies = []
+    schema=root/'admission/vendor/schema'
+    containment=root/'release/vendor/containment'
+    push=containment.is_dir() and any(r['group']=='release' for r in rows)
+    seen_schema=False
     for item in rows:
         folder = root/item['group']
         files = order(folder)
@@ -45,16 +49,23 @@ def stitch(work, rows, root=root):
             continue
         if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
             from module_schema import select
-            for provider in ['toolchain','storage','providers']:
+            for provider in ['toolchain','storage','providers','evolution']:
                 directory=folder/'vendor'/provider
                 if not directory.is_dir(): continue
                 modules,functions=select(directory)
                 for path in modules:
                     paths[path.resolve()]=None
                 bodies.append(functions)
+        if (item['group']=='admission' or (item['group']=='release' and push)) and schema.is_dir() and not seen_schema:
+            from module_schema import select
+            modules,functions=select(schema,containment if push else None)
+            for path in modules:
+                paths[path.resolve()]=None
+            bodies.append(functions)
+            seen_schema=True
         if item['group']=='admission' and (folder/'vendor/schema').is_dir():
             from module_schema import select
-            for provider in ['schema','keys']:
+            for provider in ['keys']:
                 directory=folder/'vendor'/provider
                 if not directory.is_dir(): continue
                 modules,functions=select(directory)

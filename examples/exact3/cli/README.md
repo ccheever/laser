@@ -67,7 +67,8 @@ validates replay commands and constructs the next commands for
 verification and wait results. K also chooses the toolchain operation,
 trust anchor, update refusals and stale-head warning. K selects Unix
 revisions and routes and renders build explanations. K requests host
-facts and constructs setup results and signing guidance.
+facts and constructs setup results and signing guidance. Push uses
+K to validate profiles, order reads and check both types of receipt.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -110,19 +111,21 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   [release evidence](release/evidence.json) and the
   [update comparison](release/update-comparison.json) and the
   [build explanation comparison](release/why-comparison.json) and the
-  [host setup comparison](release/setup-comparison.json).
+  [host setup comparison](release/setup-comparison.json) and
+  [push study](release/push-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,533 lines
+The root harness, benchmarks and integration drivers have 1,557 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
 lines. Admission adds 3,785 harness lines and 1,128 adapter lines.
-Release adds 1,772 harness lines and 370 adapter lines.
+Release adds 2,250 harness lines and 541 adapter lines. The module
+schema provider supplies another 313 lines of borrowed adapter code.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

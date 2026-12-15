@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup and build explanation in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -362,6 +362,22 @@ first fault run stopped at an ambiguous match for unavailable. The
 narrowed selection rejected all 32 directed mutations. Setup took
 47.84% longer and signing took 30.93% longer on paired medians.
 See release/research.md for intervals, memory and provider assumptions.
+
+The 335a4d45 push comparison matched 196 calls and 1,000,000
+seeded requests. The first pass reported an untagged enum named
+PushReceipt instead of Receipt. The generated pass then exposed
+incorrect escaping of U+3DC77 by the toolchain table. The CLI uses
+the unmodified module schema escape table matching the pinned
+Rust compiler. After both fixes the suite passed 456 tests per arm,
+33 directed faults and 11,642 Wasm calls across release. The profile
+batch took 181.53% longer. The receipt interval includes a 14.14%
+slowdown. See release/research.md. A whitespace check found a blank
+line at EOF in the unchanged copy of modules/schema/fields.lsrk.
+Kept it to preserve the provider byte for byte.
+
+The 13:30 timed repository gate reported ETIMEDOUT on budgets,
+caps tests, issues and references, then “Gate exceeded its 60-second
+budget.” See scratch/gate-1330.log.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

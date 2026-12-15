@@ -186,3 +186,77 @@ known tags to bytes and reading them again. A typed interface could
 also avoid constructing and then parsing a refusal array. The new
 shared records appear sufficient. Check binary size and live setup
 cost before changing the provider interface.
+
+## Local push admission
+
+[observed] The original command validates a distribution profile
+before checking for a missing path. With a pair it reads both files
+before matching either error. The CLI now asks for both reads even
+on a recovery failure. It emits the first error and makes no later
+requests. On success it checks the typed pair before looking at
+the check flag. This preserves refusal precedence. Both dispatches
+use existing K providers. The temporary join selects the transitive
+dependencies of del_evolution and ms_release_check. Packing and
+serde receipt decoding remain in Rust. The 313-line typed loan
+helper is vendored unchanged. The harness adjusts its crate import
+when relocating it into the private adapter.
+
+[observed] The first comparison failed at input 186. Serde included
+PushReceipt in the diagnostic for an unrecognized document. Restoring
+the original type name Receipt reproduced the message. The first
+joined build also failed with mixed indentation. Delivery uses
+two spaces per level and the CLI uses tabs. Normalizing only the
+temporary join fixed it. The next build reported LSR0102 on
+base_display and LSR0105 for mutable buffers. Added the provider
+import and repeated edit for each mutable parameter.
+
+[observed] All 194 initial requests agreed. The generated campaign
+then failed on zero-based case 5. The API provider escaped U+3DC77
+in the lowercased profile where rustc 1.100.1 printed the scalar
+literally. Its private tc_escaped table has 1,809 transitions.
+Rebuilding toolchain/api/oracle/escape.rs under the pinned Rust
+toolchain produced exactly the module schema provider's 1,825
+transitions. The CLI now joins tc_profile with a private tc_escaped
+that calls ms_escape, omitting the outdated predicate. This is a
+temporary local binding. Recheck both transition tables before
+removing it when the API provider updates. The vendored files match
+their upstream K sources byte for byte.
+
+[observed] The [corrected comparison](push-comparison.json) matches
+196 calls through the shipping handler, including explicit regression
+cases on either side of U+3D000 and U+3FC40. All 1,000,000 generated
+profile and flag cases agreed, including 666,666 invalid profiles
+and 55,472 successful checks. The 456 replay and boundary tests
+passed on three builds and rejected 33 directed mutations. The
+expanded group passed 11,642 Wasm calls
+including short buffers and malformed evolution extents. Native and
+Wasm approved 5,171 sites and retained 3,139 checks. The published
+fixture expects an older persisted-state message. K follows the
+actual compatibility diagnostic. The fixture still blocks adoption.
+
+[observed] In [18 rotating triples](oracle/push-timing.json), each
+process used the same prepared files and typed inputs. The profile
+batch covers validation, absent pairs and missing paths. The receipt
+batch includes profile failures with paired arguments, two-file
+checks for state and native releases, mixed types and read errors.
+The shipping handler runs through the operation table. The adapter
+runs directly, giving it a small dispatch advantage. The comparison
+includes the same request path selection in both loops. Times are
+median ms and peak RSS is in bytes. Intervals are 95% bootstrap
+intervals for the paired change.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 1,472 profile requests | 1.114 | 6.320 | +181.53% [+26.16, +645.90] | 9,666,560 | 9,633,792 |
+| 1,664 paired-path requests | 358.527 | 295.759 | −15.22% [−47.42, +14.14] | 10,469,376 | 9,961,472 |
+
+[observed] Rust repeat changes were +2.97% [−48.40, +70.52] and
+−21.90% [−37.25, +5.09]. The receipt result cannot establish parity
+under this level of scheduling and I/O variation. Keep shipping Rust.
+
+[proposed] Retain the canonical profile in private state through the
+two reads to remove repeated parsing. Measure the same inputs with
+the receipts already in memory to isolate the typed transfer and
+the cost of constructing refusals. Repeat the integrated command
+before deciding whether either change helps. A shared K tag and
+a bounded byte loan suffice for that experiment.

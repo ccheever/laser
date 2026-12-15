@@ -85,3 +85,30 @@ a length-prefixed UTF-8 result and then the display text. A short
 result or scratch loan stays private. xcli_signing_unavailable
 returns a length-prefixed message, loss, title and argument list.
 The adapter constructs the typed diagnostic with the original ID.
+
+## Push and receipt admission
+
+The adapter loans seven u32 words to xcli_push. The first four
+indicate an explicit profile, check mode and the two path arguments.
+Each of the next two is zero for unread, one for failure, two for a
+typed evolution manifest or three for a typed native release. The
+last word indicates that the requested pair has been packed.
+
+Requests 1 and 2 read recovery and candidate in order. The host
+retains both completions, including any error. Requests 3 and 4
+make private delivery and module schema loans respectively. The
+adapter decodes the original untagged Receipt enum, then transfers
+only the pair K requested. K validates the evolution extents and
+calls the unchanged del_evolution or ms_release_check. The module
+rows are private typed values, never arbitrary file bytes. Output 0
+is a diagnostic, 5 a successful local check and 6 a refusal carrying
+a structured result as well as a diagnostic. There is no upload
+operation. The adapter can retry a short output with identical loans
+without rereading files.
+
+The release-only check also uses the schema modules under
+admission/vendor/schema. The joined build selects those declarations
+once. The delivery source uses two spaces per level. The temporary
+join expands those levels with tabs. All copies under vendor remain
+byte-identical to their providers. The CLI supplies one private
+Unicode predicate for the pinned formatter as described in the study.

@@ -116,4 +116,28 @@ for(const [kind,...args] of JSON.parse(fs.readFileSync('setup.json'))){
         assert.equal(step(128),-2)
     }
 }
+for(const [label,info,raw,l,r,a,b,packet,result] of JSON.parse(fs.readFileSync('push.json'))){
+    const callPush=(dst,flags=info,words=256,stage=2048,parsed=1024,verdict=1024)=>{
+        flags.forEach((v,i)=>mem.writeUInt32LE(v,at(0)+4*i))
+        return k.laser_xcli_push(slice(0,flags.length),loan(1,raw),loan(2,l),loan(3,r),loan(4,a),loan(5,b),
+            loan(6,packet),slice(7,words),slice(8,stage),slice(10,parsed),slice(11,verdict),dst,base+128)
+    }
+    verify(dst=>callPush(dst),result)
+    const run=(...args)=>call(callPush(slice(9,2048),...args))
+    assert.equal(run(info.slice(0,6)),-2,label)
+    assert.equal(run([...info.slice(0,4),0,1,0]),-2,label)
+    if(info[0]){
+        assert.equal(run(info,9+Buffer.byteLength(raw)),-1,label)
+        assert.equal(run(info,256,0),-1,label)
+    }
+    assert.equal(run(info,256,2048,0),-1,label)
+    if(info[6])assert.equal(run(info,256,2048,1024,0),-1,label)
+    if(info[6]&&info[4]===2){
+        for(const cut of [0,11,12,packet.length-1]){
+            const code=k.laser_xcli_push(slice(0,7),loan(1,raw),loan(2,l),loan(3,r),loan(4,a),loan(5,b),
+                loan(6,packet.slice(0,cut)),slice(7,256),slice(8,2048),slice(10,1024),slice(11,1024),slice(9,2048),base+128)
+            assert.equal(call(code),-2,label)
+        }
+    }
+}
 console.log(calls)
