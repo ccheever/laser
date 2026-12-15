@@ -35,7 +35,7 @@ def check(s,r,target,run,test,e,laser):
         "-L",s,"-lstatic=exgl","-o",s/"libgp_exgl.rlib")
     body=src+"\n"+Path("oracle/exgl_replay.lsrk").read_text()
     test(body+"\n".join(tests),"test_exgl")
-    seeds=[("src.len<12","src.len<13"),("version==3","version==2"),
+    seeds=[("truncated exgl header","truncated exgl headers"),("src.len<12","src.len<13"),("version==3","version==2"),
         ("end>text","end>=text"),
         ("base_validate(utf)!=","base_validate(utf)=="),("start>end","start<=end"),
         ("x: doc[1]|","x: 2|"),("n: 2)\n\t\t\t\tfor i","n: 1)\n\t\t\t\tfor i")]

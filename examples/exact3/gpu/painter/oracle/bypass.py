@@ -20,7 +20,7 @@ def verify(s,r,run,e):
         lib=work/('lib'+name+'.rlib')
         run('rustc','--edition=2021','--crate-type=rlib','--crate-name='+name,unit,'-L',s,'-lstatic='+archive,'-o',lib)
         links.extend(['--extern',name+'='+str(lib)])
-    expected=set('gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
+    expected=set('gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
     restored={'gp_blur_samples','gp_box_pass','gp_raster','gp_lookup_step','gp_lookup_byte','gp_row_at','gp_save','gp_restore','gp_push_clip','gp_stroke','gp_gaussian_weights','gp_uniform'}
     # Run the identical assertions on an independent, stock Rust source copy.
     stock=work/'stock'

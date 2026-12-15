@@ -1,24 +1,5 @@
 use exact_gpu_painter::*;
 
-pub const ERRORS: [&str; 16] = [
-    "",
-    "short output loan",
-    "truncated exgl header",
-    "bad exgl magic",
-    "unsupported exgl version",
-    "truncated u32",
-    "truncated source_text",
-    "invalid utf-8 source_text",
-    "truncated exgl lines",
-    "non-finite exgl float",
-    "truncated exgl runs",
-    "non-finite exgl font size",
-    "truncated u8",
-    "truncated exgl glyphs",
-    "invalid exgl glyph source range",
-    "trailing exgl bytes",
-];
-
 pub fn words(doc: &ExglDoc) -> Vec<u32> {
     let mut dst = vec![
         doc.version as u32,

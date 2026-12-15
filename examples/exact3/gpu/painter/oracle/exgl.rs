@@ -3,6 +3,26 @@ mod document;
 use exact_gpu_painter::*;
 include!(concat!(env!("S"), "/exgl_fixtures.rs"));
 
+// Only the observer maps Rust's strings to the K status numbering.
+const ERRORS: [&str; 16] = [
+    "",
+    "short output loan",
+    "truncated exgl header",
+    "bad exgl magic",
+    "unsupported exgl version",
+    "truncated u32",
+    "truncated source_text",
+    "invalid utf-8 source_text",
+    "truncated exgl lines",
+    "non-finite exgl float",
+    "truncated exgl runs",
+    "non-finite exgl font size",
+    "truncated u8",
+    "truncated exgl glyphs",
+    "invalid exgl glyph source range",
+    "trailing exgl bytes",
+];
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -12,8 +32,8 @@ fn decode_exgl(bytes: &[u8]) -> Result<ExglDoc, &'static str> {
     let input = hex(bytes);
     match &result {
         Err(err) => println!(
-            "{input} -{} - -",
-            document::ERRORS.iter().position(|msg| msg == err).unwrap()
+            "{input} -{} {} -",
+            ERRORS.iter().position(|msg| msg == err).unwrap(), hex(err.as_bytes())
         ),
         Ok(doc) => {
             let words = document::words(doc);

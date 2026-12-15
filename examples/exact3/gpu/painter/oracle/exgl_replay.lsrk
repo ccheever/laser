@@ -3,7 +3,13 @@ fn gp_exgl_case(src: Slice[u8],expected: i64,words,wire: Slice[u8]) -> bool:
 	var doc: FixedArray[u32,256]=fixed_new()
 	let n=gp_decode_exgl(src:,edit dst: doc.as_mut_slice())
 	if n!=expected: return false
-	if n<0: return true
+	if n<0:
+		var message: FixedArray[u8,64]=fixed_new()
+		let size=gp_exgl_error(code: as_u32(-n),edit dst: message.as_mut_slice())
+		if size!=words.len: return false
+		for i in 0..<size:
+			if message[i]!=words[i]: return false
+		return true
 	let count=as_u32(n)
 	if count*4!=words.len: return false
 	for i in 0..<count:

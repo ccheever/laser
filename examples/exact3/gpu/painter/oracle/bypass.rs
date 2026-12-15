@@ -36,6 +36,7 @@ fn main() {
         .is_empty()
     );
     assert!(gaussian_weights(0.09).1[1] > 0.);
+    assert_eq!(decode_exgl(&[]).unwrap_err(), "truncated exgl header");
     let doc = ExglDoc::default();
     let data = encode_exgl_v3(&doc);
     assert_eq!(decode_exgl(&data).unwrap().version, 3);
