@@ -1,0 +1,12 @@
+// The legacy computing block omits the two vertical half blocks.
+@export_abi
+pub fn term_raster_sextant_char(mask: u32) -> u32:
+	let m=mask&63
+	if m==0: return 32
+	if m==63: return 0x2588
+	if m==21: return 0x258c
+	if m==42: return 0x2590
+	var cp=0x1fb00+m-1
+	if m>21: cp=cp-1
+	if m>42: cp=cp-1
+	return cp

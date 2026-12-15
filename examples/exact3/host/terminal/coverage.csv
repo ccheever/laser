@@ -14,7 +14,7 @@ host/terminal/src/lib.rs,60,src,untouched,0,,Pending
 host/terminal/src/measure.rs,278,src,untouched,0,,Pending
 host/terminal/src/paint.rs,1147,src,untouched,0,,Pending
 host/terminal/src/pointer.rs,63,src,untouched,0,,Pending
-host/terminal/src/raster.rs,659,src,untouched,0,,Pending
+host/terminal/src/raster.rs,659,src,partial,2,raster.lsrk,All sextant masks. Other raster work remains Rust and certified C.
 host/terminal/src/reload.rs,432,src,untouched,0,,Pending
 host/terminal/src/surface.rs,587,src,untouched,0,,Pending
 host/terminal/src/term.rs,8,src,untouched,0,,Pending

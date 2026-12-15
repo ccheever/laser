@@ -114,3 +114,7 @@ Each module below corresponds to its public namespace. Root and host re-exports 
 | FixtureHttp HttpHandler.fetch, unit HttpHandler.fetch and CallHandler.call | term_handlers_fetch, term_handlers_call | Fixture or refusal |
 | Default, Clone, Copy, Debug, Eq, PartialEq, Hash, From CarryReport | Term value construction, copy, inspection, comparison, hash and report projection | Value owner |
 | unit InteractiveDriver | term_unix defaults | Driver |
+
+## First slice
+
+The raster entry accepts an unsigned mask and returns a Unicode scalar. The K implementation chooses the two exceptional half blocks and adjusts the indices around them. Rust still certifies and runs the full pixel rasterizer. The Cargo example in oracle/harvest.rs is 11 lines. The timing example is 33 lines. Neither is ported code.
