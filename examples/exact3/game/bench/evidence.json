@@ -6,27 +6,39 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "badb5b2fa25cb1bf55af33e5a4b8970466bcac76319b60179764b94a644f87c5",
+  "source_sha256": "22d665013ed0c911b6b5c91521db0488c66fc9f39cdec82f958541a90cdfce97",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 0,
-        "residual": 0
+        "approved": 40,
+        "residual": 20
       },
       "wasm32": {
-        "approved": 0,
-        "residual": 0
+        "approved": 40,
+        "residual": 20
       }
     },
     "2": {
       "vectors": {
-        "mix": 137
+        "mix": 137,
+        "cells": 60,
+        "copies": 270,
+        "joins": 70,
+        "hier": 20,
+        "packed": 33
       },
-      "sha256": "cc97b39fb8162049c9089428120d8cefde135665a5087eb8a22df649480f6efb",
-      "three_arm": 1,
-      "wasm": 1,
+      "sha256": "4784a58564db7cd2e75971b3e039e898cdb80816bbfdd4c47f3495a418a0b436",
+      "three_arm": 6,
+      "wasm": 6,
       "mutations_rejected": [
-        "mix"
+        "mix",
+        "percent",
+        "pages",
+        "matches",
+        "words",
+        "hier",
+        "sum",
+        "write"
       ]
     },
     "3": {
@@ -83,12 +95,44 @@
       "code": 0
     },
     {
-      "command": "node $LANE_ROOT/laser/examples/exact3/game/bench/oracle/wasm.mjs laser_test_gb_mix",
+      "command": "node $LANE_ROOT/laser/examples/exact3/game/bench/oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed",
       "code": 0
     },
     {
       "command": "laser test $OUT/mix.lsrk --target=native64",
       "code": 1
+    },
+    {
+      "command": "laser test $OUT/percent.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/pages.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/matches.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/words.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/hier.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sum.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/write.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-game-bench",
+      "code": 0
     },
     {
       "command": "cargo test --locked --offline -p exact-game-bench",
@@ -99,5 +143,13 @@
     "passed": 6,
     "failed": 0,
     "ignored": 0
-  }
+  },
+  "adapter": {
+    "exact-game-bench": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "adapter_code": 0
 }

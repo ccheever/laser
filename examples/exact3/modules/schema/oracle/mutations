@@ -1,1 +1,29 @@
 pascal_slug	value=c-32	value=c
+assemble_android_manifest	if ms_contains_permission(base:, name:): continue	if false: continue
+assemble_android_manifest	if not ms_merged(s:, first:, path: p, xml: q):	if true:
+assemble_android_manifest	unterminated <application> tag	bad tag
+assemble_android_manifest	if not ms_blank(line):	if true:
+target_impl_digest	exact-module-target-impl-v1	exact-module-target-impl-v0
+sha256_hex	let size=base_sha256(s:,	let size=base_sha256(s: b"bad",
+target_is_apple	return target<=2	return target<=4
+module_schema_default_provider	if ms_find(s:, list: choices,	if false and ms_find(s:, list: choices,
+module_schema_provider	key: ms_next(s:, p: 5), field: 0	key: ms_next(s:, p: 5), field: 1
+module_schema_slice	return ms_module_schema_provider(s:, edit dst:)	return -3
+slice_decl_adapter_sources	p:)==12 and	p:)==11 and
+target_support_refusal_for_slice	if s[yes+5]==0	if s[yes+5]==1
+slug	segments: true	segments: false
+kotlin_package	let quoted=ms_keyword(s)	let quoted=false
+view_tag	local-s	local-X
+package_short_name	s.len<=7	s.len<7
+type_string	b"enum<"	b"kind<"
+swift_type	b"Int64"	b"Int32"
+reachable_types	if k!=9: return	if k!=8: return
+reachable_types	if not shadow:	if false:
+schema_json	first-party app-local	third-party app-local
+target_schema_digest	schema_version	schema_revised
+target_schema_digest	if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue	if false: continue
+protocol_schema_predicates_for	b: name): dst[n]=49	b: name): dst[n]=48
+protocol_schema_validate	if ty!=2 and ty!=3:	if ty==2 or ty==3:
+evaluate_response_predicate	return a<=b	return a>=b
+evaluate_response_predicate	if left==MS_NONE or right==MS_NONE: return false	if left==MS_NONE or right==MS_NONE: return true
+evaluate_response_predicate	==(op==0)	==(op==1)

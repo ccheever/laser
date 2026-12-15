@@ -5,6 +5,7 @@ from pack import compress
 from shard import split,test,s
 validation=sys.argv[1]!='wire'
 large=sys.argv[1]=='large'
+if large: loans=dict(map(lambda l:map(int,l.split()),(s/'loans').read_text().splitlines()))
 from scenes import rows
 scenes={i for i,_ in rows()} if validation else set()
 kind=sys.argv[1]
@@ -43,14 +44,23 @@ def run(batch):
         if validation and not large:
             fn=fn.replace("16384]","8192]").replace("4096]","256]")
         elif max(len(b) for _,b in g)>4000:
-            fn=fn.replace('16384','500000').replace('4096','256' if validation else '350000')
+            fn=fn.replace('16384]',str(loans[n] if large else 500000)+']').replace('4096','256' if validation else '350000')
         src+=fn
     key=hashlib.sha256((Path(os.environ['KPORT']+'/compiler-pin').read_text()+src).encode()).hexdigest()
     log=directory/(key+'.log')
     file=directory/f'arm{os.getpid()}.lsrk'
     if not log.exists():
         file.write_text(src)
-        result=subprocess.run([os.environ['LASER'],'test',file,'--target=native64'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        limit=int(os.getenv("LARGE_SECONDS","600")) if large else 0
+        timeout=directory/(key+'.timeout')
+        if limit and timeout.exists() and int(timeout.read_text())>=limit:
+            raise TimeoutError(n)
+        try:
+            result=subprocess.run([os.environ['LASER'],'test',file,'--target=native64'],
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=limit or None)
+        except subprocess.TimeoutExpired:
+            timeout.write_text(str(limit))
+            raise TimeoutError(n)
         print(kind,n,len(batch),result.returncode,result.stdout[:320],flush=True)
         if result.returncode:
             (directory/f'failure{n}.txt').write_text(result.stdout)
@@ -74,6 +84,15 @@ if parts>1:kind+=str(part)
 total=0
 batch_size=1 if large else 8
 for i in range(0,len(groups),batch_size):
-    total+=run(groups[i:i+batch_size])
+    try:
+        total+=run(groups[i:i+batch_size])
+    except TimeoutError as e:
+        print("laser test timed out on vector",e,flush=True)
+        (s/(kind+'.json')).write_text(json.dumps(dict(passed=total,failed=failures,
+            timeout=int(str(e)),seconds=int(os.getenv("LARGE_SECONDS","600")),
+            incomplete=[n for g in groups[i:] for n,_ in g])))
+        break
     (s/(kind+'.json')).write_text(json.dumps(dict(passed=total,failed=failures)))
 print(kind,total,failures)
+
+assert not failures, failures

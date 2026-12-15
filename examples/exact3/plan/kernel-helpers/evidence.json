@@ -1,0 +1,57 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "runs": [
+    {
+      "command": "cargo run --offline --locked -q -p exact-plan-kernel-helpers --example vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build kh.lsrk --release --lean --emit-abi abi --static-lib libkh.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_kh_grant_0 --wasm-export laser_test_kh_grant_1 --wasm-export laser_test_kh_grant_2 --wasm-export laser_test_kh_grant_3 --wasm-export laser_test_kh_grant_4 --wasm-export laser_test_kh_grant_5 --wasm-export laser_test_kh_grant_6 --wasm-export laser_test_kh_grant_7 --wasm-export laser_test_kh_grant_8 --wasm-export laser_test_kh_grant_9 --wasm-export laser_test_kh_grant_10 --wasm-export laser_test_kh_grant_11 --wasm-export laser_test_kh_grant_12 --wasm-export laser_test_kh_grant_13 --wasm-export laser_test_kh_grant_14 --wasm-export laser_test_kh_grant_15 --wasm-export laser_test_kh_grant_16 --wasm-export laser_test_kh_grant_17 --wasm-export laser_test_kh_grant_18 --wasm-export laser_test_kh_grant_19 --wasm-export laser_test_kh_grant_20 --wasm-export laser_test_kh_grant_21 --wasm-export laser_test_kh_grant_22 --wasm-export laser_test_kh_grant_23 --wasm-export laser_test_kh_grant_24 --wasm-export laser_test_kh_grant_25 --wasm-export laser_test_kh_grant_26 --wasm-export laser_test_kh_grant_27 --wasm-export laser_test_kh_grant_28 --wasm-export laser_test_kh_grant_29 --wasm-export laser_test_kh_grant_30 --wasm-export laser_test_kh_grant_31 --wasm-export laser_test_kh_grant_32 --wasm-export laser_test_kh_grant_33 --wasm-export laser_test_kh_grant_34 --wasm-export laser_test_kh_grant_35 --wasm-export laser_test_kh_grant_36 --wasm-export laser_test_kh_grant_37 --wasm-export laser_test_kh_grant_38 --wasm-export laser_test_kh_grant_39 --wasm-export laser_test_kh_grant_40 --wasm-export laser_test_kh_grant_41 --wasm-export laser_test_kh_grant_42 --wasm-export laser_test_kh_grant_43 --wasm-export laser_test_kh_grant_44 --wasm-export laser_test_kh_grant_45 --wasm-export laser_test_kh_grant_46 --wasm-export laser_test_kh_grant_47 --wasm-export laser_test_kh_grant_48 --wasm-export laser_test_kh_grant_49 --wasm-export laser_test_kh_grant_50 --wasm-export laser_test_kh_grant_51 --wasm-export laser_test_kh_grant_52 --wasm-export laser_test_kh_grant_53 --wasm-export laser_test_kh_grant_54",
+      "exit": 0
+    },
+    {
+      "command": "node /home/ccheever/k-port/lanes/plan-kernel-helpers/laser/examples/exact3/plan/kernel-helpers/oracle/wasm.js 55",
+      "exit": 0
+    }
+  ],
+  "lean": {
+    "approved": 418,
+    "total": 553,
+    "residual": 135
+  },
+  "three_arm": 55,
+  "refused": [
+    "<<23",
+    "<<36",
+    "<<29",
+    "<<26"
+  ],
+  "wasm": 55,
+  "pass": true
+}

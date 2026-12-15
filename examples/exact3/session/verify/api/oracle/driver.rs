@@ -1,6 +1,6 @@
 #[cfg(not(harvest))]
 #[path = "sv.rs"]
-mod k;
+pub mod k;
 use std::io::{self, BufRead};
 #[cfg(not(harvest))]
 use std::time::Instant;

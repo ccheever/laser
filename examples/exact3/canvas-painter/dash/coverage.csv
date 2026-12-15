@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+canvas-painter/dash/src/cursor.rs,188,src,partial,1,types.lsrk cursor.lsrk,step and transition accounting
+canvas-painter/dash/src/dash.rs,288,src,partial,2,pattern.lsrk,construction and activity
+canvas-painter/dash/src/dash_drawn_tests.rs,305,test,untouched,0,,interface only
+canvas-painter/dash/src/dash_tests.rs,701,test,untouched,0,,interface only
+canvas-painter/dash/src/lib.rs,42,src,partial,2,pattern.lsrk,acceptance status
+canvas-painter/dash/src/measure.rs,560,src,partial,1,types.lsrk measure.lsrk,measurement and rectangle corner
+canvas-painter/dash/src/measure_tests.rs,305,test,untouched,0,,interface only
+canvas-painter/dash/src/seam_tests.rs,280,test,untouched,0,,interface only
+canvas-painter/dash/src/source_tests.rs,188,test,untouched,0,,interface only

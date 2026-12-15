@@ -1,3 +1,5 @@
+include!("search.rs");
+include!("keeper.rs");
 #[allow(dead_code)]
 #[path = "cases.rs"]
 mod cases;
@@ -45,6 +47,52 @@ fn main() {
     for size in (0..18).chain([63, 64, 65, n-15]) {
         vector("digest", &[&digest(&data[..size]).to_le_bytes()[..], &data[..size]].concat());
     }
+    pins();
+    records(&cases::valid());
+    records(&Capsule::decode(&old).unwrap());
+    searches();
+    for src in [&data,&old] {structure(src);vector("encode",src);}
+    for c in cases::cases(){if !c.text && c.bytes.len()<4096 {structure(&c.bytes);}}
 }
+// Benchmark excludes vector generation.
 #[cfg(bench)]
 include!("bench.rs");
+fn records(c: &Capsule) {
+    let mut prev = 0;
+    let mut size = c.encode().len() as u64;
+    for rec in c.records().iter().rev() {
+        size -= 15 + if rec.hash.is_some() {45} else {0};
+        for f in &rec.frames {
+            size -= 19 + f.events().iter().map(|e|exact_game_data::encode(e).len() as u64).sum::<u64>();
+        }
+    }
+    for rec in c.records(){
+        let mut frames=exact_game_data::Writer::new();
+        for f in &rec.frames {
+            use exact_game_replay::Frame::*;
+            let tag=match f{Arguments{..}=>21,Messages{..}=>22,Player{player,..}=>256+player.0 as u16};
+            let mut payload=exact_game_data::Writer::new();
+            payload.u64(f.ordinal());
+            payload.len(f.events().len());
+            for event in f.events(){
+                payload.raw(&exact_game_data::encode(event));
+                let mut v=tag.to_le_bytes().to_vec();
+                v.extend(exact_game_data::encode(event));
+                vector("event",&v);
+            }
+            frames.u16(tag);
+            frames.bytes(payload.as_bytes());
+        }
+        let words=[prev,rec.tick.0,rec.hash.unwrap(),rec.emitted.unwrap(),rec.chain];
+        let mut bytes=words.into_iter().flat_map(u64::to_le_bytes).collect::<Vec<_>>();
+        bytes.extend(frames.as_bytes());
+        vector("chain",&bytes);
+        prev=rec.chain;
+        size+=60+frames.as_bytes().len() as u64+rec.frames.len() as u64;
+    }
+    assert_eq!(size,c.encode().len() as u64);
+}
+fn structure(data:&[u8]){
+    let code=Capsule::decode(data).err().map_or(0, |e|e.code()[1..].parse::<u32>().unwrap());
+    vector("structure",&[&code.to_le_bytes()[..],data].concat());
+}

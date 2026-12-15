@@ -1,0 +1,45 @@
+// Native facade for clients that need to hold a partially written body
+// between calls. Session destruction cancels the whole private candidate.
+owner PlanCodeAssembler:
+	dst: Arena[u8]=arena_new(0)
+	labels: Arena[u64]=arena_new(0)
+	patches: Arena[PlanCodePatch]=arena_new(0)
+	state: PlanAsm=PlanAsm(labels: 0, patches: 0, finished: false)
+
+	fn position() -> u32:
+		facets no_gc
+		return plan_asm_position(dst)
+
+	fn op(byte, ka, kb, kc: u8, va, vb, vc: u64) -> bool:
+		facets no_gc, fuel
+		let a=plan_code_arg(kind: ka, bits: va)
+		let b=plan_code_arg(kind: kb, bits: vb)
+		let c=plan_code_arg(kind: kc, bits: vc)
+		return plan_asm_op(state:, edit dst:, op: byte, a:, b:, c:)
+
+	fn label() -> u32:
+		facets no_gc
+		let l=plan_asm_label(edit state:, edit labels:)
+		return l.index
+
+	fn place(index: u32) -> bool:
+		facets no_gc
+		return plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index:))
+
+	fn placed(index: u32) -> bool:
+		facets no_gc
+		return plan_asm_is_placed(labels:, label: PlanLabel(index:))
+
+	fn branch(byte: u8, index: u32) -> bool:
+		facets no_gc, fuel
+		let label=PlanLabel(index:)
+		if byte==29: return plan_asm_jump(edit state:, edit dst:, edit patches:, label:)
+		if byte==30: return plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label:)
+		if byte==31: return plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label:)
+		return plan_asm_each_item(edit state:, edit dst:, edit patches:, op: byte, label:)
+
+	fn finish(edit result: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if result.len<=dst.len: return false
+		if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+		return plan_writer_into_vec(edit dst:, edit result:)

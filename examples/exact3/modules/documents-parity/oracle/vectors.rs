@@ -10,6 +10,8 @@ fn main() {
     println!("fn doc_replay_body(edit cursor: Slice[u32],kinds: Slice[u8],blocks,size: u32,edit dst: Slice[u8]) -> bool:\n  facets no_gc, fuel\n  for j in 0..<blocks:\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: false,n: 0,edit dst: dst)!=4294967296: return false\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: true,n: size,edit dst: dst)!=as_u64(size): return false\n  return true");
     store();
     stream();
+    malformed();
+    positional();
     for (i, s) in [
         "content://com.android.contacts/contacts/1",
         "file:///etc/passwd",
@@ -219,7 +221,7 @@ fn store() {
         })
         .unwrap();
         start(&format!("policy{i}"));
-        println!("  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",b(&wire));
+        println!("  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return doc_parse_policy(dst.as_slice().take(n))=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",b(&wire));
     }
 }
 fn stream() {
@@ -297,4 +299,82 @@ fn stream() {
         }
         println!("  return doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: b\"\",completed: false,n: 0,edit dst: dst.as_mut_slice())=={}",form.read(&mut buf).unwrap());
     }
+}
+
+fn malformed() {
+    let file = std::env::temp_dir().join(format!("diagnostics-{}", std::process::id()));
+    for (i, s) in [
+        "",
+        " ",
+        "{}",
+        "[]",
+        "null",
+        "{\"version\":-1}",
+        "{\"version\":4294967296}",
+        "{\"version\":1,\"next_number\":\"-1\"}",
+        "{\"version\":1,\"entries\":{}}",
+        "{\"entries\":false}",
+        "{\"entries\":[false]}",
+        "{\"entries\":[{\"doc_number\":0}]}",
+        "{\"entries\":[{\"read_write\":0}]}",
+        "{\"entries\":[{\"identity\":{}}]}",
+        "{\"entries\":[{\"identity\":{\"Bad\":{}}}]}",
+        "{\"entries\":[{\"identity\":{\"AndroidSaf\":{}}}]}",
+        "{\"entries\":[{\"identity\":{\"Posix\":{\"inode\":1,\"device\":-2}}}]}",
+        "{\"entries\":[{\"identity\":{\"WindowsNtfs\":{\"volume_serial\":null}}}]}",
+        "{\"entries\":[{\"display_name\":0}]}",
+        "{\"sha256\":null}",
+        "{\"version\":true}",
+        "{\"version\":1.5}",
+        "{\"version\":{}}",
+        "{\"entries\":[1]}",
+        "[1,2]",
+        "not json",
+        "oops",
+        "{",
+        "{x",
+        "{\"version\":1}",
+        "{\"version\":1,\"version\":1}",
+        "{\"version\":1,",
+        "{\"version\":1,}",
+        "{\n  \"version\":1,\n  \"entries\":[]\n}",
+        "{\"version\":1,\"next_number\":2,\"entries\":[],\"sha256\":\"0000\"}abc",
+        "{\"version\":1,\"next_number\":2,\"entries\":[]}",
+        "{\"version\":1,\"next_number\":2,\"sha256\":\"\"}",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        fs::write(&file, s).unwrap();
+        let Err(DocumentsError::Io(msg)) = CrossPlatformKeptStore::open(&file) else {
+            panic!("accepted {s}")
+        };
+        start(&format!("malformed{i}"));
+        println!("  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,256]=fixed_new()\n  let wire: Slice[u8]={}\n  if doc_open(exists: true,s: wire,edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=1: return false\n  let n=doc_diagnostic(s: wire,edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",b(s.as_bytes()),b(msg.as_bytes()));
+    }
+    fs::remove_file(&file).unwrap();
+}
+
+fn positional() {
+    let file = std::env::temp_dir().join(format!("positional-{}", std::process::id()));
+    CrossPlatformKeptStore::open(&file)
+        .unwrap()
+        .keep(
+            "abc",
+            false,
+            KeptDocumentIdentity::Posix {
+                device: 2,
+                inode: 5,
+            },
+        )
+        .unwrap();
+    let wire = fs::read(&file).unwrap();
+    let obj: serde_json::Value = serde_json::from_slice(&wire).unwrap();
+    let sequence = serde_json::json!([1,2,[[1,"abc",false,{"Posix":[2,5]}]],obj["sha256"]]);
+    let seq = serde_json::to_vec(&sequence).unwrap();
+    fs::write(&file, &seq).unwrap();
+    assert_eq!(CrossPlatformKeptStore::open(&file).unwrap().len(), 1);
+    fs::remove_file(&file).unwrap();
+    start("positional");
+    println!("  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,512]=fixed_new()\n  var dst: FixedArray[u8,512]=fixed_new()\n  if doc_open(exists: true,s: {},edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  let n=doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",b(&seq),b(&wire));
 }

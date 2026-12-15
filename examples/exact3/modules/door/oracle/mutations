@@ -1,0 +1,6 @@
+interactive	origin<=1	origin<=2
+handles	h.e!=2	h.e==2
+saturate	s.d=18446744073709551615	s.d=0
+lossless	n==0 or x[1]==1	n==0 or x[1]==9
+overflow	r[1].g=2	r[1].g=1
+tolerant	s.f-s.e+1	s.f-s.e+2

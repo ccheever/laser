@@ -6,8 +6,8 @@
   "rungs": {
     "1": {
       "audit": {
-        "approved": 455,
-        "residual": 255
+        "approved": 1329,
+        "residual": 496
       },
       "commands": [
         "python3 build/generate.py",
@@ -17,19 +17,21 @@
         "laser verify schema.lsrk --target=wasm32 --lean",
         "laser build schema.lsrk --release --target=wasm32 --lean"
       ],
+      "digest": "0x53d84c4c883593c1",
+      "indexed_bytes": 270453,
       "native64": {
-        "approved": 1794,
-        "residual": 571
+        "approved": 2338,
+        "residual": 620
       },
       "reader": {
         "approved": 328,
         "residual": 223
       },
       "wasm32": {
-        "approved": 1794,
-        "residual": 571
+        "approved": 2338,
+        "residual": 620
       },
-      "wasm_run": 87
+      "wasm_run": 131
     },
     "2": {
       "commands": [
@@ -43,52 +45,70 @@
         "alert 4096",
         "controls 2964, ignore 6912, policy 14, gradient 4096, paint 64 sequences / 2016 children",
         "detent words 28, order / validation / rotation 5000 each",
-        "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops"
+        "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops",
+        "bars 768 authored masks, 38 SVG and object size cases, 326 attribute descriptors, 65536 unpackings",
+        "tables 1440 metric cells, 45 scale sources, 11 text styles, 1024 keyword masks, 1176 symbol lookups, 36 materials, 44 colors, 12 button styles, 19 controls, 3 roles, 4 packed vocabularies"
       ],
       "refused": {
         "bars": 1,
+        "codec": 1,
+        "colors": 1,
         "confirmation": 2,
         "control": 1,
         "detents": 1,
         "enums": 1,
+        "facts": 1,
         "font_features": 2,
         "font_variations": 1,
         "gradient": 1,
+        "hosts": 1,
         "keywords": 1,
         "metrics": 2,
+        "names": 1,
         "node": 1,
         "paint_order": 1,
+        "roles": 1,
         "rotation": 1,
         "safe_area": 1,
+        "scale": 1,
+        "schema": 1,
         "scroll_edge": 1,
         "symbols": 2,
         "text": 1,
         "trees": 1
       },
       "tests": {
-        "audit": 6,
+        "audit": 9,
         "reader": 5,
-        "schema": 90
+        "schema": 134
       },
-      "vector_count": 598,
+      "vector_count": 946,
       "vectors": {
-        "bars": 16,
+        "bars": 21,
+        "codec": 5,
+        "colors": 44,
         "confirmation": 33,
         "control": 20,
         "detents": 23,
-        "enums": 91,
+        "enums": 115,
+        "facts": 38,
         "font_features": 58,
         "font_variations": 21,
         "gradient": 20,
+        "hosts": 133,
         "keywords": 38,
         "metrics": 31,
+        "names": 38,
         "node": 38,
         "paint_order": 20,
+        "roles": 3,
         "rotation": 23,
         "safe_area": 46,
+        "scale": 45,
+        "schema": 1,
         "scroll_edge": 19,
         "symbols": 45,
-        "text": 32,
+        "text": 44,
         "trees": 24
       }
     },
@@ -107,5 +127,6 @@
         }
       }
     }
-  }
+  },
+  "rust_sources_sha256": "6982cd66ac9c220b5c2a61b83a9f27e2b6d40d772697b0647f17ad1b7d672bf2"
 }

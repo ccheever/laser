@@ -1,0 +1,15 @@
+from pathlib import Path
+
+def replace(path, start, end, fragment):
+    text=path.read_text()
+    a=text.index(start)
+    b=text.index(end,a+len(start))
+    path.write_text(text[:a]+fragment+"\n"+text[b:])
+
+def snippet(name):
+    return Path("oracle/adapter",name+".rs").read_text()
+
+def apply(src):
+    replace(src/"template.rs","pub fn address(","/// One direct binding",snippet("template"))
+    replace(src/"template/delivered.rs","/// The resource","impl Forest {",snippet("delivered"))
+    replace(src/"template/components.rs","/// Classify","/// Lowered once",snippet("projection")+snippet("components"))
