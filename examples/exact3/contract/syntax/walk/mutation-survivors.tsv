@@ -1,3 +1,11 @@
 file	line	was	became	reason
 spans.lsrk	45	ty<13	ty<12	The frozen CS_TREE_FIELDS table (tree/schema.lsrk) holds no field whose type is 12, so no row reaches the one extra value. The filter keeps and skips the same fields.
 spans.lsrk	45	ty>201	ty>202	The frozen CS_TREE_FIELDS table holds no field whose type is 202, so the extra excluded value is never read. The filter keeps and skips the same fields.
+walk.lsrk	99	mutable: true	mutable: false	cs_children sets mode 1 (flattened). The immutable window only adds Fixed padding slots, and cs_walk_list returns CS_NONE for each of them. cs_walk_len(CS_NONE) is 0, so the flattened walk yields the same items in the same order.
+walk.lsrk	104	back: 0	back: 1	Mode 2 (node expressions) reads only cur.front. cs_walk_next never calls cs_walk_pop for it, and no adapter or other group receives this cursor.
+walk.lsrk	104	offset: 0	offset: 1	Mode 2 never reads cur.offset. Only mode 1 does.
+walk.lsrk	107	mode: 3	mode: 4	cs_walk_next tests modes 0, 1 and 2 and sends every other mode to cs_walk_operand, so 3 and 4 behave the same.
+walk.lsrk	107	back: 0	back: 1	The operand mode reads only cur.front. Neither cs_walk_operand nor cs_walk_next reads back for it.
+walk.lsrk	107	offset: 0	offset: 1	The operand mode never reads cur.offset.
+walk.lsrk	269	reverse: false	reverse: true	The cursor here has mode 1 (cs_children) or 3 (cs_scoped_operands). Only mode 0 passes reverse to cs_walk_pop, so the flag is never read.
+walk.lsrk	292	CsWalk(stack: 0)	CsWalk(stack: 1)	The initial value is overwritten on both branches (mode 5 and else) before it is read.
