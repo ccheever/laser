@@ -335,17 +335,49 @@ fn manifest_completion(app:&Path)->Result<String,String> {
     Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
 }'''))
     (src/'local/parse.rs').write_text('''use super::*;
-pub(super) struct Import {pub path:String,pub names:Vec<Imported>}
-pub(super) struct Imported {pub name:String,pub alias:Option<String>}
-type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
-type Defaults=Vec<(String,Vec<(String,String)>)>;
-pub(super) fn read(text:&str,id:&str)->Result<(Interface,Vec<Import>),String>{
+pub(super) type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
+pub(super) type Defaults=Vec<(String,Vec<(String,String)>)>;
+pub(super) type Node=(ModuleSchema,Uses,Defaults);
+pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
     let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
-    let (schema,uses,defaults):(ModuleSchema,Uses,Defaults)=serde_json::from_str(&bytes).expect("K module ABI");
-    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
-       (p,serde_json::from_str(&value).unwrap())).collect())).collect();
-    let uses=uses.into_iter().map(|(path,names)|Import{path,names:names.into_iter()
-        .map(|(name,alias)|Imported{name,alias}).collect()}).collect();
-    Ok((Interface{schema,defaults,origins:Default::default()},uses))
+    Ok(serde_json::from_str(&bytes).expect("K parse ABI"))
 }
 ''')
+    body=local.read_text()
+    body=body[:body.index('struct Workspace {')]+'''struct Workspace;
+''' +body[body.index('impl Workspace {'):]
+    body=replace(body,'visit','')
+    body=replace(body,'listed','')
+    a=body.index('        let manifest =',body.index('    fn read_inputs('))
+    b=body.index('        let root = ws.app.join',a)
+    body=body[:a]+'''        let manifest=fs::read_to_string(file).map_err(|e|format!("app.json: {e}"))?;
+        let mut nodes:Vec<parse::Node>=vec![];
+        let mut consulted=BTreeSet::new();
+        let mut unit=loop {
+            let result=k::call(|s,dst|{
+                let mut work=vec![0;dst.len()];
+                let mut cache=vec![0;dst.len()];
+                k::ms_interface(s,&mut work,&mut cache,dst)
+            },&(app.to_str().ok_or("app path is not UTF-8")?,id,&manifest,&nodes).ms_bytes());
+            match result {
+                Ok(value)=>{
+                    let (schema,origins,defaults):(ModuleSchema,Vec<(String,String)>,parse::Defaults)=serde_json::from_str(&value).unwrap();
+                    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
+                        (p,serde_json::from_str(&value).unwrap())).collect())).collect();
+                    break Interface{schema,origins:origins.into_iter().collect(),defaults}
+                }
+                Err(request) if request.starts_with("read:")=>{
+                    let args=k::fields(&request[5..]);
+                    let dir=child(&child(&app,"modules")?,slug(&args[0])?)?;
+                    let file=child(&dir,"module.contract")?;
+                    assert_eq!(file,Path::new(&args[1]));
+                    let text=fs::read_to_string(&file).map_err(|e|format!("{}: {e}",file.display()))?;
+                    let node=parse::read(&text,&args[0]).map_err(|e|format!("{}: {e}",file.display()))?;
+                    consulted.insert(file);
+                    nodes.push(node);
+                }
+                Err(e)=>return Err(e)
+            }
+        };
+''' +body[b:]
+    local.write_text(body.replace('ws.app.join','app.join').replace('ws.consulted','consulted'))

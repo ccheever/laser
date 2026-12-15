@@ -236,3 +236,15 @@ first replay 31/32 passed. Duplicate arguments get rejected by Contract's
 shape parser first, with the earlier field offset. After correcting the
 message all 32 passed. Full check reached 483 answers, 103 mutations and
 both unmodified suites. npm run check passed all 22 cap tests and ref-check.
+
+## Imports
+
+The workspace compiler issues a read request for the next contract. It
+uses completion rows to traverse imports in declaration order, identify
+cycles and missing types, and propagate transitive origins. Cache and
+pending reference storage belong to K. The 22 new cases include the
+request traces. The full suite reached 505, with 108 mutations refused.
+The overlay initially stopped at "ValueError: substring not found" while
+searching for a type annotation absent from read_inputs. Repaired the
+anchor and reran integration after checking both evidence hashes. All
+34 schema and 6 receipts tests passed.

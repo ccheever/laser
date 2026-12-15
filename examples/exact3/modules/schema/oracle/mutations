@@ -101,3 +101,8 @@ parse_read	window_ms	window_size
 parse_read	incorrect module indentation	bad indentation
 parse_read	duplicate export	duplicate symbol
 parse_read	first declared at 1:	first declared at 2:
+interface	module import cycle	module cycle
+interface	interface only	interface undefined
+interface	ambiguous type	ambiguous name
+interface	exports no type	exports no name
+interface	app.json: add	app.json: include

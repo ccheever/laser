@@ -86,6 +86,10 @@ def replay(i,v):
         prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
         size=max(size, len(src)*2)
+    if name=='interface':
+        size=max(size+1024,len(src)*3,1024)
+        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
     if name=='parse_read':
         size=max(size+512,len(src)*6)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'

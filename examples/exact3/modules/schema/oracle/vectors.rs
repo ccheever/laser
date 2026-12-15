@@ -32,6 +32,7 @@ fn main() {
     native_cases();
     manifest_cases();
     parser_cases();
+    interface_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -717,4 +718,54 @@ fn parser_cases() {
     }
     check("type Code = {value: string}\n");
     check("hello\nmodule:\n  value ok: bool\n");
+}
+
+type ModuleUses=Vec<(String,Vec<(String,Option<String>)>)>;
+type ModuleDefaults=Vec<(String,Vec<(String,String)>)>;
+type ParsedModule=(ModuleSchema,ModuleUses,ModuleDefaults);
+
+fn parsed(id:&str,text:&str)->ParsedModule {
+    let (unit,uses)=reference::read(text,id).unwrap();
+    let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect())).collect();
+    let defaults=unit.defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(prop,v)|(prop,v.to_string())).collect())).collect();
+    (unit.schema,imports,defaults)
+}
+
+fn interface_cases() {
+    use std::fs;
+    let app=std::env::temp_dir().join("graph-cases");
+    fs::create_dir(&app).unwrap();
+    let app=app.canonicalize().unwrap();
+    let root=app.to_str().unwrap();
+    let manifest=r#"{"packages":["local/scanner","local/barcode","local/third"]}"#;
+    let read=|id:&str,src:&[(&str,&str)]| {
+        let mut nodes=vec![];
+        fs::write(app.join("app.json"),manifest).unwrap();
+        for &(id,text) in src {
+            let dir=app.join("modules").join(&id[6..]);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("module.contract"),text).unwrap();
+            let request=fields([id.into(),dir.join("module.contract").to_str().unwrap().into()]);
+            vector("interface",(root,src[0].0,manifest,&nodes).ms_bytes(),Err(format!("read:{request}")));
+            nodes.push(parsed(id,text));
+        }
+        let expected=local::interface(&app,id).map(|m|{
+            let doc:Value=serde_json::from_str(&local::declaration(&app,id).unwrap()).unwrap();
+            let origins=m.shapes.iter().filter_map(|r|doc["shapeOrigins"][&r.name].as_str().map(|v|(&r.name,v))).collect::<Vec<_>>();
+            serde_json::to_string(&(&m,origins,&nodes[0].2)).unwrap()
+        });
+        vector("interface",(root,id,manifest,nodes).ms_bytes(),expected);
+    };
+    let scan=("local/scanner","use Code from \"local/barcode\"\n\nmodule:\n  stream scans: Code lossless(12)\n  value ready: boolean\n  view barcode-scanner:\n    prop paused: boolean = false\n    event scanned(code: Code)\n    command focus() once\n");
+    let code=("local/barcode","type Code = {\n  value: string,\n  format: string,\n}\nmodule:\n  async decode(image: bytes) -> option<Code>\n");
+    read(scan.0,&[scan,code]);
+    read(code.0,&[code]);
+    read(scan.0,&[scan,(code.0,"use Code from \"local/scanner\"\nmodule:\n  async read() -> Code\n")]);
+    read(scan.0,&[scan,(code.0,"type Code = {value: string}\nmodule:\n  async broken() -> Missing\n")]);
+    read(scan.0,&[scan,(code.0,"module:\n  async read() -> string\n")]);
+    read(scan.0,&[scan,(code.0,"type Other = {id: int}\ntype Code = {child: Other[]}\nmodule:\n  async read() -> Code\n")]);
+    read(scan.0,&[(scan.0,"use Code from \"local/barcode\"\ntype Code = {value: string}\nmodule:\n  async read() -> Code\n"),code]);
+    read("local/unlisted",&[]);
+    read("local/../scanner",&[]);
+    fs::remove_dir_all(app).unwrap();
 }
