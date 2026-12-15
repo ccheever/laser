@@ -133,6 +133,10 @@ if 'stage_frames' in proof['2']:
 if 'scratch_edges' in proof['2']:
     changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
         'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
+if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
+        notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

@@ -71,6 +71,17 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    # Resolve typed holds in Store. Only a missing row asks K to write
+    # a reason. Keep the release Wasm refusal channel of the original.
+    start = s.index('    /// As [`World::get`], failing')
+    s = s[:start] + (here/'missing.rs').read_text() + '\n' + s[start:]
+    for need, get in [('require', 'get'), ('require_mut', 'get_mut')]:
+        old = f'        self.store.{need}(entity)'
+        assert s.count(old) == 1
+        s = s.replace(old, f'''        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+        {{ self.store.{need}(entity) }}
+        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+        {{ self.store.{get}(entity).unwrap_or_else(|| self.missing_component::<C>(entity)) }}''')
     start = s.index('    fn leaving(&self, what: &str)')
     end = s.index('    /// Appends a message', start)
     s = s[:start] + (here / 'emission.rs').read_text() + '\n' + s[end:]

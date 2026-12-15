@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 12,268 lines of oracle code include the Rust observers, K replay driver,
+Its 12,530 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -705,3 +705,16 @@ the cached and uncached Rust results. Loose and Fragile are derived
 and absent from this fold. The owning-row replay checks their
 contents, allocation identities and release separately. The Drift
 case above exercises the same digest functions for a different game.
+
+## Required components
+
+[Required Transform reads and writes](require.lsrk) use the ordinary
+World guards. Successful loans keep their tickets. A conflicting
+access preserves the borrow error. Only absence writes a diagnostic.
+The [formatter](missing.lsrk) needs the type name length plus 64
+bytes of scratch. Too little space leaves the destination unchanged.
+The native adapter asks Store for the typed loan and supplies K with
+the entity, liveness and type name after a miss. Rust unwinds with the
+returned string. The release Wasm host keeps its numeric error path.
+The [replay](oracle/missing/replay.lsrk) compares ten messages,
+including an old generation after reuse and the maximum handle.

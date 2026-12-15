@@ -85,6 +85,9 @@ The [constructor](world/construct.lsrk) selects the next factory and
 its optional list key, discards the prefix on panic and supplies the
 initial clock, seed, pose revision and simulation key at publication.
 Rust invokes the selected factory and holds each returned box.
+A missing required component uses the [K formatter](world/missing.lsrk)
+on the native host. Rust supplies the type name and the liveness of
+the exact handle. The release Wasm host keeps its numeric refusal.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
@@ -982,9 +985,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,491 lines of oracle/base code and 1,051 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 627
-lines forward Rust calls, 43 exercise the adapter and 381 prepare
+The 1,491 lines of oracle/base code and 1,082 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 639
+lines forward Rust calls, 49 exercise the adapter and 394 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map

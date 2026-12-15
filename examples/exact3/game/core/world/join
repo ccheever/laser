@@ -38,3 +38,5 @@ vendor/game/data/escape.lsrk
 scratch_text.lsrk
 emission.lsrk
 resource_text.lsrk
+missing.lsrk
+require.lsrk

@@ -1091,3 +1091,16 @@ sites approved and 777,825 Wasm bytes. The older 11:58 UTC
 combined run completed with twelve of seventeen group checks
 passing. Pages, World, Pose, Looks and History failed as recorded
 in LEAD-NOTES.md. World saw the compiler switch during its run.
+
+[observed] The World guard replay now covers required reads and
+writes. Three native tests passed on all arms. Wasm matched 1,120
+bytes for ten refusals from the stock host. A second read keeps
+its own ticket. Conflicting writes preserve the conflict and leave
+the text loan untouched. Fourteen manual edits failed. The complete
+automatic runs refused 18 of 18 edits in missing.lsrk and 13 of 13
+in require.lsrk, without a timeout. The isolated World library
+verified 825 of 1,501 sites on both targets and left 676 checks.
+The native adapter passed 27 tests with one upstream ignore and
+rejected all 44 individual bypasses. The release Wasm host keeps
+its numeric error path. This is focused evidence pending the next
+complete World run.

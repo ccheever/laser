@@ -53,6 +53,8 @@ with Path('scratch.rs').open('a') as f:
 with Path('boundary.rs').open('a') as f:
     f.write((world/'construct/seed.rs').read_text())
 shutil.copy(world/'difference/observe.rs', 'difference.rs')
+shutil.copy(world/'missing/observe.rs', 'missing.rs')
+shutil.copy(world/'missing/observed.txt', 'missing.txt')
 shutil.copy(world/'emission/observe.rs', 'emission.rs')
 shutil.copy(world/'emission/observed.txt', 'emissions.txt')
 shutil.copy(world/'resource_text/observe.rs', 'resource_text.rs')
