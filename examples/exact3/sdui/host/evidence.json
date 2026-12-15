@@ -12,9 +12,26 @@
       },
       {
         "command": "cargo run --offline --locked --release -q -p exact-sdui-host --example sh_record",
-        "cwd": "$WORK/reference",
+        "cwd": "$WORK/stock",
         "exit": 0,
-        "observations": 168
+        "fixture_frames": {
+          "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold": 1,
+          "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal": 1,
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed": 0,
+          "seeded_visibility_cascade_and_empty_string_slot_delta_hold": 3,
+          "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold": 107,
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold": 9,
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit": 1,
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles": 2,
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed": 0,
+          "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation": 6,
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore": 11,
+          "seeded_prj1_binary_projection_delta_and_refusals_hold": 1,
+          "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless": 1,
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync": 9,
+          "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": 0
+        },
+        "observations": 424
       },
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
@@ -22,7 +39,7 @@
         "exit": 0,
         "results": {
           "ok": true,
-          "passed": 4,
+          "passed": 23,
           "failed": 0,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -32,7 +49,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 4060.682
+          "elapsed_ms": 16794.245
         }
       },
       {
@@ -41,7 +58,7 @@
         "exit": 1,
         "results": {
           "ok": false,
-          "passed": 3,
+          "passed": 22,
           "failed": 1,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -60,8 +77,13 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 4004.417
-        }
+          "elapsed_ms": 15588.163
+        },
+        "mutation": [
+          "if kind<6: return 2",
+          "if kind<6: return 3",
+          "test_sh_role"
+        ]
       },
       {
         "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
@@ -69,7 +91,7 @@
         "exit": 1,
         "results": {
           "ok": false,
-          "passed": 3,
+          "passed": 22,
           "failed": 1,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -88,8 +110,13 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 3919.067
-        }
+          "elapsed_ms": 15258.152
+        },
+        "mutation": [
+          "if pt<10.0: size=10.0",
+          "if pt<10.0: size=11.0",
+          "test_sh_leaf"
+        ]
       },
       {
         "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
@@ -97,7 +124,7 @@
         "exit": 1,
         "results": {
           "ok": false,
-          "passed": 3,
+          "passed": 22,
           "failed": 1,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -116,7 +143,557 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 4110.902
+          "elapsed_ms": 12630.939
+        },
+        "mutation": [
+          "if pos!=b.len: return 14",
+          "if pos!=b.len: return 3",
+          "test_sh_sdv"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_chart",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_chart 0 0",
+              "native-asan-ubsan": "test_sh_chart 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 12575.571
+        },
+        "mutation": [
+          "if tag<=5: return tag",
+          "if tag<=5: return 0",
+          "test_sh_chart"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_scrub",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_scrub 0 0",
+              "native-asan-ubsan": "test_sh_scrub 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 12308.138
+        },
+        "mutation": [
+          "if idx==0: return 0",
+          "if idx==0: return 1",
+          "test_sh_scrub"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_projection",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_projection 0 0",
+              "native-asan-ubsan": "test_sh_projection 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15120.625
+        },
+        "mutation": [
+          "if parent!=65535: t[1]=parent",
+          "if parent==65535: t[1]=parent",
+          "test_sh_projection"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 21,
+          "failed": 2,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_stream",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_stream 0 0",
+              "native-asan-ubsan": "test_sh_stream 0 0",
+              "o3_success": true,
+              "checked_success": true
+            },
+            {
+              "test": "test_sh_push",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_push 0 0",
+              "native-asan-ubsan": "test_sh_push 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15981.964
+        },
+        "mutation": [
+          "if count>64: return 5",
+          "if count>=64: return 5",
+          "test_sh_stream"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_requests",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_requests 0 0",
+              "native-asan-ubsan": "test_sh_requests 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15651.448
+        },
+        "mutation": [
+          "if size>1024: return 5",
+          "if size>=1024: return 5",
+          "test_sh_requests"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_requests",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_requests 0 0",
+              "native-asan-ubsan": "test_sh_requests 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 16464.314
+        },
+        "mutation": [
+          "if code==1: return -2",
+          "if code==1: return -3",
+          "test_sh_requests"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_node_plan",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_node_plan 0 0",
+              "native-asan-ubsan": "test_sh_node_plan 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 14370.817
+        },
+        "mutation": [
+          "if remote and flags[idx]==1: return false",
+          "if remote and flags[idx]==1: return true",
+          "test_sh_node_plan"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_node_plan",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_node_plan 0 0",
+              "native-asan-ubsan": "test_sh_node_plan 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 16948.261
+        },
+        "mutation": [
+          "if slot==0: sh_request(edit ops:,edit n:,i:,op: 7)",
+          "if slot!=0: sh_request(edit ops:,edit n:,i:,op: 7)",
+          "test_sh_node_plan"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_projection",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_projection 0 0",
+              "native-asan-ubsan": "test_sh_projection 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15562.931
+        },
+        "mutation": [
+          "if a[25]==1:",
+          "if a[25]==2:",
+          "test_sh_projection"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_widget",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_widget 0 0",
+              "native-asan-ubsan": "test_sh_widget 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15560.052
+        },
+        "mutation": [
+          "if done==7 and not (remount and same and prior): return 9",
+          "if done==7 and not (remount and same and prior): return 8",
+          "test_sh_widget"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_widget",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_widget 0 0",
+              "native-asan-ubsan": "test_sh_widget 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 14880.699
+        },
+        "mutation": [
+          "if done==2 or done==5:",
+          "if done==2 or done==6:",
+          "test_sh_widget"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_push",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_push 0 0",
+              "native-asan-ubsan": "test_sh_push 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 14712.855
+        },
+        "mutation": [
+          "if s[8]!=id: return 4",
+          "if s[8]==id: return 4",
+          "test_sh_push"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_push",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_push 0 0",
+              "native-asan-ubsan": "test_sh_push 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 15963.478
+        },
+        "mutation": [
+          "if same[i]==0: dirty=1",
+          "if same[i]==0: dirty=0",
+          "test_sh_push"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_handles",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_handles 0 0",
+              "native-asan-ubsan": "test_sh_handles 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 13861.971
+        },
+        "mutation": [
+          "if keys[mid]<id: left=mid+1",
+          "if keys[mid]<=id: left=mid+1",
+          "test_sh_handles"
+        ]
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 22,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_ledger",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_ledger 0 0",
+              "native-asan-ubsan": "test_sh_ledger 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 14114.971
+        },
+        "mutation": [
+          "if b[p+17]!=0: t[4*i+3]=1",
+          "if b[p+17]!=0: t[4*i+3]=0",
+          "test_sh_ledger"
+        ]
+      },
+      {
+        "command": "cargo build --release --offline --locked -p libm --message-format=json",
+        "cwd": "$WORK/stock",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --release --offline --locked -p exact-sdui-host --example sh_compare -- -Lnative=$WORK/abi --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib",
+        "cwd": "$WORK/stock",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/examples/sh_compare",
+        "cwd": "$WORK",
+        "exit": 0,
+        "native_comparisons": [
+          "PRJ1 SDV1 DGL1 math 1000000 each seed 0x1222facecafe accepted [251495, 211402, 277497, 40803]",
+          "sin 65536 libm bit matches, platform differences 2697, max ULP 1",
+          "cos 65536 libm bit matches, platform differences 2733, max ULP 1",
+          "tan 65536 libm bit matches, platform differences 26146, max ULP 3",
+          "120 portable pie records and hit strings matched",
+          "1000000 stream requests (86829 successful begins), 1000000 handle updates and lookups, 1000000 scrub queries matched seed 0x73bf99881"
+        ]
+      },
+      {
+        "command": "$LASER test edge.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "results": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [],
+          "elapsed_ms": 10169.592
         }
       }
     ],
@@ -127,6 +704,8 @@
         "exit": 0,
         "snapshots": [
           "$CRATE/vendor/base/codec.lsrk\t006",
+          "$CRATE/vendor/base/fields.lsrk\t003,004,005,006",
+          "$CRATE/vendor/base/json.lsrk\t006",
           "$CRATE/vendor/base/libm/binary.lsrk\t005,006",
           "$CRATE/vendor/base/libm/cube.lsrk\t005,006",
           "$CRATE/vendor/base/libm/elementary.lsrk\t005,006",
@@ -140,8 +719,11 @@
           "$CRATE/vendor/base/libm/selection.lsrk\t005,006",
           "$CRATE/vendor/base/libm/single.lsrk\t005,006",
           "$CRATE/vendor/base/libm/trig.lsrk\t005,006",
+          "$CRATE/vendor/base/number.lsrk\t006",
+          "$CRATE/vendor/base/pull.lsrk\t006",
+          "$CRATE/vendor/base/radix.lsrk\t006",
           "$CRATE/vendor/base/text.lsrk\t005,006",
-          "$CRATE/vendor/base: 15 files match 006, copied 0"
+          "$CRATE/vendor/base: 20 files match 006, copied 0"
         ]
       },
       {
@@ -153,24 +735,44 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 556,
-        "residual": 541
+        "approved": 2071,
+        "residual": 1696
       }
     ],
     "wasm": [
       {
-        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_capacity --wasm-export laser_test_sh_leaf --wasm-export laser_test_sh_sdv --wasm-export laser_test_sh_role",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "node $CRATE/oracle/wasm.mjs laser_test_sh_capacity laser_test_sh_leaf laser_test_sh_sdv laser_test_sh_role",
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_capacity --wasm-export laser_test_sh_encode_limits --wasm-export laser_test_sh_requests --wasm-export laser_test_sh_stream --wasm-export laser_test_sh_node_plan --wasm-export laser_test_sh_bounds --wasm-export laser_test_sh_widget --wasm-export laser_test_sh_push --wasm-export laser_test_sh_handles --wasm-export laser_test_sh_host --wasm-export laser_test_sh_json_edges --wasm-export laser_test_sh_fixtures --wasm-export laser_test_sh_leaf --wasm-export laser_test_sh_sdv --wasm-export laser_test_sh_node --wasm-export laser_test_sh_chart --wasm-export laser_test_sh_scrub --wasm-export laser_test_sh_projection --wasm-export laser_test_sh_prj_errors --wasm-export laser_test_sh_state --wasm-export laser_test_sh_ledger --wasm-export laser_test_sh_ffi --wasm-export laser_test_sh_role",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 4
+        "approved": 2967,
+        "residual": 1760
+      },
+      {
+        "command": "node $CRATE/oracle/wasm.mjs laser_test_sh_capacity laser_test_sh_encode_limits laser_test_sh_requests laser_test_sh_stream laser_test_sh_node_plan laser_test_sh_bounds laser_test_sh_widget laser_test_sh_push laser_test_sh_handles laser_test_sh_host laser_test_sh_json_edges laser_test_sh_fixtures laser_test_sh_leaf laser_test_sh_sdv laser_test_sh_node laser_test_sh_chart laser_test_sh_scrub laser_test_sh_projection laser_test_sh_prj_errors laser_test_sh_state laser_test_sh_ledger laser_test_sh_ffi laser_test_sh_role",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 23
+      },
+      {
+        "command": "$LASER build edge.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_private_boundaries",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 2096,
+        "residual": 1696
+      },
+      {
+        "command": "env SH_WASM=edge.wasm node $CRATE/oracle/wasm.mjs laser_test_sh_private_boundaries",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1
       }
     ],
     "3": [
+      {
+        "command": "python3 oracle/adapter/wire.py",
+        "cwd": "$CRATE",
+        "exit": 0
+      },
       {
         "command": "python3 oracle/adapter/install.py",
         "cwd": "$CRATE",
@@ -181,25 +783,349 @@
         "cwd": "$WORK/reference",
         "exit": 0,
         "cases": [
-          "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip",
           "jni::tests::seeded_jni_rejects_zero_negative_and_unaligned_handles",
+          "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip",
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
           "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal",
           "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
-          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
           "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold",
           "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
           "seeded_visibility_cascade_and_empty_string_slot_delta_hold",
           "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold",
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len",
           "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
-          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
           "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
-          "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
-          "seeded_prj1_binary_projection_delta_and_refusals_hold",
           "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation",
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
+          "seeded_prj1_binary_projection_delta_and_refusals_hold",
           "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless"
         ],
-        "passed": 17
+        "passed": 17,
+        "calls": {
+          "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip": [
+            "sh_copy",
+            "sh_host",
+            "sh_index",
+            "sh_ledger_read",
+            "sh_lookup",
+            "sh_sheet",
+            "sh_unmount",
+            "sh_viewport"
+          ],
+          "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold": [
+            "sh_ack",
+            "sh_arena",
+            "sh_base64",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_hits",
+            "sh_host",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_prj_decode",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal": [
+            "sh_ack",
+            "sh_arena",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_host",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_base64",
+            "sh_changed",
+            "sh_commit",
+            "sh_copy",
+            "sh_dispatch",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_hits",
+            "sh_host",
+            "sh_index",
+            "sh_lookup",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_prj_decode",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_release",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_tally",
+            "sh_texts",
+            "sh_unmount",
+            "sh_viewport",
+            "sh_visible",
+            "sh_wire_error"
+          ],
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed": [
+            "sh_host"
+          ],
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_changed",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_host",
+            "sh_index",
+            "sh_json",
+            "sh_lookup",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible",
+            "sh_wire_error"
+          ],
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit": [
+            "sh_ack",
+            "sh_arena",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_host",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_changed",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_host",
+            "sh_index",
+            "sh_json",
+            "sh_lookup",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible",
+            "sh_wire_error"
+          ],
+          "seeded_prj1_binary_projection_delta_and_refusals_hold": [
+            "sh_ack",
+            "sh_arena",
+            "sh_changed",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_host",
+            "sh_index",
+            "sh_json",
+            "sh_lookup",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_prj_decode",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_sheet",
+            "sh_show",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible"
+          ],
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed": [
+            "sh_prj_decode",
+            "sh_prj_encode",
+            "sh_tag"
+          ],
+          "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": [
+            "sh_prj_decode",
+            "sh_prj_encode",
+            "sh_sdv_decode",
+            "sh_tag"
+          ],
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_island",
+            "sh_node",
+            "sh_parent",
+            "sh_patchable",
+            "sh_patches",
+            "sh_restore",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_snapshot",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_node",
+            "sh_parent",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_visibility_cascade_and_empty_string_slot_delta_hold": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_base64",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_hits",
+            "sh_host",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless": [
+            "sh_ack",
+            "sh_arena",
+            "sh_commit",
+            "sh_host",
+            "sh_index",
+            "sh_ledger_read",
+            "sh_ledger_step",
+            "sh_ledger_write",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_release",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible"
+          ],
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles": [
+            "sh_advance",
+            "sh_arena",
+            "sh_child",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_host",
+            "sh_island",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ]
+        }
       },
       {
         "command": "cargo test --offline --locked --profile host-dev -p exact-sdui-server",
@@ -207,47 +1133,396 @@
         "exit": 0,
         "cases": [
           "widget_schema_card_stays_under_1500_bytes_and_lists_canonical_vocab",
-          "seeded_vocab_single_source_diff_limits_retryable_done_and_strict_dry_run_hold",
-          "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
           "seeded_jsonl_diagnostics_actionable_1_edit_fixes_and_single_turn_agent_repair",
+          "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
+          "seeded_vocab_single_source_diff_limits_retryable_done_and_strict_dry_run_hold",
+          "empirical_llm_regression_patterns_compile_and_repair_in_one_turn",
           "declarative_screen_template_auto_diff_and_stream_delivery_hold",
           "envelope_manifest_from_plan_derives_primitives_tokens_components_actions_and_ts_sdk",
           "contract_plan_lowers_directly_to_screen_template_slots_and_manifest",
-          "empirical_llm_regression_patterns_compile_and_repair_in_one_turn",
           "seeded_chart_lowering_refuses_non_finite_and_point_overflow",
           "all_six_declarative_chart_marks_emit_valid_runtime_vectors",
           "slider_driven_amortization_chart_lowers_and_scrubs_with_zero_engine_wakes",
           "seeded_template_depth_cap_and_codegen_escaping_dedup",
           "seeded_push_hub_resumable_catchup_keepalives_and_slow_subscriber_eviction_hold",
           "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold",
-          "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold",
           "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
+          "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold",
           "seeded_push_hub_ring_rollover_interruption_epoch_restart_and_seq_max_hold",
-          "diagrams_flowchart_sequence_and_state_layout_deterministically_and_enforce_bounds",
           "seeded_math_depth_and_command_bombs_fail_closed",
+          "diagrams_flowchart_sequence_and_state_layout_deterministically_and_enforce_bounds",
           "math_box_layout_scales_from_17pt_to_106pt_ax5_bold_with_zero_glyph_overlap",
           "jsonl_streams_math_and_diagram_leaves_into_sealed_x3wd_skeleton",
+          "apple_and_android_tier_2b_artifact_jails_enforce_llp_1020",
           "hello_android_links_zero_sdui_host_bytes",
           "c_header_rust_ffi_and_swift_bridge_are_in_1_to_1_symbol_parity",
-          "apple_and_android_tier_2b_artifact_jails_enforce_llp_1020",
-          "kotlin_bridge_and_rust_jni_are_in_1_to_1_symbol_parity",
           "seeded_native_bridge_contract_refuses_symbol_drift_and_javascript_interface",
+          "kotlin_bridge_and_rust_jni_are_in_1_to_1_symbol_parity",
           "native_tree_views_enforce_profile_split_ceilings_and_drive_sdui_demo",
           "native_ui_reconciliation_fixtures_and_optional_device_suites_pass",
-          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
-          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
           "seeded_contract_refuses_as_remote_x3wd_and_plaintext_http_remote_source",
           "notes_assistant_contract_compiles_with_x3rs_accept_header_and_surface_views",
+          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
+          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
           "hello_build_emits_zero_sdui_bytes_and_notes_assistant_runs_live_in_chromium",
           "sdui_demo_contract_compiles_for_native_bridges_and_drives_x3rs_x3wd_and_tier_2b",
           "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
           "seeded_rust_vs_published_js_wire_admission_eval_and_event_parity_holds",
           "seeded_cross_host_push_missed_delta_action_and_cold_reconnect_replay_parity",
+          "seeded_expr_parser_utf8_escape_and_jsonl_streaming_caps_hold",
           "seeded_fail_soft_calc_non_text_sink_quota_rollback_and_poison_pill",
-          "end_to_end_mortgage_calculator_quiz_flashcards_and_booking_picker",
-          "seeded_expr_parser_utf8_escape_and_jsonl_streaming_caps_hold"
+          "end_to_end_mortgage_calculator_quiz_flashcards_and_booking_picker"
         ],
-        "passed": 40
+        "passed": 40,
+        "calls": {
+          "all_six_declarative_chart_marks_emit_valid_runtime_vectors": [
+            "sh_base64",
+            "sh_hits",
+            "sh_lower_chart",
+            "sh_scrub"
+          ],
+          "contract_plan_lowers_directly_to_screen_template_slots_and_manifest": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_island",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "declarative_screen_template_auto_diff_and_stream_delivery_hold": [
+            "sh_advance",
+            "sh_arena",
+            "sh_child",
+            "sh_commit",
+            "sh_frame",
+            "sh_island",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "end_to_end_mortgage_calculator_quiz_flashcards_and_booking_picker": [
+            "sh_ack",
+            "sh_arena",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_host",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_release",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep": [
+            "sh_advance",
+            "sh_arena",
+            "sh_child",
+            "sh_commit",
+            "sh_dispatch",
+            "sh_fallback",
+            "sh_frame",
+            "sh_island",
+            "sh_node",
+            "sh_parent",
+            "sh_patchable",
+            "sh_patches",
+            "sh_restore",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_snapshot",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "jsonl_streams_math_and_diagram_leaves_into_sealed_x3wd_skeleton": [
+            "sh_ack",
+            "sh_arena",
+            "sh_commit",
+            "sh_copy",
+            "sh_host",
+            "sh_index",
+            "sh_leaf",
+            "sh_lookup",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_sdv_decode",
+            "sh_sheet",
+            "sh_show",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible",
+            "sh_wire_error"
+          ],
+          "native_ui_reconciliation_fixtures_and_optional_device_suites_pass": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_changed",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_host",
+            "sh_index",
+            "sh_island",
+            "sh_leaf",
+            "sh_lookup",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_prj_encode",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_sdv_decode",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_texts",
+            "sh_unmount",
+            "sh_viewport",
+            "sh_visible"
+          ],
+          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_base64",
+            "sh_changed",
+            "sh_child",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_frame",
+            "sh_hits",
+            "sh_host",
+            "sh_index",
+            "sh_island",
+            "sh_json",
+            "sh_lookup",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible"
+          ],
+          "sdui_demo_contract_compiles_for_native_bridges_and_drives_x3rs_x3wd_and_tier_2b": [
+            "sh_ack",
+            "sh_advance",
+            "sh_arena",
+            "sh_base64",
+            "sh_changed",
+            "sh_child",
+            "sh_commit",
+            "sh_copy",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_fallback",
+            "sh_frame",
+            "sh_hits",
+            "sh_host",
+            "sh_index",
+            "sh_island",
+            "sh_json",
+            "sh_lookup",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_series",
+            "sh_sheet",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_texts",
+            "sh_viewport",
+            "sh_visible"
+          ],
+          "seeded_chart_lowering_refuses_non_finite_and_point_overflow": [
+            "sh_chart_error",
+            "sh_lower_chart"
+          ],
+          "seeded_cross_host_push_missed_delta_action_and_cold_reconnect_replay_parity": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_fail_soft_calc_non_text_sink_quota_rollback_and_poison_pill": [
+            "sh_arena",
+            "sh_commit",
+            "sh_host",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_release",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers": [
+            "sh_host",
+            "sh_index",
+            "sh_mount",
+            "sh_profile",
+            "sh_release",
+            "sh_sheet",
+            "sh_viewport",
+            "sh_wire_error"
+          ],
+          "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_push_hub_resumable_catchup_keepalives_and_slow_subscriber_eviction_hold": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_push_hub_ring_rollover_interruption_epoch_restart_and_seq_max_hold": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_frame",
+            "sh_host",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold": [
+            "sh_advance",
+            "sh_arena",
+            "sh_commit",
+            "sh_dispatch",
+            "sh_frame",
+            "sh_host",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_patches",
+            "sh_profile",
+            "sh_release",
+            "sh_revision",
+            "sh_role",
+            "sh_show",
+            "sh_stream",
+            "sh_tag",
+            "sh_visible"
+          ],
+          "slider_driven_amortization_chart_lowers_and_scrubs_with_zero_engine_wakes": [
+            "sh_ack",
+            "sh_arena",
+            "sh_base64",
+            "sh_commit",
+            "sh_edit",
+            "sh_edit_guard",
+            "sh_hits",
+            "sh_host",
+            "sh_lower_chart",
+            "sh_mark",
+            "sh_mount",
+            "sh_node",
+            "sh_parent",
+            "sh_profile",
+            "sh_revision",
+            "sh_role",
+            "sh_scrub",
+            "sh_series",
+            "sh_show",
+            "sh_tag",
+            "sh_visible"
+          ]
+        }
+      },
+      {
+        "command": "env SH_REFUSE=sh_node cargo test --offline --locked --profile host-dev -p exact-sdui-host --test scene_projection widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles -- --exact",
+        "cwd": "$WORK/reference",
+        "exit": 101,
+        "refused": "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles"
       }
     ]
   },

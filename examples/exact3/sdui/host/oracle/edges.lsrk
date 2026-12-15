@@ -1,0 +1,39 @@
+// Exercise omission and comma placement independently of PRJ1. PRJ1
+// does not transport nonfinite numbers or the numeric presence mask.
+fn sh_json_optional_fields() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	for i in 0..<29:
+		node[i]=SH_ABSENT
+	node[0]=0
+	node[2]=1
+	node[5]=sh_span(b"text")
+	node[6]=0
+	node[7]=0
+	node[10]=0x7ff0000000000000
+	node[11]=1
+	node[20]=4
+	node[21]=3
+	node[25]=0
+	node[28]=1
+	var dst: FixedArray[u8,512]=fixed_new()
+	var c=sw_io()
+	sh_json_node(a: node.as_slice(),data: b"text",edit b: dst.as_mut_slice(),edit c:)
+	let want=b"{\"boolValue\":true,\"chart\":{\"mark\":4,\"seriesIdx\":3},\"nodeIdx\":0,\"parentIdx\":null,\"slot\":1,\"tag\":\"text\"}"
+	return c.err==0 and c.p==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_sh_private_boundaries() -> bool:
+	if not sh_json_optional_fields(): return false
+	// The limit applies even if a caller lends more room and no run
+	// triggers the loop's incremental capacity check.
+	var b: FixedArray[u8,65554]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	v[0]=4
+	v[6]=248
+	v[7]=255
+	if vector_validate_runtime_wire(v.as_slice())!=0: return false
+	if sh_sdv_encode(w: 1,h: 1,wire: v.as_slice(),text: b"",rows: none.as_slice().take(0),edit b: b.as_mut_slice())!=5: return false
+	// Invalid vector takes precedence over a truncated DGL1 run.
+	let spec=b"DGL1\x00\x00\x80\x3f\x00\x00\x80\x3f\x01\x00"
+	if sh_diagram(wire: b"\x00\x00\x00\x00\x00\x00",spec:,present: true,edit b: b.as_mut_slice())!=3: return false
+	return sh_diagram(wire: b"",spec:,present: true,edit b: b.as_mut_slice())==4

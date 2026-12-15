@@ -1,6 +1,19 @@
-import os,re
+import os,re,json
 
 def integrate(run,root,work):
+    # Isolate private row and storage cases so its writer failure branches can be
+    # exercised without normalizing the input through PRJ1 first.
+    laser=os.environ['LASER']
+    (work/'edge.lsrk').write_text((work/'host.lsrk').read_text()+'\n'+(root/'oracle/edges.lsrk').read_text())
+    row,log=run(2,laser,'test','edge.lsrk','--pilot-fuel','200000000','--json')
+    row['results']=json.loads(log)
+    name='laser_test_sh_private_boundaries'
+    row,log=run('wasm',laser,'build','edge.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export',name)
+    n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    row.update(approved=n,residual=total-n)
+    row,log=run('wasm','env','SH_WASM=edge.wasm','node',root/'oracle/wasm.mjs',name)
+    row['passed']=log.count('passed')
+    assert row['passed']==1
     run(3,'python3','oracle/adapter/wire.py',cwd=root)
     run(3,'python3','oracle/adapter/install.py',cwd=root)
     cargo=['cargo','test','--offline','--locked','--profile','host-dev','-p']

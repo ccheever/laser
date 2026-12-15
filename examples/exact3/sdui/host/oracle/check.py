@@ -53,6 +53,7 @@ from join import joined
 code=joined(True)
 (work/'host.lsrk').write_text(code)
 tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
+if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 (work/'suite.lsrk').write_text(code+'\n'+tests)
 if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
