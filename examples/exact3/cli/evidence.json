@@ -1,0 +1,108 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./oracle/harvest.rs @flags -o harvest",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/harvest",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 13,
+    "residual": 3,
+    "ir": "fc1cceaedfb97d3d53effbd6845dc54e98ec8611410b5b77a5cc51057ea0b9b7"
+  },
+  "tests": {
+    "ok": true,
+    "passed": 16,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 696.909
+  },
+  "mutations": [
+    "string",
+    "path",
+    "integer",
+    "writes-files",
+    "network",
+    "spawns",
+    "device",
+    "none",
+    "events",
+    "instant",
+    "per-file"
+  ]
+}

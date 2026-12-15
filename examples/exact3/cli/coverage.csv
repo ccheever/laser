@@ -40,7 +40,7 @@ cli/src/reference.rs,38,src,untouched,0,,manual
 cli/src/render.rs,51,src,untouched,0,,process
 cli/src/schema.rs,123,src,untouched,0,,catalog
 cli/src/session.rs,51,src,untouched,0,,launch
-cli/src/spec.rs,170,src,untouched,0,,manual
+cli/src/spec.rs,170,src,partial,2,manual/words.lsrk,All word mappings. Usage and writes pending.
 cli/src/static_web.rs,269,src,untouched,0,,launch
 cli/src/tui.rs,45,src,untouched,0,,launch
 cli/tests/arguments.rs,233,test,untouched,0,,parse
