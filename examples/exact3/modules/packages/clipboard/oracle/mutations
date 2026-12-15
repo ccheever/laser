@@ -18,3 +18,8 @@ writer	request!=state[4]	request==state[4]
 apple	text or size==0	text and size==0
 code	index==11	index==10
 buffer	not input and size!=0	not input and size==0
+tracker	rows[at+1]<=time	rows[at+1]<time
+tracker	rows[at+1]=time	rows[at+1]=0
+reduce	if op<=1: return op	if op<=1: return 0
+reduce	if not array: return 6	if not array: return 4
+initial	\x22session\x22	\x22SESSION\x22

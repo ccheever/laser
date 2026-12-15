@@ -39,3 +39,11 @@ private checks bring the checkpoint to 231 cases with 20 mutations refused.
 The native wrapper can move an opaque Box across the C boundary. JNI still
 needs the VM to marshal arrays and throw. The K ABI accepts borrowed slices
 with u32 lengths. No test supplies a valid allocation larger than 4 GiB.
+
+The reducer uses typed loans for Rust enum and JSON variants, and K chooses
+the input key, validates PNG integers, runs sanitization and selects the
+replacement and reply. The initial state is K data. Tracker entries own
+expiry and order in K. Rust projects platform Path components and holds
+PathBuf handles, preserving the first spelling on equal keys. Replacement,
+missing discard, below and at expiry, and repeated destroy are covered.
+The 250-case checkpoint passed with 25 named mutations refused.

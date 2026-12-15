@@ -9,10 +9,10 @@
       "$LASER build clipboard.lsrk --lean --release --emit-abi $WORK --static-lib libclipboard.a",
       "$LASER verify clipboard.lsrk --lean --json"
     ],
-    "source_sha256": "a727bc560bb94e090d3d6678135dff046fca1b8465e9d7536d5a4e03cc48beb8",
+    "source_sha256": "d8397df0d7d4caea7195e15fa09da5a3ad8181dc620644ce9e4de5c474013264",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 299,
-    "residual": 189
+    "approved": 330,
+    "residual": 208
   },
   "rung2": {
     "commands": [
@@ -39,16 +39,21 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
-    "vectors": 229,
-    "vectors_sha256": "6246567b4401dd16429a8eca72828efdb819f8b34e4952b08ff69ebd4277d69b",
+    "vectors": 247,
+    "vectors_sha256": "01a620689870c1537771d46a1b8cbefe964e12ad16b00651efad838320b47b34",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 231,
+    "passed": 250,
     "refused": {
       "castagnoli: false": 20,
       "size>chunk.len-12": 13,
@@ -69,8 +74,13 @@
       "request!=state[4]": 13,
       "text or size==0": 1,
       "index==11": 3,
-      "not input and size!=0": 2
+      "not input and size!=0": 2,
+      "rows[at+1]<=time": 1,
+      "rows[at+1]=time": 1,
+      "if op<=1: return op": 4,
+      "if not array: return 6": 1,
+      "\\x22session\\x22": 1
     },
-    "wasm_passed": 231
+    "wasm_passed": 250
   }
 }

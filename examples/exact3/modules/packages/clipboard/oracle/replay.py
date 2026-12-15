@@ -4,6 +4,30 @@ def literal(b):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in b)+'"'
 
 def case(op,args):
+    if op=="initial":
+        s=args[0]
+        return f'return clip_initial(edit dst: buf.as_mut_slice())=={len(s)} and buf.as_slice().eq_at(0, {literal(s)})'
+    if op=="reduce":
+        name,text,values,status,clean,plain=args
+        steps=['var nums: FixedArray[u64, 512]=fixed_new()', 'var tmp: FixedArray[u8, 512]=fixed_new()', 'var alt: FixedArray[u8, 512]=fixed_new()', 'var sizes: FixedArray[u32, 2]=fixed_new()']
+        for i,n in enumerate(values or []): steps.append(f'nums[{i}]={n}')
+        steps.append(f'let tag=clip_op({literal(name)})')
+        steps.append(f'let action=clip_reduce(op: tag, text: {literal(text)}, array: {boolean(values is not None)}, numbers: nums.as_slice().take({len(values or [])}), edit scratch: tmp.as_mut_slice(), edit clean: buf.as_mut_slice(), edit plain: alt.as_mut_slice(), edit lengths: sizes.as_mut_slice())')
+        if status==3:
+            steps.append(f'if sizes[0]!={len(clean.encode())} or not buf.as_slice().eq_at(0, {literal(clean)}): return false')
+            steps.append(f'if sizes[1]!={len(plain.encode())} or not alt.as_slice().eq_at(0, {literal(plain)}): return false')
+        steps.append(f'return action=={status}')
+        return '\n'.join(steps)
+    if op=="tracker":
+        steps=['var rows: FixedArray[u64, 16]=fixed_new()']
+        for action,time,key,before,after,removed in args[0]:
+            keys=b''.join(len(k).to_bytes(4,"little")+k.encode() for k in before)
+            if action==1: result=(3 if key in before else 2)<<32|after.index(key)
+            elif removed: result=4<<32|before.index(removed[0])
+            else: result=0
+            steps.append(f'if clip_tracker(edit rows: rows.as_mut_slice(), keys: {literal(keys)}, key: {literal(key)}, op: {action}, time: {time})!={result}: return false')
+            steps.append(f'if rows[0]!={len(after)}: return false')
+        return '\n'.join(steps+['return true'])
     if op=="writer":
         target,grant,opened,results=args
         lines=['var state: FixedArray[u64, 6]=fixed_new()',f'let opened=clip_writer_open(session: 1, generation: 2, tv: {boolean(target=="tvos")}, granted: {boolean(grant)}, edit state: state.as_mut_slice())']
