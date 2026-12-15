@@ -44,7 +44,7 @@ def trie(marker,loc,n):
                 digits.append(ce32[4*(v>>13):][:4])
         extra=field(ces if loc else b'')+field(b''.join(digits))+field(ctx if loc else b'')
     decoded.extend([hdr[4],0])
-    return b''.join(leb(x) for x in [n,0,0,0,hdr[4],1])+field(b''.join(struct.pack('<H',i) for i in range(0,n,64)))+field(b''.join(struct.pack('<I',v) for v in decoded))+extra
+    return b''.join(leb(x) for x in [n,0,0,0,hdr[4],1])+field(b''.join(struct.pack('<H',i) for i in range(0,n,64)).ljust(128,b'\0'))+field(b''.join(struct.pack('<I',v) for v in decoded))+extra
 out=[]
 for m,loc in [('ee2aab00',b''),('96bbc16b',b'sv'),('c26da1f2',b''),('232d47c9',b'und'),('6819b266',b''),('011ad855',b''),('77f84ee8',b'und'),('be508063',b'')]:
     raw=data[m,loc]

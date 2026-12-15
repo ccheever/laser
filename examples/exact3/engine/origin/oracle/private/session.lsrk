@@ -1,0 +1,41 @@
+@export_abi
+pub fn test_eo_debt_protocol() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if eo_debt(edit pair: tiny.as_mut_slice(), action: 2, ticket: 0, due: false): return false
+	if eo_debt(edit pair: pair.as_mut_slice(), action: 1, ticket: 1, due: false) or pair[1]!=0: return false
+	if eo_debt(edit pair: pair.as_mut_slice(), action: 1, ticket: 2, due: true) or pair[1]!=1: return false
+	if eo_debt(edit pair: pair.as_mut_slice(), action: 1, ticket: 0, due: false) or pair[1]!=1: return false
+	if eo_debt(edit pair: pair.as_mut_slice(), action: 3, ticket: 11, due: true): return false
+	if pair[0]!=11 or pair[1]!=0: return false
+	if eo_debt(edit pair: pair.as_mut_slice(), action: 4, ticket: 9, due: true): return false
+	if pair[0]!=11 or pair[1]!=0: return false
+	if eo_publish(phase: 0, present: false, accepted: false)!=0: return false
+	if eo_publish(phase: 1, present: true, accepted: true)!=2: return false
+	if eo_publish(phase: 2, present: true, accepted: false)!=3: return false
+	if eo_publish(phase: 3, present: true, accepted: false)!=6: return false
+	if eo_publish(phase: 4, present: true, accepted: true)!=5: return false
+	return eo_publish(phase: 5, present: true, accepted: true)==0
+
+@export_abi
+pub fn test_eo_launch_bounds() -> bool:
+	if eo_launch(-1.0)!=0.0 or eo_launch(9007199254740992.0)!=0.0: return false
+	if eo_launch(9007199254740991.0)!=9007199254740991.0: return false
+	if f64_to_bits(eo_launch(f64_from_bits(0x8000000000000000)))!=0x8000000000000000: return false
+	if eo_launch(f64_from_bits(0x7ff8000000000001))!=0.0: return false
+	return eo_scroll(scroll: true, accepted: true, queued: false) and not eo_scroll(scroll: true, accepted: false, queued: false)
+
+@export_abi
+pub fn test_eo_cursor_loan() -> bool:
+	var buf: FixedArray[u8, 11]=fixed_new()
+	if eo_store_cursor(edit buf: buf.as_mut_slice(), at: 12, token: b""): return false
+	if eo_store_cursor(edit buf: buf.as_mut_slice(), at: 8, token: b""): return false
+	if eo_store_cursor(edit buf: buf.as_mut_slice(), at: 4, token: b"abcd"): return false
+	if not eo_store_cursor(edit buf: buf.as_mut_slice(), at: 0, token: b"abc"): return false
+	if not eo_store_cursor(edit buf: buf.as_mut_slice(), at: 7, token: b""): return false
+	if eo_cursor(log: buf.as_slice().take(3), token: b"")!=0: return false
+	if eo_cursor(log: buf.as_slice().take(6), token: b"abc")!=0: return false
+	if eo_cursor(log: buf.as_slice(), token: b"abc")!=1: return false
+	if eo_cursor(log: buf.as_slice(), token: b"")!=1: return false
+	if eo_cursor(log: buf.as_slice(), token: b"abd")!=2: return false
+	return eo_cursor(log: buf.as_slice(), token: b"ab")==2

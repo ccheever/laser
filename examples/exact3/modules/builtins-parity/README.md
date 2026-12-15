@@ -15,9 +15,11 @@ The K wire codec uses the Serde JSON field order and byte array representation. 
 
 An exhausted sequence has a separate K status. The checked Rust adapter panics on overflow. A destroyed session still returns None. A new session can reuse storage only after initialization.
 
+The Rust wire interface still derives Serde for SharePayload. WakeLockBackend uses a Rust Serde visitor with K identifier selection. The full check also compares both adapter and Rust transcripts with oracle/wake.txt.
+
 ## Reproduction
 
-Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. The driver reads Git HEAD from the compiler checkout containing LASER. Set LASER_SOURCE to that checkout if the binary was copied elsewhere. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
 
 From this directory run the following commands.
 
@@ -44,4 +46,4 @@ done
 
 ## Scaffolding
 
-The Rust vector harness uses 205 lines, the benchmark 23, the adapter 155 and its supplemental tests 36. The three Python drivers use 295 lines, the Node runner 11 and the supplemental K tests 73. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 272 lines, the benchmark 23, the adapter 196 and its supplemental tests 36. The three Python drivers use 303 lines, the Node runner 11 and the supplemental K tests 83. Generated ABI bindings stay in the build directory.

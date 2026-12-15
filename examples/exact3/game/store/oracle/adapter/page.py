@@ -125,9 +125,7 @@ impl Slab {
                 let page = cur.page as usize;
                 assert!(page < max_pages);
                 if table.slot(page).ptr.is_null() {
-                    let n = table.slots.len().max(page + 1);
-                    table.slots.resize(n, Cell::new(Slot::NONE));
-                    table.slots[page].set(kind.alloc(work));
+                    table.slots.put(page, kind.alloc(work));
                 }
                 let ptr = table.slot(page).ptr;
                 for row in cur.row..cur.row + span.count {
@@ -148,29 +146,20 @@ impl Slab {
             // SAFETY: the checked layout is nonempty even for zero-width rows.
             let ptr = unsafe { alloc::alloc(self.layout) };
             if ptr.is_null() { alloc::handle_alloc_error(self.layout); }
+            let i = id as usize;
+            if slab.blocks.len() <= i { slab.blocks.resize(i + 1, std::ptr::null_mut()); }
+            assert!(slab.blocks[i].is_null());
+            slab.blocks[i] = ptr;
             ptr
         } else {
-            std::mem::replace(&mut slab.blocks[id as usize], std::ptr::null_mut())
+            slab.blocks[id as usize]
         };
         assert!(!ptr.is_null());
         // SAFETY: only a fresh allocation or a fully retired block is granted.
         unsafe { ptr.write_bytes(0, HEAD) };
         Slot { ptr, id }''')
+    s = s.replace('fn retain(&self, slots: &[Cell<Slot>])', 'fn retain(&self, ids: &[u32])')
     s = body(s, 'retain', '''
-        if slots.is_empty() { return; }
-        // Pack only ids for the loan. No row pointer crosses the ABI.
-        let mut small = [u32::MAX; 64];
-        let mut large;
-        let ids = if slots.len() <= small.len() {
-            &mut small[..slots.len()]
-        } else {
-            large = vec![u32::MAX; slots.len()];
-            &mut large[..]
-        };
-        for (id, cell) in ids.iter_mut().zip(slots) {
-            let slot = cell.get();
-            if !slot.ptr.is_null() { *id = slot.id; }
-        }
         assert!(self.slab.borrow_mut().session().gs_retain_table(0, ids).unwrap());''')
     s = body(s, 'release', '''
         if slot.ptr.is_null() { return; }
@@ -191,13 +180,10 @@ impl Slab {
         }
         let mut slab = self.slab.borrow_mut();
         match slab.session().gs_finish(0, slot.id).unwrap() {
-            1 => {
-                let i = slot.id as usize;
-                if slab.blocks.len() <= i { slab.blocks.resize(i + 1, std::ptr::null_mut()); }
-                assert!(slab.blocks[i].is_null());
-                slab.blocks[i] = slot.ptr;
-            }
+            1 => assert_eq!(slab.blocks[slot.id as usize], slot.ptr),
             2 => {
+                let old = std::mem::replace(&mut slab.blocks[slot.id as usize], std::ptr::null_mut());
+                assert_eq!(old, slot.ptr);
                 // SAFETY: all destructors have returned for this last release.
                 unsafe { alloc::dealloc(slot.ptr, self.layout) };
             }

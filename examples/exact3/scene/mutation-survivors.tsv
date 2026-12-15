@@ -1,0 +1,5 @@
+file	line	change	reason
+reorder_payload.lsrk	137	test condition to false	The seed changes only the test. Its fixed self-reference payload always returns status zero, so the failing branch is unreachable.
+reorder_payload.lsrk	139	test return false to true	Only the failing branch of a test changes. The fixed empty destination is always refused and the branch is unreachable.
+symbol.lsrk	41	test condition to false	Only the test changes. The constant tint and palette produce exactly the five values checked by this branch on every invocation.
+wire_source.lsrk	36	spec.len<19 to spec.len<=19	A packet of 19 words has no room for even one version number or any of the four counted field lists. It is always refused.

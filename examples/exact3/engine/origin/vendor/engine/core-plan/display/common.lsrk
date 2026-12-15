@@ -24,8 +24,11 @@ fn cp_display_text(s: Slice[u8], lo, hi: u32) -> bool:
 	return base_validate(s.tail(lo).take(hi-lo))==as_u64(hi-lo)
 
 fn cp_display_equal(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
+	facets fuel
 	if lo>hi or hi>s.len or hi-lo!=word.len: return false
-	return s.eq_at(lo,word)
+	for i in 0..<word.len:
+		if s[lo+i]!=word[i]: return false
+	return true
 
 fn cp_display_direct(expr: Slice[u8], op: u8) -> u32:
 	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE

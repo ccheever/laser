@@ -1,6 +1,6 @@
 """One kmutate copy. Use the same public vectors and private witnesses."""
 from pathlib import Path
-import os, subprocess, tempfile
+import subprocess, tempfile
 from gate import API, LASER, replay
 
 shared=["shared.lsrk","core/budget.lsrk","core/pages.lsrk","core/lib.lsrk"]
@@ -15,4 +15,6 @@ with tempfile.TemporaryDirectory() as work:
     k.write_text(src+suite.replace("pub fn test_", "@export_abi\npub fn test_"))
     subprocess.run([LASER,"build",k,"--target=wasm32","--dev","--force-all-checks",
                     "--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm],check=True)
-    subprocess.run(["node","oracle/wasm.mjs",wasm,str(suite.count("pub fn test_"))],check=True)
+    # A flipped binary-search condition can leave lo == hi forever.
+    subprocess.run(["node","oracle/wasm.mjs",wasm,str(suite.count("pub fn test_"))],
+                   check=True,timeout=180)

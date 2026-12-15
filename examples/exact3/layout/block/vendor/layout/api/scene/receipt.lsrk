@@ -399,8 +399,10 @@ fn la_scene_patch_table(input: Slice[u64], edit patches: Slice[u64]) -> bool:
 	for i in 0..<n:
 		let node=input[i*3]
 		var j=as_u32(node)%cap
+		let start=j
 		while patches[j*4]!=0 and patches[j*4+1]!=node:
 			j=(j+1)%cap
+			if j==start: return false
 		patches[j*4]=1
 		patches[j*4+1]=node
 		if input[i*3+1]!=0: patches[j*4+2]=input[i*3+1]

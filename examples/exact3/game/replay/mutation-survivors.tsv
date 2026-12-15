@@ -3,3 +3,7 @@ cause.lsrk	27	>	>=	The preceding unconditional return for kind 5 removes the sol
 codec.lsrk	177	at==src.len	false	The envelope has already verified a final tag 255. The loop breaks at that tag before a subsequent iteration can start at EOF.
 history.lsrk	18	>	>=	For equal counters the subtraction produces the same zero as the initial alone value.
 history.lsrk	107	r.code==0	true	A failed two-byte tag leaves fewer than two bytes or a cursor past EOF. Reading a four-byte length repeats the same EOF failure without advancing, and returns the same zero tag.
+history.lsrk	49	>=	>	At equality the source is exhausted. The alternate branch computes n = len - len, copies zero bytes and returns zero without touching the destination.
+recorder.lsrk	79	true	false	The attach provider copies capsule to an unused return field. Only the action is consumed and it depends on detached and active alone.
+recorder.lsrk	84	true	false	The detach provider copies capsule to an unused return field. Only the action is consumed and it depends on detached alone.
+text.lsrk	333	>	>=	At pos == dst.len the remaining length is zero. The second clause already rejects it before any write.

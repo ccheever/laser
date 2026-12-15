@@ -24,6 +24,10 @@ def storage(source):
     # Caller buffers have a length header. Only translate the storage
     # primitives. Every branch of the actual transition stays in the source.
     source = source.replace('Arena[GsHold]', 'Slice[u32]').replace('Arena[', 'Slice[')
+    source = source.replace('cells[page]', 'cells[page+1]').replace('cells[i]', 'cells[i+1]')
+    source = re.sub(r'cells\.at\((\w+)\)', r'cells[\1+1]', source)
+    source = source.replace('cells.len', 'cells[0]').replace('cells.pop()', 'cells[0]-=1')
+    source = source.replace('cells.push(GS_NONE)', 'gs_slots_push(edit cells:)')
     source = source.replace('slots.len', 'as_u32(slots[0])')
     source = source.replace('slots[id]', 'slots[id+1]')
     source = re.sub(r'slots\.at\((\w+)\)', r'slots[\1+1]', source)
@@ -45,13 +49,13 @@ def storage(source):
 
 def fixture(body):
     # Only the root test function creates storage. A helper accepts the loan.
-    for key, size in [('slots', 1026), ('stack', 28), ('terms', 21), ('text', 2049), ('ties', 225), ('counts', 40)]:
+    for key, size in [('cells', 130), ('slots', 1026), ('stack', 28), ('terms', 21), ('text', 2049), ('ties', 225), ('counts', 40)]:
         local = re.search(r'var '+key+r': Arena\[(\w+)\]=arena_new\((\d+)\)', body)
         if not local:
             continue
         elem, budget = local.groups()
         if int(budget):
-            width = {'text': 1, 'ties': 28}.get(key, 8)
+            width = {'cells': 4, 'text': 1, 'ties': 28}.get(key, 8)
             words = 7 if key == 'ties' else 1
             size = 1 + int(budget)//width*words
         if key in ('ties', 'text'):
@@ -62,15 +66,18 @@ def fixture(body):
         body = body.replace(local[0], f'var {key}: FixedArray[{elem.replace("GsHold","u32")}, {size}]=fixed_new()')
         body = body.replace(f'edit {key}:', f'edit {key}: {key}.as_mut_slice()')
         body = body.replace(f'({key}:,', f'({key}: {key}.as_slice(),')
+        if key == 'cells':
+            body = body.replace('gs_slots_present(cells:)', 'gs_slots_present(cells: cells.as_slice())')
     return storage(body)
 
 
 def bounded(group, src, tests):
-    root = {'page': 'base/page', 'holds': 'holds', 'ties': 'base'}[group]
-    helpers = (Path(root)/'bounded.lsrk').read_text()
+    root = {'slots': 'base/page', 'page': 'base/page', 'holds': 'holds', 'ties': 'base'}[group]
+    helper = 'directory_bounded.lsrk' if group == 'slots' else 'bounded.lsrk'
+    helpers = (Path(root)/helper).read_text()
     code = helpers + '\n' + storage(src)
     cases = ''.join(map(fixture, re.split(r'(?=^(?:pub )?fn )', tests, flags=re.M)))
-    if group in ('page', 'holds', 'ties'):
+    if group in ('page', 'holds', 'ties', 'slots'):
         cases += '\n' + (Path('oracle')/group/'capacity.lsrk').read_text()
     cases = cases.replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
     assert 'arena_new' not in cases

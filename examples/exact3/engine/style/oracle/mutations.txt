@@ -103,3 +103,5 @@ and n[0]==key: return true => and n[0]!=key: return true
 a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2 => a==0 or b[t[a]]!=91 and t[a+2]!=a+12 or pair.len<2
 offset>4294967295 or size>4294967295 => offset>4294967295 or size>=4294967295
 a==0 or a==STYLE_BAD or b[t[a]]!=123 => a==0 or a==STYLE_BAD and b[t[a]]!=123
+while j>lo: => while false:
+if next==4: => if next!=4:

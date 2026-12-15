@@ -1,0 +1,18 @@
+pub fn test_pa_sized_grid() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 65]=fixed_new()
+	var s: FixedArray[u8, 32]=fixed_new()
+	let x=pa_long(edit d: s.as_mut_slice(), p: 0, v: f64_to_bits(10.0))
+	let y=pa_long(edit d: s.as_mut_slice(), p: 8, v: f64_to_bits(5.0))
+	s[24]=2
+	s[28]=1
+	if pa_segments(s: s.as_slice(), edit d: d.as_mut_slice())!=65: return false
+	if pa_segments(s: s.as_slice(), edit d: d.as_mut_slice().take_mut(64))!=PA_FULL: return false
+	let cols=pa_word(edit d: s.as_mut_slice(), p: 24, v: 134217727)
+	if pa_segments(s: s.as_slice(), edit d: d.as_mut_slice())!=PA_FULL: return false
+	let more=pa_word(edit d: s.as_mut_slice(), p: 24, v: 134217728)
+	if pa_segments(s: s.as_slice(), edit d: d.as_mut_slice())!=PA_LIMIT: return false
+	if pa_decimal(edit d: d.as_mut_slice(), p: 66, v: 0)!=PA_FULL: return false
+	if pa_decimal(edit d: d.as_mut_slice(), p: 65, v: 0)!=PA_FULL: return false
+	if pa_float(edit d: d.as_mut_slice(), p: 66, v: 1.0)!=PA_FULL: return false
+	return pa_float(edit d: d.as_mut_slice(), p: 65, v: 1.0)==PA_FULL

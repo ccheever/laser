@@ -1,0 +1,108 @@
+// State words 0..7 are epoch, batch bytes, opened, live, pending,
+// attempted successor, attempted load, and current successor.
+@export_abi
+pub fn pw_batch(limit: u64) -> bool:
+	return limit>=1 and limit<=SAPI_MAX_BATCH_BYTES
+
+@export_abi
+pub fn pw_pages(edit s: Slice[u64], epoch, limit: u64) -> u32:
+	s[0]=epoch
+	s[1]=limit
+	for i in 2..<8: s[i]=0
+	return 0
+
+@export_abi
+pub fn pw_after(limit: u64) -> u32:
+	if limit>PW_READ_LIMIT: return 4294967295
+	if limit==0: return 0
+	return as_u32(limit-1)
+
+@export_abi
+pub fn pw_recover(edit s: Slice[u64], seq, id: u64, page: u32) -> bool:
+	if s[4]!=0:
+		s[4]=0
+		if seq==s[5] and id==s[6] and page==1: s[3]=1
+	return s[3]!=0
+
+@export_abi
+pub fn pw_ranked(edit s: Slice[u64], seq: u64) -> bool:
+	if seq==18446744073709551615: return false
+	s[7]=seq+1
+	return true
+
+// Completed strict commit. A late receipt retains the original head.
+// Loss of a page-one acknowledgement is tentative until a new page
+// observes both the expected successor and the right checkpoint.
+@export_abi
+pub fn pw_committed(edit s: Slice[u64], id: u64, page: u32, prior: Slice[u64], failure: u32) -> u32:
+	if failure!=0:
+		if page==1 and pw_lost(failure):
+			s[4]=1
+			s[5]=s[7]
+			s[6]=id
+		return 0
+	if prior[2]!=0 and prior[0]>1 and prior[0]==id and as_u64(page)<prior[1]: return 2
+	return 1
+
+@export_abi
+pub fn pw_lost(failure: u32) -> bool:
+	return failure==2 or failure==3 or failure==4
+
+@export_abi
+pub fn pw_finish_page(edit s: Slice[u64], first: bool, failure: u32) -> bool:
+	if first and failure==0: s[3]=1
+	return pw_lost(failure)
+
+@export_abi
+pub fn pw_door(s: Slice[u64], tag: u32, valid: bool) -> u32:
+	if tag==0:
+		if not valid: return 4
+		return 0
+	if tag==2:
+		if s[2]==0: return 5
+		if not valid: return 6
+		return 1
+	if tag==4:
+		if s[2]==0: return 7
+		return 2
+	if tag==3: return 8
+	return 9
+
+@export_abi
+pub fn pw_opened(edit s: Slice[u64], success: bool) -> bool:
+	if success: s[2]=1
+	return s[2]!=0
+
+// 20 nested origin refusal, 21 different rows, 22 other writer error.
+@export_abi
+pub fn pw_page_error(failure: u32, commit: bool) -> u32:
+	if failure==20: return 1
+	if pw_lost(failure): return 2
+	if commit and failure==21: return 3
+	if commit and failure!=22: return 4
+	return 5
+
+@export_abi
+pub fn pw_same(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	return a.eq_at(0,b)
+
+@export_abi
+pub fn pw_access(active: bool, closing: bool) -> u32:
+	if active:
+		if closing: return 2
+		return 0
+	if closing: return 3
+	return 1
+
+@export_abi
+pub fn pw_retired() -> u32:
+	return 1
+
+@export_abi
+pub fn pw_epoch(s: Slice[u64]) -> u64:
+	return s[0]
+
+@export_abi
+pub fn pw_limit() -> u64:
+	return SAPI_MAX_BATCH_BYTES

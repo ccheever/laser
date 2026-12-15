@@ -1,1 +1,2 @@
 color:0	pos==target.len or gr_lower(s[i])!=target[pos]	true
+paint:0	edit dst:num.as_mut_slice())==0 and not gr_eq	edit dst:num.as_mut_slice())!=0 and not gr_eq

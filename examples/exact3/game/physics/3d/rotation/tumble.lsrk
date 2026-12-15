@@ -1,0 +1,203 @@
+// The input tensor is symmetric. Intermediate Jacobians need all nine
+// entries. Each PcPoint stays in binary64 until the caller requests a spin.
+fn p3_tensor(i: P3Sym) -> P3Tensor:
+	let x=f32_to_f64(i.xx)
+	let y=f32_to_f64(i.yy)
+	let z=f32_to_f64(i.zz)
+	let a=f32_to_f64(i.xy)
+	let b=f32_to_f64(i.xz)
+	let c=f32_to_f64(i.yz)
+	return P3Tensor(x: PcPoint(x:, y: a, z: b), y: PcPoint(x: a, y:, z: c), z: PcPoint(x: b, y: c, z:))
+
+fn p3_product(t: P3Tensor, v: PcPoint) -> PcPoint:
+	return PcPoint(x: pc_point_dot(a: t.x, b: v), y: pc_point_dot(a: t.y, b: v), z: pc_point_dot(a: t.z, b: v))
+
+fn p3_cofactors(t: P3Tensor) -> P3Tensor:
+	return P3Tensor(x: pc_point_cross(a: t.y, b: t.z), y: pc_point_cross(a: t.z, b: t.x), z: pc_point_cross(a: t.x, b: t.y))
+
+fn p3_row_sum(p: PcPoint) -> f64:
+	return pc_abs64(p.x)+pc_abs64(p.y)+pc_abs64(p.z)
+
+fn p3_row_norm(t: P3Tensor) -> f64:
+	let a=pc_max64(a: 0.0, b: p3_row_sum(t.x))
+	let b=pc_max64(a:, b: p3_row_sum(t.y))
+	return pc_max64(a: b, b: p3_row_sum(t.z))
+
+fn p3_diagonal(i: P3Sym) -> bool:
+	let zero: f32=0.0
+	return i.xy==zero and i.xz==zero and i.yz==zero
+
+fn p3_isotropic(i: P3Sym) -> bool:
+	let twice: f32=2.384185791015625e-7
+	let lo=gm_min(a: gm_min(a: i.xx, b: i.yy), b: i.zz)
+	let hi=gm_max(a: gm_max(a: i.xx, b: i.yy), b: i.zz)
+	return p3_diagonal(i) and hi-lo<=twice*lo
+
+fn p3_axes(i: P3Sym) -> P3Axes:
+	var small: f64=0.0
+	var large: f64=0.0
+	if p3_diagonal(i):
+		small=f32_to_f64(gm_min(a: gm_min(a: i.xx, b: i.yy), b: i.zz))
+		large=f32_to_f64(gm_max(a: gm_max(a: i.xx, b: i.yy), b: i.zz))
+	else:
+		let t=p3_tensor(i)
+		let adj=p3_cofactors(t)
+		small=pc_abs64(pc_point_dot(a: t.x, b: adj.x))
+		large=p3_row_norm(t)*p3_row_norm(adj)
+	if small==0.0: return P3Axes.Singular
+	if small<=1.1920928955078125e-7*large or p3_isotropic(i): return P3Axes.Steady
+	return P3Axes.Free
+
+fn p3_axis_code(axes: P3Axes) -> u32:
+	match axes:
+		P3Axes.Free: return 0
+		P3Axes.Steady: return 1
+		P3Axes.Singular: return 2
+
+pub fn p3_classify(i: P3Sym) -> u32:
+	return p3_axis_code(p3_axes(i))
+
+// Match Rust max_by's last-on-tie ordering. The compared values are
+// nonnegative squares. A rank-two null row must be projected out.
+fn p3_longer(a, b: PcPoint) -> PcPoint:
+	if pc_point_length_squared(a)>pc_point_length_squared(b): return a
+	return b
+
+fn p3_normal_spin(body: P3Spin, normal: GMV3) -> GMV3:
+	let zero=gm_v3_zero()
+	if gm_v3_eq(a: body.spin, b: zero) or gm_v3_eq(a: normal, b: zero): return zero
+	let i=body.inverse
+	if i.xx==i.yy and i.yy==i.zz and p3_diagonal(i):
+		if i.xx>zero.x:
+			let k=gm_v3_dot(a: body.spin, b: normal)/gm_v3_dot(a: normal, b: normal)
+			return gm_v3_scale(a: normal, k:)
+		return zero
+	let local=gm_q_inverse(body.rot)
+	var n=pc_rotate_unit(q: local, v: pc_point_from(normal))
+	let w=pc_rotate_unit(q: local, v: pc_point_from(body.spin))
+	let inverse=p3_tensor(i)
+	let adj=p3_cofactors(inverse)
+	let locked=p3_axis_code(body.axes)==2
+	var axis=p3_product(t: adj, v: n)
+	if locked:
+		let tolerance: f64=9.5367431640625e-7
+		let null=p3_longer(a: p3_longer(a: adj.x, b: adj.y), b: adj.z)
+		if not pc_point_eq(a: null, b: pc_point_zero()):
+			let dot=pc_point_dot(a: n, b: null)
+			if pc_abs64(dot)>tolerance*pc_point_length(null): return zero
+			n=pc_point_sub(a: n, b: pc_point_mul(a: null, k: dot/pc_point_length_squared(null)))
+			let trace=inverse.x.x+inverse.y.y+inverse.z.z
+			axis=pc_point_sub(a: pc_point_mul(a: n, k: trace), b: p3_product(t: inverse, v: n))
+		else:
+			let bn=p3_product(t: inverse, v: n)
+			if pc_point_eq(a: bn, b: pc_point_zero()): return zero
+			if pc_point_length(pc_point_cross(a: n, b: bn))>tolerance*pc_point_length(bn): return zero
+			n=pc_point_mul(a: bn, k: pc_point_dot(a: n, b: bn)/pc_point_length_squared(bn))
+			axis=n
+	let denom=pc_point_dot(a: n, b: axis)
+	if denom>0.0:
+		var free=pc_point_from(normal)
+		if locked: free=pc_rotate_unit(q: body.rot, v: n)
+		return pc_point_to_vec(pc_point_mul(a: free, k: pc_point_dot(a: w, b: axis)/denom))
+	return zero
+
+// Reuse the earlier world momentum only if it reconstructs the *current*
+// rounded spin. A later impulse may have invalidated it.
+fn p3_free_spin(body: P3Spin) -> P3FreeSpin:
+	let a=p3_tensor(body.inverse)
+	let zero=pc_point_zero()
+	if p3_axis_code(body.axes)!=0 or gm_v3_eq(a: body.spin, b: gm_v3_zero()):
+		return P3FreeSpin(active: false, a:, w: zero, m: zero, momentum: zero)
+	let local=gm_q_inverse(body.rot)
+	let w=pc_rotate_unit(q: local, v: pc_point_from(body.spin))
+	var m=zero
+	var momentum=body.momentum
+	var kept=false
+	if body.held:
+		m=pc_rotate_unit(q: local, v: momentum)
+		let spin=pc_rotate_unit(q: body.rot, v: p3_product(t: a, v: m))
+		kept=gm_v3_eq(a: pc_point_to_vec(spin), b: body.spin)
+	if not kept:
+		let adj=p3_cofactors(a)
+		m=pc_point_div(a: p3_product(t: adj, v: w), k: pc_point_dot(a: a.x, b: adj.x))
+		momentum=pc_rotate_unit(q: body.rot, v: m)
+	let active=not pc_point_eq(a: pc_point_cross(a: m, b: w), b: zero)
+	return P3FreeSpin(active:, a:, w:, m:, momentum:)
+
+fn p3_speed_bound(body: P3Spin) -> f32:
+	let free=p3_free_spin(body)
+	if not free.active: return gm_v3_length(body.spin)
+	return f64_to_f32(f64_sqrt(pc_point_dot(a: free.w, b: free.m)*p3_row_norm(free.a)))
+
+pub fn p3_turn_straight(rate: GMV3) -> P3Turn:
+	return P3Turn(rate:, held: false, momentum: pc_point_zero())
+
+fn p3_jac(axis: GMV3, mid, u, row: PcPoint, half: f64) -> PcPoint:
+	let v=pc_point_from(axis)
+	let d=pc_point_add(a: pc_point_cross(a: v, b: mid), b: pc_point_cross(a: u, b: row))
+	return pc_point_sub(a: v, b: pc_point_mul(a: d, k: half))
+
+// Keep equality at the acceptance boundary. Even one extra iteration
+// can replace the fallback rate on the last pass.
+fn p3_converged(error2, norm2: f64) -> bool:
+	return error2<=1.0e-26*norm2
+
+fn p3_turn_new(body: P3Spin, h: f32) -> P3Turn:
+	facets fuel
+	let zero: f32=0.0
+	if h==zero: return p3_turn_straight(body.spin)
+	let free=p3_free_spin(body)
+	if not free.active: return p3_turn_straight(body.spin)
+	let half=0.5*f32_to_f64(h)
+	let m=free.m
+	let a=free.a
+	var u=m
+	// A very large step can miss convergence. Rotation around momentum
+	// itself is the energy-preserving fallback until a midpoint is certified.
+	var rate=pc_point_mul(a: m, k: pc_point_dot(a: m, b: free.w)/pc_point_length_squared(m))
+	for iter in 0..<5:
+		let mid=p3_product(t: a, v: u)
+		let residual=pc_point_add(a: pc_point_sub(a: m, b: u), b: pc_point_mul(a: pc_point_cross(a: u, b: mid), k: half))
+		if p3_converged(error2: pc_point_length_squared(residual), norm2: pc_point_length_squared(m)):
+			rate=mid
+			break
+		let x=p3_jac(axis: gm_v3_x(), mid:, u:, row: a.x, half:)
+		let y=p3_jac(axis: gm_v3_y(), mid:, u:, row: a.y, half:)
+		let z=p3_jac(axis: gm_v3_z(), mid:, u:, row: a.z, half:)
+		let cof=p3_cofactors(P3Tensor(x:, y:, z:))
+		let change=pc_point_div(a: p3_product(t: cof, v: residual), k: pc_point_dot(a: x, b: cof.x))
+		u=pc_point_add(a: u, b: change)
+	return P3Turn(rate: pc_point_to_vec(pc_rotate_unit(q: body.rot, v: rate)), held: true, momentum: free.momentum)
+
+fn p3_turn_finish(turn: P3Turn, body: P3Spin) -> P3Spin:
+	var result=body
+	result.held=turn.held
+	result.momentum=turn.momentum
+	if turn.held:
+		let m=pc_rotate_unit(q: gm_q_inverse(body.rot), v: turn.momentum)
+		let w=p3_product(t: p3_tensor(body.inverse), v: m)
+		result.spin=pc_point_to_vec(pc_rotate_unit(q: body.rot, v: w))
+	return result
+
+// The generated native mirror cannot carry an enum within a record.
+// The adapter passes the tag produced by p3_classify and copies no
+// private solver state beyond the angular projection.
+fn p3_angular(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn) -> P3Spin:
+	var axes=P3Axes.Singular
+	if tag==0: axes=P3Axes.Free
+	if tag==1: axes=P3Axes.Steady
+	return P3Spin(rot: q, inverse: i, axes:, spin: state.rate, held: state.held, momentum: state.momentum)
+
+pub fn p3_bound(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn) -> f32:
+	return p3_speed_bound(p3_angular(q:, i:, tag:, state:))
+
+pub fn p3_project(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn, normal: GMV3) -> GMV3:
+	return p3_normal_spin(body: p3_angular(q:, i:, tag:, state:), normal:)
+
+pub fn p3_begin(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn, h: f32) -> P3Turn:
+	facets fuel
+	return p3_turn_new(body: p3_angular(q:, i:, tag:, state:), h:)
+
+pub fn p3_finish(q: GMQuat, i: P3Sym, tag: u32, state, turn: P3Turn) -> P3Turn:
+	let body=p3_turn_finish(turn:, body: p3_angular(q:, i:, tag:, state:))
+	return P3Turn(rate: body.spin, held: body.held, momentum: body.momentum)

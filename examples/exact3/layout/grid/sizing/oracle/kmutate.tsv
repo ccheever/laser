@@ -1,0 +1,241 @@
+file	line	was	became	initial_result	source
+sizing/axis.lsrk	75	!=	==	refused	return not s.definite and (a.cyclic_percentages!=0 or lu_narrow(gd_sz_total(s))!=a.inner)
+sizing/axis.lsrk	75	not	(removed)	refused	return not s.definite and (a.cyclic_percentages!=0 or lu_narrow(gd_sz_total(s))!=a.inner)
+sizing/axis.lsrk	88	tracks.len==0	false	refused	if tracks.len==0: return GdSzEdges(present: false, first: 0, last: 0)
+sizing/axis.lsrk	96	line<s.first or tracks.len==0	false	refused	if line<s.first or tracks.len==0: return GD_SZ_MISSING
+sizing/axis.lsrk	98	(start and i<as_u64(tracks.len)) or i==0	true	refused	if (start and i<as_u64(tracks.len)) or i==0:
+sizing/axis.lsrk	103	i>as_u64(tracks.len)	true	refused	if i>as_u64(tracks.len): return GD_SZ_MISSING
+sizing/axis.lsrk	103	>	>=	refused	if i>as_u64(tracks.len): return GD_SZ_MISSING
+sizing/axis.lsrk	110	s.index==a.count	true	refused	if s.index==a.count:
+sizing/axis.lsrk	114	>	>=	SURVIVED	if free>0: s.free=free
+sizing/axis.lsrk	125	==	!=	refused	if t.max_tag==1: s.autos=s.autos+1
+sizing/axis.lsrk	127	!=	==	refused	if w.lo!=0 or w.hi!=0:
+sizing/axis.lsrk	137	not	(removed)	refused	if not s.flexible: s.index=a.count
+sizing/axis.lsrk	139	s.definite	false	refused	if s.definite:
+sizing/axis.lsrk	147	s.index==a.count	false	refused	if s.index==a.count:
+sizing/axis.lsrk	160	room>0	false	refused	if room>0:
+sizing/axis.lsrk	182	false	true	SURVIVED	if status==2: return false
+sizing/axis.lsrk	183	==	!=	refused	if status==1:
+sizing/axis.lsrk	190	==	!=	refused	if flexes.len==0: s.phase=GD_SZ_EXPAND
+sizing/axis.lsrk	198	true	false	refused	s.searching=true
+sizing/axis.lsrk	219	s.definite	false	refused	if s.definite: size=s.basis
+sizing/axis.lsrk	220	!=	==	refused	if a.ratio_minimum!=0: size=gd_track_max(a: size, b: used)
+sizing/axis.lsrk	229	true	false	refused	return true
+sizing/axis.lsrk	234	==	!=	refused	if align==2: return free/2
+sizing/axis.lsrk	235	free<=0	true	refused	if free<=0: return 0
+sizing/axis.lsrk	235	free<=0	false	refused	if free<=0: return 0
+sizing/axis.lsrk	235	<=	<	SURVIVED	if free<=0: return 0
+sizing/axis.lsrk	236	align==3 and count>1	true	refused	if align==3 and count>1: return i*%(free/(count-1))
+sizing/axis.lsrk	237	align==4 and count>0	true	refused	if align==4 and count>0: return free/(2*%count)+i*%(free/count)
+sizing/axis.lsrk	238	==	!=	refused	if align==5: return (i+1)*%(free/(count+1))
+sizing/axis.lsrk	245	t.collapsed==0 and s.active_index>0	false	refused	if t.collapsed==0 and s.active_index>0: s.offset=s.offset+as_i64(a.gap)
+sizing/axis.lsrk	247	s.align==6 and t.max_tag==1 and s.free>0	false	refused	if s.align==6 and t.max_tag==1 and s.free>0:
+sizing/axis.lsrk	247	==	!=	refused	if s.align==6 and t.max_tag==1 and s.free>0:
+sizing/axis.lsrk	247	==	!=	refused	if s.align==6 and t.max_tag==1 and s.free>0:
+sizing/axis.lsrk	247	and	or	refused	if s.align==6 and t.max_tag==1 and s.free>0:
+sizing/axis.lsrk	253	==	!=	refused	if t.collapsed==0: s.active_index=s.active_index+1
+sizing/axis.lsrk	260	s.phase==GD_SZ_SUMMARIZE	true	refused	if s.phase==GD_SZ_SUMMARIZE: return gd_sz_summarize(edit s:, edit tracks:)
+sizing/axis.lsrk	262	==	!=	refused	if s.phase==GD_SZ_FLEX or s.phase==GD_SZ_INTRINSIC_FLEX: return gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:)
+sizing/axis.lsrk	262	s.phase==GD_SZ_FLEX or s.phase==GD_SZ_INTRINSIC_FLEX	false	refused	if s.phase==GD_SZ_FLEX or s.phase==GD_SZ_INTRINSIC_FLEX: return gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:)
+sizing/axis.lsrk	276	<	<=	refused	for i in 0..<tracks.len:
+sizing/axis.lsrk	279	!=	==	refused	if w.lo!=0 or w.hi!=0: s.flexible=true
+sizing/flex.lsrk	14	<	<=	SURVIVED	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	14	as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR)	false	refused	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	14	as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR)	true	refused	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	14	or	and	refused	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	14	and	or	refused	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	14	==	!=	refused	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+sizing/flex.lsrk	19	lu_less(a: gd_sz_product(x: as_u64(a.n), y: b.d), b: gd_sz_product(x: as_u64(b.n), y: a.d))	false	refused	if lu_less(a: gd_sz_product(x: as_u64(a.n), y: b.d), b: gd_sz_product(x: as_u64(b.n), y: a.d)): return b
+sizing/flex.lsrk	38	<	<=	refused	if f.freezing and f.index<f.count:
+sizing/flex.lsrk	38	and	or	refused	if f.freezing and f.index<f.count:
+sizing/flex.lsrk	38	f.freezing and f.index<f.count	false	refused	if f.freezing and f.index<f.count:
+sizing/flex.lsrk	38	f.freezing and f.index<f.count	true	refused	if f.freezing and f.index<f.count:
+sizing/flex.lsrk	44	t.fr_frozen==0 and lu_less(a: gd_sz_product(x: as_u64(q.n), y: weight), b: gd_sz_product(x: as_u64(t.base), y: q.d))	true	refused	if t.fr_frozen==0 and lu_less(a: gd_sz_product(x: as_u64(q.n), y: weight), b: gd_sz_product(x: as_u64(t.base), y: q.d)):
+sizing/flex.lsrk	51	not	(removed)	refused	if not f.freezing and f.index<f.end:
+sizing/flex.lsrk	51	not f.freezing and f.index<f.end	false	refused	if not f.freezing and f.index<f.end:
+sizing/flex.lsrk	51	<	<=	refused	if not f.freezing and f.index<f.end:
+sizing/flex.lsrk	51	not f.freezing and f.index<f.end	true	refused	if not f.freezing and f.index<f.end:
+sizing/flex.lsrk	51	and	or	refused	if not f.freezing and f.index<f.end:
+sizing/flex.lsrk	55	!=	==	refused	if w.lo!=0 or w.hi!=0:
+sizing/flex.lsrk	55	w.lo!=0 or w.hi!=0	false	refused	if w.lo!=0 or w.hi!=0:
+sizing/flex.lsrk	55	or	and	refused	if w.lo!=0 or w.hi!=0:
+sizing/flex.lsrk	55	w.lo!=0 or w.hi!=0	true	refused	if w.lo!=0 or w.hi!=0:
+sizing/flex.lsrk	56	t.base>0	false	refused	if t.base>0:
+sizing/flex.lsrk	57	<	<=	refused	if f.count<candidates.len: candidates[f.count]=at
+sizing/flex.lsrk	57	f.count<candidates.len	false	SURVIVED	if f.count<candidates.len: candidates[f.count]=at
+sizing/flex.lsrk	59	not candidates.push(at)	true	refused	if not candidates.push(at): return 2
+sizing/flex.lsrk	63	false	true	refused	f.weights=gd_sz_add_weight(a: f.weights, b: w, subtract: false, definite:)
+sizing/flex.lsrk	68	and	or	refused	if f.freezing and not f.changed: return 1
+sizing/flex.lsrk	68	not	(removed)	refused	if f.freezing and not f.changed: return 1
+sizing/flex.lsrk	68	f.freezing and not f.changed	true	refused	if f.freezing and not f.changed: return 1
+sizing/flex.lsrk	68	f.freezing and not f.changed	false	refused	if f.freezing and not f.changed: return 1
+sizing/flex.lsrk	70	==	!=	refused	if (sum.hi==0 and sum.lo==0) or f.remaining<=0:
+sizing/flex.lsrk	70	or	and	refused	if (sum.hi==0 and sum.lo==0) or f.remaining<=0:
+sizing/flex.lsrk	70	and	or	refused	if (sum.hi==0 and sum.lo==0) or f.remaining<=0:
+sizing/flex.lsrk	70	==	!=	refused	if (sum.hi==0 and sum.lo==0) or f.remaining<=0:
+sizing/flex.lsrk	74	f.count==0	false	SURVIVED	if f.count==0: return 1
+sizing/flex.lsrk	76	false	true	refused	f.changed=false
+sizing/flex.lsrk	77	true	false	refused	f.freezing=true
+sizing/flex.lsrk	83	not	(removed)	refused	if not definite: return lu_plus(a:, b: delta)
+sizing/flex.lsrk	83	not definite	false	refused	if not definite: return lu_plus(a:, b: delta)
+sizing/flex.lsrk	83	not definite	true	refused	if not definite: return lu_plus(a:, b: delta)
+sizing/groups.lsrk	22	!=	==	refused	return a.intrinsic!=b.intrinsic or a.flex!=b.flex
+sizing/groups.lsrk	22	or	and	refused	return a.intrinsic!=b.intrinsic or a.flex!=b.flex
+sizing/groups.lsrk	28	a.full==b.full	false	refused	if a.full==b.full: return GD_SZ_MIN_ONLY
+sizing/groups.lsrk	57	!=	==	refused	if s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end:
+sizing/groups.lsrk	57	s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end	false	refused	if s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end:
+sizing/groups.lsrk	70	max==5	false	refused	if max==5:
+sizing/groups.lsrk	73	==	!=	refused	if max==0: next.fixed=p.fixed+as_i64(gd_track_limit(t))
+sizing/groups.lsrk	75	min==1	false	refused	if min==1: s.flags=s.flags|1
+sizing/groups.lsrk	75	==	!=	refused	if min==1: s.flags=s.flags|1
+sizing/groups.lsrk	76	min==2	true	refused	if min==2: s.flags=s.flags|2
+sizing/groups.lsrk	77	==	!=	refused	if min==3: s.flags=s.flags|4
+sizing/groups.lsrk	77	min==3	false	refused	if min==3: s.flags=s.flags|4
+sizing/groups.lsrk	79	==	!=	refused	if max==1 or max==3 or max==4: s.flags=s.flags|16
+sizing/groups.lsrk	110	span.end>=slots.len or span.start>=span.end	false	refused	if span.end>=slots.len or span.start>=span.end: return false
+sizing/groups.lsrk	110	or	and	refused	if span.end>=slots.len or span.start>=span.end: return false
+sizing/groups.lsrk	122	c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed	true	refused	if c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed:
+sizing/groups.lsrk	122	==	!=	refused	if c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed:
+sizing/groups.lsrk	126	and	or	refused	if flexible and not s.min_content and not s.definite:
+sizing/groups.lsrk	126	not	(removed)	refused	if flexible and not s.min_content and not s.definite:
+sizing/groups.lsrk	127	len==1 and start.item!=GD_SZ_NIL	true	refused	if len==1 and start.item!=GD_SZ_NIL:
+sizing/groups.lsrk	133	not	(removed)	refused	if not flexes.push(GdSzFlexItem(span:, target: c.max_content)): return false
+sizing/groups.lsrk	133	not flexes.push(GdSzFlexItem(span:, target: c.max_content))	false	refused	if not flexes.push(GdSzFlexItem(span:, target: c.max_content)): return false
+sizing/groups.lsrk	133	not flexes.push(GdSzFlexItem(span:, target: c.max_content))	true	refused	if not flexes.push(GdSzFlexItem(span:, target: c.max_content)): return false
+sizing/groups.lsrk	148	and	or	refused	if not flexible and len>1 and a.count>4096:
+sizing/groups.lsrk	148	not flexible and len>1 and a.count>4096	false	refused	if not flexible and len>1 and a.count>4096:
+sizing/groups.lsrk	154	r.start==span.start and r.end==span.end	false	refused	if r.start==span.start and r.end==span.end: return gd_sz_merge(edit items:, at:, c:)
+sizing/groups.lsrk	158	==	!=	refused	if group.last==GD_SZ_NIL: group.first=index
+sizing/groups.lsrk	181	c.last!=0	true	refused	if c.last!=0: shared=slot.descent
+sizing/groups.lsrk	183	!=	==	refused	if c.specified_size!=0 or c.cap_automatic_minimum!=0:
+sizing/groups.lsrk	194	or	and	refused	if s.stage==0: return (f&1)!=0 or (key!=1 and (f&6)!=0)
+sizing/groups.lsrk	194	and	or	refused	if s.stage==0: return (f&1)!=0 or (key!=1 and (f&6)!=0)
+sizing/groups.lsrk	195	s.stage==1	true	refused	if s.stage==1: return (f&6)!=0
+sizing/groups.lsrk	196	and	or	refused	if s.stage==2: return key>1 and not s.definite and not s.min_content and (f&5)!=0
+sizing/groups.lsrk	197	s.stage==3	true	refused	if s.stage==3: return (f&4)!=0
+sizing/groups.lsrk	197	s.stage==3	false	refused	if s.stage==3: return (f&4)!=0
+sizing/groups.lsrk	198	s.stage==4	false	refused	if s.stage==4: return key!=0 and ((f&8)!=0 or (key>1 and (f&16)!=0))
+sizing/groups.lsrk	199	!=	==	refused	return key!=0 and (f&16)!=0
+sizing/groups.lsrk	220	!=	==	refused	while k!=GD_SZ_NIL:
+sizing/groups.lsrk	221	==	!=	refused	if k==slots.len: k=0
+sizing/groups.lsrk	227	==	!=	refused	if k==0: break
+sizing/spread.lsrk	29	true	false	refused	return true
+sizing/spread.lsrk	44	false	true	refused	return GdSzPlan(size: 0, cap: 0, beyond: 0, weight: lu_wide(0), room: 0, increase: 0, affected: false, preferred: false, dirty: false, proposal: 0)
+sizing/spread.lsrk	49	false	true	refused	if not dirty.push(index): return false
+sizing/spread.lsrk	50	true	false	refused	entry.dirty=true
+sizing/spread.lsrk	54	true	false	refused	return true
+sizing/spread.lsrk	66	and	or	refused	if (p.stage<4 or (spanning and t.growing_limit_group!=p.group)) and t.has_limit!=0:
+sizing/spread.lsrk	69	p.stage==2 or p.stage>=4	false	SURVIVED	if p.stage==2 or p.stage>=4: entry.beyond=fit
+sizing/spread.lsrk	69	p.stage==2 or p.stage>=4	true	refused	if p.stage==2 or p.stage>=4: entry.beyond=fit
+sizing/spread.lsrk	69	or	and	refused	if p.stage==2 or p.stage>=4: entry.beyond=fit
+sizing/spread.lsrk	71	p.flexible	false	refused	if p.flexible: entry.weight=gd_track_bits(gd_track_weight(t))
+sizing/spread.lsrk	75	==	!=	refused	if p.stage==2 or p.stage==3: entry.preferred=t.max_tag==1 or t.max_tag==3 or t.max_tag==4
+sizing/spread.lsrk	76	entry.affected	true	refused	if entry.affected:
+sizing/spread.lsrk	79	and	or	refused	if p.stage>=4 and t.has_limit==0:
+sizing/spread.lsrk	79	p.stage>=4 and t.has_limit==0	true	refused	if p.stage>=4 and t.has_limit==0:
+sizing/spread.lsrk	79	>=	>	refused	if p.stage>=4 and t.has_limit==0:
+sizing/spread.lsrk	85	p.targets==0 and entry.affected	true	refused	if p.targets==0 and entry.affected: cap=entry.cap
+sizing/spread.lsrk	86	and	or	refused	if p.targets==1 and not entry.affected and not p.flexible: cap=entry.cap
+sizing/spread.lsrk	86	==	!=	refused	if p.targets==1 and not entry.affected and not p.flexible: cap=entry.cap
+sizing/spread.lsrk	87	p.targets==2 and entry.affected and entry.preferred	false	refused	if p.targets==2 and entry.affected and entry.preferred: cap=entry.beyond
+sizing/spread.lsrk	87	==	!=	refused	if p.targets==2 and entry.affected and entry.preferred: cap=entry.beyond
+sizing/spread.lsrk	87	p.targets==2 and entry.affected and entry.preferred	true	refused	if p.targets==2 and entry.affected and entry.preferred: cap=entry.beyond
+sizing/spread.lsrk	94	true	false	SURVIVED	return true
+sizing/spread.lsrk	99	and	or	refused	if entry.room==0 or (w.lo==0 and w.hi==0): return true
+sizing/spread.lsrk	99	true	false	refused	if entry.room==0 or (w.lo==0 and w.hi==0): return true
+sizing/spread.lsrk	103	>	>=	SURVIVED	if inc>entry.room: inc=entry.room
+sizing/spread.lsrk	108	>	>=	refused	if entry.room>0: p.next_weight=lu_plus(a: p.next_weight, b: w)
+sizing/spread.lsrk	108	entry.room>0	false	refused	if entry.room>0: p.next_weight=lu_plus(a: p.next_weight, b: w)
+sizing/spread.lsrk	110	true	false	refused	return gd_sz_plan(edit entry:, edit dirty:, index: p.cursor, value: lu_narrow(as_i64(entry.size)+entry.increase), replace: true)
+sizing/spread.lsrk	123	p.phase==0	true	refused	if p.phase==0: p.phase=1
+sizing/spread.lsrk	125	!=	==	refused	if w.lo!=0 or w.hi!=0: p.phase=2
+sizing/spread.lsrk	127	p.targets==3	true	refused	if p.targets==3: return true
+sizing/spread.lsrk	136	p.space<=0 and (p.stage<4 or p.phase!=0)	true	refused	if p.space<=0 and (p.stage<4 or p.phase!=0):
+sizing/spread.lsrk	137	false	true	refused	s.spreading=false
+sizing/spread.lsrk	140	==	!=	refused	if at==span.end:
+sizing/spread.lsrk	142	not	(removed)	refused	s.spreading=not done
+sizing/spread.lsrk	145	==	!=	refused	if p.phase==0:
+sizing/spread.lsrk	148	p.phase==1	false	refused	if p.phase==1:
+sizing/spread.lsrk	150	p.targets==0 and p.flexible and lu_less(a: p.factors, b: lu_wide(GD_ONE_FR))	false	refused	if p.targets==0 and p.flexible and lu_less(a: p.factors, b: lu_wide(GD_ONE_FR)):
+sizing/spread.lsrk	154	p.phase==2	false	refused	if p.phase==2:
+sizing/spread.lsrk	155	not gd_sz_distribute(edit p:, edit entry:, edit dirty:)	true	refused	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+sizing/step.lsrk	3	s.phase==GD_SZ_COMMIT	false	refused	if s.phase==GD_SZ_COMMIT:
+sizing/step.lsrk	4	!=	==	refused	if dirty.len!=0:
+sizing/step.lsrk	4	dirty.len!=0	false	refused	if dirty.len!=0:
+sizing/step.lsrk	9	false	true	refused	planned.dirty=false
+sizing/step.lsrk	12	s.spreading	true	refused	if s.spreading: return gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:)
+sizing/step.lsrk	13	s.node==GD_SZ_NIL	true	refused	if s.node==GD_SZ_NIL:
+sizing/step.lsrk	14	dirty.len>0	false	refused	if dirty.len>0:
+sizing/step.lsrk	14	>	>=	refused	if dirty.len>0:
+sizing/step.lsrk	22	==	!=	refused	let flexible=s.key==0
+sizing/step.lsrk	25	not	(removed)	refused	if not spanning and not (flexible and s.has_span):
+sizing/step.lsrk	25	not spanning and not (flexible and s.has_span)	false	refused	if not spanning and not (flexible and s.has_span):
+sizing/step.lsrk	25	and	or	refused	if not spanning and not (flexible and s.has_span):
+sizing/step.lsrk	25	not	(removed)	refused	if not spanning and not (flexible and s.has_span):
+sizing/step.lsrk	25	and	or	refused	if not spanning and not (flexible and s.has_span):
+sizing/step.lsrk	32	true	false	refused	if limit.present==0: return true
+sizing/step.lsrk	32	limit.present==0	false	refused	if limit.present==0: return true
+sizing/step.lsrk	35	and	or	SURVIVED	if target>0 or (not flexible and s.stage>=4):
+sizing/step.lsrk	35	target>0 or (not flexible and s.stage>=4)	false	refused	if target>0 or (not flexible and s.stage>=4):
+sizing/step.lsrk	35	>	>=	refused	if target>0 or (not flexible and s.stage>=4):
+sizing/step.lsrk	39	true	false	refused	return true
+sizing/step.lsrk	46	==	!=	refused	if s.phase==GD_SZ_INITIALIZE:
+sizing/step.lsrk	46	s.phase==GD_SZ_INITIALIZE	true	refused	if s.phase==GD_SZ_INITIALIZE:
+sizing/step.lsrk	48	>	>=	SURVIVED	if tracks.len>plans.len:
+sizing/step.lsrk	48	tracks.len>plans.len	true	SURVIVED	if tracks.len>plans.len:
+sizing/step.lsrk	51	true	false	refused	var ok=true
+sizing/step.lsrk	53	==	!=	refused	if phase==GD_SZ_COLLECT:
+sizing/step.lsrk	54	s.index<item_count	true	refused	if s.index<item_count:
+sizing/step.lsrk	54	s.index<item_count	false	refused	if s.index<item_count:
+sizing/step.lsrk	59	phase==GD_SZ_BASELINES	false	refused	if phase==GD_SZ_BASELINES: ok=gd_sz_baseline(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:)
+sizing/step.lsrk	59	phase==GD_SZ_BASELINES	true	refused	if phase==GD_SZ_BASELINES: ok=gd_sz_baseline(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:)
+sizing/step.lsrk	60	==	!=	refused	if phase==GD_SZ_BEGIN: ok=gd_sz_begin(edit s:, slots:)
+sizing/step.lsrk	60	phase==GD_SZ_BEGIN	true	refused	if phase==GD_SZ_BEGIN: ok=gd_sz_begin(edit s:, slots:)
+sizing/step.lsrk	61	or	and	refused	if phase==GD_SZ_INTRINSIC or phase==GD_SZ_COMMIT: ok=gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:)
+sizing/step.lsrk	61	==	!=	refused	if phase==GD_SZ_INTRINSIC or phase==GD_SZ_COMMIT: ok=gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:)
+sizing/step.lsrk	62	phase>=GD_SZ_SUMMARIZE	false	refused	if phase>=GD_SZ_SUMMARIZE: ok=gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:)
+sizing/step.lsrk	63	not ok	false	SURVIVED	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+sizing/step.lsrk	63	not ok	true	refused	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+sizing/step.lsrk	64	s.phase==GD_SZ_DONE	false	refused	if s.phase==GD_SZ_DONE: return gd_sz_progress(tag: 3, payload: 0)
+sizing/step.lsrk	64	==	!=	refused	if s.phase==GD_SZ_DONE: return gd_sz_progress(tag: 3, payload: 0)
+sizing/step.lsrk	64	s.phase==GD_SZ_DONE	true	refused	if s.phase==GD_SZ_DONE: return gd_sz_progress(tag: 3, payload: 0)
+sizing/owner.lsrk	20	!=	==	refused	if states.len!=0 or tracks.len!=0 or failed: return false
+sizing/owner.lsrk	22	false	true	refused	if end<first or as_u64(end)-%as_u64(first)>2147483646: return false
+sizing/owner.lsrk	27	states.len==0 or failed	true	refused	if states.len==0 or failed: return false
+sizing/owner.lsrk	29	s.phase!=0 or s.index!=0	false	refused	if s.phase!=0 or s.index!=0: return false
+sizing/owner.lsrk	29	s.phase!=0 or s.index!=0	true	refused	if s.phase!=0 or s.index!=0: return false
+sizing/owner.lsrk	38	true	false	refused	return true
+sizing/owner.lsrk	41	or	and	refused	if states.len==0 or failed or dst.len==0: return false
+sizing/owner.lsrk	41	states.len==0 or failed or dst.len==0	false	refused	if states.len==0 or failed or dst.len==0: return false
+sizing/owner.lsrk	44	>=	>	refused	if s.phase!=0 or s.index>=a.count: return false
+sizing/owner.lsrk	46	true	false	refused	return true
+sizing/owner.lsrk	50	>	>=	refused	if states.len==0 or failed or result.len<5 or item_count>4294967295: return false
+sizing/owner.lsrk	54	and	or	refused	if s.phase==0 and s.index<a.count and not refused:
+sizing/owner.lsrk	55	data.len<14	false	refused	if data.len<14: return false
+sizing/owner.lsrk	55	false	true	refused	if data.len<14: return false
+sizing/owner.lsrk	55	data.len<14	true	refused	if data.len<14: return false
+sizing/owner.lsrk	70	failed or first>=as_u64(slots.len) or end>=as_u64(slots.len)	true	refused	if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+sizing/owner.lsrk	70	failed or first>=as_u64(slots.len) or end>=as_u64(slots.len)	false	refused	if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+sizing/owner.lsrk	70	or	and	refused	if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+sizing/owner.lsrk	74	>=	>	refused	if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+sizing/owner.lsrk	74	or	and	refused	if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+sizing/owner.lsrk	80	or	and	refused	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	80	failed or states.len==0 or data.len<13	false	refused	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	80	or	and	refused	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	80	false	true	refused	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	80	failed or states.len==0 or data.len<13	true	refused	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	82	s.phase!=GD_SZ_COLLECT or first>=end or end>=as_u64(slots.len)	true	refused	if s.phase!=GD_SZ_COLLECT or first>=end or end>=as_u64(slots.len): return false
+sizing/owner.lsrk	86	not	(removed)	refused	if not ok: failed=true
+sizing/owner.lsrk	86	not ok	true	refused	if not ok: failed=true
+sizing/owner.lsrk	94	or	and	refused	if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+sizing/owner.lsrk	94	false	true	refused	if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+sizing/owner.lsrk	94	<	<=	refused	if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+sizing/owner.lsrk	94	failed or dst.len<2 or first>=end or end>as_u64(tracks.len)	false	refused	if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+sizing/owner.lsrk	98	true	false	refused	return true
+sizing/owner.lsrk	102	not	(removed)	refused	if failed or dst.len<2 or not pair.present: return false
+sizing/owner.lsrk	102	failed or dst.len<2 or not pair.present	true	refused	if failed or dst.len<2 or not pair.present: return false
+sizing/owner.lsrk	108	==	!=	refused	if states.len==0 or failed: return GD_SZ_MISSING
+sizing/owner.lsrk	121	or	and	refused	if states.len!=0 or failed: return GD_SZ_MISSING
+sizing/owner.lsrk	121	!=	==	refused	if states.len!=0 or failed: return GD_SZ_MISSING
+sizing/owner.lsrk	125	failed or dst.len<3 or index>=as_u64(tracks.len)	false	refused	if failed or dst.len<3 or index>=as_u64(tracks.len): return false
+sizing/owner.lsrk	125	or	and	refused	if failed or dst.len<3 or index>=as_u64(tracks.len): return false

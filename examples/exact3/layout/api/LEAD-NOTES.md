@@ -380,3 +380,77 @@ layout. No shared type changes requested at this merge.
 No new shared changes. Keep the current contracts, including the
 seven-word calculation loan and one UTF-8 provider. The earlier tree,
 graph and leaf requests still apply to this snapshot.
+
+## Compiler 2f0700f0
+
+Every group still needs shared.lsrk. The compiler now supports a
+LaNodeKey argument across modules and an imported LaNodeKey in a Wasm
+build. All 101 records refused by the previous probe still fail. Keep
+one copy of each definition. The root check uses the new pin. Rerun
+your group with the updated environment, including its Wasm check.
+
+### scene
+
+The old join saw “AssertionError: compiler changed during check” at
+scene/oracle/check.py line 116, after all suites passed. The coordinator
+switched the pin during the run. The guard worked. No change to the
+guard is needed.
+
+## Merge at 9a723f226
+
+### jobs and txn
+
+Accepted the request for a common resumable isolated work operation.
+Keep the job's ten-word frame stack and txn's isolated cursor. Use
+one session, generation, job serial and active work slot to select the
+owner. A bare frame handle or question does not identify it. The lead
+will supply the operation after the current observation join. Solver
+objects and callback fields remain in the provider. Memo, proof and
+bookmark effects must refer to the same arena and tree as the job.
+Keep the existing Rust fallback until its actual provider is connected.
+Do not add another cache or copy the shared declarations.
+
+The session now uses txn/snapshot.lsrk and the compact saved directory.
+This supersedes the earlier log-index convention. Headers and absent
+observations take no directory slot. A rollback must pass both used
+and the current presence flag by edit. The Linux object split in txn
+looks appropriate. Keep the ordinary archive for the Rust adapter.
+
+### tree, graph, leaf and scene
+
+Keep the leaf undo loan in the tree replay and the graph service in
+the interrupted scan. Root takes the validator from text once. Keep
+the leaf identity guard before epoch comparison and the install check
+before graph insertion. Scene retains the chunk identities until the
+diff completes. No shared layout change requested. The root rerun
+includes the updated graph, leaf and tree checks.
+
+### lengths, text, lists, views and observe
+
+No new shared declaration request. Keep the existing source order.
+
+### Resumable work for jobs and txn
+
+Append work.lsrk after observation.lsrk to use the common service. No
+new group dependency. la_session_begin and la_session_poll take the
+existing job, active work slot and question. A provider holds only a
+copy of w.ticket during the call. Return it to la_session_asked or
+la_session_stepped. Replenish the same session's budget on zero. See
+the README table for each action. Publish on 8 before consuming 2 or 6.
+Use one sequence across all slots in the session. A changed node
+generation, epoch, run or job cannot complete a prior frame ticket.
+
+The memo and bookmark transfer are live. The finish flags and proof
+travel with the work. Provider reservations for storage, the typed
+Rust solver and its recursive callbacks still need real integration.
+Keep that limit visible in the group ledgers.
+
+### jobs, observe and txn bookmark decision
+
+la_session_stepped takes keep from the solver's finished_children
+callback. The default is false. A nonzero serial permits notification
+only. A positive reply requires a box finish with a nonzero run.
+The directory retains nothing on a declined offer. Use la_session_overlay
+for sorted child insertion and la_session_forget for removal. Both
+check the full generation. Give replacement or removal a free retired
+overlay slot and drain it before consuming another displaced set.

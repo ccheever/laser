@@ -1,5 +1,6 @@
 """Compare the fixture transcripts and count the unmodified integration tests."""
 import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -44,7 +45,10 @@ def integration():
     assert timings == {'passed': 2, 'ignored': 0}
     assert results('assigned-lib')['passed']==8
     assert results('assigned-suite')=={'passed': 16, 'ignored': 2}
-    return dict(core=core, drift=drift, assigned=24, ignored_cases_run_separately=timings['passed'],
+    bypasses = json.loads(Path('bypass.json').read_text())
+    return dict(core=core, drift=drift,
+                binding_bypasses_rejected=len(bypasses), bypasses=bypasses,
+                assigned=results('assigned-lib')['passed'] + results('assigned-suite')['passed'], ignored_cases_run_separately=timings['passed'],
                 bun=Path('bun-version').read_text().strip(),
                 cases_sha256=hashlib.sha256(actual.encode()).hexdigest(),
                 commands=['bash oracle/adapter/check.sh',
@@ -52,4 +56,6 @@ def integration():
                           'cargo test --offline --locked -p exact-game-drift',
                           'cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture read::',
                           'cargo test --offline --locked -p exact-game-core --test suite -- --test-threads=1 --nocapture before:: marks:: present_reads::',
-                          'cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars'])
+                          'cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars',
+                          'python3 -B oracle/adapter/bypass.py',
+                          'cargo test --offline --locked -p exact-game-core --lib --no-run --message-format=json'])

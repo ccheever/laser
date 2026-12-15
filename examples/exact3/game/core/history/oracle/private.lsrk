@@ -42,3 +42,14 @@ pub fn test_gc_history_private_order() -> bool:
 	let aborted=gc_history_frame(left: 4, go: false, ticked: false, paused: false, reported: true)
 	let paused=gc_history_frame(left: 4, go: true, ticked: true, paused: true, reported: false)
 	return aborted.last and not aborted.present and not aborted.rig and paused.last and paused.present
+
+pub fn test_gc_history_value_limits() -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if gc_history_successor(0)!=1 or gc_history_successor(GC_HISTORY_NONE)!=0: return false
+	if gc_history_identity_write(edit dst: dst.as_mut_slice().take_mut(15), logic: 7, content: 3)!=GD_NONE: return false
+	if dst[0]!=0: return false
+	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 8, a: 0, b: 0, text: b"")!=GD_NONE: return false
+	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 18, a: 0, b: 0, text: b"")!=GD_NONE: return false
+	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 14, a: 1, b: 4294967296, text: b"")!=GD_NONE: return false
+	if gc_history_display(edit dst: dst.as_mut_slice(), tag: 11, a: 1, b: 0, text: b"")!=GD_NONE: return false
+	return gc_history_display(edit dst: dst.as_mut_slice().take_mut(4), tag: 12, a: 1, b: 0, text: b"x")==GD_NONE
