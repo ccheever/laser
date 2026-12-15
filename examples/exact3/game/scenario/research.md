@@ -363,10 +363,23 @@ releases the fork before the adapter raises the panic. Boundary tests
 use small loans and explicit limits to avoid exhausting the host.
 The harness and adapters use checked conversions for narrow lengths.
 
-The repeat sweep refused 460 of 467 changes in the 13 K files behind
-complete rows. Across all 17 files it refused 613 of 627. Fourteen
+The first clean sweep caught six additional holes. The shrinker
+accepted a short result loan under a changed guard and rejected a
+legitimate last step at u64::MAX under a changed comparison. In the
+sweep worker tests, two changes to the ranking length check plus
+changes to text validation and the unknown error tag survived. The
+first report rejected the unexpected rows. New controls exercise the
+valid final tick, one tick beyond, a short best-index loan, mismatched
+ranking lengths, invalid UTF-8 in each argument and code 10. A prior
+worker equality mutation was no longer selected, so its stale
+explanation was removed. The test selector changed for drive, report,
+why, shrink, sweep and run/types. Those six files were reseeded. The
+other eleven selected programs were byte-identical.
+
+The repeat sweep refused 461 of 467 changes in the 13 K files behind
+complete rows. Across all 17 files it refused 614 of 627. Thirteen
 equivalent survivors and their reasons are recorded in mutation-survivors.tsv.
-There were no timeouts. The 97-test control includes five extra private
+There were no timeouts. The 104-test control includes seven extra private
 tests in oracle/seeds. It passed optimized native, ASan/UBSan, Pilot and
 standalone Wasm. See mutation-evidence.json for the per-file counts and
 source, vector and compiler hashes.
