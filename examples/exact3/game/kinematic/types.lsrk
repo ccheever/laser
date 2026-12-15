@@ -65,3 +65,10 @@ record KinWork:
 	pairs: u64
 	written: u64
 	published: u64
+
+record KinReason:
+	code: u32
+	count: u32
+	float_mask: u32
+	fragment: u32
+	nested: u32

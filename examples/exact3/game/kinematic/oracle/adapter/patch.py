@@ -184,3 +184,6 @@ pub extern "C" fn kinematic_digest()->u64 {
 ''')
 bench=(base/'examples/kinematic_bench.rs').read_text().split('        let (n, side)')[0]
 (target/'examples/kinematic_bench.rs').write_text(bench+Path('oracle/adapter/bench.rs').read_text())
+path=target/'src/character.rs'
+path.write_text(path.read_text().replace('    fn value(&self)->k::KinCharacter','    pub(crate) fn value(&self)->k::KinCharacter'))
+(target/'src/refusal.rs').write_text(Path('oracle/adapter/refusal.rs').read_text())

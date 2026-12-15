@@ -33,12 +33,15 @@ mod fixtures {
                 9=>motion.x=f32::NAN, 10=>c.radius=f32::INFINITY, 11=>c.height=1.0, _=>{}
             }
             let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
+            let mut who=(0,0);
+            let mut message=String::new();
             let code=catch_unwind(AssertUnwindSafe(||sim.edit(|w|{
                 let t=Transform(Pose::IDENTITY);
                 let e=match case {
                     12=>w.spawn((t,)), 13=>w.spawn((c,)),
                     _=>w.spawn((t,c))
                 };
+                who=(e.index,e.generation);
                 if case==14 {
                     let parent=w.spawn((Transform(Pose::IDENTITY),));
                     w.set_parent(e,Some(parent)).unwrap();
@@ -47,6 +50,7 @@ mod fixtures {
             }))).err().map_or(0,|err|{
                 let msg=err.downcast_ref::<String>().map(String::as_str)
                     .or_else(||err.downcast_ref::<&str>().copied()).unwrap();
+                message=msg.into();
                 if msg.contains("give it a radius"){320}
                 else if msg.contains("has no Character"){321}
                 else if msg.contains("give it finite coordinates"){322}
@@ -57,6 +61,10 @@ mod fixtures {
             let (nx,ny,nz)=c.plane.map_or((0.,0.,0.),|v|(v.x,v.y,v.z));
             let bits=[c.radius,c.height,c.slope,c.step,c.snap,c.skin,nx,ny,nz,motion.x]
                 .into_iter().flat_map(f32::to_le_bytes).map(|n|format!("\\x{n:02x}")).collect::<String>();
+            if code!=0 {
+                let raw=message.bytes().map(|b|format!("\\x{b:02x}")).collect::<String>();
+                println!("kin_message(data: b\"{bits}\", planar: {}, touches: {}, code: {code}, a: {}, b: {}, expected: b\"{raw}\")",c.plane.is_some(),c.touches,who.0,who.1);
+            }
             println!("kin_check_case(data: b\"{bits}\", planar: {}, present: {}, parent: {}, transform: {})=={code}",
                 c.plane.is_some(),case!=12,case==14,case!=13);
         }

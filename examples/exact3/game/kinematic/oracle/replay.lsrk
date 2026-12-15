@@ -98,3 +98,24 @@ fn kin_bench_vector(i, x, y, z, median_hi: u32) -> bool:
 	for j in 0..<3061:
 		r=kin_run(prev: r, seconds: u32_to_f64(30-r.batch), edit samples: samples.as_mut_slice())
 	return r.action==4 and as_u32(f64_to_bits(kin_median(samples.as_slice()))>>32)==median_hi
+
+fn kin_message(data: Slice[u8], planar: bool, touches, code: u32, a, b: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c=kin_character_new(radius: kin_value(data:, i: 0), height: kin_value(data:, i: 1))
+	c.slope=kin_value(data:, i: 2)
+	c.step=kin_value(data:, i: 3)
+	c.snap=kin_value(data:, i: 4)
+	c.skin=kin_value(data:, i: 5)
+	c.touches=touches
+	if planar:
+		c=kin_character_in_plane(c:, normal: GMV3(x: kin_value(data:, i: 6), y: kin_value(data:, i: 7), z: kin_value(data:, i: 8)))
+	var motion=gm_v3_zero()
+	motion.x=kin_value(data:, i: 9)
+	var args: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let r=kin_reason(code:, a:, b:, c:, motion:, seed: false, edit args: args.as_mut_slice())
+	if kin_reason_code(code: r.code, edit dst: dst.as_mut_slice())!=5 or as_u32(dst.at(4))!=48+code-320: return false
+	if kin_sentence(r:, args: args.as_slice(), edit dst: dst.as_mut_slice())!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected.at(i): return false
+	return true

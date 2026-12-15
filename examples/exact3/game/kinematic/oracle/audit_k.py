@@ -5,7 +5,7 @@ import re
 # Language forms and the builtins used in this join. Extend only after checking
 # the compiler's builtin table or a differential that distinguishes zero.
 KNOWN = set("""if and or not return false true while
-as_i32 as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8 at
+as_i32 as_i64 i64_to_f64 clz32 clz64 as_mut_slice as_slice as_u32 as_u64 as_u8 at
 f32_from_bits f32_sqrt f32_to_bits f32_to_f64 f64_from_bits f64_to_bits f64_round
 f64_sqrt f64_to_f32 f64_to_i32_sat f64_to_i64_sat fixed_new read_u32_le
 read_u64_le tail tail_mut take take_mut u32_to_f64""".split())
