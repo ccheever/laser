@@ -64,10 +64,10 @@ fn viewport(v:&[u64]) {
     s.regions.present=v[4]!=0;
     for edge in s.regions.edges.iter_mut().flatten(){*edge=it.next().unwrap()}
     let f=&mut s.fold;
-    f.posture=v[0] as u8;
-    f.cols=v[1] as u8;
-    f.rows=v[2] as u8;
-    f.segment_count=v[3] as u8;
+    f.posture=v[0].try_into().unwrap();
+    f.cols=v[1].try_into().unwrap();
+    f.rows=v[2].try_into().unwrap();
+    f.segment_count=v[3].try_into().unwrap();
     f.separating=v[5]!=0;
     [f.hinge_x,f.hinge_w,f.hinge_y,f.hinge_h]=std::array::from_fn(|_|it.next().unwrap());
     for rect in &mut f.segments {
@@ -153,7 +153,7 @@ fn main() {
         scroll(&[7,11,1,33,9,bits,0x4024000000000000,bits&1]);
     }
     for data in [b"".as_slice(),b"abc",b"\xff",b"\xc0\x80",b"\xed\xa0\x80","🦊".as_bytes(),b"\xffabc\xff"] {
-        for (offset,count) in [(0,data.len() as u32),(1,3),(u32::MAX,0),(0,u32::MAX)] {
+        for (offset,count) in [(0,u32::try_from(data.len()).unwrap()),(1,3),(u32::MAX,0),(0,u32::MAX)] {
             text(offset,count,data)
         }
     }

@@ -51,6 +51,8 @@ LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*sel
 def storage(src):
     path=src/"lib.rs"
     text=path.read_text()
+    text=text.replace("pub use hashbrown::{HashMap, HashSet};",(API/"oracle/adapter/map.rs").read_text())
+    assert "use hashbrown" not in text
     for function,body in [
         ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
         ("default","Self(layout_k::la_hash_seed(1).unwrap())"),
@@ -130,7 +132,10 @@ def integrated():
     run(OUT/"adapted-session",folder)
     for name in ("marks.bin","pages.bin"):
         assert (OUT/name).read_bytes()==(folder/name).read_bytes()
-    print("adapter reproduces both public and storage generators")
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/maps.rs","-o",OUT/"adapted-maps",cwd=RUST)
+    run(OUT/"adapted-maps",folder/"maps.bin", OUT/"maps.in")
+    assert (OUT/"maps.bin").read_bytes()==(folder/"maps.bin").read_bytes()
+    print("adapter reproduces public, storage and map generators")
     return result
 
 if __name__=="__main__":

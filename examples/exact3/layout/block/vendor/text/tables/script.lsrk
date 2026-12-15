@@ -1,0 +1,57 @@
+@export_abi
+pub fn tt_script(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_raw_script(cp)
+	return as_u32(TT_SCRIPT_VALUES[tag])
+
+// Zero selects the implicit script singleton. Positive tags index
+// adjacent offsets in the flat list of explicit script sequences.
+fn tt_extension_tag(cp: u32) -> u32:
+	facets no_gc
+	return tt_raw_script_extensions(cp)
+
+fn tt_extension_offset(tag: u32) -> u32:
+	facets no_gc
+	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID
+	return TT_SCRIPT_EXT_OFFSETS.read_u16_le(tag*2)
+
+// Offset in the concatenation of the two Script constants. The Rust
+// ABI borrows a static slice, so the caller needs its starting index.
+@export_abi
+pub fn tt_script_extensions_start(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_extension_tag(cp)
+	if tag==0: return tt_script(cp)
+	return TT_SCRIPT_VALUES.len+tt_extension_offset(tag-1)
+
+@export_abi
+pub fn tt_script_extensions_len(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return 0
+	let tag=tt_extension_tag(cp)
+	if tag==0: return 1
+	return tt_extension_offset(tag)-tt_extension_offset(tag-1)
+
+@export_abi
+pub fn tt_script_extension(cp, i: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_extension_tag(cp)
+	if tag==0:
+		if i==0: return tt_script(cp)
+		return TT_INVALID
+	let start=tt_extension_offset(tag-1)
+	if i>=tt_extension_offset(tag)-start: return TT_INVALID
+	return as_u32(TT_SCRIPT_EXT_SCRIPTS[start+i])
+
+@export_abi
+pub fn tt_total_table_bytes() -> u64:
+	facets no_gc
+	certify no_alloc
+	return tt_lb_bytes()+tt_bidi_bytes()+tt_grapheme_bytes()+tt_script_bytes()

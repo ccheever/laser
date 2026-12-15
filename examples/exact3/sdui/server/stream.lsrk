@@ -1,0 +1,187 @@
+// Copy the selected live rows into the vendored wire tape. Old versions
+// beyond the directory are unreachable after the directory swaps.
+fn ss_copy_words(a: Slice[u64],word: u64,edit dst: Slice[u64],n: u32) -> u32:
+	let size=sw_len(word)
+	for j in 0..<size:
+		dst[n+j]=a[as_u32(word)+j]
+	return n+size
+
+fn ss_flat_node(a: Slice[u64],word: u64,edit dst: Slice[u64],n: u32) -> u32:
+	let at=as_u32(word)
+	for j in 0..<5:
+		dst[n+j]=a[at+j]
+	let count=as_u32(a[at+4])
+	var p=n+5
+	for j in 0..<count:
+		p=ss_copy_words(a:,word: a[at+6+j],edit dst:,n: p)
+	return ss_copy_words(a:,word: a[at+5],edit dst:,n: p)
+
+fn ss_flat(d,a: Slice[u64],style: u64,edit dst: Slice[u64]) -> u32:
+	dst[0]=2
+	dst[1]=0
+	dst[2]=d[9]
+	var n: u32=3
+	for op in 1..<7:
+		if op==3: continue
+		let count=as_u32(d[op])
+		let base=ss_index(op)
+		dst[n]=as_u64(count)
+		n+=1
+		for j in 0..<count:
+			let word=d[base+2*j+1]
+			if op==6:
+				n=ss_flat_node(a:,word:,edit dst:,n:)
+			else:
+				n=ss_copy_words(a:,word:,edit dst:,n:)
+			if op==2:
+				let at=n
+				dst[n]=0
+				n+=1
+				let rows=as_u32(d[3])
+				for i in 0..<rows:
+					let row=ss_index(3)+2*i
+					if d[row]!=as_u64(j): continue
+					dst[at]+=1
+					n=ss_copy_words(a:,word: d[row+1]-0xffffffff,edit dst:,n:)
+	dst[n]=style
+	return n+1
+
+fn ss_publish(op: u32,pool: Slice[u8],d,a: Slice[u64],style: u64,edit tmp: Slice[u64],edit dst: Slice[u8],edit sizes: Slice[u32]) -> u64:
+	if op==3 or op==6:
+		let word=d[ss_index(op)+2*as_u32(d[op])-1]
+		tmp[0]=5
+		var n: u32=1
+		if op==6:
+			tmp[0]=4
+			n=ss_flat_node(a:,word:,edit dst: tmp,n:)
+		else:
+			n=ss_copy_words(a:,word:,edit dst: tmp,n:)
+		let r=ss_frame(src: pool,edit t: tmp.take_mut(n),sandbox: true,edit dst:)
+		if as_u32(r)!=0: return 7
+		sizes[0]=as_u32(r>>32)
+	if op==7 or op==8:
+		if op==8 and d[12]==0: return 16
+		let n=ss_flat(d:,a:,style:,edit dst: tmp)
+		var g=sw_graph()
+		let code=sw_build(d: tmp.tail(3).take(n-3),edit g:)
+		if code!=0: return 32+as_u64(code)
+		let r=ss_seal(pool:,edit t: tmp.take_mut(n),sandbox: true,edit dst:)
+		if as_u32(r)!=0: return 7
+		let size=as_u32(r>>32)
+		let done=ss_screen_done(id: tmp[1],sandbox: true,edit dst: dst.tail_mut(size))
+		if as_u32(done)!=0: return 8
+		sizes[0]=size
+		sizes[1]=as_u32(done>>32)
+	return 0
+
+fn ss_relocate(edit t: Slice[u64],start: u32) -> u32:
+	let entries=as_u32(t[0])/3
+	var used=start
+	for j in 0..<entries:
+		let i=j*3
+		if t[i+1]==2:
+			t[i+2]+=as_u64(start)
+			used=as_u32(t[i+2])+sw_len(t[i+2])
+	return used
+
+fn ss_backfill(edit pool: Slice[u8],json: Slice[u8],start,last: u32) -> unit:
+	for i in start..<last:
+		pool[i]=json[4+i-start]
+
+fn ss_feed(line: Slice[u8],edit d: Slice[u64],edit pool: Slice[u8],edit a: Slice[u64],edit links: Slice[u32],edit json: Slice[u8],edit t: Slice[u64],edit tmp: Slice[u64],edit dst: Slice[u8],edit sizes: Slice[u32]) -> u64:
+	var counts: FixedArray[u32,7]=fixed_new()
+	for i in 1..<7:
+		counts[i]=as_u32(d[i])
+	let start=as_u32(d[7])
+	let n=line.len
+	let old=as_u32(d[8])
+	if as_u64(n)*8+64>as_u64(json.len) or as_u64(start)+as_u64(n)+280>as_u64(pool.len): return 8
+	if as_u64(old)+as_u64(n)*8+64>as_u64(a.len) or tmp.len<a.len or dst.len<128: return 8
+	let raw=ss_jsonl_line(s: line,done: d[10]!=0,counts: counts.as_slice(),edit links:,edit json:,edit pool: pool.tail_mut(start),edit t:)
+	if as_u32(raw)==9: return 0
+	if as_u32(raw)!=0:
+		if as_u32(raw)>=3 and as_u32(raw)<=7:
+			let _=ss_relocate(edit t:,start:)
+		return raw
+	let op=as_u32(raw>>32)
+	let used=ss_relocate(edit t:,start:)
+	if op==0:
+		let id=ss_jstr(t:,pool:,name: b"id")
+		d[12]=1
+		if id!=SS_NONE and sw_len(id)==0: d[12]=0
+		let frame=ss_line_init(t:,pool:,edit dst:)
+		if as_u32(frame)!=0: return 7
+		sizes[0]=as_u32(frame>>32)
+		return 0
+	var c=SwIO(p: used,err: 0)
+	let root=ss_append(edit dst: pool,edit c:,text: b"root")
+	let dash=ss_append(edit dst: pool,edit c:,text: b"\xe2\x80\x94")
+	var loop_name=SS_NONE
+	if op==5:
+		loop_name=ss_jstr(t:,pool:,name: b"var")
+		if loop_name==SS_NONE: loop_name=ss_append(edit dst: pool,edit c:,text: b"i")
+	var styles: FixedArray[u32,65]=fixed_new()
+	for i in 0..<65:
+		styles[i]=as_u32(d[1760+i])
+	var names: FixedArray[u64,400]=fixed_new()
+	let count=ss_symbols(d:,a:,edit ctx: names.as_mut_slice(),loop_name:)
+	let ctx=names.as_slice().take(count)
+	let mut_start=c.p
+	var media: u64=0
+	if op==6:
+		let tag=ss_jstr(t:,pool:,name: b"kind")
+		if tag!=SS_NONE:
+			let k=sw_rendered(pool.tail(as_u32(tag)).take(sw_len(tag)))
+			media=ss_media(t:,pool:,kind: k,edit scratch: json,edit dst:)
+			if media==SS_NONE: return 7
+			let size=as_u32(media)+sw_len(media)
+			if pool.len-mut_start<size+264: return 8
+			let _=sw_text(edit b: pool,edit c:,t: dst.take(size))
+	var scratch=sw_io()
+	let _=sw_put(edit b: json,edit c: scratch,x: as_u64(start),n: 4)
+	let _=sw_text(edit b: json,edit c: scratch,t: pool.tail(start).take(used-start))
+	var e: u64=0
+	if op<6:
+		e=ss_data(op:,t:,pool:,edit d:,ctx:,edit b: json,edit data: a.tail_mut(old),dash:)
+	if op==6:
+		e=ss_new_node(t:,pool:,edit d:,ctx:,edit styles: styles.as_mut_slice(),edit b: json,edit data: a.tail_mut(old),root:,media:,media_at: mut_start)
+	if op==7:
+		e=ss_patch(t:,pool:,ctx:,edit d:,edit a:,edit styles: styles.as_mut_slice(),edit b: json)
+	if e!=0: return e
+	let _=ss_backfill(edit pool:,json:,start:,last: used)
+	d[7]=as_u64(c.p)
+	let style=sw_style_encode(entries: styles.as_slice(),edit b: pool.tail_mut(c.p))
+	if style.err!=0: return 8
+	let r=ss_publish(op:,pool:,d:,a:,style: sw_span(p: c.p,n: style.p),edit tmp:,edit dst:,edit sizes:)
+	if r!=0: return r
+	if op==7 or op==8:
+		d[10]=1
+		d[14]=tmp[1]
+		d[15]=as_u64(sizes[0])
+	for i in 0..<65:
+		d[1760+i]=as_u64(styles[i])
+	return 0
+
+// The directory is opaque, initially zero. The appending heaps retain
+// capacity across lines. Failed patches leave both high-water marks and
+// the published directory intact. Status 8 requests a larger buffer.
+@export_abi
+pub fn ss_jsonl_feed_line_checked(line: Slice[u8],edit state: Slice[u64],edit pool: Slice[u8],edit a: Slice[u64],edit links: Slice[u32],edit json: Slice[u8],edit t: Slice[u64],edit tmp: Slice[u64],edit dst: Slice[u8],edit sizes: Slice[u32]) -> u64:
+	if state.len<1825 or sizes.len<2: return 8
+	sizes[0]=0
+	sizes[1]=0
+	var dir: FixedArray[u64,1825]=fixed_new()
+	for i in 0..<1825:
+		dir[i]=state[i]
+	if dir[9]==0: dir[9]=1
+	dir[13]+=1
+	let r=ss_feed(line:,edit d: dir.as_mut_slice(),edit pool:,edit a:,edit links:,edit json:,edit t:,edit tmp:,edit dst:,edit sizes:)
+	if as_u32(r)==8: return r
+	if r!=0:
+		state[13]=dir[13]
+		if state[9]==0: state[9]=1
+		if as_u32(r)==7: state[12]=dir[12]
+		return r
+	for i in 0..<1825:
+		state[i]=dir[i]
+	return 0

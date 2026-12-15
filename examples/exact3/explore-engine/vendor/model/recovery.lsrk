@@ -48,7 +48,7 @@ fn model_end(edit m: Slice[u64]) -> u32:
 	let start=as_u32(m[0])
 	let wrote43=model_checkpoint_text(edit m:, d:)
 	m[MODEL_IMAGE]=model_since(m:, start:)
-	m[35]=as_u64(d)
+	m[MODEL_SAVED]=as_u64(d)
 	m[MODEL_QUEUE]=0
 	m[MODEL_DEAD]=1
 	return MODEL_ACCEPTED
@@ -100,7 +100,7 @@ fn model_restore(edit m: Slice[u64], r: u32, image: u32) -> u32:
 		let wrote87=model_checkpoint_text(edit m:, d: image)
 		m[MODEL_IMAGE]=model_since(m:, start:)
 	if m[1]!=0: return 0
-	var d=as_u32(m[35])
+	var d=as_u32(m[MODEL_SAVED])
 	if image!=0: d=model_checkpoint(edit m:, s: m[MODEL_IMAGE])
 	if d==0: return 0
 	if image!=0:

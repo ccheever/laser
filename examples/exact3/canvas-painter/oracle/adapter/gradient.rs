@@ -55,7 +55,7 @@ impl Definition {
     }
     fn add(&mut self, t: f64, c: Rgba) {
         while cp_add_stop(&mut self.h, t, &c.map(f32::to_bits)).unwrap() == 1000 {
-            self.h.resize(self.h.len() * 2, 0);
+            crate::translate::grow(&mut self.h).expect("gradient storage exhausted");
         }
     }
     fn paint(
@@ -66,7 +66,7 @@ impl Definition {
     ) -> Result<Gradient, Exhausted> {
         loop {
             match cp_paint(&mut self.h, left.0 as u64).unwrap() {
-                1000 => self.h.resize(self.h.len() * 2, 0),
+                1000 => crate::translate::grow(&mut self.h)?,
                 0 => break,
                 _ => return Err(Exhausted),
             }

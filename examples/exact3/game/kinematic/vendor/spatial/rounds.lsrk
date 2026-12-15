@@ -1,0 +1,230 @@
+// Request scheduling uses value cursors. A caller may suspend to lend a
+// cell, deliver a callback, or grow a scratch buffer between advances.
+@export_abi
+pub fn game_space_occupancy(span: SpaceCellSpan) -> u64:
+	facets no_gc
+	return game_space_volume(span:)
+
+@export_abi
+pub fn game_space_ranges(bounds, request: SpaceCellSpan, budget: u64, unbudgeted, dense: bool) -> SpaceSearchPlan:
+	facets no_gc
+	var plan=SpaceSearchPlan(action: 0, range: bounds, charge: 0, remaining: budget)
+	if bounds.ok==0: return plan
+	let r=game_space_within(a: bounds.lo, b: bounds.hi, c: request.lo, d: request.hi)
+	if r.ok==0: return plan
+	let n=game_space_volume(span: r)
+	plan.range=r
+	if n>budget and not unbudgeted:
+		plan.action=3
+		return plan
+	plan.charge=n
+	plan.remaining=0
+	if n<budget: plan.remaining=budget-n
+	plan.action=1
+	if dense: plan.action=2
+	return plan
+
+@export_abi
+pub fn game_space_range_cursor(span, skip: SpaceCellSpan) -> SpaceRangeCursor:
+	facets no_gc
+	return SpaceRangeCursor(span:, skip:, next: 0, count: game_space_volume(span:), key: span.lo, ready: false)
+
+@export_abi
+pub fn game_space_ring(bounds: SpaceCellSpan, c: SpaceGridKey, radius: i64) -> SpaceRangeCursor:
+	facets no_gc
+	let outer=game_space_cube(c:, radius:)
+	var range=bounds
+	var skip=SpaceCellSpan(lo: c, hi: c, ok: 0)
+	if bounds.ok!=0:
+		range=game_space_within(a: outer.lo, b: outer.hi, c: bounds.lo, d: bounds.hi)
+		if radius>0 and range.ok!=0:
+			let inner=game_space_cube(c:, radius: radius-1)
+			skip=game_space_within(a: inner.lo, b: inner.hi, c: bounds.lo, d: bounds.hi)
+	return game_space_range_cursor(span: range, skip:)
+
+@export_abi
+pub fn game_space_ring_size(cursor: SpaceRangeCursor) -> u64:
+	facets no_gc
+	return cursor.count-game_space_volume(span: cursor.skip)
+
+@export_abi
+pub fn game_space_in_range(key: SpaceGridKey, range, skip: SpaceCellSpan) -> bool:
+	facets no_gc
+	if range.ok!=0 and not game_space_inside(key:, lo: range.lo, hi: range.hi): return false
+	return skip.ok==0 or not game_space_inside(key:, lo: skip.lo, hi: skip.hi)
+
+// Jump the whole excluded interior, including whole planes and rows.
+@export_abi
+pub fn game_space_advance(cursor: SpaceRangeCursor) -> SpaceRangeCursor:
+	facets no_gc, fuel
+	var r=cursor
+	r.ready=false
+	let lo=r.span.lo
+	let hi=r.span.hi
+	let skip=r.skip
+	let ny=game_space_extent(low: lo.y, high: hi.y)
+	let nz=game_space_extent(low: lo.z, high: hi.z)
+	while r.next<r.count:
+		let i=r.next
+		let key=SpaceGridKey(x: lo.x+as_i32(i/nz/ny), y: lo.y+as_i32(i/nz%ny), z: lo.z+as_i32(i%nz))
+		if skip.ok==0 or not game_space_inside(key:, lo: skip.lo, hi: skip.hi):
+			r.key=key
+			r.next=i+1
+			r.ready=true
+			return r
+		let z=game_space_lower(a: hi.z, b: skip.hi.z)
+		r.next=i+as_u64(z-key.z+1)
+		if skip.lo.z<=lo.z and skip.hi.z>=hi.z:
+			let y=game_space_lower(a: hi.y, b: skip.hi.y)
+			r.next+=as_u64(y-key.y)*nz
+			if skip.lo.y<=lo.y and skip.hi.y>=hi.y:
+				let x=game_space_lower(a: hi.x, b: skip.hi.x)
+				r.next+=as_u64(x-key.x)*ny*nz
+	return r
+
+@export_abi
+pub fn game_space_fallback_count(repeat_work, scan_all: bool) -> u32:
+	facets no_gc
+	if repeat_work: return 512
+	if scan_all: return 1
+	return 0
+
+@export_abi
+pub fn game_space_group_size(count: u32, separate, repeated: bool) -> u32:
+	facets no_gc
+	if separate or repeated or count==0: return 1
+	return count
+
+fn game_space_job_less(jobs: Slice[u32], a, b: u32) -> bool:
+	facets no_gc
+	for j in 0..<3:
+		let x=as_i32(jobs[a+j])
+		let y=as_i32(jobs[b+j])
+		if x!=y: return x<y
+	return jobs[a+3]<jobs[b+3]
+
+fn game_space_job_swap(edit jobs: Slice[u32], a, b: u32) -> unit:
+	facets no_gc
+	for i in 0..<4:
+		let x=jobs[a+i]
+		jobs[a+i]=jobs[b+i]
+		jobs[b+i]=x
+
+fn game_space_job_sift(edit jobs: Slice[u32], root, end: u32) -> unit:
+	facets no_gc
+	var at=root
+	for level in 0..<32:
+		if at>=end/2: break
+		var child=at*2+1
+		if child+1<end and game_space_job_less(jobs:, a: child*4, b: child*4+4): child+=1
+		if not game_space_job_less(jobs:, a: at*4, b: child*4): break
+		let swapped=game_space_job_swap(edit jobs:, a: at*4, b: child*4)
+		at=child
+
+@export_abi
+pub fn game_space_job_order(edit jobs: Slice[u32]) -> bool:
+	facets no_gc
+	if jobs.len%4!=0: return false
+	let n=jobs.len/4
+	if n<2: return true
+	var multiple=false
+	for i in 1..<n:
+		if jobs[i*4+3]!=jobs[3]:
+			multiple=true
+			break
+	if not multiple: return true
+	let mid=n/2
+	for i in 0..<mid:
+		let a=game_space_job_sift(edit jobs:, root: mid-1-i, end: n)
+	for i in 0..<n:
+		let end=n-1-i
+		let b=game_space_job_swap(edit jobs:, a: 0, b: end*4)
+		let c=game_space_job_sift(edit jobs:, root: 0, end:)
+	return true
+
+@export_abi
+pub fn game_space_dispatch(fresh, apart, first: bool, r, prior, owner: u32) -> SpaceDispatch:
+	facets no_gc
+	let visit=fresh or prior!=r
+	var id=r
+	if first and not apart and not fresh: id=owner
+	return SpaceDispatch(read: fresh or (apart and visit), visit:, owner: id, fresh:)
+
+fn game_space_stretches(x: f64) -> u64:
+	facets no_gc
+	if x>=18446744073709551616.0: return 0xffffffffffffffff
+	if x>=9223372036854775808.0: return 0x8000000000000001+as_u64(f64_to_i64_sat(x-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(x))+1
+
+fn game_space_walk_corner(key: SpaceGridKey, add: i32, size: f64) -> SpaceWide3:
+	facets no_gc
+	return SpaceWide3(x: i32_to_f64(key.x+add)*size, y: i32_to_f64(key.y+add)*size, z: i32_to_f64(key.z+add)*size)
+
+@export_abi
+pub fn game_space_walk_start(bounds: SpaceCellSpan, size: f32, o, d: SpaceWide3, limit: f64) -> SpaceStretch:
+	facets no_gc
+	var w=SpaceStretch(o:, d:, begin_at: 0.0, end_at: 0.0, step: 0.0, margin: 0.0, count: 0, next: 0, previous: bounds)
+	if bounds.ok==0: return w
+	let cell_size=f32_to_f64(size)
+	let a=game_space_walk_corner(key: bounds.lo, add: -1, size: cell_size)
+	let b=game_space_walk_corner(key: bounds.hi, add: 2, size: cell_size)
+	let m=(game_space_magnitude(v: o)+game_space_bigger(a: game_space_magnitude(v: a), b: game_space_magnitude(v: b)))*game_space_slack()
+	let lo=SpaceWide3(x: a.x-m, y: a.y-m, z: a.z-m)
+	let hi=SpaceWide3(x: b.x+m, y: b.y+m, z: b.z+m)
+	let hit=game_space_clip(lo:, hi:, o:, d:, limit:, right_ties: false)
+	if hit.face==4: return w
+	w.begin_at=hit.enter
+	w.end_at=hit.exit
+	w.step=cell_size/game_space_magnitude(v: d)
+	w.margin=m
+	w.count=game_space_stretches(x: (hit.exit-hit.enter)/w.step)
+	w.previous=SpaceCellSpan(lo: bounds.lo, hi: bounds.hi, ok: 0)
+	return w
+
+fn game_space_walk_time(w: SpaceStretch, i: u64) -> f64:
+	facets no_gc
+	let n=u32_to_f64(as_u32(i>>32))*4294967296.0+u32_to_f64(as_u32(i))
+	return w.begin_at+n*w.step
+
+@export_abi
+pub fn game_space_walk_at(w: SpaceStretch) -> f64:
+	facets no_gc
+	if w.next>=w.count: return f64_from_bits(0x7ff0000000000000)
+	return game_space_walk_time(w:, i: w.next)
+
+fn game_space_walk_point(w: SpaceStretch, t: f64) -> SpaceWide3:
+	facets no_gc
+	let o=w.o
+	let d=w.d
+	return SpaceWide3(x: o.x+d.x*t, y: o.y+d.y*t, z: o.z+d.z*t)
+
+@export_abi
+pub fn game_space_walk_step(w: SpaceStretch, size: f32, held: u64, short, unbudgeted: bool) -> SpaceRayJob:
+	facets no_gc
+	var state=w
+	if w.next>=w.count: return SpaceRayJob(action: 0, span: w.previous, state:)
+	if w.count>held and not unbudgeted:
+		state.next=w.count
+		return SpaceRayJob(action: 2, span: w.previous, state:)
+	let a=game_space_walk_point(w:, t: game_space_walk_at(w:))
+	let end=game_space_walk_time(w:, i: w.next+1)
+	let b=game_space_walk_point(w:, t: game_space_smaller(a: end, b: w.end_at, right_ties: false))
+	let m=w.margin
+	let lo=SpaceWide3(x: game_space_smaller(a: a.x, b: b.x, right_ties: false)-m, y: game_space_smaller(a: a.y, b: b.y, right_ties: false)-m, z: game_space_smaller(a: a.z, b: b.z, right_ties: false)-m)
+	let hi=SpaceWide3(x: game_space_bigger(a: a.x, b: b.x)+m, y: game_space_bigger(a: a.y, b: b.y)+m, z: game_space_bigger(a: a.z, b: b.z)+m)
+	let span=game_space_endpoints(low: lo, high: hi, size:, short:)
+	state.next+=1
+	state.previous=span
+	return SpaceRayJob(action: 1, span:, state:)
+
+// Read code 0 means no visit, 1 a stable dense place, 2 a hash probe.
+// The coarse list is a separate borrow that is absent under its seed.
+@export_abi
+pub fn game_space_read_source(coarse, hidden, dense: bool, place: u32) -> u32:
+	facets no_gc
+	if coarse:
+		if hidden: return 0
+		return 3
+	if not dense: return 2
+	if place==0xffffffff: return 0
+	return 1

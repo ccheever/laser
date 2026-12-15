@@ -13,10 +13,9 @@ def source(engine):
 def build(run, engine):
     unit = source(engine) + "\n" + (here / "core/scan_owner.lsrk").read_text()
     (scratch / "scan.lsrk").write_text(unit)
-    env = dict(os.environ, PATH=f"{scratch}/archiver:{os.environ['PATH']}")
     result = json.loads(run(os.environ["LASER"], "build", "scan.lsrk", "--owner", "TeScanOwner",
                             "--release", "--lean", "--emit-abi", "scan", "--static-lib",
-                            "libscan.a", "--json", env=env))
+                            "libscan.a", "--json"))
     assert not result["paged"] and result["verification_mode"] == "lean4"
     info = result["lean_ir"]
     return dict(approved=info["approved"], residual=info["total"]-info["approved"])

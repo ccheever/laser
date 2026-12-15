@@ -78,17 +78,65 @@ pub fn capture() {
         body: Box::new(Frac { num: a(), den: b() }),
         index: Some(b()),
     };
-    let ident=|c:&str| Box::new(Ident(c.into()));
-    for size in [0x418d609a,0x4149e390,0x41b08213,0x424821d2,0x42c8cf55] {
-        let size=f32::from_bits(size);
-        sample(Sub{base:ident("m"),sub:ident("i")},size,true);
-        sample(Row(vec![
-            Sup{base:a(),sup:b()},
-            SubSup{base:a(),sub:b(),sup:a()},
-            root(),
-            Matrix{rows:vec![vec![root(),*a()],vec![*b()]]},
-            Delimited{open:"[".into(),body:Box::new(Sup{base:b(),sup:a()}),close:"]".into()}
-        ]),size,false);
+    let ident = |c: &str| Box::new(Ident(c.into()));
+    sample(
+        Sup {
+            base: ident("m"),
+            sup: Box::new(Sup {
+                base: ident("i"),
+                sup: ident("n"),
+            }),
+        },
+        f32::from_bits(0x418d609a),
+        true,
+    );
+    sample(Text("il1|.,:;()[]mwMW∑∫±×XYZ".into()), 1., true);
+    sample(
+        Matrix {
+            rows: vec![vec![*a(); 3], vec![*b(); 2]],
+        },
+        19.,
+        false,
+    );
+    for size in [
+        0x418d609a, 0x4149e390, 0x41b08213, 0x424821d2, 0x42c8cf55, 0x7f7fffff,
+    ] {
+        let size = f32::from_bits(size);
+        sample(
+            Sub {
+                base: ident("m"),
+                sub: ident("i"),
+            },
+            size,
+            true,
+        );
+        sample(
+            Row(vec![
+                Sup {
+                    base: a(),
+                    sup: b(),
+                },
+                SubSup {
+                    base: a(),
+                    sub: b(),
+                    sup: a(),
+                },
+                root(),
+                Matrix {
+                    rows: vec![vec![root(), *a()], vec![*b()]],
+                },
+                Delimited {
+                    open: "[".into(),
+                    body: Box::new(Sup {
+                        base: b(),
+                        sup: a(),
+                    }),
+                    close: "]".into(),
+                },
+            ]),
+            size,
+            false,
+        );
     }
     for size in [0.0, 12.5, 17., 106., 210.] {
         sample(
@@ -132,6 +180,19 @@ pub fn capture() {
     ] {
         record(22, 0, &raw, &[], status(&decode_math_ast(&raw)), &[], &[]);
     }
+    for n in [32, 33] {
+        let raw = encode_math_ast(&Matrix {
+            rows: vec![vec![*a(); n]],
+        })
+        .unwrap();
+        record(22, 0, &raw, &[], status(&decode_math_ast(&raw)), &[], &[]);
+    }
+    let mut raw = vec![0, 255, 0];
+    raw.extend([1, 0, 0].repeat(255));
+    raw[1] = 0;
+    raw[2] = 1;
+    raw.extend([1, 0, 0]);
+    record(22, 0, &raw, &[], status(&decode_math_ast(&raw)), &[], &[]);
     let raw = encode_diagram_labels(
         12.,
         9.,
@@ -144,6 +205,25 @@ pub fn capture() {
         }],
     )
     .unwrap();
+    for pos in [4, 8, 14, 18, 22, 26] {
+        for value in [f32::INFINITY, 0., -1., f32::NAN] {
+            let mut b = raw.clone();
+            b[pos..pos + 4].copy_from_slice(&value.to_le_bytes());
+            record(23, 0, &b, &[], status(&decode_diagram_labels(&b)), &[], &[]);
+        }
+    }
+    let mut pair = raw.clone();
+    pair[12] = 2;
+    pair.extend(&raw[14..]);
+    record(
+        23,
+        0,
+        &pair,
+        &[],
+        status(&decode_diagram_labels(&pair)),
+        &[],
+        &[],
+    );
     for n in 0..=raw.len() {
         record(
             23,

@@ -16,17 +16,7 @@ fn svg(text: &str, d: &mut PathData) {
         }
         bytes.resize(bytes.len() * 2, 0);
     }
-    d.outline = Outline(state);
-    let [x, y, u, v] = cursor;
-    d.subpath = (bytes.len() > 8).then_some(((x, y), (u, v)));
-    for r in crate::list::records(&bytes).unwrap() {
-        d.segs.push(match r.op {
-            Op::MoveTo => PathSeg::Move(r.at(0), r.at(1)),
-            Op::LineTo => PathSeg::Line(r.at(0), r.at(1)),
-            Op::QuadTo => PathSeg::Quad(r.at(0), r.at(1), r.at(2), r.at(3)),
-            Op::CubicTo => PathSeg::Cubic(r.at(0), r.at(1), r.at(2), r.at(3), r.at(4), r.at(5)),
-            Op::ClosePath => PathSeg::Close,
-            _ => unreachable!(),
-        });
-    }
+    d.outline = state;
+    d.cursor = cursor;
+    d.bytes = bytes;
 }

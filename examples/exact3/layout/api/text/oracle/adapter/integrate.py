@@ -1,6 +1,6 @@
 """Scratch-only body substitutions. Rust test text is checked byte for byte."""
 from pathlib import Path
-import os, re, subprocess
+import os, re, shutil, subprocess, sys
 from workspace import mirror, method
 from gate import HERE,OUT,RUST,binding,run,rust
 
@@ -105,9 +105,19 @@ def integrated():
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()
-    flags=" ".join(binding())
+    flags="\x1f".join(binding())
+    if sys.platform=="darwin":
+        # The unchanged paid_by_use test asks for GNU-style nm flags.
+        nm=shutil.which("llvm-nm")
+        if not nm:
+            nm=run("xcrun","--find","llvm-nm").strip()
+        tools=OUT/"bin"
+        tools.mkdir(exist_ok=True)
+        (tools/"nm").unlink(missing_ok=True)
+        (tools/"nm").symlink_to(nm)
+        os.environ["PATH"]=str(tools)+os.pathsep+os.environ["PATH"]
     env={**os.environ,"CARGO_NET_OFFLINE":"true","CARGO_TARGET_DIR":str(OUT/"cargo-k"),
-         "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
+         "CARGO_ENCODED_RUSTFLAGS":flags,"CARGO_ENCODED_RUSTDOCFLAGS":flags}
     results={}
     for package in ["exact-layout","exact-text-typeset"]:
         control=suite(RUST,package,{**os.environ,"CARGO_NET_OFFLINE":"true"},"stock")

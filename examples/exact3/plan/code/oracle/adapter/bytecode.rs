@@ -6,7 +6,7 @@ pub(crate) fn rows(p: &Plan) -> Vec<u32> {
             [
                 d.body.offset,
                 d.body.len,
-                d.owner.map_or(u32::MAX, |id| id.0),
+                crate::unsettled::index(d.owner),
                 d.unsettled as u32,
                 d.ty.0,
             ]
@@ -82,7 +82,8 @@ fn project(p: &Plan, data: &[u8], derive: Option<usize>) -> Option<PageProjectio
         &mut dst,
     )
     .unwrap();
-    ok.then_some(PageProjection {
+    assert!(ok <= 1, "invalid page projection reference");
+    (ok == 1).then_some(PageProjection {
         resource: dst[0] as _,
         field: dst[1] as _,
         item: TypesId(dst[2]),
@@ -125,7 +126,7 @@ pub fn page_query_key(
     let slots: Vec<_> = p
         .slots
         .iter()
-        .map(|s| s.owner.map_or(u32::MAX, |x| x.0))
+        .map(|s| crate::unsettled::index(s.owner))
         .collect();
     let args: Vec<_> = p
         .args

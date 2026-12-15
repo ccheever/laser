@@ -43,7 +43,7 @@ impl Doc {
                         max_request_bytes: cap(1),
                         max_response_bytes: cap(2),
                         max_bytes_out: cap(3),
-                        max_concurrent: cap(4).map(|x| x as u32),
+                        max_concurrent: cap(4).map(|x| u32::try_from(x).unwrap()),
                     },
                 )
             })
@@ -95,7 +95,10 @@ impl Doc {
             })
             .collect();
         AppGrantPolicy {
-            version: gr_integer(&self.j, &self.d, self.field(root, "version")).unwrap() as u32,
+            version: u32::try_from(
+                gr_integer(&self.j, &self.d, self.field(root, "version")).unwrap(),
+            )
+            .unwrap(),
             app,
             app_secret_presence,
             runner_entitlements,

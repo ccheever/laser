@@ -1,85 +1,107 @@
-// Translate K's validated catalog and constant names to the Rust type layout.
+// The host only enumerates, reads, frames replies and writes the two
+// K-generated source files. Each LIST response produces new K requests.
 include!("src/abi.rs");
 use std::{fs, path::Path};
-fn tree(dir: &Path, wire: &mut Vec<u8>) -> String {
-    let mut paths = vec![];
-    let mut work = vec![dir.to_path_buf()];
-    while let Some(p) = work.pop() {
-        if let Ok(entries) = fs::read_dir(p) {
-            for e in entries {
-                let f = e.unwrap().path();
-                if f.is_dir() {
-                    work.push(f)
-                } else {
-                    paths.push(f)
+fn tree(root: &Path) -> Vec<u8> {
+    let mut pending = vec![(2, String::new())];
+    let mut files = vec![];
+    while let Some((kind, rel)) = pending.pop() {
+        let path = root.join(&rel);
+        match kind {
+            1 => {
+                part(&mut files, rel.as_bytes());
+                part(&mut files, &fs::read(path).unwrap());
+            }
+            2 => {
+                let mut reply = vec![0];
+                match fs::read_dir(path) {
+                    Err(_) => reply[0] = 1,
+                    Ok(entries) => {
+                        for entry in entries {
+                            let Ok(entry) = entry else {
+                                reply[0] = 2;
+                                break;
+                            };
+                            reply.push(if entry.path().is_dir() { 2 } else { 1 });
+                            part(&mut reply, entry.file_name().as_encoded_bytes());
+                        }
+                    }
+                }
+                let next = run(25, &reply, rel.as_bytes()).expect("invalid directory reply");
+                let mut requests = next.as_slice();
+                while let Some((&tag, rest)) = requests.split_first() {
+                    requests = rest;
+                    pending.push((tag, text(&mut requests)));
                 }
             }
+            _ => unreachable!(),
         }
     }
-
-    let mut files = vec![];
-    for path in paths {
-        let rel = path.strip_prefix(dir).unwrap().to_str().unwrap();
-        part(&mut files, rel.as_bytes());
-        part(&mut files, &fs::read(&path).unwrap());
-    }
-    let packed = run(21, &files, &[]).unwrap();
-    part(wire, &packed);
-    let mut cursor = packed.as_slice();
-    let mut out = String::from("&[");
-    while !cursor.is_empty() {
-        let rel = text(&mut cursor);
-        let _bytes = take(&mut cursor);
-        let path = dir.join(&rel);
-        out += &format!("FixtureFile{{path:{rel:?},bytes:include_bytes!({path:?})}},");
-    }
-    out + "]"
+    run(21, &files, &[]).unwrap()
 }
+fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
+    let mut cap = 65536 + table.len() + payload.len();
+    loop {
+        let mut dst = vec![0; cap];
+        let result = k::dg_compile(
+            op,
+            table,
+            payload,
+            &mut vec![0; cap / 2],
+            &mut vec![0; cap],
+            &mut vec![0; cap],
+            &mut vec![0; cap],
+            &mut dst,
+        )
+        .unwrap();
+        if result == u64::MAX {
+            cap = cap.checked_mul(2).unwrap();
+            continue;
+        }
+        match result >> 32 {
+            0 => {
+                dst.truncate(result as usize);
+                return dst;
+            }
+            2 => panic!(
+                "tables/diagnostics.toml does not parse at byte {}",
+                result as u32
+            ),
+            _ => panic!("diagnostic build request {op} refused"),
+        }
+    }
+}
+
 fn main() {
+    println!("cargo:rerun-if-changed=tables/diagnostics.toml");
+    let table = fs::read("tables/diagnostics.toml").unwrap();
     let dest = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let fixtures = fs::canonicalize("fixtures").unwrap();
+    let fixtures = Path::new("fixtures");
+    println!("cargo:rerun-if-changed=fixtures");
     let mut inventory = vec![];
-    for item in fs::read_dir(&fixtures).unwrap() {
+    for item in fs::read_dir(fixtures).unwrap() {
         part(&mut inventory, item.unwrap().file_name().as_encoded_bytes());
     }
-    run(22, &inventory, &[]).expect("fixture list disagrees with table");
-    let data = run(16, &[], &[]).unwrap();
-    let mut meta = data.as_slice();
-    let budget = text(&mut meta);
+    build(&table, 22, &inventory);
+    let schedule = build(&table, 24, &[]);
+    let mut requests = schedule.as_slice();
     let mut wire = vec![];
-    let mut entries = vec![];
-    while !meta.is_empty() {
-        let [id, class, severity, title, layer, rule] = std::array::from_fn(|_| text(&mut meta));
-        let dir = fixtures.join(&id);
-        part(&mut wire, id.as_bytes());
-        let input = tree(&dir.join("input"), &mut wire);
-        let raw = dir.join("record.json");
-        part(&mut wire, &fs::read(&raw).unwrap());
-        let repaired = tree(&dir.join("repaired"), &mut wire);
-        entries.push((
-            id, class, severity, title, layer, rule, input, raw, repaired,
-        ));
+    while !requests.is_empty() {
+        part(&mut wire, take(&mut requests));
+        for _ in 0..3 {
+            let (&kind, rest) = requests.split_first().unwrap();
+            requests = rest;
+            let path = fixtures.join(text(&mut requests));
+            let reply = match kind {
+                1 => fs::read(path).unwrap(),
+                2 => tree(&path),
+                _ => unreachable!(),
+            };
+            part(&mut wire, &reply);
+        }
     }
-    let constants = string(15, &wire, &[]);
-    let mut ids = String::new();
-    let mut all = vec![];
-    let mut catalog =
-        format!("pub const ID_BUDGET:usize={budget};\npub static ENTRIES:&[Entry]=&[\n");
-    for (line, (id, class, severity, title, layer, rule, input, raw, repaired)) in
-        constants.lines().zip(entries)
-    {
-        let name = line
-            .strip_prefix("const DG_")
-            .unwrap()
-            .split(':')
-            .next()
-            .unwrap();
-        let variant = |s: &str| s[..1].to_ascii_uppercase() + &s[1..];
-        ids+=&format!("pub const {name}:Id=Id{{name:{id:?},class:Class::{},severity:Severity::{},title:{title:?}}};\n",variant(&class),variant(&severity));
-        all.push(name);
-        catalog+=&format!("Entry{{id:crate::ids::{name},layer:{layer:?},rule:{rule:?},input:{input},record:include_str!({raw:?}),repaired:{repaired}}},\n");
-    }
-    ids += &format!("pub const ALL:&[Id]=&[{}];", all.join(","));
+    let catalog = build(&table, 27, &wire);
+    let ids = build(&table, 26, &[]);
     fs::write(dest.join("ids.rs"), ids).unwrap();
-    fs::write(dest.join("catalog.rs"), catalog + "];").unwrap();
+    fs::write(dest.join("catalog.rs"), catalog).unwrap();
 }

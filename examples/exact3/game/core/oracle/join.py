@@ -13,7 +13,9 @@ with (g / 'GROUPS.tsv').open() as f:
     plan = list(csv.DictReader(f, delimiter='\t'))
 assert set(plan[0]) == {'group', 'paths', 'needs', 'ready', 'state'}
 sources = []
-checks = []
+checks = [row['group'] for row in plan if re.fullmatch('[a-z0-9_]+', row['group'])
+          and (g / row['group'] / 'check.sh').is_file()]
+(out / 'checks').write_text(''.join(f'{name}\n' for name in checks))
 assigned = {}
 groups = set()
 
@@ -29,6 +31,10 @@ def append(directory, names):
 
 
 append(g, (g / 'base/join').read_text().splitlines())
+# Only the integrated library needs this extension of the base prelude.
+# Delivery also lists the same paths for its standalone build.
+shared = (g / 'base/data.join').read_text().splitlines()
+append(g, shared)
 for entry in plan:
     group = entry['group']
     assert re.fullmatch('[a-z0-9_]+', group) and group not in groups
@@ -43,14 +49,14 @@ for entry in plan:
     directory = g / group
     if not directory.is_dir():
         continue
-    if (directory / 'check.sh').is_file():
-        checks.append(group)
     notes = directory / 'NOTES.md'
     if notes.exists() and '## For the lead' in notes.read_text():
         print('Read shared requests in', notes.relative_to(g))
     manifest = directory / 'join'
     if manifest.exists():
-        append(directory, [s.strip() for s in manifest.read_text().splitlines()])
+        local = [s.strip() for s in manifest.read_text().splitlines()]
+        assert len(local) == len(set(local)), manifest
+        append(directory, [name for name in local if f'{group}/{name}' not in shared])
     else:
         # A first commit can land before a group's manifest.
         names = [p.name for p in sorted(directory.glob('*.lsrk')) if 'test' not in p.stem]
@@ -63,7 +69,6 @@ rows = re.findall(r'^\| (\w+) \| `([^`]+\.rs)` \| (\w+) \| (\d+) \|$',
 assert len(rows) == len(assigned)
 assert {f'game/core/{p}': who for who, p, _, n in rows} == assigned
 assert all(files[f'game/core/{p}'] == int(n) for who, p, _, n in rows)
-(out / 'checks').write_text(''.join(f'{name}\n' for name in checks))
 (out / 'sources.json').write_text(json.dumps([str(p.relative_to(g)) for p in sources]))
 with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as locations:
     line = 1

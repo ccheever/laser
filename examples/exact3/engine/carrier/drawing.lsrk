@@ -52,3 +52,87 @@ fn ec_pixel(side, scale: f64) -> u32:
 @export_abi
 fn ec_alpha(a: u8) -> f64:
 	return u32_to_f64(as_u32(a))/255.0
+
+// Last declaration wins, as when collecting into the Rust map.
+// Arity stays u64 until compared with the decoded list count.
+@export_abi
+fn ec_roster(names: Slice[u8], ends: Slice[u32], surface: Slice[u8]) -> u32:
+	var hit=STYLE_BAD
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>names.len: return STYLE_BAD
+		if base_compare(a: names.tail(at).take(end-at), b: surface)==0: hit=i
+		at=end
+	return hit
+
+// ids[0] is the live handle count. The high result word requests
+// borrow, append, swap-remove, ignore, or grow. Low word is a slot.
+@export_abi
+fn ec_recorder(edit ids: Slice[u64], key: u64, retire: bool) -> u64:
+	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0x400000000
+	let n=as_u32(ids[0])
+	for i in 0..<n:
+		if ids[i+1]!=key: continue
+		if not retire: return as_u64(i)
+		ids[i+1]=ids[n]
+		ids[0]-=1
+		return 0x200000000+as_u64(i)
+	if retire: return 0x300000000
+	if n+1>=ids.len: return 0x400000000
+	ids[0]+=1
+	ids[n+1]=key
+	return 0x100000000+as_u64(n)
+
+// Reservation completions. A failed compare restarts from a new load.
+// A failed send owns one credit and must restore it exactly once.
+@export_abi
+fn ec_post(reserved, success: bool) -> u32:
+	if reserved:
+		if success: return 0
+		return 3
+	if success: return 2
+	return 1
+
+// Frame and environment follow the variable-length authored-name list.
+// Preserve all incoming float payloads except for the derived dimensions.
+@export_abi
+fn ec_frame(time, mounted: u64, cause: u32, width, height, scale: f64, rgba: Slice[u8], rtl,p3: bool, edit dst: Slice[u64]) -> u32:
+	if dst.len<15 or (rgba.len!=0 and rgba.len!=4): return 0
+	dst[0]=time
+	dst[1]=mounted
+	dst[2]=as_u64(cause)
+	dst[3]=f64_to_bits(width)
+	dst[4]=f64_to_bits(height)
+	dst[5]=as_u64(ec_pixel(side: width, scale:))
+	dst[6]=as_u64(ec_pixel(side: height, scale:))
+	dst[7]=f64_to_bits(scale)
+	dst[8]=0
+	var n: u32=9
+	if rgba.len==4:
+		dst[8]=1
+		for i in 0..<3:
+			dst[9+i]=as_u64(rgba[i])
+		dst[12]=f64_to_bits(ec_alpha(rgba[3]))
+		n=13
+	dst[n]=0
+	dst[n+1]=0
+	if rtl: dst[n]=1
+	if p3: dst[n+1]=1
+	return n+2
+
+// The host supplies the surface name, or the OS message for spawn.
+@export_abi
+fn ec_draw_message(code: u32, text: Slice[u8], expected: u64, actual: u32, edit dst: Slice[u8]) -> u32:
+	if code==257: return style_write(edit dst:, p: 0, s: b"draw arguments are not a list")
+	if code==0:
+		let q=style_write(edit dst:, p: 0, s: b"the drawing worker did not start: ")
+		return style_write(edit dst:, p: q, s: text)
+	var p=style_write(edit dst:, p: 0, s: text)
+	if code==5: return style_write(edit dst:, p:, s: b": drawer panicked")
+	if code==4: return style_write(edit dst:, p:, s: b": drawing executor stopped")
+	if code!=258: return STYLE_BAD
+	p=style_write(edit dst:, p:, s: b" expects ")
+	p=ec_digits(n: expected, edit dst:, p:)
+	p=style_write(edit dst:, p:, s: b" arguments, received ")
+	return ec_digits(n: as_u64(actual), edit dst:, p:)

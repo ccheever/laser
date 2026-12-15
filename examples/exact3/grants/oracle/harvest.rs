@@ -95,6 +95,16 @@ pub fn mapping(s: &str, real: &str) {
     msg("map", &spec, real, 0, Ok(labels(&mapped)));
 }
 pub fn origin(s: &str) {
+    if let Ok(o) = r::origin_of(s) {
+        let reply = format!("{}\0{}\0{}", o.scheme, o.host, o.port);
+        emit(
+            "executor",
+            s.as_bytes(),
+            reply.as_bytes(),
+            0,
+            format!("{}://{}:{}", o.scheme, o.host, o.port).as_bytes(),
+        );
+    }
     msg(
         "origin",
         s,
@@ -613,6 +623,52 @@ fn fixtures_and_seed() {
         "custom:path",
         "custom://EXAMPLE.com:123/x",
         "file:///path",
+        "file://localhost/path",
+        "file://user@host/path",
+        "file://host:8080/path",
+        "file://C:/test",
+        "file://D|/test",
+        "file://[::1]/",
+        "file://e..x/path",
+        "file://%6cocalhost/path",
+        "file://localhost./path",
+        "file://[",
+        "file://999/",
+        "custom://x..y:80",
+        "custom://x..y",
+        "custom://user@",
+        "custom://user@:1",
+        "OTHER://A",
+        "custom://invalid host",
+        r"custom://x\y:8",
+        "custom://:90",
+        "custom://[::1]",
+        "https://[::1]:x",
+        "https://bad host:x",
+        "https://x%00:80000",
+        "https://%2f:bad",
+        "https://a..b:bad",
+        "https://a..b:000",
+        "https://:x",
+        "https://x y",
+        "https://a^.test",
+        "https://x|y",
+        "https://a[b",
+        "https://z]",
+        "https://a<b",
+        "https://[a:1]:99999",
+        "http://[bad",
+        "http://[::1]bad:3",
+        "http://[::1]bad",
+        "https://%20",
+        "https://a%2fb",
+        "http://%00",
+        "https://@",
+        "https://x@a@b",
+        "https://a..b:42",
+        "http://x%3Ay",
+        "http://a%5B",
+        "https://%31%32%37.1",
         "custom://é.test:88/x",
         "custom://example.org",
         "file://server/name",
@@ -791,6 +847,8 @@ fn fixtures_and_seed() {
             json!({"kind":"?"}),
             json!({"kind":"scheme"}),
             json!({"kind":"scheme","scheme":"ftp"}),
+            json!({"kind":"scheme","scheme":"http"}),
+            json!({"kind":"scheme","scheme":""}),
             json!({"kind":"scheme","scheme":"wss:"}),
             json!({"kind":"localNetwork","loopback":null}),
             json!({"kind":"localNetwork","extra":1}),
@@ -872,6 +930,309 @@ fn fixtures_and_seed() {
                 .to_string(),
         );
     }
+    // Public constructors allow values outside the validated grant grammar.
+    // The metadata is serialized independently of the two reference answers.
+    for (version, key, extra) in [(1, "k", "one"), (7, "k\t\nx", "a,b"), (0, "", "")] {
+        let mut p = rp::AppGrantPolicy::empty();
+        p.version = version;
+        p.app_secret_presence.insert(
+            key.into(),
+            r::Presence {
+                policy: r::Policy::UserPresence,
+                optional: true,
+                words: vec![extra.into(), "a\tb".into()],
+            },
+        );
+        let left = json!({"version":version,"app":[],"count":0,"packages":{},"presence":{(key):[9,extra,"a\tb"]}});
+        let a = p.resolve(&rp::ModuleGraphInput::default()).unwrap();
+        p.app_secret_presence.get_mut(key).unwrap().optional = false;
+        let right = json!({"version":version,"app":[],"count":0,"packages":{},"presence":{(key):[1,extra,"a\tb"]}});
+        let b = p.resolve(&rp::ModuleGraphInput::default()).unwrap();
+        let mut result = Vec::new();
+        for v in [&a, &b] {
+            let record = rp::ApprovedDeployRecord::from_artifacts(b"", v);
+            result.extend(record.compile_policy_digest);
+            result.extend(record.resolved_policy_digest);
+        }
+        let diff = rp::diff_resolved(&a, &b);
+        assert_eq!(diff.narrowed.len(), 1);
+        result.extend([b'3', 254]);
+        result.extend(diff.narrowed[0].scope.as_bytes());
+        result.push(254);
+        result.extend(diff.narrowed[0].detail.as_bytes());
+        emit(
+            "typed",
+            left.to_string().as_bytes(),
+            right.to_string().as_bytes(),
+            diff.requires_human_approval() as u32,
+            &result,
+        );
+    }
+    for word in ["", "a,b", "x\0y", "α\tβ", "\n"] {
+        let g = r::Grant::NativeModule {
+            module: "mod".into(),
+            ops: Some([word.to_owned()].into()),
+        };
+        let set = r::GrantSet::none().with(g.clone());
+        for op in [word, "a", "x"] {
+            let allowed = set.permits(&r::Operation::NativeModule {
+                module: "mod".into(),
+                op: op.into(),
+            });
+            let text = format!("mod{:08x}{word}", word.len());
+            emit(
+                "rawop",
+                text.as_bytes(),
+                op.as_bytes(),
+                allowed as u32,
+                rp::canonical_grant_label(&g).as_bytes(),
+            );
+        }
+    }
+    for i in 0..5 {
+        let cap = |v: u8| {
+            let mut budget = rp::CarrierBudgetSpec::default();
+            let value = (v != 0).then_some(u64::from(v.saturating_sub(1)));
+            match i {
+                0 => budget.max_calls = value,
+                1 => budget.max_request_bytes = value,
+                2 => budget.max_response_bytes = value,
+                3 => budget.max_bytes_out = value,
+                _ => budget.max_concurrent = value.map(|v| v as u32),
+            }
+            budget
+        };
+        for x in 0..4 {
+            for y in 0..4 {
+                emit(
+                    "ceiling",
+                    &[x],
+                    &[y],
+                    i,
+                    &[cap(x).is_within_ceiling(&cap(y)) as u8],
+                );
+            }
+        }
+    }
+    for bits in 0..32 {
+        let mut d = rp::PolicyDiff::default();
+        for (i, section) in [
+            &mut d.added,
+            &mut d.widened,
+            &mut d.content_changed,
+            &mut d.narrowed,
+            &mut d.removed,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if bits & (1 << i) != 0 {
+                section.push(rp::DiffEntry {
+                    scope: String::new(),
+                    detail: String::new(),
+                });
+            }
+        }
+        emit(
+            "diffhas",
+            b"",
+            b"",
+            bits,
+            &[d.requires_human_approval() as u8, d.is_empty() as u8],
+        );
+    }
+    for (kind, names) in [
+        (0, vec!["", "b", "aa", "\0", ",x", "α"]),
+        (1, vec!["", "abc", "ftp", "http", "https", "ws", "zz"]),
+    ] {
+        for x in &names {
+            for y in &names {
+                let grant = |s: &str| {
+                    if kind == 0 {
+                        r::Grant::NativeModule {
+                            module: String::new(),
+                            ops: Some([s.to_owned()].into()),
+                        }
+                    } else {
+                        r::Grant::FetchScheme(s.to_owned())
+                    }
+                };
+                let set = r::GrantSet::none().with(grant(x)).with(grant(y));
+                let pos = if set.iter().count() == 1 {
+                    2
+                } else {
+                    set.iter().position(|g| g == &grant(y)).unwrap()
+                };
+                let payload = |s: &str| {
+                    if kind == 0 {
+                        format!("{:08x}{s}", s.len())
+                    } else {
+                        s.to_owned()
+                    }
+                };
+                emit(
+                    "position",
+                    payload(x).as_bytes(),
+                    payload(y).as_bytes(),
+                    kind,
+                    &[pos as u8],
+                );
+            }
+        }
+    }
+    for policy in r::Policy::ALL {
+        for optional in [false, true] {
+            for names in [
+                vec![],
+                vec![""],
+                vec![
+                    "",
+                    "🐝",
+                    "a,b",
+                    "x\0z",
+                    "ß",
+                    "a,b",
+                    " ",
+                    "apple.orWatch",
+                    "9",
+                ],
+            ] {
+                let p = r::Presence {
+                    policy,
+                    optional,
+                    words: names.iter().map(|s| s.to_string()).collect(),
+                };
+                let mut words = Vec::new();
+                for name in &names {
+                    words.extend(name.bytes());
+                    words.push(255);
+                }
+                for query in ["", "a,b", "missing", "x\0z", "9"] {
+                    let mut answer = vec![p.has(query) as u8];
+                    answer.extend(p.line_words().bytes());
+                    emit(
+                        "publicwords",
+                        &words,
+                        query.as_bytes(),
+                        (policy as u32 + 1) | ((optional as u32) << 3),
+                        &answer,
+                    );
+                }
+            }
+        }
+    }
+    // Capture the Rust panic as its own result. Only the integration
+    // adapter turns a K refusal back into a panic.
+    for (drive, names) in [
+        (b'C', vec!["a", "b"]),
+        (b'x', vec![]),
+        (255, vec!["/", "", "x/y", "\0"]),
+    ] {
+        let w = r::WindowsPath {
+            drive,
+            parts: names.iter().map(|n| n.to_string()).collect(),
+        };
+        let mut parts = vec![drive];
+        for name in &names {
+            parts.extend(name.bytes());
+            parts.push(255);
+        }
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        for n in
+            (0..=w.parts.len() + 1).chain([u32::MAX as usize, u32::MAX as usize + 1, usize::MAX])
+        {
+            let answer = std::panic::catch_unwind(|| w.prefix(n));
+            let mut z = vec![answer.is_ok() as u8];
+            if let Ok(text) = answer {
+                z.extend(text.bytes());
+            }
+            emit(
+                "prefix",
+                &parts,
+                &u64::try_from(n).unwrap().to_le_bytes(),
+                0,
+                &z,
+            );
+        }
+        std::panic::set_hook(hook);
+    }
+    for name in ["", "a/b", "pos\0t", "..", "😃", "/bin", "path:sh"] {
+        let target = r::process::SpawnTarget::Name(name.to_string());
+        for call in [name.to_string(), format!("path:{name}"), "path:sh".into()] {
+            yes("target", name, &call, 1, target.admits(&call));
+        }
+    }
+    for path in ["doc:/sandbox", "home:/", "app:/", "/", "C:/dir"] {
+        let target = r::process::SpawnTarget::Path(r::PathPrefix::new(path).unwrap());
+        for call in [path.to_string(), format!("{path}/tool"), "path:bin".into()] {
+            yes("target", path, &call, 0, target.admits(&call));
+        }
+    }
+    // Overlapping errors distinguish a wrong refusal from a correct one.
+    for n in [254, 255, 256] {
+        let leaf = "x".repeat(n);
+        for part in [
+            &leaf,
+            &format!("NUL.{leaf}"),
+            &format!("{leaf}."),
+            &format!("{leaf}?"),
+        ] {
+            component(part);
+            for path in [
+                format!("Z:/{part}/.."),
+                format!("Z:/../{part}"),
+                format!("?:/{part}"),
+            ] {
+                windows(&path, true);
+                windows(&path, false);
+            }
+        }
+    }
+    for item in [
+        "CON", "prn.TXT", "aux", "CLOCK$", "COM0", "LPT9", "COM¹", "LPT²", "COM³", "COM10",
+        "a\x7f", "a\u{9f}", "a\u{a0}", "a|", "a<", "a>", "a\"", "a*", "a\\", "a:", "a\0",
+    ] {
+        component(item);
+    }
+    for item in [
+        "process.spawn doc:/.. extra",
+        "process.spawn doc:/../",
+        "process.spawn path:../a",
+        "process.spawn path:.",
+        "process.spawn path:..",
+        "process.spawn path:\0",
+        "process.spawn home:/",
+        "secret.hold presence:? extra",
+        "secret.hold presence:?",
+        "secret.hold ?",
+        "env.read login:9",
+        "env.read login:_Z9",
+        "env.read login:-",
+    ] {
+        validate(item);
+        line(item);
+    }
+    for text in [
+        r#"{"version":0,"packages":0,"app":0,"limits":false}"#,
+        r#"{"version":1,"packages":0,"app":0,"limits":false}"#,
+        r#"{"version":1,"packages":0,"app":[],"limits":false}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"","bad":false}]}"#,
+        r#"{"version":1,"app":[{"cap":"net.fetch","target":4,"methods":false}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"?","presence":false}]}"#,
+        r#"{"version":1,"packages":{"x":{"grants":false,"injectGlobals":false,"allowImporters":false}}}"#,
+    ] {
+        policy(text);
+    }
+    for prefix in ["a", "1", "-"] {
+        for len in [999, 1000, 1001] {
+            origin(&format!("https://{prefix}{}.א", "a".repeat(len - 1)));
+        }
+    }
+    for middle in ["\u{200c}", "\u{200d}"] {
+        origin(&format!("https://ب{middle}َب.test"));
+        origin(&format!("https://क्{middle}क.test"));
+    }
     let mut seed = 3650401u32;
     for i in 0..64 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -904,11 +1265,40 @@ fn fixtures_and_seed() {
     g.packages.insert("helper".into(), "h".into());
     g.edges.insert("app".into(), ["sdk".into()].into());
     g.edges.insert("sdk".into(), ["helper".into()].into());
+    let mut with_empty = g.clone();
+    with_empty
+        .edges
+        .insert("helper".to_owned(), Default::default());
+    for doc in [
+        r#"{"version":1,"app":[{"cap":"device.camera","target":"z"},{"cap":"device.camera","target":"a"},{"cap":"runtime.demo","target":"b"}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"beta","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"alpha","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"token","presence":{"policy":"user-presence"}}]}"#,
+    ] {
+        let policy = AppGrantPolicy::parse_json(doc).unwrap();
+        let _ = policy.resolve(&with_empty);
+    }
     let empty = AppGrantPolicy::parse_json(r#"{"version":1}"#)
         .unwrap()
         .resolve(&g)
         .unwrap();
     let doc = r#"{"version":1,"app":[{"cap":"fs.read","path":"/a"},{"cap":"device.camera","target":"photo"}],"packages":{"sdk":{"injectGlobals":["WebSocket"],"grants":[{"cap":"fs.read","path":"/a/b"}]}}}"#;
+    let mut prior = empty.clone();
+    for src in [
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"device-credential"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"biometry-any"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"b","presence":{"policy":"user-presence"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"X"}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"Y"}]}"#,
+    ] {
+        let next = AppGrantPolicy::parse_json(src)
+            .unwrap()
+            .resolve(&g)
+            .unwrap();
+        let _ = diff_resolved(&prior, &next);
+        let _ = diff_resolved(&next, &prior);
+        prior = next;
+    }
     let rich = AppGrantPolicy::parse_json(doc).unwrap();
     let resolved = rich.resolve(&g).unwrap();
     let _ = diff_resolved(&empty, &resolved);

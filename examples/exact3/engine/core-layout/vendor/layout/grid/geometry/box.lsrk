@@ -1,0 +1,239 @@
+// The caller owns the La table slots in GdBoxGeometry. Prepare the scalar
+// fields in a draft and install only on success. Stretch replies are already
+// border sizes. Other resolved lengths are in the authored sizing box.
+fn gd_box_slots(writing, padding, border, ratio, available_inline, available_block: u32) -> GdBoxGeometry:
+	return GdBoxGeometry(writing:, padding:, border:, start_inline: 0, start_block: 0, edges_inline: 0, edges_block: 0, basis_inline: 0, basis_block: 0, has_basis: 0, definite_block: 0, ratio_minimum: 0, has_ratio: 0, ratio:, ignore_own_size: 0, ratio_edges_inline: 0, ratio_edges_block: 0, min_inline: 0, max_inline: LU_MAX, min_block: 0, max_block: LU_MAX, available_inline:, available_block:, env: 0, align_inline: 0, align_block: 0)
+
+fn gd_box_inner(raw, edges: i32) -> i32:
+	return gd_larger(a: 0, b: lu_sub(a: raw, b: edges))
+
+fn gd_inner_value(authored: LaLengthValue, reply: LaResolvedLength, sizing: u32, edges, gutter: i32) -> LaResolvedLength:
+	if not reply.ok or not reply.value.present: return reply
+	if gd_stretch(authored): return gd_some(gd_box_inner(raw: reply.value.raw, edges:))
+	let outer=gd_specified_border_size(sizing:, length: reply.value.raw, edges:, gutter:)
+	return gd_some(lu_sub(a: outer, b: edges))
+
+record GdAxisResult:
+	ok: bool
+	diagnostic: u32
+	minimum: i32
+	maximum: i32
+	basis: LaOptionalUnit
+	definite: bool
+
+fn gd_box_axis(preferred, minimum, maximum: LaLengthValue, pref_reply, min_reply, max_reply: LaResolvedLength, sizing: u32, edges, gutter: i32, fixed: LaFixed, ignore_size, ignore_bounds: bool) -> GdAxisResult:
+	var result=GdAxisResult(ok: false, diagnostic: 0, minimum: 0, maximum: LU_MAX, basis: LaOptionalUnit(present: false, raw: 0), definite: false)
+	if not ignore_size and not ignore_bounds:
+		let low=gd_inner_value(authored: minimum, reply: min_reply, sizing:, edges:, gutter:)
+		if not low.ok:
+			result.diagnostic=low.diagnostic
+			return result
+		if low.value.present: result.minimum=low.value.raw
+		let high=gd_inner_value(authored: maximum, reply: max_reply, sizing:, edges:, gutter:)
+		if not high.ok:
+			result.diagnostic=high.diagnostic
+			return result
+		if high.value.present: result.maximum=gd_larger(a: high.value.raw, b: result.minimum)
+	var basis=LaOptionalUnit(present: false, raw: 0)
+	if fixed.present:
+		basis=LaOptionalUnit(present: true, raw: gd_box_inner(raw: fixed.raw, edges:))
+		result.definite=fixed.definite
+	else:
+		if not ignore_size:
+			let own=gd_inner_value(authored: preferred, reply: pref_reply, sizing:, edges:, gutter:)
+			if not own.ok:
+				result.diagnostic=own.diagnostic
+				return result
+			basis=own.value
+			result.definite=basis.present
+	if basis.present: basis.raw=gd_clamp_unit(value: basis.raw, low: result.minimum, high: result.maximum)
+	result.basis=basis
+	result.ok=true
+	return result
+
+fn gd_box_geometry_clamp(geom: GdBoxGeometry, axis: u32, value: i32) -> i32:
+	if axis==0: return gd_clamp_unit(value:, low: geom.min_inline, high: geom.max_inline)
+	return gd_clamp_unit(value:, low: geom.min_block, high: geom.max_block)
+
+fn gd_box_geometry_transfer(geom: GdBoxGeometry, writing: LaWriting, ratio: LaAspectRatio, to_axis: u32, source: i32) -> LaOptionalUnit:
+	facets fuel
+	if geom.has_ratio==0: return LaOptionalUnit(present: false, raw: 0)
+	var before=geom.ratio_edges_block
+	var after=geom.ratio_edges_inline
+	if to_axis==1:
+		before=geom.ratio_edges_inline
+		after=geom.ratio_edges_block
+	let size=lu_add(a: source, b: before)
+	let width=(to_axis==0)==(writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)
+	let raw=la_aspect_ratio_transfer(ratio:, raw: size, to_width: width)
+	return LaOptionalUnit(present: true, raw: lu_sub(a: raw, b: after))
+
+fn gd_box_geometry_set_ratio_size(edit geom: GdBoxGeometry, writing: LaWriting, ratio: LaAspectRatio, to_axis: u32, source: i32, minimum: LaLengthValue, overflow: u32) -> void:
+	facets fuel
+	if ((as_u32(geom.ignore_own_size)>>to_axis)&1)!=0: return
+	let result=gd_box_geometry_transfer(geom:, writing:, ratio:, to_axis:, source:)
+	if not result.present: return
+	let raw=gd_box_geometry_clamp(geom:, axis: to_axis, value: result.raw)
+	if to_axis==0:
+		geom.basis_inline=raw
+	else:
+		geom.basis_block=raw
+	let mask=as_u32(1)<<to_axis
+	geom.has_basis=as_u8(as_u32(geom.has_basis)|mask)
+	var flags=as_u32(geom.ratio_minimum)&(3-mask)
+	if minimum.tag==LA_LENGTH_VALUE_AUTO and (overflow==LA_OVERFLOW_VISIBLE or overflow==LA_OVERFLOW_CLIP): flags=flags|mask
+	geom.ratio_minimum=as_u8(flags)
+
+fn gd_axis_start(writing: LaWriting, padding, border: LaLayoutSides, axis: u32) -> LaUnitPair:
+	let p=gd_logical_sides(writing:, s: padding, axis:)
+	let b=gd_logical_sides(writing:, s: border, axis:)
+	let start=lu_add(a: p.first, b: b.first)
+	let edges=lu_add(a: lu_add(a: start, b: p.second), b: b.second)
+	return LaUnitPair(first: start, second: edges)
+
+// The two published diagnostic tables order saturation and division
+// differently. Match names at the boundary instead of subtracting one.
+fn gd_unit_error(code: u32) -> u32:
+	if code==LU_NAN_INPUT: return LA_UNIT_DIAGNOSTIC_NAN_INPUT
+	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED
+	if code==LU_EMPTY_DENOMINATOR: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+	if code==LU_FACTOR_CLAMPED: return LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED
+	return LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE
+
+fn gd_error(diagnostic: u32) -> LaResolvedLength:
+	return LaResolvedLength(ok: false, diagnostic:, value: LaOptionalUnit(present: false, raw: 0))
+
+// Local resolver until layout/api/lengths exports la_resolve_length.
+// The caller supplies only Calc replies from the owning calculation table.
+fn gd_resolve_value(value: LaLengthValue, basis: LaOptionalUnit, calc: LaResolvedLength) -> LaResolvedLength:
+	facets fuel
+	if value.tag==LA_LENGTH_VALUE_AUTO or gd_intrinsic(value) or gd_stretch(value): return gd_none()
+	if value.tag==LA_LENGTH_VALUE_KEYWORD: return gd_error(LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE)
+	if value.tag==LA_LENGTH_VALUE_CALC: return calc
+	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+		if not basis.present: return gd_none()
+		return gd_some(la_authored_percentage_against(p: value.percent, basis: basis.raw))
+	var px=f32_to_f64(f32_from_bits(value.word))
+	if value.tag==LA_LENGTH_VALUE_PERCENT:
+		if (value.word&0x7fffffff)>=0x7f800000: return gd_error(LA_UNIT_DIAGNOSTIC_NAN_INPUT)
+		if not basis.present: return gd_none()
+		px=lu_percent(basis: basis.raw, fraction: f32_from_bits(value.word))
+	let result=lu_saturating(px:, mode: LU_TRUNC)
+	if result.diagnostic!=0: return gd_error(gd_unit_error(result.diagnostic))
+	return gd_some(result.raw)
+
+fn gd_resolve_box_value(value: LaLengthValue, basis: LaOptionalUnit, calc: LaResolvedLength, writing: LaWriting, axis: u32, edges: i32, margins: LaLayoutSides, margin_status: LaResolvedLength) -> LaResolvedLength:
+	facets fuel
+	if not gd_stretch(value): return gd_resolve_value(value:, basis:, calc:)
+	if not basis.present: return gd_none()
+	if not margin_status.ok: return margin_status
+	// Stretch subtracts logical sides in the mode's order, independent of RTL.
+	var mode=writing.mode
+	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR
+	let sides=gd_logical_sides(writing: LaWriting(mode:, direction: 0), s: margins, axis:)
+	let size=lu_sub(a: lu_sub(a: basis.raw, b: sides.first), b: sides.second)
+	return gd_some(gd_larger(a: size, b: edges))
+
+fn gd_box_resolve_axis(preferred, minimum, maximum: LaLengthValue, pref_calc, min_calc, max_calc: LaResolvedLength, writing: LaWriting, axis, sizing: u32, edges, gutter: i32, basis: LaOptionalUnit, fixed: LaFixed, ignore_size, ignore_bounds: bool, margins: LaLayoutSides, margin_status: LaResolvedLength) -> GdAxisResult:
+	facets fuel
+	let min_reply=gd_resolve_box_value(value: minimum, basis:, calc: min_calc, writing:, axis:, edges:, margins:, margin_status:)
+	let max_reply=gd_resolve_box_value(value: maximum, basis:, calc: max_calc, writing:, axis:, edges:, margins:, margin_status:)
+	let pref_reply=gd_resolve_box_value(value: preferred, basis:, calc: pref_calc, writing:, axis:, edges:, margins:, margin_status:)
+	return gd_box_axis(preferred:, minimum:, maximum:, pref_reply:, min_reply:, max_reply:, sizing:, edges:, gutter:, fixed:, ignore_size:, ignore_bounds:)
+
+fn gd_box_intrinsic_space(edit space: LaConstraintSpace, input: LaIntrinsicInput) -> void:
+	let max_content=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	space.available=LaOffer(first: max_content, second: max_content)
+	space.percent_basis=input.percent_basis
+	space.writing=input.writing
+	space.fixed_inline=LaFixed(present: false, raw: 0, definite: false)
+	space.fixed_block=LaFixed(present: input.definite_block.present, raw: input.definite_block.raw, definite: true)
+	space.ignore_own_size=LaAxes(x: true, y: false)
+	space.ignore_own_bounds=LaAxes(x: input.ignore_inline_bounds, y: false)
+	space.env=input.env
+
+fn gd_ratio_edges(sizing: u32, content_box: bool, edges, gutter: i32) -> i32:
+	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges
+	return gutter
+
+fn gd_box_apply_basis(edit geom: GdBoxGeometry, edit offer: LaOffer, writing: LaWriting, ratio: LaAspectRatio, display: u32, preferred: LaLengthValue, minimum: LaLengthPair, max_inline: LaLengthValue, overflow: LaIndexPair, ignore_bounds, fixed_inline, definite_inline: bool) -> void:
+	facets fuel
+	let ignore_i=(as_u32(geom.ignore_own_size)&1)!=0
+	let ignore_b=(as_u32(geom.ignore_own_size)&2)!=0
+	let size_keyword=not ignore_i and gd_intrinsic(preferred)
+	let bound_keyword=not ignore_bounds and (gd_intrinsic(minimum.first) or gd_intrinsic(max_inline))
+	var definite=definite_inline
+	if not ignore_i and (as_u32(geom.has_basis)&1)==0 and not size_keyword and not bound_keyword:
+		if (as_u32(geom.has_basis)&2)!=0:
+			let height=geom.basis_block
+			let _=gd_box_geometry_set_ratio_size(edit geom:, writing:, ratio:, to_axis: 0, source: height, minimum: minimum.first, overflow: overflow.first)
+		if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+			var width=gd_box_inner(raw: offer.first.raw, edges: geom.edges_inline)
+			let low=gd_box_geometry_transfer(geom:, writing:, ratio:, to_axis: 0, source: geom.min_block)
+			if low.present: width=gd_larger(a: width, b: low.raw)
+			if geom.max_block!=LU_MAX:
+				let high=gd_box_geometry_transfer(geom:, writing:, ratio:, to_axis: 0, source: geom.max_block)
+				if high.present: width=gd_smaller(a: width, b: high.raw)
+			geom.basis_inline=gd_box_geometry_clamp(geom:, axis: 0, value: width)
+			geom.has_basis=as_u8(as_u32(geom.has_basis)|1)
+			definite=true
+	else:
+		if bound_keyword and not fixed_inline:
+			geom.has_basis=as_u8(as_u32(geom.has_basis)&2)
+			geom.basis_inline=0
+	if not fixed_inline and size_keyword:
+		if preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT: offer.first=LaAvailable(tag: LA_AVAILABLE_MIN_CONTENT, raw: 0)
+		if preferred.word==LA_SIZE_KEYWORD_MAX_CONTENT: offer.first=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	if not ignore_b and (as_u32(geom.has_basis)&2)==0 and (as_u32(geom.has_basis)&1)!=0:
+		let width=geom.basis_inline
+		let _=gd_box_geometry_set_ratio_size(edit geom:, writing:, ratio:, to_axis: 1, source: width, minimum: minimum.second, overflow: overflow.second)
+		geom.definite_block=0
+		if definite and (as_u32(geom.has_basis)&2)!=0: geom.definite_block=1
+
+fn gd_box_geometry_new(edit geom: GdBoxGeometry, edit available: LaOffer, space: LaConstraintSpace, display, sizing, justify, align: u32, size, minimum, maximum: LaLengthPair, style_writing: LaWriting, overflow: LaIndexPair, padding, border, gutter, margins: LaLayoutSides, margin_status: LaResolvedLength, has_ratio: bool, ratio: LaAspectRatio, content_box: bool, pref_i, min_i, max_i, pref_b, min_b, max_b: LaResolvedLength) -> LaResolvedLength:
+	facets fuel
+	let i=gd_axis_start(writing: space.writing, padding:, border:, axis: 0)
+	let b=gd_axis_start(writing: space.writing, padding:, border:, axis: 1)
+	let gi=gd_gutter_extent(writing: style_writing, overflow:, gutter:, axis: 0)
+	let gb=gd_gutter_extent(writing: style_writing, overflow:, gutter:, axis: 1)
+	let x=gd_box_resolve_axis(preferred: size.first, minimum: minimum.first, maximum: maximum.first, pref_calc: pref_i, min_calc: min_i, max_calc: max_i, writing: style_writing, axis: 0, sizing:, edges: i.second, gutter: gi, basis: space.percent_basis.first, fixed: space.fixed_inline, ignore_size: space.ignore_own_size.x, ignore_bounds: space.ignore_own_bounds.x, margins:, margin_status:)
+	if not x.ok: return gd_error(x.diagnostic)
+	let y=gd_box_resolve_axis(preferred: size.second, minimum: minimum.second, maximum: maximum.second, pref_calc: pref_b, min_calc: min_b, max_calc: max_b, writing: style_writing, axis: 1, sizing:, edges: b.second, gutter: gb, basis: space.percent_basis.second, fixed: space.fixed_block, ignore_size: space.ignore_own_size.y, ignore_bounds: space.ignore_own_bounds.y, margins:, margin_status:)
+	if not y.ok: return gd_error(y.diagnostic)
+	let preferred=la_aspect_ratio_preferred(present: has_ratio, value: ratio)
+	if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+	var draft=gd_box_slots(writing: geom.writing, padding: geom.padding, border: geom.border, ratio: geom.ratio, available_inline: geom.available_inline, available_block: geom.available_block)
+	draft.start_inline=i.first
+	draft.start_block=b.first
+	draft.edges_inline=i.second
+	draft.edges_block=b.second
+	draft.basis_inline=x.basis.raw
+	draft.basis_block=y.basis.raw
+	if x.basis.present: draft.has_basis=1
+	if y.basis.present: draft.has_basis=as_u8(as_u32(draft.has_basis)|2)
+	if y.definite: draft.definite_block=1
+	if preferred.present: draft.has_ratio=1
+	if space.ignore_own_size.x: draft.ignore_own_size=1
+	if space.ignore_own_size.y: draft.ignore_own_size=as_u8(as_u32(draft.ignore_own_size)|2)
+	draft.ratio_edges_inline=gd_ratio_edges(sizing:, content_box:, edges: i.second, gutter: gi)
+	draft.ratio_edges_block=gd_ratio_edges(sizing:, content_box:, edges: b.second, gutter: gb)
+	draft.min_inline=x.minimum
+	draft.max_inline=x.maximum
+	draft.min_block=y.minimum
+	draft.max_block=y.maximum
+	draft.env=space.env
+	draft.align_inline=gd_justify_content(justify)
+	draft.align_block=gd_align_content(align)
+	var offer=space.available
+	let _=gd_box_apply_basis(edit geom: draft, edit offer:, writing: space.writing, ratio:, display:, preferred: size.first, minimum:, max_inline: maximum.first, overflow:, ignore_bounds: space.ignore_own_bounds.x, fixed_inline: space.fixed_inline.present, definite_inline: x.definite)
+	geom=draft
+	available=offer
+	return gd_none()
+
+fn gd_default_space(writing: LaWriting, env: u64) -> LaConstraintSpace:
+	let missing=LaOptionalUnit(present: false, raw: 0)
+	let no_id=LaOptionalId(present: false, id: 0)
+	let fixed=LaFixed(present: false, raw: 0, definite: false)
+	let flags=LaAxes(x: false, y: false)
+	let max_content=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	return LaConstraintSpace(available: LaOffer(first: max_content, second: max_content), fixed_inline: fixed, fixed_block: fixed, percent_basis: LaBasis(first: missing, second: missing), ignore_own_size: flags, ignore_own_bounds: flags, layout_root: false, new_formatting_context: false, margin_strut: LaMarginStrut(positive: 0, negative: 0), has_bfc_offset: false, bfc_offset: LaLayoutPoint(x: 0, y: 0), clearance_floor: missing, exclusions: no_id, has_fragmentainer: false, fragmentainer: LaFragmentainer(available_block: 0, break_rules: 0), incoming_break: no_id, writing:, env:)

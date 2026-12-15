@@ -1,0 +1,37 @@
+// Wire ordinals for the pinned roster. Exhaustively checked against every
+// schema entry at build time, including None for non-binary instructions.
+fn plan_bytecode_stdlib_list_stepped(f: u8) -> bool:
+	facets no_gc
+	return f==22 or f==28 or f==36 or f==39 or f==40 or f==41 or f==54 or f==57 or f==58
+
+fn plan_bytecode_stdlib_checks_string_extent(f: u8) -> bool:
+	facets no_gc
+	return f==20 or f==21 or f==25 or f==37 or f==38 or f==56 or f==62
+
+fn plan_bytecode_stdlib_returns_option(f: u8) -> bool:
+	facets no_gc
+	return f==24 or f==33 or f==42 or f==45 or f==48
+
+// First ASCII byte low, zero means no operator.
+fn plan_bytecode_js_binary_operator(op: u8) -> u32:
+	facets no_gc
+	if op==15 or op==28: return 43
+	if op==16: return 45
+	if op==17: return 42
+	if op==18: return 47
+	if op==19: return 37
+	if op==23: return 60
+	if op==24: return 15676
+	if op==25: return 62
+	if op==26: return 15678
+	return 0
+
+@export_abi
+pub fn plan_code_flags(f: u8) -> u32:
+	facets no_gc
+	certify no_alloc
+	var flags: u32=0
+	if plan_bytecode_stdlib_list_stepped(f): flags+=1
+	if plan_bytecode_stdlib_checks_string_extent(f): flags+=2
+	if plan_bytecode_stdlib_returns_option(f): flags+=4
+	return flags

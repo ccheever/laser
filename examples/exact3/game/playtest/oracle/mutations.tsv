@@ -87,8 +87,8 @@ actions	if s[p]==1 and (player>255	if s[p]==0 and (player>255
 filter	if p==src.len or n==cap	if p==src.len or n>cap
 filter	if matched and (not overlay	if true and (not overlay
 filter	(src[q]&8)!=0	(src[q]&8)==0
-delta	if old!=0: dst[n]=i|0x40000000	if old==0: dst[n]=i|0x40000000
-delta	dst[n]=i|0x80000000	dst[n]=i|0x40000000
+delta	if old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)	if old==0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)
+delta	dst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)	dst[n]=(as_u64(p)<<32)|as_u64(i|0x40000000)
 read	if neg: n=0-%raw	if neg: n=raw
 read	tail==half and (mant&1)!=0	tail==half and (mant&1)==0
 read	tag!=2 or (raw>>63)!=0	tag!=2
@@ -124,3 +124,43 @@ mask	if (mask&6)!=0: requests=	if (mask&2)!=0: requests=
 mask	return (mask&part)==part	return (mask&part)!=part
 pixel	return x<w and y<h	return x<=w and y<h
 pixel	if rows.at(slot*4+1)==0	if rows.at(slot*4+1)!=0
+frames	if op==10: dst[0]=rhs	if op==5: dst[0]=rhs
+frames	if op==15: dst[1]=as_u64	if op==14: dst[1]=as_u64
+frames	if x==a.len and y==b.len: return false	if x==a.len or y==b.len: return false
+search	if s.request==5 and a!=b:	if s.request==5 and a==b:
+search	q.low=mid+1	q.low=q.high
+diagnostic	unexpected byte at offset $	unexpected byte at offset 0
+diagnostic	bad integer '#'	bad float '#'
+diagnostic	trailing characters after JSON	trailing character after JSON
+names	init_failed budget_exceeded	init_failed over_limit
+names	parse validate execute	parse execute validate
+request	if phase==0: dst[0]=17	if phase!=0: dst[0]=17
+request	fallback: 1280	fallback: 1281
+request	fallback: 24,edit dst:	fallback: 25,edit dst:
+request	fallback: 0x42700000	fallback: 0x42c80000
+invalid	if dst[2]>255: dst[0]=15	if dst[2]>256: dst[0]=15
+invalid	if kind==0: dst[0]=16	if kind==0: dst[0]=17
+invalid	if required: dst[0]=base|10	if required: dst[0]=base|11
+reply	saved_at	save_at
+reply	drive_hex	drive_hxx
+reply	canceled_pointers	released_pointers
+reply	released_actions	released_holds
+reply	\"results\":[	\"result\":[
+protocol	size<=PT_MAX_JSON_LINE_BYTES	size<PT_MAX_JSON_LINE_BYTES
+protocol	return value!=0	return value==0
+protocol	pin[1]=count	pin[1]=tick
+protocol	if paused or pin.len<2	if pin.len<2
+protocol	if changed: flags=flags|4	if not changed: flags=flags|4
+protocol	((as_u64(index)+1)<<32)	(as_u64(index)<<32)
+protocol	if failed: return 3	if failed: return 2
+protocol	if unique: return 4	if unique: return 5
+protocol	if not captured: return 1	if not captured: return 2
+protocol	if pending and enqueue<=step	if pending and enqueue<step
+protocol	if advanced: return 3	if advanced: return 4
+protocol	if installed==tick+1	if installed==tick
+protocol	if reset: return 1	if reset: return 2
+protocol	if occluded: return 2	if occluded: return 3
+protocol	state_bytes<=1800-input_bytes	state_bytes<1800-input_bytes
+protocol	if loaded and before==after	if loaded and before!=after
+protocol	if phase==1: return 6	if phase==1: return 7
+delta	if not pt_retain(tick:,data: now	if not pt_retain(tick: 0,data: now

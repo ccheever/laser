@@ -12,6 +12,13 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==18:
+		let u=f32_from_bits(src[0])
+		let v=f32_from_bits(src[1])
+		let sign=f32_from_bits(src[2])
+		dst[0]=f32_to_bits(gp_ramp(a: u,b: v,pixel: 0))
+		dst[1]=f32_to_bits(gp_partial(sign:,u:,v:,x: 0))
+		size=2
 	if mode==16:
 		var keys: FixedArray[u32,16]=fixed_new()
 		var pt: FixedArray[u32,2]=fixed_new()

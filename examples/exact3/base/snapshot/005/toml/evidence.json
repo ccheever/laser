@@ -1,0 +1,123 @@
+{
+  "toml": "1.2.3+spec-1.1.0",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "sources": {
+    "vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/base/number.lsrk": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+    "position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "reader.lsrk": "533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/reader.lsrk --target=native64 --lean --json",
+      "$LASER verify $WORK/reader.lsrk --target=wasm32 --lean --json",
+      "$LASER build $WORK/reader.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libreader.a",
+      "$LASER build $WORK/reader.lsrk --target=wasm32 --lean --release -o $WORK/reader.wasm"
+    ],
+    "native64": {
+      "approved": 569,
+      "residual": 340
+    },
+    "wasm32": {
+      "approved": 569,
+      "residual": 340
+    },
+    "no_alloc": 3
+  },
+  "rung2": {
+    "commands": [
+      "cargo metadata --format-version 1 --offline --locked --manifest-path oracle/Cargo.toml",
+      "cargo build --release --bin vectors --offline --locked --manifest-path oracle/Cargo.toml",
+      "$BIN/vectors",
+      "$LASER test $WORK/imports/consumer.lsrk --json",
+      "$LASER test $WORK/replay.lsrk --json",
+      "$LASER build $WORK/replay.lsrk --target=wasm32 --lean --release -o $WORK/replay.wasm",
+      "node oracle/wasm.js $WORK/replay.wasm",
+      "cargo rustc --release --bin compare --offline --locked --manifest-path oracle/Cargo.toml -- -Lnative=$WORK -lstatic=reader",
+      "$BIN/compare 1000000",
+      "$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)"
+    ],
+    "suite": "toml-test-data 2.14.1",
+    "documents": 1234,
+    "positions": 11,
+    "fixtures": 783,
+    "boundaries": 67,
+    "fixture_edits": 128,
+    "seeded": 256,
+    "vectors_sha256": "52d6902204cbff3fbf52ecf531809dea96492240476a9a3d1abcab5873cdd6eb",
+    "imports": 1,
+    "tests": 188,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 188,
+    "native": [
+      "cases 783 valid 275 mismatch 0",
+      "cases 67 valid 27 mismatch 0",
+      "cases 1000000 valid 138706 mismatch 0",
+      "cases 500000 valid 107218 mismatch 0"
+    ],
+    "mutations": {
+      "position": 2,
+      "column": 1,
+      "utf8": 10,
+      "capacity": 1,
+      "key-match": 119,
+      "bare-key": 74,
+      "bom": 2,
+      "comment": 4,
+      "crlf": 10,
+      "quote-run": 8,
+      "leading-newline": 15,
+      "escape": 1,
+      "unicode": 3,
+      "surrogate": 4,
+      "continuation": 7,
+      "dotted": 17,
+      "implicit": 17,
+      "redefinition": 8,
+      "duplicate": 15,
+      "array-depth": 2,
+      "key-depth": 1,
+      "array-order": 73,
+      "inline": 52,
+      "span": 102,
+      "boolean": 28,
+      "binary": 5,
+      "octal": 8,
+      "hex": 10,
+      "signed-limit": 2,
+      "underscore": 5,
+      "float": 20,
+      "inf": 5,
+      "nan": 5,
+      "leap": 5,
+      "second": 1,
+      "offset": 9,
+      "fraction": 6
+    }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast"
+    ],
+    "toml_units": 8,
+    "toml_doctests": 9,
+    "piece_units": 1,
+    "piece_tests": 5,
+    "hooks": [
+      "DeTable::parse",
+      "translate_position"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "published_sha256": {
+    "position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "reader.lsrk": "533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702"
+  }
+}

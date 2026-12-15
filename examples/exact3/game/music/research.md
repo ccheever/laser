@@ -69,3 +69,13 @@ trial used the Xcode toolchain executable directly and printed
 `fatal error: 'string.h' file not found`. Capturing clang from PATH
 before adding the shim fixed SDK discovery. All 30 integrated tests
 passed again. The standalone build passed without the Rust tree variable.
+
+## Compiler update 2
+
+On 378c10b8 and Rust 1.100.1, the clean run from a separate checkout
+again passed 16 parity checks and 14 Wasm checks. It rejected all 11
+mutations. The integrated suites passed 4 music and 26 audio-player
+cases. Native Lean approval stayed at 422 of 499 and Wasm at 455 of
+536. The driver now uses the system archiver. Explicit encoder credit
+and the boundary tests stay in place. No music case was listed in the
+coordinator's silent-findings report.

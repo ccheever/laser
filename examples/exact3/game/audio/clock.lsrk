@@ -65,6 +65,8 @@ pub fn ga_room(buses, commands, ticks, frames: u32, edit sizes: Slice[u64]) -> u
 	if entries>(GA_MAX>>2): return 0
 	sizes[4]=entries<<2
 	sizes[5]=(as_u64(commands)+256)*20
+	for i in 0..<6:
+		if sizes[i]>4294967295: return 0
 	sizes[6]=as_u64(commands)+256
 	sizes[7]=as_u64(buses)
 	sizes[8]=as_u64(ticks)
@@ -80,6 +82,8 @@ fn ga_reset_listener(edit m: Slice[u64]) -> unit:
 pub fn ga_mixer(edit m: Slice[u64], buses, bank: Slice[u64], rate, seed: u32, plain: bool, edit err: Slice[u64]) -> u32:
 	let ga_nil: f32=0.0
 	let ga_one: f32=1.0
+	if m.len<GA_BUS or err.len<1 or buses.len%GA_ROW!=0 or bank.len%GA_ROW!=0: return 8
+	if buses.len/GA_ROW>(m.len-GA_BUS)/GA_STRIDE: return 8
 	let ns=bank.len/GA_ROW
 	if plain:
 		for i in 0..<ns:

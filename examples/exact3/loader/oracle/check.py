@@ -1,3 +1,4 @@
+from join import join
 from pathlib import Path
 import re, json, os, platform, subprocess, sys, hashlib
 d, rust = Path(os.environ["TMPDIR"]), Path(os.environ["RUST_TREE"])
@@ -17,10 +18,10 @@ def build_rs(name, *flags):
         "-L",f"dependency={target}/release/deps",*(f"-Ldependency={p}" for p in target.glob("release/build/*/*/out")),*flags,"-o",d/name,cwd=rust)
 def library(name, paths):
     src=d/f"{name}.lsrk"
-    src.write_text("\n".join(Path(x).read_text() for x in paths))
+    src.write_text(join(paths))
     if name=="launch": src.write_text(src.read_text().expandtabs(2))
     source=src.read_text()
-    missing=set(re.findall(r"\b((?:loc_|rt|num_|loader_|base_|ea_|model_|plan_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
+    missing=set(re.findall(r"\b((?:route_|loc_|rt|num_|loader_|base_|ea_|model_|plan_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
     assert not missing,missing
     prefix=["--symbol-prefix","launch_"] if name=="launch" else []
     b=json.loads(run(laser,"build",src,*prefix,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
@@ -61,14 +62,15 @@ if bench:
     print(run(d/"bench"))
     sys.exit()
 build_rs("vectors")
-tests=Path("oracle/round.lsrk").read_text()+run(d/"vectors")
+tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
 tests+=Path("oracle/leases.lsrk").read_text()+Path("oracle/traffic.lsrk").read_text()+body+Path("oracle/history.lsrk").read_text()
 (d/"vectors.lsrk").write_text(tests)
-ev={"exact3":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser":os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+ev={"exact3":os.environ["EXACT3_PIN"],
+    "laser":run("cat",Path(os.environ["KPORT"])/"compiler-pin").strip() if "KPORT" in os.environ else os.environ["K_PIN"],
+    "rustc":run("rustc","--version").strip(),
     "compiler_sha256":hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "host":platform.platform(),
     "rung1":{"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
@@ -148,7 +150,7 @@ different=[case for case in stock if stock[case]!=observed[case]]
 assert not different,different
 for case in stock:
     assert (d/"stock/trace"/case).read_bytes()==(d/"integrated/trace"/case).read_bytes()
-Path("oracle/traces.json").write_text(json.dumps(stock,indent=2)+"\n")
+assert stock==json.loads(Path("oracle/traces.json").read_text()),"stock observations changed"
 ev["rung3"]={"commands":["python3 oracle/harvest.py stock","python3 oracle/workspace.py",
                         "python3 oracle/harvest.py integrated"],
              "stock":reference,"integrated":actual,

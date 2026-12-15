@@ -25,16 +25,16 @@ pub fn test_plan_code_views() -> bool:
 		for i in 0..<2:
 			var dst: FixedArray[u32,4]=fixed_new()
 			dst[0]=88
-			var ok=false
+			var ok: u32=0
 			if i==0:
 				ok=plan_code_project(data: start.take(a[1]), derive: false, index: 0, rows: a.take(nr), pages: c.take(np), resources: b.take(ns), types: d.take(nt), fields: e.take(nf), edit dst: dst.as_mut_slice())
 			else:
 				ok=plan_code_project(data: pool, derive: true, index: 0, rows: a.take(nr), pages: c.take(np), resources: b.take(ns), types: d.take(nt), fields: e.take(nf), edit dst: dst.as_mut_slice())
 			let id=plan_reader_u32(edit r:, data:)
 			if id==PLAN_NONE:
-				if ok or dst[0]!=88: return false
+				if ok!=0 or dst[0]!=88: return false
 			else:
-				if not ok or dst[0]!=id: return false
+				if ok!=1 or dst[0]!=id: return false
 				for j in 1..<4:
 					if dst[j]!=plan_reader_u32(edit r:, data:): return false
 	return true

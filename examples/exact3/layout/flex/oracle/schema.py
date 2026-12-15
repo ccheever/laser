@@ -44,5 +44,44 @@ def probe():
                 sum=total, sha256=hashlib.sha256(schema.read_bytes()).hexdigest())
 
 
+def projection_source():
+    """Build an API caller using the actual nested types and no Rust adapter."""
+    from geo_gate import source
+    types = Path("vendor/layout/api/shared.lsrk").read_text()
+    records = dict(re.findall(r"^record (\w+):\n((?:\t.+\n)+)", types, re.M))
+    helpers = {}
+
+    def zero(t):
+        if t == "bool":
+            return "false"
+        if t in ("f32", "f64"):
+            return "0.0"
+        if t in ("u8", "i32", "u32", "i64", "u64"):
+            return "0"
+        if t not in helpers:
+            fields = re.findall(r"^\t(\w+): (\w+)$", records[t], re.M)
+            assert len(fields) == len(records[t].splitlines()) > 0
+            args = ", ".join(f"{name}: {zero(ty)}" for name, ty in fields)
+            helpers[t] = f"fn fx_zero_{t}() -> {t}:\n\treturn {t}({args})\n"
+        return f"fx_zero_{t}()"
+
+    zero("LaBoxStyle")
+    zero("LaConstraintSpace")
+    code = source() + Path("core/style.lsrk").read_text() + "\n".join(helpers.values())
+    code += Path("oracle/projections.lsrk").read_text()
+    return code
+
+
+def projections():
+    code = projection_source()
+    (OUT / "projections.lsrk").write_text(code)
+    args = ["test", "projections.lsrk", "--json"]
+    result = json.loads(run(LASER, *args, log="projections.log").stdout)
+    assert result["ok"] and result["passed"] == 2
+    assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+    return dict(command="laser " + " ".join(args), passed=result["passed"],
+                arms=result["arms"], sha256=hashlib.sha256(code.encode()).hexdigest())
+
+
 if __name__ == "__main__":
     print(json.dumps(probe()))

@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/sign-in/src/lib.rs,451,src,untouched,0,,Rust reference
-modules/packages/sign-in/src/native.rs,331,src,untouched,0,,Rust reference
-modules/packages/sign-in/src/tests.rs,633,test,untouched,0,,Rust reference
+modules/packages/sign-in/src/lib.rs,451,src,complete,3,lib.lsrk schema.lsrk reducer.lsrk wire.lsrk,Target policy and grant checks plus SHA-256 and nonce verification
+modules/packages/sign-in/src/native.rs,331,src,partial,3,native.lsrk,Rust owns provider and client bindings and projects typed Door and Debug values
+modules/packages/sign-in/src/tests.rs,633,test,partial,3,oracle/vectors.txt oracle/private.lsrk,Five Linux tests through K. Ignored macOS Swift bridge test unavailable

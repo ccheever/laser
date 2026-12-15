@@ -2,7 +2,7 @@
 
 Experimental K port of Exact3 fa6a2bcc. Shipping Rust stays in place.
 See [coverage](coverage.csv) and the
-[run record](evidence.json) for the independent integration and differential results.
+[run record](evidence.json) for the integration and differential results. The [audit response](AUDIT-RESPONSE.md) records the corrections and remaining limits.
 
 ## Interface and ownership
 
@@ -42,8 +42,8 @@ Use the generated ABI with disjoint input, destination and workspace slices.
 The input is a typed request encoded as UTF-8 JSON. The caller supplies the
 record shapes in the table above, a recognized operation and valid enum tags.
 K checks text, JSON syntax, nesting (128), unsigned integers, route invariants
-and capacity. This interface assumes a typed caller. It is not a general
-schema validator for arbitrary JSON. Lengths and indices fit u32. Visit ids
+and capacity. A typed caller must provide required fields. The numeric
+grammar accepts decimal unsigned integers only, excluding floats and exponents. Lengths and indices fit u32. Visit ids
 and next use u64. The return is the number of output bytes. Zero means no
 publication. A short loan can be retried with fresh, larger storage.
 
@@ -68,38 +68,61 @@ route_again for each lookup or launch. Never accept a caller-forged image.
 The table handle at h[6] is internal. Words 7 and 8 carry visit and check
 deltas. Releasing the last image releases all table storage.
 
+## Capacity
+
+The adapter retries check and checked publication up to 67,108,864 words.
+On exhaustion, K writes a route-capacity error into a separate 128-byte
+reserve. The adapter returns that CheckError without publishing a table.
+The zero row is a sentinel for exhaustion of the whole workspace.
+The chain in oracle/adapter/capacity.rs succeeds at 218,303 rows and
+refuses at 218,304. The boundary depends on input size and shape.
+The unmodified Rust crate has no equivalent fixed budget. The adapter
+also preserves the input router on a refused transition. Infallible Rust
+signatures still require enough host storage and a representable ABI loan.
+A trap or malformed ABI response is a harness error.
+
 ## Reproduce
 
-Use the supplied macOS lane environment, its pinned compiler, SDK and
-offline Cargo registry. Run from this directory.
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
+For the differential run also set RUST_TREE to the pinned Exact3 root
+and RUSTUP_TOOLCHAIN to its rust-toolchain.toml channel. Set COMPILER_PIN_FILE
+to the compiler commit file, or set KPORT to its parent. The Laser git tree
+must contain that commit. LASER_TREE may point to a separate checkout.
+The Pilot driver builds an archive of the pinned compiler in scratch.
+Cargo runs offline and locked. The harness uses Bash, Python 3, Node,
+Clang and llvm-ar. CC, AR, LASER_WASM_CC and SDKROOT override discovery.
 
 ```bash
-source "$LANE_ROOT/lane-env.sh"
+bash oracle/build.sh
 bash check.sh
 bash check.sh bench
+bash oracle/km-all.sh
 ```
 
-The first command after setup rebuilds the Rust reference, generates vectors,
-checks K, runs mutations and integration, then writes evidence.json. Each
-step must succeed. The separate bench mode measures corpus-navigation.
-The compressed Rust pairs in oracle/vectors.jsonl.gz are checked against
-the regenerated stream. Generated bindings, native code, Cargo targets, mutation
-builds and the disposable integration workspace live under lane scratch.
-oracle/join.sh assembles the K modules in fixed order. Tests for private
-invariants are appended only to the replay source.
+Only the first command is needed to build K. It does not read Rust source.
+The second runs the differential, mutation and integration checks and
+writes evidence.json under CARGO_TARGET_DIR/route-check. Compare that file
+with the checked-in run record. ROUTE_WORK selects a separate output directory.
+The third prints the corpus-navigation samples. The last command independently
+seeds 40 faults per implementation file and records its logs under km/.
+The compiler-generated bindings and the integration copy stay in scratch.
+The harness checks the compressed input and answer stream in
+oracle/vectors.jsonl.gz against a fresh run of the unmodified Rust library.
 
 ## Differential coverage
 
-The standard word-based K library runs every original input under optimized
-native, forced ASan/UBSan and Wasm32. The CLI also runs 30 representative
-vectors and four K tests under laser test. For exhaustive replay, a Rust
-driver lends slices to the unmodified Pilot interpreter linked from the
-pinned compiler sources. It checks every response byte. Its four workers
-share only the verified module and immutable input data.
+The word-based K library runs every original input under optimized native,
+forced ASan/UBSan and Wasm32. The CLI runs 61 distinct vectors covering
+all 33 operations plus 16 K tests under laser test. The two batches repeat
+the K tests. Only the 61 vectors count toward three_arm_vectors.
+The separate packed replay uses a Rust driver that lends slices to the
+unmodified pinned Pilot interpreter. It checks every response byte.
+PILOT_THREADS can reduce the default four workers.
 
 The interpreter copies each slice at every call. oracle/pack.py expands
 workspace loads and stores to four little-endian byte accesses per word.
-All application decisions come from the joined K sources. Both native arms
+The build checks the expanded source byte for byte against the two
+committed files in oracle/packed/. Both native arms
 also compile and run this same packed K, with the full corpus plus all
 extra pieces. The adapter uses the ordinary word-based library.
 
@@ -118,6 +141,7 @@ vector and piece identifiers, including duplicate inputs.
 The adapter preserves the Rust data types, derived traits, serde glue, error
 formatting, borrow lifetimes, debug atomic aggregation and loc namespace.
 The location namespace beyond route's own calls belongs to exact-location.
+Rust supplies Params length, emptiness and iteration for borrowed views.
 Rust converts geometry and presentation tags, owns callback invocation and
 copies loan results into Rust values. Geometry constructors that call K
 are runtime functions. This experiment covers the tested std interface,
@@ -129,6 +153,7 @@ Rust integration test. The adapter leaves those tests and the dependent
 unchanged. It installs the original inline test tails beside forwarding
 functions in a scratch copy and removes the original router body.
 
-Scaffolding excluded from coverage comprises 1,352 lines directly in oracle/
-(392 Rust) and 550 under oracle/adapter/ (500 Rust), counted with wc -l.
-Generated code and the copied original types and tests are excluded.
+Scaffolding excluded from coverage totals 1,743 lines directly in oracle/
+(500 Rust) and 623 in oracle/adapter/ (569 Rust), using wc -l. The two
+generated packed K files add 2,685 lines. The copied original types and
+tests are excluded.
