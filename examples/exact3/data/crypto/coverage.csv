@@ -1,0 +1,2 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+data/crypto/src/lib.rs,205,untouched,,,Interface only
