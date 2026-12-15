@@ -13,7 +13,7 @@ hooks, cache ownership, candidate lifetime and final publish remain in
 Rust. See [the boundary table](README.md) for the corresponding items.
 
 The first import experiment supported only plain integer fields and native
-builds. Compiler 2f0700f0 now supports explicit targets and record calls
+builds. Compiler 91ed8193 supports explicit targets and record calls
 across files. The [group plan](../PLAN.md) still specifies an ordered
 join for the shared nested, sum and flagged types. It brings in the base
 hash, text and LZ code, the shared reader, codec and shape definitions,
@@ -38,6 +38,11 @@ wall-clock nanoseconds and peak RSS for the combined process.
 | [Identity slice](bench.csv) | 40.51 ms | 18.53 ms | 46.36 ms | 2,304 |
 | [Full library](bench-current.csv) | 27.79 ms | 10.19 ms | 27.64 ms | 12,288 |
 | [Clean archive](bench-audit.csv) | 47.66 ms | 18.56 ms | 43.05 ms | 11,520 |
+| [Update 5](bench-update5.csv) | 26.06 ms | 9.64 ms | 26.63 ms | 11,520 |
+
+The Update 5 identity sample ran alongside the integrated build. Its
+Rust control ranged from 24.64 to 40.74 ms. It measures the
+fixed prefix only.
 
 The archive benchmark ran alongside the comparison and mutation jobs.
 The Rust control ranged from 24.52 to 68.22 ms. The median paired
@@ -78,9 +83,9 @@ ordered paths, labels, refusals, save output, root folding and field work.
   covers both through 256 fields. Integrated resource tests exercise
   both load routes and sizes. The K Data implementation counts work,
   including the existing report index, before publishing any rows.
-- [Evidence](evidence.json) records 213 main optimized/sanitized/Pilot tests,
-  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,381 of
-  2,365 sites on each target. The remaining 984 keep runtime checks.
+- [Evidence](evidence.json) records 218 main optimized/sanitized/Pilot tests,
+  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,419 of
+  2,415 sites on each target, leaving 996 residual sites per target.
 
 ## Generated comparisons and silent-result audit
 
@@ -124,14 +129,16 @@ Data supplies the decoder formatter. Upstream errors such as a delivery
 refusal use their owner's Display. The digest check uses Data's reader and
 hasher in Rust. No serde adapter participates.
 
-All nonliteral eq_at calls have an equal-length or checked-range guard.
+Every dynamic byte comparison now uses a length check and a loop.
 Dynamic tests cover a different last byte, equal prefixes and unequal
 lengths in both directions. Generated saves vary duplicate capability
 names independently of their binary values. Both joined targets check
 declarations and frame sizes. The saves code has no f32 arithmetic,
 Slice[i64], arena allocation or large local stack arrays. Shape scratch
 grows in the driver. Inputs include floating point bytes, but the
-comparison preserves raw wire bits and never calculates a NaN.
+comparison preserves wire bits and never calculates a NaN. The shared
+Events provider canonicalizes floating-point words where Rust rewrites
+a pending block. There are no platform math calls.
 
 ## Ownership in the second pass
 
@@ -152,15 +159,20 @@ The detached restore controller rejects a failed completion before
 issuing another request. In particular it checks all capability names
 before loading the first one. A typed migration uses the prior output
 index selected by K after any intervening renames. K also owns direct
-copy and drop rewrites. The implementation cannot recover the executable
+copy and drop rewrites. Migration now resolves resource slots with
+gc_saves_slot. K Data gd_sort returns a stable order of id and index pairs.
+The adapter moves each typed value in that order. The implementation
+cannot recover the executable
 body of an arbitrary game transform from that index. In the actual Rust
 adapter the game still supplies the typed operation. It also walks
 nested shape values and provides the live World and Sim payloads. The
 affected source regions span 432 of 956 lines in save.rs and 409 of
 914 in migration.rs. Those regions include some already ported work.
-The lane blocker report gives the ranges and the two minimal reproducers.
+An additional 140 lines of the stock reader apply only to frames beyond
+a u32 slice. The lane blocker report gives the ranges, callback examples
+and const reproduction.
 
-## Audit from a clean archive
+## Earlier archive and count limits
 
 The full command ran on Linux x86-64 from an extraction of
 `git archive 74be6bf88` in a fresh directory. RUST_TREE selected the
@@ -180,8 +192,11 @@ cases. New vectors also pin maximum version and mismatch values and the
 maximum variant tag. Each runs with exact output capacity and one byte
 less. Inputs outside the typed payload widths return GD_NONE. Read and
 write counts go through gc_saves_fits, tested at zero, u32::MAX, its
-successor and u64::MAX. Oversized caller loans are rejected before
-conversion. A Rust write count outside that range gets the original
+successor and u64::MAX. Oversized saves now retain a bounded K header
+and a segmented Rust read. The new [wide test](oracle/wide.rs) compares
+seven valid total lengths across v3 and v5 including both sides of
+2^32, as well as trailing bytes and capsule inspection. It maps sparse
+memory and does not populate the allocator section. A Rust write count outside that range gets the original
 panic message. Slice lengths in the generated binding use try_from.
 
 ## Mutation study
@@ -206,13 +221,13 @@ remaining byte required by the held count guard.
 The [final sample](mutation-audit.tsv) covers all ten local implementation
 files and the unmodified Data source with 40 seeds each. The two
 record declarations in migration_types.lsrk gave zero candidates.
-Running the script again from an archive of 6eb89f556 with RUST_TREE,
+Running the script again from an archive of a566d6c09 with RUST_TREE,
 EXACT3_BASE and CARGO_TARGET_DIR unset produced the same file, line,
 change, classification, source and outcome for each mutation. Only
 the timing column was excluded from comparison.
-433 of 440 mutations were refused with no timeouts. Seven have
+434 of 440 mutations were refused with no timeouts. Six have
 [equivalence arguments](mutation-survivors.tsv). That file also keeps
-the earlier adoption argument. The diagnostic comparison moved from
+the earlier adoption and resource-order arguments. The diagnostic comparison moved from
 line 5 to line 11 when the 64-bit offset helper was added.
 
 ### Earlier samples
@@ -290,10 +305,10 @@ registry and the returned simulation. See [requests for the lead](NOTES.md).
 
 ## Combined library
 
-After merging aa1a78cb3 the lead joiner collected 171 sources, including
+After merging 513a16a27 the lead joiner collected 196 sources, including
 the saves group, History's Data wire helpers and the Tree index once each.
 Running `laser verify joined.lsrk --lean --target=TARGET --json` on
-native64 and wasm32 approved 6,024 of 10,893 sites on each. These counts
+native64 and wasm32 approved 6,725 of 12,232 sites on each. These counts
 describe the whole production join. The isolated evidence uses the
 smaller library. An intermediate build before the new error formatter
 passed 197 three-arm tests. I stopped its redundant Cargo build after
@@ -310,11 +325,11 @@ LSR1003. Separate returns and an independent empty slice resolved both.
 [The entry inventory](oracle/adapter/entries) is checked against the
 calls found in the three overlaid files. Of the 35 saves exports, 33
 are direct calls. gc_saves_step calls gc_saves_adopt and gc_saves_outcome
-inside K. Another seven entries belong to shared providers. Following
+inside K. Another eight entries belong to shared providers. Following
 calls from the overlaid files reached all 53 local functions statically.
 The bypass tests verify actual calls at the Rust boundary. The Data
 migration helpers for typed phases and headers run in the standalone
-replay only. The migration claim covers Data's report operations.
+replay only. The migration claim covers Data's report and ordering operations.
 The generator inserts an opt-in early return in a scratch copy of each
 generated binding. The production library and original bindings are
 unchanged. A fresh process records the first test or trace to call each
@@ -333,8 +348,28 @@ controllers agreed on all six candidate traces including hashes, reports,
 refusal reasons and saved identities on both sides of the registration
 and load gates. The earlier run compared twenty public diagnostic traces. All 25
 now match on both sides. All 26 three-arm diagnostic tests passed,
-including the combined invalid-input test. All 40 bypasses failed at
+including the combined invalid-input test. All 41 bypasses failed at
 the selected boundary, including the run-time label and count check.
+
+## Findings from the two independent audits
+
+[The response](AUDIT-RESPONSE.md) maps each finding to its regression.
+Before the new cases, M8, M5 and H all passed the old K replay. M8
+changes the omitted resource byte. M5 causes an overflow at 2^32 and
+H wraps to the wrong index. All three are among the 31 named faults.
+The checked interpreter now rejects each one. An early-return test
+could miss a successful call whose answer was discarded. The injected
+logic, content and status changes now flow through the public identity
+entry. A scratch copy that went back to the stock Rust decoding after
+unwrapping K failed with `identity_of ignored K field` for logic.
+
+A preliminary standalone build produced both artifacts, then the
+shell reported `.lsrk: command not found` after the script was edited
+during execution. The rerun on unchanged files passed. When checking
+the candidate receipt I found that Cargo's compiler-message records
+also identify exact_game_core. Reading a compiler profile from the
+warning produced `KeyError: 'profile'`. The corrected reader checks
+the compiler-artifact record for a release build without debug assertions.
 
 ## Integrated results
 
