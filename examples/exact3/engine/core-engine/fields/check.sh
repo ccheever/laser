@@ -2,10 +2,21 @@
 if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    export CARGO_TARGET_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ce-fields.XXXXXXXX")
+fi
+export LASER_CACHE_DIR=${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}
 export TMPDIR="$CARGO_TARGET_DIR/fields" LEAN_NUM_THREADS=2 RUST_TEST_THREADS=2
+if [[ ${1:-} == quick ]]; then
+    mkdir -p "$TMPDIR"
+    export TMPDIR=$(mktemp -d "$TMPDIR/replay.XXXXXXXX")
+fi
 mkdir -p "$TMPDIR"
-if [[ ${1:-} == build ]]; then export RUST_TREE=${RUST_TREE:-.}; else export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"; fi
+if [[ -z ${RUST_TREE:-} ]]; then
+    if [[ -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"
+    else export RUST_TREE="${EXACT3_BASE:-.}"; fi
+fi
 host=$(rustc -vV | sed -n "s/^host: //p")
 mkdir -p "$TMPDIR/bin"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"

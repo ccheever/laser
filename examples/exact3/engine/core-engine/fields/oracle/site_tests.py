@@ -1,3 +1,4 @@
+from pathlib import Path
 def lit(h):
     return 'b"' + ''.join('\\x'+h[i:i+2] for i in range(0,len(h),2)) + '"'
 
@@ -78,4 +79,4 @@ pub fn test_ce_fields_site_damaged_index() -> bool:
 	var truncated: FixedArray[u8,69]=fixed_new()
 	return ce_site_node(data:truncated.as_slice(),index:index.as_slice(),decl:0,edit files:,edit result:dst.as_mut_slice())==2
 '''.replace('var result:','var dst:')
-    return code.replace('edit files:,edit result:dst.', 'edit files:files.as_mut_slice(),edit result:dst.')
+    return code.replace('edit files:,edit result:dst.', 'edit files:files.as_mut_slice(),edit result:dst.') + Path("oracle/sites_test.lsrk").read_text()
