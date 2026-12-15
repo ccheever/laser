@@ -68,3 +68,33 @@ bytes, 2 map bytes or 3 a retained stage.
   1 means missing and 2 means inverted. Detail cells give the index
   and the two addresses. Use message codes 7 and 8 respectively.
   Return 3 rejects bad ABI input and 4 means failed allocation.
+
+## Reproduction and scope
+
+The default check builds the native library and Wasm replay, checks
+base snapshot 006 and the Debug escape table, compares two million
+generated calls, exercises skipped entries, harvests both Cargo
+examples in a scratch copy, checks fixture replays and mutations, then
+installs the runtime adapter only in that copy. A failed integration
+suite stays in evidence.json and fails the command. The one excluded
+library test sends SIGTERM to PID 1. The adapter targets Unix paths.
+
+Run `./check.sh build` for the K archive and committed ordering replay
+without the Rust source tree. The production order file lists only K
+files. Use `./check.sh bench` for the raw paired samples. See
+[research.md](research.md) for workloads, results and missing evidence.
+
+The Cargo integration is a group overlay. The Rust order module is
+replaced up to its unchanged test module. Dependent tests can pass
+without calling ordering. The separate bypass probe exercises each
+export, including both constant and size access. The fixture program
+uses the actual encoded plans, two target graphs, schema inputs,
+canonical JSON and plist options. Rust provides the compiler, ledger,
+typed options, schema and Swift host. Neither the helper projections
+nor the Rust scaffold count as production K.
+
+Scaffolding counts are physical lines. Rust files in oracle/adapter
+total 216, including the build and constant projections. Other Rust
+oracle, probe and benchmark files total 459. Per-file counts are in
+evidence.json. The Rust source, generated bindings, replay vectors,
+vendored dependencies and test drivers earn no production credit.
