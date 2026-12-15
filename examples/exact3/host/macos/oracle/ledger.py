@@ -34,7 +34,15 @@ def audit():
     e=json.loads(evidence.read_text())
     assert e['compiler']==os.environ['LASER_PIN'] and e['rust']==os.environ['EXACT3_PIN']
     assert e['rung3']==json.loads(Path('integration.json').read_text())
-    assert e['rung1']['ir_hash']==json.loads(Path('host-evidence.json').read_text())['ir_hash']
+    host=json.loads(Path('host-evidence.json').read_text())
+    assert e['rung1']['ir_hash']==host['ir_hash']
+    assert host['compiler']==e['compiler']==json.loads(Path('bench.json').read_text())['compiler']
+    assert host['order']['checked_returns']>0 and host['order']['rust_sort_exit']!=0
+    assert e['rung2']['parsers']['launch_lists']==sum(5**i for i in range(8))
+    assert e['rung2']['parsers']['duplicate_lists']>0
+    assert 0<e['rung2']['parsers']['form_controls']<e['rung2']['parsers']['per_entry']
+    for fault in ('while i<end/2:', 'var root=end/2'):
+        assert e['rung2']['refused'][fault]>0
     assert e['wasm']['passed']==e['rung2']['replay']['passed']
     observed=e['rung3']['exact-macos']
     assert observed['trace']['observed']==sum(bool(r['completed_calls']) for r in trace)

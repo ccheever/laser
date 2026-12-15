@@ -1,4 +1,4 @@
-mod tables {
+pub(crate) mod tables {
     extern crate alloc;
     include!("tables.rs");
 }

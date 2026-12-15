@@ -1,0 +1,103 @@
+// The core-plan projection lends strings, derives, bindings and node ranges.
+// Node types and schema tags come from the same plan. Keep the fold private
+// to one invocation so the host cannot select, reorder or skip bindings.
+record MacNode:
+	tabs: u32
+	radios: u32
+	links: u32
+	excluded: bool
+	control: bool
+
+fn mac_node_value(edit node: MacNode, tags: Slice[u32], kind, id: u32, literal: bool, value: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var field: u32=0
+	if kind==tags[0]:
+		if id==tags[5]: field=1
+		if id==tags[2]: node.links=mac_window_link(bits:node.links,field:1,literal:,value:)
+		if id==tags[3]: node.links=mac_window_link(bits:node.links,field:2,literal:,value:)
+		if id==tags[4]: node.links=mac_window_link(bits:node.links,field:3,literal:,value:)
+		if id==tags[7] and mac_editor_excluded(field:1,value:): node.excluded=true
+		if id==tags[8] and mac_editor_excluded(field:2,value:): node.excluded=true
+		if id==tags[9]: node.excluded=true
+	if kind==tags[1] and id==tags[6]: field=2
+	if field!=0:
+		node.tabs=mac_segment_role(bits:node.tabs,field:,literal:,value:,group:b"tablist",item:b"tab")
+		node.radios=mac_segment_role(bits:node.radios,field:,literal:,value:,group:b"radiogroup",item:b"radio")
+
+// Form controls look at the first instruction, unlike literal_string which
+// requires exactly Str followed by Return. Resolve at-read aliases first.
+fn mac_form_string(body: Slice[u8]) -> u32:
+	facets no_gc
+	if body.len<5 or body[0]!=2: return PLAN_NONE
+	return body.read_u32_le(1)
+
+fn mac_form_id(derives: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let resolved=plan_read_code(rows:derives,pool:,body:)
+	if resolved==PLAN_NONE: return mac_form_string(body)
+	if resolved==PLAN_CODE_BAD_ROW: return PLAN_NONE
+	let span=plan_code_derive(rows:derives,index:resolved)
+	return mac_form_string(pool.tail(span.offset).take(span.len))
+
+// The last Type wins. A missing or computed Type still requires controls.
+fn mac_form_needed(p: Slice[u32], text: Slice[u8], sid: u32) -> bool:
+	facets no_gc, fuel
+	if sid==PLAN_NONE: return true
+	let pos=p[0]+sid*2
+	let value=text.tail(p[pos]).take(p[pos+1])
+	return base_compare(a:value,b:b"button")!=0 and base_compare(a:value,b:b"progress")!=0
+
+fn mac_scan_node(p, bindings, derives, tags: Slice[u32], text, pool: Slice[u8], row: u32, control: bool) -> MacNode:
+	facets no_gc, fuel
+	var node=MacNode(tabs:0,radios:0,links:0,excluded:false,control:true)
+	let count=p[row+2]
+	for j in 0..<count:
+		let at=(p[row+1]+j)*5
+		let body=pool.tail(bindings[at+2]).take(bindings[at+3])
+		let kind=bindings[at]
+		let id=bindings[at+1]
+		if control and kind==tags[0] and id==tags[8]:
+			let form=mac_form_id(derives:,pool:,body:)
+			node.control=mac_form_needed(p:,text:,sid:form)
+		let sid=at_selection_literal_string(derives:,pool:,body:)
+		if sid==PLAN_NONE:
+			mac_node_value(edit node:,tags:,kind:,id:,literal:false,value:b"")
+		else:
+			let pos=p[0]+2*sid
+			mac_node_value(edit node:,tags:,kind:,id:,literal:true,value:text.tail(p[pos]).take(p[pos+1]))
+	return node
+
+fn mac_menu_features(p, bindings, derives, tags: Slice[u32], text, pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var result: u32=0
+	for k in 0..<bindings.len/5:
+		let b=k*5
+		if bindings[b]!=tags[0] or bindings[b+1]!=tags[10]: continue
+		let expr=pool.tail(bindings[b+2]).take(bindings[b+3])
+		let menu=at_selection_literal_string(derives:,pool:,body:expr)
+		if menu==PLAN_NONE: return result|96
+		let offset=p[0]+2*menu
+		let title=text.tail(p[offset]).take(p[offset+1])
+		if mac_menu_placement(value:title,token:b"dock",literal:true): result=result|32
+		if mac_menu_placement(value:title,token:b"status",literal:true): result=result|64
+	return result
+
+@export_abi
+pub fn mac_node_features(p: Slice[u32], text, pool, types: Slice[u8], tags: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let derives=p.tail(p[1]).take(p[2]-p[1])
+	let bindings=p.tail(p[5]).take(p[6]-p[5])
+	var result: u32=0
+	var tabs: u32=0
+	var radios: u32=0
+	for i in 0..<types.len:
+		let row=p[12]+i*5
+		let node=mac_scan_node(p:,bindings:,derives:,tags:,text:,pool:,row:,control:as_u32(types[i])==tags[14])
+		tabs=tabs|mac_segment_role(bits:node.tabs,field:0,literal:false,value:b"",group:b"",item:b"")
+		radios=radios|mac_segment_role(bits:node.radios,field:0,literal:false,value:b"",group:b"",item:b"")
+		if mac_window_link(bits:node.links,field:0,literal:false,value:b"")!=0: result=result|4
+		if as_u32(types[i])==tags[13] and not node.excluded: result=result|8
+		if as_u32(types[i])==tags[14] and node.control: result=result|16
+	if tabs==1 and mac_has_prop(bindings:,prop:tags[0],wanted:tags[11]): result=result|1
+	if radios==1 and mac_has_prop(bindings:,prop:tags[0],wanted:tags[12]): result=result|2
+	return result|mac_menu_features(p:,bindings:,derives:,tags:,text:,pool:)

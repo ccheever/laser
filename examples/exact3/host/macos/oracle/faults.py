@@ -103,7 +103,7 @@ def build_probe(work, rust, args, run):
         (work/Path(name).name).write_bytes((Path('oracle')/name).read_bytes())
     (work/'probe_abi.rs').write_text(instrument_abi((work/'abi/mac.rs').read_text()))
     refs=[]
-    for file,names in [('select','plan_uses_prop plan_uses_segments plan_uses_window_links uses_shared_editor'),
+    for file,names in [('select','plan_uses_prop plan_uses_segments plan_uses_window_links uses_shared_editor plan_uses_form_controls plan_uses_menu_placement'),
                        ('package','run_disk_image'),('admit','check_clipboard')]:
         text=(src/(file+'.rs')).read_text()
         for name in names.split():

@@ -126,7 +126,10 @@ pub fn test_mac_bytes_limits() -> bool:
         yield from permission_cases()
         from more import extra_cases
         yield from extra_cases()
-    if not core: yield Path("oracle/protocol.lsrk").read_text()
+    if not core:
+        from node_cases import node_cases
+        yield from node_cases()
+        yield Path("oracle/protocol.lsrk").read_text()
 
 def link_cases():
     for index in [0,1]:

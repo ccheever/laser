@@ -4,7 +4,6 @@ export CARGO_PROFILE_RELEASE_LTO=false
 case "${1:-}" in
     build|replay|wasm|sweeps) export RUST_TREE="" ;;
     *)
-        export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
         export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE to the Exact3 checkout}}"
         ;;
 esac

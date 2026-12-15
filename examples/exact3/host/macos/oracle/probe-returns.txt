@@ -2,7 +2,6 @@ cp_bytecode
 mac_bundle_id
 mac_clipboard
 mac_disk_job
-mac_editor_excluded
 mac_executable
 mac_font_weights
 mac_has_prop
@@ -10,12 +9,11 @@ mac_identity
 mac_image_pixels
 mac_input_piece
 mac_launch_order
+mac_node_features
 mac_providers
 mac_reserve
 mac_reserved
-mac_segment_role
 mac_target
 mac_web_find
 mac_window
-mac_window_link
 mac_worker

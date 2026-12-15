@@ -36,10 +36,11 @@ mod candidate {
     pub(super) fn add(to: &str, rows: &mut Vec<u8>) -> Result<(), &'static str> {
         reserve(to, rows)
     }
-    pub(super) fn features(plan: &Plan) -> [bool; 4] {
-        [plan_uses_segments(plan, "tablist", "tab", PropId::AccessibilitySelected),
-         plan_uses_window_links(plan), uses_shared_editor(plan),
-         plan_uses_prop(plan, PropId::AccessibilitySelected)]
+    pub(super) fn features(plan: &Plan) -> [bool; 8] {
+        let (columns, flags) = node_features(plan);
+        [flags & 1 != 0, flags & 2 != 0, flags & 4 != 0, flags & 8 != 0,
+         flags & 16 != 0, flags & 32 != 0, flags & 64 != 0,
+         plan_uses_prop(&columns, PropId::AccessibilitySelected)]
     }
 }
 
@@ -92,10 +93,16 @@ fn answers() {
     let tabs = fs::read_to_string(tests.join("tabs/selection.rs")).unwrap();
     let tab_source = tabs.split_once("let tabs = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
     let links = fs::read_to_string(tests.join("menus/links/app.contract")).unwrap();
-    for text in [tab_source, &links, "component App:\n  view:\n    textarea aria-label=\"Notes\"\n"] {
+    let radios = tab_source.replace("tablist","radiogroup").replace("role=\"tab\"", "role=\"radio\"")
+        .replace("aria-selected","aria-checked");
+    let custom = radios.replace("role=\"radio\"", "role=\"radio\" appearance=\"none\"");
+    for text in [tab_source, &radios, &custom, &links, "component App:\n  view:\n    textarea aria-label=\"Notes\"\n"] {
         let p = contract::compile(text).unwrap();
         let expected = [plan_uses_segments(&p, "tablist", "tab", PropId::AccessibilitySelected),
-            plan_uses_window_links(&p), uses_shared_editor(&p), plan_uses_prop(&p, PropId::AccessibilitySelected)];
+            plan_uses_segments(&p, "radiogroup", "radio", PropId::AccessibilityChecked),
+            plan_uses_window_links(&p), uses_shared_editor(&p), plan_uses_form_controls(&p),
+            plan_uses_menu_placement(&p, "dock"), plan_uses_menu_placement(&p, "status"),
+            plan_uses_prop(&p, PropId::AccessibilitySelected)];
         assert_eq!(expected, candidate::features(&p));
     }
     let worker = fs::read_to_string(tests.join("worker.rs")).unwrap();

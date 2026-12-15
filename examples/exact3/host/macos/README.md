@@ -57,8 +57,9 @@ Rust responsibilities. The table above describes the intended port.
   export and import. The Record decoder checks sequences, maps, duplicate
   fields and digest equality. Rust still builds the archive recipe and
   formats malformed Record diagnostics with serde.
-  K selects menu, window, segment,
-  worker and editor features and sequences disk image and ticket commands.
+  K traverses plan rows to select menu, window, segment, editor and
+  form-control features. K also selects worker features and sequences
+  disk image and ticket commands.
 * Rust provides serde traits and error details, Unicode normalization,
   resource descriptors, Contract, TypeScript and archive build services,
   substantial feature and plan projections, staging and tool invocation.
@@ -80,12 +81,12 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | --- | --- |
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
-| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and four deliberate faults |
+| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and six deliberate faults |
 | `./check.sh wasm` | Execute the exported K cases in Node on wasm32 |
-| `./check.sh generated` | Run both seeded million-input loops against pinned Rust |
+| `./check.sh generated` | Run seeded million-input loops and exhaustive short launch lists against pinned Rust |
 | `./check.sh native` | Compare emitters, web, publication, host packs and worker plans |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
-| `./check.sh probe` | Compare the supplemental Rust answers and require each of the 21 individual bypasses to break an assertion |
+| `./check.sh probe` | Compare the supplemental Rust answers and require each listed individual bypass to break an assertion |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
 | `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
@@ -111,6 +112,8 @@ See [the audit response](AUDIT-RESPONSE.md) for the measured scope.
 Two link plans replay in full bytes. All 257 plans also replay both
 outputs by length and FNV-1a digest on each K arm and wasm32. The
 native harvest checks the bytes before accepting the recorded digest.
+The host check also substitutes a Rust-only sort and requires the missing
+K return to fail. A checkout with that bypass exits 2, before the dependent.
 The launch probe times 1,000, 10,000 and 50,000 names and paths against
 Rust, including duplicate rejection and exact PathBuf order.
 Run `python3 -B oracle/ledger.py` to verify the source inventory, coverage,
