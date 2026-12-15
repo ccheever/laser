@@ -136,3 +136,27 @@ timed out. The two survivors change the ignored Boolean result of a
 short-circuiting helper or compute the same iterator end sentinel by a
 different branch. This is sampling. The checks do not show that every
 possible edit will be caught.
+
+## Integrated results
+
+The isolated stock and adapter suites produced identical totals and
+diagnostics. layout/parity passed 161 tests and ignored 39. The adapter
+reported three K page calls. layout/corpus passed 304, failed one and
+ignored 130 across its three targets, with 50 page calls through K.
+The failing test is
+`controls::paragraph_edges::paragraph_edges_match_the_browser`. Its eight
+unretained rows concern nested levels 2 and 3 at 30, 40, 50 and 80 pixels
+under RTL BreakSpaces. The gate leaves the list and assertions untouched.
+See evidence.json for the complete diagnostic. This prevents rung 3.
+
+The extra test of child traces compares the untouched read function and
+the adapter in one executable. It supplies only the process under test
+with a local command in place of Bun. The six scenarios check spawn failure,
+early close, unsuccessful exit, malformed rows, empty rows and two published
+rows. The debug-only solver test passed the original 12 work observations,
+including 128 posts and 128 lookups for two rounds with 64 grid scrollers.
+Repeating those layouts increased posts to 256 while lookups stayed at 128.
+
+All 26 named behavioral mutations in the gate produced a test failure.
+The full command exited 3 after writing [evidence.json](evidence.json).
+It preserves the upstream regression even when both diagnostics match.
