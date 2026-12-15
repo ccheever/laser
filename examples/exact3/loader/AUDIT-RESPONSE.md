@@ -139,8 +139,11 @@ A new public header diagnostic executes that path.
 The plan group still owns its full LaunchSet interface. The loader
 needs only its rows. The local code does not report plan-only visit
 statistics or rejection explanations. No plan row is included in
-loader coverage. The K reader and lookups are native64 only while
-the compiler lacks the wasm32 Arena runtime.
+loader coverage. Compiler update 4 added wasm32 Arena support. The
+shared K reader now decodes a committed EXPL fixture on wasm32.
+oracle/wasm_plan.mjs tests the accepted plan, a truncated prefix, an
+undersized output loan, launch derivation and both lookup operations.
+oracle/launch_inputs.rs verifies the fixture against Rust.
 
 ## R13. Shared code
 
@@ -149,4 +152,4 @@ same text dependency. The check compares the actual files with all
 published snapshots when available and verifies the 006 SHA-256 values
 even in an export containing just the loader. It prints matches and
 records the two hashes. The three active location and route files
-that had fallen behind their providers now match f871cbfb9.
+that had fallen behind their providers also match 3b5476346.
