@@ -61,6 +61,7 @@ def run_matrix(tree, work, run, overlay, report):
             common=Path('oracle/product.rs').read_text()
             extras={'lib.rs':common[common.index('fn hex('):],
                     'clock.rs':Path('oracle/clock.rs').read_text(),
+                    'collection.rs':Path('oracle/collection.rs').read_text(),
                     'directory.rs':Path('oracle/directory.rs').read_text(),
                     'presentation.rs':Path('oracle/view.rs').read_text(),
                     'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text()}

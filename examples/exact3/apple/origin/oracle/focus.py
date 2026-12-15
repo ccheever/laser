@@ -35,6 +35,6 @@ def focused(which,source,replay,test):
     elif which=='collection':
         src=source[source.index('pub fn fh_partition_segment'):source.index('pub fn ao_product')]
         src+=Path('collection.lsrk').read_text()
-        src+=replay([r for r in rows if r.startswith('partition ')],False)
+        src+=replay([r for r in rows if r.startswith(('partition ','admission '))],False)
         tests=Path('oracle/private.lsrk').read_text()
         test(src+tests[tests.index('pub fn test_ao_order'):tests.index('pub fn test_ao_attempt_misuse')])

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/origin/src/attempt.rs,265,src,partial,2,attempt.lsrk begin.lsrk,K path conversion and read requests and poll and retry and message. Rust owns filesystem calls and callback lifetime
 apple/origin/src/clock.rs,226,src,partial,2,clock.lsrk,Boot and bracket retries and wall arithmetic. Rust retains clock callbacks and launch scope
-apple/origin/src/collection.rs,65,src,partial,2,collection.lsrk,Pre-lease requests and partition. Rust retains typed plans and launch closures
+apple/origin/src/collection.rs,65,src,complete,2,collection.lsrk,K selects startup entry and reader and writer and drives pre-lease order and partition. Rust lends typed provider slots and invokes requests
 apple/origin/src/directory.rs,171,src,complete,2,directory.lsrk,K selects each request and maps completion to pair or decline or handle or unit or refusal. Store supplies the atomic call and callback
 apple/origin/src/lib.rs,451,src,partial,2,lib.lsrk,Product clock and registry. Rust holds callable links and engine forwarding
 apple/origin/src/presentation.rs,718,src,partial,2,presentation.lsrk queue.lsrk location.lsrk owner.lsrk types.lsrk,Timer FIFO and input decisions. Host retains engine and ABI objects

@@ -22,6 +22,11 @@ pub fn test_ao_product() -> bool:
 	return ao_start(selected: true, bound: 248, expected: 0, archive: false)
 
 pub fn test_ao_order() -> bool:
+	if AO_PROJECTED!=8: return false
+	if ao_entry(projected: false, measured: false)!=0: return false
+	if ao_entry(projected: false, measured: true)!=1: return false
+	if ao_entry(projected: true, measured: false)!=6: return false
+	if ao_entry(projected: true, measured: true)!=7: return false
 	if ao_collection(projected: false, stage: 0, ok: true)!=1: return false
 	if ao_collection(projected: false, stage: 1, ok: true)!=2: return false
 	if ao_collection(projected: false, stage: 2, ok: true)!=4: return false

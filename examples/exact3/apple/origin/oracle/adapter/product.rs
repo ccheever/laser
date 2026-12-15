@@ -63,7 +63,7 @@ fn admission(
     path: &std::path::Path,
     registry: impl FnOnce() -> Product,
     selection: Option<CollectionLinks>,
-) -> Result<(Option<CollectionPlan>, Product, u128), StartRefused> {
+) -> Result<(u32, Option<CollectionPlan>, Product, u128), StartRefused> {
     let mut registry = Some(registry);
     let mut product: Option<Product> = None;
     let mut plan: Option<CollectionPlan> = None;
@@ -122,7 +122,7 @@ fn admission(
                 };
                 partition = (limb(true) << 64) | limb(false);
             }
-            7 | 8 => return Ok((plan, product.unwrap(), partition)),
+            7 | 8 => return Ok((stage, plan, product.unwrap(), partition)),
             10 => return Err(StartRefused::envelope(path, decode_error.unwrap())),
             11 => {
                 return Err(StartRefused {

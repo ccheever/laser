@@ -79,46 +79,6 @@ clock.lsrk	44	1	not	(removed)	refused	1	if mode!=3 and not supplied: request=req
 clock.lsrk	44	1	!=	==	refused	1	if mode!=3 and not supplied: request=request|1
 clock.lsrk	44	2	|	&	refused	1	if mode!=3 and not supplied: request=request|1
 clock.lsrk	44	3	3	2	refused	1	if mode!=3 and not supplied: request=request|1
-collection.lsrk	6	1	true	false	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
-collection.lsrk	6	1	true	false	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
-collection.lsrk	6	1	false	true	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
-collection.lsrk	6	1	false	true	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
-collection.lsrk	7	1	false	true	refused	1	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
-collection.lsrk	7	1	true	false	refused	1	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
-collection.lsrk	7	1	true	false	refused	1	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
-collection.lsrk	8	1	false	true	refused	1	return fh_partition_segment(account: false, first: false, start: true, length: as_u64(name.len), data: name, low:, high:, upper:)
-collection.lsrk	8	1	false	true	refused	1	return fh_partition_segment(account: false, first: false, start: true, length: as_u64(name.len), data: name, low:, high:, upper:)
-collection.lsrk	16	1	stage==0	true	refused	1	if stage==0:
-collection.lsrk	16	1	stage==0	false	refused	1	if stage==0:
-collection.lsrk	16	1	==	!=	refused	1	if stage==0:
-collection.lsrk	17	1	projected	false	refused	1	if projected: return 2
-collection.lsrk	19	1	stage==1	true	refused	1	if stage==1:
-collection.lsrk	19	1	stage==1	false	refused	1	if stage==1:
-collection.lsrk	19	1	==	!=	refused	1	if stage==1:
-collection.lsrk	20	1	projected	false	refused	1	if projected: return 3
-collection.lsrk	22	1	==	!=	refused	1	if stage==2:
-collection.lsrk	23	1	not ok	true	refused	1	if not ok: return 10
-collection.lsrk	23	1	not ok	false	refused	1	if not ok: return 10
-collection.lsrk	24	1	projected	false	refused	1	if projected: return 1
-collection.lsrk	24	1	projected	true	refused	3	if projected: return 1
-collection.lsrk	26	1	stage==3	false	refused	1	if stage==3:
-collection.lsrk	26	1	==	!=	refused	1	if stage==3:
-collection.lsrk	27	1	not ok	true	refused	1	if not ok: return 11
-collection.lsrk	27	1	not ok	false	refused	1	if not ok: return 11
-collection.lsrk	29	1	stage==4	true	refused	1	if stage==4:
-collection.lsrk	30	1	not	(removed)	refused	1	if not ok: return 11
-collection.lsrk	30	1	not ok	false	refused	1	if not ok: return 11
-collection.lsrk	30	1	not ok	true	refused	1	if not ok: return 11
-collection.lsrk	32	1	==	!=	refused	1	if stage==5:
-collection.lsrk	32	1	stage==5	true	refused	3	if stage==5:
-collection.lsrk	32	1	stage==5	false	refused	1	if stage==5:
-collection.lsrk	33	1	not ok	true	refused	1	if not ok: return 12
-collection.lsrk	33	1	not ok	false	refused	1	if not ok: return 12
-collection.lsrk	33	1	not	(removed)	refused	1	if not ok: return 12
-collection.lsrk	35	1	stage==6	false	refused	1	if stage==6:
-collection.lsrk	35	1	==	!=	refused	1	if stage==6:
-collection.lsrk	36	1	projected	false	refused	1	if projected: return 8
-collection.lsrk	36	1	projected	true	refused	1	if projected: return 8
 lib.lsrk	5	1	stamps	false	refused	1	if stamps: return 0x12801
 lib.lsrk	5	1	stamps	true	refused	1	if stamps: return 0x12801
 lib.lsrk	5	3	0x12801	0x12800	refused	1	if stamps: return 0x12801
@@ -345,3 +305,43 @@ directory.lsrk	23	1	request==3	false	refused	1	if request==3: return 3
 directory.lsrk	23	1	==	!=	refused	1	if request==3: return 3
 directory.lsrk	23	3	3	2	refused	1	if request==3: return 3
 directory.lsrk	24	3	4	3	refused	1	return 4
+collection.lsrk	6	1	false	true	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
+collection.lsrk	6	1	true	false	refused	2	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
+collection.lsrk	6	1	true	false	refused	3	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
+collection.lsrk	6	1	false	true	refused	1	let low=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: false)
+collection.lsrk	7	1	false	true	refused	3	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
+collection.lsrk	7	1	true	false	refused	1	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
+collection.lsrk	7	1	true	false	refused	1	let high=fh_partition_segment(account: false, first: true, start: true, length: as_u64(app.len), data: app, low: 0, high: 0, upper: true)
+collection.lsrk	8	1	false	true	refused	1	return fh_partition_segment(account: false, first: false, start: true, length: as_u64(name.len), data: name, low:, high:, upper:)
+collection.lsrk	8	1	false	true	refused	1	return fh_partition_segment(account: false, first: false, start: true, length: as_u64(name.len), data: name, low:, high:, upper:)
+collection.lsrk	16	1	stage==0	true	refused	1	if stage==0:
+collection.lsrk	16	1	stage==0	false	refused	1	if stage==0:
+collection.lsrk	16	1	==	!=	refused	1	if stage==0:
+collection.lsrk	17	1	projected	false	refused	1	if projected: return 2
+collection.lsrk	19	1	stage==1	true	refused	2	if stage==1:
+collection.lsrk	19	1	stage==1	false	refused	1	if stage==1:
+collection.lsrk	20	1	projected	false	refused	1	if projected: return 3
+collection.lsrk	22	1	==	!=	refused	1	if stage==2:
+collection.lsrk	23	1	not ok	false	refused	1	if not ok: return 10
+collection.lsrk	23	1	not ok	true	refused	1	if not ok: return 10
+collection.lsrk	24	1	projected	true	refused	1	if projected: return 1
+collection.lsrk	24	1	projected	false	refused	1	if projected: return 1
+collection.lsrk	26	1	==	!=	refused	1	if stage==3:
+collection.lsrk	26	1	stage==3	false	refused	2	if stage==3:
+collection.lsrk	27	1	not ok	true	refused	1	if not ok: return 11
+collection.lsrk	27	1	not ok	false	refused	1	if not ok: return 11
+collection.lsrk	29	1	stage==4	true	refused	1	if stage==4:
+collection.lsrk	30	1	not	(removed)	refused	1	if not ok: return 11
+collection.lsrk	30	1	not ok	false	refused	1	if not ok: return 11
+collection.lsrk	30	1	not ok	true	refused	1	if not ok: return 11
+collection.lsrk	32	1	==	!=	refused	1	if stage==5:
+collection.lsrk	32	1	stage==5	false	refused	1	if stage==5:
+collection.lsrk	32	1	stage==5	true	refused	1	if stage==5:
+collection.lsrk	33	1	not	(removed)	refused	1	if not ok: return 12
+collection.lsrk	33	1	not ok	true	refused	1	if not ok: return 12
+collection.lsrk	33	1	not ok	false	refused	2	if not ok: return 12
+collection.lsrk	35	1	stage==6	false	refused	1	if stage==6:
+collection.lsrk	36	1	projected	true	refused	1	if projected: return 8
+collection.lsrk	50	1	measured	false	refused	1	if measured: request=1
+collection.lsrk	51	1	projected	false	refused	1	if projected: request=request|6
+collection.lsrk	51	1	projected	true	refused	1	if projected: request=request|6

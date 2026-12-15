@@ -50,13 +50,9 @@ def install(out,work):
 def product(src):
     p=src/'lib.rs'
     s=p.read_text()
-    start=s.index('    let Product {',s.index('fn start_with_registry'))
-    end=s.index('    exact_origin_start::start_admitted(',start)
-    s=s[:start]+'''    let (plan,product,partition)=admission(&envelope,&path,product,None)?;
-    let plan=plan.unwrap();
-    let row_pairs=product.links.row_pairs;
-    let product_links=product.product_links;
-'''+s[end:]
+    s=body(s,'start_with_registry',"""
+    launch(None,envelope,path,session,platform,viewport,silent,wake,product,
+        #[cfg(feature="startup-probe")] probe)""")
     i=s.index('/// Refuse, before the lease')
     s=s[:i]+s[s.index('/// Select requests with account',i):]
     for method,action in [('lists',5),('seek',6),('requests',0),('account_requests',1)]:
@@ -109,14 +105,18 @@ def product(src):
         _=>unreachable!(),
     }};''')
     s=replace(s,'assert_eq!(status, 0,','assert!(k::ao_draw(status).unwrap(),')
-    p.write_text(s+'\n'+Path('oracle/adapter/product.rs').read_text())
+    p.write_text(s+'\n'+Path('oracle/adapter/product.rs').read_text()+Path('oracle/adapter/collection.rs').read_text())
     p=src/'collection.rs'
     s=p.read_text()
-    i=s.index('    let plan =')
-    j=s.index('    exact_origin_start::start_reading',i)
-    p.write_text(s[:i]+'''    let (_,product,partition)=admission(&envelope,&path,registry,Some(selection))?;
-    let row_pairs=product.links.row_pairs;
-'''+s[j:])
+    # Materialize the one Rust const from K. All other decisions run live.
+    import re
+    tag=re.search(r'^const AO_PROJECTED: u32=(\d+)$',Path('collection.lsrk').read_text(),re.M).group(1)
+    s=replace(s,'= CollectionLinks::FLAT.with_projected_order();',
+        '= match '+tag+' { 8 => CollectionLinks::FLAT.with_projected_order(), _=>panic!("invalid table") };')
+    s=body(s,'projected',"""
+    launch(Some(selection),envelope,path,session,platform,viewport,silent,wake,registry,
+        #[cfg(feature="startup-probe")] probe)""")
+    p.write_text(s)
 
 def attempt(src):
     p=src/'attempt.rs'

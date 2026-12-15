@@ -3,6 +3,16 @@ def octets(hexstr):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(hexstr))+'"'
 
 def case(kind,a):
+    if kind=='admission':
+        projected,valid,calls,failure=a
+        return f'''var stage: u32=0
+\tvar count: u32=0
+\tfor i in 0..<6:
+\t\tlet ok=(stage!=2 or {valid}) and stage!=4
+\t\tstage=ao_collection(projected: {projected}, stage:, ok:)
+\t\tif stage==1: count+=1
+\t\tif stage>=7: break
+\treturn stage=={failure} and count=={calls}'''
     if kind=='partition':
         prefix=f'ao_partition(app: {octets(a[0])}, name: {octets(a[1])}, upper: '
         return f'return {prefix}false)=={a[2]} and {prefix}true)=={a[3]}'

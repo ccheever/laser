@@ -36,3 +36,17 @@ pub fn ao_collection(projected: bool, stage: u32, ok: bool) -> u32:
 		if projected: return 8
 		return 7
 	return 99
+
+// PROJECTED is a Rust const. The adapter materializes this tag as a
+// const expression over the engine's typed table, including in tests.
+const AO_PROJECTED: u32=8
+
+// The first bit requests host instrumentation, the second the
+// projected decoder and the third the projected writer. Do not infer
+// the projected entry from the envelope or from the archive features.
+@export_abi
+pub fn ao_entry(projected, measured: bool) -> u32:
+	var request: u32=0
+	if measured: request=1
+	if projected: request=request|6
+	return request

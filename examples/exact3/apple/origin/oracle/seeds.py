@@ -17,6 +17,7 @@ SEEDS=[
     ('account','return 3','return 2'),
     ('start','clock.wake==archive','clock.wake!=archive'),
     ('draw','status==0','status!=0'),
+    ('entry','request|6','request|2'),
     ('collection','return 8','return 7'),
     ('partition','first: false','first: true'),
     ('directory','return 2','return 1'),
