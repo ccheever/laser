@@ -161,3 +161,11 @@ compact proposal rows. Settlement still owns the name index, duplicate
 order and exemption for derived values. Callers of the original Rust
 settlement API can still supply a borrowed list of public records.
 No exchange coverage row changes.
+
+## edit
+
+The merge at c20287c560 brought the writer's change to read both
+`edit_probe` and `bench_edit` from `c.target_dir`. I removed the
+temporary common runner change in 763fc86729 so every Cargo command
+and probe uses that same path. This resolves the path mismatch seen
+during the combined check after exchange.
