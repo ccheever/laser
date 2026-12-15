@@ -6,11 +6,12 @@ tests and mixed execution. None of these checks establishes full archive parity.
 
 ## Evidence boundaries
 
-Eight rows have integrated evidence for the named subset only. One
-source has portable evidence and eight rows carry no rung credit.
-No file has complete ownership or full replay credit. The mixed run
+Two source modules are complete at rung 3. The 16 cases in worker_tests.rs
+are replayed at rung 3. Five more source files have integrated evidence
+only for the subsets named in coverage.csv. One partial source has
+portable evidence and eight rows have no rung credit. The mixed run
 matched 34 enabled input and 14 enabled dependent tests. Two ignored
-tests in each remain ignored. Of those passing, 32 input and 9 dependent
+tests in each remain ignored. Of those passing, 32 input and 13 dependent
 test threads reached K directly. The worker thread is tracked separately.
 `oracle/required-calls` lists the observed input ABI family. The gate
 rejects a missing call family, a missing expected test thread, or a
@@ -156,7 +157,7 @@ on K. Anonymous worker calls are listed separately.
 
 Physical lines exclude generated bindings and original Rust sources.
 The local K modules contain 830 lines and vendored K contains 4,522.
-The scratch adapter has 1,150 lines and the unchanged worker driver has
-650. Other oracle files contain 814 Python, 520 Rust, 388 K and 14
+The scratch adapter has 1,150 lines and the unchanged worker driver and its tracer
+contain 747 lines. Other oracle files contain 853 Python, 520 Rust, 388 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

@@ -303,3 +303,33 @@ The Node 24.18.0 aggregate gate timed out again, with four failures in
 check inspected seven categories, caps passed 22 of 22 and the issue
 format check passed. The reference scan checked 310 LLP documents,
 2,089 references and 47,011 files with no errors or unchecked references.
+
+## Instrumented worker and revised measurements
+
+The updated worker dependency removed its Rust operation observer. The
+first combined run executed the tests but the check rejected an empty
+opcode set. A second run that had already imported the old reader was
+stopped. Both observer files now come directly from engine/worker.
+The mixed check recompiles the emitted fixture C with the worker's
+counters at each ew definition. Other generated translation units link
+alongside that object. The ordinary mixed build still links the compiler
+archive without observation inside the generated C. Each run checks the
+same unit names. The independent combined run recorded 23 operation
+codes including internal effects and capacity checks.
+
+A fresh deadline run on the update 5 compiler used nine pairs, each
+with 500,000 calls. The columns are calls, Rust nanoseconds, K
+nanoseconds and digest. Combined peak RSS was 1,949,696 bytes.
+Variation on the shared machine prevents a reliable throughput claim.
+
+```
+500000 4509333 17805875 17700575094605021184
+500000 77424709 110157667 17700575094605021184
+500000 4514000 14932084 17700575094605021184
+500000 9036458 15080750 17700575094605021184
+500000 49694541 45739333 17700575094605021184
+500000 17710500 11102125 17700575094605021184
+500000 24668958 40709208 17700575094605021184
+500000 89923708 5589334 17700575094605021184
+500000 3348875 49778542 17700575094605021184
+```
