@@ -212,7 +212,7 @@ def runtime(flags):
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
     exercise(flags)
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
-    assert evidence['rungs']['2'][-1]['passed']==348
+    assert evidence['rungs']['2'][-1]['passed']==350
     evidence['three_arm_calls']=sum(len(raw)<=1_000_000 for *_,raw,error in rows)
     replay('short',(work/'short.lsrk').read_text(),[
         ('owned_offset','if borrow: source=PlanBytes(offset: start, len: r.pos-start)','if true: source=PlanBytes(offset: start, len: r.pos-start)'),
