@@ -14,7 +14,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
-base_text = "vendor/base/snapshot/005/text"
+base_text = "vendor/base/snapshot/006/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin=os.environ.get("EXACT3_PIN"),
@@ -135,6 +135,7 @@ def replay(body, cases):
         stage["refused"]=[scope+"/"+name for name in group["refused"]]
         return
     focused = {}
+    jobs = []
     with open(oracle/"mutations.tsv") as inputs:
         mutations = list(csv.reader(inputs,delimiter="\t"))
     for group,name,before,after in mutations:
@@ -158,11 +159,8 @@ def replay(body, cases):
             passed = json.loads(run(laser,"test",control,"--json"))
             assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
         mutant.write_text(focused[group].replace(original,changed)+fixture)
-        response = run(laser,"test",mutant,"--json",rejected=True)
-        assert response.strip(), f"no test results for {mutant.name}"
-        result = json.loads(response)
-        assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
-        stage["refused"].append(group+"/"+name)
+        jobs.append((group+"/"+name,mutant))
+    stage["refused"]=writers.refuse(jobs,run,laser,arms)
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
@@ -218,7 +216,11 @@ def check():
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text,"vendor/base/snapshot/005/libm/integral","vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    body = source([base_text,"vendor/base/snapshot/006/libm/integral","vendor/base/snapshot/006/radix","vendor/base/snapshot/006/ignore","vendor/base/snapshot/006/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    for directory in writers.entries():
+        provider=directory/"provider.py"
+        if provider.exists():
+            body+=runpy.run_path(str(provider))["providers"](source)
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
@@ -272,14 +274,15 @@ def check():
     cases = harvest()
     if not bench:
         writers.install(work/"stock")
-        cases.update(writers.compare(cargo,"stock",stage))
         bypass.instrument(abi/"style.rs")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
     env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     if not bench:
-        writers.generated(cargo,work/"stock",stage,env)
+        with writers.reference(work/"stock"):
+            cases.update(writers.compare(cargo,"stock",stage))
+            writers.generated(cargo,work/"stock",stage,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")

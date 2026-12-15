@@ -9,6 +9,7 @@ def audit(directory, regenerate=True):
     for module in modules:
         report=directory/(module+'.tsv')
         if regenerate:
+            report.unlink(missing_ok=True)
             result=subprocess.run(['kmutate',module+'.lsrk','--root','.',
                 '--run','python3 oracle/fault.py '+module,'--out',report])
             if result.returncode not in (0,1): result.check_returncode()
@@ -21,7 +22,7 @@ def audit(directory, regenerate=True):
         explained={(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
     assert survivors==explained,(survivors,explained)
     assert all(f['result'] in ('refused','SURVIVED') for f in rows)
-    with Path('oracle/mutation-results.tsv').open('w') as f:
+    with (directory/'mutation-results.tsv').open('w') as f:
         w=csv.DictWriter(f,list(rows[0]),delimiter='\t',lineterminator='\n')
         w.writeheader()
         w.writerows(rows)

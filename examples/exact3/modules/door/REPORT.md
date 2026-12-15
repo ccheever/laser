@@ -6,14 +6,14 @@ made to the shipping Rust tree or the compiler.
 
 ## Coverage
 
-All **9 files (3,991 lines) reached rung 3** for the implemented runtime
+All **9 files (3,982 lines) reached rung 3** for the implemented runtime
 behavior. No files stop at rungs 0, 1 or 2. There is no rung 4 claim.
 
 | Status | Files | Lines | Source |
 |---|---:|---:|---|
-| Complete | 2 | 209 | bytes.rs and reply.rs |
-| Partial | 5 | 2,526 | handles.rs, lease.rs, lib.rs, streams.rs and views.rs |
-| Replayed | 2 | 1,256 | bytes_tests.rs and tests.rs |
+| Complete | 2 | 207 | bytes.rs and reply.rs |
+| Partial | 5 | 2,521 | handles.rs, lease.rs, lib.rs, streams.rs and views.rs |
+| Replayed | 2 | 1,254 | bytes_tests.rs and tests.rs |
 
 K owns session admission, schema checks, support generation and digests,
 grant decisions, view journals and snapshots, handle lifetimes, lease
@@ -41,32 +41,23 @@ See BLOCKERS.md and repro/ for the compiler outputs, type list and line
 shares. A generic trait bridge and a const-capable binding are the next
 requirements for full public interface coverage.
 
+## Audit
+
+1. The full check used compiler 2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25), offline and locked. SILENT-FINDINGS.md has no entry for this crate. The joined K contains no f32 arithmetic.
+2. The check and benchmark ran from a Git archive of c5e650b70 with a fresh Cargo target on Linux x86-64. All 112 file hashes and modification times matched afterward. macOS arm64 remains untested.
+3. With RUST_TREE unset, the archive built the native owner, schema and portable Wasm. Lean, native ABI checks and all replay arms passed.
+4. The extra instrumented build observed a K return during each of 91 public methods. Skipping dispatch failed 15 tests and inverting the session gate failed 12.
+5. Coverage uses wc -l. Both Rust test files are replayed. The [evidence](evidence.json) records the pins, rustc output, executable digest and commands.
+6. Generation overflow, handle counts, lease depth, refusal order and state after failure have boundary checks. Owner loans over i32::MAX remain outside the generated binding's range.
+7. Across 16 local implementation files, kmutate seeded 595 faults, rejected 592 and timed out on none. The 3 equivalent changes are in [the survivor table](mutation-survivors.tsv). A refusal can include a build or execution failure.
+
 ## Verification
 
-The full check used compiler 2f0700f0 and Rust 1.100.1, offline and locked.
-The precise pins, commands, executable digest and results are in
-evidence.json. The compiler changed during the wider mutation campaign.
-
-* Lean approved 1,031 owner sites and 1,686 schema sites. The remaining
-  627 and 779 sites retain runtime checks. The isolated origin entry has
-  no check sites. The joined declaration and local array audit passed.
-* All 140 tests passed under Pilot, native O3 and native ASan/UBSan.
-  All 73 portable tests passed in Wasm. There were 55 stateful traces
-  and 1,724 command steps.
-* K matched Rust on one million paths, one million URLs and Debug
-  escaping for 1,112,064 Unicode scalars. The three text boundaries
-  refused one million invalid UTF-8 inputs.
-* The original 15 door tests and 4 exact-module-doubles tests passed
-  in both the reference and the K-backed builds. None were ignored.
-  All 1,932 example lines matched, including 117 whole-value observations.
-  Bypassing K dispatch failed 15 tests. Inverting the session gate failed 12.
-* All 37 directed controls passed before mutation and failed after it.
-  The separate kmutate samples covered all 16 local implementation files.
-  Of 595 edits, 592 were refused and 3 equivalent survivors are explained
-  in mutation-survivors.tsv. No final sample timed out. A kmutate refusal
-  can include compilation or execution failure.
-* The seven-pair benchmark on five million auth checks had median times
-  of 20.124 ms in Rust and 32.770 ms through K. Median process peak RSS
-  was 1,536 KiB for each. This scalar measurement includes the FFI call.
-* The repository gate passed, including 22 budget tests. Earlier failures
-  and their fixes are in research.md and BLOCKERS.md.
+* Lean approved 1,033 owner and 1,686 schema sites. The remaining 634 and 779 sites retain runtime checks. The isolated origin entry has no check sites.
+* All 142 tests passed under Pilot, native O3 and native ASan/UBSan. All 73 portable tests passed in Wasm. There were 56 stateful traces and 1,750 command steps.
+* K matched Rust on one million paths, one million URLs and Debug escaping for 1,112,064 Unicode scalars. Three text boundaries refused one million invalid UTF-8 inputs.
+* The original 15 door tests and 4 exact-module-doubles tests passed in both the reference and K-backed builds. None were ignored. All 1,960 example lines matched, including 118 whole-value observations.
+* All 38 directed controls passed before mutation and failed after it.
+* The seven-pair benchmark on five million auth checks had median times of 17.209 ms in Rust and 30.063 ms through K. Median process peak RSS was 1,536 KiB in both arms. This scalar measurement includes the FFI call.
+* The repository gate passed all 22 budget tests, issue checks and LLP references.
+* Earlier failures and their fixes are in [research.md](research.md) and [BLOCKERS.md](BLOCKERS.md).

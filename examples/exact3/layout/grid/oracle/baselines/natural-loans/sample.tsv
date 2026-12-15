@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+geometry/natural.lsrk	65	1	and	or	refused	6	let checked_size=not ratio and block_auto and min_free and max_auto
+geometry/natural.lsrk	85	1	not is_root and position==LA_POSITION_ABSOLUTE	true	refused	5	if not is_root and position==LA_POSITION_ABSOLUTE:
+geometry/natural.lsrk	98	1	and	or	refused	8	if ratio and not (column and not inline_auto and block_auto and min_free): return left<<1
+geometry/natural.lsrk	116	1	==	!=	refused	6	if live and first==4294967295: return 0x40000000|id

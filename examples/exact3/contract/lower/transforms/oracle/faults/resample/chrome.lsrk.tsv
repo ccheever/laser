@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+chrome.lsrk	18	1	<=	<	refused	55	if end<=i or end>cond.len: return CL_NONE
+chrome.lsrk	95	1	tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist")	true	SURVIVED	39	if tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist"):

@@ -59,7 +59,7 @@ for line in Path('oracle/vectors.txt').read_text().splitlines():
     if i=='0': print(f'pub fn test_cc_rows{n}() -> bool:\n\tfacets fuel')
     print(f'\tif not cc_replay_rows(n: {n}, i: {i}, spec: {spec}, name: b"{name}", size: {size}, hash: {h}): return false')
     if i=='23':print('\treturn true')
-print('''fn cc_replay_judge(law: u32, allowance: f64, shown: bool, words, expected: Slice[u8]) -> bool:
+print('''fn cc_replay_judge(law: u32, allowance: f64, shown: bool, words, expected, messages: Slice[u8]) -> bool:
 	facets fuel
 	var r: FixedArray[u64, 128]=fixed_new()
 	let count=words.len/8
@@ -69,10 +69,15 @@ print('''fn cc_replay_judge(law: u32, allowance: f64, shown: bool, words, expect
 	let n=cc_judge(law:, allowance:, notes: false, whole: false, shown:, trace: false, r: r.as_slice().take(count), edit dst: dst.as_mut_slice())
 	if n!=expected.len/3*5: return false
 	let failures=n/5
+	var pos: u32=0
+	var text: FixedArray[u8, 512]=fixed_new()
 	for i in 0..<failures:
 		for j in 0..<3:
 			if dst[i*5+j]!=as_u64(expected[3*i+j]): return false
-	return true
+		let k=cc_verdict(name: b"operation", law:, row: dst.as_slice().tail(i*5).take(5), edit dst: text.as_mut_slice())
+		if k>messages.len-pos or not messages.eq_at(pos,text.as_slice().take(k)): return false
+		pos+=k
+	return pos==messages.len
 ''')
 for i,line in enumerate(Path('oracle/judge.jsonl').read_text().splitlines()):
     law,a,shown,words,errors=json.loads(line)
@@ -89,7 +94,7 @@ for i,line in enumerate(Path('oracle/judge.jsonl').read_text().splitlines()):
         size=int(re.findall(r'(?:to|at) (\d+)',msg)[-1])
         tags.extend([tag,[10,100,1000,10000].index(size),idx])
     data=struct.pack(f'<{len(words)}Q',*words)
-    print(f'pub fn test_cc_judge{i}() -> bool:\n\tfacets fuel\n\treturn cc_replay_judge(law: {law}, allowance: {a}, shown: {str(shown).lower()}, words: {lit(data)}, expected: {lit(tags)})')
+    print(f'pub fn test_cc_judge{i}() -> bool:\n\tfacets fuel\n\treturn cc_replay_judge(law: {law}, allowance: {a}, shown: {str(shown).lower()}, words: {lit(data)}, expected: {lit(tags)}, messages: {lit("".join(errors).encode())})')
 scripts=[['OBPO','oglsrKOAPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglswjKOChPO','oglsuKOAPO'],['oglswmsjKXhP'],['ogls1OAPO','ogls1!dasvOTPO','ogls1!dasvOGPO'],['ogls1!dasz!yagbstOLPO'],['ogs0ls21!das3vxs4bs5'],['f!pagPtqP','r!P'],['xP'],['UPR','TPR','WRpagstLPD'],['BP1HQ','1!dasz!yagbstLP1HQ','1!dasz!yagbsnLP1HQ','1EPFPzHQbs','vTPzHQ','1!dasGP1HQ','vxszSPMPNPzHQ']]
 for family,seqs in enumerate(scripts):
     print(f'pub fn test_cc_requests{family}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 64]=fixed_new()')
@@ -167,4 +172,39 @@ for line in Path('oracle/launch.trace').read_text().splitlines():
     record=record.removeprefix("RECORD")
     assert not record or record.startswith('open{')
     print(f'\tif not cc_launch_probe(arg: {lit(arg.encode())}, ins: {ins}, want: {lit(record[4:].encode())}): return false')
+print('\treturn true')
+print("""fn cc_product_trace(i, fault: u32, ok: bool, steps: Slice[u8]) -> bool:
+	facets fuel
+	var step=cc_complete(which: i, step: 0, result: 1)
+	var takes: u32=0
+	for j in 0..<steps.len:
+		if step!=as_u32(steps[j])-48: return false
+		if step==7: takes+=1
+		var result: u32=1
+		if step==fault or (step==7 and takes>2): result=0
+		step=cc_complete(which: i, step:, result:)
+	if ok: return step==9
+	return step==10""")
+for line in Path('oracle/products.trace').read_text().splitlines():
+    i,fault,ok,steps,stem,layout,*bits=line.split()
+    if fault=='0':
+        print(f'pub fn test_cc_product{i}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 8]=fixed_new()')
+        print(f'\tif cc_binding(i: {i}, edit dst: d.as_mut_slice().take_mut({len(stem)-1}))!=EC_SHORT: return false')
+        print(f'\tif cc_binding(i: {i}, edit dst: d.as_mut_slice().take_mut({len(stem)}))!={int(layout)*256+len(stem)} or not d.as_slice().eq_at(0,b"{stem}"): return false')
+        for k,b in enumerate(bits):
+            call=f'cc_screen({k})' if k<3 else f'cc_metric(size: f32_from_bits(0x407fffff), bytes: 5, field: {k-3})'
+            print(f'\tif f32_to_bits({call})!={b}: return false')
+    print(f'\tif not cc_product_trace(i: {i}, fault: {fault}, ok: {str(ok=="1").lower()}, steps: b"{steps}"): return false')
+    if fault=='8':print('\treturn true')
+print("pub fn test_cc_groups() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 64]=fixed_new()")
+for line in Path('oracle/turns.trace').read_text().splitlines():
+    i,name,law=line.split()
+    spec=(int(i)<<32)+(1<<24)+(int(law)<<16)
+    print(f'\tif cc_group(notes: true, i: {int(i)-1})!={spec}: return false')
+    print(f'\tif cc_subject_name(notes: true, i: {int(i)-1}, edit dst: d.as_mut_slice())!={len(name)} or not d.as_slice().eq_at(0,b"{name}"): return false')
+for line in Path('oracle/vectors.txt').read_text().splitlines():
+    if not line.startswith("row 10 "):continue
+    _,n,i,subject,op,at,law,name,*_=line.split()
+    print(f'\tif cc_group(notes: false, i: {i})!=cc_row(n: 10, i: {i}): return false')
+    print(f'\tif cc_subject_name(notes: false, i: {i}, edit dst: d.as_mut_slice())!={len(name)} or not d.as_slice().eq_at(0,b"{name}"): return false')
 print('\treturn true')

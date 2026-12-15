@@ -1,0 +1,141 @@
+{
+  "reference": {
+    "failed_targets": [
+      "-p exact-session --lib",
+      "-p exact-session --test fixtures",
+      "-p exact-session --test hosts_cli",
+      "-p exact-session --test notes_cli",
+      "-p exact-session --test origin_module",
+      "-p exact-session --test record_cli"
+    ],
+    "stack_abort": false,
+    "notes": [],
+    "reported": {
+      "ok": 427,
+      "FAILED": 16,
+      "ignored": 76
+    }
+  },
+  "adapter": {
+    "failed_targets": [
+      "-p exact-session --lib",
+      "-p exact-session --test fixtures",
+      "-p exact-session --test hosts_cli",
+      "-p exact-session --test notes_cli",
+      "-p exact-session --test origin_module",
+      "-p exact-session --test record_cli"
+    ],
+    "stack_abort": false,
+    "notes": [],
+    "reported": {
+      "ok": 427,
+      "FAILED": 16,
+      "ignored": 76
+    }
+  },
+  "differing_results": 0,
+  "columns": [
+    "target",
+    "test",
+    "reference",
+    "adapter"
+  ],
+  "failures_and_differences": [
+    [
+      "tests/fixtures.rs",
+      "every_session_id_is_produced_by_its_fixture",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/hosts_cli.rs",
+      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/notes_cli.rs",
+      "notes_cli",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/origin_module.rs",
+      "verifying_accepts_a_concrete_launcher_in_an_arc",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/record_cli.rs",
+      "record_cli",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/record_cli.rs",
+      "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/record_cli.rs",
+      "seeded_a_why_answered_from_current_state",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "tests/record_cli.rs",
+      "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+      "FAILED",
+      "FAILED"
+    ]
+  ]
+}

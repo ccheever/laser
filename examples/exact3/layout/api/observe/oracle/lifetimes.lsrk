@@ -213,3 +213,40 @@ pub fn test_la_obs_span_limits() -> bool:
 		let valid=la_obs_dump_valid(m: m.as_slice(), rows: rows.as_slice(), questions: q.as_slice(), counts: refs.as_slice(), checks: checks.as_slice(), bytes: 1)
 		if valid!=(i==0 or i==19 or i==21 or i==24 or i==25): return false
 	return true
+
+pub fn test_la_obs_reverse_tables() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 896]=fixed_new()
+	var order: FixedArray[u32, 64]=fixed_new()
+	var owners: FixedArray[u32, 65]=fixed_new()
+	for i in 0..<64:
+		rows[i*14]=as_u64(4-i/16)
+		rows[i*14+1]=(as_u64(63-i)<<32)|as_u64((63-i)/2)
+		owners[i]=4294967295-i/2
+	owners[64]=0
+	let _=la_obs_order(rows: rows.as_slice(), edit order: order.as_mut_slice())
+	let _=la_obs_radix(edit owners: owners.as_mut_slice(), n: 65)
+	if owners[0]!=0: return false
+	for i in 0..<64:
+		if order[i]!=(63-i)*14 or owners[i+1]!=4294967264+i/2: return false
+	return true
+
+fn la_obs_check_debug(tag, a, b: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=la_obs_debug(tag:, a:, b:, input: b"X", sizes: b"Y", edit dst: dst.as_mut_slice())
+	if n!=as_u64(want.len): return false
+	for i in 0..<want.len:
+		if want[i]!=dst[i]: return false
+	return la_obs_debug(tag:, a:, b:, input: b"X", sizes: b"Y", edit dst: dst.as_mut_slice().take_mut(1))==n
+
+pub fn test_la_obs_owned_debug() -> bool:
+	facets fuel
+	if not la_obs_check_debug(tag: 0, a: 4294967295, b: 0, want: b"Layout { space: SpaceId(4294967295), fragment: FragmentId(0) }"): return false
+	if not la_obs_check_debug(tag: 1, a: 3, b: 4294967295, want: b"Measure { space: SpaceId(3), fragment: FragmentId(4294967295) }"): return false
+	if not la_obs_check_debug(tag: 2, a: 0, b: 0, want: b"Intrinsic(IntrinsicAnswer { input: X, sizes: Y })"): return false
+	if not la_obs_check_debug(tag: 3, a: 0, b: 0, want: b"None"): return false
+	if not la_obs_check_debug(tag: 4, a: 8589934595, b: 0, want: b"Some(NodeKey { index: 3, generation: 2 })"): return false
+	if not la_obs_check_debug(tag: 5, a: 0, b: 0, want: b""): return false
+	if not la_obs_check_debug(tag: 0, a: 4294967296, b: 0, want: b""): return false
+	return la_obs_check_debug(tag: 1, a: 0, b: 4294967296, want: b"")

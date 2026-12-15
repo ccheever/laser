@@ -13,7 +13,7 @@ import tempfile
 from run import API, OUT, SOURCES, build, check_pin, provenance, verify
 
 
-SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk")
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk")
 
 
 def inventory():
@@ -147,7 +147,7 @@ def group_counts(report):
 
 # Some group checks write their report only under CARGO_TARGET_DIR.
 # Keep the previous report intact and never count it as a new result.
-TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf"}
+TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf","txn":"txn"}
 
 
 def file_version(path):

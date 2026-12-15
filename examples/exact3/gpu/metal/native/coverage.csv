@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/build.rs,116,build,untouched,0,,Native SDK build and availability shim.
+gpu/metal/src/ffi.rs,623,src,untouched,0,,Apple native operations.
+gpu/metal/src/ffi/compute.rs,179,src,partial,2,native_limits.lsrk,Readback and inline limits and scratch allocation. SDK dispatch and binding remain native.
+gpu/metal/src/ffi/encode.rs,377,src,partial,2,native_limits.lsrk,K owns row ranges and transfer limits. SDK descriptors and drawing remain native.
+gpu/metal/src/ffi/host_tests.rs,209,test,untouched,0,,Original test or host double.
+gpu/metal/src/ffi/present.rs,323,src,untouched,0,,Apple native operations.
+gpu/metal/tests/no_translator.rs,57,test,untouched,0,,Original test or host double.
+gpu/metal/tests/public_api.rs,231,test,untouched,0,,Original test or host double.
+gpu/metal/tests/support/ffi_faults.rs,182,test,untouched,0,,Original test or host double.

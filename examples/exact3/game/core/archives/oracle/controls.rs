@@ -36,6 +36,7 @@ fn main() {
         s.uncompressed_bytes(),
         s.to_save_bytes()
     );
+    println!("{:?}", core_game::compact_save(s.uncompressed_bytes()));
     println!("{:?}", s.open::<Empty>().unwrap().tick());
     let f = sim.freeze_with_content(vec![(2, vec![3, 4])]);
     println!("{:?} {:?}", f.tick(), f.supplied_content());

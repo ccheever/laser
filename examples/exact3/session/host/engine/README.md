@@ -20,7 +20,7 @@ identical verdict and checkpoint sequences, including the boundary call.
 ## Build and evidence
 
 Use LASER and LASER_LEAN_CHECK, private CARGO_TARGET_DIR and LASER_CACHE_DIR
-paths and a KPORT containing compiler-pin, or set LASER_PIN. The runner
+paths, K_PIN or LASER_PIN and EXACT3_PIN or RUST_PIN. The runner
 joins sources in order. It builds and verifies the native library before
 copying any Rust into scratch. Test generation takes the pin's two modules
 through an observer in scratch. For integration the runner restores the
@@ -37,17 +37,20 @@ before copying. On success se_append returns zero for local data or a
 one-based transfer slot. All ones signals refusal. Clearing releases
 the whole prefix, including every external slot. The adapter supplies the
 backing allocations and stores the foreign Reply and Scroll payloads.
-A trap aborts the operation. The adapter assumes successful allocation
-and representable byte lengths, like the Vec-based reference.
+Journal and capture growth check the ABI width and reserve backing
+storage before publication. The reference uses native-width Vec lengths.
+The K array ABI has a 32-bit limit. Allocation failure outside these
+paths remains unverified.
 
 The adapter remains substantial. It owns filesystem and socket operations,
 the session client, the scene, callback invocation, backing storage for
 launch snapshots, paths and construction of typed requests and responses. See research.md
 for remaining policy. No shipping Rust has been removed.
 
-Scaffolding outside the port includes 62 lines of Rust oracle code, 32
-benchmark lines, 214 Python runner and trace lines plus 22 replay lines, 11 Wasm driver lines,
-1,141 adapter lines including the installer and 218 private K test lines.
+Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
+lines, 67 probe lines, 32 benchmark lines, 347 Python runner, observation
+and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
+lines including the installer and 267 private K test lines.
 The optional combined runner adds 83 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,
@@ -65,6 +68,7 @@ Run ./check.sh pair to install both this adapter and the sibling session
 API into one scratch workspace. The runner gives each static library a
 distinct symbol prefix because they share vendored routines. It reruns
 the three Cargo suites and records the counts and K source digests in
+$CARGO_TARGET_DIR/session-pair/paired.json. The committed snapshot is
 oracle/paired.json. The two per-crate checks remain independent.
 
 ## File effects and tests
@@ -91,3 +95,22 @@ The default is one directed mutation at a time. Set
 `SESSION_MUTATION_JOBS=2` to test two independent mutants at once.
 Each has its own source path and log. Both modes require a positive
 failed-test count for every mutation and preserve the table order.
+
+## Clean checkout
+
+Use the environment above and Rust 1.100.1. Run ./check.sh build with
+RUST_TREE unset to verify and build K alone. For the full ./check.sh and
+./check.sh bench set RUST_TREE to the pinned export. All build outputs
+go under $CARGO_TARGET_DIR/exact-session-host-engine, including build.json,
+evidence.json and bench.csv. The committed files are snapshots copied
+after successful runs. The runner never updates files in the checkout.
+
+The full check also builds oracle/generated.rs with the unmodified API
+package and links the release K archive. It runs one million seeded
+iterations. For integration, oracle/observe.py instruments a scratch copy
+of the generated Rust bindings. It records a hit only after a successful
+native call, checks oracle/required.txt and repeats an exercising command
+with each binding separately returning early. The test or its output
+comparison must fail. The runner refuses a compile failure in place of
+a skipped call. The extra probe runs against both installations and
+compares their output byte for byte. See research.md for its scope.

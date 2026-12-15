@@ -1,0 +1,158 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "frames": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "frames/geometry.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/pull.lsrk",
+      "frames/ranges.lsrk",
+      "frames/box_page.lsrk",
+      "frames/scroll_hosts.lsrk"
+    ],
+    "styles": [
+      "styles/names.lsrk",
+      "styles/property.lsrk",
+      "styles/document.lsrk",
+      "styles/reduce.lsrk"
+    ],
+    "inline": [
+      "inline/tags.lsrk",
+      "inline/tape.lsrk",
+      "inline/inline.lsrk",
+      "inline/justify_spaces.lsrk",
+      "inline/leading.lsrk",
+      "inline/bidi_wrap.lsrk",
+      "inline/bidi_pieces.lsrk",
+      "inline/trailing_space.lsrk",
+      "inline/vertical_align.lsrk",
+      "inline/wrapping.lsrk",
+      "inline/repairs.lsrk",
+      "inline/paragraph_edges.lsrk",
+      "inline/cases.lsrk",
+      "inline/vendor/base/digest.lsrk",
+      "inline/compare.lsrk",
+      "inline/jobs.lsrk",
+      "inline/seeds.lsrk",
+      "inline/tree.lsrk"
+    ]
+  },
+  "checks": {
+    "styles": 0,
+    "inline": 0
+  },
+  "mode": [
+    "full"
+  ],
+  "sha256": "0fe014bbf93ab0e0f4f5c3a9e5e4693991362c43cef2a8f3c21f55502dd551e8",
+  "shared": {
+    "records": [
+      "LcSpan",
+      "LcProgress",
+      "LcCorpus",
+      "LcGenerator",
+      "LcNode",
+      "LcProperty",
+      "LcValue",
+      "LcFrame",
+      "LcDifference",
+      "LcComparison",
+      "LcPublication",
+      "LcParagraph",
+      "LcSegment",
+      "LcSourceControl",
+      "LcSeeds",
+      "LcReading",
+      "LcCapture",
+      "LcOutcome",
+      "LcReduced",
+      "LcWitness",
+      "LcRequest",
+      "LcCompletion",
+      "LcControl",
+      "LcBox",
+      "LcExtra",
+      "LcPart",
+      "LcCase",
+      "LcTurn"
+    ],
+    "fields": 159,
+    "native": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
+  },
+  "native": {
+    "approved": 2342,
+    "total": 3330,
+    "residual": 988
+  },
+  "wasm32": {
+    "approved": 2342,
+    "total": 3330,
+    "residual": 988
+  },
+  "commands": [
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --target=wasm32 -o $TMPDIR/schema/schema.wasm --json",
+    "clang $TMPDIR/schema/main.c $TMPDIR/schema/libschema.a -o $TMPDIR/schema/probe",
+    "$TMPDIR/schema/probe",
+    "node -e const a=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))).exports;\nconst p=a.memory.grow(1)*65536; const d=new DataView(a.memory.buffer); d.setUint32(p,1,true);\nif(a.laser_lc_probe(p)||d.getUint32(p,true))throw Error(\"record mismatch\") $TMPDIR/schema/schema.wasm",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --static-lib $TMPDIR/combined/libjoined.a --emit-abi $TMPDIR/combined --json",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/joined.wasm --json"
+  ],
+  "failures": [],
+  "coverage": {
+    "scope": 102,
+    "claimed": 19,
+    "rungs": {
+      "0": {
+        "files": 83,
+        "lines": 25033
+      },
+      "1": {
+        "files": 0,
+        "lines": 0
+      },
+      "2": {
+        "files": 19,
+        "lines": 4909
+      },
+      "3": {
+        "files": 0,
+        "lines": 0
+      },
+      "4": {
+        "files": 0,
+        "lines": 0
+      }
+    },
+    "status": {
+      "complete": {
+        "files": 12,
+        "lines": 1971
+      },
+      "untouched": {
+        "files": 83,
+        "lines": 25033
+      },
+      "partial": {
+        "files": 7,
+        "lines": 2938
+      }
+    }
+  },
+  "lead_suite_exit": 3
+}

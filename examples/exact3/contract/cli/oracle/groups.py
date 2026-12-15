@@ -1,0 +1,48 @@
+"""Run all available group checks and retain failed commands in the index."""
+import csv
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+groups = list(csv.DictReader(open('GROUPS.tsv'), delimiter='\t'))
+if sys.argv[1:] == ['bench']:
+    raise SystemExit(subprocess.call(['./render/check.sh', 'bench']))
+if sys.argv[1:]:
+    raise SystemExit('usage: ./check.sh [bench]')
+
+results = {}
+failed = []
+for group in groups:
+    name = group['group']
+    check = Path(name) / 'check.sh'
+    if not check.is_file():
+        continue
+    command = ['./'+str(check)]
+    if name in ('render','paths'):
+        command.append('--group')
+    status = subprocess.call(command)
+    evidence = check.with_name('evidence.json')
+    results[name] = dict(command=' '.join(command), exit=status, evidence=str(evidence))
+    if status or not evidence.is_file():
+        failed.append(name)
+render = json.loads(Path('render/evidence.json').read_text())
+index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
+integrated = [name for name in ('render','paths') if name in results]
+if not failed:
+    import os
+    command = ['python3','-u','oracle/check.py','--suites',','.join(integrated)]
+    status = subprocess.call(command)
+    suite = Path(os.environ['CARGO_TARGET_DIR'])/'contract-check/suites.json'
+    report = json.loads(suite.read_text())
+    assert report['integration_groups']==integrated and report['compiler_pin']==index['compiler_pin']
+    index.update(integration_command=' '.join(command), integration_exit=status,
+                 rungs=report['rungs'], failed_steps=report['failed_steps'])
+    for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target'):
+        if k in report:
+            index[k]=report[k]
+    if status:
+        failed.append('integration')
+index.update(groups=results, failed_groups=failed)
+Path('evidence.json').write_text(json.dumps(index, indent=2)+'\n')
+raise SystemExit(int(bool(failed)))

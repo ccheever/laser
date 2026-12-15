@@ -1,0 +1,27 @@
+fn cl_styles_test_math(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var answer: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  let kind=cl_styles_fold_math(op: as_u32(input[0]), left: input.read_u64_le(1), right: input.read_u64_le(9), edit answer: answer.as_mut_slice())
+  if kind!=as_u32(expected[0]): return false
+  let want=expected.read_u64_le(1)
+  let got=answer[0]
+  if kind==1 and (want&0x7fffffffffffffff)>0x7ff0000000000000:
+    if (got&0x7fffffffffffffff)<=0x7ff0000000000000: return false
+  else if want!=got: return false
+  let n=cl_styles_fold_text(kind:, value: got, edit dst: dst.as_mut_slice())
+  if n!=expected.len-9: return false
+  return cl_same(a: dst.as_slice().take(n), b: expected.tail(9))
+
+pub fn test_cl_styles_math_capacity() -> bool:
+  facets no_gc, fuel
+  var answer: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cl_styles_fold_math(op: 0, left: 0, right: 0, edit answer: answer.as_mut_slice())!=0: return false
+  if cl_styles_fold_math(op: 13, left: 0, right: 0, edit answer: answer.as_mut_slice())!=0: return false
+  if cl_styles_fold_math(op: 2, left: 0, right: 0, edit answer: answer.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_styles_fold_text(kind: 0, value: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_fold_text(kind: 1, value: 0x7ff0000000000000, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_fold_text(kind: 2, value: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_fold_text(kind: 2, value: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_fold_text(kind: 2, value: 1, edit dst: dst.as_mut_slice())==4

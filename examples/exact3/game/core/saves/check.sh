@@ -2,7 +2,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
-: "${CARGO_TARGET_DIR:=$(mktemp -d "${TMPDIR:-/tmp}/saves.XXXXXXXX")}"
+: "${CARGO_TARGET_DIR:=$(mktemp -d)}"
 : "${LASER_CACHE_DIR:=$CARGO_TARGET_DIR/laser-cache}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd -P) LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
@@ -24,9 +24,11 @@ done
 "$LASER" build saves.lsrk --release --lean --target=wasm32 -o saves.wasm
 if [[ ${1:-} == build ]]; then exit; fi
 pin() {
-    if [[ -f ${KPORT:-.}/$1-pin ]]; then cat "$KPORT/$1-pin"; else printenv "$2"; fi
+    if [[ -n ${KPORT:-} && -f $KPORT/$1-pin ]]; then cat "$KPORT/$1-pin"
+    elif [[ $1 == compiler ]]; then printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?}}}"
+    else printenv "$2"; fi
 }
-printf '%s\n' "${K_PIN:-$(pin compiler COMPILER_PIN)}" > compiler
+printf '%s\n' "${K_PIN:-${LASER_PIN:-$(pin compiler COMPILER_PIN)}}" > compiler
 pin exact3 EXACT3_PIN > exact3
 cd "${RUST_TREE:?}/game"
 cargo build --offline --locked --release -p exact-game-core -p exact-game-drift --message-format=json > "$work/artifacts"
@@ -61,7 +63,7 @@ while IFS= read -r arg; do data+=("$arg"); done < "$work/data-libs"
 rustc --edition 2021 -C overflow-checks=yes "${data[@]}" "$here/oracle/work.rs" -o "$work/work"
 cd "$work"
 ./work > work.tsv
-if [[ ${1:-} == harvest ]]; then cp work.tsv write.tsv digest.tsv routes.tsv cases.tsv cuts.tsv heads.tsv "$here/oracle/"; exit; fi
+if [[ ${1:-} == harvest ]]; then exit; fi
 cmp work.tsv "$here/oracle/work.tsv"
 cmp write.tsv "$here/oracle/write.tsv"
 cmp digest.tsv "$here/oracle/digest.tsv"
@@ -72,6 +74,8 @@ cmp cuts.tsv "$here/oracle/cuts.tsv"
 export SAVES_ABI="$work/abi/saves.rs"
 rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 -Lnative="$work" -lstatic=saves \
     "${libs[@]}" "$here/oracle/generated.rs" -o generated
+cp "$here/oracle/generated.rs" generated.rs
+cp "$here/oracle/adapter/display.rs" display.rs
 ./generated | tee generated.log
 python3 "$here/oracle/replay.py" > vectors.lsrk
 cat saves.lsrk vectors.lsrk > replay.lsrk

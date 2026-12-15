@@ -29,6 +29,13 @@ fn la_tree_fixture_generation(edit m: Slice[u64], edit h: Slice[u64], edit c: Sl
 	let grew=la_simple_tree_insert(edit m:, edit h:, parent: fresh, style: la_box_style_default(), edit crossed: c, local: true)
 	var walk=la_tree_idle()
 	if la_simple_tree_undo_insert(edit m:, edit h:, key: fresh.node, grew: false, edit walk:): return 9
+	// A pending ancestor repair must refuse even an otherwise valid tail undo.
+	walk.deps=fresh.node.index+1
+	let prior=m[3]
+	if la_simple_tree_undo_insert(edit m:, edit h:, key: grew.node, grew: true, edit walk:): return 15
+	if not la_simple_tree_contains(m:, key: grew.node) or m[3]!=prior or walk.deps!=fresh.node.index+1: return 16
+	var credit: u32=1
+	if not la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left: credit, edit crossed: c, local: false) or credit!=0: return 17
 	if not la_simple_tree_undo_insert(edit m:, edit h:, key: grew.node, grew: true, edit walk:): return 10
 	var left: u32=16
 	if not la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left:, edit crossed: c, local: false): return 11

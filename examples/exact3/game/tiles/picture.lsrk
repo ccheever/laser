@@ -196,7 +196,8 @@ pub fn gt_report(producer: Slice[u8],known: bool,owner,x,y: i32,rect: Slice[f32]
 		for k in 0..<4:
 			let old=f32_from_bits(as_u32(groups[at+4+k]))
 			let v=rect[k]
-			if old!=old or (k<2 and v<old) or (k>=2 and v>old): groups[at+4+k]=as_i32(f32_to_bits(v))
+			// The stock report selects the incoming operand on equal zeros.
+			if old!=old or (k<2 and v<=old) or (k>=2 and v>=old): groups[at+4+k]=as_i32(f32_to_bits(v))
 		return used
 	if used>=groups.len/8: return GT_NONE
 	let at=used*8

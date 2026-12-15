@@ -1,0 +1,142 @@
+from "text.lsrk" import base_compare, base_validate
+from "workspace_policy.lsrk" import cli_policy_copy
+
+// Two offsets per file. Heap-sort the offsets, leaving stored names stable.
+fn cli_walk_less(data: Slice[u8], rows: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let left=data.tail(rows[a*2]).take(rows[a*2+1]-rows[a*2])
+	let right=data.tail(rows[b*2]).take(rows[b*2+1]-rows[b*2])
+	return base_compare(a: left, b: right)<0
+
+fn cli_walk_swap(a, b: u32, edit rows: Slice[u32]) -> bool:
+	let start=rows[2*a]
+	let end=rows[2*a+1]
+	rows[2*a]=rows[2*b]
+	rows[2*a+1]=rows[2*b+1]
+	rows[2*b]=start
+	rows[2*b+1]=end
+	return true
+
+fn cli_walk_sift(data: Slice[u8], start, count: u32, edit rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<count/2:
+		var j=i*2+1
+		if j+1<count and cli_walk_less(data:, rows:, a: j, b: j+1): j+=1
+		if not cli_walk_less(data:, rows:, a: i, b: j): break
+		if not cli_walk_swap(a: i, b: j, edit rows:): return false
+		i=j
+	return true
+
+fn cli_walk_sort(data: Slice[u8], count: u32, edit rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=count/2
+	while i>0:
+		i-=1
+		if not cli_walk_sift(data:, start: i, count:, edit rows:): return false
+	i=count
+	while i>1:
+		i-=1
+		if not cli_walk_swap(a: 0, b: i, edit rows:): return false
+		if not cli_walk_sift(data:, start: 0, count: i, edit rows:): return false
+	return true
+
+fn cli_walk_action(code: u32, edit state: Slice[u64]) -> i32:
+	state[0]=as_u64(code)
+	return as_i32(code)
+
+fn cli_walk_grow(loan: u32, edit state: Slice[u64]) -> i32:
+	state[9]=as_u64(loan)
+	return -1
+
+fn cli_walk_child(prefix, leaf: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=cli_policy_copy(s: prefix, pos:, edit dst:)
+	if prefix.len>0:
+		dst[at]=47
+		at+=1
+	return cli_policy_copy(s: leaf, pos: at, edit dst:)
+
+// state = action, depth, visited, files, truncated, prefix length,
+// stored bytes, remaining entries, name index, requested loan.
+// The caller retains one directory handle and name batch per open frame.
+// 1 names_bounded, 2 get name, 3 kind, 4 open child, 5 close child,
+// 6 publish sorted names, 7 propagate enumeration error.
+@export_abi
+pub fn cli_walk_contract_dir(status: u32, start, name: Slice[u8], limit, max_depth, max_entries: u64, edit state: Slice[u64], edit frames: Slice[u32], edit prefix: Slice[u8], edit data: Slice[u8], edit rows: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if state.len<10: return -2
+	let phase=state[0]
+	if phase>=6: return -2
+	if state[1]>=2147483647 or state[3]>as_u64(rows.len/2) or state[6]>as_u64(data.len) or state[5]>as_u64(prefix.len): return -2
+	let frame=as_u32(state[1])*2
+	if frame+2>frames.len: return cli_walk_grow(loan: 1, edit state:)
+	let used=as_u32(state[6])
+	let count=as_u32(state[3])
+	let n=as_u32(state[5])
+	var enter=false
+	var leave=false
+	if phase==0:
+		if base_validate(start)!=as_u64(start.len): return -2
+		if prefix.len<start.len: return cli_walk_grow(loan: 2, edit state:)
+		state[5]=as_u64(cli_policy_copy(s: start, pos: 0, edit dst: prefix))
+		enter=true
+	if phase==1:
+		if status==1: return cli_walk_action(code: 7, edit state:)
+		if status==2: state[4]=1
+	if phase==2:
+		if status==1:
+			leave=true
+		else:
+			if state[2]>=max_entries or state[3]>=limit:
+				state[4]=1
+				leave=true
+			else:
+				if name.len==0 or base_validate(name)!=as_u64(name.len): return -2
+				state[2]+=1
+				frames[frame+1]+=1
+				let skip=(name.len==4 and name.eq_at(0,b".git")) or (name.len==6 and name.eq_at(0,b"target")) or (name.len==12 and name.eq_at(0,b"node_modules"))
+				if not skip: return cli_walk_action(code: 3, edit state:)
+	if phase==3:
+		if status==2 and name.len>=9 and name.eq_at(name.len-9,b".contract"):
+			if rows.len/2<=count: return cli_walk_grow(loan: 4, edit state:)
+			if state[6]+state[5]+1+as_u64(name.len)>as_u64(data.len): return cli_walk_grow(loan: 3, edit state:)
+			let end=cli_walk_child(prefix: prefix.take(n), leaf: name, pos: used, edit dst: data)
+			rows[count*2]=used
+			rows[count*2+1]=end
+			state[6]=as_u64(end)
+			state[3]+=1
+		if status==3:
+			if state[1]>=max_depth:
+				state[4]=1
+			else:
+				return cli_walk_action(code: 4, edit state:)
+	if phase==4 and status==0:
+		if as_u64(frame)+4>as_u64(frames.len): return cli_walk_grow(loan: 1, edit state:)
+		if state[5]+as_u64(name.len)+1>as_u64(prefix.len): return cli_walk_grow(loan: 2, edit state:)
+		var pos=n
+		if pos>0:
+			prefix[pos]=47
+			pos+=1
+		state[5]=as_u64(cli_policy_copy(s: name, pos:, edit dst: prefix))
+		state[1]+=1
+		enter=true
+	if enter:
+		if state[2]>=max_entries or state[3]>=limit:
+			state[4]=1
+			leave=true
+		else:
+			let here=as_u32(state[1])*2
+			frames[here]=as_u32(state[5])
+			frames[here+1]=0
+			state[7]=max_entries-state[2]
+			return cli_walk_action(code: 1, edit state:)
+	if leave:
+		if state[1]==0:
+			if not cli_walk_sort(data:, count:, edit rows:): return -2
+			return cli_walk_action(code: 6, edit state:)
+		state[1]-=1
+		state[5]=as_u64(frames[as_u32(state[1])*2])
+		return cli_walk_action(code: 5, edit state:)
+	state[8]=as_u64(frames[frame+1])
+	return cli_walk_action(code: 2, edit state:)

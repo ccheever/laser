@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-markdown/src/atoms.rs,556,src,partial,3,atoms.lsrk;json.lsrk,Face table and gating - audit K
+markdown/src/atoms.rs,556,src,complete,3,atoms.lsrk;json.lsrk,Face table and gating including signed Unicode escapes
 markdown/src/atoms_tests.rs,353,test,replayed,3,atoms.lsrk;json.lsrk,All 91 in Pilot plus mutation and integration
-markdown/src/block.rs,427,src,partial,3,block.lsrk;segment.lsrk,Marker and grouping differential - audit C
-markdown/src/edit.rs,868,src,partial,3,edit.lsrk;newline.lsrk,All seventeen commands plus application - audit D
-markdown/src/inline.rs,1171,src,partial,3,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Reader stress and nested scopes - audit A F G I
+markdown/src/block.rs,427,src,complete,3,block.lsrk;segment.lsrk;style.lsrk,Block iteration and fence endings including lone CR
+markdown/src/edit.rs,868,src,complete,3,edit.lsrk;newline.lsrk,All seventeen commands including unclamped heading comparisons
+markdown/src/inline.rs,1171,src,complete,3,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Logical continuations and escaped destinations plus reader stress
 markdown/src/lib.rs,88,src,complete,3,base.lsrk;entry.lsrk,Public request and range values
 markdown/src/offsets.rs,57,src,complete,3,offsets.lsrk;base.lsrk;vendor/base/text.lsrk,UTF-16 table and Unicode boundaries with snapshot 002 validation
 markdown/src/pieces.rs,497,src,complete,3,pieces.lsrk;values.lsrk,Presentation and materialized speech
 markdown/src/reply.rs,123,src,complete,3,reply.lsrk,Replies and limits
-markdown/src/segment.rs,546,src,partial,3,segment.lsrk;style.lsrk;video.lsrk,Includes atom labels - audit B C J
+markdown/src/segment.rs,546,src,complete,3,segment.lsrk;style.lsrk;video.lsrk,Embeds and mixed fence markers including empty info
 markdown/src/selection.rs,158,src,complete,3,selection.lsrk,Common and mixed toolbar state
-markdown/src/style.rs,518,src,partial,3,style.lsrk;inline.lsrk,Includes atom recognition - audit B B2
-markdown/src/wire.rs,193,src,partial,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk,JSON and materialized style - audit E
+markdown/src/style.rs,518,src,complete,3,style.lsrk;inline.lsrk,Figure URLs and embedded footnote references plus atom recognition
+markdown/src/wire.rs,193,src,complete,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk,Sampled selection availability and JSON with materialized style
 markdown/tests/autolinks/mod.rs,1025,test,replayed,3,inline.lsrk;url.lsrk,All 374 including 39 smaller Pilot stress inputs
 markdown/tests/code_spans/mod.rs,123,test,replayed,3,inline.lsrk;edit.lsrk,All 59 in Pilot plus mutation and integration
 markdown/tests/commands/mod.rs,332,test,replayed,3,edit.lsrk;newline.lsrk,All 175 in Pilot plus mutation and integration

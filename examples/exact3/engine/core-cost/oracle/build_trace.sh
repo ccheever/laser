@@ -29,3 +29,10 @@ for stem in hello rows notes; do
 done
 OUT_DIR="$w/records" rustc --edition 2021 "$w/products.rs" -o "$w/products"
 EXACT_NOTES_ROWS=3 "$w/products" > "$w/products.trace"
+{
+    echo 'enum Law { Flat, Residual, Bulk }'
+    sed -n '/^pub const NOTES:/,/^];/p' "$RUST_TREE/engine/core-cost/src/judge.rs" | sed 's/^pub const/const/'
+    echo 'fn main(){ for (i,s,l) in NOTES { println!("{i} {s} {}",l as u32); } }'
+} > "$w/turns.rs"
+rustc --edition 2021 "$w/turns.rs" -o "$w/turns"
+"$w/turns" > "$w/turns.trace"

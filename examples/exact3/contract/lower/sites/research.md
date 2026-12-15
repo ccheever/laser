@@ -72,7 +72,7 @@ inputs cover a negated name with the wrong operator, a negated number
 as condition, Boolean negation in a number arm, a negated identifier
 in a number arm and nested negation.
 
-The final replay has 136 vectors in 25 groups plus eight private
+The first integrated replay had 136 vectors in 25 groups plus eight private
 state, capacity and invalid projection checks. All 33 passed on
 optimized native, checked sanitizer, Pilot and wasm32. The production
 join verified 551 of 814 Lean sites on compiler 2f0700f0. The remaining
@@ -108,10 +108,9 @@ The samples are finite. A kmutate refusal can include compile rejection.
 For example changing the exclusive range spelling in the style loop
 does not produce valid K. The targeted checks require test failures.
 
-Results of the final `./check.sh mutations` steps, also runnable
+Results of the initial `./check.sh mutations` steps, also runnable
 individually with `python3 -B oracle/mutate.py FILE.lsrk` after the join,
-were 31 refusals, one equivalent survivor and zero timeouts. Per-edit
-records are in [regions](oracle/regions.tsv), [sites](oracle/sites.tsv),
+were 31 refusals, one equivalent survivor and zero timeouts. The updated audit records are in [regions](oracle/regions.tsv), [sites](oracle/sites.tsv),
 [choices](oracle/choices.tsv) and [arms](oracle/arms.tsv).
 
 ## Additional dependent failures
@@ -173,7 +172,7 @@ fixed. Neither sample separates compiler effects from shared load.
 
 ## Integrated result
 
-The [evidence](evidence.json) covers the three assigned paths in the
+The [current evidence](evidence.json) covers the three assigned paths in the
 parent plan's synchronous storage model. The adapter replaces both
 implementation sections in the scratch tree. Comparison with the pin
 confirmed the test suffixes, region test file, lower integration tests
@@ -199,6 +198,109 @@ performance and integration with every other group remain unmeasured.
 Both ignored origin model cases passed separately. The single session
 used seed 1243 and the full model exercised its 200 generated sessions.
 The final total is 387 tests across both suites and both ignored runs.
-For this audit the core and mutation steps ran separately. The model
+For the first run the core and mutation steps ran separately. The model
 extension ran on the same origin test executable after its default
 suite. The default script now includes all steps in one invocation.
+
+## Independent audit preparation
+
+The compiler and toolchain identities in the [run record](evidence.json)
+come from the environment and rustc. The script hashes the compiler
+before and after the check. The production group contains no f32
+arithmetic or reported silent finding. There is no serde codec in the
+adapter. The helper for u64 decimal output uses the existing base
+writer, which emits at least one digit. The region totals can reach
+usize::MAX without truncating the diagnostic. Each expected diagnostic
+is replayed with exactly enough space and every shorter destination.
+
+The pre-audit host read Plan bodies for non-props and competing arms.
+A malformed range could therefore panic before the reference accessed
+it. K now requests a literal query only for a prop in a capture mode
+that needs the query. Arm admission takes the full Plan byte store and
+checks the binding range after all exclusion tests. The adapter recovers
+the Rust Plan panic for refused accesses. The Rust harness catches this
+panic and checks the corresponding K refusal. New vectors include a
+nonzero code start, a valid empty range at the end of the store, an
+overrun, offset addition overflow and a competing gap that skips the
+bad range. The last case would have failed in the old adapter.
+
+The updated replay has 154 vectors in 28 groups and eleven private
+tests. The 138 answers from before the range fix did not change.
+The native, sanitizer, Pilot and Wasm runs each passed 39 groups,
+and all 57 targeted changes failed their assigned tests. Lean certified
+553 of 825 sites, leaving 272 runtime checks in the complete join.
+The first version of the precedence test used the reserved name
+`out` and failed with LSR0002. Renaming that local to candidates fixed
+the parse without changing the assertions.
+
+Initially, skipping cl_selection_guard removed its trace but did not
+change any harvested output. The reference and adapter now also compare
+the compiled winner, guard and input bodies. The skip check requires
+every bypass to affect an answer or fail the harvest. Counting absent
+trace markers alone would leave the guard regression undetected.
+
+The earlier clean run at ad076b60f was stopped after its mutation pass
+when the Plan range handling changed. The next archive at f5a61c229
+included the range checks and their Rust outcomes. Its mutation pass
+failed with five unexpected survivors in arms.lsrk. The two conflict
+edits admitted an unrelated class row as a conflict or changed the
+effect of a non-style binding. The other three weakened the check for
+the ordered gap axes and spelling. The tests now distinguish matches
+from unrelated rows and supply a bad first axis, second axis or name
+with a short output. A malformed pair must decline before checking the
+capacity of an accepted record. All five edits are also isolated in
+faults 52 through 56. The clean archive rerun uses eeb70c83b.
+
+The separate run with RUST_TREE unset passed all 39 groups, all 57
+targeted faults and the Wasm replay. I also applied the lead's
+`join.import_records` to the final joined modules and staged types.lsrk
+beside them. The generated imports were ClDiagnostic and ClOperand.
+The result verified with the same 553 certificates and passed 39 groups
+on each of the four builds. The standalone join remains available to
+consumers of the parent driver.
+
+The adapter probe observes 25 operations including the literal request.
+All were reached. Each individual bypass produced a mismatch or failed
+the harvest. The independent Rust answers include ten compiled bodies
+in addition to the fixed vectors.
+
+## Audit measurement
+
+The [u64 count benchmark](oracle/audit.csv) uses the same workload and
+3,220,000 diagnostic bytes per round. Nine rounds gave 5,439,856 ns
+median for Rust, 2,481,174 ns for K and 4,158,082 ns for the Rust
+control. Median paired K minus Rust time was −1,783,297 ns. The middle
+half ran from −3,415,316 to −1,346,021 ns using inclusive quartiles.
+The control ranged from −3,449,799 to 3,699,944 ns relative to the
+first Rust run. Process peak RSS was 11,520 KiB using a dedicated
+Python parent and getrusage on Linux. That figure can include the
+launcher footprint before exec. The earlier external time samples and
+this measurement use different instrumentation.
+
+## Mutation rerun
+
+The updated [arm results](oracle/arms.tsv) show all eight sampled edits
+refused. The rerun tried the same edits as the failed run on each file,
+including both positions on line 131. Of the 32 samples, 30 were
+refused and none timed out. The [survivors](mutation-survivors.tsv)
+affect the unreachable zero end of a decimal write and an input
+capacity test whose second condition rejects the equality case.
+
+## Archive result
+
+The default `./check.sh` completed in one invocation from a Git archive
+of eeb70c83b on Linux x86-64 in a directory with a space in its name.
+The lists and SHA-256 digests of all 40 group files matched before and
+after. The test suffixes in both modules, the region test, 20 lower
+test files and 62 origin files matched the pinned Rust tree. The check
+left existing evidence untouched. The new [run record](evidence.json)
+was copied from scratch after completion. macOS arm64 was unavailable.
+
+The seeded reference run compared one million text cases, including
+338,118 written origins. An additional one-byte check rejected 31,232
+invalid UTF-8 samples. One million bytecode cases gave 316,308 accepted
+programs and 683,692 omissions. The full run matched all fixed vectors
+and ten compiled outputs. It refused all 25 bypasses and passed 387
+integrated tests, including the three operand limits and both model
+tests. The 119 earlier supplemental CLI failures remain outside that
+count.

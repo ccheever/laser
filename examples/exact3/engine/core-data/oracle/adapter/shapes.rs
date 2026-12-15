@@ -30,3 +30,25 @@ fn cd_shape(plan: &Plan, ty: TypesId) -> Vec<u8> {
     }
     out
 }
+
+// CE_SPACE is separate from a semantic refusal. Retrying a K operation
+// must leave its input state unchanged until a complete write succeeds.
+fn cd_output(mut write: impl FnMut(&mut [u8]) -> Option<u32>) -> Option<Vec<u8>> {
+    let mut dst=vec![0;256];
+    loop {
+        match write(&mut dst)? {
+            0 => return None,
+            4294967293 => {
+                let next=dst.len().checked_mul(2)?.min(u32::MAX as usize - 4);
+                if next<=dst.len() {return None;}
+                dst.try_reserve_exact(next-dst.len()).ok()?;
+                dst.resize(next,0);
+            }
+            n => {
+                if n as usize>dst.len() {return None;}
+                dst.truncate(n as usize);
+                return Some(dst)
+            }
+        }
+    }
+}

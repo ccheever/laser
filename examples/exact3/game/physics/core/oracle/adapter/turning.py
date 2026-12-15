@@ -1,3 +1,4 @@
+from pathlib import Path
 from .settings import replace
 def overlay(src):
     p=src/'tier_sweep_paths.rs'
@@ -19,16 +20,13 @@ def overlay(src):
     a=code.index('    if !error.is_finite()',code.index('fn prescribed_end'))
     b=code.index('\n}',a)
     code=code[:a]+'''
-    let mut c=pc_abi::pc_end_begin(from,end,error).unwrap();
-    while c.action!=0{
-        let t=if c.action==2{c.limit}else{c.clock};
-        let bodies=at(f32::from_bits(t))?;
-        let fail=c.action==1 && last && gap(bodies.map(|mut b|{b.pose=b.target.unwrap_or(b.pose);b}))<0.;
-        let room=if fail{0.}else{gap(bodies)};
-        c=pc_abi::pc_end_step(&c,room,fail).unwrap();
-    }
-    #[cfg(test)]{*work+=c.work;}
-    Ok(c.ok)'''+code[b:]
+    let (ok,_steps)=pc_terminal(from,end,error,|t,first|{
+        let bodies=at(t)?;
+        let fail=first && last && gap(bodies.map(|mut b|{b.pose=b.target.unwrap_or(b.pose);b}))<0.;
+        Ok::<_,StepError>((if fail{0.}else{gap(bodies)},fail))
+    })?;
+    #[cfg(test)]{*work+=_steps;}
+    Ok(ok)'''+code[b:]
     a=code.index('    let from = clock + elapsed;',code.index('fn turning_cells'))
     b=code.index('    let certify = ',a)
     code=code[:a]+code[b:]
@@ -49,4 +47,4 @@ def overlay(src):
         c=pc_abi::pc_turn_step(&c,safe,endpoint,start).unwrap();
     }
     Ok(c.result)'''+code[b:]
-    p.write_text(code)
+    p.write_text(code+'\n'+Path(__file__).with_name('terminal.rs').read_text())

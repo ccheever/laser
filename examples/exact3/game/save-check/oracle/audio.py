@@ -10,7 +10,7 @@ def audio(root):
     lib = ctypes.CDLL("libasound.so.2")
     lib.snd_asoundlib_version.restype = ctypes.c_char_p
     version = lib.snd_asoundlib_version().decode()
-    path = next(Path(line.split()[-1]) for line in Path("/proc/self/maps").read_text().splitlines() if "/libasound.so.2" in line)
+    path = Path(subprocess.check_output(["cc","-print-file-name=libasound.so.2"],text=True).strip()).resolve(strict=True)
     root.mkdir(exist_ok=True)
     link=root/"libasound.so"
     if not link.exists(): link.symlink_to(path)

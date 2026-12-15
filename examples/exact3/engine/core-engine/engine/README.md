@@ -102,3 +102,61 @@ asks ce_product_tabs whether to inspect the plan, then whether to refuse
 a product missing its tab links. ce_product_loans selects the location
 check, delta folding, original viewport and reply retention. The session,
 generation, plan admission and scene constructors still run in Rust.
+
+## Opening a session
+
+Use the result of ce_open once. Reject an unknown route on 1, use the
+root on 2 and return the installed URL on 3. On 4 and 5, resolve the
+canonical URL before requesting any side effects. An error here ends
+the operation without a turn. Feed 2, 4 or 5 to ce_launch_next with
+prior zero. Carry the returned action to the next call.
+
+| Action | Completion |
+| --- | --- |
+| 1 | Find the root's nearest navigation handler. Return presence. |
+| 2, 3 | Dispatch the handler or route directly. Retain the verdict and writes. |
+| 4 | Record the navigation turn. Return whether accepted. |
+| 5, 6 | Return its refusal or the installed URL. |
+| 7, 8 | Boot normally or rooted. Retain the result and return success. |
+| 9 | Record commit refusal and return the boot error. |
+| 10 | Project the session onto the route table. Return presence. |
+| 11, 12 | Transfer refused layout retirement to the closing queue, then record and return failure. |
+| 13, 14 | Prepare initial writes and entries. Clear covered sites on 14. |
+| 15, 16 | Install the session and clock, then publish the projected URL and update the window target. |
+| 17 | Record acceptance with initial writes and return the projected URL. |
+
+All loans belong to one open. A failed operation never retries a side
+effect. A saved-image fallback starts another open with fresh loans.
+
+## Pending event reads
+
+Check suspension before asking the wrapped engine for any event count.
+After a publisher call, ce_lifecycle_recount indicates whether a queued
+viewport makes a second count necessary. For a direct sync or resize,
+start ce_lifecycle_drain with a zero token and count. Return its complete
+token on the next call. The low three bits request a run on 1, an event
+count on 2 and a stalled return on 3. Execute the direct operation only
+on 0. A viewport prefix uses its own progress measure. A scoped input
+drain reuses the last count and requires a strict decrease.
+
+## Native widget measurements
+
+Check the receiver's borrowed, sorted refused revisions with
+ce_measure_lookup before requesting a displayed target. For every
+snapshot the target owner presents, check the revision first and
+then pass the item's kind and generation to ce_measure_item. Use the
+original binary32 words in ce_measure_next, even for an invalid size.
+On 3, set the intrinsic dimension once and return the layout result
+with applied true. On 4, mark the view changed. The other results
+report dropped (0), refused (1) or ended (2) without publication.
+The native-specific fixture is isolated from the default product.
+
+## Posting one event
+
+Pass the last ce_post_step request as the next cursor. Start at zero.
+On 1 synchronize the auth fence and return the updated capture state.
+On 2 query the clock policy and return its boolean result. On 4 retain
+the refusal and report whether it is present. Request 3 transfers the
+event to the queue once. Requests 5, 6 and 8 return AppRefused, the
+retained refusal or WrongSession. The event stays with this call until
+the transfer or refusal. No clock query runs after an early refusal.

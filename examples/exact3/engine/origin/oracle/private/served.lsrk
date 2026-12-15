@@ -34,3 +34,38 @@ pub fn test_eo_key_bounds() -> bool:
 	if not eo_inexact(-9007199254740992) or not eo_inexact(9007199254740992): return false
 	if eo_inexact(-9007199254740991) or eo_inexact(9007199254740991): return false
 	return not eo_http_ok(199) and eo_http_ok(200) and eo_http_ok(299) and not eo_http_ok(300)
+
+@export_abi
+pub fn test_eo_delivery_sequence() -> bool:
+	if eo_delivery(previous: 0, http: false, paged: true, success: false)!=1: return false
+	if eo_delivery(previous: 0, http: true, paged: false, success: false)!=2: return false
+	if eo_delivery(previous: 0, http: true, paged: true, success: false)!=3: return false
+	if eo_delivery(previous: 1, http: false, paged: false, success: true)!=7: return false
+	for n in 2..<4:
+		if eo_delivery(previous: n, http: true, paged: false, success: true)!=4: return false
+		if eo_delivery(previous: n, http: true, paged: true, success: false)!=5: return false
+	return eo_delivery(previous: 4, http: true, paged: false, success: true)==6 and eo_delivery(previous: 5, http: true, paged: true, success: false)==6
+
+@export_abi
+pub fn test_eo_decode_sequence() -> bool:
+	if eo_decode(previous: 0, mapped: true, present: false, detail: false, shape: false, ranked: true)!=1: return false
+	if eo_decode(previous: 0, mapped: false, present: true, detail: true, shape: true, ranked: true)!=2: return false
+	if eo_decode(previous: 1, mapped: true, present: false, detail: true, shape: true, ranked: true)!=3: return false
+	if eo_decode(previous: 2, mapped: false, present: true, detail: true, shape: true, ranked: true)!=6: return false
+	if eo_decode(previous: 2, mapped: false, present: true, detail: true, shape: true, ranked: false)!=7: return false
+	if eo_decode(previous: 3, mapped: false, present: false, detail: true, shape: true, ranked: false)!=4: return false
+	if eo_decode(previous: 3, mapped: false, present: false, detail: true, shape: false, ranked: true)!=5: return false
+	return eo_decode(previous: 3, mapped: false, present: false, detail: false, shape: true, ranked: false)==5
+
+@export_abi
+pub fn test_eo_decode_costs() -> bool:
+	var short: FixedArray[u64, 3]=fixed_new()
+	var full: FixedArray[u64, 4]=fixed_new()
+	if eo_account(edit totals: short.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
+	for i in 0..<2:
+		if not eo_account(edit totals: full.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
+	if full[0]!=2 or full[1]!=4 or full[2]!=6 or full[3]!=8: return false
+	if eo_key_error(field: 0, key: 0, second: 0xffffffff): return false
+	if not eo_key_error(field: 1, key: 0, second: 3): return false
+	if not eo_key_error(field: 4, key: 0, second: 3): return false
+	return not eo_key_error(field: 3, key: 0, second: 3)

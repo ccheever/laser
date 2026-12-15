@@ -33,8 +33,6 @@ cl_styles_rows and cl_styles_longhands outputs are style bytes and
 NUL-separated authored identifiers respectively. A bad stream or
 insufficient space returns CL_NONE for u32 and CL_TAGS_BAD for u64.
 Discard private output on failure. The calling job owns all storage.
-The check and oracle have 318 Rust, 206 Python, 51 test K, 13 JavaScript
-and 7 shell lines at this checkpoint, excluded from coverage.
 
 cl_styles_refusal consumes exactly one tag attribute row and a state
 name without its leading colon. On a diagnostic the high word is 1
@@ -169,11 +167,6 @@ the literal span, and the result holds the diagnostic ID, NUL and message.
 The low word is the byte count. Invalid UTF-8 or insufficient storage
 returns CL_TAGS_BAD. The job drops all unpublished data.
 
-At this checkpoint the oracle directory contains 1,647 Rust, 463 Python,
-357 K, 13 JavaScript and 16 shell lines, excluding the adapter.
-The driver adds seven shell lines. The adapter has 702 Rust and 174
-Python lines. All of these counts exclude data and generated bindings.
-
 ## Timeline components
 
 cl_styles_timeline takes the property name and literal, a u32 offset
@@ -246,3 +239,125 @@ refuses bytes. CL_TAGS_BAD indicates a malformed call. On exhaustion
 stop folding. Pass 1, 2 (call depth) or 3 to cl_styles_fold_diagnostic
 with the span's line and column and 192 bytes of storage. CL_NONE
 means invalid input or short storage. Other results count UTF-8 bytes.
+
+## Numeric folding
+
+cl_styles_fold_math takes two binary64 bit patterns and a one-word
+u64 output. Operations 1–12 are negation, add, subtract, multiply,
+divide, remainder, equal, unequal, less, less or equal, greater and
+greater or equal. Kind 1 publishes f64 bits, 2 publishes a boolean,
+0 is unsupported and CL_NONE means insufficient space. For kinds 1
+and 2 cl_styles_fold_text writes JavaScript text into 32 bytes and
+returns the length. CL_NONE rejects invalid inputs or capacity.
+
+## Constant evaluation
+
+cl_styles_fold takes a projected expression graph, mode, editable
+u64 work array and byte storage. The root is at byte zero. See
+[the graph adapter](oracle/adapter/fold_graph.rs) for construction.
+A row is a tag and four little-endian u32 words. Pointers are absolute
+byte offsets. Strings use start and byte length. Lists are arrays of
+u32 row offsets. Each function has one shared body, even in a cycle.
+
+| Tag | Row words in order |
+|---|---|
+| 0, 1, 2 | Unsupported, f64 low and high bits, or boolean word |
+| 3, 4, 9 | Literal string, identifier, or plain template text range |
+| 5 | Name range, value, body |
+| 6 | Definition or CL_NONE, argument list and count |
+| 7 | Parameter list and count, body |
+| 8 | Part list and count |
+| 10 | Condition, yes and no expressions |
+| 11, 12 | Negated or inverted expression |
+| 16–28 | Left and right expressions for add through greater-or-equal in numeric folding order, then and, or |
+
+Modes 0–3 implement constant, constant_template, computed_string and
+condition. Modes 4–6 expose raw values for test instrumentation.
+Mode 5 is reserved for the pinned missing-limit fault injection.
+Always select the mode in the compiler. Never take it from an author.
+
+Start with at least 24 words. On status 6 or 7 discard private work
+and retry from the same immutable graph with a larger word or byte
+loan respectively. Status 5 rejects a broken projection. Status 1
+means no known result. Status 2, 3 or 4 indicates visits, depth or
+bytes exhausted. Only condition reports these as errors. On zero,
+word 6 selects f64 bits, bool or string (1, 2, 3). Word 7 is the
+scalar or offset in the high word and byte length in the low word.
+Copy or consume the range before releasing the storage. The test
+observer also reads remaining visits at 0 and constructed bytes at 8.
+
+## Bundled typefaces
+
+cl_styles_bundled_faces takes a token name, value and borrowed font
+stream. Emit node uses in source order then declarations in BTreeMap
+order. Each record starts with one byte for unknown, normal, italic or
+declared (0 through 3). Follow it with the u32 name length, UTF-8 name
+(empty for uses), u32 face count and pairs of u16 maximum weight and
+u8 italic flag. All integers use little endian. Supply output space for
+both inputs, the longest declaration name and 192 extra bytes. Zero
+accepts the face. A positive size identifies a diagnostic ID, NUL and
+message at the token span. CL_NONE rejects the projection or capacity.
+Release all buffers on return. No family ID allocation happens here.
+
+The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
+13 JavaScript and 23 shell lines excluding generated data and bindings.
+The adapter adds 1,121 Rust and 198 Python lines.
+
+## Type and family token selection
+
+Call cl_styles_tokens_named with the attribute name, ordered theme leaf
+results, the same font stream as bundled_faces, Forma kind (7 for type
+or 8 for family) and the element children flag. Each response starts
+with one byte for type, family or unrelated (9). Follow with the raw
+spelling, u32 value count and each tuple value. Text fields are UTF-8
+with u32 byte lengths. Use little endian. Supply output space for the
+key, twice the leaf stream, the font stream and 384 more bytes.
+
+The high word is zero for no match or one for ordered style bytes,
+including an empty list for a family token. Two selects a refusal at
+the attribute value. Three plus a zero-based leaf ordinal selects
+that leaf's span. The low word counts output bytes, including the ID
+and NUL before a refusal message. Discard output on CL_TAGS_BAD.
+All buffers and the mapping from leaf ordinals to spans are caller
+loans for this call.
+
+## Theme stack declarations
+
+cl_styles_theme_stacks borrows an immutable stream of entries with
+one Forma kind byte, a u32 count including the default, then that many
+u32-length-prefixed UTF-8 strings. The caller lends nine u32 words plus
+three per value and an output loan of longest value length plus six.
+Start with reply zero. Keep the stream and private state unchanged
+until the next call, passing only the requested completion.
+
+| Operation | Caller action |
+|---|---|
+| 1 | Call replace_family with the input slice bounded by state words 6 and 7, and the span of entry state[1]. Reply 65536 plus the returned stack ID, 1 for no new ID or 2 for error. |
+| 2 | Push the pending error and reply 3. |
+| 3 | Retain state[5] output bytes for the current entry and reply 4. |
+| 0 | All entries are ready. Release the input and state. |
+| CL_NONE | Projection or capacity failure. Discard all staged output. |
+
+The producer owns its Plan stack handles. This pass caches only
+successful IDs and visits the default and every alternate tuple.
+
+### Type and family bindings
+
+Run cl_styles_type_bindings with the selected flag and the ordered
+style row bytes from cl_styles_tokens_named. Type is 7, family is 8.
+A family has no input row bytes. Supply a 25-word output loan and
+reply zero. The low word counts output rows. Each row has five words
+for kind (0 prop or 1 style), wire ID, code offset, code length and
+written flag. Consume those rows before returning a completion.
+
+| High word | Next step |
+|---|---|
+| 0 | Fall through without writing a token. |
+| 1 | Request typed code once for the attribute, scope and locals. Return reply 1 and the code range, or reply 2 on failure. |
+| 2 | Request the true constant. Return reply 3 and the constant's code range. |
+| 3 | Finish this attribute. |
+| 4 | Propagate the pending type error. |
+
+The all-ones result rejects the projection. Discard its output.
+The Plan builder owns code storage. All rows for one selected type
+share the expression range. Only the marker uses the constant range.

@@ -1,0 +1,24 @@
+from "probe.lsrk" import gm_probe_step, gm_probe_error
+
+fn gm_probe_trace(data: Slice[u8]) -> bool:
+	facets fuel
+	var op: u32=0
+	var pos: u32=8
+	while pos<data.len:
+		if as_u64(op)!=data.read_u64_le(pos): return false
+		op=gm_probe_step(operation: op, observed: data.read_u64_le(pos+8)!=0)
+		pos+=16
+	return as_u64(op)==data.read_u64_le(0)
+
+fn gm_probe_text(detail, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dest: FixedArray[u8, 128]=fixed_new()
+	let n=expected.len
+	if gm_probe_error(detail:, edit output: dest.as_mut_slice().take_mut(n-1))!=n: return false
+	for i in 0..<n:
+		if dest[i]!=0: return false
+	if gm_probe_error(detail:, edit output: dest.as_mut_slice().take_mut(n))!=n: return false
+	return dest.as_slice().eq_at(0, expected)
+
+pub fn test_gm_invalid_probe() -> bool:
+	return gm_probe_step(operation: 4, observed: true)==5 and gm_probe_step(operation: 5, observed: false)==5

@@ -61,3 +61,20 @@ pub fn test_eo_commit_high_water() -> bool:
 	s[4]=3
 	let ack=eo_transition(edit s: s.as_mut_slice(), event: 5)
 	return ack==2 and s[4]==3 and s[5]==1
+
+@export_abi
+pub fn test_eo_page_routes() -> bool:
+	if eo_first(body: true, attempted: false, resolved: false)!=0: return false
+	if eo_first(body: false, attempted: false, resolved: false)!=1: return false
+	if eo_first(body: false, attempted: true, resolved: true)!=2: return false
+	if eo_first(body: false, attempted: true, resolved: false)!=3: return false
+	if eo_page_result(failure: 0, field: true, ranked: false)!=1: return false
+	if eo_page_result(failure: 0, field: false, ranked: true)!=2: return false
+	if eo_page_result(failure: 1, field: true, ranked: false)!=3: return false
+	if eo_page_result(failure: 1, field: false, ranked: false)!=4: return false
+	for i in 2..<6:
+		if eo_page_result(failure: i, field: false, ranked: true)!=i+3: return false
+	for i in 0..<5:
+		if eo_recover(port: true, kind: i)!=(i>0 and i<4): return false
+		if eo_recover(port: false, kind: i): return false
+	return true

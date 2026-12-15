@@ -6,7 +6,7 @@ group=sys.argv[1]
 spec={'strings':['text','texts','bake','push'],'formats':['record','records'],'direction':['rtl'],'media':['literal','audio','session','metadata'],'frames':['web','frame','cmd'],'live_time':['time'],'projection':['time'],'intersect':['css','margin']}
 from subset import subset
 body=library()+'\n'+(src/'oracle/replay.lsrk').read_text()
-for key,owner in [('media_edges','media'),('strings_edges','strings'),('projection_edges','projection'),('format_limits','formats'),('frame_misuse','frames'),('bad_projection','projection'),('margin_refusal','intersect')]:
+for key,owner in [('direction_limits','direction'),('media_edges','media'),('strings_edges','strings'),('projection_edges','projection'),('format_limits','formats'),('frame_misuse','frames'),('bad_projection','projection'),('margin_refusal','intersect')]:
     if group!=owner: body=body.replace('pub fn test_cl_locales_'+key,'fn cl_unused_'+key)
 cases=[]
 for line in (src/'oracle/vectors.tsv').read_text().splitlines():

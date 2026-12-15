@@ -12,7 +12,7 @@ fn main() {
             };
             assert_eq!(report.fields.len(),n as usize);
             for (i,f) in report.fields.iter().enumerate() {
-                assert_eq!((f.id,f.tag,f.changed,f.defaulted,f.removed),(17,i as u32,0,0,1));
+                assert_eq!((f.id,f.tag,f.changed,f.defaulted,f.removed),(17,u32::try_from(i).unwrap(),0,0,1));
             }
             println!("{n} {scan} {work}");
         }

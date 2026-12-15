@@ -1,9 +1,64 @@
 use crate::paint_ffi as k;
 
+impl PartialEq for PaintOp {
+    fn eq(&self, other: &Self) -> bool {
+        k::cp_paint_op_equal(&self.words(), &other.words()).unwrap()
+    }
+}
+impl Eq for PaintOp {}
+
 impl PaintOp {
+    fn words(&self) -> [u32; 8] {
+        use PaintValue as V;
+        let side = match self.field {
+            PaintField::Border(i) | PaintField::Corner(i) => i as u64,
+            _ => 0,
+        };
+        let (tag, x, y, m) = match self.value {
+            V::None => (0, 0, 0, 0),
+            V::Current => (1, 0, 0, 0),
+            V::Pair([x, y]) => (2, x, y, 0),
+            V::Origin([x, y], m) => (3, x, y, m),
+            V::Fit(n) => (4, n, 0, 0),
+            V::Index(n) => (5, n.unwrap_or_default() as u32, n.is_some() as u32, 0),
+            V::Opacity(n) => (6, n, 0, 0),
+            V::Role(n) => (7, n as u32, 0, 0),
+            V::Points(n) => (8, n, 0, 0),
+            V::Em(n) => (9, n, 0, 0),
+            V::Percent(n) => (10, n, 0, 0),
+        };
+        [
+            crate::paint_field::encode(self.field) & 255,
+            tag,
+            x,
+            y,
+            m.into(),
+            self.apply[5],
+            side as u32,
+            (side >> 32) as u32,
+        ]
+    }
+    fn indexed(code: u32, a: u32, b: u32, field: u32, i: usize) -> Self {
+        let mut op = [0; 8];
+        assert_eq!(
+            k::cp_paint_indexed(code, a, b, field, i as u64, &mut op).unwrap(),
+            0
+        );
+        let side = (op[6] as u64 | (op[7] as u64) << 32) as usize;
+        let mut result = Self::decode(op[..6].try_into().unwrap());
+        result.field = match result.field {
+            PaintField::Border(_) => PaintField::Border(side),
+            PaintField::Corner(_) => PaintField::Corner(side),
+            _ => unreachable!(),
+        };
+        result
+    }
     fn build(code: u32, a: u32, b: u32, sub: u32) -> Self {
         let mut op = [0; 6];
         assert_eq!(k::cp_paint_op(code, a, b, sub, &mut op).unwrap(), 0);
+        Self::decode(op)
+    }
+    fn decode(op: [u32; 6]) -> Self {
         let [field, tag, x, y, m, _] = op;
         use PaintValue as V;
         let value = match tag {
@@ -36,10 +91,10 @@ impl PaintOp {
         Self::build(2, x, y, 0)
     }
     pub fn border(i: usize, [x, y]: [u32; 2]) -> Self {
-        Self::build(3, x, y, i as u32)
+        Self::indexed(3, x, y, 0, i)
     }
     pub fn border_current(i: usize) -> Self {
-        Self::build(4, 0, 0, i as u32)
+        Self::indexed(4, 0, 0, 0, i)
     }
     pub fn fill(c: VectorColor) -> Self {
         Self::vector(5, c)
@@ -56,7 +111,12 @@ impl PaintOp {
         }
     }
     pub fn role(f: PaintField, n: u8) -> Self {
-        Self::build(7, n.into(), 0, crate::paint_field::encode(f))
+        match f {
+            PaintField::Border(i) | PaintField::Corner(i) => {
+                Self::indexed(7, n.into(), 0, crate::paint_field::encode(f) & 255, i)
+            }
+            _ => Self::build(7, n.into(), 0, crate::paint_field::encode(f)),
+        }
     }
     pub fn tint(c: Tint) -> Self {
         match c {
@@ -72,13 +132,13 @@ impl PaintOp {
         Self::build(10, x, 0, 0)
     }
     pub fn points(i: usize, x: u32) -> Self {
-        Self::build(11, x, 0, i as u32)
+        Self::indexed(11, x, 0, 0, i)
     }
     pub fn em(i: usize, x: u32) -> Self {
-        Self::build(12, x, 0, i as u32)
+        Self::indexed(12, x, 0, 0, i)
     }
     pub fn percent(i: usize, x: u32) -> Self {
-        Self::build(13, x, 0, i as u32)
+        Self::indexed(13, x, 0, 0, i)
     }
     pub fn translate([x, y]: [u32; 2]) -> Self {
         Self::build(14, x, y, 0)
@@ -141,25 +201,7 @@ impl PaintOp {
     }
 }
 
-fn apply_scalar(
-    p: &mut PaintInputs,
-    op: Scalar,
-    size: [f32; 2],
-    row: &exact_core::scene_delta::TextNode,
-) {
-    let font = row.layout.map_or(16., |l| l.text.size(l.font_size));
-    let mut words = [0; 4];
-    assert_eq!(
-        k::cp_paint_apply(
-            &op.0,
-            size[0].to_bits(),
-            size[1].to_bits(),
-            font.to_bits(),
-            &mut words
-        )
-        .unwrap(),
-        0
-    );
+fn project(p: &mut PaintInputs, words: [u32; 4]) {
     let [slot, t, x, y] = words;
     let pair = [x, y];
     let floats = pair.map(f32::from_bits);

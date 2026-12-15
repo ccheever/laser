@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+scopes.lsrk	5	1	!=	==	refused
+scopes.lsrk	5	1	or	and	refused
+scopes.lsrk	7	1	fixed	true	refused
+scopes.lsrk	7	1	fixed	false	refused
+scopes.lsrk	12	1	<	<=	refused
+scopes.lsrk	12	1	and	or	refused
+scopes.lsrk	20	1	!=	==	refused
+scopes.lsrk	20	1	p.status!=0	true	refused
+scopes.lsrk	26	1	turn>=old.len/2	false	refused
+scopes.lsrk	28	1	and	or	refused
+scopes.lsrk	39	1	p.status!=0	false	refused
+scopes.lsrk	41	1	or	and	refused
+scopes.lsrk	41	1	or	and	refused
+scopes.lsrk	42	1	<	<=	refused
+scopes.lsrk	44	1	!=	==	refused
+scopes.lsrk	44	1	next[at]!=scope or next[at+1]!=as_u64(tag)	true	refused
+scopes.lsrk	45	1	tag==GC_READ_BEFORE	false	refused
+scopes.lsrk	46	1	<	<=	SURVIVED
+scopes.lsrk	46	1	a<next[at+2]	false	refused
+scopes.lsrk	46	1	a<next[at+2]	true	refused
+scopes.lsrk	48	1	==	!=	refused
+scopes.lsrk	48	1	next[at+2]==a and next[at+3]==b	false	refused
+scopes.lsrk	48	1	next[at+2]==a and next[at+3]==b	true	refused
+scopes.lsrk	49	1	n==next.len/4	true	refused
+scopes.lsrk	49	1	==	!=	refused
+scopes.lsrk	56	1	tag==GC_FRAMES_DEADLINE and a>p.until	true	refused
+scopes.lsrk	57	1	true	false	refused
+scopes.lsrk	61	1	<	<=	refused
+scopes.lsrk	69	1	p.status!=0	true	refused
+scopes.lsrk	70	1	>	>=	refused
+scopes.lsrk	70	1	or	and	SURVIVED
+scopes.lsrk	71	1	and	or	refused
+scopes.lsrk	71	1	!=	==	refused
+scopes.lsrk	71	1	p.fixed and p.turn!=s.turns	false	refused
+scopes.lsrk	72	1	not p.fixed	false	SURVIVED
+scopes.lsrk	72	1	true	false	refused
+scopes.lsrk	74	1	<	<=	refused
+scopes.lsrk	77	1	or	and	refused
+scopes.lsrk	78	1	not gc_frames_record(edit p:, edit next:, scope:, tag: as_u32(old[at+1]), a: old[at+2], b: old[at+3])	true	refused
+scopes.lsrk	78	1	not gc_frames_record(edit p:, edit next:, scope:, tag: as_u32(old[at+1]), a: old[at+2], b: old[at+3])	false	refused

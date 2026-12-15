@@ -11,7 +11,7 @@ def source():
         header_tests(Path('oracle/simple.txt').read_text().splitlines()),diagnostic_tests(),replay,Path('oracle/edges.lsrk').read_text()])
     driver=['pub fn labi_trial() -> u32:', '\tfacets no_gc, fuel']
     cases=re.findall(r'^pub fn (test_labi_\w+)\(\) -> (bool|u32):',tests,re.M)
-    assert len(cases)>=26
+    assert cases and len(cases)==len(re.findall(r'^pub fn test_',tests,re.M))
     for i,(name,kind) in enumerate(cases,1):
         clause=f'not {name}()' if kind=='bool' else f'{name}()!=0'
         driver.append(f'\tif {clause}: return {i}')

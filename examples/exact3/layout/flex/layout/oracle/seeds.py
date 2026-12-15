@@ -1,5 +1,5 @@
 SEEDS=[
-    ("d[33]!=LA_WRITING_MODE_HORIZONTAL_TB","d[33]==LA_WRITING_MODE_HORIZONTAL_TB"),
+    ("d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]","d[33]==LA_WRITING_MODE_HORIZONTAL_TB or d[34]"),
     ("d[34]!=LA_FLEX_DIRECTION_COLUMN","d[34]==LA_FLEX_DIRECTION_COLUMN"),
     ("(d[24]&1)==0 or (d[23]&2)!=0","(d[24]&1)!=0 or (d[23]&2)!=0"),
     ("d[38]==LA_JUSTIFY_CONTENT_START","d[38]!=LA_JUSTIFY_CONTENT_START"),
@@ -28,3 +28,79 @@ SEEDS=[
     ("fx_cross_offset(alignment: align, reverse: false, free:)", "fx_cross_offset(alignment: align, reverse: true, free:)"),
     ("return n>= -2147483648 and n<=2147483647", "return n>= -2147483648 and n<2147483647"),
 ]
+
+SEEDS.extend([
+    ("if resume: return FX_RESUME_CHECK","if not resume: return FX_RESUME_CHECK"),
+    ("if empty: return FX_FINISH","if not empty: return FX_FINISH"),
+    ("s[0]!=LA_DISPLAY_NONE","s[0]==LA_DISPLAY_NONE"),
+    ("if s[3]!=0 or s[4]!=0","if s[3]==0 or s[4]!=0"),
+    ("let inline_size=not skip","let inline_size=skip"),
+    ("let empty=d[136]==0","let empty=d[136]!=0"),
+    ("d[133]!=0 and d[134]!=0","d[133]!=0 or d[134]!=0"),
+    ("has_ratio and d[60]==0","has_ratio and d[60]!=0"),
+    ("if tag==2 and a==0","if tag==2 and a!=0"),
+    ("else if tag!=1:","else if tag==1:"),
+    ("if a!=1 or m[25]!=2 or not floor","if a==1 or m[25]!=2 or not floor"),
+    ("d[33+(a^d[26])]","d[33+a]"),
+    ("as_i32(fixed)<edge","as_i32(fixed)>edge"),
+    ("q[1]=d[34-d[26]]","q[1]=d[34]"),
+    ("q[1]=as_u32(d[1]<=64)","q[1]=as_u32(d[1]<64)"),
+    ("q[2]=as_u32(d[2]<=64)","q[2]=as_u32(d[2]<64)"),
+    ("q[0]=d[0]+as_u32(d[1]==0)","q[0]=d[0]+as_u32(d[1]!=0)"),
+    ("q[0]=d[0]-d[1]","q[0]=d[0]+d[1]"),
+    ("q[0]=as_u32(d[0]!=0)","q[0]=as_u32(d[0]==0)"),
+])
+
+SEEDS.extend([
+    ("if (empty or independent or resume)","if (empty or independent and resume)"),
+    ("if d[0]!=0: return\n\t\tq[0]=1","if d[0]==0: return\n\t\tq[0]=1"),
+    ("sum+gap+outer>","sum+gap+outer>="),
+    ("if q[0]==q[1]: gap=0","if q[0]!=q[1]: gap=0"),
+    ("d[147]!=LA_FLEX_WRAP_NOWRAP","d[147]==LA_FLEX_WRAP_NOWRAP"),
+    ("q[24]=d[49]+1","q[24]=d[49]+2"),
+    ("q[21]=q[21]+","q[21]=q[21]-"),
+    ("q[30]=q[8]","q[30]=q[9]"),
+    ("q[22]=1","q[22]=0"),
+    ("b!=1 or d[147]!=LA_HEIGHT_PROOF_UNPROVED","b==1 or d[147]!=LA_HEIGHT_PROOF_UNPROVED"),
+    ("q[25]=as_u32(baseline)","q[25]=as_u32(natural)"),
+    ("q[18]=q[18]|(1<<last)","q[18]=q[18]&(1<<last)"),
+    ("q[28]=d[155]","q[28]=0"),
+    ("at: 83)+as_i64(as_i32(d[154]))","at: 83)-as_i64(as_i32(d[154]))"),
+    ("d[148]==LA_FLEX_WRAP_NOWRAP","d[148]!=LA_FLEX_WRAP_NOWRAP"),
+    ("pos=pos+fx_before","pos=pos-fx_before"),
+    ("q[30]=q[0]","q[30]=0"),
+    ("index: i+1, count: n, reverse:)-fx_share_prefix","index: i, count: n, reverse:)-fx_share_prefix"),
+    ("cursor+as_i64(as_i32(q[13]))","cursor-as_i64(as_i32(q[13]))"),
+])
+
+SEEDS.extend([
+    ("if l[21]>0 and free>0","if l[21]>0 and free<0"),
+    ("q[2]=index+((m[38]","q[2]=index-((m[38]"),
+    ("return cursor+offset","return cursor-offset"),
+    ("delta=free/(1+as_i64","delta=free/(2+as_i64"),
+    ("and m[33]!=d[26]: mask=0","and m[33]==d[26]: mask=0"),
+    ("q[11]=q[11]|2","q[11]=q[11]|1"),
+    ("if d[47]==last and","if d[47]!=last and"),
+    ("if d[143]!=0:","if d[143]==0:"),
+    ("point.x=lu_add(a: point.x","point.x=lu_sub(a: point.x"),
+    ("q[5]=1+d[156]","q[5]=1-d[156]"),
+    ("q[4]=d[156]","q[4]=1-d[156]"),
+    ("q[14]=as_u32(d[61]!=0 and","q[14]=as_u32(d[61]!=0 or"),
+    ("if d[167]==0:\n\t\tq[15]","if d[167]!=0:\n\t\tq[15]"),
+    ("q[offset+8]=c.visits","q[offset+8]=0"),
+    ("margin: fx_outer(d.tail(124))","margin: fx_outer(d.tail(123))"),
+    ("if la_box_style_is_scroll_container(parent):","if not la_box_style_is_scroll_container(parent):"),
+])
+
+SEEDS.extend([
+    ("if scroll.present:\n\t\tq[6]=1","if not scroll.present:\n\t\tq[6]=1"),
+    ("d[22]==d[46-d[26]]","d[22]!=d[46-d[26]]"),
+    ("q[15]=LA_HEIGHT_PROOF_MEASURED","q[15]=LA_HEIGHT_PROOF_DEFINITE"),
+    ("q[16+j]=d[j]","q[16+j]=d[4+j]"),
+    ("q[20+j]=d[183+j]","q[20+j]=d[187+j]"),
+    ("q[24+j]=d[267+j]","q[24+j]=d[266+j]"),
+    ("if shift.diagnostic!=0:","if shift.diagnostic==0:"),
+    ("q[4]=d[156]","q[4]=1"),
+])
+
+SEEDS.append(("q[24+j]=as_u32(la_graph_clamp(value:, height: size.height).raw)","q[24+j]=as_u32(value.raw)"))

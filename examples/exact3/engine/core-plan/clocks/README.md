@@ -66,7 +66,7 @@ Run `./check.sh mutations` for the additional sample of 40 mutations
 per implementation file with seed 41. The driver joins each mutated
 copy, builds it with Lean and checks the committed vectors and private
 tests. Each survivor needs an explanation in mutation-survivors.tsv.
-The main check separately requires sixteen specific changes to fail
+The main check separately requires seventeen specific changes to fail
 under laser test. The lead graph takes the production order from
 join.txt. See NOTES.md for buffer layouts and completion codes.
 
@@ -85,7 +85,7 @@ External acceptance and the lifetime of the session remain with their
 respective owners. This is a replacement of the two assigned modules
 inside a Rust application, with no claim about the full K session.
 
-The 765 production K lines exclude vendors. Private Rust oracle tests
-and probes total 736 lines. The two Rust adapters use 538 lines. The
+The 776 production K lines exclude vendors. Private Rust oracle tests
+and probes total 736 lines. The two Rust adapters use 539 lines. The
 benchmark, generators, probes, scripts, generated bindings and vectors
 receive no port credit.

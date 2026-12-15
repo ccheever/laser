@@ -20,10 +20,11 @@ def main():
         counts=defaultdict(int)
         attempts=set()
         for entry in rows:
-            if entry['result']!='SURVIVED':
-                assert entry['result']=='refused'
+            if entry['result']=='refused':
                 counts['initial_refusals']+=1
                 continue
+            assert entry['result'] in ('SURVIVED','timeout')
+            if entry['result']=='timeout':counts['initial_timeouts']+=1
             name=entry['file']
             line=int(entry['line'])
             old=entry['was']

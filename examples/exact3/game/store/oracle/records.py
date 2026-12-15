@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from dependencies import BASE, base_source
 
 RECORD = re.compile(r'^record (\w+):\n((?:\t\w+: \w+\n)+)', re.M)
 INTEGER = {'u8', 'u32', 'u64', 'i32', 'i64'}
@@ -22,6 +23,8 @@ def declarations():
 
 def joined_fragment(path):
     """Coalesce the shared provider imports of independent group consumers."""
+    if path.parent == BASE:
+        return base_source(path)
     text = path.read_text()
     if '"fields.lsrk"' not in text:
         return text

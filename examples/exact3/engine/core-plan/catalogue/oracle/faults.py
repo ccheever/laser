@@ -6,7 +6,7 @@ def mutations(work,evidence):
     env=dict(os.environ, CP_TYPES=str(Path("../types.lsrk").resolve()))
     failures=[]
     rows=[]
-    for src in Path("join.txt").read_text().splitlines():
+    for src in Path("join.txt").read_text().splitlines()+["generator.lsrk"]:
         log=work/(src+".tsv")
         log.unlink(missing_ok=True)
         args=["kmutate",src,"--jobs","2","--root",".","--run","python3 -B oracle/mutate.py","--seed","71","--max","6","--out",str(log)]

@@ -30,9 +30,9 @@ fn capture(bytes: &[u8]) -> &[u8] {
         }
         Err(LoadError::NotASave) => 1,
         Err(LoadError::Version{..}) => 2,
-        Err(LoadError::Decode(DecodeError::End{at})) => { meta.extend_from_slice(&(at as u32).to_le_bytes()); 3 },
+        Err(LoadError::Decode(DecodeError::End{at})) => { meta.extend_from_slice(&(u32::try_from(at).unwrap()).to_le_bytes()); 3 },
         Err(LoadError::Decode(DecodeError::Invalid{at,what})) => {
-            meta.extend_from_slice(&(at as u32).to_le_bytes());
+            meta.extend_from_slice(&(u32::try_from(at).unwrap()).to_le_bytes());
             if what.starts_with("pending ticks") || what.starts_with("at most 256") || what.starts_with("held pointer") { 10 } else { 4 }
         }
         Err(LoadError::Chance{..}) => 5,

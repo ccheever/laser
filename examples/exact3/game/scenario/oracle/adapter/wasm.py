@@ -23,6 +23,9 @@ def wasm_example(s,r,dest,run,ev):
     test=(r/'tests/wasm_drive.mjs').read_text()
     check=test[test.index('async function check()'):test.index('await build();')]
     rounds=test[test.index('const DRIVES ='):test.index('async function build()')]
+    assert 'return { first, last };' in check
+    check=check.replace('return { first, last };',
+        'return { first, last, pins: ran.pins.map(String), reason: refused.refusal };')
     (out/'repeat.mjs').write_text("""import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wasm=process.argv[2]
@@ -46,6 +49,19 @@ const wasm=process.argv[2]
             '--example','scenario_drive_wasm',cwd=dest,env=env)
         ev['wasm_counter']=json.loads(run('node',out/'repeat.mjs',module))
         print('wasm32 K counter',ev['wasm_counter'],flush=True)
+        for key in ['pins','reason']:
+            assert ev['wasm_counter'][key]==ev['wasm_example'][key],key
+        # A constant increment still gives repeatable runs. Require it to
+        # disagree with the stock game's pins even if the JS loop passes.
+        call='scenario_k::sc_counter(*value).unwrap()'
+        assert code.count(call)==1
+        example.write_text(code.replace(call,'*value'))
+        run('cargo','build','--offline','--locked','--target',target,'-p','exact-game-scenario',
+            '--example','scenario_drive_wasm',cwd=dest,env=env)
+        skipped=json.loads(run('node',out/'repeat.mjs',module))
+        assert skipped['pins']!=ev['wasm_example']['pins'],'counter bypass survived'
+        ev['skip_k']['wasm_counter_mismatch']=True
+        example.write_text(code)
     finally:
         example.write_text(stock)
     # Run the upstream leak and unchecked-reservation seeds only on the

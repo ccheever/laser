@@ -4,6 +4,12 @@ use std::cell::RefCell;
 #[derive(Clone, Default)]
 pub struct Names(RefCell<Vec<u64>>, RefCell<Vec<u8>>);
 
+fn packed_size(used:u64, len:usize) -> usize {
+    let len=u32::try_from(len).expect("capacity overflow");
+    let start=u32::try_from(used).expect("capacity overflow");
+    start.checked_add(len).expect("capacity overflow") as usize
+}
+
 impl Names {
     fn call(&self, name: &str, op: u32, at: usize) -> Option<usize> {
         let mut words = self.0.borrow_mut();
@@ -11,7 +17,7 @@ impl Names {
         if words.is_empty() {
             words.resize(6, 0);
         }
-        let status=gc::gc_looks_name_op(&mut words, &mut bytes, name.as_bytes(), op, at as u64).unwrap();
+        let status=gc::gc_looks_name_op(&mut words, &mut bytes, name.as_bytes(), op, u64::try_from(at).unwrap()).unwrap();
         match status {
             0 => None,
             1 => Some(usize::try_from(words[5]).unwrap()),
@@ -25,7 +31,7 @@ impl Names {
         let count=words.first().copied().unwrap_or_default();
         let need=gc::gc_publish_names_reserve(count.try_into().unwrap(), additional.try_into().unwrap(),
             words.get(4)==Some(&2)).unwrap();
-        assert_ne!(need,0);
+        assert_ne!(need,0,"capacity overflow");
         if words.len()<need as usize { words.resize(need as usize,0); }
     }
 
@@ -34,7 +40,7 @@ impl Names {
     }
     pub fn insert(&mut self, name:&'static str, at:usize) {
         self.reserve(1);
-        let size=self.0.get_mut()[1] as usize + name.len();
+        let size=packed_size(self.0.get_mut()[1],name.len());
         if self.1.get_mut().len()<size { self.1.get_mut().resize(size,0); }
         self.call(name,1,at);
     }
@@ -51,11 +57,17 @@ impl Names {
 
 impl crate::Looks {
     pub fn publication_name_work(&self) -> [u64;2] {
-        self.publication_rows().map_or([0;2],|r|r.names.work())
+        let empty=Names::default();
+        self.publication_rows().map_or(&empty,|r|&r.names).work()
     }
     pub fn seed_publication_name_work(&self, counts:[u64;2]) {
-        let names=&self.publication_rows().expect("publication work needs a presented publication").names;
-        names.call("",3,0);
-        assert!(gc::gc_looks_seed_publication_name_work(&mut names.0.borrow_mut(),counts[0],counts[1]).unwrap());
+        let seeded=match self.publication_rows() {
+            Some(rows)=>{
+                rows.names.call("",3,0);
+                gc::gc_looks_seed_publication_name_work(&mut rows.names.0.borrow_mut(),counts[0],counts[1])
+            }
+            None=>gc::gc_looks_seed_publication_name_work(&mut [],counts[0],counts[1]),
+        };
+        assert!(seeded.unwrap(),"publication work needs a presented publication");
     }
 }

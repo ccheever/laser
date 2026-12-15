@@ -62,7 +62,7 @@ fn cs_p_parse_assert_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
     f[0]=8
     return CsResult(status: 126, value: f[20])
   if f[0]==8:
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
   if action==0:
     let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
@@ -125,7 +125,7 @@ fn cs_p_parse_preview_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]
   if f[0]==3:
     let end=cs_p_item_end(edit p:, tokens:, text:)
     if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
     f[0]=2
   if f[0]==2:
     let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))

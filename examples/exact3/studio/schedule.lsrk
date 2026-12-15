@@ -1,0 +1,155 @@
+// Suspend inside the Contract publish callback. Refusing every live
+// copy asks Contract to restore the file. Even a successful callback
+// has to wait for the file operation and subsequent revision read.
+fn studio_edit(edit b: Slice[u64], pc: u32, x: u64, a: Slice[u8]) -> u32:
+	facets fuel
+	if pc==0: return studio_request(edit b:, pc: 20)
+	if pc==20 and x==0: return studio_request(edit b:, pc: 106)
+	if pc==20 or pc==21:
+		if pc==21:
+			let p=studio_row(b[SB_AT])
+			if x==1:
+				b[p+SB_EDIT]=1
+				b[SB_COUNT]+=1
+			else:
+				b[p+SB_EDIT]=2
+				if b[SB_FIRST]==0: b[SB_FIRST]=b[SB_AT]+1
+			b[SB_AT]+=1
+		while b[SB_AT]<b[SB_LEN]:
+			let p=studio_row(b[SB_AT])
+			b[p+SB_EDIT]=0
+			if b[p+SB_OPEN]!=0 and (b[SB_FAULT]!=3 or (b[SB_FIRST]==0 and b[SB_COUNT]==0)):
+				return studio_request(edit b:, pc: 21)
+			b[SB_AT]+=1
+		if not studio_contract(accepted: b[SB_COUNT], first_refusal: b[SB_FIRST]):
+			b[SB_AT]=b[SB_FIRST]-1
+			return studio_request(edit b:, pc: 23)
+		return studio_request(edit b:, pc: 22)
+	if pc==22 or pc==23:
+		if x==0: return studio_request(edit b:, pc: 106)
+		return studio_request(edit b:, pc: 24)
+	if pc==24:
+		let r=studio_revision(a)
+		if not r.valid: return studio_request(edit b:, pc: 106)
+		b[SB_REV]=r.key
+		b[SB_AT]=0
+	if pc==24 or pc==25:
+		while b[SB_AT]<b[SB_LEN]:
+			let at=studio_row(b[SB_AT])
+			if b[at+SB_OPEN]!=0 and b[at+SB_EDIT]==2:
+				return studio_close(edit b:, at:, resume: 25)
+			b[SB_AT]+=1
+		b[SB_AT]=0
+	if pc==26:
+		let at=studio_row(b[SB_AT])
+		if x==0: return studio_close(edit b:, at:, resume: 27)
+		let saved=studio_store(edit b:, at:, made: studio_revision(a))
+		return studio_request(edit b:, pc: 28)
+	if pc==27 or pc==28: return studio_request(edit b:, pc: 29)
+	if pc==29: b[SB_AT]+=1
+	while b[SB_AT]<b[SB_LEN]:
+		let at=studio_row(b[SB_AT])
+		if b[at+SB_OPEN]!=0 and b[at+SB_EDIT]==1:
+			return studio_request(edit b:, pc: 26)
+		b[SB_AT]+=1
+	for i in 0..<as_u32(b[SB_LEN]):
+		let at=studio_row(as_u64(i))
+		b[at+SB_EPOCH]+=1
+		b[at+SB_REFRESH]=0
+		if b[SB_FAULT]==2 and b[at+SB_HAS]!=0:
+			b[at+SB_HAS]=1
+			b[at+SB_MADE]=b[SB_REV]
+	if b[SB_FAULT]==2: return studio_request(edit b:, pc: 40)
+	return studio_request(edit b:, pc: 1)
+
+// x=0 for timeout, otherwise one plus the immutable slot. Jobs always
+// come from this board. Credits survive deselection and revision changes.
+// The refresh marker can refer to a newer job for the very same slot.
+fn studio_take(edit b: Slice[u64], x, generation, revision, success: u64, a: Slice[u8]) -> u32:
+	facets fuel
+	b[SB_BUSY]-=1
+	b[SB_COUNT]+=1
+	b[SB_AT]=x-1
+	let p=studio_row(x-1)
+	if b[p+SB_REFRESH]==generation: b[p+SB_REFRESH]=0
+	if revision==b[SB_REV] and generation==b[p+SB_EPOCH] and b[p+SB_OPEN]==0:
+		if success==0:
+			b[p+SB_ERROR]=1
+			b[p+SB_FAILED]=revision
+			return studio_request(edit b:, pc: 36)
+		let made=studio_revision(a)
+		if made.valid and made.key==b[SB_REV]:
+			let ok=studio_store(edit b:, at: p, made:)
+			return studio_request(edit b:, pc: 35)
+	return studio_request(edit b:, pc: 41)
+
+fn studio_tick(edit b: Slice[u64], pc: u32, x,y,z,w: u64, a: Slice[u8]) -> u32:
+	facets fuel
+	let shutdown=b[SB_OP]==8
+	if shutdown and (pc==0 or pc==37):
+		while b[SB_AT]<b[SB_LEN]:
+			let p=studio_row(b[SB_AT])
+			if b[p+SB_OPEN]!=0: return studio_close(edit b:, at: p, resume: 37)
+			b[SB_AT]+=1
+		if b[SB_BUSY]==0: return studio_request(edit b:, pc: 39)
+		b[SB_ARG]=600000
+		b[SB_SCAN]=34
+		return studio_request(edit b:, pc: 38)
+	if pc==39: return studio_request(edit b:, pc: 3)
+	if pc==0:
+		b[SB_SCAN]=32
+		return studio_request(edit b:, pc: 30)
+	if pc==35 or pc==36 or pc==41: return studio_request(edit b:, pc: 42)
+	if pc==42:
+		let next=as_u32(b[SB_SCAN])
+		return studio_request(edit b:, pc: next)
+	if pc!=31:
+		if x!=0: return studio_take(edit b:, x:, generation: y, revision: z, success: w, a:)
+		if shutdown:
+			if b[SB_BUSY]==0: return studio_request(edit b:, pc: 39)
+			return studio_request(edit b:, pc: 38)
+		if pc==33 or pc==34: return studio_request(edit b:, pc: 2)
+		b[SB_AT]=0
+	else:
+		b[SB_AT]+=1
+	while b[SB_AT]<b[SB_LEN]:
+		if b[SB_BUSY]>=b[SB_BOUND] and b[SB_FAULT]!=4: break
+		let p=studio_row(b[SB_AT])
+		if b[p+SB_OPEN]==0 and b[p+SB_REFRESH]==0 and not studio_current(b:, at: p) and not studio_refused(b:, at: p):
+			return studio_launch(edit b:, refresh: true)
+		b[SB_AT]+=1
+	if b[SB_COUNT]==0 and b[SB_BUSY]>0:
+		b[SB_SCAN]=34
+		return studio_request(edit b:, pc: 33)
+	return studio_request(edit b:, pc: 2)
+
+// Start only on a terminal code. The next call supplies the completion
+// of the requested effect. x is the operation and y its argument on entry.
+@export_abi
+pub fn studio_call(edit b: Slice[u64], x,y,z,w: u64, a, other: Slice[u8]) -> u32:
+	facets fuel
+	var pc=as_u32(b[SB_PC])
+	if pc<10 or pc>=100:
+		pc=0
+		b[SB_OP]=x
+		b[SB_ARG]=y
+		b[SB_FAULT]=z
+		b[SB_START]=b[SB_LEN]
+		b[SB_AT]=0
+		b[SB_SCAN]=0
+		b[SB_COUNT]=0
+		b[SB_FIRST]=0
+		if x==1 and studio_size(b[SB_LEN]+y)>as_u64(b.len):
+			b[SB_FLAGS]=studio_size(b[SB_LEN]+y)
+			return studio_request(edit b:, pc: 107)
+	if pc==10:
+		let next=b[SB_AT]+1
+		return studio_show(edit b:, index: next)
+	let op=b[SB_OP]
+	if op==7: return studio_show(edit b:, index: 0)
+	if op==5:
+		if pc==40: return studio_request(edit b:, pc: 1)
+		return studio_edit(edit b:, pc:, x:, a:)
+	if op==6 or op==8: return studio_tick(edit b:, pc:, x:, y:, z:, w:, a:)
+	if op==1 and pc!=16 and pc!=19: return studio_declare(edit b:, pc:, x:, a:, other:)
+	return studio_target(edit b:, pc:, x:, a:, other:)
