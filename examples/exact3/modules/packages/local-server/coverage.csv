@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/local-server/src/callback.rs,566,src,untouched,0,,pending
+modules/packages/local-server/src/callback_tests.rs,493,test,untouched,0,,pending
+modules/packages/local-server/src/ffi.rs,249,src,untouched,0,,pending
+modules/packages/local-server/src/ffi_tests.rs,182,test,untouched,0,,pending
+modules/packages/local-server/src/host_tests.rs,437,test,untouched,0,,pending
+modules/packages/local-server/src/lib.rs,867,src,untouched,0,,pending
+modules/packages/local-server/src/server.rs,385,src,untouched,0,,pending
+modules/packages/local-server/src/tests.rs,446,test,untouched,0,,pending
+modules/packages/local-server/src/wake.rs,318,src,untouched,0,,pending
+modules/packages/local-server/tests/no_descriptor_left.rs,212,test,untouched,0,,pending
