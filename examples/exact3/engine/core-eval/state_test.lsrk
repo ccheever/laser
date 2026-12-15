@@ -86,3 +86,17 @@ pub fn test_ce_handles() -> bool:
 	if ce_origin(state: s, mem: h, at: 35)!=6: return false
 	if ce_origin(state: s, mem: h, at: 36)!=20: return false
 	return ce_origin(state: s, mem: h, at: 38)==38
+
+pub fn test_ce_route_depth() -> bool:
+	var h: FixedArray[u32, 4096]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	var root=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	for i in 1..<128:
+		let parent=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+		if rtAdd(a: parent, v: root, edit h: h.as_mut_slice())==0: return false
+		root=parent
+	let ok=rtJson(root:, edit h: h.as_mut_slice())
+	if ok==0 or rtLen(a: ok, h: h.as_slice())!=256: return false
+	let outer=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	if rtAdd(a: outer, v: root, edit h: h.as_mut_slice())==0: return false
+	return rtJson(root: outer, edit h: h.as_mut_slice())==0 and h[5]==0
