@@ -211,7 +211,10 @@ for before,after in [
     ('id: at+1, message: at+2','id: at+2, message: at+2'),
 ]:
     assert src.count(before)==1
-    (work/'diagnostic_fault.lsrk').write_text(src.replace(before,after)+cases)
+    changed=src.replace(before,after)
+    if 'cli_diagnostic_push' in before:
+        changed=changed.replace(', cli_diagnostic_push,',',')
+    (work/'diagnostic_fault.lsrk').write_text(changed+cases)
     out=run(2,[laser,'test','diagnostic_fault.lsrk'],True)
     assert 'FAIL test_cli_fe_seams_fe_css_turn' in out
     report['rungs']['2'][-1].update(file='admission',fault=[before,after])

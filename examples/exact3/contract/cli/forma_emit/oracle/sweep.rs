@@ -83,7 +83,8 @@ fn main() {
         return;
     }
     if std::env::args().nth(1).as_deref() == Some("bench") {
-        return cascade_bench();
+        cascade_bench();
+        return retry_bench();
     }
     more_cases();
     let mut seed = 0xc0ffeeu32;
