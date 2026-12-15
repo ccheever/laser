@@ -1,0 +1,110 @@
+"""Project typed host resources to fixed-width wires."""
+def patch(src):
+    def replace(name,a,b,body):
+        path=src/(name+'.rs')
+        s=path.read_text()
+        i=s.index(a)
+        path.write_text(s[:i]+body+'\n'+s[s.index(b,i):])
+    replace('lib','cfg!(debug_assertions) && (faults','\n}', 'crate::g2::g2_fault(cfg!(debug_assertions), faults, fault as u32).unwrap()')
+    replace('lib','let cutout = CUTOUT','r.shader_part(1','let cutout=crate::g2::g2_cutout(CUTOUT,&self.atlas.rgba).unwrap();')
+    replace('particles','Self {\n            hz: 60','\n    }','''
+        let mut a=[0;3];
+        assert!(crate::g2::g2_defaults(&mut a).unwrap());
+        Self{hz:a[0],slots:a[1],ring_entries:a[2]}''')
+    replace('particles','self.look.effect ==','    }','''
+        let words=|g:&Generation| [g.effect.0,g.since.0 as u32,(g.since.0>>32) as u32,
+            g.phase as u32,g.burst as u32,g.seed.is_some() as u32,g.seed.unwrap_or_default()];
+        crate::g2::g2_generation(&words(&self.look),&words(look)).unwrap()''')
+    replace('particles','self.history\n','    }','''
+        crate::g2::g2_entries(self.history.is_some() as u32,
+            self.history.as_ref().map_or(0,|r|r.capacity() as u32),self.blocked as u32).unwrap()''')
+    replace('particles','let (mut remaining, mut rings','for held in &mut scope.rows {','let mut credit=[self.budget,self.ring_budget,1];')
+    replace('particles','fits &= slots','for held in &mut scope.rows[at..end]','let fits=crate::g2::g2_admit(&mut credit,slots,entries).unwrap();')
+    replace('particle_report','let time = Time','out.each_many','''
+        let time=Time{ tick:Tick(crate::g2::g2_display_tick(tick.0,phase.to_bits()).unwrap()),
+            phase:crate::g2::g2_display_phase(tick.0,phase.to_bits()).unwrap() as u8 };''')
+    replace('late','for (at, value) in [pivot','out.update_payload','''
+        let [u,v,r,b]=uv.map(f32::to_bits);
+        let placement=[pivot.x.to_bits(),pivot.y.to_bits(),u,v,r,b,u32::from_le_bytes(sample)];
+        assert!(crate::g2::g2_arrived(&mut payload.bytes,&placement).unwrap());''')
+    replace('layers','let inside = |at: u32','    }\n\n    fn report','''
+        let mut a=[0;6];
+        let flips=flip[0] as u32 | (flip[1] as u32)<<1;
+        if crate::g2::g2_layer_region(layer,count,size[0],size[1],x,y,w,h,of(filter) as u32,flips,&mut a).unwrap()!=0{
+            refusal::layer(layer,count,size[0],size[1]);
+        }
+        Some(([a[0],a[1],a[2],a[3]].map(f32::from_bits),a[4].to_le_bytes(),a[5]))''')
+    replace('layers','let Some(l) = l.filter','    }\n}', '''
+        let Some(l)=l else{return held;};
+        crate::g2::g2_layer_sample(word1,u32::from_le_bytes(held),l.size[0],l.size[1],&l.pixels).unwrap().to_le_bytes()''')
+    replace('layers','if count == 0 || count > MAX_LAYERS','let pixels = vec!', '''
+        let bytes=crate::g2::g2_layer_bytes(count,size[0],size[1]).unwrap();
+        if bytes==0 {refusal::layers(count,MAX_LAYERS,size[0],size[1]);}
+        let bytes=usize::try_from(bytes).unwrap();''')
+    replace('pixel','let camera = view.camera_translation();','\n}\n\nimpl Kind2d','''
+        Self::emit(view,out,false);
+    }
+    #[cfg(debug_assertions)]
+    fn write_view_z(view: &ViewMath, out: &mut [u8]) {
+        Self::emit(view,out,true);
+    }
+    fn emit(view: &ViewMath, out: &mut [u8], seed:bool) {
+        let c=view.camera_translation();
+        assert!(crate::g2::g2_pixel_view(c.x.to_bits(),c.y.to_bits(),c.z.to_bits(),view.snapping(),seed,out).unwrap());
+    }''')
+    replace('pixel','if !factor.is_finite()', '        self\n','''
+        let key=layer as u16 as u32;
+        let table:Vec<_>=self.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
+        match crate::g2::g2_parallax_check(key,factor.to_bits(),&table).unwrap(){
+            294=>refusal::parallax(layer.into(),factor),
+            295=>refusal::parallax_twice(layer.into()),
+            0=>self.parallax.push((layer,factor)),
+            _=>unreachable!(),
+        }''')
+    replace('pixel','if crate::has_fault(faults, Fault2d::NoParallax)','    }\n\n    fn report','''
+        let table:Vec<_>=self.options.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
+        f32::from_bits(crate::g2::g2_parallax(layer as u16 as u32,&table,
+            crate::has_fault(faults,Fault2d::NoParallax)).unwrap())''')
+    replace('numbers','let scale = number.size','let glyph = font::builtin_glyph','''
+        #[cfg(debug_assertions)]
+        let metrics=state.debug.number_metrics;
+        #[cfg(not(debug_assertions))]
+        let metrics=false;''')
+    replace('numbers','let (gw, gh)','let style =','')
+    replace('numbers','let part = PART_NUMBER_BASE','state.put_glyph','''
+        let mut info=[0;7];
+        assert_eq!(crate::g2::g2_digit(number.size.to_bits(),glyph.advance.to_bits(),glyph_idx.into(),
+            col,glyphs.len() as u32,state.fault(Fault2d::GlyphsFromLeft) as u32,metrics as u32,&mut info).unwrap(),0);
+        let part=info[0];
+        let [_,gw,gh,u0,u1,x,y]=info.map(f32::from_bits);
+        let at=Vec2::new(x,y);''')
+    replace('numbers','if !pos(number.size)','opaque_alpha','''
+        if !crate::g2::g2_size_valid(number.size.to_bits()).unwrap(){refusal::number(number.size);}''')
+    replace('sync','let faults = self.faults();','    }\n\n    pub(crate) fn parallax_bits','''
+        let (mode,w)=match order{Order::Y=>(0,y.to_bits()),Order::Key(k)=>(1,k as u32)};
+        let flags=if cfg!(debug_assertions){self.faults()}else{0};
+        let key=crate::g2::g2_sync_order(blend as u32,layer as u16 as u32,mode,w,flags).unwrap();
+        if key==u64::MAX{refusal::order_y(y);}
+        key''')
+    replace('sync','let same = !rewrite','if !same','''
+        let old=existing.and_then(|r|r.payload).and_then(|id|cache.get(id));
+        let (key,prior)=existing.map_or((0,[0;2]),|r|(r.sort,r.words));
+        let same=crate::g2::g2_reuse(rewrite,key,style.sort,prior[0],words[0],prior[1],words[1],
+            old.map(|b|&b[..]).unwrap_or_default(),&bytes).unwrap();''')
+    replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
+        self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
+    from pathlib import Path
+    replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
+    particles=src/'particles.rs'
+    text=particles.read_text()
+    text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')
+    text=text.replace('fresh || part != &held.bytes[at * 48..at * 48 + 48]','crate::g2::g2_particle_write(fresh,&held.bytes[at*48..at*48+48],part).unwrap()')
+    text=text.replace('let bytes = checked(look.payload(&held.owner, ring));','let bytes=particle_bytes(&look,&held.owner,ring);')
+    particles.write_text(text+'\n'+Path(__file__).with_name('generation.rs').read_text())
+    replace('particles','let end = checked(look.deadline','let ring = held.history','''
+        scope.deadline=Some(Tick(crate::g2::g2_particle_deadline(scope.deadline.map_or(0,|d|d.0),
+            &generation_words(&look,None),effect.longest).unwrap()));''')
+    replace('particles','if fresh\n                    || record.is_none_or','out.set(','''
+        let (old_key,old)=record.map_or((0,[0;2]),|r|(r.sort,r.words));
+        if crate::g2::g2_particle_update(fresh,record.is_some(),look.order_y,old_key,sort,
+            old[0],words[0],old[1],words[1]).unwrap(){''')

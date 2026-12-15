@@ -42,14 +42,41 @@ impl Vm {
     pub fn load(&self, p: u32) -> u64 {
         self.get(p) as u64 | (self.get(p + 1) as u64) << 32
     }
+    pub fn size(&self, n: usize) -> u32 {
+        assert_eq!(
+            self.wide(53, &[], n as u64),
+            0,
+            "length exceeds the K word range"
+        );
+        n.try_into().unwrap()
+    }
+    pub fn index(&self, n: usize) -> u32 {
+        assert_eq!(
+            self.wide(53, &[1], n as u64),
+            0,
+            "index exceeds the K handle range"
+        );
+        n.try_into().unwrap()
+    }
+    pub fn stamp_status(status: u32) {
+        match status {
+            101 => unreachable!("the ordered window holds rows"),
+            102 => panic!("index out of bounds"),
+            103 => unreachable!("the selected order field is numeric"),
+            104 => unreachable!("the selected writes add or put rows"),
+            _ => {}
+        }
+    }
     pub fn block(&self, words: &[u32]) -> u32 {
-        let p = self.call(1, &[words.len().try_into().unwrap()]);
+        let p = self.call(1, &[self.size(words.len())]);
         for (i, &x) in words.iter().enumerate() {
-            self.set(p + i as u32, x)
+            self.set(p + u32::try_from(i).unwrap(), x)
         }
         p
     }
     pub fn vec(&self, tag: u32, items: impl IntoIterator<Item = u32>) -> u32 {
+        let items = items.into_iter();
+        self.size(items.size_hint().0);
         let v = self.call(3, &[tag]);
         for x in items {
             self.call(4, &[v, x]);
@@ -122,15 +149,10 @@ impl Vm {
             .collect()
     }
     pub fn put_op(&self, o: Op) -> u32 {
-        self.call(
-            2,
-            &[
-                o.epoch as u32,
-                (o.epoch >> 32) as u32,
-                o.counter as u32,
-                (o.counter >> 32) as u32,
-            ],
-        )
+        let p = self.call(1, &[4]);
+        self.wide(6, &[p], o.epoch);
+        self.wide(6, &[p + 2], o.counter);
+        p
     }
     pub fn op(&self, p: u32) -> Op {
         Op {
@@ -150,7 +172,9 @@ impl Vm {
     }
     pub fn put_draw(&self, d: RecordedDraw) -> u32 {
         let data = self.vec(0, d.bytes.into_iter().map(u32::from));
-        self.call(2, &[d.turn as u32, (d.turn >> 32) as u32, d.site, data])
+        let p = self.wide(7, &[d.site], d.turn);
+        self.set(p + 3, data);
+        p
     }
     pub fn draw(&self, p: u32) -> RecordedDraw {
         RecordedDraw {

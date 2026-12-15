@@ -7,3 +7,11 @@ unbound0	no platform Apple	no platform Google
 signInWithGoogle	double-google-jwt	double-apple-jwt
 revocation	id:)<users.len: return 3	id:)<users.len: return 2
 short	dst.len<64: return 5	dst.len<64: return 0
+checkpoint	event>=16: return false	event>=16: return true
+sheet	if failed: return 9	if failed: return 5
+sheet	if op==1: return 6	if op==1: return 5
+nonce14	raw.len<16	raw.len<=16
+nonce20	raw.len>256	raw.len>=256
+empty	client.len==0 or	client.len==1 or
+origin	args[2]=1	args[2]=0
+config1	b"google.iosClientId"	b"google.iosClientXX"

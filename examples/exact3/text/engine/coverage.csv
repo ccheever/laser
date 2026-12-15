@@ -6,28 +6,28 @@ text/engine/src/edit/source.rs,180,src,untouched,0,,edit group
 text/engine/src/grapheme.rs,119,src,complete,3,core/grapheme.lsrk core/scan.lsrk core/scan_owner.lsrk shared.lsrk,Native K owns state and storage through publication. Host converts returned ABI words to Vec
 text/engine/src/itemize.rs,811,src,untouched,0,,itemize group
 text/engine/src/itemize/fallback_tests.rs,410,test,untouched,0,,itemize group
-text/engine/src/items.rs,788,src,untouched,0,,flow group
+text/engine/src/items.rs,788,src,partial,3,flow/items.lsrk flow/store.lsrk flow/item_owner.lsrk flow/index.lsrk flow/paragraph.lsrk flow/views.lsrk,"K splits runs and chooses virtual scalars. UTF-16 maps, cell predicates, plain pages and byte index integrated. Native store and edge queries at rung 2. Rust keeps typed payloads and compact views"
 text/engine/src/lib.rs,31,src,untouched,0,,Rust module root still required for the other groups
 text/engine/src/linebreak.rs,338,src,complete,3,core/linebreak.lsrk core/scan.lsrk core/scan_owner.lsrk shared.lsrk,K owns UAX 14 and CSS token pages including storage and checkpointing. Host answers strictness and converts results. CSS submodule separate
-text/engine/src/linebreak/css.rs,698,src,untouched,0,,css group
+text/engine/src/linebreak/css.rs,698,src,untouched,0,,bidi group
 text/engine/src/lines.rs,1211,src,untouched,0,,selection group
 text/engine/src/lines/balance.rs,215,src,untouched,0,,selection group
 text/engine/src/lines/hyphen.rs,157,src,untouched,0,,selection group
 text/engine/src/lines/paint.rs,1277,src,untouched,0,,paint group
-text/engine/src/lines/paint/alignment.rs,382,src,untouched,0,,pieces group
+text/engine/src/lines/paint/alignment.rs,382,src,untouched,0,,paint group
 text/engine/src/lines/paint/ends.rs,337,src,untouched,0,,paint group
 text/engine/src/lines/paint/fast.rs,620,src,untouched,0,,paint group
 text/engine/src/lines/paint/tests.rs,317,test,untouched,0,,paint group
-text/engine/src/lines/pieces.rs,367,src,untouched,0,,pieces group
+text/engine/src/lines/pieces.rs,367,src,untouched,0,,paint group
 text/engine/src/lines/prepare.rs,907,src,untouched,0,,prepare group
 text/engine/src/lines/prepared.rs,494,src,untouched,0,,prepare group
 text/engine/src/lines/scheduling_tests.rs,168,test,untouched,0,,prepare group
 text/engine/src/lines/tests.rs,267,test,untouched,0,,selection group
 text/engine/src/lines/walk.rs,752,src,untouched,0,,walk group
-text/engine/src/shaping.rs,668,src,untouched,0,,shaping group
-text/engine/src/whitespace.rs,344,src,untouched,0,,flow group
+text/engine/src/shaping.rs,668,src,untouched,0,,itemize group
+text/engine/src/whitespace.rs,344,src,partial,3,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk flow/publish.lsrk,"K owns charges, collapse, source mapping, cell and edge staging and normal Cow decisions. K layout publication at rung 2. Rust publishes the compact Flow"
 text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Charges and page decisions integrated. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
-text/engine/tests/collapse_normal.rs,66,test,untouched,0,,flow group
+text/engine/tests/collapse_normal.rs,66,test,replayed,3,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants
 text/engine/tests/css_text_and_shaping.rs,866,test,untouched,0,,selection group
 text/engine/tests/inline_edits.rs,338,test,untouched,0,,edit group
 text/engine/tests/place_rule.rs,212,test,untouched,0,,selection group

@@ -1,0 +1,186 @@
+ticket 32 1 1 0 0 1 0 0 true true
+ticket 32 1 1 0 0 1 0 1 false false
+ticket 32 1 1 0 0 1 0 2 false false
+ticket 32 1 1 0 0 1 0 3 false false
+ticket 32 1 1 0 0 1 0 4 false false
+ticket 32 1 1 0 0 1 0 5 false false
+ticket 32 1 1 0 0 1 0 6 false false
+ticket 32 1 1 0 0 1 0 7 false false
+ticket 32 1 1 0 0 1 0 8 false true
+glyph true 0 0 0 1098907648 true
+glyph true 0 0 1 1098907648 true
+glyph true 0 2 0 1098907648 false
+glyph true 0 1 3 1098907648 false
+glyph true 0 2 2 1098907648 true
+glyph false 0 0 0 1098907648 true
+glyph false 0 0 1 1098907648 true
+glyph false 0 2 0 1098907648 false
+glyph false 0 1 3 1098907648 false
+glyph false 0 2 2 1098907648 true
+glyph false 1 0 0 1098907648 false
+glyph false 1 0 1 1098907648 false
+glyph false 1 2 0 1098907648 false
+glyph false 1 1 3 1098907648 false
+glyph false 1 2 2 1098907648 true
+glyph false 2 0 0 1098907648 false
+glyph false 2 0 1 1098907648 false
+glyph false 2 2 0 1098907648 false
+glyph false 2 1 3 1098907648 false
+glyph false 2 2 2 1098907648 true
+glyph true 0 0 1 1094713344 false
+name 0 block
+name 1 flex
+name 2 grid
+name 3 table
+name 4 sticky
+name 5 columns
+name 6 shapes
+name 7 balance
+finish 0 0 0 0
+finish 1 0 1 0
+finish 5 0 5 0
+finish 1 1 0 1
+finish 2 1 1 1
+finish 6 1 5 1
+finish 2 2 0 2
+finish 3 2 1 2
+finish 7 2 5 2
+finish 7 7 0 7
+finish 8 7 1 7
+finish 12 7 5 7
+finish 64 64 0 64
+finish 65 64 1 64
+finish 69 64 5 64
+finish 65 65 0 65
+finish 66 65 1 65
+finish 70 65 5 65
+poll 0 0 2 false 0 0
+poll 1 0 0 true 1 0
+poll 2 0 1 true 1 1
+poll 3 0 3 false 2 1
+poll 2 1 2 false 1 2
+poll 1 2 1 true 0 3
+poll 4294967295 0 0 true 4294967295 0
+poll 908381375 0 2 false 908381374 1
+poll 908381374 1 1 true 908381373 2
+poll 0 4294967295 0 true 0 4294967295
+poll 1 4294967295 3 false 0 4294967295
+poll 2 4294967295 3 false 1 4294967295
+poll 1 4294967295 2 false 0 4294967295
+poll 3 4294967295 0 true 3 4294967295
+poll 4294967295 4294967295 0 true 4294967295 4294967295
+poll 722485901 4294967295 0 true 722485901 4294967295
+poll 0 4294967294 1 false 0 4294967294
+poll 1 4294967294 3 false 0 4294967295
+poll 2 4294967294 1 true 1 4294967295
+poll 3 4294967294 0 true 3 4294967294
+poll 4294967295 4294967294 3 false 4294967294 4294967295
+poll 4294967294 4294967295 2 false 4294967293 4294967295
+poll 4294967293 4294967295 1 true 4294967292 4294967295
+poll 499224683 4294967294 0 true 499224683 4294967294
+poll 0 4181781198 0 true 0 4181781198
+poll 1 2959537109 3 false 0 2959537110
+poll 2 110965552 2 false 1 110965553
+poll 1 110965553 1 true 0 110965554
+poll 3 880782543 3 false 2 880782544
+poll 2 880782544 2 false 1 880782545
+poll 1 880782545 1 true 0 880782546
+poll 4294967295 2784768994 2 false 4294967294 2784768995
+poll 4294967294 2784768995 1 true 4294967293 2784768996
+poll 939237849 939237849 1 true 939237848 939237850
+poll 0 0 1 false 0 0
+poll 1 0 3 false 0 1
+poll 2 0 2 false 1 1
+poll 1 1 1 true 0 2
+poll 3 0 1 true 2 1
+poll 4294967295 0 2 false 4294967294 1
+poll 4294967294 1 1 true 4294967293 2
+poll 420849239 0 2 false 420849238 1
+poll 420849238 1 1 true 420849237 2
+poll 0 4294967295 3 false 0 4294967295
+poll 1 4294967295 1 true 0 4294967295
+poll 2 4294967295 2 false 1 4294967295
+poll 1 4294967295 1 true 0 4294967295
+poll 3 4294967295 2 false 2 4294967295
+poll 2 4294967295 1 true 1 4294967295
+poll 4294967295 4294967295 0 true 4294967295 4294967295
+poll 116650341 4294967295 1 true 116650340 4294967295
+poll 0 4294967294 2 false 0 4294967294
+poll 1 4294967294 1 true 0 4294967295
+poll 2 4294967294 1 true 1 4294967295
+poll 3 4294967294 2 false 2 4294967295
+poll 2 4294967295 1 true 1 4294967295
+poll 4294967295 4294967294 0 true 4294967295 4294967294
+poll 1017240195 4294967294 0 true 1017240195 4294967294
+poll 0 612515334 1 false 0 612515334
+poll 1 173571501 0 true 1 173571501
+poll 2 1256538920 2 false 1 1256538921
+poll 1 1256538921 1 true 0 1256538922
+poll 3 4055714919 2 false 2 4055714920
+poll 2 4055714920 1 true 1 4055714921
+poll 4294967295 1703665306 1 true 4294967294 1703665307
+poll 3695484209 3695484209 2 false 3695484208 3695484210
+poll 3695484208 3695484210 1 true 3695484207 3695484211
+release 0 0 0 0 false
+release 0 1 0 1 true
+release 0 2 1 1 true
+release 0 3 2 1 true
+release 0 16 15 1 true
+release 0 17 16 1 true
+release 0 18 17 1 true
+release 1 0 0 0 false
+release 1 1 0 1 true
+release 1 2 1 1 true
+release 1 3 2 1 true
+release 1 16 15 1 true
+release 1 17 16 1 true
+release 1 18 17 1 true
+release 31 0 0 0 false
+release 31 1 0 1 true
+release 31 2 1 1 true
+release 31 3 2 1 true
+release 31 16 15 1 true
+release 31 17 16 1 true
+release 31 18 17 1 true
+release 32 0 0 0 false
+release 32 1 0 1 false
+release 32 2 0 2 true
+release 32 3 1 2 true
+release 32 16 14 2 true
+release 32 17 15 2 true
+release 32 18 16 2 true
+release 33 0 0 0 false
+release 33 1 0 1 false
+release 33 2 0 2 true
+release 33 3 1 2 true
+release 33 16 14 2 true
+release 33 17 15 2 true
+release 33 18 16 2 true
+release 63 0 0 0 false
+release 63 1 0 1 false
+release 63 2 0 2 true
+release 63 3 1 2 true
+release 63 16 14 2 true
+release 63 17 15 2 true
+release 63 18 16 2 true
+release 64 0 0 0 false
+release 64 1 0 1 false
+release 64 2 0 2 false
+release 64 3 0 3 true
+release 64 16 13 3 true
+release 64 17 14 3 true
+release 64 18 15 3 true
+release 65 0 0 0 false
+release 65 1 0 1 false
+release 65 2 0 2 false
+release 65 3 0 3 true
+release 65 16 13 3 true
+release 65 17 14 3 true
+release 65 18 15 3 true
+release 514 0 0 0 false
+release 514 1 0 1 false
+release 514 2 0 2 false
+release 514 3 0 3 false
+release 514 16 0 16 false
+release 514 17 0 17 true
+release 514 18 1 17 true

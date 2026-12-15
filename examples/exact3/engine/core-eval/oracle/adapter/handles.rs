@@ -10,7 +10,7 @@ impl Handles {
             Value::Number(_) => return at + 9,
             Value::Bool(_) => return at + 2,
             Value::Option(None) | Value::Unit => return at + 1,
-            _ => at + 5 + v.as_str().unwrap().len() as u32,
+            _ => at + 5 + narrow(v.as_str().unwrap().len()),
         };
         self.0
             .borrow_mut()
@@ -37,7 +37,7 @@ fn mapped(s: &mut &[u8], original: Option<&Value>, ctx: Option<&Origins<'_>>) ->
     if let Some(c) = ctx {
         if matches!(s[0], 2 | 5 | 13 | 14) {
             let n = s.len();
-            let origin = k::ce_origin(c.state, c.mem, (c.size - n) as u32).unwrap();
+            let origin = k::ce_origin(c.state, c.mem, narrow(c.size - n)).unwrap();
             if let Some((len, v)) = c.handles.0.borrow().get(&origin) {
                 *s = &s[*len..];
                 return v.clone();

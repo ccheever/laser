@@ -2,7 +2,7 @@ pub fn resource(body: &[u8]) -> Option<u32> {
     regions_k::ffi::cr_resource(body)
         .unwrap()
         .checked_sub(1)
-        .map(|v| v as u32)
+        .and_then(|v| u32::try_from(v).ok())
 }
 
 pub fn own(body: &[u8]) -> bool {

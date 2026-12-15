@@ -1,0 +1,59 @@
+// Each payload is bound to the renderer, producer and allocation
+// generation. A slot number alone would alias retired payloads.
+// Rows are [renderer, owner/index, generation/len, chunk x/y].
+fn gt_before(a,b,c,r,s,t: u64) -> bool:
+	if a!=r: return a<r
+	if b!=s: return b<s
+	return c<t
+
+@export_abi
+pub fn gt_payload(index: Slice[u64],r,s,t: u64) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=index.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=mid*4
+		if gt_before(a: index[i],b: index[i+1],c: index[i+2],r:,s:,t:): lo=mid+1
+		else: hi=mid
+	let at=lo*4
+	if at<index.len and index[at]==r and index[at+1]==s and index[at+2]==t: return index[at+3]
+	// Chunk coordinates are signed cell coordinates divided by eight.
+	// MIN is outside that domain and reserves the low word for insertion.
+	return 0x8000000000000000|as_u64(at)
+
+// Caller passes the initialized length.
+// A spare row is
+// charged only for a new association. Return the new length in words.
+@export_abi
+pub fn gt_bind(edit index: Slice[u64],used: u32,r,s,t: u64,x,y: i32,remove: bool) -> i64:
+	facets fuel
+	if used>index.len or used%4!=0: return -2
+	var lo: u32=0
+	var hi=used/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=mid*4
+		if gt_before(a: index[i],b: index[i+1],c: index[i+2],r:,s:,t:): lo=mid+1
+		else: hi=mid
+	let at=lo*4
+	let hit=at<used and index[at]==r and index[at+1]==s and index[at+2]==t
+	if remove:
+		if not hit: return as_i64(used)
+		let end=used-4
+		for i in at..<end: index[i]=index[i+4]
+		return as_i64(end)
+	let chunk=(as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
+	if hit:
+		index[at+3]=chunk
+		return as_i64(used)
+	if index.len-used<4: return -1
+	var cursor=used
+	while cursor>at:
+		cursor=cursor-1
+		index[cursor+4]=index[cursor]
+	index[at]=r
+	index[at+1]=s
+	index[at+2]=t
+	index[at+3]=chunk
+	return as_i64(used)+4

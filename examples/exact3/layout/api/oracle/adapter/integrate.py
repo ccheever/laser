@@ -2,7 +2,8 @@
 import os
 import shutil
 from workspace import mirror, method, suite, RUST, OUT, API
-from run import run, rust
+from run import build, join, run, rust, verify
+from groups import production
 
 TYPES = {
     "anonymous_text": "let d=k::key(self); Self{index:d[0],generation:d[1]}",
@@ -73,6 +74,18 @@ def storage(src):
     assert path.read_text().endswith(text[b:])
 
 
+def build_adapter():
+    # Bring length resolution into the same K translation unit as the host.
+    # Keep the independent probe artifacts for the differential check.
+    source=OUT/"joined.lsrk"
+    paths=production("lengths")+["oracle/probe.lsrk","oracle/adapter/root.lsrk"]
+    source.write_text(join(paths))
+    sites={target:verify(source,target) for target in ["native64","wasm32"]}
+    build(source,"native64",["--emit-abi",OUT,"--static-lib",OUT/"libjoined.a"])
+    build(source,"wasm32",["-o",OUT/"joined.wasm"])
+    return sites
+
+
 def prepare():
     work = mirror("integrated")
     src = work / "layout/api/src"
@@ -92,6 +105,12 @@ def prepare():
             assert text.split("#[cfg(test)]\nmod tests")[-1]==original.split("#[cfg(test)]\nmod tests")[-1]
         path.write_text(text)
     storage(src)
+    # The Rust carrier exposes the three decimal words for copying only.
+    path=src/"percentage.rs"
+    text=path.read_text()
+    for field in ("coeff_lo","coeff_hi","exponent"):
+        text=text.replace("    "+field+":","    pub(crate) "+field+":",1)
+    path.write_text(text)
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert (work/ref.relative_to(RUST)).read_bytes()==ref.read_bytes()
@@ -102,15 +121,18 @@ def prepare():
     wasm.mkdir(exist_ok=True)
     target = "wasm32-unknown-unknown"
     run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
-        "-ffp-contract=off","-std=c11","-O3","-c",OUT/"layout.c","-o",wasm/"layout.o")
-    run("llvm-ar","rcs",wasm/"liblayout.a",wasm/"layout.o")
+        "-ffp-contract=off","-std=c11","-O3","-c",OUT/"joined.c","-o",wasm/"layout.o")
+    run("llvm-ar","rcs",wasm/"libjoined.a",wasm/"layout.o")
     def binding(folder,*args):
         lib = folder / "liblayout_k.rlib"
         run("rustc","--edition=2024","--crate-type=rlib","--crate-name=layout_k","-Copt-level=3",
-            *args,OUT/"layout.rs",f"-Lnative={folder}","-lstatic=layout","-o",lib,cwd=RUST)
+            *args,OUT/"joined.rs",f"-Lnative={folder}","-lstatic=joined","-o",lib,cwd=RUST)
         return f"-Ldependency={folder} --extern=layout_k={lib}"
     flags=binding(OUT)
-    return work, {"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags, "RUSTDOCFLAGS":flags,
+    version=run("rustc","-vV",cwd=RUST,capture=True)
+    host=next(line[6:] for line in version.splitlines() if line.startswith("host: "))
+    key="CARGO_TARGET_"+host.upper().replace("-","_")+"_RUSTFLAGS"
+    return work, {key:flags, "RUSTDOCFLAGS":flags,
                   "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS":binding(wasm,"--target",target)}
 
 def integrated():
@@ -124,6 +146,9 @@ def integrated():
     os.environ["LA_QUERIES"]=str(OUT/"lookups.txt")
     run(OUT/"adapted",OUT/"adapted.bin",OUT/"inputs.txt")
     assert (OUT/"adapted.bin").read_bytes()==(OUT/"cases.bin").read_bytes()
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/roots.rs","-o",OUT/"adapted-roots",cwd=RUST)
+    run(OUT/"adapted-roots",OUT/"adapted-roots.bin")
+    assert (OUT/"adapted-roots.bin").read_bytes()==(OUT/"roots.bin").read_bytes()
     run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/session.rs","-o",OUT/"adapted-session",cwd=RUST)
     folder=OUT/"adapted-storage"
     folder.mkdir(exist_ok=True)
@@ -133,10 +158,11 @@ def integrated():
     for name in ("marks.bin","pages.bin"):
         assert (OUT/name).read_bytes()==(folder/name).read_bytes()
     run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/maps.rs","-o",OUT/"adapted-maps",cwd=RUST)
-    run(OUT/"adapted-maps",folder/"maps.bin")
+    run(OUT/"adapted-maps",folder/"maps.bin", OUT/"maps.in")
     assert (OUT/"maps.bin").read_bytes()==(folder/"maps.bin").read_bytes()
-    print("adapter reproduces public, storage and map generators")
+    print("adapter reproduces public, joined host, storage and map generators")
     return result
 
 if __name__=="__main__":
+    build_adapter()
     integrated()

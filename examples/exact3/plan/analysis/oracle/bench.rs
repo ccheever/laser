@@ -1,6 +1,6 @@
 use exact_plan_analysis::page::Page;
 use std::hint::black_box;
-include!(concat!(env!("TMPDIR"), "/analysis/pageabi/page.rs"));
+include!(concat!(env!("PA_WORK"), "/pageabi/page.rs"));
 fn sample(k: bool) -> (u128, u32) {
     let start = std::time::Instant::now();
     let mut total = 0;

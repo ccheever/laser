@@ -1,10 +1,12 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 rust=Path(os.environ["RUST_TREE"]).resolve()/"sdui/server"
 work=Path(tempfile.mkdtemp())
+print("work",work,flush=True)
 laser=os.environ["LASER"]
-evidence=dict(exact3=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+evidence=dict(exact3=os.environ["EXACT3_PIN"],
+              compiler=os.environ["K_PIN"],
               host=platform.platform(),commands=[],rung1={},rung2={},rung3=dict(dependents=0,passed=0))
 def run(*args,negative=False):
     args=list(map(str,args))
@@ -84,43 +86,91 @@ if "bench" in sys.argv:
     print("process peak KiB",rss)
     Path("oracle/memory.json").write_text(json.dumps(rss)+"\n")
     sys.exit()
-vectors=rustc("vectors")
-vectors=(work/"ctx.lsrk").read_text()+vectors
+libm=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","libm","--lib","--message-format=json")
+math_lib=next(p for item in map(json.loads,libm.splitlines()) if item.get("package_id","").endswith("libm@0.2.16") for p in item.get("filenames",[]) if p.endswith(".rlib"))
+run("rustc","--edition=2021","-O","-Cpanic=abort","oracle/platform.rs","--extern","libm="+math_lib,"-o",work/"platform")
+evidence["platform_math"]=json.loads(run(work/"platform",work/"angles"))
+angles=(work/"angles").read_text()
+assert angles==Path("oracle/angles.txt").read_text()
 saved=Path("oracle/vectors.txt")
-if "record" in sys.argv: saved.write_text(vectors)
-assert saved.read_text()==vectors, "reference drift"
-for target in ["native64","wasm32"]:
+def reference():
+    harvested=rustc("vectors")
+    data=(work/"ctx.lsrk").read_text()+harvested
+    if "record" in sys.argv: saved.write_text(data)
+    assert saved.read_text()==data, "reference drift"
+    print("reference matched",flush=True)
+if "record" in sys.argv: reference()
+vectors=saved.read_text()+angles
+tests=vectors.count("pub fn test_ss_")
+core=src.read_text()
+helpers=Path("oracle/replay.lsrk").read_text()
+evidence["k_source_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
+r=evidence["rung2"]
+r.update(vectors=tests,vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=[])
+replay=work/"replay.lsrk"
+replay.write_text(core+"\n"+helpers+"\n"+vectors)
+def verify(target):
     v=json.loads(run(laser,"verify",src,"--lean","--target="+target,"--json"))
     assert v["ok"] and v["lean_certify_ok"]
     a=v["lean_approved_sites"]
-    evidence["rung1"][target]=dict(approved=a,residual=v["lean_total_sites"]-a)
-print(evidence["rung1"],flush=True)
-replay=work/"replay.lsrk"
-replay.write_text(join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+vectors)
-v=json.loads(run(laser,"test",replay,"--json"))
-assert v["ok"] and v["passed"]==join().count("pub fn test_")+vectors.count("pub fn test_ss_")
-assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-r=evidence["rung2"]
-r.update(passed=v["passed"],arms=v["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=[])
-print(v["passed"],v["arms"],flush=True)
-run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
-r["wasm"]=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
-assert r["wasm"]==vectors.count("pub fn test_ss_")
-if "smoke" in sys.argv: sys.exit()
+    result=dict(approved=a,residual=v["lean_total_sites"]-a)
+    print(target,result,flush=True)
+    return result
+def positive():
+    v=json.loads(run(laser,"test",replay,"--json"))
+    assert v["ok"] and v["passed"]==core.count("fn test_")+tests,v
+    assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    print(v["passed"],v["arms"],flush=True)
+    return v
+def wasm():
+    run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
+    n=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
+    assert n==tests,n
+    print("wasm",n,flush=True)
+    return n
+
 from mutate import mutations
+from focused import prune
 table=[line.split("\t") for line in Path("oracle/mutations.tsv").read_text().splitlines()]
-for i in range(0,len(table),20):
+base=core+"\n"+vectors[:vectors.index("pub fn test_ss_")]+helpers+"\n"
+def negative(i):
     batch=table[i:i+20]
     mutant=work/f"mutant{i}.lsrk"
-    base=join()+"\n"+(work/"ctx.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()+"\n"
-    mutant.write_text(base+mutations(base+vectors,batch))
+    raw=base+mutations(base+vectors,batch)
+    mutant.write_text(prune(raw,None))
     result=json.loads(run(laser,"test",mutant,"--json",negative=True))
-    assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)
-    r["mutations"].extend(batch)
-    print("rejected",len(r["mutations"]),flush=True)
+    assert result["failed"]==len(batch) and result["passed"]==core.count("fn test_"),(i,result)
+    print("rejected",i+1,"through",i+len(batch),flush=True)
+    return batch
+
+# The differential and mutation jobs can read the committed vectors in
+# parallel. Reharvest from Rust and require equality before publication.
+with ThreadPoolExecutor(max_workers=3) as pool:
+    ref=None if "record" in sys.argv else pool.submit(reference)
+    web=pool.submit(wasm)
+    pos=pool.submit(positive)
+    verifies={t:pool.submit(verify,t) for t in ("native64","wasm32")}
+    batches=[] if "smoke" in sys.argv else [pool.submit(negative,i) for i in range(0,len(table),20)]
+    if ref: ref.result()
+    evidence["rung1"]={t:job.result() for t,job in verifies.items()}
+    v=pos.result()
+    r.update(passed=v["passed"],arms=v["arms"],wasm=web.result())
+    for job in batches: r["mutations"].extend(job.result())
+if "smoke" in sys.argv: sys.exit()
+assert helpers==Path("oracle/replay.lsrk").read_text()
+assert vectors==saved.read_text()+angles
+assert src.read_text()==join(), "implementation changed mid-run"
 logs=run("python3","-B","oracle/adapter/run.py",abi)
+evidence["transport"]=json.loads(Path("oracle/transport.json").read_text())
 passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
 assert sum(passed)==40,logs
 evidence["rung3"].update(calls=json.loads((abi/"calls.json").read_text()),server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
 print("server integration",sum(passed),flush=True)
+calls=evidence["rung3"]["calls"]
+files={}
+for path in sorted((rust/"tests").glob("*.rs")):
+    names=re.findall(r"#\[test\]\s+fn (\w+)",path.read_text())
+    files[path.name]={"cases":len(names),"observed":sum(name in calls for name in names)}
+assert sum(v["cases"] for v in files.values())==sum(passed)
+evidence["rung3"]["by_file"]=files
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

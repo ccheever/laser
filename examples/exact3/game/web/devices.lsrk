@@ -32,7 +32,8 @@ pub fn gw_binding(src: Slice[u8], start: u32, edit spans: Slice[u32]) -> u32:
 	var at=start
 	var words: u32=0
 	var inside=false
-	while at<end:
+	for step in 0..<src.len:
+		if at>=end: break
 		let cp=base_scalar(s: src, at:)
 		let c=as_u32(cp)
 		if c==GW_BAD: return 7
@@ -54,3 +55,46 @@ pub fn gw_binding(src: Slice[u8], start: u32, edit spans: Slice[u32]) -> u32:
 		return 2
 	if words==0 or words==5: return words
 	return 8
+
+// Physical snapshot. Caller presents typed rows and executes each request.
+// 1 key, 2 action, 3 pointer button, 4 joined pad followed by gw_buttons,
+// 5 resume. The high word is the row index within that column.
+@export_abi
+pub fn gw_physical(cursor: u64, keys, actions, buttons, pads: u32) -> u64:
+	var i=cursor
+	if i<as_u64(keys): return (i<<32)+1
+	i=i-as_u64(keys)
+	if i<as_u64(actions): return (i<<32)+2
+	i=i-as_u64(actions)
+	if i<as_u64(buttons): return (i<<32)+3
+	i=i-as_u64(buttons)
+	if i<as_u64(pads): return (i<<32)+4
+	return 5
+
+// 1 flush, 2 parse against previous bindings, 3 check wheel availability,
+// 4 install, 5 rebind. A refusal terminates before the next effect.
+@export_abi
+pub fn gw_bindings(rebind: bool, completed: u32, failed: bool) -> u32:
+	if failed: return 6
+	if completed==0:
+		if rebind: return 1
+		return 3
+	if completed==1: return 2
+	if completed==2: return 3
+	if completed==3:
+		if rebind: return 5
+		return 4
+	return 0
+
+// 1 health, 2 consume, 3 defer, 4 immediate, 5 clear invalid stamp,
+// 6 return refusal. Health failure leaves the stamp alone.
+@export_abi
+pub fn gw_device(completed: u32, valid, failed, stamped, world: bool, bits: u64) -> u32:
+	if failed or completed==5: return 6
+	if not valid: return 5
+	if completed==0: return 1
+	if completed==1: return 2
+	if completed==2:
+		if stamped and gw_admit(stamp: bits, world:): return 3
+		return 4
+	return 0

@@ -30,10 +30,24 @@ def overlay(rust, abi, work):
         from runpy import run_path
         run_path('geometry/oracle/install.py')['install'](grid)
     if (abi/'place.rs').exists():
+        from runpy import run_path
+        run_path('place/oracle/install.py')['install'](grid,'gd_native::place')
         adapter=Path('place/oracle/adapter/repeat.rs').read_text()
         assert adapter.count('use gd_place as k;')==1
         (grid/'src/repeat.rs').write_text(adapter.replace('use gd_place as k;', 'use gd_native::place as k;'))
-    for module in ('geo','place'):
+    if (abi/'tracks.rs').exists():
+        from runpy import run_path
+        run_path('tracks/oracle/instrument.py')['expose'](dst)
+        adapter='\n'.join(Path('tracks/oracle',name).read_text() for name in ('format.rs','adapter/tracks.rs'))
+        assert adapter.count('use gd_tracks::{ffi as k, session::host::Session};')==1
+        adapter=adapter.replace('use gd_tracks::{ffi as k, session::host::Session};',
+                                'use gd_native::{tracks::ffi as k, session::host::Session};')
+        (grid/'src/tracks.rs').write_text(adapter)
+    if (abi/'sizing.rs').exists():
+        adapter=Path('sizing/oracle/adapter/sizing.rs').read_text()
+        assert adapter.count('use gd_sizing::host::Session;')==1
+        (grid/'src/sizing.rs').write_text(adapter.replace('use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;'))
+    for module in ('geo','place','cells','tracks','session','sizing'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):

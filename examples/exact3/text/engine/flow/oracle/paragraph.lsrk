@@ -1,0 +1,74 @@
+fn te_flow_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var j=te_flow_new(data.read_u32_le(0))
+	var w=TeWork(steps: as_u8(data.read_u32_le(4)), scheduled: 1, releases: 0)
+	let yields=data.read_u32_le(8)
+	let steps=data.read_u32_le(12)
+	let items=data.read_u32_le(16)
+	let count=data.read_u32_le(20)
+	let edge_count=data.read_u32_le(24)
+	var p: u32=28
+	var pending: u32=0
+	var meta: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<items:
+		for k in 0..<8:
+			meta[k]=data.read_u32_le(p)
+			p+=4
+		let len=data.read_u32_le(p)
+		p+=4
+		let tail=data.tail(p)
+		let text=tail.take(len)
+		p+=len
+		while true:
+			let st=te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text:, meta: meta.as_slice(), limit: 0xffffffff)
+			if st==0: break
+			if st!=1 or j.phase==10: return false
+			pending+=1
+	while true:
+		let st=te_phase_one(edit rows:, edit edges:, edit j:, edit w:)
+		if st==0: break
+		if st!=1 or j.phase==10: return false
+		pending+=1
+	if pending!=yields or as_u32(w.steps)!=steps: return false
+	if j.phase!=10 or j.written!=count or edges.len!=edge_count: return false
+	var buffer: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<count:
+		if not te_flow_read(rows:, j:, start: i, edit dst: buffer.as_mut_slice()): return false
+		for k in 0..<5:
+			if buffer[k]!=data.read_u32_le(p): return false
+			p+=4
+		if buffer[5]>=items: return false
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if te_flow_read_edges(edges:, j:, start: edge_count, edit dst: pair.as_mut_slice()): return false
+	for i in 0..<edge_count:
+		if not te_flow_read_edges(edges:, j:, start: i, edit dst: pair.as_mut_slice()): return false
+		if pair[0]!=data.read_u32_le(p) or pair[1]!=data.read_u32_le(p+4): return false
+		p+=8
+	return p==data.len
+
+fn te_flow_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let size=data.read_u32_le(p)
+		p+=4
+		let tail=data.tail(p)
+		if not te_flow_case(tail.take(size)): return false
+		p+=size
+	return p==data.len
+
+pub fn test_te_flow_cancel() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var j=te_flow_new(3)
+	var w=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var meta: FixedArray[u32, 8]=fixed_new()
+	var buf: FixedArray[u32, 6]=fixed_new()
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"x", meta: meta.as_slice(), limit: 0)!=1: return false
+	if te_flow_read(rows:, j:, start: 0, edit dst: buf.as_mut_slice()): return false
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"x", meta: meta.as_slice(), limit: 0)!=-2: return false
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"\xff", meta: meta.as_slice(), limit: 1)!=-1: return false
+	return rows.len==0 and edges.len==0

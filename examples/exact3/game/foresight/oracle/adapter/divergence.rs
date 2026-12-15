@@ -14,7 +14,8 @@ for _ in 0..horizon_ticks {
     let right=observe_entities(&b.world());
     let other:Vec<_>=right.iter().map(|(e,_)|key(*e)).collect();
     let mut used=vec![0u8;other.len()];
-    let room=count as usize+left.len()+right.len();
+    let room=(count as usize).checked_add(left.len()).and_then(|n|n.checked_add(right.len()))
+        .filter(|&n|n<u32::MAX as usize).expect("observation count exceeds K range");
     keys.resize(room,0);
     ticks.resize(room,0);
     for (e,val) in left {

@@ -57,6 +57,14 @@ fn shape_bridge() {
     let p=b.plan();
     let bad=Value::record(vec![Value::Bool(true)]);
     assert_eq!(p.field_index(t,"x"),Some(0));
+    assert_eq!(p.field_index(t,"missing"),None);
+    let mut invalid=t;
+    invalid.0=u32::MAX;
+    use std::panic::{catch_unwind,AssertUnwindSafe};
+    assert!(catch_unwind(AssertUnwindSafe(|| p.field_index(invalid,"x"))).is_err());
+    assert!(catch_unwind(AssertUnwindSafe(|| bad.typed(p,invalid))).is_err());
+    assert!(catch_unwind(AssertUnwindSafe(|| bad.conforms(p,invalid))).is_err());
+    assert!(catch_unwind(AssertUnwindSafe(|| mismatch(p,&bad,invalid))).is_err());
     assert_eq!(mismatch(p,&bad,t),"Row.x: a Number was declared, and true answered");
     assert!(Value::Number(f64::NAN).typed(p,x));
     assert!(!Value::Number(f64::NAN).conforms(p,x));

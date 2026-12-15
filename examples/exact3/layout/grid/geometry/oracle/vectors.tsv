@@ -1899,6 +1899,16 @@ container_bits	2	2	1	8	8	1	7	2	19	579820585380
 container_bits	3	2	1	8	8	1	7	2	19	1803886264320
 container_bits	4	2	1	8	8	1	7	2	19	2611340115968
 container_bits	5	2	1	8	8	1	7	2	19	4654343
+stretch_bits	0	0	2147483583
+stretch_bits	0	1	2147483583
+stretch_bits	1	0	2147483583
+stretch_bits	1	1	2147483583
+stretch_bits	2	0	2147483583
+stretch_bits	2	1	2147483583
+stretch_bits	3	0	2147483583
+stretch_bits	3	1	2147483583
+stretch_bits	4	0	2147483583
+stretch_bits	4	1	2147483583
 child_bits	0	0	0	0	1	1	0	0	0	0	0	1284195222221
 child_bits	1	0	0	0	1	1	0	0	0	0	0	1284195222221
 child_bits	2	0	0	0	1	1	0	0	0	0	0	1344324764367

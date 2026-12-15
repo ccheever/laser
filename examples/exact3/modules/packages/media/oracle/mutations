@@ -9,3 +9,12 @@ filename	count: 13	count: 14
 file	size>67108864	size>=67108864
 file	attempt[0]>=32	attempt[0]>32
 edge1	if op==2: return 6	if op==2: return 5
+checkpoint	event>=16: return false	event>=16: return true
+admit	now>s[0]	now<s[0]
+admit	if error==4: return 15	if error==4: return 14
+refusal	if slot>=as_u64((s.len-13)/6): return 5	if slot>=as_u64((s.len-13)/6): return 1
+clamp	duration=med_duration_limit	duration=1
+drain3	peak>65535	peak>=65535
+drain4	channels>255	channels>256
+error_message	or status==15	or status==18
+admit	if error==3: return 14	if error==2 or error==3: return 14

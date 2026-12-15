@@ -2,6 +2,7 @@
 (work/"flipper.rs").write_bytes((src/"src/flipper.rs").read_bytes())
 rust("harvest","harvest.rs")
 vectors=run('./harvest',quiet=True)
+exec(Path('oracle/host.py').read_text())
 record=Path('oracle/vectors.txt')
 if sys.argv[1:]==['record']: record.write_text(vectors)
 assert vectors==record.read_text(), 'pinned oracle changed'

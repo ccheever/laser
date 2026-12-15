@@ -1,0 +1,6 @@
+file	line	was	became	equivalence
+hitstop.lsrk	22	>	>=	At equality gain already has the unique binary32 encoding of +1.0, exactly the bits written by the additional assignment. NaNs compare false both ways.
+moment.lsrk	130	>	>=	At equality the stored-block cap assigns 65535 to a length that is already 65535.
+carry.lsrk	19	count==0	false	The preceding guard requires positive capacity. A zero count therefore enters the append branch and returns before this check.
+lib.lsrk	32	>	>=	On equality the unsaturated sum is exactly u64::MAX, which is also the value returned by the saturation branch.
+lib.lsrk	85	<	<=	The sampled comparison is keys[j]<key. The duplicate scan returns count before insertion if any key equals the incoming key, so equality cannot reach this comparison.

@@ -69,10 +69,16 @@ The closed triangle marker uses a tag. The wide ABI covers all vector operations
 
 The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision e1c90be60. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Compiler and mutation audit
+
+The new private Rust oracle calls the original wide and near modules. Comparing the full witness bits exposed four signed-zero mismatches in an early 314-test run. K now selects the appropriate zero sign on min and max ties. New cases cover both operand orders, endpoint cuts, parallel edges, box interiors, triangle regions, cast normals and exact tolerance boundaries. K assembles 18 refusal and fragment templates from host-formatted values. The reference checks both argument order and Debug versus Display on distinct sentinels. Direct source and triangle panics and the typed panic payload remain with Rust.
+
+The compiler was 378c10b8 and the reference used rustc 1.100.1 (20ddd0171 2026-11-25). The first kmutate pass sampled 120 changes and rejected 77 immediately. We added regression coverage for 39 and documented 4 equivalent changes. The [sample log](oracle/kmutate.tsv) records the initial results and resolutions. The fixed mutation suite below is separate.
 
 ## Final measurements
 
-The final check ran 275 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 279 tests including private checks. All 43 seeded changes were detected. Lean approved 1019 of 1405 sites per target under entry assumptions. The other 386 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
+The final check ran 344 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 354 tests including private checks. All 52 fixed mutations were detected. Lean approved 1058 of 1448 sites per target under entry assumptions. The other 390 sites retain runtime checks.
 
-For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 58,125 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 56,042 ns and K including the ABI took 93,750 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

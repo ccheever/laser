@@ -1,0 +1,113 @@
+// Host type tokens and payloads stay opaque to K. K publishes a slot,
+// chooses its clear policy and owns the loan until Drop returns it.
+struct Slot {
+    value: Option<Box<dyn Any>>,
+    #[cfg(debug_assertions)]
+    name: &'static str,
+}
+
+pub(crate) struct Scratches {
+    tokens: std::collections::HashMap<TypeId, u64>,
+    slots: Vec<Slot>,
+    meta: Vec<u64>,
+}
+
+fn words(types: usize) -> usize {
+    let n = crate::gc::gc_scratch_words(types.try_into().unwrap()).unwrap();
+    assert_ne!(n, 0, "scratch storage exhausted");
+    n as usize
+}
+
+impl Default for Scratches {
+    fn default() -> Self {
+        let mut meta = vec![0; words(0)];
+        assert!(crate::gc::gc_scratch_init(&mut meta).unwrap());
+        Self {
+            tokens: Default::default(),
+            slots: Vec::new(),
+            meta,
+        }
+    }
+}
+
+impl Scratches {
+    pub fn begin(&mut self) {
+        assert!(
+            crate::gc::gc_scratch_begin(&mut self.meta).unwrap(),
+            "scratch epochs exhausted"
+        );
+    }
+
+    fn token<S: Scratch>(&mut self) -> u64 {
+        let key = TypeId::of::<S>();
+        if let Some(&id) = self.tokens.get(&key) {
+            return id;
+        }
+        let value = Box::new(S::default());
+        let token = self.slots.len() as u64;
+        self.meta.resize(words(self.slots.len() + 1), 0);
+        self.slots.push(Slot {
+            value: Some(value),
+            #[cfg(debug_assertions)]
+            name: type_name::<S>(),
+        });
+        self.tokens.insert(key, token);
+        token
+    }
+}
+
+struct Loan<'a> {
+    world: &'a mut World,
+    handle: crate::gc::GcScratch,
+    value: Option<Box<dyn Any>>,
+    success: bool,
+}
+
+impl Drop for Loan<'_> {
+    fn drop(&mut self) {
+        let table = &mut self.world.scratch;
+        let h = self.handle;
+        table.slots[h.slot as usize].value = self.value.take();
+        assert!(
+            crate::gc::gc_scratch_return(&mut table.meta, h.slot, h.ticket, self.success).unwrap()
+        );
+    }
+}
+
+impl World {
+    pub fn with_scratch<S: Scratch, R>(
+        &mut self,
+        use_it: impl FnOnce(&mut World, &mut S) -> R,
+    ) -> R {
+        let id = self.scratch.token::<S>();
+        let repeated = self.store.work().fault(crate::Fault::RepeatedScratchClear);
+        let fresh = self.store.work().fault(crate::Fault::FreshScratch);
+        let h =
+            crate::gc::gc_world_with_scratch(&mut self.scratch.meta, id, repeated, fresh).unwrap();
+        if h.status == 1 {
+            scratch_in_use(crate::data::shown(type_name::<S>()));
+        }
+        assert_eq!(h.status, 0, "scratch storage exhausted");
+        let value = self.scratch.slots[h.slot as usize].value.take();
+        let mut loan = Loan {
+            world: self,
+            handle: h,
+            value,
+            success: false,
+        };
+        let typed = loan.value.as_mut().unwrap().downcast_mut::<S>().unwrap();
+        if h.clear {
+            if h.fresh {
+                *typed = S::default();
+            }
+            loan.world
+                .store
+                .work()
+                .add(exact_game_store::Count::ScratchClears, 1);
+            typed.clear();
+        }
+        let result = use_it(loan.world, typed);
+        loan.success = true;
+        result
+    }
+}

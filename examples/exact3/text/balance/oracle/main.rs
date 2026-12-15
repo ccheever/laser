@@ -3,6 +3,7 @@ mod k {
     include!(concat!(env!("K_ABI"), "/balance.rs"));
 }
 fn fit() {
+    let mut checks = 0;
     for raw in [i32::MIN, -65, -1, 0, 1, 63, 64, 65, 192, i32::MAX] {
         let width = exact_layout_unit::LayoutUnit::from_raw(raw).to_f64();
         let edge = width + exact_layout_unit::FIT_ALLOWANCE;
@@ -17,9 +18,10 @@ fn fit() {
                 k::balance_fits(used, width).unwrap(),
                 exact_layout_unit::fits(used, width)
             );
+            checks += 1;
         }
     }
-    println!("50 fit checks passed");
+    println!("{checks} fit checks passed");
 }
 
 use exact_layout::{Budget, LayoutUnit};
@@ -311,10 +313,21 @@ fn bench() {
 }
 fn main() {
     fit();
+    let mut selections = 0;
+    let mut wide = 0;
+    let mut schedules = 0;
+    let mut choose = |w: &[f64], g: &[usize], raw, table| {
+        select(w, g, raw, table);
+        selections += 1;
+    };
+    let mut schedule = |n, g: &[usize], limit, seed, cancel| {
+        schedules += 1;
+        trace(n, g, limit, seed, cancel)
+    };
     let mut table = [0.; 25];
     table[2] = 3.;
     table[14] = 3.;
-    select(&table, &[3, 4], 192, true);
+    choose(&table, &[3, 4], 192, true);
     let high = 1usize << 32;
     for n in [high, high + 1] {
         let expected = reference::select(n, &[n - 1], LayoutUnit::ZERO, 0, &mut |_, _| panic!());
@@ -324,10 +337,11 @@ fn main() {
             0
         );
         assert_eq!(ends[0] as usize, expected[0]);
+        wide += 1;
     }
     for (g, limit, capacity, status) in [
         (&[][..], 0, 1, 3),
-        (&[1, 1], 0, 1, 3),
+        (&[1 << 32, 1 << 32], 0, 1, 3),
         (&[1], 0, 1, 3),
         (&[1 << 32], 1, 1, 6),
         (&[1 << 32], 0, 0, 5),
@@ -338,9 +352,9 @@ fn main() {
         );
     }
     capacity();
-    select(&[0., 1.5, 3.01, 4.51, 6.01, 6.51], &[2, 4, 5], 192, false);
-    select(&[0., 1., 2., 3., 4., 6., 7.], &[3, 5, 6], 192, false);
-    select(
+    choose(&[0., 1.5, 3.01, 4.51, 6.01, 6.51], &[2, 4, 5], 192, false);
+    choose(&[0., 1., 2., 3., 4., 6., 7.], &[3, 5, 6], 192, false);
+    choose(
         &(0..101).map(|x| x as f64).collect::<Vec<_>>(),
         &[50, 100],
         3200,
@@ -357,27 +371,27 @@ fn main() {
             f64::NAN,
             f64::MAX,
         ] {
-            select(&[value; 25], &[3, 4], raw, true);
+            choose(&[value; 25], &[3, 4], raw, true);
         }
     }
-    let mut polls = trace(1, &[], 0, 0, None)
-        + trace(1, &[0], 1, 0, None)
-        + trace(5, &[0, 1, 2, 3, 4], 5, 0, None);
+    let mut polls = schedule(1, &[], 0, 0, None)
+        + schedule(1, &[0], 1, 0, None)
+        + schedule(5, &[0, 1, 2, 3, 4], 5, 0, None);
     let mut state = 0xc001d00du32;
     for seed in 0..512 {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
         let n = 2 + (state as usize) % 96;
         let lines = 1 + seed % (n - 1).min(7);
         let g = (1..=lines).map(|k| k * (n - 1) / lines).collect::<Vec<_>>();
-        polls += trace(n, &g, lines + seed % 3 - 1, seed, None);
+        polls += schedule(n, &g, lines + seed % 3 - 1, seed, None);
     }
     for n in [32, 33, 34, 255, 256, 257, 258, 513] {
-        polls += trace(n, &[1, n - 1], 2, n, None);
+        polls += schedule(n, &[1, n - 1], 2, n, None);
     }
     for at in 0..32 {
-        polls += trace(101, &[50, 100], 2, 8, Some(at));
+        polls += schedule(101, &[50, 100], 2, 8, Some(at));
     }
-    println!("74 selections and 2 wide skips, 555 poll schedules, {polls} polls, invalid and capacity retry passed");
+    println!("{selections} selections and {wide} wide skips, {schedules} poll schedules, {polls} polls, invalid and capacity retry passed");
     if std::env::args().any(|s| s == "bench") {
         bench();
     }

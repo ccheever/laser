@@ -55,3 +55,86 @@ pub fn g2_text_layout_digest() -> u64:
 			for j in 0..<4: h=g2_feed(h:, word: dst[at+2+j])
 			h=g2_feed(h:, word: dst[at+11])
 	return h
+
+// The report reader supplies a borrowed producer name, sort key and
+// record words. Result words are kind, optional scalar, signed-layer
+// bits, blend, order tag and order value. A zero return means absent.
+@export_abi
+pub fn g2_describe(producer: Slice[u8], debug: bool, key: u64, meta: u32, edit data: Slice[u32]) -> bool:
+	if producer.len!=7 or not producer.eq_at(0,b"sprites") or data.len<6: return false
+	var kind=meta&15
+	var ch: u32=0
+	if kind==1:
+		ch=g2_char(index: (meta>>8)&255)
+		if ch==0: return false
+	else if kind==8:
+		kind=2
+	else if kind==11 or kind==12 or (kind==13 and debug):
+		kind=0
+	else if kind>=10:
+		return false
+	var blend=(meta>>4)&3
+	if blend==3: blend=2
+	let order=g2_decode_order(key:)
+	data[0]=kind
+	data[1]=ch
+	data[2]=meta>>16
+	data[3]=blend
+	data[4]=as_u32(order>>32)
+	data[5]=as_u32(order&0xffffffff)
+	return true
+
+@export_abi
+pub fn g2_describe_text(producer: Slice[u8], counts, meta: u32, edit data: Slice[u32]) -> bool:
+	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+	data[0]=counts&255
+	data[1]=(counts>>8)&255
+	data[2]=(counts>>16)&255
+	return true
+
+// 0 omit, 1 local geometry, 2 ask the current image for its sample.
+@export_abi
+pub fn g2_bounds_request(meta, length: u32) -> u32:
+	let kind=meta&15
+	if length!=48 or (meta&128)!=0 or kind>=14: return 0
+	if kind==0 or kind==11 or kind==12: return 2
+	return 1
+
+fn g2_rgba(tint, sample: u32) -> u32:
+	var pixel: u32=0
+	for i in 0..<4:
+		let shift=i*8
+		let a=(tint>>shift)&255
+		let b=(sample>>shift)&255
+		pixel=pixel|(((a*b*2+255)/510)<<shift)
+	return pixel
+
+@export_abi
+pub fn g2_bounds(meta, colour, sample: u32, debug: bool, p: Slice[u8], edit dst: Slice[u32]) -> bool:
+	let action=g2_bounds_request(meta:, length: p.len)
+	if action==0 or dst.len<7: return false
+	let kind=meta&15
+	let a=f32_from_bits(p.read_u32_le(0))
+	let b=f32_from_bits(p.read_u32_le(4))
+	let x=f32_from_bits(p.read_u32_le(8))
+	let y=f32_from_bits(p.read_u32_le(12))
+	let ox=f32_from_bits(p.read_u32_le(32))
+	let oy=f32_from_bits(p.read_u32_le(36))
+	if action==2 or (debug and kind==13) or kind==1 or kind==9 or kind==10:
+		let one: f32=1.0
+		dst[0]=f32_to_bits(-x*a+ox)
+		dst[1]=f32_to_bits(-y*b+oy)
+		dst[2]=f32_to_bits((one-x)*a+ox)
+		dst[3]=f32_to_bits((one-y)*b+oy)
+	else:
+		let hx=x+ox
+		let hy=y+ox
+		dst[0]=f32_to_bits(a-hx)
+		dst[1]=f32_to_bits(b-hy)
+		dst[2]=f32_to_bits(a+hx)
+		dst[3]=f32_to_bits(b+hy)
+	dst[4]=meta>>16
+	dst[5]=colour
+	if action==2: dst[5]=g2_rgba(tint: colour, sample:)
+	dst[6]=p.read_u32_le(44)
+	return true

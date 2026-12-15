@@ -1,0 +1,21 @@
+fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires x.len==12
+	if r.len==0:
+		let init=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	if op==0: return door_field(v: r.at(as_u32(x[0])),col: x[1])
+	if op==1: return door_count(r:,t: as_u32(x[0]))
+	if op==2: return as_u64(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1])))
+	if op==3: return as_u64(door_find(r:,t: as_u32(x[0]),a: x[1],b: x[2]))
+	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
+	r[0]=door_row(t: 0,a: 0,b: 0)
+	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
+	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
+	if op>=30 and op<=36: return door_stream(edit r:,op:,x:)
+	return 18446744073709551615
+
+owner DoorStore:
+	rows: Arena[DoorRow]=arena_new(0)
+	fn step(op: u32, x: Slice[u64]) -> u64:
+		facets no_gc, fuel
+		return door_step(edit r: rows,op:,x:)
