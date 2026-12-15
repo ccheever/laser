@@ -85,3 +85,88 @@ fn cl_assets_colorerr(attr: Slice[u8], missing: bool, why: Slice[u8]) -> bool:
   let n=cl_color_profile_error(profile: b"--brand",attr:,missing:,edit dst: dst.as_mut_slice())
   let text=dst.as_slice()
   return n==why.len and text.eq_at(0,why)
+
+fn cl_assets_svg(s,view,path: Slice[u8], odd: bool, why,fix,error: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var decoded: FixedArray[u8,384]=fixed_new()
+  var rows: FixedArray[u32,192]=fixed_new()
+  var stack: FixedArray[u64,40]=fixed_new()
+  var rules: FixedArray[u8,16]=fixed_new()
+  var ranges: FixedArray[u64,24]=fixed_new()
+  var buf: FixedArray[u8,384]=fixed_new()
+  var a: FixedArray[u8,256]=fixed_new()
+  var b: FixedArray[u8,192]=fixed_new()
+  var c: FixedArray[u8,512]=fixed_new()
+  var d: FixedArray[u8,768]=fixed_new()
+  var m: FixedArray[u32,5]=fixed_new()
+  let rc=cl_icon_svg_read(s:,edit decoded: decoded.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: stack.as_mut_slice(),edit rules: rules.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit buf: buf.as_mut_slice(),edit view: a.as_mut_slice(),edit path: b.as_mut_slice(),edit why: c.as_mut_slice(),edit fix: d.as_mut_slice(),edit meta: m.as_mut_slice())
+  let text=a.as_slice()
+  if error.len!=0: return rc==1 and svg_eq(s: text.take(m[0]),t: error)
+  if rc!=0 or not svg_eq(s: text.take(m[0]),t: view): return false
+  if odd!=(m[2]!=0): return false
+  let paths=b.as_slice()
+  let reasons=c.as_slice()
+  let fixes=d.as_slice()
+  return svg_eq(s: paths.take(m[1]),t: path) and svg_eq(s: reasons.take(m[3]),t: why) and svg_eq(s: fixes.take(m[4]),t: fix)
+
+// Inject short reads, an interrupt and a late completion into the same
+// driver as the five filesystem observations.
+fn cl_assets_trace(missing,dangling: bool, real: Slice[u8], expected,size,inject: u32) -> bool:
+  facets no_gc, fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var rq: FixedArray[u64,8]=fixed_new()
+  var status=cl_assets_file_begin(generation: 9,edit job: job.as_mut_slice())
+  var closed: u32=0
+  var reads: u32=0
+  for turn in 0..<16:
+    if status!=3: break
+    if cl_assets_request(job: job.as_slice(),edit request: rq.as_mut_slice())!=3: return false
+    let op=rq[2]
+    let phase=job[2]
+    if rq[0]!=9 or rq[1]!=as_u64(turn)+1: return false
+    var handle=rq[3]
+    var error: u64=0
+    var count: u64=0
+    var inode: u64=77
+    if turn==0 and missing: error=1
+    if op==1:
+      if dangling: error=1
+      else: handle=11
+    if phase==6 and inject==1: inode=78
+    if phase==3 and inject==3: error=3
+    if op==3:
+      if handle!=11 or rq[7]!=8192 or rq[6]!=job[6]: return false
+      if reads==0: error=2
+      else if inject==4: error=3
+      else if job[6]<as_u64(size): count=1
+      reads+=1
+    if op==6:
+      if handle!=11: return false
+      closed+=1
+      error=3
+    let serial=rq[1]
+    let stale=cl_icons_read_confined(edit job: job.as_mut_slice(),generation: 9,serial: serial-1,handle:,error:,count:,first: 4,second: inode,real:,root: b"/pkg",cancel: false)
+    if stale!=5 or job[1]!=serial: return false
+    status=cl_icons_read_confined(edit job: job.as_mut_slice(),generation: 9,serial:,handle:,error:,count:,first: 4,second: inode,real:,root: b"/pkg",cancel: phase==2 and inject==2)
+  if job[2]!=0 or job[3]!=0 or job[7]!=as_u64(expected): return false
+  if missing or dangling: return status==1 and closed==0
+  if closed!=1: return false
+  if expected==0: return status==0 and job[6]==as_u64(size) and reads==size+2
+  if expected==4: return status==4
+  return status==1 and job[6]==0
+
+fn cl_assets_confined(missing,dangling: bool, real: Slice[u8], expected,size: u32) -> bool:
+  facets no_gc, fuel
+  return cl_assets_trace(missing:,dangling:,real:,expected:,size:,inject: 0)
+
+@export_abi
+pub fn test_cl_assets_cleanup() -> bool:
+  facets no_gc, fuel
+  let real=b"/pkg/assets/a"
+  if not cl_assets_trace(missing: false,dangling: false,real:,expected: 2,size: 0,inject: 1): return false
+  if not cl_assets_trace(missing: false,dangling: false,real:,expected: 4,size: 0,inject: 2): return false
+  if not cl_assets_trace(missing: false,dangling: false,real:,expected: 3,size: 0,inject: 3): return false
+  if not cl_assets_trace(missing: false,dangling: false,real:,expected: 3,size: 0,inject: 4): return false
+  if cl_assets_under(real: b"/pkg/assets2",root: b"/pkg",package: true): return false
+  if cl_assets_under(real: b"/pkg2/assets",root: b"/pkg",package: true): return false
+  return cl_assets_under(real: b"/assets",root: b"/",package: true)

@@ -41,7 +41,7 @@ def stage(tree,work,oracle):
 def integrate(tree,work,oracle,run):
     copy=stage(tree,work,oracle)
     results={}
-    for package in ['contract-lower','exact-explore-engine']:
+    for package in ['contract-lower','exact-core-eval']:
         cmd=['cargo','test','--offline','--locked','-p',package]
         log=run(*cmd,cwd=copy,log=package)
         totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
@@ -49,3 +49,7 @@ def integrate(tree,work,oracle,run):
         results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
         print(results[package],flush=True)
     return results
+
+if __name__=='__main__':
+    from check import tree,work,oracle,run
+    integrate(tree,work,oracle,run)

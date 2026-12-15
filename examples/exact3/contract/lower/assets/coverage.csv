@@ -3,8 +3,8 @@ contract/lower/src/bundled.rs,290,src,partial,2,bundled.lsrk,Path rules and rast
 contract/lower/src/color_profile.rs,54,src,partial,2,color_profile.lsrk,Per-profile descriptor decisions and diagnostics
 contract/lower/src/font_axes.rs,119,src,complete,2,font_axes.lsrk,60 Rust vectors
 contract/lower/src/fonts.rs,526,src,untouched,0,,pending
-contract/lower/src/icon_svg.rs,838,src,untouched,0,,pending
+contract/lower/src/icon_svg.rs,838,src,complete,1,svg_property.lsrk svg_notes.lsrk icon_svg.lsrk,96 three-arm observations pending mutation pass
 contract/lower/src/icons.rs,513,src,untouched,0,,pending
-contract/lower/src/icons/confined.rs,111,src,untouched,0,,pending
+contract/lower/src/icons/confined.rs,111,src,complete,1,confined.lsrk,Five filesystem observations plus short reads and cancellation
 contract/lower/src/images.rs,206,src,complete,2,images.lsrk,Property lookup and expression validation
 contract/lower/src/sounds.rs,228,src,partial,2,sounds.lsrk,WAV parsing and SHA256
