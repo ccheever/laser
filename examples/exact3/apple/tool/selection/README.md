@@ -21,3 +21,24 @@ The controls consumer uses these field queries.
 | app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_app_canvas, at_selection_resident_canvas, at_selection_drawing_worker | caller plan, request state and completions |
 
 Only coverage.csv and the replay establish implemented behavior.
+
+## Borrowed columns
+
+The public queries take the columns below as needed. All counts refer
+to the validated Format 7 plan. A job constructing these projections
+keeps them alive through the return. Byte offsets are little endian.
+
+| Argument | Layout |
+| --- | --- |
+| nodes | 33 bytes per node in wire order. Type at 0, parent at 1, arm at 5, order at 9, binding start and count at 13 and 17, handler start and count at 21 and 25, surface at 29 |
+| bindings | 12 bytes per binding. Kind at 0, u16 ID at 1, code offset and length at 3 and 7, written flag at 11 |
+| events | One u8 wire discriminant per handler, retaining the plan indices |
+| derives | Five u32 words per row in the exact-plan code reader's order of offset, length, owner, unsettled and type |
+| pool | Unchanged instruction bytes |
+| spans, text | A pair of little-endian u32 offset and length per string, backed by concatenated UTF-8 bytes |
+| body | A borrowed expression in the instruction pool. A literal query returns a string index or the absent value 0xffffffff |
+
+Run ./check.sh build for native and Wasm checks, or ./check.sh for a
+fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
+The root checker links the control and selection forwarding functions
+against one archive and runs the unmodified Rust tests.

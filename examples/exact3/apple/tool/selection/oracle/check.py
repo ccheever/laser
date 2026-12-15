@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from harvest import harvest
+from matrix import sweep
 from replay import replay, rows, source, tests
 
 root = Path.cwd().parent
@@ -65,12 +66,13 @@ def main():
     if actual.read_bytes() != Path("oracle/vectors.jsonl").read_bytes():
         raise RuntimeError("Rust selection vectors changed")
     faults = mutations(program, data)
+    matrix = sweep()
     evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
             "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
-            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk"],
-            vectors=count, native=count, wasm=count, refused=faults), rung3=dict(claimed=False))
+            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk", "python3 -B oracle/matrix.py"],
+            vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix), rung3=dict(claimed=False))
     Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Selection vectors", count, "rejected mutations", len(faults))
 

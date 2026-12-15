@@ -15,6 +15,11 @@ def harvest(work, root):
     examples = app / "examples"
     (examples / "at_inputs.in").write_text("{\n" + source[start:end] +
         "    (bound, submitted, pad_without_handler, pad_with_handler, no_fields)\n}\n")
+    password = source.index("let password = contract::compile(", source.index("fn ordinary_bound_editors"))
+    begin = source.index("contract::compile(", password)
+    end = source.index(".unwrap();", begin) + len(".unwrap()")
+    (examples / "at_password.in").write_text(source[begin:end])
+    shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]
     log = work / "selection/harvest.log"

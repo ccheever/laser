@@ -1,0 +1,103 @@
+"""Compile the immutable expected answers once. Relink each mutated K archive."""
+import csv
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from replay import rows, source
+
+work = Path(os.environ["AT_WORK"]) / "selection"
+
+def checker():
+    lines = ['#include "selection.h"', "#include <string.h>", "int main(void) { bool got; uint32_t id;"]
+    lines.append(r"""
+    static const uint32_t bad[] = {4,6,0,1,0};
+    if(laser_at_selection_literal_string((LaserSliceU32){bad,5},(LaserSliceU8){(const uint8_t*)"",0},
+        (LaserSliceU8){(const uint8_t*)"\x07\x00\x00\x00\x00\x28",6},&id) || id!=UINT32_MAX) return 1;
+    """)
+    for r in rows():
+        lines.append("{")
+        for k in ["nodes", "bindings", "events", "code", "spans", "text"]:
+            literal = "".join("\\x"+r[k][i:i+2] for i in range(0,len(r[k]),2))
+            lines.append(f'LaserSliceU8 {k}={{(const uint8_t*)"{literal}",{len(literal)//4}}};')
+        derives = ",".join(str(d)+"u" for d in r["derives"]) or "0"
+        lines.append(f'static const uint32_t words[]={{{derives}}}; LaserSliceU32 der={{words,{len(r["derives"])}}};')
+        def check(name,args,expected):
+            lines.append(f"if (laser_at_selection_{name}({args},&got) || got != {int(expected)}) return 1;")
+        check("required_inputs","nodes,"+str(r["timers"]),r["required"])
+        check("reports","nodes,events",r["reports"])
+        for event, result in r["handles"]:
+            check("field_handles","nodes,events,"+str(event),result)
+        check("field_submit","nodes,events",r["submit"])
+        check("field_completion","nodes,events",r["completion"])
+        check("field_insets","nodes,bindings",r["field_edges"])
+        check("content_insets","nodes,bindings,1",r["text_edges"])
+        inputs = "der,code,spans,text"
+        check("textarea","nodes,bindings,"+inputs,r["textarea"])
+        check("growing_textarea","bindings,"+inputs,r["growing"])
+        check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
+        check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        bindings = bytes.fromhex(r["bindings"])
+        for j, expected in enumerate(r["literals"]):
+            off = int.from_bytes(bindings[12*j+3:12*j+7],"little")
+            size = int.from_bytes(bindings[12*j+7:12*j+11],"little")
+            lines.append(f"if (laser_at_selection_literal_string(der,code,(LaserSliceU8){{code.ptr+{off},{size}}},&id)) return 1;")
+            if expected is None:
+                lines.append("if (id!=UINT32_MAX) return 1;")
+            else:
+                text = "".join("\\x"+expected[i:i+2] for i in range(0,len(expected),2))
+                n = len(expected)//2
+                lines.append('{uint32_t start,len; if(id>=spans.len/8) return 1;'
+                    'memcpy(&start,spans.ptr+id*8,4); memcpy(&len,spans.ptr+id*8+4,4);'
+                    f'if(len!={n} || memcmp(text.ptr+start,"{text}",len))return 1;}}')
+        lines.append("}")
+    return "\n".join(lines + ["return 0; }"])
+
+def compile_checker():
+    path = work / "expected.c"
+    path.write_text(checker())
+    subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
+
+def once():
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        path = Path(tmp)
+        (path / "selection.lsrk").write_text(source())
+        result = subprocess.run([os.environ["LASER"],"build","selection.lsrk","--release","--lean",
+                                 "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
+                                stdout=subprocess.DEVNULL)
+        if result.returncode:
+            return result.returncode
+        subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
+        return subprocess.run([path / "mutant"], cwd=path).returncode
+
+def sweep():
+    compile_checker()
+    if once():
+        raise RuntimeError("unmutated K archive failed native comparison")
+    result = {}
+    for name in Path("order").read_text().splitlines():
+        if name.startswith("../"):
+            continue
+        out = work / (name + ".tsv")
+        out.unlink(missing_ok=True)
+        cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","1","--max","1000",
+               "--seed","1","--out",out,"--run",
+               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
+        status = subprocess.call(cmd,cwd="..")
+        if status not in (0,1):
+            raise RuntimeError(status)
+        entries = list(csv.DictReader(out.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
+        if not entries or len(entries)>=1000:
+            raise RuntimeError(name)
+        result[name] = dict(attempted=len(entries), refused=sum(r["result"]=="refused" for r in entries))
+    print(result, flush=True)
+    if any(v["attempted"]!=v["refused"] for v in result.values()):
+        raise RuntimeError("see the mutation TSV for surviving or timed-out changes")
+    return result
+
+if __name__=="__main__":
+    if sys.argv[1:]==["once"]:
+        raise SystemExit(once())
+    sweep()

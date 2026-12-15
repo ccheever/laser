@@ -13,10 +13,36 @@ def rows():
     return [json.loads(row) for row in Path("oracle/vectors.jsonl").read_text().splitlines()]
 
 def source():
-    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines() if p)
+    # Use the exact declarations needed by the portable graph. Pulling
+    # unrelated frame walkers into Wasm would require the native Arena.
+    vendor = Path("../vendor")
+    types = (vendor / "plan/types.lsrk").read_text()
+    alias = (vendor / "plan/code/unsettled.lsrk").read_text()
+    ascii_ops = (vendor / "base/ascii.lsrk").read_text()
+    parts = [types[types.index("const PLAN_NONE:"):types.index("const PLAN_MAX_COUNT:")],
+             types[types.index("record PlanCode:"):types.index("record PlanBytes:")],
+             types[types.index("fn plan_code_fit("):types.index("fn plan_range_iter(")],
+             alias[:alias.index("// A host callback")],
+             ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
+    parts.extend(Path(p).read_text() for p in Path("order").read_text().splitlines()
+                 if p and not p.startswith("../"))
+    return "\n".join(parts)
 
 def tests(data):
-    parts = []
+    parts = [r"""pub fn test_at_selection_bad_borrow() -> bool:
+	var rows: FixedArray[u32, 5]=fixed_new()
+	rows[0]=4
+	rows[1]=6
+	rows[3]=1
+	return at_selection_literal_string(derives: rows.as_slice(), pool: b"", body: b"\x07\x00\x00\x00\x00\x28")==PLAN_NONE
+
+fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if words.len<raw.len/4: return false
+	for j in 0..<raw.len/4:
+		words[j]=raw.read_u32_le(j*4)
+	return true
+"""]
     for i, row in enumerate(data):
         lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
         for field in ("nodes", "bindings", "events"):
@@ -32,6 +58,25 @@ def tests(data):
         check("field_completion", "nodes:, events:", "completion")
         check("field_insets", "nodes:, bindings:", "field_edges")
         check("content_insets", "nodes:, bindings:, kind: 1", "text_edges")
+        for field in ("code", "spans", "text"):
+            lines.append(f"\tlet {field}={byte_literal(row[field])}")
+        raw = b"".join(v.to_bytes(4, "little") for v in row["derives"])
+        lines.append(f"\tlet raw={byte_literal(raw.hex())}")
+        lines.append(f"\tvar words: FixedArray[u32, {max(1,len(raw)//4)}]=fixed_new()")
+        lines.append("\tif not at_test_words(raw:, edit words: words.as_mut_slice()): return false")
+        lines.append("\tlet derives=words.as_slice().take(raw.len/4)")
+        args = "derives:, pool: code, spans:, text:"
+        check("field_policy", "nodes:, bindings:, events:, " + args, "policy")
+        check("textarea", "nodes:, bindings:, " + args, "textarea")
+        check("secure_field_text", "nodes:, bindings:, " + args, "secure")
+        check("growing_textarea", "bindings:, " + args, "growing")
+        for j, literal in enumerate(row["literals"]):
+            lines.append(f"\tlet lit{j}=at_selection_binding_literal(bindings:, p: {12*j}, derives:, pool: code)")
+            if literal is None:
+                lines.append(f"\tif lit{j}!=PLAN_NONE: return false")
+            else:
+                lines.append(f"\tif lit{j}==PLAN_NONE: return false")
+                lines.append(f"\tif not at_selection_string_matches(spans:, text:, id: lit{j}, word: {byte_literal(literal)}, fold: false): return false")
         parts.append("\n".join(lines + ["\treturn true\n"]))
     return "\n".join(parts)
 
@@ -48,7 +93,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data):
+    if passed != total or total != len(data)+1:
         raise SystemExit(1)
     return passed
 

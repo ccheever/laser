@@ -1,0 +1,70 @@
+"""Repeat the Rust harvest through each actual forwarding function, then bypass it."""
+from pathlib import Path
+import json
+import os
+import re
+import subprocess
+import tempfile
+from adapter import bypass, overlay
+
+
+def verify():
+    parent = Path("selection/oracle").resolve()
+    lib = Path(os.environ["AT_WORK"])
+    examples = overlay.tool / "examples"
+    with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
+        scratch = Path(tmp)
+        generated = (lib / "abi/apple_join.rs").read_text()
+        # Trace the successful return from the K function, not Rust wrapper entry.
+        instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
+                              lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
+        (scratch / "at_bridge.rs").write_text(instrumented)
+        names = []
+        for unit in ["fields", "queries"]:
+            src = (parent / f"adapter/{unit}.rs").read_text()
+            if unit == "queries":
+                src = "use super::at_views;\n" + src
+            for name in re.findall(r"\bfn (\w+)\(",src):
+                key = "selection_" + name
+                names.append(key)
+                result = "None" if name == "literal_string" else "false"
+                pos = src.index("{", src.index("fn " + name + "(")) + 1
+                change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
+                src = src[:pos] + change + src[pos:]
+            (scratch / f"{unit}.rs").write_text(src)
+        original = (parent / "reference.rs").read_text()
+        inputs = (overlay.tool / "src/selection_tests.rs").read_text()
+        first = inputs.index("    let field =", inputs.index("fn field_submit_is_selected_only"))
+        end = inputs.index("    assert!", first)
+        (scratch / "at_inputs.in").write_text("{\n"+inputs[first:end]+
+            "    (bound, submitted, pad_without_handler, pad_with_handler, no_fields)\n}\n")
+        start = inputs.index("contract::compile(", inputs.index("let password = contract::compile("))
+        end = inputs.index(".unwrap();",start)+len(".unwrap()")
+        (scratch / "at_password.in").write_text(inputs[start:end])
+        source = f'''#[path="{parent}/adapter/views.rs"] mod at_views;
+use at_views as views;
+#[path="{scratch}/at_bridge.rs"] mod at_bridge;
+#[path="{scratch}/queries.rs"] mod selection;
+use selection::literal_string;
+#[path="{scratch}/fields.rs"] mod fields;
+''' + original[original.index("use exact_plan::"):]
+        source = source.replace('#[path = "at_views.in"]\nmod views;', '')
+        source = source.replace('include!("at_', f'include!("{scratch}/at_')
+        file = examples / "at_field_probe.rs"
+        file.write_text(source)
+        try:
+            cmd = ["cargo","build","--offline","--locked","-p","exact-apple-tool",
+                   "--example","at_field_probe","--message-format=json"]
+            result = subprocess.run(cmd,cwd=overlay.tree,text=True,capture_output=True)
+            messages = [json.loads(line) for line in result.stdout.splitlines()]
+            diagnostics = [line["message"]["rendered"] for line in messages if line["reason"]=="compiler-message"]
+            (lib / "probe.log").write_text(result.stderr + "\n".join(diagnostics))
+            if result.returncode:
+                raise RuntimeError((lib / "probe.log").read_text()[-1900:])
+            binary, = [m["executable"] for m in messages if m.get("executable")
+                       and m["target"]["name"]=="at_field_probe"]
+            counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names)
+            print("Selection bypasses refused", len(counts), flush=True)
+            return dict(command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
+        finally:
+            file.unlink()

@@ -1,2 +1,13 @@
+../vendor/base/text.lsrk
+../vendor/base/radix.lsrk
+../vendor/base/ascii.lsrk
+../vendor/plan/types.lsrk
+../vendor/plan/entry.lsrk
+../vendor/plan/reader.lsrk
+../vendor/plan/code/layout.lsrk
+../vendor/plan/code/decode.lsrk
+../vendor/plan/code/unsettled.lsrk
 queries.lsrk
 fields.lsrk
+literals.lsrk
+editor.lsrk
