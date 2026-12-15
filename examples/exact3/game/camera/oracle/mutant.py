@@ -6,7 +6,8 @@ w=Path(os.environ['CAM_REFERENCE'])
 lib='libcamera.dylib' if sys.platform=='darwin' else 'libcamera.so'
 var='DYLD_LIBRARY_PATH' if sys.platform=='darwin' else 'LD_LIBRARY_PATH'
 os.environ[var]=os.getcwd()
-subprocess.run(['clang','-O0','-ffp-contract=off','-fPIC','-shared','abi/camera.c','-o',lib],check=True)
+link=['-dynamiclib','-Wl,-install_name,@rpath/'+lib] if sys.platform=='darwin' else ['-shared']
+subprocess.run(['clang','-O0','-ffp-contract=off','-fPIC',*link,'abi/camera.c','-o',lib],check=True)
 k=c.CDLL(str(Path.cwd()/lib))
 Word=c.c_uint32
 class Slice(c.Structure):

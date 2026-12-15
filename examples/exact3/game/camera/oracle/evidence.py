@@ -24,6 +24,7 @@ rect=len((w/'rect.tsv').read_text().splitlines())
 rig=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines())
 wasm=int((w/"wasm.rows").read_text().split()[1])
 assert wasm==rect+rig
+assert int((w/'wasm.rows').read_text().splitlines()[1].split()[0])==len((w/'results').read_text().splitlines())
 pin=os.environ['LASER_PIN']
 data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
     compiler_sha256=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest(),
@@ -35,7 +36,7 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         safe_rect=rect,rig_calls=rig,tests=tests,builds=['Native -O3','ASan/UBSan','Pilot'],
         wasm_rows=wasm,mutants_refused=len(faults),faults=faults,
         examples='cargo run --offline --locked -p exact-game-camera --example camera_digest; native printer cmp; wasm camera_digest()',
-        digest=digest,native_and_wasm_prefixes=len((w/'results').read_text().splitlines()),three_arm_prefixes=3,
+        digest=digest,native_and_wasm_prefixes=len((w/'results').read_text().splitlines()),three_arm_prefixes=(w/'tests.lsrk').read_text().count('pub fn test_cam_digest_'),
         observer='python3 oracle/observe.py; cmp traces.json',
         observed_cases=sum(map(len,traces.values())),
         trace_bytes=sum(n for cases in traces.values() for n,_ in cases.values())),
@@ -43,4 +44,4 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         camera=counts('camera'),session=counts('session'),
         typed_command='rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::',
         typed=counts('typed')))
-Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+(w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')
