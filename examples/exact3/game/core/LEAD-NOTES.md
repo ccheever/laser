@@ -825,3 +825,18 @@ The current Tree planner is internal to gc_tree_tick. Keep the
 merged gc_tree_tick and gc_tree_report controls in track.py and
 probe.rs. Rerun against the same Tree join and retain failures
 for any missing exported calls in the control.
+
+### Saves
+
+The 12:18 snapshot passed 197 three-arm tests. Compiling its
+scratch Core adapter then failed at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+Keep the statement block at saves/oracle/adapter/restore.rs:36
+that discards the return value. Verify action 3 through the
+unmodified suite and bypass controls.
