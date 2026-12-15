@@ -11,6 +11,8 @@ def capture(work,root,run):
     src=dest/'web/src'
     target=work/'linked.tsv'
     target.unlink(missing_ok=True)
+    links=target.with_suffix('.links')
+    links.unlink(missing_ok=True)
     projection=(root/'web/src/projection.rs').read_text()
     original=(root/'web/src/nodes_tests.rs').read_text()
     generators=original[original.index('fn prop_values'):original.index('fn cases()')]
@@ -59,6 +61,20 @@ impl IdText {
             let attribute=props::attribute(id,&value,tag,if svg {nodes::SVG} else {nodes::HTML},
                 &["target".into()]).unwrap();
 ''' + harness[end:]
+    # Exercise the same link corpus through the actual module as well.
+    corpus=Path('oracle/links.rs').read_text()
+    init=corpus[corpus.index('    let mut corpus'):corpus.index('    let mode =')]
+    init=init.replace('env!("WINDOW_TEST")','"../tests/multi_window_1212.rs"')
+    emit=corpus[corpus.index('        for s in corpus'):corpus.index('        return;')]
+    emit=emit.replace('println!(', 'writeln!(out,').replace('hex(&result));','hex(&result)).unwrap();')
+    harness=harness.replace('    attributes();','    links();\n    attributes();')
+    harness+="""
+fn links(){
+    use std::io::Write;
+    use props::{exact_link_window,merge_noopener};
+    let path=std::path::PathBuf::from(std::env::var_os("WEB_NODES_VECTORS").unwrap());
+    let mut out=std::fs::File::create(path.with_extension("links")).unwrap();
+"""+init+emit+'}\n'
     (src/'projection.rs').write_text(projection+prelude+generators+arrays+harness+'\n}\n')
     cmd=['cargo','test','--offline','--locked','--manifest-path',dest/'Cargo.toml','-p','exact-static-web',
          '--lib','--','--exact','projection::linked_nodes_oracle::harvest']
@@ -70,4 +86,6 @@ impl IdText {
         import difflib
         raise ValueError('\\n'.join(list(difflib.unified_diff(expected,actual))[:25]))
     assert len(expected)==1059
-    return len(expected)
+    assert links.read_bytes()==Path('oracle/links.tsv').read_bytes()
+    assert len(links.read_text().splitlines())==116
+    return len(expected)+116

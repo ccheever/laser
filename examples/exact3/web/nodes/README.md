@@ -54,13 +54,13 @@ and peak process RSS. No timing gate.
 
 The default check regenerates the isolated oracle from the pin and
 compares it with committed vectors, builds with Lean on both targets,
-runs the wasm link checks and exercises all three native test arms.
+runs all 1,175 wasm rows and exercises all three native test arms.
 Use ./check.sh mutate for a separate kmutate pass on each top-level file.
 WEB_NODES_MUTATIONS controls the per-file sample size (default one).
 A small sample cannot establish mutation completeness.
 
 Use ./check.sh stock for the additional test-only module that calls
-the actual crate tables and attribute printer. Use ./check.sh linked
+the actual crate tables, attribute printer, ID edges, URLs and link helpers. Use ./check.sh linked
 for the scratch adapter and dependent. Use ./check.sh full for both
 and the full web suite. The adapter uses a separate rlib with the compiler-generated bindings.
 It forwards table lookup, style filtering, headings, element selection,
@@ -88,7 +88,7 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,164 lines including the K
+The oracle code outside the adapter has 1,243 lines including the K
 replay checks. Adapter sources have 764 lines including 107 lines of
 Python for scratch assembly and test execution. The two vector files
 hold 1,175 rows. None of these counts toward production coverage.

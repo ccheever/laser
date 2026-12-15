@@ -189,3 +189,22 @@ The source map and Rust diagnostics still classify shared source origins.
 The controls adapter supplies handler masks, membership and lowering
 information. K computes the page and site flags. The caller continues
 to own the plan's OnceCell and to pair external effects with sites.
+
+The second gate failed in 61.53 seconds. Budgets, caps, issues and
+LLP checks all reported ETIMEDOUT. The individual rerun passed all
+seven budget categories, 22 of 22 caps checks and issue format.
+ref-check reported 328 LLP docs, 2,169 references in 49,105 files,
+zero errors and zero unchecked. The corrected 335a4d45 replay passed
+35 of 35 on all three arms. Native and wasm each reported 2,256
+approved and 1,038 residual sites.
+
+The additional Node wasm32 runner compares 1,059 TSV rows independently
+of the packed native fixture. It checks exact lengths, bytes and
+one-byte-short refusal on every nonempty writer result. Together with
+the link runner all 1,175 rows passed on 335a4d45.
+
+A manual metadata probe for the unmodified crate picked a different
+build of serde_json than Cargo chose. It emitted 56 E0308, three E0277
+and two E0631 type mismatches, starting with "expected
+serde_json::value::Value, found serde_json::Value" in auth.rs. The
+Cargo runs use the lockfile and choose dependencies themselves.

@@ -69,6 +69,8 @@ def links():
     stage['links']=len(data.splitlines())
     stage['wasm']=int(run('node','oracle/wasm.mjs',work/'nodes.wasm'))
     assert stage['wasm']==stage['links']
+    stage['wasm_tables']=int(run('node','oracle/tables.mjs',work/'nodes.wasm'))
+    assert stage['wasm_tables']==1059
     tests=[]
     for kind in ['window','noopener']:
         lines=[f'pub fn test_web_nodes_{kind}() -> u32:', '\tvar dst: FixedArray[u8,256]=fixed_new()']
