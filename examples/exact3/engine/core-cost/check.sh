@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export RUST_TREE=${RUST_TREE:-${EXACT3_BASE:?}}
+# Match the portable Cargo link setting for the oracle builds.
+export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$(mktemp -d)}
 export LASER_CACHE_DIR=${LASER_CACHE_DIR:-"$CARGO_TARGET_DIR/k-cache"}
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"

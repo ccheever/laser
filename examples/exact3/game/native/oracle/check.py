@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
+from reference import publication,command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
 from replay import program,joined
 
 env=os.environ
@@ -54,6 +54,7 @@ if 'record' in sys.argv:
     if len(sys.argv)>2:
         for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
         sys.exit()
+    print(vectors('publication',publication(rust)))
     print(vectors('pacing',pacing(rust)))
     print(vectors('writer',writer(rust)))
     print(vectors('command',command(rust)))
@@ -113,7 +114,7 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
@@ -134,6 +135,13 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('publication','rounds: 1)\n\treturn gd_finish(v: h','rounds: 2)\n\treturn gd_finish(v: h'),
+     ('publication','if (bits&0x7f800000)!=0x7f800000','if (bits&0x7f800000)==0x7f800000'),
+     ('publication','key.len>=4','key.len>4'),
+     ('publication','if entries>4096: return 4096','if entries>4096: return 4097'),
+     ('publication','r>0.0 and b>0.0','r>=0.0 and b>0.0'),
+     ('publication','(flags&24)==24','(flags&24)!=0'),
+     ('publication','if not ok: return 10','if not ok: return 7'),
      ('reload','v.len>=5','v.len>5'),
      ('command','if gn_equal(word:, other: b"RebuildSkipped")','if false'),
  ('capture','if low<s[i]','if low>s[i]'),
@@ -165,13 +173,18 @@ else:
     ]
     for name in files:
         assert any(m[0]==name for m in mutations)
-    for i,(name,old,new) in enumerate(mutations):
+    def mutate(i):
+        name,old,new=mutations[i]
         print('mutating',name,old,flush=True)
         bad=work/f'mutant{i}.lsrk'
         src=program([name])
         assert old in src
         bad.write_text(src.replace(old,new,1))
         run(laser,'test',bad,fail=True)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as jobs:
+        list(jobs.map(mutate,range(len(mutations))))
+    assert proof['binary']==hashlib.sha256(P(laser).read_bytes()).hexdigest(), 'compiler changed during check'
     proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
                         mutations_refused=len(mutations),mutations=mutations,reference='Original pinned function bodies in isolation')
     proof['rung3']=None

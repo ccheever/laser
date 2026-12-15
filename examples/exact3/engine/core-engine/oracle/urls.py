@@ -12,7 +12,7 @@ import stack
 
 def cases(text):
     plan, *rows = [json.loads(row) for row in text.splitlines()]
-    words = literal(struct.pack(f'<{len(plan)}I', *plan))
+    extent = max([len(plan)] + [len(row[4]) for row in rows if row[0] is None])
     reasons = [None, 'Table', 'Syntax', 'Escape', 'Utf8', 'UnknownRoute', 'UnknownParameter',
                'Duplicate', 'Missing', 'Type', 'Placement', 'Limit']
     tests = f"""
@@ -24,30 +24,34 @@ fn ce_url_equal(a: Slice[u32], p: u32, text: Slice[u8]) -> bool:
 		if a[p+1+i]!=as_u32(text[i]): return false
 	return true
 
-fn ce_url_case(raw: Slice[u8], reason: u32, detail, fix: Slice[u8]) -> bool:
+fn ce_url_case(data, raw: Slice[u8], mode, reason: u32, detail, fix: Slice[u8]) -> bool:
 	facets fuel
-	let data={words}
-	var plan: FixedArray[u32,{len(plan)}]=fixed_new()
-	for i in 0..<{len(plan)}: plan[i]=data.read_u32_le(i*4)
+	let length=data.len/4
+	var plan: FixedArray[u32,{extent}]=fixed_new()
+	for i in 0..<length: plan[i]=data.read_u32_le(i*4)
 	var a: FixedArray[u32,8192]=fixed_new()
-	let result=cr_canonical(plan:plan.as_slice(),raw:,mode:0,origin:b"",edit a:a.as_mut_slice())
+	let result=cr_canonical(plan:plan.as_slice().take(length),raw:,mode:,origin:b"",edit a:a.as_mut_slice())
 	if a[1]!=0 or a[2]!=reason: return false
 	if reason==0: return ce_url_equal(a:a.as_slice(),p:result,text:detail)
 	if not ce_url_equal(a:a.as_slice(),p:a[3],text:detail): return false
 	return ce_url_equal(a:a.as_slice(),p:a[4],text:fix)
 """
-    for i, (url, reason, detail, fix) in enumerate(rows):
+    for i, (url, reason, detail, fix, *other) in enumerate(rows):
+        wire = plan if url is not None else other[0]
+        words = literal(struct.pack(f'<{len(wire)}I', *wire))
         tests += f"""
 @export_abi
 fn test_ce_url_{i}() -> bool:
 	facets fuel
-	return ce_url_case(raw:{literal(url.encode())},reason:{reasons.index(reason)},detail:{literal(detail.encode())},fix:{literal(fix.encode())})
+	return ce_url_case(data:{words},raw:{literal((url or '').encode())},mode:{2 if url is None else 0},reason:{reasons.index(reason)},detail:{literal(detail.encode())},fix:{literal(fix.encode())})
 """
     return tests
 
 
 def test(c):
     # stack.test has already captured the stock artifact list.
+    from adapter import canonical
+    canonical.install(c.scratch)
     probe = c.scratch / 'urls.rs'
     shutil.copy('oracle/urls.rs', probe)
     shutil.copy('vendor/engine/core-route/oracle/adapter/wire.rs', c.scratch / 'wire.rs')
@@ -55,7 +59,7 @@ def test(c):
     c.build('urls', join.base + join.join('engine/launch') + ce_providers.canonical())
     os.environ['CE_URL_BINDINGS'] = str(c.abi / 'urls.rs')
     raw = stack.driver(c, probe, ['-O', '--cfg', 'generated', '-L', c.abi, '-lstatic=urls'],
-                       extra=('exact_core_route', 'exact_route'))
+                       extra=('exact_core_route', 'exact_route', 'exact_location'))
     first, text = raw.split('\n', 1)
     counts, opens = json.loads(first)
     assert sum(opens) == 1_000_000 and min(opens) > 0
@@ -68,6 +72,8 @@ def test(c):
          'return loc_canonical(edit a:, s:, frag: false, legacy: false)'),
         ('path selection', 'var s=loc_lit(edit a:, b: raw)', 'var s=loc_lit(edit a:, b: origin)'),
     ])
+    entry['table_checks'] = sum(json.loads(line)[0] is None for line in text.splitlines()[1:])
+    assert entry['table_checks'] == 8
     entry['generated'] = dict(seed='71d89b55', accepted=counts[0], refusals=counts[1:], admission=opens)
     entry['commands'].append('rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls')
     print('generated URLs', entry['generated'], flush=True)

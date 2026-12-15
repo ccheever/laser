@@ -1,0 +1,48 @@
+// Description and rows are separately length-prefixed hash inputs.
+@export_abi
+pub fn st_digest(description: u64, rows: Slice[u8]) -> u64:
+	let header=gd_word(v: gd_hasher(), word: 8, rounds: 1)
+	let h=gd_word(v: header, word: description, rounds: 1)
+	let all=gd_hash_bytes(v: h, data: rows, rounds: 1)
+	return gd_finish(v: all, rounds: 1, final_rounds: 3)
+
+// Explicit DFS for the transitive "emits an entity" memo. Offsets
+// delimit each part's direct includes. Only checked DAGs are accepted.
+@export_abi
+pub fn st_emitting(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if own.len!=ends.len or memo.len!=own.len: return false
+	var stack: Arena[u32]=arena_new(0)
+	var progress: Arena[u32]=arena_new(0)
+	var start: u32=0
+	for i in 0..<own.len:
+		if ends[i]<start or ends[i]>edges.len: return false
+		memo[i]=0
+		if own[i]!=0: memo[i]=2
+		if not progress.push(start): return false
+		start=ends[i]
+	if start!=edges.len: return false
+	for root in 0..<own.len:
+		if memo[root]!=0: continue
+		if not stack.push(root): return false
+		memo[root]=3
+		while stack.len>0:
+			let at=stack.at(stack.len-1)
+			let edge=progress.at(at)
+			if edge==ends[at]:
+				memo[at]=1
+				stack.pop()
+				continue
+			let child=edges[edge]
+			if child>=own.len or memo[child]==3: return false
+			if memo[child]==0:
+				if not stack.push(child): return false
+				memo[child]=3
+			else if memo[child]==2:
+				memo[at]=2
+				stack.pop()
+			else:
+				progress[at]=edge+1
+	for i in 0..<memo.len:
+		memo[i]=memo[i]-1
+	return true

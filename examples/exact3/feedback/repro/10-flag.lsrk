@@ -1,0 +1,2 @@
+pub record Flag:
+	ok: bool

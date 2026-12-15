@@ -1,0 +1,93 @@
+// Same eight-word preorder rows as the document renderer. Mode 0 is
+// topology alone, 1 includes element kinds, 2 is the reducer cluster key.
+fn lcl_add(s: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	return base_append(s:, edit dst:, edit state: pos)
+
+fn lcl_int(value: i64, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let n=base_digits(bits: as_u64(value), is_signed: true, edit dst: buf.as_mut_slice())
+	return lcl_add(s: buf.as_slice().take(as_u32(n)), edit dst:, edit pos:)
+
+fn lcl_node(row, p, x: Slice[i32], mode: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let e=row[1]
+	var display: i32=0
+	if e==0: display=2
+	if e==2: display=4
+	for i in 0..<p.len/6:
+		if p[6*i]==0: display=p[6*i+1]
+	if mode==1:
+		let _=lcs_tag(e:, edit dst:, edit pos:)
+	if not lcs_keyword(k: 0, t: display, edit dst:, edit pos:): return false
+	if mode==1:
+		if row[7]!=0: return lcl_add(s: b"+t", edit dst:, edit pos:)
+		return true
+	if e!=0:
+		let _=lcl_add(s: b"<", edit dst:, edit pos:)
+		let _=lcs_tag(e:, edit dst:, edit pos:)
+		let _=lcl_add(s: b">", edit dst:, edit pos:)
+	if e==3:
+		let _=lcl_add(s: b"@natural=", edit dst:, edit pos:)
+		let _=lcl_int(value: as_i64(row[2]), edit dst:, edit pos:)
+		let _=lcl_add(s: b"x", edit dst:, edit pos:)
+		let _=lcl_int(value: as_i64(row[3]), edit dst:, edit pos:)
+	if row[7]!=0:
+		let _=lcl_add(s: b"+text", edit dst:, edit pos:)
+	let _=lcl_add(s: b"[", edit dst:, edit pos:)
+	var sep=false
+	for i in 0..<p.len/6:
+		if p[6*i]!=0:
+			if sep:
+				let _=lcl_add(s: b";", edit dst:, edit pos:)
+			if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return false
+			sep=true
+	return lcl_add(s: b"]", edit dst:, edit pos:)
+
+@export_abi
+pub fn lc_reduce_change(edge: Slice[u8], both: bool, expected, actual: i32) -> i64:
+	facets fuel
+	if not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0: return 0x100000000
+	return as_i64(actual)-as_i64(expected)
+
+fn lcl_suffix(node: u32, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let _=lcl_add(s: b"/", edit dst:, edit pos:)
+	let _=lcl_int(value: as_i64(node), edit dst:, edit pos:)
+	let _=lcl_add(s: b":", edit dst:, edit pos:)
+	let _=lcl_add(s: edge, edit dst:, edit pos:)
+	let delta=lc_reduce_change(edge:, both:, expected:, actual:)
+	if delta==0x100000000: return true
+	if delta>=0:
+		let _=lcl_add(s: b"+", edit dst:, edit pos:)
+	return lcl_int(value: delta, edit dst:, edit pos:)
+
+@export_abi
+pub fn lc_shape_key(nodes, p, x: Slice[i32], mode, node: u32, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var opened: u32=0
+	for i in 0..<nodes.len/8:
+		let row=nodes.tail(i*8).take(8)
+		let depth=as_u32(row[0])
+		if (depth==0)!=(i==0) or depth>opened: return -2
+		while opened>depth:
+			let _=lcl_add(s: b")", edit dst:, edit pos: pos.as_mut_slice())
+			opened-=1
+		if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+			let _=lcl_add(s: b",", edit dst:, edit pos: pos.as_mut_slice())
+		let first=as_u32(row[4])
+		let n=as_u32(row[5])
+		if first>p.len or n>(p.len-first)/6: return -2
+		if mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		if mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]):
+			let _=lcl_add(s: b"(", edit dst:, edit pos: pos.as_mut_slice())
+			opened+=1
+	for i in 0..<opened:
+		let _=lcl_add(s: b")", edit dst:, edit pos: pos.as_mut_slice())
+	if mode==2:
+		let _=lcl_suffix(node:, edge:, both:, expected:, actual:, edit dst:, edit pos: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])

@@ -587,3 +587,53 @@ fn test_ce_life_wide_prefix() -> bool:
 	if q[3]!=1 or q[7]!=1: return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:0,edit viewport:view.as_mut_slice())!=2: return false
 	return view[2]==2 and q[2]==0 and q[3]==0
+
+// Observe action, return, pending reads, publication and journal together.
+// ce_check_reads exercises the same one-event scoped publisher as Probe.
+fn ce_request_probe(held: bool, op, expected, trace, records: u32) -> bool:
+	facets fuel
+	var q: FixedArray[u64,68]=fixed_new()
+	if not ce_lifecycle_presented(edit q:q.as_mut_slice(),accepted:true): return false
+	if held:
+		if ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:1)!=256: return false
+	let action=ce_lifecycle_request(q:q.as_slice(),op:)
+	if action==8:
+		return (op==11 or op==12) and records==1 and expected==2 and trace==0 and ce_lifecycle_refuse(session:1,incoming:1)==258
+	if records!=0: return false
+	if action==1:
+		return op==0 and ce_check_reads(flags:16,count:1,expected:,order:as_u64(trace))
+	if action==2:
+		if op==0 or op>5: return false
+		if not ce_check_reads(flags:24,count:1,expected:0,order:as_u64(trace)): return false
+		if op==1: return expected==5
+		return expected==0
+	if action==3:
+		if op>=14: return expected==0 and trace==6
+		if op==12: return expected==3 and trace==5
+		return op>=6 and op<12 and expected==0 and trace==5
+	if trace!=0: return false
+	if action==4: return (op<=5 or op==9) and expected==2
+	if action==5: return op==6 and expected==2 and ce_test_detail(tag:7,url:b"",expected:b"Suspended")
+	if action==6: return (op==7 or op==8) and expected==0
+	if action==7: return op==10 and expected==0
+	if action==9: return op==13 and expected==1
+	return action==10 and op==13 and expected==0
+
+@export_abi
+fn test_ce_lifecycle_request_storage() -> bool:
+	var q: FixedArray[u64,68]=fixed_new()
+	if ce_lifecycle_request(q:q.as_slice().take(67),op:0)!=0: return false
+	if ce_lifecycle_request(q:q.as_slice(),op:16)!=0: return false
+	q[0]=2
+	return ce_lifecycle_request(q:q.as_slice(),op:1)==0
+
+@export_abi
+fn test_ce_engine_detail_limit() -> bool:
+	if ce_detail_size(first:0,last:0)!=0: return false
+	if ce_detail_size(first:4294967293,last:0)!=4294967293: return false
+	if ce_detail_size(first:0,last:4294967293)!=4294967293: return false
+	if ce_detail_size(first:4294967292,last:1)!=4294967293: return false
+	if ce_detail_size(first:4294967292,last:2)!=4294967295: return false
+	if ce_detail_size(first:4294967294,last:0)!=4294967295: return false
+	if ce_detail_size(first:1,last:4294967294)!=4294967295: return false
+	return ce_detail_size(first:4294967295,last:4294967295)==4294967295

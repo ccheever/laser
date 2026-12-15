@@ -1,0 +1,103 @@
+record SwIO:
+	p: u32
+	err: u32
+
+record SwBudget:
+	bytes: u64
+	text: u64
+	alloc: u64
+	items: u32
+	strings: u64
+
+record SwWire:
+	mode: u32
+	sandbox: bool
+	p: u32
+	end: u32
+	i: u32
+	err: u32
+	bad: u32
+	stateless: u32
+	alloc: u64
+	strings: u64
+	text: u64
+	items: u32
+	cells: u32
+	calcs: u32
+	series: u32
+	tables: u32
+	columns: u32
+	scans: u32
+	style: u32
+
+record SwDecimal:
+	n: u32
+	e: i32
+
+record SwVector:
+	op: u32
+	arg: u64
+	src: u32
+	n: u32
+	t: u32
+	err: u32
+	b: u32
+	m: u32
+	w: u32
+record SwStream:
+	mode: u32
+	max_frame: u32
+	max_stream: u64
+	charged: u64
+	frames: u64
+	pings: u64
+	done: bool
+	err: u32
+	header: u32
+	used: u32
+	expected: u32
+	filled: u32
+	bytes: u64
+	items: u32
+	alloc: u64
+	strings: u64
+
+record SwChunk:
+	err: u32
+	consumed: u32
+	pings: u32
+	frames: u32
+	words: u32
+	bytes: u32
+
+record SwSplit:
+	hi: f64
+	lo: f64
+
+record SwValue:
+	k: u32
+	x: u64
+
+record SwGraph:
+	n: u32
+	tables: u32
+	calcs: u32
+	series: u32
+	t0: u32
+	c0: u32
+	s0: u32
+	scans: u32
+	ops: u32
+	pos: u32
+	err: u32
+
+record SwTurn:
+	err: u32
+	changed: bool
+	words: u32
+	bytes: u32
+
+record SwTree:
+	used: u32
+	count: u32
+	depth: u32

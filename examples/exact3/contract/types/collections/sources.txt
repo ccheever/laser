@@ -2,3 +2,9 @@ collection.lsrk
 shape.lsrk
 bindings.lsrk
 lookup.lsrk
+windows.lsrk
+register.lsrk
+write.lsrk
+repeats.lsrk
+locations.lsrk
+placements.lsrk

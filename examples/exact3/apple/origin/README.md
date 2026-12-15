@@ -1,0 +1,68 @@
+# Apple origin in Laser K
+
+Experimental. Keep the shipping crate. This is a partial port. See
+[coverage](coverage.csv) for the boundary actually exercised. K names
+omit the ao_ prefix. Fixed-width words cross the boundary and Rust lends
+the associated typed object for a single request. A refusal publishes no
+new session. An unexpected trap discards unpublished work.
+
+| Rust entry or type | K counterpart | Owner and lifetime |
+|---|---|---|
+| create_links exported as exact_origin_links_create_flat, exact_origin_links_create_projected or exact_origin_links_create_notebook | product | K selects the reader, collection and writer. Rust binds the clock and wake and holds the repr(C) registry at offset zero until take |
+| exact_origin_links_projected, exact_origin_links_account, exact_origin_links_account_projected | product, account | Selection changes the reader independently of writer when choosing account |
+| exact_origin_links_lists, exact_origin_links_list_seek, exact_origin_links_requests, exact_origin_links_requests_account | registry | K chooses the link action. Apple session owns callable entries |
+| Product::selected, new, for_plan, as_flat, into_raw, take | product, start | K checks clock and archive agreement. Rust binds the selected pointers, boxes the product and consumes it once |
+| OriginEngine(pub Collecting), Collection::Capability, opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies, unshown_refusals | Rust forwarders | Collecting owns capability, work queue and counts. K admission precedes creation of this engine |
+| exact_apple_origin_start, collection::start, PROJECTED, projected | collection, partition, start, draw | K orders decoding, selection and checks before lease. Writer owns directory, styled session receives launch and secure draws |
+| Directory, open_next, open_next_when, open, close, destroy | directory | Store owns admission callback, epoch and OS handle. Close consumes the handle |
+| Attempt, exact_origin_begin, exact_origin_pump, Pumped (Waiting, Ready, Refused) | begin, path, attempt | K controls progress, wakes belong to host until last reference drops. Ready transfers exactly once |
+| RetryAt (Never, Later, Busy), exact_origin_retry, exact_origin_message, exact_origin_deadline_ns, exact_origin_drop | retry, message, remaining, attempt | Attempt retains refusal text through drop. Waiting borrows a monotonic deadline |
+| exact_origin_session_pump, exact_origin_post_released | session | Rust owns the certified start and posts released work. K requests pruning after settlement |
+| exact_origin_view_open, open_wall, open_clocked, open_monotonic | read, scheme, open, bracket, boot, local, zone, wall, live | K chooses samples and validates launch. System lends local time and elapsed readings |
+| exact_origin_view_live_clock, deadline, wake | base, elapsed, deadline, leeway, due, route | Session keeps a shared zero and absolute wake cutoff |
+| exact_origin_view_press, text, scrolled, run, field_edit_queued | AoQueue, route, drain, arrive, held | Session queues arrivals, advances clock before each and retains first refusal |
+| exact_origin_view_resize, take, acknowledge, refuse, error, free | session, verdict | Engine owns revisions until take. Session owns error bytes until next read, host frees transferred revision |
+| exact_origin_view_take_haptics, identifiers, scroll_quiet, scroll_interactive, take_renewed | session | Host lends callback and cursor. The two no-op callbacks stay in Rust |
+| exact_origin_view_native, native_decision, acknowledge_dialogs, set_presented_dialogs, image_sizes | native, dialog, images, image | K checks tags and source bounds and filters dialog actions. Rust retains decision output and presented nodes |
+| exact_origin_probe_attempt, live, keep, finish, hold_open, hold_covering_reads, hold_edit, open_main, store_on_edit | Rust fixture | Mutexes, notifications, measured stores and callbacks stay with the test host |
+
+The view and probe rows abbreviate the common exact_origin_view_ and
+exact_origin_probe_ prefixes. The generated product supplies
+exact_apple_origin_product_links. The host supplies SecRandomCopyBytes,
+localtime_r and clock, signal, release, measure and display callbacks.
+
+## Run
+
+Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE and the pinned RUSTUP_TOOLCHAIN. Run
+`./check.sh` here with Cargo's locked dependencies available offline.
+The check builds the portable functions, the queue owner and the K startup
+provider, verifies each vendored file against its source, re-harvests
+[the vectors](oracle/vectors.txt) and writes [evidence](evidence.json).
+A stock build and a disposable overlay leave the Rust tree unchanged.
+[The case log](oracle/cases.tsv) lists successful generated binding calls
+on each original test's thread. It does not prove full replacement.
+
+- `./check.sh build` needs only the vendored K and build environment.
+- `./check.sh bench` prints raw paired boot and timer samples.
+- `./oracle/mutate.sh` reruns the longer kmutate sweep. The default
+  gate checks its recorded lines and executes the separate named seeds.
+
+## Boundary and size
+
+The FIFO owner publishes only a complete row, rolls back partial payload
+allocation and retains the front on a short output loan. Cancel and the
+last pop clear both arenas. A failed allocation returns false. The test
+adapter treats failure as fatal at the infallible Rust push_back boundary.
+Only fixed-width tags, numbers and borrowed slices cross into K.
+Rust still owns the launching and engine objects, deadlines, platform
+closure lifetimes, final error storage and revision transfer. Optional
+entry tests on a host do not exercise a UIKit application.
+
+There are 440 local K lines including the shared types. Scaffolding is
+excluded from this count. The harness has 716 Rust lines, 679 Python,
+211 K test lines, 11 JavaScript and 30 shell including check.sh. The
+adapter has 478 Rust and 257 Python lines. The unchanged origin-start
+carrier adds 1,089 vendored Rust lines. Generated bindings and staged
+source copies live only in the build directory. See [research](research.md)
+for the provider list, measurements and open work.

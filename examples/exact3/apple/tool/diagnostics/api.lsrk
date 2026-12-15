@@ -1,0 +1,17 @@
+const AT_DIAGNOSTICS_SUITE: Slice[u8]=b"[\"cargo\",\"test\",\"-p\",\"exact-apple-tool\",\"--test\",\"simulator\",\"--\",\"--ignored\",\"--nocapture\"]"
+
+// Typed input tuples. The scratch prefix is unpublished on any error.
+@export_abi
+pub fn at_diagnostics(mode: u32, s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<s.len or as_u64(t.len)<4*as_u64(s.len)+4: return OP_BAD
+	if op_parse(s:, edit buf:, edit t:)==0 or buf[0]!=91: return 0
+	let a=op_nth(t:, a: 4, i: 0)
+	let argv=op_nth(t:, a: 4, i: 1)
+	if a==0: return 0
+	if mode>=10 and mode<=15: return at_failure_display(tag: mode-10, b: buf, t:, a:, edit d: dst)
+	if argv==0: return 0
+	if mode<=5: return at_failure_outcome_of(tag: mode, b: buf, t:, a:, argv:, edit d: dst)
+	if mode==6: return at_check_failed(b: buf, t:, a:, argv:, start: 0, compile_error: false, edit d: dst)
+	if mode==7: return at_compilation_refusals(b: buf, t:, a:, argv:, edit d: dst)
+	return 0

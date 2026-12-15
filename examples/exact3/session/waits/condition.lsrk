@@ -1,0 +1,40 @@
+from "types.lsrk" import SesRevisions
+from "number.lsrk" import base_digits
+
+// On short output the logical cursor keeps counting. No prefix is public.
+fn ses_wait_write(edit dst: Slice[u8], pos: u64, text: Slice[u8]) -> u64:
+	let end=pos+as_u64(text.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<text.len:
+			dst[as_u32(pos)+i]=text[i]
+	return end
+
+fn ses_wait_number(edit dst: Slice[u8], pos, x: u64) -> u64:
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: x, is_signed: false, edit dst: tmp.as_mut_slice())
+	return ses_wait_write(edit dst:, pos:, text: tmp.as_slice().take(as_u32(n)))
+
+// Upper word is 0 for success, 1 for space, 2 for invalid data, 5 for refusal.
+fn ses_wait_finish(cap: u32, n: u64, met: bool) -> u64:
+	if n>4294967295: return 0x200000000
+	if n>as_u64(cap): return 0x100000000+n
+	if not met: return 0x500000000+n
+	return n
+
+pub fn ses_presented(revisions: SesRevisions, wanted: u64, hostless: bool, edit dst: Slice[u8]) -> u64:
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"revisions engine ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.engine)
+	n=ses_wait_write(edit dst:, pos: n, text: b" applied ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.applied)
+	n=ses_wait_write(edit dst:, pos: n, text: b" presented ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.presented)
+	n=ses_wait_write(edit dst:, pos: n, text: b"; wanted ")
+	n=ses_wait_number(edit dst:, pos: n, x: wanted)
+	if hostless:
+		n=ses_wait_write(edit dst:, pos: n, text: b"; presented equals applied on the session's engine")
+	return ses_wait_finish(cap: dst.len, n:, met: revisions.presented>=wanted)
+
+@export_abi
+pub fn ses_wait_revisions(engine, applied, presented, wanted: u64, hostless: bool, edit dst: Slice[u8]) -> u64:
+	let revisions=SesRevisions(engine:, applied:, presented:)
+	return ses_presented(revisions:, wanted:, hostless:, edit dst:)

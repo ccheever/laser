@@ -6,7 +6,10 @@ mod raw {
 }
 mod ffi {
     use super::raw::ffi as k;
-    pub use k::{studio_code, studio_digest, studio_io, studio_io_error, studio_path, studio_size};
+    pub use k::{
+        studio_capacity, studio_code, studio_digest, studio_fits, studio_io, studio_io_error,
+        studio_path, studio_size,
+    };
     use std::{
         fs::File,
         io::Write,
@@ -77,10 +80,10 @@ mod ffi {
         save(
             3,
             &[r as u64, fix as u64, v],
-            &[n, h, d, &out[..ret as usize]],
+            &[n, h, d, &out[..usize::try_from(ret).unwrap()]],
             &[],
             &[],
-            ret as u32,
+            u32::try_from(ret).unwrap(),
         );
         Ok(ret)
     }

@@ -1,0 +1,2 @@
+pub fn dispatch(lookup: fn(u32) -> bool, key: u32) -> bool:
+	return lookup(key)
