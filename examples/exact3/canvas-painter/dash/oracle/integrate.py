@@ -21,8 +21,8 @@ def integrated(run,rust,work,src,evidence):
         assert f.read_bytes()==(rust/'canvas-painter/dash/src'/f.name).read_bytes()
     os.environ['DASH_ABI']=str(work/'testabi/unit.rs')
     run(3,'rustc','--crate-name=dash_k','--crate-type=rlib','--edition=2021',ad/'binding.rs','-L',work,'-lstatic=unit')
-    os.environ.update(RUSTFLAGS=f'--extern dash_k={work}/libdash_k.rlib -L {work}',
-                      RUSTDOCFLAGS=f'--extern dash_k={work}/libdash_k.rlib -L {work}',
+    flags='\x1f'.join(['--extern',f'dash_k={work}/libdash_k.rlib','-L',str(work)])
+    os.environ.update(CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,
                       DASH_TRACE='1',CARGO_TARGET_DIR=str(work/'target'))
     for pkg,expected in [('exact-canvas-painter-dash',32),('exact-canvas-painter',51)]:
         log=run(3,'cargo','test','--offline','--locked','-p',pkg,'--','--show-output','--test-threads=2',cwd=tree)
