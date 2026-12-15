@@ -599,6 +599,10 @@ pub fn test_cp_coincident() -> bool:
 	var rgba: FixedArray[u32,4]=fixed_new()
 	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.5,rgba: rgba.as_slice())!=0: return false
 	if cp_stops(h: h.as_slice(),id: 1)!=1: return false
+	// A stop needs nine words. With eight available, preserve the list for retry.
+	h[0]=504
+	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.25,rgba: rgba.as_slice())!=cp_GROW: return false
+	if h[24]!=513 or h[0]!=504 or cp_stops(h: h.as_slice(),id: 1)!=1: return false
 	var q: FixedArray[u64,15]=fixed_new()
 	q[0]=30
 	q[7]=f64_to_bits(1.0)
@@ -607,6 +611,15 @@ pub fn test_cp_coincident() -> bool:
 	// Distinct endpoints whose squared distance underflows in f32.
 	q[3]=f64_to_bits(1.0e-30)
 	if cp_offset(q: q.as_slice(),x: 0,y: 0)!=0: return false
+	// The private color result precedes dithering. At (0,0) the bias is negative.
+	var stop: FixedArray[u64,3]=fixed_new()
+	stop[1]=as_u64(f32_to_bits(gp_half))
+	stop[2]=as_u64(f32_to_bits(gp_one))<<32
+	q[13]=as_u64(f32_to_bits(gp_one))
+	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: false,edit dst: rgba.as_mut_slice())
+	if rgba[0]!=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
+	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: true,edit dst: rgba.as_mut_slice())
+	if rgba[0]>=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
 	q[3]=0
 	q[4]=f64_to_bits(1.0e-30)
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0

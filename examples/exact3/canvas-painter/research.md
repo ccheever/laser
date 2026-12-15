@@ -222,14 +222,15 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-2,021,433 ns for Rust, 1,745,083 ns for K and 2,020,971 ns for control.
-Paired K/Rust ratios range from 0.853 to 0.866 with median 0.863.
-Control/Rust ranges from 0.994 to 1.005. Every checksum agreed. The
-workload isolates one conversion kernel on a shared host.
+2,197,775 ns for Rust, 1,807,661 ns for K and 2,151,127 ns for control.
+Paired K/Rust ratios range from 0.601 to 2.262 with median 0.814.
+Control/Rust ranges from 0.684 to 1.240. Every checksum agreed.
+The wide variation even between Rust sweeps on this shared machine
+precludes drawing a speed conclusion from the medians.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,232, 2,220 and 2,184 KiB of
+bench executable three more times measured 2,220, 2,176 and 2,180 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.

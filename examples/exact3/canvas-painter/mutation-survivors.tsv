@@ -10,3 +10,5 @@ shapes.lsrk	126	>	>=	Swapping endpoints with equal y leaves top equal to bottom.
 dashes.lsrk	83	>	>=	At equality left and limit already hold the same u64. Assigning limit to left preserves all later credit decisions.
 records.lsrk	7	<=	<	At the end of the slice the remaining length is zero. The eight-byte header condition is false and neither loop enters.
 shapes.lsrk	112	>	>=	When row equals height either return path yields that same i64.
+gradient.lsrk	119	<	<=	Only x equal to signed zero differs. For nonzero non-NaN y the slope is zero, so phi is 1/4 and 1/2 minus phi is also 1/4. Zero or NaN y gives a NaN slope and both paths return zero.
+gradient.lsrk	196	<	<=	The extra equal case requires identical u and t bits. Selecting u then returns exactly the same finite valid root, including its sign. Distinct signed zeros still use the strict bit ordering.
