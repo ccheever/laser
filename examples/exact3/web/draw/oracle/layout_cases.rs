@@ -24,6 +24,8 @@ pub fn vectors(entry: &Path) {
             ("stop_id".into(), Number),
         ])))],
         vec![Record(vec![])],
+        vec![Record(vec![("a".into(), List(Box::new(Number)))])],
+        vec![Record(vec![("a".into(), Record(vec![]))])],
         vec![List(Box::new(List(Box::new(Number))))],
     ];
     for name in ["self", "Self", "super", "crate", "_", "-"] {
@@ -114,6 +116,9 @@ pub fn differences() {
         vec![Enum(vec!["A".into(), "B".into()])],
         vec![Enum(vec!["A".into()])],
         vec![Number, Bool],
+        vec![Enum(vec![
+            "'\\\0\n\t\r\u{301}\u{200d}\u{7f}é\"\u{10ffff}".into()
+        ])],
     ];
     for (i, a) in cases.iter().enumerate() {
         let layout = Layout::read(a).unwrap();
@@ -152,6 +157,46 @@ pub fn differences() {
     let legacy = br#"{"version":2,"args":[{"List":[{"Scalar":"Number"},1]}]}"#;
     let id = signature_id(legacy);
     let known = Layout::read(&[List(Box::new(Number))]).unwrap();
+    let ignored = format!(
+        r#"{{"ignored":{}0{},"version":3,"args":[]}}"#,
+        "[".repeat(256),
+        "]".repeat(256)
+    );
+    for raw in [
+        &ignored[..],
+        r#"{"version":3,"args":[{"List":{"List":{"Scalar":"Number"}}}]}"#,
+        r#"{"version":3,"args":[{"List":[{"List":{"Scalar":"Number"}},null]}]}"#,
+        r#"{"version":3,"args":[{"Record":[]}]}"#,
+        r#"{"version":3,"args":[{"Record":[["self","Text"],["self","Number"]]}]}"#,
+        "",
+        "[",
+        "{",
+        "{ }",
+        "{\n",
+        "{x",
+        "xxx",
+        "null",
+        "false",
+        "1",
+        "[]",
+        "[2]",
+        r#"{"version":3}"#,
+        r#"{"args":[]}"#,
+        r#"{"args":3}"#,
+        r#"{"version":false}"#,
+        r#"{"args":[{"Scalar":"X"}]}"#,
+        r#"{"args":[{"X":1}]}"#,
+        r#"{"version":1,"version":2}"#,
+        r#"{"args":[],"args":[]}"#,
+        r#"{"args":[],"version":3}x"#,
+    ] {
+        let err = known.verify(raw.as_bytes(), id).unwrap_err();
+        println!(
+            "diff\t1\t0600\t{}\t{id}\t{}",
+            crate::hex(raw.as_bytes()),
+            crate::hex(err.as_bytes())
+        );
+    }
     known.verify(legacy, id).unwrap();
     println!("diff\t1\t0600\t{}\t{id}\t", crate::hex(legacy));
 }

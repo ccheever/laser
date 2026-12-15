@@ -33,6 +33,10 @@ def rust():
     evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
     tree=P(env['RUST_TREE'])
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
+    run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
+    table,count=run(work/'unicode').splitlines()
+    assert table in P('layout.lsrk').read_text().splitlines(), 'Rust debug escapes changed'
+    stage['unicode_scalars']=int(count)
     (work/'turn.rs').write_text(fragment('drawing.rs','const TURN_HOOKS','#[test]'))
     (work/'replace.rs').write_text(fragment('events.rs','pub(crate) fn replace_once','/// The runner'))
     from carrier import private_methods
@@ -229,7 +233,7 @@ def seeds(src):
     stage['mutations']=[]
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
-                     ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('let tuple=open==1','let tuple=open==2'),
+                     ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('if open==1:','if open==2:'),
                      ('if expected!=as_u64(id):','if expected==as_u64(id):'),
                      ('if base<abi.data_end:', 'if base>abi.data_end:'),
                      ('if available<needed:', 'if available<=needed:'),

@@ -1,3 +1,4 @@
+from "ignore.lsrk" import base_skip_field
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_unquote
 
@@ -34,7 +35,7 @@ fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8])
 		if web_draw_key(s:,state:,name: b"Number"): return buf.push(0)
 		if web_draw_key(s:,state:,name: b"Text"): return buf.push(1)
 		if web_draw_key(s:,state:,name: b"Boolean"): return buf.push(3)
-		return false
+		return web_draw_parse_issue(edit state:,code: 46)
 	if tag!=3 or base_pull(s:,edit state:)!=5: return false
 	if not web_draw_key(s:,state:,name: b"Enum"): return false
 	if base_pull(s:,edit state:)!=1: return false
@@ -60,7 +61,7 @@ fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
 fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	if web_draw_key(s:,state:,name: b"Scalar"):
 		return web_draw_read_scalar(s:,edit state:,edit buf:) and base_pull(s:,edit state:)==4
-	if not web_draw_key(s:,state:,name: b"Record"): return false
+	if not web_draw_key(s:,state:,name: b"Record"): return web_draw_parse_issue(edit state:,code: 47)
 	if base_pull(s:,edit state:)!=1: return false
 	if not buf.push(7): return false
 	let at=buf.len
@@ -77,35 +78,65 @@ fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 	return web_draw_set32(edit buf:,at:,n:) and base_pull(s:,edit state:)==4
 
 fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
-	if base_pull(s:,edit state:)!=1: return false
+	let start=base_pull(s:,edit state:)
+	if start==2: return web_draw_parse_issue(edit state:,code: 45)
+	if start!=1: return web_draw_wrong(edit state:,tag: start,expected: 2)
+	var legacy: FixedArray[u8,128]=fixed_new()
 	while true:
 		let object=base_pull(s:,edit state:)
 		if object==2: return true
 		if object!=3 or base_pull(s:,edit state:)!=5: return false
-		if web_draw_key(s:,state:,name: b"List"):
-			if not buf.push(6): return false
+		var depth: u32=0
+		while web_draw_key(s:,state:,name: b"List"):
+			// base_pull enforces serde_json's 128-container recursion limit.
+			if not buf.push(6) or depth>=128: return false
 			var open=base_pull(s:,edit state:)
-			let tuple=open==1
-			if tuple: open=base_pull(s:,edit state:)
-			if open!=3 or base_pull(s:,edit state:)!=5: return false
-			if not web_draw_read_item(s:,edit state:,edit buf:): return false
-			if tuple:
+			legacy[depth]=0
+			if open==1:
+				legacy[depth]=1
+				open=base_pull(s:,edit state:)
+			depth+=1
+			if open!=3 or base_pull(s:,edit state:)!=5: return web_draw_parse_issue(edit state:,code: 48)
+		if not web_draw_read_item(s:,edit state:,edit buf:): return false
+		while depth!=0:
+			depth-=1
+			if legacy[depth]!=0:
 				if not web_draw_skip(s:,edit state:) or base_pull(s:,edit state:)!=2: return false
 			if base_pull(s:,edit state:)!=4: return false
-		else:
-			if not web_draw_read_item(s:,edit state:,edit buf:): return false
 	return false
 
-fn web_draw_decode(s: Slice[u8],edit buf: Arena[u8],edit version: u32) -> bool:
-	var parser: FixedArray[u32,135]=fixed_new()
-	let state=parser.as_mut_slice()
+fn web_draw_skip_field(s: Slice[u8], edit state: Slice[u32]) -> bool:
+	var stack: Arena[u8]=arena_new(0)
+	while true:
+		let end=base_skip_field(s:,edit state:,edit stack: stack.as_mut_slice())
+		if end>=0: return true
+		if end!=-1: return web_draw_skip(s:,edit state:)
+		let amount=stack.len/2+8
+		for i in 0..<amount:
+			if not stack.push(0): return false
+	return false
+
+fn web_draw_parse_issue(edit state: Slice[u32],code: u32) -> bool:
+	if state[7]==0: state[7]=code
+	return false
+
+fn web_draw_wrong(edit state: Slice[u32],tag,expected: u32) -> bool:
+	return web_draw_parse_issue(edit state:,code: 100+16*expected+tag)
+
+fn web_draw_version(s: Slice[u8],edit state: Slice[u32],edit version: u32) -> bool:
+	let n=base_pull(s:,edit state:)
+	if n==2: return web_draw_parse_issue(edit state:,code: 44)
+	if n!=9 or state[6]!=0: return web_draw_wrong(edit state:,tag: n,expected: 1)
+	version=state[5]
+	return true
+
+fn web_draw_decode(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8],edit version: u32) -> bool:
 	let top=base_pull(s:,edit state:)
 	if top==1:
-		if base_pull(s:,edit state:)!=9 or state[6]!=0: return false
-		version=state[5]
+		if not web_draw_version(s:,edit state:,edit version:): return false
 		if not web_draw_read_args(s:,edit state:,edit buf:): return false
 		return base_pull(s:,edit state:)==2 and base_pull(s:,edit state:)==0
-	if top!=3: return false
+	if top!=3: return web_draw_wrong(edit state:,tag: top,expected: 0)
 	var seen=false
 	var args=false
 	while true:
@@ -113,12 +144,91 @@ fn web_draw_decode(s: Slice[u8],edit buf: Arena[u8],edit version: u32) -> bool:
 		if key==4: break
 		if key!=5: return false
 		if web_draw_key(s:,state:,name: b"version"):
-			if seen or base_pull(s:,edit state:)!=9 or state[6]!=0: return false
-			version=state[5]
+			if seen: return web_draw_parse_issue(edit state:,code: 42)
+			if not web_draw_version(s:,edit state:,edit version:): return false
 			seen=true
 		else if web_draw_key(s:,state:,name: b"args"):
-			if args or not web_draw_read_args(s:,edit state:,edit buf:): return false
+			if args: return web_draw_parse_issue(edit state:,code: 43)
+			if not web_draw_read_args(s:,edit state:,edit buf:): return false
 			args=true
 		else:
-			if not web_draw_skip(s:,edit state:): return false
-	return seen and args and base_pull(s:,edit state:)==0
+			if not web_draw_skip_field(s:,edit state:): return false
+	if not seen: return web_draw_parse_issue(edit state:,code: 40)
+	if not args: return web_draw_parse_issue(edit state:,code: 41)
+	return base_pull(s:,edit state:)==0
+
+fn web_draw_problem(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
+	let code=state[7]
+	if code==16: return web_draw_put(edit buf:,s: b"EOF while parsing a list")
+	if code==17: return web_draw_put(edit buf:,s: b"EOF while parsing an object")
+	if code==18: return web_draw_put(edit buf:,s: b"EOF while parsing a string")
+	if code==19: return web_draw_put(edit buf:,s: b"EOF while parsing a value")
+	if code==20: return web_draw_put(edit buf:,s: b"expected `:`")
+	if code==21: return web_draw_put(edit buf:,s: b"expected `,` or `]`")
+	if code==22: return web_draw_put(edit buf:,s: b"expected `,` or `}`")
+	if code==23: return web_draw_put(edit buf:,s: b"expected ident")
+	if code==24: return web_draw_put(edit buf:,s: b"expected value")
+	if code==25: return web_draw_put(edit buf:,s: b"invalid escape")
+	if code==26: return web_draw_put(edit buf:,s: b"invalid number")
+	if code==27: return web_draw_put(edit buf:,s: b"number out of range")
+	if code==28: return web_draw_put(edit buf:,s: b"invalid unicode code point")
+	if code==29: return web_draw_put(edit buf:,s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return web_draw_put(edit buf:,s: b"key must be a string")
+	if code==32: return web_draw_put(edit buf:,s: b"trailing comma")
+	if code==33: return web_draw_put(edit buf:,s: b"trailing characters")
+	if code==35: return web_draw_put(edit buf:,s: b"recursion limit exceeded")
+	if code==40: return web_draw_put(edit buf:,s: b"missing field `version`")
+	if code==41: return web_draw_put(edit buf:,s: b"missing field `args`")
+	if code==42: return web_draw_put(edit buf:,s: b"duplicate field `version`")
+	if code==43: return web_draw_put(edit buf:,s: b"duplicate field `args`")
+	if code==44: return web_draw_put(edit buf:,s: b"invalid length 0, expected struct Layout with 2 elements")
+	if code==45: return web_draw_put(edit buf:,s: b"invalid length 1, expected struct Layout with 2 elements")
+	if code==46 or code==47:
+		var name: Arena[u8]=arena_new(0)
+		if not web_draw_string(s:,state:,edit buf: name): return false
+		if not web_draw_put(edit buf:,s: b"unknown variant `"): return false
+		let bytes=name.as_slice()
+		if not web_draw_put(edit buf:,s: bytes.tail(4)): return false
+		if code==46: return web_draw_put(edit buf:,s: b"`, expected one of `Number`, `Text`, `Boolean`, `Enum`")
+		return web_draw_put(edit buf:,s: b"`, expected one of `Scalar`, `Record`, `List`")
+	if code==48: return web_draw_put(edit buf:,s: b"data did not match any variant of untagged enum ListItem")
+	if code<100: return web_draw_put(edit buf:,s: b"invalid layout")
+	let tag=(code-100)%16
+	if not web_draw_put(edit buf:,s: b"invalid type: "): return false
+	if tag==7:
+		if not web_draw_put(edit buf:,s: b"null"): return false
+	else if tag==1:
+		if not web_draw_put(edit buf:,s: b"sequence"): return false
+	else if tag==3:
+		if not web_draw_put(edit buf:,s: b"map"): return false
+	else:
+		if tag==8 or tag==12:
+			if not web_draw_put(edit buf:,s: b"boolean `"): return false
+		else if tag==6:
+			if not web_draw_put(edit buf:,s: b"string `"): return false
+		else if tag==11:
+			if not web_draw_put(edit buf:,s: b"floating point `"): return false
+		else:
+			if not web_draw_put(edit buf:,s: b"integer `"): return false
+		for i in state[3]..<state[4]:
+			if not buf.push(s[i]): return false
+		if not buf.push(96): return false
+	if code<116: return web_draw_put(edit buf:,s: b", expected struct Layout")
+	if code<132: return web_draw_put(edit buf:,s: b", expected u32")
+	return web_draw_put(edit buf:,s: b", expected a sequence")
+
+fn web_draw_diagnostic(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
+	if not web_draw_put(edit buf:,s: b"cannot read the module's layout signature: "): return false
+	if not web_draw_problem(edit buf:,s:,state:): return false
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<state[0]:
+		if s[i]==10:
+			line+=1
+			column=0
+		else:
+			column+=1
+	if not web_draw_put(edit buf:,s: b" at line "): return false
+	if not web_draw_num(edit buf:,x: line): return false
+	if not web_draw_put(edit buf:,s: b" column "): return false
+	return web_draw_num(edit buf:,x: column)
