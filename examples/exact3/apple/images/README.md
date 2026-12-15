@@ -115,7 +115,7 @@ operations. The two Rust source files covering that ownership and
 projection remain partial.
 
 Handwritten scaffolding in oracle includes 848 Rust lines for the harness
-and 1,493 Rust lines in adapter fragments, plus 176 Python lines assembling
+and 1,495 Rust lines in adapter fragments, plus 176 Python lines assembling
 the adapter. These counts exclude the original Rust fragments still in
 use and generated bindings. The test driver and supporting scripts add
 878 Python lines, 48 shell lines and 12 JavaScript lines. Another 506

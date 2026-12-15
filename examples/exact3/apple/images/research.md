@@ -369,3 +369,58 @@ before a packed diagnostic can be returned. Those tests do not allocate
 a multi-gigabyte source. Single loans beyond the ABI limit remain
 unsupported. The stock NaN scroll input compares a refusal status. No
 arithmetic NaN output is compared by payload.
+
+[observed] An initial clean run caught an error introduced by the
+length audit. The pairing adapter tried to fit the entire removal key
+in a u32. The reference uses the low word for the node ID and the high
+word for its generation. The adapter now extracts the low word before
+conversion. The original paired-list test exercises a nonzero high
+word. The failure is recorded in the lane report.
+
+[observed] The [mutation plan](oracle/mutation-plan.tsv) records the
+available and attempted edits reported by kmutate. It tried all 50
+build, 145 export and 17 owner edits, plus the default 40 per file
+for seven more files. There were 491 refusals and one equivalent queue
+copy. During a driver edit three shells failed after kmutate completed.
+All three files were rerun with the driver fixed. The independent
+validator checked each fresh edit and result against the archive.
+The regular check runs eleven targeted K faults. Eleven bypasses
+must fail a stock test. Five more bypasses must change the supplemental
+probe output or fail an assertion. The complete run keeps the probes
+separate from the passing stock fixture counts.
+
+[observed] A fresh git archive of fdb484534 passed the K-only build,
+the full comparison and the paired benchmark. All 85 files under the
+crate had the same SHA-256 digests before and after the checks. No
+Linux machine was used. The repository-wide npm wrapper timed out
+at 60 seconds during reference validation. Its four commands passed
+individually, including 22 budget tests and 1,889 references.
+
+[observed] See the [current evidence](evidence.json). Lean approved
+375 of 636 sites and verified 97 of 136 functions. The remaining 261
+checks stay active. All 89 cases passed on the three test arms and
+Wasm, plus the native owner lifecycle check. The oracle compared 37
+export records, the three real build outputs, 293 runtime records
+including 222 native scene records, and three million generated inputs.
+The integration results above count completed calls separately from
+suite outcomes. See the [raw pairs](oracle/audit-paired.json) for the
+two workloads below.
+
+## Clean archive measurements
+
+The archived build used K 9d7587d8 and rustc 1.100.1 on macOS arm64.
+The eleven rotating pairs per workload include the repeated Rust control.
+Elapsed times are arm medians. Changes are medians of the within-pair
+ratios minus one and the ranges are the observed extremes. Peak RSS
+is in bytes. The export peaks are separate runs. The integrated peaks
+are medians across the eleven processes per arm.
+
+| Workload | Rust ms | K path ms | Paired change and range | Rust repeat and range | Rust RSS | K path RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 6.508 | 15.892 | +147.0% (+33.5 to +351.5%) | +0.2% (-42.7 to +36.4%) | 3,260,416 | 2,998,272 |
+| Full queue fixture | 117.428 | 104.646 | -11.0% (-34.7 to +111.0%) | +14.7% (-43.3 to +236.0%) | 42,582,016 | 41,910,272 |
+
+Every export pair regressed. The integrated median favored the mixed
+build, but the control varied from −43.3% to +236.0%. That variation
+precludes a parity claim. Keep shipping Rust. The process peaks include
+shared engine and test work.
