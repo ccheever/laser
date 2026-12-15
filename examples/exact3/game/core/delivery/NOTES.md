@@ -24,16 +24,11 @@ gc_delivery_row only with admitted records and offsets.
 The aggregate ledger now leaves the six rows to Delivery. R6 is
 resolved. The combined join must include cursor.lsrk after the shared
 codec. Calling oracle/adapter/overlay.py also installs the opt-in
-Reader transport in the scratch data crate. The public probe can run
-as a standalone example with the lead's ordinary API. Only the
-separate group check adds the private smoke calls temporarily.
+Reader transport in the scratch data crate. The merged lead script
+oracle/adapter/delivery.sh invokes probe.py after its suites and
+counts the same per-case lines. Private operations are exposed only
+in that temporary example build.
 
-Delivery replaces the shared oracle/adapter/lz.rs in the disposable
-Rust tree with [this adapter](oracle/adapter/lz.rs). The joined build
-gets that change when it calls the Delivery overlay. For a base-only build, move
-the [loan function](loan.lsrk) into base and remove the Delivery
-entry in coordination with this group. On a decode loan under 1 MiB
-or exactly 1 MiB, gc_section_append still checks the complete input.
-Only GC_BLOCK_FULL calls for another allocation. MIN_BYTES is 512.
-
-The prior Tree and Pose mismatch was fixed upstream.
+The lead and Delivery LZ adapters now match byte for byte. Keep
+loan.lsrk in Delivery as requested in the f871cbfb9 lead note.
+No open changes to the lead's files are needed.

@@ -47,7 +47,7 @@ groups = list(csv.DictReader((core / 'GROUPS.tsv').open(), delimiter='\t'))
 for row in rows:
     path = row['rust_path']
     assert [g['group'] for g in groups if path in g['paths'].split(',')] == ['delivery']
-    for other in core.glob('*/coverage.csv'):
+    for other in [core / 'coverage.csv', *core.glob('*/coverage.csv')]:
         if other.parent != directory:
             assert path not in {r['rust_path'] for r in csv.DictReader(other.open())}, other
     for source in row['k_paths'].split():
@@ -55,8 +55,9 @@ for row in rows:
 base = json.loads(read(core / 'evidence.json'))
 assert read('rust-version') == read('adapter-version')
 assert read('rust-version').startswith('rustc 1.100.1 ')
-probe = re.fullmatch(r'(\d+) public runtime comparisons passed', read('probe.log'))
-assert probe and int(probe[1]) > 1
+probe = read('probe.log').splitlines()
+assert probe[0] == 'matched runtime name'
+assert all(line == 'matched message and cue' for line in probe[1:]) and len(probe)>1
 skips = json.loads(read('skip.json'))
 assert skips and len(skips)==len(set(skips))
 controls = json.loads(read('directions.json'))
@@ -137,7 +138,7 @@ receipt = {
             'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
             'python3 oracle/adapter/skip.py $out $probe',
             'diff -qr stock-trace integrated-trace'],
-            public_comparisons=int(probe[1]), skipped_calls_rejected=skips,
+            public_comparisons=1+2*(len(probe)-1), skipped_calls_rejected=skips,
             one_sided_rust_controls=controls,
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 3],
             core=rust('exact-game-core.log'), dependent='exact-game-drift',
