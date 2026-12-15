@@ -49,3 +49,15 @@ pub fn test_core_geometry_receipt() -> bool:
 	if core_point_font(kind: 5, whitespace: 6, overflow: 7, weight: 0, start: 0)!=(400<<16)+25: return false
 	if core_point_font(kind: 2, whitespace: 1, overflow: 0, weight: 0, start: 300)!=(300<<16)+3: return false
 	return core_point_font(kind: 1, whitespace: 0, overflow: 0, weight: 500, start: 300)==(500<<16)
+
+@export_abi
+pub fn test_core_geometry_line_overflow() -> bool:
+	facets no_gc, fuel
+	var grid: FixedArray[u64, 4]=fixed_new()
+	grid[1]=1
+	if core_grid_line(length: 1, count: 18446744073709551615, edit grid: grid.as_mut_slice())!=0: return false
+	if core_grid_line(length: 1, count: 1, edit grid: grid.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	if grid[2]!=18446744073709551615: return false
+	grid[2]=0
+	if core_grid_line(length: 9223372036854775808, count: 2, edit grid: grid.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	return grid[2]==0

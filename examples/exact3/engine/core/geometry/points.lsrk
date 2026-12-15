@@ -86,8 +86,19 @@ pub fn core_grid_line(length, count: u64, edit grid: Slice[u64]) -> u32:
 	if widest>grid[3]: grid[3]=widest
 	var lines: u64=1
 	if length>0: lines=(length-1)/wrap+1
-	if count>(18446744073709551615-grid[2])/lines: return CORE_INTEGER_OVERFLOW
-	grid[2]+=count*lines
+	// Sum repeated lines without an i128 compiler-rt dependency on
+	// freestanding Wasm. Keep the old grid count on overflow.
+	var left=count
+	var total=grid[2]
+	while left!=0:
+		if (left&1)!=0:
+			if lines>18446744073709551615-total: return CORE_INTEGER_OVERFLOW
+			total+=lines
+		left=left>>1
+		if left==0: break
+		if lines>9223372036854775807: return CORE_INTEGER_OVERFLOW
+		lines=lines<<1
+	grid[2]=total
 	return CORE_OK
 
 @export_abi

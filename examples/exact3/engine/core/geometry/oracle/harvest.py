@@ -25,7 +25,7 @@ def generated(lib,run):
     return counts
 focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
 dependents=["exact-core-layout"]
-focus_keys["points"]=["collapsed","receipt","lines"]
+focus_keys["points"]=["collapsed","receipt","lines","line_overflow"]
 focus_keys["eligibility"]=["tree","gaps","paint"]
 required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]
 native_cases.append("compiled")
