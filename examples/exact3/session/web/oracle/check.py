@@ -60,6 +60,7 @@ def rust(output):
         print(*pairs,sep='\n')
         return
     shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
+    shutil.copyfile('oracle/fuzz_controls.rs',work/'fuzz_controls.rs')
     shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
@@ -97,6 +98,10 @@ def replay(vectors):
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
     return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)+shift_cases(rows)
 
+def extra_tests():
+    files=[Path('oracle/capacity.lsrk'),Path('oracle/invariants.lsrk'),Path('repro/lib.lsrk'),Path('repro/undo.lsrk')]
+    return '\n'.join(p.read_text() for p in files)
+
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
     return run(laser,'test',path,'--json',fail=False)
@@ -132,7 +137,7 @@ def main():
     if sys.argv[1:]==['trace']: return
     if sys.argv[1:]==['harvest']: saved.write_text(vectors)
     assert saved.read_text()==vectors, 'reference vectors changed'
-    tests=replay(vectors)+Path('oracle/capacity.lsrk').read_text()+Path('oracle/invariants.lsrk').read_text()
+    tests=replay(vectors)+extra_tests()
     result=test(src,tests,work/'cases.lsrk')
     print(result.stdout[-1200:],result.stderr[-800:],flush=True)
     assert result.returncode==0

@@ -8,6 +8,11 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("lookup-{}", std::process::id()));
     command_rows();
     shifts();
+    for kind in ["closed","revisions"] {
+        let value=json!({"at":{"applied":1,"presented":1},"result":{"Ok":kind}});
+        let typed:Answer=serde_json::from_value(value).unwrap();
+        println!("{}",json!(["typed",kind,typed]));
+    }
     lookups(&dir);
     drive(&dir);
     std::fs::remove_dir_all(dir).unwrap();

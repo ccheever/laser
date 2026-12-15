@@ -1,3 +1,4 @@
+include!("fuzz_controls.rs");
 fn wire_cases(n: u32) -> serde_json::Value {
     use exact_session_host::{read_reply, revision_of, BuildInput, SourceSplice};
     use sha2::{Digest, Sha256};
@@ -155,7 +156,16 @@ fn wire_cases(n: u32) -> serde_json::Value {
         )
         .unwrap();
         match splice.apply(&before) {
-            Err(_) => assert!(size < 0, "splice {i}"),
+            Err(message) => {
+                assert_eq!(size, -2, "splice {i} {before:?} {start} {written:?}");
+                let mut reason = [0; 128];
+                let n = k::sw_undo_reason(9, splice.file.as_bytes(), &mut reason).unwrap();
+                assert_eq!(
+                    &reason[..n as usize],
+                    message.as_bytes(),
+                    "splice refusal {i}"
+                );
+            }
             Ok(target) => {
                 applied += 1;
                 assert_eq!(size, target.len() as i64);
@@ -179,8 +189,9 @@ fn wire_cases(n: u32) -> serde_json::Value {
         );
         assert_eq!(&rev[..16], revision_of(&[], before.as_bytes()).as_bytes());
         assert_eq!(&rev[16..], revision_of(&[], after.as_bytes()).as_bytes());
+        controls(i, seed, &bytes, &before, &after);
         finished += 1;
     }
     serde_json::json!({"each_reply_fields_source_name_chunk_splice_changed_shift":finished,
-        "valid_replies":valid,"invalid_replies":finished-valid,"valid_splices":applied,"refused_splices":finished-applied})
+        "each_command_reopen_resource_revision_source_listener":finished, "valid_replies":valid,"invalid_replies":finished-valid,"valid_splices":applied,"refused_splices":finished-applied})
 }
