@@ -1,0 +1,137 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-id-pass -p exact-game-core",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.lsrk --release --lean --target=native64 --emit-abi /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/abi/port.c -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/port.o",
+      "exit": 0
+    },
+    {
+      "command": "python3 oracle/harvest.py",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-kin-id-player/laser/examples/exact3/game/id-pass/oracle/vectors.rs -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/deps -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/vectors -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/ab0e9ab7e86efd08/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/1cd494e18e871a5c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/5f366310a1b03a0b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/77982e4f52efaa00/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/2b60b84eead63e0e/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/1b6a69ad02386021/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-math/9311b495a087c338/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/c887f48275524516/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_id_pass=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_id_pass.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_core.rlib",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/vectors",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/id-pass/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "python3 oracle/adapter/run.py",
+      "exit": 0
+    }
+  ],
+  "source_sha256": "69e4389cc40f683f5d5af1fe03e240f12c94f33aaf941aa08bd76ccdc50fd594",
+  "native64": {
+    "lean_approved_sites": 141,
+    "lean_total_sites": 279,
+    "residual": 138
+  },
+  "wasm32": {
+    "lean_approved_sites": 141,
+    "lean_total_sites": 279,
+    "residual": 138
+  },
+  "vectors": 82,
+  "three_arm_passed": 82,
+  "wasm_passed": 82,
+  "mutations": [
+    [
+      "id>idp_max_object_id",
+      "id>=idp_max_object_id",
+      1
+    ],
+    [
+      "!=255",
+      "==255",
+      38
+    ],
+    [
+      "base<ranges.at",
+      "base<=ranges.at",
+      1
+    ],
+    [
+      "bins.at(at+1)+1",
+      "bins.at(at+1)+2",
+      1
+    ],
+    [
+      "z>=depth.at(at)",
+      "z<=depth.at(at)",
+      4
+    ],
+    [
+      "<mask.cutoff",
+      ">mask.cutoff",
+      1
+    ]
+  ],
+  "integration": {
+    "id-pass": {
+      "command": "cargo test --offline --locked -p exact-game-id-pass",
+      "passed": 8,
+      "ignored": 0
+    },
+    "playtest": {
+      "command": "cargo test --offline --locked -p exact-game-playtest",
+      "passed": 19,
+      "ignored": 0
+    }
+  }
+}

@@ -16,8 +16,8 @@ fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,wi
 		if offset>=data.len: break
 		var n=data.len-offset
 		if n>stride: n=stride
-		let y=u32_to_f64(row)*SH_SCALE
-		let spread=sh_chord(radius: margin,d: sh_greater(a: sh_greater(a: top-(y+SH_SCALE),b: y-bottom),b: 0.0))
+		let y=u32_to_f64(row)*i32_to_f64(LU_SCALE)
+		let spread=sh_chord(radius: margin,d: sh_greater(a: sh_greater(a: top-(y+i32_to_f64(LU_SCALE)),b: y-bottom),b: 0.0))
 		let last=offset+%n
 		var pos=offset
 		while pos<last:
@@ -32,10 +32,9 @@ fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,wi
 				if data[pos]<=threshold: break
 				pos+=1
 			let stop=pos-%offset
-			let span=sh_exclude(left: u32_to_f64(start)*SH_SCALE-spread,right: u32_to_f64(stop)*SH_SCALE+spread,x:,width:,wrap:)
+			let span=sh_exclude(left: u32_to_f64(start)*i32_to_f64(LU_SCALE)-spread,right: u32_to_f64(stop)*i32_to_f64(LU_SCALE)+spread,x:,width:,wrap:)
 			if span!=0:
 				if count>=spans.len: return sh_short(count)
 				spans[count]=span
 				count+=1
 	return as_u64(count)
-

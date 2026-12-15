@@ -1,0 +1,191 @@
+{
+  "ok": true,
+  "crate": "exact-text-tables",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Darwin 27.0.0 arm64",
+  "command": "bash check.sh",
+  "official_ucd": false,
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/library.sh",
+        "laser verify tables.lsrk --target={native64,wasm32} --lean --json",
+        "laser build tables.lsrk --lean --release --target=native64 --emit-abi native",
+        "laser build tables.lsrk --lean --release --target=wasm32 -o tables.wasm"
+      ],
+      "library": {
+        "native64": {
+          "approved": 55,
+          "total": 150,
+          "residual": 95,
+          "counterexamples": 0
+        },
+        "wasm32": {
+          "approved": 55,
+          "total": 150,
+          "residual": 95,
+          "counterexamples": 0
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/run.sh",
+        "bash oracle/record.sh",
+        "python3 oracle/replay.py",
+        "python3 oracle/three.py",
+        "laser test <part>.lsrk --target=native64 --json",
+        "python3 oracle/mutate.py",
+        "./check",
+        "node oracle/wasm.mjs",
+        "bash oracle/ucd.sh",
+        "python3 oracle/variants.py",
+        "python3 oracle/regenerate.py",
+        "python3 oracle/corrupt.py"
+      ],
+      "oracle_tests": {
+        "passed": 6,
+        "ignored": 1
+      },
+      "vectors": 1124203,
+      "vectors_sha256": "dd41cbc4d5a1d18709704bb2d2bb0b57205b8ab2ecccb8cd5cecc27e0c6a5cef",
+      "unit_inputs": 59,
+      "integration_seed": 1,
+      "boundaries": 31,
+      "random": 10000,
+      "random_seed": "0x18c0ffee",
+      "complete_range": 1114112,
+      "tests_per_arm": 226,
+      "parts": {
+        "full0": 34,
+        "full1": 34,
+        "full2": 34,
+        "full3": 34,
+        "random": 79,
+        "fixtures": 11
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64_abi_rows": 1124203,
+      "wasm32_rows": 1124203,
+      "mutations_refused": 45,
+      "mutations": [
+        "private_cp",
+        "private_tag",
+        "budget",
+        "utf8",
+        "packed",
+        "range",
+        "alias",
+        "seed",
+        "header",
+        "scalar",
+        "script",
+        "ext_len",
+        "ext_order",
+        "ext_implicit",
+        "ext_end",
+        "bytes",
+        "grapheme",
+        "indic",
+        "unassigned",
+        "punctuation",
+        "mark",
+        "pict",
+        "bidi",
+        "bracket",
+        "mirror",
+        "delta",
+        "line",
+        "run",
+        "version",
+        "width",
+        "m01",
+        "m02",
+        "m03",
+        "m04",
+        "m05",
+        "m06",
+        "m07",
+        "m08",
+        "m09",
+        "m10",
+        "m11",
+        "m12",
+        "m13",
+        "m16",
+        "m17"
+      ],
+      "corrupt_glyphs": [
+        "0xd800",
+        "0x110000"
+      ],
+      "regenerated_files": 5,
+      "native_audit_sweeps": true,
+      "ucd_variants": {
+        "empty-extensions": "0x0",
+        "surrogate-no-alias": "0x0",
+        "empty-inclusive": "0x0",
+        "control": "0x0",
+        "narrow-width": "0x0",
+        "alternate-alias": "0x0",
+        "format": "0x0",
+        "version-12": "0x0",
+        "version-13": "0x110002",
+        "outside": "0x110005",
+        "surrogate-alias": "0x0",
+        "mirror-range": "0x110005",
+        "bad-kind": "0x110005",
+        "bad-utf8": "0x110008",
+        "empty-file": "0x110002",
+        "bad-default": "0x110004",
+        "extra-extension": "0x41",
+        "short-extension": "0x30fc",
+        "unknown-extension": "0x41",
+        "padded-InCB": "0x0"
+      },
+      "reconstructed_ucd": {
+        "readers": [
+          "Rust",
+          "native64",
+          "wasm32"
+        ],
+        "scalars": 1112064,
+        "properties": 13,
+        "seeds_rejected": 13
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked -p exact-text-tables",
+        "cargo test --offline --locked -p exact-text",
+        "cargo test --offline --locked -p exact-text-tables --test ucd_roundtrip unicode_full -- --ignored --nocapture"
+      ],
+      "adapter_mutations_refused": [
+        "length",
+        "element",
+        "start"
+      ],
+      "dependent": "exact-text",
+      "tests": {
+        "crate": {
+          "passed": 6,
+          "ignored": 1
+        },
+        "engine": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "reconstructed": {
+          "passed": 1,
+          "ignored": 0
+        }
+      }
+    }
+  }
+}

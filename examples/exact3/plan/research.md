@@ -8,12 +8,12 @@ Warm both, alternate the order for 15 pairs, repeat Rust as a noise
 control and report median elapsed times and paired changes. Measure the
 optimized shipping Rust function and release K including generated ABI.
 Both receive valid strings without copying. Count heap allocations by
-source and the K no_alloc certificate. This is a leaf baseline only.
+source and the K no_alloc certificate. This is a leaf baseline only. Ran check.sh bench once on dc92ac9b.
 
 [Raw samples](oracle/entry_baseline.csv) on Linux x86-64, release K,
 rustc 1.100.1 -O3 with panic abort, one codegen unit. Median Rust
-1,729,263 ns, K 996,375 ns. Paired change −42.0% (sample quartiles
-−46.1% to −39.1%), control +0.2%. No heap allocation in either predicate,
+1,735,423 ns, K 941,402 ns. Median paired change −46.0% (inclusive
+quartiles −46.4% to −45.8%), control −0.3%. No heap allocation in either predicate,
 borrowed input and scalar locals only. No stack high-water measurement.
 The harness link excludes cross-language LTO. Branch mix, ABI overhead,
 machine load and caller inlining limit generalization. This gives no
@@ -27,15 +27,6 @@ The initial harness used the shell rustc outside the pinned workspace
 Then the release crate required panic strategy abort. Resolve rustc from
 the oracle workspace and match panic settings. All later links passed.
 
-## Next baseline
-
-Use the integrated Writer → Reader → Strings path on the four strings
-from pool.rs plus its trailing word. Compare equal progress, decoded
-content, push and replacement with Rust. Alternate 15 pairs after one
-warmup, include a duplicate Rust control and count allocation calls and
-peak live requested bytes separately. Keep the candidate lifetime inside
-the timed call. No tuning or replacement claim.
-
 ## Shared representation
 
 The join keeps opaque descriptors and typed spans in one source.
@@ -46,3 +37,148 @@ subtraction guard. The tests include an exact maximum and an overflowing
 range. Record declarations without operations receive no coverage credit.
 The schema writer must still generate typed row accessors. Within a
 joined compilation unit field privacy relies on the accessor convention.
+
+## Reader
+
+The cursor holds its own last error. Sticky mode freezes that error
+and progress. Reader mode can retry even after a short field. K validates
+UTF-8 including surrogate, overlong and last-scalar boundaries. This
+covers the portable check used in place of simdutf8. No exact-num subset
+is needed here. f64 stays raw, including signaling NaN payloads.
+
+The first version used `0..<span.len`. Verify returned
+`reader.function 19 failed Lean cutpoint check` and the same message
+for functions 20 through 27. Binding the field to a local before the
+loop restored certification (LLP 0037, authoring evidence). Six tests
+including shared types passed in all arms. Native and Wasm each matched
+14,077 traces of 15 observations against Rust Reader and Sticky,
+including format.rs's three full 64 MiB count cases and the text
+alignment matrix. This exercises the string reader in isolation.
+The Value decoder and whole plan are still Rust. Lean approved 124/134
+sites on both targets. Ten residual checks remain. Thirteen independent
+mutations in oracle/mutate.py returned false in their intended tests.
+
+## Differential gate
+
+The joined entry, types and reader check now runs 121 tests on three
+arms and rejects 14 mutations. Lean approved 136 of 146 sites on each
+target. The three large count inputs use the exact count and remaining
+length in the embedded tests and actual buffers for both ABI runs.
+Stock Rust passed 164 with three ignored. There is no integrated claim
+from running the stock tests. The writer and pool streams are generated
+first so the K implementation can replay them as it grows.
+
+## Owned bytes
+
+The writer, clone and owned string reader replay 269 cases on native,
+including signed values, raw NaN payloads, empty text and text larger
+than the initial allocation. Three tests pass on all arms and ten
+mutations fail. Lean approved 97/134 sites with the writer harness.
+A 1024-byte cap forces refusal inside both a word and a string. The
+test inspects the preceding field, retries, then checks a short export
+and a successful export with a sentinel. Arena has no slice loan on
+this pin. Extraction copies to a measured destination. Wasm compilation
+of an allocating entry fails on the missing LaserArena runtime.
+
+## Strings
+
+336 vectors include all four pool cases, both lending modes, every
+truncation of the mixed-width fixture, nonempty enforcement, Unicode
+escapes, pushes, clones and edits. The harness compiles the original
+pool.rs by path with test visibility and links the release Reader and
+Writer. Checking snapshots after each edit catches shifts in ID order.
+K uses the same offset into a static input or a single owned copy.
+It gives every store a session key in place of a pointer. It invalidates
+the key on pooled edits. Keys do not model allocator address reuse.
+There is no stable key guarantee between different sessions. Five
+three-arm tests pass, 14 mutations fail, Lean approved 172/259 sites.
+Capacity tests inspect unpublished state after refusal and retry.
+Staging a replacement copies all owned text and raises peak storage.
+No attempt to tune it.
+
+The local UTF-8 helper substitutes for simdutf8. debug.lsrk freezes
+the Unicode escape boundaries of the pinned standard library. The gate
+regenerates and compares that property over all Unicode scalars. K
+decodes, quotes and formats each scalar. No numbered base snapshot
+has supplied these helpers. This group needs no exact-num operations.
+
+Compiler dc92ac9b adds imports of public flat integer records. A shared
+PlanText has a bool and PlanReader has a nested error. The owner API
+also passes record arguments. Testing an import of PlanText returned
+`public record fields require a fixed-width integer`. No source join
+could be removed. The compiler changed during a check. Discarded that
+run and added an end-of-run pin check. The new clean run still reports
+`use of undeclared identifier 'LaserArena'` for Wasm owned storage.
+
+## Integration and limits
+
+The release plan suite passed 164 tests with three ignored in both
+the stock and adapted workspaces. The exact-js-value suite passed 32.
+Its type DAG builds a plan and its JSON comparisons call Value::to_bytes.
+Neither suite calls the manifest identifier directly. Added the three
+unchanged Contract watch tests as a targeted supplement. Those passed
+under the test profile with default features disabled. The other 106
+Contract library tests are outside that filter. A full integration run
+does not by itself establish vector replay of any separate plan test file.
+
+The adapter sends only copied messages between K sessions. The generated
+binding supplies no arena loan. To return Rust borrows the adapter keeps
+a published byte copy until an exclusive edit. This can copy the entire
+owned store after each push followed by a lookup. It has no role in
+decoding, assigning IDs, validating text, or checking equality. Static
+loans retain the original input. The mutable session and output cache
+also limit thread sharing. Reader::string validates to learn the result
+size and reads again to export it. Rust validates returned bytes when
+constructing its safe string types. Generated bindings are separate
+from the crate's forbid(unsafe_code) boundary.
+
+The owner's native build rejects the standalone --target=native64 flag
+with `--target requires standalone check, verify, build or native test`.
+Using the default native target works. The standalone release builds
+and three-arm tests continue to give explicit targets.
+
+## First four-writer join
+
+At 310118ca all four slices and their group checks pass on the lead
+host. Testing the whole frozen declaration set refines the earlier
+single PlanText probe. 48 of 131 records qualify after changing
+visibility in a scratch projection. The other 83 include noninteger
+fields. A native values/page.lsrk client can import PlanPage directly.
+The combined native build imported 25 names. With base text snapshot
+002, both native builds approved 295/391 sites. Shared record parameters
+and results still require a join. BLOCKERS.md gives minimal probes and
+diagnostics. The compiler also accepts an unused private helper next
+to a public record, though no build here relies on that.
+
+Replaced the local UTF-8 implementation with snapshot 002 base_validate
+over a checked subslice. The original boundary and overlong mutations
+now target the vendored code in scratch. The Unicode debug boundaries
+are separate from case conversion in the snapshot. Group launchers
+target their authors' environments. Run their unchanged checks in
+isolated copies, substituting only this lane's shell setup and supplying
+the reader's newly vendored dependency to older join recipes.
+
+## Envelope generator
+
+The source of the three generated files is K. The test corpus runs the
+stock Cargo binary on isolated schema inputs and compares the stock
+pin with the original build directory before replay. K uses snapshot
+002 text, number, JSON and digest modules and plan_schema_hash. It
+removes prose and filters root fields per digest domain. It checks
+frame names and order, distinct authority, order, operation and paging
+constraints, header masks, row widths, field offsets and List property
+IDs. The native job has fixed 8192-byte canonical JSON and tape bounds
+for collection declarations. Pinned schema identifiers are ASCII.
+The whole kernel and format JSON loans run in the full replay. The
+group gate approved 968/1332 sites. The first mutation driver stopped
+at `AssertionError: ('omit', 2)` because two predicates shared a suffix.
+Anchoring the edit to the start of the intended guard isolated it and
+all ten mutations now fail their designated tests.
+
+The integrated check links plan_env_build into the real build script
+in a scratch copy. The adapter only reads and writes files and retries
+after the K size query. All three K outputs match Cargo's stock files
+(485, 663 and 5,870 bytes respectively). The same unchanged suites
+passed with both build modules bypassed and the K runtime adapter in
+place. The combined scanner rejects repeated definitions and unresolved
+plan_ or base_ calls before passing the sources to the compiler.

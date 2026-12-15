@@ -1,0 +1,85 @@
+// Translate the typed table at this boundary. The recorder instead keeps
+// the same K image for the whole session.
+fn import_k(t:&ResourceTable,bytes:&[u8])->Vec<u32>{
+    use crate::flat::{append,Flat};
+    use gd_api::ffi as k;
+    let mut w=vec![0;1024+2*t.surfaces.len()];
+    assert!(k::gd_init(&mut w,t.generation,t.capabilities.0).unwrap());
+    for id in &t.surfaces {assert!(k::gd_surface(&mut w,id.0,true).unwrap());}
+    if let Some(a)=&t.adapter {assert!(k::gd_adapter(&mut w,a.backend,a.vendor,a.device).unwrap());}
+    w.truncate(w[0] as usize);
+    let mut rows=Vec::new();
+    for (&(kind,key),entry) in &t.live{
+        let h=Handle::<()>::new(key,t.generation).pack(&mut w);
+        let mut aux=0;
+        let fields=match entry{
+            Live::Buffer(d)=>vec![0,h,d.pack(&mut w)],
+            Live::Texture(d,n)=>{aux=*n;vec![26,h,d.pack(&mut w),*n]},
+            Live::View(tex,base,n,explicit)=>{aux=*n;vec![if *explicit{39}else{2},h,tex.pack(&mut w),*base,*n]},
+            Live::Sampler|Live::Shader=>vec![kind,h],
+            Live::Layout(_,entries)=>vec![5,h,entries.pack(&mut w)],
+            Live::Group(layout,entries)=>vec![6,h,layout.pack(&mut w),entries.pack(&mut w)],
+            Live::PipelineLayout(groups)=>vec![7,h,groups.pack(&mut w)],
+            Live::Pipeline(d)=>vec![8,h,d.pack(&mut w)],
+            Live::ComputePipeline(d)=>vec![31,h,d.pack(&mut w)],
+        };
+        rows.push((kind,key,append(&mut w,&fields),aux));
+    }
+    rows.extend(t.retired.iter().map(|&(kind,key)|(kind,key,0,0)));
+    w[0]=w.len() as u32;
+    w.resize(w.len()*4+rows.len()*8+1024+bytes.len()*16,0);
+    for (kind,key,p,aux) in rows{assert!(k::gd_import(&mut w,kind,key,p,aux).unwrap());}
+    w
+}
+fn validate_k<V:Validation>(f:&Frame,t:&ResourceTable,extension:&mut V)->Result<ResourceChanges,Refusal>{
+    use gd_api::ffi as k;
+    let bytes=encode(f);
+    let mut w=import_k(t,&bytes);
+    let mut code=k::gd_begin(&mut w,&bytes,V::NATIVE,V::RUNS,false).unwrap();
+    while code==0 && w[45]==1{
+        code=k::gd_step(&mut w).unwrap();
+        if V::NATIVE && code==0 && w[45]==1{
+            let view=Projections::default();
+            let command=&f.commands[w[16] as usize-1];
+            let checked=extension.check(command,ValidationView(&view,RefCell::new(&mut w)));
+            if let Err(e)=checked{
+                w.resize(w.len()+e.len(),0);
+                let mut out=vec![0;e.len()+32];
+                let n=k::gd_preflight_error(&mut w,e.as_bytes(),&mut out).unwrap();
+                assert_eq!(w[45],0);
+                return Err(Refusal{command_index:w[16],reason:String::from_utf8(out[..n as usize].to_vec()).unwrap()});
+            }
+        }
+    }
+    if code!=0{
+        let mut msg=[0;512];
+        let n=k::gd_reason(&w,&mut msg,code).unwrap();
+        assert_ne!(n,0,"unexpected K status {code}");
+        return Err(Refusal{command_index:w[16],reason:String::from_utf8(msg[..n as usize].to_vec()).unwrap()});
+    }
+    let mut entries=BTreeMap::new();
+    let mut e=w[w[14] as usize+1] as usize;
+    while e!=0{
+        let value=if w[e+2]==0{None}else{
+            Some(match Command::read(&w,w[e+2]){
+                Command::CreateBuffer(_,d)=>Live::Buffer(d),
+                Command::CreateTexture(_,d)|Command::CreateMipTexture(_,d,_)=>Live::Texture(d,w[e+3]),
+                Command::CreateTextureView(_,t)=>Live::View(t,0,w[e+3],false),
+                Command::CreateTextureViewMip{texture,base_mip,mip_count,..}=>Live::View(texture,base_mip,mip_count,true),
+                Command::CreateShaderModule(..)|Command::CreateBakedShaderModule(..)=>Live::Shader,
+                Command::CreateSampler(..)|Command::CreateAnisotropicSampler(..)=>Live::Sampler,
+                Command::CreateBindGroupLayout(_,v)=>Live::Layout(v.iter().map(|e|(e.binding,e.kind)).collect(),v),
+                Command::CreateBindGroup(_,l,v)=>Live::Group(l,v),
+                Command::CreatePipelineLayout(_,v)=>Live::PipelineLayout(v),
+                Command::CreateRenderPipeline(_,d)=>Live::Pipeline(Arc::new(d)),
+                Command::CreateComputePipeline(_,d)=>Live::ComputePipeline(Arc::new(d)),
+                _=>unreachable!()
+            })
+        };
+        entries.insert((w[e],w[e+1]),value);
+        e=w[e+5] as usize;
+    }
+    Ok(ResourceChanges{generation:w[50],entries,
+        #[cfg(debug_assertions)]visited:std::cell::Cell::new(u64::read(&w,17)),
+        #[cfg(debug_assertions)]kept:std::cell::Cell::new(u64::read(&w,19))})
+}

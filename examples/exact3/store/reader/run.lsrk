@@ -1,0 +1,135 @@
+// Breadth first. Each frontier must tile the region below its parents.
+fn sr_index(b: Arena[u8], base, footer, index, depth, root, longest: u32, empty, summed: bool, edit pages: Arena[srPage], edit begin: u32) -> u32:
+	facets no_gc, fuel
+	if not pages.push(srPage(key: 0,n: 0,at: footer-root,size: root,info: footer+8)): return SR_SPACE
+	var height=depth
+	while height>0:
+		let top=pages.len
+		if begin==top: return SR_INDEX
+		let firstPage=pages.at(begin)
+		var high=firstPage.at
+		var low=index
+		var head: u32=18
+		var minimum: u32=23
+		var maximum: u32=4096
+		if height==1:
+			if high!=index: return SR_INDEX
+			low=base+16
+			high=index
+			head=30
+			if summed: head=34
+			minimum=11
+			maximum=SR_BATCH+4
+		if height==2:
+			minimum=35
+			if summed: minimum=39
+		var cursor=low
+		var maxlen: u32=0
+		for i in begin..<top:
+			let page=pages.at(i)
+			var p=page.at
+			let end=p+page.size-4
+			if sr32(b: b, p: end)!=sr32(b: b, p: page.info) or not sr_sealed(b: b, p: p, end: end+4): return SR_INDEX
+			if page.n!=0 and p==end: return SR_INDEX
+			while p<end:
+				if end-p<head: return SR_INDEX
+				let n=sr16(b: b, p: p)
+				let key=p+head
+				if n>end-key or not sr_key(b: b, p: key, n: n): return SR_INDEX
+				if p==page.at and page.n!=0 and sr_cmp(b: b, p: key, n: n, q: page.key, m: page.n)!=1: return SR_INDEX
+				if height!=depth and n>longest: return SR_INDEX
+				if n>maxlen: maxlen=n
+				let off=sr64(b: b, p: p+2)
+				let size=sr32(b: b, p: p+10)
+				if off>as_u64(high-base) or size<minimum or size>maximum: return SR_INDEX
+				let at=base+as_u32(off)
+				if top==pages.len:
+					if height>1 and at>low: cursor=at
+				else:
+					let last=pages.at(pages.len-1)
+					if sr_cmp(b: b, p: last.key, n: last.n, q: key, m: n)!=0: return SR_INDEX
+				if at!=cursor or size>high-at: return SR_INDEX
+				if not pages.push(srPage(key: key,n: n,at: at,size: size,info: p+14)): return SR_SPACE
+				cursor+=size
+				p=key+n
+		if cursor!=high: return SR_INDEX
+		if height==depth:
+			if empty!=(top==pages.len): return SR_INDEX
+			if longest>1024 or maxlen>longest: return SR_FOOTER
+		begin=top
+		height-=1
+	return 0
+
+fn sr_blocks(b: Arena[u8], pages: Arena[srPage], begin, longest: u32, count, deletes: u64, summed: bool, edit rows: Arena[srRow]) -> u32:
+	facets no_gc, fuel
+	var found: u64=0
+	var dead: u64=0
+	var greatest=srRow(key: 0,n: 0,value: 0,size: 0,pointer: false)
+	var maxlen: u32=0
+	for i in begin..<pages.len:
+		let block=pages.at(i)
+		var p=block.at
+		let end=p+block.size-4
+		if not sr_sealed(b: b, p: p, end: end+4): return SR_BLOCK
+		var lo: u64=0
+		var hi: u64=0
+		while p<end:
+			var r=srRow(key: 0,n: 0,value: 0,size: 0,pointer: false)
+			let next=sr_entry(b: b, p: p, end: end, part: summed, edit r: r)
+			if next==0 or r.n>longest: return SR_BLOCK
+			if p==block.at:
+				if sr_cmp(b: b, p: r.key, n: r.n, q: block.key, m: block.n)!=1: return SR_BLOCK
+			else:
+				if block.size>4096: return SR_BLOCK
+			if found>0 and sr_cmp(b: b, p: greatest.key, n: greatest.n, q: r.key, m: r.n)!=0: return SR_BLOCK
+			if r.size==SR_NONE:
+				if deletes==0: return SR_BLOCK
+				dead+=1
+			let hash=sr_crc(b: b, p: r.key, end: r.key+r.n, poly: SR_C)
+			for j in 0..<6:
+				let bit=((hash&65535)+j*((hash>>16)|1))&127
+				let mask=as_u64(1)<<as_u64(bit&63)
+				if bit<64:
+					lo=lo|mask
+				else:
+					hi=hi|mask
+			if not sr_put(b: b, edit rows: rows, r: r, replace: false): return SR_SPACE
+			if r.n>maxlen: maxlen=r.n
+			greatest=r
+			found+=1
+			p=next
+		if lo!=sr64(b: b, p: block.info) or hi!=sr64(b: b, p: block.info+8): return SR_BLOCK
+		if summed and sr32(b: b, p: block.info+16)!=sr32(b: b, p: end): return SR_BLOCK
+	if found!=count or dead!=deletes or maxlen!=longest: return SR_FOOTER
+	return 0
+
+fn sr_run(b: Arena[u8], f: srFile, stated, place: u32, oldest, summed: bool, edit bound: u64, edit rows: Arena[srRow]) -> u32:
+	facets no_gc, fuel
+	let base=f.base
+	let status=sr_header(b: b, p: base, n: f.size, kind: 3)
+	if status==SR_FOREIGN: return SR_HEADER
+	if status!=0: return status
+	if f.size<60: return SR_FOOTER
+	let footer=base+f.size-40
+	if sr32(b: b, p: footer+36)!=stated or not sr_sealed(b: b, p: footer, end: footer+40): return SR_FOOTER
+	let size=sr32(b: b, p: footer)
+	let root=sr16(b: b, p: footer+4)
+	let depth=sr16(b: b, p: footer+6)
+	let shape=sr64(b: b, p: footer+12)
+	let count=shape&0xffffffffffff
+	let longest=as_u32(shape>>48)
+	let deletes=sr64(b: b, p: footer+20)
+	let last=sr64(b: b, p: footer+28)
+	if deletes>count or (oldest and deletes!=0): return SR_FOOTER
+	if size>f.size-56 or root<4 or root>4096 or root>size or depth<1 or depth>32: return SR_FOOTER
+	if summed:
+		if last>bound: return SR_SEQUENCE
+	else:
+		if place==0 and (last==SR_MAX or last+%1!=bound): return SR_FOOTER
+		if place>0 and last>=bound: return SR_SEQUENCE
+	bound=last
+	var pages: Arena[srPage]=arena_new(0)
+	var begin: u32=0
+	let checked=sr_index(b: b, base: base, footer: footer, index: footer-size, depth: depth, root: root, longest: longest, empty: count==0, summed: summed, edit pages: pages, edit begin: begin)
+	if checked!=0: return checked
+	return sr_blocks(b: b, pages: pages, begin: begin, longest: longest, count: count, deletes: deletes, summed: summed, edit rows: rows)

@@ -1,0 +1,78 @@
+fn gd_submit_plan(edit r: GDReader, edit rows: Slice[u64], ty: u64, fields: Slice[u64], n: u32) -> bool:
+	return gd_wire_record(edit r:, edit rows:, ty:, fields: fields.take(n))
+
+fn gd_replay_error(v: Slice[u8]) -> bool:
+	var r=gd_reader()
+	r.code=v.read_u32_le(4)
+	r.at=v.read_u32_le(8)
+	r.why=v.read_u32_le(12)
+	r.ty=v.read_u64_le(16)
+	r.tag=v.read_u32_le(24)
+	let n=v.read_u32_le(28)
+	let data=v.tail(32)
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let size=gd_error_text(r:, what: data.take(n), edit dst: dst.as_mut_slice())
+	return size==data.read_u32_le(n) and gd_match(src: dst.as_slice(), pat: data.tail(n+4), at: 0)
+
+fn gd_replay_wire(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=gd_reader()
+	var rows: FixedArray[u64, 32]=fixed_new()
+	var fields: FixedArray[u64, 8]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		if (r.written==0)!=(v[p]==1): return false
+		let ty=v.read_u64_le(p+1)
+		let n=v.read_u32_le(p+9)*2
+		p+=13
+		for i in 0..<n:
+			fields[i]=as_u64(v.read_u32_le(p))
+			p+=4
+		r.code=0
+		r.ty=0
+		let ok=gd_submit_plan(edit r:, edit rows: rows.as_mut_slice(), ty:, fields: fields.as_slice(), n:)
+		if not gd_outcome(r:, v:, p:): return false
+		p+=28
+		let at=gd_saved(rows: rows.as_slice(), end: r.written, ty:)
+		let count=v.read_u32_le(p)
+		if at==GD_NONE: return false
+		if rows.at(at+1)!=as_u64(count): return false
+		p+=4
+		for j in 0..<count:
+			if rows.at(at+2+2*j)!=as_u64(v.read_u32_le(p)): return false
+			if rows.at(at+3+2*j)!=as_u64(v.read_u32_le(p+4)): return false
+			p+=8
+	return p==v.len
+
+fn gd_replay_spans(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	var ends: FixedArray[u32, 8]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let parsed=gd_shape_decode(src: data.take(n), edit nodes: nodes.as_mut_slice())
+	if parsed.code!=0: return false
+	let m=data.read_u32_le(n)
+	let x=data.tail(n+4)
+	let src=x.take(m)
+	var r=gd_field_bytes(nodes: nodes.as_slice(), src:, edit ends: ends.as_mut_slice())
+	r.pos=0
+	if not gd_outcome(r:, v: x, p: m): return false
+	if r.code!=0: return true
+	var start: u32=0
+	var at=m+28
+	let count=as_u32(nodes.at(2))
+	for i in 0..<count:
+		let size=x.read_u32_le(at)
+		let body=x.tail(at+4)
+		if ends.at(i)!=start+size or not gd_match(src:, pat: body.take(size), at: start): return false
+		start+=size
+		at+=4+size
+	return at==x.len
+
+fn gd_replay_boundary(v: Slice[u8]) -> bool:
+	let op=v.read_u32_le(0)
+	let n=v.read_u32_le(4)
+	let data=v.tail(8)
+	let r=gd_boundary(src: data.take(n), pos: 0, op:, size: 2)
+	return gd_outcome(r:, v: data, p: n) and as_u64(r.written)==data.read_u64_le(n+28)

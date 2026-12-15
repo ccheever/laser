@@ -1,0 +1,17 @@
+@export_abi
+pub fn crypto_format_uuid(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if bytes.len!=16 or dst.len<36: return 0
+  let hex: Slice[u8]=b"0123456789abcdef"
+  var cursor: u32=0
+  for i in 0..<16:
+    if i==4 or i==6 or i==8 or i==10:
+      dst[cursor]=45
+      cursor+=1
+    var x=bytes[i]
+    if i==6: x=(x&15)|64
+    if i==8: x=(x&63)|128
+    dst[cursor]=hex[as_u32(x>>4)]
+    dst[cursor+1]=hex[as_u32(x&15)]
+    cursor+=2
+  return cursor

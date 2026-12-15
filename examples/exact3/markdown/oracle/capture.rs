@@ -21,6 +21,24 @@ fn log_case(op: u32, s: &str, r: Range, arg: &str, a: &Atoms, out: &str) {
         buf.extend((x.len() as u32).to_le_bytes());
         buf.extend(x.as_bytes());
     }
+    if SMALL.with(|slot| {
+        if let Some(dest) = slot.borrow_mut().as_mut() {
+            assert!(dest.is_empty());
+            dest.extend_from_slice(&buf);
+            true
+        } else {
+            false
+        }
+    }) {
+        return;
+    }
+    let alt = if s.len() > 2688 {
+        small_case(t.name().unwrap_or("documents"), op, s, r)
+    } else {
+        vec![]
+    };
+    buf.extend((alt.len() as u32).to_le_bytes());
+    buf.extend(alt);
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -159,6 +177,17 @@ fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, true)
 }
 fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
+    let borrow = |o: &mut String, x: &str| {
+        val(
+            o,
+            if x.is_empty() {
+                0
+            } else {
+                x.as_ptr() as usize - s.as_ptr() as usize
+            },
+        );
+        val(o, x.len());
+    };
     let v = if split {
         stock::segments_with_fences(s, n)
     } else {
@@ -169,7 +198,7 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
         match x {
             Segment::Text(t) => {
                 o.push('T');
-                txt(&mut o, t)
+                borrow(&mut o, t)
             }
             Segment::Image { caption, src } | Segment::Video { caption, src } => {
                 o.push(if matches!(x, Segment::Image { .. }) {
@@ -177,19 +206,25 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
                 } else {
                     'V'
                 });
-                txt(&mut o, caption);
-                txt(&mut o, src)
+                borrow(&mut o, caption);
+                match src {
+                    std::borrow::Cow::Borrowed(x) => borrow(&mut o, x),
+                    std::borrow::Cow::Owned(x) => {
+                        val(&mut o, u32::MAX);
+                        txt(&mut o, x)
+                    }
+                }
             }
             Segment::Embed { caption, embed } => {
                 o.push('E');
-                txt(&mut o, caption);
+                borrow(&mut o, caption);
                 put_embed(&mut o, embed)
             }
             Segment::Table { rows } => {
                 o.push('A');
                 for row in rows {
                     for t in row {
-                        txt(&mut o, t)
+                        borrow(&mut o, t)
                     }
                     o.push(';')
                 }
@@ -206,8 +241,8 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
                 } else {
                     'W'
                 });
-                txt(&mut o, lang);
-                txt(&mut o, body);
+                borrow(&mut o, lang);
+                borrow(&mut o, body);
                 val(&mut o, *closed as u8)
             }
         }
@@ -328,7 +363,14 @@ mod wire {
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
         let o = stock::wire::edit(s, r, n, a);
-        log_case(9, s, r, &format!("{n}\0{a}"), &Atoms::default(), &o);
+        log_case(
+            9,
+            s,
+            r,
+            &format!("{}:{n}{a}", n.len()),
+            &Atoms::default(),
+            &o,
+        );
         o
     }
 }
@@ -347,77 +389,251 @@ fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
 }
 #[test]
 fn seeded_boundaries() {
-    let mut seed = 1045u32;
-    let alphabet = [
-        "[",
-        "]",
-        "_",
-        ">",
-        "<",
-        "(",
-        ")",
-        "!",
-        "*",
-        "\n",
-        "\\",
-        "🐚",
-        "\x60",
-        " ",
-        "\r",
-        "^",
-        "-",
-        ":",
-        "~",
-        "é",
-        "@",
-        "a",
-        "1",
-        "\t",
-        "#",
-        ".",
-        "https://a.b",
-        "**b**",
-        "[a](v)",
-    ];
-    for j in 0..512 {
-        let mut s = String::new();
-        for _ in 0..j % 47 {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            s.push_str(alphabet[seed as usize % alphabet.len()]);
-        }
-        let r = Range::new(seed % 21, (seed >> 16) % 37);
-        style(&s, None);
-        style(&s, Some(r));
-        plain(&s);
-        segments(&s, 16);
-        pieces(&s);
-        selection(&s, r);
-        reply_runs(&s);
-        let names = [
-            "bold",
-            "italic",
-            "code",
-            "strike",
-            "link",
-            "heading",
-            "bullet",
-            "ordered",
-            "task",
-            "quote",
-            "codeblock",
-            "footnote",
-            "figure",
-            "indent",
-            "outdent",
-            "toggleTask",
-            "newline",
-            "other",
+    for (mut seed, count, limit) in [(1045u32, 512, 47), (777u32, 8192, 91)] {
+        let alphabet = [
+            "[",
+            "]",
+            "_",
+            ">",
+            "<",
+            "(",
+            ")",
+            "!",
+            "*",
+            "\n",
+            "\\",
+            "🐚",
+            "\x60",
+            " ",
+            "\r",
+            "^",
+            "-",
+            ":",
+            "~",
+            "é",
+            "@",
+            "a",
+            "1",
+            "\t",
+            "#",
+            ".",
+            "https://a.b",
+            "**b**",
+            "[a](v)",
         ];
-        wire::edit(
-            &s,
-            r,
-            names[j % names.len()],
-            if j % 2 == 0 { "a b<)" } else { "2" },
+        for j in 0..count {
+            let mut s = String::new();
+            for _ in 0..j % limit {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                s.push_str(alphabet[seed as usize % alphabet.len()]);
+            }
+            let r = Range::new(seed % 21, (seed >> 16) % 37);
+            style(&s, None);
+            style(&s, Some(r));
+            plain(&s);
+            segments(&s, 16);
+            pieces(&s);
+            selection(&s, r);
+            reply_runs(&s);
+            let names = [
+                "bold",
+                "italic",
+                "code",
+                "strike",
+                "link",
+                "heading",
+                "bullet",
+                "ordered",
+                "task",
+                "quote",
+                "codeblock",
+                "footnote",
+                "figure",
+                "indent",
+                "outdent",
+                "toggleTask",
+                "newline",
+                "other",
+            ];
+            wire::edit(
+                &s,
+                r,
+                names[j % names.len()],
+                if j % 2 == 0 { "a b<)" } else { "2" },
+            );
+        }
+    }
+}
+fn video(s: &str) -> bool {
+    let ok = stock::video(s);
+    log_case(
+        0,
+        s,
+        Range::default(),
+        "",
+        &Atoms::default(),
+        if ok { "1" } else { "0" },
+    );
+    ok
+}
+#[test]
+fn value_boundaries() {
+    let a = Atoms::default();
+    let r = Range::new(1, 5);
+    for s in [
+        "",
+        "\0\"\\\t\r\n🐚",
+        "[λ](t)",
+        "*hi*",
+        "## [a](u)\n\n- [x] x",
+    ] {
+        let mut o = String::new();
+        stock::wire::json_string(&mut o, s);
+        log_case(11, s, r, "", &a, &o);
+        log_case(13, s, r, "", &a, &stock::wire::style(s, None));
+        log_case(14, s, r, "", &a, &stock::wire::style(s, Some(r)));
+        let f = stock::selection(s, r);
+        let mut facts = String::new();
+        txt(&mut facts, &f.formats);
+        val(&mut facts, f.mixed as u8);
+        txt(&mut facts, &f.link);
+        txt(&mut facts, &f.unavailable);
+        log_case(15, s, r, "", &a, &facts);
+        let e = stock::edit(s, r, Command::Bold);
+        let mut arg = String::new();
+        for (pos, t) in &e.replacements {
+            pair(&mut arg, *pos);
+            txt(&mut arg, t)
+        }
+        log_case(19, s, r, &arg, &a, &e.apply(s));
+    }
+    for x in [
+        "a.MP4",
+        "a.mov",
+        "aa.M4V?f=2",
+        "a.webm",
+        ".gif",
+        "a.b#x.mp4",
+    ] {
+        video(x);
+    }
+    for arg in ["1", "0", "+03", "0006", "7", "-1", " 3", ""] {
+        let s = match stock::wire::command("heading", arg) {
+            Some(Command::Heading(n)) => format!("6:{n}:"),
+            None => "0:0:".into(),
+            _ => unreachable!(),
+        };
+        log_case(17, "heading", r, arg, &a, &s);
+    }
+    let mut v = Styled::default();
+    v.paragraphs.push(Paragraph {
+        range: r,
+        kind: ParagraphKind::Heading(3),
+        content: 0,
+        depth: 2,
+        quote: 1,
+    });
+    v.spans.push(Span {
+        range: r,
+        style: 16,
+        href: "a\"b".into(),
+    });
+    v.hidden.push(r);
+    v.replaced.push(Replaced {
+        range: r,
+        with: Replacement::Footnote("3".into()),
+    });
+    log_case(
+        18,
+        "",
+        r,
+        "1:1:5:1:3:2:1:1:1:5:16:3:a\"b1:1:5:1:1:5:4:1:3",
+        &a,
+        &stock::wire::styled(&v),
+    );
+    let x = parse(
+        r#"[{"name":"citation","link":"cite:"},{"name":"mention","prefix":"@"}]"#,
+        r#"[{"source":"@q","label":"\ud83c\udf89","ariaLabel":"party"}]"#,
+    );
+    let s = "[x](cite:1) @q ";
+    plain_range(s, Range::caret(13), &x);
+    let pieces = stock::pieces_with(s, &x);
+    let mut arg = String::new();
+    for p in &pieces {
+        txt(&mut arg, &p.text);
+        txt(&mut arg, p.atom.as_ref().map_or("", |t| &t.aria_label))
+    }
+    log_case(20, "", r, &arg, &a, &stock::spoken(&pieces));
+    for sel in [Range::new(0, 11), Range::new(12, 14), Range::new(0, 15)] {
+        wire::selection_with(s, sel, &x);
+    }
+    for k in [
+        "[{}]",
+        r#"[{"name":"x","prefix":"\ud800"}]"#,
+        r#"[{"name":"x","prefix":"\u00e9","extra":[{}]}]"#,
+        r#"[{"name":"x","prefix":"@"},]"#,
+    ] {
+        parse(k, "[]");
+    }
+}
+
+#[test]
+fn segment_borrows() {
+    for s in [
+        "aaa\n\n~~~widget json\naaa\n~~~\n\naaa",
+        "![aaa](aaa)\n\n![aaa](<a\\(b\\)>)\n\n![aaa](aaa)",
+        "| a | a |\n|---|---|\n| a | a |",
+    ] {
+        segments(s, 1);
+        segments_with_fences(s, 0);
+    }
+}
+
+#[test]
+fn literal_command_inputs() {
+    for n in ["bold\0link", "link", "heading", "toggleTask", "outdent"] {
+        wire::edit("  - [ ] a", Range::new(8, 9), n, "a\0b");
+    }
+}
+
+#[test]
+fn value_projections() {
+    let empty = Atoms::default();
+    for &(start, end) in &[(0, 0), (u32::MAX, 0), (1, u32::MAX), (7, 3)] {
+        let r = Range::new(start, end);
+        for (tag, v) in [(40, r), (41, Range::caret(start))] {
+            let pair = ((v.start as u64) << 32) | v.end as u64;
+            log_case(tag, "", r, "", &empty, &pair.to_string());
+        }
+    }
+    let config = parse(
+        r#"[{"name":"pill","prefix":"@"}]"#,
+        r#"[{"source":"@z"},{"source":"@a","label":"A"}]"#,
+    );
+    for a in [&empty, &config] {
+        log_case(
+            42,
+            "",
+            Range::caret(a.kinds.len() as u32),
+            "",
+            &empty,
+            &(a.is_empty() as u8).to_string(),
         );
+        for src in ["", "@a", "@z", "absent"] {
+            let pos = a.face(src).map_or(0, |v| {
+                a.faces.values().position(|x| std::ptr::eq(v, x)).unwrap() + 1
+            });
+            log_case(38, src, Range::default(), "", a, &pos.to_string());
+        }
+    }
+    for p in [
+        Provider::YouTube,
+        Provider::X,
+        Provider::Instagram,
+        Provider::TikTok,
+    ] {
+        let mut v = String::new();
+        txt(&mut v, p.name());
+        log_case(39, "", Range::caret(p as u32 + 1), "", &empty, &v);
     }
 }

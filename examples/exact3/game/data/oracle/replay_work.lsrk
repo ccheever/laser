@@ -1,0 +1,89 @@
+
+fn gd_replay_work(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let scan=v.read_u32_le(4)
+	var tags: FixedArray[u32, 2048]=fixed_new()
+	var rows: FixedArray[u64, 10240]=fixed_new()
+	var nodes: FixedArray[u64, 12288]=fixed_new()
+	var report=gd_report()
+	if scan==0:
+		for i in 0..<n:
+			tags[i]=i
+		let all=tags.as_slice()
+		report=gd_removed_fields(initial: report, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 1, tags: all.take(n))
+	else:
+		for i in 0..<n:
+			if not gd_report_field(edit report:, edit rows: rows.as_mut_slice(), id: 1, tag: i, changed: false, defaulted: false, removed: true): return false
+	if report.code!=0 or report.work!=v.read_u64_le(8) or report.fields!=v.read_u32_le(16): return false
+	for i in 0..<n:
+		let p=20+i*20
+		if rows.at(i*5)!=1 or rows.at(i*5+1)!=as_u64(v.read_u32_le(p)): return false
+		if rows.at(i*5+4)!=v.read_u64_le(p+4) or rows.at(i*5+2)!=v.read_u64_le(p+12): return false
+	return true
+
+fn gd_replay_typed(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(n)
+	let id=gd_identity(kind: 1, id: 9)
+	let step=gd_migration(mode: 2, source: id, destination: gd_identity(kind: 2, id: 10))
+	if step.typed!=(data[n]==1) or step.source!=data.read_u64_le(n+1) or step.destination!=data.read_u64_le(n+9): return false
+	if gd_apply(step:, phase: 0, ok: true, present: false)!=1: return false
+	var r=gd_reader()
+	let x=gd_read(edit r:, src:, kind: 1)
+	if not gd_outcome(r:, v: data, p: n+17): return false
+	let action=gd_apply(step:, phase: 1, ok: r.code==0, present: false)
+	if r.code!=0: return action==6
+	if action!=2: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	var size: u32=0
+	var request=gd_apply(step:, phase: action, ok: true, present: x!=0)
+	if request==3:
+		size=gd_put(edit dst: dst.as_mut_slice(), at: 0, kind: 2, bits: x+256)
+		request=gd_apply(step:, phase: request, ok: true, present: true)
+	if (request==5)!=(data[n+45]==1) or size!=data.read_u32_le(n+46): return false
+	return gd_match(src: dst.as_slice(), pat: data.tail(n+50), at: 0)
+
+fn gd_replay_records(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var n: u32=0
+	var pos: u32=0
+	while pos<v.len:
+		let i=gd_change(edit rows: rows.as_mut_slice(), count: n, id: v.read_u64_le(pos), flags: v.read_u32_le(pos+8))
+		if i!=v.read_u32_le(pos+12): return false
+		n=v.read_u32_le(pos+16)
+		pos+=20
+		let words=n*6
+		for j in 0..<words:
+			if rows.at(j)!=v.read_u64_le(pos): return false
+			pos+=8
+	return pos==v.len
+
+fn gd_tags(v: Slice[u8], at: u32, edit tags: Slice[u32]) -> u32:
+	let n=v.read_u32_le(at)
+	for i in 0..<n:
+		tags[i]=v.read_u32_le(at+4+i*4)
+	return n
+
+fn gd_replay_defaults(v: Slice[u8]) -> bool:
+	var a: FixedArray[u32, 4]=fixed_new()
+	var b: FixedArray[u32, 4]=fixed_new()
+	var c: FixedArray[u32, 4]=fixed_new()
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var found: FixedArray[u32, 1]=fixed_new()
+	let n=gd_tags(v:, at: 0, edit tags: a.as_mut_slice())
+	let m=gd_tags(v:, at: 4+n*4, edit tags: b.as_mut_slice())
+	let k=gd_tags(v:, at: 8+(n+m)*4, edit tags: c.as_mut_slice())
+	let x=a.as_slice()
+	let y=b.as_slice()
+	let z=c.as_slice()
+	let report=gd_added(edit rows: rows.as_mut_slice(), count: 0, id: 99, old: x.take(n), supplied: y.take(m), current: z.take(k), edit found: found.as_mut_slice())
+	let at=12+(n+m+k)*4
+	let len=report.fields
+	if report.code!=0 or found.at(0)!=as_u32(v[at]) or len!=v.read_u32_le(at+1): return false
+	for i in 0..<len:
+		let p=at+5+20*i
+		if rows.at(i*5+1)!=as_u64(v.read_u32_le(p)): return false
+		if rows.at(i*5+2)!=v.read_u64_le(p+4) or rows.at(i*5+3)!=v.read_u64_le(p+12): return false
+	return true

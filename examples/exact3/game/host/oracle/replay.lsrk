@@ -1,0 +1,156 @@
+// Request format is op, three u64 arguments, two u32 lengths, input
+// and expected bytes. Byte slices do not survive a replay.
+fn gh_float(src: Slice[u8], i: u32) -> f32:
+	facets no_gc
+	return f32_from_bits(src.read_u32_le(i*4))
+
+fn gh_probe_projection(op: u32, a, b: u64, src, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[f32, 16]=fixed_new()
+	for i in 0..<16:
+		m[i]=gh_float(src:, i: i+3)
+	let width=gh_float(src:, i: 19)
+	let height=gh_float(src:, i: 20)
+	if op==18:
+		var ids: FixedArray[u32, 1]=fixed_new()
+		ids[0]=as_u32(b)
+		var xyz: FixedArray[f32, 3]=fixed_new()
+		for i in 0..<3:
+			xyz[i]=gh_float(src:, i:)
+		var rows: FixedArray[u32, 5]=fixed_new()
+		let table=gh_project_all(frame: a, ids: ids.as_slice(), xyz: xyz.as_slice(), m: m.as_slice(), width:, height:, edit rows: rows.as_mut_slice())
+		if want.read_u64_le(0)!=table.frame_index or not table.valid or table.count!=1: return false
+		if gh_get(table:, rows: rows.as_slice(), id: ids[0])!=0: return false
+		for i in 0..<5:
+			if rows[i]!=want.read_u32_le(8+i*4): return false
+		return want.len==28
+	let p=gh_project_world_anchor(id: as_u32(a), x: gh_float(src:, i: 0), y: gh_float(src:, i: 1), z: gh_float(src:, i: 2), m: m.as_slice(), width:, height:)
+	if p.id!=want.read_u32_le(0) or p.visible!=(want.read_u32_le(16)!=0): return false
+	return want.len==20 and f32_to_bits(p.screen_x)==want.read_u32_le(4) and f32_to_bits(p.screen_y)==want.read_u32_le(8) and f32_to_bits(p.depth)==want.read_u32_le(12)
+
+fn gh_probe_view(tier: u32, src, want: Slice[u8]) -> bool:
+	facets no_gc
+	let v=GhView(x: gh_float(src:, i: 0), y: gh_float(src:, i: 1), scale: gh_float(src:, i: 2), top: gh_float(src:, i: 3), right: gh_float(src:, i: 4), bottom: gh_float(src:, i: 5), left: gh_float(src:, i: 6))
+	var r=GhScaled(facts: v, size: gh_pixels(v:))
+	if tier<5: r=gh_scale_view_facts(tier:, v:)
+	if r.size.width==0: return want.len==1 and want[0]==0
+	if want.len!=37 or want[0]!=1 or want.read_u32_le(1)!=r.size.width or want.read_u32_le(5)!=r.size.height: return false
+	let u=r.facts
+	if f32_to_bits(u.x)!=want.read_u32_le(9) or f32_to_bits(u.y)!=want.read_u32_le(13) or f32_to_bits(u.scale)!=want.read_u32_le(17): return false
+	if f32_to_bits(u.top)!=want.read_u32_le(21) or f32_to_bits(u.right)!=want.read_u32_le(25): return false
+	return f32_to_bits(u.bottom)==want.read_u32_le(29) and f32_to_bits(u.left)==want.read_u32_le(33)
+
+fn gh_pure(op: u32, a, b, c: u64, src, want: Slice[u8]) -> bool:
+	facets no_gc
+	if op==10:
+		let r=gh_origin(text: src)
+		return r.rank==as_u32(want[0]) and r.body==want.read_u32_le(1)
+	if op==11:
+		var pixels: FixedArray[u8, 40960]=fixed_new()
+		let copied=gh_copy(edit b: pixels.as_mut_slice(), pos: 0, src:)
+		let p=pixels.as_mut_slice()
+		let ok=gh_rgba_readback(format: as_u32(a), edit pixels: p.take_mut(src.len))
+		return ok==(want[0]==1) and gh_eq(a: p.take(src.len), b: want.tail(1))
+	if op==12: return gh_place(began: a, hz: as_u32(b), k: as_u32(b>>32), stamp: c)==want.read_u32_le(0)
+	if op==13 or op==18: return gh_probe_projection(op:, a:, b:, src:, want:)
+	if op==14: return gh_probe_view(tier: as_u32(a), src:, want:)
+	if op==15: return gh_from_factor(value: f32_from_bits(as_u32(a)))==as_u32(want[0])
+	if op==16: return gh_from_thermal(level: as_u32(a))==as_u32(want[0])
+	if op==17: return gh_pressure_max_hz(memory: as_u32(a), thermal: as_u32(b), ceiling: as_u32(c))==want.read_u32_le(0)
+	if op==19:
+		let plan=gh_negotiate_capabilities(required: as_u32(a), optional: as_u32(b))
+		if plan.request!=want.read_u32_le(0): return false
+		let next=gh_open_result(plan:, required: as_u32(a), success: c==0)
+		if next.retry: return want.len==9 and want.read_u32_le(4)==next.request and (want[8]==2)==(c>1)
+		return want.len==5 and (want[4]==1)==(c>0)
+	return false
+
+fn gh_verify_batch(q, want: Slice[u8], run: GhRun, at: u32) -> u32:
+	facets no_gc, fuel
+	let lo=run.start
+	let hi=run.end
+	if as_u32(want[at])!=run.offset or as_u32(want[at+1])!=hi-lo: return 0
+	var pos=at+2
+	for i in lo..<hi:
+		let row=gh_row(q:, i:)
+		let tag=q[row+8]
+		if q.read_u64_le(row)!=want.read_u64_le(pos) or want[pos+8]!=tag: return 0
+		pos+=9
+		if tag==0:
+			if want[pos]!=q[row+9] or want.read_u64_le(pos+1)!=q.read_u64_le(row+12): return 0
+			pos+=9
+		if tag==1:
+			let n=q.read_u32_le(row+16)
+			if want.read_u32_le(pos)!=n: return 0
+			let data=q.tail(q.read_u32_le(row+12))
+			let expected=want.tail(pos+4)
+			if not gh_eq(a: data.take(n), b: expected.take(n)): return 0
+			pos+=4+n
+	return pos
+
+fn gh_run_case(edit q: Slice[u8], a, b, c: u64, want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var run=gh_begin(edit q:, began: a, hz: as_u32(b), k: as_u32(b>>32))
+	var at: u32=8
+	while gh_batch(q: q.tail(0), edit run:):
+		at=gh_verify_batch(q: q.tail(0), want:, run:, at:)
+		if at==0: return 99
+		var why: u32=0
+		if as_u32(c)==run.offset: why=6
+		let commit=gh_finish_tick(edit q:, edit run:, failure: why)
+		if run.offset==as_u32(c>>32): break
+	let drain=gh_finish_run(edit q:, run:)
+	if at!=want.len or run.admitted!=as_u32(want[6]) or run.clamped!=as_u32(want[7]): return 99
+	return run.error
+
+fn gh_queue_case(edit q: Slice[u8], op: u32, a, b, c: u64, src, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var status: u32=0
+	if op<4: status=gh_admit(edit q:, stamp: a, tag: op, event: b, text: src)
+	if op==4: status=gh_admit_released(edit q:, stamp: a, event: b)
+	if op==5:
+		let n=as_u32(q[0])
+		var device: u64=0
+		for i in 0..<n:
+			let p=gh_row(q: q.tail(0), i:)
+			if q[p+8]==0:
+				let release=gh_release_device(edit q:, i:, physical: device==a and b!=0)
+				device+=1
+	if op==6:
+		var buf: FixedArray[u8, 65797]=fixed_new()
+		let n=gh_snapshot(edit q:, edit dst: buf.as_mut_slice())
+		if n==0: status=GH_RETIRED
+		let bytes=buf.as_slice()
+		if not gh_eq(a: bytes.take(n), b: want.tail(6)): return false
+	if op==7:
+		status=gh_restore(edit q:, src:)
+		if status!=0:
+			let discard=gh_reset(edit q:)
+	if op==8: status=gh_run_case(edit q:, a:, b:, c:, want:)
+	let used=gh_occupancy(q: q.tail(0))
+	if gh_is_empty(q: q.tail(0))!=(want[1]==0): return false
+	return status==as_u32(want[0]) and used.entries==as_u32(want[1]) and used.post_bytes==as_u64(want.read_u32_le(2))
+
+fn gh_record_case(edit r: GhRecord, edit dst: Slice[u8], op: u32, a, b, c: u64, src, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==20:
+		let reset=gh_whole(edit r:)
+		return true
+	let key=r.fields+a
+	var seq: u64=0
+	let changed=gh_changed(r:, fields: key)
+	if changed!=(want[0]!=0): return false
+	if changed:
+		var stage=gh_stage()
+		var buf: FixedArray[u8, 65537]=fixed_new()
+		var pos=as_u32(c)
+		while pos<src.len:
+			let n=src.read_u32_le(pos)
+			let remaining=src.tail(pos+4)
+			let wrote=gh_write_str(edit stage:, edit dst: buf.as_mut_slice(), text: remaining.take(n))
+			pos+=4+n
+		let status=gh_write(edit r:, fields: key, publication: src.take(as_u32(c)), stage:, src: buf.as_slice(), writer_ok: b==0, edit dst:)
+		seq=r.sequence
+		if status==1: seq=18446744073709551615
+		if status>1: return false
+	return seq==want.read_u64_le(1) and gh_eq(a: dst.take(r.length), b: want.tail(9))

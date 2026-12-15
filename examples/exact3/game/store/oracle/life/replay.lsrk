@@ -1,0 +1,114 @@
+fn gs_replay_alloc(data: Slice[u8]) -> bool:
+	var a=GsAllocator(generations: 0, alive: 1, len: 0, free: 0, retired: 0, lowest: 0)
+	var generations: FixedArray[u32, 208]=fixed_new()
+	var words: FixedArray[u64, 4]=fixed_new()
+	let steps=data.len/32
+	for step in 0..<steps:
+		let at=step*32
+		let op=data.read_u32_le(at)
+		let x=data.read_u32_le(at+4)
+		let y=data.read_u32_le(at+8)
+		let fault=data.read_u32_le(at+12)!=0
+		let ok=data.read_u32_le(at+16)!=0
+		let first=data.read_u32_le(at+20)
+		let second=data.read_u32_le(at+24)
+		if op==0:
+			a=GsAllocator(generations: 0, alive: 1, len: x, free: 0, retired: 0, lowest: x)
+			for j in 0..<4:
+				words[j]=0
+			for j in 0..<x:
+				generations[j]=y
+				if y==GS_NONE-1 and j+1==x: generations[j]=0
+				words[j/64]=words.at(j/64)|(as_u64(1)<<(j&63))
+		if op==1 or op==4:
+			let bit=as_u64(1)<<(x&63)
+			let alive=(words.at(x/64)&bit)!=0
+			if gs_allocator_matches(stored: generations.at(x), expected: y, alive:)!=ok: return false
+			if op==1 and ok:
+				words[x/64]=words.at(x/64)&(~bit)
+				generations[x]=gs_allocator_despawn(edit a:, index: x, generation: y, keep: fault)
+		if op==2:
+			let plan=gs_upcoming(len: a.len, free: a.free, retired: a.retired, count: x, skip: fault)
+			if ok:
+				if plan.first!=first or plan.count!=second: return false
+			else:
+				if plan.first!=GS_NONE or plan.count!=GS_NONE: return false
+		if op==3:
+			var candidate=gs_allocator_request(a)
+			while candidate<a.len:
+				let answer=gs_column_absent(from_index: candidate, word: words.at(candidate/64))
+				candidate=as_u32(answer)
+				if (answer>>32)==0:
+					if generations.at(candidate)!=GS_NONE: break
+					candidate+=1
+			let prior=a.len
+			let index=gs_allocator_spawn(edit a:, candidate:)
+			if index!=first or a.lowest!=first+1: return false
+			if index==prior: generations[index]=0
+			if generations.at(index)!=second: return false
+			words[index/64]=words.at(index/64)|(as_u64(1)<<(index&63))
+		if a.len-a.free!=data.read_u32_le(at+28): return false
+	return true
+
+fn gs_replay_visible(data: Slice[u8]) -> bool:
+	let count=data.len/20
+	for i in 0..<count:
+		let at=i*20
+		let skip=data.read_u32_le(at)!=0
+		let first=data.read_u32_le(at+4)!=0
+		let rows=data.read_u32_le(at+8)
+		var total: u32=0
+		var alive: u32=0
+		for j in 0..<rows:
+			let present=first and j==0
+			if gs_life_visible(present:, skip_death: skip):
+				total+=1
+				if present: alive+=1
+		if total!=data.read_u32_le(at+12) or alive!=data.read_u32_le(at+16): return false
+	return true
+
+fn gs_replay_marks(data: Slice[u8]) -> bool:
+	let count=data.len/136
+	for i in 0..<count:
+		let at=i*136
+		let rows=data.read_u32_le(at)
+		let n=data.read_u32_le(at+8)
+		let every=data.read_u32_le(at+16)!=0
+		let since=data.read_u64_le(at+24)
+		var floor: u64=0
+		if since==3: floor=4
+		if (floor>since)!=(data.read_u32_le(at+64)!=0): return false
+		var words: FixedArray[u64, 8]=fixed_new()
+		var probes: u64=0
+		let size=rows/64
+		for w in 0..<size:
+			var now: u64=0
+			var before: u64=0
+			var stamps: FixedArray[u64, 64]=fixed_new()
+			for j in 0..<64:
+				let index=w*64+j
+				stamps[j]=1
+				if index==63 or index+1==rows:
+					before=before|(as_u64(1)<<j)
+					stamps[j]=2
+				if index<n:
+					now=now|(as_u64(1)<<j)
+					stamps[j]=3
+			var work: FixedArray[u64, 1]=fixed_new()
+			let word=gs_marked_word(stamps: stamps.as_slice(), now:, before:, start: 2, prior: 1, floor:, since:, every:, edit work: work.as_mut_slice())
+			words[w]=word
+			probes+=work.at(0)
+		for w in 0..<8:
+			if words.at(w)!=data.read_u64_le(at+72+w*8): return false
+		if probes!=data.read_u64_le(at+32): return false
+		let span=gs_marked_span(words.as_slice())
+		if span.first!=data.read_u32_le(at+40) or span.first+span.count!=data.read_u32_le(at+48): return false
+		var order: u64=0
+		var start: u32=0
+		for j in 0..<513:
+			let next=gs_marked_next(edit words: words.as_mut_slice(), start:)
+			if next==GS_NONE: break
+			start=next/64
+			order=(order*%257)+%as_u64(next)+%1
+		if order!=data.read_u64_le(at+56): return false
+	return true

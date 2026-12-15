@@ -17,6 +17,11 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
             "rec:{}:{:?}:sz={}:al={}:{:?}",
             r.name, r.layout_kind, r.size, r.align, r.ownership
         );
+        // @ref LLP 0040.001.000#schema-only-revision — the module header
+        // names the provider. ABI visibility alone grants no K imports.
+        if r.is_pub {
+            out.push_str("  public-record\n");
+        }
         for f in &r.fields {
             let _ = writeln!(out, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
         }

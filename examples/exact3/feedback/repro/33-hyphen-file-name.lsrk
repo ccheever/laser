@@ -1,0 +1,6 @@
+// laser test 33-hyphen-file-name.lsrk -> clang error at `laser_rom_33-hyphen-file-name_ND_WORD`; copied to needle_const.lsrk the test runs and fails 0/1, the constant needle taken as empty.
+const ND_WORD: Slice[u8]=b"range"
+fn nd_const(s: Slice[u8]) -> bool:
+	return s.eq_at(0,ND_WORD)
+pub fn test_nd_const() -> bool:
+	return not nd_const(b"other")

@@ -1,0 +1,128 @@
+// Input is table NUL followed by pairs of NUL-terminated fields.
+// A source pair has a relative path and source. Empty pairs close a
+// crate. @ carries THIR, + a crate directory, * a scanned directory.
+fn lu_uncovered(s: Slice[u8],crates,solvers: Arena[LuText],outside: Arena[LuModule],edit errors: Arena[LuRefusal]) -> bool:
+	facets no_gc, fuel
+	var named: Arena[LuText]=arena_new(0)
+	let limit_i_solvers=solvers.len
+	for i in 0..<limit_i_solvers:
+		if not named.push(solvers[i]): return false
+	let limit_i_outside=outside.len
+	for i in 0..<limit_i_outside:
+		let row=outside[i]
+		if not lu_known(s:,names: named,name: row.file):
+			if not named.push(row.file): return false
+	let start=errors.len
+	let limit_i_crates=crates.len+%named.len
+	for i in 0..<limit_i_crates:
+		var file=lu_empty()
+		if i<crates.len:
+			file=crates[i]
+			if lu_known(s:,names: named,name: file): continue
+		else:
+			file=named[i-%crates.len]
+			if lu_known(s:,names: crates,name: file): continue
+		let e=LuRefusal(file:,item: lu_empty(),observed: 0,listed: 0,reason: 4)
+		var j=errors.len
+		if not errors.push(e): return false
+		while j>start:
+			let prev=errors[j-%1]
+			if lu_compare(s:,a: prev.file,b: file)<0: break
+			errors[j]=prev
+			j=j-%1
+		errors[j]=e
+	return true
+
+fn lu_gate(s: Slice[u8],edit names: Arena[LuText]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		let start=lu_find(s:,start: p,end: s.len,w: b"#[test]\n")
+		if start==s.len: break
+		let a=start+%8
+		p=lu_find(s:,start: a,end: s.len,w: b"#[test]\n")
+		let end=lu_find(s:,start: a,end: p,w: b"\n}\n")
+		if lu_at(s:,p: a,end:,w: b"#[ignore"): continue
+		if lu_find(s:,start: a,end:,w: b"workspace()")==end and lu_find(s:,start: a,end:,w: b"compiled_sites(")==end: continue
+		let f=lu_find(s:,start: a,end:,w: b"fn ")
+		if f==end: continue
+		let stop=lu_until(s:,start: f+%3,end:,c: 40)
+		if not names.push(lu_range(lo: f+%3,hi: stop)): return false
+	return true
+
+@export_abi
+fn lu_gate_count(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var names: Arena[LuText]=arena_new(0)
+	if not lu_utf8(s): return 4294967295
+	if not lu_gate(s:,edit names:): return 4294967295
+	return names.len
+
+fn lu_failed(status: u32) -> LuAuditResult:
+	return LuAuditResult(status:,length: 0,sites: 0,refusals: 0)
+
+@export_abi
+fn lu_audit(s: Slice[u8],mode: u32,edit dst: Slice[u8]) -> LuAuditResult:
+	facets no_gc, fuel
+	if not lu_utf8(s) or mode>3: return lu_failed(1)
+	var files: Arena[LuModule]=arena_new(0)
+	var solvers: Arena[LuText]=arena_new(0)
+	var crates: Arena[LuText]=arena_new(0)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	var counts: Arena[u64]=arena_new(0)
+	var entries: Arena[LuEntry]=arena_new(0)
+	var outside: Arena[LuModule]=arena_new(0)
+	var listed: Arena[LuGroup]=arena_new(0)
+	var observed: Arena[LuGroup]=arena_new(0)
+	var errors: Arena[LuRefusal]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	let end=lu_until(s:,start: 0,end: s.len,c: 0)
+	if end>=s.len: return lu_failed(1)
+	if not lu_table(s:,text: lu_range(lo: 0,hi: end),edit entries:,edit outside:,edit groups: listed,edit counts:): return lu_failed(2)
+	var p=end+%1
+	while p<s.len:
+		let sep=lu_until(s:,start: p,end: s.len,c: 0)
+		if sep>=s.len: return lu_failed(1)
+		let stop=lu_until(s:,start: sep+%1,end: s.len,c: 0)
+		if stop>=s.len: return lu_failed(1)
+		let key=lu_range(lo: p,hi: sep)
+		let value=lu_range(lo: sep+%1,hi: stop)
+		p=stop+%1
+		if lu_eq(s:,t: key,w: b"@"):
+			if not lu_typed(s:,dump: value,edit sites:): return lu_failed(3)
+		else if lu_eq(s:,t: key,w: b"+"):
+			if not crates.push(value): return lu_failed(3)
+		else if lu_eq(s:,t: key,w: b"*"):
+			if not solvers.push(value): return lu_failed(3)
+		else:
+			if not files.push(LuModule(file: key,name: value)): return lu_failed(3)
+	if not files.push(LuModule(file: lu_empty(),name: lu_empty())): return lu_failed(3)
+	if not lu_sources(s:,files:,edit sites:): return lu_failed(3)
+	var kept: Arena[LuAuditSite]=arena_new(0)
+	let limit_i_sites=sites.len
+	for i in 0..<limit_i_sites:
+		let site=sites[i]
+		if mode==2:
+			if not lu_prefix(s:,t: site.file,w: b"layout/unit/examples/"): continue
+		else:
+			var include=false
+			let limit_j_solvers=solvers.len
+			for j in 0..<limit_j_solvers:
+				let dir=solvers[j]
+				let cut=site.file.lo+%(dir.hi-%dir.lo)
+				if cut>=site.file.hi: continue
+				if lu_compare(s:,a: dir,b: lu_range(lo: site.file.lo,hi: cut))==0 and lu_at(s:,p: cut,end: site.file.hi,w: b"/src/"): include=true
+			if not include: continue
+		if not kept.push(site): return lu_failed(3)
+	if not lu_by_item(s:,edit sites: kept,edit groups: observed,edit counts:): return lu_failed(3)
+	if mode!=3:
+		if not lu_verdict(s:,entries:,listed:,observed:,counts:,compiled: mode!=0,own: mode==0,edit errors:): return lu_failed(3)
+	if mode==1 or mode==3:
+		if not lu_uncovered(s:,crates:,solvers:,outside:,edit errors:): return lu_failed(3)
+	if not lu_report_sites(s:,entries:,sites: kept,edit buf:): return lu_failed(3)
+	if not lu_report_errors(s:,errors:,counts:,compiled: mode!=0,edit buf:): return lu_failed(3)
+	if buf.len>dst.len: return lu_failed(4)
+	let limit_i_buf=buf.len
+	for i in 0..<limit_i_buf:
+		dst[i]=buf[i]
+	return LuAuditResult(status: 0,length: buf.len,sites: kept.len,refusals: errors.len)

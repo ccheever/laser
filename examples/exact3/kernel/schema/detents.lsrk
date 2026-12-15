@@ -1,10 +1,3 @@
-record ScHeight:
-	number: f64
-	share: bool
-	fit: bool
-	large: bool
-	parsed: bool
-	valid: bool
 
 fn sc_height(s: Slice[u8]) -> ScHeight:
 	let fit=sc_eq(a:s,b:b"fit-content")
@@ -12,7 +5,7 @@ fn sc_height(s: Slice[u8]) -> ScHeight:
 	if fit or large or sc_eq(a:s,b:b"medium"):
 		return ScHeight(number:50.0,share:true,fit:,large:,parsed:true,valid:true)
 	let share=s.len>0 and s[s.len-1]==37
-	let d=sc_read_decimal(s:s.take(s.len-sc_flag(on:share,mask:1)),single:false)
+	let d=base_read_decimal(s:s.take(s.len-sc_flag(on:share,mask:1)),single:false)
 	let number=f64_from_bits(d.bits)
 	let parsed=d.status==0
 	let finite=(d.bits&0x7ff0000000000000)!=0x7ff0000000000000

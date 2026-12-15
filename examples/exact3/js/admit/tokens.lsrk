@@ -14,13 +14,12 @@ const JA_END: u32=138
 const JA_EOF: u32=139
 const JA_STRIDE: u32=9
 
-record JaToken:
-  k: u32
-  line: u32
-  start: u32
-  end: u32
-  lo: u32
-  hi: u32
+// Keep the original worst-case guarantee for small calls. Longer inputs
+// can retry with more rows only when the lexer actually needs them.
+fn ja_initial_rows(n: u32) -> u32:
+  facets no_gc
+  if n>4096: return 8196
+  return n*2+4
 
 fn ja_at(t: Slice[u32], i: u32) -> JaToken:
   facets no_gc

@@ -14,3 +14,15 @@ for(const name of tests) {
     assert.equal(bytes[addr],1,name);
 }
 console.log(tests.length, "Wasm tests passed");
+// Two Wasm slice descriptors. Point both to disjoint valid memory.
+api.memory.grow(1);
+const u32 = new DataView(api.memory.buffer);
+for (const [descriptor, base] of [[addr,addr+64],[addr+8,addr+20000]]) {
+    u32.setUint32(descriptor,base,true);
+    u32.setUint32(descriptor+4,4097,true);
+}
+u32.setUint32(addr+20000,123,true);
+assert.equal(api.laser_lu_distribute(7,addr,1,addr+8,addr+16),0);
+assert.equal(u32.getUint32(addr+16,true),8);
+assert.equal(u32.getUint32(addr+20000,true),123);
+console.log("Wasm oversize refusal preserved destination");

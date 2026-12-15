@@ -1,0 +1,45 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "setup": [
+    "clang -dumpversion"
+  ],
+  "source_sha256": "1ec06464c120fdcd800ea010223523f57971b3bb2c8ad8e66a2d580e6c72b230",
+  "rung1": [
+    "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
+    "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
+  ],
+  "native64": {
+    "approved": 2,
+    "residual": 0
+  },
+  "rung2": [
+    "cargo run --offline --locked --release -p exact-js-intl-collator --example jc_vectors",
+    "$LASER test $WORK/jc_tests.lsrk --json",
+    "$LASER verify $WORK/jc.lsrk --lean --target=wasm32 --json",
+    "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 -o $WORK/jc.wasm",
+    "node /home/ccheever/k-port/lanes/js-intl-pack-and2/laser/examples/exact3/js/intl-collator/../api/oracle/wasm.js $WORK/jc.wasm",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json"
+  ],
+  "tests": 1,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "vectors_sha256": "aecfd1416be1f914b89c4e45c842df949b7a9596c6277d7f8e04a5a7002a9ae5",
+  "assertions": 12,
+  "rejected": [
+    "blob.len<8\tblob.len<=8",
+    "blob[i]!=JC_MAGIC[i]\tblob[i]==JC_MAGIC[i]"
+  ],
+  "wasm32": {
+    "approved": 2,
+    "residual": 0,
+    "passed": 1
+  }
+}

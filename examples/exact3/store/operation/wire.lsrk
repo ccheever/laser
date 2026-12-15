@@ -39,13 +39,19 @@ fn op_u16(data: Slice[u8], p: u32) -> u32:
 	return as_u32(data[p])|(as_u32(data[p+1])<<8)
 
 fn op_width(tag, n: u32) -> u32:
-	if tag==OP_TAG_FIELD: return 7
-	if tag==OP_TAG_TEXT: return 3+n
-	if tag==OP_TAG_INT: return 9
-	if tag==OP_TAG_KEY: return 6
-	if tag==OP_TAG_SET: return 5+4*n
-	if tag==OP_TAG_PARAM or tag==OP_TAG_BOOL or tag==OP_TAG_COMPARE or tag==OP_TAG_REQUIRE: return 2
-	return 1
+	if tag==OP_TAG_FIELD: return OP_SIZE_FIELD
+	if tag==OP_TAG_TEXT: return OP_SIZE_TEXT+n
+	if tag==OP_TAG_INT: return OP_SIZE_INT
+	if tag==OP_TAG_KEY: return OP_SIZE_KEY
+	if tag==OP_TAG_SET: return OP_SIZE_SET+4*n
+	if tag==OP_TAG_PARAM: return OP_SIZE_PARAM
+	if tag==OP_TAG_BOOL: return OP_SIZE_BOOL
+	if tag==OP_TAG_COMPARE: return OP_SIZE_COMPARE
+	if tag==OP_TAG_REQUIRE: return OP_SIZE_REQUIRE
+	if tag==OP_TAG_AND: return OP_SIZE_AND
+	if tag==OP_TAG_OR: return OP_SIZE_OR
+	if tag==OP_TAG_NOT: return OP_SIZE_NOT
+	return OP_SIZE_BYTES
 
 fn op_instruction(data: Slice[u8], p: u32, edit width: u32) -> u64:
 	facets no_gc, fuel

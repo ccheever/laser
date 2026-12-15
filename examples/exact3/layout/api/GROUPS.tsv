@@ -1,0 +1,13 @@
+group	paths	needs	ready	state
+core	layout/api/src/types.rs,layout/api/src/ratio.rs,layout/api/src/host.rs,layout/api/src/pages.rs,layout/api/src/lib.rs	-	yes	lead
+lengths	layout/api/src/percentage.rs,layout/api/src/calculation.rs,layout/api/src/style/resolve.rs,layout/api/src/style_forms.rs,layout/api/src/positioned.rs	core	yes	open
+text	layout/api/src/shaper.rs,layout/api/src/lines.rs,layout/api/tests/line_records.rs	core	yes	open
+lists	layout/api/src/child_list.rs,layout/api/src/lanes.rs,layout/api/src/space.rs	core	yes	open
+tree	layout/api/src/style.rs,layout/api/src/style/tree.rs,layout/api/src/style/children.rs,layout/api/src/style/admission.rs,layout/api/src/style/order.rs,layout/api/src/style/state.rs,layout/api/src/style/undo.rs,layout/api/src/style/tests.rs,layout/api/src/job_tree.rs	core,lengths	yes	open
+graph	layout/api/src/fragment.rs,layout/api/tests/publication.rs,layout/api/tests/reuse.rs	core,text,lists	yes	open
+scene	layout/api/src/canonical.rs,layout/api/src/canonical_bytes.rs,layout/api/src/receipt.rs,layout/api/src/interim.rs,layout/api/tests/fields.rs,layout/api/tests/receipts.rs,layout/api/tests/interim.rs	core,graph	yes	open
+views	layout/api/src/scroll.rs,layout/api/src/paint.rs,layout/api/src/sticky.rs	core,lengths,graph,tree	yes	open
+leaf	layout/api/src/leaf.rs,layout/api/tests/leaf.rs	core,lengths,tree,graph	yes	open
+observe	layout/api/src/incremental/children.rs,layout/api/src/incremental/observe.rs,layout/api/src/incremental/state.rs,layout/api/src/incremental/state/compare.rs,layout/api/src/incremental/unfinished.rs	core,tree,graph,scene	yes	open
+jobs	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/job/shaping.rs,layout/api/src/retirement.rs,layout/api/tests/support/pair.rs,layout/api/tests/jobs.rs,layout/api/tests/frame_stack.rs	core,graph,scene,tree,text,leaf,observe	yes	open
+txn	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/examples/common/mod.rs,layout/api/examples/no_leaf.rs,layout/api/examples/seeded_leaf_storage.rs,layout/api/examples/with_leaf.rs,layout/api/tests/paid_by_use.rs,layout/api/tests/style_forms.rs	core,jobs,observe,tree,scene,views	yes	open

@@ -1,0 +1,1298 @@
+{
+  "extra-0000-private_inputs_and_fragments": [
+    0,
+    1
+  ],
+  "extra-0001-private_inputs_and_fragments": [
+    1,
+    1
+  ],
+  "extra-0002-private_inputs_and_fragments": [
+    2,
+    1
+  ],
+  "extra-0003-private_inputs_and_fragments": [
+    3,
+    1
+  ],
+  "extra-0004-private_inputs_and_fragments": [
+    4,
+    1
+  ],
+  "extra-0005-private_inputs_and_fragments": [
+    5,
+    1
+  ],
+  "extra-0006-private_inputs_and_fragments": [
+    6,
+    1
+  ],
+  "extra-0007-private_inputs_and_fragments": [
+    7,
+    1
+  ],
+  "extra-0008-private_inputs_and_fragments": [
+    8,
+    1
+  ],
+  "extra-0009-private_inputs_and_fragments": [
+    9,
+    1
+  ],
+  "extra-0010-private_inputs_and_fragments": [
+    10,
+    1
+  ],
+  "extra-0011-private_inputs_and_fragments": [
+    11,
+    1
+  ],
+  "extra-0012-private_inputs_and_fragments": [
+    12,
+    1
+  ],
+  "extra-0013-private_inputs_and_fragments": [
+    13,
+    1
+  ],
+  "extra-0014-private_inputs_and_fragments": [
+    14,
+    1
+  ],
+  "extra-0015-private_inputs_and_fragments": [
+    15,
+    1
+  ],
+  "extra-0016-private_inputs_and_fragments": [
+    16,
+    1
+  ],
+  "extra-0017-private_inputs_and_fragments": [
+    17,
+    1
+  ],
+  "extra-0018-private_inputs_and_fragments": [
+    18,
+    1
+  ],
+  "extra-0019-private_inputs_and_fragments": [
+    19,
+    1
+  ],
+  "extra-0020-private_inputs_and_fragments": [
+    20,
+    2
+  ],
+  "extra-0021-private_inputs_and_fragments": [
+    21,
+    2
+  ],
+  "extra-0022-private_inputs_and_fragments": [
+    22,
+    2
+  ],
+  "extra-0023-private_inputs_and_fragments": [
+    23,
+    2
+  ],
+  "extra-0024-private_inputs_and_fragments": [
+    24,
+    2
+  ],
+  "extra-0025-private_inputs_and_fragments": [
+    25,
+    2
+  ],
+  "extra-0026-private_inputs_and_fragments": [
+    26,
+    2
+  ],
+  "extra-0027-private_inputs_and_fragments": [
+    27,
+    2
+  ],
+  "extra-0028-private_inputs_and_fragments": [
+    28,
+    2
+  ],
+  "extra-0029-private_inputs_and_fragments": [
+    29,
+    2
+  ],
+  "extra-0030-private_inputs_and_fragments": [
+    30,
+    1
+  ],
+  "extra-0031-private_inputs_and_fragments": [
+    31,
+    300
+  ],
+  "extra-0032-private_inputs_and_fragments": [
+    32,
+    1
+  ],
+  "extra-0033-private_inputs_and_fragments": [
+    33,
+    1
+  ],
+  "extra-0034-private_inputs_and_fragments": [
+    34,
+    2
+  ],
+  "extra-0035-private_inputs_and_fragments": [
+    35,
+    1
+  ],
+  "extra-0036-private_inputs_and_fragments": [
+    36,
+    3
+  ],
+  "extra-0037-private_inputs_and_fragments": [
+    37,
+    3
+  ],
+  "extra-0038-private_inputs_and_fragments": [
+    38,
+    3
+  ],
+  "extra-0039-private_inputs_and_fragments": [
+    39,
+    3
+  ],
+  "extra-0040-private_inputs_and_fragments": [
+    40,
+    3
+  ],
+  "extra-0041-private_inputs_and_fragments": [
+    41,
+    3
+  ],
+  "extra-0042-private_inputs_and_fragments": [
+    42,
+    3
+  ],
+  "extra-0043-private_inputs_and_fragments": [
+    43,
+    3
+  ],
+  "extra-0044-private_inputs_and_fragments": [
+    44,
+    3
+  ],
+  "extra-0045-private_inputs_and_fragments": [
+    45,
+    3
+  ],
+  "extra-0046-random_traces": [
+    46,
+    2
+  ],
+  "extra-0047-random_traces": [
+    47,
+    151
+  ],
+  "extra-0048-random_traces": [
+    46,
+    2
+  ],
+  "extra-0049-random_traces": [
+    48,
+    151
+  ],
+  "extra-0050-random_traces": [
+    46,
+    2
+  ],
+  "extra-0051-random_traces": [
+    49,
+    151
+  ],
+  "extra-0052-random_traces": [
+    46,
+    2
+  ],
+  "extra-0053-random_traces": [
+    50,
+    151
+  ],
+  "extra-0054-random_traces": [
+    46,
+    2
+  ],
+  "extra-0055-random_traces": [
+    51,
+    151
+  ],
+  "extra-0056-random_traces": [
+    46,
+    2
+  ],
+  "extra-0057-random_traces": [
+    52,
+    151
+  ],
+  "extra-0058-random_traces": [
+    46,
+    2
+  ],
+  "extra-0059-random_traces": [
+    53,
+    151
+  ],
+  "extra-0060-random_traces": [
+    46,
+    2
+  ],
+  "extra-0061-random_traces": [
+    54,
+    151
+  ],
+  "extra-0062-syntax_boundaries": [
+    55,
+    1
+  ],
+  "extra-0063-syntax_boundaries": [
+    56,
+    1
+  ],
+  "extra-0064-syntax_boundaries": [
+    57,
+    1
+  ],
+  "extra-0065-syntax_boundaries": [
+    58,
+    1
+  ],
+  "extra-0066-syntax_boundaries": [
+    59,
+    1
+  ],
+  "extra-0067-syntax_boundaries": [
+    60,
+    1
+  ],
+  "extra-0068-syntax_boundaries": [
+    61,
+    1
+  ],
+  "extra-0069-syntax_boundaries": [
+    62,
+    1
+  ],
+  "extra-0070-syntax_boundaries": [
+    63,
+    1
+  ],
+  "extra-0071-syntax_boundaries": [
+    64,
+    1
+  ],
+  "extra-0072-syntax_boundaries": [
+    65,
+    1
+  ],
+  "extra-0073-syntax_boundaries": [
+    66,
+    1
+  ],
+  "extra-0074-syntax_boundaries": [
+    67,
+    1
+  ],
+  "extra-0075-syntax_boundaries": [
+    68,
+    1
+  ],
+  "extra-0076-syntax_boundaries": [
+    69,
+    5
+  ],
+  "fixes-0000-axis_and_target_refusals_name_repairs": [
+    20,
+    2
+  ],
+  "fixes-0001-axis_and_target_refusals_name_repairs": [
+    21,
+    2
+  ],
+  "fixes-0002-axis_and_target_refusals_name_repairs": [
+    22,
+    2
+  ],
+  "fixes-0003-axis_and_target_refusals_name_repairs": [
+    23,
+    2
+  ],
+  "fixes-0004-axis_and_target_refusals_name_repairs": [
+    10,
+    1
+  ],
+  "fixes-0005-axis_and_target_refusals_name_repairs": [
+    11,
+    1
+  ],
+  "fixes-0006-axis_and_target_refusals_name_repairs": [
+    16,
+    1
+  ],
+  "fixes-0007-axis_and_target_refusals_name_repairs": [
+    17,
+    1
+  ],
+  "fixes-0008-every_lifecycle_call_refuses_the_past_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0009-every_lifecycle_call_refuses_the_past_before_mutation": [
+    71,
+    7
+  ],
+  "fixes-0010-every_lifecycle_call_refuses_the_past_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0011-every_lifecycle_call_refuses_the_past_before_mutation": [
+    72,
+    7
+  ],
+  "fixes-0012-every_lifecycle_call_refuses_the_past_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0013-every_lifecycle_call_refuses_the_past_before_mutation": [
+    73,
+    7
+  ],
+  "fixes-0014-every_lifecycle_call_refuses_the_past_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0015-every_lifecycle_call_refuses_the_past_before_mutation": [
+    74,
+    7
+  ],
+  "fixes-0016-every_lifecycle_call_refuses_the_past_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0017-gamepad_opt_in_follows_each_players_buttons_and_axes": [
+    75,
+    9
+  ],
+  "fixes-0018-quantization_matches_independent_bits": [
+    16,
+    1
+  ],
+  "fixes-0019-quantization_matches_independent_bits": [
+    17,
+    1
+  ],
+  "fixes-0020-quantization_matches_independent_bits": [
+    15,
+    1
+  ],
+  "fixes-0021-quantization_matches_independent_bits": [
+    14,
+    1
+  ],
+  "fixes-0022-quantization_matches_independent_bits": [
+    76,
+    3
+  ],
+  "fixes-0023-quantization_matches_independent_bits": [
+    77,
+    3
+  ],
+  "fixes-0024-raw_work_is_bounded_by_control_bindings": [
+    78,
+    10
+  ],
+  "fixes-0025-raw_work_is_bounded_by_control_bindings": [
+    79,
+    5
+  ],
+  "fixes-0026-raw_work_is_bounded_by_control_bindings": [
+    80,
+    66
+  ],
+  "fixes-0027-raw_work_is_bounded_by_control_bindings": [
+    81,
+    5
+  ],
+  "fixes-0028-rebind_keeps_unchanged_controls_and_players": [
+    70,
+    2
+  ],
+  "fixes-0029-rebind_keeps_unchanged_controls_and_players": [
+    82,
+    9
+  ],
+  "fixes-0030-rebind_keeps_unchanged_controls_and_players": [
+    70,
+    2
+  ],
+  "fixes-0031-rebind_keeps_unchanged_controls_and_players": [
+    83,
+    2
+  ],
+  "fixes-0032-refused_lifecycle_does_not_move_clock": [
+    70,
+    2
+  ],
+  "fixes-0033-refused_lifecycle_does_not_move_clock": [
+    84,
+    7
+  ],
+  "fixes-0034-seeded_quantization_matches_independent_bits_is_refused": [
+    16,
+    1
+  ],
+  "fixes-0035-seeded_quantization_matches_independent_bits_is_refused": [
+    17,
+    1
+  ],
+  "fixes-0036-seeded_quantization_matches_independent_bits_is_refused": [
+    15,
+    1
+  ],
+  "fixes-0037-seeded_quantization_matches_independent_bits_is_refused": [
+    14,
+    1
+  ],
+  "fixes-0038-seeded_quantization_matches_independent_bits_is_refused": [
+    76,
+    3
+  ],
+  "fixes-0039-seeded_quantization_matches_independent_bits_is_refused": [
+    85,
+    4
+  ],
+  "fixes-0040-seeded_rebind_keeps_unchanged_controls_and_players_is_refused": [
+    70,
+    2
+  ],
+  "fixes-0041-seeded_rebind_keeps_unchanged_controls_and_players_is_refused": [
+    86,
+    8
+  ],
+  "fixes-0042-seeded_rebind_keeps_unchanged_controls_and_players_is_refused": [
+    70,
+    2
+  ],
+  "fixes-0043-seeded_refused_lifecycle_does_not_move_clock_is_refused": [
+    70,
+    2
+  ],
+  "fixes-0044-seeded_refused_lifecycle_does_not_move_clock_is_refused": [
+    87,
+    6
+  ],
+  "fixes-0045-seeded_scan_of_all_bindings_is_refused": [
+    78,
+    10
+  ],
+  "fixes-0046-seeded_scan_of_all_bindings_is_refused": [
+    88,
+    6
+  ],
+  "fixes-0047-seeded_stale_raw_and_loss_refuse_before_mutation_is_refused": [
+    70,
+    2
+  ],
+  "fixes-0048-seeded_stale_raw_and_loss_refuse_before_mutation_is_refused": [
+    89,
+    6
+  ],
+  "fixes-0049-shared_axis_selects_the_remaining_contribution": [
+    90,
+    4
+  ],
+  "fixes-0050-shared_axis_selects_the_remaining_contribution": [
+    91,
+    6
+  ],
+  "fixes-0051-shared_target_tracks_each_control_without_releasing_other_holds": [
+    92,
+    10
+  ],
+  "fixes-0052-shared_target_tracks_each_control_without_releasing_other_holds": [
+    93,
+    19
+  ],
+  "fixes-0053-shared_target_tracks_each_control_without_releasing_other_holds": [
+    94,
+    66
+  ],
+  "fixes-0054-shared_target_tracks_each_control_without_releasing_other_holds": [
+    95,
+    131
+  ],
+  "fixes-0055-stale_raw_and_loss_refuse_before_mutation": [
+    70,
+    2
+  ],
+  "fixes-0056-stale_raw_and_loss_refuse_before_mutation": [
+    96,
+    8
+  ],
+  "input-0000-axes_apply_dead_zone_scale_composite_cancellation_and_quantization": [
+    97,
+    1
+  ],
+  "input-0001-axes_apply_dead_zone_scale_composite_cancellation_and_quantization": [
+    98,
+    2
+  ],
+  "input-0002-axes_apply_dead_zone_scale_composite_cancellation_and_quantization": [
+    99,
+    12
+  ],
+  "input-0003-axes_apply_dead_zone_scale_composite_cancellation_and_quantization": [
+    98,
+    2
+  ],
+  "input-0004-axes_apply_dead_zone_scale_composite_cancellation_and_quantization": [
+    100,
+    4
+  ],
+  "input-0005-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    101,
+    1
+  ],
+  "input-0006-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    102,
+    1
+  ],
+  "input-0007-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    103,
+    1
+  ],
+  "input-0008-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    104,
+    1
+  ],
+  "input-0009-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    105,
+    1
+  ],
+  "input-0010-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    106,
+    1
+  ],
+  "input-0011-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    107,
+    1
+  ],
+  "input-0012-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    108,
+    2
+  ],
+  "input-0013-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    109,
+    2
+  ],
+  "input-0014-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    110,
+    2
+  ],
+  "input-0015-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    111,
+    2
+  ],
+  "input-0016-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    112,
+    2
+  ],
+  "input-0017-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    113,
+    7
+  ],
+  "input-0018-bindings_refuse_unknown_and_ambiguous_round_trip_and_rebind_outside_hash": [
+    114,
+    5
+  ],
+  "input-0019-lost_connection_releases_every_held_action_once": [
+    115,
+    7
+  ],
+  "input-0020-lost_connection_releases_every_held_action_once": [
+    116,
+    9
+  ],
+  "input-0021-nothing_of_a_device_connection_or_binding_is_saved": [
+    117,
+    2
+  ],
+  "input-0022-nothing_of_a_device_connection_or_binding_is_saved": [
+    118,
+    5
+  ],
+  "input-0023-seeded_bindings_accepting_ambiguous_pair_is_refused": [
+    119,
+    1
+  ],
+  "input-0024-seeded_bindings_accepting_ambiguous_pair_is_refused": [
+    120,
+    1
+  ],
+  "input-0025-seeded_bindings_accepting_ambiguous_pair_is_refused": [
+    121,
+    1
+  ],
+  "input-0026-seeded_bindings_accepting_ambiguous_pair_is_refused": [
+    122,
+    1
+  ],
+  "input-0027-seeded_bindings_accepting_ambiguous_pair_is_refused": [
+    123,
+    1
+  ],
+  "input-0028-seeded_bindings_accepting_unknown_control_is_refused": [
+    124,
+    1
+  ],
+  "input-0029-seeded_device_marker_in_emitted_action_is_refused": [
+    117,
+    2
+  ],
+  "input-0030-seeded_device_marker_in_emitted_action_is_refused": [
+    125,
+    6
+  ],
+  "input-0031-seeded_device_resource_in_save_header_is_refused": [
+    117,
+    2
+  ],
+  "input-0032-seeded_device_resource_in_save_header_is_refused": [
+    118,
+    5
+  ],
+  "input-0033-seeded_hub_leaking_press_to_other_player_is_refused": [
+    108,
+    2
+  ],
+  "input-0034-seeded_hub_leaking_press_to_other_player_is_refused": [
+    126,
+    7
+  ],
+  "input-0035-seeded_lost_double_releasing_is_refused": [
+    115,
+    7
+  ],
+  "input-0036-seeded_lost_double_releasing_is_refused": [
+    127,
+    9
+  ],
+  "input-0037-seeded_lost_dropping_releases_is_refused": [
+    115,
+    7
+  ],
+  "input-0038-seeded_lost_dropping_releases_is_refused": [
+    128,
+    9
+  ],
+  "input-0039-seeded_missing_dead_zone_is_refused": [
+    97,
+    1
+  ],
+  "input-0040-seeded_missing_dead_zone_is_refused": [
+    98,
+    2
+  ],
+  "input-0041-seeded_missing_dead_zone_is_refused": [
+    129,
+    5
+  ],
+  "input-0042-seeded_missing_dead_zone_is_refused": [
+    98,
+    2
+  ],
+  "input-0043-seeded_missing_dead_zone_is_refused": [
+    130,
+    4
+  ],
+  "input-0044-seeded_swap_not_releasing_held_is_refused": [
+    108,
+    2
+  ],
+  "input-0045-seeded_swap_not_releasing_held_is_refused": [
+    131,
+    10
+  ],
+  "input-0046-seeded_unquantized_axes_are_refused": [
+    97,
+    1
+  ],
+  "input-0047-seeded_unquantized_axes_are_refused": [
+    98,
+    2
+  ],
+  "input-0048-seeded_unquantized_axes_are_refused": [
+    132,
+    8
+  ],
+  "input-0049-seeded_unquantized_axes_are_refused": [
+    98,
+    2
+  ],
+  "input-0050-seeded_unquantized_axes_are_refused": [
+    133,
+    5
+  ],
+  "input-0051-two_players_receive_only_their_own_actions_and_swap_releases_held": [
+    108,
+    2
+  ],
+  "input-0052-two_players_receive_only_their_own_actions_and_swap_releases_held": [
+    134,
+    15
+  ],
+  "latched-0000-let_go_latches_until_up": [
+    135,
+    2
+  ],
+  "latched-0001-let_go_latches_until_up": [
+    136,
+    16
+  ],
+  "latched-0002-reassign_latches_until_up": [
+    135,
+    2
+  ],
+  "latched-0003-reassign_latches_until_up": [
+    137,
+    16
+  ],
+  "latched-0004-rebind_latches_until_up": [
+    135,
+    2
+  ],
+  "latched-0005-rebind_latches_until_up": [
+    138,
+    16
+  ],
+  "latched-0006-rebind_latches_until_up": [
+    139,
+    2
+  ],
+  "latched-0007-seeded_let_go_drops_latch": [
+    135,
+    2
+  ],
+  "latched-0008-seeded_let_go_drops_latch": [
+    140,
+    8
+  ],
+  "latched-0009-seeded_reassign_drops_latch": [
+    135,
+    2
+  ],
+  "latched-0010-seeded_reassign_drops_latch": [
+    141,
+    8
+  ],
+  "latched-0011-seeded_rebind_drops_latch": [
+    135,
+    2
+  ],
+  "latched-0012-seeded_rebind_drops_latch": [
+    142,
+    8
+  ],
+  "latched-0013-seeded_rebind_drops_latch": [
+    139,
+    2
+  ],
+  "latched-0014-seeded_unknown_key_drops_latch": [
+    135,
+    2
+  ],
+  "latched-0015-seeded_unknown_key_drops_latch": [
+    143,
+    9
+  ],
+  "latched-0016-unknown_key_latches_until_up": [
+    135,
+    2
+  ],
+  "latched-0017-unknown_key_latches_until_up": [
+    144,
+    16
+  ],
+  "refusals-0000-absent_seeded_missing_arguments_are_refused": [
+    145,
+    2
+  ],
+  "refusals-0001-absent_seeded_missing_arguments_are_refused": [
+    146,
+    3
+  ],
+  "refusals-0002-absent_seeded_sentence_is_refused": [
+    145,
+    2
+  ],
+  "refusals-0003-absent_seeded_sentence_is_refused": [
+    146,
+    3
+  ],
+  "refusals-0004-absent_sentence_code_and_arguments": [
+    145,
+    2
+  ],
+  "refusals-0005-absent_sentence_code_and_arguments": [
+    146,
+    3
+  ],
+  "refusals-0006-composite_seeded_missing_arguments_are_refused": [
+    33,
+    1
+  ],
+  "refusals-0007-composite_seeded_sentence_is_refused": [
+    33,
+    1
+  ],
+  "refusals-0008-composite_sentence_code_and_arguments": [
+    33,
+    1
+  ],
+  "refusals-0009-duplicate_seeded_missing_arguments_are_refused": [
+    145,
+    2
+  ],
+  "refusals-0010-duplicate_seeded_missing_arguments_are_refused": [
+    147,
+    3
+  ],
+  "refusals-0011-duplicate_seeded_sentence_is_refused": [
+    145,
+    2
+  ],
+  "refusals-0012-duplicate_seeded_sentence_is_refused": [
+    147,
+    3
+  ],
+  "refusals-0013-duplicate_sentence_code_and_arguments": [
+    145,
+    2
+  ],
+  "refusals-0014-duplicate_sentence_code_and_arguments": [
+    147,
+    3
+  ],
+  "refusals-0015-order_seeded_missing_arguments_are_refused": [
+    145,
+    2
+  ],
+  "refusals-0016-order_seeded_missing_arguments_are_refused": [
+    148,
+    3
+  ],
+  "refusals-0017-order_seeded_sentence_is_refused": [
+    145,
+    2
+  ],
+  "refusals-0018-order_seeded_sentence_is_refused": [
+    148,
+    3
+  ],
+  "refusals-0019-order_sentence_code_and_arguments": [
+    145,
+    2
+  ],
+  "refusals-0020-order_sentence_code_and_arguments": [
+    148,
+    3
+  ],
+  "refusals-0021-overlap_seeded_missing_arguments_are_refused": [
+    32,
+    1
+  ],
+  "refusals-0022-overlap_seeded_sentence_is_refused": [
+    32,
+    1
+  ],
+  "refusals-0023-overlap_sentence_code_and_arguments": [
+    32,
+    1
+  ],
+  "refusals-0024-parse_seeded_missing_arguments_are_refused": [
+    35,
+    1
+  ],
+  "refusals-0025-parse_seeded_sentence_is_refused": [
+    35,
+    1
+  ],
+  "refusals-0026-parse_sentence_code_and_arguments": [
+    35,
+    1
+  ],
+  "refusals-0027-target_seeded_missing_arguments_are_refused": [
+    34,
+    2
+  ],
+  "refusals-0028-target_seeded_sentence_is_refused": [
+    34,
+    2
+  ],
+  "refusals-0029-target_sentence_code_and_arguments": [
+    34,
+    2
+  ],
+  "round2-0000-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    145,
+    2
+  ],
+  "round2-0001-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    149,
+    11
+  ],
+  "round2-0002-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    145,
+    2
+  ],
+  "round2-0003-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    150,
+    11
+  ],
+  "round2-0004-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    145,
+    2
+  ],
+  "round2-0005-lifecycle_ends_the_owned_pointer_without_adopting_competitors": [
+    151,
+    11
+  ],
+  "round2-0006-one_contact_owns_a_view_until_its_end": [
+    145,
+    2
+  ],
+  "round2-0007-one_contact_owns_a_view_until_its_end": [
+    152,
+    11
+  ],
+  "round2-0008-one_contact_owns_a_view_until_its_end": [
+    145,
+    2
+  ],
+  "round2-0009-one_contact_owns_a_view_until_its_end": [
+    153,
+    11
+  ],
+  "round2-0010-one_contact_owns_a_view_until_its_end": [
+    145,
+    2
+  ],
+  "round2-0011-one_contact_owns_a_view_until_its_end": [
+    152,
+    11
+  ],
+  "round2-0012-one_contact_owns_a_view_until_its_end": [
+    145,
+    2
+  ],
+  "round2-0013-one_contact_owns_a_view_until_its_end": [
+    153,
+    11
+  ],
+  "round2-0014-rebind_releases_each_old_kind": [
+    154,
+    2
+  ],
+  "round2-0015-rebind_releases_each_old_kind": [
+    155,
+    8
+  ],
+  "round2-0016-rebind_releases_each_old_kind": [
+    156,
+    2
+  ],
+  "round2-0017-rebind_releases_each_old_kind": [
+    156,
+    2
+  ],
+  "round2-0018-rebind_releases_each_old_kind": [
+    157,
+    8
+  ],
+  "round2-0019-rebind_releases_each_old_kind": [
+    154,
+    2
+  ],
+  "round2-0020-seeded_rebind_kind_is_refused": [
+    154,
+    2
+  ],
+  "round2-0021-seeded_rebind_kind_is_refused": [
+    158,
+    8
+  ],
+  "round2-0022-seeded_rebind_kind_is_refused": [
+    156,
+    2
+  ],
+  "round2-0023-seeded_rebind_kind_is_refused": [
+    156,
+    2
+  ],
+  "round2-0024-seeded_rebind_kind_is_refused": [
+    159,
+    8
+  ],
+  "round2-0025-seeded_rebind_kind_is_refused": [
+    154,
+    2
+  ],
+  "round2-0026-seeded_shared_contact_is_refused": [
+    145,
+    2
+  ],
+  "round2-0027-seeded_shared_contact_is_refused": [
+    160,
+    8
+  ],
+  "round2-0028-seeded_unknown_loss_clock_is_refused": [
+    161,
+    2
+  ],
+  "round2-0029-seeded_unknown_loss_clock_is_refused": [
+    162,
+    8
+  ],
+  "round2-0030-unknown_loss_does_not_move_clock": [
+    161,
+    2
+  ],
+  "round2-0031-unknown_loss_does_not_move_clock": [
+    163,
+    7
+  ],
+  "travel-0000-a_scan_for_each_pulse_exceeds_two_rows": [
+    164,
+    10
+  ],
+  "travel-0001-a_scan_for_each_pulse_exceeds_two_rows": [
+    165,
+    7
+  ],
+  "travel-0002-a_scan_for_each_pulse_exceeds_two_rows": [
+    166,
+    66
+  ],
+  "travel-0003-a_scan_for_each_pulse_exceeds_two_rows": [
+    167,
+    7
+  ],
+  "travel-0004-two_bound_channels_visit_two_rows_at_either_size": [
+    164,
+    10
+  ],
+  "travel-0005-two_bound_channels_visit_two_rows_at_either_size": [
+    168,
+    6
+  ],
+  "travel-0006-two_bound_channels_visit_two_rows_at_either_size": [
+    166,
+    66
+  ],
+  "travel-0007-two_bound_channels_visit_two_rows_at_either_size": [
+    169,
+    6
+  ],
+  "travel-0008-wheel_steps_leave_an_action_held_by_a_button_alone": [
+    170,
+    3
+  ],
+  "travel-0009-wheel_steps_leave_an_action_held_by_a_button_alone": [
+    171,
+    1
+  ],
+  "travel-0010-wheel_steps_leave_an_action_held_by_a_button_alone": [
+    172,
+    6
+  ],
+  "validation-0000-duplicate_keys": [
+    173,
+    2
+  ],
+  "validation-0001-duplicate_keys": [
+    174,
+    6
+  ],
+  "validation-0002-duplicate_trigger": [
+    175,
+    2
+  ],
+  "validation-0003-duplicate_trigger": [
+    176,
+    5
+  ],
+  "validation-0004-duplicate_trigger": [
+    177,
+    2
+  ],
+  "validation-0005-duplicate_trigger": [
+    178,
+    5
+  ],
+  "validation-0006-edges": [
+    179,
+    2
+  ],
+  "validation-0007-edges": [
+    180,
+    2
+  ],
+  "validation-0008-edges": [
+    181,
+    2
+  ],
+  "validation-0009-edges": [
+    182,
+    1
+  ],
+  "validation-0010-edges": [
+    183,
+    1
+  ],
+  "validation-0011-edges": [
+    184,
+    1
+  ],
+  "validation-0012-edges": [
+    185,
+    1
+  ],
+  "validation-0013-edges": [
+    186,
+    1
+  ],
+  "validation-0014-edges": [
+    187,
+    1
+  ],
+  "validation-0015-edges": [
+    188,
+    1
+  ],
+  "validation-0016-edges": [
+    189,
+    1
+  ],
+  "validation-0017-edges": [
+    190,
+    1
+  ],
+  "validation-0018-edges": [
+    191,
+    1
+  ],
+  "validation-0019-edges": [
+    192,
+    1
+  ],
+  "validation-0020-edges": [
+    193,
+    1
+  ],
+  "validation-0021-edges": [
+    194,
+    3
+  ],
+  "validation-0022-held_kind": [
+    195,
+    2
+  ],
+  "validation-0023-held_kind": [
+    196,
+    11
+  ],
+  "validation-0024-held_kind": [
+    197,
+    2
+  ],
+  "validation-0025-held_kind": [
+    145,
+    2
+  ],
+  "validation-0026-held_kind": [
+    197,
+    2
+  ],
+  "validation-0027-held_kind": [
+    198,
+    11
+  ],
+  "validation-0028-held_kind": [
+    195,
+    2
+  ],
+  "validation-0029-held_kind": [
+    145,
+    2
+  ],
+  "validation-0030-orphan_move": [
+    145,
+    2
+  ],
+  "validation-0031-orphan_move": [
+    199,
+    10
+  ],
+  "validation-0032-overflow": [
+    200,
+    2
+  ],
+  "validation-0033-overflow": [
+    201,
+    4
+  ],
+  "validation-0034-overflow": [
+    202,
+    2
+  ],
+  "validation-0035-overflow": [
+    203,
+    4
+  ],
+  "validation-0036-overflow": [
+    204,
+    2
+  ],
+  "validation-0037-overflow": [
+    205,
+    4
+  ],
+  "validation-0038-prompt_tie": [
+    206,
+    2
+  ],
+  "validation-0039-prompt_tie": [
+    207,
+    3
+  ],
+  "validation-0040-right_trigger": [
+    208,
+    2
+  ],
+  "validation-0041-right_trigger": [
+    209,
+    11
+  ],
+  "validation-0042-right_trigger": [
+    145,
+    2
+  ],
+  "validation-0043-unlisted": [
+    161,
+    2
+  ],
+  "validation-0044-unlisted": [
+    210,
+    6
+  ],
+  "validation-0045-unlisted": [
+    211,
+    2
+  ]
+}

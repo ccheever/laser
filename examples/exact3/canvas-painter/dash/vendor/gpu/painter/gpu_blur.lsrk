@@ -1,0 +1,213 @@
+const gp_BLUR_TILE_DIM: u32=128
+const gp_BLUR_MAX_RADIUS: u32=32
+const gp_BLUR_UNIFORM_STRIDE: u32=256
+
+// The normalized result is rounded to f32. Terms below half the smallest
+// subnormal cannot affect either the double precision sum or the result.
+fn gp_exp_neg(x: f64) -> f64:
+	let limit: f64=105.0
+	let ln2: f64=0.6931471805599453
+	if x>=limit: return gp_z
+	let n=f64_to_i32_sat(x/ln2+gp_dhalf)
+	let rem=i32_to_f64(n)*ln2-x
+	var value=gp_d1
+	for k in 0..<16:
+		value=gp_d1+rem*value/u32_to_f64(16-k)
+	return value*f64_from_bits(as_u64(1023-n)<<52)
+
+fn gp_blur_radius(sigma: f32) -> u32:
+	if sigma!=sigma: return 0
+	let x=gp_float(3)*sigma
+	if x<=gp_one: return 1
+	if x>=gp_float(gp_BLUR_MAX_RADIUS): return gp_BLUR_MAX_RADIUS
+	let n=gp_uint(x)
+	if gp_float(n)<x: return n+1
+	return n
+
+@export_abi
+pub fn gp_gaussian_weights(sigma: f32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len!=36: return 4294967295
+	let radius=gp_blur_radius(sigma)
+	var raw: FixedArray[f64,36]=fixed_new()
+	raw[0]=gp_d1
+	let s=f32_to_f64(sigma)
+	let inv=gp_d1/((gp_d1+gp_d1)*s*s)
+	var sum=gp_d1
+	let count=radius+1
+	for k in 1..<count:
+		let kd=u32_to_f64(k)
+		let w=gp_exp_neg(kd*kd*inv)
+		raw[k]=w
+		sum=sum+(gp_d1+gp_d1)*w
+	for i in 0..<36:
+		dst[i]=f32_to_bits(f64_to_f32(raw[i]/sum))
+	return radius
+
+@export_abi
+pub fn gp_uniform(src: Slice[u32],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if src.len!=55 or dst.len!=64: return false
+	for i in 0..<52:
+		dst[i]=src[i]
+	for i in 4..<6:
+		dst[i]=f32_to_bits(gp_one/gp_float(src[i]))
+	for i in 6..<8:
+		dst[i]=f32_to_bits(f64_to_f32(i32_to_f64(as_i32(src[i]))))
+	for i in 8..<12:
+		dst[i]=f32_to_bits(gp_float(src[i]))
+	if src[54]!=0:
+		dst[49]=f32_to_bits(gp_float(src[52]&65535))
+		dst[50]=f32_to_bits(gp_float(src[52]>>16))
+		dst[51]=f32_to_bits(gp_float(src[53]))
+	for i in 52..<64:
+		dst[i]=0
+	return true
+
+fn gp_copy(edit words: Arena[u32],source,x,y,w,h,dx,dy: u32) -> bool:
+	if not words.push(source): return false
+	if not words.push(x): return false
+	if not words.push(y): return false
+	if not words.push(w): return false
+	if not words.push(h): return false
+	if not words.push(dx): return false
+	return words.push(dy)
+
+fn gp_tile(edit words: Arena[u32],stripe,tile: gp_Rect,w,h,r: u32,prev,next,masked: bool,spans: Arena[gp_Span],bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let tx=tile.x
+	let ty=tile.y
+	let tw=tile.width
+	let th=tile.height
+	let xe=stripe.x+stripe.width
+	let ye=stripe.y+stripe.height
+	let column=tx+tw<xe
+	let row=ty+th<ye
+	let left=gp_min(a: tx, b: r)
+	let top=gp_min(a: ty, b: r)
+	let hx=tx-left
+	let hy=ty-top
+	let right=tx+tw+gp_min(a: w-tx-tw, b: r)
+	let bottom=ty+th+gp_min(a: h-ty-th, b: r)
+	let hw=right-hx
+	let hh=bottom-hy
+	let start=words.len
+	if not words.push(tx): return false
+	if not words.push(ty): return false
+	if not words.push(tw): return false
+	if not words.push(th): return false
+	if not words.push(hw): return false
+	if not words.push(hh): return false
+	if not words.push(left): return false
+	if not words.push(top): return false
+	for i in 0..<3:
+		if not words.push(0): return false
+	if not gp_copy(edit words:, source: 0, x: hx, y: hy, w: hw, h: hh, dx: 0, dy: 0): return false
+	if ty>stripe.y and top>0:
+		let a=gp_max(a: hx, b: stripe.x)
+		let b=gp_min(a: right, b: xe)
+		if b>a:
+			if not gp_copy(edit words:, source: 1, x: a-stripe.x, y: 0, w: b-a, h: top, dx: a-hx, dy: 0): return false
+	if tx>stripe.x and left>0:
+		if not gp_copy(edit words:, source: 2, x: 0, y: 0, w: left, h: hh, dx: 0, dy: 0): return false
+	if tx==stripe.x and prev and left>0:
+		let a=gp_max(a: hy, b: stripe.y)
+		let b=gp_min(a: bottom, b: ye)
+		if b>a:
+			if not gp_copy(edit words:, source: 3, x: 0, y: a-stripe.y, w: left, h: b-a, dx: 0, dy: a-hy): return false
+	let saves=words.len
+	words[start+8]=(saves-start-11)/7
+	if column:
+		let n=gp_min(a: r, b: tw)
+		if not gp_copy(edit words:, source: 2, x: left+tw-n, y: 0, w: n, h: hh, dx: 0, dy: 0): return false
+	if not column and next:
+		let n=gp_min(a: r, b: left+tw)
+		let a=gp_max(a: hy, b: stripe.y)
+		var b=ty+th
+		if row: b=gp_max(a: b-r, b: a)
+		if b>a:
+			if not gp_copy(edit words:, source: 3, x: left+tw-n, y: a-hy, w: n, h: b-a, dx: 0, dy: a-stripe.y): return false
+	if row:
+		let n=gp_min(a: r, b: th)
+		if not gp_copy(edit words:, source: 1, x: left, y: top+th-n, w: tw, h: n, dx: tx-stripe.x, dy: 0): return false
+	let mask_at=words.len
+	words[start+9]=(mask_at-saves)/7
+	if masked:
+		var any=false
+		var all=true
+		for j in 0..<th:
+			for i in 0..<tw:
+				let cov=gp_coverage(spans:, data: bytes, x: tx+i, y: ty+j)
+				if cov!=255: all=false
+				if cov!=0: any=true
+				if not words.push(as_u32(cov)): return false
+		var keep=words.len
+		if all: keep=mask_at
+		if not any and not (column or row or next): keep=start
+		while words.len>keep:
+			words.pop()
+		if keep>mask_at: words[start+10]=tw*th
+	return true
+
+fn gp_read_rect(src: Slice[u32],i: u32) -> gp_Rect:
+	return gp_Rect(x: src[i], y: src[i+1], width: src[i+2], height: src[i+3])
+
+@export_abi
+pub fn gp_plan_tiles(src: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if src.len<11: return gp_unavailable
+	let w=src[0]
+	let h=src[1]
+	let sigma=f32_from_bits(src[10])
+	if not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0: return 0
+	let region=gp_intersect(a: gp_read_rect(src:, i: 2), b: gp_Rect(x: 0, y: 0, width: w, height: h))
+	var visible=gp_intersect(a: region, b: gp_read_rect(src:, i: 6))
+	let masked=src.len>11
+	var spans: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if masked:
+		let mask=src.tail(11)
+		if not gp_unpack_mask(src: mask, edit spans:, edit data: bytes): return gp_unavailable
+		if spans.len==0: return 0
+		var x=w
+		var y=h
+		var right: u32=0
+		var bottom: u32=0
+		for i in 0..<spans.len:
+			let s=spans.at(i)
+			x=gp_min(a: x, b: s.x)
+			y=gp_min(a: y, b: s.y)
+			right=gp_max(a: right, b: s.x+s.width)
+			bottom=gp_max(a: bottom, b: s.y+1)
+		visible=gp_intersect(a: visible, b: gp_rect_bounds(x:, y:, right:, bottom:))
+	if visible.width==0 or visible.height==0: return 0
+	let r=gp_blur_radius(sigma)
+	let step=gp_BLUR_TILE_DIM-2*r
+	var words: Arena[u32]=arena_new(0)
+	let xe=visible.x+visible.width
+	let ye=visible.y+visible.height
+	var by=visible.y
+	while by<ye:
+		var bh=ye-by
+		if visible.width>1024: bh=gp_min(a: bh, b: 1152)
+		var sx=visible.x
+		while sx<xe:
+			let sw=gp_min(a: 1024, b: xe-sx)
+			let stripe=gp_Rect(x: sx, y: by, width: sw, height: bh)
+			var ty=by
+			while ty<by+bh:
+				let th=gp_min(a: step, b: by+bh-ty)
+				var tx=sx
+				while tx<sx+sw:
+					let tw=gp_min(a: step, b: sx+sw-tx)
+					let tile=gp_Rect(x: tx, y: ty, width: tw, height: th)
+					if not gp_tile(edit words:, stripe:, tile:, w:, h:, r:, prev: sx>visible.x, next: sx+sw<xe, masked:, spans:, bytes:): return gp_unavailable
+					tx+=tw
+				ty+=th
+			sx+=sw
+		by+=bh
+	let n=words.len
+	if n<=dst.len:
+		for i in 0..<n:
+			dst[i]=words.at(i)
+	return as_u64(n)

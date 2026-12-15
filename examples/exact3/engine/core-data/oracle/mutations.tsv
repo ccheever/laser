@@ -1,0 +1,20 @@
+next<=limit	next<limit
+a.tag<b.tag	a.tag>b.tag
+ended and (landed or n==0)	ended and landed
+nd=repeats-1	nd=repeats
+state.touched+=1	state.touched+=2
+count>=maximum	count>maximum
+pages)<<1	pages)<<0
+if reset: return 0	if reset: return 2
+if reason.len==0:	if reason.len!=0:
+&CD_INF)==CD_INF	&CD_INF)!=CD_INF
+return tag==6 or tag==8	return tag==8
+n>>1)|(n&1)	n>>2)|(n&1)
+>=28.0	>28.0
+b"exactPage"	b"exactMissing"
+if prior.join<next.join	if prior.join>next.join
+(rows[p]&63)!=32	(rows[p]&63)!=33
+z-a)>CD_KEPT_VALIDATOR_BYTES	z-a)>=CD_KEPT_VALIDATOR_BYTES
+b"no-store"	b"no-storex"
+count: u32=11	count: u32=10
+n>s.len-p: return CD_NONE	n>=s.len-p: return CD_NONE

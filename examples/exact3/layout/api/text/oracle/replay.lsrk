@@ -1,0 +1,7 @@
+fn la_text_bounds(x, y, height, used, a, b, w, h: i32) -> bool:
+	let r=LaRange(start: 0, end: 0)
+	let s=LaSpan(start: 0, count: 0)
+	let ext=LaLineSelectionExtension(source: r, advance: 0)
+	let line=LaLineRecord(bytes: r, source: r, origin: LaLayoutPoint(x:, y:), height:, baseline: 0, used:, forced: false, glyphs: s, text_ranges: s, has_selection_extension: false, selection_extension: ext, inline_extent: LaUnitPair(first: 0, second: 0), atomics: s)
+	let v=la_line_record_bounds(line)
+	return v.x==a and v.y==b and v.width==w and v.height==h

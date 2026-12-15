@@ -1,0 +1,151 @@
+"""Write a receipt only after every checked command has succeeded."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from samples import samples
+
+g = Path(__file__).resolve().parents[2]
+
+
+def text(path):
+    return Path(path).read_text().strip()
+
+
+def read(path):
+    return json.loads(text(path))
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def rust(path):
+    matches = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', text(path))
+    assert matches and sum(int(p) for p, _ in matches)
+    return dict(passed=sum(int(p) for p, _ in matches),
+                ignored=sum(int(i) for _, i in matches), failed=0)
+
+
+def lean(path):
+    data = read(path)
+    assert data['ok'] and data['verification_mode'] == 'lean4' and data['lean_certify_ok']
+    approved, total = data['lean_approved_sites'], data['lean_total_sites']
+    assert 0 < approved <= total
+    return dict(approved=approved, total=total, residual=total - approved)
+
+
+def tests(path):
+    matches = re.findall(r'3-arm parity test [^:]+: (\d+)/(\d+) passed', text(path))
+    assert matches and all(a == b and int(a) > 0 for a, b in matches)
+    return sum(int(a) for a, _ in matches)
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+shared = digest(g / 'types.lsrk')
+assert shared in text(g / 'PLAN.md')
+scope = ['game/core/' + p for p in ('src/chance.rs', 'src/save/lz.rs', 'src/world.rs',
+                                    'tests/roll_at.rs')]
+with (g / 'coverage.csv').open() as f:
+    rows = list(csv.DictReader(f))
+assert len(rows) == len(set(r['rust_path'] for r in rows)) == 166
+assert sum(int(r['rust_lines']) for r in rows) == 55081
+for row in rows:
+    for source in row['k_paths'].split():
+        assert (g / source).is_file()
+    if row['rust_path'] in scope:
+        assert int(row['rung']) <= 3
+pinned = g / 'oracle/base/samples.txt'
+assert samples() == pinned.read_text(), 'Rust Garden or compact vectors changed'
+inputs = read('inputs.json')
+replays = read('replays.json')
+assert inputs['unique']['r'] == replays['roll']
+assert inputs['unique']['c'] + inputs['unique']['d'] <= replays['block']
+assert replays['addresses'] == len(text('reference.txt').splitlines())
+assert digest('reference.txt') == digest('native.txt')
+assert f"{replays['roll']} rolls and {replays['block']} blocks" in text('wasm.log')
+assert f"{replays['addresses']} additional" in text('wasm.log')
+mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1])
+assert mutants > 0
+core = rust('exact-game-core.log')
+assert core == rust('harvest.log')
+groups = {}
+for group in text('checks').splitlines():
+    path = g / group / 'evidence.json'
+    if path.is_file():
+        groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
+receipt = {
+    'crate': 'exact-game-core',
+    'group': 'base',
+    'joined': {
+        'sources': read('sources.json'),
+        'source_sha256': digest('joined.lsrk'),
+        'native64': lean('joined-native64.json'),
+        'wasm32': lean('joined-wasm32.json'),
+        'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
+        'group_checks_passed': text('checks').splitlines(),
+        'group_receipts': groups,
+        'native_imports': read('imports.json'),
+    },
+    'exact3_pin': text('exact3-pin'),
+    'compiler_pin': text('compiler-pin'),
+    'host': {'system': platform.system(), 'release': platform.release(),
+             'machine': platform.machine(), 'rust': subprocess.check_output(['rustc', '--version'], text=True, cwd=Path(os.environ['RUST_TREE']) / 'game').strip(),
+             'clang': command('clang', '--version').splitlines()[0],
+             'node': command('node', '--version'), 'bun': command('bun', '--version')},
+    'entry': './check.sh',
+    'shared_sha256': shared,
+    'library_join_sha256': digest('gc.lsrk'),
+    'rungs': {
+        '1': {
+            'commands': [
+                'laser verify gc.lsrk --lean --target={native64,wasm32} --json (one per target)',
+                'laser verify tests.lsrk --lean --target=native64 --json',
+                'laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a',
+                'laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm',
+            ],
+            'native64': lean('native64.json'), 'wasm32': lean('wasm32.json'),
+            'native_tests': lean('tests.json'), 'builds': 2,
+        },
+        '2': {
+            'commands': [
+                'bash oracle/base/harvest.sh $out',
+                'bash oracle/base/record.sh $out',
+                'python3 oracle/base/replay.py (laser test per vector batch, native)',
+                'python3 oracle/base/small.py',
+                'laser test tests.lsrk --target=native64',
+                'python3 oracle/base/mutate.py',
+                './oracle > native.txt && cmp reference.txt native.txt',
+                'node oracle/base/wasm.mjs',
+            ],
+            'harvest_tests': rust('harvest.log'), 'inputs': inputs,
+            'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot'],
+            'replay_tests': tests('replay.log'), 'additional_tests': tests('tests.log'),
+            'vectors': replays, 'vectors_per_arm': sum(replays.values()),
+            'wasm_vectors': sum(replays.values()), 'native_extra_utf8_admissions': 2 * 65536,
+            'mutations_rejected': mutants, 'mutations_survived': 0,
+            'retained_samples_sha256': digest(pinned),
+            'rust_answers_sha256': digest('vectors.bin'),
+            'rust_addresses_sha256': digest('reference.txt'),
+        },
+        '3': {
+            'commands': ['bash oracle/adapter/test.sh $out',
+                         'cargo test --offline --locked -p exact-game-core',
+                         'cargo test --offline --locked -p exact-game-drift'],
+            'core': core, 'dependent': 'exact-game-drift', 'dependent_tests': rust('exact-game-drift.log'),
+            'files': scope, 'partial': {'game/core/src/world.rs': 'roll, roll_n, roll_at, roll_n_at only'},
+        },
+    },
+}
+(g / 'evidence.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+print('Recorded', sum(replays.values()), 'vectors per arm and', mutants, 'rejected mutations')

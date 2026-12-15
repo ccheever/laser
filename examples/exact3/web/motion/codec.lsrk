@@ -1,0 +1,132 @@
+const WM_MAX_F64_IN: u32=64
+const WM_MAX_SAFE_JS_INT: f64=9007199254740991.0
+const WM_INVALID: u64=0xffffffffffffffff
+
+@export_abi
+fn wm_node_from_f64(x: f64) -> u64:
+	if x==0.0: return 0
+	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
+	let bits=f64_to_bits(x)
+	let shift=1075-as_u32(bits>>52)
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let integer=mantissa>>shift
+	if (integer<<shift)!=mantissa: return WM_INVALID
+	return integer
+
+// A u64 above i64::MAX must be rounded only once. Keep the low bit sticky.
+fn wm_unsigned(x: u64) -> f64:
+	if x<=0x7fffffffffffffff: return i64_to_f64(as_i64(x))
+	return 2.0*i64_to_f64(as_i64((x>>1)|(x&1)))
+
+fn wm_number(x: u32) -> u64:
+	return f64_to_bits(u32_to_f64(x))
+
+@export_abi
+fn wm_decode_hit_chain(a: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if a.len>WM_MAX_F64_IN or a.len>dst.len: return false
+	for i in 0..<a.len:
+		if wm_node_from_f64(f64_from_bits(a[i]))==WM_INVALID: return false
+	for j in 0..<a.len:
+		dst[j]=wm_node_from_f64(f64_from_bits(a[j]))
+	return true
+
+@export_abi
+fn wm_property(code: u32) -> u32:
+	if code>4: return 0xffffffff
+	return code
+
+@export_abi
+fn wm_property_code(p: u32) -> f64:
+	if p>4: return -1.0
+	return u32_to_f64(p)
+
+@export_abi
+fn wm_direction(code: u32) -> u32:
+	if code>2: return 0xffffffff
+	return code
+
+@export_abi
+fn wm_phase(code: u32) -> u32:
+	if code>=5: return 0xffffffff
+	return code
+
+@export_abi
+fn wm_event_kind(k: u32) -> f64:
+	return u32_to_f64(k)
+
+@export_abi
+fn wm_haptic_kind(k: u32) -> f64:
+	return u32_to_f64(k&3)
+
+@export_abi
+fn wm_touch_action(bits: u32) -> u32:
+	return bits&63
+
+// Input rows are [variant, program, node, property, kind, flags, six payload
+// words]. Flags bit 0 means a committed target is present. The adapter only
+// projects enum payloads. Keep numeric payload bits intact even for NaNs.
+@export_abi
+fn wm_status(events: Slice[u64]) -> u32:
+	if events.len%12!=0: return 0
+	if events.len==0: return 1
+	let n=events.len/12
+	for i in 0..<n:
+		let at=i*12
+		if events[at]==0 and events[at+4]>=2: return 7
+	return 3
+
+@export_abi
+fn wm_encode(events: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if events.len%12!=0: return 0xffffffff
+	let n=events.len/12
+	var size=0
+	for i in 0..<n:
+		let tag=events[i*12]
+		if tag==0: size+=10
+		else if tag==1: size+=6
+		else if tag==2: size+=3
+		else if tag==3: size+=9
+		else: return 0xffffffff
+	if size>dst.len: return 0xffffffff
+	var j=0
+	for r in 0..<n:
+		let p=r*12
+		let tag=as_u32(events[p])
+		let node=f64_to_bits(wm_unsigned(events[p+2]))
+		let k=as_u32(events[p+4])
+		dst[j]=wm_number(tag+1)
+		if tag<2:
+			dst[j+1]=wm_number(as_u32(events[p+1]))
+			dst[j+2]=node
+			dst[j+3]=f64_to_bits(wm_property_code(as_u32(events[p+3])))
+			if tag==0:
+				dst[j+4]=f64_to_bits(wm_event_kind(k))
+				let present=as_u32(events[p+5]&1)
+				dst[j+5]=wm_number(present)
+				dst[j+6]=0
+				dst[j+7]=0
+				if present!=0:
+					dst[j+6]=events[p+6]
+					dst[j+7]=events[p+7]
+				dst[j+8]=events[p+8]
+				dst[j+9]=events[p+9]
+				j+=10
+			else:
+				dst[j+4]=events[p+6]
+				dst[j+5]=events[p+7]
+				j+=6
+		else if tag==2:
+			dst[j+1]=node
+			dst[j+2]=f64_to_bits(wm_haptic_kind(k))
+			j+=3
+		else:
+			dst[j+1]=node
+			dst[j+2]=wm_number(k+9)
+			var count=0
+			if k==2 or k==3 or k==7: count=2
+			if k==4: count=6
+			for c in 0..<6:
+				dst[j+3+c]=0
+				if c<count: dst[j+3+c]=events[p+6+c]
+			j+=9
+	return j

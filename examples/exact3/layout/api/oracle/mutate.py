@@ -1,25 +1,112 @@
-"""A compiler rejection never counts as a killed behavioral mutation."""
+"""Refuse each executable mutant with a mismatch against a Rust answer."""
 import json
+import os
+import re
 import subprocess
-from run import LASER, OUT, join
+from run import API, LASER, OUT, RUST, build, join, run
 
+# Each source span must occur exactly once. A failed build never counts.
 seeds = [
+    ("node key generation", "as_u64(node.generation)<<32", "as_u64(node.generation)<<31"),
+    ("fragment slot", "return la_u32_page_key_slot(id)", "return la_u32_page_key_slot(0)"),
+    ("plain key", "lo: as_u64(index), hi: 0", "lo: as_u64(index), hi: 1"),
+    ("scene index", "hi: as_u64(key.index)", "hi: 0"),
+    ("hash seed", "LaDefaultHasher(state: 0xcbf29ce484222325)", "LaDefaultHasher(state: 0)"),
+    ("hash order", "(hash^as_u64(bytes[i]))*%0x100000001b3", "(hash*%0x100000001b3)^as_u64(bytes[i])"),
+    ("hash continuation", "var hash=hasher.state", "var hash: u64=0xcbf29ce484222325"),
+    ("hash finish", "return hasher.state", "return 0"),
+    ("mark membership", "nodes[at+1]==word and", "false and"),
+    ("duplicate marks", "return LA_MARK_DUPLICATE", "return LA_MARK_INSERTED"),
+    ("mark split", "marks.count=marks.count+1", "marks.count=marks.count+2"),
+    ("mark clear", "marks.count=0", "marks.count=1"),
+    ("mark empty", "return marks.count==0", "return marks.count!=0"),
+    ("mark length", "return marks.count\n", "return 0\n"),
     ("measurement count", "source.reads+1", "source.reads+2"),
     ("source failure", "failure: source.failure", "failure: LA_LEAF_FAILURE_HAS_CHILDREN"),
-    ("reject negative extent", "size>=0 and limits.min_content>=0", "size>=-1 and limits.min_content>=-1"),
+    ("negative extent", "size>=0 and limits.min_content>=0", "size>=-1 and limits.min_content>=-1"),
+    ("known size", "known.raw!=size", "known.raw==size"),
+    ("finite ratio", "metrics.ratio>0.0", "metrics.ratio>=0.0"),
+    ("fixed metrics", "has_natural_size: true", "has_natural_size: false"),
     ("definite axis", "axis==LA_HOST_AXIS_DEFINITE: return extent", "axis==LA_HOST_AXIS_DEFINITE: return 0"),
+    ("maximum axis", "edge>extent: return extent", "edge>extent: return edge"),
+    ("host offer", "tag: LA_AVAILABLE_DEFINITE, raw: block.extent.first", "tag: LA_AVAILABLE_MIN_CONTENT, raw: block.extent.first"),
+    ("top layer", "style.position!=LA_POSITION_FIXED", "style.position==LA_POSITION_FIXED"),
+    ("padding basis", "length: p.top, basis: w", "length: p.top, basis: h"),
+    ("relative insets", "basis: h, ready:, reply: replies.inset_bottom", "basis: w, ready:, reply: replies.inset_bottom"),
+    ("margin reset", "return la_host_px(0)", "return length"),
+    ("content cap", "edge: inline_edge", "edge: 0"),
+    ("atomic refusal", "if y.request!=0: return y", "if y.request!=0: style.position=pos\n\t\t\tif y.request!=0: return y"),
+    ("diagnostic", "diagnostic: reply.diagnostic", "diagnostic: 0"),
+    ("key tagging", "key.generation|LA_NODE_KEY_ANONYMOUS_TEXT", "key.generation"),
+    ("anonymous detection", "(key.generation&LA_NODE_KEY_ANONYMOUS_TEXT)!=0", "(key.generation&LA_NODE_KEY_ANONYMOUS_TEXT)==0"),
+    ("owner", "key.generation&0x7fffffff", "key.generation"),
+    ("vertical writing", "return mode!=LA_WRITING_MODE_HORIZONTAL_TB", "return false"),
+    ("unsupported writing", "return mode==LA_WRITING_MODE_SIDEWAYS_RL or", "return false or"),
+    ("reversal", "y: not rtl", "y: rtl"),
+    ("last baseline", "last and lines.last.present", "false and lines.last.present"),
+    ("synthesis", "return height/2", "return height"),
+    ("static offer", "return space.size", "return space.low"),
+    ("static offset", "if align==LA_STATIC_ALIGNMENT_FAR: return free", "if align==LA_STATIC_ALIGNMENT_FAR: return 0"),
+    ("safe offset", "if not safe or free>=0", "if not safe or free<0"),
+    ("forwarding", "child_position==LA_POSITION_FIXED", "child_position!=LA_POSITION_FIXED"),
+    ("gutter", "if gutter<=0: return border", "if true: return border"),
+    ("dependency delta", "total.nan_lengths-old.nan_lengths+fresh.nan_lengths", "total.nan_lengths"),
+    ("hint delta", "total.unproven_natural_height-old.unproven_natural_height+fresh.unproven_natural_height", "total.unproven_natural_height"),
+    ("hint equality", "a.intrinsic_depends_on_block==b.intrinsic_depends_on_block", "true"),
+    ("hint default", "unproven_natural_height: 1, intrinsic_depends_on_block: 1", "unproven_natural_height: 0, intrinsic_depends_on_block: 1"),
+    ("basis bit", "hints.node_flags&LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS", "hints.node_flags&LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE"),
+    ("fixed bit", "hints.node_flags&LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE", "hints.node_flags&LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS"),
+    ("column rules", "LA_BREAK_RULES_COLUMN_CONTENT: u32=1", "LA_BREAK_RULES_COLUMN_CONTENT: u32=0"),
+    ("initial credit", "remaining: units, spent: 0", "remaining: units, spent: 1"),
+    ("refusal", "units>budget.remaining", "units>=budget.remaining"),
+    ("saturating spend", "budget.spent=0xffffffff", "budget.spent=spent"),
+    ("preferred order", "result.diagnostic=LU_NAN_INPUT", "result.diagnostic=LU_SATURATED"),
+    ("finite inputs", "w==0x7f800000 or h==0x7f800000", "w==0x7f800000 and h==0x7f800000"),
+    ("nonpositive", "w!=0 and h!=0", "w!=0 or h!=0"),
+    ("transfer axis", "if not to_width", "if to_width"),
+    ("transfer truncation", "let q=(n/d)", "let q=((n/d)+%1)"),
+    ("transfer clamp", "limit=LU_MIN", "limit=LU_MAX"),
 ]
-source = join(["core/tests.lsrk"])
-failed = []
-for i, (name, old, new) in enumerate(seeds):
-    assert source.count(old) == 1, (name, source.count(old))
-    path = OUT / f"seed{i}.lsrk"
-    path.write_text(source.replace(old, new))
-    p = subprocess.run([LASER, "test", path, "--target=native64", "--json"],
-                       text=True, stdout=subprocess.PIPE)
-    report = json.loads(p.stdout)
-    print(name, report["failed"])
-    if p.returncode == 0 or report["failed"] == 0:
-        failed.append(name)
-assert not failed, failed
-print(f"{len(seeds)} mutations detected")
+private = [
+    ("mark reserve", "nodes.len-old<6", "nodes.len-old<7"),
+    ("mark reclamation", "if chunks>8", "if chunks>=8"),
+    ("request order", "ready==0: return 1", "ready==0: return 2"),
+    ("unconstrained host", "let absent=LaOptionalUnit(present: false", "let absent=LaOptionalUnit(present: true"),
+    ("authored bits", "return LaAspectRatio(width:, height:)", "return LaAspectRatio(width: width&0x7fffffff, height:)"),
+    ("local flags", "total.unproven_natural_height=total.", "total.node_flags=fresh.node_flags\n\ttotal.unproven_natural_height=total."),
+]
+
+
+def reader(folder):
+    run("rustc","--edition=2024","-Copt-level=3",f"-Lnative={folder}","-lstatic=layout",
+        API/"oracle/read.rs","-o",folder/"read",cwd=RUST)
+
+
+def mutations(wire):
+    folder=OUT/"mutant"
+    folder.mkdir(exist_ok=True)
+    path=folder/"layout.lsrk"
+    result={}
+    for name,old,new in seeds+private:
+        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk"])
+        assert source.count(old)==1,(name,source.count(old))
+        path.write_text(source.replace(old,new))
+        if (name,old,new) in private:
+            p=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
+            data=json.loads(p.stdout)
+            assert p.returncode and data["failed"]>0,(name,data)
+            result[name]={"failed_private_tests":data["failed"]}
+        else:
+            build(path,"native64",["--static-lib",folder/"liblayout.a"])
+            reader(folder)
+            p=subprocess.run([folder/"read",wire,OUT/"marks.bin"],capture_output=True,text=True)
+            mismatch=re.search(r"failed: case (\d+) input",p.stderr)
+            assert p.returncode and mismatch,(name,p.stderr[:600])
+            result[name]={"first_mark_batch" if "input marks" in p.stderr else "first_mismatch":int(mismatch[1])}
+        print("rejected",name,result[name],flush=True)
+    return result
+
+
+if __name__=="__main__":
+    os.environ["LA_BINDING"]=str(OUT/"layout.rs")
+    mutations(OUT/"cases.bin")

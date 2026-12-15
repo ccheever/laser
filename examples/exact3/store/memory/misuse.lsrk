@@ -1,0 +1,36 @@
+// These failures concern borrowed storage and handles that safe Rust
+// normally prevents a caller from retaining.
+pub fn test_sm_pins_and_stale_leases() -> bool:
+	facets no_gc, fuel
+	var db: FixedArray[u8, 64]=fixed_new()
+	var slots: FixedArray[u64, 5]=fixed_new()
+	var stage: FixedArray[u8, 4]=fixed_new()
+	var reg=sm_registry(edit leases: slots.as_mut_slice())
+	let h=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"x")
+	if h.status!=0: return false
+	let r=SaRange(lo: 0, hi: 0, limit: 1, reverse: false)
+	var c=sm_range(reg:, db: db.as_slice(), edit leases: slots.as_mut_slice(), token: h.token, r:, lo: b"", hi: b"")
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=SA_BUSY: return false
+	let busy=sm_commit(edit reg:, edit db: db.as_mut_slice(), leases: slots.as_slice(), token: h.token, batch: sa_batch(), changes: b"", durability: SA_STRICT, edit stage: stage.as_mut_slice())
+	if busy.status!=SA_BUSY: return false
+	if not sm_end(edit leases: slots.as_mut_slice(), edit c:): return false
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=0: return false
+	let next=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"x")
+	if next.status!=0 or next.epoch!=2: return false
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=SA_BUSY: return false
+	return sm_close(edit leases: slots.as_mut_slice(), token: next.token)==0
+
+pub fn test_sm_failed_admission_rolls_back() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64, 5]=fixed_new()
+	var db: FixedArray[u8, 30]=fixed_new()
+	var reg=sm_registry(edit leases: slots.as_mut_slice())
+	let h=sm_begin(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a")
+	var batch=sa_batch()
+	var changes: FixedArray[u8, 8]=fixed_new()
+	var stage: FixedArray[u8, 8]=fixed_new()
+	if sa_submit(edit batch:, edit data: changes.as_mut_slice(), key: b"k", value: b"v", deleted: false)!=0: return false
+	let full=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", pending: h, decision: SA_COMMIT, batch:, changes: changes.as_slice(), edit stage: stage.as_mut_slice())
+	if full.status!=SA_FULL or reg.used!=0: return false
+	let retry=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a")
+	return retry.status==0 and retry.epoch==1

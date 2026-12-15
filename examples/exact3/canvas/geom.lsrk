@@ -1,0 +1,61 @@
+fn canvas_identity() -> canvas_Matrix:
+	return canvas_Matrix(a: 1.0,b: 0.0,c: 0.0,d: 1.0,e: 0.0,f: 0.0)
+
+fn canvas_matrix_then(t,m: canvas_Matrix) -> canvas_Matrix:
+	return canvas_Matrix(a: t.a*m.a+t.c*m.b,b: t.b*m.a+t.d*m.b,c: t.a*m.c+t.c*m.d,d: t.b*m.c+t.d*m.d,e: t.a*m.e+t.c*m.f+t.e,f: t.b*m.e+t.d*m.f+t.f)
+
+fn canvas_matrix_apply(m: canvas_Matrix,x,y: f64) -> canvas_Point:
+	return canvas_Point(x: m.a*x+m.c*y+m.e,y: m.b*x+m.d*y+m.f)
+
+fn canvas_matrix_det(m: canvas_Matrix) -> f64:
+	return m.a*m.d-m.b*m.c
+
+fn canvas_matrix_invertible(m: canvas_Matrix) -> bool:
+	let d=canvas_matrix_det(m)
+	return d!=0.0 and canvas_finite(d) and canvas_finite(m.a) and canvas_finite(m.b) and canvas_finite(m.c) and canvas_finite(m.d) and canvas_finite(m.e) and canvas_finite(m.f)
+
+fn canvas_matrix_invert(m: canvas_Matrix,edit dst: canvas_Matrix) -> bool:
+	if not canvas_matrix_invertible(m): return false
+	let k=1.0/canvas_matrix_det(m)
+	dst=canvas_Matrix(a: m.d*k,b: -m.b*k,c: -m.c*k,d: m.a*k,e: (m.c*m.f-m.d*m.e)*k,f: (m.b*m.e-m.a*m.f)*k)
+	return true
+
+fn canvas_matrix_read(s: Slice[u8],at: u32) -> canvas_Matrix:
+	return canvas_Matrix(a: canvas_at(s:,at:),b: canvas_at(s:,at: at+8),c: canvas_at(s:,at: at+16),d: canvas_at(s:,at: at+24),e: canvas_at(s:,at: at+32),f: canvas_at(s:,at: at+40))
+
+fn canvas_matrix_operands(m: canvas_Matrix,edit dst: Slice[f64]) -> unit:
+	dst[0]=m.a
+	dst[1]=m.b
+	dst[2]=m.c
+	dst[3]=m.d
+	dst[4]=m.e
+	dst[5]=m.f
+	return
+
+// One ABI for the detached Matrix methods. Failures publish no words.
+@export_abi
+fn canvas_matrix(op: u32,a,b: Slice[f64],edit dst: Slice[f64]) -> u32:
+	if a.len!=6 or dst.len<6: return 0
+	let m=canvas_transform(a)
+	if op==1:
+		if b.len!=6: return 0
+		let _=canvas_matrix_operands(m: canvas_matrix_then(t: m,m: canvas_transform(b)),edit dst:)
+		return 6
+	if op==2:
+		if b.len!=2: return 0
+		let p=canvas_matrix_apply(m:,x: b[0],y: b[1])
+		dst[0]=p.x
+		dst[1]=p.y
+		return 2
+	if op==3:
+		dst[0]=canvas_matrix_det(m)
+		return 1
+	if op==4:
+		if canvas_matrix_invertible(m): return 1
+		return 0
+	if op==5:
+		var inv=canvas_identity()
+		if not canvas_matrix_invert(m:,edit dst: inv): return 0
+		let _=canvas_matrix_operands(m: inv,edit dst:)
+		return 6
+	return 0

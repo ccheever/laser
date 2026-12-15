@@ -1,1 +1,40 @@
-d*17|d*16
+schema|upper=true|upper=false
+schema|b"const SVG_PROP_"|b"const SVG_PROP_B"
+hex|d*17|d*16
+srgb|color_byte(c.alpha*255.0)|color_byte(c.alpha*254.0)
+paint|return svg_kind(7)|return svg_kind(8)
+role|if svg_role(s): return svg_kind(3)|if svg_role(s): return svg_kind(4)
+comma|s[i]==44 and depth==0|s[i]==44 and depth==1
+url|a: t.lo+a+1|a: t.lo+a
+id|return svg_lookup(table: SVG_PROPS,id:)|return SVG_BAD
+tag|text: b"path"|text: b"paths"
+view|j>=2 and n.value<SVG_ZERO|j>=2 and n.value>SVG_ZERO
+map|x=width/v.width|x=height/v.height
+invert|m.d*i,b: -m.b*i|m.d*i,b: m.b*i
+rotate|SVG_RADIANS: f64=0.017453292519943295|SVG_RADIANS: f64=0.017
+scale|k: 3,x: v[0],y: v[0]|k: 3,x: v[0],y: 0.0
+compose|m=svg_mul(a: m,b: t)|m=svg_mul(a: t,b: m)
+css|head: b"scale("|head: b"sCALE("
+points|points[2*n]=f32_to_bits(x.value)|points[2*n]=f32_to_bits(y.value)
+polyline|if i==0: kind=1|if i==0: kind=2
+close|if not c.open: return 0|if not c.open: return 1
+arc|if far and not svg_within|if false and not svg_within
+quad|2.0/3.0*(f32_to_f64(q)-x)|1.0/3.0*(f32_to_f64(q)-x)
+reflect|2.0*f32_to_f64(c)-f32_to_f64(p)|1.0*f32_to_f64(c)-f32_to_f64(p)
+markers|cmds[at+8]=result.segments|cmds[at+8]=0
+whole|s[t.hi-1]!=44|s[t.hi-1]==44
+bounds|height: f64_to_f32(b.bottom-b.top)|height: f64_to_f32(b.bottom+b.top)
+length|length=right[depth*8]+length|length=right[depth*8]-length
+transformed|v.x1=a.x|v.x1=a.y
+capacity|result.full=true|result.full=false
+utf8|if not num_utf8(s): return SVG_BAD|if false: return SVG_BAD
+pack|as_u32(r)<<24|as_u32(r)<<23
+length_unit|return svg_argument(s:,mode: 1)|return svg_argument(s:,mode: 0)
+identity|return m.a==SVG_ONE|return m.a!=SVG_ONE
+affine|m.a*x+m.c*y+m.e|m.a*x+m.c*y-m.e
+style|return svg_lookup(table: SVG_STYLES,id:)|return SVG_BAD
+element|id!=SVG_NODE_Svg and|id==SVG_NODE_Svg and
+skew|svg_tan(f32_to_f64(t.x)*SVG_RADIANS)|svg_tan(f32_to_f64(t.y)*SVG_RADIANS)
+finite|return m.ok and svg_valid(m.a)|return not m.ok and svg_valid(m.a)
+authored|cmds[at]=v|cmds[at]=cmd
+extrema|if disc<0.0: return none|if disc>=0.0: return none

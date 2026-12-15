@@ -2,16 +2,62 @@ import os
 from pathlib import Path
 import subprocess
 
-source = Path('scene.lsrk').read_text()
+from join import src, modules
+pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
+deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
+      "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
 seeds = [
+    ("if not active: return entry","if not active: return 0"),
+    ("comparisons[0]+=1","comparisons[0]+=2"),
+    ("return as_u64(old)<<32","return 0"),
+    ("if visits[i]==visit: return scene_node_key","if visits[i]!=visit: return scene_node_key"),
+    ("if tag==0: width=b.read_u32_le(4)", "if tag!=0: width=b.read_u32_le(4)"),
+    ("dst[j]=metrics[j]", "dst[j]=metrics[0]"),
+    ("if mode!=0: dst[i]=data[7+flavor]", "if mode!=0: dst[i]=data[7]"),
+    ("flavor<3 and feature==2", "flavor<2 and feature==2"),
+    ("return base+i", "return fallback"),
+    ("if paint or clip or rank!=1", "if clip or rank!=1"),
+    ("if k%2!=0: table=table|0x80000000", "if k%2!=0: table=table|0x40000000"),
+    ("if command: id=1", "if command: id=0"),
+    ("if group==2: return scene_trait_match(value:, words: SCENE_CONTENT","if group==2: return scene_trait_match(value:, words: SCENE_CAPS"),
+    ("kind==4 or (kind>=18", "kind==24 or (kind>=18"),
+    ("key=key|(flags&4)", "key=key|0"),
+    ("var branches: u32=0\n\tvar edits: u32=0", "if not exact: return true\n\tvar branches: u32=0\n\tvar edits: u32=0"),
+    ("if data[row+4]!=40: continue", "if false: continue"),
+    ("if not gone or data[at]!=id or data[at+1]==data[row+1]", "if data[at]!=id"),
+    ("count>8 or layers.len", "count>7 or layers.len"),
+    ("if raw[at]>1", "if raw[at]>2"),
+    ("if flags>3: return 16","if flags>4: return 16"),
+    ("if stops>32:", "if stops>33:"),
+    ("if c.encode and (flags&1)!=0:", "if c.encode and (flags&1)==0:"),
+    ("generation>held[old+1]", "generation>=held[old+1]"),
+    ("if steps>=count: return 18", "if steps>=count: return 17"),
+    ("if link.count>1: return 14", "if link.count>1: return 15"),
+    ("if not scene_utf8(text): err=8", "if not scene_utf8(text): err=7"),
+    ("if revision>scene_held_version(rows)", "if revision>=scene_held_version(rows)"),
+    ("field.width=width","field.width=offset"),
+    ("row.align=align","row.align=stride"),
+    ("bytes+=width","bytes=width"),
+    ("role `","Role `"),
+    ('version<1 or version>3','version<1 or version>2'),
+    ('if start>end or end>size:', 'if start>end:'),
+    ('b"invalid base64 padding"', 'b"invalid base64 digit"'),
+    ('dst[p+j]=doc[i+j+2]', 'dst[p+j]=doc[i+j+1]'),
+    ("slots[at]=scene_entry_order(as_u64(i))+1", "slots[at]=scene_entry_order(as_u64(i))+2"),
+    ("if native or as_u32(rows[i+1])!=0", "if as_u32(rows[i+1])!=0"),
+    ("p.pending=tables", "p.pending=0"),
+    ("if not p.taken: return 2","if not p.taken: return 3"),
+    ("i<6 or palette.len==9","i<9 or palette.len==9"),
+    ("if facts.tracked:", "if not facts.tracked:"),
+    ("return role-1", "return role+1"),
     ("fraction < -0.5", "fraction <= -0.5"),
     ("if integral: return x-scene_nearest(x)", "if integral: return x"),
     ("if rebuild:", "if whole:"),
     ("if size: return (scene_pixel(p: origin+local+extent", "if size: return (scene_pixel(p: local+extent"),
-    ("c==237: hi=159", "c==237: hi=191"),
+    ("return base_validate(raw)==as_u64(raw.len)", "return true"),
     ("if same: return 0","if not same: return 0"),
     ("field>=2 and","field>2 and"),
-    ("1024\n", "2048\n"),
+    ("SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES: u64=1024", "SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES: u64=2048"),
     ("dst.len<state.used", "dst.len+1<state.used"),
     ('table>=63', 'table>=62'),
     ('as_u64(generation)<<32', 'as_u64(generation)<<31'),
@@ -19,10 +65,27 @@ seeds = [
     ('order | SCENE_BACK_GUARDED', 'order & SCENE_BACK_GUARDED'),
 ]
 for index, (old, new) in enumerate(seeds):
-    assert old in source
+    module=next(m for m in modules if old in pieces[m])
+    source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
+    group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old=="role `": group="roles"
+    if group:
+        # Keep the actual replay function and corresponding generated test.
+        body=Path("replay.lsrk").read_text()
+        start=body.index("fn scene_replay_"+("decl" if group=="layouts" else group)+"(")
+        end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
+        if end<0: end=body.index("@export_abi",start)
+        test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
+        parts={"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
+        source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
+    if module=="row_pairs" and old.startswith("if data[row+4]"):
+        source=source.replace("at==0 or data[at+4]!=40", "at==0")
+    assert old in source, old
     Path('seed.lsrk').write_text(source.replace(old, new, 1))
     result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     Path(f'seed{index}.log').write_text(result.stdout)
-    assert result.returncode and 'fail test_scene_' in result.stdout.lower(), result.stdout
+    print(module,index,next((line.strip() for line in result.stdout.splitlines() if 'FAIL test_scene_' in line),""),flush=True)
+    assert result.returncode and "arm2=``" not in result.stdout and 'fail test_scene_' in result.stdout.lower(), result.stdout
 print(len(seeds), 'mutations rejected')

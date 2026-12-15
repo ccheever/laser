@@ -1,0 +1,68 @@
+fn seam_test_sent(event,id,data: Slice[u8],present: bool,a,b: u64) -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64,2]=fixed_new()
+	let ok=seam_upload_sent(event:,id:,data:,edit pair: pair.as_mut_slice())
+	return ok==present and (not ok or (pair[0]==a and pair[1]==b))
+
+fn seam_test_protocol(url,s: Slice[u8],a,b,c,count: u32) -> u64:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=a
+	ends[1]=b
+	ends[2]=c
+	return seam_request_socket_check(url:,names: s,ends: ends.as_slice().take(count))
+
+fn seam_test_launch(name,value: Slice[u8],present: bool) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	let start=seam_launch_env_value(name:,disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())
+	if start==0: return not present
+	if start!=1: return false
+	let done=seam_launch_env_value(name:,disabled: false,completed: true,value:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())
+	let cached=seam_launch_env_value(name:,disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())
+	if done!=cached or state[0]!=1: return false
+	if not present: return done==0
+	return done==2 and gr_eq(a: data.as_slice().tail(state[2]).take(state[3]),b: value)
+
+fn seam_test_listen(spec,scope,path,real,expected: Slice[u8],scoped: bool) -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,5]=fixed_new()
+	var done=false
+	for i in 0..<spec.len:
+		let r=seam_listen_admitting(spec:,scope:,path:,scoped:,completed: done,resolved: real,edit cursor: cursor.as_mut_slice())
+		if r==0: return expected.len==0
+		if r==1: return gr_eq(a: scope.tail(cursor[1]).take(cursor[2]),b: expected)
+		done=true
+	return false
+
+fn seam_test_grant(spec,scope,url,expected: Slice[u8],scoped: bool) -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var error: FixedArray[u8,1024]=fixed_new()
+	let v=seam_grants_admitting(spec:,scope:,url:,scoped:,sun_path: 104,edit host: host.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: error.as_mut_slice())
+	return gr_eq(a: scope.tail(as_u32(v>>32)).take(as_u32(v)),b: expected)
+
+fn seam_test_codec(s,expected: Slice[u8],valid: bool) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=seam_encoding_unbase64(s:,edit dst: buf.as_mut_slice())
+	if not valid: return n==-2
+	return n==as_i64(expected.len) and gr_eq(a: buf.as_slice().take(as_u32(n)),b: expected)
+
+fn seam_test_dup(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	return seam_encoding_duplicate(s:,edit a: a.as_mut_slice(),edit b: b.as_mut_slice())
+
+fn seam_test_summary(s: Slice[u8],program: bool,present: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=seam_process_summary(body: s,program:,edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if not present: return n==SEAM_NONE
+	return n==expected.len and gr_eq(a: buf.as_slice().take(n),b: expected)

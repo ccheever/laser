@@ -6,9 +6,7 @@ pub fn tt_bidi_class(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	let leaf=tt_leaf(cp:, size: 4, page: 6, top_bits: 6, middle_bits: 9, top: TT_BIDI_TOP, middle: TT_BIDI_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_BIDI_CHANGES)
-	let tag=tt_packed(data: TT_BIDI_LEAVES, bits: 5, index:)
+	let tag=tt_raw_bidi(cp)
 	return as_u32(TT_BIDI_VALUES[tag])
 
 // Add the signed delta while both code points are scaled by four.
@@ -16,26 +14,34 @@ pub fn tt_bidi_class(cp: u32) -> u32:
 // negative deltas. The pinned table has no mapping to U+0000.
 fn tt_bidi_mapping(cp: u32) -> u32:
 	facets no_gc
-	let leaf=tt_leaf(cp:, size: 4, page: 6, top_bits: 4, middle_bits: 6, top: TT_BIDI_GLYPH_TOP, middle: TT_BIDI_GLYPH_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_BIDI_GLYPH_CHANGES)
-	let tag=tt_packed(data: TT_BIDI_GLYPH_LEAVES, bits: 6, index:)
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_raw_bidi_glyph(cp)
 	if tag==0: return 0
 	let entry=TT_GLYPH_DELTAS.read_u32_le((tag-1)*4)
 	return (cp<<2)+%entry
+
+// Rust checks the mapped scalar only after accepting a bracket kind.
+fn tt_checked_pair(pair: u32) -> u32:
+	facets no_gc
+	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)
+	return pair
+
+fn tt_bracket_pair(pair: u32) -> u32:
+	facets no_gc
+	let kind=pair&3
+	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)
+	return 0
 
 @export_abi
 pub fn tt_bidi_bracket(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	let pair=tt_bidi_mapping(cp)
-	let kind=pair&3
-	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return pair
-	return 0
+	return tt_bracket_pair(tt_bidi_mapping(cp))
 
 @export_abi
 pub fn tt_bidi_mirroring_glyph(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	return tt_bidi_mapping(cp)>>2
+	return tt_checked_pair(tt_bidi_mapping(cp))>>2

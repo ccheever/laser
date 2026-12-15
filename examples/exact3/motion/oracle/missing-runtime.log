@@ -1,0 +1,11 @@
+wasm32 clang failed (exit status: 1):
+<stdin>:3092:22: warning: unused variable 'laser_rom_motion_MOTION_MATH_LIBM_PINNED_VERSION' [-Wunused-const-variable]
+ 3092 | static const uint8_t laser_rom_motion_MOTION_MATH_LIBM_PINNED_VERSION[6] = {48u, 46u, 50u, 46u, 49u, 54u};
+      |                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+wasm-ld: error: /Users/ccheever/k-port/lanes/motion-lead/scratch/--c47d8d.o: undefined symbol: __multi3
+wasm-ld: error: /Users/ccheever/k-port/lanes/motion-lead/scratch/--c47d8d.o: undefined symbol: __multi3
+wasm-ld: error: /Users/ccheever/k-port/lanes/motion-lead/scratch/--c47d8d.o: undefined symbol: __multi3
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+
+

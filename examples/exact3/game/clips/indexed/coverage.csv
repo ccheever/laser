@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/clips/indexed/src/lib.rs,174,src,complete,3,pair.lsrk sample.lsrk blend.lsrk,Checked EXAR loans and allocation-free pose output

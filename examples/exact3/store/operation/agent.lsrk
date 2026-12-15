@@ -1,0 +1,233 @@
+fn op_insert(edit fp: Slice[u64], base, key: u32) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(fp[base])
+	var i=n
+	while i>0:
+		if fp[base+i]==as_u64(key): return
+		if fp[base+i]<as_u64(key): break
+		i-=1
+	var j=n
+	while j>i:
+		fp[base+j+1]=fp[base+j]
+		j-=1
+	fp[base+i+1]=as_u64(key)
+	fp[base]+=1
+
+fn op_domain(edit s: Slice[u32], name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let init=op_init(edit s:)
+	let domain=op_update(edit s:, data: name, start: 0, n: name.len)
+	let end=op_byte(edit s:, v: 0)
+
+fn op_hash_form(edit s: Slice[u32], data: Slice[u8], size: u32) -> unit:
+	facets no_gc, fuel
+	let length=op_number(edit s:, v: as_u64(size), width: 4)
+	let form=op_update(edit s:, data:, start: 0, n: size)
+
+fn op_classify(data: Slice[u8], cache: Slice[u32], edit fp: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<24:
+		fp[i]=0
+	fp[1]=as_u64(data[12])
+	fp[2]=as_u64(data[13+as_u32(data[12])])
+	let n=cache[0]
+	for i in 0..<n:
+		let p=cache[i+1]
+		let tag=as_u32(data[p])
+		if tag==OP_TAG_KEY:
+			fp[3]+=1
+			let read=op_insert(edit fp:, base: 6, key: op_u16(data:, p: p+1))
+		if tag==OP_TAG_SET:
+			fp[0]=1
+			fp[4]+=1
+			fp[5]+=as_u64(data[p+4])
+			let write=op_insert(edit fp:, base: 15, key: op_u16(data:, p: p+1))
+
+pub fn op_footprint(data: Slice[u8], edit fp: Slice[u64], edit digest: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if fp.len<24 or digest.len!=32: return 19
+	var cache: FixedArray[u32,97]=fixed_new()
+	let err=op_decode(data:, edit cache: cache.as_mut_slice())
+	if err!=0: return err
+	let classified=op_classify(data:, cache: cache.as_slice(), edit fp:)
+	var hash: FixedArray[u32,26]=fixed_new()
+	let s=hash.as_mut_slice()
+	let init=op_domain(edit s:, name: b"exact3.op.form.v1")
+	let form=op_hash_form(edit s:, data:, size: data.len)
+	let done=op_final(edit s:, edit dst: digest)
+	return 0
+
+fn op_hash_end(edit s: Slice[u32], data: Slice[u8], ev: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let event=op_byte(edit s:, v: 4)
+	let verdict=op_byte(edit s:, v: as_u32(ev[0]))
+	if ev[0]==2 or ev[0]==5: let code=op_byte(edit s:, v: as_u32(ev[1]))
+	if ev[0]==5: let field=op_number(edit s:, v: ev[2], width: 4)
+	let changes=op_byte(edit s:, v: 5)
+	let count=op_number(edit s:, v: ev[4], width: 4)
+	let groups=as_u32(ev[4])
+	let fields=as_u32(ev[5])
+	for g in 0..<groups:
+		let key=op_hash_key(edit s:, data:, ev:, r: 32+12*as_u32(ev[128+g]))
+		var n: u64=0
+		for i in 0..<fields:
+			if ev[136+4*i]==as_u64(g): n+=1
+		let length=op_number(edit s:, v: n, width: 4)
+		for i in 0..<fields:
+			let p=136+4*i
+			if ev[p]==as_u64(g):
+				let number=op_number(edit s:, v: ev[p+1], width: 4)
+				let value=op_hash_value(edit s:, data:, v: op_value(words: ev, p: p+2))
+
+fn op_allowed(fp, policy: Slice[u64], edit ev: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if policy[6]==0: return true
+	for list in 0..<2:
+		let base=6+9*list
+		let n=as_u32(fp[base])
+		for i in 0..<n:
+			let key=fp[base+1+i]
+			var found=false
+			for j in 7..<policy.len:
+				if policy[j]==key: found=true
+			if not found:
+				ev[10]=4
+				ev[11]=key
+				return false
+	return true
+
+fn op_preview(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hash: FixedArray[u32,26]=fixed_new()
+	let s=hash.as_mut_slice()
+	let observe=policy[0]!=0
+	if observe:
+		if policy[1]==0:
+			let domain=op_domain(edit s:, name: b"exact3.op.receipt.v1")
+		else:
+			let domain=op_domain(edit s:, name: b"exact3.op.receipt.nonce.v1")
+			let nonce=op_number(edit s:, v: policy[2], width: 8)
+		let form=op_hash_form(edit s:, data:, size:)
+		let count=op_number(edit s:, v: as_u64(args.len/2), width: 4)
+	let argc=args.len/2
+	for i in 0..<argc:
+		let v=op_value(words: args, p: 2*i)
+		if not op_valid(data:, v:): return 20
+		if observe: let argument=op_hash_value(edit s:, data:, v:)
+	if requests:
+		if rows.len%2!=0: return 20
+	else:
+		if not op_rows(data:, rows:): return 20
+	let verdict=op_evaluate(data:, cache:, args:, rows:, edit ev:, observe:, requests:, edit s:)
+	if verdict==7:
+		if ev[15]!=0: return ev[15]
+		return 21
+	if observe:
+		let events=op_hash_end(edit s:, data:, ev:)
+		let done=op_final(edit s:, edit dst: receipt)
+	return 0
+
+fn op_decide(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let reset=op_reset(edit ev:)
+	if policy.len<7 or args.len%2!=0: return 20
+	let mode=policy[0]
+	if mode>4 or policy[1]>1 or policy[3]>2 or policy[6]>1: return 20
+	if expected.len!=0 and expected.len!=32: return 20
+	if mode==3 and expected.len!=32: return 20
+	if mode!=0:
+		var fp: FixedArray[u64,24]=fixed_new()
+		let classified=op_classify(data:, cache:, edit fp: fp.as_mut_slice())
+		if mode==2 or mode==4:
+			if not op_allowed(fp: fp.as_slice(), policy:, edit ev:): return 0
+		if mode==4 and fp[0]!=0:
+			if policy[3]==0:
+				ev[10]=1
+				return 0
+			if policy[3]==1 and expected.len==0:
+				ev[10]=2
+				return 0
+		ev[14]=fp[0]
+	let status=op_preview(requests:, data:, size:, cache:, args:, rows:, policy:, edit ev:, edit receipt:)
+	if status!=0: return status
+	if (mode==3 or mode==4) and expected.len==32:
+		for i in 0..<32:
+			if receipt[i]!=expected[i]: ev[10]=3
+	if mode==4 and ev[10]==0:
+		if ev[4]>policy[4]:
+			ev[10]=5
+			ev[11]=policy[4]
+		else:
+			if ev[5]>policy[5]:
+				ev[10]=6
+				ev[11]=policy[5]
+	if ev[10]!=0:
+		ev[4]=0
+		ev[5]=0
+	// Receipt is published only on successful checks.
+	if ev[10]!=0 or mode==0:
+		for i in 0..<32:
+			receipt[i]=0
+	return 0
+
+pub fn op_execute(data: Slice[u8], size: u32, args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if ev.len<452 or receipt.len!=32: return 19
+	let reset=op_reset(edit ev:)
+	for i in 0..<32:
+		receipt[i]=0
+	if size>data.len: return 3
+	var cache: FixedArray[u32,97]=fixed_new()
+	let err=op_decode(data: data.take(size), edit cache: cache.as_mut_slice())
+	if err!=0: return err
+	return op_decide(requests: false, data:, size:, cache: cache.as_slice(), args:, rows:, policy:, expected:, edit ev:, edit receipt:)
+
+// Candidate records are id, byte start, form length, argument start and
+// length, snapshot view start and length. All offsets are u32. Each entry
+// borrows one view of the same immutable snapshot. Stop on a key error.
+pub fn op_probe(data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit ev: Slice[u64], edit entries: Slice[u64], edit receipts: Slice[u8], edit progress: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if progress.len<2 or policy.len<7 or ev.len<452: return 19
+	if policy[0]!=1 and policy[0]!=2: return 20
+	if catalog.len%7!=0: return 20
+	var capacity=entries.len/9
+	if receipts.len/32<capacity: capacity=receipts.len/32
+	progress[0]=0
+	progress[1]=capacity
+	var n=catalog.len/7
+	if n>capacity: n=capacity
+	var digest: FixedArray[u8,32]=fixed_new()
+	for i in 0..<n:
+		let p=i*7
+		for j in 0..<7:
+			if catalog[p+j]>4294967295: return 20
+		let pos=as_u32(catalog[p+1])
+		let a=as_u32(catalog[p+3])
+		let r=as_u32(catalog[p+5])
+		if pos>data.len or a>args.len or r>rows.len: return 20
+		let av=args.tail(a)
+		let rv=rows.tail(r)
+		if catalog[p+4]>as_u64(av.len) or catalog[p+6]>as_u64(rv.len): return 20
+		let status=op_execute(data: data.tail(pos), size: as_u32(catalog[p+2]), args: av.take(as_u32(catalog[p+4])), rows: rv.take(as_u32(catalog[p+6])), policy:, expected: b"", edit ev:, edit receipt: digest.as_mut_slice())
+		if status!=0: return status
+		let x=9*i
+		entries[x]=catalog[p]
+		entries[x+1]=ev[0]
+		entries[x+2]=ev[1]
+		entries[x+3]=ev[2]
+		entries[x+4]=ev[10]
+		entries[x+5]=ev[11]
+		entries[x+6]=0
+		entries[x+7]=ev[4]
+		entries[x+8]=ev[5]
+		if ev[0]<2: entries[x+6]=ev[14]
+		for j in 0..<32:
+			receipts[i*32+j]=0
+			if ev[0]<2: receipts[i*32+j]=digest[j]
+		progress[0]=i+1
+		progress[1]=capacity-i-1
+	return 0

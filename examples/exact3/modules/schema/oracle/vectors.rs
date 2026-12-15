@@ -1,0 +1,430 @@
+use exact_module_schema::*;
+use serde_json::json;
+
+fn vector(job: &str, src: impl AsRef<[u8]>, answer: Result<String, String>) {
+    let (value, ok) = match answer {
+        Ok(v) => (v, true),
+        Err(e) => (e, false),
+    };
+    println!("{}", json!([job, src.as_ref(), ok, value]));
+}
+
+include!("fixtures.inc");
+
+fn main() {
+    android_cases();
+    digest_cases();
+    lookups();
+    spellings();
+    reachability();
+    schema_json();
+    projections();
+    relations();
+    validation();
+    support_cases();
+    harvested_closure_cases();
+    release_cases();
+    let media = sample_media_schema();
+    let pair = two_slice_schema();
+    let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
+    for schema in [&media, &pair] {
+        names.push(&schema.package_id);
+        names.extend(schema.slices.iter().map(|s| s.name.as_str()));
+    }
+    let mut seed = 314159u32;
+    for i in 0..16 {
+        let name: String = (0..i).map(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            char::from((seed >> 25) as u8)
+        }).collect();
+        vector("pascal_slug", &name, Ok(codegen::pascal_slug(&name)));
+    }
+    for name in names {
+        vector("pascal_slug", name, Ok(codegen::pascal_slug(name)));
+    }
+}
+
+#[path = "wire.inc"] mod wire;
+fn android_cases() {
+    use BundleContribution::*;
+    let check = |base: &str, c: &[BundleContribution]| {
+        vector("assemble_android_manifest", wire::manifest(base, c),
+               android::assemble_android_manifest(base, c));
+    };
+    let perm = |name: &str| AndroidPermission { name: name.into() };
+    let frag = |xml: &str| AndroidManifestFragment { path: "broken.xml".into(), xml: xml.into() };
+    let a = "android/AndroidManifest.xml";
+    let receiver = "        <receiver android:name=\"a.B\" android:exported=\"false\" />\n";
+    check(BASE, &[perm("android.permission.INTERNET"), perm("android.permission.POST_NOTIFICATIONS"),
+                  fragment(a, receiver), fragment(a, receiver)]);
+    check(BASE, &[AndroidManifestFragment {path: "x.xml".into(), xml:"<manifest><application/></manifest>".into()}]);
+    check(BASE, &[frag("<manifest><application></manifest>")]);
+    check("<manifest/>", &[]);
+    let r = fragment(a, "        <receiver android:name=\"a.Receiver\" android:exported=\"false\" />\n");
+    let s = fragment(a, "        <service android:name=\"b.Service\" android:exported=\"false\" />\n");
+    check(BASE, &[r.clone(), s, r]);
+    check("<application>", &[]);
+    check(BASE, &[frag(""), frag("<application")]);
+    check(BASE, &[frag("<application")]);
+    check(BASE, &[perm("z"), perm("a"), perm("z"), perm("é"), AppGroup {group_id:"x".into()},
+                  frag("<application>\r\n \u{2003}\n  body\r\nx</application>")]);
+    check(BASE, &[fragment("a", receiver), fragment("b", receiver)]);
+}
+
+fn digest_cases() {
+    use digest::*;
+    let mut inputs = TargetImplInputs {
+        compiler_sdk_tuple: "swift-6.4:ios-26.0:arm64".into(),
+        ..Default::default()
+    };
+    let check = |v: &TargetImplInputs| {
+        vector("target_impl_digest", wire::impl_inputs(v), Ok(target_impl_digest(v)));
+    };
+    check(&TargetImplInputs::default());
+    inputs.impl_files.insert("Audio.swift".into(), b"struct Audio {}".to_vec());
+    inputs.generated_bindings.insert("ExactMedia_audio.swift".into(), b"protocol Slice {}".to_vec());
+    check(&inputs);
+    inputs.generated_bindings.insert("ExactMedia_audio.swift".into(), b"protocol Slice { func f() }".to_vec());
+    check(&inputs);
+    inputs.rust_core_files.insert("β.rs".into(), vec![0,255,1]);
+    inputs.vendor_lockfiles.insert("deps".into(), vec![]);
+    inputs.impl_files.insert("0".into(), vec![0;155]);
+    check(&inputs);
+    for n in [0,1,55,56,63,64,65,130] {
+        let v = vec![0xab; n];
+        vector("sha256_hex", &v, Ok(sha256_hex(&v)));
+    }
+}
+
+#[path = "rows.inc"] mod rows;
+use rows::Loan;
+
+fn lookups() {
+    let mut m=sample_media_schema();
+    let mut extra=m.providers[0].clone();
+    extra.name="another".into();
+    extra.default_for_targets=vec![Target::Linux];
+    m.providers.push(extra);
+    m.slices[0].contributions.push(BundleContribution::AdapterSources {
+        target: Target::Web, paths:vec!["file".into()],
+    });
+    for t in [Target::Ios,Target::Web,Target::Linux,Target::Windows] {
+        vector("target_is_apple",[t as u8],Ok((t.is_apple() as u32).to_string()));
+        vector("module_schema_default_provider", (&m.providers,t).ms_bytes(),
+          m.default_provider(t).map(|p|m.providers.iter().position(|q|std::ptr::eq(p,q)).unwrap().to_string()).ok_or_else(String::new));
+        let slice=&m.slices[0];
+        vector("slice_decl_adapter_sources",(&slice.contributions,t).ms_bytes(),
+          slice.adapter_sources(t).map(|paths|slice.contributions.iter().position(|c|matches!(c,BundleContribution::AdapterSources{paths:p,..} if p.as_slice()==paths)).unwrap().to_string()).ok_or_else(String::new));
+    }
+    for name in ["default","another","unknown"] {
+        vector("module_schema_provider",(&m.providers,name).ms_bytes(),
+           m.provider(name).map(|p|m.providers.iter().position(|q|std::ptr::eq(p,q)).unwrap().to_string()).ok_or_else(String::new));
+    }
+    for name in ["audio","camera","bad"] {
+        vector("module_schema_slice",(&m.slices,name).ms_bytes(),
+           m.slice(name).map(|p|m.slices.iter().position(|q|std::ptr::eq(p,q)).unwrap().to_string()).ok_or_else(String::new));
+    }
+    let mut support=m.providers[0].targets[0].clone();
+    for step in 0..4 {
+        if step==1 {
+            support.predicates.push(SupportPredicate{field:"slice".into(),allowed_values:vec!["audio".into()]});
+            support.refusal_reason=Some("unsupported slice".into());
+        }
+        if step==2 { support.supported=false; }
+        if step==3 { support.refusal_reason=None; }
+        for name in ["audio","camera"] {
+            vector("target_support_refusal_for_slice",(&support,name).ms_bytes(),support.refusal_for_slice(name).ok_or_else(String::new));
+        }
+    }
+}
+
+fn spellings() {
+    for name in ["when","while","class","scanner","one-two","as","abc","","Étoile"] {
+        vector("kotlin_package",name,Ok(local::kotlin_package(name)));
+    }
+    for name in ["local/../scanner","@exact/barcode","local//scanner","local/SCANNER",
+                 "local/a-1","local/a--b","local/phone-kit","local/é","local/x\n\"","local/\u{301}a"] {
+        vector("slug",name,local::slug(name).map(String::from));
+        vector("view_tag",(name,"barcode-scanner").ms_bytes(),Ok(local::view_tag(name,"barcode-scanner")));
+    }
+    for id in ["@exact/","@exact/sample","@exact/tmp/a","@exact/β","local/a"] {
+        vector("package_short_name",id,export::package_short_name(id).map(String::from).ok_or_else(String::new));
+    }
+    let pair=two_slice_schema();
+    let enums: std::collections::BTreeMap<&str,&[String]>=pair.enums.iter()
+        .map(|e|(e.name.as_str(),e.members.as_slice())).collect();
+    let mut types=vec![TypeRef::Unit, TypeRef::Bool, TypeRef::Int {min:None,max:None},
+        TypeRef::Float{min:None,max:None},TypeRef::String{max_bytes:None}, TypeRef::Bytes{max_bytes:None},
+        TypeRef::Handle{handle_kind:"Item".into(),borrowed:false},
+        TypeRef::Named{name:"Shared".into()},TypeRef::Named{name:"Missing".into()}];
+    types.extend(pair.shapes.iter().flat_map(|s|s.fields.iter().map(|f|f.ty.clone())));
+    types.push(TypeRef::Option{inner:Box::new(TypeRef::List{item:Box::new(types[7].clone()),max_len:Some(1)})});
+    for t in types {
+        vector("type_string",(&t,&enums).ms_bytes(),export::type_string(&t,&enums));
+        for opt in [false,true] {
+            vector("swift_type",(&t,opt).ms_bytes(),Ok(codegen::swift_type(&t,opt)));
+        }
+    }
+}
+
+fn reachability() {
+    let check = |schema: &ModuleSchema,slices: &[&str]| {
+        let r=codegen::reachable_types(schema,slices);
+        let mut bits=String::new();
+        for e in &schema.enums { bits.push(if r.enums.iter().any(|x|std::ptr::eq(*x,e)) {'1'} else {'0'}); }
+        for s in &schema.shapes { bits.push(if r.shapes.iter().any(|x|std::ptr::eq(*x,s)) {'1'} else {'0'}); }
+        vector("reachable_types",(schema,slices).ms_bytes(),Ok(bits));
+    };
+    let mut pair=two_slice_schema();
+    for s in [&["left"][..],&["right"],&["right","left"],&[],&["missing"]] {check(&pair,s);}
+    for slice in ["audio","camera"] {check(&sample_media_schema(),&[slice]);}
+    pair.shapes[1].fields[0].ty=TypeRef::Named{name:"LeftResult".into()};
+    check(&pair,&["left"]);
+    pair.shapes.clear();
+    pair.enums.clear();
+    check(&pair,&["left"]);
+}
+
+fn schema_json() {
+    for schema in [sample_media_schema(),two_slice_schema()] {
+        vector("schema_json",schema.ms_bytes(),Ok(serde_json::to_string(&schema).unwrap()));
+    }
+}
+
+fn projections() {
+    let check=|s:&ModuleSchema, provider:&str,slice:&str,t:Target| {
+        vector("target_schema_digest",(s,provider,slice,t).ms_bytes(),digest::target_schema_digest(s,provider,slice,t));
+    };
+    let mut m=sample_media_schema();
+    check(&m,"default","audio",Target::Ios);
+    m.providers[0].targets.iter_mut().find(|t|t.target==Target::Android).unwrap().binding=Some("binding_android_v2".into());
+    m.operations[2].doc="Updated camera photo doc".into();
+    check(&m,"default","audio",Target::Ios);
+    m.operations[0].args[0].ty=TypeRef::Int{min:Some(16_000),max:Some(96_000)};
+    check(&m,"default","audio",Target::Ios);
+    check(&m,"default","camera",Target::Android);
+    check(&m,"default","missing",Target::Ios);
+    check(&m,"bad\"provider","camera",Target::Ios);
+    check(&two_slice_schema(),"default","left",Target::Ios);
+    let mut t=two_slice_schema();
+    t.providers[0].targets=all_targets(&[Target::Ios]);
+    check(&t,"default","right",Target::Ios);
+}
+
+fn fields(values:impl IntoIterator<Item=String>)->String {
+    values.into_iter().map(|s|format!("{:08x}{s}",s.len())).collect()
+}
+
+fn relations() {
+    use PredicateOp::*;
+    use PredicateTerm::*;
+    use std::collections::BTreeMap;
+    let mut pred=ResponsePredicate{name:"duration".into(),operation:"startRecording".into(),
+        lhs:RequestField{field:"sampleRateHz".into()},op:Le,rhs:ReplyField{field:"durationMs".into()},admission:false};
+    let run=|p:&ResponsePredicate,a:serde_json::Value,b:serde_json::Value|{
+        let req=BTreeMap::from([("sampleRateHz".to_owned(),a)]);
+        let result=evaluate_response_predicate(p,&req,&b);
+        vector("evaluate_response_predicate",(p,&req,&b).ms_bytes(),Ok((result as u32).to_string()));
+    };
+    for op in [Eq,Ne,Lt,Le,Gt,Ge] {
+        pred.op=op;
+        for (a,b) in [(json!(0),json!(1)),(json!(2),json!(1)),(json!(1),json!(1.0)),
+                      (json!(u64::MAX),json!(i64::MAX)),(json!(null),json!(null)),
+                      (json!({"a":[-0.0,"a"]}),json!({"a":[0.0,"a"]}))] {
+            run(&pred,a,json!({"durationMs":b}));
+        }
+        run(&pred,json!(0),json!(false));
+    }
+    let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
+    let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
+    check(&protocol);
+    for (a,b) in [(IntLit{value:1},IntLit{value:1}),(BoolLit{value:true},StrLit{value:"s".into()}),
+                  (RequestField{field:"format".into()},ReplyField{field:"takeId".into()}),
+                  (RequestField{field:"x".into()},ReplyField{field:"y".into()})] {
+        pred.lhs=a;
+        pred.rhs=b;
+        run(&pred,json!(1),json!(null));
+        protocol.response_predicates.push(pred.clone());
+    }
+    pred.operation="missing".into();
+    protocol.response_predicates.insert(1,pred);
+    check(&protocol);
+    for name in ["startRecording","setGain","missing"] {
+        let selected=protocol.predicates_for(name);
+        let mask=protocol.response_predicates.iter().map(|p|if selected.iter().any(|x|std::ptr::eq(p,*x)) {'1'} else {'0'}).collect();
+        vector("protocol_schema_predicates_for",(&protocol.response_predicates,name).ms_bytes(),Ok(mask));
+    }
+}
+
+fn validation() {
+    let check=|m:&ModuleSchema|vector("module_schema_validate",m.ms_bytes(),
+        Ok(fields(m.validate().err().unwrap_or_default().into_iter().flat_map(|e|[e.code.to_string(),e.path,e.message,e.fix]))));
+    let mut m=sample_media_schema();
+    check(&m);
+    check(&two_slice_schema());
+    m.operations[2].sync_from_owner=true;
+    check(&m);
+    m=sample_media_schema();
+    m.operations[0].callbacks[0].allowed_reentrant_ops.push("takePhoto".into());
+    check(&m);
+    m=sample_media_schema();
+    m.providers[0].targets[0].binding=None;
+    check(&m);
+    m.package_id="bad!!".into();
+    m.operations[0].args[0].ty=TypeRef::Option{inner:Box::new(TypeRef::Named{name:"NotThere".into()})};
+    m.operations[0].result=TypeRef::Int{min:Some(2),max:Some(-1)};
+    m.operations[0].callbacks[0].budget_ms=0;
+    m.operations[0].callbacks[0].allowed_reentrant_ops.push("missing".into());
+    m.operations[0].coordinators.push("missing".into());
+    m.operations[2].result=TypeRef::Float{min:Some(f64::NAN),max:None};
+    m.operations[1].result=TypeRef::Float{min:Some(1.0),max:Some(-2.0)};
+    m.operations.push(m.operations[1].clone());
+    m.enums.push(EnumDecl{name:"bad.".into(),members:vec![],doc:String::new()});
+    m.enums.push(EnumDecl{name:"Bad".into(),members:vec!["1".into(),"1".into()],doc:String::new()});
+    m.shapes.push(m.shapes[0].clone());
+    m.slices.push(m.slices[0].clone());
+    m.providers[0].targets.pop();
+    let repeated=m.providers[0].targets[0].clone(); m.providers[0].targets.push(repeated);
+    m.providers.push(m.providers[0].clone());
+    for v in &mut m.streams {v.contract=StreamContract::Lossless{capacity:0};}
+    check(&m);
+    m.slices.clear();
+    m.providers.clear();
+    check(&m);
+    let mut m=sample_media_schema();
+    for op in &m.operations {
+        vector("effective_resources",(&m.package_id,op).ms_bytes(),Ok(fields(effective_resources(&m,op).into_iter().flat_map(|r|[r.package_id,r.resource_name]))));
+    }
+    m.operations[0].coordinators=vec!["b".into(),"b".into(),"a".into()];
+    m.operations[0].resources=vec![ResourceKey::new("zz","1"),ResourceKey::new(format!("coordinator:{}",m.package_id),"b"),ResourceKey::new("coordinator","1")];
+    let op=&m.operations[0];
+    vector("effective_resources",(&m.package_id,op).ms_bytes(),Ok(fields(effective_resources(&m,op).into_iter().flat_map(|r|[r.package_id,r.resource_name]))));
+}
+
+fn support_cases() {
+    use support::{HostSupportTable,DeclaredSupportStatus::*};
+    use std::collections::BTreeMap;
+    let check=|schemas:&[&ModuleSchema]| {
+        let t=HostSupportTable::generate(schemas);
+        let expected=t.as_ref().map(|t| {
+            let mut v=vec![];
+            for r in &t.rows {
+                v.extend([r.package_id.clone(),r.provider.clone(),r.slice.clone(),(r.target as u32).to_string()]);
+                match &r.status {
+                    Supported{binding}=>v.extend(["0".into(),binding.clone()]),
+                    DeclaredRefusal{reason}=>v.extend(["1".into(),reason.clone()])
+                }
+                v.push((r.min_os.is_some() as u32).to_string());
+                v.extend(r.min_os.iter().cloned());
+                for p in &r.predicates {
+                    v.extend(["1".into(),p.field.clone(),p.allowed_values.len().to_string()]);
+                    v.extend(p.allowed_values.iter().cloned());
+                }
+                v.extend(["0".into(),(r.receipt_class as u32).to_string(),r.target_schema_digest.clone()]);
+            }
+            fields(v)
+        }).map_err(|es|fields(es.iter().flat_map(|e|[e.code.into(),e.path.clone(),e.message.clone(),e.fix.clone()])));
+        vector("host_support_table_generate",schemas.ms_bytes(),expected);
+        t
+    };
+    let mut m=sample_media_schema();
+    let _=check(&[]).unwrap();
+    let _=check(&[&m]).unwrap();
+    let ts=&mut m.providers[0].targets[0];
+    ts.refusal_reason=Some("audio only".into());
+    ts.predicates=vec![SupportPredicate{field:"slice".into(),allowed_values:vec!["audio".into()]},
+                       SupportPredicate{field:"mode".into(),allowed_values:vec!["pcm".into(),"aac".into()]}];
+    m.providers[0].targets.reverse();
+    let t=check(&[&m,&sample_maps_schema()]).unwrap();
+    for (slice,target) in [("audio",Target::Ios),("camera",Target::Ios),("audio",Target::Linux),("absent",Target::Web)] {
+        let key=("@exact/media","default",slice,target);
+        let found=t.lookup(key.0,key.1,key.2,key.3);
+        vector("host_support_table_lookup",(&t.rows,key).ms_bytes(),
+            found.map(|r|t.rows.iter().position(|x|std::ptr::eq(x,r)).unwrap().to_string()).ok_or(String::new()));
+        for mode in [None,Some("pcm"),Some("ogg\n\"")] {
+            let opts:BTreeMap<String,String>=mode.map(|x|("mode".into(),x.into())).into_iter().collect();
+            vector("host_support_table_evaluate_declared_support",(&t.rows,key,&opts).ms_bytes(),
+               t.evaluate_declared_support(key.0,key.1,key.2,key.3,&opts).map(|_|String::new()));
+        }
+    }
+    m.slices.clear();
+    check(&[&m,&m]).unwrap_err();
+}
+
+use std::collections::{BTreeSet,BTreeMap};
+use closure::{AppModulePlan,ArtifactKind,ArtifactPlan,ArtifactSurfaceSet,EmbedMode,OfflinePreflightInputs,
+              SymbolRef,ResolvedClosure,MAX_SIGNED_HEAD_BYTES};
+
+fn solve_closure(schemas:&[&ModuleSchema],plan:&AppModulePlan)->Result<ResolvedClosure,Vec<closure::ClosureError>> {
+    closure::solve_closure(schemas,plan)
+}
+
+fn check_ota_containment(base:&[ArtifactSurfaceSet],candidate:&[ArtifactSurfaceSet])->Result<(),Vec<closure::ContainmentViolation>> {
+    let answer=closure::check_ota_containment(base,candidate);
+    let expected=answer.as_ref().map(|_|String::new()).map_err(|es|fields(es.iter().flat_map(|e|
+          [(e.artifact_kind as u32).to_string(),e.artifact_id.clone(),e.reason.clone(),e.fix.clone()])));
+    vector("check_ota_containment",(base,candidate).ms_bytes(),expected);
+    answer
+}
+
+fn preflight_offline(c:&ResolvedClosure,input:&OfflinePreflightInputs)->Result<(),Vec<closure::PreflightError>> {
+    let answer=closure::preflight_offline(c,input);
+    let expected=answer.as_ref().map(|_|String::new()).map_err(|es|fields(es.iter().flat_map(|e|
+         [e.code.into(),e.message.clone(),e.fix.clone()])));
+    vector("preflight_offline",(&c.contributions,&c.embed.merged_privacy_entries,&c.artifact_surfaces,input).ms_bytes(),expected);
+    answer
+}
+
+fn release_cases() {
+    use local::Release;
+    use closure::SurfaceEntry;
+    let mut c=solve_closure(&[],&AppModulePlan{app_id:"demo".into(),target:Target::Ios,profile:DistributionProfile::Direct,
+        embed_mode:EmbedMode::Standalone,selected_providers:Default::default(),config_values:Default::default(),
+        acknowledged_privileged:Default::default(),artifacts:vec![]}).unwrap();
+    c.contributions.insert(BundleContribution::Entitlement{key:"key\"".into(),value:"true".into(),privileged:true});
+    c.embed.merged_privacy_entries.insert(("call".into(),vec!["test".into()]));
+    for target in Target::ALL {
+        let i=OfflinePreflightInputs{target,cert_valid:false,cert_expired:false,cert_revoked_cached:true,
+            provisioning_entitlements:Default::default(),has_app_icon:false,has_arm64_required_device_cap:false,
+            has_privacy_manifest:false,has_gradle_lockfile:false,signed_head_bytes:usize::MAX};
+        let _=preflight_offline(&c,&i);
+    }
+    let entry=SurfaceEntry{package_id:"local/mod".into(),provider:"default".into(),slice:"core".into(),symbol_kind:"view".into(),
+        view_commands:vec!["draw".into()],symbol_name:"test".into(),target_schema_digest:"0".into()};
+    let surface=ArtifactSurfaceSet{artifact_kind:ArtifactKind::MainExecutable,artifact_id:"app".into(),
+        entries:BTreeSet::from([entry.clone()]),surface_digest:"digest".into()};
+    let base=Release{target:Target::Ios,surface,grants:Default::default(),
+        implementations:BTreeMap::from([("local/mod".into(),"aa".into())]),swift_pins:Default::default(),protocol_routes:Default::default()};
+    let check=|a:&Release,b:&Release| vector("release_check",(a,b).ms_bytes(),a.check(b).map(|_|String::new()));
+    check(&base,&base);
+    let mut m=base.clone();
+    m.target=Target::Web;
+    check(&base,&m);
+    check(&m,&base);
+    m=base.clone();
+    m.surface.artifact_kind=ArtifactKind::Extension;
+    check(&base,&m);
+    let _=check_ota_containment(&[base.surface.clone()],&[m.surface.clone()]);
+    m=base.clone();
+    m.surface.entries.clear();
+    let _=check_ota_containment(&[base.surface.clone(),m.surface.clone()],&[base.surface.clone()]);
+    check(&base,&m);
+    let mut altered=entry.clone();
+    altered.view_commands.clear();
+    m.surface.entries.insert(altered);
+    check(&base,&m);
+    m=base.clone();
+    m.implementations.clear();
+    check(&base,&m);
+    m.implementations.insert("local/mod".into(),"bb".into());
+    check(&base,&m);
+    m.swift_pins.insert("lib".into(),"2".into());
+    check(&base,&m);
+    m.protocol_routes.insert("demo".into(),"/url/%s".into());
+    check(&base,&m);
+    for g in [GrantSpec::Capability{name:"test".into()},GrantSpec::PathPrefix{capability:"read".into(),arg:"path".into()},
+              GrantSpec::UrlOrigin{capability:"url".into(),arg:"url".into()}] {
+        m.grants=BTreeSet::from([g]);
+        check(&base,&m);
+    }
+}

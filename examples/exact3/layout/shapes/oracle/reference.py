@@ -1,12 +1,12 @@
 """Build unchanged crate copies with just their locked dependency closure."""
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
-lane = Path(os.environ["LANE_ROOT"])
-src = lane / "rust"
-dst = lane / "scratch/reference"
+src = Path(os.environ["RUST_TREE"])
+dst = Path(os.environ["TMPDIR"]) / "reference"
 dst.mkdir(exist_ok=True)
 for name in ("shapes", "unit"):
     target = dst / "layout" / name
@@ -25,17 +25,16 @@ keep = [p for p in parts[1:] if p.split('"')[1] in ("exact-layout-shapes", "exac
 assert len(keep) == 3
 (dst / "Cargo.lock").write_text("[[package]]".join([parts[0]] + keep))
 for command in ["test", "build"]:
-    subprocess.run(["cargo", command, "--offline", "--locked", "--release",
-                    "-p", "exact-layout-shapes", "-p", "exact-layout-unit"] if command == "build"
-                   else ["cargo", command, "--offline", "--locked", "--release",
-                         "-p", "exact-layout-shapes"], cwd=dst, check=True)
+    args = ["cargo", command, "--offline", "--locked", "--release", "-p", "exact-layout-shapes"]
+    if command == "build":
+        args.extend(["-p", "exact-layout-unit"])
+    subprocess.run(args, cwd=dst, check=True)
 
 # Replay every call from the original assertions with both implementations.
-import re
 tests = (src / "layout/shapes/tests/exclusions.rs").read_text()
 names = re.findall(r"#\[test\]\nfn (\w+)\(", tests)
 assert len(names) == 7
 (dst.parent / "fixtures.rs").write_text(
     tests.replace("#[test]", "") + "\npub fn run() {\n"
-    + "".join(f"    {name}();\n" for name in names) + "}\n"
+    + "".join(f'    super::fixture("{name}", {name});\n'  for name in names) + "}\n"
 )
