@@ -3,6 +3,10 @@ from pathlib import Path
 w=Path(os.environ['TMPDIR'])
 src=(w/'tests.lsrk').read_text()
 faults=[
+    ('order','if status!=0: return status\n\t\tlet e=cam_extents','if status==255: return status\n\t\tlet e=cam_extents'),
+    ('forward','if op==1: return 0\n\treturn cam_validate(shot.lens)','if op==1: return cam_validate(shot.lens)\n\treturn cam_validate(shot.lens)'),
+    ('inactive','var prior=s.last','var prior=s.first'),
+    ('saturation','if s.elapsed!=0xffffffff: s.elapsed=s.elapsed+1','s.elapsed=s.elapsed+%1'),
     ('state','if status>=100:', 'if status>400:'),
     ('refusal','fields[1]=209','fields[1]=109'),
     ('reply','w[198]=cam_bit(s.reply.cut)','w[198]=cam_bit(s.reply.moving)'),

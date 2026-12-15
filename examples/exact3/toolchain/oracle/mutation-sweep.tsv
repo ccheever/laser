@@ -1,67 +1,67 @@
 file	line	class	was	became	result	seconds	source
-payload/words.lsrk	3	1	le	false	refused	2	if le: return b.read_u32_le(at)
+payload/words.lsrk	3	1	le	false	refused	3	if le: return b.read_u32_le(at)
 payload/words.lsrk	3	1	le	true	refused	3	if le: return b.read_u32_le(at)
 payload/words.lsrk	13	1	and	or	refused	3	return s.len>=t.len and s.eq_at(0,t)
 payload/words.lsrk	13	1	>=	>	refused	3	return s.len>=t.len and s.eq_at(0,t)
-payload/words.lsrk	18	1	le	false	refused	2	if le: return a|(c<<32)
-payload/words.lsrk	22	1	and	or	refused	2	return offset<=limit and size<=limit-offset
+payload/words.lsrk	18	1	le	false	refused	3	if le: return a|(c<<32)
+payload/words.lsrk	22	1	and	or	refused	3	return offset<=limit and size<=limit-offset
 payload/macho.lsrk	19	1	false	true	refused	3	var found=false
 payload/macho.lsrk	25	1	==	!=	refused	3	if cmd==0x24: return 7
 payload/macho.lsrk	31	1	==	!=	refused	3	if kind==9:
 payload/macho.lsrk	34	1	!=	==	refused	3	if platform!=2: return 10
 payload/macho.lsrk	37	1	not found	false	refused	3	if not found: return 12
 payload/macho.lsrk	37	1	not	(removed)	refused	3	if not found: return 12
-payload/apple.lsrk	33	1	"xtc_same(s: name, t: b""/"") or xtc_same(s: name, t: b""/SYM64/"")"	true	refused	3	"if xtc_same(s: name, t: b""/"") or xtc_same(s: name, t: b""/SYM64/""): return true"
-payload/apple.lsrk	51	1	!=	==	refused	4	if base_validate(field)!=10: return 21
-payload/apple.lsrk	54	1	base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0	true	refused	2	if base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0:
-payload/apple.lsrk	78	1	b[pos]!=10	true	refused	2	if b[pos]!=10: return 27
+payload/apple.lsrk	33	1	xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/")	true	refused	3	if xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/"): return true
+payload/apple.lsrk	51	1	!=	==	refused	3	if base_validate(field)!=10: return 21
+payload/apple.lsrk	54	1	base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0	true	refused	3	if base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0:
+payload/apple.lsrk	78	1	b[pos]!=10	true	refused	3	if b[pos]!=10: return 27
 payload/apple.lsrk	92	1	not	(removed)	refused	3	if not xtc_fat_magic(magic): return xtc_thin(b:, kind:, edit detail:)
-payload/apple.lsrk	126	1	!=	==	refused	2	if problem!=0: return problem
+payload/apple.lsrk	126	1	!=	==	refused	3	if problem!=0: return problem
 payload/pe.lsrk	6	1	<	<=	SURVIVED	3	if b.len<64: return 31
-payload/pe.lsrk	18	1	>	>=	refused	2	if n<112 or n>pe.len-24: return 34
+payload/pe.lsrk	18	1	>	>=	refused	3	if n<112 or n>pe.len-24: return 34
 payload/pe.lsrk	21	1	>	>=	refused	3	if header.read_u32_le(108)>(n-112)/8: return 35
 payload/pe.lsrk	30	1	>	>=	refused	3	if size!=0 and (start==0 or start>b.len or size>b.len-start): return 37
 payload/pe.lsrk	30	1	>	>=	SURVIVED	3	if size!=0 and (start==0 or start>b.len or size>b.len-start): return 37
 payload/pe.lsrk	30	1	size!=0 and (start==0 or start>b.len or size>b.len-start)	true	refused	3	if size!=0 and (start==0 or start>b.len or size>b.len-start): return 37
-payload/elf.lsrk	62	1	tag==0	true	refused	2	if tag==0: break
+payload/elf.lsrk	62	1	tag==0	true	refused	3	if tag==0: break
 payload/elf.lsrk	73	1	base_validate(s)!=as_u64(n)	false	refused	3	if base_validate(s)!=as_u64(n): return 59
-payload/elf.lsrk	90	1	false	true	refused	2	var terminated=false
-payload/elf.lsrk	100	1	true	false	refused	2	have_addr=true
+payload/elf.lsrk	90	1	false	true	refused	3	var terminated=false
+payload/elf.lsrk	100	1	true	false	refused	3	have_addr=true
 payload/elf.lsrk	107	1	and	or	refused	3	if not needed and not runpath:
-payload/elf.lsrk	134	1	==	!=	refused	2	if b.read_u32_le(20)!=1 or bad_type or cpu!=want or b.read_u16_le(54)!=56 or count==0 or count==65535:
-payload/paths.lsrk	25	1	"base_ascii_eq(a: ext, b: b""txt"")"	true	refused	4	"if base_ascii_eq(a: ext, b: b""txt""): return true"
-payload/paths.lsrk	31	1	"base_ascii_eq(a: ext, b: b""plist"")"	true	refused	4	"if base_ascii_eq(a: ext, b: b""plist""): return true"
-payload/paths.lsrk	88	1	!=	==	refused	4	if component!=0 and component!=1 and component!=4 and component!=10: return 10
+payload/elf.lsrk	134	1	==	!=	refused	3	if b.read_u32_le(20)!=1 or bad_type or cpu!=want or b.read_u16_le(54)!=56 or count==0 or count==65535:
+payload/paths.lsrk	25	1	base_ascii_eq(a: ext, b: b"txt")	true	refused	3	if base_ascii_eq(a: ext, b: b"txt"): return true
+payload/paths.lsrk	31	1	base_ascii_eq(a: ext, b: b"plist")	true	refused	3	if base_ascii_eq(a: ext, b: b"plist"): return true
+payload/paths.lsrk	88	1	!=	==	refused	3	if component!=0 and component!=1 and component!=4 and component!=10: return 10
 payload/paths.lsrk	92	1	component==4	false	refused	3	if component==4:
-payload/paths.lsrk	99	1	not executable	false	refused	4	if not executable: return 84
-payload/paths.lsrk	101	1	"windows and base_ascii_eq(a: ext, b: b""dll"")"	false	refused	3	"if windows and base_ascii_eq(a: ext, b: b""dll""): return 4"
-payload/verify.lsrk	7	1	<	<=	refused	14	if kind<2 or kind==5: return xtc_elf(b: data, kind:, edit detail:)
-payload/verify.lsrk	8	1	kind==3 or kind==4	false	refused	17	if kind==3 or kind==4: return xtc_pe(b: data, dll: kind==4, edit detail:)
-payload/verify.lsrk	9	1	<=	<	refused	19	if kind==2 or (kind>=6 and kind<=9):
-payload/verify.lsrk	9	1	or	and	refused	13	if kind==2 or (kind>=6 and kind<=9):
-payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	true	refused	11	if kind==2 or (kind>=6 and kind<=9):
-payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	false	refused	12	if kind==2 or (kind>=6 and kind<=9):
-payload/message.lsrk	78	1	tag==58	false	refused	3	"if tag==58: return xtc_put(edit dst:, at:, s: b""unterminated dynamic string"")"
-payload/message.lsrk	100	1	==	!=	refused	3	"if tag==17: return xtc_put(edit dst:, at:, s: b""universal Mach-O contains no ARM64 slice"")"
-payload/message.lsrk	101	1	tag==18	false	refused	3	"if tag==18: return xtc_put(edit dst:, at:, s: b""truncated archive member header"")"
+payload/paths.lsrk	99	1	not executable	false	refused	3	if not executable: return 84
+payload/paths.lsrk	101	1	windows and base_ascii_eq(a: ext, b: b"dll")	false	refused	3	if windows and base_ascii_eq(a: ext, b: b"dll"): return 4
+payload/verify.lsrk	7	1	<	<=	refused	3	if kind<2 or kind==5: return xtc_elf(b: data, kind:, edit detail:)
+payload/verify.lsrk	8	1	kind==3 or kind==4	false	refused	3	if kind==3 or kind==4: return xtc_pe(b: data, dll: kind==4, edit detail:)
+payload/verify.lsrk	9	1	<=	<	refused	3	if kind==2 or (kind>=6 and kind<=9):
+payload/verify.lsrk	9	1	or	and	refused	3	if kind==2 or (kind>=6 and kind<=9):
+payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	true	refused	3	if kind==2 or (kind>=6 and kind<=9):
+payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	false	refused	3	if kind==2 or (kind>=6 and kind<=9):
+payload/message.lsrk	78	1	tag==58	false	refused	3	if tag==58: return xtc_put(edit dst:, at:, s: b"unterminated dynamic string")
+payload/message.lsrk	100	1	==	!=	refused	3	if tag==17: return xtc_put(edit dst:, at:, s: b"universal Mach-O contains no ARM64 slice")
+payload/message.lsrk	101	1	tag==18	false	refused	2	if tag==18: return xtc_put(edit dst:, at:, s: b"truncated archive member header")
 payload/message.lsrk	119	1	tag==32	false	refused	3	if tag==32:
-payload/message.lsrk	123	1	==	!=	refused	3	"if tag==33: return xtc_put(edit dst:, at:, s: b""PE image characteristics disagree with the staged file's executable or library role"")"
-payload/message.lsrk	157	1	tag>=40	false	refused	3	"if tag>=40: return xtc_put(edit dst:, at:, s: b""rebuild the ELF64 binary for the target architecture and linker flags"")"
-payload/walk.lsrk	42	1	job[22]>0x7fffffff	true	refused	10	if job[22]>0x7fffffff:
-payload/walk.lsrk	52	1	<=	<	refused	10	if job[18]>=5 and job[18]<=8 and job[21]==0: return xtc_done(edit job:, tag: 70, id: 0)
-payload/walk.lsrk	62	1	or	and	refused	11	if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)
-payload/walk.lsrk	67	1	==	!=	refused	10	if job[18]==6 or job[18]==7:
-payload/walk.lsrk	129	1	(failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:)	false	refused	15	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
-payload/walk.lsrk	129	1	==	!=	refused	11	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
-payload/diagnostic.lsrk	3	1	tag==70	true	refused	4	"if tag==70: return xtc_put(edit dst:, at:, s: b""mobile archive contains no verified native binary payload"")"
-payload/diagnostic.lsrk	7	1	==	!=	refused	3	"if tag==77: return xtc_put(edit dst:, at:, s: b""prebuilt iOS host payload must not contain _CodeSignature"")"
-payload/diagnostic.lsrk	10	1	tag==82	true	refused	3	"if tag==82: return xtc_put(edit dst:, at:, s: b""prebuilt iOS host payload must not contain _CodeSignature"")"
-payload/diagnostic.lsrk	22	1	tag==70	true	refused	3	"if tag==70: return xtc_put(edit dst:, at:, s: b""stage the compiled native library, executable, or static archive before packing"")"
-payload/diagnostic.lsrk	26	1	==	!=	refused	3	"if tag==76: return xtc_put(edit dst:, at:, s: b""copy the target regular file instead of staging a symlink"")"
-payload/diagnostic.lsrk	31	1	tag==82	false	refused	3	"if tag==82: return xtc_put(edit dst:, at:, s: b""pack unsigned prebuilt iOS hosts without code signature files"")"
-payload/policy.lsrk	6	1	s.len>25	true	refused	8	if s.len>25: return 8
-payload/policy.lsrk	6	1	s.len>25	false	refused	7	if s.len>25: return 8
-payload/policy.lsrk	6	1	>	>=	refused	7	if s.len>25: return 8
-payload/policy.lsrk	9	2	+	-	refused	11	row[1]=s.len+5
+payload/message.lsrk	123	1	==	!=	refused	3	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
+payload/message.lsrk	157	1	tag>=40	false	refused	3	if tag>=40: return xtc_put(edit dst:, at:, s: b"rebuild the ELF64 binary for the target architecture and linker flags")
+payload/walk.lsrk	42	1	job[22]>0x7fffffff	true	refused	3	if job[22]>0x7fffffff:
+payload/walk.lsrk	52	1	<=	<	refused	3	if job[18]>=5 and job[18]<=8 and job[21]==0: return xtc_done(edit job:, tag: 70, id: 0)
+payload/walk.lsrk	62	1	or	and	refused	3	if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)
+payload/walk.lsrk	67	1	==	!=	refused	3	if job[18]==6 or job[18]==7:
+payload/walk.lsrk	129	1	(failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:)	false	refused	3	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+payload/walk.lsrk	129	1	==	!=	refused	3	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+payload/diagnostic.lsrk	3	1	tag==70	true	refused	3	if tag==70: return xtc_put(edit dst:, at:, s: b"mobile archive contains no verified native binary payload")
+payload/diagnostic.lsrk	7	1	==	!=	refused	3	if tag==77: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
+payload/diagnostic.lsrk	10	1	tag==82	true	refused	3	if tag==82: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
+payload/diagnostic.lsrk	22	1	tag==70	true	refused	3	if tag==70: return xtc_put(edit dst:, at:, s: b"stage the compiled native library, executable, or static archive before packing")
+payload/diagnostic.lsrk	26	1	==	!=	refused	3	if tag==76: return xtc_put(edit dst:, at:, s: b"copy the target regular file instead of staging a symlink")
+payload/diagnostic.lsrk	31	1	tag==82	false	refused	3	if tag==82: return xtc_put(edit dst:, at:, s: b"pack unsigned prebuilt iOS hosts without code signature files")
+payload/policy.lsrk	6	1	s.len>25	true	refused	3	if s.len>25: return 8
+payload/policy.lsrk	6	1	s.len>25	false	refused	3	if s.len>25: return 8
+payload/policy.lsrk	6	1	>	>=	refused	3	if s.len>25: return 8
+payload/policy.lsrk	9	2	+	-	refused	3	row[1]=s.len+5
 payload/policy.lsrk	11	1	<	<=	refused	0	for i in 0..<s.len:
-payload/policy.lsrk	21	1	false	true	SURVIVED	7	var w=tc_Writer(n: 0, escape: false)
+payload/policy.lsrk	21	1	false	true	SURVIVED	3	var w=tc_Writer(n: 0, escape: false)

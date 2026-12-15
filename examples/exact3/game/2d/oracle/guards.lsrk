@@ -103,9 +103,9 @@ pub fn test_g2_bad_label() -> bool:
 	if g2_validate_text(size: 1, gap: 0xbf800000)!=282: return false
 	if g2_validate_text(size: 1, gap: 0x7f800000)!=282: return false
 	if g2_validate_set(w: 1, h: 1, bytes: 4, line: 1, base: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice())!=1: return false
-	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 1, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=283: return false
-	if g2_layout(text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice())!=283: return false
-	if g2_layout(text: b"\xff", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=1: return false
+	if g2_layout(last_zero: false, text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 1, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(last_zero: false, text: b"x", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice())!=283: return false
+	if g2_layout(last_zero: false, text: b"\xff", size: 1, gap: 0, align: 0, line_height: 1, baseline: 0, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=1: return false
 	return dst[0]==0
 
 @export_abi

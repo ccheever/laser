@@ -1,0 +1,30 @@
+from pathlib import Path
+import os,shutil
+from .install import install
+
+def prepare(work,src,run):
+    overlay=work/'overlay'
+    overlay.mkdir(exist_ok=True)
+    for name in ('build.rs','abi.rs','undo.rs'):
+        shutil.copyfile('oracle/adapter/'+name,overlay/name)
+    shutil.copyfile(work/'sw.rs',overlay/'sw.rs')
+    run('rustc','--crate-name','sw_abi','--crate-type=rlib','--edition=2021','-O',overlay/'abi.rs','-L',work,'-o',work/'libsw_abi.rlib')
+    for name in ('build_tests.rs','lookup_tests.rs'):
+        shutil.copyfile(src/name,overlay/name)
+    code=install((src/'lib.rs').read_text())
+    (overlay/'lib.rs').write_text(code)
+    return overlay,code
+
+def compare(work,src,args,run,expected):
+    overlay,code=prepare(work,src,run)
+    for name in ('lookup.rs','pipe.rs','undo_cases.rs'):
+        shutil.copyfile('oracle/'+name,overlay/name)
+    (overlay/'trace.rs').write_text(code+'\n'+Path('oracle/stock.rs').read_text())
+    run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),overlay/'trace.rs','-o',work/'trace')
+    got=run(work/'trace').stdout
+    (work/'adapted.jsonl').write_text(got)
+    (work/'stock.jsonl').write_text(expected)
+    if got!=expected:
+        import difflib
+        raise AssertionError('\n'.join(difflib.unified_diff(expected.splitlines(),got.splitlines()))[:1800])
+    return len(got.splitlines())

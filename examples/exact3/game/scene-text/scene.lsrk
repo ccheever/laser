@@ -1,0 +1,88 @@
+// The caller may have already elided the middle of a long chain.
+@export_abi
+pub fn st_chain(names: Slice[u8], ends: Slice[u32], whole: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if whole>8 and ends.len<4: return -2
+	var n: u32=0
+	var i: u32=0
+	var at: u32=0
+	var skipped=false
+	while i<ends.len or (whole>8 and i==4 and not skipped):
+		if whole>8 and i==4 and not skipped:
+			skipped=true
+			if not st_emit(edit dst:, edit n:, s: b" > \xe2\x80\xa6"): return -1
+			i=ends.len-3
+			at=ends[i-1]
+		if i>0 and not st_emit(edit dst:, edit n:, s: b" > "): return -1
+		if ends[i]<at or ends[i]>names.len: return -2
+		let name=names.tail(at).take(ends[i]-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if not st_emit(edit dst:, edit n:, s: name): return -1
+		at=ends[i]
+		i+=1
+	return as_i64(n)
+
+// Iterative include DFS. The first n words are postorder. Following
+// records are (source, local ordinal, whole, up to seven shown nodes).
+// The repeated closing node is derivable from the incoming edge.
+@export_abi
+pub fn st_cycles(ends, edges: Slice[u32], collected: bool, edit output: Slice[u32], edit work: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let count=ends.len
+	if output.len<count or work.len==0: return -1
+	var status: Arena[u32]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	var next: Arena[u32]=arena_new(0)
+	var cursor: u32=0
+	for i in 0..<count:
+		if ends[i]<cursor or ends[i]>edges.len: return -2
+		if not status.push(0) or not next.push(cursor): return -3
+		cursor=ends[i]
+	if cursor!=edges.len: return -2
+	var visits: u64=0
+	var post: u32=0
+	var written=count
+	for root in 0..<count:
+		if status.at(root)!=0: continue
+		if not stack.push(root): return -3
+		status[root]=1
+		while stack.len>0:
+			let source=stack.at(stack.len-1)
+			let edge=next.at(source)
+			if edge==ends[source]:
+				stack.pop()
+				status[source]=ST_NONE
+				output[post]=source
+				post+=1
+				continue
+			next[source]=edge+1
+			visits+=1
+			let target=edges[edge]
+			if target==ST_NONE: continue
+			if target>=count: return -2
+			let state=status.at(target)
+			if state==ST_NONE: continue
+			if state==0:
+				if not stack.push(target): return -3
+				status[target]=stack.len
+				continue
+			let first=state-1
+			let total=stack.len-first
+			var shown=total
+			if total>=8: shown=6
+			if output.len-written<shown+3: return -1
+			output[written]=source
+			output[written+1]=edge-st_begin(ends:, i: source)
+			output[written+2]=total+1
+			written+=3
+			for j in 0..<shown:
+				var index=first+j
+				if total>=8 and j>=4: index=stack.len-(6-j)
+				output[written]=stack.at(index)
+				written+=1
+			if collected:
+				visits+=as_u64(total)
+			else:
+				visits+=as_u64(shown)
+	work[0]=visits
+	return as_i64(written)

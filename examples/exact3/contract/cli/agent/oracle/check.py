@@ -132,7 +132,7 @@ def main():
              'face_read','effects','schema','tool_schema','routes','agent_manifest')
     for module in modules:
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
-        run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
+        run(1,'build_'+module,[laser,'build',module+'.lsrk','--symbol-prefix','cli_agent_','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
     check_faces()
     check_projects()

@@ -246,6 +246,19 @@ All lengths and numeric payloads use little-endian u32 unless specified.
   List accessors validate the span and return the count. The span itself
   contains the borrowed entries. Invalid lists return 0xffffffff.
 
+Text, retained payloads, the regional registry and dynamic operations
+each have a separate u32 directory. Use zeroed space for 2 + 4*N words
+for N entries, growing geometrically while preserving prior contents.
+K relinks the chains after growth. Keep directories with their stores
+until retirement. Hash matches always require exact key equality.
+The baked table keeps its whole capacity. Each input can produce three
+records. The adapter reserves six slots of six words per input after
+the two-word header. Mount lookups take sorted binding ids.
+Paint preparation needs four words plus six per candidate. K sorts by
+node, ordinal and input order, retains the final winner for each key,
+then discards fixed clears. This preserves overwrite order without a
+second copy of the sorted rows.
+
 ### Binding and reading
 
 Pass raw number bits as low/high words. The string interner returns a
@@ -299,44 +312,44 @@ The shipping implementations and all test files stay unchanged.
 
 ### Checking
 
-The fixed source order is join.txt after the frozen schema and the
-selected base 004 text helpers. Native schema testing also uses a
-sibling import. Run `./check.sh differential` for Lean, Rust comparison,
-three-build K replay, Wasm and seeded faults. `./check.sh bench` runs the
-paired field workload. `./check.sh` includes the full Rust suites on stock
-and on the disposable overlay. A stock failure remains an error. For
-the additional sampled mutations use `./oracle/faults.sh baked rows paint`
-and `MUTATIONS=40 ./oracle/faults.sh paint_field shadows motion`.
-The original kmutate reports remain under oracle/mutations. Regression
-tests and named mutations cover the missed distinctions.
+The fixed order in join.txt follows the frozen schema and whole text
+helpers from base snapshot 006. Native schema testing also uses a
+sibling import. With the shared environment alone, the check uses
+EXACT3_BASE and a fresh temporary target. Set RUST_TREE to choose a
+disposable reference, EXACT3_PIN for a tree without Git, and K_PIN or
+LASER_PIN for the compiler revision. All paths come from the checkout
+or environment. The check disables release LTO so that direct rustc
+links work with the system linker. On macOS it respects SDKROOT and
+otherwise uses xcrun, preferring an installed 26.x SDK.
 
-The differential also links the same Rust vector program to a separate
-copy of the actual adapter. It checks every output against the stock
-vector stream. In this probe only, each exercised binding is then
-skipped individually. The probe fails if a binding
-can be skipped without changing the vector stream or aborting the
-adapter. It records the successful K call counts as well.
-Private K paths outside this vector program have separate state and
-mutation tests.
+* `./check.sh replay` uses committed vectors and needs no Rust source.
+* `./check.sh differential` runs Lean, Rust comparison, generation,
+  native three-build replay, Wasm, scaling and the named mutations.
+  Stored words and signed zeros compare exactly. Arithmetic NaNs
+  compare by class. The bytecode and forest check is included when the
+  sibling groups are present and can run alone with `./check.sh linked`.
+* `./check.sh probe` runs through the Wasm comparison. It requires the
+  same observations from the stock crate and the real overlay, including
+  the private calls in oracle/private.rs. The export list comes from the
+  generated Rust bindings. Every entry must run on the normal path.
+  An early return before each individual call must change the output or
+  abort that adapter process. Evidence records calls and skip outcomes.
+* `./oracle/faults.sh rows baked shadows motion paint_field paint`
+  samples ten mutations per file by default. Each run joins the changed
+  copy with its dependencies and compares it with the relevant committed
+  vectors. MUTATIONS sets the sample size. Reports are in oracle/mutations.
+* `./check.sh bench` records paired field lookup timings and peak RSS.
+* `./check.sh integrate` runs the two stock and two adapted Cargo suites.
+  The host admission generator and library link the K archive. Stock
+  and adapted build products have separate fresh target directories.
+  Only the runtime test bindings log successful K calls. Both packages
+  must produce such a log. The check compares names, verdicts and the
+  emitted census hash and returns an error on any failing suite.
+  This phase writes integration.json. The default `./check.sh` includes
+  both phases and writes evidence.json.
 
-
-Run `./check.sh linked` in the crate checkout for the bytecode and
-forest smoke test. The differential includes this probe when both sibling
-sources are present. `./check.sh integrate` runs the two stock suites and
-the two overlay suites by themselves and writes integration.json. The
-default runs both phases and records them together in evidence.json.
-`./check.sh replay` only uses committed vectors and requires no Rust tree.
-Set EXACT3_PIN when the reference is an exported source tree without Git.
-K_PIN or LASER_PIN supplies the compiler revision. Build output goes into the supplied Cargo target directory. With only
-the shared environment, the check uses EXACT3_BASE and allocates a
-temporary target directory. Set RUST_TREE to use a disposable copy.
-
-The main production fragments contain 1,436 lines of K. Excluding
-vectors, sampled mutations, evidence and vendored files, the harness and
-checks occupy 2,252 lines, with another 1,726 lines for the Rust adapter
-and its installer. No scaffolding counts toward coverage. The installer
-copies the reference into scratch, replaces only the adapted entry points
-and links the host admission generator and the library to the K archive.
-The four Cargo invocations use unmodified test files. The check compares
-test names, verdicts and the census bytes, and exits nonzero whenever
-either suite fails, including on stock.
+The six production files contain 1,566 lines of K. The adapter and
+installer account for 1,818 lines. The other oracle sources and check.sh
+account for 2,921 lines. These counts exclude vectors, generated bindings,
+vendored code, evidence and mutation reports. Only the five Rust paths
+in coverage.csv contribute to the coverage total.

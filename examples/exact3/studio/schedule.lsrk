@@ -128,8 +128,16 @@ fn studio_tick(edit b: Slice[u64], pc: u32, x,y,z,w: u64, a: Slice[u8]) -> u32:
 @export_abi
 pub fn studio_call(edit b: Slice[u64], x,y,z,w: u64, a, other: Slice[u8]) -> u32:
 	facets fuel
+	if b.len<SB_HEAD: return 108
+	let used=studio_size(b[SB_LEN])
+	if used==0 or used>as_u64(b.len): return 108
+	if not studio_fits(b[SB_PC]): return 108
 	var pc=as_u32(b[SB_PC])
+	// A carrier reports a nonrepresentable name or cache loan before
+	// publication. No entry has been installed at this point.
+	if (pc==11 or pc==12 or pc==14) and x==2: return studio_request(edit b:, pc: 108)
 	if pc<10 or pc>=100:
+		if x==1 and y>SB_MAX_ROWS-b[SB_LEN]: return studio_request(edit b:, pc: 108)
 		pc=0
 		b[SB_OP]=x
 		b[SB_ARG]=y

@@ -1,0 +1,46 @@
+// Apply one checked edit. Handles remain with the driver until consumed.
+// 1 accept source, 2 accept token, 3 replace design, 4 reset launch keys,
+// 5 update sources, 6 push shift, 7 update design text, 8 rebase sources,
+// 9 clear shifts, 10 publish build and live revision, 11 acknowledge,
+// 12 refuse. Unrecognized transitions never request a write.
+pub fn sw_adopt(action,last: u32) -> u32:
+	if action>3: return 0
+	if last==0:
+		if action==0: return 12
+		return action
+	if action==0: return 0
+	if last==action:
+		if action==3: return 4
+		return 5
+	if last==4 and action==3: return 5
+	if last==5:
+		if action==1: return 6
+		return 7
+	if last==6 and action==1: return 10
+	if last==7:
+		if action==2: return 10
+		if action==3: return 8
+	if action==3 and (last==8 or last==9): return last+1
+	if last==10: return 11
+	return 0
+
+// A failed reply with an issued id must explicitly reject that offer.
+// Refusal on a successful, non-edit reply also waits for the helper.
+pub fn sw_cleanup(issued,ok,held: bool) -> u32:
+	if not issued: return 0
+	if not ok: return 1
+	if not held: return 2
+	return 0
+
+// Match record and completed answer before attaching an offer.
+// Answer tags use the same grouping as sw_send.
+pub fn sw_attach(request,answer: u32) -> bool:
+	return (request==5 or request==6) and request==answer
+
+// 1 adopt now, 2 remember or reuse the opened publication, 0 defer.
+pub fn sw_after(held,offering,opened,ok: bool) -> u32:
+	if held:
+		if offering: return 0
+		return 1
+	if opened and ok: return 2
+	return 0

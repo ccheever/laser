@@ -1,0 +1,60 @@
+// Four little-endian limbs retain the Rust u128 magnitude. A bad
+// digit after overflow is still a syntax error. Zero is invalid, one
+// is a valid magnitude and two is an otherwise valid overflow.
+@export_abi
+pub fn st_digits(s: Slice[u8], radix: u32, edit limbs: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or radix<2 or radix>36 or limbs.len<4: return 0
+	for j in 0..<4:
+		limbs[j]=0
+	var over=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==95:
+			if i==0 or s[i-1]==95 or i+1==s.len or s[i+1]==95: return 0
+			continue
+		var d=base_nibble(as_u32(c))
+		if d==16:
+			if c>=71 and c<=90:
+				d=as_u32(c)-55
+			else if c>=103 and c<=122:
+				d=as_u32(c)-87
+			else:
+				return 0
+		if d>=radix: return 0
+		var carry=as_u64(d)
+		for j in 0..<4:
+			let value=as_u64(limbs[j])*as_u64(radix)+carry
+			limbs[j]=as_u32(value)
+			carry=value>>32
+		if carry!=0: over=true
+	if over: return 2
+	return 1
+
+@export_abi
+pub fn st_decimal(s: Slice[u8], exponent: bool) -> bool:
+	facets no_gc, fuel
+	var exp=false
+	var point=false
+	var digit=false
+	var i: u32=0
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		if st_digit(c):
+			digit=true
+		else if not digit:
+			return false
+		else if c==95:
+			if i==s.len or not st_digit(s[i]): return false
+			digit=false
+		else if c==46 and not point and not exp:
+			point=true
+			digit=false
+		else if (c==101 or c==69) and exponent and not exp:
+			exp=true
+			digit=false
+			if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		else:
+			return false
+	return digit

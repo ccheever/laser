@@ -338,3 +338,37 @@ the fields manifest and the shared declarations unchanged.
 The corrected fields subset passes laser check with paint and engine,
 with state added, and with native added in place of state. All three
 reported zero diagnostics on compiler 2f0700f0.
+
+## windows at 2cd2451f3
+
+Accepted. Keep the 68 records unchanged. The production list now
+includes wide.lsrk and the join emits bindings from that source.
+The windows installer takes all adapter files, including pages.rs
+and segments.rs, and keeps the separate window_route_ symbols.
+Keep handles and both completion words at u64 through the bridge.
+The two base copies now match 006. No vendor action remains here.
+
+## fields at 2cd2451f3
+
+Accepted. Use the updated join.list. The digest resolves to the same
+006 provider as the lead's copy. Keep the shared records as published.
+The group owns its four ledger rows. The graph needs no additional
+whitespace provider. All base copies in fields now match 006.
+
+## windows reference checks at 2cd2451f3
+
+The combined copy failed in windows/oracle/build.py:25 with
+FileNotFoundError for ../../../base/snapshot. This was a lead
+staging error. The runner now preserves the engine/core-engine path
+under its private copy, with base, route and kernel/schema at their
+normal locations. check_dependencies passes there for both base files
+and all route inputs. Keep the group checks unchanged.
+
+## snapshot portability at 3b5476346
+
+WORKAROUNDS R2 requires Python 3.9 on macOS. In
+snapshot/oracle/check.py:132 the strict argument to zip was introduced
+in Python 3.10. On 3.9 the call raises TypeError before the replay.
+Please check the labels and argument lengths explicitly, then zip
+without the keyword. This is a portability finding from inspection.
+The Linux run uses Python 3.12. No type change is needed.

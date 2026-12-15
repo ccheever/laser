@@ -1,0 +1,71 @@
+// Names are sorted by UTF-8 bytes. Rows borrow a span of the caller's
+// immutable string pool followed by used and missing totals. The same
+// lower bound lets the layout builder find a previously interned text.
+fn core_admission_compare(pool: Slice[u8], span: u64, key: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let at=as_u32(span)
+	let size=as_u32(span>>32)
+	if at>pool.len or size>pool.len-at: return 2
+	for i in 0..<size:
+		if i>=key.len or pool[at+i]>key[i]: return 1
+		if pool[at+i]<key[i]: return -1
+	if size==key.len: return 0
+	return -1
+
+fn core_admission_find(pool: Slice[u8], rows: Slice[u64], used: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if used>rows.len/3: return 4294967295
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let order=core_admission_compare(pool:, span: rows[mid*3], key:)
+		if order==2: return 4294967295
+		if order==0: return mid*2+1
+		if order>0: hi=mid
+		else: lo=mid+1
+	return lo*2
+
+@export_abi
+pub fn core_admission_add(count: u64, supported: bool, edit pair: Slice[u64]) -> u32:
+	if pair.len<2: return CORE_OUT_OF_BOUNDS
+	if count>18446744073709551615-pair[0]: return CORE_INTEGER_OVERFLOW
+	if not supported:
+		if count>18446744073709551615-pair[1]: return CORE_INTEGER_OVERFLOW
+		pair[1]+=count
+	pair[0]+=count
+	return CORE_OK
+
+// The mutable prefix is only shifted once the next totals are known.
+// Word zero holds the occupied row count and word one the number of
+// distinct unsupported constructs. A zero count introduces no row.
+@export_abi
+pub fn core_admission_count(pool: Slice[u8], at, size: u32, count: u64, supported: bool, edit book: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if book.len<2 or book[0]>as_u64((book.len-2)/3): return CORE_OUT_OF_BOUNDS
+	if at>pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS
+	if count==0: return CORE_OK
+	let used=as_u32(book[0])
+	let found=core_admission_find(pool:, rows: book.tail(2), used:, key: pool.tail(at).take(size))
+	if found==4294967295: return CORE_OUT_OF_BOUNDS
+	let pos=2+(found/2)*3
+	var pair: FixedArray[u64, 2]=fixed_new()
+	if (found&1)!=0:
+		pair[0]=book[pos+1]
+		pair[1]=book[pos+2]
+	else:
+		if used>=(book.len-2)/3: return CORE_ALLOCATION_REFUSED
+	let missing=pair[1]
+	let status=core_admission_add(count:, supported:, edit pair: pair.as_mut_slice())
+	if status!=0: return status
+	if (found&1)==0:
+		var j=2+used*3
+		while j>pos:
+			j-=1
+			book[j+3]=book[j]
+		book[pos]=as_u64(at)|(as_u64(size)<<32)
+		book[0]+=1
+	if missing==0 and pair[1]!=0: book[1]+=1
+	book[pos+1]=pair[0]
+	book[pos+2]=pair[1]
+	return CORE_OK

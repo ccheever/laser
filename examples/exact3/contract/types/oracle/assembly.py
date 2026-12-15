@@ -143,7 +143,7 @@ def replay_joined(ctx):
     info = ctx.step("joined_wasm_calls")
     runner = ctx.root / "oracle/direct.js"
     info["runner"] = ctx.sha(runner)
-    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes")):
+    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data")):
         vectors = ctx.root / group / "oracle/vectors.tsv"
         result = json.loads(ctx.run("node", runner, "ct.wasm", prefix, vectors))
         assert result["operations"] and result["vectors"] == len(vectors.read_text().splitlines())

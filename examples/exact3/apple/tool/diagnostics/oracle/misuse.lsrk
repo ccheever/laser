@@ -1,0 +1,2 @@
+pub fn test_at_diagnostics_invalid_tag() -> bool:
+	return at_failure_class(6)==0

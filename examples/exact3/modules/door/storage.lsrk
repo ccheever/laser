@@ -1,0 +1,174 @@
+// Session maintenance runs after the caller has consumed a result.
+// The cursor walks only the rest of the table. For a JSON child cursor
+// the next root closes the current tree.
+fn door_after(r: Arena[DoorRow], tag,start,parent: u64) -> u64:
+	facets no_gc, fuel
+	if start>=as_u64(r.len): return 0
+	var i=start+1
+	while i<as_u64(r.len):
+		let row=r.at(as_u32(i))
+		if as_u64(row.t)==tag:
+			if parent==0 or row.a==parent: return i
+			if row.a==0: return 0
+		i+=1
+	return 0
+
+// A packet's prefix is copied with its bytes. Permanent symbols live
+// below 2^32. An input string outside that dictionary lives in loans.
+fn door_rehome(src: Arena[DoorChar], edit dst: Arena[DoorChar], id: u64) -> u64:
+	facets no_gc, fuel
+	if id<4294967296: return id
+	let p=as_u32(id-4294967296)
+	let count=door_size(text: src,p:)+4
+	let result=as_u64(dst.len)+4294967296
+	for i in 0..<count:
+		let c=src.at(p+i)
+		if not dst.push(c): return 0
+	return result
+
+fn door_replace(edit dst: Arena[DoorChar], src: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	if dst.len<src.len: return false
+	for i in 0..<src.len:
+		let c=src.at(i)
+		dst[i]=c
+	while dst.len>src.len:
+		dst.pop()
+	return true
+
+// The support table and predicates are permanent. A durable key may
+// replace its payload many times. Relocate all live packet references.
+fn door_repack(edit rows: Arena[DoorRow], edit blob: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	var kept: Arena[DoorChar]=arena_new(0)
+	return door_repack_into(edit rows:,edit blob:,edit kept:)
+
+fn door_repack_into(edit rows: Arena[DoorRow], edit blob: Arena[DoorChar], edit kept: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		var offset: u64=0
+		if row.t==127:
+			offset=row.a
+		else if row.t==112:
+			offset=row.e
+		else if row.t==104:
+			offset=row.b-1
+		else:
+			continue
+		let token=door_rehome(src: blob,edit dst: kept,id: offset+4294967296)
+		if token==0: return false
+		let pos=token-4294967296
+		if row.t==127: rows[i].a=pos
+		if row.t==112: rows[i].e=pos
+		if row.t==104:
+			let ref=pos+1
+			rows[i].b=ref
+	return door_replace(edit dst: blob,src: kept)
+
+// A snapshot can precede or follow its current payload. Calculate
+// forwarding indices on the roots before overwriting either side.
+fn door_mark_snapshots(edit rows: Arena[DoorRow]) -> bool:
+	facets no_gc, fuel
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if row.t==47:
+			if row.c!=0:
+				let root=as_u32(row.c)
+				rows[root].h=1
+			if row.d!=0:
+				let root=as_u32(row.d)
+				rows[root].h=1
+	var next: u64=1
+	var live=false
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if row.t==73:
+			if row.a==0:
+				live=row.h==1
+				rows[i].g=next
+			if not live: continue
+		next+=1
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if row.t==47:
+			if row.c!=0:
+				let frozen=rows.at(as_u32(row.c))
+				rows[i].c=frozen.g
+			if row.d!=0:
+				let staged=rows.at(as_u32(row.d))
+				rows[i].d=staged.g
+	return true
+
+// The schema prefix never moves. Pending call trees are contiguous,
+// followed by their context and pending row. Mark their roots first,
+// then move each live tree by a single displacement. A reply, rejected
+// argument or completed call has no root and therefore releases its bytes.
+fn door_collect(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorRow], edit done: Arena[DoorId], snapshots: bool) -> bool:
+	facets no_gc, fuel
+	var kept: Arena[DoorChar]=arena_new(0)
+	return door_collect_into(edit rows:,edit loans:,edit events:,edit done:,snapshots:,edit kept:)
+
+fn door_collect_into(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorRow], edit done: Arena[DoorId], snapshots: bool, edit kept: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	var marker: u32=0
+	if snapshots:
+		let marked=door_mark_snapshots(edit rows:)
+	else:
+		marker=door_nth(r: rows,t: 131,n: 0)
+		if marker==0: return false
+	let begin=marker+1
+	let end=rows.len
+	for i in begin..<end:
+		let row=rows.at(i)
+		if row.t==92:
+			let root=as_u32(row.c)
+			rows[root].h=1
+	var write_at=begin
+	var shift: u64=0
+	var live=false
+	var ctx=door_row(t: 0,a: 0,b: 0)
+	for i in begin..<end:
+		var row=rows.at(i)
+		let tag=row.t
+		if tag==0 or tag==6 or (tag>=50 and tag<=62) or tag==74 or tag==87 or tag==100 or tag==123: continue
+		if tag==96:
+			if not events.push(row): return false
+			continue
+		if tag==114:
+			if not done.push(DoorId(n: row.a)): return false
+			continue
+		if tag==93:
+			ctx=row
+			continue
+		if tag==73:
+			if row.a==0:
+				live=row.h==1
+				shift=as_u64(i-write_at)
+				row.h=0
+				row.g=0
+			if not live: continue
+			if row.a!=0: row.a-=shift
+			let key=door_rehome(src: loans,edit dst: kept,id: row.b)
+			if key==0 and row.b!=0: return false
+			row.b=key
+			if row.c==5:
+				row.d=door_rehome(src: loans,edit dst: kept,id: row.d)
+				if row.d==0: return false
+		if tag==92:
+			row.c-=shift
+			row.e=as_u64(write_at)
+			rows[write_at]=ctx
+			write_at+=1
+		rows[write_at]=row
+		write_at+=1
+	while rows.len>write_at:
+		rows.pop()
+	return door_replace(edit dst: loans,src: kept)
+
+fn door_finished(done: Arena[DoorId], req: u64) -> bool:
+	facets no_gc, fuel
+	for i in 0..<done.len:
+		let id=done.at(i)
+		if id.n==req: return true
+	return false

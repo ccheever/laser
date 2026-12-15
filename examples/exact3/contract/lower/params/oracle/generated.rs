@@ -486,6 +486,9 @@ fn main() {
         );
         count += 1;
     }
+    for (i, name) in cl_ffi::EXPECTED.iter().enumerate() {
+        assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
+    }
     println!("invalid_utf8 {invalid}");
     for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
@@ -536,6 +539,12 @@ mod classes {
     pub use k::compare;
 }
 
+static OBSERVED: [std::sync::OnceLock<()>; cl_ffi::EXPECTED.len()] =
+    [const { std::sync::OnceLock::new() }; cl_ffi::EXPECTED.len()];
+fn observed(i: usize) {
+    OBSERVED[i].get_or_init(|| ());
+}
+
 static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 fn skipping(name: &str) -> bool {
     SKIP.get().is_some_and(|s| s == name)
@@ -570,6 +579,29 @@ fn witnesses() {
         errors(names::collisions(&bad)),
         errors(params::collisions(&bad))
     );
+    for (full, value, query) in [
+        ("a#foo", "param.f00000000.foo.bar", "foo"),
+        ("a#Card.r", "", "a#Card.r"),
+        ("a#C.x", "pa", "C.x"),
+    ] {
+        let mut p=token("a#Card","r");
+        p.full=full.into();
+        p.token=value.into();
+        let ps=[p];
+        let ids=if value.is_empty() {vec!["a#Card".into()]} else {vec![]};
+        let got=names::Resolver::new(&ps,&ids);
+        let want=params::Resolver::new(&ps,&ids);
+        for q in [query, full, value, ""] {
+            let outcome=|r:Result<&params::ParamToken, LowerError>| {
+                r.map(|p| (p.full.clone(),p.token.clone())).map_err(|e| (e.id,e.message))
+            };
+            assert_eq!(outcome(got.resolve(q)),outcome(want.resolve(q)), "{full} {q}");
+            assert_eq!(got.names_a_param(q),want.names_a_param(q), "{full} {q}");
+        }
+        if !value.is_empty() {
+            assert_eq!(names::shown("param.foo",&ps),params::shown("param.foo",&ps));
+        }
+    }
     let mut wrong = token("file#Card", "x");
     wrong.param.kind = "bad".into();
     let rows = [wrong];
@@ -599,7 +631,7 @@ fn witnesses() {
             .map(|p| (p.token.as_str(), p.param.default.as_str())),
     );
     let mut missed = [0; 2];
-    let n = cl_params_unused(&defaults, b"", &mut [0; 2], &mut missed).unwrap();
+    let n = cl_params_unused(&defaults, b"", &mut [0; 8], &mut missed).unwrap();
     assert_eq!(n as usize, params::unused(&file).len());
     let mut rows = [0; 8];
     let kinds = pairs([("color", "1"), ("duration", "1"), ("easing", "1")].into_iter());
@@ -651,7 +683,7 @@ fn declarations(
         ("step", val),
         ("range", range),
         ("control", ["select", "token", s][i % 3]),
-        ("priority", val),
+        ("priority", ["4", "3", "0", "-1", val][(i / 56) % 5]),
         ("options", s),
         ("control", "none"),
     ];
@@ -801,7 +833,7 @@ fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
     let defaults = cl_ffi::pairs([(keys[0].as_str(), a), (keys[1].as_str(), b)].into_iter());
     let mut indices = [0; 2];
     let n =
-        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 2], &mut indices).unwrap();
+        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 8], &mut indices).unwrap();
     let expected: Vec<_> = params::unused(file)
         .into_iter()
         .map(|e| {

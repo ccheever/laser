@@ -9,7 +9,7 @@ pub(super) fn checks() {
     ]) {
         let p=HudAnchor::TopRight.place(Size{width,height:10.0},
             Insets{left,right:0.0,top:0.0,bottom:0.0},Vec2::ZERO,Vec2::new(dx,0.0));
-        crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits()]);
+        crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits(),u32::from(crate::last_zero())]);
     }
     for i in 0..9 {
         let anchor = [

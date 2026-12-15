@@ -1,0 +1,40 @@
+// viewport_direction.rs, viewport. Fastest axis last.
+@export_abi
+pub fn lc_blocks_viewport(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<6: return false
+	row[0]=as_i32((index/12))
+	row[1]=117
+	if (index/4)%3==1: row[1]=303
+	if (index/4)%3==2: row[1]=961
+	row[2]=29
+	if (index/4)%3==1: row[2]=153
+	if (index/4)%3==2: row[2]=421
+	row[3]=-5
+	if (index/4)%3==1: row[3]=9
+	if (index/4)%3==2: row[3]=41
+	row[4]=as_i32((index/2)%2)
+	row[5]=as_i32(index%2)
+	return true
+
+@export_abi
+pub fn lc_blocks_viewport_tree(index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var params: FixedArray[i32, 6]=fixed_new()
+	if not lc_blocks_viewport(index:, edit row: params.as_mut_slice()): return -2
+	var arena: FixedArray[i32, 160]=fixed_new()
+	arena[0]=16
+	let root=lcg_node(edit w: arena.as_mut_slice())
+	let rel=lcg_box(edit w: arena.as_mut_slice(), width: params[2], height: 23)
+	let child=lcg_box(edit w: arena.as_mut_slice(), width: 17, height: 9)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: root, key: 3, t: params[0], a: 0)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: root, key: 5, t: 1, a: params[1])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: rel, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: rel, key: 12, t: 1, a: params[3])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 1, t: 2, a: 0)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 3, t: params[4], a: 0)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 23, t: 1, a: 2)
+	if params[5]!=0:
+		let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 24, t: 1, a: 17)
+	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: rel)
+	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: rel, child:)
+	return lcg_publish(w: arena.as_slice(), root:, edit dst:)

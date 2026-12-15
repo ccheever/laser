@@ -1,0 +1,68 @@
+// Recoverable handoff. Keep the generation alive through the background
+// commit and return it to the caller if that operation fails.
+@export_abi
+pub fn del_suspend(done: u32,failed,attempt: bool) -> u32:
+  facets no_gc
+  if failed: return 4
+  if done==0 and not attempt: return 2
+  return done+1
+
+@export_abi
+pub fn del_owner(present,has_id: bool,id,epoch,want_id,want_epoch: u64) -> bool:
+  facets no_gc
+  return present and has_id and id==want_id and epoch==want_epoch
+
+// 1 open generation, 2 lock selection, 3 read schema, 4 pending,
+// 5 take lease, 6 arm and write, 7 install owner, 8 return generation.
+@export_abi
+pub fn del_resume(done: u32,failed,same_store,same_epoch,same_release,readable,attempt,pending,leased,pre: bool) -> u32:
+  facets no_gc
+  if failed: return 13
+  if done==0 and not same_store: return 9
+  if done==2 and (not same_epoch or not same_release): return 10
+  if done==3:
+    if not readable: return 11
+    if not attempt: return 8
+  if done==4 and not pending: return 12
+  if done==5:
+    if not leased: return 12
+    if not pre: return 7
+  return done+1
+
+// Explicit unhealthy reports must commit quarantine before switching boot.
+// Loss of a write completion leaves the owner live for the caller to retry.
+@export_abi
+pub fn del_report(done: u32,failed: bool,stage: u32,first,now: u64,quarantined: bool) -> u32:
+  facets no_gc
+  if failed: return 11
+  if done==2:
+    if stage!=2: return 8
+    if now<first or now-first>=30000: return 9
+  if done==3 and not quarantined: return 10
+  return done+1
+
+@export_abi
+pub fn del_next_attempt(edit fields: Slice[u64]) -> bool:
+  facets no_gc
+  if fields.len!=4 or fields[0]==0xffffffffffffffff: return false
+  fields[0]+=1
+  fields[1]=0
+  fields[2]=0
+  fields[3]=0
+  return true
+
+// A marker is shared for one boot. Leave a valid existing stamp intact.
+@export_abi
+pub fn del_arm(done: u32,failed,exists: bool,id: u64,edit bytes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if failed: return 6
+  if done==1:
+    if exists: return 3
+    if bytes.len!=17: return 6
+    for i in 0..<8:
+      let shift=i*8
+      bytes[i]=as_u8(id>>shift)
+    for i in 8..<17:
+      bytes[i]=0
+  if done==3 and not exists: return 5
+  return done+1

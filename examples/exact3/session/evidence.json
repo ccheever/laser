@@ -5,7 +5,8 @@
     "checks": {
       "state": "lead",
       "files": 3,
-      "lines": 732
+      "lines": 732,
+      "exit": 1
     },
     "archive": {
       "state": "open",
@@ -13,9 +14,82 @@
       "lines": 980
     },
     "sources": {
-      "state": "open",
+      "state": "lead",
       "files": 5,
-      "lines": 1127
+      "lines": 1127,
+      "evidence": {
+        "path": "sources/evidence.json",
+        "sha256": "ab7376546766fceb29e979cda8e60b28e60aafa7b16877b5a60474bde049e29e",
+        "command": "./sources/check.sh",
+        "rungs": {
+          "2": 3,
+          "0": 2
+        },
+        "status": {
+          "partial": 2,
+          "replayed": 1,
+          "untouched": 2
+        },
+        "rust_lines_by_rung": {
+          "2": 810,
+          "0": 317
+        },
+        "rung1": {
+          "commands": [
+            "$LASER verify $BUILD/sources.lsrk --lean --target=native64 --json",
+            "$LASER verify $BUILD/sources.lsrk --lean --target=wasm32 --json",
+            "$LASER build $BUILD/sources.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsources.a",
+            "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
+          ],
+          "native64": {
+            "approved": 195,
+            "residual": 157
+          },
+          "wasm32": {
+            "approved": 195,
+            "residual": 157
+          }
+        },
+        "rung2": {
+          "invalid_utf8": 499968,
+          "iterations": 1000000,
+          "named_manifests": 484911,
+          "stale": 521721,
+          "adapter_skips_rejected": [
+            "ses_shift_range",
+            "ses_shift_new",
+            "ses_shift_advance",
+            "ses_shift_apply",
+            "ses_sources_find",
+            "ses_sources_accept",
+            "ses_sources_revision",
+            "ses_sources_verify",
+            "ses_sources_contract",
+            "ses_sources_read",
+            "ses_sources_check",
+            "ses_sources_resolve",
+            "ses_provenance_request",
+            "ses_provenance_callers",
+            "ses_sources_file",
+            "ses_sources_mounted",
+            "ses_sources_unique",
+            "ses_sources_anchor",
+            "ses_sources_manifest",
+            "ses_sources_parent",
+            "ses_sources_name"
+          ],
+          "passed": 250,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 250,
+          "vectors": 245,
+          "sha256": "588cf9cddcaf77313707bedaaec3f789fa75d3e519dbb51882e31f6bd5cab548"
+        },
+        "seeds_rejected": 45
+      }
     },
     "waits": {
       "state": "open",
@@ -94,13 +168,106 @@
     }
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "checks",
+      "sources"
+    ],
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "ok": true,
+    "shared": {
+      "records": [
+        "SesSpan",
+        "SesRef",
+        "SesResult",
+        "SesProgress",
+        "SesRequest",
+        "SesCompletion",
+        "SesBody",
+        "SesJsonError",
+        "SesFailure",
+        "SesHit",
+        "SesFault",
+        "SesCapability",
+        "SesAbandoned",
+        "SesSources",
+        "SesShift",
+        "SesLocations",
+        "SesObservation",
+        "SesHold",
+        "SesCarriers",
+        "SesCarrier",
+        "SesAsked",
+        "SesDelivery",
+        "SesClient",
+        "SesWork",
+        "SesPaint",
+        "SesSite",
+        "SesRefusal",
+        "SesEdit",
+        "SesAcceptedEdit",
+        "SesSelection",
+        "SesMount",
+        "SesMounts",
+        "SesEntry",
+        "SesBetween",
+        "SesCheckpoint",
+        "SesRevisions",
+        "SesState",
+        "SesSent",
+        "SesReleaseKey",
+        "SesHeld",
+        "SesCollection",
+        "SesAppPlan",
+        "SesHandle",
+        "SesStarted",
+        "SesBegun",
+        "SesMsg",
+        "SesWaiting",
+        "SesTestResult",
+        "SesSubject"
+      ],
+      "tested": 49,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 49,
+      "rust_abi": 49,
+      "borrowed": 27
+    },
+    "sha256": "b9307cd1bc4ecfe314a752a17b606013d5f6362565cb725091759e67cca6d605",
+    "native64": {
+      "approved": 442,
+      "residual": 409
+    },
+    "wasm32": {
+      "approved": 442,
+      "residual": 409
+    },
+    "artifacts": {
+      "libsession.a": 264610,
+      "session.wasm": 214113
+    }
+  },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "e731ced6d7c9bb054d4532604f150c407dd1b6f394587b290abce4939c9c2c61",
+    "sha256": "5a36f842aa79cb4a51022c78597604f6c09378aa23eae2af766d6fc0073cc38a",
     "command": "./checks/check.sh",
+    "rungs": {
+      "2": 3
+    },
+    "status": {
+      "partial": 2,
+      "replayed": 1
+    },
+    "rust_lines_by_rung": {
+      "2": 732
+    },
     "rung1": {
       "commands": [
         "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
@@ -161,18 +328,26 @@
       "sha256": "a0427b3acb395843b756f157378b39e0273c078e3f54b6b3e6cc56fcea1bf85b"
     },
     "seeds_rejected": 24,
+    "adapter_groups": [
+      "checks",
+      "sources"
+    ],
     "stock": {
       "exact-session": {
         "passed": 428,
         "failed": 16,
         "ignored": 73,
-        "exit": 101
+        "exit": 101,
+        "pinned_cases": [
+          "a_checkout_pin_is_outside_the_session_authored_sources"
+        ]
       },
       "exact-session-verify": {
         "passed": 114,
         "failed": 6,
         "ignored": 16,
-        "exit": 101
+        "exit": 101,
+        "pinned_cases": []
       }
     },
     "rung3": {
@@ -181,6 +356,9 @@
         "failed": 16,
         "ignored": 73,
         "exit": 101,
+        "pinned_cases": [
+          "a_checkout_pin_is_outside_the_session_authored_sources"
+        ],
         "only_with_k": [],
         "only_in_stock": []
       },
@@ -189,10 +367,19 @@
         "failed": 6,
         "ignored": 16,
         "exit": 101,
+        "pinned_cases": [],
         "only_with_k": [],
         "only_in_stock": []
       }
     }
+  },
+  "rungs": {
+    "2": 6,
+    "0": 103
+  },
+  "rust_lines_by_rung": {
+    "2": 1542,
+    "0": 45034
   },
   "crate_rung3": false
 }
