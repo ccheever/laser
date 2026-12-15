@@ -268,7 +268,7 @@ four component commands passed separately. The reference checker read
 and zero unchecked references. See [repository output](oracle/repository-checks.txt).
 
 
-## Second ownership pass on 335a4d45
+## Second ownership pass on 335a4d45 and 3214567e
 
 Before any changes the entire check reproduced 575 K passes, 1,033
 web passes with 51 failures, and 85 dependent passes with six failures.
@@ -316,3 +316,21 @@ For the other snippets, stage types.lsrk beside a standalone file as
 needed. Unresolved symbols in these snippets are requests for absent
 providers, not compiler regressions. The visitor example instead tests
 the scalar-only function result restriction. See [the six negative checks](oracle/repro-results.txt).
+
+The first compiler run after these edits matched 447 web vectors,
+193 additional vectors and 63 standard calls. It passed 786 tests on
+all three arms, 29 directed faults and 32 binding bypass checks.
+The 335a4d45 build had 2,374 approved and 1,242 residual checks per
+target. The six-group join produced 6,952 approved and 3,617 residual
+checks. The compiler changed during Cargo integration. I stopped
+the obsolete driver after the unit tests and first web batch and kept
+[the completed stages](oracle/pre-3214567e.json) and
+[the last integration counts](oracle/pin-transition.txt).
+
+The [first mutation reports](oracle/first-ownership-sweep.txt)
+identified a missing unknown-branch match and a truncated Number
+that can be mistaken for a constant. The replay now exercises both,
+mismatched span lengths, exact-sized publication buffers and distinct
+witness spans with equal bytes. A second hand seed keeps the predicate
+call reachable so it can be compiled. A separate negative test covers
+the scalar-only operation return limit.
