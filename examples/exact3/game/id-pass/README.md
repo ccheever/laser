@@ -21,10 +21,10 @@ The owner of each row is specified by its module above. Public fields and cases 
 | encoding | encode_id | idp_encode_id |
 | encoding | decode_id | idp_decode_id |
 | table | IdRecord | idp_record uses four u32 words and canonical key bytes. Rust retains the public record |
-| table | ProducerIdTable | K ranges, records and key bytes in host allocation |
+| table | ProducerIdTable | K ranges, a sparse three-level radix index, records and key bytes in host allocation |
 | table | ProducerIdTable::new | idp_table_new with empty host loans |
 | table | ProducerIdTable::reserve_producer | idp_table_reserve |
-| table | ProducerIdTable::register | idp_table_add, idp_record |
+| table | ProducerIdTable::register | idp_table_add, idp_record, idp_index_credit and idp_index |
 | table | ProducerIdTable::get | idp_get |
 | table | ProducerIdTable::has_translucent | idp_predicate with a host predicate completion |
 | buffer | OwnerRef | borrowed discriminant, two words and key loan |
@@ -65,8 +65,19 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 - `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/id-pass/bench.txt`.
 
-The oracle contains 984 source lines and the adapter contains 485 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
+The oracle contains 1,225 source lines and the adapter contains 598 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
 The comparisons use pixels, wire bytes, indices and refusal tags. Nonfinite geometry is checked by rejection or projection status. No arithmetic NaN payload serves as an expected result.
+
+## Recorded scope
+
+Verified with Laser `2f0700f0c59dbe568fb89bcc0548a577065dcede`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 138 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
+
+The following files have partial coverage.
+
+- `src/buffer.rs` — K indexes pixels, scans per slot, merges owners, heapsorts and resolves reports. Rust retains dimensions, lends and materializes buffers and rejects readback loans above u32::MAX and oversized reports.
+- `src/geometry.rs` — K validates and projects including infinite positive w, rasterizes, selects target draws and emits GPU wire bytes. Rust iterates typed draws, guards large meshes and image loans, and calls Device decode for the public Frame.
+- `src/gpu_frame.rs` — K constructs the v5 frame including commands and checksum. Rust Device encodes the incoming commands and decodes the result, with a u32 wire and payload limit.
+- `src/table.rs` — K owns reservations, cursors, canonical keys, sparse radix index and predicate requests. Rust retains public IdRecords, backing storage and predicate callbacks, and refuses strings and aggregate key storage beyond the u32 loan limit.
