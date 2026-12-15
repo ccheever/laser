@@ -5,7 +5,7 @@ mod k {
 }
 mod port {
     use super::AuthConfig;
-    use exact_apple_account_origin::RECORD;
+    include!(concat!(env!("AO_ORACLE"), "/adapter/lossy.rs"));
     include!(concat!(env!("AO_ORACLE"), "/adapter/headers.rs"));
     include!(concat!(env!("AO_ORACLE"), "/adapter/record.rs"));
 }
@@ -60,6 +60,11 @@ fn main() {
             2 => bytes.extend_from_slice(&next(&mut seed).to_le_bytes()),
             _ => {}
         }
+        assert_eq!(
+            port::lossy(&bytes),
+            String::from_utf8_lossy(&bytes),
+            "{i} {bytes:?}"
+        );
         let decoded = rust::decode_headers(&bytes);
         assert_eq!(port::decode_headers(&bytes), decoded, "{i} {bytes:?}");
         accepted[0] += decoded.is_some() as u32;

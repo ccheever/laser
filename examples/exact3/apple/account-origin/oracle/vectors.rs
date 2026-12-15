@@ -417,6 +417,32 @@ fn apple() {
             len: usize,
         );
     }
+    for (i, raw) in [
+        b"".as_slice(),
+        b"ok",
+        b"\xf0\x9f\x90\xa6",
+        b"\xe2\x80",
+        b"\xe2\x80!",
+        b"\xffx\xfe",
+        b"\xed\xa0\x80",
+        b"\xf4\x90\x80\x80",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let done: SheetDone = Box::new(move |_, s| tx.send(s).unwrap());
+        unsafe {
+            exact_account_origin_authorized(
+                Box::into_raw(Box::new(done)).cast(),
+                0,
+                raw.as_ptr(),
+                raw.len(),
+            );
+        }
+        let expected = rx.recv().unwrap();
+        println!("pub fn test_ao_lossy_{i}() -> bool:\n\tvar buf: FixedArray[u8,{}]=fixed_new()\n\tif ao_lossy(s: {},edit dst: buf.as_mut_slice())!={}: return false\n\treturn buf.as_slice().eq_at(0,{})",expected.len().max(1),literal(raw),expected.len(),literal(expected.as_bytes()));
+    }
     for (i, end) in [-1, 0, 1, 2, 3].into_iter().enumerate() {
         let (tx, rx) = std::sync::mpsc::channel();
         let done: SheetDone = Box::new(move |tag, _| tx.send(tag as u32).unwrap());

@@ -136,3 +136,17 @@ pub fn test_ao_land() -> bool:
 	if q[0]!=1 or q[1]!=5: return false
 	if table[0]!=513 or table[2]!=770 or table[4]!=771 or table[6]!=772 or table[8]!=261: return false
 	return ao_inbox(edit state: q.as_mut_slice(),op: 3)==5
+
+pub fn test_ao_prepare() -> bool:
+	var buf: FixedArray[u8,96]=fixed_new()
+	for i in 0..<4:
+		if ao_prepare(previous: i,ok: true,edit suffix: buf.as_mut_slice())!=as_u64(i+1): return false
+	if ao_prepare(previous: 1,ok: false,edit suffix: buf.as_mut_slice())!=0: return false
+	if ao_prepare(previous: 2,ok: false,edit suffix: buf.as_mut_slice())!=(as_u64(31)<<32): return false
+	if not buf.as_slice().eq_at(0,b"; embed origin.plan and rebuild"): return false
+	if ao_prepare(previous: 3,ok: false,edit suffix: buf.as_mut_slice())!=(as_u64(19)<<32): return false
+	if not buf.as_slice().eq_at(0,b"; reinstall the app"): return false
+	let expected=b"the carrier's headers do not decode; answer them as encode_headers writes them"
+	if ao_header_error(edit dst: buf.as_mut_slice())!=expected.len: return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	return ao_lossy(s: b"\xff",edit dst: buf.as_mut_slice().take_mut(2))==gr_NONE

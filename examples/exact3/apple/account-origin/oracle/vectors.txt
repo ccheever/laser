@@ -1,3 +1,35 @@
+pub fn test_ao_lossy_0() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if ao_lossy(s: b"",edit dst: buf.as_mut_slice())!=0: return false
+	return buf.as_slice().eq_at(0,b"")
+pub fn test_ao_lossy_1() -> bool:
+	var buf: FixedArray[u8,2]=fixed_new()
+	if ao_lossy(s: b"\x6f\x6b",edit dst: buf.as_mut_slice())!=2: return false
+	return buf.as_slice().eq_at(0,b"\x6f\x6b")
+pub fn test_ao_lossy_2() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if ao_lossy(s: b"\xf0\x9f\x90\xa6",edit dst: buf.as_mut_slice())!=4: return false
+	return buf.as_slice().eq_at(0,b"\xf0\x9f\x90\xa6")
+pub fn test_ao_lossy_3() -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	if ao_lossy(s: b"\xe2\x80",edit dst: buf.as_mut_slice())!=3: return false
+	return buf.as_slice().eq_at(0,b"\xef\xbf\xbd")
+pub fn test_ao_lossy_4() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if ao_lossy(s: b"\xe2\x80\x21",edit dst: buf.as_mut_slice())!=4: return false
+	return buf.as_slice().eq_at(0,b"\xef\xbf\xbd\x21")
+pub fn test_ao_lossy_5() -> bool:
+	var buf: FixedArray[u8,7]=fixed_new()
+	if ao_lossy(s: b"\xff\x78\xfe",edit dst: buf.as_mut_slice())!=7: return false
+	return buf.as_slice().eq_at(0,b"\xef\xbf\xbd\x78\xef\xbf\xbd")
+pub fn test_ao_lossy_6() -> bool:
+	var buf: FixedArray[u8,9]=fixed_new()
+	if ao_lossy(s: b"\xed\xa0\x80",edit dst: buf.as_mut_slice())!=9: return false
+	return buf.as_slice().eq_at(0,b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
+pub fn test_ao_lossy_7() -> bool:
+	var buf: FixedArray[u8,12]=fixed_new()
+	if ao_lossy(s: b"\xf4\x90\x80\x80",edit dst: buf.as_mut_slice())!=12: return false
+	return buf.as_slice().eq_at(0,b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
 pub fn test_ao_sheet_0() -> bool:
 	return ao_sheet(-1)==2
 pub fn test_ao_sheet_1() -> bool:
