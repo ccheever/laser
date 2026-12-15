@@ -62,9 +62,9 @@ assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=58
+assert len(set(seeds))==len(seeds)>=59
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
-assert {'refused '+name for name in ('dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
+assert {'refused '+name for name in ('exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())

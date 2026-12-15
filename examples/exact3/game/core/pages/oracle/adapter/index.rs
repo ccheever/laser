@@ -110,7 +110,7 @@ impl<K: Copy + Ord> Index<K> {
         let old = (r.status == 1).then(|| (*self.key(r.key), r.slot));
         self.work.add(Count::PagesCopied, r.copies as u64);
         self.work.add(Count::RowsWritten, r.written as u64);
-        let binding = gc_pages_binding(r, op, id).unwrap();
+        let binding = gc_pages_binding(&r, op, id).unwrap();
         let id = binding.id;
         match binding.action {
             0 => {}

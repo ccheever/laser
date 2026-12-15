@@ -7,6 +7,7 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('exhausted','if not present: return stop','if false: return stop','stream_policy'),
     ('retire_ticket','action: 2, id: as_u32(change.key)','action: 2, id: ticket','binding'),
     ('changed_address','as_u64(width)+as_u64(row)','as_u64(width)+0','changed_slot'),
     ('dead_hint','return offset<count','return offset<=count','dead_hint'),
