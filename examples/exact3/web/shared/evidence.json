@@ -33,7 +33,8 @@
         "span end",
         "handler action",
         "loop bound",
-        "string length"
+        "string length",
+        "node parent"
       ]
     }
   },
@@ -44,6 +45,7 @@
     "$LASER test tests.lsrk --json",
     "$LASER build tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/tests.wasm",
     "node oracle/wasm.mjs $TMPDIR/tests.wasm 5",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
     "$LASER test $TMPDIR/seeded/tests.lsrk --json",
     "$LASER test $TMPDIR/seeded/tests.lsrk --json",
     "$LASER test $TMPDIR/seeded/tests.lsrk --json",

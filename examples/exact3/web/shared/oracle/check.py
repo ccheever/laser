@@ -33,6 +33,7 @@ FAULTS = {'plan_view.lsrk': [
     ('handler action', 'if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false', 'if handlers[h*WEB_VIEW_HANDLER+1]>nc: return false'),
     ('loop bound', 'if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE', 'if a==WEB_VIEW_NONE: return WEB_VIEW_NONE'),
     ('string length', 'len!=want.len', 'len<want.len'),
+    ('node parent', 'web_view_ref(id: nodes[at+1], size: nn)', 'web_view_ref(id: nodes[at+1], size: nr)'),
 ]}
 
 

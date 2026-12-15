@@ -257,3 +257,95 @@ that window, so this run says nothing about K. Rerun pending.
 
 Stopped part-way: the batch hit the lead's two-hour job limit during lower's
 Lean build (native64: 3,051 approved, 1,713 residual). Rerun pending.
+
+## Seams, 2026-12-15 night (compiler 335a4d45)
+
+SEAMS.tsv lists the Rust-held types and callbacks that keep rows partial,
+largest first; NEEDS.md lists the ones another crate owns. The first
+seam is published: **shared/plan_view.lsrk**, web's view of the compiled
+plan (EXPORTS.md has the table). It fixes one flat layout for the plan's
+node, region, arm, binding, handler and action rows and the string table,
+and answers web's queries over them in K. Copy it unchanged into your
+`vendor/` (or list `../shared/plan_view.lsrk` among your sources) and
+`from "plan_view.lsrk" import ...`. The host side is one function,
+shared/adapter/plan_view.rs `view(&exact_plan::Plan) -> View`. It converts
+rows and decides nothing; drop your own table builders for it. Pass
+`view.nodes, view.regions, ...` in that order. facts/payloads.lsrk is the
+worked example: it walks, looks up and reads literals only through these
+functions.
+
+| Rust | Shared K |
+| --- | --- |
+| `bindings::containing_node(plan, parent, arm)` | `web_view_containing_node(regions, arms, parent, arm)` |
+| a node's path step (`containing_node(node.parent, node.arm)`) | `web_view_up(nodes, regions, arms, site)` |
+| `props::binding(plan, site, id)` | `web_view_binding(nodes, bindings, site, 0, id)` |
+| `plan.handler(id).event` (route inputs read as presses) | `web_view_event(handlers, inputs, id)` |
+| first handler of a node for an event | `web_view_handler(nodes, handlers, inputs, site, event)` |
+| `handler.args.len + k < actions[a].params.len` | `web_view_parameter(handlers, actions, h, k)` |
+| `routes::split::literal_value` / `props::literal(..) == Some("x")` | `web_view_literal`, `web_view_prop_is` |
+| `Plan::baked_arm`, `Plan::regions_at(..).next()` | `web_view_baked_arm`, `web_view_first_region` (baked ordinals and component flags from the host) |
+
+Under each waiting group: the rows the plan view frees once the Rust
+named in the row's notes is replaced by these calls, and the queries
+that row makes today. No group is complete through this seam alone
+unless its other seams (SEAMS.tsv) are closed too.
+
+### facts
+
+Adopted. payloads.lsrk reads only the shared view, and
+address_payloads.rs moves to complete when its linked check passes:
+the adapter fills the view, passes event dispositions, list windows,
+baked arms and component flags, and applies K's requests to the graph.
+plan.rs (7 children and 7 baked-arm queries) and list_hint.rs (bindings
+and literals) are next.
+
+### derives
+
+visit_writes.rs: 3 binding lookups, 2 handler reads, parameter counts and
+a literal map onto web_view_binding, web_view_event, web_view_parameter
+and web_view_literal. leaf_updates.rs: one children query
+(web_view_first_region). derive.rs waits on expr-eval and
+publication-files first.
+
+### events
+
+events.rs: the adapter's handler walks (`form`, `layout_pan`, `kinds`,
+`menu_record`, `key_record`) read `p.handler(h).event` and
+`p.action(a).params.len`. Pass the view and walk in K with
+web_view_event and web_view_parameter. destructive.rs: one binding
+lookup. focus.rs: one literal.
+
+### nodes
+
+idref.rs: the path walk (web_view_up) and 3 binding lookups. nodes.rs:
+handler reads and a literal. props.rs: 5 binding lookups and a literal;
+`props::binding` itself is web_view_binding.
+
+### windows
+
+list_window.rs: 7 binding lookups, 4 handler reads, 3 children queries
+and a parameter count. height_drag.rs: containing_node and the path
+walk, 2 binding lookups. grouped.rs: literals and a children query.
+list_window_lazy.rs: one handler read. (windows is also held out of the
+joined build for its stale vendor snapshots.)
+
+### regions
+
+regions.rs: handler reads and a baked arm. eligibility.rs: a baked arm.
+name_guards.rs: a children query. literal_regions.rs: parameter counts.
+
+### shapes, viewport, resources, records
+
+shapes.rs: a handler read, a children query, a parameter count.
+viewport_pointer.rs: a children query. resource_heading.rs: a children
+query and a baked arm. provenance.rs: a baked arm.
+
+### css (held from 335a4d45)
+
+css/attributes.lsrk now imports `escape.lsrk` from styles, so joining
+css pulls styles in as a peer, and styles is held
+(support/printer.lsrk forks the motion declarations of
+edits/vendor/motion/linked.lsrk: 9 conflicts at this merge). Css stays
+out of the joined build until styles is lifted. Fix in styles: import
+the motion declarations from the vendored motion module instead of
+redeclaring them in printer.lsrk.
