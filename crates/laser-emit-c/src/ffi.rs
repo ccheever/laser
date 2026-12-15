@@ -9,7 +9,8 @@ use std::fmt::Write as _;
 use laser_ir::*;
 use laser_syntax::ParamMode;
 
-use crate::param_passing::{c_param_passing, ParamPassing};
+use crate::names::{c_field, c_payload, prototype_arg, rust_field, rust_params};
+use crate::param_passing::{ParamPassing, c_param_passing};
 
 // @ref LLP 0041#exact3-correctness-reports — give non-identifier
 // stems a separate namespace. A dash must not fold onto an underscore.
@@ -283,8 +284,8 @@ fn assert_row_layout(out: &mut String, r: &RecordDef, m: &IrModule) {
     // Check even on a repeated include from another module with this prefix.
     let _ = writeln!(out, "_Static_assert(sizeof({row}) == {}u, \"{row} stride\");", r.size);
     let _ = writeln!(out, "_Static_assert(_Alignof({row}) == {}u, \"{row} alignment\");", r.align);
-    for f in &r.fields {
-        let name = &f.name;
+    for (i, f) in r.fields.iter().enumerate() {
+        let name = c_field(r, i);
         // Same offset and width do not distinguish, for example, f32 and u32.
         let ty = c_ty(f.ty, m);
         let _ = writeln!(out, "_Static_assert(_Generic((({row} *)0)->{name}, {ty}: 1, default: 0), \"{row}.{name} type\");");
@@ -356,8 +357,8 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
             let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
         }
         let _ = writeln!(h, "typedef struct {{");
-        for f in &r.fields {
-            let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), f.name);
+        for (i, f) in r.fields.iter().enumerate() {
+            let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), c_field(r, i));
         }
         let _ = writeln!(h, "}} {};", r.name);
         if r.layout_kind == LayoutKind::SlabIbslV1 {
@@ -390,7 +391,11 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 }
                 first = false;
                 let l = &f.locals[pid.0 as usize];
-                let _ = write!(h, "{} {}", c_param_ty(l.ty, l.mode, module), l.name);
+                h.push_str(&prototype_arg(
+                    c_param_ty(l.ty, l.mode, module),
+                    &l.name,
+                    module,
+                ));
             }
             if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
                 if !first {
@@ -490,8 +495,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
             "#[repr(C)]\n#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct {} {{",
             r.name
         );
-        for f in &r.fields {
-            let _ = writeln!(rs, "    pub {}: {},", f.name, raw_type(f.ty, module));
+        for (i, f) in r.fields.iter().enumerate() {
+            let _ = writeln!(
+                rs,
+                "    pub {}: {},",
+                rust_field(r, i),
+                raw_type(f.ty, module)
+            );
         }
         rs.push_str("}\n");
         if r.layout_kind == LayoutKind::SlabIbslV1 {
@@ -505,8 +515,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         if views.contains(&r.id) || nested.contains(&r.id) {
             let row = &r.name;
             let _ = writeln!(rs, "const _: () = assert!(core::mem::align_of::<{row}>() == {});", r.align);
-            for f in &r.fields {
-                let _ = writeln!(rs, "const _: () = assert!(core::mem::offset_of!({row}, {}) == {});", f.name, f.offset);
+            for (i, f) in r.fields.iter().enumerate() {
+                let _ = writeln!(
+                    rs,
+                    "const _: () = assert!(core::mem::offset_of!({row}, {}) == {});",
+                    rust_field(r, i),
+                    f.offset
+                );
             }
         }
         if r.size > 0 {
@@ -571,13 +586,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 let _ = writeln!(rs, "    // C only. No Rust ABI for {}.", f.name);
                 continue;
             }
-            bindings.push((f, safe));
+            let names = rust_params(f, symbol_prefix);
             if let Some(name) = outcome_symbol(module, f) {
                 let _ = writeln!(rs, "    #[link_name = \"{symbol_prefix}{name}\"]");
             }
             let _ = write!(rs, "    pub fn {symbol_prefix}{}(", f.name);
             let mut first = true;
-            for &pid in &f.params {
+            for (&pid, name) in f.params.iter().zip(&names) {
                 if !first {
                     rs.push_str(", ");
                 }
@@ -585,13 +600,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 let l = &f.locals[pid.0 as usize];
                 match c_param_passing(l.ty, l.mode, &module.records) {
                     ParamPassing::ConstPtr => {
-                        let _ = write!(rs, "{}: *const {}", l.name, rust_abi_ty(l.ty, module));
+                        let _ = write!(rs, "{}: *const {}", name, rust_abi_ty(l.ty, module));
                     }
                     ParamPassing::MutPtr => {
-                        let _ = write!(rs, "{}: *mut {}", l.name, rust_abi_ty(l.ty, module));
+                        let _ = write!(rs, "{}: *mut {}", name, rust_abi_ty(l.ty, module));
                     }
                     ParamPassing::ByVal => {
-                        let _ = write!(rs, "{}: {}", l.name, raw_type(l.ty, module));
+                        let _ = write!(rs, "{}: {}", name, raw_type(l.ty, module));
                     }
                 }
             }
@@ -602,16 +617,17 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 let _ = write!(rs, "out_ret: *mut {}", raw_type(f.ret_ty, module));
             }
             rs.push_str(") -> u32;\n");
+            bindings.push((f, safe, names));
         }
     }
     rs.push_str("}\n\n");
 
-    for (f, class1_safe) in bindings {
+    for (f, class1_safe, names) in bindings {
         let qual = if class1_safe { "pub fn" } else { "pub unsafe fn" };
         rs.push_str("#[inline]\n");
         let _ = write!(rs, "{qual} {}(", f.name);
         let mut first = true;
-        for &pid in &f.params {
+        for (&pid, name) in f.params.iter().zip(&names) {
             if !first {
                 rs.push_str(", ");
             }
@@ -619,13 +635,13 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
             let l = &f.locals[pid.0 as usize];
             match c_param_passing(l.ty, l.mode, &module.records) {
                 ParamPassing::ConstPtr => {
-                    let _ = write!(rs, "{}: &{}", l.name, rust_abi_ty(l.ty, module));
+                    let _ = write!(rs, "{}: &{}", name, rust_abi_ty(l.ty, module));
                 }
                 ParamPassing::MutPtr => {
-                    let _ = write!(rs, "{}: &mut {}", l.name, rust_abi_ty(l.ty, module));
+                    let _ = write!(rs, "{}: &mut {}", name, rust_abi_ty(l.ty, module));
                 }
                 ParamPassing::ByVal => {
-                    let _ = write!(rs, "{}: {}", l.name, rust_safe_param_ty(l.ty, module));
+                    let _ = write!(rs, "{}: {}", name, rust_safe_param_ty(l.ty, module));
                 }
             }
         }
@@ -637,36 +653,36 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         let _ = writeln!(rs, ") -> Result<{ret_rust}, LaserError> {{");
 
         let mut call_args = Vec::new();
-        for &pid in &f.params {
+        for (&pid, name) in f.params.iter().zip(&names) {
             let l = &f.locals[pid.0 as usize];
             match l.ty {
                 Ty::Slice { writable: false, .. } | Ty::SlabView(_) => {
                     let _ = writeln!(
                         rs,
                         "    let _len_{0} = u32::try_from({0}.len()).map_err(|_| LaserError::OverflowTrap)?;",
-                        l.name
+                        name
                     );
                     call_args.push(format!(
                         "LaserSlice {{ ptr: {0}.as_ptr(), len: _len_{0} }}",
-                        l.name
+                        name
                     ));
                 }
                 Ty::Slice { writable: true, .. } | Ty::RowEdit(_) => {
                     let _ = writeln!(
                         rs,
                         "    let _len_{0} = u32::try_from({0}.len()).map_err(|_| LaserError::OverflowTrap)?;",
-                        l.name
+                        name
                     );
                     call_args.push(format!(
                         "LaserMutSlice {{ ptr: {0}.as_mut_ptr(), len: _len_{0} }}",
-                        l.name
+                        name
                     ));
                 }
-                Ty::Sum(_) => call_args.push(format!("LaserRawTag {{ tag: {} as u32 }}", l.name)),
+                Ty::Sum(_) => call_args.push(format!("LaserRawTag {{ tag: {} as u32 }}", name)),
                 _ => match c_param_passing(l.ty, l.mode, &module.records) {
-                    ParamPassing::ConstPtr => call_args.push(format!("{} as *const _", l.name)),
-                    ParamPassing::MutPtr => call_args.push(format!("{} as *mut _", l.name)),
-                    ParamPassing::ByVal => call_args.push(l.name.clone()),
+                    ParamPassing::ConstPtr => call_args.push(format!("{} as *const _", name)),
+                    ParamPassing::MutPtr => call_args.push(format!("{} as *mut _", name)),
+                    ParamPassing::ByVal => call_args.push(name.to_string()),
                 },
             }
         }
@@ -819,8 +835,8 @@ pub(crate) fn emit_aggregates(
                     let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
                 }
                 out.push_str("typedef struct {\n");
-                for f in &r.fields {
-                    let _ = writeln!(out, "    {} {};", c_ty(f.ty, m), f.name);
+                for (i, f) in r.fields.iter().enumerate() {
+                    let _ = writeln!(out, "    {} {};", c_ty(f.ty, m), c_field(r, i));
                 }
                 if r.fields.is_empty() {
                     out.push_str("    uint8_t _empty;\n");
@@ -872,8 +888,9 @@ pub(crate) fn emit_aggregates(
                     out.push_str("    union {\n");
                     for v in s.variants.iter().filter(|v| !v.fields.is_empty()) {
                         out.push_str("        struct {\n");
-                        for (name, ty) in &v.fields {
-                            let _ = writeln!(out, "            {} {};", c_ty(*ty, m), name);
+                        for (i, (_, ty)) in v.fields.iter().enumerate() {
+                            let _ =
+                                writeln!(out, "            {} {};", c_ty(*ty, m), c_payload(v, i));
                         }
                         let _ = writeln!(out, "        }} v_{};", v.tag);
                     }

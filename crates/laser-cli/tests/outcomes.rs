@@ -11,6 +11,8 @@ mod bundled;
 mod loans;
 #[path = "outcomes/loops.rs"]
 mod loops;
+#[path = "outcomes/names.rs"]
+mod names;
 #[path = "outcomes/native.rs"]
 mod native;
 #[path = "outcomes/numbers.rs"]

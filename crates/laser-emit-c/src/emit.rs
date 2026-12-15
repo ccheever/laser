@@ -496,7 +496,8 @@ impl<'a> CEmitter<'a> {
                 if self.script_context {
                     self.c.push_str(&ty);
                 } else {
-                    let _ = write!(self.c, "{ty} {pname}");
+                    self.c
+                        .push_str(&crate::names::prototype_arg(ty, pname, self.module));
                 }
             }
             if imp.ret_ty != Ty::Scalar(ScalarTy::Unit) {

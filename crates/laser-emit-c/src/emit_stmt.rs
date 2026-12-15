@@ -7,6 +7,7 @@ use laser_ir::*;
 
 use crate::emit::CEmitter;
 use crate::ffi::c_ty;
+use crate::names::{c_field, c_payload};
 use crate::param_passing::{c_param_passing, ParamPassing};
 
 impl<'a> CEmitter<'a> {
@@ -104,12 +105,11 @@ impl<'a> CEmitter<'a> {
                     value,
                     ..
                 } => {
-                    let mut fname = self.module.record(*record).fields[*field_idx as usize]
-                        .name
-                        .clone();
+                    let mut fname =
+                        c_field(self.module.record(*record), *field_idx as usize).into_owned();
                     for &(parent, i) in nested {
                         fname.push('.');
-                        fname.push_str(&self.module.record(parent).fields[i as usize].name);
+                        fname.push_str(&c_field(self.module.record(parent), i as usize));
                     }
                     let tmp = self.emit_checked_expr(value, f, indent);
                     if self.is_ptr_param(*base, f) {
@@ -662,9 +662,11 @@ impl<'a> CEmitter<'a> {
                         let Ty::Record(record) = ety_ir else { unreachable!() };
                         let row = self.module.record(record);
                         let ety = &row.name;
-                        let name = &row.fields[*field as usize].name;
-                        let _ = writeln!(self.c,
-                            "{pad}memcpy({base} + (size_t)((uint32_t)({idx_s})) * sizeof({ety}) + offsetof({ety}, {name}), &{vs}.{name}, sizeof({vs}.{name}));");
+                        let name = c_field(row, *field as usize);
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}memcpy({base} + (size_t)((uint32_t)({idx_s})) * sizeof({ety}) + offsetof({ety}, {name}), &{vs}.{name}, sizeof({vs}.{name}));"
+                        );
                     } else if ety_ir == Ty::Scalar(ScalarTy::U8) {
                         let _ = writeln!(
                             self.c,
@@ -831,7 +833,8 @@ impl<'a> CEmitter<'a> {
                             let _ = writeln!(self.c, "{pad}case {tag}u: {{");
                             let vdef = &sdef.variants[tag as usize];
                             for (bi, &bid) in arm.bindings.iter().enumerate() {
-                                if let Some((fname, _)) = vdef.fields.get(bi) {
+                                if bi < vdef.fields.len() {
+                                    let fname = c_payload(vdef, bi);
                                     let _ = writeln!(
                                         self.c,
                                         "{pad}    l_{} = _ms_{stmp}.u.v_{tag}.{fname};",

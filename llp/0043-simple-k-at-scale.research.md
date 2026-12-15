@@ -343,3 +343,56 @@ Fable's plan limit left the seat open.
 [inferred] Try the [shared literal rule](0043.010-decimal-spellings.rfc.md).
 Defer replacing the parser or changing the representation of
 syntax trees until measured costs warrant either change.
+
+## Names at the foreign boundary
+
+[observed] Request 29 at dafe3507f affects four lanes. A record
+field named default gets through check and fails in Clang. Similar
+names appear in source and header declarations, field reads and
+writes, imported prototypes and assertions on row layouts. The
+ordinary C implementation already uses numeric local IDs.
+Foreign declarations and generated Rust wrappers retain source
+parameter names.
+
+[observed] A distinct problem changes answers. With 4b006fb the
+following function, built with --release --lean --emit-abi and
+linked into an optimized Rust executable, gave Ok(8) for a slice
+of four bytes and 33. Rust addition gives 37. The generated local
+for the input length hides the second parameter. This does not
+require a C keyword. Neither Pilot nor the ordinary three-arm test
+calls this Rust wrapper. No parameters starting with _len_ or
+named out_ret were found on function header lines in the 16 joined
+samples or the three production joins from the decimal experiment.
+
+```k
+@export_abi
+pub fn expected(data:Slice[u8], _len_data:u32) -> u32:
+  return data.len+_len_data
+```
+
+[inferred] Separate declaration spelling from source identity and
+layout. Preserve stable external symbols, readable ordinary foreign
+names and offsets. Compare escaping reserved words and the escape
+prefix with omitting names where possible or refusing the source.
+Consider a source name that matches the generated return slot, a
+slice length, an escaped field or the raw callee. Test from real
+C and Rust consumers as well as within K. Keep the change local to
+emission. Include cache reuse and the cost of compiling wrappers.
+
+[observed] A second compiled Rust control at 4b006fb exported
+an identity function with parameter out_ret. The safe wrapper
+returned Ok(0) for 33 and Clang refused the generated C declaration
+with duplicate parameter names. Changing the parameter to
+laser_expected hid the raw function and produced Rust E0618.
+These use the same scratch harness in report/keyword/old.
+
+[observed] [Astra](reviews/0043-names221.astra.md) recommended
+preserving every legal field name and checking both argument orders.
+[Neon](reviews/0043-names221.neon.md) also identified the return slot
+and raw callee, and noted Rust names that reject raw identifiers.
+The Fable seat remains open under the provider limit.
+
+[inferred] Try [foreign name selection](0043.011-foreign-names.rfc.md)
+without changing the status convention, return initialization or
+ownership checks. The previous module call study in LLP 0044.004
+did not justify a general switch to link time optimization.
