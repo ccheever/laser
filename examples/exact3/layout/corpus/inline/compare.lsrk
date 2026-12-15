@@ -93,7 +93,8 @@ pub fn lc_controls_inline_compare_with_digest(data, name, digest: Slice[u8], edi
 	let eol=lci_scan(s: data, start: begin, delim: 10)
 	let end=lci_eol(s: data, begin:, stop: eol)
 	let split=lci_scan(s: data.take(end), start: begin, delim: 9)
-	if split==end or not lci_field(data:, field: name, begin:, end: split): return 2
+	if not lci_field(data:, field: name, begin:, end: split): return 2
+	if split==end: return 3
 	let third=lci_scan(s: data.take(end), start: split+1, delim: 9)
 	if not lci_field(data:, field: digest, begin: split+1, end: third): return 3
 	row[0]=eol

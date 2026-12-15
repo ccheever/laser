@@ -34,7 +34,7 @@ SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/numb
 
 def run(*args, env=None, cwd=None, failure=False):
     args = list(map(str, args))
-    label = ' '.join(args).replace(LASER, 'laser').replace(str(OUT), '$TMPDIR').replace(str(RUST), '$RUST_TREE')
+    label = ' '.join(args).replace(LASER, 'laser').replace(str(OUT), '$TMPDIR').replace(str(RUST), '$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')
     COMMANDS.append(label)
     print(label, flush=True)
     result = subprocess.run(args, env={**os.environ, **(env or {})}, cwd=cwd,
@@ -240,6 +240,8 @@ def main():
     stats['vectors']={name:dict(records=len(value.splitlines()),distinct=len(set(value.splitlines())),
                         sha256=hashlib.sha256(value).hexdigest())
                      for name,value in {'geometry':data,**recorded}.items()}
+    from harness import grammar
+    stats["generated_refused_accepted"]=grammar("corpus")
     stock_index=len(COMMANDS)
     integrated=integrate(run)
     after=len(COMMANDS)

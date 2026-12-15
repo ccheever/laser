@@ -76,6 +76,9 @@ def main():
     print(report,flush=True)
     if mode==['replay']: return
     report['native']=native(lib)
+    from harness import grammar
+    report["generated_false_true"]=grammar("inline")
+    report["rustc"]=run("rustc","--version").decode().strip()
     script=OUT/'wasmcheck.lsrk'
     script.write_text(src+'\n'+tests.replace('pub fn test_lc_', '@export_abi\npub fn test_lc_'))
     os.chdir(PARENT.parent)
