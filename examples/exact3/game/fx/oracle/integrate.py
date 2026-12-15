@@ -45,7 +45,7 @@ def install(run,root,game,work):
         msg+=f'{i}=>('+','.join(map(json.dumps,v))+'),\n'
     msg+='_=>panic!("invalid refusal")}; Refusal{code,field,fix,effect,rates:None}}'
     (dst/'refusal.rs').write_text(msg)
-    for file in (game/'fx/tests').rglob('*.rs'):
+    for file in [*(game/'fx/tests').rglob('*.rs'),*(game/'fx/examples').rglob('*.rs')]:
         assert file.read_bytes()==(local/file.relative_to(game)).read_bytes()
     return local
 
@@ -61,6 +61,14 @@ def integrated(run,root,game,work,section):
     section['fx']=dict(passed=len(replayed),ignored=0)
     section['cases']=reference
     print('fx',section['fx'],flush=True)
+    examples=work/'cargo/debug/examples'
+    values=Path('oracle/vectors/values.txt').read_text()
+    output=run(examples/'reading',cwd=local).splitlines()
+    assert len(output)==3 and output[0]=='digest '+values.splitlines()[0],output
+    for line,count in zip(output[1:],(2880,16384)):
+        assert line.startswith(f'native {count} ') and line.endswith(f' us/frame {64*count} bytes/frame'),line
+    assert run('python3',root/'oracle/example.py',examples)==values
+    section['examples']=dict(reading=output,reading_wasm_host=values.splitlines())
     for name in ['lantern-field']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+name,'--target-dir',work/'cargo']
         log=run(*args,'--','--include-ignored',cwd=local)
