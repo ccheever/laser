@@ -53,6 +53,9 @@ pub fn cc_body(n, op, at: u32, edit dst: Slice[u8]) -> u32:
 	if op==5: count+=1
 	if op==6: count=count-1
 	var pos=ec_put(edit dst:, pos: 0, s: b"[")
+	// Every row uses at least one byte. Bound the loop by the loan even
+	// when count is the largest representable result of an insertion.
+	if count>dst.len: return EC_SHORT
 	for i in 0..<count:
 		if i!=0: pos=ec_put(edit dst:, pos:, s: b",")
 		var id=as_u64(i)+1

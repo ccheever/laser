@@ -3,6 +3,8 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    assert_eq!(k::cl_col_inset_order(10, true).unwrap(), 0x0204);
+    assert_eq!(k::cl_col_point_flags(&[5, 3], &[0, 0]).unwrap(), 4);
     assert_eq!(
         k::cl_col_measure(b"xs", b"xssm", &[2, 1, 4, 0], 7, true, true).unwrap(),
         3

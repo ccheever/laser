@@ -32,3 +32,4 @@ source "$AR_DIR/oracle/record.sh"
 python3 "$AR_DIR/oracle/vectors.py"
 cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
 diff -rq "$out/trace" trace
+cmp "$out/regressions.log" regressions.log

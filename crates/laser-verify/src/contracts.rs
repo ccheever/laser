@@ -546,6 +546,7 @@ fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
             IrStmt::Let { .. }
             | IrStmt::Assign { .. }
             | IrStmt::FieldAssign { .. }
+            | IrStmt::ArenaAsSlice { .. }
             | IrStmt::FixedAsSlice { .. }
             | IrStmt::V128Or { .. }
             | IrStmt::V128AllAscii { .. }
@@ -707,7 +708,8 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                     sum.has_unchecked_trap_site = true;
                 }
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
             IrStmt::V128Or { lhs, rhs, .. } => {

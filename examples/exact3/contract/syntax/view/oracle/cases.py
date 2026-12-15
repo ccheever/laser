@@ -122,5 +122,12 @@ add('use ', '{ /- A, /- B, C as D } from "f"','{ A as B, A as C } from "file"')
 add(api,'source getItems(q: number) -> Item:\n    post "a"\n    get "b"\n  header "a"\n  method "GET"',
     'source bad(a: bool, b: number,) -> T:\n    /- timeout 1',
     'source list() -> T:\n    get "x"\n  url ""','/- url "x"\n  source name() -> T')
+# Both conflicting attributes in each order. The first span wins.
+add('component H:\n  view:\n    ', 'h1 role="heading" aria-level=2 "hi"',
+    'h1 aria-level=2 role="heading" "hi"', 'h6 role="banner" aria-level=1',
+    'h6 aria-level=1 role="banner"', 'h1 role="heading"', 'h1 aria-level=2')
+for base in ('','/','///','x','x/','x///'):
+    add(api, f'url "{base}"\n  source row() -> T:\n    get "p"',
+        f'url "{base}"\n  source row() -> T')
 Path('cases.bin').write_bytes(b''.join(struct.pack('<4I',len(s.encode()),1,1,77)+s.encode() for s in samples))
 print(len(samples),'boundary and seeded sources')

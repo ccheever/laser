@@ -17,6 +17,10 @@ fn main() {
     skip_cases();
     matching::harvest();
     let mut cases = vec![
+        b"\" \xc2\x80\"".to_vec(),
+        b"\"\xc1\x80\"".to_vec(),
+        br#""\u009f""#.to_vec(),
+        br#""\uD800xudfff""#.to_vec(),
         br#""la\u0062el""#.to_vec(),
         br#""\uD83D\uDE80\n\"\\""#.to_vec(),
         b" \"hello\"".to_vec(),
@@ -59,7 +63,11 @@ fn main() {
                 "string {limit} {} {code} {} {}",
                 hex(&input),
                 input.len() - bytes.len(),
-                hex(&chunks)
+                if chunks.is_empty() {
+                    ".".into()
+                } else {
+                    hex(&chunks)
+                }
             );
         }
     }

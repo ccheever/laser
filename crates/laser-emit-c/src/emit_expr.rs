@@ -9,6 +9,7 @@ use laser_syntax::{BinOp, UnaryOp};
 
 use crate::emit::CEmitter;
 use crate::ffi::c_ty;
+use crate::names::{c_field, c_payload};
 use crate::param_passing::{c_param_passing, ParamPassing};
 
 impl<'a> CEmitter<'a> {
@@ -86,30 +87,21 @@ impl<'a> CEmitter<'a> {
                 let _ = writeln!(self.c, "{pad}laser_pool_drop(&{place});");
             }
             Ty::Record(r) => {
-                let fields: Vec<(String, Ty)> = self
-                    .module
-                    .record(r)
-                    .fields
-                    .iter()
-                    .rev()
-                    .map(|f| (f.name.clone(), f.ty))
-                    .collect();
-                for (fname, fty) in fields {
-                    self.drop_value(fty, &format!("{place}.{fname}"), pad);
+                let row = self.module.record(r);
+                for (i, f) in row.fields.iter().enumerate().rev() {
+                    let name = c_field(row, i);
+                    self.drop_value(f.ty, &format!("{place}.{name}"), pad);
                 }
             }
             Ty::Sum(s) => {
-                let variants: Vec<(u32, Vec<(String, Ty)>)> = self
-                    .module
-                    .sum(s)
-                    .variants
-                    .iter()
-                    .filter(|v| v.fields.iter().any(|&(_, fty)| defs.has_droppable_storage(fty)))
-                    .map(|v| (v.tag, v.fields.clone()))
-                    .collect();
-                for (tag, fields) in variants {
+                for variant in &self.module.sum(s).variants {
+                    if !variant.fields.iter().any(|&(_, ty)| defs.has_droppable_storage(ty)) {
+                        continue;
+                    }
+                    let tag = variant.tag;
                     let _ = writeln!(self.c, "{pad}if ({place}.tag == {tag}u) {{");
-                    for (fname, fty) in fields.into_iter().rev() {
+                    for (i, &(_, fty)) in variant.fields.iter().enumerate().rev() {
+                        let fname = c_payload(variant, i);
                         self.drop_value(
                             fty,
                             &format!("{place}.u.v_{tag}.{fname}"),
@@ -204,6 +196,17 @@ impl<'a> CEmitter<'a> {
                         "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({rname}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
                         pid.0
                     );
+                    // @ref LLP 0040.002.000#trial-contract — a native or
+                    // Wasm descriptor measures elements, not bytes.
+                    if self.module.closed_calls
+                        && self.module.record(rid).layout_kind != LayoutKind::SlabIbslV1
+                    {
+                        let _ = writeln!(
+                            self.c,
+                            "    if (_dsz_{tid} > INT32_MAX || (_dsz_{tid} && ((uintptr_t)l_{0}.ptr % _Alignof({rname}) || _dsz_{tid} > UINTPTR_MAX - (uintptr_t)l_{0}.ptr))) return LASER_TRAP_CONTRACT;",
+                            pid.0
+                        );
+                    }
                     regions.push((matches!(l.ty, Ty::RowEdit(_)), format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
                 }
                 _ => match c_param_passing(l.ty, l.mode, &self.module.records) {
@@ -293,9 +296,9 @@ impl<'a> CEmitter<'a> {
                 len,
                 ..
             } => format!(
-                "((LaserSliceU8){{ {}rom_{}_{name}, {len}u }})",
+                "((LaserSliceU8){{ {}{}_{name}, {len}u }})",
                 self.opts.symbol_prefix,
-                defining_mod.replace('.', "_")
+                crate::ffi::module_tag("rom", defining_mod)
             ),
             PureExpr::Local(lid, _, _) => {
                 if self.is_ptr_param(*lid, f) {
@@ -334,7 +337,7 @@ impl<'a> CEmitter<'a> {
                 field_idx,
                 ..
             } => {
-                let fname = &self.module.record(*record).fields[*field_idx as usize].name;
+                let fname = c_field(self.module.record(*record), *field_idx as usize);
                 if let PureExpr::Local(lid, _, _) = base.as_ref() {
                     if self.is_ptr_param(*lid, f) {
                         return format!("(l_{}->{fname})", lid.0);
@@ -583,7 +586,7 @@ impl<'a> CEmitter<'a> {
                 let _ = writeln!(self.c, "{pad}{} _rec_{tid} = {{0}};", r.name);
                 for (i, fe) in fields.iter().enumerate() {
                     let v = self.emit_checked_expr(fe, f, indent);
-                    let _ = writeln!(self.c, "{pad}_rec_{tid}.{} = {v};", r.fields[i].name);
+                    let _ = writeln!(self.c, "{pad}_rec_{tid}.{} = {v};", c_field(r, i));
                 }
                 format!("_rec_{tid}")
             }
@@ -603,19 +606,13 @@ impl<'a> CEmitter<'a> {
                     let _ = writeln!(
                         self.c,
                         "{pad}_sum_{tid}.u.v_{variant}.{} = {v};",
-                        vdef.fields[i].0
+                        c_payload(vdef, i)
                     );
                 }
                 format!("_sum_{tid}")
             }
-            PureExpr::FixedZero { elem, len, .. } => {
-                let ty_s = c_ty(
-                    Ty::FixedArray {
-                        elem: *elem,
-                        len: *len,
-                    },
-                    self.module,
-                );
+            PureExpr::FixedZero { .. } => {
+                let ty_s = c_ty(expr.ty(), self.module);
                 format!("(({ty_s}){{0}})")
             }
             _ => "0".to_string(),
@@ -686,8 +683,13 @@ impl<'a> CEmitter<'a> {
                     format!("l_{}.len", container.0)
                 }
             }
-            PureExpr::FieldGet { base, record, field_idx, .. } => {
-                let fname = &self.module.record(*record).fields[*field_idx as usize].name;
+            PureExpr::FieldGet {
+                base,
+                record,
+                field_idx,
+                ..
+            } => {
+                let fname = c_field(self.module.record(*record), *field_idx as usize);
                 let b = self.emit_contract_expr_checked(base, f, param_override, ok_var, indent);
                 format!("({b}).{fname}")
             }

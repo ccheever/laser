@@ -1,16 +1,32 @@
 // Each item is (raw node, start, count) in the child stream. The prefix
 // of history contains previous frames' raw ids in first-seen order.
-// Only the returned count publishes the new history. Scratch maps are
-// rebuilt each frame so caller growth never invalidates ordinal numbers.
+// Rehydrate once when moving into a larger slot array. On a steady
+// frame only the current items are visited. The raw id log persists.
+@export_abi
+pub fn cc_capacity(words, used, count: u32) -> u32:
+	let need=as_u64(used)+as_u64(count)
+	if need>0x3fffffff: return EC_SHORT
+	let size=as_u32(need)*4
+	if words>=size: return words
+	if words>0x7fffffff: return 0xfffffffc
+	if words*2>size: return words*2
+	return size
+
 @export_abi
 pub fn cc_preorder(roots, items, children: Slice[u32], used: u32, edit history: Slice[u32], edit map: Slice[u64], edit index: Slice[u64], edit stack: Slice[u32], edit order: Slice[u32]) -> u64:
 	facets fuel
+	return cc_walk(fresh: true, roots:, items:, children:, used:, edit history:, edit map:, edit index:, edit stack:, edit order:)
+
+@export_abi
+pub fn cc_walk(fresh: bool, roots, items, children: Slice[u32], used: u32, edit history: Slice[u32], edit map: Slice[u64], edit index: Slice[u64], edit stack: Slice[u32], edit order: Slice[u32]) -> u64:
+	facets fuel
 	if items.len%3!=0 or roots.len>stack.len or used>history.len: return 0xffffffffffffffff
-	for j in 0..<map.len: map[j]=0
+	if fresh:
+		for j in 0..<map.len: map[j]=0
+		for j in 0..<used:
+			let old=base_map64(edit slots: map, key: as_u64(history[j]), op: 1, value: j+1)
+			if old!=0x200000000: return 0xffffffffffffffff
 	for j in 0..<index.len: index[j]=0
-	for j in 0..<used:
-		let old=base_map64(edit slots: map, key: as_u64(history[j]), op: 1, value: j+1)
-		if old!=0x200000000: return 0xffffffffffffffff
 	let size=items.len/3
 	for j in 0..<size:
 		let inserted=base_map64(edit slots: index, key: as_u64(items[j*3]), op: 1, value: j)
@@ -26,13 +42,6 @@ pub fn cc_preorder(roots, items, children: Slice[u32], used: u32, edit history: 
 		let slot=base_map64(edit slots: index, key: as_u64(id), op: 2, value: 0)
 		if (slot>>32)!=1: return 0xffffffffffffffff
 		let item=as_u32(slot)
-		let old=base_map64(edit slots: map, key: as_u64(id), op: 0, value: 0)
-		if old==0:
-			if seen>=history.len: return 0xffffffffffffffff
-			let put=base_map64(edit slots: map, key: as_u64(id), op: 1, value: seen+1)
-			if put!=0x200000000: return 0xffffffffffffffff
-			history[seen]=id
-			seen+=1
 		order[n]=id
 		n+=1
 		let at=items[3*item+1]
@@ -41,6 +50,16 @@ pub fn cc_preorder(roots, items, children: Slice[u32], used: u32, edit history: 
 		for j in 0..<len:
 			stack[top]=children[at+len-j-1]
 			top+=1
+	// Validate the full tree before publishing any new ordinal.
+	for j in 0..<n:
+		let id=order[j]
+		let old=base_map64(edit slots: map, key: as_u64(id), op: 0, value: 0)
+		if old==0:
+			if seen>=history.len: return 0xffffffffffffffff
+			let put=base_map64(edit slots: map, key: as_u64(id), op: 1, value: seen+1)
+			if put!=0x200000000: return 0xffffffffffffffff
+			history[seen]=id
+			seen+=1
 	return (as_u64(seen)<<32)|as_u64(n)
 
 fn cc_field(s: Slice[u8]) -> u32:

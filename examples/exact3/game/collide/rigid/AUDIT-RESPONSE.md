@@ -1,11 +1,36 @@
 # Response to the independent rigid source audit
 
-The audit refuted four rows. Commit 2799b0bcf marked them partial.
+## Second audit, finding 1. Vendored base and snapshot verification
+
+The second audit confirmed the six earlier fixes and the 19 rung 3
+[coverage rows](coverage.csv). Its only finding was a stale radix
+helper exported by the generated ABI and a missing snapshot comparison.
+
+Commit 40a595b33 added the failing `+123` case to the [native ABI
+driver](oracle/example.rs) and [K guards](oracle/guards.lsrk). The
+old library returned 65536. Rust's `u32::from_str_radix` returned 291.
+Commit 1446aced8 copied checksum and radix unchanged from
+[base 006](../../../base/snapshot/006/INDEX.md) and updated [modules](modules).
+The normal parser now returns 291. The new strict parser requires
+four digits. The guards check the strict and short-input cases too.
+A [seeded mutation](oracle/mutations.tsv) restores the old behavior.
+
+Every [check.sh](check.sh) mode runs [the snapshot check](oracle/snapshots.py)
+before building. It compares the joined file set to the vendor directory,
+prints the newest matching snapshot for each file, rejects a stale or
+unpublished copy, and verifies [the pinned hashes](oracle/base.sha256).
+Standalone copies without the snapshot tree check the hashes alone.
+[Scratch probes](research.md#second-independent-audit) confirmed that
+a stale file and one-byte edits fail. Both files matched 006 in the
+clean checkout. Regenerated rigid vectors and traces stayed identical.
+
+## First audit
+
+The first audit refuted four rows. Commit 2799b0bcf marked them partial.
 Commit fe8dd5511 added the failing cases before the K changes. The
 implementation and further regression checks are in 6a1d1acbe and
 826aab8cf. [Coverage](coverage.csv) now lists ten complete sources,
 two complete examples and seven replayed tests and fixtures at rung 3.
-These are lane results pending the coordinator's second audit.
 
 ## F1. Bounds with a NaN first vertex
 
@@ -77,9 +102,9 @@ size. The table gives medians in milliseconds from the clean run.
 
 | Ranges | Rust (ms) | K adapter (ms) | K/Rust |
 |---:|---:|---:|---:|
-| 1,250 | 0.410 | 0.563 | 1.37 |
-| 2,500 | 0.885 | 1.153 | 1.30 |
-| 5,000 | 1.697 | 2.163 | 1.28 |
+| 1,250 | 0.421 | 0.521 | 1.24 |
+| 2,500 | 0.860 | 0.947 | 1.10 |
+| 5,000 | 1.591 | 2.012 | 1.26 |
 
 The measurements include callbacks and geometry. They are descriptive
 on a shared macOS arm64 host. The reviewer's Linux measurements used a
@@ -97,7 +122,7 @@ native library and import-free wasm. Node returned `0x40daebf9e7dd8a75`.
 [artifacts.py](oracle/artifacts.py) reads library paths from Cargo's
 compiler-artifact JSON for the selected build. The full runner requires
 wasm-ld and exercises wasm on both hosts. This lane reran it on macOS
-arm64. Linux x86-64 awaits the second audit.
+arm64. The second audit also ran on macOS arm64.
 
 ## F6. Host-derived counts
 
@@ -126,12 +151,15 @@ codec. See [ownership](README.md#interface-and-ownership).
 
 ## Verification
 
-I extracted commit 826aab8cf with `git archive` and ran
+I extracted the crate and base snapshots from commit 1446aced8
+with `git archive` and ran
 `./check.sh wide` from that copy with fresh Cargo and Laser directories.
 The checkout comparison was empty. The [command record](evidence.json)
 identifies compiler `2f0700f0c59dbe568fb89bcc0548a577065dcede` and
 `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
+* Lean approved 1,698 of 2,667 sites per target. Both native64 and
+  wasm32 kept 969 runtime checks.
 * All 107 cases matched across 65,841 trace records. Each library passed
   9 additional public probes.
 * 3,922 vectors in 63 groups and the private guards passed optimized native,
@@ -139,8 +167,8 @@ identifies compiler `2f0700f0c59dbe568fb89bcc0548a577065dcede` and
   140 local K functions. All 41 binding bypasses caused failures.
 * Rust and K passed matching suites of 116 rigid tests in development
   and 59 in release, plus 2 dependent checks in each profile.
-* The reviewer reported that all ten of its seeded faults were caught.
-  The new run rejected all 51 hand-seeded changes. The 40-site sample
+* The first reviewer caught ten seeded faults and the second caught eight.
+  The new run rejected all 52 hand-seeded changes. The 40-site sample
   across 17 files yielded 616 automatic changes, 608 refusals and
   8 [documented equivalents](mutation-survivors.tsv), with no timeouts.
   The record-only types file had no mutation sites. Automatic refusals

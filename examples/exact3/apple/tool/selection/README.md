@@ -226,3 +226,14 @@ four scratch header words for a node argument. Start with a u32 work
 loan of the projection length plus the code byte count and a u64 loan
 of twice that size plus eight. Status 2 asks the caller to double the
 loans and retry. Zero and one denote false and true.
+
+## UIKit kind refusals
+
+kind_refusals borrows the same columns as native view selection, a
+drawing flag, one temporary u32 per node and a byte destination. A short
+temporary loan returns -1. Any other negative result requests that many
+bytes, with no destination writes. A nonnegative result counts the
+payload bytes. Each group starts with its NUL-terminated key, description
+and guidance, then a little-endian u32 count and that many u32 node IDs.
+Groups follow scene order. Their sites follow plan order. The drawing
+flag removes only the Canvas group.

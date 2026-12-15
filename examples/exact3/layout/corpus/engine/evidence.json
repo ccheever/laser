@@ -19,6 +19,7 @@
     "rustc $TMPDIR/engine_native-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=engine -o $TMPDIR/engine_native",
     "$TMPDIR/engine_native",
     "$TMPDIR/engine_native skip",
+    "$TMPDIR/engine_native skip-solve",
     "laser test $TMPDIR/replay.lsrk --json",
     "laser test $TMPDIR/replay.lsrk --json",
     "laser test $TMPDIR/replay.lsrk --json",
@@ -39,7 +40,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1099,
+    "passed": 1102,
     "failed": 0
   },
   "native": {
@@ -48,12 +49,15 @@
     "residual": 355
   },
   "wasm32": {
-    "approved": 1613,
-    "total": 1999,
+    "approved": 1638,
+    "total": 2024,
     "residual": 386
   },
-  "wasm_tests": 1099,
+  "wasm_tests": 1102,
   "differential": {
+    "engine_cases": 9,
+    "metric_sizes": 65536,
+    "job_bypass_refused": true,
     "candidates_valid_invalid": [
       928576,
       71424
@@ -73,12 +77,12 @@
     "legacy gap": {
       "was": "if c==9:",
       "became": "if c==17:",
-      "failed": 13
+      "failed": 14
     },
     "glyph tie": {
       "was": "if exp<120",
       "became": "if exp<121",
-      "failed": 10
+      "failed": 11
     },
     "membership": {
       "was": "if inside or rendered: return 2",

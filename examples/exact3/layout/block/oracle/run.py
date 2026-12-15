@@ -159,7 +159,7 @@ def reference():
     return data
 
 
-def suite(which, name, link=None, selection=(), expect_failure=False):
+def suite(which, name, link=None, selection=(), expect_failure=False, harness=()):
     path = tmp / which
     env = {}
     if link:
@@ -168,7 +168,7 @@ def suite(which, name, link=None, selection=(), expect_failure=False):
     log = f"{which}-{name}.log"
     data = run("cargo","test", *flags, "--target-dir", tmp/("target-"+which),
                "-p", "exact-layout-"+name, "--no-fail-fast", *selection,
-               "--", "--nocapture", "--test-threads=1", cwd=path, env=env,
+               "--", "--nocapture", "--test-threads=1", *harness, cwd=path, env=env,
                log=log, fail=expect_failure)
     outcomes = re.findall(rb"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored", data)
     assert outcomes

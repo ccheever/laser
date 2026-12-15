@@ -8,7 +8,7 @@ if [[ -z ${CARGO_TARGET_DIR:-} || -z ${LASER_CACHE_DIR:-} ]]; then
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$scratch/target}"
     export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$scratch/laser-cache}"
 fi
-export CARGO_NET_OFFLINE=true
+export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/loop/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if [[ ${1:-} != fault ]]; then

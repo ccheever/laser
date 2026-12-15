@@ -103,20 +103,15 @@ pub fn la_graph_dispatch(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Sl
 	return la_graph_retire(edit slots:, rows:, edit fifo:, child: id, following: la_graph_id(following), inline_ids: children)
 
 @export_abi
-pub fn la_graph_cache(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit data: Slice[u64], src: Slice[u64], edit dst: Slice[u64]) -> bool:
+pub fn la_graph_cache_read(data, src: Slice[u64], edit dst: Slice[u64]) -> bool:
 	facets fuel
 	let op=src[0]
 	let solver=as_u32(src[1])
-	if op==1 or op==2:
+	if op==2:
 		let input=la_graph_input(data: src, at: 2)
-		if op==1:
-			let sizes=LaMinMaxSizes(min_content: la_graph_x(src[9]), max_content: la_graph_y(src[9]))
-			return la_node_cache_store_intrinsic(edit data:, solver:, key: input, sizes:)
 		let found=la_node_cache_intrinsic(data:, solver:, key: input)
 		dst[0]=la_graph_xy(x: found.sizes.min_content, y: found.sizes.max_content)
 		return found.present
-	if op==3: return la_node_cache_drop(edit slots:, edit fifo:, edit data:)
-	if op==4: return la_node_cache_evict_older_epochs(edit slots:, edit fifo:, edit data:, epoch: src[1])
 	if op==5:
 		let entry=la_node_cache_held(data:, index: solver)
 		dst[0]=as_u64(entry.id)
@@ -128,6 +123,22 @@ pub fn la_graph_cache(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice
 		dst[0]=as_u64(hit.fragment)
 		dst[1]=as_u64(hit.proof)
 		return hit.present
+	return false
+
+@export_abi
+pub fn la_graph_cache(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit data: Slice[u64], src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let op=src[0]
+	let solver=as_u32(src[1])
+	if op==2 or op==5 or op==6: return la_graph_cache_read(data:, src:, edit dst:)
+	if op==1:
+		let input=la_graph_input(data: src, at: 2)
+		let sizes=LaMinMaxSizes(min_content: la_graph_x(src[9]), max_content: la_graph_y(src[9]))
+		return la_node_cache_store_intrinsic(edit data:, solver:, key: input, sizes:)
+	if op==3: return la_node_cache_drop(edit slots:, edit fifo:, edit data:)
+	if op==4: return la_node_cache_evict_older_epochs(edit slots:, edit fifo:, edit data:, epoch: src[1])
+	let kind=as_u32(src[2])
+	let key=LaFragmentKey(space: as_u32(src[3]), epoch: src[4])
 	let node=LaNodeKey(index: as_u32(src[5]), generation: as_u32(src[5]>>32))
 	let id=as_u32(src[6])
 	if op==7: return la_node_cache_store(edit slots:, rows:, edit fifo:, edit data:, node:, solver:, kind:, id:)
