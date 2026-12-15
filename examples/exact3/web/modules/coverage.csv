@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/modules.rs,746,src,untouched,0,,Pending
+web/src/modules/local.rs,239,src,untouched,0,,Pending
+web/src/modules/local_tests.rs,199,test,untouched,0,,Pending
+web/src/preview.rs,210,src,untouched,0,,Pending
+web/src/world.rs,530,src,untouched,0,,Pending
+web/src/world_bundle.rs,223,src,untouched,0,,Pending
+web/src/world_message.rs,109,src,untouched,0,,Pending
+web/tests/pinned_modules.rs,71,test,untouched,0,,Pending
+web/tests/products.rs,358,test,untouched,0,,Pending
+web/tests/support/app_imports.rs,96,test,untouched,0,,Pending
