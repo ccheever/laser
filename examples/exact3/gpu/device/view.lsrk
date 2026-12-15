@@ -52,7 +52,7 @@ pub fn gd_inspect(edit w: Slice[u32], op, key, generation: u32) -> u32:
 pub fn gd_preflight_error(edit w: Slice[u32], msg: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if w[45]!=1 or w[21]==0 or w[16]==0: return 0
-	if msg.len>w.len-w[0]: return 0
+	if msg.len>w.len-w[0]-w[54]: return 0
 	for j in 0..<msg.len:
 		w[w[0]+j]=as_u32(msg[j])
 	if not gd_utf8(w: w, p: w[0], n: msg.len): return 0
@@ -154,7 +154,6 @@ pub fn gd_changes_equal(edit a: Slice[u32], edit b: Slice[u32], edit x: Slice[u8
 	var p=a[a[14]+1]
 	var q=b[b[14]+1]
 	while p!=0:
-		invariant p>=0
 		if q==0: return 0
 		let k=a[p]
 		let e=gd_find(w: b, m: b[14], kind: k, key: a[p+1])

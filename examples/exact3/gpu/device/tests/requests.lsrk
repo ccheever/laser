@@ -1,0 +1,22 @@
+pub fn test_gd_request_edges() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 1]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	var c: FixedArray[u8, 8]=fixed_new()
+	if gd_files(edit state: a.as_mut_slice(), completion: 1)!=0: return false
+	if gd_files(edit state: a.as_mut_slice(), completion: 2)!=0: return false
+	if gd_files(edit state: a.as_mut_slice(), completion: 3)!=7: return false
+	a[0]=5
+	if gd_files(edit state: a.as_mut_slice(), completion: 2)!=5: return false
+	a[0]=0
+	if gd_files(edit state: a.as_mut_slice(), completion: 0)!=1: return false
+	if gd_files(edit state: a.as_mut_slice(), completion: 0)!=0 or a[0]!=1: return false
+	if gd_files(edit state: a.as_mut_slice(), completion: 4)!=0 or a[0]!=1: return false
+	for i in 0..<6:
+		let n=gd_file_name(request: i, edit dst: b.as_mut_slice())
+		if i==1 and not gd_equal(a: b.as_slice(), b: b"frame-schema.mjs", n: n): return false
+		if i==2 and not gd_equal(a: b.as_slice(), b: b"reply-schema.mjs", n: n): return false
+		if i==3 and not gd_equal(a: b.as_slice(), b: b"tests/frame-cases.hex", n: n): return false
+		if i==4 and not gd_equal(a: b.as_slice(), b: b"../device/generate-reader.mjs", n: n): return false
+		if (i==0 or i==5) and n!=0: return false
+	return gd_file_bytes(edit w: a.as_mut_slice(), edit buf: c.as_mut_slice(), edit dst: b.as_mut_slice(), request: 4)==0

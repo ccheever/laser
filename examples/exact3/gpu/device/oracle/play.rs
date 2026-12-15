@@ -5,6 +5,7 @@ fn main() {
     let mut buf = vec![0; 512_000];
     let mut p = 0;
     let mut count = 0;
+    let mut first = [None; 112];
     let mut bad = 0;
     while p < v.len() {
         let u = |j| u32::from_le_bytes(v[p + j..p + j + 4].try_into().unwrap()) as usize;
@@ -23,9 +24,22 @@ fn main() {
                 break;
             }
         }
+        if matches!(u(0), 3 | 7) && w[15] != 0 {
+            first[w[15] as usize].get_or_insert(count);
+        }
         count += 1;
         p = end;
     }
     println!("{count} vectors, {bad} mismatches");
     assert_eq!(bad, 0);
+    let mut rows = String::from("code\twitness\n");
+    for (code, case) in first.into_iter().enumerate().skip(1) {
+        let witness = match case {
+            Some(id) => id.to_string(),
+            None if matches!(code, 1 | 31) => "test_gd_private_refusals".to_owned(),
+            None => panic!("missing refusal {code}"),
+        };
+        rows.push_str(&format!("{code}\t{witness}\n"));
+    }
+    std::fs::write(concat!(env!("S"), "/refusals.tsv"), rows).unwrap();
 }

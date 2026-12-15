@@ -154,7 +154,7 @@ fn gd_tree(edit w: Slice[u32], src: Slice[u8], edit dst: Slice[u8], root, cell, 
 	var ix=ordinal
 	var enter=true
 	while true:
-		invariant sp<=192
+		if sp>192: return 10
 		if enter:
 			enter=false
 			let k=as_u32(gd_meta[t*10])

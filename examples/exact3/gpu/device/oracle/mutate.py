@@ -17,7 +17,7 @@ cases=[
 ('if body==7: return 1','if body==0: return 2\n\tif body==7: return 1','outcomes'),
 ]
 for i,(before,after,test) in enumerate(cases):
-    src=''.join(Path(x+'.lsrk').read_text() for x in 'schema types lifecycle pacing shader wire tests/test_wire tests/compressed tests/test_lifecycle tests/test_pacing'.split())
+    src=''.join(Path(x+'.lsrk').read_text() for x in 'vendor/base/003/checksum vendor/base/003/radix schema types lifecycle pacing shader wire tests/test_wire tests/compressed tests/test_lifecycle tests/test_pacing'.split())
     assert before in src,before
     mut=s/'mut.lsrk'
     mut.write_text(src.replace(before,after,1))
@@ -58,8 +58,37 @@ for before,after,label in cases:
     else:
         src=src.replace(before,after,1)
     mut.write_text(src)
-    subprocess.run([os.environ['LASER'],'build',mut,'--lean','--release','--emit-abi',directory],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run([os.environ['LASER'],'build',mut,'--lean','--dev','--force-all-checks','--emit-abi',directory],check=True,stdout=subprocess.DEVNULL)
     subprocess.run(['clang','-std=c11','-ffp-contract=off','-I',directory,'oracle/check.c',directory/'device.c','-lm','-o',directory/'run'],check=True)
     diff=subprocess.run([directory/'run'],cwd=s,stdout=subprocess.PIPE,text=True)
     assert diff.returncode==3 and 'mismatch' in diff.stdout,(label,diff.returncode,diff.stdout)
     print('killed',label,diff.stdout.strip(),flush=True)
+
+# Independent audit probes. Include all direct private-state checks. A
+# checked overflow in M7 must be observed by test_gd_wrap as a failed test.
+from trial import source, run
+import tempfile
+audits=[
+    ("validate","w[d+1]>127","w[d+1]>128"),
+    ("validate","size==0 or off%4!=0 or size%4!=0","off%4!=0 or size%4!=0"),
+    ("validate","(lo&0x7fffffff)>(hi","(lo&0x7fffffff)>=(hi"),
+    ("commands",")<completion",")>completion"),
+    ("commands","levels>32","levels>31"),
+    ("validate","for i in 0..<4:","for i in 0..<3:"),
+    ("pacing","epoch+%1","epoch+1"),
+    ("commands","x<=limit and n<=limit-x","x+%n<=limit"),
+    ("table","if not attach: w[link]=w[p+1]","if not attach: w[link]=p"),
+    ("table","w[5]=generation\n\tw[0]=gd_start","w[5]=w[5]\n\tw[0]=gd_start"),
+    ("validate","w[r+2]==0 or w[r+3]==0","w[r+2]==0 and w[r+3]==0"),
+    ("commands","u>63","u>64"),
+    ("compute","w[c+1+i]>65535","w[c+1+i]>65536")
+]
+for i,(file,before,after) in enumerate(audits,1):
+    original=Path(file+'.lsrk').read_text()
+    assert original.count(before)==1,(file,before)
+    mutant=source().replace(original.encode(),original.replace(before,after).encode(),1)
+    assert mutant!=source()
+    with tempfile.TemporaryDirectory(dir=s) as tmp:
+        result=run(mutant,Path(tmp))
+    assert result==3,(i,result)
+    print('killed',f'M{i}',file,before,'->',after,flush=True)
