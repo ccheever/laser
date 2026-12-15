@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/alert_parts.rs,222,src,untouched,0,,Rust owns this module
+contract/lower/src/buttons.rs,300,src,untouched,0,,Rust owns this module
+contract/lower/src/controls.rs,1433,src,untouched,0,,Rust owns this module
+contract/lower/src/fields.rs,196,src,untouched,0,,Rust owns this module
+contract/lower/src/headings.rs,123,src,untouched,0,,Rust owns this module
+contract/lower/src/menu_rows.rs,156,src,untouched,0,,Rust owns this module
+contract/lower/src/menus.rs,715,src,untouched,0,,Rust owns this module
+contract/lower/src/popover_surface.rs,83,src,untouched,0,,Rust owns this module
+contract/lower/src/tips.rs,51,src,untouched,0,,Rust owns this module
