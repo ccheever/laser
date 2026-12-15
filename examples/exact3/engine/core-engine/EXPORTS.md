@@ -180,3 +180,19 @@ resource index and four u64 words of the 32-byte image key, in order.
 | ce_conditional_new | Bind a nonzero row table to a clean image. |
 | ce_conditional_find, ce_conditional_put | Find a one-based position or zero. Insert in ticket order or replace an existing value. A failed insertion does not commit a new row. |
 | ce_conditional_take | Remove once, copying the entire matched entry. A miss leaves the output and table unchanged. Unused capacity is reused. |
+
+## shared/services.lsrk
+
+CeEngineServices associates the frozen CePublicationState and CeReceiver
+with the product's data selection. CeComposition stores a held text
+handle by node, generation and interaction. Stage publication.lsrk via
+oracle/publication_link.py sibling() for the state constructor. The
+combined build uses the original state/state.lsrk definition.
+
+| Calls | Contract |
+| --- | --- |
+| ce_services_new, ce_services_bind, ce_services_get, ce_services_update | Initialize, bind a fresh shell, borrow and replace publication and receiver state. The receiver is absent without submit support. |
+| ce_register_pairs, ce_request_pairs | Register a CeRowPairConfig and return the old registration. Action 0 skips, 1 selects revision lookup, 2 selects indexed lookup, 3 invokes the registered callback. |
+| ce_request_data | Select the DataPath operation in trait order. Always include the optional SSR and std members when numbering operations. Action 1 invokes the operation, 2 and 3 refuse, 4 accepts without work, 5 returns absence and 6 returns an empty collection or event set. |
+| ce_composition_find, ce_composition_enter, ce_composition_end | Find a one-based index, retain the first text for an interaction, then remove by node and return the held text. Count describes the live prefix. |
+| ce_receiver_refused | Query the sorted u64 revision arena by exact revision. |

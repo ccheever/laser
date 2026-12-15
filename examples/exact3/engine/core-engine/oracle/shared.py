@@ -1,6 +1,7 @@
 """Check the published interfaces as sibling modules and in the joined library."""
 import hashlib
 import clock_link
+import publication_link
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
+    (root / "publication.lsrk").write_text(publication_link.sibling())
     # Exercise the unchanged snapshot consumer on frame exports.
     snapshot = Path('snapshot/snapshot.lsrk').read_text()
     begin = snapshot.index('@export_abi\npub fn ce_snapshot_scope_read(')

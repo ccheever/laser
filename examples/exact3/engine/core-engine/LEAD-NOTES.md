@@ -21,6 +21,20 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+In src/lib.rs build_shell import shared/services.lsrk and construct
+CeEngineServices with the scene, generation, sites, receiver epoch and
+two empty receiver arenas. Leave view and receiver zero on ce_shell_new
+until ce_services_bind. Preserve the same row number through the engine
+lifetime. Use ce_services_get and ce_services_update around publication
+and receiver changes. For RowPairConfig::DEFAULT call ce_register_pairs
+with collect 1. Use ce_request_pairs before ce_collect_core_row_pairs.
+Pass indexed only for action 2, using the existing number and published
+row requests. Register other collectors at numbers above 1. Select the
+DataPath operation with ce_request_data before invoking the owner.
+These changes serve 1,374 lines. Session, projection and work payloads
+still need their owners.
+
+
 For the two KeptStore constructors in src/lib.rs use ce_conditional_new
 from shared/conditional.lsrk with an empty Arena[CeConditional]. Keep
 the map with the selected image until release. This supplies the pending
@@ -669,3 +683,22 @@ cancelled_work remove each cancelled ticket once. At HTTP completion
 use ce_conditional_take before resolving a 304. Preserve the previous
 value if the lookup misses. Treat a failed growth as a refusal before
 publication. A ticket of zero and a zero key are both valid.
+
+## input
+
+For src/submit.rs import CeComposition and the ce_composition_* calls
+in shared/services.lsrk. Store the live count next to one arena per
+CeReceiver. In field_observation use ce_composition_find by node before
+the displayed check. Compare generation and interaction before a
+terminal removal. On a nonterminal observation call ce_composition_enter
+with the first held text. Use ce_composition_end for removal. Keep the
+earlier same-interaction and inert checks. Look up refused revisions
+through ce_receiver_refused.
+
+## publish
+
+Append each refused shown revision in src/publish.rs to the matching
+CeReceiver.refused u64 arena under the existing submit and native
+conditions. During row-pair collection call ce_request_pairs from
+shared/services.lsrk and borrow the matching publication tables only
+for the selected action.

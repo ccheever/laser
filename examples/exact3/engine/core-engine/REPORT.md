@@ -1512,3 +1512,17 @@ lib.rs row holds 1,374 lines.
 The 140-input check passed with 11,264 approved and 6,860 residual
 sites on each target. All 29 sibling tests passed on three arms and
 Wasm, including reissue, full-width keys, removal and capacity reuse.
+
+### Publication, submit and product selection
+
+shared/services.lsrk keeps the publication and receiver descriptors
+with the selected engine. It calls the state group's constructor,
+remembers the first composition text, looks up refused revisions and
+chooses row matching and DataPath operations. The 1,374-line engine
+row still requires live scene, session and authority payloads.
+The first sweep rejected 39 of 40. Restricting the Wasm instance to
+four pages forced a real failed allocation. The added probe checks
+the returned status, count and every retained entry. It caught the
+missed false success. The second sweep rejected all 40.
+The 141-input check passed with 11,279 approved and 6,877 residual
+sites on each target. All 32 tests passed on three arms and Wasm.

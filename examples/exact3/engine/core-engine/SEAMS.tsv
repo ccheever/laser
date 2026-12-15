@@ -28,10 +28,10 @@ exact_kernel_style::style_tree::StyleOp	payload	engine/core-engine/src/style_sna
 exact_core_eval::run	callback	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 clock_arm::PostedOrder	payload	engine/core-engine/src/lib.rs	1374	adopted
 KeptStore.conditional	map	engine/core-engine/src/lib.rs	1374	published
-PublicationState	object	engine/core-engine/src/lib.rs	1374	open
-submit::Receiver	object	engine/core-engine/src/lib.rs	1374	open
-RowPairConfig.collect	callback	engine/core-engine/src/lib.rs	1374	open
-DataPath	callback	engine/core-engine/src/lib.rs	1374	open
+PublicationState	object	engine/core-engine/src/lib.rs	1374	published
+submit::Receiver	object	engine/core-engine/src/lib.rs	1374	published
+RowPairConfig.collect	callback	engine/core-engine/src/lib.rs	1374	published
+DataPath	callback	engine/core-engine/src/lib.rs	1374	published
 exact_core_plan::Admitted	object	engine/core-engine/src/lib.rs	1374	open
 exact_core_plan::Session	object	engine/core-engine/src/lib.rs	1374	open
 exact_core_data::kept::KeptImage	map	engine/core-engine/src/lib.rs	1374	open

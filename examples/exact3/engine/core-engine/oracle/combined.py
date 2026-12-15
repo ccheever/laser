@@ -13,6 +13,7 @@ import sys
 import traceback
 import records
 import clock_link
+import publication_link
 import shared
 import base_vendor
 import carrier
@@ -82,6 +83,9 @@ def assemble(groups, order):
                     # implementation. Isolated graphs need just its readers.
                     if 'state' not in selected:
                         append('state/clock_arm.lsrk (readers)', clock_link.source().splitlines())
+                elif file == "publication.lsrk" and relative == "shared/services.lsrk":
+                    if "state" not in selected:
+                        append("state/state.lsrk (publication)", publication_link.source().splitlines())
                 else:
                     add(dependency)
                 imports.extend((relative, x.strip()) for x in names.split(','))
