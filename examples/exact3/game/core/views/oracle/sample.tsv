@@ -1,4 +1,14 @@
 file	line	class	was	became	result
+pixels.lsrk	6	2	+	-	refused
+pixels.lsrk	7	1	rounded>=4294967296.0	true	refused
+pixels.lsrk	7	1	rounded>=4294967296.0	false	refused
+pixels.lsrk	7	1	>=	>	refused
+pixels.lsrk	7	3	4294967295	4294967296	refused
+pixels.lsrk	7	3	4294967295	4294967294	refused
+pixels.lsrk	8	1	rounded>0.0	false	refused
+pixels.lsrk	8	1	rounded>0.0	true	refused
+pixels.lsrk	8	1	>	>=	SURVIVED
+pixels.lsrk	9	3	0	1	refused
 around.lsrk	4	3	1	2	refused
 around.lsrk	4	3	1	0	refused
 around.lsrk	5	3	2	1	refused
@@ -148,46 +158,6 @@ around.lsrk	63	3	1	0	refused
 around.lsrk	63	3	2	3	refused
 around.lsrk	63	3	1	2	refused
 around.lsrk	63	3	2	1	refused
-audit.lsrk	5	1	metrics.len<3	true	refused
-audit.lsrk	5	1	metrics.len<3	false	refused
-audit.lsrk	5	1	<	<=	refused
-audit.lsrk	15	1	>=	>	refused
-audit.lsrk	15	1	and	or	refused
-audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
-audit.lsrk	15	1	!=	==	refused
-audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	false	refused
-audit.lsrk	15	1	and	or	refused
-audit.lsrk	15	1	>=	>	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	<	<=	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	1	>	>=	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	false	refused
-audit.lsrk	28	1	<	<=	refused
-audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	false	refused
-audit.lsrk	28	1	!=	==	refused
-audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	true	refused
-audit.lsrk	28	1	or	and	refused
-audit.lsrk	32	1	<	<=	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	35	1	(mask&1)!=0	false	refused
-audit.lsrk	35	1	!=	==	refused
-audit.lsrk	35	1	(mask&1)!=0	true	refused
-audit.lsrk	35	2	&	|	refused
-audit.lsrk	37	2	+	-	refused
-audit.lsrk	39	2	+	-	refused
-audit.lsrk	41	1	(mask&2)!=0	false	refused
-audit.lsrk	41	1	(mask&2)!=0	true	refused
-audit.lsrk	41	1	!=	==	refused
-audit.lsrk	44	2	+	-	refused
-audit.lsrk	45	2	+	-	refused
 lens.lsrk	15	1	!=	==	refused
 lens.lsrk	15	2	&	|	refused
 lens.lsrk	15	3	0x7f800000	0x7f800001	refused
@@ -228,26 +198,46 @@ lens.lsrk	43	1	==	!=	refused
 lens.lsrk	43	1	reason==0	false	refused
 lens.lsrk	52	1	perspective	true	refused
 lens.lsrk	52	1	perspective	false	refused
-pixels.lsrk	6	2	+	-	refused
-pixels.lsrk	7	1	rounded>=4294967296.0	true	refused
-pixels.lsrk	7	1	rounded>=4294967296.0	false	refused
-pixels.lsrk	7	1	>=	>	refused
-pixels.lsrk	7	3	4294967295	4294967296	refused
-pixels.lsrk	7	3	4294967295	4294967294	refused
-pixels.lsrk	8	1	rounded>0.0	false	refused
-pixels.lsrk	8	1	rounded>0.0	true	refused
-pixels.lsrk	8	1	>	>=	SURVIVED
-pixels.lsrk	9	3	0	1	refused
-presentation.lsrk	30	1	prove	true	refused
-presentation.lsrk	32	1	==	!=	refused
-presentation.lsrk	33	1	and	or	refused
-presentation.lsrk	34	1	phase==GC_VIEWS_INCREMENTAL or (phase==GC_VIEWS_WARN and development)	false	refused
-presentation.lsrk	34	1	==	!=	refused
-presentation.lsrk	37	1	and	or	refused
-presentation.lsrk	38	1	and	or	refused
-presentation.lsrk	38	1	phase==GC_VIEWS_COMPARE and prove	false	refused
-presentation.lsrk	44	1	true	false	refused
-presentation.lsrk	51	1	not prepare	false	refused
+audit.lsrk	5	1	metrics.len<3	true	refused
+audit.lsrk	5	1	metrics.len<3	false	refused
+audit.lsrk	5	1	<	<=	refused
+audit.lsrk	15	1	>=	>	refused
+audit.lsrk	15	1	and	or	refused
+audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
+audit.lsrk	15	1	!=	==	refused
+audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	false	refused
+audit.lsrk	15	1	and	or	refused
+audit.lsrk	15	1	>=	>	refused
+audit.lsrk	17	1	and	or	refused
+audit.lsrk	17	1	>=	>	refused
+audit.lsrk	17	1	and	or	refused
+audit.lsrk	17	1	<	<=	refused
+audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
+audit.lsrk	17	1	>=	>	refused
+audit.lsrk	17	1	>	>=	refused
+audit.lsrk	17	1	and	or	refused
+audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	false	refused
+audit.lsrk	28	1	<	<=	refused
+audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	false	refused
+audit.lsrk	28	1	!=	==	refused
+audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	true	refused
+audit.lsrk	28	1	or	and	refused
+audit.lsrk	32	1	<	<=	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	35	1	(mask&1)!=0	false	refused
+audit.lsrk	35	1	!=	==	refused
+audit.lsrk	35	1	(mask&1)!=0	true	refused
+audit.lsrk	35	2	&	|	refused
+audit.lsrk	37	2	+	-	refused
+audit.lsrk	39	2	+	-	refused
+audit.lsrk	41	1	(mask&2)!=0	false	refused
+audit.lsrk	41	1	(mask&2)!=0	true	refused
+audit.lsrk	41	1	!=	==	refused
+audit.lsrk	44	2	+	-	refused
+audit.lsrk	45	2	+	-	refused
 policy.lsrk	5	1	not same_history	true	refused
 policy.lsrk	6	1	not current_generation or not configured	true	refused
 policy.lsrk	13	1	or	and	refused
@@ -258,16 +248,36 @@ policy.lsrk	29	1	and	or	refused
 policy.lsrk	29	1	not same_key and cached	false	refused
 policy.lsrk	59	1	installed	false	refused
 policy.lsrk	64	1	not	(removed)	refused
-rig.lsrk	51	1	reason!=0	true	refused
-rig.lsrk	52	1	saved.len!=other.len or not saved.eq_at(0,other)	true	refused
-rig.lsrk	64	1	reason!=0	false	refused
-rig.lsrk	75	1	reset.kind!=kept.rig.kind	true	refused
-rig.lsrk	81	1	false	true	refused
-rig.lsrk	110	1	==	!=	refused
-rig.lsrk	133	1	or	and	refused
-rig.lsrk	134	1	false	true	refused
-rig.lsrk	137	1	or	and	refused
-rig.lsrk	144	1	or	and	refused
+view.lsrk	94	1	false	true	refused
+view.lsrk	99	1	true	false	refused
+view.lsrk	100	1	true	false	refused
+view.lsrk	158	1	or	and	refused
+view.lsrk	182	1	or	and	refused
+view.lsrk	182	1	not gd_utf8(name) or count>table.len/6 or used>names.len	false	refused
+view.lsrk	186	1	or	and	refused
+view.lsrk	186	1	>	>=	refused
+view.lsrk	192	1	==	!=	refused
+view.lsrk	218	1	reason!=0	true	refused
+rig.lsrk	14	1	and	or	refused
+rig.lsrk	25	1	false	true	refused
+rig.lsrk	67	1	kept.configured	false	refused
+rig.lsrk	69	1	reason!=0	true	refused
+rig.lsrk	69	1	!=	==	refused
+rig.lsrk	115	1	==	!=	refused
+rig.lsrk	138	1	false	true	refused
+rig.lsrk	145	1	p.reduced_motion!=q.reduced_motion or p.increased_contrast!=q.increased_contrast or p.dark!=q.dark	false	refused
+rig.lsrk	149	1	or	and	refused
+rig.lsrk	160	1	or	and	refused
+presentation.lsrk	28	1	interrupted	true	refused
+presentation.lsrk	32	1	and	or	refused
+presentation.lsrk	33	1	phase==GC_VIEWS_INCREMENTAL and development	true	refused
+presentation.lsrk	34	1	==	!=	refused
+presentation.lsrk	34	1	or	and	refused
+presentation.lsrk	35	1	prove	false	refused
+presentation.lsrk	71	1	phase==7	true	refused
+presentation.lsrk	78	1	known	true	refused
+presentation.lsrk	79	1	>	>=	refused
+presentation.lsrk	81	1	dst.len<18	false	refused
 overlay.lsrk	13	1	not gd_utf8(channel) or first>bytes.len	false	refused
 overlay.lsrk	13	1	or	and	refused
 overlay.lsrk	15	1	<	<=	refused
@@ -278,13 +288,3 @@ overlay.lsrk	67	1	true	false	refused
 overlay.lsrk	75	1	kind==0	false	refused
 overlay.lsrk	76	1	kind==1	true	refused
 overlay.lsrk	81	1	not ok	true	refused
-view.lsrk	71	1	false	true	refused
-view.lsrk	94	1	false	true	refused
-view.lsrk	96	1	false	true	refused
-view.lsrk	114	1	true	false	refused
-view.lsrk	171	1	>	>=	refused
-view.lsrk	173	1	<	<=	refused
-view.lsrk	195	1	true	false	refused
-view.lsrk	196	1	true	false	refused
-view.lsrk	200	1	reason!=0	false	refused
-view.lsrk	200	1	!=	==	refused

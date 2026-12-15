@@ -21,7 +21,8 @@ for file in "$@"; do
             grep "^${op} " oracle/vectors > "$root/oracle/vectors"
             ;;
         *)
-            mapfile -t prelude < deps
+            prelude=()
+            while IFS= read -r part; do prelude+=("$part"); done < deps
             cat "${prelude[@]/#/../}" > "$PRELUDE"
             grep -vE '^(audit|around)\.' join > "$root/join"
             while read -r part; do cp "$part" "$root/"; done < "$root/join"
