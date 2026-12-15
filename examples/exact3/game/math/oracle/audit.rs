@@ -71,4 +71,44 @@ fn main() {
             word(f(a, b).to_bits());
         }
     }
+
+    use exact_game_data::{About, Data, Shape, Writer};
+    use exact_game_math::{Lerp, Vec3};
+    let Shape::Record(shape) = Pose::shape() else {
+        panic!()
+    };
+    word(shape.fields.len() as u32);
+    let About::Record(_, fields) = Pose::about() else {
+        panic!()
+    };
+    for tag in 0..3 {
+        let mut w = Writer::new();
+        let f = &fields.fields[tag];
+        word(f.default.is_some() as u32);
+        if let Some(enc) = f.default {
+            enc(&mut w);
+        }
+        for b in w.as_bytes().chunks_exact(4) {
+            word(u32::from_le_bytes(b.try_into().unwrap()));
+        }
+    }
+    let v = Pose::IDENTITY;
+    let w = Pose {
+        translation: Vec3::ONE,
+        rotation: Quat {
+            x: 1.,
+            y: 0.,
+            z: 0.,
+            w: 0.,
+        },
+        scale: Vec3::ZERO,
+    };
+    for b in exact_game_data::encode(&[v].lerp([w], 0.5)[0]).chunks_exact(4) {
+        word(u32::from_le_bytes(b.try_into().unwrap()));
+    }
+    word([0u8].lerp([255], 0.5)[0] as u32);
+    word(sh::u32(4294967296.0));
+    word(sh::f32(2147483776).to_bits());
+    word(sh::min(2., 1.).to_bits());
+    word(sh::max(2., 1.).to_bits());
 }
