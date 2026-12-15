@@ -23,7 +23,7 @@ pub fn pt_look_request(reset,dirty: bool) -> u32:
 // Each delta points back into one of two immutable provider tables.
 // Emit new and changed rows in current order, then missing old keys.
 @export_abi
-pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u32]) -> u32:
+pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u64]) -> u32:
 	var p: u32=0
 	var n: u32=0
 	for i in 0..<now.len:
@@ -33,8 +33,8 @@ pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u32]) -> u32:
 		let pos=pt_after(s: now,p:)
 		if pt_changed(a: prev,b: now,x: old,y: pos):
 			if n==dst.len: return 0xffffffff
-			dst[n]=i
-			if old!=0: dst[n]=i|0x40000000
+			dst[n]=as_u64(i)
+			if old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)
 			n+=1
 		p=pt_after(s: now,p: pos)
 	p=0
@@ -43,7 +43,7 @@ pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u32]) -> u32:
 		let data=prev.tail(p+4)
 		if pt_lookup(s: now,key: data.take(prev.read_u32_le(p)))==0:
 			if n==dst.len: return 0xffffffff
-			dst[n]=i|0x80000000
+			dst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)
 			n+=1
 		p=pt_after(s: prev,p: pt_after(s: prev,p:))
 	return n
@@ -137,3 +137,24 @@ pub fn pt_actions(s: Slice[u8], player: u32, edit dst: Slice[u32]) -> u32:
 				n+=1
 		p=pt_row_end(s:,p:)
 	return n
+
+// Events and baselines are published as a tick followed by immutable
+// name or fact bytes. Nothing is written until the whole loan fits.
+@export_abi
+pub fn pt_retain(tick: u64, data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if as_u64(dst.len)<as_u64(data.len)+8: return false
+	let _=pt_put(edit dst:,p: 0,x: as_u32(tick))
+	let _=pt_put(edit dst:,p: 4,x: as_u32(tick>>32))
+	let _=pt_append(edit dst:,at: 8,data:)
+	return true
+
+// The high word identifies the old value or removed key. The low
+// word keeps the typed row index and change category.
+@export_abi
+pub fn pt_observe(prev,now: Slice[u8], tick: u64, edit changes: Slice[u64], edit next: Slice[u8]) -> u32:
+	var start: u32=0
+	if prev.len!=0: start=8
+	let count=pt_delta(prev: prev.tail(start),now:,edit dst: changes)
+	if count==0xffffffff: return count
+	if not pt_retain(tick:,data: now,edit dst: next): return 0xffffffff
+	return count

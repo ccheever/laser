@@ -183,3 +183,49 @@ producer record by ID. The 16 by 16 interop scene compares all pixels
 plus right and bottom refusals. The K ABI bounds each RGBA surface at
 u32::MAX bytes. Larger surfaces are refused before allocation. The
 focused comparison and both integrated suites passed.
+
+## Replay search
+
+The merged gr_search and gr_answer now control bisection and folding.
+The host performs requests through the pinned Replay implementation of
+Probe. pt_frames consumes canonical event fields with gr_merge_frames.
+A Rust E0308 in the initial adapter required borrowing GrSearch in the
+generated ABI. The fixed adapter passed both test suites. The 12
+search vectors replay real recorded chains at interval one. Thirteen
+more compare first changed frame ordinals and event indices. Non-unit
+intervals, internal load failures and halo cases of capsule decoding
+remain weaker evidence. Rust still owns core saves, capsule materialization,
+recorder queueing and playback, plus Debug formatting of event payloads.
+
+The first 794-vector run passed all 52 native/sanitizer/Pilot tests
+but stopped with "error: wasm32 Lean certify gate failed (1594/3014
+sites Lean-certified)". The two diagnostics were pt_check_directory
+and test_pt_directory_0. Separating the save and open loops made the
+focused Wasm verification pass.
+
+## Command protocol and traced cases
+
+The request planner uses two word arrays in a single loan for scalar
+or paired inputs and records a presence set and first failure. Fixed
+templates also handle replay results, optional pixel data, batch parts
+and all immediate command bodies. The adapter dispatches concrete
+methods and runs batch children on the host. Syntax messages and
+predicate errors now use K templates. The 25 diagnostic and 70
+name, request, rejection and reply samples compare with Rust.
+A separate scratch trace ran after uninstrumented integration. It
+compared call arguments and results at 16 API boundaries in each
+original case, including admission batches and JSONL commands. The
+first run matched 1,048 calls across 19 tests. The byte comparison
+uses full Rust Debug values and is sensitive to toolchain changes.
+
+## Observation storage
+
+pt_retain writes tick-stamped event and baseline payloads. Changes now
+include an offset into the previous immutable baseline, so the adapter
+does not rebuild a Rust map or perform key lookup on retained data.
+K determines the channels, provider sync requests, event slots and
+projections. The host retains typed callback results until returned
+or copied and performs the calls. All 1,048 traced calls still match.
+Parser grammar, readers, field selection, explicit errors and numeric
+defaults now operate on K storage. The adapter binds requested views
+and constructs the Rust public types.

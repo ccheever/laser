@@ -20,3 +20,10 @@ vendor/id-pass/encoding.lsrk
 vendor/id-pass/table.lsrk
 vendor/id-pass/buffer.lsrk
 vendor/id-pass/geometry.lsrk
+vendor/data/text.lsrk
+vendor/replay/types.lsrk
+vendor/replay/search.lsrk
+vendor/replay/refusal.lsrk
+reply.lsrk
+request.lsrk
+diagnostic.lsrk

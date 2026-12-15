@@ -40,6 +40,7 @@ fn main() {
     game::advance::directory();
     game::advance::schedules();
     game::advance::dispatch();
+    game::commands::run();
     game::stream::run();
     game::formatted::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
@@ -104,6 +105,7 @@ fn looks() {
 }
 
 mod game {
+    pub mod commands {use super::*;include!("commands.rs");}
     pub mod formatted { use super::*; include!("render.rs"); }
     pub mod stream { use super::*; include!("stream.rs"); }
     pub mod advance { use super::*; include!("clock.rs"); }

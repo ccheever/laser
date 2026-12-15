@@ -2,18 +2,10 @@ use crate::session::{ActivePointer, PlaytestSession};
 use crate::types::{PlaytestAdapter, PlaytestError};
 use exact_game_core::{Game,InputEvent,InputKind,Owner,Player,Pointer,PointerPhase,Tick,ViewId};
 
-pub(crate) fn resolve_flick_params(
-    from:[f32;2],to:Option<[f32;2]>,velocity:Option<[f32;2]>,steps:Option<u64>,ms:Option<f64>,hz:f64,
-)->Result<([f32;2],u64),PlaytestError>{
-    let flags=to.is_some() as u32 | ((velocity.is_some() as u32)<<1)
-         | ((steps.is_some() as u32)<<2) | ((ms.is_some() as u32)<<3);
-    let [x,y]=from.map(f32::to_bits);
-    let [a,b]=to.or(velocity).unwrap_or_default().map(f32::to_bits);
-    let mut dst=[0;3];
-    let status=pt::pt_flick(flags,x,y,a,b,steps.unwrap_or_default(),ms.unwrap_or_default().to_bits(),hz.to_bits(),&mut dst).unwrap();
+
+pub(crate) fn flick_error(status:u32)->PlaytestError{
     use PlaytestError::*;
-    Err(match status{
-        0=>return Ok(([f32::from_bits(dst[1] as u32),f32::from_bits(dst[2] as u32)],dst[0])),
+    match status{
         1=>InvalidScale("tick_hz must be finite and > 0".into()),
         2=>InvalidJson("specify either steps or duration_ms, not both".into()),
         3=>InvalidScale("duration_ms must be finite and > 0".into()),
@@ -22,7 +14,7 @@ pub(crate) fn resolve_flick_params(
         6=>NonFiniteInput("flick.velocity_px_s"),
         7=>NonFiniteInput("flick.to"),
         _=>unreachable!()
-    })
+    }
 }
 
 pub(crate) fn plan(kind:u32,player:Player,view:ViewId,from:[f32;2],to:[f32;2],steps:u64,hold:u64,release:bool,size:[u32;2],scale:f32,now:Tick,limit:u64)->Result<(u64,Vec<InputEvent>),PlaytestError>{
