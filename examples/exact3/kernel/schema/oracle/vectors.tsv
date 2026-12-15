@@ -122,6 +122,18 @@ symbols	sc_replay_symbol(s:b"icon|a|b|c|d|e",platform:2,apple:b"a",d:b"c",view:b
 symbols	sc_replay_symbol(s:b"",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
 symbols	sc_replay_symbol(s:b"",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
 symbols	sc_replay_symbol(s:b"",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+scroll_edge	sc_scroll_edge(b"none top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"none top")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"none top")==4294967295
+scroll_edge	sc_scroll_edge(b"normal common-ligatures")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"normal common-ligatures")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"normal common-ligatures")==4294967295
+scroll_edge	sc_scroll_edge(b"common-ligatures contextual")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"common-ligatures contextual")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"common-ligatures contextual")==65
+scroll_edge	sc_scroll_edge(b"no-common-ligatures contextual")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"no-common-ligatures contextual")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"no-common-ligatures contextual")==66
 scroll_edge	sc_scroll_edge(b"none")==3
 keywords	sc_bits(family:b"SafeAreaEdges",s:b"none")==0
 keywords	sc_bits(family:b"FontVariantLigatures",s:b"none")==170
@@ -179,6 +191,15 @@ keywords	sc_bits(family:b"FontVariantLigatures",s:b"normal")==0
 scroll_edge	sc_scroll_edge(b"common-ligatures")==4294967295
 keywords	sc_bits(family:b"SafeAreaEdges",s:b"common-ligatures")==4294967295
 keywords	sc_bits(family:b"FontVariantLigatures",s:b"common-ligatures")==1
+enums	sc_css(mode:0,s:b"x mandatory extra")==4294967295
+enums	sc_css(mode:1,s:b"x mandatory extra")==4294967295
+enums	sc_css(mode:2,s:b"x mandatory extra")==4294967295
+enums	sc_css(mode:0,s:b"start end extra")==4294967295
+enums	sc_css(mode:1,s:b"start end extra")==4294967295
+enums	sc_css(mode:2,s:b"start end extra")==4294967295
+enums	sc_css(mode:0,s:b"underline line-through extra")==4294967295
+enums	sc_css(mode:1,s:b"underline line-through extra")==4294967295
+enums	sc_css(mode:2,s:b"underline line-through extra")==4294967295
 enums	sc_css(mode:0,s:b"underline")==1
 enums	sc_css(mode:1,s:b"underline")==4294967295
 enums	sc_css(mode:2,s:b"underline")==4294967295
@@ -258,12 +279,16 @@ enums	sc_pans(30)==5 and sc_pinch(30)==true
 enums	sc_pans(31)==9 and sc_pinch(31)==true
 enums	sc_pans(32)==16 and sc_pinch(32)==true
 enums	sc_pans(33)==17 and sc_pinch(33)==true
+enums	sc_image_edges(dir:0,s:b"top ")==1
+enums	sc_image_edges(dir:0,s:b"top\x09end\x0a")==3
 enums	sc_image_edges(dir:0,s:b"start")==8
 enums	sc_image_edges(dir:0,s:b"top end bottom")==7
 enums	sc_image_edges(dir:0,s:b"none")==0
 enums	sc_image_edges(dir:0,s:b"start start")==4294967295
 enums	sc_image_edges(dir:0,s:b"end left")==4294967295
 enums	sc_image_edges(dir:0,s:b"")==4294967295
+enums	sc_image_edges(dir:1,s:b"top ")==1
+enums	sc_image_edges(dir:1,s:b"top\x09end\x0a")==9
 enums	sc_image_edges(dir:1,s:b"start")==2
 enums	sc_image_edges(dir:1,s:b"top end bottom")==13
 enums	sc_image_edges(dir:1,s:b"none")==0
@@ -338,6 +363,14 @@ trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x01\x00\x00\x00\x01\
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x08\x00\x00\x00\x20\x00\x00",ends:b"\x06\x00\x00\x00\x06\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x06\x00\x00\x00\x06\x00\x00\x00",platform:false,filtered:true,flags:3,answer:b"")
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x08\x00\x00\x00\x20\x00\x00",ends:b"\x06\x00\x00\x00\x06\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x06\x00\x00\x00\x06\x00\x00\x00",platform:true,filtered:false,flags:3,answer:b"")
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x08\x00\x00\x00\x20\x00\x00",ends:b"\x06\x00\x00\x00\x06\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x06\x00\x00\x00\x06\x00\x00\x00",platform:true,filtered:true,flags:3,answer:b"")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:false,flags:0,answer:b"")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:true,flags:0,answer:b"")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:true,filtered:false,flags:0,answer:b"")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:true,filtered:true,flags:0,answer:b"")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x80\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:false,flags:0,answer:b"\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x80\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:true,flags:0,answer:b"\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x80\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:true,filtered:false,flags:0,answer:b"\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00")
+trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x80\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:true,filtered:true,flags:0,answer:b"\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00")
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x02\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:false,flags:0,answer:b"")
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x02\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:false,filtered:true,flags:0,answer:b"")
 trees	sc_replay_header(f:b"\x00\x00\x00\x00\x40\x02\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00",ends:b"\x04\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00",platform:true,filtered:false,flags:0,answer:b"")
@@ -1548,6 +1581,11 @@ asset	sc_check_symbol(s:b"back",platform:0,op:6,found:false,answer:b"")
 asset	sc_check_symbol(s:b"heart",platform:0,op:6,found:false,answer:b"")
 asset	sc_check_symbol(s:b"sf/xmark",platform:0,op:6,found:false,answer:b"")
 asset	sc_check_symbol(s:b"unknown",platform:0,op:6,found:false,answer:b"")
+axis_letter	sc_replay_rotation(s:b"1e+2deg",ok:true,x:0,y:0,z:1065353216,angle:1120403456)
+axis_letter	sc_replay_rotation(s:b"1e-2deg",ok:true,x:0,y:0,z:1065353216,angle:1008981770)
+axis_letter	sc_replay_rotation(s:b"1e2deg",ok:true,x:0,y:0,z:1065353216,angle:1120403456)
+axis_letter	sc_replay_rotation(s:b"1.e2deg",ok:false,x:0,y:0,z:0,angle:0)
+axis_letter	sc_replay_rotation(s:b"20deg xx",ok:false,x:0,y:0,z:0,angle:0)
 axis_letter	sc_replay_rotation(s:b"w 1deg",ok:false,x:0,y:0,z:0,angle:0)
 axis_letter	sc_replay_rotation(s:b"x 1deg",ok:true,x:1065353216,y:0,z:0,angle:1065353216)
 axis_letter	sc_replay_rotation(s:b"y 1deg",ok:true,x:0,y:1065353216,z:0,angle:1065353216)
@@ -3420,6 +3458,167 @@ style_fields	sc_check_string(op:7,id:92,col:2,i:4,key:b"",text:b"clear",found:tr
 algebra	sc_mask_answer(op:0,count:26,expected:b"\x00\x00\x00\x00\x00\x04\x00\x00\x6f\x23\x81\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x06\x00\x00\x17\x00\x37\x01\x02\x00\x00")
 algebra	sc_mask_answer(op:1,count:102,expected:b"\xff\xff\xff\xff\xf7\x7f\x00\x00\x7f\x27\x81\x7f\x00\x00\x00\x00\x00\x10\x04\x00\x00\x80\x76\x7c\x40\x17\x00\xbf\x01\x02\x7c\x0f")
 algebra	sc_mask_answer(op:2,count:74,expected:b"\xff\xff\xff\xff\xf7\x7b\x00\x00\x00\x00\x00\x7f\x00\x00\x00\x00\x00\x00\x04\x00\x00\x80\x70\x7c\x40\x00\x00\x88\x00\x00\x7c\x0f")
+paint	sc_button_policy(style:b"gray",disabled:true)==false
+paint	sc_button_policy(style:b"gray",disabled:false)==false
+paint	sc_button_policy(style:b"plain",disabled:true)==true
+paint	sc_button_policy(style:b"plain",disabled:false)==false
+paint	sc_button_policy(style:b"bordered",disabled:true)==false
+paint	sc_button_policy(style:b"bordered",disabled:false)==false
+paint	sc_button_policy(style:b"clear-glass",disabled:true)==true
+paint	sc_button_policy(style:b"clear-glass",disabled:false)==true
+paint_order	sc_contribution(flags:0,z:0)==0
+layers	sc_layers(input:b"\x00\x00@",answer:b"\x00\x00\x00")
+layers	sc_layers(input:b"\x00\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x00\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x00 @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"\x00@@",answer:b"\x00\x00\x01")
+paint_order	sc_contribution(flags:1,z:0)==2
+layers	sc_layers(input:b"\x01\x00@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x01\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x01\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x01 @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"\x01@@",answer:b"\x00\x01\x01")
+paint_order	sc_contribution(flags:2,z:0)==2
+layers	sc_layers(input:b"\x02\x00@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x02\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x02\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x02 @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"\x02@@",answer:b"\x00\x01\x01")
+paint_order	sc_contribution(flags:8,z:0)==0
+layers	sc_layers(input:b"\x08\x00@",answer:b"\x00\x00\x00")
+layers	sc_layers(input:b"\x08\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x08\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x08 @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"\x08@@",answer:b"\x00\x00\x01")
+paint_order	sc_contribution(flags:16,z:0)==2
+layers	sc_layers(input:b"\x10\x00@",answer:b"\x00\x00\x00")
+layers	sc_layers(input:b"\x10\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x10\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"\x10 @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"\x10@@",answer:b"\x00\x00\x01")
+paint_order	sc_contribution(flags:32,z:0)==1
+layers	sc_layers(input:b" \x00@",answer:b"\x01\x00\x01")
+layers	sc_layers(input:b" \x01@",answer:b"\x01\x00\x01")
+layers	sc_layers(input:b" \x02@",answer:b"\x01\x00\x01")
+layers	sc_layers(input:b"  @",answer:b"\x01\x01\x01")
+layers	sc_layers(input:b" @@",answer:b"\x01\x01\x01")
+paint_order	sc_contribution(flags:64,z:0)==2
+layers	sc_layers(input:b"@\x00@",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"@\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"@\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"@ @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"@@@",answer:b"\x00\x01\x01")
+paint_order	sc_contribution(flags:65,z:0)==2
+layers	sc_layers(input:b"A\x00@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"A\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"A\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"A @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"A@@",answer:b"\x00\x01\x01")
+paint_order	sc_contribution(flags:66,z:0)==2
+layers	sc_layers(input:b"B\x00@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"B\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"B\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"B @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"B@@",answer:b"\x00\x01\x01")
+paint_order	sc_contribution(flags:80,z:0)==2
+layers	sc_layers(input:b"P\x00@",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"P\x01@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"P\x02@",answer:b"\x00\x00\x01")
+layers	sc_layers(input:b"P @",answer:b"\x00\x01\x01")
+layers	sc_layers(input:b"P@@",answer:b"\x00\x01\x01")
+facts	sc_facts(node:0,present:0,level:0,role:b"",kind:b"",tag:b"dialog",id:b"",bar:b"",back:b"")==34816
+facts	sc_facts(node:0,present:0,level:0,role:b"",kind:b"",tag:b"",id:b"",bar:b"",back:b"")==32768
+facts	sc_facts(node:1,present:0,level:0,role:b"",kind:b"",tag:b"dialog",id:b"",bar:b"",back:b"")==67584
+facts	sc_facts(node:1,present:0,level:0,role:b"",kind:b"",tag:b"",id:b"",bar:b"",back:b"")==65536
+node_fields	sc_length_spec(129)==0
+node_fields	sc_length_spec(130)==0
+node_fields	sc_length_spec(131)==0
+node_fields	sc_length_spec(132)==0
+node_fields	sc_length_spec(135)==0
+node_fields	sc_length_spec(136)==0
+node_fields	sc_length_spec(137)==0
+node_fields	sc_length_spec(143)==1
+node_fields	sc_length_spec(144)==1
+node_fields	sc_length_spec(145)==1
+node_fields	sc_length_spec(146)==1
+node_fields	sc_length_spec(147)==0
+node_fields	sc_length_spec(148)==0
+node_fields	sc_length_spec(149)==2
+node_fields	sc_length_spec(150)==4
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:0))==1104150528
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:1))==1106771968
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:2))==1107296256
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:3))==1107558400
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:4))==1107820544
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:5))==1108344832
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:6))==1108869120
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:7))==1109393408
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:8))==1110441984
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:9))==1111490560
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:10))==1112539136
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:11))==1113587712
+table	f32_to_bits(sc_table_number(mode:4,id:0,col:12))==1114636288
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:0))==1102053376
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:1))==1103626240
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:2))==1104150528
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:3))==1104674816
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:4))==1105199104
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:5))==1106247680
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:6))==1107296256
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:7))==1107820544
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:8))==1108869120
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:9))==1110179840
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:10))==1111490560
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:11))==1112801280
+table	f32_to_bits(sc_table_number(mode:4,id:1,col:12))==1114112000
+font_features	sc_replay_font(s:b"'\x5c63\x0d\x0av05'",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"'\x5c63\x0dv05'",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"'\x5c63 \x0av05'",axes:false,pairs:b"",css:b"",error:b"a feature's tag is a string on one line")
+font_features	sc_replay_font(s:b"'\x5c63\x09v05'",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+decimal	sc_decimal_bits(s:b"0.000000000000000000000001",small:396017173,large:4247835366853742247)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000001001",small:256575204,large:4172973030019702129)
+decimal	sc_decimal_bits(s:b"1.000000059604644775390625",small:1065353216,large:4607182419068452864)
+decimal	sc_decimal_bits(s:b"1.000000178813934326171875",small:1065353218,large:4607182419605323776)
+decimal	sc_decimal_bits(s:b"1.00000000000000011102230246251565404236316680908203125",small:1065353216,large:4607182418800017408)
+decimal	sc_decimal_bits(s:b"3.1415926535897932384626433832795028841971",small:1078530011,large:4614256656552045848)
+decimal	sc_decimal_bits(s:b"1000338e-23",small:590907296,large:4352466205231119906)
+decimal	sc_decimal_bits(s:b"7e-46",small:0,large:3931634128487552362)
+decimal	sc_decimal_bits(s:b"9e-47",small:0,large:3918256057752426916)
+decimal	sc_decimal_bits(s:b"9e-325",small:0,large:0)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000070064923216240853546186479164495806564013097093825788587853414194489554134293030074331909418106079101562500000000000000000000",small:0,large:3931642474694443008)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000210194769648722560638559437493487419692039291281477365763560242583468662402879090222995728254318237304687500000000000000000000",small:2,large:3938397874135498752)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000350324616081204267730932395822479032820065485469128942939267070972447770671465150371659547090530395507812500000000000000000000",small:2,large:3941775573856026624)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000490454462513685974823305354151470645948091679656780520114973899361426878940051210520323365926742553710937500000000000000000000",small:4,large:3944027373669711872)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000770714155378649389008051270809453872204144068032083674466387556139385095477223330817651003599166870117187500000000000000000000",small:6,large:3946842123436818432)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000140129846432481707092372958328991613128026194187651577175706828388979108268586060148663818836212158203125000000000000000000000",small:1,large:3936146074321813504)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000420389539297445121277118874986974839384078582562954731527120485166937324805758180445991456508636474609375000000000000000000000",small:3,large:3942901473762869248)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000700649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625000000000000000000000",small:5,large:3946279173483397120)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000000980908925027371949646610708302941291896183359313561040229947798722853757880102421040646731853485107421875000000000000000000000",small:7,large:3948530973297082368)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000001541428310757298778016102541618907744408288136064167348932775112278770190954446661635302007198333740234375000000000000000000000",small:11,large:3951345723064188928)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000008968310171678829253911869333055463240193676428009700939245237016894662929189507849514484405517578125000000000000000000000000000",small:64,large:3963167672086036480)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000026904930515036487761735607999166389720581029284029102817735711050683988787568523548543453216552734375000000000000000000000000000",small:192,large:3969923071527092224)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000044841550858394146269559346665277316200968382140048504696226185084473314645947539247572422027587890625000000000000000000000000000",small:320,large:3973300771247620096)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000062778171201751804777383085331388242681355734996067906574716659118262640504326554946601390838623046875000000000000000000000000000",small:448,large:3975552571061305344)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000000098651411888467121793030562663610095642130440708106710331697607185841292221084586344659328460693359375000000000000000000000000000",small:704,large:3978367320828411904)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000002295887403949780289001438549262198589489581165570483440446780676325033709872514009475708007812500000000000000000000000000000000000",small:16384,large:3999196469105000448)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000006887662211849340867004315647786595768468743496711450321340342028975101129617542028427124023437500000000000000000000000000000000000",small:49152,large:4005951868546056192)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000011479437019748901445007192746310992947447905827852417202233903381625168549362570047378540039062500000000000000000000000000000000000",small:81920,large:4009329568266584064)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000016071211827648462023010069844835390126427068158993384083127464734275235969107598066329956054687500000000000000000000000000000000000",small:114688,large:4011581368080269312)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000025254761443447583179015824041884184484385392821275317844914587439575370808597654104232788085937500000000000000000000000000000000000",small:180224,large:4014396117847375872)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000146936793852785938496092067152780709727333194596510940188593963284802157431840896606445312500000000000000000000000000000000000000000",small:1048576,large:4026218066869223424)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000440810381558357815488276201458342129181999583789532820565781889854406472295522689819335937500000000000000000000000000000000000000000",small:3145728,large:4032973466310279168)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000000734683969263929692480460335763903548636665972982554700942969816424010787159204483032226562500000000000000000000000000000000000000000",small:5242880,large:4036351166030807040)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000001028557556969501569472644470069464968091332362175576581320157742993615102022886276245117187500000000000000000000000000000000000000000",small:7340032,large:4038602965844492288)
+decimal	sc_decimal_bits(s:b"0.00000000000000000000000000000000000001616304732380645323457012738680587807000665140561620342074533596132823731750249862670898437500000000000000000000000000000000000000000",small:11534336,large:4041417715611598848)
+style_flags	sc_style(1)==1280
+style_flags	sc_style(0)==1280
+style_flags	sc_style(64)==7170
+style_flags	sc_style(31)==1066
+style_flags	sc_mask_words(mode:7,id:1,expected:b"\x00\x00\x00\x00\x08\x00\xe0\xfb\x00\xd4\x6e\x00\x01\x70\xff\x00\x30\x2c\x21\xf0\xf2\x6f\x89\x03\x80\x40\xf0\x00\x00\x08\x02\xc0")
+style_flags	sc_mask_words(mode:9,id:1,expected:b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
 confirmation	sc_is_alert(texts:1,actions:1,cancels:1)==true
 confirmation	sc_is_alert(texts:2,actions:2,cancels:1)==true
 confirmation	sc_is_alert(texts:0,actions:1,cancels:1)==false

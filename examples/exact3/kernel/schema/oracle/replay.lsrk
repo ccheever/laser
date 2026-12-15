@@ -414,3 +414,116 @@ fn sc_mask_answer(op,count: u32,expected: Slice[u8]) -> bool:
 	for i in 0..<4:
 		if answer[i]!=(as_u64(expected.read_u32_le(i*8))|(as_u64(expected.read_u32_le(i*8+4))<<32)): return false
 	return true
+
+fn sc_layers(input,answer: Slice[u8]) -> bool:
+	var flags: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	for i in 0..<3:
+		flags[i]=as_u32(input[i])
+	return sc_decide(children:flags.as_slice(),edit dst:buf.as_mut_slice()) and sc_eq(a:buf.as_slice(),b:answer)
+
+@export_abi
+fn test_sc_bad_inputs() -> bool:
+	facets fuel
+	var b: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	let bad=b"\xff"
+	if sc_facts(node:1,present:1,level:0,role:bad,kind:b"",tag:b"",id:b"",bar:b"",back:b"")!=SC_NONE: return false
+	if sc_control(node:1,kind:b"button",role:b"",has_value:false)!=SC_NONE: return false
+	if sc_control(node:8,kind:bad,role:b"",has_value:false)!=SC_NONE: return false
+	if sc_shown(hyphens:1,s:bad,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_symbol(s:bad,platform:0,op:0,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_alert_text(label:bad,lines:b"",ends:ends.as_slice(),edit dst:b.as_mut_slice())!= ~as_u64(0)-1: return false
+	ends[0]=5
+	ends[1]=6
+	if sc_order(s:b"large\xff",ends:ends.as_slice())!=SC_NONE: return false
+	if sc_decide(children:ends.as_slice(),edit dst:b.as_mut_slice().tail_mut(7)): return false
+	if sc_copy(edit dst:b.as_mut_slice(),pos:8,s:b"")!=8: return false
+	if not sc_space(32) or not sc_space(9) or not sc_space(10) or not sc_space(12) or not sc_space(13): return false
+	if sc_css_number(b"1.e2") or not sc_css_number(b"1e+2") or not sc_css_number(b"1e2"): return false
+	return sc_suffix(s:b"deg",end:b"deg")
+
+@export_abi
+fn test_sc_bad_tables() -> bool:
+	facets fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var n: FixedArray[f64,1]=fixed_new()
+	if sc_metric(id:0,column:6,edit number:n.as_mut_slice(),edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_metric(id:0,column:0,edit number:n.as_mut_slice().tail_mut(1),edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_metric(id:240,column:0,edit number:n.as_mut_slice(),edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_text_style_weight(id:11,column:0)!=400: return false
+	if sc_control_field(id:0,col:10,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_control_field(id:19,col:0,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_role_keys(3)!=SC_NONE or sc_table_count(b"\xff")!=0: return false
+	if sc_table_find(table:b"enums",key:b"Direction")!=SC_NONE: return false
+	return sc_keywords_css(family:b"unknown",bits:1,edit dst:b.as_mut_slice())==SC_NONE
+
+@export_abi
+fn test_sc_packed_bounds() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var names: FixedArray[u8,8]=fixed_new()
+	if sc_pack(family:b"NodeType",edit names:names.as_mut_slice(),edit ends:ends.as_mut_slice())!=SC_NONE: return false
+	if sc_pack_name(text:b"bad\x22",used:0,edit names:names.as_mut_slice())!=SC_NONE: return false
+	if not sc_ascii_name(b"\x7f") or sc_ascii_name(b"\x80"): return false
+	if sc_pack_end(65535)!=65535 or sc_pack_end(65536)!=SC_NONE: return false
+	ends[0]=3
+	ends[1]=2
+	if sc_packed_find(names:b"abc",ends:ends.as_slice(),key:b"d")!=SC_NONE: return false
+	ends[1]=4
+	return sc_packed_find(names:b"abc",ends:ends.as_slice(),key:b"d")==SC_NONE
+
+@export_abi
+fn test_sc_absent_baseline() -> bool:
+	let m=ScTextMetrics(width:5.0,height:10.0,has_baseline:false,baseline:7.0,pending:false)
+	let e=ScEdges(text_over:3.0,cap_over:0.0,ex_over:0.0,alphabetic_under:0.0,text_under:0.0)
+	let result=sc_trimmed(trim:1,edge:0,m:,e:)
+	return not result.metrics.has_baseline and result.metrics.baseline==7.0 and result.metrics.height==7.0
+
+@export_abi
+fn test_sc_codec_fields() -> bool:
+	facets fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	if sc_descriptor(id:84,field:1,edit dst:b.as_mut_slice())!=21 or not sc_eq(a:b.as_slice().take(21),b:b"crate::clip::ClipPath"): return false
+	if sc_descriptor(id:84,field:2,edit dst:b.as_mut_slice())!=11 or not sc_eq(a:b.as_slice().take(11),b:b"BadClipPath"): return false
+	if sc_descriptor(id:14,field:3,edit dst:b.as_mut_slice())!=13 or not sc_eq(a:b.as_slice().take(13),b:b"FlexDirection"): return false
+	if sc_descriptor(id:47,field:3,edit dst:b.as_mut_slice())!=12 or not sc_eq(a:b.as_slice().take(12),b:b"currentcolor"): return false
+	if sc_descriptor(id:58,field:3,edit dst:b.as_mut_slice())!=4 or not sc_eq(a:b.as_slice().take(4),b:b"auto"): return false
+	if sc_descriptor(id:0,field:1,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_descriptor(id:14,field:2,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	return sc_descriptor(id:0,field:3,edit dst:b.as_mut_slice())==SC_NONE
+
+fn sc_decimal_bits(s: Slice[u8],small,large: u64) -> bool:
+	facets fuel
+	let x=base_read_decimal(s:,single:true)
+	let y=base_read_decimal(s:,single:false)
+	return x.status==0 and y.status==0 and x.bits==small and y.bits==large
+
+fn sc_mask_words(mode,id: u32,expected: Slice[u8]) -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	if not sc_mask(mode:,id:,edit words:words.as_mut_slice()): return false
+	for i in 0..<4:
+		if words[i]!=(as_u64(expected.read_u32_le(i*8))|(as_u64(expected.read_u32_le(i*8+4))<<32)): return false
+	return true
+
+@export_abi
+fn test_sc_numeric_fallback() -> bool:
+	facets fuel
+	var v: FixedArray[u64,1]=fixed_new()
+	if base_integer(s:b"",is_signed:true,edit dst:v.as_mut_slice())!=1: return false
+	var a: FixedArray[u32,120]=fixed_new()
+	var b: FixedArray[u32,120]=fixed_new()
+	a[1]=1
+	b[1]=1
+	b[0]=1
+	if base_magnitude(a:,n:2,b:,m:2)!=-1: return false
+	return base_medium(d:1000338,scale:-23,single:false)==0
+
+@export_abi
+fn test_sc_case_buffer() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4]=fixed_new()
+	let s=b"A\xce\xa3B"
+	if base_case(s:,upper:false,edit dst:buf.as_mut_slice().tail_mut(1))!= -1: return false
+	if base_case(s:,upper:false,edit dst:buf.as_mut_slice())!=4: return false
+	return sc_eq(a:buf.as_slice(),b:b"a\xcf\x83b")
