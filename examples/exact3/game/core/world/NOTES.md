@@ -321,3 +321,14 @@ compiled on Wasm and reported a trace mismatch. The unmodified Wasm
 driver approved 507/1,074 sites. A result here applies only to this
 case and seed. Other ownership, checkpoint and fork cases in miri.rs
 need their own checks.
+
+## Saved column selection
+
+[observed] Four original staging tests and a seeded game with three
+user-written saved columns and one additional engine-written column
+passed. A passive observer on the original binary search emitted 92
+requests, including 14 hits at slots 0, 5, 6 and 7 and 78 refusals.
+The inputs include nearest neighbors, unknown ids, engine and derived
+columns, u64 endpoints, and an out-of-range ordinal that must not
+take precedence over a column refusal. Nine requests used the default
+two saved columns and 83 used the six-column schema.
