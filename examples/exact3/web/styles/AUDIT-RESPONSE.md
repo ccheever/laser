@@ -73,3 +73,23 @@ dependency sources passed `./check.sh wasm` on Linux with RUST_TREE,
 EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset. It ran 178
 tests, 4,170 direct ABI calls and 16 negative checks. The production
 Wasm build contains no test exports. The test module is built separately.
+
+## Differential results
+
+The final production join has 455 distinct declarations, five dynamic
+needle sites and a largest fixed array of 800 elements. Lean approved
+1,102 sites and retained 661 dynamic checks on each target. All 178
+tests passed under native O3, ASan/UBSan, Pilot and freestanding Wasm.
+The run reproduced 5,045 fixed records in 13 files and detected every
+one of 22 adapter skips, seven native edits and 16 Wasm edits.
+
+| Generated input | Compared | Different |
+|---|---:|---:|
+| HTML and CSS escaping | 3,000,000 | 0 |
+| Length tokens and publication | 2,200,000 | 0 |
+| Option code and restoration | 1,000,000 | 0 |
+| Keyframe binding and output | 1,000,000 | 0 |
+
+The refusal totals and additional invalid-byte probes are in
+`evidence.json`. All 40 edits sampled in the repaired reader and all
+40 sampled in the option proof failed their replay.
