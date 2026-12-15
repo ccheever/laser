@@ -31,3 +31,12 @@ sites. Linux directory records are parsed in K. The host still needs
 to supply descriptor effects. Replay keeps prior read bytes in a
 monotone byte loan. Shortening a reservation after a short read is
 safe only for its unused suffix.
+
+[observed] After merging the revised lane rules the scratch overlay
+includes the original tests.rs verbatim in a test module that records
+operate and read_request calls around the unmodified stock functions.
+The Rust library and main.rs are unchanged during harvest. The first
+harvest passed 1 library and 18 binary tests including seeded cases.
+The racing test records calls without snapshots because a pathname
+snapshot cannot track a held descriptor through atomic exchanges.
+Direct library-only cases also require live adapter tests.
