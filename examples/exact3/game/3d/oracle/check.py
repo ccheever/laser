@@ -213,7 +213,10 @@ if not sun: info['module_graph']=modules(work,run,laser,code)
 if mode=='build': sys.exit()
 if mode=='bench':
     from bench import measure
-    measure(run,work,oracle,src)
+    if sun:
+        measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
+    else:
+        measure(run,work,oracle,src)
     sys.exit()
 if mode!='integrate': replay(code,tests)
 if not sun and mode in ('integrate','check'):
