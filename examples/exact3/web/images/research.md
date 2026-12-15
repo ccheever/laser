@@ -168,6 +168,9 @@ Boolean operator in a Contract fixture. Rustdoc also reported E0463 on
 two dependencies after the nested CLI build. See the [failure output](oracle/failures/exact-session-verify.txt).
 The logs keep the failed assertions and omit repeated successful test
 lines and dependency compiler warnings. Full logs stay in scratch.
+An [isolated retry](oracle/failures/doc-retry-exact-session-verify.txt)
+after the web suite rebuilt the dependencies and rustdoc exited zero.
+There were no doctests in this package.
 
 The evidence audit compared all 149 Rust files in web/tests and 43 in
 session/verify to the pin. It also checked the complete hint module and
