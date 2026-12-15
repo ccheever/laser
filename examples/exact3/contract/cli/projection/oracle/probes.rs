@@ -241,3 +241,20 @@ pub fn limits() {
     }
     println!("limits {cases} matched");
 }
+
+pub fn sites() {
+    let path = std::env::current_dir().unwrap().join("badge.contract");
+    let (plan, map) = reference::compile_path_mapped(&path).unwrap();
+    let views = reference::resolved_use::UseViews::new(&plan);
+    let packed = resolved_use::UseViews::new(&plan);
+    let mut mounted = 0;
+    for n in views.nodes() {
+        let k = packed.resolve(n.node, n.use_id).unwrap();
+        let site = n.use_source(&map);
+        assert_eq!(site, k.use_source(&map));
+        if site.is_some() {
+            mounted += 1;
+        }
+    }
+    assert!(mounted > 0, "expected a mapped call");
+}

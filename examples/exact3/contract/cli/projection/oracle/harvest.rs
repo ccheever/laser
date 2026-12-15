@@ -168,6 +168,9 @@ fn mount(plan: &Plan) {
     );
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("mounts") {
+        return generated::mounts();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
@@ -181,6 +184,7 @@ fn main() {
     cases::run();
     extra::cases();
     probes::cases();
+    probes::sites();
     for (_, src) in reviewed::PROGRAMS
         .iter()
         .chain([("badge", include_str!("badge.contract"))].iter())

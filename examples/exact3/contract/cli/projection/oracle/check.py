@@ -3,6 +3,7 @@ import json, os, re, subprocess, platform, shutil, sys, statistics, shlex
 from pathlib import Path
 from join import join
 import decl
+import bypass as native
 from link import prepare
 from replay import cases,literal
 from wasm import flags
@@ -96,6 +97,9 @@ def main():
     run(2,'unicode_compile','rustc','--edition=2024','-O',here/'oracle/unicode.rs')
     assert run(2,'unicode_table','./unicode')==Path('vendor/loader/unicode.lsrk').read_text()
     src=join(work)
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
+    assert len(declarations)==len(set(declarations))
+    evidence['joined_declarations']=len(declarations)
     out=run(1,'lean',laser,'build','projection.lsrk','--release','--lean','--static-lib','libprojection.a','--emit-abi','abi','--json')
     report=json.loads(out)
     assert report['ok'] and report['verification_mode']=='lean4'
@@ -134,8 +138,15 @@ def main():
     seed,total,bad,unknown=out.split()[1::2]
     assert int(total)==1_000_000
     evidence['generated']=dict(seed=seed,cases=int(total),invalid_utf8=int(bad),unknown=int(unknown))
+    out=run(2,'mounts','./harvest','mounts')
+    seed,total,hits=out.split()[1::2]
+    assert int(total)>=1_000_000 and 0<int(hits)<int(total)
+    evidence['mounts']=dict(seed=seed,cases=int(total),aliases=int(hits))
     bench()
     if not timing_only:
+        controls=native.verify(work,run,bindings,harness)
+        assert set(controls['refused'])=={'cli_'+n for n in bypass}
+        evidence['rungs']['2']['native_bypass']=controls
         with ThreadPoolExecutor(max_workers=1) as pool:
             audit=pool.submit(verify,work)
             root=stage(work,tree)
