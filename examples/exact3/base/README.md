@@ -13,7 +13,7 @@ and measurements. There are no assigned Exact3 source files.
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
-| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | planned |
+| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | planned |
 | json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
 | digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | planned |
@@ -74,3 +74,15 @@ a u32 value, 2 removes. High result word 0 means absent, 1 found
 (low word holds previous value), 2 inserted, 3 full, 4 bad arguments.
 A refusal changes nothing. Reuse deleted slots or release the whole
 allocation. Hashing is deterministic and intended for trusted workloads.
+
+## Vector
+
+bytes and records replay commands on a new Arena and copy the final
+value to dst. A record is two consecutive u64 words. Each command packs
+the source start in the low word and extension length in the high word.
+Length 1 pushes, 0 truncates to start, 0xffffffff pops. The logical
+limit is dst capacity in elements. Trace words carry the resulting
+length below status 0 success, 1 empty pop, 2 invalid source, 3 full or
+4 allocation failure. An extension rolls back before the next command.
+Return final count or -1 before mutation for missing trace space.
+Native only. The runner records the known Wasm compiler failure.

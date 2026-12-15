@@ -40,6 +40,7 @@ notes for per-call comparisons. Each CSV preserves the pair and control.
 | [float64](oracle/number.csv) | 1 | 4 | 161/299, 161/299 | 2998272 | +309.9% [+302.2, +311.4] | +3.2% |
 | [perm256](oracle/order.csv) | 3 | 4 | 87/141, 87/141 | 3522560 | +223.3% [+111.5, +325.4] | -1.0% |
 | [lookup43](oracle/table.csv) | 1 | 3 | 16/31, 16/31 | 2736128 | -30.0% [-54.9, -29.3] | -0.4% |
+| [extend4096](oracle/vector.csv) | 1 | 3 | 30/44, 30/44 | 3375104 | +6728.1% [+4489.5, +8640.5] | -60.1% |
 
 ### Text
 
@@ -60,3 +61,7 @@ both case maps. This does not exhaust contextual sequences. No syntax change.
 ### table
 
 [observed] lookup43 replays 43 keys in 64 slots (1,024 K bytes). Rust reserves at least 64 entries with its default randomized hasher and bucket rounding. K uses a different hash and fixed storage. The lookup advantage cannot establish parity. Deleted slots must preserve a probe chain through a failed insert. No syntax change.
+
+### vector
+
+[observed] extend4096 compares fresh growth, copy out and release. K reserves 1,024 inline bytes and spills to 2,048 then 4,096. Vec can extend in bulk directly into 4,096 bytes and the optimizer may elide the intermediate copy. Both use 4,096-byte input and destination. One-at-a-time Arena push is much slower. The logical limit is explicit because physical budgets apply only on spill. Actual OOM was not induced. Wasm verification passed but compilation failed on a missing LaserArena declaration (lane BLOCKERS.md). A runtime implementation would be needed. No language proposal.
