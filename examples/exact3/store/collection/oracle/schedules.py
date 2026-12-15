@@ -72,7 +72,7 @@ def replay():
                    adapter_failures=adapter_failures, differences=different,
                    failed_cases={k:original[k] for k in original_failures},
                    mismatches={k:[original[k],adapter[k]] for k in different})
-    Path('oracle/hourly.json').write_text(json.dumps(summary,indent=2)+'\n')
+    (s/'hourly.json').write_text(json.dumps(summary,indent=2)+'\n')
     assert not different and original_failures==adapter_failures
     return summary
 

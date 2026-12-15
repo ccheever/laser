@@ -51,7 +51,7 @@ parts = {
 
 
 def report(split=False):
-    base = json.loads(Path('evidence.json').read_text())
+    base = json.loads((s/'evidence.json').read_text())
     data = {k: base[k] for k in ['compiler_pin', 'rust_pin', 'rustc', 'host']}
     data['base_snapshot'] = '005' if split else next(Path('vendor/base').iterdir()).name
     data['suites'] = suites = {}
@@ -120,7 +120,7 @@ def report(split=False):
         assert 'test mark_maintenance::hole_mark_after_page ... ok' in (s/'marks006.log').read_text()
         repeat['native-marks'] = host + ' --test native_collection -- mark_maintenance:: --ignored --test-threads=1'
         data['matching_reruns_base_006'] = repeat
-    Path('oracle/extended.json').write_text(json.dumps(data, indent=2)+'\n')
+    (s/'extended.json').write_text(json.dumps(data, indent=2)+'\n')
     return any(test['failed'] for test in suites.values())
 
 
