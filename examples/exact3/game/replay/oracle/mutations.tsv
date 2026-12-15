@@ -97,3 +97,4 @@ structure	if required or frame or	if required or frame and
 enumdir	if not known: return p	if known: return p
 named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
 named	return prints[3*i+2]	return 0
+grow	return tick>=start	return tick>start

@@ -63,6 +63,8 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	if not gr_roll_keep(tick: 7, start: 7, checkpoint: false): return false
+	if gr_roll_keep(tick: 7, start: 7, checkpoint: true): return false
 	if not gr_record_period(every: row.read_u64_le(8), spacing: row.read_u64_le(16), rolling: false): return false
 	if gr_record_period(every: 0, spacing: 0, rolling: false): return false
 	if gr_record_period(every: 65, spacing: 0, rolling: false): return false
