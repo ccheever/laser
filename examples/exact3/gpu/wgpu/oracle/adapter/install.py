@@ -85,6 +85,55 @@ def install(src):
         4=>Err((Presented::Device,None)),
         _=>Err((Presented::Again,Some(format!("{got:?}"))))
     }''')
+    s=body(s,'acquire_window(','''
+        let w=self.windows.get(&id);
+        match k::wg_window_image(true,self.device_lost(),w.is_some(),w.is_some_and(|v|v.held.is_some())).unwrap(){
+            0=>Ok(()),1=>Err((Presented::Device,None)),
+            2=>{let image=self.acquire(id)?;self.windows.get_mut(&id).expect("a window just read").held=Some(image);Ok(())}
+            _=>unreachable!()
+        }''')
+    a=s.index('        let Some(window)',s.index('    pub(crate) fn present_window('))
+    b=s.index('        let window = self.windows.get_mut',a)
+    s=s[:a]+'''        let w=self.windows.get_mut(&id);
+        let current=match k::wg_window_image(false,false,w.is_some(),w.as_ref().is_some_and(|v|v.held.is_some())).unwrap(){
+            0=>return Presentation::NotReported,
+            2=>self.acquire(id),
+            3=>Ok(w.unwrap().held.take().unwrap()),
+            _=>unreachable!()
+        };
+'''+s[b:]
+    a=s.index('        let mut setups = vec![];',s.index('    pub(crate) fn hand_windows('))
+    b=s.index('        for (id, color) in &self.window_colors',a)
+    s=s[:a]+'''        let ids:Vec<_>=self.windows.keys().copied().collect();
+        let count=ids.len() as u32;
+        let mut cursor=[0;3];
+        let mut setups:Vec<(WindowColor,Setup)>=vec![];
+        let mut error=None;
+        loop {
+            match k::wg_handoff(&mut cursor,count,error.is_some()).unwrap(){
+                0=>break,
+                1=>{
+                    let id=ids[cursor[2] as usize];
+                    let window=self.windows.get_mut(&id).unwrap();
+                    window.held=None;
+                    let result=next.setup(&window.surface,window.color,window.setup.latency)
+                        .and_then(|setup|next.configure(&window.surface,setup,self.surfaces[&id].1).map(|()|setup));
+                    match result{Ok(setup)=>setups.push((window.color,setup)),Err(e)=>error=Some(e)}
+                }
+                2=>{
+                    let id=ids[cursor[2] as usize];
+                    let (color,setup)=setups[cursor[2] as usize];
+                    let surface=self.windows.remove(&id).expect("a window just configured").surface;
+                    let window=next.window(surface,color,setup);
+                    next.window_colors.insert(id,color);
+                    next.window_latencies.insert(id,setup.latency);
+                    next.windows.insert(id,window);
+                }
+                3=>return Err(error.unwrap()),
+                _=>unreachable!()
+            }
+        }
+'''+s[b:]
     p.write_text(s)
     p=src/'execute.rs'
     s=body(p.read_text(),'ticks_to_nanos(','''
@@ -159,8 +208,8 @@ def install(src):
     p=src/'execute.rs'
     p.write_text(replace(p.read_text(),'std::collections::BTreeMap','crate::store::Store'))
     p=src/'window.rs'
-    s=replace(p.read_text(),'in &mut self.windows {','in self.windows.iter_mut() {')
+    s=p.read_text()
     for name,var in [('window_colors','color'),('window_latencies','latency')]:
         s=replace(s,'in &self.'+name+' {','in self.'+name+'.iter() {')
-        s=replace(s,f'next.{name}.entry(*id).or_insert(*{var});',f'if !next.{name}.contains_key(id){{next.{name}.insert(*id,*{var});}}')
+        s=replace(s,f'next.{name}.entry(*id).or_insert(*{var});',f'if k::wg_preference(next.{name}.contains_key(id)).unwrap(){{next.{name}.insert(*id,*{var});}}')
     p.write_text(s)

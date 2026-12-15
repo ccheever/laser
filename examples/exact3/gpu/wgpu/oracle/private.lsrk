@@ -417,3 +417,23 @@ pub fn test_wg_scope() -> bool:
 	if wg_fallback_time(compute: false, timers: true, active: true): return false
 	if not wg_fallback_time(compute: false, timers: false, active: false): return false
 	return wg_fallback_time(compute: true, timers: true, active: false)
+
+pub fn test_wg_window_image() -> bool:
+	if wg_window_image(wait: true, lost: true, attached: false, held: false)!=1: return false
+	if wg_window_image(wait: true, lost: false, attached: false, held: false)!=0: return false
+	if wg_window_image(wait: true, lost: false, attached: true, held: true)!=0: return false
+	if wg_window_image(wait: true, lost: false, attached: true, held: false)!=2: return false
+	if wg_window_image(wait: false, lost: true, attached: true, held: true)!=3: return false
+	if wg_window_image(wait: false, lost: false, attached: false, held: false)!=0: return false
+	if wg_window_image(wait: false, lost: false, attached: true, held: false)!=2: return false
+	return wg_preference(installed: false) and not wg_preference(installed: true)
+
+pub fn test_wg_handoff() -> bool:
+	var c: FixedArray[u32,3]=fixed_new()
+	if wg_handoff(edit cursor: c.as_mut_slice(), count: 0, failed: false)!=0: return false
+	for i in 0..<2:
+		if wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: false)!=1 or c[2]!=i: return false
+		if wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: true)!=3 or c[1]!=0: return false
+	for i in 0..<2:
+		if wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: false)!=2 or c[2]!=i: return false
+	return wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: false)==0

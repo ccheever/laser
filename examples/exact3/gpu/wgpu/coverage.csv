@@ -9,7 +9,7 @@ gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K c
 gpu/wgpu/src/surfaces.rs,137,src,complete,2,surfaces.lsrk attachments.lsrk directory.lsrk,K controls slot lookup edits receipt payloads canvas outcomes and refusal bytes. Shim projects handles and performs requested table and window calls.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
 gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K directs writes flush mapping credits and trim. Typed buffer loans channel and physical capacities stay in Rust.
-gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K chooses setup actions report and key slots. Host owns window objects transfer and blit.
+gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K selects acquisition setup and two-phase transfer. Rust owns window objects pipeline setup and blit.
 gpu/wgpu/tests/arrays.rs,151,test,replayed,2,execute.lsrk directory.lsrk,Executed 6 Rust cases. Layered views uploads and reads.
 gpu/wgpu/tests/batching.rs,871,test,replayed,2,submit.lsrk lib.lsrk diagnostic.lsrk,Executed 7 Rust cases. Batch boundaries counters and shader refusals.
 gpu/wgpu/tests/blend_constant.rs,42,test,replayed,2,convert.lsrk submit.lsrk oracle/private.lsrk,Executed 3 Rust cases. GPU draws plus the fixture-only rejected product in products.txt.
