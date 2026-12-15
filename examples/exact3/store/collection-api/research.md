@@ -518,3 +518,9 @@ The counted and forward versions now share ca_grow_keys. The original
 4,096-word lease and 4,096-byte output buffer are unchanged. The
 served-window input already has its completed rows resident and uses
 the known length to size its table.
+
+[observed] The unchanged oversize suite passed 20/20 on all three
+builds after that correction. Moving the growth function also changed
+the forward.lsrk sample. The fault `h[state+9]!=2` to `false` on line
+81 survived legal iterator traces. A K-only protocol test now sends a
+field end while K awaits a row and checks CA_TAG and suffix release.
