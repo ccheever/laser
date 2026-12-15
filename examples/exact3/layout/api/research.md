@@ -1026,3 +1026,13 @@ low/high split. The test verifies insertion above an existing
 branch and compaction when the hole differs from the last branch.
 A 26/26 control passed. All six changes independently failed the new
 test with 25 passing controls. The lead gate now has 162 core seeds.
+
+Owner 95 has 16,388 insertions and 147,485 lookups. A 21,000-command
+restart limit would have repeated setup across 32 tests for 671,881
+commands. Checkpointing uses each input once and checks the full
+601-word and 17,408-word loans at each boundary. All 163,873 commands
+passed on the three arms. The fourteen parts ran in groups of six,
+six and two to keep literal sizes bounded. Add 162,337 distinct
+commands after accounting for the existing prefix. The generator
+now covers 992,149 operations and 1,625 full histories. Six prefixes
+remain. No new credit for generic storage.

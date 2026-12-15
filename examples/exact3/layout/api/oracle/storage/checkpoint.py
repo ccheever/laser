@@ -83,7 +83,7 @@ def check(data, owners):
 def extend(data, directory):
     # The unmodified prefix still runs in the main replay. Count its
     # operations only once in the union of both passing tests.
-    owners={12:4096,14:4096,17:4096}
+    owners={12:4096,14:4096,17:4096,95:12000}
     prefixes=directory["prefix_operations"]
     assert owners.keys()<=prefixes.keys()
     completed=check(data,owners)
