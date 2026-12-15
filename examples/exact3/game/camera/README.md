@@ -36,19 +36,32 @@ unpublished work. There is no clock, device or filesystem input to a rig.
 
 ## Run the checks
 
-Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`,
-`LASER_PIN`, `EXACT3_PIN`, `RUST_TREE` (the Exact3 root) and
-`RUSTUP_TOOLCHAIN` in the port environment. Use the two commits and the
-Rust version in [evidence.json](evidence.json). The harness needs Bash,
-Python 3, Cargo, clang, Node and the compiler's wasm linker. It prints
-the unique work directory under the Cargo target directory first.
+Use the port environment's `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or
+`LASER_PIN`), `EXACT3_PIN` and `RUSTUP_TOOLCHAIN`. Set `RUST_TREE` to the
+pinned Exact3 root for comparisons. See [evidence.json](evidence.json)
+for both commits and the Rust version. The harness uses Bash, Python 3,
+Cargo, clang, Node and the compiler's wasm linker. The build-only path
+needs no Rust source. It uses the same committed K join on both hosts.
+
+The first line of stdout gives the unique work directory. All generated
+files go there, including `evidence.json`, `benchmark.json` or `audit.tsv`
+as applicable. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to reuse caches.
+Without them the check uses temporary storage. The files in this checkout
+are reviewed snapshots. Running a check leaves them unchanged.
 
 | Command | Result |
 |---|---|
 | `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
-| `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 14 named faults, run the camera and session suites, compare observed traces and write evidence.json |
+| `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 14 named faults, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
 | `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 8 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
 | `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
+
+For a separate entry count, run `python3 oracle/reach.py "$workdir"` using
+the directory printed by a completed default check. It requires clang's
+profiling runtime and a matching `llvm-profdata` on PATH (or set
+`LLVM_PROFDATA`). It profiles the emitted code while running the example,
+integration tests and internal tests, and fails if a first-party function
+has zero calls. An entry count alone says nothing about branch coverage.
 
 The native executable writes the bytes returned by `cam_print`. The
 wasm shim translates the checked result of `cam_camera_digest` to the
@@ -99,7 +112,9 @@ returned continuation. Builder results are terminal. K chooses sample
 reuse, publication and work accounting. A frame row has three words,
 a trauma row one. `cam_collect` returns the used length in its low word.
 A high word requests a larger loan and retry of the same row. All ones
-rejects an invalid or unrepresentable loan. Partial batches and intermediate
+rejects an invalid or unrepresentable loan. The adapter checks director
+lengths before converting them to u32. Director choices and indices use
+both words of the original 64-bit index. Partial batches and intermediate
 states stay private until completion. Cancellation drops these values.
 A completed external callback or child operation cannot be rolled back.
 There is no asynchronous cancellation API in the Rust crate.
@@ -113,17 +128,25 @@ and selection callbacks. The K library does no system I/O.
 
 ## Scope of the evidence
 
-`oracle/record.py` links the unmodified crate. Rust generates 77 rectangle
-cases, 614 calls and completions, and 13 digest prefixes. The three K
+`oracle/record.py` links the unmodified crate. Rust generates 78 rectangle
+cases, 683 calls and completions, and 13 digest prefixes. The three K
 builds run all the rectangular and rig rows, private protocol checks and
 the first three prefixes. Optimized native and wasm32 also run all 13
 prefixes through tick 600. The complete integration suites run on native.
 A separate recording facade re-executes the original public tests and
 internal projection tests against both subjects. It compares 139 ordered
 binary traces, retaining lengths and SHA-256 in `oracle/traces.json`.
-Computed NaN results in observed shots compare by class. Every other
-component compares by bits, including signed zeros. Two clamp tests
+Computed floating-point NaNs compare by class. Other float results compare
+by bits, including signed zeros. Copied input words retain their raw bits. Two clamp tests
 exercise game-data alone and the Send test checks trait bounds only.
+
+The adapter reruns both vector generators. Their results and all 108
+panic messages must match the pinned Rust programs. The seeded numeric
+generator compares a million inputs each for `safe_rect` and `look_rotation`
+and reports the first difference in hex. Camera has no text or byte parser.
+A separate test injects an early return into each of the five K bindings
+used by the adapter, then into each of the seven step paths. Each altered
+run must hit the injection and change the observed answer.
 
 The scratch overlay retains the original examples, test files, inline
 test modules, doctests and CameraFault declaration. The adapter replaces
@@ -132,8 +155,9 @@ stock blend helper for one expected value in reframing_tests. The
 integrated replacement does not link that helper.
 
 There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
-is excluded from both. The adapter uses 959 Rust lines plus 67 lines of
-shared packing. The other Rust harnesses use 1,229 lines. The replay and
-driver files under oracle comprise 205 K, 320 Python, 41 shell, 41 JS and
-71 C lines, including both example shims. Bindings are generated in scratch.
+is excluded from both. The adapter uses 966 Rust lines plus 67 lines of
+shared packing. The other Rust harnesses use 1,710 lines. The replay and
+driver files under oracle comprise 211 K, 464 Python, 42 shell, 48 JS and
+71 C lines, including both example shims. The check and join scripts
+add 58 shell lines. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.
