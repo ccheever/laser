@@ -18,10 +18,7 @@ def metadata(src, replace):
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
     p=src/'prebuilt.rs'
-    replace(p,'    let mut input = fs::File::open(file)', '\n}', '''    let mut input = fs::File::open(file).map_err(|e| format!("read {}: {e}", file.display()))?;
-    let mut bytes=Vec::new();
-    std::io::Read::read_to_end(&mut input,&mut bytes).map_err(|e|e.to_string())?;
-    Ok(crate::adapter::sha(&bytes))''')
+    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
     p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
@@ -45,21 +42,12 @@ def metadata(src, replace):
             }
         }''')
     p=src/'publish.rs'
-    replace(p,'                if !entry.file_type()', '\n                {',
-            '''                if !crate::adapter::k::mac_pack_entry(entry.file_type().map_err(|e|e.to_string())?.is_file(),
-                    entry.file_name().as_encoded_bytes()).unwrap()''')
-    replace(p,'    for (index, (from, to, existed))','\n}',open('oracle/adapter/publication.rs').read())
+    publication(p,replace)
     p=src/'admit.rs'
     p.write_text(p.read_text().replace('pub use exact_apple_tool::admit::format_refusal_guidance;',
                     'pub use crate::adapter::format_refusal_guidance;'))
     p=src/'reader.rs'
-    replace(p,'        if let Some((header, _)) = src.split_once', '        let file = root',
-            '''        let path = match crate::adapter::k::mac_document(src.as_bytes()).unwrap() {
-            -2 => return Err(refuse("requires a local HTML file inside the app directory")),
-            -1 => continue,
-            start => &src[start as usize..],
-        };
-''')
+    p.write_text(p.read_text().split('pub(crate) fn selected(')[0]+open('oracle/adapter/documents.rs').read())
     p=src/'resources.rs'
     replace(p,'    if name.is_empty()', '    {\n        return Err("use a relative path',
             '    if !crate::adapter::k::mac_component(name.as_bytes()).unwrap()\n')
@@ -81,27 +69,10 @@ def metadata(src, replace):
         .map_err(|e|format!("parse {}: {e}",manifest_path.display()))''')
     p=src/'lib.rs'
     replace(p,'fn launches_documents(', 'fn default_worker_engine()', '')
-    replace(p,'        let value: serde_json::Value =','        let mut config = Self::defaults_for',
-            '''        let slots=crate::adapter::index(text).map_err(|e|format!("parse app.json: {e}"))?;
-        let values=slots[..18].iter().map(|&at|crate::adapter::value_at(text,at)).collect::<Vec<_>>();
-        let pick=|i:usize|values[i].as_ref();
-''')
-    import re
-    text=p.read_text()
-    for i,key in enumerate(['name','id','version','buildNumber']):
-        pat=r'value\s*\.pointer\("/app/'+key+r'"\)\s*\.or_else\(\|\| value.get\("'+key+r'"\)\)'
-        text,n=re.subn(pat,f'pick({i})',text)
-        assert n==1
-    text=text.replace('if let Some(macos) = value.pointer("/host/macos") {','{')
-    text=text.replace('if let Some(win) = macos.get("window") {','{')
-    text=text.replace('launches_documents(&value)','slots[21]!=0')
-    for i,key in enumerate('protocol_handlers start_url launch minimumOS activationPolicy workerEngine store storeSources workspace width height minWidth minHeight keepRunning'.split(),4):
-        text,n=re.subn(r'(value|macos|win)\s*\.get\("'+key+r'"\)',f'pick({i})',text)
-        assert n==1,(key,n)
-    p.write_text(text)
+    replace(p,'        let value: serde_json::Value =','\n    }','        crate::adapter::parse(text,fallback_slug)')
+    (src/'options.rs').write_text(open('oracle/adapter/options.rs').read().replace('use exact_macos::WorkspaceConfig;', 'use crate::WorkspaceConfig;'))
     p=src/'build.rs'
-    p.write_text(p.read_text().replace('hash.update(crate::links::IMAGE_PIXELS);',
-                                      'hash.update(crate::adapter::image_pixels());'))
+    replace(p,'    let mut hash = Sha256::new();','\n}',open('oracle/adapter/cache.rs').read())
     p=src/'launch.rs'
     p.write_text(p.read_text().split('pub(crate) fn sources(')[0]+open('oracle/adapter/sources.rs').read())
     p=src/'admit.rs'
@@ -136,3 +107,81 @@ def metadata(src, replace):
             if error!=0 {
                 let description=["","pane","range input","scroll","text field"][error as usize];
 ''')
+    for n in ['select','reader','workspace','plist']:
+        p=src/(n+'.rs')
+        text=p.read_text().replace('exact_apple_tool::selection::literal_string','crate::adapter::literal_string')
+        text=text.replace('selection::literal_string(', 'crate::adapter::literal_string(')
+        p.write_text(text)
+    p=src/'meta.rs'
+    p.write_text(p.read_text().replace('serde_json::to_string(w).unwrap()', 'workspace_json(w)'))
+    p=src/'plist.rs'
+    replace(p, 'fn xml_escape(', '/// Render a well-formed', '')
+    replace(p, '    use exact_schema::PropId;', '    render(config, has_bundled_fonts, &menus)',
+            '    let menus=crate::adapter::permissions(plan,purposes,callbacks)?;\n')
+    p=src/'resources.rs'
+    p.write_text(p.read_text().replace('crate::adapter::k::mac_component(name.as_bytes()).unwrap()',
+                                       'crate::adapter::component(name)'))
+    p=src/'admit.rs'
+    replace(p,'    let motion = motion_refusals(plan);','\n}',
+        '''    let mut refresh=pull_to_refresh_refusal(plan);
+    let mut press=None;
+    let mut animations=None;
+    for refusal in motion_refusals(plan) {
+        if refusal.key.as_deref()==Some("host.macos.press-feedback"){press=Some(refusal)}
+        else{animations=Some(refusal)}
+    }
+    let size=|r:&Option<MacosAdmissionRefusal>|r.as_ref().map_or(0,|r|r.sites.len());
+    let sequence=crate::adapter::presentation(size(&refresh),size(&press),size(&animations));
+    let has_motion=sequence.iter().any(|&tag|tag>1);
+    let mut refusals=Vec::new();
+    for tag in sequence {
+        refusals.push(match tag {1=>refresh.take(),2=>press.take(),3=>animations.take(),_=>None}.unwrap());
+    }
+    (refusals,has_motion)''')
+    p=src/'workspace.rs'
+    p.write_text(p.read_text().replace('let mut names = BTreeMap::new();','let mut nodes = Vec::new();'))
+    replace(p,'                if names.insert(id, kind)', '            let tag=match kind',
+        '''                nodes.push((id,kind));
+            }
+        }
+        let ids=workspace.identifiers().collect::<Vec<_>>();
+        let names=nodes.iter().map(|pair|pair.0).collect::<Vec<_>>();
+        let found=crate::adapter::workspace_nodes(&ids,&names)
+            .map_err(|index|format!("host.macos.workspace testId {:?} occurs more than once",ids[index]))?;
+        for (index,id) in ids.into_iter().enumerate() {
+            let Some(&(_, (kind,ty)))=nodes.get(found[index] as usize) else {
+                return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
+            };
+''')
+    # Keep the development fallback expression in the compiled Rust module.
+    # Both core-plan calls in that module resolve to vendored K queries.
+    p=src/'build.rs'
+    p.write_text(p.read_text()+'\nuse crate::adapter::core_plan as exact_core_plan;\n')
+    for file in ['calls.rs','select.rs']:
+        p=src/file
+        text=p.read_text().replace('exact_core_plan::has_app_sources(', 'crate::adapter::has_app_sources(')
+        text=text.replace('exact_core_plan::clipboard_writer_required(', 'crate::adapter::core_plan::clipboard_writer_required(')
+        p.write_text(text.replace('exact_core_plan::app_sources(', 'crate::adapter::app_sources('))
+    shutil.copyfile('oracle/adapter/queries.rs',src/'queries.rs')
+    shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',src/'tables.rs')
+    replace(src/'select.rs','pub fn macos_target_triple()', 'fn plan_uses_form_controls(',
+        '''pub fn macos_target_triple() -> &'static str {crate::adapter::macos_target_triple()}
+pub fn swift_target_triple(minimum_os:&str)->String{crate::adapter::swift_target_triple(minimum_os)}
+use crate::adapter::worker_font_weights;
+
+''')
+    p=src/'workspace.rs'
+    replace(p,'            let property = |prop:', '            if let Some(id) = property',
+        '''            let bindings=node.bindings.iter().map(|i|plan.binding(i)).collect::<Vec<_>>();
+            let ids=bindings.iter().map(|b|if b.kind==BindingKind::Prop{u32::from(b.id)}else{u32::MAX}).collect::<Vec<_>>();
+            let property=|prop:PropId|{
+                let offset=crate::adapter::k::mac_workspace_prop(&ids,prop as u32).unwrap();
+                offset.checked_sub(1).and_then(|i|literal_string(plan,bindings[i as usize].expr))
+            };
+''')
+
+def publication(p,replace):
+    replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',
+            open('oracle/adapter/tree.rs').read()+'\n')
+    replace(p,'    let mut paths: Vec<(PathBuf, PathBuf, bool)>', '\n}',
+            open('oracle/adapter/preflight.rs').read()+open('oracle/adapter/publication.rs').read())

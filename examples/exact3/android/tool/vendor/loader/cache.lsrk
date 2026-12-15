@@ -1,0 +1,177 @@
+const LOADER_DEFAULT_CACHE_BYTES: u64=8388608
+
+// Session book header: key count, cap, used bytes, live count, oldest,
+// newest, eviction steps, key pool cursor. Key rows never move because
+// a late response must still see its generation after LRU eviction.
+// Row: position, length, generation, present, bytes, at, fresh, until,
+// flags, older, newer, indexed wire. Links are word positions, zero nil.
+@export_abi
+pub fn loader_intern(edit book: Slice[u64], edit keys: Slice[u8], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(book[0])
+	var free=8+12*n
+	for i in 0..<n:
+		let p=8+12*i
+		if book[p+1]==0: free=p
+		if book[p+1]!=as_u64(key.len): continue
+		let start=as_u32(book[p])
+		if loader_eq(s: keys.tail(start).take(key.len), pat: key): return p
+	let p=free
+	let cursor=as_u32(book[7])
+	if p>book.len or book.len-p<12: return 0
+	if cursor>keys.len or key.len>keys.len-cursor: return 0
+	let next=loader_copy(edit dst: keys, at: cursor, s: key)
+	book[p]=book[7]
+	book[p+1]=as_u64(key.len)
+	book[7]=as_u64(next)
+	if p==8+12*n: book[0]+=1
+	return p
+
+fn loader_unlink(edit book: Slice[u64], p: u32) -> bool:
+	let a=as_u32(book[p+9])
+	let b=as_u32(book[p+10])
+	if a==0:
+		book[4]=as_u64(b)
+	else:
+		book[a+10]=as_u64(b)
+	if b==0:
+		book[5]=as_u64(a)
+	else:
+		book[b+9]=as_u64(a)
+	return true
+
+fn loader_link(edit book: Slice[u64], p: u32) -> bool:
+	let last=as_u32(book[5])
+	book[p+9]=book[5]
+	book[p+10]=0
+	if last==0:
+		book[4]=as_u64(p)
+	else:
+		book[last+10]=as_u64(p)
+	book[5]=as_u64(p)
+	return true
+
+fn loader_remove(edit book: Slice[u64], p: u32) -> bool:
+	if book[p+3]==0: return false
+	book[2]-=book[p+4]
+	book[3]-=1
+	book[p+3]=0
+	return loader_unlink(edit book:, p:)
+
+// Return 1 fresh, 2 stale with background, 3 conditional, 0 miss.
+@export_abi
+pub fn loader_lookup(edit book: Slice[u64], p: u32, now: u64, seed: u32) -> u32:
+	if book[p+3]==0: return 0
+	let at=book[p+5]
+	let flags=book[p+8]
+	var kind: u32=0
+	if (flags&384)!=0: kind=3
+	if (flags&2)==0 and now>=at:
+		if ((flags&4)==0 or seed==15) and now<book[p+7]: kind=2
+		if now-at<book[p+6]: kind=1
+	if seed==2: kind=1
+	if kind==1 or kind==2:
+		let a=loader_unlink(edit book:, p:)
+		let b=loader_link(edit book:, p:)
+	return kind
+
+fn loader_status(code: u32, post: bool) -> bool:
+	if code==200 or code==203: return true
+	if post: return false
+	return code==204 or code==300 or code==301 or code==404 or code==405 or code==410 or code==414 or code==501
+
+// Result 0 ignores an older generation, 1 erases, 2 publishes.
+// The first word of retired counts payloads to be released in order.
+@export_abi
+pub fn loader_store(edit book: Slice[u64], p: u32, generation, at, body: u64, code: u32, post: bool, d: Slice[u64], seed: u32, edit retired: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if as_u64(retired.len)<=book[3]: return 3
+	retired[0]=0
+	if generation<book[p+2]: return 0
+	book[p+2]=generation
+	if loader_remove(edit book:, p:):
+		retired[1]=p
+		retired[0]=1
+	if seed!=13 and not loader_status(code:, post:): return 1
+	let flags=d[0]
+	if (flags&1)!=0 or ((flags&8)!=0 and seed!=16): return 1
+	let validator=(flags&384)!=0
+	var age=d[3]
+	if seed==14: age=0
+	var fresh: u64=0
+	var stale: u64=0
+	if (flags&2)==0 and (flags&16)!=0:
+		if d[1]==0 and not validator: return 1
+		fresh=loader_sub(a: d[1], b: age)
+		if d[2]!=0: stale=loader_sub(a: loader_add(a: d[1], b: d[2]), b: age)
+	if fresh==0 and ((flags&4)!=0 or stale==0) and not validator: return 1
+	let bytes=loader_add(a: body, b: d[4])
+	if seed!=17:
+		if book[1]==0 or bytes>book[1]: return 1
+		while book[2]>book[1]-bytes:
+			let victim=as_u32(book[4])
+			let gone=loader_remove(edit book:, p: victim)
+			book[6]+=1
+			retired[0]+=1
+			retired[retired[0]]=victim
+	book[p+3]=1
+	book[p+4]=bytes
+	book[p+5]=at
+	book[p+6]=fresh
+	book[p+7]=loader_add(a: at, b: stale)
+	book[p+8]=flags
+	book[2]+=bytes
+	book[3]+=1
+	let linked=loader_link(edit book:, p:)
+	return 2
+
+// URLs are the first framed part of each key. normalized is empty
+// for an invalid base URL, in which case only exact equality applies.
+@export_abi
+pub fn loader_invalidate(edit book: Slice[u64], keys, url, normalized: Slice[u8], edit scratch: Slice[u8], edit retired: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if as_u64(retired.len)<=book[3] or book[7]>as_u64(keys.len) or as_u64(scratch.len)<book[7]+16: return 0
+	retired[0]=0
+	var p=as_u32(book[4])
+	while p!=0:
+		let following=as_u32(book[p+10])
+		let start=as_u32(book[p])
+		let candidate=keys.tail(start+4).take(keys.read_u32_le(start))
+		var hit=loader_eq(s: candidate, pat: url)
+		if not hit and normalized.len!=0:
+			let n=loader_url(base: candidate, reference: b"", edit dst: scratch)
+			hit=loader_eq(s: scratch.take(n), pat: normalized)
+		if hit:
+			let gone=loader_remove(edit book:, p:)
+			retired[0]+=1
+			retired[retired[0]]=p
+		p=following
+	return 1
+
+// Distinguish broken link order from a stale byte charge.
+@export_abi
+pub fn loader_cache_check(book: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if book.len<8: return 1
+	if book[4]>as_u64(book.len): return 2
+	var p=as_u32(book[4])
+	var last: u32=0
+	var bytes: u64=0
+	var count: u64=0
+	while p!=0:
+		if p<8 or p>book.len or book.len-p<12: return 2
+		if book[p+10]>as_u64(book.len): return 2
+		if book[p+3]==0 or book[p+9]!=as_u64(last) or count>=book[3]: return 2
+		bytes=loader_add(a: bytes, b: book[p+4])
+		count+=1
+		last=p
+		p=as_u32(book[p+10])
+	if count!=book[3]: return 1
+	if book[5]!=as_u64(last): return 2
+	if bytes!=book[2]: return 3
+	return 0
+
+@export_abi
+pub fn loader_cache_ok(book: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return loader_cache_check(book:)==0

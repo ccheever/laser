@@ -1,0 +1,70 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "tool_sha256": {
+    "LASER": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "f7f84ca277e5260d8c4090ebbd3f1c8550ddc5524dfd592fc5e33212ad832400",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/abi/libforma.a --json"
+    ],
+    "native64": {
+      "approved": 532,
+      "residual": 428,
+      "functions": 89
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example edit",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_0.lsrk --json"
+    ],
+    "vectors": {
+      "edit": 11
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1,
+    "refused": [
+      "role_prefix"
+    ],
+    "mutation_batches": [
+      [
+        "role_prefix"
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/forma.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-edit/replay.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-edit/replay.wasm"
+    ],
+    "wasm32": {
+      "approved": 532,
+      "residual": 428,
+      "functions": 89
+    },
+    "forma_bytes": 94396,
+    "replay_bytes": 95610,
+    "tests": [
+      "laser_test_forma_edit_0"
+    ]
+  },
+  "rung3": {
+    "suites": {}
+  },
+  "group": "edit"
+}

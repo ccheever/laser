@@ -1,0 +1,22 @@
+import json,struct
+from pathlib import Path as P
+
+def literal(words):
+    return 'b"'+''.join('\\x%02x'%x for x in struct.pack('<%dI'%len(words),*words))+'"'
+
+def traces():
+    result=P('oracle/replay.lsrk').read_text()
+    for i,line in enumerate(P('oracle/capture.tsv').read_text().splitlines()):
+        name,op,source,old,code,new,before,after=line.split('\t')
+        s=json.loads(source)
+        if op=='0': boxed=False
+        tracked=name.startswith(('preferences::','text_size::'))
+        # The oversized text fixture always reports a solver failure.
+        error=2 if op!='0' and name.startswith('text_size::a_refused') else 0
+        args=dict(op=op,input=literal(s),old=literal(json.loads(old)),expected=literal(json.loads(new)),
+                  before=before,after=after,expected_code=code,error=error,
+                  boxed=str(boxed).lower(),tracked=str(tracked).lower())
+        result+=f'\n@export_abi\npub fn test_ce_viewport_trace_{i}() -> bool:\n\treturn ce_viewport_test_trace('+','.join(f'{k}:{v}' for k,v in args.items())+')\n'
+        if op=='1' and not error:
+            boxed=boxed or any(s[j] for j in [0,3,4,5,6,14])
+    return result

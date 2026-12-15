@@ -59,7 +59,7 @@ def owner(lib, code):
     method('begin',None)(state,2)
     for i in [0,1]:
         assert method('create')(state,i)==0
-    add,read,load,name,save,spelling,step=[method('method'+str(i),c.c_uint64 if i in (0,1,2,5) else c.c_uint32) for i in range(7)]
+    add,read,load,name,save,spelling,step,temporary=[method('method'+str(i),c.c_uint64 if i in (0,1,2,5) else c.c_uint32) for i in range(8)]
     def call(slot,op,*args):
         data=(c.c_uint64*12)(*args)
         result=c.c_uint64()
@@ -83,7 +83,7 @@ def owner(lib, code):
     assert call(0,128,55,0)==9 and call(0,128,55,0)==0
     assert call(0,6,6,7)==10 and call(0,6,6,7)==10
     assert call(0,126)==2**64-1
-    for part,size in enumerate([11,4,5]):
+    for part,size in enumerate([11,7,8]):
         for i in range(size+1):
             words=(c.c_uint64*9)()
             n=read(state,0,part,i,loan(words))
@@ -100,4 +100,80 @@ def owner(lib, code):
             assert dst.raw==bytes(len(expected))
             assert f(state,slot,token,loan(dst))==len(expected)
             assert dst.raw==expected
+    method('clear',None)(state)
+    method('begin',None)(state,2)
+    for i in [0,1]:
+        assert method('create')(state,i)==0
+    def put(f,data):
+        n=c.c_uint64()
+        assert f(state,0,loan(data),c.byref(n))==0
+        return n.value
+    def verify(f,id,data,slot=0):
+        dst=c.create_string_buffer(len(data))
+        assert f(state,slot,c.c_uint64(id),loan(dst))==len(data)
+        assert dst.raw==data
+    def step0(op,*args):
+        return call(0,op,*args)
+    assert step0(130)==0
+    assert step0(80,1,1)==1 and step0(131)==2
+    assert put(name,b'known')==put(temporary,b'known')==1
+    assert put(temporary,b'\xff')==0
+    assert put(temporary,b'junk')==2**32
+    step0(73,0,0,5,2**32)
+    for req in [3,4]:
+        root=step0(73,0,0,7)
+        child=step0(73,root,put(temporary,bytes([req])),6)
+        step0(73,child,0,5,put(temporary,b'body'+bytes([req])))
+        ctx=step0(93,20+req)
+        step0(92,req,0,root,req,ctx)
+    step0(96,2)
+    step0(114,8)
+    for req in [8,9]:
+        step0(116,req,0,0,0,0,0,0,0,58)
+    for tag in [6,50,62,74,87,100,123]:
+        step0(116,11,0,0,0,0,0,0,0,tag)
+    assert step0(130)==1 and step0(132)==1
+    assert [step0(133,i) for i in range(4)]==[13,28,9,0]
+    assert step0(7,73,3,3)==4 and step0(7,73,4,3)==0 and step0(7,73,13)==0
+    assert step0(7,73,4,8)==0 and step0(7,73,2**64-1)==0
+    assert step0(113,3)==0 and step0(130)==1
+    assert step0(132)==2 and step0(133)==8 and step0(133,1)==14
+    assert step0(0,7,2)==3 and step0(0,7,4)==6 and step0(0,6,0)==24
+    assert step0(0,5,0)==4 and step0(7,73,4,4)==5
+    verify(spelling,step0(0,4,1),b'\x04')
+    verify(spelling,step0(0,5,3),b'body\x04')
+    for req,code in [(3,1),(8,1),(9,2)]:
+        step0(116,req,0,0,0,0,0,0,0,58)
+        assert step0(113,req)==code
+    assert step0(108)==1 and step0(130)==1 and step0(133,1)==0
+    assert put(save,b'garbage')==0
+    support=step0(127,put(save,b'T'))
+    pred=step0(112,1,2,3,4,put(save,b'PD'))
+    for data in [b'old',b'new']:
+        step0(104,1,put(save,data)+1)
+    assert step0(135)==1 and step0(133,3)==18
+    assert step0(0,support,1)==0 and step0(0,pred,1)==2
+    verify(load,step0(0,support,0),b'T')
+    verify(load,step0(0,pred,4),b'PD')
+    verify(load,step0(0,step0(104,1),1)-1,b'new')
+    assert step0(134)==0 and step0(133)==step0(133,2)==0
+    assert step0(136)==1
+    for data in [b'old',b'one',b'two']:
+        step0(47,1,2,step0(73,0,0,5,put(temporary,data)))
+        if data==b'one':
+            step0(48)
+        assert step0(136)==1
+    assert step0(133)==4 and step0(133,1)==14
+    p=step0(49,1,2)
+    verify(spelling,step0(0,p,3),b'one')
+    step0(48)
+    assert step0(136)==1 and step0(133)==3 and step0(133,1)==7
+    token=step0(0,step0(49,1,2),3)
+    verify(spelling,token,b'two')
+    words=(c.c_uint64*9)()
+    for i in range(8):
+        n=read(state,0,3,i,loan(words))
+        assert n==(1 if i<7 else 0)
+        if n: assert add(state,1,3,loan(words,n))==1
+    verify(spelling,token,b'two',1)
     method('clear',None)(state)

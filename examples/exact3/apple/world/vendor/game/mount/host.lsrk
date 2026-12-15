@@ -169,6 +169,8 @@ const GM_ABORT_OP: u32=70
 const GM_RESET_ERROR_OP: u32=71
 const GM_KEEP_ERROR_OP: u32=72
 const GM_FORMAT_OP: u32=73
+const GM_PANIC_OP: u32=74
+const GM_SERIAL_PANIC_OP: u32=75
 
 fn gm_request(edit s: Slice[u64], op: u32, resume: u64) -> u32:
 	facets no_gc
@@ -201,3 +203,33 @@ fn gm_updates(edit s: Slice[u64], enabled: u64, resume: u64) -> u32:
 	s[GM_ENABLE_F]=enabled
 	return gm_call(edit s:, entry: 87, resume:)
 
+
+// The ABI lengths count words. Reject a count before computing a product
+// or narrowing a slot. An oversized batch must never reach its allocator.
+@export_abi
+pub fn gm_batch_fits(replies: u64) -> bool:
+	facets no_gc
+	return replies<=858993459
+
+// Surface run pairs have two words. The last legal pair ends one word
+// below the u32 length limit. A repeat consumes no additional pair.
+fn gm_runs_fit(pairs: u64, extend: bool) -> bool:
+	facets no_gc
+	if pairs>2147483647: return false
+	return not extend or pairs<2147483647
+
+// The public observations read settled state even after retirement.
+// The ten slots are in submission order, but scan by id as in earliest().
+@export_abi
+pub fn gm_observe(s: Slice[u64], field: u32) -> u64:
+	facets no_gc, fuel
+	if field<4: return s[GM_SHOWN+field]
+	if field==4: return s[GM_LIVE]
+	if field==5: return s[GM_INDEXED_F]
+	if field==6: return s[GM_PICS]
+	if s[GM_PICS]==0: return 0
+	var first=s[GM_FIRST]
+	for i in 0..<as_u32(s[GM_PICS]):
+		let id=s[GM_FIRST+i*GM_WIDTH]
+		if id<first: first=id
+	return first

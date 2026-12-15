@@ -4,9 +4,10 @@ fn ew_take(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 	facets no_gc
 	var through=s[EW_SERIAL]
 	if s[EW_COUNT]!=0:
-		if s[EW_APPKIT]==0 or s[EW_COUNT]!=1: return EA_ACCEPTED
-		let tail=ew_row(s[EW_HEAD])
+		if (s[EW_MODE]&1)==0 or s[EW_COUNT]!=1: return EA_ACCEPTED
+		let tail=EW_EXISTING
 		if not ew_follows(a: s, p: EW_MOTION, b: s, q: tail+4): return EA_ACCEPTED
+		if s[EW_ACTIVE]==0: return EA_ACCEPTED
 		through=s[EW_ACTIVE]
 	if s[EW_FRAME]!=0:
 		s[EW_PENDING]=1
@@ -32,8 +33,11 @@ fn ew_wake(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 // are derived from the running command, including quiet synchronous calls.
 fn ew_publish(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	facets no_gc
+	if x[5]>21: return EW_SHAPE
+	if x[2]>EW_MAX-s[EW_WORK] or x[3]>EW_MAX-s[EW_CANCEL]: return EW_STORAGE
 	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
-	if s[EW_ACTIVE]!=0:
+	if s[EW_RUNNING]!=0 and s[EW_RUNNING]<as_u64(EW_SYNC):
+		if s[EW_NOTES]==EW_MAX: return EW_STORAGE
 		y[1]=s[EW_ACTIVE]
 		y[2]=1
 		s[EW_NOTES]+=1
@@ -115,6 +119,7 @@ fn ew_finish(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 		let popped=ew_pop(edit s:, edit y:)
 		if y[1]!=0: y[4]=1
 		return EW_RELEASE
+	if s[EW_NOTES]==EW_MAX: return EW_STORAGE
 	s[EW_NOTES]+=1
 	y[2]=3
 	y[3]=x[1]
@@ -137,11 +142,16 @@ pub fn ew_dispatch(stage, answer: u32) -> u32:
 @export_abi
 pub fn ew_step(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if s.len<EW_HEADER or x.len<10 or y.len<7: return EW_SHAPE
+	if x[0]>30: return EA_APP_REFUSED
 	let op=as_u32(x[0])
 	for i in 0..<7:
 		y[i]=0
 	if op==0: return ew_init(edit s:, x:)
-	if op<=EW_BATCH: return ew_admit(edit s:, x:, edit y:)
+	if op<=19 or op==30:
+		if s.len==EW_HEADER: return ew_borrow(s:, op:, edit y:)
+		if s.len<EW_WINDOW: return EW_SHAPE
+	if op<=EW_BATCH: return ew_admit(edit s:, x:, op:, edit y:)
 	if op==18: return ew_next(edit s:, edit y:)
 	if op==19: return ew_take(edit s:, edit y:)
 	if op==20: return ew_publish(edit s:, x:, edit y:)
@@ -160,5 +170,5 @@ pub fn ew_step(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 pub fn ew_effect(previous, take: u32) -> u32:
 	facets no_gc
 	if previous==0 and take==0: return 2
-	if previous==5: return 0
+	if previous>=5: return 0
 	return previous+1

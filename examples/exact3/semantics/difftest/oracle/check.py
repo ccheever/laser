@@ -16,6 +16,7 @@ env = os.environ
 tree = overlay.tree
 src = tree / 'semantics/difftest/src'
 root = Path.cwd()
+sys.path.insert(0,str(root))
 laser = env['LASER']
 build = Path(tempfile.mkdtemp(prefix='dt_', dir=env['TMPDIR']))
 evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],

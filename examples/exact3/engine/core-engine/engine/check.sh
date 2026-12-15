@@ -5,6 +5,6 @@ fi
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/lead"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+source oracle/env.sh
 mkdir -p "$TMPDIR"
 PYTHONPATH=oracle exec python3 -B engine/oracle/run.py "$@"

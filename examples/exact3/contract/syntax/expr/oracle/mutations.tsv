@@ -1,17 +1,33 @@
 file	line	class	was	became	result
-look.lsrk	43	1	and	or	refused
-store.lsrk	209	1	false	true	refused
-enums.lsrk	43	1	true	false	refused
-vnext.lsrk	175	1	!=	==	refused
-frames.lsrk	119	1	not	(removed)	refused
-expr.lsrk	217	1	f.state==CS_EX_NEG	true	refused
-items.lsrk	48	1	!=	==	refused
-match.lsrk	9	1	cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT	true	refused
-template.lsrk	10	1	false	true	refused
-driver.lsrk	158	1	or	and	refused
-flow.lsrk	115	1	"not cs_ex_is(tokens:, text:, i: p.pos, word: b""/-"")"	false	refused
-slate.lsrk	77	1	not	(removed)	refused
-annotations.lsrk	105	1	h.step==0	true	refused
-arguments.lsrk	30	1	and	or	refused
-nodes.lsrk	51	1	false	true	refused
-dispatch.lsrk	85	1	==	!=	refused
+look.lsrk	20	1	tokens[i*11]==CS_T_IDENT	false	refused
+look.lsrk	41	1	<	<=	refused
+store.lsrk	71	1	true	false	refused
+store.lsrk	156	1	id==CS_NONE	true	refused
+enums.lsrk	60	1	"cs_p_eat_punct(edit p:, tokens:, text:, word: b""."")"	false	refused
+enums.lsrk	90	1	or	and	refused
+vnext.lsrk	19	1	==	!=	refused
+vnext.lsrk	44	1	unit==CS_NONE	false	refused
+frames.lsrk	100	1	true	false	refused
+frames.lsrk	123	1	"cs_ex_is(tokens:, text:, i: p.pos, word: b""-"")"	false	refused
+expr.lsrk	4	1	cs_ex_update_op(p:, tokens:, text:, edit x:, edit msg:)	true	refused
+expr.lsrk	221	1	f.state==CS_EX_GROUP	true	refused
+items.lsrk	48	1	"r.start!=r.end and (cs_is_method(name) or cs_token_word(t:, text:, word: b""length""))"	false	refused
+items.lsrk	99	1	f.state==CS_EX_ITEM or f.state==CS_EX_FIELD	false	refused
+match.lsrk	34	1	>=	>	refused
+match.lsrk	123	1	and	or	refused
+template.lsrk	55	1	end.status!=0	true	refused
+template.lsrk	64	1	not cs_ex_marker(edit tail:, edit tokens:, kind: 11, at:, begin:, code: 0)	true	refused
+driver.lsrk	63	1	t.unit_id==2	true	refused
+driver.lsrk	72	1	"r.status==0 and cs_ex_tag(rows:, id: r.value)==0 and cs_ex_is(tokens:, text:, i: p.pos, word: b""%"")"	false	refused
+flow.lsrk	100	1	h.dup==0	false	refused
+flow.lsrk	118	1	true	false	refused
+slate.lsrk	84	1	cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE and cs_ex_kind(tokens:, i: p.pos+1)==CS_T_INDENT	false	refused
+slate.lsrk	103	1	h.indent==1 and cs_ex_disabled(edit p:, tokens:, text:, edit h:)	true	refused
+annotations.lsrk	78	1	==	!=	refused
+annotations.lsrk	91	1	false	true	refused
+arguments.lsrk	4	1	cs_table_index(table: names, word: name)!=CS_NONE	false	refused
+arguments.lsrk	33	1	!=	==	refused
+nodes.lsrk	2	1	h.step==0	false	refused
+nodes.lsrk	83	1	h.step==1	true	refused
+dispatch.lsrk	36	1	mode==17	false	refused
+dispatch.lsrk	69	1	op==6	false	refused

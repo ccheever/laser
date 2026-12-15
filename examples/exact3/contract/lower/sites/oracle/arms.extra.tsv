@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+arms.lsrk	17	1	next==code.len or code[next]!=CL_SITES_NEG	false	refused	6	if next==code.len or code[next]!=CL_SITES_NEG: return CL_NONE
+arms.lsrk	26	1	op==9 or op==10 or op==11	false	refused	6	if op==9 or op==10 or op==11: pos=3
+arms.lsrk	35	1	or	and	refused	6	if pos==CL_NONE or code.len-pos<5 or code[pos]!=CL_SITES_JUMP: return 0
+arms.lsrk	43	1	width==3	false	refused	7	if width==3:
+arms.lsrk	76	1	false	true	refused	7	if name[i]!=ch: return false
+arms.lsrk	85	1	<	<=	refused	0	for i in 0..<n:
+arms.lsrk	91	1	!=	==	refused	6	if name!=CL_NONE and (name==a or name==b):
+arms.lsrk	117	1	or	and	refused	7	if not cl_text(name) or not cl_text(written) or not cl_text(canonical): return CL_NONE
+arms.lsrk	126	1	and	or	refused	7	if shape[8]==20 and shape[9]==CL_NONE: return CL_NONE
+arms.lsrk	134	1	or	and	refused	6	if id==116 or id==61 or id==111: return 0
+arms.lsrk	138	1	info.len<10 or offset>CL_NONE-34	true	refused	6	if info.len<10 or offset>CL_NONE-34: return CL_NONE
+arms.lsrk	141	1	not cl_sites_code_fits(start:, size:, available: as_u64(painted.len))	false	refused	6	if not cl_sites_code_fits(start:, size:, available: as_u64(painted.len)): return CL_NONE

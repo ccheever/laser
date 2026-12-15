@@ -1,0 +1,105 @@
+// Inputs from a valid LayoutTree cannot express invalid loans. Exercise the
+// budget and shape guards separately, including the absent-root reply.
+@export_abi
+pub fn gd_geo_guards() -> u32:
+	facets fuel
+	var data: FixedArray[u32, 38]=fixed_new()
+	let nodes=data.as_slice()
+	let rows=nodes.take(0)
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 12, budget: 64, check_hint: true)!=128: return 1
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 13, budget: 64, check_hint: true)!=0: return 2
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 12, budget: 65, check_hint: true)!=0: return 3
+	if gd_natural_walk(nodes: nodes.take(37), rows:, root: 1, depth: 12, budget: 64, check_hint: true)!=0: return 4
+	if gd_row_track_independent(rows:, start: 1, count: 0): return 5
+	if gd_row_track_independent(rows:, start: 0, count: 1): return 6
+	// A malformed MinMax has too few operands. The length dependency
+	// bit applies to both Length and FitContent, even at zero percent.
+	var tracks: FixedArray[u32, 5]=fixed_new()
+	tracks[0]=LA_GRID_TRACK_SIZE_MIN_MAX
+	tracks[1]=LA_GRID_TRACK_SIZE_LENGTH
+	tracks[2]=LA_GRID_TRACK_SIZE_FIT_CONTENT
+	tracks[3]=LA_GRID_TRACK_SIZE_FIT_CONTENT|256
+	tracks[4]=LA_GRID_TRACK_SIZE_MIN_LENGTH+1
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 2): return 11
+	if not gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 3): return 12
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 3, count: 1): return 13
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 4, count: 1): return 14
+	var tree: FixedArray[u32, 76]=fixed_new()
+	tree[0]=LA_DISPLAY_BLOCK
+	tree[33]=1
+	tree[34]=1
+	tree[38]=LA_DISPLAY_NONE
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 15
+	tree[33]=2
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=2: return 16
+	// Auto has no length operand. Ignore a spare reads-basis bit.
+	tracks[0]=LA_GRID_TRACK_SIZE_AUTO|256
+	if not gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 1): return 21
+	// Direct walks can start away from index zero. Live visits always
+	// begin at zero, even when the requested node has another key.
+	tree[38]=LA_DISPLAY_GRID
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=3: return 22
+	tree[38+23]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 23
+	tree[38+23]=0
+	tree[38+20]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 24
+	tree[38+20]=0
+	tree[38+21]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 31
+	tree[38+21]=0
+	tree[38+22]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 32
+	tree[38+22]=0
+	tree[38+37]=1
+	tree[38+29]=1
+	tree[38+30]=1
+	tree[38+4]=1
+	if gd_natural_grid_item(nodes: tree.as_slice(), rows:, root: 1): return 25
+	tree[38+4]=0
+	if not gd_natural_grid_item(nodes: tree.as_slice(), rows:, root: 1): return 26
+	// Wrapped row flex ignores a child's non-auto basis. In a column,
+	// an empty ratio child reads its minimum only for fixed inline size.
+	tree[0]=LA_DISPLAY_FLEX
+	tree[26]=LA_FLEX_WRAP_WRAP
+	tree[27]=LA_FLEX_DIRECTION_ROW_REVERSE
+	tree[33]=1
+	tree[38]=LA_DISPLAY_BLOCK
+	tree[38+29]=0
+	tree[38+28]=LA_LENGTH_VALUE_PX
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 27
+	tree[26]=LA_FLEX_WRAP_NOWRAP
+	tree[27]=LA_FLEX_DIRECTION_COLUMN
+	tree[38+28]=LA_LENGTH_VALUE_AUTO
+	tree[38+4]=1
+	tree[38+9]=3
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=0: return 28
+	tree[38+5]=LA_LENGTH_VALUE_PX
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=GD_NATURAL_BAD_CALC: return 29
+	tree[38+9]=0
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 30
+	if gd_unit_error(LU_FACTOR_CLAMPED)!=LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED: return 17
+	if gd_unit_error(LU_EMPTY_DENOMINATOR)!=LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR: return 18
+	if gd_unit_error(LU_SATURATED)!=LA_UNIT_DIAGNOSTIC_SATURATED: return 19
+	if gd_unit_error(LU_NAN_INPUT)!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 20
+	// An invalid preferred length and margin must leave private slots intact.
+	var raw: FixedArray[u32, 124]=fixed_new()
+	raw[22]=LA_LENGTH_VALUE_PX
+	raw[23]=0x7fc00000
+	raw[52]=LA_LENGTH_VALUE_PX
+	raw[53]=0x7fc00000
+	let style=gd_read_style(raw.as_slice())
+	let kind=gd_read_input(raw.as_slice().tail(100))
+	let calc=raw.as_slice().tail(123)
+	let sentinel=gd_sides(top: 19, right: 23, bottom: 29, left: 31)
+	let geom=gd_box_slots(writing: 0, padding: 0, border: 1, ratio: 0, available_inline: 0, available_block: 1)
+	var draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: sentinel, border: sentinel, ratio: style.ratio, available: kind.available)
+	let box_result=gd_geo_box(style:, kind:, calc:, edit draft:)
+	if box_result.ok or box_result.diagnostic!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 7
+	if draft.padding.top!=19 or draft.border.left!=31: return 8
+	let area=GdArea(start: 0, size: 15)
+	var item=GdItemDraft(geometry: gd_item_slot(3), space: gd_default_space(writing: kind.writing, env: 47))
+	let item_result=gd_geo_item(parent: kind.writing, env: 99, parent_style: style.item, style:, measured: false, inline: area, block: area, measure: false, calc:, edit draft: item)
+	if item_result.ok or item_result.diagnostic!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 9
+	if item.space.env!=47 or item.geometry.space!=3: return 10
+	return 0

@@ -1,0 +1,160 @@
+fn kh_length_number(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let t=sc_trim(s)
+	let v=num_parse_f64(s.tail(t.a).take(t.b-t.a))
+	return v.status==0 and sc_finite(f64_to_f32(f64_from_bits(v.bits)))
+
+fn kh_length(raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let span=sc_trim(raw)
+	let s=raw.tail(span.a).take(span.b-span.a)
+	if s.len==0: return false
+	if s[s.len-1]==37: return kh_length_number(s.take(s.len-1))
+	for i in 0..<s.len:
+		if gr_alpha(s[i]) and gr_lower(s[i])!=101:
+			let a=s.tail(i)
+			if not (gr_ci(a:,b:b"px") or gr_ci(a:,b:b"in") or gr_ci(a:,b:b"cm") or gr_ci(a:,b:b"mm") or gr_ci(a:,b:b"pt") or gr_ci(a:,b:b"pc")): return false
+			return kh_length_number(s.take(i))
+	return kh_length_number(s)
+
+fn kh_length_ok(id: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let spec=sc_length_spec(id)
+	if spec==KH_NO: return true
+	if spec==2 or spec==4:
+		let span=sc_trim(s)
+		var buf: FixedArray[u8,8]=fixed_new()
+		for i in 0..<3:
+			let n=sc_length_keyword(id:,i:,edit dst:buf.as_mut_slice())
+			if gr_eq(a:s.tail(span.a).take(span.b-span.a),b:buf.as_slice().take(n)): return true
+	if spec!=1: return kh_length(s)
+	var start: u32=0
+	var seen=false
+	for i in 0..<s.len:
+		if s[i]!=44 and not kh_space(s[i]): continue
+		if i>start:
+			if not kh_length(s.tail(start).take(i-start)): return false
+			seen=true
+		start=i+1
+	if start<s.len: return kh_length(s.tail(start))
+	return seen
+
+fn kh_orientation(a: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_eq(a:,b:b"portrait") or gr_eq(a:,b:b"landscape") or gr_eq(a:,b:b"portrait-primary") or gr_eq(a:,b:b"portrait-secondary") or gr_eq(a:,b:b"landscape-primary") or gr_eq(a:,b:b"landscape-secondary") or gr_eq(a:,b:b"natural") or gr_eq(a:,b:b"any") or gr_eq(a:,b:b"current") or gr_eq(a:,b:b"none")
+
+// Plan escapes backspace and form feed with four hex digits.
+fn kh_plan_quote(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var at=gr_put(edit dst:,p:pos,s:b"\"")
+	var start: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=32 and c!=34 and c!=92: continue
+		at=gr_put(edit dst:,p:at,s:s.tail(start).take(i-start))
+		start=i+1
+		if c==34: at=gr_put(edit dst:,p:at,s:b"\\\"")
+		else if c==92: at=gr_put(edit dst:,p:at,s:b"\\\\")
+		else if c==9: at=gr_put(edit dst:,p:at,s:b"\\t")
+		else if c==10: at=gr_put(edit dst:,p:at,s:b"\\n")
+		else if c==13: at=gr_put(edit dst:,p:at,s:b"\\r")
+		else:
+			at=gr_put(edit dst:,p:at,s:b"\\u00")
+			if at>dst.len or dst.len-at<2: return KH_NO
+			dst[at]=gr_HEX[as_u32(c)/16]
+			dst[at+1]=gr_HEX[as_u32(c)%16]
+			at+=2
+	at=gr_put(edit dst:,p:at,s:s.tail(start))
+	return gr_put(edit dst:,p:at,s:b"\"")
+
+fn kh_mounted(p: Slice[u8], a: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p.read_u32_le(a)!=3: return KH_NO
+	let n=p.read_u32_le(a+4)
+	if n>64: return KH_NO
+	var pos=gr_put(edit dst:,p:0,s:b"[")
+	for i in 0..<n:
+		if i!=0: pos=gr_put(edit dst:,p:pos,s:b",")
+		var at=kh_child(p:,a:,i:)
+		if p.read_u32_le(at)==6:
+			if p.read_u32_le(at+4)==0:
+				pos=gr_put(edit dst:,p:pos,s: b"null")
+				continue
+			at+=8
+		let kind=p.read_u32_le(at)
+		if kind==1:
+			pos=kh_plan_quote(s:p.tail(at+8).take(p.read_u32_le(at+4)),edit dst:,pos:)
+		else if kind==5:
+			if p.read_u32_le(at+4)==0: pos=gr_put(edit dst:,p:pos,s:b"false")
+			else: pos=gr_put(edit dst:,p:pos,s:b"true")
+		else if kind==2:
+			var bits=p.read_u64_le(at+4)
+			if kh_bad_float(bits): return KH_NO
+			if bits==0x8000000000000000: bits=0
+			let end=num_float(edit dst:,pos:as_u64(pos),bits:,mode:0,frac:0)
+			if end>as_u64(dst.len): return KH_NO
+			pos=as_u32(end)
+		else:
+			return KH_NO
+	return gr_put(edit dst:,p:pos,s:b"]")
+
+fn kh_prop_text(id: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s) or not kh_length_ok(id:,s:): return 2
+	if id==KH_PropId_BackgroundMaterial and gr_eq(a:s,b:b"none"): return 3
+	if id==KH_PropId_Wakelock and not (gr_eq(a:s,b:b"screen") or gr_eq(a:s,b:b"none")): return 2
+	if id==KH_PropId_Orientationlock and not kh_orientation(s): return 2
+	return 4
+
+// High word selects unknown, mismatch, unset, text, bool, int, float
+// or insufficient space. On mismatch the low word locates the operand.
+@export_abi
+pub fn kh_prop_value(id: u32, p: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let flags=sc_prop(id)
+	if flags==SC_NONE: return 0x100000000
+	var a: u32=0
+	while id==KH_PropId_Popover and p.read_u32_le(a)==6:
+		if p.read_u32_le(a+4)==0: return 0x300000000
+		a+=8
+	let bad=0x200000000+as_u64(a)
+	let tag=p.read_u32_le(a)
+	let kind=(flags&3)+1
+	if id==KH_PropId_Decorations or id==KH_PropId_AtomFaces:
+		var r: u64=0
+		if id==KH_PropId_Decorations: r=kh_from_value(p:,a:,edit dst:)
+		else: r=kh_atom_faces(p:,a:,edit dst:)
+		if r>=0xffffffff: return bad
+		return 0x400000000+r
+	if id==KH_PropId_KeepMounted:
+		let n=kh_mounted(p:,a:,edit dst:)
+		if n==KH_NO: return bad
+		return 0x400000000+as_u64(n)
+	if kind==1:
+		if tag==1:
+			let s=p.tail(a+8).take(p.read_u32_le(a+4))
+			let code=kh_prop_text(id:,s:)
+			if code==3: return 0x300000000
+			if code!=4: return bad
+			if gr_put(edit dst:,p:0,s:)==KH_NO: return 0x800000000
+			return 0x400000000+as_u64(s.len)
+		if tag!=2: return bad
+		var tmp: FixedArray[u8,32]=fixed_new()
+		let end=num_float(edit dst:tmp.as_mut_slice(),pos:0,bits:p.read_u64_le(a+4),mode:5,frac:0)
+		let s=tmp.as_slice().take(as_u32(end))
+		if kh_prop_text(id:,s:)!=4: return bad
+		if gr_put(edit dst:,p:0,s:)==KH_NO: return 0x800000000
+		return 0x400000000+end
+	if kind==2 and tag==5: return 0x500000000+as_u64(p.read_u32_le(a+4))
+	if (kind!=3 and kind!=4) or tag!=2: return bad
+	var bits=p.read_u64_le(a+4)
+	if kind==3:
+		let x=f64_from_bits(bits)
+		let integer=f64_to_i64_sat(x)
+		if kh_bad_float(bits) or x>=9223372036854775808.0 or i64_to_f64(integer)!=x: return bad
+		bits=as_u64(integer)
+	if dst.len<8: return 0x800000000
+	for i in 0..<8:
+		dst[i]=as_u8(bits>>as_u64(8*i))
+	if kind==3: return 0x600000008
+	return 0x700000008
