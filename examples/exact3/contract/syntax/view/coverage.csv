@@ -6,5 +6,5 @@ contract/syntax/src/parser/keyframes.rs,101,src,untouched,0,,Interface only
 contract/syntax/src/parser/parts.rs,94,src,untouched,0,,Interface only
 contract/syntax/src/parser/states.rs,120,src,untouched,0,,Interface only
 contract/syntax/src/parser/theme.rs,52,src,untouched,0,,Interface only
-contract/syntax/src/parser/view.rs,504,src,untouched,0,,Interface only
+contract/syntax/src/parser/view.rs,504,src,partial,2,view/extent.lsrk,Extent end selection. Cursor map and node grammar pending.
 contract/syntax/src/parser/vnext_decls.rs,1229,src,untouched,0,,Interface only

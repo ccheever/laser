@@ -1,0 +1,38 @@
+{
+  "crate": "contract-syntax",
+  "group": "view",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify joined.lsrk --lean --target=native64",
+        "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
+        "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end"
+      ],
+      "approved": 1600,
+      "residual": 1103,
+      "builds": 2
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked -p contract-syntax",
+        "./vectors",
+        "laser test tests.lsrk",
+        "laser test mutant.lsrk"
+      ],
+      "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
+      "stock_tests": 167,
+      "extent_vectors": 224,
+      "parity": "3-arm parity test tests.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 3242.44 ms",
+      "mutations_rejected": 1
+    }
+  },
+  "sha256": {
+    "joined.lsrk": "9ba09e5c107957a3d0fbb928e3393f010dc7b428f70957cd1e17ded3262ed07c",
+    "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
+    "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7"
+  }
+}
