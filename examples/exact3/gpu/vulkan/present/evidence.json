@@ -7,7 +7,7 @@
     "approved": 38,
     "total": 44,
     "residual": 6,
-    "sha256": "357b7ef71abbe7bc62e635a5769403be243ca93e8be06b3ecfe343c85aeddf50"
+    "sha256": "45b7260c386846bb2bcd725d3a013e421c848950d37cde7f6bde0f42f3e64334"
   },
   "native": {
     "cases": [
@@ -33,7 +33,7 @@
       "gv_present_acquire",
       "gv_present_extent"
     ],
-    "sha256": "cc0aaee5eb7fb7afba3f803bdb0d4df28e63ddc5c9f97d1d28644251ebc37b0e"
+    "sha256": "28160b9b8af1d164edc4444deaf6c10760c14d641102751dd2756d309c258239"
   },
   "replay": {
     "vectors": 85,
