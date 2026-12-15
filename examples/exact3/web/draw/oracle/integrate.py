@@ -1,6 +1,14 @@
 import os,re,sys,shutil,subprocess,json,platform,hashlib,collections,shlex
 from pathlib import Path as P
 
+def offline():
+    return [sys.executable,'-B',str(P('oracle/offline.py').resolve())] if platform.system()=='Linux' else []
+
+def focus():
+    return ['--lib','--test','caltrain-home','--test','commit-window-drawing','--',
+             'drawing_regressions::','drawing::hooks::','publish_pixel_drawer','publish_commit_window_drawing',
+             'typed_map_body_matches_the_native_door','--include-ignored']
+
 def prepare(work,tree,run):
     web=tree/'web'
     src=web/'src'
@@ -44,7 +52,7 @@ def integrate(work,stage,run,clean):
     env=dict(os.environ,DRAW_LIB=str(work),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(P('oracle/tempdir.cjs').resolve())+'"')
     stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
-    prefix=[sys.executable,'-B',str(P('oracle/offline.py').resolve())] if platform.system()=='Linux' else []
+    prefix=offline()
     root=P(env['CARGO_TARGET_DIR']).resolve()
     stats=stage['results']={}
     def suite(label,package,flags,**options):
@@ -78,9 +86,7 @@ def integrate(work,stage,run,clean):
                 if root in item.parents and 'exact-static-web' in item.parts and item.is_file():
                     item.unlink()
         return data
-    focused=['--lib','--test','caltrain-home','--test','commit-window-drawing','--',
-             'drawing_regressions::','drawing::hooks::','publish_pixel_drawer','publish_commit_window_drawing',
-             'typed_map_body_matches_the_native_door','--include-ignored']
+    focused=focus()
     trace=work/'trace.tsv'
     data=suite('draw','exact-static-web',focused,DRAW_TRACE=str(trace),
                EXACT_CALTRAIN_SITE=str(work/'caltrain'),EXACT_COMMIT_WINDOWS_DRAWING=str(work/'window'))
@@ -105,3 +111,41 @@ def integrate(work,stage,run,clean):
     stage['web_totals']={key:sum(row[key] for name,row in stats.items() if name not in ('dependent','draw'))
                          for key in ('passed','failed','ignored')}
     return stage['complete']
+
+def verify_trace(stage):
+    tests=P(os.environ['RUST_TREE'])/'web/tests'
+    names=set()
+    for prefix,file in [('drawing_regressions::','caltrain-home/drawing_regressions.rs'),
+                        ('','commit-window-drawing.rs')]:
+        names.update(prefix+name for name in re.findall(
+            r'(?m)^#\[test\]\n(?:#\[[^\n]*\]\n)*fn (\w+)\(', (tests/file).read_text()))
+    names.add('drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor')
+    assert len(names)==20, sorted(names)
+    entries=set('web_draw_'+name for name in
+                'admits any_surface can_share_data children codes enabled module on_route request runtime select_calls selected turn'.split())
+    entries.update(('web_drawing_emit','web_layout_rust'))
+    def check(calls):
+        seen={entry for row in calls.values() for entry,count in row.items() if count}
+        return all(any(calls.get(name,{}).values()) for name in names) and seen==entries
+    calls=stage['observed']
+    assert check(calls)
+    for skip in entries:
+        assert not check({case:{k:v for k,v in row.items() if k!=skip} for case,row in calls.items()})
+    stage['trace_check']=dict(cases=len(names),entries=len(entries),missing_entry_traces_refused=len(entries))
+    control=P('../oracle/failures/stock-exact-static-web.txt')
+    if control.exists():
+        def failed(p):
+            # Recover only the last summary of each Cargo target, excluding nested browser runs.
+            names=set()
+            for group in re.split(r'(?m)^ *Running ',p.read_text()):
+                blocks=re.findall(r'(?ms)^failures:\n((?:    [^\n]+\n)+)\ntest result: FAILED',group)
+                if blocks:
+                    names.update(blocks[-1].split())
+            return names
+        baseline=failed(control)
+        found=set()
+        for row in stage['results'].values():
+            if 'output' in row:
+                found.update(failed(P(row['output'])))
+        stage['comparison']=dict(reference=str(control),common=len(found&baseline),
+                                 only_linked=sorted(found-baseline),only_stock=sorted(baseline-found))

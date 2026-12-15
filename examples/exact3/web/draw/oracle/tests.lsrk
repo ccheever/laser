@@ -82,3 +82,9 @@ pub fn test_web_draw_select() -> bool:
 	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00\x01"): return false
 	let m=web_draw_select_calls(s: data.as_slice(),edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return m>0 and info[0]==5 and dst.as_slice().eq_at(0,b"Drawer b: argument 1: call type string, first call type number")
+
+pub fn test_web_draw_unknown_global() -> bool:
+	var globals: Arena[u64]=arena_new(0)
+	if not globals.push(WEB_DRAW_UNKNOWN): return false
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	return web_draw_init(s: b"\x23\x00\x0b",edit c:,globals:)==WEB_DRAW_UNKNOWN

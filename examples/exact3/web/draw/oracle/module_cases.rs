@@ -48,6 +48,7 @@ pub fn vectors() {
         (65384, run),
         (65392, run),
         (65536, run),
+        (65544, run),
         (65496, rgba),
         (65504, rgba),
         (256, rgba),

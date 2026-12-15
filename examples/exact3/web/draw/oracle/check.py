@@ -9,9 +9,10 @@ evidence = dict(host=platform.platform(), compiler_pin=env['K_PIN'], failures=[]
 stage = evidence['rung1'] = dict(commands=[])
 
 def clean(s):
+    s=s.replace(str(P.cwd()),'.')
     for k in ['TMPDIR','LASER','CARGO_TARGET_DIR','RUST_TREE','HOME']:
         if env.get(k):
-            s = s.replace(env[k],'$'+k)
+            s = s.replace(env[k],'$'+k).replace(str(P(env[k]).resolve()),'$'+k)
     return s
 
 def run(*cmd, reject=False, **kw):
@@ -63,9 +64,10 @@ def rust():
 def literal(h):
     return 'b"'+''.join(chr(v) if 32<=v<127 and v not in (34,92) else f'\\x{v:02x}' for v in bytes.fromhex(h))+'"'
 
-def tests(only=None):
+def tests(only=None,rows=None):
     lines=[]
-    for i,line in enumerate(P('oracle/vectors.tsv').read_text().splitlines()):
+    if rows is None: rows=P('oracle/vectors.tsv').read_text().splitlines()
+    for i,line in enumerate(rows):
         kind,m,a,b,code,answer,*meta=line.split('\t')
         if only and kind!=only: continue
         if kind in ('emit','runtime','children'):
@@ -113,9 +115,9 @@ def tests(only=None):
 ''')
     return '\n'.join(lines)+P('oracle/tests.lsrk').read_text()
 
-def replay(src, reject=False,only=None):
+def replay(src, reject=False,only=None,rows=None):
     path=work/'replay.lsrk'
-    body=tests(only)
+    body=tests(only,rows)
     path.write_text(src+'\n'+body)
     res=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json',reject=reject))
     if reject:
@@ -126,15 +128,32 @@ def replay(src, reject=False,only=None):
         stage.update(passed=res['passed'],arms=res['arms'])
         print(res,flush=True)
 
+def cases(src):
+    global stage
+    from capture import collect
+    parent=stage
+    stage=parent['cases']=dict(commands=[])
+    rows=collect(work,stage,run)
+    stage['rust_passed']=stage.pop('passed')
+    replay(src,rows=rows)
+    stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webdraw.wasm',work/'test-cases.tsv'))
+    stage=parent
+
 def main():
     global stage
+    if mode not in ('check','k','bench','seeds','audit','replay','harvest','vectors','cases'):
+        raise ValueError(mode)
+    if mode=='audit':
+        from audit import sweep
+        sweep(work)
+        return
     if mode=='harvest':
         rust()
         return
     for f in P('vendor/base/006').glob('*.lsrk'):
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
-    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference','wasm','module','assets','carrier','projection','selection'])
+    src='\n'.join(P(f).read_text() for f in P('order').read_text().splitlines())
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
     file=work/'webdraw.lsrk'
@@ -143,12 +162,20 @@ def main():
         replay(src,only=env.get('DRAW_SUBSET'))
         return
     stage.update(sha256=hashlib.sha256(src.encode()).hexdigest())
+    if mode=='seeds':
+        seeds(src)
+        P('seed-results.json').write_text(json.dumps(stage,indent=2)+'\n')
+        return
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebdraw.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webdraw.wasm'])]:
         log=run(laser,'build',file,'--release','--lean',*flags)
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
+    stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
     stage=evidence['rung2']=dict(commands=[])
+    if mode=='cases':
+        cases(src)
+        return
     if mode!='k': rust()
     if mode=='bench':
         from bench import benchmark
@@ -161,6 +188,26 @@ def main():
     ok,err=map(int,run(work/'compare').split())
     assert ok and err and ok+err>=1000000
     stage['turn_generated']=dict(success=ok,refused=err)
+    run('rustc','--edition=2021','-O','oracle/bulk.rs','@'+str(work/'flags'),'-L',work,
+        '-lstatic=webdraw','-o',work/'bulk')
+    bulk=json.loads(run(work/'bulk'))
+    assert len(bulk)==3 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
+    for name,(err,ok) in zip(['layout','signature','module'],bulk):
+        stage[name+'_generated']=dict(success=ok,refused=err)
+    if mode=='vectors':
+        return
+    cases(src)
+    seeds(src)
+    if mode=='check':
+        from audit import sweep
+        stage['sweep']=sweep(work)
+        from integrate import integrate, verify_trace
+        stage=evidence['rung3']=dict(commands=[])
+        complete=integrate(work,stage,run,clean)
+        verify_trace(stage)
+        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+
+def seeds(src):
     stage['mutations']=[]
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
@@ -168,11 +215,19 @@ def main():
                      ('if expected!=as_u64(id):','if expected==as_u64(id):'),
                      ('if base<abi.data_end:', 'if base>abi.data_end:'),
                      ('if available<needed:', 'if available<=needed:'),
-                     ('value=x*%y','value=x+%y')]:
-        assert src.count(good)==1
-        kind=('turn' if good in P('turn.lsrk').read_text() else 'module' if good in P('module.lsrk').read_text() or good in P('wasm.lsrk').read_text() else 'pack' if good in P('writers.lsrk').read_text() else 'diff' if good in P('signature.lsrk').read_text() or good in P('difference.lsrk').read_text() else 'layout')
+                     ('value=x*%y','value=x+%y'),
+                     ('if rgba==1: pixels=true','if rgba==0: pixels=true'),
+                     ('if text[i]==60:', 'if text[i]==61:'),
+                     ('if ordinal==n and scale:', 'if ordinal!=n and scale:'),
+                     ('pages<=65536: return 0','pages<65536: return 0'),
+                     ('if order==0: first=prev.args','if order!=0: first=prev.args')]:
+        assert src.count(good)==1, good
+        groups={'turn':'turn','module':'module','wasm':'module','writers':'pack',
+                'signature':'diff','difference':'diff','layout':'layout','form':'layout',
+                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff'}
+        kind=next(v for f,v in groups.items() if good in P(f+'.lsrk').read_text())
         replay(src.replace(good,bad),True,kind)
-        stage['mutations'].append(good)
+        stage['mutations'].append(dict(group=kind,original=good,mutated=bad))
 
 try:
     main()
@@ -180,5 +235,7 @@ except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
-    if mode=='check':
+    if mode=='cases':
+        P('case-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('check','vectors'):
         P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
