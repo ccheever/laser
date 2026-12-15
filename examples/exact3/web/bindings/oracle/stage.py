@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,shutil
 work=Path(os.environ['TMPDIR'])
-rust=Path(os.environ['RUST_TREE'])
+rust=Path(os.environ.get('RUST_TREE','.'))
 tree=work/'reference'
 def prepare():
     if not tree.exists():
@@ -14,6 +14,7 @@ def prepare():
     update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])
     update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text())
     for file,extra in [('binding-constants.rs','pub(super) fn probe_pure(f: Stdlib)->bool { pure(f) }'),('binding-members.rs','pub(super) fn probe_guard(p: &Plan,c: Code)->bool { simple_guard(p,c) }')]:
+        if file=="binding-members.rs": extra+="\n"+Path("oracle/visits.rs").read_text()
         update(src/file,(rust/'web/src'/file).read_text()+'\n'+extra+'\n')
 def update(path,text):
     if not path.exists() or path.read_text()!=text: path.write_text(text)

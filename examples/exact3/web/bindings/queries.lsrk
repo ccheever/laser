@@ -90,3 +90,33 @@ pub fn web_bindings_reachable_length(nodes, arms: Slice[u32]) -> bool:
 	for i in 0..<n:
 		if nodes[i*4+3]==1 and web_bindings_visible(nodes:, arms:, site: i): return true
 	return false
+
+// A plan owns a dense slot index. Collect candidates in caller order,
+// reject invalid references before publication and emit sorted unique ids.
+fn web_bindings_mark(edit marks: Arena[u8], ids: Slice[u32]) -> i64:
+	var total: i64=0
+	for i in 0..<ids.len:
+		let id=ids[i]
+		if id>=marks.len: return -2
+		if marks.at(id)==0:
+			marks[id]=1
+			total+=1
+	return total
+
+@export_abi
+pub fn web_bindings_changing_slots(count: u32, handlers, scheduled, delivered, special: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var marks: Arena[u8]=arena_new(0)
+	if not web_bindings_pad(edit buf: marks, n: count): return -1
+	let h=web_bindings_mark(edit marks:, ids: handlers)
+	let s=web_bindings_mark(edit marks:, ids: scheduled)
+	let d=web_bindings_mark(edit marks:, ids: delivered)
+	let r=web_bindings_mark(edit marks:, ids: special)
+	if h<0 or s<0 or d<0 or r<0: return -2
+	if h+s+d+r>as_i64(dst.len): return -1
+	var n: u32=0
+	for id in 0..<count:
+		if marks.at(id)!=0:
+			dst[n]=id
+			n+=1
+	return as_i64(n)

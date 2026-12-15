@@ -38,3 +38,22 @@ pub fn web_binding_stops_read(flags: u32, facts: Slice[u64], edit dst: Slice[u64
 pub fn web_bindings_stop_filter(result: i32, continuous: bool) -> i32:
 	if continuous and (result== -1 or result== -2 or result== -7): return 0
 	return result
+
+@export_abi
+pub fn web_bindings_stop_message(reason: u32, continuous: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if reason==0 or reason>7: return -3
+	if web_bindings_stop_filter(result: 0-as_i32(reason), continuous:)==0: return 0
+	if reason==1: return web_bindings_message(s: b"value needs finite constant alternatives; assign the result of a pure function with two constant numeric arms", edit dst:)
+	if reason==2: return web_bindings_message(s: b"value needs finite constant alternatives; make both arms of the writer's conditional function constant numbers", edit dst:)
+	if reason==3: return web_bindings_message(s: b"value needs finite constant alternatives; resource delivery can supply an unbounded length", edit dst:)
+	if reason==4: return web_bindings_message(s: b"value needs finite constant alternatives; remove persist from the length's state slot", edit dst:)
+	if reason==5: return web_bindings_message(s: b"value needs finite constant alternatives; use a root-owned state slot for the length", edit dst:)
+	if reason==6: return web_bindings_message(s: b"value needs finite constant alternatives; initialize the length's state slot with a constant number", edit dst:)
+	if reason==7: return web_bindings_message(s: b"value needs finite constant alternatives; use at most 16 distinct numeric values for the length", edit dst:)
+	return -3
+
+fn web_bindings_message(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)

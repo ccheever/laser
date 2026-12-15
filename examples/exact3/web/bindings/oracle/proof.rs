@@ -88,3 +88,33 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
         }
     }
 }
+
+#[cfg(test)]
+pub(super) fn probe_refusals(out: &mut Vec<serde_json::Value>) {
+    let mut base = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    base.code = vec![6, 0, 0, 0, 0, 40].into();
+    let plan = Plan::new(&base);
+    let code = Code { offset: 0, len: 6 };
+    for refusal in [
+        Refusal::Writer,
+        Refusal::Arms,
+        Refusal::Delivery,
+        Refusal::Persisted,
+        Refusal::Instance,
+        Refusal::Initializer,
+        Refusal::Limit,
+    ] {
+        let stops = Stops(Rc::new(BTreeMap::from([(SlotsId(0), Err(refusal))])));
+        for continuous in [false, true] {
+            let result = stops.for_binding(&plan, code, continuous);
+            let target = result.err().unwrap_or_default();
+            out.push(serde_json::json!([
+                8,
+                1 + refusal as u32,
+                continuous,
+                target,
+                target.len()
+            ]));
+        }
+    }
+}

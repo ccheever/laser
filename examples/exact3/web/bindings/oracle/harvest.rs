@@ -123,7 +123,76 @@ fn harvest_web_bindings() {
             );
         }
     }
-    std::fs::write(std::env::var_os("WEB_QUERIES").unwrap(),serde_json::to_vec(&queries()).unwrap()).unwrap();
+    let rows_js = crate::control_emission::row_runtime();
+    for flags in 0..=3 {
+        let pins = if flags & 1 != 0 {
+            "if(row.pins)pinChildren(node,row);"
+        } else {
+            ""
+        };
+        let placement = crate::control_emission::ROW_PLACEMENT;
+        let mut cases = vec![rows_js.clone()];
+        for anchor in [
+            "const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));",
+            "function patch(parent,rows){",
+            "for(const row of rows){let node=",
+            "old.delete(row.key);if(!node)",
+            "node._press=row.press;",
+            "if(row.text!==undefined){if(node.textContent!==String(row.text))node.textContent=String(row.text);}",
+        ] {
+            for to in [String::new(),anchor.repeat(2)] { cases.push(rows_js.replace(anchor,&to)); }
+        }
+        for s in cases {
+            let answer = dom(&s, flags & 1 != 0, pins, flags & 2 != 0, placement);
+            rows.push(serde_json::json!([12, flags, s, answer, pins, placement]));
+        }
+    }
+    let mut plan = Plan::new(&compiled);
+    let source = SCOPE_INSTANCE_HOOKS
+        .iter()
+        .map(|x| x.0)
+        .collect::<Vec<_>>()
+        .join(";");
+    for flags in [0u32, 1, 2, 3, 6, 7, 23, 32, 64, 67, 71, 96] {
+        plan.facts.flat_view.set(flags & 1 != 0);
+        plan.facts.member_version.set(flags & 4 != 0);
+        plan.facts.member_collection.set(flags & 16 != 0);
+        plan.facts.development = flags & 32 != 0;
+        plan.facts.tx_split = flags & 64 != 0;
+        for s in [&source[..], ""] {
+            let answer = scope_runtime(&plan, s, flags as usize, flags & 2 != 0);
+            rows.push(serde_json::json!([
+                13,
+                flags,
+                s,
+                answer,
+                plan.nodes.len(),
+                flags
+            ]));
+        }
+    }
+    for n in [46, 47, 48, 49] {
+        let app = format!(
+            "component App\n  view\n    column\n{}",
+            "      text \"T\"\n".repeat(n)
+        );
+        let compiled = contract::compile(&app).unwrap();
+        let plan = Plan::new(&compiled);
+        let answer = scope_runtime(&plan, &source, 1234567890, false);
+        rows.push(serde_json::json!([
+            13,
+            0,
+            source,
+            answer,
+            plan.nodes.len(),
+            1234567890
+        ]));
+    }
+    std::fs::write(
+        std::env::var_os("WEB_QUERIES").unwrap(),
+        serde_json::to_vec(&queries()).unwrap(),
+    )
+    .unwrap();
     std::fs::write(
         std::env::var_os("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&rows).unwrap(),
@@ -131,6 +200,6 @@ fn harvest_web_bindings() {
     .unwrap();
 }
 
-#[path="../tests/dimensions/writers.rs"]
+#[path = "../tests/dimensions/writers.rs"]
 mod writers;
 include!("bindings_queries.rs");

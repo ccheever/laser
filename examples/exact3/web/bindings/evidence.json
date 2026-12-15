@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm",
       "rustc --version"
     ],
-    "sha256": "0242c9dacf867ae157b0704ed557eed0a450c78ee13981fb252e6b9988c98f16",
+    "sha256": "99991d5956e3c89a06acbc283c7fe7872fa8ececa75246d32901e045df9392e4",
     "native64": {
-      "approved": 292,
-      "residual": 134
+      "approved": 421,
+      "residual": 162
     },
     "wasm32": {
-      "approved": 292,
-      "residual": 134
+      "approved": 421,
+      "residual": 162
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -50,17 +50,25 @@
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm"
     ],
-    "queries": 1304,
-    "passed": 279,
+    "queries": 1718,
+    "passed": 685,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 164,
-    "wasm_calls": 2213,
+    "vectors": 244,
+    "wasm_calls": 3135,
     "mutation_check": "node oracle/wasm.mjs $TMPDIR/mutated.wasm",
     "mutations": [
       [
@@ -158,6 +166,38 @@
       [
         "n==16: return 17",
         "n==15: return 17"
+      ],
+      [
+        "node._row=row;",
+        "node._row=bad;"
+      ],
+      [
+        "let bindingVersions=Array(",
+        "let wrong=Array("
+      ],
+      [
+        "nodes>=48",
+        "nodes>48"
+      ],
+      [
+        "field.arg0!=1",
+        "field.arg0!=2"
+      ],
+      [
+        "if routes[i]==name",
+        "if routes[i]!=name"
+      ],
+      [
+        "remove persist from",
+        "remove bad from"
+      ],
+      [
+        "result== -7",
+        "result== -6"
+      ],
+      [
+        "marks.at(id)!=0",
+        "marks.at(id)==0"
       ]
     ]
   },

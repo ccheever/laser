@@ -4,7 +4,7 @@ const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(proces
 const scratch=k.memory.grow(4)*65536
 const rows=JSON.parse(readFileSync("oracle/vectors.json"))
 let calls=0
-for (const [op,flags,source,result] of rows) {
+for (const [op,flags,source,result,x,y] of rows) {
     const input=Buffer.from(source)
     const answer=Buffer.from(result.Ok ?? result.Err)
     for (const capacity of answer.length ? [answer.length,answer.length-1] : [0]) {
@@ -17,7 +17,24 @@ for (const [op,flags,source,result] of rows) {
         values.forEach((x,i)=>before.writeUInt32LE(x,base+i*4))
         before.fill(0xa5,base+32,dst+capacity+1)
         input.copy(before,base+64)
-        assert.equal(k.laser_web_bindings_emit(op,flags,base,base+8,base+16,base+40),0)
+        let rc
+        if (op===12) {
+            const args=[x,y].map((s,i)=>{
+                const desc=base+48+i*8
+                const address=base+65536+i*65536
+                const bytes=Buffer.from(s)
+                before.writeUInt32LE(address,desc)
+                before.writeUInt32LE(bytes.length,desc+4)
+                bytes.copy(before,address)
+                return desc
+            })
+            rc=k.laser_web_bindings_dom(base,...args,flags,base+8,base+16,base+40)
+        } else if (op===13) {
+            rc=k.laser_web_bindings_scope_runtime(base,flags,x,y,base+8,base+16,base+40)
+        } else {
+            rc=k.laser_web_bindings_emit(op,flags,base,base+8,base+16,base+40)
+        }
+        assert.equal(rc,0)
         const after=Buffer.from(k.memory.buffer)
         const length=Number(after.readBigInt64LE(base+40))
         assert.equal(after[dst+capacity],0xa5)
@@ -49,7 +66,7 @@ function query(name,args,expected,type="bool") {
     const out=scratch+80
     ram.fill(255,out,out+8)
     assert.equal(k['laser_web_'+name](...params,out),0,name)
-    const value=type==="bool"?ram[out]:type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
+    const value=type==="bool"?ram[out]:type==="i64"?Number(ram.readBigInt64LE(out)):type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
     assert.equal(value,expected,name)
     calls++
 }
@@ -64,6 +81,28 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===9) {
+        const offset=a.reduce((n,row)=>n+((row.length+1)&~1)*4,scratch+128)
+        for (const size of value?[value-1,value]:[0]) {
+            query('bindings_changing_slots',[arg,...a.map(words),words(Array(size).fill(666))],size<value?-1:value,'i64')
+            const after=Buffer.from(k.memory.buffer)
+            for (let i=0;i<size;i++) assert.equal(after.readUInt32LE(offset+4*i),size<value?666:b[i])
+        }
+    }
+    if (op===8) {
+        const ram=Buffer.from(k.memory.buffer)
+        const output=scratch+128
+        ram.writeUInt32LE(output,scratch)
+        ram.writeUInt32LE(value,scratch+4)
+        assert.equal(k.laser_web_bindings_stop_message(arg,+a,scratch,scratch+16),0)
+        assert.equal(Number(ram.readBigInt64LE(scratch+16)),value)
+        assert.equal(ram.subarray(output,output+value).toString(),b)
+        calls++
+    }
+    if (op===7) {
+        query('bindings_name_guard',[bytes(a),words([2,1]),arg],value,'i64')
+        query('bindings_visit_name',[bytes(a),words([2,1]),words(b),arg],direct,'u64')
+    }
     if (op===6) {
         const ram=Buffer.from(k.memory.buffer)
         const values=a.map(BigInt)
@@ -83,4 +122,8 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===5) query('bindings_reachable_length',[words(a),words(b)],value)
 }
+if (k.laser_web_bindings_private) query('bindings_private',[],1)
+if (k.laser_web_bindings_invalid_queries) query("bindings_invalid_queries",[],1)
+if (k.laser_web_bindings_private_stops) query("bindings_private_stops",[],1)
+if (k.laser_web_bindings_private_slots) query("bindings_private_slots",[],1)
 console.log(calls)

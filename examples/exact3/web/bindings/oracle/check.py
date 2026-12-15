@@ -29,18 +29,20 @@ def tests(rows):
     cases=[Path('oracle/replay.lsrk').read_text()]
     from replay import query_cases
     cases.append(query_cases())
-    for i,(op,flags,src,result) in enumerate(rows):
+    cases.append(Path('oracle/private.lsrk').read_text())
+    for i,(op,flags,src,result,*args) in enumerate(rows):
+        pins,placement=args if op==12 else ("","")
+        nodes,slots=args if op==13 else (0,0)
         expected=literal(next(iter(result.values())))
         code=5 if 'Err' in result else 0
-        cases.append(f'pub fn test_web_bindings_{i}() -> bool:\n\tfacets fuel\n\treturn web_bindings_compare(op: {op}, flags: {flags}, source: {literal(src)}, expected: {expected}, code: {code})\n')
+        cases.append(f'pub fn test_web_bindings_{i}() -> bool:\n\tfacets fuel\n\treturn web_bindings_compare(op: {op}, flags: {flags}, source: {literal(src)}, expected: {expected}, pins: {literal(pins)}, placement: {literal(placement)}, nodes: {nodes}, slots: {slots}, code: {code})\n')
     return '\n'.join(cases)
 
 def build():
     src=work/'webbindings.lsrk'
     body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
     src.write_text(body)
-    for p in Path('vendor').rglob('*.lsrk'):
-        shutil.copyfile(p,work/p.name)
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -67,8 +69,13 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
+    assert mode in ('check','differential','build','bench','harvest','combined')
+    if mode=='combined':
+        import combined
+        return
     body=build()
     if mode=='build': return
+    if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
     if mode=="bench":
         from measure import measure
@@ -78,6 +85,7 @@ def main():
     prepare()
     out=work/'answers.json'
     out.unlink(missing_ok=True)
+    (work/'queries.json').unlink(missing_ok=True)
     print(run('cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','-p','exact-static-web','--lib','harvest_web_bindings',
               env=dict(env,WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
     query=Path('oracle/queries.json')
@@ -104,7 +112,10 @@ def main():
         ('op!=27 and op!=40','op!=27 and op!=39'),('last.op!=40','last.op!=41'),
         ('id==133 and depends','id==132 and depends'),('id<14 or id==22','id<13 or id==22'),
         ('id==37 or id==38','id==37 or id==39'),('ids[i]==id','ids[i]!=id'),
-        ('nodes[i*4+3]==1','nodes[i*4+3]==2'),('n==16: return 17','n==15: return 17')]:
+        ('nodes[i*4+3]==1','nodes[i*4+3]==2'),('n==16: return 17','n==15: return 17'),
+        ('node._row=row;', 'node._row=bad;'),('let bindingVersions=Array(', 'let wrong=Array('),
+        ('nodes>=48','nodes>48'),('field.arg0!=1','field.arg0!=2'),('if routes[i]==name','if routes[i]!=name'),
+        ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'
@@ -115,6 +126,14 @@ def main():
         assert result.returncode and 'AssertionError' in result.stderr,(old,result.stderr[-500:])
         stage['mutations'].append([old,new])
     stage=evidence['rung3']=dict(commands=[],complete=False)
+    if mode=='check':
+        from integrate import integration
+        from control import compare
+        complete=integration(stage)
+        Path('integration.json').write_text(json.dumps(stage,indent=2)+'\n')
+        if not complete:
+            evidence['stock']=compare()
+            raise RuntimeError('Rung 3 failed. See integration.json and linked diagnostics.')
 
 if __name__=='__main__':
     try: main()
@@ -122,5 +141,5 @@ if __name__=='__main__':
         evidence['failures'].append(clean(str(exc) or repr(exc)))
         raise
     finally:
-        if mode in ('harvest','check'):
-            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('harvest','check','differential'):
+            Path('evidence.json' if mode=='check' else 'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')

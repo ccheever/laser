@@ -70,3 +70,21 @@ short buffers and invalid inputs. Wasm ran 2,213 calls. A test held a
 shared facts view across a mutation and failed Law 1 with LSR1003.
 Lending each slice at its use kept ownership visible. No syntax change
 is proposed. Performance of the decision paths is unresolved.
+
+## Writer inventory, visits and DOM
+
+[observed] At this checkpoint 244 emitter rows and 1,718 query rows
+passed 685 three-arm tests, 3,135 Wasm calls and 32 targeted mutations.
+The Rust inputs include the deliberately incomplete writer inventory.
+A K scratch byte per slot suffices to deduplicate arbitrary writer
+order. The caller's cached set is still a Rust BTreeSet. The worst
+case scans the whole slot domain even for one writer. The Rust
+implementation may win for sparse plans. The first mutation sweep also
+found missing malformed-reference and branch cases. The expanded
+suite includes unpublished short output and malformed index tests.
+Visit operations borrow frame and route identifiers and return a
+depth or an optional pair, so resource quoting stays in its owner.
+Base 006 radix owns decimal slot counts. The scope header crosses the
+48-node boundary in the oracle. The viewport, shape and route facts
+still need integration. These are partial sources and timing of the
+new paths is open. No language extension proposed.

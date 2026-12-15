@@ -4,6 +4,7 @@ fn queries() -> Vec<serde_json::Value> {
     let source="component App\n  state x = 1\n  state y = [1,2]\n  action pressIt\n    x = x + 1\n  view\n    button press=pressIt\n      text `${x}`\n";
     let mut compiled = contract::compile(source).unwrap();
     let mut results = vec![];
+    plan_inputs(&mut results, &compiled);
     let plan = Plan::new(&compiled);
     let live = plan.slots.iter().position(|s| s.owner.is_none()).unwrap() as u32;
     let expr = plan
@@ -29,6 +30,11 @@ fn queries() -> Vec<serde_json::Value> {
         results.push(json!([1, n, [], [], answer as u32]));
     }
     let mut programs = vec![
+        vec![10, 0, 0, 20, 10, 0, 0, 21, 40],
+        vec![3, 30, 1, 0, 0, 0, 3, 29, 13, 0, 0, 0, 3, 40],
+        vec![3, 30, 12, 0, 0, 0, 3, 29, 13, 0, 0, 0, 3, 40, 36, 36],
+        vec![3, 3, 30, 13, 0, 0, 0, 3, 29, 7, 0, 0, 0, 3, 40],
+        vec![3, 30, 13, 0, 0, 0, 3, 40, 29, 14, 0, 0, 0, 3, 40],
         vec![],
         vec![3; 32],
         vec![3; 33],
@@ -109,12 +115,22 @@ fn queries() -> Vec<serde_json::Value> {
             .map_or(0, |(op, id)| ((op as u64 + 1) << 32) | id as u64);
         results.push(json!([2, 0, plan.code(code), slots, answer as u32, direct]));
     }
+    let mut windows = vec![];
     for virtualized in [false, true] {
-        let compiled = contract::compile(&format!(
+        let source = format!(
             include_str!("bindings_window.txt"),
             virtualized = virtualized
-        ))
-        .unwrap();
+        );
+        windows.push(source.clone());
+        windows.push(
+            source
+                .replace("      list", "      if false\n        list")
+                .replace("        for row", "          for row")
+                .replace("          box width", "            box width"),
+        );
+    }
+    for source in windows {
+        let compiled = contract::compile(&source).unwrap();
         let plan = Plan::new(&compiled);
         plan_inputs(&mut results, &compiled);
         results.push(serde_json::json!([
@@ -156,9 +172,24 @@ fn queries() -> Vec<serde_json::Value> {
             let (compiled, _) =
                 contract::compile_path_mapped_with_omissions(&path, development).unwrap();
             plan_inputs(&mut results, &compiled);
+            let plan = Plan::new(&compiled);
+            let handlers = crate::active::writable(&plan).clone();
+            plan.facts.changing_slots.set(handlers.clone()).unwrap();
+            for (id, slot) in plan.slots.iter().enumerate() {
+                let flags = slot.owner.is_some() as u32 + 2 * slot.persist as u32;
+                results.push(json!([
+                    4,
+                    flags,
+                    id,
+                    [handlers, [], [], []],
+                    fixed_slot(&plan, id as u32) as u32
+                ]));
+            }
         }
     }
     stops::probe_proofs(&mut results);
+    stops::probe_refusals(&mut results);
+    members::probe_visits(&mut results);
     results
 }
 
@@ -213,6 +244,17 @@ fn plan_inputs(out: &mut Vec<serde_json::Value>, compiled: &exact_plan::Plan) {
             .flatten()
             .map(|s| s.0)
             .collect::<Vec<_>>();
+        if id == 0 {
+            let handlers = crate::active::writable(&plan);
+            let expected = changing_slots(&plan);
+            out.push(serde_json::json!([
+                9,
+                plan.slots.len(),
+                [handlers, writers, delivered, special],
+                expected,
+                expected.len()
+            ]));
+        }
         let flags = s.owner.is_some() as u32 + 2 * s.persist as u32;
         out.push(serde_json::json!([
             4,
