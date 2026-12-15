@@ -1,20 +1,6 @@
-// Shift a finite positive divisor to the largest multiple by a power
-// of two within the dividend. Each nonzero subtraction is exact.
-// This keeps the low bits even when a quotient would overflow.
+// The sign of a zero remainder affects a boundary at a negative-zero clock.
 fn motion_clock_remainder(elapsed,period: f64) -> f64:
-	if not motion_finite(elapsed): return f64_from_bits(0x7ff8000000000000)
-	var x=elapsed
-	if x<0.0: x= -x
-	if x>=period:
-		var y=period
-		while y+y<=x:
-			y=y+y
-		while true:
-			if x>=y: x=x-y
-			if y==period: break
-			y=y*0.5
-	if elapsed<0.0 and x!=0.0: return period-x
-	return x
+	return f64_from_bits(base_rem_euclid(x: f64_to_bits(elapsed),y: f64_to_bits(period)))
 
 @export_abi
 fn motion_clock_boundary(duration: f64, direction: u32, now,origin: f64) -> f64:

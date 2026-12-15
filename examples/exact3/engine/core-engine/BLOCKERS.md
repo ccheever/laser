@@ -39,8 +39,9 @@ default product and the contract compilation error.
 
 The lead holds paint and engine. The coordinator owns assignment of
 the other eighteen groups, all now ready against the frozen interface or
-the partial runtime. At 95645d51d state, windows, fields, native and snapshot
-had landed. Their requests need no shared declaration changes. The file assignments are frozen. Their boundaries
+the partial runtime. By 49a000de2 state, windows, fields, native, snapshot and
+viewport had landed. Their requests need no shared declaration changes.
+The file assignments are frozen. Their boundaries
 are listed in PLAN.md and GROUPS.tsv.
 
 * build.rs uses base_pull with serde_json's default depth limit.
@@ -73,15 +74,20 @@ are listed in PLAN.md and GROUPS.tsv.
   the corresponding Rust operations in the scratch overlay. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
+* The row-pair owner now uses the scene matcher. The Rust bridge
+  still supplies host numbering and indexes. The scene packet copies
+  the held rows before matching. The layout queue transfers are in K
+  and still require callbacks from the open and closed sessions.
 * The native-only widget method still needs the input group's displayed
   target and the plan's session layout setter. The private fixture models
   those calls and compares the intervening measurement decisions.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, turn
-  loans, typed SessionRecord projection and reply stamps. The state, viewport, input,
-  data and publication groups supply the missing interfaces.
-* Of the five engine test rows, initial_tests.rs still needs measurement
-  and unnamed-control defaults, projection and command publication.
+  loans, typed SessionRecord projection and reply stamps. State and viewport provide
+  pieces of this path. Input, data and publication remain outstanding.
+* Of the five engine test rows, initial_tests.rs has separate comparisons
+  for measurement and unnamed-control defaults. Its list case still
+  needs projection and command publication.
   failure_tests.rs and work_tests.rs compare scenes and reader counters
   on the real session. tests/oracle.rs imports core-difftest's Lean ledger
   comparisons. Executing these with a partial bridge leaves Rust subjects.

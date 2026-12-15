@@ -67,9 +67,3 @@ record CeFrame:
 	depth: u32
 	detail: u32
 	limit: u32
-
-
-record CeAngle:
-	q: u32
-	hi: f64
-	lo: f64

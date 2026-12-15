@@ -1,8 +1,9 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
-from deps import join
+from deps import join, verify_sources, inspect_join
+from audit import audit
 from mutations import mutations
-from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases
+from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases,shift_cases
 
 root = Path.cwd()
 env = os.environ
@@ -31,10 +32,12 @@ def run(*args, cwd=root, fail=True):
         raise RuntimeError(section['failure'])
     return p
 
-def rust():
+def artifacts():
+    return run('cargo','test','--offline','--locked','--release','--no-run','-p','exact-session-web',
+               '-p','exact-studio','--message-format=json',cwd=Path(env['RUST_TREE']).resolve()).stdout
+
+def rust(output):
     tree = Path(env['RUST_TREE']).resolve()
-    output = run('cargo','build','--offline','--locked','--release','--message-format=json',
-                 '-p','exact-session-web',cwd=tree).stdout
     link, dirs = {}, set()
     for line in output.splitlines():
         row=json.loads(line)
@@ -44,9 +47,9 @@ def rust():
             if file.suffix in ('.rlib','.so','.dylib'):
                 dirs.add(file.parent)
                 if row.get('profile',{}).get('opt_level','3')=='3': link[row['target']['name']]=name
-    args=['rustc','--edition=2021','-Cpanic=abort','-O']
+    args=['rustc','--edition=2021','-O']
     for d in sorted(dirs): args.extend(['-L','dependency='+str(d)])
-    for lib in ('exact_session_web','exact_session_host','serde_json'):
+    for lib in ('exact_session_web','exact_session_host','serde_json','sha2'):
         args.extend(['--extern',lib+'='+link[lib]])
     shutil.copyfile(tree/'session/web/src/build.rs',work/'build.rs')
     if sys.argv[1:]==['bench']:
@@ -57,14 +60,16 @@ def rust():
         print(*pairs,sep='\n')
         return
     shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
+    shutil.copyfile('oracle/fuzz_controls.rs',work/'fuzz_controls.rs')
+    shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
-    report[phase]['generated_each_receipt_id_manifest']=int(run(work/'fuzz').stdout)
+    report[phase].update(json.loads(run(work/'fuzz').stdout))
     shutil.copyfile('oracle/changes.rs',work/'changes.rs')
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
     result=run(work/'reference').stdout
-    for lib in ('exact_session','exact_diag','exact_static_web','sha2'):
+    for lib in ('exact_session','exact_diag','exact_static_web','contract','contract_syntax'):
         args.extend(['--extern',lib+'='+link[lib]])
     src=tree/'session/web/src'
     env['CARGO_MANIFEST_DIR']=str(src.parent)
@@ -78,20 +83,24 @@ def rust():
     run(*args,work/'stock_main.rs','-o',work/'stock')
     stock=run(work/'stock').stdout
     from adapter.run import compare
-    report[phase]['adapter_rows']=compare(work,src,args,run,stock)
+    report[phase]['adapter_rows'],report[phase]['elision_differing_rows']=compare(work,src,args,run,stock)
     return result+stock
 
 
 def replay(vectors):
     rows=[json.loads(line) for line in vectors.splitlines()]
     lines=['pub fn test_sw_receipt() -> bool:', '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,96]=fixed_new()']
-    for v,res in (r for r in rows if len(r)==2 and r[0]!="wire"):
+    for v,res in (r for r in rows if len(r)==2 and isinstance(r[1],dict) and set(r[1]) in ({"Ok"},{"Err"})):
         s=v if isinstance(v,str) else ''
         answer=next(iter(res.values()))
         n=len(answer) if 'Ok' in res else -len(answer)
         lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()
+    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)+shift_cases(rows)
+
+def extra_tests():
+    files=[Path('oracle/capacity.lsrk'),Path('oracle/invariants.lsrk'),Path('repro/lib.lsrk'),Path('repro/undo.lsrk')]
+    return '\n'.join(p.read_text() for p in files)
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
@@ -100,11 +109,14 @@ def test(src, tests, path):
 def main():
     global phase
     base=run('python3','-B','../../base/refresh.py','vendor/base')
-    report[phase]['vendor_base']=base.stdout.splitlines()[-1].split(': ')[-1]
+    report[phase]['vendor_base']={Path(line.split('\t')[0]).name:line.split('\t')[1] for line in base.stdout.splitlines() if '\t' in line}
+    print('Verified base snapshots',report[phase]['vendor_base'],flush=True)
     for f in Path('vendor/host').glob('*.lsrk'):
         source=Path('../host')/('vendor/diag/sha.lsrk' if f.name=='sha.lsrk' else f.name)
         assert source.read_bytes()==f.read_bytes(),f
+    verify_sources()
     src=join('\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk'))))
+    report[phase]['source_scan']=inspect_join(src)
     path=work/'sw.lsrk'
     path.write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
@@ -116,15 +128,16 @@ def main():
     if sys.argv[1:]==['k-only']: return
     if sys.argv[1:]==['bench']:
         phase='bench'
-        rust()
+        rust(artifacts())
         return
     phase='rung2'
-    vectors=rust()
+    output=artifacts()
+    vectors=rust(output)
     saved=Path('oracle/vectors.jsonl')
     if sys.argv[1:]==['trace']: return
     if sys.argv[1:]==['harvest']: saved.write_text(vectors)
     assert saved.read_text()==vectors, 'reference vectors changed'
-    tests=replay(vectors)+Path('oracle/capacity.lsrk').read_text()+Path('oracle/invariants.lsrk').read_text()
+    tests=replay(vectors)+extra_tests()
     result=test(src,tests,work/'cases.lsrk')
     print(result.stdout[-1200:],result.stderr[-800:],flush=True)
     assert result.returncode==0
@@ -142,16 +155,16 @@ def main():
         assert rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0, name
         refused.append(name)
     report[phase]['mutations_refused']=refused
+    if sys.argv[1:]==['harvest']: return
+    report[phase]['kmutate_logs']=audit()
     phase='integration_attempt'
     from adapter.units import units
     tree=Path(env['RUST_TREE']).resolve()
-    output=run('cargo','test','--release','--offline','--locked','--no-run','-p','exact-session-web',
-               '-p','exact-studio','--message-format=json',cwd=tree).stdout
-    report[phase].update(units(tree,work,run,output))
+    report.setdefault(phase,{}).update(units(tree,work,run,output))
 
 if __name__=='__main__':
     try:
         main()
     finally:
-        if sys.argv[1:] not in (['k-only'],['trace']):
+        if sys.argv[1:] not in (['k-only'],['trace'],['harvest']):
             Path('bench.json' if phase=='bench' else 'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

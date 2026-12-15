@@ -303,3 +303,19 @@ rust-lld: error: undefined symbol: laser_host__ko9_DoorStore_780af2c07a8f24f1_me
 
 The owner symbol changed across builds. The test now copies the
 corresponding generated Rust binding at both switches.
+
+### Residual checks in the shared decimal formatter
+
+On 9d7587d8, run `"$LASER" verify vendor/base/number.lsrk --lean --json`.
+The unit passes certification. Eight sites in base_shortest at lines
+436–438, 441, 442, 444, 445 and 450 retain run-time checks. The first
+diagnostic is
+
+```
+LEAN_CHECKER_MISMATCH
+producer emitted a certificate for site #215 (call_requires), but Checker.lean rejected it (callee preconditions proved)
+```
+
+The same eight sites appear in both larger verification units. I kept
+the published 006 source unchanged. I want the producer and checker
+to agree on these calls. The guard remains in generated code.

@@ -1,0 +1,193 @@
+@export_abi
+pub fn web_census_one_handler(count: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count<=1: return 0
+	let why=b"one handler per node is required"
+	if dst.len<why.len: return -1
+	for i in 0..<why.len:
+		dst[i]=why[i]
+	return as_i64(why.len)
+
+// Destination mask. Activation replay can supply publication and document
+// entries separately. A plain record always updates the publication.
+@export_abi
+pub fn web_census_record(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return 0
+	if key.len>=8 and key.eq_at(0,b"handler "): return 3
+	return 1
+
+@export_abi
+pub fn web_census_plan(kind,id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	if kind==0:
+		pos=web_census_put(edit dst:, pos:, s: b"handler ")
+	else if kind==1:
+		pos=web_census_put(edit dst:, pos:, s: b"binding ")
+	else if kind==2:
+		pos=web_census_put(edit dst:, pos:, s: b"resource ")
+	else:
+		return -3
+	return web_census_num(edit dst:, pos:, n: id)
+
+@export_abi
+pub fn web_census_drops(key,omit: Slice[u8], enabled: bool) -> bool:
+	return enabled and web_census_equal(a: key,b: omit)
+
+@export_abi
+pub fn web_census_dead(baked,dead_length,omitted: bool) -> bool:
+	return (not baked or dead_length) and not omitted
+
+// Sorted rows borrow byte offsets from the input only during settlement.
+// Multiple distinct classes other than the mixed exception can never become
+// acceptable by adding more classes. Preserve the first for duplicate checks.
+record WebCensusItem:
+	start: u32
+	size: u32
+	wanted: bool
+	first: u32
+	length: u32
+	classes: u32
+	build: bool
+	constant: u32
+
+fn web_census_lower(rows: Arena[WebCensusItem], data,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var left: u32=0
+	var right=rows.len
+	while left<right:
+		let mid=left+(right-left)/2
+		let row=rows.at(mid)
+		let cmp=base_compare(a: data.tail(row.start).take(row.size), b: key)
+		if cmp<0:
+			left=mid+1
+		else:
+			right=mid
+	return left
+
+fn web_census_want(edit rows: Arena[WebCensusItem], data: Slice[u8], key: WebSpan) -> u32:
+	facets no_gc, fuel
+	let word=data.tail(key.start).take(key.count)
+	let at=web_census_lower(rows:, data:, key: word)
+	let end=rows.len
+	if at<end:
+		let prev=rows.at(at)
+		if prev.size==word.len and data.eq_at(prev.start,word): return at
+	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+	if not rows.push(row): return end
+	var j=end
+	while j>at:
+		let prior=rows.at(j-1)
+		rows[j]=prior
+		j=j-1
+	rows[at]=row
+	return at
+
+fn web_census_class(item: WebCensusItem, data: Slice[u8], label: WebSpan) -> WebCensusItem:
+	facets no_gc, fuel
+	var row=item
+	let name=data.tail(label.start).take(label.count)
+	if web_census_equal(a: name,b: b"build"): row.build=true
+	if row.classes==0:
+		row.first=label.start
+		row.length=label.count
+		row.classes=1
+		return row
+	let first=data.tail(row.first).take(row.length)
+	if web_census_equal(a: name,b: first): return row
+	let script=web_census_equal(a: name,b: b"script")
+	let markup=web_census_equal(a: name,b: b"markup")
+	if (script and web_census_equal(a: first,b: b"markup")) or (markup and web_census_equal(a: first,b: b"script")):
+		if row.classes==1: row.classes=2
+	else:
+		row.classes=3
+	return row
+
+// [tag, key byte length LE32, class byte length LE32, key, class].
+// Tags 0 want, 1 record, 2 constant binding, 3 dependent binding.
+// A binding ordinal is one-based so zero can mean no pending settlement.
+fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var ordinal: u32=0
+	while pos<data.len:
+		if data.len-pos<9: return -3
+		let tag=data[pos]
+		let n=data.read_u32_le(pos+1)
+		let m=data.read_u32_le(pos+5)
+		pos+=9
+		if tag>3 or (tag!=1 and m!=0): return -3
+		if n>data.len-pos: return -3
+		let key=WebSpan(start: pos,count: n)
+		if web_census_record(data.tail(pos).take(n))==0: return -2
+		pos+=n
+		if m>data.len-pos: return -3
+		let label=WebSpan(start: pos,count: m)
+		if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+		pos+=m
+		let at=web_census_want(edit rows:, data:, key:)
+		if at==rows.len: return -1
+		var row=rows.at(at)
+		if tag==0:
+			row.wanted=true
+		else if tag==1:
+			row=web_census_class(item: row,data:,label:)
+		else:
+			ordinal+=1
+			if tag==2 and row.constant==0: row.constant=ordinal
+		rows[at]=row
+	return as_i64(ordinal)
+
+@export_abi
+pub fn web_census_finish(data: Slice[u8], live,mixed: bool, edit settled: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebCensusItem]=arena_new(0)
+	let count=web_census_read(data:,edit rows:)
+	if count<0: return count
+	if count>as_i64(settled.len): return -1
+	for i in 0..<as_u32(count):
+		settled[i]=0
+	var pos: i64=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.classes==0 and row.constant!=0 and (not live or mixed):
+			settled[row.constant-1]=1
+			continue
+		if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+		if pos==0:
+			pos=web_census_put(edit dst:,pos:,s: b"Unaccounted plan items: ")
+		else:
+			pos=web_census_put(edit dst:,pos:,s: b", ")
+		pos=web_census_put(edit dst:,pos:,s: data.tail(row.start).take(row.size))
+		if pos<0: return pos
+	return pos
+
+// Each dead-arm candidate supplies bits for dead length, included node,
+// and a Navigate event respectively. A cold region excludes navigation.
+@export_abi
+pub fn web_census_handler_count(data,dead: Slice[u8], count,total,selected: u32, routed,cold: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebCensusItem]=arena_new(0)
+	let result=web_census_read(data:,edit rows:)
+	if result<0: return result
+	var recorded: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b"handler "): recorded+=1
+	var planned=total
+	if routed: planned=selected
+	for i in 0..<dead.len:
+		let bits=dead[i]
+		if bits>7: return -3
+		if (bits&3)==3 and (not cold or (bits&4)==0):
+			if planned==0: return -3
+			planned=planned-1
+	if count==recorded and count==planned: return 0
+	var pos=web_census_put(edit dst:,pos: 0,s: b"Handler census: ")
+	pos=web_census_num(edit dst:,pos:,n: count)
+	pos=web_census_put(edit dst:,pos:,s: b" emitted, ")
+	pos=web_census_num(edit dst:,pos:,n: recorded)
+	pos=web_census_put(edit dst:,pos:,s: b" recorded, ")
+	pos=web_census_num(edit dst:,pos:,n: planned)
+	return web_census_put(edit dst:,pos:,s: b" planned")

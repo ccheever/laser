@@ -1,0 +1,92 @@
+@export_abi
+pub fn test_g3_vertices() -> bool:
+	facets fuel
+	if g3_vertex_layout(0)!=0x304 or g3_vertex_layout(1)!=0x304 or g3_vertex_layout(2)!=0x10401 or g3_vertex_layout(3)!=0: return false
+	let vertex=g3_vertex_new(x: 0x80000000, y: 1, z: 0x7fc12345, nx: 0, ny: 0x3f800000, nz: 0)
+	let c=g3_vertex_colour(v: vertex, rgba: 0xfa803912)
+	if vertex.rgba!=G3_REF_VERTEX.read_u32_le(0): return false
+	var words: FixedArray[u32, 7]=fixed_new()
+	words[0]=c.x
+	words[1]=c.y
+	words[2]=c.z
+	words[3]=c.nx
+	words[4]=c.ny
+	words[5]=c.nz
+	words[6]=c.rgba
+	var bytes: FixedArray[u8, 28]=fixed_new()
+	if g3_shape_bytes(v: words.as_slice(), edit dst: bytes.as_mut_slice().take_mut(27)): return false
+	if g3_shape_bytes(v: words.as_slice().take(6), edit dst: bytes.as_mut_slice()): return false
+	if not g3_shape_bytes(v: words.as_slice(), edit dst: bytes.as_mut_slice()): return false
+	for i in 0..<28:
+		if bytes[i]!=G3_REF_VERTEX[4+i]: return false
+	let b=g3_shape_bounds(words.as_slice().take(0))
+	if b.low_x!=0x7f7fffff or b.high_y!=0xff7fffff: return false
+	return not g3_shape_sizes(words.as_slice()) and g3_shape_sizes(words.as_slice().tail(1).take(1))
+
+fn g3_test_fill(k,x,y,z,n,m: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	if k==0: return g3_shape_cuboid(x:, y:, z:, edit v:, edit ix:)
+	if k==1: return g3_shape_plane(x:, z: y, edit v:, edit ix:)
+	if k==2: return g3_shape_sphere(radius: x, n:, edit v:, edit ix:)
+	if k==3: return g3_shape_cylinder(radius: x, half: y, n:, edit v:, edit ix:)
+	if k==4: return g3_shape_capsule(radius: x, half: y, n:, edit v:, edit ix:)
+	if k==5: return g3_shape_cone(radius: x, half: y, n:, edit v:, edit ix:)
+	if k==6: return g3_shape_ring(inner: x, outer: y, n:, edit v:, edit ix:)
+	return g3_shape_torus(major: x, minor: y, n:, m:, edit v:, edit ix:)
+
+fn g3_test_shape(k: u32) -> bool:
+	facets fuel
+	var v: FixedArray[u32, 2275]=fixed_new()
+	var ix: FixedArray[u32, 1728]=fixed_new()
+	for i in 0..<56:
+		let r=G3_REF_SHAPES.tail(i*64)
+		if k!=r.read_u32_le(0): continue
+		let x=r.read_u32_le(4)
+		let y=r.read_u32_le(8)
+		let z=r.read_u32_le(12)
+		let n=r.read_u32_le(16)
+		let m=r.read_u32_le(20)
+		let vc=r.read_u32_le(24)
+		let ic=r.read_u32_le(28)
+		let size=g3_shape_plan(kind: k, x:, y:, z:, n:, m:)
+		if size.status!=0 or size.completed!=as_u64(vc) or size.remaining!=as_u64(ic): return false
+		let nv=vc*7
+		v[0]=0x7ff00000
+		ix[0]=0xffffffff
+		if g3_test_fill(k:, x:, y:, z:, n:, m:, edit v: v.as_mut_slice().take_mut(nv-1), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+		if g3_test_fill(k:, x:, y:, z:, n:, m:, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(ic-1)).vertex_count!=0: return false
+		if v[0]!=0x7ff00000 or ix[0]!=0xffffffff: return false
+		let got=g3_test_fill(k:, x:, y:, z:, n:, m:, edit v: v.as_mut_slice().take_mut(nv), edit ix: ix.as_mut_slice().take_mut(ic))
+		if got.vertex_first!=0 or got.index_first!=0 or got.vertex_count!=vc or got.index_count!=ic: return false
+		let b=g3_shape_bounds(v.as_slice().take(nv))
+		if b.low_x!=r.read_u32_le(32) or b.low_y!=r.read_u32_le(36) or b.low_z!=r.read_u32_le(40): return false
+		if b.high_x!=r.read_u32_le(44) or b.high_y!=r.read_u32_le(48) or b.high_z!=r.read_u32_le(52): return false
+		var acc: u64=0xcbf29ce484222325
+		for j in 0..<nv:
+			acc=(acc^as_u64(v[j]))*%0x100000001b3
+		for j in 0..<ic:
+			if ix[j]>=vc: return false
+			acc=(acc^as_u64(ix[j]))*%0x100000001b3
+		if acc!=r.read_u64_le(56): return false
+	return true
+
+@export_abi
+pub fn test_g3_shape_limits() -> bool:
+	facets fuel
+	for k in 0..<8:
+		if g3_shape_plan(kind: k, x: 0, y: 2, z: 3, n: 4, m: 5).status!=1: return false
+		if g3_shape_plan(kind: k, x: 0x80000000, y: 2, z: 3, n: 4, m: 5).status!=1: return false
+		if g3_shape_plan(kind: k, x: 0x7f800000, y: 2, z: 3, n: 4, m: 5).status!=1: return false
+		if g3_shape_plan(kind: k, x: 1, y: 2, z: 3, n: 256, m: 256).status!=0: return false
+		if k!=2 and g3_shape_plan(kind: k, x: 1, y: 0x7fc00000, z: 3, n: 4, m: 5).status!=1: return false
+		if k>=2:
+			var code: u32=3
+			if k==7: code=4
+			if g3_shape_plan(kind: k, x: 1, y: 2, z: 3, n: 2, m: 5).status!=code: return false
+			if g3_shape_plan(kind: k, x: 1, y: 2, z: 3, n: 257, m: 5).status!=code: return false
+	if g3_shape_plan(kind: 8, x: 1, y: 2, z: 3, n: 4, m: 5).status!=5: return false
+	if g3_shape_plan(kind: 0, x: 1, y: 2, z: 0, n: 4, m: 5).status!=1: return false
+	if g3_shape_plan(kind: 6, x: 1, y: 1, z: 3, n: 2, m: 5).status!=2: return false
+	if g3_shape_plan(kind: 6, x: 2, y: 1, z: 3, n: 4, m: 5).status!=2: return false
+	if g3_shape_plan(kind: 7, x: 1, y: 1, z: 3, n: 3, m: 2).status!=4: return false
+	if g3_shape_plan(kind: 7, x: 1, y: 1, z: 3, n: 3, m: 257).status!=4: return false
+	return g3_shape_plan(kind: 7, x: 1, y: 1, z: 3, n: 3, m: 3).status==0

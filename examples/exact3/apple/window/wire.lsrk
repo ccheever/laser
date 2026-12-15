@@ -1,0 +1,58 @@
+fn apple_window_pack(kind: u32, payload: u32) -> u64:
+	return (as_u64(kind)<<32) | as_u64(payload)
+
+// Cursor zero starts a new request. Each call returns either the word
+// to emit or its successor cursor. A zero successor ends the stream.
+@export_abi
+pub fn apple_window_share(cursor: u64, next: bool, origin: bool, node: u32, title: Slice[u8], text: Slice[u8], has_url: bool, url: Slice[u8], pictures: Slice[u32]) -> u64:
+	facets fuel
+	if cursor==0:
+		if has_url and url.len==0:
+			if next: return 0
+			return apple_window_pack(kind: 15,payload: 0)
+		if next: return apple_window_pack(kind: 11,payload: 0)
+		if origin: return apple_window_pack(kind: 10,payload: node)
+		return apple_window_pack(kind: 53,payload: 0)
+	var kind=as_u32(cursor>>32)
+	var at=as_u32(cursor)
+	while kind>=11 and kind<=13:
+		var scalar: u64=0xffffffff
+		if kind==11: scalar=base_scalar(s: title, at:)
+		if kind==12: scalar=base_scalar(s: text, at:)
+		if kind==13 and has_url: scalar=base_scalar(s: url, at:)
+		if as_u32(scalar)!=0xffffffff:
+			if next: return apple_window_pack(kind: kind,payload: as_u32(scalar>>32))
+			return apple_window_pack(kind: kind,payload: as_u32(scalar))
+		kind+=1
+		at=0
+	if kind==14 and at<pictures.len:
+		if next: return apple_window_pack(kind: 14,payload: at+1)
+		return apple_window_pack(kind: 14,payload: pictures[at])
+	if next: return 0
+	return apple_window_pack(kind: 15,payload: 1)
+
+@export_abi
+pub fn apple_window_utf8(present: bool, optional: bool, bytes: Slice[u8]) -> bool:
+	facets fuel
+	if bytes.len==0: return not optional
+	return present and base_validate(s: bytes)==as_u64(bytes.len)
+
+@export_abi
+pub fn apple_window_columns(session: bool, output: bool, cap: u64, count: u64) -> u64:
+	if not session or not output: return 0
+	if cap<count: return cap
+	return count
+
+@export_abi
+pub fn apple_window_resize(verdict: u32) -> i32:
+	if verdict==1: return 1
+	if verdict==2: return 0
+	return -1
+
+@export_abi
+pub fn apple_window_controller(canvas: bool, sample: bool) -> bool:
+	return not canvas and sample
+
+@export_abi
+pub fn apple_window_launch(app: bool, valid: bool) -> bool:
+	return app and valid

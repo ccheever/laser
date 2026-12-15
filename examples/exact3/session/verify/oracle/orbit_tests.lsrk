@@ -1,0 +1,44 @@
+@export_abi
+pub fn test_vfy_orbit_header() -> bool:
+  var bytes: FixedArray[u8,64]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  var counts: FixedArray[u64,2]=fixed_new()
+  var rows: FixedArray[u32,24]=fixed_new()
+  var table: FixedArray[u32,8]=fixed_new()
+  let op=vfy_orbit(data: b"",rows: rows.as_slice(),edit table: table.as_mut_slice(),edit counts: counts.as_mut_slice(),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice())
+  return op==2 and counts[0]==31 and counts[1]==0 and bytes.as_slice().eq_at(0,b"EXACT3_ORBIT_V1")
+
+@export_abi
+pub fn test_vfy_orbit_short() -> bool:
+  var bytes: FixedArray[u8,64]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  var counts: FixedArray[u64,2]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  var table: FixedArray[u32,2]=fixed_new()
+  if vfy_orbit(data: b"",rows: rows.as_slice().take(5),edit table: table.as_mut_slice().take_mut(2),edit counts: counts.as_mut_slice().take_mut(2),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(32))!=0: return false
+  if vfy_orbit(data: b"",rows: rows.as_slice().take(6),edit table: table.as_mut_slice().take_mut(1),edit counts: counts.as_mut_slice().take_mut(2),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(32))!=0: return false
+  if vfy_orbit(data: b"",rows: rows.as_slice().take(6),edit table: table.as_mut_slice().take_mut(2),edit counts: counts.as_mut_slice().take_mut(1),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(32))!=0: return false
+  if vfy_orbit(data: b"",rows: rows.as_slice().take(6),edit table: table.as_mut_slice().take_mut(2),edit counts: counts.as_mut_slice().take_mut(2),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(31))!=0: return false
+  rows[0]=17
+  if vfy_orbit(data: b"",rows: rows.as_slice(),edit table: table.as_mut_slice(),edit counts: counts.as_mut_slice(),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice())!=0: return false
+  rows[0]=0
+  rows[1]=17
+  if vfy_orbit(data: b"",rows: rows.as_slice(),edit table: table.as_mut_slice(),edit counts: counts.as_mut_slice(),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice())!=0: return false
+  rows[1]=0
+  rows[2]=17
+  if vfy_orbit(data: b"",rows: rows.as_slice(),edit table: table.as_mut_slice(),edit counts: counts.as_mut_slice(),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice())!=0: return false
+  rows[2]=0
+  rows[3]=17
+  if vfy_orbit(data: b"",rows: rows.as_slice(),edit table: table.as_mut_slice(),edit counts: counts.as_mut_slice(),edit bytes: bytes.as_mut_slice(),edit digest: digest.as_mut_slice())!=0: return false
+  rows[3]=0
+  if vfy_orbit_scope(data: b"",ends: rows.as_slice(),distinct: counts.as_slice(),stored: 0,edit dst: bytes.as_mut_slice())!=0: return false
+  rows[0]=1
+  if vfy_orbit_scope(data: b"",ends: rows.as_slice().take(2),distinct: counts.as_slice(),stored: 0,edit dst: bytes.as_mut_slice())!=0: return false
+  return vfy_orbit_scope(data: b"a",ends: rows.as_slice().take(2),distinct: counts.as_slice(),stored: 0,edit dst: bytes.as_mut_slice())==0
+
+@export_abi
+pub fn test_vfy_ordinal_exact_fit() -> bool:
+  var dst: FixedArray[u8,9]=fixed_new()
+  dst[8]=255
+  let end=vfy_le(edit dst: dst.as_mut_slice(),at: 1,n: 0x1122334455667788,width: 8)
+  return end==9 and dst.as_slice().eq_at(1,b"\x88\x77\x66\x55\x44\x33\x22\x11")

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+design/plan.lsrk	33	1	not plan_structure(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: before, edit values: scratch)	false	refused	109	if not plan_structure(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: before, edit values: scratch): return -1
+design/plan.lsrk	35	1	order[i]>=entries.len/4	true	refused	83	if order[i]>=entries.len/4: return -1
+design/plan.lsrk	41	1	true	false	SURVIVED	92	spans[id]=PlanText(offset: original+off, len: n, lent: true)
+design/plan.lsrk	44	1	<	<=	refused	6	for i in 0..<before.len:
+design/plan.lsrk	45	1	!=	==	refused	109	if before.at(i)!=after.at(i): return 0
+design/plan.lsrk	47	1	not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: encoded)	false	refused	98	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: encoded): return -1

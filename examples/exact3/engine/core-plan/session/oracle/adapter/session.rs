@@ -1032,3 +1032,70 @@ impl Port {
         chain
     }
 }
+
+impl Port {
+    pub(super) fn preorder<'a>(
+        &'a self,
+        roots: &[SlotId],
+        reader: &'a exact_core::scene_delta::ReaderProjection,
+    ) -> impl Iterator<Item = SlotId> + 'a {
+        let pack = |id: SlotId| (id.generation as u64) << 32 | id.slot as u64;
+        let mut ids: Vec<_> = roots.iter().copied().map(pack).collect();
+        let mut msg = [0; 10];
+        assert_eq!(self.0.borrow_mut().send(0, 61, &[], &ids, &mut msg).unwrap(), 0);
+        core::iter::from_fn(move || {
+            if msg[0] == 0 { return None; }
+            let bits = msg[1];
+            let slot = SlotId { slot: bits as u32, generation: (bits >> 32) as u32 };
+            let order = reader.child_order(slot);
+            ids.clear();
+            ids.extend((0..order.len()).filter_map(|i| order.get(i)).map(pack));
+            msg[0] = bits;
+            assert_eq!(self.0.borrow_mut().send(0, 69, &[], &ids, &mut msg).unwrap(), 0);
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K preorder {bits} {},{},{}", msg[0], msg[1], msg[2]);
+            }
+            Some(slot)
+        })
+    }
+}
+
+include!("params.rs");
+
+pub(super) fn check_parameters(
+    p: &super::Plan,
+    row: &exact_plan::ActionsRow,
+    params: &[super::Value],
+) -> Result<(), super::ActionError> {
+    use exact_core_eval::ValueError;
+    if params.is_empty() { return Ok(()); }
+    let table = ParamSchema::new(p);
+    let mut stack = [0; 192];
+    let mut extra = Vec::new();
+    for (id, arg) in row.params.iter().zip(params) {
+        let param = p.param(id);
+        let name = p.str(param.name);
+        let status = loop {
+            let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+            let n = native::ffi::cp_session_param(
+                name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
+                &mut arg.to_bytes(), frames,
+            ).unwrap();
+            if n != u32::MAX - 7 { break n; }
+            let size = frames.len() * 2;
+            extra.resize(size, 0);
+        };
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K param {name} {} {status}", param.ty.0);
+        }
+        let error = match status {
+            0 => continue,
+            1 => ValueError::Type,
+            2 => ValueError::NonFinite,
+            3 => ValueError::StringTooLong,
+            _ => panic!("parameter status {status}"),
+        };
+        return Err(super::ActionError::argument(error, p.str(row.name), name));
+    }
+    Ok(())
+}

@@ -1,0 +1,180 @@
+fn cli_m_color(d: Slice[u64], b: Slice[u8], id: u32) -> bool:
+	let tail=b.tail(cli_m_at(d:, id:))
+	return ks_color_parse(tail.take(cli_m_len(d:, id:)))!=0
+
+fn cli_m_float(d: Slice[u64], id: u32) -> f64:
+	let raw=cli_m_bits(d:, v: id)
+	if cli_m_tag(d:, id:)==11: return f64_from_bits(raw)
+	if cli_m_tag(d:, id:)==9 and (raw>>63)!=0:
+		return i64_to_f64(as_i64((raw>>1)|(raw&1)))*2.0
+	return i64_to_f64(as_i64(raw))
+
+fn cli_m_numeric(d: Slice[u64], id: u32) -> bool:
+	let k=cli_m_tag(d:, id:)
+	return k>=9 and k<=11
+
+fn cli_m_over(d: Slice[u64], id, n: u32) -> bool:
+	return cli_m_tag(d:, id:)==9 and as_u64(n)>cli_m_bits(d:, v: id)
+
+fn cli_m_rule(edit d: Slice[u64], edit b: Slice[u8], n: f64, wire: u32, integer: bool) -> u32:
+	facets fuel
+	if integer:
+		if n< -9223372036854775808.0 or n>=9223372036854775808.0 or i64_to_f64(f64_to_i64_sat(n))!=n:
+			return cli_m_text(edit d:, edit b:, word: b"a signed integer")
+	for i in 0..<2:
+		var limit=cli_m_lookup(d:, b:, obj: wire, key: b"min")
+		if i==1: limit=cli_m_lookup(d:, b:, obj: wire, key: b"max")
+		if not cli_m_numeric(d:, id: limit): continue
+		var less=false
+		var greater=false
+		if integer:
+			if cli_m_tag(d:, id: limit)==11 or (cli_m_tag(d:, id: limit)==9 and (cli_m_bits(d:, v: limit)>>63)!=0): continue
+			let val=as_i64(cli_m_bits(d:, v: limit))
+			less=f64_to_i64_sat(n)<val
+			greater=f64_to_i64_sat(n)>val
+		else:
+			less=n<cli_m_float(d:, id: limit)
+			greater=n>cli_m_float(d:, id: limit)
+		if (i==0 and less) or (i==1 and greater):
+			let start=cli_m_mark(d:)
+			if i==0: cli_m_put(edit d:, edit b:, word: b"a number at least ")
+			else: cli_m_put(edit d:, edit b:, word: b"a number at most ")
+			cli_m_decimal(edit d:, edit b:, raw: cli_m_bits(d:, v: limit), event: cli_m_tag(d:, id: limit), as_json: true)
+			return cli_m_finish(edit d:, start:)
+	return CLI_M_NONE
+
+// Depth-first wire validation stops at the first literal violation.
+// Computed values remain for the runtime clamp.
+fn cli_m_schema_bound(edit d: Slice[u64], edit b: Slice[u8], value, root, shapes: u32, edit span: u32) -> u32:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: stack, value:)
+	cli_m_push(edit d:, id: stack, value: root)
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let wire=cli_m_pop(edit d:, id: stack)
+		var expr=cli_m_pop(edit d:, id: stack)
+		let k=cli_m_lookup(d:, b:, obj: wire, key: b"kind")
+		if cli_m_tag(d:, id: k)!=0: continue
+		if cli_m_tag(d:, id: expr)==6: expr=cli_m_get(d:, id: expr, i: 0)
+		if cli_m_is(d:, b:, id: k, word: b"option"):
+			cli_m_push(edit d:, id: stack, value: expr)
+			cli_m_push(edit d:, id: stack, value: cli_m_lookup(d:, b:, obj: wire, key: b"inner"))
+			continue
+		span=cli_m_last(d:, id: expr)
+		let first=cli_m_get(d:, id: expr, i: 0)
+		let t=cli_m_tag(d:, id: expr)
+		if t==0 or t==12:
+			var n: f64=0.0
+			if t==12:
+				let inner=cli_m_get(d:, id: expr, i: 1)
+				if first!=0 or cli_m_tag(d:, id: inner)!=0: continue
+				n= -f64_from_bits(cli_m_bits(d:, v: inner))
+			else: n=f64_from_bits(cli_m_bits(d:, v: expr))
+			let why=cli_m_rule(edit d:, edit b:, n:, wire:, integer: cli_m_is(d:, b:, id: k, word: b"int"))
+			if why!=CLI_M_NONE: return why
+		else if t==1 or t==2:
+			var id=first
+			if t==2:
+				if cli_m_len(d:, id: first)!=1 or cli_m_tag(d:, id: cli_m_get(d:, id: first, i: 0))!=0: continue
+				id=cli_m_get(d:, id: cli_m_get(d:, id: first, i: 0), i: 0)
+			let max=cli_m_lookup(d:, b:, obj: wire, key: b"max_bytes")
+			if cli_m_over(d:, id: max, n: cli_m_len(d:, id:)):
+				let size=cli_m_encode(edit d:, edit b:, root: max)
+				return cli_m_format(edit d:, edit b:, fmt: b"at most $1 UTF-8 bytes", a: size, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+		else if t==5 and cli_m_is(d:, b:, id: k, word: b"list"):
+			let n=cli_m_len(d:, id: first)
+			let max=cli_m_lookup(d:, b:, obj: wire, key: b"max_len")
+			if cli_m_over(d:, id: max, n:):
+				let size=cli_m_encode(edit d:, edit b:, root: max)
+				return cli_m_format(edit d:, edit b:, fmt: b"at most $1 items", a: size, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+			let item=cli_m_lookup(d:, b:, obj: wire, key: b"item")
+			for i in 0..<n:
+				cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: first, i: n-1-i))
+				cli_m_push(edit d:, id: stack, value: item)
+		else if t==10 and cli_m_is(d:, b:, id: k, word: b"named"):
+			let name=cli_m_lookup(d:, b:, obj: wire, key: b"name")
+			if cli_m_tag(d:, id: name)!=0: continue
+			let fields=cli_m_keyed(d:, b:, obj: shapes, key: name)
+			let args=cli_m_get(d:, id: expr, i: 1)
+			let n=cli_m_len(d:, id: args)
+			for i in 0..<n:
+				let arg=cli_m_get(d:, id: args, i: n-1-i)
+				if cli_m_tag(d:, id: arg)==11:
+					let f=cli_m_keyed(d:, b:, obj: fields, key: cli_m_get(d:, id: arg, i: 0))
+					cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: arg, i: 1))
+					cli_m_push(edit d:, id: stack, value: cli_m_lookup(d:, b:, obj: f, key: b"wire"))
+	return CLI_M_NONE
+
+const CLI_M_BOUND: Slice[u8]=b"contract-module-bound"
+const CLI_M_LITERAL: Slice[u8]=b"contract-module-literal"
+const CLI_M_ARGUMENT: Slice[u8]=b"contract-module-argument"
+
+fn cli_m_member(edit d: Slice[u64], edit b: Slice[u8], name, ty, value: u32) -> bool:
+	var t=ty
+	if cli_m_tag(d:, id: t)==3: t=cli_m_get(d:, id: t, i: 0)
+	if cli_m_tag(d:, id: t)!=0 or cli_m_tag(d:, id: value)!=1: return true
+	let values=cli_m_get(d:, id: t, i: 0)
+	let given=cli_m_get(d:, id: value, i: 0)
+	if cli_m_has(d:, b:, items: values, name: given): return true
+	let choices=cli_m_names(edit d:, edit b:, items: values, field: false)
+	let start=cli_m_mark(d:)
+	cli_m_debug(edit d:, edit b:, id: given)
+	let got=cli_m_finish(edit d:, start:)
+	cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span: cli_m_last(d:, id: value), fmt: b"`$1` is one of $2, given `$3`", a: name, c: choices, e: got, f: CLI_M_NONE)
+	return false
+
+fn cli_m_admit(edit d: Slice[u64], edit b: Slice[u8], m, meta, option, value, surfaces: u32) -> bool:
+	let declared=cli_m_get(d:, id: m, i: 1)
+	let req=cli_m_get(d:, id: m, i: 14)
+	let span_id=cli_m_last(d:, id: value)
+	if cli_m_len(d:, id: req)>=7 and b.eq_at(cli_m_at(d:, id: req),b"schema:"):
+		let wire=cli_m_lookup(d:, b:, obj: cli_m_keyed(d:, b:, obj: cli_m_lookup(d:, b:, obj: meta, key: b"schemaWire"), key: option), key: b"wire")
+		if wire!=CLI_M_NONE:
+			var span: u32=CLI_M_NONE
+			let why=cli_m_schema_bound(edit d:, edit b:, value:, root: wire, shapes: cli_m_lookup(d:, b:, obj: meta, key: b"schemaShapes"), edit span:)
+			if why!=CLI_M_NONE:
+				cli_m_report(edit d:, edit b:, code: CLI_M_BOUND, span:, fmt: b"`$1`'s `$2` requires $3; change the literal to meet it", a: declared, c: option, e: why, f: CLI_M_NONE)
+				return false
+	if cli_m_tag(d:, id: value)==0:
+		let n=f64_from_bits(cli_m_bits(d:, v: value))
+		let bounds=cli_m_keyed(d:, b:, obj: cli_m_lookup(d:, b:, obj: meta, key: b"bounds"), key: option)
+		let lo=cli_m_lookup(d:, b:, obj: bounds, key: b"min")
+		let hi=cli_m_lookup(d:, b:, obj: bounds, key: b"max")
+		if (cli_m_numeric(d:, id: lo) and n<cli_m_float(d:, id: lo)) or (cli_m_numeric(d:, id: hi) and n>cli_m_float(d:, id: hi)):
+			let start=cli_m_mark(d:)
+			if cli_m_numeric(d:, id: lo):
+				if cli_m_numeric(d:, id: hi): cli_m_put(edit d:, edit b:, word: b"from ")
+				else: cli_m_put(edit d:, edit b:, word: b"at least ")
+				cli_m_decimal(edit d:, edit b:, raw: f64_to_bits(cli_m_float(d:, id: lo)), event: 11, as_json: false)
+			if cli_m_numeric(d:, id: hi):
+				if cli_m_numeric(d:, id: lo): cli_m_put(edit d:, edit b:, word: b" to ")
+				else: cli_m_put(edit d:, edit b:, word: b"at most ")
+				cli_m_decimal(edit d:, edit b:, raw: f64_to_bits(cli_m_float(d:, id: hi)), event: 11, as_json: false)
+			cli_m_put(edit d:, edit b:, word: b", given ")
+			cli_m_decimal(edit d:, edit b:, raw: cli_m_bits(d:, v: value), event: 11, as_json: false)
+			let detail=cli_m_finish(edit d:, start:)
+			cli_m_report(edit d:, edit b:, code: CLI_M_BOUND, span: span_id, fmt: b"`$1`'s `$2` is $3", a: declared, c: option, e: detail, f: CLI_M_NONE)
+			return false
+	if cli_m_tag(d:, id: value)==1:
+		let s=cli_m_get(d:, id: value, i: 0)
+		if cli_m_contains(d:, b:, obj: meta, option: b"colorOptions", name: option):
+			if not cli_m_color(d:, b:, id: s):
+				let p=cli_m_mark(d:)
+				cli_m_debug(edit d:, edit b:, id: s)
+				let got=cli_m_finish(edit d:, start: p)
+				cli_m_report(edit d:, edit b:, code: b"contract-module-color", span: span_id, fmt: b"`$1`'s `$2` is a CSS colour, given $3", a: declared, c: option, e: got, f: CLI_M_NONE)
+				return false
+		else if cli_m_contains(d:, b:, obj: meta, option: b"surfaceOptions", name: option) and not cli_m_has(d:, b:, items: surfaces, name: s):
+			let choices=cli_m_names(edit d:, edit b:, items: surfaces, field: false)
+			cli_m_report(edit d:, edit b:, code: b"contract-module-surface", span: span_id, fmt: b"`$1`'s `$2` names a canvas's surface; no canvas here places `$3`, and the file's are $4", a: declared, c: option, e: s, f: choices)
+			return false
+	if cli_m_contains(d:, b:, obj: meta, option: b"literal", name: option) and cli_m_literal_value(edit d:, b:, expr: value)==CLI_M_NONE:
+		if cli_m_tag(d:, id: cli_m_keyed(d:, b:, obj: cli_m_lookup(d:, b:, obj: meta, key: b"declares"), key: option))==0:
+			cli_m_report(edit d:, edit b:, code: CLI_M_LITERAL, span: span_id, fmt: b"`$1`'s `$2` is written out, a list of records of literals: the app's declarations are read from it at build", a: declared, c: option, e: CLI_M_NONE, f: CLI_M_NONE)
+		else:
+			cli_m_report(edit d:, edit b:, code: CLI_M_LITERAL, span: span_id, fmt: b"`$1`'s `$2` is written out, a list of literals: the permissions it asks are derived from it at bake", a: declared, c: option, e: CLI_M_NONE, f: CLI_M_NONE)
+		return false
+	if cli_m_contains(d:, b:, obj: meta, option: b"handlerOptions", name: option) and cli_m_tag(d:, id: value)!=1:
+		cli_m_report(edit d:, edit b:, code: CLI_M_LITERAL, span: span_id, fmt: b"`$1`'s `$2` names a function of the data module's `tools` by a string literal, `$2=\"placeOrder\"`", a: declared, c: option, e: CLI_M_NONE, f: CLI_M_NONE)
+		return false
+	return true

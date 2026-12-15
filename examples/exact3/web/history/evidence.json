@@ -1,0 +1,41 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/history.lsrk --release --lean --static-lib $TMPDIR/libhistory.a --emit-abi $TMPDIR --json",
+      "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
+    ],
+    "snapshot": "006",
+    "source": "4acdfd88dd1abcb134189124931b27ce0f2c10947bc77f77675b5b7dd8694b33",
+    "native": {
+      "approved": 2281,
+      "residual": 1077
+    },
+    "wasm": {
+      "approved": 2281,
+      "residual": 1077
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "cargo test --offline --locked -p exact-static-web --lib history_vectors -- --nocapture",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/history.wasm"
+    ],
+    "vectors": 458,
+    "digest": "3c719078564442a45cec153b72c4649fdbbd9988a7d7aed1241a9e2d3c0ca415",
+    "passed": 462,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 458
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

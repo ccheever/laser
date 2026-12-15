@@ -1,0 +1,98 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/history.lsrk --release --lean --static-lib $TMPDIR/libhistory.a --emit-abi $TMPDIR --json",
+      "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
+    ],
+    "snapshot": "006",
+    "source": "7c530c189b1ace3be1d97db6540c41d4dbc00307bb5ebdaba826b80d708b8dab",
+    "native": {
+      "approved": 1568,
+      "residual": 772
+    },
+    "wasm": {
+      "approved": 1568,
+      "residual": 772
+    }
+  },
+  "rung2": {
+    "commands": []
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 --crate-type=rlib --crate-name history_ffi -O -L native=$TMPDIR -l static=history $TMPDIR/history.rs -o $TMPDIR/libhistory_ffi.rlib",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "bun oracle/batch.mjs publish",
+      "bun $HOME/k-port/lanes/web-g-history/laser/examples/exact3/web/history/oracle/batch.mjs publish",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "bun oracle/batch.mjs journeys",
+      "bun $HOME/k-port/lanes/web-g-history/laser/examples/exact3/web/history/oracle/batch.mjs journeys",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
+      "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture"
+    ],
+    "exact-static-web": {
+      "exit": 101,
+      "calls": {
+        "window_enabled": 56541,
+        "stores_live": 5920,
+        "window_hash": 5127,
+        "persist_init": 19483,
+        "persist_commit": 10664,
+        "keep_digest": 10668,
+        "keep_wire": 21328,
+        "window_emit": 4922,
+        "route_kept_emit": 4427,
+        "tab_install": 6,
+        "keep_indices": 6430,
+        "tab_emit": 215,
+        "scroll_selector": 622,
+        "code_replace": 150,
+        "web_keep_emit": 1,
+        "route_split_emit": 41
+      },
+      "passed": 1037,
+      "failed": 47,
+      "ignored": 250,
+      "diagnostics": "oracle/exact-static-web.log.txt"
+    },
+    "exact-web-routes-check": {
+      "exit": 101,
+      "calls": {
+        "window_enabled": 2212,
+        "stores_live": 1054,
+        "window_hash": 278,
+        "persist_init": 614,
+        "persist_commit": 279,
+        "keep_digest": 279,
+        "keep_wire": 558,
+        "window_emit": 278,
+        "route_kept_emit": 173,
+        "keep_indices": 115,
+        "code_replace": 4,
+        "route_split_emit": 31,
+        "scroll_selector": 49,
+        "tab_emit": 24
+      },
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "diagnostics": "oracle/exact-web-routes-check.log.txt"
+    },
+    "routed": [
+      {
+        "batch": "13 0",
+        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.98s\n\n"
+      },
+      {
+        "batch": "13 648",
+        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.20s\n\n"
+      }
+    ]
+  },
+  "failure": "linked tests failed: ['exact-static-web', 'exact-web-routes-check']"
+}

@@ -61,6 +61,57 @@ fn aim_oracle() {
             }
         }
     }
+    for kind in [1, 2] {
+        for n in 0..=4 {
+            for has in [false, true] {
+                let palette = vec![[11, 12, 13], [21, 22, 23], [31, 32, 33], [41, 42, 43]];
+                let row = exact_apple_session::ImageNodeRow {
+                    node: 42,
+                    kind,
+                    source: "symbol:star".into(),
+                    fit: 0,
+                    extend: 0,
+                    tint: has.then_some([71, 72]),
+                    tint_role: Some(1),
+                    symbol_rendering: 0,
+                    palette: Some((&palette[..n]).into()),
+                    lazy: false,
+                };
+                let t = convert_tables(Default::default(), &[row], &[], false).unwrap();
+                let style = t.sides.imagery.get(&42);
+                let v = style.map(|(r, _)| *r).unwrap_or_default();
+                let words = [
+                    v.node,
+                    v.fit,
+                    v.extend,
+                    v.tint,
+                    v.light,
+                    v.dark,
+                    v.symbol_ink,
+                    v.symbol_rendering,
+                    v.palette_count,
+                    v.palette_1_light,
+                    v.palette_1_dark,
+                    v.palette_1_role,
+                    v.palette_2_light,
+                    v.palette_2_dark,
+                    v.palette_2_role,
+                    v.palette_3_light,
+                    v.palette_3_dark,
+                    v.palette_3_role,
+                ];
+                println!(
+                    "AIM style {kind} {n} {has} {} {}",
+                    style.is_some() as u32,
+                    words
+                        .iter()
+                        .map(u32::to_string)
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                );
+            }
+        }
+    }
     let plan = contract::compile(include_str!("../tests/scroll/app.contract"))
         .unwrap()
         .encode();

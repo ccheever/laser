@@ -1,0 +1,214 @@
+// Included in the private routes module of a scratch test build.
+#[cfg(test)]
+mod history_probe {
+    use super::*;
+    use crate::history_input::Input;
+    use exact_plan::{Opcode as O, Stdlib};
+    use exact_plan::bytecode::{Instruction,instructions};
+    use std::io::Write;
+    impl Input {
+        pub(crate) fn record(&self,name:&str,answer:&[u8]) {
+            fn hex(x:&[u8])->String { x.iter().map(|b|format!("{b:02x}")).collect() }
+            let mut file=std::fs::OpenOptions::new().append(true).create(true).open(std::env::var_os("HISTORY_TRACE").unwrap()).unwrap();
+            writeln!(file,"{name}\t{}\t{}\t{}",self.m.iter().map(u32::to_string).collect::<Vec<_>>().join(","),hex(&self.data),hex(answer)).unwrap();
+        }
+    }
+    fn movement(plan:&Plan, code:&[Instruction], router:u64) {
+        for allow in [true,false] {
+            let mut input=Input::new(&[router as u32,(router>>32) as u32,allow as u32]);
+            input.code(plan,code);
+            let answer=moves::stores_live(plan,code,router,allow);
+            input.record("stores_live",&[answer.is_some() as u8]);
+        }
+    }
+    #[test]
+    fn history_vectors() {
+        route_instances::sample_instances();
+        for authored in [true,false] {
+            for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")] {
+                let mut html=Vec::new();
+                crate::tab_keys::emit(&mut html,root,authored);
+                let mut input=Input::new(&[authored as u32,root.is_some() as u32]);
+                input.data.extend(root.unwrap_or_default().as_bytes());
+                input.record("tab_emit",&html);
+            }
+            Input::new(&[authored as u32]).record("tab_install",crate::tab_keys::idempotent_inline_install(authored).as_bytes());
+        }
+        for s in ["x;function routeHref(r){return r}","","function routeHref(function routeHref("] {
+            let href=Input{m:vec![],data:s.as_bytes().to_vec()};
+            let value=fragments::fragment_href(s);
+            let mut bytes=vec![value.is_err() as u8];
+            bytes.extend(value.unwrap_or_else(|s|s).bytes());
+            href.record("fragment_href",&bytes);
+        }
+        let test=include_str!("../tests/multi_window_1212.rs");
+        let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let plan=contract::compile(window).unwrap();
+        sample(&Plan::new(&plan));
+        for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#,r##"label == "x" ? "#allowed" : "no""##] {
+            let source=format!("component App:\n  state label = \"plain\"\n  action show:\n    label = \"#now\"\n  view:\n    column:\n      text ({value})\n      button(\"Show\", press=show)\n");
+            let raw=contract::compile(&source).unwrap();
+            let plan=Plan::new(&raw);
+            for row in plan.bindings.iter() {
+                Input::fragments(&plan,row.expr).record("fragment_link",&[fragments::fragment_link(&plan,row.expr) as u8]);
+            }
+        }
+        let tabs=include_str!("../tests/routes/tab_stops.rs");
+        for name in ["ROUTED","LIVE","LATE","FIXED_ROLES"] {
+            let raw=tabs.split_once(&format!("const {name}: &str = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
+            sample_tabs(&Plan::new(&contract::compile(raw).unwrap()));
+        }
+        let authored=tabs.split_once("fn authored(").unwrap().1;
+        let mut parts=authored.split("r#\"").skip(1);
+        let mut src=parts.next().unwrap().split_once("\"#").unwrap().0.to_owned();
+        sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        src.push_str(parts.next().unwrap().split_once("\"#").unwrap().0);
+        sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        for header in ["", "  header \"X-Test\" \"yes\"","  header \"Authorization\" \"x\"","  header \"Cookie\" \"y\""] {
+            let src=format!(r#"type Note = {{ title: string }}
+source allNotes() -> Note[]:
+  url "https://notes.example/notes"
+{header}
+component App:
+  resource list = allNotes() as shape Note[] else empty() keep
+  view:
+    text "Hello"
+"#);
+            if header.contains("Cookie") {assert!(contract::compile(&src).unwrap_err().to_string().contains("Cookie"));continue;}
+            let raw=contract::compile(&src).unwrap();
+            let plan=Plan::new(&raw);
+            let census=crate::census::Census::default();
+            let mut mask=vec![0;plan.resources.len()];
+            for i in crate::web_keep::eligible_indices(&plan,&census) {mask[i]=1;}
+            Input::keep(&plan,&census).record("keep_indices",&mask);
+        }
+        sample_persist();
+        for label in ["link_window_app","split_app","source"] {
+            let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
+            let plan=contract::compile(part).unwrap();
+            sample(&Plan::new(&plan));
+        }
+        let arities=Stdlib::ALL.map(|f|char::from_digit(f.arity() as u32,10).unwrap()).iter().collect::<String>();
+        assert_eq!(arities,"041111222221222111221121132224411222331222221111322511131113211");
+        let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        for path in ["tests/routes/history-commits-scalar.contract","tests/routes/history-commits-split.contract",
+                     "tests/routes/cold-fragment.contract","tests/routes/private-scroll-key-row.contract",
+                     "tests/routes/declared-split.contract","../apps/web-fixture/back-hint/app.contract",
+                     "../apps/web-fixture/tabs/app.contract","../apps/web-fixture/routes/app.contract"] {
+            let source=std::fs::read_to_string(root.join(path)).unwrap();
+            let raw=contract::compile(&source).unwrap_or_else(|why|panic!("{path}: {why:?}"));
+            let plan=Plan::new(&raw);
+            for action in &plan.actions {
+                let code=instructions(plan.code(action.body)).collect::<Result<Vec<_>,_>>().unwrap();
+                movement(&plan,&code,plan.router.map_or(u64::MAX,|v|v.0 as u64));
+            }
+            sample(&plan);
+            if path.contains("cold-fragment") || path.contains("history-commits-scalar") || path.contains("back-hint") {
+                for row in plan.bindings.iter().take(6) {
+                    Input::fragments(&plan,row.expr).record("fragment_link",&[fragments::fragment_link(&plan,row.expr) as u8]);
+                }
+            }
+            if path.contains("back-hint") {
+                let mut digest=Input::default();
+                digest.data=plan.encode();
+                digest.record("keep_digest",crate::web_keep::plan_digest12(&plan).as_bytes());
+                for ids in [vec![],vec![7],vec![3,2,18]] {
+                    let input=Input{m:ids.iter().map(|&i|i as u32).collect(),data:crate::web_keep::plan_digest12(&plan).into_bytes()};
+                    input.record("web_keep_emit",crate::web_keep::runtime(&plan,&ids).as_bytes());
+                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;";
+                    let header="row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};";
+                    let mut head=header.to_string();
+                    let result=crate::web_keep::wire_runtime(&plan,&ids,true,rt.into(),&mut head);
+                    for (which,src,answer) in [(0,rt,result),(1,header,head)] {
+                        let mut args=Input::new(&[which,1,0]);
+                        args.m.extend(&input.m);
+                        args.data.extend(&input.data);
+                        args.data.extend(src.as_bytes());
+                        args.record("keep_wire",answer.as_bytes());
+                    }
+                }
+            }
+        }
+        let raw=contract::compile(include_str!("../tests/routes/history-commits-scalar.contract")).unwrap();
+        let plan=Plan::new(&raw);
+        use O::*;
+        let cases:&[&[(O,u64)]]=&[
+            &[], &[(StoreSlot,0)], &[(Jump,0)], &[(Return,0),(Pop,0)],
+            &[(LoadSlot,0),(StoreSlot,0)], &[(LoadSlot,1),(StoreSlot,0)],
+            &[(LoadSlot,0),(Refresh,0),(StoreSlot,0)], &[(Call,255)],
+            &[(LoadSlot,0),(JumpIfNone,3),(Pop,0),(StoreSlot,0)],
+            &[(LoadSlot,0),(JumpIfNone,4),(Pop,0),(LoadSlot,1),(StoreSlot,0)],
+            &[(LoadSlot,0),(Jump,3),(Pop,0),(StoreSlot,0)],
+            &[(LoadSlot,0),(JumpIfNone,5),(Jump,5),(Return,0),(Return,0),(StoreSlot,0)],
+            &[(LoadSlot,0),(JumpIfNone,5),(Pop,0),(Jump,5),(Return,0),(Return,0)],
+            &[(LoadSlot,0),(JumpIfNone,5),(Pop,0),(LoadSlot,1),(Jump,5),(StoreSlot,0)],
+            &[(LoadSlot,0),(Str,0),(Call,9),(StoreSlot,0)],
+            &[(LoadSlot,0),(Str,0),(Call,10),(StoreSlot,0)],
+            &[(LoadSlot,0),(Call,11),(StoreSlot,0)],
+            &[(List,4294967295)], &[(NativeProps,2147483648)],
+        ];
+        for row in cases {
+            let code:Vec<_>=row.iter().enumerate().map(|(pc,&(op,id))|Instruction{pc,op,args:[id,0,0],number:0.}).collect();
+            movement(&plan,&code,0);
+        }
+    }
+    // PERSIST
+    fn sample_tabs(plan:&Plan) {
+        let selection=crate::tab_keys::select(plan);
+        let input=Input::tab(plan);
+        let mut flags=vec![selection.enabled as u8];
+        flags.extend((0..input.m.len()/3).map(|i|selection.authored.contains(&(i as u32)) as u8));
+        input.record("tab_select",&flags);
+    }
+    fn sample(plan:&Plan) {
+        use exact_kernel_style::PropId;
+        for i in 0..plan.nodes.len() {
+            let mut flags=vec![split::pane(plan,i) as u8,split::is_placeholder(plan,i) as u8,
+                split::modal(plan,i) as u8,split::owns_modal_presentation(plan,i) as u8,
+                split::owns_property(plan,i,PropId::NavigationSplit) as u8,
+                split::owns_property(plan,i,PropId::NavigationPresentation) as u8];
+            flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
+            Input::split_site(plan,i).record("split_site",&flags);
+        }
+        kept::sample_kept(plan);
+        route_instances::sample_depths(plan);
+        sample_tabs(plan);
+        let plain=crate::census::Census::default();
+        let flags=[crate::web_persist::has_persisted_slots(plan) as u8];
+        Input::persisted(plan,&plain,&[]).record("persist_slots",&flags);
+        use crate::{route_window as w,route_scroll as scroll};
+        for id in [None,Some(""),Some("exact.α")] {
+            Input::routes(plan,id).record("window_hash",w::app_id_hash(plan,id).as_bytes());
+            let origin=Some("https://site.example/</script>///");
+            Input::window(plan,id,origin).record("window_emit",w::runtime(plan,id,origin).as_bytes());
+        }
+        let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(plan).open_window as u32]);
+        args.targets(plan);
+        args.record("window_enabled",&[w::has_link_window(plan) as u8,w::enabled(plan) as u8]);
+        for (dev,controls,embed) in [(true,false,true),(false,true,false)] {
+            Input::style(plan,embed).record("split_style",split::style_for(plan,embed).as_bytes());
+            Input::split(plan,dev,controls,embed,None).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
+        }
+        if split::selected(plan) || scroll::private_paths(plan) || plan.router.is_none() {
+            for bits in [0,1,3,7,15] {
+                let kinds=if bits==0 {vec![]} else {vec![0]};
+                let retained=bits&2!=0;
+                let task=bits&4!=0;
+                let rows=(bits&4!=0,bits&8!=0);
+                let input=scroll::history_scroll_input(plan,&kinds,retained,task,true,true,rows);
+                let runtime=scroll::scroll_session(plan,&kinds,retained,task,true,true,rows).unwrap();
+                input.record("route_scroll_emit",runtime.as_bytes());
+            }
+        }
+        let mut mask=vec![0;plan.resources.len()];
+        let census=crate::census::Census::default();
+        for i in crate::web_keep::eligible_indices(plan,&census) {mask[i]=1;}
+        Input::keep(plan,&census).record("keep_indices",&mask);
+        for literal in [false,true] {
+            let ids:Vec<_>=(0..plan.nodes.len().min(4)).collect();
+            for kinds in [ids,scroll::scroll_kinds(plan)] {
+                Input::selector(plan,&kinds,literal).record("scroll_selector",scroll::scroll_selector(plan,&kinds,literal).as_bytes());
+            }
+        }
+    }
+}

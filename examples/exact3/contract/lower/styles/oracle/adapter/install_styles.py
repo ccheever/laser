@@ -36,7 +36,12 @@ def install_styles(lower, tag_data):
     lib=lower/'lib.rs'
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
     assert lib.read_text().count(old)==1
-    lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
+    lib.write_text(lib.read_text().replace(old,"pub decorations: lower_decor_k::Registry,"))
+    old="pub(crate) atoms: BTreeMap<String, atoms::Declared>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub(crate) atoms: atoms::AtomRegistry,"))
+    for source in [lib,lower/'asserts.rs']:
+        source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
@@ -71,8 +76,8 @@ def install_styles(lower, tag_data):
             text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
             start=text.index('            if self\n                .decorations')
             end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), rows).is_some();
-            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);
+            crate::lower_paint_k::publish(&declaration.name,phase,declaration.span)?;"""+text[end:]
             start=text.index('    pub(super) fn bind_decorations(')
             text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
@@ -82,8 +87,13 @@ def install_styles(lower, tag_data):
             start=text.index('    pub(super) fn bind_atom_faces(')
             text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
             start=text.index('        let (values::PropSyntax::Atoms,')
-            end=text.index('            for (state, rows) in &declared.paint',start)
-            text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
+            end=text.index('    /// `atomFaces=',start)
+            text=text[:start]+(here/'atom_names.rs').read_text()+(here/'atom_publish.rs').read_text()+text[end:]
+            text+=(here/'atom_registry.rs').read_text()+(here/'atom_scopes.rs').read_text()+(here/'atom_paint.rs').read_text()
+            start=text.index('/// A declared kind:')
+            end=text.index('/// Refuse `atoms`',start)
+            text=text[:start]+text[end:]
+            text=text.replace('use serde_json::{json, Map, Value};','')
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)
@@ -184,20 +194,13 @@ def install_styles(lower, tag_data):
         }
     }
     output''')
-        if module in ('atoms/style','shorthands'):
-            flag = 'true' if module=='atoms/style' else 'false'
-            text = replace(text,'fn words(',f'    crate::lower_style_k::words(text, {flag})')
         if module=='shorthands':
+            text=replace(text,'fn words(', '    crate::lower_style_k::words(text, false)')
             text = shorthand_bridge(text,tag_data)
         if module=='states':
             text = state_bridge(text)
         if module=='atoms/style':
-            start=text.index('    pub(crate) fn finish(')
-            end=text.index("impl Lowerer",start)
-            text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
-            text = length_bridge(text)
-            start=text.index('    pub(crate) fn atom_style_row(')
-            text=text[:start]+(here/'atom_style.rs').read_text()+"}\n"
+            text=(here/'atom_finish.rs').read_text()+"impl Lowerer<'_> {\n"+(here/'atom_style.rs').read_text()+"}\n"
         if module=='type_tokens':
             text = type_bridge(text)
         if module=='keyframes':
@@ -254,6 +257,21 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index("        // Each part's row,")
+    end=text.index("        // The conditions,",start)
+    text=text[:start]+(here/'state_route.rs').read_text()+text[end:]
+    start=text.index('fn over(')
+    end=text.index('/// Whether `e` names a metric',start)
+    text=text[:start]+text[end:]
+    start=text.index('/// `value` as the cases')
+    end=text.index('/// The CSS name of a row',start)
+    text=text[:start]+(here/'state_choose.rs').read_text()+'\n'+text[end:]
+    start=text.index('fn press_row(')
+    end=text.index("impl Lowerer<'_>",start)
+    text=text[:start]+(here/'state_press.rs').read_text()+'\n'+text[end:]
+    start=text.index('fn longhands(')
+    end=text.index('/// Whether `e` names a metric',start)
+    text=text[:start]+(here/'state_parts.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
     text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()
@@ -285,19 +303,6 @@ def state_bridge(text):
     Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
           "border-top-color","border-right-color","border-bottom-color","border-left-color"]
           .into_iter().find(|&s|s==name).unwrap())''')
-
-
-def length_bridge(text):
-    for name,param in [('line_width','word'),('px','text')]:
-        text=replace(text, f'fn {name}(',f'''
-    let bits=cl_ffi::cl_styles_{name}({param}.as_bytes()).unwrap();
-    crate::tags::record("atom_{name}");
-    (bits!=u64::MAX).then(||f64::from_bits(bits))''')
-    return replace(text,'fn px_or_em(','''
-    let mut dst=vec![0;352];
-    let n=cl_ffi::cl_styles_px_or_em(text.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("atom_measure");
-    (n!=0).then(||crate::lower_style_k::text(dst,n))''')
 
 
 def type_bridge(text):

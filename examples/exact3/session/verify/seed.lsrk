@@ -1,0 +1,38 @@
+// Operations for the seeded engine's two checked exits. Raw events and
+// capabilities stay with the core engine. No prior turn may be substituted
+// for the last one, even when the final turn has no detail.
+// 1 request turns, 2 request detail at returned ordinal, 3 keep verdict,
+// 4 panic with published text. A short text loan returns required size.
+@export_abi
+pub fn vfy_seed(step: u32, count: u64, present: bool, reason: Slice[u8], edit slot: Slice[u64], edit message: Slice[u8]) -> u32:
+  facets fuel
+  if slot.len==0: return 0
+  if step==0: return 1
+  if step==1:
+    if count==0: return 3
+    slot[0]=count-1
+    return 2
+  if step!=2: return 0
+  if not present: return 3
+  let needle=b"the location table refuses"
+  let prefix=b"router URL is refused: "
+  if reason.len<needle.len: return 3
+  for pos in 0..<reason.len-needle.len+1:
+    if reason.eq_at(pos,needle):
+      let size=as_u64(prefix.len)+as_u64(reason.len)
+      slot[0]=size
+      if size>as_u64(message.len): return 5
+      for i in 0..<prefix.len: message[i]=prefix[i]
+      for j in 0..<reason.len: message[prefix.len+j]=reason[j]
+      return 4
+  return 3
+
+// Terminal operations for the engine with no carrier.
+// dispatch_type ends, take_calls returns empty, both location lookups
+// report absence. Ordinary methods forward directly to the inner engine.
+@export_abi
+pub fn vfy_seed_answer(operation: u32) -> u32:
+  if operation==1: return 1
+  if operation==2: return 2
+  if operation==3 or operation==4: return 3
+  return 0

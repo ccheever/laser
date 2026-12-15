@@ -1,0 +1,97 @@
+fn ses_c_word(data: Slice[u8], off: u32) -> u64:
+	var x: u64=0
+	for i in 0..<8: x=(x<<8)|as_u64(data[off+i])
+	return x
+
+fn ses_c_trace(data: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u64, 1100]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: false): return false
+	var at: u32=0
+	while at<data.len:
+		let op=data[at]
+		let key=ses_c_word(data:, off: at+1)
+		let expected=as_u32(data[at+9])
+		let sent=as_u64(data[at+10])
+		let queued=as_u64(data[at+11])
+		let generation=as_u64(data[at+12])
+		let ended=as_u64(data[at+13])
+		let serial=as_u64(data[at+14])
+		let count=as_u32(data[at+15])
+		at+=16
+		var action: u32=0
+		var n: u32=0
+		if op==0 or op==8:
+			var leaf=ses_carrier_ask(edit h:, key:, available: true)
+			if leaf==1:
+				let epoch=h[9]
+				if not ses_carrier_started(edit h:, epoch:, ok: op==0): return false
+				if op==8:
+					action=2
+				else:
+					leaf=ses_carrier_ask(edit h:, key:, available: true)
+			if leaf>=16: action=1
+		if op==1:
+			if ses_carrier_cancel(edit h:, key:)!=0: action=1
+		if op>=2 and op<=5:
+			var tag=as_u32(op)-2
+			var epoch=h[8]
+			if op==5:
+				tag=0
+				epoch=epoch-%1
+			let cell=ses_carrier_put(edit h:, epoch:, tag:, key:)
+			if cell>=16: action=1
+		if op==6:
+			let cell=ses_carrier_receive(edit h:, within: false)
+			if cell!=0:
+				let tag=as_u32(h[cell+3])
+				var id: u64=0
+				if tag==0: id=h[as_u32(h[cell+2])+2]
+				let effect=ses_carrier_heard(edit h:, tag:, key: id)
+				action=effect
+				if effect>=16:
+					action=1
+					if n>=count or h[effect+2]!=ses_c_word(data:, off: at): return false
+					n+=1
+					at+=8
+				if tag==2:
+					while true:
+						let slot=ses_carrier_loss(edit h:)
+						if slot==0: break
+						if n>=count or h[slot+2]!=ses_c_word(data:, off: at): return false
+						n+=1
+						at+=8
+		if op==7:
+			let before=h[3]
+			if ses_carrier_retire(edit h:)!=before: return false
+		if n!=count or action!=expected: return false
+		if h[3]!=sent or h[6]!=queued or h[8]!=generation: return false
+		if h[7]!=ended or h[13]!=serial: return false
+		if ses_carrier_pending(h)!=(sent>0): return false
+	return true
+
+@export_abi
+pub fn test_ses_carrier_capacity() -> bool:
+	var buf: FixedArray[u64, 28]=fixed_new()
+	let h=buf.as_mut_slice()
+	if ses_carrier_new(edit h: h.take_mut(15), module: false): return false
+	if not ses_carrier_new(edit h: h.take_mut(16), module: false): return false
+	if ses_carrier_ask(edit h:, key: 0, available: false)!=2: return false
+	if ses_carrier_ask(edit h:, key: 0, available: true)!=1: return false
+	if ses_carrier_ask(edit h:, key: 0, available: true)!=4: return false
+	if ses_carrier_started(edit h:, epoch: 2, ok: true): return false
+	if not ses_carrier_started(edit h:, epoch: 1, ok: true): return false
+	if ses_carrier_started(edit h:, epoch: 1, ok: true): return false
+	if ses_carrier_ask(edit h: h.take_mut(19), key: 0, available: true)!=3: return false
+	if ses_carrier_ask(edit h: h.take_mut(20), key: 0, available: true)!=16: return false
+	if ses_carrier_ask(edit h: h.take_mut(24), key: 1, available: true)!=3: return false
+	if ses_carrier_ask(edit h:, key: 1, available: true)!=20: return false
+	if ses_carrier_put(edit h:, epoch: 1, tag: 0, key: 0)!=3: return false
+	if ses_carrier_cancel(edit h:, key: 1)!=20: return false
+	if ses_carrier_receive(edit h:, within: true)!=1: return false
+	if ses_carrier_put(edit h:, epoch: 1, tag: 3, key: 0)!=0: return false
+	if ses_carrier_put(edit h:, epoch: 1, tag: 0, key: 0)!=20: return false
+	if ses_carrier_put(edit h:, epoch: 1, tag: 0, key: 0)!=0: return false
+	if ses_carrier_cancel(edit h:, key: 0)!=((as_u64(20)<<32)|16): return false
+	return h[6]==0 and h[12]==1
