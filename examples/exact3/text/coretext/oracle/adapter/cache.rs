@@ -80,3 +80,16 @@ pub(super) fn single_word_safety(word: &CachedWord) -> Option<Vec<bool>> {
         .unwrap()
         .then(|| bits.into_iter().map(|x| x != 0).collect())
 }
+pub(super) fn rebased(source: &[Glyph], base: u32, relative: bool) -> Vec<Glyph> {
+    let mut clusters: Vec<_> = source.iter().map(|g| g.cluster).collect();
+    assert!(k::ct_rebase(&mut clusters, base, relative).unwrap());
+    source
+        .iter()
+        .copied()
+        .zip(clusters)
+        .map(|(mut g, c)| {
+            g.cluster = c;
+            g
+        })
+        .collect()
+}

@@ -91,3 +91,22 @@ conversion includes non-finite values and rounding boundaries. K also
 takes line starts, Core Text suggestions, advances and exclusion results
 and returns requests and decisions. Paragraph preparation, discretionary
 hyphenation, tab overflow and glyph placement still run in Rust.
+
+[observed] The harvest cursor now tracks byte, glyph, cluster, previous
+failure and the candidate being measured. The K driver resumes after the
+host supplies a missing overhang. It retains earlier published words on
+a later space mismatch. Assembly produces an ordered sequence of payload
+slots and cluster bases, then K rebases the host's glyph rows. The fallback
+window search in K distinguishes a consumed run from a certified slice.
+It validates both adjacent clusters before requesting a bound. Window
+retention and the learned cascade still run in Rust.
+
+[observed] The seeded UTF-8 generator produced 566095 valid strings and
+433905 malformed ones. It compares both arrays and two sampled conversions
+on valid input and rejects malformed inputs before publication. The three
+portable arms now include cache-limit, previously measured overhang and
+name-normalization regressions. The fault runner derives single-function
+variants from K, redirects a copy of the vector test to each and requires
+both the original success and the changed test's failure. This supplements
+the separate kmutate samples. The suite alone cannot establish that every
+branch has been exercised.

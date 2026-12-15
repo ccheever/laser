@@ -286,6 +286,7 @@ fn main() {
         seed ^= seed << 5;
         seed as usize
     };
+    let mut generated = 0;
     for i in 0..1_000_000 {
         let (tag, src) = &rows[next() % (rows.len() - 1)];
         let mut d = src.clone();
@@ -305,6 +306,7 @@ fn main() {
             d.truncate(next() % (d.len() + 1));
         }
         cmap(&d, next() as u32 % 0x110000, None);
+        generated += 1;
     }
-    println!("generated 1000000");
+    println!("generated {generated}");
 }

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-export CT_ABI="$d"
+export CT_ABI="$d" CT_TRACE="$d/calls.tsv"
+: > "$CT_TRACE"
 if [[ ! -d "$d/tree" ]]; then
     mkdir -p "$d/tree"
     (cd "$RUST_TREE" && tar --exclude=.git --exclude=target -cf - .) | (cd "$d/tree" && tar xf -)

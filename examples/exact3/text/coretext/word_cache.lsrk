@@ -206,3 +206,134 @@ pub fn ct_batch(text: Slice[u8], key, a: Slice[u32], self_safe: bool, edit dst: 
 		n=n+1
 	if not spaces or not ct_word_batch(hits:, misses:, count: ct_cache_len(a), unseen: n, doubled:, self_safe:): return 0xffffffff
 	return used
+
+// Build a sequence of (payload slot, absolute base). Zero is a space.
+// A miss invalidates the entire plan before any glyph is published.
+@export_abi
+pub fn ct_assembly(text: Slice[u8], base: u32, key, a: Slice[u32], edit plan: Slice[u32]) -> u32:
+	facets fuel
+	if text.len>4096 or base>0xffffffff-text.len or base_validate(text)!=as_u64(text.len): return 0
+	var at: u32=0
+	var n: u32=0
+	while at<text.len:
+		let start=at
+		var id: u32=0
+		if text[at]==32: at=at+1
+		else:
+			while at<text.len and text[at]!=32: at=at+1
+			id=ct_get(a:, key:, word: text.tail(start).take(at-start))
+			if id==0 or (a[CT_FIRST+(id-1)*CT_STRIDE+5]&256)==0: return 0
+		if n+2>plan.len: return 0
+		plan[n]=id
+		plan[n+1]=base+start
+		n=n+2
+	return n
+
+@export_abi
+pub fn ct_rebase(edit clusters: Slice[u32], base: u32, relative: bool) -> bool:
+	facets fuel
+	for i in 0..<clusters.len:
+		let c=clusters[i]
+		if relative:
+			if c<base: clusters[i]=0
+			else: clusters[i]=c-base
+		else:
+			if c>0xffffffff-base: return false
+			clusters[i]=c+base
+	return true
+
+@export_abi
+pub fn ct_join_bits(ids: Slice[u32], first: bool, edit bits: Slice[u8]) -> bool:
+	facets fuel
+	if bits.len==0: return false
+	for i in 0..<bits.len: bits[i]=1
+	if not first: bits[0]=0
+	for i in 0..<ids.len:
+		if ids[i]<bits.len: bits[ids[i]]=0
+	return not first or ids.len>0
+
+// Cursor fields: next byte, next glyph, cluster count, incomplete,
+// start byte, start glyph, start cluster, first and last glyph ids.
+// A space mismatch stops the scan without rolling back earlier inserts.
+fn ct_cross(g: Slice[u32], edit cursor: Slice[u32]) -> bool:
+	facets fuel
+	let j=cursor[1]
+	if j==0 or g[j*4]!=g[j*4-4]: cursor[2]=cursor[2]+1
+	cursor[1]=j+1
+	return true
+
+fn ct_edges(word: Slice[u8], g: Slice[u32], begin, end, base, space: u32) -> bool:
+	facets fuel
+	if begin>0 and g[begin-3]!=space: return false
+	if end<g.len and g[end+1]!=space: return false
+	if g[begin]!=base or f32_from_bits(g[begin+2])<0.0 or f32_from_bits(g[begin+3])!=0.0: return false
+	var p: u32=0
+	while p<word.len:
+		let cp=base_scalar(s: word, at: p)
+		let next=as_u32(cp>>32)
+		if p==0:
+			if not ct_neighbor(as_u32(cp)): return false
+			if begin+4<end:
+				if g[begin+4]!=base+next: return false
+			else if next!=word.len: return false
+		if next==word.len:
+			if not ct_neighbor(as_u32(cp)) or g[end-4]!=base+p: return false
+			if end-begin>=8 and g[end-8]==g[end-4]: return false
+		p=next
+	return g[begin+1]<=65535 and g[end-3]<=65535
+
+// 0 and 1 finish the scan, 2 requests the first glyph's bounds,
+// 3 requests publication. g rows are cluster, id, advance and x offset.
+@export_abi
+pub fn ct_harvest(text: Slice[u8], base, space: u32, g, key, a: Slice[u32], cert: Slice[u64], flags: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if cursor.len<9 or text.len==0 or text.len>4096 or g.len==0 or g.len%4!=0 or base>0xffffffff-text.len: return 0
+	while cursor[0]<text.len:
+		let start=cursor[0]
+		let abs=base+start
+		while cursor[1]<g.len/4 and g[cursor[1]*4]<abs:
+			let advanced=ct_cross(g:, edit cursor:)
+		let begin=cursor[1]*4
+		if text[start]==32:
+			if begin>=g.len or g[begin]!=abs or g[begin+1]!=space: return 0
+			let advanced=ct_cross(g:, edit cursor:)
+			cursor[0]=start+1
+			continue
+		var end=start
+		while end<text.len and text[end]!=32: end=end+1
+		cursor[4]=start
+		cursor[5]=cursor[1]
+		cursor[6]=cursor[2]
+		cursor[0]=end
+		while cursor[1]<g.len/4 and g[cursor[1]*4]<base+end:
+			let advanced=ct_cross(g:, edit cursor:)
+		let stop=cursor[1]*4
+		let word=text.tail(start).take(end-start)
+		if word.len>64 or begin==stop or cursor[2]==cursor[6] or base_validate(word)!=as_u64(word.len):
+			cursor[3]=1
+			continue
+		let id=ct_get(a:, key:, word:)
+		if id!=0 and (a[CT_FIRST+(id-1)*CT_STRIDE+5]&256)!=0: continue
+		if not ct_edges(word:, g:, begin:, end: stop, base: abs, space:) or cursor[2]-cursor[6]>65535:
+			cursor[3]=1
+			continue
+		let first=g[begin+1]
+		let last=g[stop-3]
+		if ct_proof(a: cert, op: 2, prev: space, cur: first)==0 or ct_proof(a: cert, op: 1, prev: last, cur: space)==0:
+			cursor[3]=1
+			continue
+		cursor[7]=first
+		cursor[8]=last
+		let result=ct_bounds_query(flags:, gid: first)
+		if result==0: return 2
+		if result==1: return 3
+		cursor[3]=1
+	return ct_yes(cursor[3]==0 and cursor[1]==g.len/4)
+
+@export_abi
+pub fn ct_resume(flags: Slice[u8], edit cursor: Slice[u32]) -> bool:
+	facets fuel
+	if cursor.len<9: return false
+	if ct_bounds_query(flags:, gid: cursor[7])==1: return true
+	cursor[3]=1
+	return false

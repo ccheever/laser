@@ -96,7 +96,10 @@ fn main() {
         }
     }
     fs::write("utf.bin", v).unwrap();
-    println!("utf {} {}", rows.len(), size);
+    println!("utf {} maximum_bytes {}", rows.len(), size);
+    if env::args().nth(1).as_deref() != Some("bench") {
+        generated();
+    }
     if env::args().nth(1).as_deref() == Some("bench") {
         println!(
             "utf16-refill storage_capacity_bytes rust={} k={}",
@@ -133,4 +136,83 @@ fn main() {
             }
         }
     }
+}
+
+fn generated() {
+    let mut u = [0; 97];
+    let mut b = [0; 98];
+    let mut oracle = Utf16::default();
+    let (mut valid, mut rejected) = (0, 0);
+    let mut seed = 0x79de773bu32;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as usize
+    };
+    let mut data = Vec::new();
+    let grammar = [
+        "a",
+        "\0",
+        " ",
+        "\r\n",
+        "\u{7f}",
+        "\u{80}",
+        "\u{fff}",
+        "\u{d7ff}",
+        "\u{e000}",
+        "\u{ffff}",
+        "\u{10000}",
+        "\u{10ffff}",
+        "\u{0300}",
+        "😀",
+        "\u{200d}",
+    ];
+    for i in 0..1_000_000 {
+        data.clear();
+        for _ in 0..next() % 24 {
+            data.extend(grammar[next() % grammar.len()].as_bytes());
+        }
+        match i % 4 {
+            0 => data.push((i / 4) as u8),
+            1 if !data.is_empty() => {
+                let j = next() % data.len();
+                data[j] = next() as u8;
+            }
+            2 => data.truncate(next() % (data.len() + 1)),
+            _ => (),
+        }
+        let n = ct_fill(&data, &mut u, &mut b).unwrap();
+        if let Ok(s) = std::str::from_utf8(&data) {
+            oracle.fill(s);
+            let l = oracle.units.len();
+            let m = oracle.bytes.len();
+            assert_eq!(n, (m as u64) << 32 | l as u64, "{data:?}");
+            assert_eq!(oracle.bytes, &b[..m], "{data:?}");
+            assert!(
+                oracle
+                    .units
+                    .iter()
+                    .map(|&c| u32::from(c))
+                    .eq(u[..l].iter().copied()),
+                "{data:?}"
+            );
+            let at = next() % (data.len() + 2);
+            assert_eq!(
+                ct_byte(&b[..m], l as u32, at as i64).unwrap() as usize,
+                oracle.byte(at as isize),
+                "{data:?}"
+            );
+            assert_eq!(
+                ct_unit(&b[..m], l as u32, at as u64).unwrap() as isize,
+                oracle.unit(at),
+                "{data:?}"
+            );
+            valid += 1;
+        } else {
+            assert_eq!(n, u64::MAX, "{data:?}");
+            rejected += 1;
+        }
+    }
+    println!("valid {valid} rejected {rejected}");
 }

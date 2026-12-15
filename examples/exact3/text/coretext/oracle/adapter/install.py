@@ -17,6 +17,7 @@ replace('ffi.rs','    pub fn fill(&mut self, s: &str)',None,read('utf.rs'))
 replace('certify.rs','//! Fail-closed','#[cfg(test)]\nmod tests',read('certify.rs'))
 (src/'certify/tables.rs').unlink()
 (root/'build.rs').write_text('''fn main() {
+    if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref()!=Ok("apple"){return;}
     let dir=std::env::var("CT_ABI").unwrap();
     println!("cargo:rustc-link-search=native={dir}");
     println!("cargo:rustc-link-lib=static=ct");
@@ -193,3 +194,25 @@ types('        let free = (width - used', '        // Core Text places the white
         let origin=k::ct_origin(left,indent,width,used,retained,self.align as u32,rtl).unwrap();
 ''')
 types('        let mut probe = unit(strut', '        Ok(Some(line))',read('bands.rs'))
+word('        // Pass 2: assemble exact glyphs', '        Some(ShapedRun {',read('assemble.rs'))
+word('        if glyphs.is_empty() || slice.is_empty()', '    /// Caches an exact isolated',read('harvest.rs'))
+word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        let safety_bits = single_word_safety', '''
+        let glyphs=rebased(&cached.glyphs,target_start,false);
+''')
+word('        let mut copy = Vec::with_capacity(shaped.glyphs.len());','        let safe_interior = extract_safe_interior', '''
+        let copy=rebased(&shaped.glyphs,target_start,true);
+''')
+shape('    fn try_reuse_fallback(', 'impl Shaper for CoreTextShaper', read('reuse.rs'))
+# Observe completed calls, after the ABI status has been checked.
+import re
+abi=Path(os.environ['CT_ABI'])
+bindings=(abi/'ct.rs').read_text()
+symbols=[]
+def observe(m):
+    name=m[2]
+    symbols.append(name)
+    return m[1]+f'    super::completed("{name}",{len(symbols)-1});\n'
+bindings=re.sub(r'(?ms)(^pub fn (ct_\w+)\([^}]*?\n.*?^    LaserError::from_status\(st\)\?;\n)',observe,bindings)
+assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
+(abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
+swap('ffi.rs','"/ct.rs"','"/observed.rs"')
