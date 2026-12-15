@@ -176,6 +176,7 @@ not free the rest of a source file.
 | BuildOpts | build_opts.lsrk | tui_build_opts | bin/exact_tui_build.rs |
 | ReloadSocketBuffers | reload_socket_buffers.lsrk | tui_reload_socket_buffers | ipc.rs |
 | WireDiag | wire_diag.lsrk | tui_wire_diag | ipc.rs |
+| WireHeader | wire_header.lsrk | tui_wire_header | ipc.rs |
 
 ### worker
 

@@ -57,3 +57,4 @@ SurfaceBytes	surface_bytes	TuiSurfaceBytesRow
 BuildOpts	build_opts	TuiBuildOptsRow
 ReloadSocketBuffers	reload_socket_buffers	TuiReloadSocketBuffersRow
 WireDiag	wire_diag	TuiWireDiagRow
+WireHeader	wire_header	TuiWireHeaderRow
