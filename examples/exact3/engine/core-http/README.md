@@ -16,6 +16,8 @@ Run ./check.sh with the environment below. Use ./check.sh bench for paired sampl
 | deliver | http_turn, http_deliver | Core session owns capability, collection and transaction. K checks base before decode |
 | test-only peak_token_capacity, seed_input_sized_token | http_peak, http_seed | private test instrumentation |
 
+A dot in the string vector output represents no emitted chunks.
+
 The example maps probe and main to http_probe. K supplies the session steps,
 field descriptor, name, body, budget and terminal status. The host owns
 the process and the external core session.
@@ -49,8 +51,8 @@ uses the private cost fixture builders for both schemas at every size,
 including inputs after the stock assertion. Compare 58 counter rows
 between stock and adapter. The original debug failure still fails the gate.
 
-The harness comprises 781 Rust adapter lines, 833 other Rust oracle lines,
-47 benchmark lines, 413 Python lines, 490 K test lines and 16 JavaScript lines. Generated bindings live in scratch.
+The harness comprises 781 Rust adapter lines, 837 other Rust oracle lines,
+47 benchmark lines, 414 Python lines, 490 K test lines and 16 JavaScript lines. Generated bindings live in scratch.
 
 ## Reproduction
 

@@ -63,7 +63,11 @@ fn main() {
                 "string {limit} {} {code} {} {}",
                 hex(&input),
                 input.len() - bytes.len(),
-                hex(&chunks)
+                if chunks.is_empty() {
+                    ".".into()
+                } else {
+                    hex(&chunks)
+                }
             );
         }
     }
