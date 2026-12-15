@@ -40,7 +40,7 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
 ''')
         launcher.chmod(0o755)
         profile=build/"lane.sb"
-        profile.write_text(f'(version 1) (allow default) (deny file-write* (require-not (subpath "{lane}")) (require-not (subpath "/dev"))) (deny network-outbound (remote ip))\n')
+        profile.write_text(f'(version 1) (allow default) (deny file-write*) (allow file-write* (subpath "{lane}") (literal "/dev/null")) (deny network-outbound (remote ip))\n')
         os.environ["CARRIER_PROFILE"]=str(profile)
         arch=subprocess.check_output(["rustc","-vV"],text=True).split("host: ")[1].split()[0]
         os.environ["CARGO_TARGET_"+arch.upper().replace("-","_")+"_RUNNER"]=str(launcher)

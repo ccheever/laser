@@ -58,3 +58,9 @@ On Darwin arm64 the fallback in oracle/adapter/tools.py reads the
 cached npm archive by SHA-512 and checks the package metadata of
 esbuild and the Bun-cached native tsc. The scratch binaries reported
 0.28.2 and 7.0.2. Both package runners see the same directory.
+
+When multiple failing child binaries interleave output, the initial
+parser could not reconcile every FAILED line with a test name. The
+revised counter uses the failure list immediately preceding each
+summary. It checks the name count against the failed total separately
+for parent targets and filtered children.
