@@ -2,7 +2,9 @@
 // two strings, optional pointer words and the exact expected reply.
 fn gi_same_bytes(d: Slice[u8],n: u32,txt: Slice[u8]) -> bool:
 	if n!=txt.len: return false
-	return d.eq_at(0,txt)
+	for i in 0..<n:
+		if d[i]!=txt[i]: return false
+	return true
 
 fn gi_same_words(h: Slice[u32],x,n: u32,v: Slice[u8]) -> bool:
 	if n*4!=v.len: return false

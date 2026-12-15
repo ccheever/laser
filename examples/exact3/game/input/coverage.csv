@@ -6,10 +6,10 @@ game/input/src/hub.rs,807,src,partial,0,quantize.lsrk devices.lsrk hub.lsrk axis
 game/input/src/index.rs,119,src,partial,0,index.lsrk,Replayed awaiting mutations
 game/input/src/lib.rs,26,src,partial,0,modules,Pending adapter
 game/input/src/refusal.rs,45,src,partial,0,refusal.lsrk,Lifecycle replayed
-game/input/src/validation_tests.rs,140,test,partial,0,tests/finite.lsrk tests/control.lsrk,Bindings and suggestions pending
-game/input/tests/fixes.rs,371,test,untouched,0,,"Harvested, awaiting replay"
-game/input/tests/input.rs,1058,test,untouched,0,,"Harvested, awaiting replay"
-game/input/tests/latched.rs,145,test,untouched,0,,"Harvested, awaiting replay"
-game/input/tests/refusals.rs,124,test,untouched,0,,"Harvested, awaiting replay"
-game/input/tests/round2.rs,209,test,untouched,0,,"Harvested, awaiting replay"
-game/input/tests/travel.rs,66,test,untouched,0,,"Harvested, awaiting replay"
+game/input/src/validation_tests.rs,140,test,replayed,0,oracle/replay.lsrk tests/finite.lsrk tests/control.lsrk,Private probes and original tests via adapter
+game/input/tests/fixes.rs,371,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/input.rs,1058,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/latched.rs,145,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/refusals.rs,124,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/round2.rs,209,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/travel.rs,66,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence

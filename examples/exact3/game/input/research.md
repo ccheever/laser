@@ -39,3 +39,21 @@ Moved the seeded duplication after sync and kept the vector unchanged.
 vectors. The first Wasm execution returned `RuntimeError: memory access
 out of bounds` in function 173. The two fixed owner arrays alone exceed
 the default stack. The linker option requires a separate argument.
+
+[observed] The first mutation pass reported 4/4 passed for three mutants
+that should have failed (changing the key prefix, maximum name length in
+a sentence, and row order). The isolated `eq_at(0, t)` probe in the lane
+BLOCKERS.md accepted unequal dynamic byte slices on all three arms. The
+explicit byte loop passed 180/180 unmutated checks. The case-sensitive
+KeySpace input can still rank Space first by edit distance alone. Use
+the lowercase keyspace vector for the prefix mutant. Both inputs remain
+in the normal replay.
+
+[observed] Update 1 (dc92ac9b) supports plain fixed-width integer
+records in declaration-only files. It does not remove this join.
+gi_Config passes through constructors and gi_Vector uses binary32.
+All shared local records live in types.lsrk. A single owner uses ten
+variable sections plus a refusal tail and a directory of word offsets.
+The copy of base is unchanged. No game-core Sim or game-data save code
+runs in the K input crate. The integration fixture drives those actual
+Rust dependencies with K's logical events.

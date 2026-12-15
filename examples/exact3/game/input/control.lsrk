@@ -39,7 +39,8 @@ pub fn gi_parse_control(s: Slice[u8]) -> u32:
 fn gi_digital(c: u32) -> bool:
 	return c<GI_AXIS or (c>=GI_WHEEL and c<GI_MOTION)
 
-fn gi_kind(c: u32) -> u32:
+@export_abi
+pub fn gi_kind(c: u32) -> u32:
 	if c<GI_BUTTON: return 0
 	if c<GI_POINTER or (c>=GI_AXIS and c<GI_WHEEL) or c>=GI_STICK: return 1
 	return 2
@@ -50,7 +51,8 @@ fn gi_channel(c: u32) -> u32:
 
 // Class ordinals and the Data u32 tag are the same. AxisSource puts
 // paired sticks and triggers before scalar axes.
-fn gi_member(group, ordinal: u32) -> u32:
+@export_abi
+pub fn gi_member(group, ordinal: u32) -> u32:
 	if group==0 and ordinal<17: return GI_BUTTON+ordinal
 	if group==1 and ordinal<5: return GI_POINTER+ordinal
 	if group==2 and ordinal<6: return GI_AXIS+ordinal
@@ -60,9 +62,10 @@ fn gi_member(group, ordinal: u32) -> u32:
 	if group==5 and ordinal<2: return GI_MOTION+ordinal
 	return GI_NONE
 
-fn gi_ordinal(group,c: u32) -> u32:
+@export_abi
+pub fn gi_ordinal(group,c: u32) -> u32:
 	for i in 0..<17:
-		if gi_member(group:, ordinal: i)==c: return i
+		if c!=GI_NONE and gi_member(group:, ordinal: i)==c: return i
 	return GI_NONE
 
 fn gi_wasd(i: u32) -> u32:
@@ -86,7 +89,7 @@ fn gi_case(a,b: Slice[u8]) -> bool:
 
 fn gi_distance(s,t: Slice[u8]) -> u32:
 	if s.len>=3 and gi_case(a: s.take(3), b: b"key") and gi_case(a: s.tail(3), b: t): return 0
-	if t.len>=5 and t.eq_at(0,b"Arrow") and gi_case(a: t.tail(5), b: s): return 0
+	if t.len>=5 and base_compare(a: t.take(5),b: b"Arrow")==0 and gi_case(a: t.tail(5), b: s): return 0
 	var row: FixedArray[u32, 32]=fixed_new()
 	for j in 0..<t.len:
 		row[j+1]=j+1

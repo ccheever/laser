@@ -157,7 +157,8 @@ pub fn gi_wants(h: Slice[u32],p: u32) -> u32:
 	return mask
 
 // The Rust lookup deliberately omits gamepad axis rows.
-fn gi_axis_config(h: Slice[u32],p: u32,s: Slice[u8],controls: Slice[u32]) -> u32:
+@export_abi
+pub fn gi_axis_config(h: Slice[u32],p: u32,s: Slice[u8],controls: Slice[u32]) -> u32:
 	let n=gi_count(h)
 	for i in 0..<n:
 		let r=gi_row(i)
