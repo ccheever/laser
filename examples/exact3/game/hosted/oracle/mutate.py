@@ -62,6 +62,7 @@ def targeted(work):
         ('timing', 'log[0]>=HW_MAX_TIMING_SAMPLES', 'log[0]>HW_MAX_TIMING_SAMPLES'),
         ('names', 'dst[n-1]!=v', 'dst[n-1]==v'),
         ('observe', 'named[at]<tick:', 'named[at]<=tick:'),
+        ('observe:termination', 'if size<=1: break', 'if size<1: break'),
         ('tape', 'if ok: return 4', 'if ok: return 8'),
         ('report', 'saved[0]=0', 'saved[0]=1'),
         ('write', 'pos: 17, n: 8', 'pos: 18, n: 8'),

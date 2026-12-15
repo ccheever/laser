@@ -69,3 +69,30 @@ pub fn test_hw_equal_size_update() -> bool:
 			if s[2]!=0 or r[4]!=j or hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
 	if hw_object(rows: r.as_slice(), keys: b"a", data: b"112", edit dst: dst.as_mut_slice())!=7: return false
 	return s[1]==2 and hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":2}")
+
+// Sort a reverse list containing duplicate names, a prefix, an empty key
+// and both orders of the formed/formless collision.
+pub fn test_hw_field_index() -> bool:
+	var r: FixedArray[u32, 96]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let z=empty.as_mut_slice()
+	if hw_index(edit rows: z.take_mut(0), keys: b"")!=0: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 97, keys: b"x", start: 0, id: 0, formed: false)!=HW_BAD: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"x", start: 2, id: 0, formed: false)!=HW_BAD: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"z", start: 0, id: 0, formed: false)!=12: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 12, keys: b"zxy", start: 1, id: 1, formed: true)!=24: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"zxyx", start: 3, id: 2, formed: true)!=36: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 36, keys: b"zxyxx", start: 4, id: 3, formed: false)!=48: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 48, keys: b"zxyxxz", start: 5, id: 4, formed: true)!=60: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 60, keys: b"zxyxxzxy", start: 6, id: 5, formed: true)!=72: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 72, keys: b"zxyxxzxyb", start: 8, id: 6, formed: true)!=84: return false
+	let keys=b"zxyxxzxyb"
+	if hw_declare(edit rows: r.as_mut_slice(), used: 84, keys:, start: 9, id: 7, formed: true)!=96: return false
+	if hw_index(edit rows: r.as_mut_slice(), keys:)!=60: return false
+	let all=r.as_slice()
+	let rows=all.take(60)
+	if hw_find(rows:, keys:, key: b"")!=0 or hw_find(rows:, keys:, key: b"b")!=12: return false
+	if hw_find(rows:, keys:, key: b"x")!=24 or hw_find(rows:, keys:, key: b"xy")!=36 or hw_find(rows:, keys:, key: b"z")!=48: return false
+	if hw_find(rows:, keys:, key: b"xx")!=HW_BAD or hw_find(rows:, keys:, key: b"zz")!=HW_BAD: return false
+	if rows[2]!=7 or rows[14]!=6 or rows[26]!=2 or rows[38]!=5 or rows[50]!=4: return false
+	return rows[27]==3 and rows[39]==1 and rows[51]==3 and rows[11]==4 and rows[47]==6

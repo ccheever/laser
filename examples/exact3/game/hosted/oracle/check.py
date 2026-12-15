@@ -136,7 +136,7 @@ def main():
     assert mode in ('check', 'k', 'bench', 'mutations')
     # Resolve the published snapshots relative to this checkout, even without .git.
     base = P('../../base')
-    report = run(sys.executable, '-B', str(base/'refresh.py'), 'vendor/base', cwd=root)
+    report = run('python3', '-B', str(base/'refresh.py'), 'vendor/base', cwd=root)
     print(report.replace(str(root) + '/', ''), flush=True)
     latest = max(p.name for p in (base/'snapshot').glob('[0-9][0-9][0-9]'))
     files = sorted(str(p.relative_to('vendor/base')) for p in P('vendor/base').rglob('*.lsrk'))

@@ -24,34 +24,77 @@ pub fn hw_find(rows: Slice[u32], keys, key: Slice[u8]) -> u32:
 	if not gh_eq(a: tail.take(rows[i+1]-rows[i]), b: key): return HW_BAD
 	return i
 
+// Append first. Once the field iterator is exhausted, hw_index orders
+// all rows together instead of moving the whole suffix for each new key.
 @export_abi
 pub fn hw_declare(edit rows: Slice[u32], used: u32, keys: Slice[u8], start, id: u32, formed: bool) -> u32:
 	facets fuel
-	let name=keys.tail(start)
-	let i=hw_lookup(rows: rows.take(used), keys:, key: name)
-	if i<used:
-		let t=keys.tail(rows[i])
-		if gh_eq(a: t.take(rows[i+1]-rows[i]), b: name):
-			if formed:
-				rows[i+2]=id
-				rows[i+3]=rows[i+3]|1
-			else: rows[i+3]=rows[i+3]|2
-			return used
-	if rows.len-used<HW_ROW: return HW_BAD
-	var p=used
-	while p>i:
-		p-=1
-		rows[p+HW_ROW]=rows[p]
-	for j in 0..<HW_ROW: rows[i+j]=0
-	rows[i]=start
-	rows[i+1]=keys.len
-	rows[i+2]=id
-	rows[i+3]=2
-	if formed: rows[i+3]=1
-	let cost=hw_quote_len(s: name, start: 0, end: name.len)+2
-	rows[i+11]=HW_LIMIT
-	if cost<as_u64(HW_LIMIT): rows[i+11]=as_u32(cost)
+	if used>rows.len or rows.len-used<HW_ROW or start>keys.len: return HW_BAD
+	for j in 0..<HW_ROW: rows[used+j]=0
+	rows[used]=start
+	rows[used+1]=keys.len
+	rows[used+2]=id
+	rows[used+3]=2
+	if formed: rows[used+3]=1
+	let cost=hw_quote_len(s: keys, start:, end: keys.len)+2
+	rows[used+11]=HW_LIMIT
+	if cost<as_u64(HW_LIMIT): rows[used+11]=as_u32(cost)
 	return used+HW_ROW
+
+fn hw_key_order(rows: Slice[u32], keys: Slice[u8], a, b: u32) -> i32:
+	let x=keys.tail(rows[a])
+	let y=keys.tail(rows[b])
+	return base_compare(a: x.take(rows[a+1]-rows[a]), b: y.take(rows[b+1]-rows[b]))
+
+// Schema ids follow declaration order. Equal keys sort by id so that the
+// last printable schema wins even when a formless version also exists.
+fn hw_less(rows: Slice[u32], keys: Slice[u8], a, b: u32) -> bool:
+	let order=hw_key_order(rows:, keys:, a:, b:)
+	return order<0 or (order==0 and rows[a+2]<rows[b+2])
+
+fn hw_swap(edit rows: Slice[u32], a, b: u32) -> unit:
+	for j in 0..<HW_ROW:
+		let t=rows[a+j]
+		rows[a+j]=rows[b+j]
+		rows[b+j]=t
+	return
+
+fn hw_sift(edit rows: Slice[u32], keys: Slice[u8], root, count: u32) -> unit:
+	facets fuel
+	var i=root
+	while i<count/2:
+		var child=2*i+1
+		if child+1<count and hw_less(rows:, keys:, a: child*HW_ROW, b: (child+1)*HW_ROW): child+=1
+		if not hw_less(rows:, keys:, a: i*HW_ROW, b: child*HW_ROW): break
+		let _=hw_swap(edit rows:, a: i*HW_ROW, b: child*HW_ROW)
+		i=child
+	return
+
+// Only fresh declarations enter this operation. Merge equal keys in place
+// before exposing the prefix to lookup, polling or snapshot restore.
+@export_abi
+pub fn hw_index(edit rows: Slice[u32], keys: Slice[u8]) -> u32:
+	facets fuel
+	let count=rows.len/HW_ROW
+	let half=count/2
+	for i in 0..<half:
+		let _=hw_sift(edit rows:, keys:, root: half-1-i, count:)
+	for i in 1..<count:
+		let last=count-i
+		let _=hw_swap(edit rows:, a: 0, b: last*HW_ROW)
+		let _=hw_sift(edit rows:, keys:, root: 0, count: last)
+	var used: u32=0
+	for i in 0..<count:
+		let at=i*HW_ROW
+		if used!=0 and hw_key_order(rows:, keys:, a: used-HW_ROW, b: at)==0:
+			let prev=used-HW_ROW
+			if rows[at+3]==1: rows[prev+2]=rows[at+2]
+			rows[prev+3]=rows[prev+3]|rows[at+3]
+			continue
+		if used!=at:
+			for j in 0..<HW_ROW: rows[used+j]=rows[at+j]
+		used+=HW_ROW
+	return used
 
 @export_abi
 pub fn hw_change(edit rows: Slice[u32], i, event, start, length: u32) -> u32:
