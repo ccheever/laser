@@ -156,3 +156,35 @@ fn sw_replay_stream(data: Slice[u8], count: u32) -> bool:
 		if v.op==16:
 			let _=sw_reset(edit s:)
 	return c.err==0 and c.p==data.len
+
+fn sw_replay_graph(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64, 4096]=fixed_new()
+	var d: FixedArray[u64, 4096]=fixed_new()
+	var ans: FixedArray[u64, 1024]=fixed_new()
+	var state: FixedArray[u64, 680]=fixed_new()
+	var mem: FixedArray[u8, 32768]=fixed_new()
+	var live: FixedArray[u8, 8192]=fixed_new()
+	var old=SwTurn(err: 0, changed: false, words: 0, bytes: 0)
+	var pos: u32=0
+	var n: u32=0
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let output=data.tail(v.b)
+		if v.op==17:
+			pos=v.src
+			n=v.n
+			old=SwTurn(err: 0, changed: false, words: 0, bytes: 0)
+			let num=v.t
+			for j in 0..<num:
+				d[j]=t[j]
+		let dt=data.tail(pos)
+		old=sw_turn(op: v.op, index: as_u32(v.arg)&65535, defs: dt.take(n), d: d.as_slice(), input: input.take(v.n), t: t.as_slice(), old:, edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit mem: mem.as_mut_slice())
+		if old.err!=v.err or old.words!=v.w or old.bytes!=v.m: return false
+		if v.op==19 and old.changed!=(v.arg>=65536): return false
+		if not sw_eq(b: live.as_slice(), p: 0, text: output.take(v.m)): return false
+		let size=v.w
+		for j in 0..<size:
+			if state[j]!=ans[j]: return false
+	return c.err==0 and c.p==data.len
