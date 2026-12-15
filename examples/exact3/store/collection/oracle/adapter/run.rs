@@ -54,8 +54,8 @@ impl View {
             self.anchor == v.anchor,
             self.low == v.low,
             self.high == v.high,
-            self.rows.len() as u32,
-            v.rows.len() as u32,
+            u32::try_from(self.rows.len()).expect("collection ABI range"),
+            u32::try_from(v.rows.len()).expect("collection ABI range"),
         )
         .unwrap()
         {
@@ -76,8 +76,8 @@ impl View {
             .enumerate()
             .find(|(_, r)| r.value.at.identity == at.identity)?;
         k::col_run_reuse(
-            self.rows.len() as u32,
-            i as u32,
+            u32::try_from(self.rows.len()).expect("collection ABI range"),
+            u32::try_from(i).expect("collection ABI range"),
             d.before,
             d.after,
             self.forward,
@@ -130,9 +130,9 @@ fn local(
     }
     let slot = k::col_run_local(
         anchor(&d.anchor),
-        n as u32,
-        id as u32,
-        lower as u32,
+        u32::try_from(n).expect("collection ABI range"),
+        u32::try_from(id).expect("collection ABI range"),
+        u32::try_from(lower).expect("collection ABI range"),
         v.low.state == EdgeState::End,
         v.high.state == EdgeState::End,
         &lo,
@@ -258,8 +258,8 @@ fn extend(
         v.limited,
         visible,
         target,
-        retained as u32,
-        range.len() as u32,
+        u32::try_from(retained).expect("collection ABI range"),
+        u32::try_from(range.len()).expect("collection ABI range"),
         &mut plan,
     )
     .unwrap();
@@ -288,8 +288,8 @@ pub(super) fn end(dir: bool) -> Edge {
 }
 fn edge(rows: &Rows, side: &Side, at: &Slot, count: usize, dir: bool) -> Edge {
     let code = k::col_run_edge(
-        count as u32,
-        side.positions.len() as u32,
+        u32::try_from(count).expect("collection ABI range"),
+        u32::try_from(side.positions.len()).expect("collection ABI range"),
         side.stop.is_some(),
         dir,
     )
@@ -364,12 +364,12 @@ pub(super) fn read(
     };
     let sides = [side(false)?, side(true)?];
     let mut plan = [0; 4];
-    let target = |i: usize| sides[i].target.map_or(u32::MAX, |v| v as u32);
+    let target = |i: usize| sides[i].target.map_or(u32::MAX, |v| u32::try_from(v).expect("collection ABI range"));
     assert!(k::col_run_counts(
         d.before,
         d.after,
-        sides[0].positions.len() as u32,
-        sides[1].positions.len() as u32,
+        u32::try_from(sides[0].positions.len()).expect("bounded view"),
+        u32::try_from(sides[1].positions.len()).expect("bounded view"),
         target(0),
         target(1),
         f,
@@ -380,7 +380,7 @@ pub(super) fn read(
         let at = &at;
         let sides = &sides;
         (0..).map_while(move |i| {
-            match k::col_run_slot(counts[0] as u32, counts[1] as u32, i).unwrap() {
+            match k::col_run_slot(u32::try_from(counts[0]).expect("collection ABI range"), u32::try_from(counts[1]).expect("collection ABI range"), i).unwrap() {
                 u32::MAX => None,
                 0 => Some(at.clone()),
                 n => Some(sides[((n - 1) % 2) as usize].positions[((n - 1) / 2) as usize].clone()),
@@ -417,8 +417,8 @@ pub(super) fn read(
         .collect();
     let limited = k::col_run_limited(
         &plan,
-        count[0] as u32,
-        count[1] as u32,
+        u32::try_from(count[0]).expect("collection ABI range"),
+        u32::try_from(count[1]).expect("collection ABI range"),
         cached.is_some(),
         cached.is_some_and(|v| v.limited),
     )

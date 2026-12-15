@@ -51,8 +51,8 @@ K now owns the template directory, select protocol, reservation versions,
 tagged undo records and edit protocol. There is no remaining compiler
 block on representing those payloads, callbacks or loans.
 
-The 12 other files lack a linked K operation. Each row gives one required
-operation, the Rust call site and the upstream implementation or trait
+The 12 other files still need the live driver and its job loans. Each
+row gives one required operation, the Rust call site and the upstream implementation or trait
 declaration. Paths starting with api refer to layout/api and core to
 engine/core. The ranges count physical Rust lines with corresponding
 K work. The fraction is the rest of the file divided by its full size
@@ -60,7 +60,7 @@ at the pin. It includes comments, embedded tests and surrounding Rust
 glue. This is an upper bound for unfinished scope. Some of that work
 could proceed independently of the missing operation.
 
-| Source and probe | K ranges | Still outside K | Missing operation |
+| Source and probe | K ranges | Still outside K | Integration still required |
 |---|---|---:|---|
 | [convert.rs](repro/convert.lsrk) | 97–100, 137–151 | 370/389 (95.1%) | L31 must intern a linear length in this turn. See api/src/incremental.rs:349. |
 | [flush.rs](repro/flush.lsrk) | 216–239 | 225/249 (90.4%) | L103 must resume root validation and return the receipt batch. See api/src/incremental/revalidate.rs:11. |
@@ -75,32 +75,30 @@ could proceed independently of the missing operation.
 | [terminal.rs](repro/terminal.lsrk) | 16–130 | 163/278 (58.6%) | L276 must forward a synchronous flush into a K layout driver. See core/src/layout_seam/driver.rs:336. |
 | [unmount.rs](repro/unmount.lsrk) | 7–8, 84 | 157/160 (98.1%) | L70 must step job removal with the undo journal and orphan progress. See api/src/incremental.rs:873. |
 
-Run `python3 repro/check.py` with the lane environment. The 12 small
-negative probes join frozen declarations with one proposed K call,
-and the script also looks for implementations throughout the vendor
-snapshot. Exact output is in [repro/diagnostics.txt](repro/diagnostics.txt).
-Each gets LSR0102. These names follow the upstream Rust methods with a
-K prefix and illustrative word loans. A missing spelling alone cannot
-establish a compiler limitation. These are integration gaps and the
-probes never enter a production or oracle join.
+Run `python3 repro/check.py` with RUST_TREE and the compiler environment.
+The check also runs inside `./check.sh`. The refresh to aa1a78cb3
+supersedes the original 12 missing-symbol probes. Eleven typed calls
+now compile against the 107-file layout/api join. Only the terminal
+flush_sync probe still produces LSR0102. See
+[repro/diagnostics.txt](repro/diagnostics.txt). The probes verify the
+signatures and Rust source sites. They earn no coverage.
 
-The ff3c572c6 snapshot has layout/api budget creation and charging.
-Its ledger marks incremental.rs, incremental/revalidate.rs,
-incremental/state.rs and retirement.rs untouched. The simple tree can
-orphan children, reparent a node and print its own state. It cannot
-replace the enclosing job's transaction with its fragment lifetime,
-invalidation, memo and receipt state. Likewise la_pages_retire,
-la_graph_retire, la_scene_retire and la_line_retire cover individual
-resources. For example, txn_set_leaf removes bookmarks and memoized
-answers, saves old fields, changes membership and invalidates the parent
-if the natural-height contract changed. Requesting another width from
-the host cannot perform those mutations. Similarly txn_remove_step must
-mark every orphan dirty, restore accepted roots on rollback and defer
-release until commit. Returning success for the missing steps would lose state
-that the rollback and bounded release tests observe.
+The integration gap is now the owner of the live loans. For convert and
+math, the K calculation table must share the job's allocation and
+rollback point. For leaf, inline, modal, table and unmount, a mutation
+needs the live LaTxnState, tree and heap, dirty set, journal and
+where applicable the crossed-node set. Calling the helper on a copy
+would miss solver and cache effects. Flush must drive the revalidation
+boundary to completion with those effects. Observations and state need
+the resulting accepted rows, questions, owner order and fragment
+lifetimes. Retirement needs the owning release queue and a live job
+slot. The layout transaction ledger still leaves typed mutation
+payloads and live solver and cache effects in Rust. The existing mixed
+driver owns the Rust job. The harness uses the dependency's orphan
+step on a loaned replay window and makes no wider integration claim.
 
-The core snapshot has a CoreRoot index for a style, CoreText handles
-and measurement and delta records. Its layout_seam/session.rs is
+The engine/core snapshot supplies CoreRoot, CoreText, measurements
+and deltas. Its layout_seam/session.rs is
 untouched. Its driver.rs supplies data with delegation still in Rust.
 A shaper or emitter can answer an explicit request, but the driver
 must still own the running job, its accepted results and the order of

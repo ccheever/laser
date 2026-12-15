@@ -104,3 +104,30 @@ pub fn test_loader_header_selectors() -> bool:
 	if loader_key(method: b"GET", url: b"\xff", s:, body: b"", fields: f.as_slice(), cacheable: false, seed: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=0: return false
 	let n=loader_key(method: b"GET", url: b"u", s:, body: b"", fields: f.as_slice(), cacheable: false, seed: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())
 	return n==13 and meta[0]==9
+
+pub fn test_loader_header_unicode_trim() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u64, 9]=fixed_new()
+	if not loader_directive(edit d: d.as_mut_slice(), s: b"\xe2\x80\x83no-store\n", vary: false) or d[0]!=1: return false
+	if not loader_directive(edit d: d.as_mut_slice(), s: b"xno-store", vary: false) or d[0]!=1: return false
+	var f: FixedArray[u32, 4]=fixed_new()
+	f[1]=4
+	f[2]=4
+	f[3]=9
+	if not loader_headers(s: b"ETag\nx\xe2\x80\x83", fields: f.as_slice(), edit d: d.as_mut_slice()) or d[5]!=5 or d[6]!=6: return false
+	if not loader_headers(s: b"ETagabcde", fields: f.as_slice(), edit d: d.as_mut_slice()) or d[5]!=4 or d[6]!=9: return false
+	var meta: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	f[1]=15
+	f[2]=15
+	f[3]=16
+	let n=loader_key(method: b"GET", url: b"u", s: b"\nIf-None-Match\rx", body: b"", fields: f.as_slice(), cacheable: false, seed: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return n==13 and meta[0]==1
+
+pub fn test_loader_prefix_order() -> bool:
+	facets no_gc, fuel
+	let s=b"Ab"
+	let a=LoaderSpan(a: 0, b: 1)
+	let b=LoaderSpan(a: 0, b: 2)
+	return loader_compare_name(s:, a:, b:)<0 and loader_compare_name(s:, a: b, b: a)>0 and loader_compare_name(s:, a:, b: a)==0

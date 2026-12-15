@@ -1,0 +1,69 @@
+fn plan_admit_check_sets(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit map: Slice[u64], expected: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var fields: Arena[u32]=arena_new(0)
+	var pos: u32=0
+	let rows=d.sites.rows
+	for i in 0..<rows.len:
+		let site=sites.at(rows.start+i)
+		if pos>expected.len or expected.len-pos<2: return false
+		if plan_collection_plan_set_check_instruction_visits(code:, site:)!=expected[pos]: return false
+		let count=expected[pos+1]
+		pos+=2
+		fields.clear()
+		let changed=plan_collection_plan_set_fields(tables:, cells:, data:, spans:, text: data, code:, d:, site:, edit map:, edit numbers: fields)
+		if changed!=(count!=PLAN_NONE): return false
+		if changed:
+			if fields.len!=count or count>expected.len-pos: return false
+			for j in 0..<count:
+				if fields.at(j)!=expected[pos+j]: return false
+			pos+=count
+	return pos==expected.len
+
+@export_abi
+pub fn plan_admit_probe(source: Slice[u8], selector, purpose: u32, image: Slice[u8], expected: Slice[u32], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map, edit report: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var d=plan_collection_empty()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var view=plan_codec_view()
+	var opened=plan_collection_opened(d:, source:)
+	var visits: u32=0
+	var instructions: u32=0
+	if report.len<12: return 1
+	let e=plan_collection_plan_decode_with(source:, admission: purpose, extended: selector>=2, projected: (selector&1)!=0, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	let error=e.refusal.error
+	report[0]=as_u64(e.tag)
+	report[1]=as_u64(e.refusal.reason)
+	report[2]=as_u64(error.tag)
+	report[3]=error.x
+	report[4]=error.y
+	report[5]=as_u64(e.name.offset)
+	report[6]=as_u64(e.name.len)
+	if e.tag!=0:
+		if sites.len!=0 or texts.len!=0 or parts.len!=0 or work.len!=0: return 2
+		if tables.len!=0 or cells.len!=0 or spans.len!=0: return 3
+		if error.tag==PLAN_CAPACITY and error.table<3: return 100+error.table
+		return 0
+	d=plan_collection_plan_declaration(opened)
+	let data=normalized.take(normalized.len)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	report[7]=as_u64(visits)
+	report[8]=as_u64(instructions)
+	report[9]=plan_collection_plan_projected_order(opened)
+	report[10]=0
+	if plan_collection_notebook_write_stamps(tables:, cells:, data:, header: view.header, spans:, text: data, source:, d:, sites:, edit work:): report[10]=1
+	report[11]=as_u64(d.sites.rows.len)
+	if plan_collection_plan_account_partition(opened)!=PLAN_NONE or plan_collection_plan_paging(opened)!=PLAN_NONE: return 4
+	if not plan_admit_check_sets(tables:, cells:, data:, spans:, code:, d:, sites:, edit map:, expected:): return 5
+	var output: Arena[u8]=arena_new(0)
+	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, edit dst: output): return 6
+	if output.len!=image.len: return 7
+	for i in 0..<output.len:
+		if output.at(i)!=image[i]: return 8
+	return 0

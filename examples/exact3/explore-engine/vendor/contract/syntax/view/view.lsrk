@@ -1,0 +1,124 @@
+const CS_VIEW_NODE: u32=114
+const CS_VIEW_SKIP: u32=115
+const CS_VIEW_LET: u32=116
+const CS_VIEW_ARGS: u32=117
+const CS_VIEW_HASH: u32=118
+const CS_VIEW_HEAD: u32=119
+const CS_VIEW_NEST_PART: u32=120
+const CS_VIEW_OTHERWISE: u32=121
+const CS_VIEW_IMPLICIT: u32=122
+const CS_VIEW_PATTERN: u32=123
+
+fn cs_p_view_rest(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==2 or not cs_p_block_more(edit p:, tokens:): return CsResult(status: CS_OK, value: 0)
+  f[0]=1
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"): return CsResult(status: CS_VIEW_SKIP, value: p.pos)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"let") and cs_p_peek2(p:, tokens:)==CS_T_IDENT:
+    f[0]=2
+    return CsResult(status: CS_VIEW_LET, value: p.pos)
+  return CsResult(status: CS_VIEW_NODE, value: p.pos)
+
+fn cs_p_view_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0 and not cs_view_indent(edit p:, tokens:): return CsResult(status: CS_OK, value: 0)
+  return cs_p_view_rest(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+
+fn cs_p_node_use(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    let head=cs_p_next(edit p:, tokens:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return cs_view_expected(p:, tokens:, text:, word: b"(", edit f:, edit dst:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_ARGS, value: p.pos)
+  if f[0]==1:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `{ ... }` component children were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and indented children")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let end=cs_view_line(edit p:, tokens:, text:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=2
+    return CsResult(status: CS_VIEW_CHILDREN, value: p.pos)
+  return CsResult(status: CS_OK, value: cs_p_record_extent(p:, tokens:))
+
+// Tag shorthand is owned by Slate. Slots 7 and 8 hold its returned line
+// and exclusive column. An adjacent parenthesis changes the call grammar.
+fn cs_p_node_element(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    let head=cs_p_next(edit p:, tokens:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_HASH, value: f[1])
+  if f[0]==1:
+    f[0]=2
+    let at=cs_p_peek(p:, tokens:)
+    if cs_p_at_punct(p:, tokens:, text:, word: b"(") and at.span.line==f[7] and at.span.col==f[8]:
+      f[11]=1
+      return CsResult(status: CS_VIEW_PAREN, value: f[1])
+    if not cs_p_at_punct(p:, tokens:, text:, word: b":"): return CsResult(status: CS_VIEW_HEAD, value: f[1])
+  if f[0]==2:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `{ ... }` element bodies were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and indented children")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    if not cs_view_indent(edit p:, tokens:): return CsResult(status: CS_OK, value: f[11])
+  if f[0]==5: return CsResult(status: CS_OK, value: f[11])
+  if f[0]==4:
+    let end=cs_p_newline(edit p:, tokens:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  f[0]=3
+  let part=cs_p_at_part(p:, tokens:, text:)
+  if part or cs_p_at_state(p:, tokens:, text:):
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[1]), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"`")
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[3]=n
+    if part: return CsResult(status: CS_VIEW_NEST_PART, value: n)
+    return CsResult(status: CS_VIEW_NEST_STATE, value: n)
+  if cs_view_continuation(p:, tokens:, text:):
+    f[0]=4
+    return CsResult(status: CS_VIEW_ATTRS, value: 0)
+  f[0]=5
+  return CsResult(status: CS_VIEW_REST, value: p.pos)
+
+// A positive result requests the two synthesized attributes. Ranges in
+// dst give the replacement tag, role name, role value and level name.
+fn cs_p_heading_tag(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if context.len!=2 or context[0]!=104 or context[1]<49 or context[1]>54: return CsResult(status: CS_OK, value: 0)
+  let level=as_u32(context[1])-48
+  let role=cs_view_find(keys:, names:, key: b"role", count: keys.len, prefix: false)
+  var id=cs_view_find(keys:, names:, key: b"aria-level", count: keys.len, prefix: false)
+  if role<id: id=role
+  if id!=CS_NONE:
+    let r=cs_view_key(keys:, index: id)
+    var n=cs_bytes(edit dst:, pos: 0, src: b"an `")
+    n=cs_bytes(edit dst:, pos: n, src: context)
+    n=cs_bytes(edit dst:, pos: n, src: b"` is a heading of level ")
+    n=cs_append_number(edit dst:, pos: n, num: level)
+    n=cs_bytes(edit dst:, pos: n, src: b": drop its `")
+    n=cs_bytes(edit dst:, pos: n, src: names.tail(r.start).take(r.end-r.start))
+    n=cs_bytes(edit dst:, pos: n, src: b"`, or write `text \xe2\x80\xa6 role=\x22heading\x22 aria-level=\xe2\x80\xa6` for a level the app computes")
+    return cs_view_error(edit f:, status: CS_VIEW_HEADING, id: id, size: n)
+  let n=cs_bytes(edit dst:, pos: 0, src: b"text\x00role\x00heading\x00aria-level")
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  f[3]=n
+  return CsResult(status: CS_OK, value: level)
+
+fn cs_p_case_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if not cs_p_at_punct(p:, tokens:, text:, word: b"=>"):
+    let end=cs_p_newline(edit p:, tokens:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    return end
+  var n=cs_bytes(edit dst:, pos: 0, src: b"a block `match` takes no `=>`: end the line at `case ")
+  if names.len==0:
+    n=cs_bytes(edit dst:, pos: n, src: b"none")
+  else:
+    n=cs_bytes(edit dst:, pos: n, src: b"some(")
+    n=cs_bytes(edit dst:, pos: n, src: names)
+    n=cs_bytes(edit dst:, pos: n, src: b")")
+  n=cs_bytes(edit dst:, pos: n, src: b"` and write its ")
+  n=cs_bytes(edit dst:, pos: n, src: context)
+  n=cs_bytes(edit dst:, pos: n, src: b" on the indented lines under it; `=>` is the inline `match`'s, which is a value: ")
+  if base_compare(a: context, b: b"statements")==0:
+    n=cs_bytes(edit dst:, pos: n, src: b"`x = match subject { case some(v) => v, case none => 0 }`")
+  else:
+    n=cs_bytes(edit dst:, pos: n, src: b"`text (match subject { case some(v) => v, case none => \x22\x22 })`")
+  return cs_view_error(edit f:, status: CS_VIEW_ARROW, id: p.pos, size: n)

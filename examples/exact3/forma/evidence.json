@@ -366,6 +366,7 @@
       "$LASER build $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm --json",
       "node $CARGO_TARGET_DIR/forma-check/input/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm",
       "cd $CARGO_TARGET_DIR/forma-check/combined/forma/values && $CARGO_TARGET_DIR/forma-check/combined/forma/values/check.sh",
+      "cd $CARGO_TARGET_DIR/forma-check/combined/forma/color && $CARGO_TARGET_DIR/forma-check/combined/forma/color/check.sh",
       "$LASER verify $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/forma-check/combined/libcombined.a --json"
     ],
@@ -728,6 +729,422 @@
         },
         "evidence_sha256": "128d6d438455012351a9c3cd577d01f754a7dcc878910cf0470bf0c6495d7806",
         "passed": true
+      },
+      "color": {
+        "sources": [
+          "color/index.lsrk",
+          "color/icon.lsrk",
+          "color/params.lsrk",
+          "color/placement.lsrk",
+          "color/view.lsrk",
+          "color/fold.lsrk",
+          "color/arithmetic.lsrk",
+          "color/channels.lsrk",
+          "color/mix.lsrk"
+        ],
+        "evidence": {
+          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+          "tool_sha256": {
+            "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+            "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+          },
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "macOS-27.0.1-arm64-arm-64bit",
+          "crate_rung3": false,
+          "failures": [],
+          "rung1": {
+            "sha256": "8d383b031a6476e007ba0d841308aa5136d8939be884eb33e65c17c43bda65f9",
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --target=native64 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-color/abi --static-lib $CARGO_TARGET_DIR/forma-group-color/abi/libforma.a --json"
+            ],
+            "native64": {
+              "approved": 3072,
+              "residual": 2398,
+              "functions": 474
+            }
+          },
+          "rung2": {
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example color",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/replay.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/param_line.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_0.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_8.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_16.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_24.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_32.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_40.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_48.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_56.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_64.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_72.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_80.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_88.lsrk --json"
+            ],
+            "vectors": {
+              "color": 2032
+            },
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 44,
+            "refused": [
+              "param_line",
+              "source_start",
+              "component_end",
+              "whitespace",
+              "quote",
+              "svg_dot",
+              "svg_parent",
+              "windows",
+              "symbol",
+              "material",
+              "duplicate_source",
+              "requires_source",
+              "misplaced",
+              "icon_alias",
+              "first_valid",
+              "name_check",
+              "duplicates",
+              "reject_whens",
+              "asset_location",
+              "diagnostic_at_value",
+              "collision",
+              "utf8_key_space",
+              "short_name",
+              "icons_empty",
+              "identity",
+              "full_match",
+              "ambiguous",
+              "unknown",
+              "called_sort",
+              "dedup",
+              "scoped",
+              "icon_kind",
+              "own_join",
+              "override_line",
+              "compiled_default",
+              "scope_default",
+              "prefix",
+              "red_channel",
+              "byte_alpha",
+              "clip_parse",
+              "wide_tag",
+              "pair_side",
+              "pair_css",
+              "both_sides",
+              "view_host",
+              "hue_units",
+              "radians",
+              "turns",
+              "channel_none",
+              "unknown_component",
+              "missing_hue",
+              "add_terms",
+              "factor_product",
+              "quotient",
+              "pct_scale",
+              "clamp_count",
+              "same_units",
+              "nonfinite",
+              "reduce_min",
+              "absolute_space",
+              "srgb_range",
+              "legacy_commas",
+              "alpha_count",
+              "three_channels",
+              "gray_threshold",
+              "relative_byte",
+              "unclamped",
+              "relative_keyword",
+              "bad_literal",
+              "named_role",
+              "type_kind",
+              "missing_name",
+              "child_first",
+              "two_sides",
+              "contrast_threshold",
+              "native_asset",
+              "web_braces",
+              "platform_order",
+              "platform_fallback",
+              "var_message",
+              "depth_limit",
+              "release_guard",
+              "hue_carry",
+              "weighted_alpha",
+              "named_method",
+              "mix_zero",
+              "share_remaining",
+              "over_total",
+              "weight_range",
+              "infer_space",
+              "reject_two_weights",
+              "weight_type",
+              "step_ratio",
+              "both_gray",
+              "empty_last",
+              "empty_after_method"
+            ],
+            "standalone_mutations": {
+              "param_line": 2
+            },
+            "mutation_batches": [
+              [
+                "source_start",
+                "component_end",
+                "whitespace",
+                "quote",
+                "svg_dot",
+                "svg_parent",
+                "windows",
+                "symbol"
+              ],
+              [
+                "material",
+                "duplicate_source",
+                "requires_source",
+                "misplaced",
+                "icon_alias",
+                "first_valid",
+                "name_check",
+                "duplicates"
+              ],
+              [
+                "reject_whens",
+                "asset_location",
+                "diagnostic_at_value",
+                "collision",
+                "utf8_key_space",
+                "short_name",
+                "icons_empty",
+                "identity"
+              ],
+              [
+                "full_match",
+                "ambiguous",
+                "unknown",
+                "called_sort",
+                "dedup",
+                "scoped",
+                "icon_kind",
+                "own_join"
+              ],
+              [
+                "override_line",
+                "compiled_default",
+                "scope_default",
+                "prefix",
+                "red_channel",
+                "byte_alpha",
+                "clip_parse",
+                "wide_tag"
+              ],
+              [
+                "pair_side",
+                "pair_css",
+                "both_sides",
+                "view_host",
+                "hue_units",
+                "radians",
+                "turns",
+                "channel_none"
+              ],
+              [
+                "unknown_component",
+                "missing_hue",
+                "add_terms",
+                "factor_product",
+                "quotient",
+                "pct_scale",
+                "clamp_count",
+                "same_units"
+              ],
+              [
+                "nonfinite",
+                "reduce_min",
+                "absolute_space",
+                "srgb_range",
+                "legacy_commas",
+                "alpha_count",
+                "three_channels",
+                "gray_threshold"
+              ],
+              [
+                "relative_byte",
+                "unclamped",
+                "relative_keyword",
+                "bad_literal",
+                "named_role",
+                "type_kind",
+                "missing_name",
+                "child_first"
+              ],
+              [
+                "two_sides",
+                "contrast_threshold",
+                "native_asset",
+                "web_braces",
+                "platform_order",
+                "platform_fallback",
+                "var_message",
+                "depth_limit"
+              ],
+              [
+                "release_guard",
+                "hue_carry",
+                "weighted_alpha",
+                "named_method",
+                "mix_zero",
+                "share_remaining",
+                "over_total",
+                "weight_range"
+              ],
+              [
+                "infer_space",
+                "reject_two_weights",
+                "weight_type",
+                "step_ratio",
+                "both_gray",
+                "empty_last",
+                "empty_after_method"
+              ]
+            ]
+          },
+          "wasm32": {
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --target=wasm32 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/forma.wasm --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/replay.wasm --json",
+              "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-color/replay.wasm"
+            ],
+            "wasm32": {
+              "approved": 3072,
+              "residual": 2398,
+              "functions": 474
+            },
+            "forma_bytes": 507947,
+            "replay_bytes": 998794,
+            "tests": [
+              "laser_test_forma_icon_loans",
+              "laser_test_forma_index_wrap",
+              "laser_test_forma_empty_index_key",
+              "laser_test_forma_params_loans",
+              "laser_test_forma_placement_capacity",
+              "laser_test_forma_hex_loans",
+              "laser_test_forma_color_canonical_capacity",
+              "laser_test_forma_color_frame_capacity",
+              "laser_test_forma_mix_allocations",
+              "laser_test_forma_color_0",
+              "laser_test_forma_color_1",
+              "laser_test_forma_color_2",
+              "laser_test_forma_color_3",
+              "laser_test_forma_color_4",
+              "laser_test_forma_color_5",
+              "laser_test_forma_color_6",
+              "laser_test_forma_color_7",
+              "laser_test_forma_color_8",
+              "laser_test_forma_color_9",
+              "laser_test_forma_color_10",
+              "laser_test_forma_color_11",
+              "laser_test_forma_color_12",
+              "laser_test_forma_color_13",
+              "laser_test_forma_color_14",
+              "laser_test_forma_color_15",
+              "laser_test_forma_color_16",
+              "laser_test_forma_color_17",
+              "laser_test_forma_color_18",
+              "laser_test_forma_color_19",
+              "laser_test_forma_color_20",
+              "laser_test_forma_color_21",
+              "laser_test_forma_color_22",
+              "laser_test_forma_color_23",
+              "laser_test_forma_color_24",
+              "laser_test_forma_color_25",
+              "laser_test_forma_color_26",
+              "laser_test_forma_color_27",
+              "laser_test_forma_color_28",
+              "laser_test_forma_color_29",
+              "laser_test_forma_color_30",
+              "laser_test_forma_color_31",
+              "laser_test_forma_color_32",
+              "laser_test_forma_color_33",
+              "laser_test_forma_color_34"
+            ]
+          },
+          "rung3": {
+            "suites": {
+              "stock": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              },
+              "integrated": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              }
+            },
+            "bypassed": [
+              "selectors.rs",
+              "lex.rs",
+              "budget.rs",
+              "syntax.rs",
+              "component.rs",
+              "fmt.rs",
+              "css.rs",
+              "motion.rs",
+              "residual.rs",
+              "typeface.rs",
+              "shadow.rs",
+              "measure.rs",
+              "icon.rs",
+              "params.rs",
+              "fold.rs",
+              "color_fn.rs"
+            ],
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-color/icon-stress && rustc --edition=2021 -O main.rs -Lnative=$CARGO_TARGET_DIR/forma-group-color/abi -lstatic=forma -o compare",
+              "$CARGO_TARGET_DIR/forma-group-color/icon-stress/compare",
+              "rustc --edition=2021 -O --crate-name color_k --crate-type rlib $CARGO_TARGET_DIR/forma-group-color/abi/forma.rs -o $CARGO_TARGET_DIR/forma-group-color/abi/libcolor_k.rlib",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example color_stress -- --extern color_k=$CARGO_TARGET_DIR/forma-group-color/abi/libcolor_k.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-color/abi -lstatic=forma",
+              "$CARGO_TARGET_DIR/release/examples/color_stress"
+            ],
+            "extra_operand_limits": {
+              "stock": 3,
+              "integrated": 3
+            },
+            "stress": {
+              "seed": 87917,
+              "icon_inputs": 1000000,
+              "fold_seed": 5729,
+              "fold_inputs": 1000000
+            }
+          },
+          "group": "color"
+        },
+        "evidence_sha256": "0e9431e419149911eb7a507d8f2a147310c86f5e05b1c8369f80159018d43372",
+        "passed": true
       }
     },
     "failures": [],
@@ -747,11 +1164,11 @@
         "laser_test_forma_layouts"
       ]
     },
-    "sha256": "a57394fccd4d18ebe8db2996ad4f1a9546d9d82785fcdbc88237f49582ca9e97",
+    "sha256": "8d383b031a6476e007ba0d841308aa5136d8939be884eb33e65c17c43bda65f9",
     "native64": {
-      "approved": 1772,
-      "residual": 1593,
-      "functions": 269
+      "approved": 3072,
+      "residual": 2398,
+      "functions": 474
     },
     "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   }

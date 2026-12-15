@@ -28,16 +28,24 @@ pub struct Difference {
 
 impl fmt::Display for Difference {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut bytes = vec![0; 64 + self.operation.len() + self.detail.len()];
+        let (detail, tail) = self.detail.split_at(self.detail.floor_char_boundary(65536));
+        let size = self
+            .operation
+            .len()
+            .checked_add(64 + detail.len())
+            .ok_or(fmt::Error)?;
+        u32::try_from(size).map_err(|_| fmt::Error)?;
+        let mut bytes = vec![0; size];
         let n = sc_k::sc_display(
             self.seed,
             self.step as u64,
             self.operation.as_bytes(),
-            self.detail.as_bytes(),
+            detail.as_bytes(),
             &mut bytes,
         )
         .unwrap();
-        f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())
+        f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())?;
+        f.write_str(tail)
     }
 }
 
@@ -140,10 +148,19 @@ struct Tape {
 impl Tape {
     fn append(&mut self, n: u32, key: &[u8], value: &[u8], reply: Result<Vec<u8>, Refusal>) {
         let data = reply.as_deref().unwrap_or_default();
-        self.bytes.resize(
-            self.progress[0] as usize + 12 + key.len() + value.len() + data.len(),
-            0,
-        );
+        let size = u64::from(self.progress[0])
+            + 12
+            + key.len() as u64
+            + value.len() as u64
+            + data.len() as u64;
+        if u32::try_from(size).is_err() {
+            if self.error.is_none() {
+                self.error = Some(Refusal::Full);
+                self.progress[1] = n;
+            }
+            return;
+        }
+        self.bytes.resize(size as usize, 0);
         match sc_k::sc_collect(
             &mut self.progress,
             &mut self.bytes,

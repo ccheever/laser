@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+captures/browser.lsrk	20	1	or	and	refused	13	if state[6]!=0 or state[5]>2147483647: bad=true
+captures/browser.lsrk	27	1	or	and	SURVIVED	13	if step==0 or step>=16: return -2
+captures/browser.lsrk	43	1	==	!=	refused	15	if s[k]==93: return as_i64(n)
+captures/browser.lsrk	95	1	<	<=	refused	14	if status<0: return status
+captures/captures.lsrk	4	1	!=	==	refused	13	if field.len!=32: return false
+captures/captures.lsrk	58	1	not lc_geometry_number(value: as_i64(rows[p+i]), edit dst:, edit pos:)	true	refused	15	if not lc_geometry_number(value: as_i64(rows[p+i]), edit dst:, edit pos:): return false
+captures/captures.lsrk	63	1	==	!=	refused	14	if j==0 and not base_append(s: b";t=", edit dst:, edit state: pos): return false
+captures/captures.lsrk	79	1	i!=0 and not base_append(s: b"\x09", edit dst:, edit state: pos.as_mut_slice())	false	refused	14	if i!=0 and not base_append(s: b"\x09", edit dst:, edit state: pos.as_mut_slice()): return -1
+captures/parse.lsrk	17	1	==	!=	refused	14	let negative=i<end and s[i]==45
+captures/parse.lsrk	18	1	and	or	refused	13	if negative or (i<end and s[i]==43): i+=1
+captures/parse.lsrk	65	1	!=	==	refused	13	if n!=6 and (n!=10 or dst[p+9]<0 or dst[p+10]<0): return -6
+captures/parse.lsrk	99	1	<	<=	refused	1	for j in 0..<ends.len:
+captures/store.lsrk	9	1	columns	false	refused	15	if columns:
+captures/store.lsrk	26	1	pos[1]!=0	true	refused	17	if pos[1]!=0: return -1
+captures/store.lsrk	43	1	or	and	refused	16	if offsets.len<2 or identity.len<32 or as_u64(dev.len-a)+as_u64(held.len-b)-1>as_u64(work.len): return -1
+captures/store.lsrk	52	1	second!=as_i64(b) or not held.eq_at(0, buf.as_slice().take(b))	true	refused	14	if second!=as_i64(b) or not held.eq_at(0, buf.as_slice().take(b)): return -5

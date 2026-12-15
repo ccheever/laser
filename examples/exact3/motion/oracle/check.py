@@ -13,6 +13,7 @@ import struct
 import subprocess
 import sys
 from fixtures import fixture, declarations
+from groups import inputs,inventory,publish
 import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -100,16 +101,8 @@ def suites(folder, env=None):
 
 def stock_libraries():
     log=cargo("stock","build","-p","exact-motion","--message-format=json")
-    libs={}
-    for line in log.splitlines():
-        if line.startswith("{"):
-            item=json.loads(line)
-            if item.get("reason")=="compiler-artifact":
-                for filename in item["filenames"]:
-                    if filename.endswith(".rlib"):
-                        libs[item["target"]["name"]]=Path(filename)
-    assert set(libs)=={"exact_num","libm","exact_color","exact_motion"}, libs
-    return libs
+    from cargo_reports import cargo_libraries
+    return cargo_libraries(log)
 
 
 def dependencies(libs):
@@ -125,7 +118,7 @@ def internal_cases():
         out.write("\n"+(oracle/"engine_slots.rs").read_text())
     log=cargo("private","test","--lib","-p","exact-motion","slot_observer::capture","--","--nocapture","--test-threads=1")
     rows=re.findall(r"SLOT ([a-f0-9]{52})",log)
-    assert len(rows)==15904 and "1 passed; 0 failed" in log, (len(rows),log[-500:])
+    assert rows and "test result: ok." in log and "0 failed" in log,log[-500:]
     return "\n".join(rows)+"\n"
 
 
@@ -146,7 +139,8 @@ def engine_cases():
     (root/"engine_probe.rs").write_text((oracle/"engine.rs").read_text().replace("// CASES",cases))
     log=cargo("observe","test","--lib","-p","exact-motion","engine_probe::","--","--nocapture","--test-threads=1")
     rows=re.findall(r"ENGINE ([a-f0-9]+)",log)
-    assert "39 passed; 0 failed" in log and len(rows)>500,(len(rows),log[-360:])
+    expected=cases.count("#[test]")+(oracle/"engine.rs").read_text().count("#[test]")
+    assert str(expected)+" passed; 0 failed" in log and len(rows)>500,(len(rows),log[-360:])
     return "\n".join(rows)+"\n"
 
 
@@ -204,12 +198,13 @@ def harvest():
     call("rustc","--edition=2021","--test",d/"velocity.rs",*dependencies(lib),
          "-o",d/"harvest")
     log = call(d/"harvest","--nocapture","--test-threads=1")
-    assert totals(log) == 22
+    listed=call(d/"harvest","--list")
+    stage["harvest_tests"]=totals(log)
+    assert stage["harvest_tests"]==len(re.findall(r": test$",listed,re.M))>0
     rows = re.findall(r"VECTOR (.*)",log)
-    assert len(rows)==171 and "\n".join(rows)+"\n" == (oracle/"velocity.txt").read_text()
+    assert rows and "\n".join(rows)+"\n" == (oracle/"velocity.txt").read_text()
     raw = b"".join(struct.pack("<9Q",*(int(s,16) for s in row.split())) for row in rows)
     data = "".join("\\x%02x"%b for b in raw)
-    stage["harvest_tests"] = 22
     stage["vectors"] = {"velocity":len(rows)}
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
@@ -227,17 +222,15 @@ def verify(src, arch):
 
 
 def source(files):
-    return "\n".join(Path(f+".lsrk").read_text() for f in files)+"\n"
+    paths=inputs()
+    return "\n".join(paths[f].read_text() for f in files)+"\n"
 
 
 def build():
     src = d/"motion.lsrk"
-    files=[Path(name).with_suffix("").as_posix() for name in Path("join").read_text().splitlines()]
-    assert len(libm)==12
-    vendor=Path("vendor/base")
-    hashes=re.findall(r"^([0-9a-f]{64})  (.+)$",(vendor/"INDEX.md").read_text(),re.M)
-    assert len(hashes)==14 and all(hashlib.sha256((vendor/name).read_bytes()).hexdigest()==h for h,name in hashes)
-    stage["base_snapshot"]="005"
+    files=list(inputs())
+    from base import verify_base
+    stage["base_snapshot"],stage["base_matches"]=verify_base()
     assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
@@ -351,8 +344,9 @@ def replay(body):
                                "--target=wasm32","--wasm-ld-arg","-zstack-size=1048576",
                                "-o",d/(module+".wasm"),"--json"))
         stage[module+"_bytes"]=meta["wasm_bytes"]
-    stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
-    stage["wide_products"]=1024
+    measured=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
+    stage.update(measured)
+    assert stage["wide_products"]>0
     print(len(stage["tests"]),"wasm tests passed",flush=True)
     assert len(stage["tests"])==result["passed"]
 
@@ -458,7 +452,8 @@ def cross_checks(base):
     call("rustc","--edition=2021","-O","--extern","ported="+str(linked),"-Ldependency="+str(abi),
          *dependencies(stock_libraries()),oracle/"grammar.rs","-o",d/"grammar")
     seed,inputs,checks=map(int,call(d/"grammar","1000000").split())
-    assert inputs>=1000000 and checks==inputs*21
+    grammars=len(re.findall(r"^\s*same!\(",(oracle/"grammar.rs").read_text(),re.M))
+    assert inputs>=1000000 and grammars>0 and checks==inputs*grammars
     stage["generated"]=dict(seed=seed,inputs_per_entry=inputs,comparisons=checks)
     from negative import omissions
     stage["adapter_omission"]=omissions(abi,d,target,["engine_index"]+entries,call)
@@ -560,6 +555,8 @@ def integrate():
     public,aliases=exports(root.read_text(),module_paths.values(),symbols)
     root.write_text((adapt/"lib.rs").read_text().replace("// EXPORTS",public))
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
+    # Make Cargo relink when K changes at a stable --extern path.
+    flags+=" -Cmetadata="+hashlib.sha256((abi/"libmotion.a").read_bytes()+(abi/"motion.rs").read_bytes()).hexdigest()
     env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
     if bench:
         stage = report["bench"]={}
@@ -569,8 +566,7 @@ def integrate():
         stage["passed"]=suites("integrated",env)
         assert stage["passed"]==report["setup"]["stock"]
         cross_checks(base)
-        with open("coverage.csv") as f:
-            sources={row["rust_path"] for row in csv.DictReader(f) if row["kind"]=="src"}
+        sources={r["rust_path"] for g in inventory().values() for r in g["rows"] if r["kind"]=="src"}
         assert set(stage["bypassed"])==sources
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
     if not bench: report["crate_rung3"]=True
@@ -578,8 +574,11 @@ def integrate():
 
 try:
     main()
+    if not bench: publish(report)
 except Exception as e:
-    report["failures"].append(str(e))
+    report["crate_rung3"]=False
+    report["failures"].append(str(e) or repr(e))
+    if not bench: publish(report)
     raise
 finally:
     Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")

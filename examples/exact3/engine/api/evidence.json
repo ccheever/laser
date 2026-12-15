@@ -1,28 +1,28 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
     "1": {
       "command": "bash oracle/check.sh",
       "lean": {
         "native64": {
-          "approved": 2179,
-          "residual": 763
+          "approved": 2711,
+          "residual": 959
         },
         "wasm32": {
-          "approved": 2179,
-          "residual": 763
+          "approved": 2711,
+          "residual": 959
         },
         "matrix_native64": {
-          "approved": 157,
-          "residual": 30
+          "approved": 177,
+          "residual": 42
         },
         "matrix_wasm32": {
-          "approved": 157,
-          "residual": 30
+          "approved": 177,
+          "residual": 42
         }
       },
       "builds": [
@@ -30,8 +30,8 @@
         "wasm32 --release --lean"
       ],
       "wasm_with_vectors": {
-        "approved": 2654,
-        "residual": 956
+        "approved": 3186,
+        "residual": 1152
       }
     },
     "2": {
@@ -43,8 +43,49 @@
         "python3 oracle/pack.py",
         "python3 oracle/pack.py --small",
         "bash oracle/check.sh",
+        "bash oracle/generated.sh",
         "python3 oracle/mutate.py"
       ],
+      "generated_native": {
+        "arrival": {
+          "inputs": 1000000,
+          "accepted": 400398
+        },
+        "stamp": {
+          "inputs": 1000000,
+          "accepted": 177137
+        },
+        "box": {
+          "inputs": 1000000,
+          "accepted": 409995
+        },
+        "image": {
+          "inputs": 1000000,
+          "accepted": 238353
+        },
+        "list": {
+          "inputs": 1000000,
+          "accepted": 351204
+        },
+        "failure": {
+          "inputs": 1000000,
+          "accepted": 182322
+        },
+        "observation": {
+          "inputs": 1000000,
+          "accepted": 429314
+        },
+        "location": {
+          "inputs": 1000000,
+          "accepted": 1000000
+        },
+        "collection": {
+          "inputs": 1000000,
+          "accepted": 1000000
+        }
+      },
+      "unicode_scalars": 1112064,
+      "duplicate_batch_reports": 100000,
       "harvest": {
         "default": {
           "passed": 70,
@@ -117,9 +158,9 @@
       },
       "supplementary": 602,
       "chunks": 284,
-      "three_arm_passed": 398,
-      "wasm_passed": 398,
-      "mutations_refused": 69,
+      "three_arm_passed": 427,
+      "wasm_passed": 427,
+      "mutations_refused": 72,
       "native_comparisons": {
         "admission": 3072,
         "generations": 10002,
@@ -317,6 +358,28 @@
     },
     "3": {
       "command": "bash oracle/adapter/run.sh",
+      "probes": {
+        "ea_calls": {
+          "bypasses_refused": 4,
+          "changed_output_or_status": 4
+        },
+        "EA_IMAGE_ONLY": {
+          "bypasses_refused": 5,
+          "changed_output_or_status": 5
+        },
+        "EA_DRAW_ONLY": {
+          "bypasses_refused": 6,
+          "changed_output_or_status": 6
+        },
+        "ea_wire": {
+          "bypasses_refused": 8,
+          "changed_output_or_status": 8
+        },
+        "ea_probe": {
+          "bypasses_refused": 32,
+          "changed_output_or_status": 28
+        }
+      },
       "api": {
         "default": {
           "passed": 70,
@@ -364,8 +427,8 @@
     ]
   },
   "rows_by_rung": {
-    "3": 15,
-    "0": 6,
-    "2": 1
+    "3": 2,
+    "2": 14,
+    "0": 6
   }
 }

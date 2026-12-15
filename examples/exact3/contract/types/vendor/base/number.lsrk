@@ -314,7 +314,7 @@ fn base_read_decimal(s: Slice[u8], single: bool) -> base_Decimal:
 		if at==s.len: return base_bad_decimal()
 		let c=as_u32(s[at])
 		if c==43 or c==45: at=at+1
-		if at==s.len: return base_bad_decimal()
+		if s.len==at: return base_bad_decimal()
 		for j in at..<s.len:
 			let u=as_u32(s[j])
 			if u<48 or u>57: return base_bad_decimal()

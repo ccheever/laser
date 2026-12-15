@@ -1,6 +1,5 @@
 file	line	was	became	reason
-blob.lsrk	276	c.err!=0	false	intl_span leaves a sticky cursor error. Subsequent reads cannot advance, so the marker count check still returns -2 before writing the output. The early return avoids scanning the remaining declared payloads.
-cache.lsrk	74	or	and	intl_checked(slot 3) already proved the same span valid with at least six offset bytes and three trailing grouping bytes.
+cache.lsrk	238	>	>=	Only equality changes. Each live key occupies a distinct nonempty byte range. The evicted row has already been removed before offsets are adjusted, so no remaining start equals dead.
 catalogue.lsrk	11	<	<=	When limit already equals 3 the added assignment writes the same value.
 catalogue.lsrk	40	m!=0	true	Only zero has m equal to zero. base_shortest skips all leading zeroes and leaves short[19] at zero, so the digit copy stays empty.
 catalogue.lsrk	51	>	>=	Even after scaling by 100 the largest finite input uses at most 311 integer columns. Carry meets a leading zero before index zero.
@@ -14,7 +13,8 @@ list.lsrk	14	>=	>	When state equals size the remaining byte count is zero and th
 list.lsrk	24	>=	>	When end equals size the remaining byte count is zero and the second condition still refuses it.
 load.lsrk	16	>=	>	For non-singletons the previous guard resolves out-of-range IDs to a valid ID or INTL_NONE. The frame cannot hold INTL_NONE payloads. Singletons bypass both guards.
 load.lsrk	20	false	true	Validating the final payload as text only changes the discarded cursor error after computing its end. The same raw bytes and metadata are returned.
-locale.lsrk	206	written==0	false	A valid first language writes at least two bytes. Unicode ordering returns first plus used, with first greater than zero. Earlier errors already returned.
+locale.lsrk	151	<	<=	At equality the extra assignment writes lo back to itself. Both branches retain the same minimum keyword index.
+locale.lsrk	238	n<5 and (n!=4 or first>57)	false	For this invalid base variant intl_variant_end stops at the preceding separator on the same length and first-byte checks. intl_order then sees no items and returns zero, giving the same Invalid subtag before any write.
 number.lsrk	129	n<0	false	The fraction and finiteness checks bound both optional precisions, exponent and scale. The largest finite unsigned decimal fits the 660-byte loan, so intl_scaled cannot fail here.
 plural.lsrk	34	<	<=	At end equal to start the row length is zero and the following minimum length of five rejects it.
 relative.lsrk	6	>	>=	With base equal to data.len every row is empty or out of bounds. Both paths return the zero span.
@@ -24,87 +24,91 @@ zone.lsrk	49	>=	>	For byte 128 the leaf mask is 16 and its bit is clear, so the 
 zone.lsrk	94	>	>=	An offset equal to the remaining length sets at to stop. The loop exits with the same INTL_NONE as the guard.
 zone.lsrk	103	c.err!=0	false	A failed span leaves a sticky error. The empty trie returns no match and the next span checks the same error before indexing.
 zone.lsrk	117	c.err!=0	false	A failed span leaves an empty range. intl_row then returns zero and the minimum two-byte row guard refuses the result.
-vendor/base/codec.lsrk	15	x>=48 and x<=57	true	No Intl operation calls base_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	15	>=	>	No Intl operation calls base_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	15	x>=48 and x<=57	false	No Intl operation calls base_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	17	y>=97 and y<=102	true	No Intl operation calls base_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	15	x>=48 and x<=57	true	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	15	x>=48 and x<=57	false	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	17	and	or	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	24	n>dst.len	false	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	24	>	>=	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	28	or	and	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	28	a>=16 or b>=16	false	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	35	>	>=	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	35	n>as_u64(dst.len/4)	false	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	42	>=	>	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	48	>=	>	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	29	>=	>	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	29	a>=16 or b>=16	true	No Intl operation calls base_unhex, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	36	>	>=	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	44	left>=3	false	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	44	>=	>	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	49	>=	>	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	49	left>=3	true	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	54	c>=65 and c<=90	true	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	54	>=	>	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	54	c>=65 and c<=90	false	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	54	and	or	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	49	left>=2	false	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	50	left>=3	true	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	50	>=	>	No Intl operation calls base_encode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	55	<=	<	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	55	and	or	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	55	>=	>	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	63	s.len%4!=0	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	63	s.len%4!=0	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	67	s[s.len-1]==61	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	67	s[s.len-1]==61	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	69	==	!=	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	69	s[s.len-2]==61	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	69	s[s.len-2]==61	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	70	>	>=	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	70	n>dst.len	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	79	left>=2	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	81	(a|b|c|d)>=64	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	81	(a|b|c|d)>=64	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	83	!=	==	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	83	==	!=	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	57	<=	<	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	57	c>=48 and c<=57	false	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	59	c==47	true	No Intl operation calls base_six, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	64	!=	==	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	64	s.len%4!=0	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	65	s.len==0	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	65	s.len==0	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	68	==	!=	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	68	s[s.len-1]==61	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	70	==	!=	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	70	s[s.len-2]==61	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	71	n>dst.len	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	82	>=	>	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	84	!=	==	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	84	left==2 and (c&3)!=0	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	86	left>=2	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	86	>=	>	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/codec.lsrk	87	left>=3	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	84	left==1 and (b&15)!=0	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	87	left>=2	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	87	>=	>	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	132	!=	==	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	136	n!=1 or a[0]!=0	false	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	136	n!=1 or a[0]!=0	true	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	139	>	>=	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	180	j==6	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	183	j==9	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	192	j==18	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	196	j==22	false	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	198	j==24	false	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	198	j==24	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	246	<=	<	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	247	rest>half	false	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	249	rest>half or (rest==half and ((q&1)!=0 or (a*%factor)!=0))	false	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	267	scale<0	true	No Intl operation calls base_decimal_fast, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	313	!=	==	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	320	digits-lead<=19	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	324	digits==0	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	331	==	!=	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	337	c==45	false	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	339	<=	<	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	340	k>f.max_k	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	342	<=	<	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	342	length<=19 and value<=f.limit and scale>=0-f.power and scale<=f.power	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	342	and	or	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	344	and	or	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	352	==	!=	No Intl operation calls base_float, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	352	dst.len==0	false	No Intl operation calls base_float, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	360	s.len==0	false	No Intl operation calls base_integer, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	372	n>(limit-d)/10	true	No Intl operation calls base_integer, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	429	a[1]!=0	true	A zero high limb means 0 < m < 2^30 for this caller, so e is -1074. Scaling 4*m by at least two groups of 10^9 fills the second limb before comparison. The extra initial zero limb yields the same product and used length.
-vendor/base/number.lsrk	486	!=	==	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	486	(bits&f.sign)!=0	false	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/number.lsrk	531	json and not scientific	true	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	76	<	<=	At the end, base_scalar returns 0xffffffff with a zero high word. The extra iteration therefore returns at, the same length as the original loop exit.
-vendor/base/text.lsrk	99	==	!=	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	110	at<s.len	false	No Intl operation calls base_follow, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	113	!=	==	No Intl operation calls base_follow, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	113	k!=2	false	No Intl operation calls base_follow, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	113	k!=2	true	No Intl operation calls base_follow, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	140	!=	==	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	false	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	true	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	156	and	or	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	156	==	!=	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	158	end==n	false	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
-vendor/base/text.lsrk	161	k!=2	false	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	88	left>=3	true	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/codec.lsrk	88	left>=3	false	No Intl operation calls base_decode64, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	117	!=	==	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	121	n!=1 or a[0]!=0	false	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	121	n!=1 or a[0]!=0	true	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	124	>	>=	No Intl operation calls base_exact, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	165	j==6	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	168	j==9	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	177	j==18	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	181	j==22	false	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	183	j==24	false	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	183	j==24	true	No Intl operation calls base_inverse, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	231	<=	<	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	232	rest>half	false	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	234	rest>half or (rest==half and ((q&1)!=0 or (a*%factor)!=0))	false	No Intl operation calls base_medium, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	252	scale<0	true	No Intl operation calls base_decimal_fast, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	298	!=	==	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	305	digits-lead<=19	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	309	digits==0	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	316	==	!=	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	322	c==45	false	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	324	<=	<	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	325	k>f.max_k	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	327	<=	<	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	327	length<=19 and value<=f.limit and scale>=0-f.power and scale<=f.power	true	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	327	and	or	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	329	and	or	No Intl operation calls base_read_decimal, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	337	==	!=	No Intl operation calls base_float, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	337	dst.len==0	false	No Intl operation calls base_float, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	345	s.len==0	false	No Intl operation calls base_integer, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	357	n>(limit-d)/10	true	No Intl operation calls base_integer, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	414	a[1]!=0	true	A zero high limb means 0 < m < 2^30 for this caller, so e is -1074. Scaling 4*m by at least two groups of 10^9 fills the second limb before comparison. The extra initial zero limb yields the same product and used length.
+vendor/base/number.lsrk	471	!=	==	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	471	(bits&f.sign)!=0	false	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/number.lsrk	516	json and not scientific	true	No Intl operation calls base_render, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	34	s[i]==sep	false	No Intl operation calls base_split, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	35	n==ends.len	false	No Intl operation calls base_split, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	95	<	<=	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	97	<=	<	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	97	base_word24(data:, i: mid*stride)<=x	false	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	101	lo==0	false	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	101	lo==0	true	No Intl operation calls base_row, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	106	(base_flags(x)&128)==0	true	No Intl operation calls base_kind, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	116	==	!=	No Intl operation calls base_follow, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	147	at<s.len	false	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	159	==	!=	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	159	>	>=	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	160	==	!=	No Intl operation calls base_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	172	<=	<	No Intl operation calls base_encode_scalar, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	210	!=	==	No Intl operation calls base_lowercase, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	217	<=	<	No Intl operation calls base_char_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	217	>	>=	No Intl operation calls base_char_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	219	==	!=	No Intl operation calls base_char_case, directly or transitively. This snapshot helper is outside the Intl interface.
+vendor/base/text.lsrk	223	upper	false	No Intl operation calls base_char_case, directly or transitively. This snapshot helper is outside the Intl interface.

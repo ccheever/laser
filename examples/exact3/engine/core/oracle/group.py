@@ -142,6 +142,8 @@ with (tmp/"adapter.lock").open("a") as lock:
         hits={k:int(n) for k,n in re.findall(r"^  (?:unit\.c:)?(laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
         print(package,passed,hits)
         results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits)
+    if hasattr(harvest,"example"):
+        evidence["example"]=harvest.example()
     for symbol in harvest.required:
         assert results["exact-core"]["calls"].get("laser_"+symbol,0)>0,symbol
     for package,symbol in getattr(harvest,"required_calls",[]):

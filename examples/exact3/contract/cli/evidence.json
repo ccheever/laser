@@ -10,12 +10,18 @@
   },
   "groups": {
     "render": {
-      "command": "./check.sh",
+      "command": "./render/check.sh",
       "exit": 1,
       "evidence": "render/evidence.json"
+    },
+    "paths": {
+      "command": "./paths/check.sh",
+      "exit": 1,
+      "evidence": "paths/evidence.json"
     }
   },
   "failed_groups": [
-    "render"
+    "render",
+    "paths"
   ]
 }

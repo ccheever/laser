@@ -196,3 +196,16 @@ source_files	let why=ms_fs_value(s:, p:)	let why=p+5
 module_schema_from_toml	while count<width and count<available:	while count+1<width and count<available:
 protocol_schema_from_toml	if status<=0: return status	if status<=14: return status
 module_schema_from_toml	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:
+interface	if depth>=64: return ms_parse_fail(msg: b"module type import depth exceeds 64"	if depth>64: return ms_parse_fail(msg: b"module type import depth exceeds 64"
+preflight_offline	or ms_flag(s:, row:, col: 3):	or false:
+parse_read	if v>4294967295: return 0	if v>8589934591: return 0
+module_schema_validate	if as_i64(ms_num(s:, p: lo))<=as_i64(ms_num(s:, p: hi)): return true	if as_i64(ms_num(s:, p: lo))<as_i64(ms_num(s:, p: hi)): return true
+check_ota_containment	if i==4: continue	if i==5: continue
+module_schema_from_toml	if code==75: return ms_put	if code==175: return ms_put
+protocol_schema_from_toml	if code==76: return ms_put	if code==176: return ms_put
+module_schema_from_toml	if code==78: return ms_put	if code==178: return ms_put
+protocol_schema_from_toml	let special=(bits&0x7ff0000000000000)==0x7ff0000000000000	let special=false
+parse_read	line=error_line	line=1
+module_schema_from_toml	and s[at]!=10 and not (s[at]==13	and not bt_line(s[at]) and not (s[at]==13
+protocol_schema_from_toml	if at==s.len and depth>0 and not header:	if at==s.len and depth>0 and header:
+module_schema_from_toml	if at<end and s[at]!=13: return ms_t_key_error	if at<end: return ms_t_key_error

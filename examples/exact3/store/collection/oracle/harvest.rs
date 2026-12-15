@@ -49,6 +49,7 @@ fn main() {
     batch_cases::cases();
     commands();
     records::cases();
+    records::frames();
     positions::cases();
     positions::wire_cases();
     visits::cases();

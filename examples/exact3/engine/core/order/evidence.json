@@ -90,8 +90,20 @@
         "exit": 0
       },
       {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
         "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 59
+        "rejected": 66
       }
     ],
     "3": [
@@ -144,7 +156,7 @@
       "order/tree",
       "order/retire"
     ],
-    "sha256": "c0a04e80b89d7230b481cb2bc9b9e600f6ef4d9981cbdf240ead50915884f8e4"
+    "sha256": "b877decb85f66db00c01a236f65c936dfcfcdb0e72578cbd70ea525d2672d371"
   },
   "tests": {
     "arms": [
@@ -152,7 +164,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 14,
+    "passed": 17,
     "failed": 0
   },
   "native_only": [
@@ -168,12 +180,15 @@
     "placed",
     "prepared",
     "rewind",
-    "split_budget"
+    "split_budget",
+    "occupancy",
+    "rope_boundaries",
+    "origin_edit"
   ],
   "lean": {
     "native64": {
-      "approved": 551,
-      "residual": 473
+      "approved": 588,
+      "residual": 478
     },
     "wasm32": {
       "approved": 25,
@@ -480,6 +495,41 @@
       "base",
       "if index>logical: return CORE_OUT_OF_BOUNDS",
       "if false: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "occupancy",
+      "if pos>0: pos-=1",
+      "if false: pos-=1"
+    ],
+    [
+      "occupancy",
+      "if h.logical>CORE_ORDER_FANOUT:",
+      "if h.logical>=CORE_ORDER_FANOUT:"
+    ],
+    [
+      "occupancy",
+      "if h.logical<CORE_ORDER_MIN:",
+      "if h.logical<=CORE_ORDER_MIN:"
+    ],
+    [
+      "occupancy",
+      "return walk.top==0",
+      "return walk.top!=0"
+    ],
+    [
+      "rope_boundaries",
+      "if x.retains==0: first=y.first",
+      "if false: first=y.first"
+    ],
+    [
+      "rope_boundaries",
+      "if pos==n:",
+      "if false:"
+    ],
+    [
+      "origin_edit",
+      "if p.moved!=CORE_ROPE_REFUSED:",
+      "if false:"
     ]
   ],
   "integration": {
@@ -491,7 +541,7 @@
       "calls": {
         "laser_core_splice_width": 22237,
         "laser_core_splice_range": 26951,
-        "laser_core_order_admit": 174469,
+        "laser_core_order_admit": 174464,
         "laser_core_order_visible": 3690,
         "laser_core_splice_accepts": 28487
       }
@@ -511,7 +561,7 @@
       "calls": {
         "laser_core_splice_width": 6393,
         "laser_core_splice_range": 6392,
-        "laser_core_order_admit": 19790,
+        "laser_core_order_admit": 19789,
         "laser_core_splice_accepts": 6391
       }
     }

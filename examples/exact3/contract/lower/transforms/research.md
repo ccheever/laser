@@ -17,8 +17,7 @@ example had a module admission routine to copy.
 Nine 1,110,000-call admission samples in oracle/bench.txt gave median
 100,197,695 ns for Rust and 47,485,312 ns for K. Combined peak RSS
 was 1,536 KiB. Substantial control variation and the isolated scope
-preclude a shipping conclusion. The current join now supplies tags and
-base 005. The schema walk uses base_quote and fixed 17-entry stacks.
+preclude a shipping conclusion. The earlier join supplied tags and base 005. The schema walk uses base_quote and fixed 17-entry stacks.
 An initial 128-word replay buffer failed with slice.set(128) on the
 built-in shape directory. The 1,024-word fixture preserves all 962 words
 of the largest case. The production API takes the actual slice length.
@@ -78,7 +77,7 @@ payloads. For invalid UTF-8 module names the expected denial follows
 the Rust str boundary. Only valid UTF-8 reaches Rust's predicate.
 This sample does not explore every Unicode scalar, pathological nesting,
 plan limit or expression variant. The K JSON pull reader and writer
-come from base 005. The runner and account source vocabulary and
+come from the base snapshot. The runner and account source vocabulary and
 the two reserved host surfaces are local subsets of exact-plan and
 contract-lower. The snapshot uses lead-provided dependencies once.
 Record imports let the declaration consumer name ClDeclaredView without
@@ -266,14 +265,14 @@ that all possible edits or all branches are covered.
 ## Reference and replay discipline
 
 The Cargo commands run offline and locked. Normal integration asks Cargo
-for its test executable through JSON artifact messages. The optional
-benchmark locates release output under build/*/*/out. The test scripts
+for its test executable through JSON artifact messages. The benchmark
+reads dependency paths from Cargo artifact messages. The test scripts
 derive pins, hashes, host, toolchain, test results and traces at run
 time. Each run recreates both reference and linked trees. The reference
 and extra checks delete prior outputs before running. A dash in a command
 vector represents success with no diagnostic text.
 
-K handles substitute JSON and schema encoding using shared base 005.
+K handles substitute JSON and schema encoding with the shared base.
 No adapter serde derive, platform math call or generated Unicode table
 implements this work. The Rust reference uses serde_json::Value. One
 test puts a nested array at the last accepted depth, another one level
@@ -292,7 +291,7 @@ fixture or a changed vector or syntax result. An initial trial detected
 only a missing trace for cl_native_prop_step. A direct property admission
 comparison now exercises both a refusal and a matching declaration.
 
-## Results after steering
+## Results before the independent audit
 
 The library on 2f0700f0 had 2,021 of 3,517 sites approved with 1,496
 checks retained. A separate `laser verify transforms.lsrk --lean` run
@@ -326,3 +325,123 @@ Rust control was 30,630,278 ns. Peak RSS for the combined process was
 2,304 KiB. Both arms changed substantially from the earlier baseline
 on this shared host. There is no per-arm memory measurement or timing
 claim for the entire lowering pipeline.
+
+## Independent audit preparation
+
+### Standalone inputs
+
+I merged origin/port/exact3 and checked the pin supplied by the
+environment. The original full check passed before the base update.
+The parent vendor directory at aa1a78cb3 still supplies older copies
+of radix, number, pull and json. The standalone join now uses eight
+files copied verbatim from base snapshot 006, in the same order as
+the parent. The group body remains free of duplicate shared names.
+The check reports the newest published match of every base file.
+Appending a comment to text.lsrk in a scratch copy correctly failed
+with `ValueError: Unpublished base file: text.lsrk`.
+
+Run `git archive HEAD | tar -x -C "$scratch"` with an empty scratch
+directory. From the extracted group run `./check.sh`. Record outputs
+under CARGO_TARGET_DIR/transforms/final. I also ran `./check.sh k`
+with RUST_TREE, EXACT3_BASE, K_PIN and EXACT3_PIN unset. That path
+reads the committed K and vectors, builds the native library and
+Wasm suite and tests both. The check never copies generated files
+back into the checkout. The full command and the separate K command
+each passed 80 groups with 626 Rust vectors. Counts use wc -l for
+the five source files, which gives 2,774 lines. PLAN.md's older
+newline split included one extra empty entry per source.
+
+The native build approved 2,030 of 3,537 sites. The Wasm replay
+approved 3,030 of 4,633. The unchanged programs had no trap or
+cutpoint failure. Retained checks include the index calculations
+on work frames. The 66 deliberate faults comprise 64 incorrect
+answers and two specifically checked overflows.
+
+### Limits and refusal order
+
+A checked conversion already protected each generated ABI slice
+length. A new check validates the combined byte pool offset, four
+length bytes and payload before appending. The Rust probe evaluates
+the sum in u128 on both sides of u32::MAX. Ordinal, position and
+length conversions in the adapter and fixtures use checked conversions.
+The remaining low-word reads decode explicitly packed K results.
+The nonnegative result of base_unquote is a widened u32 cursor.
+
+The new Rust cases preserve all 601 earlier answers. They add a text
+style at the upper end of a dispatch range, action arity before type
+mismatch, unknown action precedence, undeclared props before required
+props and required props before defaults. Supplying a prop with an
+invalid default still refuses. JSON checks cover a plus in a Unicode
+escape, a legitimate zero escape and missing target fields before a
+missing literal or a missing node. Ten additional property cases
+compare real native binding results, both public error messages, one
+byte short and exact output space, enum admission, optional scalars
+and lists with or without a schema.
+
+The sole chrome expectation for a nonempty route list is dominated by
+the nonempty check before wiring. Swipe's unreachable branches require
+a caller to violate the element contract. The original numeric default
+unwrap receives a serde_json number in the pinned configuration. I
+found no reachable public panic among these cases. No failing K call
+was counted as a successful answer to an ordinary Rust input.
+
+### Runtime reach and mutation checks
+
+As a separate reach probe I emitted the replay ABI as C in scratch,
+inserted one first-entry counter in each of the 96 generated group
+functions and ran all exported replay groups. An initial run reached
+41 of the 42 private helpers. The linked adapter exercised cl_tx_scalar
+but the standalone replay needed the extra property cases above.
+The final probe reached all 42 private helpers and 47 of 54 public
+exports. The linked supplementary tests check all 54 exports and
+require a distinct observable failure for every bypass. The probe
+measures entry, with no claim of exhaustive branch coverage.
+
+The first new kmutate pass in oracle/faults/audit tested four edits
+per implementation file. It refused 20 of 24. Three equivalent edits
+are documented in mutation-survivors.tsv. The other survivor flipped
+one of several disjunctions on the same command validation line.
+The earlier check had isolated each scratch buffer. I added separate
+tests for torn field, node and attribute rows, and exact independent
+faults for each remaining disjunction. The native retest refused this
+edit. The style test distinguishes ID 218 from the unreachable 202
+on the same line.
+
+### Portable benchmark
+
+The benchmark uses Cargo's JSON artifact paths instead of assuming
+a dependency directory. The first attempt selected only rlibs and
+failed with `error[E0463]: can't find crate for serde_derive`.
+Keeping the parent directories of the reported proc macros fixed it.
+The nine paired measurements in oracle/bench-audit.txt give medians
+of 18,543,840 ns for Rust, 9,535,175 ns for K and 18,273,724 ns for
+the Rust control over 1,110,000 calls. The new portable resource
+measurement returned 17,664 KiB. It includes child launch overhead
+from the Python driver. It cannot be compared directly with the
+earlier external time utility measurements or assigned to one arm.
+
+### Clean checkout results
+
+The final full check ran from a whole-repository Git export of
+db587d27f with RUST_TREE pointing at the pinned checkout and
+CARGO_PROFILE_TEST_DEBUG=0 on Linux x86-64. The SHA-256 manifests
+of all 30,225 regular files matched before and after the check.
+The K-only build and the full run used byte-identical production,
+type, suite, fault and Wasm sources. macOS arm64 remains untested.
+
+The linked stock suites passed 205 lowering cases with three ignored
+and 177 origin cases with two ignored. The two inline test sections,
+20 lowering test files and 62 origin files matched the Rust pin.
+The four supplemental cases compared the 626 vector lines and 88
+syntax snapshots byte for byte, and exercised eight entries one
+million times each. The 54 early returns produced 27 vector mismatches,
+25 fixture failures and two syntax mismatches. The runner wrote
+[evidence.json](evidence.json) in scratch, and I copied the verified
+result here after the check.
+
+Repeating kmutate on the final 626-vector corpus, four faults in
+each of six files, refused 21 of 24. Three survivors give the
+expected nonzero kmutate exit. They match the three documented
+equivalences in mutation-survivors.tsv. The raw output is in
+oracle/faults/audit/final. No timeout occurred. This is a bounded
+sample of the possible faults.

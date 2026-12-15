@@ -1,0 +1,274 @@
+@export_abi
+pub fn lb_table_contract() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64,1028]=fixed_new()
+	var head: FixedArray[u64,1029]=fixed_new()
+	var s: FixedArray[u64,1055]=fixed_new()
+	var row: FixedArray[u8,68]=fixed_new()
+	var ev: FixedArray[u32,1027]=fixed_new()
+	var few: FixedArray[u32,1026]=fixed_new()
+	if lb_cache_open(edit s: short.as_mut_slice(),explicit: true,budget: 0)!=1081: return false
+	if lb_cache_apply(row: row.as_slice(),edit s: short.as_mut_slice(),edit events: ev.as_mut_slice())!=1081: return false
+	short[0]=17
+	if lb_cache_close(edit s: short.as_mut_slice())!=0 or short[0]!=17: return false
+	if lb_cache_open(edit s: head.as_mut_slice(),explicit: false,budget: 0)!=0: return false
+	if head[4]!=8388608: return false
+	row[0]=1
+	if lb_cache_apply(row: row.as_slice(),edit s: head.as_mut_slice(),edit events: ev.as_mut_slice())!=1042: return false
+	if lb_cache_close(edit s: head.as_mut_slice())!=0 or head[4]!=0: return false
+	if lb_cache_open(edit s: s.as_mut_slice(),explicit: true,budget: 0xffffffffffffffff)!=0: return false
+	if lb_cache_mix(row: row.as_slice().take(39))!=0: return false
+	if lb_cache_apply(row: row.as_slice().take(67),edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=1: return false
+	if lb_cache_apply(row: row.as_slice(),edit s: s.as_mut_slice(),edit events: few.as_mut_slice())!=1: return false
+	row[0]=2
+	if lb_cache_apply(row: row.as_slice(),edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=1: return false
+	row[0]=1
+	if lb_cache_apply(row: row.as_slice(),edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=0: return false
+	if s[1]!=64: return false
+	row[4]=1
+	for i in 60..<68: row[i]=255
+	if lb_cache_apply(row: row.as_slice(),edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=0: return false
+	if s[1]!=0xffffffffffffffff: return false
+	row[4]=0
+	row[60]=0
+	if lb_cache_apply(row: row.as_slice(),edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=0: return false
+	if s[1]!=0xffffffffffffffff: return false
+	// Remove the saturated value before the older, larger-than-residual
+	// cost. Both saturating subtractions are observable.
+	s[4]=64
+	for i in 60..<68: row[i]=0
+	row[4]=3
+	var room: FixedArray[u64,1068]=fixed_new()
+	for i in 0..<1055: room[i]=s[i]
+	if lb_cache_apply(row: row.as_slice(),edit s: room.as_mut_slice(),edit events: ev.as_mut_slice())!=0: return false
+	if room[1]!=0 or room[0]!=2: return false
+	room[4]=63
+	if lb_cache_evict(edit s: room.as_mut_slice())==0 or room[1]!=0: return false
+	return true
+
+pub fn test_lb_shaping_contract() -> bool:
+	facets no_gc, fuel
+	return lb_shaping_contract()
+
+fn lb_directory_contract() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32,257]=fixed_new()
+	var table: FixedArray[u32,318]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	var k: FixedArray[u32,14]=fixed_new()
+	if lb_batch_same(a: b"foo",b: b"food") or lb_batch_same(a: b"foo",b: b"bar") or not lb_batch_same(a: b"foo",b: b"foo"): return false
+	if lb_batch_index(key: k.as_slice().take(3),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if lb_batch_index(key: k.as_slice(),start: 1,create: false,edit table: small.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: false,edit table: small.as_mut_slice(),edit reply: r.as_mut_slice()) or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: true,edit table: small.as_mut_slice(),edit reply: r.as_mut_slice()) or r[2]!=318: return false
+	k[0]=1
+	k[1]=2
+	k[2]=3
+	k[3]=4
+	k[4]=5
+	k[5]=6
+	k[6]=7
+	k[7]=8
+	k[8]=9
+	k[9]=10
+	k[10]=11
+	k[11]=12
+	k[12]=13
+	k[13]=14
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=1 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 1,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=2 or r[1]!=1 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=2 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 2,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 1,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=3 or r[1]!=1 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=3 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 3,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=2 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 2,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=0 or r[2]!=0: return false
+	if not lb_batch_index(key: k.as_slice(),start: 1,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if r[0]!=4 or r[1]!=1 or r[2]!=0: return false
+	if lb_batch_index(key: k.as_slice(),start: 5,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+	if not lb_batch_index(key: k.as_slice(),start: 1,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()) or r[2]!=393: return false
+	k[13]=83
+	if not lb_batch_index(key: k.as_slice(),start: 0,create: false,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()) or r[0]!=0: return false
+	return lb_test_fonts()
+
+fn lb_test_fonts() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,318]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	var k: FixedArray[u32,14]=fixed_new()
+	for i in 0..<20:
+		k[0]=i
+		if not lb_batch_index(key: k.as_slice().take(2),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: r.as_mut_slice()): return false
+		if r[0]!=i+1 or r[1]!=1: return false
+	return true
+
+@export_abi
+pub fn lb_shaping_contract() -> bool:
+	facets no_gc, fuel
+	if not lb_table_contract() or not lb_directory_contract() or not lb_glyph_contract() or not lb_edges_contract() or not lb_index_edges(): return false
+	var row: FixedArray[u8,44]=fixed_new()
+	var dst: FixedArray[u32,16]=fixed_new()
+	var tiny: FixedArray[u32,15]=fixed_new()
+	if lb_batch_dispatch(row: row.as_slice().take(7),edit dst: dst.as_mut_slice()): return false
+	if lb_batch_dispatch(row: row.as_slice(),edit dst: tiny.as_mut_slice()): return false
+	for i in 2..<19:
+		row[0]=as_u8(i)
+		var len: u32=12
+		if i==2: len=36
+		if i==4: len=20
+		if i==5: len=8
+		if i==7 or i==9: len=28
+		if i==11: len=16
+		if lb_batch_dispatch(row: row.as_slice().take(len-1),edit dst: dst.as_mut_slice()): return false
+		let ok=lb_batch_dispatch(row: row.as_slice().take(len),edit dst: dst.as_mut_slice())
+		if ok!=(i!=6 and i!=8): return false
+	row[4]=1
+	row[0]=12
+	if lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()): return false
+	row[8]=1
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1: return false
+	row[0]=14
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=2: return false
+	row[4]=0
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=0: return false
+	row[4]=1
+	row[0]=15
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1 or dst[1]!=1: return false
+	row[0]=16
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1: return false
+	row[4]=0
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=0x41800000: return false
+	row[0]=17
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=0: return false
+	row[4]=1
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1: return false
+	row[0]=18
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=0 or dst[1]!=1: return false
+	row[4]=0
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1 or dst[1]!=0: return false
+	row[4]=1
+	row[0]=13
+	row[9]=16
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=1 or dst[1]!=4096: return false
+	row[4]=0
+	if not lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=0 or dst[1]!=4097 or dst[2]!=1 or dst[3]!=1 or dst[4]!=1: return false
+	row[8]=0
+	row[9]=0
+	row[0]=4
+	row[12]=1
+	if lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()): return false
+	row[0]=9
+	row[12]=0
+	row[16]=1
+	if lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()): return false
+	row[0]=2
+	row[4]=1
+	if lb_batch_dispatch(row: row.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return true
+
+fn lb_glyph_contract() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8,44]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	var tiny: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u8,2]=fixed_new()
+	row[4]=2
+	row[16]=1
+	if lb_batch_glyphs(row: row.as_slice().take(43),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: tiny.as_mut_slice()): return false
+	if lb_batch_glyphs(row: row.as_slice(),text: b"\xff",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if not lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[3]!=1 or dst[4]!=1 or w[0]!=120: return false
+	row[16]=2
+	if lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if lb_batch_glyphs(row: row.as_slice(),text: b"xx",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	row[16]=1
+	row[4]=3
+	if lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	row[4]=1
+	row[20]=2
+	if lb_batch_glyphs(row: row.as_slice(),text: b"xx",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	row[20]=0
+	row[12]=1
+	if lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	row[12]=0
+	row[28]=1
+	if lb_batch_glyphs(row: row.as_slice(),text: b"x",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	row[28]=0
+	row[4]=0
+	row[16]=0
+	row[8]=1
+	row[12]=1
+	if lb_batch_text(row: row.as_slice().take(35),a: b"a",b: b"b",origin: 0,edit dst: dst.as_mut_slice()): return false
+	if lb_batch_text(row: row.as_slice(),a: b"a",b: b"",origin: 0,edit dst: dst.as_mut_slice()): return false
+	if not lb_batch_text(row: row.as_slice(),a: b"a",b: b"b",origin: 0,edit dst: dst.as_mut_slice()) or dst[1]!=1: return false
+	if not lb_batch_text(row: row.as_slice(),a: b"a",b: b"a",origin: 0,edit dst: dst.as_mut_slice()) or dst[1]!=2: return false
+	return true
+
+fn lb_edges_contract() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8,44]=fixed_new()
+	var d: FixedArray[u32,5]=fixed_new()
+	var w: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u8,2]=fixed_new()
+	// Empty target, including a backward pass at a boundary.
+	row[4]=1
+	row[8]=1
+	if not lb_batch_glyphs(row: row.as_slice(),text: b"",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	if d[3]!=1 or d[4]!=0: return false
+	row[20]=1
+	row[16]=1
+	row[24]=1
+	if lb_batch_glyphs(row: row.as_slice(),text: b"",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	if lb_batch_glyphs(row: row.as_slice(),text: b"a",origin: 1,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	row[20]=0
+	row[4]=0
+	row[17]=16
+	if lb_batch_glyphs(row: row.as_slice(),text: b"a",origin: 0,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	if lb_batch_glyphs(row: row.as_slice(),text: b"a",origin: 1,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	row[17]=0
+	row[4]=2
+	if lb_batch_glyphs(row: row.as_slice(),text: b"a",origin: 1,edit words: w.as_mut_slice(),edit flags: f.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	return true
+
+fn lb_index_edges() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32,258]=fixed_new()
+	var table: FixedArray[u32,264]=fixed_new()
+	var key: FixedArray[u32,2]=fixed_new()
+	var reply: FixedArray[u32,3]=fixed_new()
+	if not lb_directory_grow(n: 143165567,stride: 15,edit reply: reply.as_mut_slice()) or reply[2]!=4294967283: return false
+	if lb_directory_grow(n: 143165568,stride: 15,edit reply: reply.as_mut_slice()): return false
+	if not lb_directory_grow(n: 715827839,stride: 3,edit reply: reply.as_mut_slice()) or reply[2]!=4294967295: return false
+	if lb_directory_grow(n: 715827840,stride: 3,edit reply: reply.as_mut_slice()): return false
+	if not lb_batch_index(key: key.as_slice(),start: 0,create: true,edit table: empty.as_mut_slice(),edit reply: reply.as_mut_slice()) or reply[2]!=261: return false
+	table[1]=1
+	if lb_batch_index(key: key.as_slice(),start: 0,create: false,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	table[1]=0
+	if not lb_batch_index(key: key.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()) or reply[0]!=1: return false
+	// Same bucket, different fields. A corrupt next link is refused.
+	table[259]=1
+	table[258]=2
+	if lb_batch_index(key: key.as_slice(),start: 0,create: false,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	table[258]=0
+	if not lb_batch_index(key: key.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()) or reply[0]!=2 or reply[1]!=1: return false
+	table[1]=1
+	table[258]=2
+	if lb_batch_index(key: key.as_slice(),start: 0,create: false,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	table[258]=0
+	table[1]=2
+	table[259]=0
+	table[262]=1
+	if not lb_batch_index(key: key.as_slice(),start: 0,create: true,edit table: table.as_mut_slice(),edit reply: reply.as_mut_slice()) or reply[0]!=1 or reply[1]!=0: return false
+	return true

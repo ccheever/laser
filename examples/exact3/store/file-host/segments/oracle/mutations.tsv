@@ -1,0 +1,28 @@
+length	length>FH_SEGMENT_MAX	length>=FH_SEGMENT_MAX
+start	start>length	start>=length
+upper	stop>length	stop>=length
+lower	stop<=start	stop<start
+bounded	bounded and	bounded or
+agree	not agree	agree
+named	named!=1	named==1
+extra	found-named>1	found-named>=1
+number	number==0	number==1
+same	not same	same
+pair	FH_FRAME_PAIR: u64=8192	FH_FRAME_PAIR: u64=8191
+scanned	scanned or	scanned and
+need	synced>=need	synced>need
+forced	forced or	forced and
+replace	forced or physical>threshold	forced or physical>=threshold
+open	active or	active and
+cover	synced<physical	synced<=physical
+seed	not seeded	seeded
+round	extra==0	extra!=0
+step	FH_SEGMENT_STEP: u64=1048576	FH_SEGMENT_STEP: u64=1048575
+flush	number!=current	number==current
+slice	slicing and	slicing or
+logical	logical>4096	logical>=4096
+ordinary	and physical>threshold	and physical>=threshold
+record	logical==4096	logical!=4096
+single	forced and count==1	forced and count!=1
+idle	frame>2097152	frame>=2097152
+retain	not retain	retain

@@ -1,0 +1,140 @@
+const CORE_ORDER_MIN: u32=16
+
+// Reattach a contiguous group of entries after a split or a merge.
+// A row's key ignores generation. Internal children point back up.
+fn core_order_adopt(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], id: u64, at, start, end: u32) -> bool:
+	facets no_gc, fuel
+	let leaf=rows.at(at).rendered!=0
+	for i in start..<end:
+		let target=rows.at(at+1+i).target
+		if leaf:
+			if not core_order_put(edit t:, edit store:, edit nodes:, edit links:, key: core_order_slot_key(target), value: id): return false
+		else:
+			let offset=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: target)
+			if offset==CORE_NO_SLOT: return false
+			var h=rows.at(offset)
+			h.target=id
+			rows[offset]=h
+	return true
+
+fn core_order_split_block(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], id: u64, at: u32) -> u64:
+	facets no_gc, fuel
+	var header=rows.at(at)
+	let sibling=t.next
+	t.next+=1
+	let b=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: sibling)
+	if b==CORE_NO_SLOT: return 0
+	var parent=header.target
+	let new_root=parent==0
+	if new_root:
+		parent=t.next
+		t.next+=1
+		t.root=parent
+		header.target=parent
+	let end=header.logical-CORE_ORDER_MIN
+	for i in 0..<end:
+		rows[b+1+i]=rows.at(at+1+CORE_ORDER_MIN+i)
+	header.logical=CORE_ORDER_MIN
+	rows[at]=header
+	rows[b]=CoreOrderEntry(target: parent, logical: end, rendered: header.rendered)
+	if not core_order_adopt(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: sibling, at: b, start: 0, end:): return 0
+	let p=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: parent)
+	if p==CORE_NO_SLOT: return 0
+	let l=core_order_child(rows:, offset: at, id:)
+	let r=core_order_child(rows:, offset: b, id: sibling)
+	if new_root:
+		rows[p]=CoreOrderEntry(target: 0, logical: 2, rendered: 0)
+		rows[p+1]=l
+		rows[p+2]=r
+	else:
+		let i=core_order_find(rows:, offset: p, target: id)
+		rows[p+1+i]=l
+		let done=core_order_entry_insert(edit rows:, at: p, index: i+1, value: r)
+	t.changes+=1
+	return parent
+
+// Slide the boundary in place. Shift the overlapping part in the
+// direction that still leaves its next source intact.
+fn core_order_partition(edit rows: Arena[CoreOrderEntry], a, b, middle: u32) -> unit:
+	facets no_gc, fuel
+	var l=rows.at(a)
+	var r=rows.at(b)
+	let n=l.logical
+	let m=r.logical
+	if middle>n:
+		let take=middle-n
+		for i in 0..<take:
+			rows[a+1+n+i]=rows.at(b+1+i)
+		for j in take..<m:
+			rows[b+1+(j-take)]=rows.at(b+1+j)
+	if middle<n:
+		let extra=n-middle
+		var j=m
+		while j>0:
+			rows[b+j+extra]=rows.at(b+j)
+			j-=1
+		for i in 0..<extra:
+			rows[b+1+i]=rows.at(a+1+middle+i)
+	l.logical=middle
+	r.logical=n+m-middle
+	rows[a]=l
+	rows[b]=r
+
+fn core_order_merge(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], p, index: u32) -> bool:
+	facets no_gc, fuel
+	var pos=index
+	if pos>0: pos-=1
+	let left=rows.at(p+1+pos).target
+	let right=rows.at(p+2+pos).target
+	let a=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: left)
+	let b=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: right)
+	if a==CORE_NO_SLOT or b==CORE_NO_SLOT: return false
+	let n=rows.at(a).logical
+	let total=n+rows.at(b).logical
+	var middle=total
+	if total>CORE_ORDER_FANOUT: middle=total/2
+	let moved=core_order_partition(edit rows:, a:, b:, middle:)
+	if middle>n:
+		if not core_order_adopt(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: left, at: a, start: n, end: middle): return false
+	if middle<n:
+		if not core_order_adopt(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: right, at: b, start: 0, end: n-middle): return false
+	rows[p+1+pos]=core_order_child(rows:, offset: a, id: left)
+	if middle==total:
+		if not core_order_delete(edit t:, edit store:, edit nodes:, edit links:, edit rows:, key: right): return false
+		let gone=core_order_entry_remove(edit rows:, at: p, index: pos+1)
+		t.changes+=1
+	else:
+		rows[p+2+pos]=core_order_child(rows:, offset: b, id: right)
+	return true
+
+fn core_order_rebalance(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], leaf: u64) -> u32:
+	facets no_gc, fuel
+	var id=leaf
+	while id!=0:
+		let at=core_order_block(t:, nodes:, links:, id:)
+		let h=rows.at(at)
+		if h.logical>CORE_ORDER_FANOUT:
+			if t.next>=CORE_ORDER_FLAG or (h.target==0 and t.next==CORE_ORDER_FLAG-1): return CORE_INTEGER_OVERFLOW
+			id=core_order_split_block(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id:, at:)
+			if id==0: return CORE_ALLOCATION_REFUSED
+			continue
+		if h.target==0:
+			if h.logical==1 and h.rendered==0:
+				let child=rows.at(at+1).target
+				let c=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: child)
+				if c==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+				var head=rows.at(c)
+				head.target=0
+				rows[c]=head
+				if not core_order_delete(edit t:, edit store:, edit nodes:, edit links:, edit rows:, key: id): return CORE_ALLOCATION_REFUSED
+				t.root=child
+			break
+		let p=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: h.target)
+		if p==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+		let i=core_order_find(rows:, offset: p, target: id)
+		if h.logical<CORE_ORDER_MIN:
+			if not core_order_merge(edit t:, edit store:, edit nodes:, edit links:, edit rows:, p:, index: i): return CORE_ALLOCATION_REFUSED
+		else:
+			rows[p+1+i]=core_order_child(rows:, offset: at, id:)
+		id=h.target
+	return CORE_OK

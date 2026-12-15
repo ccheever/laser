@@ -8,4 +8,4 @@ game/render-core/tests/baked_warnings.rs,588,test,replayed,3,keys/shader.lsrk ke
 game/render-core/tests/key_refusals.rs,225,test,replayed,3,keys/keyed.lsrk keys/keys.lsrk,Seven original cases with K transaction guards and key checks
 game/render-core/tests/keys.rs,216,test,replayed,3,keys/keys.lsrk keys/keyed.lsrk,All eight original tests ran on the overlay including malformed and stale bundles
 game/render-core/tests/support/selections.rs,291,test,replayed,3,keys/keyed.lsrk,Shared production selection collector executed from the unmodified baked probe
-game/render-core/tests/track_text.rs,169,test,replayed,3,keys/shader.lsrk,Seven original cases ran including three direct shader validation paths. Naga stays in Rust
+game/render-core/tests/track_text.rs,169,test,replayed,3,keys/shader.lsrk keys/tokens.lsrk,Seven original cases. Four invoke K assembly directly. The other three source texts also run through the generated differential. Naga stays in Rust.

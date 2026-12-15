@@ -45,6 +45,7 @@ def run(rung, *cmd, cwd=WORK, seed=None, **details):
     if seed:
         entry.update(seed=seed, mutation_refused=bool(proc.returncode and result and int(result[1])<int(result[2])))
     if not (entry["mutation_refused"] if seed else proc.returncode == 0):
+        (WORK / "failed-command.log").write_text(output)
         print(output[:1600], output[-800:] if len(output) > 1600 else "")
         raise RuntimeError(description)
     return output

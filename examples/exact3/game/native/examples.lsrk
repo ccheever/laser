@@ -1,0 +1,63 @@
+// Example 0 Drift, 1 Wharf, 2 Lantern Field. Indices 0..3 carry the
+// initial seed, viewport and moth count. The inputs are constants of
+// the corresponding fixture crates, not native host configuration.
+@export_abi
+pub fn gn_example(game: u32, drift: u64, width, height: u32, edit plan: Slice[u64]) -> bool:
+	if plan.len<4 or game>2: return false
+	plan[3]=0
+	if game==0:
+		plan[0]=drift
+		plan[1]=544
+		plan[2]=544
+	if game==1:
+		plan[0]=1
+		plan[1]=as_u64(width)
+		plan[2]=as_u64(height)
+	if game==2:
+		plan[0]=0x1a173f13
+		plan[1]=960
+		plan[2]=640
+		plan[3]=200
+	return true
+
+// A binding packs the action ordinal into the low byte, and the key
+// ordinal into the next. Zero terminates the binding list.
+@export_abi
+pub fn gn_wharf_key(i: u32) -> u32:
+	if i>=7: return 0
+	let actions=b"\x01\x01\x02\x02\x03\x03\x03"
+	return ((i+1)<<8)+as_u32(actions[i])
+
+// Operation 0 locate exe, 1 read file, 2 supply bytes, 3 absent,
+// 4 report path failure, 5 report read failure, 6 missing required.
+@export_abi
+pub fn gn_bundle(request: u32, ok, missing, required: bool) -> u32:
+	if request==0:
+		if not ok: return 4
+		return 1
+	if ok: return 2
+	if not missing: return 5
+	if required: return 6
+	return 3
+
+// The renderer decodes the table and lends the exact remainder. Only
+// the lowercase hexadecimal digest of that remainder is accepted.
+@export_abi
+pub fn gn_wharf_pin(manifest, pin: Slice[u8], present: bool) -> u32:
+	if not present: return 1
+	if pin.len!=64: return 2
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if gm_sha256(s: manifest,edit dst: digest.as_mut_slice())!=32: return 2
+	var hex: FixedArray[u8, 64]=fixed_new()
+	if base_hex(s: digest.as_slice(),edit dst: hex.as_mut_slice())!=64: return 2
+	if not pin.eq_at(0,hex.as_slice()): return 2
+	return 0
+
+@export_abi
+pub fn gn_window_flag(arg: Slice[u8]) -> bool:
+	return arg.len==14 and arg.eq_at(0,b"--check-window")
+
+@export_abi
+pub fn gn_example_platform(metal, mac, linux: bool) -> bool:
+	if metal: return mac
+	return linux

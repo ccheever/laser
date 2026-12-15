@@ -1,0 +1,175 @@
+// Preorder schema rows: shape tag, exclusive subtree end (word offset),
+// array length or variant tag, field name start/end, variant payload count.
+// Trusted host declarations, untrusted canonical value bytes.
+const HW_LIMIT: u32=65536
+const HW_BAD: u32=4294967295
+
+fn hw_numbered(names: Slice[u8], start, end: u32) -> bool:
+	for i in start..<end:
+		if names[i]<48 or names[i]>57: return false
+	return true
+
+@export_abi
+pub fn hw_formed(schema: Slice[u32], names: Slice[u8]) -> bool:
+	facets fuel
+	let count=schema.len/6
+	for i in 0..<count:
+		let p=i*6
+		let kind=schema[p]
+		if kind==15:
+			var j=p+6
+			var named=false
+			while j<schema[p+1]:
+				if not hw_numbered(names:, start: schema[j+3], end: schema[j+4]): named=true
+				j=schema[j+1]
+			if not named: return false
+		if kind==17 and schema[p+5]!=0: return false
+	return true
+
+fn hw_quote_len(s: Slice[u8], start, end: u32) -> u64:
+	var n: u64=2
+	for i in start..<end:
+		let c=s[i]
+		if c<32: n+=6
+		else if c==34 or c==92: n+=2
+		else: n+=1
+	return n
+
+fn hw_quote(s: Slice[u8], start, end: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if hw_quote_len(s:, start:, end:)>as_u64(dst.len-pos): return HW_BAD
+	var n=pos
+	dst[n]=34
+	n+=1
+	for i in start..<end:
+		let c=s[i]
+		if c<32:
+			dst[n]=92
+			dst[n+1]=117
+			dst[n+2]=48
+			dst[n+3]=48
+			dst[n+4]=base_hex_digit(n: as_u32(c)>>4, upper: false)
+			dst[n+5]=base_hex_digit(n: as_u32(c)&15, upper: false)
+			n+=6
+		else:
+			if c==34 or c==92:
+				dst[n]=92
+				n+=1
+			dst[n]=c
+			n+=1
+	dst[n]=34
+	return n+1
+
+fn hw_raw(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	if text.len>dst.len-at: return HW_BAD
+	let _=gh_copy(edit b: dst, pos: at, src: text)
+	return at+text.len
+
+fn hw_numeric(kind: u32, bits: u64, width: u32, edit dst: Slice[u8]) -> i64:
+	if kind>=9:
+		var x=f64_from_bits(bits)
+		if kind==9: x=f32_to_f64(f32_from_bits(as_u32(bits)))
+		if not hw_finite(x): return -1
+		return base_display(bits: f64_to_bits(x), single: false, json: false, edit dst:)
+	var value=bits
+	if kind>=5 and width<8:
+		let shift=width*8
+		if (bits>>(shift-1))!=0: value=bits|(HW_MAX<<shift)
+	return base_digits(bits: value, is_signed: kind>=5, edit dst:)
+
+// The explicit stack holds (container, next child, remaining, emitted).
+// A child completion returns to the enclosing container exactly once.
+@export_abi
+pub fn hw_plain(schema: Slice[u32], names, data: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	var p: u32=0
+	var depth: u32=0
+	var descend=true
+	while true:
+		if n>HW_LIMIT or n>dst.len: return HW_BAD
+		if not descend:
+			if depth==0:
+				if at!=data.len: return HW_BAD
+				return n
+			let frame=depth-4
+			let parent=stack[frame]
+			let record_kind=schema[parent]==15
+			if n==dst.len: return HW_BAD
+			if stack[frame+2]==0:
+				dst[n]=93
+				if record_kind: dst[n]=125
+				n+=1
+				depth=frame
+				continue
+			if stack[frame+3]!=0:
+				dst[n]=44
+				n+=1
+			stack[frame+3]=1
+			p=stack[frame+1]
+			if record_kind:
+				n=hw_quote(s: names, start: schema[p+3], end: schema[p+4], edit dst:, pos: n)
+				if n>=dst.len: return HW_BAD
+				dst[n]=58
+				n+=1
+				stack[frame+1]=schema[p+1]
+			stack[frame+2]-=1
+			descend=true
+			continue
+		descend=false
+		let tag=schema[p]
+		if tag==0 or tag==14:
+			if at==data.len or data[at]>1: return HW_BAD
+			let yes=data[at]==1
+			at+=1
+			if tag==14:
+				if yes:
+					p+=6
+					descend=true
+				else: n=hw_raw(edit dst:, at: n, text: b"null")
+			else if yes: n=hw_raw(edit dst:, at: n, text: b"true")
+			else: n=hw_raw(edit dst:, at: n, text: b"false")
+			continue
+		if tag<=10:
+			var width: u32=1
+			if tag==2 or tag==6: width=2
+			if tag==3 or tag==7 or tag==9: width=4
+			if tag==4 or tag==8 or tag==10: width=8
+			if width>data.len-at: return HW_BAD
+			var bits: u64=0
+			for i in 0..<width:
+				bits=bits|(as_u64(data[at+i])<<as_u64(8*i))
+			at+=width
+			let written=hw_numeric(kind: tag, bits:, width:, edit dst: dst.tail_mut(n))
+			if written<0: return HW_BAD
+			n+=as_u32(written)
+			continue
+		var count=schema[p+2]
+		if tag==11 or tag==12 or tag==16:
+			if data.len-at<4: return HW_BAD
+			count=data.read_u32_le(at)
+			at+=4
+		if tag==11:
+			if count>data.len-at: return HW_BAD
+			let tail=data.tail(at)
+			if not gh_utf8(tail.take(count)): return HW_BAD
+			n=hw_quote(s: data, start: at, end: at+count, edit dst:, pos: n)
+			at+=count
+			continue
+		if tag==16:
+			var v=p+6
+			let end=schema[p+1]
+			while v<end and schema[v+2]!=count: v+=6
+			if v==end or schema[v+5]!=0: return HW_BAD
+			n=hw_quote(s: names, start: schema[v+3], end: schema[v+4], edit dst:, pos: n)
+			continue
+		if stack.len-depth<4 or n==dst.len: return HW_BAD
+		dst[n]=91
+		if tag==15: dst[n]=123
+		n+=1
+		stack[depth]=p
+		stack[depth+1]=p+6
+		stack[depth+2]=count
+		stack[depth+3]=0
+		depth+=4
+	return HW_BAD

@@ -16,7 +16,7 @@ if mode in [['mutate'],['seeds']]:
 source=assemble(root,work)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
-report={'scope':'payload format, target, and directory checks on Unix','host':platform.platform(),
+report={'scope':'joined Unix payload and storage overlays, payload differential','host':platform.platform(),
         'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],
         'compiler_sha256':sha(Path(shutil.which(laser)).read_bytes()),
         'source_sha256':sha(source.encode()),'rungs':rungs,
@@ -103,11 +103,11 @@ def integration(which):
     entries=[json.loads(line) for line in r.stdout.splitlines()]
     rungs['3']['commands'].extend(entries)
     for item in entries:
-        print(item['command'],item['passed'],'passed',item['failed'],'failed',item['calls'],'K calls',flush=True)
+        print(item['command'],item['passed'],'passed',item['failed'],'failed',item['calls'],'payload calls',item['storage_calls'],'storage calls',flush=True)
     if r.returncode or not entries:
         rungs['3']['status']='failed'
         raise RuntimeError('integration failed, see '+str(work))
-    rungs['3']['status']='payload overlay only'
+    rungs['3']['status']='partial payload and storage overlays'
 
 def check():
     global checks,count
@@ -139,9 +139,12 @@ def check():
     report['rust']=os.environ['EXACT3_PIN']
     from scope import scope
     report['inventory']=scope(root,tree)
+    if mode==['full'] and (root/'storage/evidence.json').exists():
+        group=(root/'storage/evidence.json').read_bytes()
+        report['storage']={'file':'storage/evidence.json','sha256':sha(group),'passed':json.loads(group)['passed']}
     report['rustc']=run(2,'rustc','--version').strip()
     fixtures(tree,work)
-    for f in ['Cargo.lock','main.rs','directories.rs','wasm.js']:
+    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
     shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
@@ -170,6 +173,11 @@ def check():
     rungs['2']['native_adapter']=len(answers.splitlines())+len(directories.splitlines())
     rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
     print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
+    generated=[json.loads(line) for line in run(2,exe,'generated').splitlines()]
+    assert [v['kind'] for v in generated]==[0,1,2,3,5,6,7,8,9]
+    assert all(v['ok']+v['refused']>=1_000_000 for v in generated)
+    rungs['2']['generated']=generated
+    print(sum(v['ok']+v['refused'] for v in generated),'generated payload comparisons',flush=True)
     if mode==['host']: return
     (work/'vectors.jsonl').write_bytes(answers)
     rows=[json.loads(x) for x in answers.splitlines()]

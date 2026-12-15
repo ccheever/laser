@@ -18,13 +18,35 @@ def session(src):
         let b=self.adapter.backend;
         AdapterIdentity{backend:k::wg_backend(b==B::Vulkan,b==B::Metal,b==B::Dx12,b==B::BrowserWebGpu).unwrap() as _,vendor:self.adapter.vendor,device:self.adapter.device}''')
     s=replace(s,'if !self.lost {\n            self.lost = true;\n            self.simulated = true;', 'if k::wg_loss(&mut self.state,false).unwrap(){')
-    s=replace(s,'if !self.lost || !self.simulated {','if self.state[2]!=1 {')
-    s=replace(s,'if !self.lost {','if self.state[2]==0 {')
+    s=replace(s,'if !self.lost || !self.simulated {','if k::wg_recover(self.state[2] as _,self.generation(),false,false,false,0).unwrap()==6 {')
+    s=replace(s,'if !self.lost {','if k::wg_recover(self.state[2] as _,self.generation(),true,cfg!(target_arch="wasm32"),false,0).unwrap()==7 {')
     for physical in ['true','false']:
         a=s.index('let generation = self\n            .generation()')
         b=s.index(';\n',a)+1
         s=s[:a]+f'''let generation=k::wg_generation(self.generation(),self.state[2] as _,{physical}).unwrap();
         if generation==0 {{return Err("generation exhausted; fix: create a session".into());}}'''+s[b:]
+    a=s.index('        #[cfg(debug_assertions)]\n        if std::mem::take(&mut self.fail_recovery)')
+    b=s.index('        next.surfaces = ',a)
+    s=s[:a]+'''        #[cfg(debug_assertions)]
+        let forced=std::mem::take(&mut self.fail_recovery);
+        #[cfg(not(debug_assertions))]
+        let forced=false;
+        let step=|done|k::wg_recover(self.state[2] as u32,self.generation(),true,cfg!(target_arch="wasm32"),forced,done).unwrap();
+        let request=step(1);
+        match request {
+            9=>return Err("forced recovery failure; fix: retry recovery on this session".into()),
+            #[cfg(target_arch="wasm32")]
+            4=>for (target,size) in self.surfaces.values(){next.configure(target,*size).await?;},
+            #[cfg(not(target_arch="wasm32"))]
+            3=>self.hand_windows(&mut next)?,
+            _=>unreachable!()
+        }
+        assert_eq!(k::wg_recover(self.state[2] as u32,self.generation(),true,cfg!(target_arch="wasm32"),false,2).unwrap(),5);
+'''+s[b:]
+    a=s.index('        if cfg!(target_arch = "wasm32")',s.index('    fn submit('))
+    b=s.index('            self.current = submission;',a)
+    s=s[:a]+'''        if k::wg_pre_poll(cfg!(target_arch="wasm32"),self.loss_signal.load(std::sync::atomic::Ordering::Relaxed)).unwrap(){
+'''+s[b:]
     s=replace(s,'next.table.generation = generation;', '''next.table.generation=generation;
         k::wg_open(&mut next.state,generation,next.table.capabilities.0).unwrap();''')
     s=replace(s,'self.lost = false;\n        self.simulated = false;', '''let current=self.state[3];
@@ -87,12 +109,12 @@ def session(src):
         self.errors.clear();
         self.uploads=UploadBelt::new();
         loop {
-            if self.state[6]!=0 {
-                self.staged.take().unwrap();
-                k::wg_stage(&mut self.state,false).unwrap();
-            }else if k::wg_next(&mut self.state,&self.ids,false).unwrap()!=u32::MAX {
-                self.waiting.pop_front().unwrap();
-            }else{break;}
+            match k::wg_cancel(&mut self.state,&self.ids).unwrap(){
+                0=>break,
+                1=>{self.staged.take().unwrap();}
+                2=>{self.waiting.pop_front().unwrap();}
+                _=>unreachable!()
+            }
             self.reply(ReplyBody::Refused(Refusal{command_index:0,reason:"device lost before commit; fix: recover and resubmit".into()}));
         }''')
     s=replace(s,'self.current','SubmissionId(self.state[3])')

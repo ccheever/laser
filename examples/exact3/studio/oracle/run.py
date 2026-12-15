@@ -74,12 +74,18 @@ def isolated(trace=None):
     options={'HOME':str(tmp)}
     if trace: options['STUDIO_TRACE']=str(trace)
     if not env.get('CHROME'):
-        chrome=shutil.which('chromium') or shutil.which('google-chrome')
+        chrome=shutil.which('chrome-headless-shell') or shutil.which('chromium') or shutil.which('google-chrome')
+        cache=Path.home()/('Library/Caches' if sys.platform=='darwin' else '.cache')/'ms-playwright'
+        if not chrome:
+            shells=sorted(cache.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+            if shells: chrome=str(shells[-1])
         if not chrome and sys.platform=='darwin':
             candidate=Path.home().anchor
             browser=Path(candidate)/'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
             if browser.is_file(): chrome=str(browser)
         if chrome: options['CHROME']=chrome
+    chrome=options.get('CHROME') or env.get('CHROME')
+    if chrome: report['browser']=Path(chrome).name
     return options
 
 def snapshot(name,contents):
@@ -122,18 +128,18 @@ def build():
     section.update(approved=n,residual=proof['lean_total_sites']-n)
     run(laser,'build',source,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libport.a')
 
-def wasm(path):
+def wasm(path,name='suite'):
     version=run('clang','-dumpversion').strip().split('.')[0]
     host=re.search(r'(?m)^host: (.+)$',run('rustc','-vV'))[1]
     bin_dir=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib'/host/'bin'
     linker=shutil.which('wasm-ld') or bin_dir/'rust-lld'
     for bin_name in ['wasm-ld','wasm-ld-'+version]:
-        (tmp/bin_name).symlink_to(linker)
-    wasm=work/'studio.wasm'
+        if not (tmp/bin_name).is_symlink(): (tmp/bin_name).symlink_to(linker)
+    wasm=work/('studio.wasm' if name=='suite' else 'archive.wasm')
     run(laser,'build',path,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o',wasm,extra={'PATH':str(tmp)+os.pathsep+env['PATH']})
     section['cycle_steps']=int(run('node','oracle/cycle.js',wasm).split()[0])
     section['passed']=int(run('node','oracle/wasm.js',wasm).strip().split()[-1])
-    assert section['passed']==report['rung2']['suite']['passed']
+    assert section['passed']==report['rung2'][name]['passed']
 
 def adapter(record):
     ref=(Path(env['RUST_TREE'])/'studio/src/lib.rs').read_text()
@@ -148,6 +154,7 @@ def adapter(record):
     install(Path('oracle/adapter/build.rs').read_text(),crate/'build.rs')
 
 def clients(trace=None):
+    scope()
     compiled('build','-p','exact-studio','--example','vectors','--example','cases')
     return [run(target/'debug/examples'/name,extra=isolated(trace if name=='cases' else None)) for name in ('vectors','cases')]
 
@@ -159,7 +166,7 @@ def observe():
     install(text.replace(registered,'mod capture;'),lib)
     install(Path('oracle/capture.rs').read_text(),crate/'src/capture.rs')
 
-def rust_tests(trace,stock=False):
+def scope():
     # Only change test scratch roots. The Rust source, expectations and
     # assertions in the test targets are unchanged.
     observe()
@@ -174,6 +181,8 @@ def rust_tests(trace,stock=False):
             manifest=manifest.replace('[package]','[package]\nautobins = false')
             manifest+='\n[[bin]]\nname = "exact-studio-server"\npath = "src/scoped.rs"\n'
         install(manifest,root/'Cargo.toml')
+
+def rust_tests(trace,stock=False):
     pkgs=['-p','exact-studio']
     if not stock: pkgs+=['-p','exact-studio-server']
     output=compiled('test',*pkgs,'--tests','--no-run','--message-format=json')
@@ -188,11 +197,17 @@ def rust_tests(trace,stock=False):
     assert set(binaries)==({'exact_studio'} if stock else {'exact_studio','exact-studio-server','canvas'}),binaries
     public=work/('stock.tsv' if stock else 'port.tsv')
     public.unlink(missing_ok=True)
+    # The session's Unix listener temporarily appends PID and nanoseconds
+    # to exact-sock-<16 hex>. Keep this below Darwin's 104-byte limit.
+    short=target/'st'
+    short.mkdir(exist_ok=True)
+    parent=short if len(os.fsencode(short))<=54 else Path('.')
     failures=[]
     for name,exe in sorted(binaries.items()):
         log=trace.with_name(name+'.log')
         try:
-            result=run(exe,'--test-threads=1',extra=dict(isolated(log),STUDIO_PUBLIC=str(public)))
+            result=run(exe,'--test-threads=1',cwd=short,
+                       extra=dict(isolated(log),STUDIO_PUBLIC=str(public),TMPDIR=str(parent)))
             (work/(name+'.out')).write_text(result)
             passed=re.findall(r'test (\S+) \.\.\. ok',result)
             assert len(passed)>0 and f'ok. {len(passed)} passed; 0 failed' in result
@@ -211,6 +226,9 @@ def rust_tests(trace,stock=False):
     # scheduled results still go through the unchanged race assertions.
     stable=[line for line in rows if not line.split('\t')[1].startswith(('Read','Tick'))]
     section['synchronous_operations']=len(stable)
+    section['synchronous_sha256']=hashlib.sha256(('\n'.join(stable)+'\n').encode()).hexdigest()
+    recorded=Path('oracle/board-cases.tsv').read_text().splitlines()
+    assert stable==[line for line in recorded if not line.split('\t')[1].startswith(('Read','Tick'))], 'board vector drift'
     return stable
 
 def check_bypasses(expected):
@@ -250,6 +268,16 @@ def bench():
     (work/'bench.csv').write_text(rows)
     print(rows)
 
+def check_canvas_seeds():
+    predicates=Path('oracle/canvas.lsrk').read_text()
+    cases=Path('oracle/observations.lsrk').read_text()
+    for row in Path('oracle/canvas-seeds.tsv').read_text().splitlines():
+        old,new=row.split('\t')
+        assert predicates.count(old)==1
+        bad=replay_file(tmp,raw,predicates.replace(old,new)+cases)
+        assert bad>0,old
+        section.setdefault('canvas_rejected',[]).append([old,new,bad])
+
 def main():
     global section
     report['rustc']=run('rustc','--version').strip()
@@ -269,7 +297,12 @@ def main():
     snapshot('observations.lsrk',cv)
     section['canvas_cases']=len(names)
     section=report['reference']={}
-    stable=rust_tests(tmp/'stock.log',True)
+    try:
+        stable=rust_tests(tmp/'stock.log',True)
+    except RuntimeError as failure:
+        section['failure']=str(failure)
+        print(failure,flush=True)
+        stable=None
     section=report['rung2']
     adapter(True)
     trace=tmp/'oracle.log'
@@ -282,14 +315,25 @@ def main():
     generate()
     check_bypasses(expected[1])
     test=suite('suite',tests())
+    archive=suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
     section=report['wasm32']={}
     wasm(test)
+    section=report['wasm32_archive']={}
+    wasm(archive,'archive')
     section=report['rung3']={}
     live=tmp/'live.log'
-    assert rust_tests(live)==stable, 'public synchronous transcript mismatch'
-    harvested,n=pack(live,'integrated')
-    section['distinct_abi_steps']=n
-    suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
+    try:
+        observed=rust_tests(live)
+        if stable is not None:
+            assert observed==stable, 'public synchronous transcript mismatch'
+            section['compared']=len(stable)
+    except RuntimeError as failure:
+        section['failure']=str(failure)
+        print(failure,flush=True)
+    if live.exists():
+        harvested,n=pack(live,'integrated')
+        section['distinct_abi_steps']=n
+        suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
     section=report['rung2']
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         old,new=row.split('\t')
@@ -298,8 +342,15 @@ def main():
         assert bad>0,old
         section.setdefault('rejected',[]).append([old,new,bad])
 
+    check_canvas_seeds()
+    errors=[report[k]['failure'] for k in ('reference','rung3') if 'failure' in report[k]]
+    if errors:
+        section=report['integration']={}
+        raise RuntimeError('\n'.join(errors))
+    assert report['rung3']['live']['passed']>0
+
 if mode==['replay']:
-    sys.exit(int(replay_file(tmp,raw,tests(False))!=0))
+    sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))
 if mode not in ([],['capture'],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|bench]')
 try:
     main()

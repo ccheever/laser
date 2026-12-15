@@ -50,11 +50,11 @@ fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWrit
 		if not ce_put(edit dst:, edit w:, s: b"\x60 initialized with "): return false
 		if err[3]!=0: return ce_put(edit dst:, edit w:, s: b"a number that is not finite")
 		return ce_put(edit dst:, edit w:, s: b"a value of the wrong type")
-	if code==21:
+	if code==21 or code==25:
 		if not ce_put(edit dst:, edit w:, s: b"source argument "): return false
 		if not ce_uint(edit dst:, edit w:, value: as_u64(err[3])+1, width: 1): return false
 		if not ce_put(edit dst:, edit w:, s: b" contains a non-finite number"): return false
-		if err[1]==CE_BAD: return true
+		if code==25: return true
 	if code==24 and not ce_put(edit dst:, edit w:, s: text): return false
 	if code==15 and not ce_put(edit dst:, edit w:, s: b"range requires a finite, nonnegative whole count"): return false
 	if code==16 and not ce_put(edit dst:, edit w:, s: b"the path parameter is empty or a dot segment"): return false
@@ -62,12 +62,25 @@ fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWrit
 	if code!=15 and code!=16 and code!=19 and code!=21 and code!=24:
 		return ce_debug_trap(edit dst:, edit w:, code:, pc: err[1], op: err[2], detail: err[3])
 	if not ce_put(edit dst:, edit w:, s: b" at byte "): return false
-	return ce_uint(edit dst:, edit w:, value: as_u64(err[1]), width: 1)
+	var pc=as_u64(err[1])
+	if code==21: pc=pc|(as_u64(err[2])<<32)
+	return ce_uint(edit dst:, edit w:, value: pc, width: 1)
 
 const CE_QUESTIONS: Slice[u8]=b"\x00gate\x00argument \x00each subject\x00each key\x00query identity\x00next cursor\x00"
 
 const CE_QDEBUG: Slice[u8]=b"\x00Gate\x00Argument\x00List\x00Key\x00PageKey\x00Continuation\x00"
 const CE_RDEBUG: Slice[u8]=b"\x00Derive(DerivesId(\x00Binding(BindingsId(\x00Resource(\x00Region(\x00"
+
+// Each half-open range starts with an even transition index.
+fn ce_debug_escape(c: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=CE_DEBUG_RANGES.len/4
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if CE_DEBUG_RANGES.read_u32_le(i*4)<=c: lo=i+1
+		else: hi=i
+	return (lo&1)!=0
 
 fn ce_debug_string(s: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	facets fuel
@@ -85,9 +98,11 @@ fn ce_debug_string(s: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 			if c==13: b=114
 			if not ce_byte(edit dst:, edit w:, b: b): return false
 		else:
-			if c<32 or (c>=127 and c<=160) or c==173:
+			if ce_debug_escape(c):
 				if not ce_put(edit dst:, edit w:, s: b"\x5cu{"): return false
-				if c>=16 and not ce_byte(edit dst:, edit w:, b: ce_hex(c>>4)): return false
+				for j in 0..<5:
+					let digit=c>>(20-j*4)
+					if digit!=0 and not ce_byte(edit dst:, edit w:, b: ce_hex(digit&15)): return false
 				if not ce_byte(edit dst:, edit w:, b: ce_hex(c&15)): return false
 				if not ce_byte(edit dst:, edit w:, b: 125): return false
 			else:
@@ -102,13 +117,13 @@ fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: Ce
 		if not ce_put(edit dst:, edit w:, s: b"Constraint("): return false
 		if not ce_debug_string(s: text, edit dst:, edit w:): return false
 		return ce_byte(edit dst:, edit w:, b: 41)
-	if code==21:
+	if code==21 or code==25:
 		if not ce_put(edit dst:, edit w:, s: b"NonFiniteSourceArgument { pc: "): return false
-		if e[1]==CE_BAD:
+		if code==25:
 			if not ce_put(edit dst:, edit w:, s: b"None"): return false
 		else:
 			if not ce_put(edit dst:, edit w:, s: b"Some("): return false
-			if not ce_uint(edit dst:, edit w:, value: as_u64(e[1]), width: 1): return false
+			if not ce_uint(edit dst:, edit w:, value: as_u64(e[1])|(as_u64(e[2])<<32), width: 1): return false
 			if not ce_byte(edit dst:, edit w:, b: 41): return false
 		if not ce_put(edit dst:, edit w:, s: b", argument: "): return false
 		if not ce_uint(edit dst:, edit w:, value: as_u64(e[3]), width: 1): return false
@@ -175,7 +190,7 @@ fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit 
 // [reader 1..4 or question 5..10, id, borrowed name offset, byte count].
 pub fn ce_chain(e: Slice[u32], names, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>24 or not ce_valid(text): return CE_BAD
+	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>25 or not ce_valid(text): return CE_BAD
 	var w=ce_writer(4294967295)
 	var i: u32=4
 	while i<e.len:

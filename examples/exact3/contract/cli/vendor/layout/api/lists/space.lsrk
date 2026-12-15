@@ -161,7 +161,7 @@ fn la_constraint_space_hash(value: LaConstraintSpace) -> u64:
 
 // Distinct ID domains use the same two indexes. Slots are recyclable,
 // IDs never are. Words 3..66 index IDs, 67..130 index values and
-// 131..194 cache recent probes. Keys compare every payload word.
+// 131..162 cache recent probes. Keys compare every payload word.
 const LA_LISTS_NONE: u32=0xffffffff
 const LA_INTERN_BASE: u32=195
 
@@ -181,13 +181,57 @@ fn la_intern_equal(a: Slice[u64], p: u32, hash: u64, data: Slice[u64]) -> bool:
 		if a[p+6+i]!=data[i]: return false
 	return true
 
+// Keep the initial pair of 64-bucket directories in the loan header.
+// 131..162 cache recent probes. 193 counts live entries. 194 locates
+// [capacity, ID heads..., value heads...] after the first growth.
+fn la_intern_capacity(a: Slice[u64]) -> u32:
+	if a[194]==0: return 64
+	return as_u32(a[as_u32(a[194])])
+
+fn la_intern_head(a: Slice[u64], key: u64, values: bool) -> u32:
+	let cap=la_intern_capacity(a:)
+	var base: u32=3
+	if a[194]!=0: base=as_u32(a[194])+1
+	if values: base=base+cap
+	return base+(as_u32(la_lists_finish(key))&(cap-1))
+
+fn la_intern_reserve(edit a: Slice[u64]) -> bool:
+	facets fuel
+	let cap=la_intern_capacity(a:)
+	if a[193]<as_u64(cap)*2: return true
+	let old=as_u32(a[194])
+	var source: u32=3
+	if old!=0: source=old+1
+	let t=la_lists_alloc(edit a:, base: LA_INTERN_BASE, words: 1+4*cap)
+	if t==0: return false
+	a[t]=as_u64(2*cap)
+	a[194]=as_u64(t)
+	let n=4*cap
+	for j in 0..<n: a[t+1+j]=0
+	for i in 0..<cap:
+		var p=as_u32(a[source+i])
+		a[source+i]=0
+		a[source+cap+i]=0
+		while p!=0:
+			let next=as_u32(a[p+3])
+			let ids=la_intern_head(a:, key: a[p], values: false)
+			let vals=la_intern_head(a:, key: a[p+2], values: true)
+			a[p+3]=a[ids]
+			a[p+4]=a[vals]
+			a[ids]=as_u64(p)
+			a[vals]=as_u64(p)
+			p=next
+	if old!=0:
+		let _=la_lists_free(edit a:, slot: old)
+	return true
+
 fn la_intern_find(a: Slice[u64], hash: u64, data: Slice[u64]) -> u32:
 	facets fuel
 	if a.len<LA_INTERN_BASE: return 0
-	let slot=as_u32(hash)&63
+	let slot=as_u32(hash)&31
 	let hot=as_u32(a[131+slot])
 	if la_intern_equal(a:, p: hot, hash:, data:): return hot
-	var p=as_u32(a[67+slot])
+	var p=as_u32(a[la_intern_head(a:, key: hash, values: true)])
 	while p!=0:
 		if la_intern_equal(a:, p:, hash:, data:): return p
 		p=as_u32(a[p+4])
@@ -196,7 +240,7 @@ fn la_intern_find(a: Slice[u64], hash: u64, data: Slice[u64]) -> u32:
 fn la_intern_id(a: Slice[u64], id: u32) -> u32:
 	facets fuel
 	if a.len<LA_INTERN_BASE: return 0
-	var p=as_u32(a[3+(id&63)])
+	var p=as_u32(a[la_intern_head(a:, key: as_u64(id), values: false)])
 	while p!=0:
 		if a[p]==as_u64(id): return p
 		p=as_u32(a[p+3])
@@ -221,7 +265,7 @@ fn la_intern_offer(edit a: Slice[u64], data: Slice[u64], hash, limit: u64) -> La
 	facets fuel
 	let status=la_intern_preflight(capacity: a.len, length: data.len)
 	if status!=0: return la_lists_refuse(status)
-	let hot=as_u32(hash)&63
+	let hot=as_u32(hash)&31
 	let found=la_intern_find(a:, hash:, data:)
 	if found!=0:
 		if not la_intern_hold(edit a:, p: found, limit:): return la_lists_refuse(3)
@@ -231,16 +275,21 @@ fn la_intern_offer(edit a: Slice[u64], data: Slice[u64], hash, limit: u64) -> La
 	let p=la_lists_alloc(edit a:, base: la_space_interner_default().base, words: 6+data.len)
 	if p==0: return la_lists_refuse(1)
 	let id=as_u32(a[2])
-	let key=3+(id&63)
+	if not la_intern_reserve(edit a:):
+		let _=la_lists_free(edit a:, slot: p)
+		return la_lists_refuse(1)
+	let key=la_intern_head(a:, key: a[2], values: false)
+	let values=la_intern_head(a:, key: hash, values: true)
+	a[193]=a[193]+1
 	a[p]=a[2]
 	a[p+1]=1
 	a[p+2]=hash
 	a[p+3]=a[key]
-	a[p+4]=a[67+hot]
+	a[p+4]=a[values]
 	a[p+5]=as_u64(data.len)
 	for i in 0..<data.len: a[p+6+i]=data[i]
 	a[key]=as_u64(p)
-	a[67+hot]=as_u64(p)
+	a[values]=as_u64(p)
 	a[131+hot]=as_u64(p)
 	a[2]=a[2]+1
 	return LaListsOffer(id:, status: 0)
@@ -259,11 +308,18 @@ fn la_intern_release(edit a: Slice[u64], id: u32) -> u32:
 	if p==0: return 0
 	a[p+1]=a[p+1]-1
 	if a[p+1]!=0: return 1
-	let hot=as_u32(a[p+2])&63
-	let _=la_intern_unlink(edit a:, head: 3+(id&63), p:, field: 3)
-	let _=la_intern_unlink(edit a:, head: 67+hot, p:, field: 4)
+	let hot=as_u32(a[p+2])&31
+	let ids=la_intern_head(a:, key: a[p], values: false)
+	let values=la_intern_head(a:, key: a[p+2], values: true)
+	let _=la_intern_unlink(edit a:, head: ids, p:, field: 3)
+	let _=la_intern_unlink(edit a:, head: values, p:, field: 4)
 	if a[131+hot]==as_u64(p): a[131+hot]=0
 	let _=la_lists_free(edit a:, slot: p)
+	a[193]=a[193]-1
+	if a[193]==0 and a[194]!=0:
+		let old=as_u32(a[194])
+		a[194]=0
+		let _=la_lists_free(edit a:, slot: old)
 	return 2
 
 fn la_space_interner_lookup_hashed(a: Slice[u64], value: LaConstraintSpace, hash: u64) -> LaOptionalId:
