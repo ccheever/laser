@@ -9,7 +9,7 @@ cd "$LANE_ROOT/rust"
 cargo build --offline --locked --release -p exact-core
 compiler=$(rustup which rustc)
 cd "$out"
-cat "$src"/{types,lead/window2d,lead/window2d_tests}.lsrk > core.lsrk
+cat "$src"/{types,lead/types_tests,lead/window2d,lead/window2d_tests}.lsrk > core.lsrk
 "$LASER" test core.lsrk --target=native64 --json
 for target in native64 wasm32; do
     "$LASER" verify core.lsrk --target="$target" --lean --json > "$target.json"

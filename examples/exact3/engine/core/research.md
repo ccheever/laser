@@ -22,3 +22,13 @@ order after a warmup. Keep raw paired samples and a repeat of Rust as a
 noise control. Report the median paired change and sample quartiles.
 Record peak and residual requested heap bytes in a separate run. This
 is a baseline on a shared machine, with no production parity decision.
+
+## Shared representation
+
+The pinned K syntax only admits fieldless sums. A private tag and
+associated record keep the solver key, optional sequences and fault
+classes. Success uses 0. Faults 1 through 34 round trip in K, including
+the 14 solver failures. The 64-bit slot key includes the generation.
+Native and Wasm verification approved 19/19 sites in the range and shared
+tests. Declaration-only coverage is partial. None of these definitions
+implements a solver, a journal or an issuing authority.
