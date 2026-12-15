@@ -1,7 +1,14 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "failures": [],
+  "failures": [
+    "stock routes",
+    "stock viewport",
+    "capture",
+    "exact-web-routes-check",
+    "exact-static-web",
+    "stock routes, stock viewport, capture, exact-web-routes-check, exact-static-web"
+  ],
   "rung1": {
     "commands": [
       "$LASER verify $TMPDIR/viewport.lsrk --lean --target=native64 --json",
@@ -9,13 +16,15 @@
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libviewport.a",
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --target=wasm32 -o $TMPDIR/viewport.wasm"
     ],
+    "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+    "base": "006",
     "native64": {
-      "approved": 425,
-      "residual": 124
+      "approved": 697,
+      "residual": 210
     },
     "wasm32": {
-      "approved": 425,
-      "residual": 124
+      "approved": 697,
+      "residual": 210
     }
   },
   "rung2": {
@@ -23,21 +32,626 @@
       "rustc --version",
       "rustc --edition=2021 -O oracle/fields.rs -o $TMPDIR/fields",
       "$TMPDIR/fields",
+      "rustc --edition=2021 $TMPDIR/extra.rs -o $TMPDIR/extra",
+      "$TMPDIR/extra",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
+      "node oracle/wasm.mjs $TMPDIR/viewport.wasm",
+      "rustc --edition=2021 -O $TMPDIR/generated.rs -L $TMPDIR -lstatic=viewport -o $TMPDIR/generated",
+      "$TMPDIR/generated",
+      "rustc --edition=2021 $TMPDIR/bypass.rs -L $TMPDIR -lstatic=viewport -o $TMPDIR/bypass",
+      "$TMPDIR/bypass",
+      "$TMPDIR/bypass 0",
+      "$TMPDIR/bypass 1",
+      "$TMPDIR/bypass 2",
+      "$TMPDIR/bypass 3",
+      "$TMPDIR/bypass 4",
+      "$TMPDIR/bypass 5",
+      "$TMPDIR/bypass 6",
+      "$TMPDIR/bypass 7",
+      "$TMPDIR/bypass 8",
+      "$TMPDIR/bypass 9",
+      "$TMPDIR/bypass 10",
+      "$TMPDIR/bypass 11",
+      "$TMPDIR/bypass 12",
+      "$TMPDIR/bypass 13",
+      "$TMPDIR/bypass 14",
+      "$TMPDIR/bypass 15",
+      "$TMPDIR/bypass 16",
+      "$TMPDIR/bypass 17",
+      "$TMPDIR/bypass 18",
+      "$TMPDIR/bypass 19",
+      "$TMPDIR/bypass 20",
+      "$TMPDIR/bypass 21"
     ],
-    "vectors": 224,
+    "dependencies": {
+      "analysis": {
+        "sha256": "f140b0b2340c4aa239f995dfa169fbbea4d2b8b1bb86e8cfff6d06325a14a7fb",
+        "command": "$LASER build $TMPDIR/analysis.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libanalysis.a",
+        "provenance": "// provenance: 849/1513 CheckIr sites approved by Lean, lsri_hash=45865055051a0a215d12e0b922042e6dc753a93ba60b7db2f4b1cd80a29cfbf1"
+      },
+      "eval": {
+        "sha256": "90b258fd6d47b5d33e88c715634d5bd61def6c03dee271a13df4b6694a15f62e",
+        "command": "$LASER build $TMPDIR/eval.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libeval.a",
+        "provenance": "// provenance: 2442/3999 CheckIr sites approved by Lean, lsri_hash=2a5b3cc22a407f7803251c417289221b17f568dbc59701c0f6c9c53e5a2bde4f"
+      },
+      "window": {
+        "sha256": "9b2da0fbb5367f192e30d4ea21c2c08117523e7327d434f2b22f3f6829e4fb33",
+        "command": "$LASER build $TMPDIR/window.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwindow.a",
+        "provenance": "// provenance: 2/2 CheckIr sites approved by Lean, lsri_hash=52cae139156dbfc9031604a761dc488e9d7ff2304f1ad58901f89a411ebcdb51"
+      }
+    },
+    "vectors": 1029,
+    "refusals": 101,
     "names": 166,
-    "passed": 225,
+    "passed": 1037,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "refused": [
-      "vertical field tag"
-    ]
+    "wasm": {
+      "calls": 1029,
+      "names": 166,
+      "bytes": 271685,
+      "private": 0
+    },
+    "generated": {
+      "seed": 1879,
+      "cases_each": 1000000,
+      "operations": [
+        "field",
+        "compute",
+        "region call",
+        "pointer style",
+        "valid",
+        "dom"
+      ],
+      "refused": 1491985
+    },
+    "bypass": {
+      "checked": 22,
+      "early_success_refused": 22
+    },
+    "stock": {
+      "publisher": "cargo build --offline --locked -p exact-static-web --example vp_control --message-format=json",
+      "routes": {
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21,
+        "failed_tests": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "routes_publication_awaits_named_lowering",
+          "tabs::routes_tabs_script_cost"
+        ],
+        "output": "oracle/failures/stock-routes.txt",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+        "exit": 101
+      },
+      "viewport": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failed_tests": [
+          "viewport_bytes_and_seeded_growth"
+        ],
+        "output": "oracle/failures/stock-viewport.txt",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport viewport_bytes_and_seeded_growth",
+        "exit": 101
+      }
+    },
+    "capture": {
+      "passed": 28,
+      "failed": 1,
+      "ignored": 1,
+      "failed_tests": [
+        "viewport_bytes_and_seeded_growth"
+      ],
+      "output": "oracle/failures/capture.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test viewport --test viewport_copies -- viewport_",
+      "exit": 101,
+      "observed": {
+        "16": 1681,
+        "0": 11,
+        "19": 2088,
+        "18": 1044,
+        "17": 1063,
+        "3": 1063,
+        "4": 1054,
+        "5": 1113,
+        "13": 1035,
+        "14": 1074,
+        "15": 1636,
+        "21": 60,
+        "20": 42
+      },
+      "identical": true
+    },
+    "mutations": [
+      {
+        "file": "api.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if status.len==0: return -1"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if value==0: break"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "anchor.len==0 or anchor.len>s.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if anchor.len==0 or anchor.len>s.len: return -1"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "start>=end",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if start>=end: return -1"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if value.len<3 or not value.eq_at(0,b\"...\"):"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "185",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "188",
+        "class": "1",
+        "was": "(flags&4)!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if (flags&4)!=0: return web_viewport_preserve(source:,retire: extra,anchor: b\"let cursor=viewportCursor(parent,parent.firstChild);\",flags:,edit dst:)"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if count==rows.len: return -1"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "149",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if end<start or end>text.len: return -3"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "i==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if i==0: p=web_viewport_put(edit dst:,p:,s: b\"fine\")"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "else if op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40: return false"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "196",
+        "class": "1",
+        "was": "not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:): continue"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if (flags&255)!=0 or fields.len!=4 or fields[0]!=10 or fields[1]!=3:"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "not web_viewport_has(mask: local,field:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if not web_viewport_has(mask: local,field:): continue"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "var typed=false"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "op==12",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if op==12: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.refresh();\")"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "op>5",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if op>5:"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "274",
+        "class": "1",
+        "was": "pointer!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if pointer!=0: p=web_viewport_put(edit dst:,p:,s: b\"pointer.removeEventListener('change',check);\")"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "124",
+        "class": "1",
+        "was": "dev",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "topology",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
+      }
+    ],
+    "tag_changes_refused": 51,
+    "fixture": {
+      "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+      "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
+      "ops": [
+        0,
+        19,
+        17,
+        3,
+        4,
+        5
+      ],
+      "command": "cargo run --locked --offline -p exact-static-web --example vp_repeated",
+      "comparison": {
+        "bytes": [
+          18481,
+          286
+        ],
+        "frames": [
+          {
+            "rows": "FirstSecond",
+            "selected": "",
+            "verdict": "Accepted"
+          },
+          {
+            "rows": "FirstSecond",
+            "selected": "a",
+            "verdict": "Accepted"
+          },
+          {
+            "rows": "SecondChanged",
+            "selected": "a",
+            "verdict": "Accepted"
+          },
+          {
+            "rows": "SecondChanged",
+            "selected": "b",
+            "verdict": "Accepted"
+          },
+          {
+            "rows": "",
+            "selected": "b",
+            "verdict": "Dropped"
+          }
+        ]
+      },
+      "replay": [
+        "$LASER test $TMPDIR/fixture.lsrk --pilot-fuel 200000000 --json",
+        "$LASER build $TMPDIR/fixture.lsrk --target=wasm32 --release --lean -o $TMPDIR/fixture.wasm",
+        "node oracle/wasm.mjs $TMPDIR/fixture.wasm 6 fixture"
+      ],
+      "limits": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 12,
+      "wasm": {
+        "calls": 6,
+        "names": 166,
+        "bytes": 279054,
+        "private": 6
+      }
+    }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung3": {
+    "exact-web-routes-check": {
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "failed_tests": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "oracle/failures/exact-web-routes-check.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101
+    },
+    "exact-static-web": {
+      "passed": 1041,
+      "failed": 43,
+      "ignored": 250,
+      "failed_tests": [
+        "snapshot_constant_data_preserves_delivery",
+        "counter_closure_ratchet",
+        "seeded_active_browser_steps",
+        "seeded_text_geometry",
+        "cold_entry_browser_subset",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_scroll_publications",
+        "plain_lengths_match_the_complete_prior_publications",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "draft_is_emitted_before_publication",
+        "a_literal_popover_fits_its_byte_ceiling",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "seeded_feed_hostless_forced_refresh",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "control_publication_matches_main_bytes",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "static_long_list_emits_declarations_and_zero_script",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "repairs::total_pin_publications",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_script_bytes",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "products_documents_are_snapshots_without_script",
+        "seeded_products_zero_ceiling",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+        "publish_route_requests",
+        "cold_and_prunes_only_route_invariant_guards",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "resident_publications_select_optional_paint_helpers",
+        "covered_members_fixture_publishes",
+        "viewport_bytes_and_seeded_growth"
+      ],
+      "output": "oracle/failures/exact-static-web.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "exit": 101
+    },
+    "observed": {
+      "0": 138,
+      "19": 7256,
+      "17": 7256,
+      "3": 10973,
+      "4": 10964,
+      "5": 11668,
+      "16": 1866,
+      "15": 1799,
+      "14": 1276,
+      "18": 19,
+      "1": 359,
+      "2": 359,
+      "21": 183,
+      "20": 66
+    },
+    "control": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport -- --ignored viewport_free_publication_matches_control_in_both_modes",
+      "exit": 0,
+      "observed": {
+        "0": 1,
+        "19": 1,
+        "17": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1
+      }
+    },
+    "repeated": {
+      "command": "cargo run --locked --offline -p exact-static-web --example vp_repeated",
+      "exit": 0,
+      "observed": {
+        "0": 1,
+        "19": 1,
+        "17": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1
+      },
+      "bytes": [
+        18481,
+        286
+      ],
+      "frames": [
+        {
+          "rows": "FirstSecond",
+          "selected": "",
+          "verdict": "Accepted"
+        },
+        {
+          "rows": "FirstSecond",
+          "selected": "a",
+          "verdict": "Accepted"
+        },
+        {
+          "rows": "SecondChanged",
+          "selected": "a",
+          "verdict": "Accepted"
+        },
+        {
+          "rows": "SecondChanged",
+          "selected": "b",
+          "verdict": "Accepted"
+        },
+        {
+          "rows": "",
+          "selected": "b",
+          "verdict": "Dropped"
+        }
+      ],
+      "passed": 1
+    }
+  }
 }

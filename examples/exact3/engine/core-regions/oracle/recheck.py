@@ -38,8 +38,14 @@ def variants(row):
         # Same full-table refusal, now before writing a full-width counter.
         assert source_line=="if (changed>>32)>2: return -3"
         source_line,old="if not found: return -3","not found"
+    if file=="components.lsrk" and source_line=="if start>=parents.len: return false":
+        # A malformed source used to return false from a single-slot
+        # search. In the worklist it must skip that slot and keep going.
+        source_line,old,new="if arm>=parents.len: continue","continue","return false"
+    if file=="components.lsrk" and source_line=="if parent<parents.len and work[defs+parent]==0:":
+        source_line="if parent<parents.len:"
     if lines[line-1].strip()!=source_line:
-        # Only the two historical campaigns predate the trie and u64 count.
+        # Relocate historical sites when declarations have moved.
         (line,)=[i for i,s in enumerate(lines,1) if s.strip()==source_line]
     target=lines[line-1]
     assert target.strip()==source_line
@@ -53,22 +59,41 @@ def variants(row):
         lines[line-1]=target[:hit.start()]+new+target[hit.end():]
         yield file,line,hit.start(),original,"".join(lines)
 
+def denied_push(original, changed, marker, call):
+    # Simulate allocation refusal at exactly this push, on the same
+    # valid graph before and after mutation. A removed push has no
+    # occurrence to replace in the mutant.
+    assert original.count(marker)==1
+    def program(body):
+        injected=body.replace(marker,"false")
+        return source.replace(original,injected,1)+"\npub fn test_cr_deny() -> bool:\n\treturn not "+call+"\n"
+    test(program(original),"deny",False)
+    test(program(changed),"deny",True)
+
 def check(item):
     file,line,column,original,changed=item
     assert source.count(original)==1
-    test(source.replace(original,changed,1),"mut_"+Path(file).stem,True)
+    if file=="components.lsrk" and line in (64,79,114):
+        marker={64:"nodes.push(CrPath(id:, arm:, link: work[bucket]))",
+                79:"pending.push(CrPath(id:, arm: next, link: 0))",114:"links.push(head)"}[line]
+        first="true" if line==79 else "false"
+        denied_push(original,changed,marker,
+            f"cr_scope_graph(inspect: false, first: {first}, opening: true, width: 8, through: 1)")
+    else:
+        test(source.replace(original,changed,1),"mut_"+Path(file).stem,True)
     return file,line,column
 
 source=replay(join())
 samples=list(rows("mutation-samples.tsv"))
 reaudit=list(rows("mutation-reaudit.tsv"))
-current=list(rows("mutation-update3.tsv"))
+third=list(rows("mutation-update3.tsv"))
+current=list(rows("mutation-update4.tsv"))
 reasons=list(rows("mutation-survivors.tsv"))
 assert all(r["reason"].strip() for r in reasons)
 equivalent={key(r) for r in reasons}
-survivors=[r for r in samples+reaudit+current if r["result"]=="SURVIVED"]
+survivors=[r for r in samples+reaudit+third+current if r["result"]=="SURVIVED"]
 assert equivalent <= {key(r) for r in survivors}
-for campaign in (samples, reaudit, current):
+for campaign in (samples, reaudit, third, current):
     assert Counter(r["file"] for r in campaign)=={f:40 for f in Path("order").read_text().split()}
     if campaign is current:
         for r in current:
@@ -95,10 +120,12 @@ print(json.dumps(dict(
     reasons_sha256=hashlib.sha256(Path("mutation-survivors.tsv").read_bytes()).hexdigest(),
     reaudit_sha256=hashlib.sha256(Path("mutation-reaudit.tsv").read_bytes()).hexdigest(),
     reaudit=Counter(r["result"] for r in reaudit),
-    current_sha256=hashlib.sha256(Path("mutation-update3.tsv").read_bytes()).hexdigest(),
+    third_sha256=hashlib.sha256(Path("mutation-update3.tsv").read_bytes()).hexdigest(),
+    third=Counter(r["result"] for r in third),
+    current_sha256=hashlib.sha256(Path("mutation-update4.tsv").read_bytes()).hexdigest(),
     current=Counter(r["result"] for r in current),
     equivalent_per_run=[sum(r["result"]=="SURVIVED" and key(r) in equivalent for r in run)
-                        for run in (samples, reaudit, current)],
+                        for run in (samples, reaudit, third, current)],
     original=Counter(r["result"] for r in samples),
     files=len(set(r["file"] for r in samples)),
     equivalent=len(equivalent), newly_rejected=changed, token_replays=len(cases))))

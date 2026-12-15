@@ -1,3 +1,4 @@
+from modules import module_source, module_tests
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -29,6 +30,12 @@ def harvest():
     f.write_text(oracle+fixtures+(P('oracle/template.rs')).read_text())
     run('rustc','--edition=2021','-O',f,'-o',d/'oracle')
     vectors=run(d/'oracle')
+    module=module_source(web)+P('oracle/modules.rs').read_text()
+    f.write_text(module+P('oracle/template.rs').read_text().split('fn case')[0]+'fn main(){modules()}')
+    run('rustc','--edition=2021','-O',f,'-o',d/'module')
+    module_rows=run(d/'module')
+    if mode=='record': P('oracle/modules.tsv').write_text(module_rows)
+    assert module_rows==P('oracle/modules.tsv').read_text()
     path=P('oracle/template.tsv')
     if mode=='record': path.write_text(vectors)
     assert path.read_text()==vectors
@@ -65,11 +72,22 @@ def main():
         assert f.read_bytes()==(snap/f.name).read_bytes()
         print(f.name,snap.name)
         shutil.copy(f,d)
-    src=P('template.lsrk').read_text()
+    src='from "text.lsrk" import base_validate, base_scalar, base_whitespace\n'
+    src+='\n'.join(re.sub('^from .*','',p.read_text(),flags=re.M) for p in sorted(P('.').glob('*.lsrk')))
+    if mode=='bench':
+        import resource
+        stream=(tree/'web/src/sdui/stream.rs').read_text()
+        body=stream[stream.index('pub fn emit_deferred_slot_template'):stream.index('fn escape_attr')]
+        (d/'bench.rs').write_text(body+P('oracle/bench.rs').read_text())
+        run('rustc','-O','--edition=2021',d/'bench.rs','-L',d,'-lstatic=surfaces','-o',d/'bench')
+        # getrusage of a fresh process isolates the benchmark from the compilers.
+        driver="import subprocess,resource,sys;subprocess.run([sys.argv[1]],check=True);print('maxrss',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)"
+        print(run(sys.executable,'-c',driver,d/'bench'))
+        return
     if mode!='replay':
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
-    tests=replay()
+    tests=replay()+'\n'+module_tests(lit)
     evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=test(src,tests))
     if mode=='replay': return
     f=d/'surfaces.lsrk'

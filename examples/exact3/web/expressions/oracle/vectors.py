@@ -24,6 +24,9 @@ def tests(two,only=None):
         a=list(items(raw))
         expected=bytes.fromhex(answer)
         head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='merge':
+            yield head+f'\treturn web_expressions_test_merge(yes: {lit(a[1])}, no: {lit(a[2])}, tag: {tag}, expected: {lit(expected)})\n'
+            continue
         if kind=='arguments':
             yield head+f'\tvar meta: FixedArray[u32,1]=fixed_new()\n\tvar dst: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_expr_arguments(event: false, count: {len(a)//3}, body: {lit(a[0])}, args: {lit(raw[len(a[0])+4:])}, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())\n\treturn n=={len(expected)} and dst.as_slice().eq_at(0,{lit(expected)})\n'
             continue
@@ -71,7 +74,7 @@ def tests(two,only=None):
         elif kind=='conditional': call=f'web_expr_conditional(condition: {lit(a[0])}, yes: {lit(a[1])}, no: {lit(a[2])}'
         elif kind=='print': call=f'web_expr_print(form: {lit(a[0])}, args: {lit(raw[4+len(a[0]):])}'
         elif kind=='primitive': call=f'web_expr_primitive(op: {tag%256}, scalar: {str(tag>255).lower()}, left: {lit(a[0])}, right: {lit(a[1])}'
-        elif kind=='scalar': call=f'web_dataset_text(tag: {int(a[0])%8}, wrapped: {str(int(a[0])>7).lower()}, bits: {tag}, text: {lit(a[1])}'
+        elif kind in ('literal','scalar'): call=f'web_{"expr_literal" if kind=="literal" else "dataset_text"}(tag: {int(a[0])%8}, wrapped: {str(int(a[0])>7).lower()}, bits: {tag}, text: {lit(a[1])}'
         else: raise ValueError(kind)
         n=len(expected) if status=='0' else -5 if expected==b'invalid' else -4
         body=head+f'\tvar buf: FixedArray[u8,{max(1,n)}]=fixed_new()\n'

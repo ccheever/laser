@@ -8,28 +8,35 @@
       "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
     ],
     "native": {
-      "approved": 86,
-      "residual": 54
+      "approved": 334,
+      "residual": 150
     },
     "wasm32": {
-      "approved": 86,
-      "residual": 54
+      "approved": 334,
+      "residual": 150
     }
   },
-  "source_sha256": "afd2f5f0c6b4be950ccd286c3ad3a081abf6fe055dede1a963299062e115d77e",
+  "source_sha256": "05336e03216b18712b9368959fcfc39a58a2aaa4005b7d04bc81a58a7f7206ca",
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/links.rs -L $TMPDIR -lstatic=nodes -o $TMPDIR/links",
       "$TMPDIR/links vectors",
+      "rustc --edition=2021 $TMPDIR/tables.rs -o $TMPDIR/tables",
+      "$TMPDIR/tables",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
     ],
     "links": 116,
+    "tables": {
+      "rows": 376,
+      "values": 235,
+      "edges": 176
+    },
     "replay": {
       "ok": true,
-      "passed": 2,
+      "passed": 5,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -39,7 +46,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 189169.456
+      "elapsed_ms": 398045.426
     },
     "refused": [
       "token",
