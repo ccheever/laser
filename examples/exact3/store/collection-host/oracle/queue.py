@@ -55,6 +55,7 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     src.write_text(queue_test(code,vectors))
     print(run(laser,"test",src),flush=True)
     seeds=[
+        ("words.len>=limit","words.len>limit",0),
         ("s.closing or not waiting or s.run<8","false",7),
         ("s.paid!=0","s.paid==4294967295",5),
         ("CH_LIGHT: u64=4096","CH_LIGHT: u64=4097",6),
