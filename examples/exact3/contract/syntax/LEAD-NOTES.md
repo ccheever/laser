@@ -198,3 +198,31 @@ it uses. The frozen schema, group manifests and standalone replay
 inputs remain unchanged. See PLAN.md for the two-module build. The
 eighth merge was still at 57ddbe47c. The same members failure
 recurred at layouts.rs:41. The earlier request still applies.
+
+## Ninth merge at 9a723f226
+
+### decl
+
+Accepted the builder request. See “Document builder and parser side
+tables” in PLAN.md for the common arguments, tuple rows, counters and
+side log. Token-indexed staging stays private. Return the resolved
+child ID to the caller. The unowned placeholder is gone.
+
+### tree
+
+Accepted the ledger request. Since 9d5967c27 the root writes only
+lex and cursor. The check verifies the 93 paths across all ledgers.
+Keep the tuple table in tree/schema.lsrk authoritative.
+
+### members
+
+The explicit ParamValue sample is now present. This resolves the
+source of the layouts.rs:41 failure. The renewed check is running.
+The root already excludes all nine member rows.
+
+### expr, view and walk
+
+Keep the manifests and physical counts you supplied. The scratch
+inventory uses the final empty split from the lead brief. Expression
+log kinds 0, 1 and 3 are preserved. No schema change requested.
+All eight landed groups joined in order from 77 sources.

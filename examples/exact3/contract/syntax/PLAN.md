@@ -104,6 +104,75 @@ directory with oracle/join.py. Use a prefix specific to the group
 for private names. Send shared
 schema requests in the group's NOTES.md under “For the lead”.
 
+## Document builder and parser side tables
+
+At the boundary between two grammar owners use these named arguments.
+Keep source bytes and decoded token text separate from the output buf.
+
+```text
+edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
+edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64],
+edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32],
+edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32,
+edit events: Slice[u32], edit msg: Slice[u8]
+```
+
+Append any production-specific arguments or scratch loans by name.
+For a child that already has a private state record, copy t and logs
+into that record before the call and take its updated lengths on
+success. Use local variables for edited record fields. The expression
+owner already carries these as x.tree and x.logs. Retain the current
+group-specific entry points for standalone checks. A suspended parent
+takes CsResult(status: 0, value: child row ID) on success. Never
+publish a token index as an AST row. The parent owns any token-indexed
+staging rows until it has resolved every child.
+
+Use cs_tree_new once per document. The disjoint live prefixes are
+rows[0..4*t.doc.rows], cells[0..t.doc.cells], ranges[0..2*t.ranges],
+kinds[0..t.ranges], edges[0..t.doc.edges] and buf[0..t.doc.bytes].
+Use cs_tree_text with text bound to buf, cs_tree_list with ids and
+cs_tree_put with kind, tag and a separate u64 payload in field order.
+All return CS_NONE on refusal. Save t, p and logs before building a
+child. Restore unpublished allocation counters on refusal. Preserve
+grammar progress and completed events on a syntax error as directed
+by the production. Discard the whole attempt on a trap.
+
+Tuple and map entries are ordinary rows, tag zero. Use the complete
+[type table](tree/schema.lsrk) at IDs 172 through 201. For example
+172 is (text range, Span row), 173 is (Span row, Span row), 182
+is (text range, statement-list range), 184 is (text range, Expr row,
+Span row) and 197 is (text range, text range). Build each child
+first, then the entry, then a list of entry IDs in order. An absent
+optional handle is CS_NONE. A present empty list has a real range.
+Only the file owner calls cs_tree_publish on a complete File row.
+
+Use four u32 words per side record. The caller owns logs, the number
+of initialized records, independently of p.names and the other
+per-kind counts. Token IDs are absolute within the current loan.
+These first entries preserve expr/store.lsrk and expr/enums.lsrk.
+
+| Kind | Word 1 | Word 2 | Word 3 | Count in p |
+| --- | --- | --- | --- | --- |
+| 0 expression | one-based occurrence | first token | last token inclusive | expression_ranges |
+| 1 typed hole | token | 0 | 0 | names |
+| 2 name | owner token | name token | 0 | names |
+| 3 retired else | else token | 0 | 0 | retired and edits |
+| 4 source | owner token | source token | 0 | names |
+| 5 extent | owner token | first token | last token inclusive | names |
+| 6 margin | owner token | first token | last token inclusive | margin_ranges |
+
+Append after checking logs < side.len/4. Parentheses may widen a
+pending expression range. When building NameSpans, resolve token IDs
+to spans, apply insertions in encounter order with the last value
+for a repeated map key, then emit the maps in key order. Dedicated
+cursor loans remain separate. CST events use p.cst rows of four words,
+hidden uses p.hidden keyword/name pairs, retired holds keyword IDs,
+edits holds start token, end token and replacement text ID. The
+five-word free and method call inputs are in cursor/resolution.lsrk.
+Preserve existing error and edit loans when dispatching siblings.
+For disabled items use a separate side loan and discard its lengths
+with the saved cursor. Keep token progress and the shared CST events.
+
 ## Work in dependency order
 
 The file lists include inline tests. Keep all Rust suites as oracles.
