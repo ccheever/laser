@@ -1,18 +1,115 @@
-file	line	was	became	reason
-format.lsrk	173	r.code!=0	false	The next operation on the reader is gc_archives_tail. Its first gd_blob preserves the sticky reader error and the following guard returns false. Both paths return GC_AR_BAD and discard the unpublished index.
-writer.lsrk	20	>	>=	The only changed input has first+count equal to 4294967295. The sum and the early GD_NONE return are that same u32.
-compaction.lsrk	6	>	>=	At size 17 the assigned total is 17 minus 16, exactly the initial value 1.
-format.lsrk	152	r.code!=0	false	A failed span count returns zero and sets a sticky error. The next column shape or group count rejects the candidate with GC_AR_BAD before publication. Group 2 has no span count call.
-session.lsrk	30	>	>=	The additional assignment runs only for an equal attempt, storing the same u64 already in seen.
-assemble.lsrk	21	<	<=	With exactly four bytes left only the size word fits. The following size check always refuses a payload of zero remaining bytes with the same error 1.
-assemble.lsrk	115	false	true	The payload is the single byte zero. It is valid UTF-8 so gd_bytes writes the same length and bytes with either flag, including the same capacity checks.
-tracker.lsrk	125	>=	>	Exactly four bytes hold only a run count. Zero runs add nothing. Every positive count fails the following bound against zero remaining bytes. Spans increment before this guard.
-format.lsrk	40	r.code!=0	false	A failed capability count returns zero and sets a sticky reader error, so the loop does not run and gd_end returns false with the same error.
-format.lsrk	44	r.code!=0	false	A failed capability name returns zero and sets a sticky reader error; subsequent gd_blob, gd_error and gd_end preserve the sticky error and return false.
-format.lsrk	57	r.code!=0	false	A failed capability payload sets a sticky reader error; subsequent loop reads and gd_end preserve that error and return false.
-format.lsrk	84	<	<=	Equal-key heap children contribute to the same attempt bucket whose byte sizes are summed in gc_archives_totals, so picking either child produces the same sorted totals.
-format.lsrk	154	<	<=	A valid root always has at least 53 trailer bytes after the final resource entry, so exactly 24 remaining bytes always fails in the trailer with the same GC_AR_BAD.
-format.lsrk	170	r.code!=0	false	A failed content-args flag read returns zero and sets a sticky reader error, skipping the content-args blob so gc_archives_tail immediately fails with GC_AR_BAD.
-format.lsrk	216	>	>=	When pos equals dst.len, the following dst.len-pos<4 check is already true (0<4) without underflow, returning the same GD_NONE.
-format.lsrk	233	>=	>	When pos equals dst.len (strictly below u32::MAX), pos+1 exceeds dst.len and gc_archives_pack immediately returns the same GD_NONE.
-writer.lsrk	203	cur.root==GD_NONE	false	gc_archives_pages returns GD_NONE for both root and blob on failure; all subsequent writes receive GD_NONE without touching dst or delta and gc_archives_seal returns false, yielding the same gc_archives_short().
+file	line	column	was	became	reason
+assemble.lsrk	10	30	0	1	Callers (gc_assemble_autosave and adapter/assemble.rs) read pos and end only when error is 0.
+assemble.lsrk	10	38	0	1	Callers (gc_assemble_autosave and adapter/assemble.rs) read pos and end only when error is 0.
+assemble.lsrk	18	15	0	1	last is read only when runs!=0, after the first run assigns it.
+assemble.lsrk	19	17	0	1	length is read only when runs!=0, after the first run assigns it.
+assemble.lsrk	21	8	>	>=	At pos==tape.len, tape.len-pos<4 is already true, returning the same error 1.
+assemble.lsrk	21	33	<	<=	With exactly four bytes left only the size word fits. The following size check always refuses a payload of zero remaining bytes with the same error 1.
+assemble.lsrk	21	34	4	5	With exactly four bytes left only the size word fits; the following size check refuses with the same error 1.
+assemble.lsrk	39	7	end==GD_NONE	false	Every later write at GD_NONE fails without touching dst, and the copy loop that follows (count is at least one here) returns the same GC_AR_FULL from its own check.
+assemble.lsrk	115	68	false	true	The payload is the single byte zero. It is valid UTF-8 so gd_bytes writes the same length and bytes with either flag, including the same capacity checks.
+assemble.lsrk	117	7	tape.len-pos<4	false	The tape comes from gc_archives_expand of the same root, which writes a 4-byte length for every referenced span, so a kind-2 resource always has its length on the tape and the guard cannot fire.
+assemble.lsrk	117	15	-	+	The tape comes from gc_archives_expand of the same root, which writes a 4-byte length for every referenced span, so a kind-2 resource always has its length on the tape and the guard cannot fire.
+assemble.lsrk	117	20	4	3	The tape comes from gc_archives_expand of the same root, which writes a 4-byte length for every referenced span, so at least 4 bytes always remain here and the guard cannot fire.
+assemble.lsrk	117	44	1	0	The guard cannot fire (the expanded tape holds every span length), so its error code is never returned.
+assemble.lsrk	117	44	1	2	The guard cannot fire (the expanded tape holds every span length), so its error code is never returned.
+capture.lsrk	23	61	0	1	On request 5 the host stops (adapter/capture.rs asserts) without reading count, entries or parts; otherwise entries and parts are assigned before return and count is assigned by gc_archives_group before it is read.
+capture.lsrk	23	92	0	1	On request 5 the host stops (adapter/capture.rs asserts) without reading count, entries or parts; otherwise entries and parts are assigned before return and count is assigned by gc_archives_group before it is read.
+capture.lsrk	23	102	0	1	On request 5 the host stops (adapter/capture.rs asserts) without reading count, entries or parts; otherwise entries and parts are assigned before return and count is assigned by gc_archives_group before it is read.
+capture.lsrk	36	9	0	1	count is read only by gc_archives_page, after gc_archives_group assigns it.
+capture.lsrk	39	11	2	1	For s.row 1 the next line sets r.row to 2+s.columns regardless.
+capture.lsrk	76	7	>	>=	At at==pages.len, pages.len-at<4 is already true, returning the same request 5.
+compaction.lsrk	5	16	1	2	total stays at its initial value only for sizes up to 17, where (total-1)/4 is 0 for both 1 and 2.
+compaction.lsrk	6	8	>	>=	At size 17 the assigned total is 17 minus 16, exactly the initial value 1.
+compaction.lsrk	6	9	17	16	Only size 17 changes, to total 1, the same as the initial value.
+compaction.lsrk	6	9	17	18	Only size 18 changes, from total 2 to 1, and (total-1)/4 is 0 for both.
+compaction.lsrk	61	45	0	1	adapter/tracker.rs reads offset only for nonzero status.
+effects.lsrk	14	48	0	1	For request 1 the host reads index only after gc_archives_pin, which assigns it.
+format.lsrk	37	18	8	7	A smaller capability minimum only admits counts whose names and payloads cannot fit; the next gd_blob fails and gc_archives_tail returns false as before.
+format.lsrk	40	4	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. gc_archives_tail ends with gd_end, which returns false while r.code is set.
+format.lsrk	66	19	2	1	count is even and the host lends live in whole pairs, so live.len-count is even and <2 holds exactly when <1 does.
+format.lsrk	84	36	<	<=	Only the choice between equal-key children changes; equal keys are summed into one total.
+format.lsrk	85	14	>=	>	Only equal keys swap. The tally after the sort adds sizes of equal keys, so the totals are the same.
+format.lsrk	94	16	1	0	The extra last pass swaps element 0 with itself and sifts a heap of size 0.
+format.lsrk	107	11	<	<=	A 60-byte root has no args shape; gc_archives_shape fails with End and decode returns the same GC_AR_BAD.
+format.lsrk	107	12	60	61	A 60-byte root has no args shape; gc_archives_shape fails with End and decode returns the same GC_AR_BAD.
+format.lsrk	115	17	<	<=	With exactly 32 bytes after the args shape the generation count cannot be read, so decode returns the same GC_AR_BAD.
+format.lsrk	115	18	32	33	With exactly 32 bytes after the args shape the generation count cannot be read, so decode returns the same GC_AR_BAD.
+format.lsrk	118	4	index.len<16	false	The host lends index with at least 256 words (adapter/reader.rs Root::parse starts at 256 and doubles), so the guard never fires; for 8 to 15 words the group-0 check n>(index.len-8)/4 returns the same GC_AR_FULL.
+format.lsrk	118	14	16	15	With exactly 15 words the group-0 check 2>(15-8)/4 returns the same GC_AR_FULL.
+format.lsrk	127	18	13	12	A smaller column minimum only admits counts whose entries cannot fit; parsing then fails with End and decode returns the same GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	128	6	group==2	true	A smaller column minimum only admits counts whose entries cannot fit; parsing then fails with End and decode returns the same GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	128	22	10	9	A smaller resource minimum only admits counts whose entries cannot fit; parsing then fails with End and decode returns the same GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	130	6	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. decode finishes in gc_archives_tail, whose gd_end returns false while r.code is set, so decode returns GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	135	15	1	2	tag is read for groups 0 and 1 only through tag==0, and 1 and 2 are both nonzero.
+format.lsrk	152	7	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. decode finishes in gc_archives_tail, whose gd_end returns false while r.code is set, so decode returns GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	154	20	<	<=	A Present resource reference is followed by at least the args, content flag and tail (over 24 bytes), so exactly 24 remaining bytes always fail later with the same GC_AR_BAD.
+format.lsrk	154	21	24	23	With 23 bytes the two reads at offsets 0 and 12 stay in bounds, r.pos passes src.len, and the next gd_blob fails gd_take, so decode returns the same GC_AR_BAD.
+format.lsrk	154	21	24	25	A Present resource reference is followed by at least the args, content flag and tail (over 24 bytes), so exactly 24 remaining bytes always fail later with the same GC_AR_BAD.
+format.lsrk	156	11	>	>=	An exact fit is reported short; the host doubles the reference loan and the retry decodes the same root.
+format.lsrk	168	4	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. decode finishes in gc_archives_tail, whose gd_end returns false while r.code is set, so decode returns GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	170	4	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. decode finishes in gc_archives_tail, whose gd_end returns false while r.code is set, so decode returns GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	173	5	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. decode finishes in gc_archives_tail, whose gd_end returns false while r.code is set, so decode returns GC_AR_BAD, after at most a retry on GC_AR_FULL.
+format.lsrk	199	88	0	1	Callers read length only when status is 0.
+format.lsrk	216	7	>	>=	When pos equals dst.len, dst.len-pos<4 is already true, returning the same GD_NONE.
+format.lsrk	216	26	-	+	With fewer than 4 bytes left, start=pos+4 exceeds dst.len and gc_section_append and gd_copy both fail, giving the same GD_NONE.
+format.lsrk	216	31	4	3	With exactly 3 bytes left, start=pos+4 exceeds dst.len and gc_section_append and gd_copy both fail, giving the same GD_NONE.
+format.lsrk	218	14	0	1	Both branches assign end before it is read.
+format.lsrk	220	4	packed.status==GC_BLOCK_FULL	false	gc_section_append reports FULL only when the store loan is short; the fallback gd_copy of the larger raw bytes into the same loan then fails too and returns the same GD_NONE.
+format.lsrk	233	7	>=	>	At pos==dst.len, gc_archives_pack is called with pos+1>dst.len and returns the same GD_NONE.
+format.lsrk	251	22	2	3	Any mid in [lo, hi) keeps the lower-bound search correct and terminating, so the same index is found.
+format.lsrk	254	7	>=	>	Every reference key comes from the same decode that built live, so the search always finds it and lo<ends.len.
+format.lsrk	257	13	<	<=	The host appends a blob only after gc_archives_header accepts it, so every blob has at least 16 bytes and ends[lo]>start.
+frozen.lsrk	10	16	0	1	prev is read only when i>0, after the first entry assigns it.
+frozen.lsrk	13	6	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. The next check in the same entry returns false with that error.
+frozen.lsrk	17	6	r.code!=0	false	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. The next check in the same entry returns false with that error.
+frozen.lsrk	17	24	false	true	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. gc_compact_save then reads the fixed fields with gd_blob, whose length read fails with the same truncation error, and returns r unchanged in code, at and why.
+frozen.lsrk	19	61	false	true	gd_error sets the reader's code and no successful read clears it; the reads between this check and the next r.code check either succeed or fail with the same truncation error (code 1 at src.len), so the next check returns the same answer. gc_compact_save then reads the fixed fields with gd_blob, whose length read fails with the same truncation error, and returns r unchanged in code, at and why.
+frozen.lsrk	29	56	0	1	For code 11 (duplicate resource) the host builds DuplicateResource from ty alone and ignores at and why.
+frozen.lsrk	29	64	0	1	For code 11 (duplicate resource) the host builds DuplicateResource from ty alone and ignores at and why.
+frozen.lsrk	55	4	head.code==3	false	head.code is 3 only for a save shorter than 28 bytes; gd_take of the 4-byte hz then fails with End at src.len, the same code 1 and at that the branch returns.
+frozen.lsrk	55	15	3	2	Code 2 is handled by the branch before; code 3 then falls through to gd_take of the 4-byte hz, which fails with End at src.len, the same code 1 and at.
+frozen.lsrk	55	15	3	4	head.code is 3 only for a save shorter than 28 bytes; gd_take of the 4-byte hz then fails with End at src.len, the same code 1 and at that the branch returns.
+frozen.lsrk	75	4	at==GD_NONE	false	With at at GD_NONE every later write fails, so the entry returns code 8 at a later write check or an error found later in the save (a section read, content or tail error). The host retries code 8 with a larger loan, and that retry reaches the same later error or the same output.
+frozen.lsrk	101	5	at==GD_NONE	false	With at at GD_NONE every later write fails, so the entry returns code 8 at a later write check or an error found later in the save (a section read, content or tail error). The host retries code 8 with a larger loan, and that retry reaches the same later error or the same output.
+names.lsrk	47	45	0	1	value is read only when found is 1 (tracker.lsrk gc_archives_reclaim and adapter/tracker.rs check found first).
+names.lsrk	48	14	>	>=	When prefix.len equals name.len the difference is 0, not 19, so the same none is returned.
+names.lsrk	50	16	0	1	A name is accepted only with exactly 16 hex digits; sixteen 4-bit shifts move the initial bit out of the u64.
+names.lsrk	54	16	0	1	Every branch assigns digit or returns before it is read.
+saver.lsrk	36	22	0	1	For tail 0 the mutant reads q[1], the tail word, which is 0 and never GC_AR_KEEP; tail is never 1.
+saver.lsrk	49	4	tail==0	false	When tail is 0 the else branch writes q[tail], which is q[0].
+saver.lsrk	49	10	0	1	Slots start at GC_AR_QUEUE (13), so tail is never 1; for tail 0 the else branch writes q[0] as well.
+saver.lsrk	58	60	1	2	The has word is only tested against zero (gc_archives_finish).
+saver.lsrk	61	68	0	1	The tick word is read only when has is nonzero, and a raw put has has 0.
+saver.lsrk	65	17	1	2	The has word is only tested against zero.
+saver.lsrk	69	69	0	1	The tick word is read only when has is nonzero, and a drop has has 0.
+saver.lsrk	73	6	1	2	The shutdown word is only tested against zero.
+saver.lsrk	79	44	0	1	Request 0 tells the worker to wait; the host does not read slot for request 0.
+saver.lsrk	81	45	0	1	Request 5 tells the worker to exit; the host does not read slot for request 5.
+saver.lsrk	126	4	12	11	q[11] is already cleared on the line before. The q[12] left behind is reported only as the detail of error 0 (flush, and poll_status reads q[9..10] while q[11] is 0); adapter/worker.rs reads detail only for error 3, and the next error sets q[11] and q[12] together.
+saver.lsrk	126	8	0	1	A nonzero q[12] after the clear is reported only as the detail of error 0; adapter/worker.rs reads detail only for error 3, and the next error sets q[11] and q[12] together.
+session.lsrk	15	57	0	1	a and b are read only for slots whose valid bit is set, and each is assigned when its bit is set.
+session.lsrk	15	63	0	1	a and b are read only for slots whose valid bit is set, and each is assigned when its bit is set.
+session.lsrk	30	12	>	>=	The additional assignment runs only for an equal attempt, storing the same u64 already in seen.
+tracker.lsrk	43	48	0	1	baseline is read only when adopted is 1, and attempt and rows only when valid is 1; gc_archives_adopt, gc_archives_ack and gc_autosave_tracker_open set them together.
+tracker.lsrk	43	117	0	1	baseline is read only when adopted is 1, and attempt and rows only when valid is 1; gc_archives_adopt, gc_archives_ack and gc_autosave_tracker_open set them together.
+tracker.lsrk	43	126	0	1	baseline is read only when adopted is 1, and attempt and rows only when valid is 1; gc_archives_adopt, gc_archives_ack and gc_autosave_tracker_open set them together.
+tracker.lsrk	58	8	0	1	rows is read only when valid is 1, and valid is set only together with rows.
+tracker.lsrk	61	10	1	2	valid is only tested against zero.
+tracker.lsrk	94	12	1	2	history is only compared for equality with a captured value; stepping by two still makes every earlier captured value differ.
+tracker.lsrk	125	22	>=	>	Exactly four bytes hold only a run count. Zero runs add nothing. Every positive count fails the following bound against zero remaining bytes.
+tracker.lsrk	125	24	4	5	Exactly four bytes hold only a run count. Zero runs add nothing. Every positive count fails the following bound against zero remaining bytes.
+tracker.lsrk	156	182	0	1	gc_archives_plan overwrites root_bytes before the host reports stats.
+tracker.lsrk	184	14	1	2	uncertain is only tested against zero.
+tracker.lsrk	187	9	1	2	valid is only tested against zero.
+tracker.lsrk	203	8	1	2	owed is only tested against zero.
+writer.lsrk	20	9	>	>=	The only changed input has first+count equal to 4294967295. The sum and the early GD_NONE return are that same u32.
+writer.lsrk	37	18	4	5	A fifth pass reads the sorted records from the original range and writes a copy into the unused tail; the original range the caller reads stays sorted.
+writer.lsrk	38	28	256	257	Keys are bytes, so bin 256 is never used.
+writer.lsrk	74	5	i!=n	true	When i equals n the copy moves each byte onto itself.
+writer.lsrk	114	16	0	1	For an absent page offset equals end and gc_archives_splice returns before reading the hash.
+writer.lsrk	185	4	at==GD_NONE	false	With at at GD_NONE, gc_archives_pages fails its first gd_open and every path returns GD_NONE for root and blob, the same as gc_archives_short().
+writer.lsrk	201	66	0	1	For groups 0 and 1 gc_archives_previous returns 8+group*4 without reading id.
+writer.lsrk	203	5	cur.root==GD_NONE	false	gc_archives_pages returns GD_NONE for both root and blob on failure; all subsequent writes receive GD_NONE without touching dst or delta and gc_archives_seal returns false, yielding the same gc_archives_short().
+writer.lsrk	229	35	0	1	Kinds 0 and 1 both have width 1; kind 0 also refuses values above 1, and flag is 0 or 1.
+writer.lsrk	237	18	6	5	parts.len is always 6+2*caps (gc_archives_capture), so (parts.len-5)/2 equals (parts.len-6)/2.

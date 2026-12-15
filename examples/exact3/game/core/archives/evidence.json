@@ -1,10 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "archive_sha256": "39ee43fe32e27f47129611bd9d9bc96c09f991c6cfcc1716ae4672cb1fc48de9",
+  "archive_sha256": "a23b525e0d5c6cac83cd636d108c754e26e291d7cace68898fc5e4ca5d73630d",
   "vectors_sha256": "227593dbeff075fffe8b1e5b5b727f1a030191c90455c96937d1264f5cd1b5c2",
   "rungs": {
     "1": {
@@ -17,17 +17,25 @@
         "game/core/tests/autosave_019.rs",
         "game/core/tests/frozen_snapshot_018.rs"
       ],
+      "statuses": {
+        "game/core/src/save/autosave.rs": "complete/3",
+        "game/core/src/save/autosave/assemble.rs": "complete/3",
+        "game/core/src/save/autosave/format.rs": "complete/3",
+        "game/core/src/save/frozen.rs": "complete/3",
+        "game/core/tests/autosave_019.rs": "replayed/3",
+        "game/core/tests/frozen_snapshot_018.rs": "replayed/3"
+      },
       "native64": {
-        "approved": 706,
-        "residual": 603
+        "approved": 745,
+        "residual": 658
       },
       "wasm32": {
-        "approved": 706,
-        "residual": 603
+        "approved": 745,
+        "residual": 658
       }
     },
     "2": {
-      "command": "cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py",
+      "command": "cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py, python3 oracle/writes.py, python3 oracle/regmut.py",
       "files": [
         "game/core/src/save/autosave.rs",
         "game/core/src/save/autosave/assemble.rs",
@@ -36,7 +44,7 @@
         "game/core/tests/autosave_019.rs",
         "game/core/tests/frozen_snapshot_018.rs"
       ],
-      "three_arm_passed": 28,
+      "three_arm_passed": 66,
       "prefixes": 177,
       "compact_refusals": 692,
       "harvest": {
@@ -70,13 +78,104 @@
           "refused": 445402
         }
       },
+      "corpus": {
+        "cases": 63485,
+        "bases": {
+          "GC_AR_CORPUS_R64": {
+            "cases": 6693,
+            "accepted": 2796,
+            "answers": 1155
+          },
+          "GC_AR_CORPUS_S64": {
+            "cases": 3064,
+            "accepted": 753,
+            "answers": 1076
+          },
+          "GC_AR_CORPUS_R512": {
+            "cases": 5967,
+            "accepted": 2209,
+            "answers": 1158
+          },
+          "GC_AR_CORPUS_GENS": {
+            "cases": 10580,
+            "accepted": 3071,
+            "answers": 127
+          },
+          "GC_AR_CORPUS_ALIVE": {
+            "cases": 10580,
+            "accepted": 3071,
+            "answers": 127
+          },
+          "GC_AR_CORPUS_COLS": {
+            "cases": 2929,
+            "accepted": 1639,
+            "answers": 772
+          },
+          "GC_AR_CORPUS_RES": {
+            "cases": 2443,
+            "accepted": 1481,
+            "answers": 766
+          },
+          "GC_AR_CORPUS_CAPS": {
+            "cases": 900,
+            "accepted": 408,
+            "answers": 145
+          },
+          "GC_AR_CORPUS_EMPTY": {
+            "cases": 1105,
+            "accepted": 482,
+            "answers": 182
+          },
+          "GC_AR_CORPUS_SC": {
+            "cases": 635,
+            "accepted": 214,
+            "answers": 360
+          },
+          "GC_AR_CORPUS_SP": {
+            "cases": 607,
+            "accepted": 216,
+            "answers": 326
+          },
+          "GC_AR_CORPUS_SD": {
+            "cases": 595,
+            "accepted": 6,
+            "answers": 203
+          },
+          "GC_AR_CORPUS_S3D": {
+            "cases": 615,
+            "accepted": 4,
+            "answers": 204
+          },
+          "GC_AR_CORPUS_S3U": {
+            "cases": 651,
+            "accepted": 224,
+            "answers": 375
+          },
+          "GC_AR_CORPUS_SX": {
+            "cases": 647,
+            "accepted": 0,
+            "answers": 177
+          },
+          "GC_AR_CORPUS_MANY": {
+            "cases": 15474,
+            "accepted": 4774,
+            "answers": 1084
+          }
+        }
+      },
+      "recorded_writes": {
+        "records": 28,
+        "root_writes": 8,
+        "small_sections": 8
+      },
       "wasm": [
         "177 wasm32 prefixes",
         "wasm32 root decode, digest refusal and save compaction passed"
       ],
-      "mutations": 25,
+      "mutations": 45,
+      "regression_mutations": 6,
       "skips": 49,
-      "provider_skips": 8
+      "provider_skips": 31
     },
     "3": {
       "command": "oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq",

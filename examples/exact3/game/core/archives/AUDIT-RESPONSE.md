@@ -110,15 +110,24 @@ refused at first. The 303 survivors were rechecked as vectors were added
   extra order, compaction ties, queue reuse, adopted columns, tag room,
   merge edges, run overflow, capture layout, page room, order keys,
   splice room and heap order.
-- Provider-level faults (`oracle/regmut.py`, in the check): a 16-byte delta
-  header, resource tags past 2 with `or` made `and`, and the tag bound
-  moved to 3. Each is linked into its own K-backed crate and changes the
-  output of `oracle/regressions.rs` (`header_only()`, `resource_tags()`),
-  where unmodified K and Rust agree.
+- Provider-level faults (`oracle/regmut.py`, in the check): six faults in
+  `format.lsrk` that change which store reads a provider makes, whether a
+  root opens, or whether a short live loan is reported. These are a
+  16-byte delta header accepted (`<=16` and `<17`), resource tags past 2
+  accepted (`or` made `and`, the bound moved to 3, the guard removed) and
+  the live-loan check removed. Each is linked into its own K-backed crate
+  and changes the output of `oracle/regressions.rs` (`header_only()`,
+  `resource_tags()`, `scaling()`), where unmodified K and Rust agree.
 
-Every fault the final recheck still accepts is listed in
-`mutation-survivors.tsv` with the reason the changed program gives the
-same answers to the host.
+Final totals, per file in `oracle/kmutate.tsv`: 2,777 seeded, 2,663
+refused (2,657 by the sweep command, 6 by `regmut.py`) and 114 accepted.
+Each of the 114 is listed in `mutation-survivors.tsv` (file, line,
+column, change) with the reason the changed program gives the host the
+same answers. Most are guards that a later check repeats, initial values
+that are overwritten before use, and ties whose results are summed. Some
+rely on the host contract, for example the adapter lending at least 256
+index words, or the tape coming from the expansion of the same root.
+`oracle/kmutate.sh` reruns the exhaustive search.
 
 ## Rules R9 to R13
 
