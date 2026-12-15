@@ -125,6 +125,20 @@
       "grid/grid_static_rtl.lsrk",
       "grid/grid_stretch.lsrk",
       "grid/grid_track_minimum.lsrk"
+    ],
+    "flex": [
+      "flex/flex_baseline.lsrk",
+      "flex/flex_column_ratio.lsrk",
+      "flex/flex_contribution.lsrk",
+      "flex/flex_items.lsrk",
+      "flex/flex_static_root.lsrk",
+      "flex/overflow_projection.lsrk",
+      "flex/scroll_alignment.lsrk",
+      "flex/scroll_flex.lsrk",
+      "flex/scroll_measure.lsrk",
+      "flex/translate_overflow.lsrk",
+      "flex/drawn.lsrk",
+      "flex/drawn_flex.lsrk"
     ]
   },
   "checks": {
@@ -138,7 +152,8 @@
     "inline": 0,
     "blocks": 0,
     "columns": 0,
-    "grid": 0
+    "grid": 0,
+    "flex": 0
   },
   "mode": [
     "full"
@@ -250,7 +265,7 @@
       "006"
     ]
   },
-  "sha256": "002e6fe7388c22e53344f6a3ccdc00b2a957a9a4e505004b9def4170bf460f83",
+  "sha256": "f98780d2035c09ccdf0413457dcc5b76c61f811ebb37ac85e96e20c78e3a2a93",
   "shared": {
     "records": [
       "LcSpan",
@@ -296,14 +311,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 6528,
-    "total": 8749,
-    "residual": 2221
+    "approved": 7091,
+    "total": 9428,
+    "residual": 2337
   },
   "wasm32": {
-    "approved": 6528,
-    "total": 8749,
-    "residual": 2221
+    "approved": 7091,
+    "total": 9428,
+    "residual": 2337
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -317,19 +332,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 74,
+    "claimed": 88,
     "rungs": {
       "0": {
-        "files": 28,
-        "lines": 6397
+        "files": 16,
+        "lines": 4119
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 74,
-        "lines": 23545
+        "files": 86,
+        "lines": 25823
       },
       "3": {
         "files": 0,
@@ -346,12 +361,12 @@
         "lines": 3838
       },
       "partial": {
-        "files": 56,
-        "lines": 19420
+        "files": 68,
+        "lines": 21698
       },
       "untouched": {
-        "files": 28,
-        "lines": 6397
+        "files": 16,
+        "lines": 4119
       },
       "replayed": {
         "files": 1,

@@ -77,9 +77,9 @@
   },
   "rung1": {
     "native": {
-      "approved": 5429,
-      "total": 7178,
-      "residual": 1749
+      "approved": 5992,
+      "total": 7857,
+      "residual": 1865
     },
     "owner": {
       "approved": 9,
@@ -87,9 +87,9 @@
       "residual": 12
     },
     "wasm32": {
-      "approved": 5429,
-      "total": 7178,
-      "residual": 1749
+      "approved": 5992,
+      "total": 7857,
+      "residual": 1865
     },
     "imports": {
       "geometry": {
