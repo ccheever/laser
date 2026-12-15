@@ -203,13 +203,15 @@ to TMPDIR. No assertions, expectations or error paths are replaced.
 
 | Package | Passed | Failed | Ignored | Output |
 |---|---:|---:|---:|---|
-| exact-static-web | 1,033 | 50 | 250 | [Failures](oracle/failures/exact-static-web.txt) |
+| exact-static-web | 1,034 | 50 | 250 | [Failures](oracle/failures/exact-static-web.txt) |
 | exact-web-routes-check | 85 | 6 | 21 | [Failures](oracle/failures/exact-web-routes-check.txt) |
 
-The web documentation target also failed to compile in that invocation.
+In the first invocation the web documentation target failed to compile.
 rustdoc could not find seven crates (E0463). An isolated [rerun](oracle/failures/doc-retry.txt)
 after Cargo rebuilt exact-engine-slice passed the one compile-fail test.
-This retry is separate from the totals above. The first results parser
+After the compiler refresh and build directory separation, the documentation
+test passed as part of the full invocation and is included in the 1,034
+passes above. The initial rerun is counted separately. The first results parser
 expected integration binaries under tests/. The dependent's check.rs is
 at the package root. The current parser recognizes both layouts and
 uses the last summary for each Cargo target, avoiding nested Bun fixtures.
@@ -274,3 +276,8 @@ repeat of integration to fail before any test, with E0463 looking up the
 directive only exists in the modified build script. The adapter copy now
 has a dedicated linked-target under webcheck. Stock uses the original
 output root. The retry kept the verified K archive and generated bindings.
+The [first invocation](oracle/failures/adapter-link.json) preserves the
+failed link and zero observed calls. The rung 3 section in evidence.json
+is from the subsequent isolated integration stage. It records both
+nonzero Cargo exits, the 18 successful writer calls and the seven-case
+lead summary. The complete stock comparison was repeated on that run.
