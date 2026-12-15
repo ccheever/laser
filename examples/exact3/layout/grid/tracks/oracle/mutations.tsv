@@ -33,3 +33,31 @@ stage.preferred	return max_tag!=GD_FIXED	return max_tag==GD_FIXED
 value.explicit	if spanning and flexible: return c.explicit_minimum	if spanning and flexible: return c.minimum
 value.cap	if c.has_fixed_max!=0: cap=c.fixed_max	if c.has_fixed_max==0: cap=c.fixed_max
 value.auto	if not max_content or not spanning or flexible: return 0	if not max_content or not spanning: return 0
+plan.reuse	if cell.stamp!=plan.generation:	if cell.stamp==plan.generation:
+plan.maximum	maximum and value>cell.value	maximum and value<cell.value
+plan.or	maximum: false, edit cells:	maximum: true, edit cells:
+plan.order	let dirty=cells.at(pos)	let dirty=cells.at(0)
+plan.generation	plan.generation=plan.generation+%1	plan.generation=plan.generation+%2
+plan.wrap	cells[i].stamp=0	cells[i].stamp=1
+plan.limit	if len>4096: return false	if len>4097: return false
+plan.refuse	if index>=cells.len or plan.generation==0: return false	if index>=cells.len or plan.generation==0: return true
+spread.refuse	if pos>=capacity or not entries.push(e):	if pos>capacity or not entries.push(e):
+spread.zero	s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN)	s.space<=0
+spread.gap	space=space-as_i64(gap)	space=space+as_i64(gap)
+spread.limit	action.visits=1	action.visits=0
+spread.seed	action.kind=1	action.kind=0
+spread.group	t.growing_limit_group!=info.group	t.growing_limit_group==info.group
+spread.other	s.targets==GD_TARGET_OTHER and not e.affected	s.targets==GD_TARGET_OTHER and e.affected
+spread.preferred	and e.affected and e.preferred	and e.affected and not e.preferred
+spread.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=e.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=0
+spread.weight	GD_ONE_FR-factors.lo	GD_ONE_FR-0
+spread.room	e.room=e.room-increase	e.room=0
+spread.prefix	weight: s.prefix, denominator: s.weight	weight: w, denominator: s.weight
+spread.applied	s.space=s.space-s.applied	s.space=s.space-s.applied-1
+spread.finish	if s.targets==GD_TARGET_BEYOND: return true	if s.targets==GD_TARGET_PREFERRED: return true
+spread.valid	s.end>tracks.len	s.end>=tracks.len
+plan.last	if len>4096: return false	if len>=4096: return false
+track.implicit	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)	if at!=GD_TRACK_ABSENT: track=gd_track_auto()
+track.first	if a.diagnostic!=0: return result	if a.diagnostic==0: return result
+track.clamp	gd_track_max(a: raw, b: 0)	gd_track_min(a: raw, b: 0)
+track.counter	if t.max_tag==GD_FIXED: n=gd_track_max(a: n, b: t.max_raw)	if t.max_tag==GD_FIXED: n=t.max_raw

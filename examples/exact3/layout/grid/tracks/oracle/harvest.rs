@@ -6,10 +6,17 @@ mod tracks {
 }
 fn main() {
     let mut units = std::collections::BTreeSet::from([
-        i64::MIN, i32::MIN as i64 - 1, i32::MIN as i64, -1, 0, 1,
-        i32::MAX as i64, i32::MAX as i64 + 1, i64::MAX,
+        i64::MIN,
+        i32::MIN as i64 - 1,
+        i32::MIN as i64,
+        -1,
+        0,
+        1,
+        i32::MAX as i64,
+        i32::MAX as i64 + 1,
+        i64::MAX,
     ]);
-    let mut cases=Vec::new();
+    let mut cases = Vec::new();
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
         if let Some(raw) = line.strip_prefix("unit ") {

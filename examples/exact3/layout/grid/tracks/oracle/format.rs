@@ -19,25 +19,34 @@ fn length_words(v: LengthValue) -> [u32; 5] {
         Px(x) => [1, x.to_bits(), 0, 0, 0],
         Percent(x) => [2, x.to_bits(), 0, 0, 0],
         AuthoredPercent(p) => {
-            let [a,b,c] = p.gd_words();
-            [3,0,a,b,c]
+            let [a, b, c] = p.gd_words();
+            [3, 0, a, b, c]
         }
-        Calc(id) => [4,id.0,0,0,0],
-        Keyword(k) => [5,k as u32,0,0,0],
+        Calc(id) => [4, id.0, 0, 0, 0],
+        Keyword(k) => [5, k as u32, 0, 0, 0],
     }
 }
 
 fn spec_words(t: &GridTrackSize) -> [u32; 12] {
     use GridTrackSize::*;
-    let mut w = [0;12];
+    let mut w = [0; 12];
     w[0] = match t {
         Auto => 0,
         MinContent => 1,
         MaxContent => 2,
-        Length(v) => { w[2..7].copy_from_slice(&length_words(*v)); 3 }
-        Fr(v) => { w[1]=v.to_bits(); 4 }
+        Length(v) => {
+            w[2..7].copy_from_slice(&length_words(*v));
+            3
+        }
+        Fr(v) => {
+            w[1] = v.to_bits();
+            4
+        }
         MinMax(_) => 5,
-        FitContent(v) => {w[2..7].copy_from_slice(&length_words(*v)); 6 }
+        FitContent(v) => {
+            w[2..7].copy_from_slice(&length_words(*v));
+            6
+        }
         MinLength(v) => {
             w[2..7].copy_from_slice(&length_words(v[0]));
             w[7..].copy_from_slice(&length_words(v[1]));
