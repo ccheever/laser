@@ -1,6 +1,6 @@
 # Static web ownership and parallel implementation
 
-The lead owns this directory, the shared interface and the embed group.
+The lead owns this directory, the shared interface, embed and facts.
 Each other writer owns only its named directory. Leave the existing motion
 subcrate alone. [GROUPS.tsv](GROUPS.tsv) partitions the 342 files and
 151,241 lines of exact-static-web, including the build script and Rust tests.
@@ -24,15 +24,22 @@ Dependency types retain their original definitions in unchanged vendor copies.
 Use Web names for records, web_ for functions, WEB_ for constants and
 test_web_ for tests. Include the group name in private helper names.
 Stage types.lsrk unchanged beside sibling sources under scratch and use
-`from "types.lsrk" import WebEmbedBuild`. The current compiler accepts
-plain public fixed-width integer records, record parameters and results
-across native and wasm32 modules. A Rust or host boundary still carries
-scalars and slices. Use a single scratch join for private helpers used by
-several files, non-importable local types, private vendor dependencies
-and owner bodies requiring the same compilation unit. Join dependency
-sources once in prerequisite order, shared types once, provider groups in
-TSV order, the owner, then the entry. Remove only imports satisfied inside
-that join. Never maintain a second copy of shared declarations.
+`from "types.lsrk" import WebEmbedBuild`. On 9d7587d8, `./check.sh interfaces`
+imports every record into two sibling files, passes a value into the
+provider and checks each returned field. All 111 records and 527 fields
+work unmodified in native-o3, ASan/UBSan, Pilot and wasm32. No shared
+record requires a source join. Rust and host boundaries still use scalars
+and slices. Use the same imports when checking each group in isolation.
+
+For the combined build, follow [LEAD-NOTES.md](LEAD-NOTES.md). Stage
+one copy of types.lsrk and each imported dependency beside the generated
+webjoined.lsrk. Assemble production bodies in GROUPS.tsv order, removing
+only local imports resolved by the assembled declarations and coalescing
+external imports by name. This exposes all consumer entry points from one
+release artifact. The embed files must share one module for private
+constants. Neither private functions nor private constants are exported,
+and the parser rejects pub const. Keep private implementation details
+inside their owner's module in standalone checks.
 
 Each group keeps its own README, oracle, check, evidence and coverage rows.
 The lead table covers only its own files. GROUPS is the inventory for
