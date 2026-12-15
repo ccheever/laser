@@ -131,6 +131,12 @@ fn examples() {
             let Value::Record(r) = data.call("session", &input).unwrap() else {
                 panic!()
             };
+            if i == 0 {
+                assert!(data
+                    .entry_models()
+                    .iter()
+                    .any(|(kind, model)| kind == "assistant" && model == "mock"));
+            }
             steps.push_str(&format!("{seq}\\x00{kind}\\x00{a}\\x00{arg}\\x00"));
             let Value::List(q) = &r[12] else { panic!() };
             let Value::Record(approval) = &r[8] else {
