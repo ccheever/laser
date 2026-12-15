@@ -82,21 +82,93 @@
     {
       "command": "OMIT=at_specimen ./skip control",
       "status": 101
+    },
+    {
+      "command": "OMIT=at_lossy ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_pair ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_free ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_location ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_launch ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_ceiling ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_reply ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_poll ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_change ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_kept ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_link ./skip control",
+      "status": 101
+    },
+    {
+      "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-transport",
+      "status": 0
+    },
+    {
+      "command": "$TARGET/release/build/exact-apple-transport/df277b6c734b8523/out/exact_apple_transport-df277b6c734b8523 --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs  --extern [exact_apple_session exact_engine_api exact_loader serde_json] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./stock_carrier.bin",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O lib.rs  --extern [exact_apple_session exact_engine_api exact_loader serde_json] -lstatic=port",
+      "status": 0
+    },
+    {
+      "command": "./mixed_carrier.bin",
+      "status": 0
     }
   ],
   "sources": {
-    "build.lsrk": "aa538b1ff6c4f4dad794fdb8e6c1cb33a5272e539f1bd661e8f680d62ad872c6"
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "build.lsrk": "aa538b1ff6c4f4dad794fdb8e6c1cb33a5272e539f1bd661e8f680d62ad872c6",
+    "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
+    "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf"
   },
+  "base": "006",
   "vectors": 7,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "37/42 CheckIr sites approved by Lean, 5 residual",
+  "lean": "109/175 CheckIr sites approved by Lean, 66 residual",
   "wasm": {
-    "tests": 15,
-    "lean": "225/233"
+    "tests": 22,
+    "lean": "351/420"
   },
   "laser_test": {
     "ok": true,
-    "passed": 15,
+    "passed": 22,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -106,9 +178,9 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1438.143
+    "elapsed_ms": 1402.797
   },
-  "generated": "bindings 1000000, archive traces 144",
+  "generated": "bindings and carrier inputs each 1000000, archive traces 144",
   "timing": {
     "columns": [
       "rust_ns",
@@ -117,85 +189,85 @@
     ],
     "pairs": [
       [
-        1387375,
-        8296417,
-        2238042
+        496667,
+        4632042,
+        566792
       ],
       [
-        4774792,
-        10152708,
-        677208
+        564916,
+        3893625,
+        559792
       ],
       [
-        444584,
-        7065166,
-        1133250
+        557792,
+        3865791,
+        573583
       ],
       [
-        653416,
-        7003208,
-        606166
+        632584,
+        3951625,
+        604083
       ],
       [
-        433250,
-        3834542,
-        445541
+        555083,
+        3920542,
+        479333
       ],
       [
-        416250,
-        3779833,
-        426917
+        647833,
+        4655708,
+        872875
       ],
       [
-        422167,
-        6654250,
-        638125
+        395750,
+        4723166,
+        612500
       ],
       [
-        618209,
-        6710792,
-        620583
+        579625,
+        4180333,
+        742625
       ],
       [
-        615708,
-        5303625,
-        615083
+        406667,
+        5107375,
+        645083
       ],
       [
-        594375,
-        3777417,
-        587333
+        614042,
+        4251333,
+        419541
       ],
       [
-        427042,
-        3783875,
-        435791
+        398792,
+        4095500,
+        411833
       ],
       [
-        416625,
-        3726375,
-        426583
+        1039958,
+        4038125,
+        536791
       ],
       [
-        424041,
-        3814292,
-        618916
+        600708,
+        7269375,
+        502125
       ],
       [
-        621667,
-        3761833,
-        614875
+        559958,
+        4152584,
+        576875
       ],
       [
-        614125,
-        3778417,
-        611500
+        554708,
+        3862917,
+        562292
       ]
     ],
-    "median_ratio": 8.8606624172798,
+    "median_ratio": 7.186586666625503,
     "range": [
-      2.126314193372193,
-      15.8916335270725
+      3.882969312222224,
+      12.55910855810774
     ]
   },
   "skips_refused": [
@@ -203,15 +275,50 @@
     "at_build",
     "at_word",
     "at_arg",
-    "at_specimen"
+    "at_specimen",
+    "at_lossy",
+    "at_pair",
+    "at_free",
+    "at_location",
+    "at_launch",
+    "at_ceiling",
+    "at_reply",
+    "at_poll",
+    "at_change",
+    "at_kept",
+    "at_link"
+  ],
+  "stock": [],
+  "carrier": [
+    "1048576",
+    "Failed { kind: Network, message: \"\ufffda\ufffd\" }",
+    "Failed { kind: Refused, message: \"\ufffda\ufffd\" }",
+    "Failed { kind: Timeout, message: \"\ufffda\ufffd\" }",
+    "Response { status: 0, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [102, 105, 114, 115, 116] }",
+    "Response { status: 0, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "Response { status: 0, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "Response { status: 200, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [102, 105, 114, 115, 116] }",
+    "Response { status: 200, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "Response { status: 200, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "Response { status: 65535, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [102, 105, 114, 115, 116] }",
+    "Response { status: 65535, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "Response { status: 65535, headers: [(\"x\", \"a\u00e9\"), (\"x\", \"a\u00e9\")], body: [255, 0] }",
+    "true"
   ],
   "lines": {
     "build.lsrk": 112,
+    "carrier.lsrk": 93,
     "check.sh": 6,
+    "links.lsrk": 6,
     "oracle/adapter/build.rs": 144,
-    "oracle/check.py": 143,
-    "oracle/probe.rs": 166,
-    "oracle/tests.lsrk": 216,
-    "oracle/wasm.js": 14
+    "oracle/adapter/overlay.py": 69,
+    "oracle/adapter/poll.rs": 19,
+    "oracle/carrier_probe.rs": 26,
+    "oracle/check.py": 161,
+    "oracle/exercise.rs": 33,
+    "oracle/probe.rs": 176,
+    "oracle/tests.lsrk": 265,
+    "oracle/wasm.js": 14,
+    "vendor/base/text.lsrk": 229
   }
 }

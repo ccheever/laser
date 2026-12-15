@@ -1,0 +1,69 @@
+"""Replace the policy blocks and retain the original host ABI in scratch."""
+from pathlib import Path
+def install(folder,port):
+    file=folder/'carrier.rs'
+    s=file.read_text()
+    def replace(old,new):
+        nonlocal s
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    def section(start,end,new):
+        a=s.index(start)
+        replace(s[a:s.index(end,a)],new)
+    replace('use exact_apple_session::BODY_CEILING;', '''use crate::ffi::*;
+unsafe fn copy_text(ptr:*const c_char)->String {
+    let data=CStr::from_ptr(ptr).to_bytes();
+    let mut bytes=vec![0;data.len()];
+    let n=at_lossy(data,&mut bytes).unwrap() as usize;
+    if n>bytes.len(){
+        bytes.resize(n,0);
+        assert_eq!(at_lossy(data,&mut bytes).unwrap() as usize,n);
+    }
+    String::from_utf8(bytes).unwrap()
+}''')
+    replace('    BODY_CEILING','    at_ceiling().unwrap() as usize')
+    section('    let s = &mut *raw.cast::<Session>();','\n}',(port/'oracle/adapter/poll.rs').read_text())
+    replace('    Box::into_raw(Box::new(Reply::Response','    assert_eq!(at_reply(false,0).unwrap(),1);\n    Box::into_raw(Box::new(Reply::Response')
+    for field in ['name','value','message']:
+        replace('CStr::from_ptr('+field+').to_string_lossy().into_owned()','copy_text('+field+')')
+    replace('    if let Reply::Response { headers','''    if !at_change(matches!(&*raw.cast::<Reply>(),Reply::Response{..}),true,0).unwrap(){return}
+    if let Reply::Response { headers''')
+    replace('        if len > 0 {','        if at_change(true,false,len as u64).unwrap() {')
+    section('    let kind = match kind {','        _ => panic!', '''    let kind = match at_reply(true,kind).unwrap() {
+        2 => FailureKind::Network,
+        3 => FailureKind::Refused,
+        4 => FailureKind::Timeout,
+''')
+    section('    let Ok(original) =','    let settle =', '''    let data=if url.is_null(){&[][..]}else{slice::from_raw_parts(url,url_len)};
+    let mode=at_kept(data,!kept.is_null() && kept_len!=0).unwrap();
+    let original=match mode&3{
+        1=>"/", 2=>std::str::from_utf8(data).unwrap(), _=>return false
+    };
+    let kept_slice=if mode&4!=0{slice::from_raw_parts(kept,kept_len)}else{&[]};
+''')
+    replace('if !ptr.is_null() && len > 0 {','if at_free(!ptr.is_null(),len as u64).unwrap() {')
+    section('    if plan.is_null()', '    let stripped =', '''    let data=if url.is_null(){&[][..]}else{slice::from_raw_parts(url,url_len)};
+    if !at_location(!plan.is_null() && plan_len!=0,!url.is_null(),data).unwrap(){return}
+    let bytes=slice::from_raw_parts(plan,plan_len);
+    let location=std::str::from_utf8(data).unwrap();
+''')
+    replace('if req.method != "GET" && req.method != "POST"','if !at_launch(req.method.as_bytes()).unwrap()')
+    section('            headers.extend_from_slice(name','        }\n        emit(','''            let off=headers.len();
+            let n=at_pair(name.as_bytes(),value.as_bytes(),&mut []).unwrap() as usize;
+            headers.resize(off+n,0);
+            assert_eq!(at_pair(name.as_bytes(),value.as_bytes(),&mut headers[off..]).unwrap() as usize,n);
+''')
+    for i,expr in enumerate(['select_requests()','select_account_requests()','transport = true']):
+        replace('(*raw.cast::<ArchiveRegistry>()).'+expr+';',f'select_link(&mut *raw.cast::<ArchiveRegistry>(),{i});')
+    replace('    use crate::ArchiveRegistry;','''    use crate::ArchiveRegistry;
+    fn select_link(reg:&mut ArchiveRegistry,i:u32) {
+        match at_link(i).unwrap(){
+            1=>reg.select_requests(),
+            2=>reg.select_account_requests(),
+            3=>reg.transport=true,
+            _=>unreachable!()
+        }
+    }''')
+    file.write_text(s)
+    with (folder/'lib.rs').open('a') as f:
+        print('\ninclude!(env!("BINDINGS"));',file=f)

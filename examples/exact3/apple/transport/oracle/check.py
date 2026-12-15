@@ -16,7 +16,7 @@ def run(*args, cwd=work, reject=False):
     line = ' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(str(root),'$PORT').replace(laser,'$LASER')
     if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
     print(line[:180],flush=True)
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=8 if sample and args[0]=='node' else None)
     report['commands'].append(dict(command=line,status=p.returncode))
     if (p.returncode==0)==reject:
         print(p.stdout[-3000:])
@@ -86,7 +86,8 @@ def artifacts(pkg,features=()):
         for filename in r['filenames']:
             dirs.add(Path(filename).parent)
             if filename.endswith('.rlib'):
-                libs[r['target']['name'].replace('-','_')]=filename
+                key=r['target']['name'].replace('-','_')
+                if key not in libs or r['profile']['opt_level']=='3': libs[key]=filename
                 dirs.add(Path(filename).parent)
     report["stock"]=[case for b in binaries for case in tests(b)]
     assert binaries
@@ -98,7 +99,9 @@ def compile_rs(src,dst,deps,*flags):
     report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
-    return re.findall(r'^test (\S+) \.\.\. ok$',data,re.M)
+    names=re.findall(r'^test (\S+) \.\.\.(?! ignored)',data,re.M)
+    assert len(names)==int(re.search(r'test result: ok\. (\d+) passed',data)[1]), data[-1800:]
+    return names
 def probe(deps):
     compile_rs(root/'oracle/probe.rs','probe',deps)
     vectors=run('./probe','vectors')
@@ -139,5 +142,20 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_binding at_build at_word at_arg at_specimen'.split(),'')
+controls('at_binding at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link'.split(),'')
+import adapter.overlay
+artifacts('exact-apple-transport')
+shutil.copyfile(tree/'apple/link_table.rs',work/'link_table.rs')
+outputs=[]
+for mode_name in ['stock_carrier','mixed_carrier']:
+    folder=work/mode_name
+    if folder.exists(): shutil.rmtree(folder)
+    shutil.copytree(crate,folder)
+    if mode_name=='mixed_carrier': adapter.overlay.install(folder,root)
+    with (folder/'lib.rs').open('a') as f:
+        print((root/'oracle/exercise.rs').read_text(),file=f)
+    compile_rs(folder/'lib.rs',mode_name+'.bin','exact_apple_session exact_engine_api exact_loader serde_json')
+    outputs.append(run('./'+mode_name+'.bin'))
+assert outputs[0]==outputs[1] and outputs[0]
+report['carrier']=outputs[0].splitlines()
 save()

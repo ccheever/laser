@@ -13,3 +13,9 @@ Experimental interface. Names omit exact_carrier_. Check coverage before use.
 | request_debug, debug_free, state | Debug bridge exports live in tests/bridge.rs. This file implements calls and contains no test cases. |
 
 Run `./check.sh` or `./check.sh bench` with the pinned port environment and RUST_TREE. Both record timings. Use `./check.sh k` for the portable suite. The archive comparison includes the unmodified build module with test doubles for its parent. The probe runs 144 combinations of calls, headers and selection inputs. See evidence.json for physical adapter and harness line counts, commands and results. The build mutations use `kmutate build.lsrk --root . --run './check.sh sample'`.
+
+## Carrier boundary
+
+The adapter changes a scratch copy of carrier.rs at the policy blocks. K controls clock and polling order, header and body admission, UTF-8 replacement, kept input selection, launch admission, header packing and registry selection. Rust owns the loader and engine, delivery, boxed requests, field loans, kept outputs, response storage and debug bridge. The test path in the manifest is a static library with autotests disabled. The additional native exercise compares the unmodified and mixed carrier on live reply objects. Its 14 output lines are recorded separately from the empty package suite. Simulator integration remains unverified.
+
+The build adapter has 144 Rust lines. The carrier overlay writes policy changes in 69 Python lines and a 19-line Rust poll loop. See evidence.json for each probe and test. Run `kmutate carrier.lsrk --root . --run './check.sh sample'` and repeat for links.lsrk. A sample has an eight-second bound on Node execution so a non-progressing cursor fails.

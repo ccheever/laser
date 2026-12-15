@@ -1,0 +1,26 @@
+fn check_bytes(buf:&[u8]) {
+    let mut dst=[0u8;320];
+    let n=at_lossy(buf,&mut dst).unwrap() as usize;
+    assert_eq!(String::from_utf8_lossy(buf).as_bytes(),&dst[..n],"{buf:?}");
+    let valid=std::str::from_utf8(buf).is_ok();
+    assert_eq!(valid,at_location(true,true,buf).unwrap(),"{buf:?}");
+    assert_eq!(at_kept(buf,true).unwrap(),if !valid{0}else if buf.is_empty(){5}else{6},"{buf:?}");
+    assert_eq!(at_launch(buf).unwrap(),buf==b"GET" || buf==b"POST","{buf:?}");
+    let split=buf.len()/2;
+    let (name,value)=buf.split_at(split);
+    let written=at_pair(name,value,&mut dst).unwrap() as usize;
+    assert_eq!(written,buf.len()+2);
+    assert_eq!(&dst[..split],name);
+    assert_eq!(dst[split],0);
+    assert_eq!(&dst[split+1..written-1],value);
+    assert_eq!(dst[written-1],0);
+}
+fn carrier_control(){
+    check_bytes(b"GET");
+    assert_eq!(at_link(1).unwrap(),2);
+    assert_eq!(at_ceiling().unwrap(),1048576);
+    assert_eq!(at_reply(true,2).unwrap(),4);
+    assert_eq!(at_poll(3,false).unwrap(),4);
+    assert!(at_change(true,true,0).unwrap());
+    assert!(at_free(true,1).unwrap());
+}

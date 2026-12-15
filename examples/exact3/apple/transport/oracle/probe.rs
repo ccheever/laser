@@ -78,6 +78,7 @@ fn trial(
             .collect(),
     )
 }
+include!(concat!(env!("PORT"),"/oracle/carrier_probe.rs"));
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     if mode == "vectors" || mode=="control" {
@@ -144,7 +145,7 @@ fn main() {
         stock::byte_specimens(Options),
         mixed::byte_specimens(Options)
     );
-    if mode=="control" {return}
+    if mode=="control" {carrier_control();return}
     let mut seed = 9u64;
     let mut generated = 0;
     for i in 0..1_000_000 {
@@ -160,7 +161,16 @@ fn main() {
             mixed::carrier_bindings(&p),
             "{p:?}"
         );
+        let mut data=[0;80];
+        for (j,b) in data.iter_mut().enumerate() {
+            *b=(seed.rotate_left(j as u32) as u8).wrapping_add(j as u8)
+        }
+        let payload=match i%17 {
+            0=>b"GET".as_slice(), 1=>b"POST", 2=>p.as_bytes(),
+            _=>&data[..(seed%81)as usize]
+        };
+        check_bytes(payload);
         generated += 1;
     }
-    println!("bindings {generated}, archive traces {count}");
+    println!("bindings and carrier inputs each {generated}, archive traces {count}");
 }

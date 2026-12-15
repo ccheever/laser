@@ -214,3 +214,52 @@ pub fn test_at_arguments_and_paths() -> bool:
   if not at_text(id: 34,expected: b"notes"): return false
   if not at_text(id: 35,expected: b""): return false
   return true
+
+pub fn test_at_registry() -> bool:
+  return at_link(0)==1 and at_link(1)==2 and at_link(2)==3 and at_link(3)==0 and at_ceiling()==1048576
+
+pub fn test_at_reply() -> bool:
+  if at_reply(failure: false,kind: 0)!=1 or at_reply(failure: true,kind: 0)!=2: return false
+  if at_reply(failure: true,kind: 1)!=3 or at_reply(failure: true,kind: 2)!=4: return false
+  if at_reply(failure: true,kind: 3)!=5 or at_reply(failure: true,kind: 4294967295)!=5: return false
+  if at_change(response: false,header: true,len: 1) or at_change(response: true,header: false,len: 0): return false
+  return at_change(response: true,header: true,len: 0) and at_change(response: true,header: false,len: 1)
+
+pub fn test_at_poll() -> bool:
+  if at_poll(done: 0,more: false)!=1 or at_poll(done: 1,more: false)!=2: return false
+  if at_poll(done: 2,more: true)!=3 or at_poll(done: 3,more: true)!=3: return false
+  if at_poll(done: 2,more: false)!=4 or at_poll(done: 3,more: false)!=4: return false
+  if at_poll(done: 4,more: true)!=5 or at_poll(done: 5,more: true)!=5: return false
+  return at_poll(done: 4,more: false)==0 and at_poll(done: 5,more: false)==0
+
+pub fn test_at_launch() -> bool:
+  facets no_gc, fuel
+  if not at_launch(b"GET") or not at_launch(b"POST") or at_launch(b"get") or at_launch(b"PUT") or at_launch(b"GETS") or at_launch(b"POST "): return false
+  if at_location(plan: false,url: true,data: b"") or at_location(plan: true,url: false,data: b""): return false
+  if at_location(plan: true,url: true,data: b"\xff") or not at_location(plan: true,url: true,data: b""): return false
+  var a: FixedArray[u8,5]=fixed_new()
+  if at_pair(name: b"x",value: b"abc",edit dst: a.as_mut_slice())!=6 or a[0]!=0: return false
+  if at_pair(name: b"x",value: b"ab",edit dst: a.as_mut_slice())!=5: return false
+  let got=a.as_slice()
+  return got.eq_at(0,b"x\x00ab\x00")
+
+pub fn test_at_kept() -> bool:
+  facets no_gc, fuel
+  if at_kept(url: b"",image: false)!=1 or at_kept(url: b"",image: true)!=5: return false
+  if at_kept(url: b"a",image: false)!=2 or at_kept(url: b"a",image: true)!=6: return false
+  if at_kept(url: b"\xff",image: false)!=0: return false
+  return not at_free(present: true,n: 0) and at_free(present: true,n: 1) and not at_free(present: false,n: 1)
+
+pub fn test_at_lossy() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,9]=fixed_new()
+  if at_lossy(s: b"\xffA\xc2\xa2\xe2\x80",edit dst: d.as_mut_slice())!=9: return false
+  let got=d.as_slice()
+  return got.eq_at(0,b"\xef\xbf\xbdA\xc2\xa2\xef\xbf\xbd")
+
+pub fn test_at_short() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1]=fixed_new()
+  if at_lossy(s: b"\xff",edit dst: d.as_mut_slice())!=3 or d[0]!=0: return false
+  if at_lossy(s: b"ab",edit dst: d.as_mut_slice())!=2 or d[0]!=97: return false
+  return at_lossy(s: b"",edit dst: d.as_mut_slice())==0
