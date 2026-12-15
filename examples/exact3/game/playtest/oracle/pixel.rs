@@ -33,12 +33,12 @@ pub fn run() {
     crate::emit("pixel", &row);
     scene.width = 8;
     scene.height = 8;
-    for z in [0.0, 10.0] {
+    for (z, w_scale) in [(0.0, 3e38), (10.0, 3e38), (10.0, 0.)] {
         let item = &mut scene.items[0];
         item.vertices = [[0., 0.9, z], [-0.9, -0.9, 0.], [0.9, -0.9, 0.]]
             .map(|position| IdVertex { position, uv: [0., 0.] }).to_vec();
         item.indices = vec![0, 1, 2];
-        item.mvp[2][3] = 3e38;
+        item.mvp[2][3] = w_scale;
         let mut row = vec![];
         for v in &item.vertices {
             for x in v.position.into_iter().chain(v.uv) { row.extend(x.to_le_bytes()); }
