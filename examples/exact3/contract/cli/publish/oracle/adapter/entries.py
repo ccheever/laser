@@ -66,6 +66,17 @@ def entries(root,work,tree,run,results,adapted):
             proof=results['rungs']['2'][-1]
             proof['refused']=not finish(trace,proof,all_entries)
             assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader]
+        seam_entry=dict(name='diagnostic_faults',command='PUBLISH_SEAM_FAULT=$fault <lib test> --exact publish_entry_observations',cwd='$WORK/tree/contract/cli',refused=[])
+        results['rungs']['2'].append(seam_entry)
+        seam=(work/'seam_controls.rs').read_text()
+        for fault in re.findall(r'Ok\("((?:omit|id)_cli_\w+)"\)',seam):
+            with tempfile.TemporaryDirectory(dir=work) as tmp:
+                p=subprocess.run([binary,'--exact','publish_entry_observations'],cwd=tree/'contract/cli',
+                    env=dict(os.environ,PUBLISH_SEAM_FAULT=fault,TMPDIR=tmp),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            (work/(fault+'.log')).write_text(p.stdout)
+            assert p.returncode and 'assertion' in p.stdout and 'test publish_entry_observations ... FAILED' in p.stdout, fault
+            seam_entry['refused'].append(fault)
+        assert seam_entry['refused']
         entry=dict(name='skip_each_adapter',cwd='$WORK/tree/contract/cli',command='SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations',refused=[])
         results['rungs']['2'].append(entry)
         for guards in faults.values():

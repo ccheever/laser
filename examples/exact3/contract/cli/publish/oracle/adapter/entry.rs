@@ -14,6 +14,20 @@ fn publish_entry_observations() {
     assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"first"[..]));
     crate::publish_plan_output(&output, Some(b"second"), std::iter::empty()).unwrap();
     assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"second"[..]));
+    let duplicate = dir.join("dup");
+    let error = crate::publish_plan(
+        &output,
+        b"x",
+        [(duplicate.as_path(), None), (duplicate.as_path(), None)],
+    )
+    .unwrap_err();
+    assert_eq!(
+        (error.pass, error.id.as_str(), error.message.as_str()),
+        ("cli", "contract-output-write", "output is listed twice")
+    );
+    assert_eq!(error.file.as_deref(), Some(duplicate.as_path()));
+    assert!(error.related.is_empty());
+    assert_eq!(fs::read(&output).unwrap(), b"second");
     let decl = dir.join(".shells/surfaces.json");
     fs::write(&decl, r#"{"app":[{"name":"title"}]}"#).unwrap();
     fs::write(dir.join(".shells/keys.json"), r#"{"app":{"k":["accept"]}}"#).unwrap();

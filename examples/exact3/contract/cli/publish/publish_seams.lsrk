@@ -1,0 +1,46 @@
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// One invocation leases a default span, an empty related list and one
+// message buffer, each with local ID zero. Only publish a complete batch.
+fn cli_pub_row(phase, id, file, length: u32, edit words: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if length==0xffffffff or words.len<6: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,1)
+	let row=cli_diagnostic(phase:, id:, message: 0, span: 0, file:, related: 0)
+	if not cli_diagnostic_push(edit rows:,batch:,row:): return -3
+	if not cli_diagnostic_write(rows:,batch:,index: 0,edit dst: words): return -3
+	return as_i64(length)
+
+fn cli_pub_text(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+// The transaction cursor retains the first failed op and index through
+// rollback. File IDs select primary (0), destination (1) or lock (2).
+// A secondary recovery failure adds context without replacing that file.
+@export_abi
+pub fn cli_publish_failure(op, kind: u32, cause, stage, recovery: Slice[u8], failed: bool, edit words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var file: u32=0
+	if op==22 or op==26 or (op>=31 and op<=35) or op==37 or op==38: file=1
+	if op==24: file=2
+	var n: u32=0
+	if kind==1: n=cli_pub_text(edit dst:,pos: 0,text: b"output is listed twice")
+	else if kind==2: n=cli_pub_text(edit dst:,pos: 0,text: b"output must be a regular file")
+	else if kind==3: n=cli_pub_text(edit dst:,pos: 0,text: b"another writer holds the publication lock; retry after it finishes")
+	else if kind==4:
+		n=cli_pub_text(edit dst:,pos: 0,text: cause)
+		n=cli_pub_text(edit dst:,pos: n,text: b" already exists; remove it if no publication is running")
+	else if kind==5: n=cli_pub_text(edit dst:,pos: 0,text: b"too many publication outputs")
+	else if kind==6: n=cli_pub_text(edit dst:,pos: 0,text: b"output must name a file")
+	else if kind==0: n=cli_pub_text(edit dst:,pos: 0,text: cause)
+	else: return -2
+	if failed:
+		n=cli_pub_text(edit dst:,pos: n,text: b"; recovery failed in ")
+		n=cli_pub_text(edit dst:,pos: n,text: stage)
+		n=cli_pub_text(edit dst:,pos: n,text: b": ")
+		n=cli_pub_text(edit dst:,pos: n,text: recovery)
+	return cli_pub_row(phase: 0,id: 0,file:,length: n,edit words:)

@@ -7,10 +7,11 @@ def install(root,work,tree,rust,run):
     traced(root,work)
     lib=work/'libcli_k.rlib'
     link=['-L','native=.', '-l','static=publisher']
-    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-o',lib])
+    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-l','static=seams','-o',lib])
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])
+    shutil.copyfile(adapters/'diagnostic.rs',tree/'contract/cli/src/publish_diagnostic.rs')
     shutil.copyfile(adapters/'plan.rs',tree/'contract/cli/src/publish_plan_loan.rs')
     for module in ['surface','reach','publication']:
         rel='contract/cli/src/'+module+'.rs'
@@ -33,7 +34,14 @@ def host_publication(ref):
     def part(a,b):
         begin=ref.index(a)
         return ref[begin:ref.index(b,begin)]
-    host=part('fn lock_output(', '    fn install(').replace('Serialize, Deserialize','Deserialize')
+    lock=part('fn lock_output(', 'fn absolute_file(')
+    lock=lock.replace('Result<File, CompileError>','Result<File, EffectFailure>').replace(
+        'let refuse = |error| output_error(path, error);','let refuse = EffectFailure::from;')
+    lock=lock[:lock.index('WouldBlock =>')]+'''WouldBlock => EffectFailure::tag(3),
+        '''+lock[lock.index('fs::TryLockError::Error'):]
+    host=lock+part('fn absolute_file(', 'fn output_error(')
+    host+=part('#[derive(Serialize, Deserialize)]','    fn install(').replace('Serialize, Deserialize','Deserialize')
+    assert 'output_error(' not in host
     host=host.replace('crate::plan_digest(seed.as_bytes())[..32].to_owned()', '''{
         let mut dst=[0;32];
         assert!(cli_k::cli_publish_id(seed.as_bytes(),&mut dst).unwrap());
