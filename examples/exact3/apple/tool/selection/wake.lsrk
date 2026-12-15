@@ -1,0 +1,53 @@
+// The bytecode provider reads the full command table, including every
+// original code unit. Its wake query does not emit command arguments.
+@export_abi
+pub fn at_selection_clock(p: Slice[u32], text, pool: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u64, 1]=fixed_new()
+	return not cp_never_wakes(p:, text:, pool:, edit dst: scratch.as_mut_slice())
+
+// The largest result contains every declared source. Reserve the count
+// and this many ID words together, before the provider writes any row.
+@export_abi
+pub fn at_selection_app_sources(p: Slice[u32], text: Slice[u8], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	let cap=(p[20]-p[19])/4+1
+	if dst.len<cap: return -as_i64(cap)
+	dst[0]=0
+	if not cp_app_source_names(p:, text:, first: false, edit dst:): return -as_i64(cap)
+	return as_i64(dst[0])
+
+// The provider reads four scratch words for the node argument. Restore
+// these slots so the caller may reuse its projection on the next query.
+fn at_selection_press_action(at: u32, edit p: Slice[u32]) -> bool:
+	facets fuel
+	var saved: FixedArray[u32, 4]=fixed_new()
+	for j in 0..<4:
+		saved[j]=p[52+j]
+		p[52+j]=p[at+1+j]
+	let answer=cp_has_press_action(p)
+	for j in 0..<4: p[52+j]=saved[j]
+	return answer
+
+@export_abi
+pub fn at_selection_press_haptics(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text, names: Slice[u8], edit p: Slice[u32], edit work: Slice[u32], edit values: Slice[u64]) -> u32:
+	facets fuel
+	if work.len<p.len or values.len<p.len: return 2
+	if not cp_bytecode_room(p:, size: pool.len, capacity: values.len): return 2
+	for i in 0..<nodes.len/33:
+		let at=p[12]+5*i
+		let first=p[at+1]
+		var active=false
+		for j in 0..<p[at+2]:
+			let b=p[5]+5*(first+j)
+			if cp_active_press_cue(p:, text: names, pool:, b:, edit w: work, edit dst: values):
+				active=true
+				break
+		if not active: continue
+		let kind=nodes[i*33]
+		if kind==5 or kind==6: return 1
+		if kind==8:
+			let control=at_selection_control_kind(nodes:, index: i, bindings:, derives:, pool:, spans:, text:)
+			if control==9 or control==4: return 1
+		if at_selection_press_action(at:, edit p:): return 1
+	return 0
