@@ -230,4 +230,28 @@ pub fn test_wm_audit_state() -> u32:
 	if bad!=1 or b[0]!=3: return 8
 	// A truncated UTF-8 lead must be refused before the trim cursor runs.
 	if wm_parse_row(edit s: s.as_mut_slice(),node:,text: b"\xc2"): return 9
+	// A repeated first sample and a change of view each clear history.
+	a[0]=20
+	a[1]=7
+	a[2]=0
+	a[3]=1
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	a[2]=f64_to_bits(10.0)
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=1: return 10
+	a[3]=0
+	a[1]=8
+	a[2]=f64_to_bits(20.0)
+	a[4]=0x7fefffffffffffff
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=1: return 11
+	// Two finite coordinates overflow the fit. Neither component escapes.
+	a[2]=f64_to_bits(30.0)
+	a[4]=0xffefffffffffffff
+	a[5]=f64_to_bits(1.0)
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=2: return 12
+	a[0]=21
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if b[1]!=0 or b[2]!=0: return 13
 	return 0
