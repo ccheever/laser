@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/src/collection.rs,1261,src,partial,2,pointers.lsrk,K owns raw GraphQL roots and unescaped RFC 6901 tokens and stable field conflict reporting. Envelope admission and write validation pending.
+plan/src/collection.rs,1261,src,partial,2,pointers.lsrk declaration.lsrk frame.lsrk,K owns raw GraphQL roots and unescaped RFC 6901 tokens and stable field conflict reporting plus reader selection and EXCL declaration framing. Body admission and write validation pending.
 plan/src/collection/body.rs,337,src,untouched,0,,Body gate pending.
 plan/src/collection/write_sites.rs,109,src,partial,2,write_sites.lsrk,K rows and shared counters under one serialized owner. Host thread sharing and arbitrary Vec edits outside the range are unsupported.

@@ -17,6 +17,14 @@
         "approved": 257,
         "sites": 385,
         "residual": 128
+      },
+      {
+        "command": "$LASER verify frame.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 260,
+        "sites": 314,
+        "residual": 54
       }
     ],
     "2": [
@@ -228,6 +236,156 @@
           "if pointers.at(first+y).len==0: return x",
           "if pointers.at(first+y).len==0: return y"
         ]
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort frame.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -o frame",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./frame",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test frame.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test frame_magic.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "b: b\"EXCL\"",
+          "b: b\"excl\""
+        ]
+      },
+      {
+        "command": "$LASER test frame_selection.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "not projected and digest==PLAN_COLLECTION_PROJECTED_DIGEST",
+          "projected and digest==PLAN_COLLECTION_PROJECTED_DIGEST"
+        ]
+      },
+      {
+        "command": "$LASER test frame_priority.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if count==0: return plan_collection_format",
+          "if count==2: return plan_collection_format"
+        ]
+      },
+      {
+        "command": "$LASER test frame_pitch.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "d.pitch>=9218868437227405312",
+          "d.pitch>9218868437227405312"
+        ]
+      },
+      {
+        "command": "$LASER test frame_projection.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "key==field and not descending",
+          "key==field and descending"
+        ]
+      },
+      {
+        "command": "$LASER test frame_trailing.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if rest!=0: return plan_collection_format",
+          "if rest>1: return plan_collection_format"
+        ]
+      },
+      {
+        "command": "$LASER test frame_purpose.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if admission==2:",
+          "if admission==1:"
+        ]
+      },
+      {
+        "command": "$LASER test frame_rollback.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "while texts.len>count:",
+          "while texts.len>count+1:"
+        ]
       }
     ]
   },
@@ -246,6 +404,10 @@
   "pointers": {
     "bytes": 19623,
     "sha256": "ed4072b97cdca53225f924c9133d5085c83315509c4ef23cb051716f658050bd"
+  },
+  "frame": {
+    "bytes": 46364,
+    "sha256": "65720d5fceb8187c6d05f6d3561acf89763e2b0a5aa1aa5a3ee48c08370fa8fc"
   },
   "ok": true
 }
