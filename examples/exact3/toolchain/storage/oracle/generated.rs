@@ -23,6 +23,7 @@ pub fn run() {
     let mut raw = Vec::new();
     let mut other = Vec::new();
     let mut dst = Vec::new();
+    let mut paths = 0;
     let mut totals = [[0u64; 2]; 5];
     let dir = Path::new("generated-tree");
     if dir.exists() {
@@ -121,6 +122,8 @@ pub fn run() {
             raw.push((i / 4) as u8)
         }
         let path = path(&raw);
+        component_steps(i, path);
+        paths += 1;
         let limit = (rng.next() % 7) as u64;
         let view = |r: Result<Option<Vec<u8>>>| r.map_err(|e| (e.code, e.reason, e.remedy));
         for kind in [0, 1] {
@@ -152,6 +155,10 @@ pub fn run() {
         }
     }
     fs::remove_dir_all(dir).unwrap();
+    println!(
+        "{}",
+        json!({"seed":SEED,"entry":"components","ok":paths,"refused":0})
+    );
     for (entry, [refused, ok]) in [
         "located",
         "require_origin",
@@ -168,4 +175,57 @@ pub fn run() {
             json!({"seed":SEED,"entry":entry,"ok":ok,"refused":refused})
         );
     }
+}
+
+// No symlinks or existing ancestors in this model. The independent
+// oracle is the component iterator and PathBuf::push used by entered.
+// Compare the actual bytes requested at both host operations.
+fn component_steps(i: usize, spelling: &Path) {
+    let input = spelling.as_os_str().as_bytes();
+    let mut parts = spelling.iter();
+    let mut prefix = std::path::PathBuf::new();
+    let mut j = [0; 12];
+    let mut reply = [0; 4];
+    let mut action = 0;
+    let mut at = vec![];
+    let mut stack = vec![];
+    let mut ids = vec![];
+    loop {
+        let op =
+            xtc::xtc_entered_step(action, input, &mut j, &mut at, &mut stack, &mut ids, &reply)
+                .unwrap();
+        if op == 0 {
+            break;
+        }
+        action = 1;
+        reply = [j[1], 2, 0, 0];
+        match op {
+            1 => {
+                at.resize(at.len().max(j[8] as usize), 0);
+                stack.resize(stack.len().max(j[9] as usize), 0);
+                ids.resize(ids.len().max(j[10] as usize), 0);
+                reply[1] = 0;
+            }
+            2 => assert_eq!(
+                &at[..j[3] as usize],
+                prefix.as_os_str().as_bytes(),
+                "identity {i}: {input:?}"
+            ),
+            3 => {
+                prefix.push(
+                    parts
+                        .next()
+                        .unwrap_or_else(|| panic!("extra part {i}: {input:?}")),
+                );
+                assert_eq!(
+                    &at[..j[7] as usize],
+                    prefix.as_os_str().as_bytes(),
+                    "read_link {i}: {input:?}"
+                );
+            }
+            _ => panic!("invalid request {op}, {i}: {input:?}"),
+        }
+    }
+    assert_eq!(j[2], 0, "status {i}: {input:?}");
+    assert!(parts.next().is_none(), "missing part {i}: {input:?}");
 }

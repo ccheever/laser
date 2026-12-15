@@ -9,11 +9,12 @@ cache_install cache_names cache_stage_name cache_stale cache_stamp
 diagnostic host_kind keep_name keep_step local_checked local_confirm
 local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step
+apart_step place_step resolve_step entered_step resolve_reason
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     data=bindings.read_text()
     names=set()

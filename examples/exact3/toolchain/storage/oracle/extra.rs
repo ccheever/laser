@@ -151,6 +151,35 @@ pub fn compare_keep() -> usize {
 }
 
 pub fn records() {
+    for path in [
+        b"".as_slice(),
+        b".",
+        b"././",
+        b"//",
+        b"///.//",
+        b"..",
+        b"foo/../file",
+        b"/a/b/../c/",
+        b"./foo//bar/",
+        b"/.hidden",
+        b"foo/./bar/.",
+        b"a/..//..",
+        b"/./b/./c",
+        b"../a/..",
+        b"\xff/\0",
+        b"x/y////z.",
+        b"./..",
+        b"a/../././",
+        b"./a\n",
+        b"//a/..//b/",
+    ] {
+        let mut stack = vec![];
+        for p in Path::new(std::ffi::OsStr::from_bytes(path)).iter().rev() {
+            stack.extend_from_slice(p.as_bytes());
+            stack.extend_from_slice(&(p.len() as u32).to_le_bytes());
+        }
+        println!("{}", json!(["components", path, stack]));
+    }
     for origin in [
         "",
         "a",
@@ -272,5 +301,147 @@ pub fn install_pairs() -> usize {
             fs::remove_dir_all(root).unwrap();
         }
     }
+    count
+}
+
+use std::{io::ErrorKind::NotFound, path::PathBuf};
+pub fn resolve_pairs() -> usize {
+    fn view<T>(r: Result<T>) -> std::result::Result<T, (&'static str, String, Option<String>)> {
+        r.map_err(|e| (e.code, e.reason, e.remedy))
+    }
+    let tree = Path::new("resolve-test");
+    if tree.exists() {
+        fs::remove_dir_all(tree).unwrap()
+    }
+    fs::create_dir_all(tree.join("a/b/c")).unwrap();
+    fs::create_dir_all(tree.join("other")).unwrap();
+    fs::write(tree.join("a/file"), b"data").unwrap();
+    for (link, dst) in [
+        ("first", "a/b"),
+        ("missing", "no"),
+        ("self", "self"),
+        ("second", "first/../b"),
+        ("a/in", "../other"),
+        ("a/b/x", "../.."),
+        ("dot", "./a/./b/."),
+    ] {
+        symlink(dst, tree.join(link)).unwrap();
+    }
+    symlink(
+        fs::canonicalize(tree.join("a/b")).unwrap(),
+        tree.join("from-root"),
+    )
+    .unwrap();
+    let mut paths: Vec<PathBuf> = [
+        "",
+        ".",
+        "/",
+        "..",
+        "./",
+        "//",
+        "resolve-test",
+        "resolve-test/..",
+        "./resolve-test/./a",
+    ]
+    .into_iter()
+    .map(PathBuf::from)
+    .collect();
+    for s in [
+        "a",
+        "a/b",
+        "a/b/c",
+        "a/b/c/more",
+        "a/b/c/d/e/f",
+        "a/b/c/../../x/..",
+        "a/b/x/a",
+        "a/in",
+        "a/file",
+        "a/file/sub",
+        "a///./b///./c/.",
+        "a/b/../file",
+        "first",
+        "first/d",
+        "first/../in",
+        "second/c",
+        "from-root",
+        "from-root/c",
+        "from-root/x/a/b",
+        "dot",
+        "dot/../file",
+        "missing",
+        "missing/sub",
+        "no/leaf",
+        "no/leaf/../d",
+        "no/leaf///./x/y",
+        "no/leaf/././",
+        "..",
+        "././other",
+    ] {
+        let relative = tree.join(s);
+        paths.push(std::path::absolute(&relative).unwrap());
+        paths.push(relative);
+    }
+    paths.push(tree.join(std::ffi::OsStr::from_bytes(b"a/\xff")));
+    let mut count = 0;
+    for p in paths {
+        assert_eq!(
+            view(resolver::resolve(&p)),
+            view(resolve_cache(&p)),
+            "resolve {p:?}"
+        );
+        count += 1;
+        assert_eq!(
+            view(resolver::entered(&p)),
+            view(entered(&p)),
+            "entered {p:?}"
+        );
+        count += 1;
+    }
+    let p = tree.join("self");
+    assert_eq!(
+        view(resolver::entered(&p)),
+        view(entered(&p)),
+        "entered {p:?}"
+    );
+    count += 1;
+    let names = [
+        "a",
+        "a/b",
+        "first",
+        "other",
+        "no",
+        "no/leaf",
+        "missing",
+        "a/file",
+        "a/in",
+        "dot",
+        "a/../other",
+        "a/b/x/other",
+    ];
+    let mut roots: Vec<_> = names.into_iter().map(|p| tree.join(p)).collect();
+    roots.push("https://elsewhere".into());
+    for a in &roots {
+        for b in &roots {
+            for nested in [None, Some((0, 1)), Some((1, 0))] {
+                let dirs = [a.as_path(), b.as_path()];
+                let expected = local::separate(&dirs, nested)
+                    .map(|p| [p.path(0).to_owned(), p.path(1).to_owned()]);
+                let got =
+                    resolver::separate(&dirs, nested).map(|v| [v[0].0.clone(), v[1].0.clone()]);
+                assert_eq!(view(got), view(expected), "separate {a:?} {b:?} {nested:?}");
+                count += 1;
+            }
+            for warm in [false, true] {
+                let cache = [b.as_path(), b.as_path()];
+                let origin = a.to_str().unwrap();
+                let app = tree.join("other");
+                let expected = local::apart(origin, cache, &app, warm);
+                let got = resolver::apart(origin, cache, &app, warm);
+                assert_eq!(view(got), view(expected), "apart {a:?} {b:?} {warm}");
+                count += 1;
+            }
+        }
+    }
+    fs::remove_dir_all(tree).unwrap();
     count
 }

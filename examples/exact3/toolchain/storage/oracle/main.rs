@@ -1,5 +1,6 @@
 mod extra;
 mod generated;
+mod resolver;
 use exact_toolchain::{local, Refusal, Result};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -17,6 +18,10 @@ fn main() {
     }
     if std::env::args().nth(1).as_deref() == Some("install") {
         println!("{}", extra::install_pairs());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("resolve") {
+        println!("{}", extra::resolve_pairs());
         return;
     }
     extra::emit();

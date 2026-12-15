@@ -80,6 +80,7 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_resolution_loans() or not xtc_resolve_private() or not xtc_entered_private() or not xtc_places_private(): return false
 	if not xtc_install_private() or not xtc_storage_edges() or not xtc_keep_private(): return false
 	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
 	if xtc_cache_stale(b".hash.1.0.stage",3600,true): return false
@@ -289,3 +290,99 @@ fn xtc_install_private() -> bool:
 	for i in 0..<4:
 		if not xtc_publish_flow(i): return false
 	return xtc_install_flow(99) and xtc_install_flow(5) and xtc_install_flow(10) and xtc_install_flow(14)
+
+fn xtc_resolve_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	let ops=b"\x01\x02\x03\x02\x03\x02\x04\x05"
+	var cap: u32=0
+	var action: u32=0
+	for i in 0..<9:
+		let op=xtc_resolve_step(action:, absolute: b"/a/b/c", canonical: b"/root/a", edit j: j.as_mut_slice(), edit dst: b.as_mut_slice().take_mut(cap), reply: r.as_slice())
+		if op==0: return i==8 and j[2]==0 and j[5]==11 and b.as_slice().eq_at(0,b"/root/a/b/c")
+		if i>=8 or op!=as_u32(ops[i]): return false
+		if i==3 and j[3]!=4: return false
+		if i==5 and j[3]!=2: return false
+		r[0]=j[1]
+		r[1]=0
+		if i>=1 and i<=4: r[1]=2
+		if op==4: r[2]=0x4000
+		if op==5: cap=as_u32(j[4])
+		action=1
+	return false
+
+fn xtc_entered_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 12]=fixed_new()
+	var b: FixedArray[u8, 96]=fixed_new()
+	var s: FixedArray[u8, 96]=fixed_new()
+	var ids: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	var action: u32=0
+	for i in 0..<10:
+		let op=xtc_entered_step(action:, path: b"/a/../x", edit j: j.as_mut_slice(), edit at: b.as_mut_slice(), edit stack: s.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())
+		if op==0:
+			if i!=9 or j[5]!=6: return false
+			if ids[1]!=2 or ids[3]!=6 or ids[5]!=8: return false
+			return j[3]==7 and b.as_slice().eq_at(0,b"/a/../x")
+		if op!=2 and op!=3: return false
+		r[0]=j[1]
+		r[1]=0
+		r[2]=1
+		r[3]=as_u64(i)
+		if op==3 or i==0: r[1]=2
+		action=1
+	return false
+
+fn xtc_places_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 14]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var action: u32=0
+	for i in 0..<5:
+		let op=xtc_apart_step(action:, origin: b"origin", warm: true, edit j: j.as_mut_slice(), reply: r.as_slice())
+		if op==0:
+			if i!=4 or j[2]!=1 or j[10]!=2: return false
+			break
+		if i==0 and op!=1: return false
+		if i!=0 and (op!=2 or j[8]!=2): return false
+		if i==1 and (j[5]!=0 or j[6]!=1 or j[9]!=0): return false
+		if i==2 and (j[5]!=2 or j[6]!=3 or j[9]!=1): return false
+		if i==3 and (j[5]!=0 or j[6]!=2 or j[9]!=0): return false
+		action=1
+		r[0]=j[1]
+		if i>0: r[1]=1
+	var state: FixedArray[u64, 7]=fixed_new()
+	action=0
+	for i in 0..<9:
+		let op=xtc_place_step(action:, total: 1, spelling: b"local", resolved: b"/a/b", existing: b"/a", edit j: state.as_mut_slice(), reply: r.as_slice())
+		if op==0: return i==8 and state[2]==7
+		if op!=i+1 or state[5]!=0: return false
+		r[0]=state[1]
+		r[1]=1
+		action=1
+	return false
+
+fn xtc_resolution_loans() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 14]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	var at: FixedArray[u8, 8]=fixed_new()
+	var stack: FixedArray[u8, 5]=fixed_new()
+	var ids: FixedArray[u64, 4]=fixed_new()
+	if xtc_apart_step(action: 0, origin: b"dir", warm: true, edit j: j.as_mut_slice().take_mut(13), reply: r.as_slice())!=255: return false
+	j[3]=2
+	if xtc_resolve_join(absolute: b"/a", canonical: b"/x", edit j: j.as_mut_slice(), edit dst: at.as_mut_slice())!=0: return false
+	if j[5]!=2 or not at.as_slice().eq_at(0,b"/x"): return false
+	for i in 0..<14: j[i]=0
+	if xtc_entered_step(action: 0, path: b"x", edit j: j.as_mut_slice(), edit at: at.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())!=2: return false
+	if xtc_entered_step(action: 1, path: b"x", edit j: j.as_mut_slice(), edit at: at.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())!=255: return false
+	r[0]=1
+	r[1]=2
+	if xtc_entered_step(action: 1, path: b"x", edit j: j.as_mut_slice(), edit at: at.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())!=3: return false
+	r[0]=2
+	if xtc_entered_step(action: 1, path: b"x", edit j: j.as_mut_slice(), edit at: at.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())!=2: return false
+	r[0]=3
+	return xtc_entered_step(action: 1, path: b"x", edit j: j.as_mut_slice(), edit at: at.as_mut_slice().take_mut(1), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice(), reply: r.as_slice())==0

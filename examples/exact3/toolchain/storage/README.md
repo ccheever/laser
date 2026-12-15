@@ -35,17 +35,17 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 161 vectors plus a cleanup test
+against the pinned library and replays 181 vectors plus a cleanup test
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names and
-11 conversions of Windows timestamps plus 28 JSON path pairs. The latter two use the exact
+11 conversions of Windows timestamps plus 28 JSON path pairs and 20 Unix component sequences. The latter two use the exact
 private function bodies extracted from the reference into scratch.
 The harness also seeds changes in the K implementation and requires Wasm comparisons to fail.
 
-The native overlay runs only on Unix. Path resolution, Windows handles,
+The native overlay runs only on Unix. Windows handles,
 marker coding, hashing and installation still need K bodies. The two
 Windows test files and their junction helper have no execution credit.
 
@@ -61,7 +61,7 @@ and which failures can be ignored. The driver supplies the clock, process
 id, environment flag and the requested filesystem effect.
 
 The generated comparison covers one million inputs each for recognition,
-origin requirements, record encoding and both public confined reads.
+origin requirements, record encoding, component iteration and both public confined reads.
 Filesystem pairs compare snapshots of the unmodified keep body against
 the K driver across regular files, missing names, links and non-text
 cache paths. All generated files live under the Cargo target directory.
@@ -83,3 +83,23 @@ marker reader, manifest admission, directory enumeration and hashing are
 outstanding. Unix tests compare exclusive staging, duplicate writes,
 modes and rename races with the original functions in scratch. The K
 test also injects failures at both syncs and cancellation during a write.
+
+## Directory separation
+
+The resolution job requests an absolute spelling, canonicalization,
+a check for a dangling link, directory metadata and a growing output
+loan. It preserves unresolved suffix order. The entered job expands
+links onto a component stack and requests identity and link targets
+in spelling order. It retains every lookup identity except for a parent
+step. The limit is tested on a successful link read after more than
+4,096 retained lookups. The separate job compares ancestor identities
+with the allowed nested pair. The apart job selects the warm or cold
+directory sets, evaluates all three separations, and retains the first
+failure. The driver backs path and identity loans, maps system calls
+and translates the returned table to the original Places type.
+
+The 982 live comparisons include the exact device and inode sequences,
+missing suffixes, absolute and relative link targets, a loop, nested
+exceptions, warm launches and directory origins. The component generator
+also compares a million sequences of raw metadata and readlink paths to
+Rust's iterator, with a synthetic missing response at each call.

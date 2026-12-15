@@ -14,7 +14,8 @@ def install(base):
     src=base/'src'
     shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_storage.rs')
     shutil.copyfile(Path(__file__).with_name('installer.rs'),src/'installer.rs')
-    with (src/'lib.rs').open('a') as f:f.write('\n#[cfg(unix)]\nmod xtc_storage;\n')
+    shutil.copyfile(Path(__file__).with_name('resolver.rs'),src/'xtc_resolver.rs')
+    with (src/'lib.rs').open('a') as f:f.write('\n#[cfg(unix)]\nmod xtc_storage;\n#[cfg(unix)]\nmod xtc_resolver;\n')
     s=(src/'local.rs').read_text()
     ops={
       'directory':('parent','name',5,'0','"toolchain.origin-invalid"','"toolchain.origin-invalid"','Ok(loan.unwrap().file.unwrap())'),
@@ -61,23 +62,13 @@ def install(base):
         let same=crate::xtc::xtc_local_confirm(expected.is_some(),d,i,actual.is_some(),v,n,true).unwrap();
         crate::xtc_storage::observe();
         same.then_some(()).ok_or_else(||refuse("toolchain.directory-changed",CHANGED))''')
-    start=s.index('    for (outer, (own, _, _, _))')
-    end=s.index('    let seen = places',start)
-    s=s[:start]+'''    let mut rows=Vec::new();
-    let mut pairs=Vec::new();
-    for (own,line,way,_) in &places {
-        let (d,i)=own.unwrap_or_default();
-        rows.extend([own.is_some() as u64,d,i,0]);
-        for path in [line,way] {
-            rows.extend([pairs.len() as u64,path.len() as u64]);
-            for &(v,n) in path {pairs.extend([v,n]);}
-        }
-    }
-    let (a,b)=nested.unwrap_or((usize::MAX,usize::MAX));
-    let overlap=crate::xtc::xtc_local_overlap(&rows,&pairs,u32::try_from(a).unwrap_or(u32::MAX),u32::try_from(b).unwrap_or(u32::MAX)).unwrap();
+    s=replace(s,'resolve_cache','    crate::xtc_resolver::resolve(path)')
+    s=replace(s,'entered','    crate::xtc_resolver::entered(spelt)')
+    s=replace(s,'separate','''    crate::xtc_storage::observe();
+    crate::xtc_resolver::separate(directories,nested).map(Places)''')
+    s=replace(s,'apart','''    crate::release::observe("resolve","origin",1);
     crate::xtc_storage::observe();
-    if overlap!=0 {return Err(refuse("toolchain.directory-overlap",OVERLAP));}
-'''+s[end:]
+    crate::xtc_resolver::apart(origin,at,app,warm)''')
     (src/'local.rs').write_text(s)
     s=(src/'cache.rs').read_text()
     for name,kind,tail in [('lock',8,'Ok(loan.unwrap().file.unwrap())'),('lock_existing',7,'Ok(loan.map(|x|x.file.unwrap()))')]:

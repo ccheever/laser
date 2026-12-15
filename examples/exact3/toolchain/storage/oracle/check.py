@@ -11,7 +11,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/storage'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay')
+assert mode in ('build','harvest','full','mutate','replay','resolve')
 if mode=='mutate':
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -52,18 +52,24 @@ def harvest():
     reference+=next(line for line in cache.splitlines() if line.startswith('const STAGE:'))+'\n'
     for prefix in ('fn private_dir(', 'pub(crate) fn create_private_dir(', 'pub(crate) fn write_private(', 'fn write_files(', 'pub fn stage(', 'pub fn publish('):
         reference+=body(cache,prefix)
+    reference+=next(line for line in local.splitlines() if line.startswith('const UNWALKED:'))+'\n'
+    for prefix in ('pub(crate) fn resolve_cache(', 'fn identity(', 'fn entered('):
+        reference+=body(local,prefix)
     (work/'reference.rs').write_text(reference)
-    for name in ['driver.rs','installer.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['driver.rs','installer.rs','resolver.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
+    report['rungs']['2']['resolve_pairs']=int(run(2,[exe,'resolve']))
+    print(report['rungs']['2']['resolve_pairs'],'live path resolution comparisons',flush=True)
+    if mode=='resolve':return
     report['rungs']['2']['keep_pairs']=int(run(2,[exe,'keep']))
     report['rungs']['2']['install_pairs']=int(run(2,[exe,'install']))
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert len(results)==5 and all(r['ok']+r['refused']>=1_000_000 for r in results)
+    assert len(results)==6 and all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated storage comparisons',flush=True)
     return run(2,[exe]).encode()
@@ -72,6 +78,12 @@ def lit(b):return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
 def check_case(row):
     k,*args=row
     if k=='located':return f'return xtc_local_located({lit(args[0].encode())})=={str(args[1]).lower()}'
+    if k=='components':
+        path,stack=args
+        return f'''var buf: FixedArray[u8, {len(stack)+1}]=fixed_new()
+	buf[{len(stack)}]=251
+	let n=xtc_enter_parts(edit stack: buf.as_mut_slice(), at: 0, path: {lit(path)})
+	return n=={len(stack)} and buf[{len(stack)}]==251 and buf.as_slice().eq_at(0,{lit(stack)})'''
     if k=='record':
         origin,cache,result=args
         size=0 if result is None else len(result)
@@ -146,6 +158,7 @@ def check():
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
         data=harvest()
+        if mode=='resolve':return
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
             return

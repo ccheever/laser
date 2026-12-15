@@ -23,5 +23,11 @@
  ["if op==5 and err==4:", "if op==5 and err==3:"],
  ["if err==2:\n\t\t\tlet source=j[16]", "if err==5:\n\t\t\tlet source=j[16]"],
  ["j[6]=384", "j[6]=388"],
- ["if j[13]!=0: return xtc_ci_ask", "if j[13]==0: return xtc_ci_ask"]
+ ["if j[13]!=0: return xtc_ci_ask", "if j[13]==0: return xtc_ci_ask"],
+ ["if op==2 and err==2: return xtc_resolve_request", "if op==2 and err==1: return xtc_resolve_request"],
+ ["and pos!=0: continue", "and pos==0: continue"],
+ ["if reply[1]==0 and not parent:", "if reply[1]==0 and parent:"],
+ ["if pass!=1 and j[3]!=0:", "if pass!=2 and j[3]!=0:"],
+ ["and j[10]==0: j[10]=j[1]", "and j[10]!=0: j[10]=j[1]"],
+ ["base_compare(a: resolved, b: existing)==0", "base_compare(a: resolved, b: existing)!=0"]
 ]

@@ -35,3 +35,15 @@ storage/install.lsrk	68	1	!=	==	refused	2	if reply.len!=3 or reply[0]!=ticket: r
 storage/install.lsrk	71	1	==	!=	refused	2	if op==10: j[13]=0
 storage/install.lsrk	78	1	op==3 and err==17	false	refused	2	if op==3 and err==17:
 storage/install.lsrk	89	1	op!=11	false	refused	2	if op!=11: return 255
+storage/resolution.lsrk	30	1	>	>=	refused	1	if j[3]>as_u64(absolute.len) or canonical.len==0: return 255
+storage/resolution.lsrk	53	1	<	<=	refused	1	if j.len<6: return 255
+storage/resolution.lsrk	113	1	==	!=	refused	1	if end-pos==1 and path[pos]==46 and pos!=0: continue
+storage/resolution.lsrk	139	1	>	>=	refused	1	if top<4 or top>stack.len: return 255
+storage/resolution.lsrk	175	1	action!=1 or reply.len!=4 or reply[0]!=j[1]	false	refused	1	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
+storage/resolution.lsrk	176	1	>	>=	refused	1	if j[3]>as_u64(at.len) or j[4]>as_u64(stack.len) or j[5]>as_u64(ids.len): return 255
+storage/places.lsrk	7	1	!=	==	refused	1	if pass!=1 and j[3]!=0:
+storage/places.lsrk	24	1	j.len<14	false	refused	1	if j.len<14: return 255
+storage/places.lsrk	34	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	true	refused	1	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+storage/places.lsrk	36	1	reply[1]!=0	true	refused	1	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 8)
+storage/places.lsrk	55	1	action==0	false	refused	1	if action==0:
+storage/places.lsrk	74	1	j[3]==j[4]	false	refused	1	if j[3]==j[4]: return xtc_resolve_request(edit j:, op: 8)
