@@ -56,3 +56,13 @@ function` for header_secrets and send_using. After documenting those
 functions the default contract-lower suite passed 205 tests. These tests
 exercise source loading and the name map. They provide no timing claim
 or guarantee that every surface and timer branch was reached.
+
+## Tool reach
+
+Forty additional cases link the pinned tools module with a real PlanBuilder.
+They exercise skipped, pure, impure and unknown commands, recursion, direct
+before indirect order, mutation continuations, conditions, child tools and
+duplicate names. K uses three words per action for seen state and the
+suspended caller. The syntax projection flattens nested bodies in source
+order. First run of the fixture failed with E0451 on private surfaces.
+Constructing ComponentTypes through Default then setting derives works.

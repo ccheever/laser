@@ -3,12 +3,17 @@ use contract_types::{Ref,Scope,Ty};
 use exact_plan::{ActionsId,TypesId,Code,Value,builder::PlanBuilder};
 mod pages;
 mod timers;
+mod tools;
+mod error {pub(crate) use crate::{err_one, LowerError};}
+include!("tool_cases.rs");
 mod surface;
 struct Lowerer<'a> {
     root:&'a Component,
     b:PlanBuilder,
     actions:Vec<ActionsId>,
     bad_key:bool,
+    derives:Vec<exact_plan::DerivesId>,
+    types:contract_types::Types,
 }
 fn err<T>(id:&'static str,message:impl Into<String>,span:Span)->Result<T,LowerError>{
     Err(LowerError{id,message:message.into(),span})
@@ -18,7 +23,7 @@ fn err_one(id:&'static str,message:impl Into<String>,span:Span)->Vec<LowerError>
 }
 impl<'a> Lowerer<'a>{
     fn new(root:&'a Component)->Self{
-        Self{root,b:PlanBuilder::new(0,0),actions:vec![ActionsId(0),ActionsId(1)],bad_key:false}
+        Self{root,b:PlanBuilder::new(0,0),actions:vec![ActionsId(0),ActionsId(1)],bad_key:false,derives:(0..3).map(exact_plan::DerivesId).collect(),types:Default::default()}
     }
     fn expr_code(&mut self,e:&Expr,_:&Scope,_:u16)->Result<Code,LowerError>{
         if self.bad_key {

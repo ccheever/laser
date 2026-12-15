@@ -12,6 +12,7 @@ include!("fetch_private.rs");
 include!("fixtures.rs");
 fn main() {
     fixtures();
+    tool_cases();
     surface::vectors();
     roots();
     fetch_vectors();

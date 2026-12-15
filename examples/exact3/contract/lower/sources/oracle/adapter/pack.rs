@@ -73,3 +73,38 @@ impl Pack {
         }
     }
 }
+impl Pack {
+    pub fn tools(&mut self, file:&contract_syntax::File,root:&contract_syntax::Component,types:&[contract_types::Ty])->[u32;4] {
+        let mut actions=vec![];
+        for a in &root.actions {
+            actions.extend(self.text(&a.name));
+            actions.push(self.spans.len() as u32);
+            self.statements(&a.body);
+            actions.push(self.spans.len() as u32);
+        }
+        let body=std::mem::replace(&mut self.rows,actions);
+        let x=self.rows.len();
+        for m in &root.mutations {
+            let r=self.text(&m.name);
+            let s=self.text(m.then.as_ref().map_or("",|t|t.0.as_str()));
+            self.rows.extend(r);self.rows.extend(s);
+        }
+        let y=self.rows.len();
+        for (d,t) in root.derives.iter().zip(types) {
+            let r=self.text(&d.name);
+            self.rows.extend(r);self.rows.push(ty(t));
+        }
+        let z=self.rows.len();
+        self.rows.extend(body);
+        let end=self.rows.len();
+        for (i,c) in std::iter::once(root).chain(file.components.iter().skip(1)).enumerate() {
+            for t in &c.tools {
+                let r=self.text(&t.name);
+                let a=self.text(&t.action.0);
+                self.rows.extend(r);self.rows.extend(a);
+                self.rows.extend([t.consequence as u32,i as u32]);
+            }
+        }
+        [x as u32,y as u32,z as u32,end as u32]
+    }
+}
