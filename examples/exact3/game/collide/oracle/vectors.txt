@@ -108,6 +108,22 @@ co_ray_check(x: 2143289344,y: 0,z: 0,max: 3212836864,unit: false)==308
 co_ray_check(x: 0,y: 0,z: 0,max: 3212836864,unit: false)==309
 co_ray_check(x: 0,y: 0,z: 0,max: 0,unit: false)==310
 co_ray_check(x: 0,y: 0,z: 0,max: 1065353216,unit: true)==0
+co_grid_case(seen: false,want: false)
+co_grid_case(seen: true,want: true)
+co_terrain_case(x: 3221225472,cells: b"",hit: false)
+co_terrain_case(x: 3212836864,cells: b"\x00",hit: true)
+co_terrain_case(x: 3204448256,cells: b"\x00",hit: true)
+co_terrain_case(x: 0,cells: b"\x00\x01",hit: true)
+co_terrain_case(x: 1048576000,cells: b"\x01",hit: true)
+co_terrain_case(x: 1065353216,cells: b"\x01\x02",hit: true)
+co_terrain_case(x: 1069547520,cells: b"\x02",hit: true)
+co_terrain_case(x: 1073741824,cells: b"\x02",hit: true)
+co_terrain_case(x: 1077936128,cells: b"",hit: false)
+co_digest_case(want: 8510351811428842813)
+co_revision_case(step: 0,mask: 0,extent: true)
+co_revision_case(step: 1,mask: 3,extent: true)
+co_revision_case(step: 2,mask: 3,extent: true)
+co_revision_case(step: 3,mask: 4294967295,extent: false)
 co_cell_case(x: 2147483648, y: 2147483648, bits: 0, xy: 9223372039002259456)
 co_cell_case(x: 2147483648, y: 2147483647, bits: 4294967295, xy: 9223372039002259455)
 co_cell_case(x: 4290967296, y: 4000000, bits: 9206192169822259456, xy: 18429564204529551616)

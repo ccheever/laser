@@ -12,3 +12,9 @@ rows[j-1]==rows[j+2]	rows[j-1]!=rows[j+2]
 if excluded: return false	if excluded: return true
 if has_b: return 0	if has_b: return 2
 return 309	return 308
+if same: return 2	if same: return 0
+if bits==0: y=0	if bits==0: y=1
+-co_floor(-x)-1.0	-co_floor(-x)
+if v>=2: w=w+1.0	if v>=2: w=w+0.25
+result=result|2	result=result|0
+on!=prior	on==prior

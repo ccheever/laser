@@ -5,6 +5,8 @@ fn main() {
     geometry();
     rounding();
     queries();
+    terrain();
+    revision::check();
     let mut seed = 0x37940u32;
     let mut draw = || { seed = seed.wrapping_mul(1664525).wrapping_add(1013904223); seed as i32 };
     for [x,y] in CELLS.into_iter().chain([[i32::MAX,i32::MAX],[4000000,-4000000]])
@@ -82,5 +84,58 @@ fn queries(){
             if msg.contains("origin"){308}else if msg.contains("greatest"){309}else{assert!(msg.contains("direction"));310}
         }).unwrap_or(0);
         println!("co_ray_check(x: {},y: 0,z: 0,max: {},unit: {})=={rc}",x.to_bits(),m.to_bits(),v!=0.);
+    }
+}
+fn terrain(){
+    use exact_game_collide::{Heightfield,Source,Changes,Shape,Placed};
+    use exact_game_core::Entity;
+    use exact_game_math::{Vec3,Pose};
+    use exact_game_data::Hasher;
+    use std::cell::RefCell;
+    let sampled=RefCell::new(Vec::new());
+    let h=Heightfield::new(Entity::default(),1,Vec3::ZERO,1.,[-1,0],[2,1],|p|{sampled.borrow_mut().push(p);0.}).versioned(5);
+    let mut seen=None;
+    for v in [0,1] {
+        let kept=h.changes(&mut seen,&mut |_,_,_|{});
+        println!("co_grid_case(seen: {},want: {kept})",v!=0);
+    }
+    for x in [-2.,-1.,-0.5,0.,0.25,1.,1.5,2.,3.]{
+        sampled.borrow_mut().clear();
+        let pt=Placed::new(&Shape::Sphere{radius:0.},Vec3::ZERO,&Pose{translation:Vec3::new(x,0.,0.5),..Pose::IDENTITY}).unwrap();
+        let hit=h.overlaps(&pt);
+        let list=sampled.borrow();
+        let cells=list.chunks_exact(4).map(|chunk|format!("\\x{:02x}",(chunk[0][0]+1) as u8)).collect::<String>();
+        println!("co_terrain_case(x: {},cells: b\"{cells}\",hit: {hit})",x.to_bits());
+    }
+    let mut digest=Hasher::new();
+    for y in [0.,0.,f32::NAN,1.] {digest.u64(y.to_bits() as u64)}
+    println!("co_digest_case(want: {})",digest.finish());
+}
+mod revision {
+    use exact_game_collide::{self as collide,Collider,Shape};
+    use exact_game_core::{Game,Identity,Input,Registration,Sim,Transform,World};
+    use exact_game_math::{Vec3,Pose};
+    use exact_game_spatial::{Grid,Layers,Extent};
+    struct Two;
+    impl Grid for Two{const CELL:f32=2.; const COARSE:u32=64;}
+    struct Empty;
+    impl Game for Empty{
+        type Args=();
+        fn registration()->Registration{collide::register::<Two>(Registration::new())}
+        fn setup(_: &mut World,_:&()){}
+        fn tick(_: &mut World,_:&Input,_:&()){}
+    }
+    pub fn check(){
+        let mut sim=Sim::new::<Empty>((),1,Identity::default()).unwrap();
+        sim.edit(|w|{
+            let e=w.spawn(Transform(Pose::IDENTITY));
+            w.propagate();
+            for (i,on) in [Some(0),Some(3),Some(3),None].into_iter().enumerate(){
+                if let Some(on)=on{w.insert(e,Collider::new(Shape::Box{half:Vec3::ONE}).on(on));}else{w.remove::<Collider>(e);}
+                collide::refresh(w);
+                let bits=w.get::<Layers>(e).map_or(u32::MAX,|v|v.0);
+                println!("co_revision_case(step: {i},mask: {bits},extent: {})",w.has::<Extent>(e));
+            }
+        });
     }
 }

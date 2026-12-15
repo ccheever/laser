@@ -23,3 +23,18 @@ The first delivery build stopped at E0277 in delivery_refusals.rs:200.
 The erased dyn Facets made Placed fail RefUnwindSafe. The overlay now
 uses the only actual marker, Triangles, since K dispatches all pair tests.
 No test bytes or catch_unwind bounds changed. Both opt-in tests also run.
+
+## Heightfields and revisions
+
+K uses closed intervals before saturating to i32 and returns the requested
+cell range. Four ordered callback results yield each pair of triangles.
+The audit stores the last ordinal instead of a 2^64 count. It sends at most
+4096 coordinate requests at a time, digests canonical sample bits through
+the game/data Sip implementation and returns a window slot and next index.
+The original one-window, extreme grid, zero/NaN and opt-in runs passed.
+The release harness exercises the source's real callback order and changes
+API. Debug-only audit traces are integrated, with the Sip digest separately
+compared to Hasher. The 170 vectors include a real World spawn, mask change,
+repeat and removal. The Rust overlay still owns leases, mark collection,
+sorting and deduplication, world mutation, source invocation, callback array
+storage, query batching and debug work counters.
