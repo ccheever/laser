@@ -39,26 +39,6 @@ pub fn host_stage_json(name: Slice[u8], started: u64, edit dst: Slice[u8]) -> i6
 	let e=host_write(edit w:, edit dst:, s: b"}")
 	return host_result(w)
 
-// The caller validates the full JSON document before walking field spans.
-// Only a top-level comma or the closing brace ends the current value.
-fn host_value_end(s: Slice[u8], start: u32) -> u32:
-	facets no_gc, fuel
-	var depth: u32=0
-	var quoted=false
-	var p=start
-	while p<s.len:
-		let c=s[p]
-		if quoted:
-			if c==92: p+=1
-			if c==34: quoted=false
-		else:
-			if depth==0 and (c==44 or c==125 or c==93): return p
-			if c==34: quoted=true
-			if c==123 or c==91: depth+=1
-			if c==125 or c==93: depth-=1
-		p+=1
-	return s.len
-
 fn host_decode(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if start>=s.len or s[start]!=34: return 0
