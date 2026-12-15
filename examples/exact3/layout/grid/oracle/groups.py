@@ -139,6 +139,12 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        script=(group/'oracle/check.py').read_text()
+        if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
+            lengths=stage/'vendor/layout/api/lengths'
+            percent=lengths/'percentage.lsrk'
+            percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
+            print('Staging core_power before percentage for', group, flush=True)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
