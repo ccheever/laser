@@ -1,3 +1,5 @@
+from "rows.lsrk" import GmBeltBucket
+from "arena_ops.lsrk" import gm_bucket_append, gm_bucket_exchange, gm_bucket_get
 from "shared.lsrk" import GmCounters
 from "gm_counts.lsrk" import gm_counts_add
 from "gm_owners.lsrk" import gm_texture_open, GmTextureData
@@ -9,6 +11,10 @@ from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	var buckets: Arena[GmBeltBucket]=arena_new(0)
+	if not gm_bucket_append(edit rows: buckets,value: GmBeltBucket(free: 42,quota: 17)): return false
+	let old=gm_bucket_exchange(edit rows: buckets,at: 0,value: GmBeltBucket(free: 0,quota: 100))
+	if old.free!=42 or gm_bucket_get(rows: buckets,at: 0).quota!=100: return false
 	var counts=GmCounters(command_buffers_created: 0,command_buffers_committed: 0,encoders_opened: 0,draws: 0,bind_group_lookups: 0,pipeline_sets: 0,resource_binds: 0,size_uploads: 0,allocations: 0,staging_allocations: 0,upload_bytes_logical: 0,pipelines_created: 0,libraries_loaded: 0,presents: 0,presents_skipped: 0,present_scan_commands: 0,events_signaled: 0,objects_retired: 0)
 	if not gm_counts_add(edit row: counts,field: 3,amount: 4) or counts.draws!=4: return false
 	var texture=GmTextureData(native: 0,descriptor: 0,levels: 0)

@@ -100,6 +100,8 @@ def joined(work, run, test):
     for source in sorted(Path("shared").glob("gm_*.lsrk")):
         shutil.copyfile(source, path/source.name)
         expected.append(source.stem)
+    for source in ("rows.lsrk","arena_ops.lsrk"):
+        shutil.copyfile(Path("shared",source),path/source)
     shutil.copyfile("shared/entry.lsrk", path/"gm_shared_link.lsrk")
     imports.append('from "gm_shared_link.lsrk" import gm_shared_link')
     calls.append("\tif not gm_shared_link(): return false")

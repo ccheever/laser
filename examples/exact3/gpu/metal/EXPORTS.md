@@ -122,3 +122,78 @@ layout. gm_counts_add accepts a zero-based field in declaration order
 and a u64 increment. gm_counts_since subtracts an earlier snapshot from
 a later one into a distinct result row. The host keeps the release
 build's zero-sized counter type.
+
+## Typed storage
+
+The table below lists the public operations in
+[arena_ops.lsrk](shared/arena_ops.lsrk). Each row is a different
+specialization. The original definitions are in [shared.lsrk](shared.lsrk).
+All new definitions are in [rows.lsrk](shared/rows.lsrk). Import the
+record from its definition. No type is redeclared across modules.
+
+Create an empty arena in the caller with arena_new(0). Append adds the
+given value and reports success. Keep the previous length as its slot.
+Get returns a copy at a valid slot. Exchange writes the replacement and
+returns the old value so that its owner can release any native tokens.
+Both indexed calls require a slot strictly below the current length.
+The caller can use one-based optional references, reserving zero for
+absence. A loan ends with its invocation. External records belong to
+their provider and travel by index, as listed in NEEDS.md.
+
+Run python3 shared/arenas.py to regenerate the concrete K functions
+from [arenas.tsv](shared/arenas.tsv). The combined check compares the
+checked-in source with the generator, grows every arena, exchanges the
+second row, compares every field of both rows and the displaced value,
+and verifies both contract failures in wasm32.
+
+| Rust owner | Record and definition | Append | Get | Exchange |
+|---|---|---|---|---|
+| transfer::Transfers | GmTransferBatch in rows.lsrk | gm_batch_append | gm_batch_get | gm_batch_exchange |
+| pacing::Pending | GmPending in shared.lsrk | gm_pending_append | gm_pending_get | gm_pending_exchange |
+| pacing::Shared | GmPacingShared in rows.lsrk | gm_pacing_shared_append | gm_pacing_shared_get | gm_pacing_shared_exchange |
+| pacing::Slot | GmPacingSlot in rows.lsrk | gm_pacing_slot_append | gm_pacing_slot_get | gm_pacing_slot_exchange |
+| transfer::PresentSnapshotReadback | GmSnapshotRead in rows.lsrk | gm_snapshot_read_append | gm_snapshot_read_get | gm_snapshot_read_exchange |
+| surface::SnapshotSink | GmSnapshotSink in shared.lsrk | gm_sink_append | gm_sink_get | gm_sink_exchange |
+| resources::StagedResources | GmStaged in rows.lsrk | gm_staged_append | gm_staged_get | gm_staged_exchange |
+| pacing::Paced | GmPaced in rows.lsrk | gm_paced_append | gm_paced_get | gm_paced_exchange |
+| surface::ExecutorSlot | GmExecutorSlot in rows.lsrk | gm_executor_slot_append | gm_executor_slot_get | gm_executor_slot_exchange |
+| indirect::IndirectClamp | GmClamp in rows.lsrk | gm_clamp_append | gm_clamp_get | gm_clamp_exchange |
+| ffi::LinkControl | GmLinkControl in rows.lsrk | gm_control_append | gm_control_get | gm_control_exchange |
+| InFlight | GmFlight in shared.lsrk | gm_flight_append | gm_flight_get | gm_flight_exchange |
+| transfer::PendingReadback | GmPendingRead in rows.lsrk | gm_read_append | gm_read_get | gm_read_exchange |
+| FrameScan | GmScan in shared.lsrk | gm_scan_append | gm_scan_get | gm_scan_exchange |
+| MetalFrameRecord | GmFrameRecord in shared.lsrk | gm_frame_record_append | gm_frame_record_get | gm_frame_record_exchange |
+| archive::Archive | GmArchiveState in rows.lsrk | gm_archive_state_append | gm_archive_state_get | gm_archive_state_exchange |
+| archive::Entry | GmArchiveEntry in shared.lsrk | gm_entry_append | gm_entry_get | gm_entry_exchange |
+| host::HostLayer | GmLayer in shared.lsrk | gm_host_layer_append | gm_host_layer_get | gm_host_layer_exchange |
+| resources::ViewData | GmView in shared.lsrk | gm_view_append | gm_view_get | gm_view_exchange |
+| indirect::PassIndirect | GmIndirect in shared.lsrk | gm_indirect_append | gm_indirect_get | gm_indirect_exchange |
+| MetalDevice.detached_layers | GmDetachedLayer in rows.lsrk | gm_detached_append | gm_detached_get | gm_detached_exchange |
+| frame_executor::MetalFrameBinding | GmBinding in shared.lsrk | gm_binding_append | gm_binding_get | gm_binding_exchange |
+| frame_executor::PacedSource | GmPacedSource in rows.lsrk | gm_paced_source_append | gm_paced_source_get | gm_paced_source_exchange |
+| transfer::Blit | GmBlit in rows.lsrk | gm_blit_append | gm_blit_get | gm_blit_exchange |
+| CheckedFrame | GmCheckedFrame in rows.lsrk | gm_checked_append | gm_checked_get | gm_checked_exchange |
+| validate::Checks | GmChecks in rows.lsrk | gm_checks_append | gm_checks_get | gm_checks_exchange |
+| resources::PreparedPipeline | GmPrepared in rows.lsrk | gm_prepared_append | gm_prepared_get | gm_prepared_exchange |
+| resources::Bound | GmBound in shared.lsrk | gm_bound_append | gm_bound_get | gm_bound_exchange |
+| resources::GroupEntries | GmGroupEntries in rows.lsrk | gm_group_append | gm_group_get | gm_group_exchange |
+| ffi::TextureCopy | GmTextureCopy in rows.lsrk | gm_texture_copy_append | gm_texture_copy_get | gm_texture_copy_exchange |
+| surface::Presentations | GmPresentationLog in rows.lsrk | gm_presentations_append | gm_presentations_get | gm_presentations_exchange |
+| render::PassContext | GmPassContext in rows.lsrk | gm_pass_context_append | gm_pass_context_get | gm_pass_context_exchange |
+| host::DeviceThread | GmDeviceThread in rows.lsrk | gm_device_thread_append | gm_device_thread_get | gm_device_thread_exchange |
+| resources::Pipeline | GmPipeline in shared.lsrk | gm_pipeline_append | gm_pipeline_get | gm_pipeline_exchange |
+| MetalDevice.retired | GmRetired in shared.lsrk | gm_retired_append | gm_retired_get | gm_retired_exchange |
+| ffi::Job | GmLinkJob in rows.lsrk | gm_job_append | gm_job_get | gm_job_exchange |
+| ffi::LinkConfig | GmLinkConfig in rows.lsrk | gm_link_config_append | gm_link_config_get | gm_link_config_exchange |
+| ffi::LinkThread | GmLinkThread in rows.lsrk | gm_link_thread_append | gm_link_thread_get | gm_link_thread_exchange |
+| resources::ComputeState | GmComputeState in rows.lsrk | gm_compute_state_append | gm_compute_state_get | gm_compute_state_exchange |
+| transfer::Bucket | GmBeltBucket in rows.lsrk | gm_bucket_append | gm_bucket_get | gm_bucket_exchange |
+| transfer::Chunk | GmUploadChunk in rows.lsrk | gm_chunk_append | gm_chunk_get | gm_chunk_exchange |
+| frame_executor::MetalFrameExecutor | GmExecutor in shared.lsrk | gm_executor_append | gm_executor_get | gm_executor_exchange |
+| resources::PipelineBatch | GmPipelineWork in rows.lsrk | gm_pipeline_work_append | gm_pipeline_work_get | gm_pipeline_work_exchange |
+| archive::PipelineKey | GmPipelineKey in rows.lsrk | gm_pipeline_key_append | gm_pipeline_key_get | gm_pipeline_key_exchange |
+| window::WindowSize | GmWindowSize in rows.lsrk | gm_window_size_append | gm_window_size_get | gm_window_size_exchange |
+| PassContext.sample | GmSample in shared.lsrk | gm_sample_append | gm_sample_get | gm_sample_exchange |
+| window::Session | GmSession in shared.lsrk | gm_session_append | gm_session_get | gm_session_exchange |
+| archive::Origin | GmArchiveOrigin in rows.lsrk | gm_origin_append | gm_origin_get | gm_origin_exchange |
+| archive::PipelineKey | GmTargetKey in rows.lsrk | gm_target_key_append | gm_target_key_get | gm_target_key_exchange |

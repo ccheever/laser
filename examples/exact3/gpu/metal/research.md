@@ -582,3 +582,16 @@ mip equality mutations were equivalent, with 74 of 76 faults refused.
 The counter sweep rejected all 130 faults. These interfaces remove owner
 dependencies in multi-purpose source files but leave their other duties
 partial.
+
+## Typed arena loans
+
+The 49 specializations in shared/arenas.tsv cover 48 shared owners,
+including both main and target records for PipelineKey. All 98 mutations
+of their checked accessors failed. The additional record declarations in
+rows.lsrk had no seedable expressions. The separate wasm calls for an
+empty get and exchange check contract status 4 for every type. The
+combined run passed 120 shared tests on each native arm and wasm32,
+247 Metal and 60 painter tests and all 73 controls. The 50 original
+record definitions and their schema digest did not change. These are
+published K interfaces. No directory can infer source completion merely
+from a successful storage test.

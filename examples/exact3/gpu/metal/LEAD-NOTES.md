@@ -18,7 +18,26 @@ single K protocol. Rust can supply storage capacity and native retains.
 The root check runs each group's check, shared Rust observations and K
 replays, the joined native and wasm32 graphs and the Apple integration.
 
+For each arena row below, import the record directly from shared.lsrk
+or shared/rows.lsrk as listed in EXPORTS.md. Import the three operations
+from shared/arena_ops.lsrk. Append at the old length. Use that slot to
+read or exchange the value. Release any displaced native retain only
+after the exchange. These are internal K loans. No arena crosses an SDK
+callback or a new WebAssembly invocation. A published row still needs
+its group's native conversion and bypass proof before promotion.
+
 ## reports
+
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+| memory.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
+| memory.rs | indirect::IndirectClamp | arena_ops.lsrk | GmClamp with gm_clamp_append, gm_clamp_get and gm_clamp_exchange |
+| memory.rs | InFlight | arena_ops.lsrk | GmFlight with gm_flight_append, gm_flight_get and gm_flight_exchange |
+| memory.rs | transfer::PendingReadback | arena_ops.lsrk | GmPendingRead with gm_read_append, gm_read_get and gm_read_exchange |
+| memory.rs | MetalDevice.retired | arena_ops.lsrk | GmRetired with gm_retired_append, gm_retired_get and gm_retired_exchange |
+| memory.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
+| memory.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
+| ffi/timestamps.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
 
 Keep memory.rs on the live directory only. gm_object_read in
 gm_objects.lsrk checks the token before lending an object projection.
@@ -38,15 +57,29 @@ request and subsequent request and overwrites the final answer separately.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| resources.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
+| indirect.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| resources.rs, indirect.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
+| indirect.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
+| resources.rs | resources::StagedResources | arena_ops.lsrk | GmStaged with gm_staged_append, gm_staged_get and gm_staged_exchange |
+| indirect.rs | indirect::IndirectClamp | arena_ops.lsrk | GmClamp with gm_clamp_append, gm_clamp_get and gm_clamp_exchange |
+| resources.rs | archive::Archive | arena_ops.lsrk | GmArchiveState with gm_archive_state_append, gm_archive_state_get and gm_archive_state_exchange |
+| resources.rs | archive::Entry | arena_ops.lsrk | GmArchiveEntry with gm_entry_append, gm_entry_get and gm_entry_exchange |
+| resources.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
+| indirect.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
+| resources.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
+| resources.rs | resources::Bound | arena_ops.lsrk | GmBound with gm_bound_append, gm_bound_get and gm_bound_exchange |
+| resources.rs | resources::GroupEntries | arena_ops.lsrk | GmGroupEntries with gm_group_append, gm_group_get and gm_group_exchange |
+| resources.rs | resources::Pipeline | arena_ops.lsrk | GmPipeline with gm_pipeline_append, gm_pipeline_get and gm_pipeline_exchange |
+| resources.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
+| resources.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
+| resources.rs | archive::PipelineKey | arena_ops.lsrk | GmPipelineKey with gm_pipeline_key_append, gm_pipeline_key_get and gm_pipeline_key_exchange and GmTargetKey with gm_target_key_append, gm_target_key_get and gm_target_key_exchange |
 
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
 gm_object_read on the frozen GmObject arena for K-only batches. Move
 retains with their rows. The adapter still projects device and manifest
 types.
-| resources.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
-| indirect.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
-| resources.rs, indirect.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 
 Replace the resources.rs Map alias with the loans in
 shared/adapter/directory.rs. Import GmDirectory and the six gm_directory_*
@@ -56,6 +89,15 @@ when committing or growing. Indirect.rs now resolves draw buffers via
 that directory. Pipeline objects and native command issuance remain.
 
 ## validation
+
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+| validate.rs | CheckedFrame | arena_ops.lsrk | GmCheckedFrame with gm_checked_append, gm_checked_get and gm_checked_exchange |
+| validate.rs | validate::Checks | arena_ops.lsrk | GmChecks with gm_checks_append, gm_checks_get and gm_checks_exchange |
+| validate.rs | resources::Bound | arena_ops.lsrk | GmBound with gm_bound_append, gm_bound_get and gm_bound_exchange |
+| validate.rs | resources::GroupEntries | arena_ops.lsrk | GmGroupEntries with gm_group_append, gm_group_get and gm_group_exchange |
+| validate.rs | resources::Pipeline | arena_ops.lsrk | GmPipeline with gm_pipeline_append, gm_pipeline_get and gm_pipeline_exchange |
+| validate.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
 
 Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
 and check both kind and index. The full device view remains in NEEDS.md.
@@ -68,12 +110,20 @@ does this. The typed validation view is still requested in NEEDS.md.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| render.rs, compute.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| render.rs, compute.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
+| render.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
+| render.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
+| render.rs, compute.rs | resources::Bound | arena_ops.lsrk | GmBound with gm_bound_append, gm_bound_get and gm_bound_exchange |
+| render.rs, compute.rs | resources::GroupEntries | arena_ops.lsrk | GmGroupEntries with gm_group_append, gm_group_get and gm_group_exchange |
+| render.rs | render::PassContext | arena_ops.lsrk | GmPassContext with gm_pass_context_append, gm_pass_context_get and gm_pass_context_exchange |
+| render.rs | resources::Pipeline | arena_ops.lsrk | GmPipeline with gm_pipeline_append, gm_pipeline_get and gm_pipeline_exchange |
+| compute.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
+| render.rs, compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
 
 Render.rs and compute.rs now obtain the staged or live slot from
 gm_object_resolve in gm_objects.lsrk. The projected view and pipeline
 data remain host borrows.
-| render.rs, compute.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
-| render.rs, compute.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 
 Render.rs and compute.rs use the staged map first and the live map on
 a miss. Both resource accessors use gm_directory_find from
@@ -84,13 +134,29 @@ encoder boundary. Bind-group payloads still need a separate owner.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
-
-Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
-and snapshot reads, including staged uploads.
 | transfer.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | transfer.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | transfer.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 | transfer.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
+| transfer.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
+| transfer.rs | transfer::PresentSnapshotReadback | arena_ops.lsrk | GmSnapshotRead with gm_snapshot_read_append, gm_snapshot_read_get and gm_snapshot_read_exchange |
+| transfer.rs | surface::SnapshotSink | arena_ops.lsrk | GmSnapshotSink with gm_sink_append, gm_sink_get and gm_sink_exchange |
+| transfer.rs | resources::StagedResources | arena_ops.lsrk | GmStaged with gm_staged_append, gm_staged_get and gm_staged_exchange |
+| transfer.rs | indirect::IndirectClamp | arena_ops.lsrk | GmClamp with gm_clamp_append, gm_clamp_get and gm_clamp_exchange |
+| transfer.rs | InFlight | arena_ops.lsrk | GmFlight with gm_flight_append, gm_flight_get and gm_flight_exchange |
+| transfer.rs | transfer::PendingReadback | arena_ops.lsrk | GmPendingRead with gm_read_append, gm_read_get and gm_read_exchange |
+| transfer.rs | FrameScan | arena_ops.lsrk | GmScan with gm_scan_append, gm_scan_get and gm_scan_exchange |
+| transfer.rs | MetalFrameRecord | arena_ops.lsrk | GmFrameRecord with gm_frame_record_append, gm_frame_record_get and gm_frame_record_exchange |
+| transfer.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
+| transfer.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
+| transfer.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
+| transfer.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| transfer.rs | render::PassContext | arena_ops.lsrk | GmPassContext with gm_pass_context_append, gm_pass_context_get and gm_pass_context_exchange |
+| transfer.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
+| transfer.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
+
+Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
+and snapshot reads, including staged uploads.
 
 Transfer.rs calls gm_surface_missing before snapshot allocation and
 gm_surface_drawable on acquisition. Both are in gm_surface.lsrk.
@@ -106,14 +172,29 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
-
-Use gm_object_write in gm_objects.lsrk before publishing a live payload
-in lib.rs. Release the old retain after taking the old row.
 | lib.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | lib.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | lib.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | lib.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 | lib.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
+| lib.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
+| lib.rs | transfer::PresentSnapshotReadback | arena_ops.lsrk | GmSnapshotRead with gm_snapshot_read_append, gm_snapshot_read_get and gm_snapshot_read_exchange |
+| lib.rs | resources::StagedResources | arena_ops.lsrk | GmStaged with gm_staged_append, gm_staged_get and gm_staged_exchange |
+| lib.rs | indirect::IndirectClamp | arena_ops.lsrk | GmClamp with gm_clamp_append, gm_clamp_get and gm_clamp_exchange |
+| lib.rs | InFlight | arena_ops.lsrk | GmFlight with gm_flight_append, gm_flight_get and gm_flight_exchange |
+| lib.rs | transfer::PendingReadback | arena_ops.lsrk | GmPendingRead with gm_read_append, gm_read_get and gm_read_exchange |
+| lib.rs | FrameScan | arena_ops.lsrk | GmScan with gm_scan_append, gm_scan_get and gm_scan_exchange |
+| lib.rs | MetalFrameRecord | arena_ops.lsrk | GmFrameRecord with gm_frame_record_append, gm_frame_record_get and gm_frame_record_exchange |
+| lib.rs | archive::Archive | arena_ops.lsrk | GmArchiveState with gm_archive_state_append, gm_archive_state_get and gm_archive_state_exchange |
+| lib.rs | archive::Entry | arena_ops.lsrk | GmArchiveEntry with gm_entry_append, gm_entry_get and gm_entry_exchange |
+| lib.rs | MetalDevice.detached_layers | arena_ops.lsrk | GmDetachedLayer with gm_detached_append, gm_detached_get and gm_detached_exchange |
+| lib.rs | CheckedFrame | arena_ops.lsrk | GmCheckedFrame with gm_checked_append, gm_checked_get and gm_checked_exchange |
+| lib.rs | validate::Checks | arena_ops.lsrk | GmChecks with gm_checks_append, gm_checks_get and gm_checks_exchange |
+| lib.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
+| lib.rs | MetalDevice.retired | arena_ops.lsrk | GmRetired with gm_retired_append, gm_retired_get and gm_retired_exchange |
+
+Use gm_object_write in gm_objects.lsrk before publishing a live payload
+in lib.rs. Release the old retain after taking the old row.
 
 Lib.rs keeps the native retains at the slot gm_layers_find selects. Do
 not move a borrowed frame over an edit to GmSurfaceState in
@@ -134,12 +215,27 @@ the retained layers after detach.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
-
-Surface.rs uses the resolved texture from gm_object_resolve in
-gm_objects.lsrk before the extent and format test.
 | surface.rs, window.rs, host.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | surface.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | surface.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
+| surface.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
+| surface.rs | pacing::Pending | arena_ops.lsrk | GmPending with gm_pending_append, gm_pending_get and gm_pending_exchange |
+| surface.rs | pacing::Shared | arena_ops.lsrk | GmPacingShared with gm_pacing_shared_append, gm_pacing_shared_get and gm_pacing_shared_exchange |
+| surface.rs | pacing::Slot | arena_ops.lsrk | GmPacingSlot with gm_pacing_slot_append, gm_pacing_slot_get and gm_pacing_slot_exchange |
+| surface.rs | transfer::PresentSnapshotReadback | arena_ops.lsrk | GmSnapshotRead with gm_snapshot_read_append, gm_snapshot_read_get and gm_snapshot_read_exchange |
+| surface.rs | surface::SnapshotSink | arena_ops.lsrk | GmSnapshotSink with gm_sink_append, gm_sink_get and gm_sink_exchange |
+| surface.rs | pacing::Paced | arena_ops.lsrk | GmPaced with gm_paced_append, gm_paced_get and gm_paced_exchange |
+| surface.rs | surface::ExecutorSlot | arena_ops.lsrk | GmExecutorSlot with gm_executor_slot_append, gm_executor_slot_get and gm_executor_slot_exchange |
+| host.rs, surface.rs | host::HostLayer | arena_ops.lsrk | GmLayer with gm_host_layer_append, gm_host_layer_get and gm_host_layer_exchange |
+| surface.rs | MetalDevice.detached_layers | arena_ops.lsrk | GmDetachedLayer with gm_detached_append, gm_detached_get and gm_detached_exchange |
+| surface.rs | frame_executor::MetalFrameBinding | arena_ops.lsrk | GmBinding with gm_binding_append, gm_binding_get and gm_binding_exchange |
+| surface.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| host.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
+| window.rs, surface.rs | window::WindowSize | arena_ops.lsrk | GmWindowSize with gm_window_size_append, gm_window_size_get and gm_window_size_exchange |
+| window.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
+
+Surface.rs uses the resolved texture from gm_object_resolve in
+gm_objects.lsrk before the extent and format test.
 
 In surface.rs import GmSurfaceState and the gm_surface_* operations from
 gm_surface.lsrk. Replace the private config fields with the typed state
@@ -160,16 +256,31 @@ loan. Window size, display ownership and drawable lifetimes remain.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
-
-Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
-in gm_directory.lsrk through Resources::buffer. The SDK receives the
-retained buffer in the returned slot. The encoder lifetime remains native.
 | ffi.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | ffi.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | ffi.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
 | ffi.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
+| ffi/encode.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
+| ffi.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
+| ffi.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
+| ffi/encode.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| ffi.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
+| ffi/compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
+| ffi/present.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
+
+Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
+in gm_directory.lsrk through Resources::buffer. The SDK receives the
+retained buffer in the returned slot. The encoder lifetime remains native.
 
 ## archive
+
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+| archive.rs | archive::Archive | arena_ops.lsrk | GmArchiveState with gm_archive_state_append, gm_archive_state_get and gm_archive_state_exchange |
+| archive.rs | archive::Entry | arena_ops.lsrk | GmArchiveEntry with gm_entry_append, gm_entry_get and gm_entry_exchange |
+| archive.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
+| archive.rs | archive::PipelineKey | arena_ops.lsrk | GmPipelineKey with gm_pipeline_key_append, gm_pipeline_key_get and gm_pipeline_key_exchange and GmTargetKey with gm_target_key_append, gm_target_key_get and gm_target_key_exchange |
+| archive.rs | archive::Origin | arena_ops.lsrk | GmArchiveOrigin with gm_origin_append, gm_origin_get and gm_origin_exchange |
 
 Archive.rs still owns its ordered seal and pipeline descriptor collection.
 It must distinguish the complete digest and target payload from the
@@ -179,18 +290,43 @@ resource directory's two-word key.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| pacing.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
+| pacing.rs, ffi/link.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
+| pacing.rs, ffi/link.rs | pacing::Pending | arena_ops.lsrk | GmPending with gm_pending_append, gm_pending_get and gm_pending_exchange |
+| pacing.rs, ffi/link.rs | pacing::Shared | arena_ops.lsrk | GmPacingShared with gm_pacing_shared_append, gm_pacing_shared_get and gm_pacing_shared_exchange |
+| pacing.rs, ffi/link.rs | pacing::Slot | arena_ops.lsrk | GmPacingSlot with gm_pacing_slot_append, gm_pacing_slot_get and gm_pacing_slot_exchange |
+| pacing.rs | pacing::Paced | arena_ops.lsrk | GmPaced with gm_paced_append, gm_paced_get and gm_paced_exchange |
+| pacing.rs | surface::ExecutorSlot | arena_ops.lsrk | GmExecutorSlot with gm_executor_slot_append, gm_executor_slot_get and gm_executor_slot_exchange |
+| ffi/link.rs, pacing.rs | ffi::LinkControl | arena_ops.lsrk | GmLinkControl with gm_control_append, gm_control_get and gm_control_exchange |
+| pacing.rs | frame_executor::PacedSource | arena_ops.lsrk | GmPacedSource with gm_paced_source_append, gm_paced_source_get and gm_paced_source_exchange |
+| pacing.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| ffi/link.rs, pacing.rs | ffi::Job | arena_ops.lsrk | GmLinkJob with gm_job_append, gm_job_get and gm_job_exchange |
+| ffi/link.rs, pacing.rs | ffi::LinkConfig | arena_ops.lsrk | GmLinkConfig with gm_link_config_append, gm_link_config_get and gm_link_config_exchange |
+| ffi/link.rs, pacing.rs | ffi::LinkThread | arena_ops.lsrk | GmLinkThread with gm_link_thread_append, gm_link_thread_get and gm_link_thread_exchange |
 
 For pacing.rs use gm_surface_visible and gm_surface_timeout in
 gm_surface.lsrk. The held update has priority over both the display and
 the layer.
-| pacing.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
-| pacing.rs, ffi/link.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
 
 Pacing.rs now uses gm_layers_find in gm_layers.lsrk before borrowing a
 pending update slot. The mutex and delivery protocol still belong to Rust. The
 display delegate cannot retain a borrowed K slice across a callback.
 
 ## executor
+
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+| frame_executor.rs | pacing::Pending | arena_ops.lsrk | GmPending with gm_pending_append, gm_pending_get and gm_pending_exchange |
+| frame_executor.rs | pacing::Shared | arena_ops.lsrk | GmPacingShared with gm_pacing_shared_append, gm_pacing_shared_get and gm_pacing_shared_exchange |
+| frame_executor.rs | pacing::Slot | arena_ops.lsrk | GmPacingSlot with gm_pacing_slot_append, gm_pacing_slot_get and gm_pacing_slot_exchange |
+| frame_executor.rs | surface::SnapshotSink | arena_ops.lsrk | GmSnapshotSink with gm_sink_append, gm_sink_get and gm_sink_exchange |
+| frame_executor.rs | pacing::Paced | arena_ops.lsrk | GmPaced with gm_paced_append, gm_paced_get and gm_paced_exchange |
+| frame_executor.rs | surface::ExecutorSlot | arena_ops.lsrk | GmExecutorSlot with gm_executor_slot_append, gm_executor_slot_get and gm_executor_slot_exchange |
+| frame_executor.rs | ffi::LinkControl | arena_ops.lsrk | GmLinkControl with gm_control_append, gm_control_get and gm_control_exchange |
+| frame_executor.rs | host::HostLayer | arena_ops.lsrk | GmLayer with gm_host_layer_append, gm_host_layer_get and gm_host_layer_exchange |
+| frame_executor.rs | frame_executor::MetalFrameBinding | arena_ops.lsrk | GmBinding with gm_binding_append, gm_binding_get and gm_binding_exchange |
+| frame_executor.rs | frame_executor::PacedSource | arena_ops.lsrk | GmPacedSource with gm_paced_source_append, gm_paced_source_get and gm_paced_source_exchange |
+| frame_executor.rs | frame_executor::MetalFrameExecutor | arena_ops.lsrk | GmExecutor with gm_executor_append, gm_executor_get and gm_executor_exchange |
 
 For frame_executor.rs project the held update under its existing mutex.
 gm_surface_fits in gm_surface.lsrk selects its measured extent or the

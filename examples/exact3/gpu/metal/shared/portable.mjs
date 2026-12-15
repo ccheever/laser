@@ -100,3 +100,8 @@ if (api.laser_gm_layer_raw) {
 if (api.laser_gm_counts_add) {
   fails(() => api.laser_gm_counts_add(p, 18, 1n, p + 152))
 }
+const guards = Object.keys(api).filter(x => x.startsWith('laser_gm_bad_gm_'))
+assert.equal(guards.length, 2 * tests.filter(name => name.startsWith('laser_test_shared_rows_')).length)
+for (const name of guards) {
+  assert.equal(api[name](p + 152), 4, name)
+}

@@ -56,9 +56,29 @@ def memory(row):
 
 
 def generate(work, focus=''):
-    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('native/native_encoding.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
+    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('shared/arena_ops.lsrk'),Path('shared/rows.lsrk'),Path('native/native_encoding.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
         shutil.copyfile(p,work/p.name)
     parts=[]
+    if focus in ('','arena_ops','rows'):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('metal_arenas','shared/arenas.py')
+        arenas=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(arenas)
+        original=arenas.implementation()
+        observed=Path('shared/arena_ops.lsrk').read_text()
+        selected=None
+        if focus=='arena_ops' and original!=observed:
+            # One seeded fault per copy. Exercise all operations of its type.
+            import re
+            for left,right in zip(original.splitlines(),observed.splitlines()):
+                if left.startswith('pub fn '):
+                    prefix=re.search(r'gm_(.*)_(append|get|exchange)\(',left)[1]
+                if left!=right:
+                    selected=[prefix]
+                    break
+        else:
+            assert original==observed, 'Regenerate via python3 shared/arenas.py'
+        parts.append(arenas.tests(selected))
     if focus in ('','counts'):
         parts.append(Path('shared/count_tests.lsrk').read_text())
     if focus in ('','owners'):
@@ -92,7 +112,12 @@ def generate(work, focus=''):
         counts['memory_snapshots']=len(rows)
     lines='\n'.join(parts).splitlines()
     body=[line for line in lines if not line.startswith('from ')]
-    imports=[line for line in lines if line.startswith('from ')]
+    names={}
+    for line in lines:
+        if line.startswith('from '):
+            module,bindings=line.split(' import ')
+            names.setdefault(module,{}).update(dict.fromkeys(k.strip() for k in bindings.split(',')))
+    imports=[module+' import '+', '.join(group) for module,group in names.items()]
     (work/'seams.lsrk').write_text('\n'.join(imports+body)+'\n')
     return counts
 
