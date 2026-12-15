@@ -8,6 +8,10 @@ import re
 import subprocess
 import sys
 
+from vectors import assemble
+from receipt import integration, results, transcript
+from mutate import edits
+
 home = Path(__file__).resolve().parents[1]
 env = os.environ
 laser = env['LASER']
@@ -15,18 +19,16 @@ mode = sys.argv[1]
 commands = {}
 
 
-def run(args, rung, cwd=None, log=None, reject=False):
-    commands.setdefault(str(rung), []).append(' '.join(str(x) for x in args)
+def run(args, rung, cwd=None, log=None):
+    display = list(map(str, args))
+    if args[0]=='rustc':
+        display = [x for x in display if not x.startswith('-Ldependency=')] + ['$cargo_dependency_paths']
+    commands.setdefault(str(rung), []).append(' '.join(display)
         .replace(laser, 'laser').replace(str(home), '$reads')
         .replace(str(Path.cwd()), '$out').replace(env['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR'))
-    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT if reject else None)
+    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE)
     if log:
         Path(log).write_text(p.stdout)
-    if reject:
-        if p.returncode and 'FAIL test_gc_' in p.stdout:
-            return
-        raise RuntimeError(f'Invalid or surviving mutation {args}\n{p.stdout[:800]}')
     if p.returncode:
         print(p.stdout[-2000:])
         p.check_returncode()
@@ -44,6 +46,7 @@ def digest(path):
 
 def sources():
     files = [home.parent / 'types.lsrk']
+    files += [home.parent / 'world' / f for f in ['world.lsrk', 'staged.lsrk']]
     files += [home / f for f in (home / 'join').read_text().splitlines()]
     return '\n'.join(f.read_text() for f in files)
 
@@ -80,6 +83,7 @@ def clock():
     run(rustc + ['--cfg', 'with_k', f'-Lnative={Path.cwd()}', '-lstatic=reads',
                  '-o', str(Path.cwd() / 'paired')], 2, game)
     assert vectors == run(['./paired'], 2)
+    del env['CARGO_PKG_NAME']
     if mode == 'bench':
         print('before,420000 calls per arm\nround,rust_ns,k_ns,count', flush=True)
         run(['/usr/bin/time', '-f', 'peak_rss_kib=%M', './paired', 'bench'], 2)
@@ -89,28 +93,39 @@ def clock():
 
 
 def replay(rows):
-    tests = [sources()]
-    for i, row in enumerate(rows):
-        if i % 16 == 0:
-            tests.append(f'pub fn test_gc_read_clock_{i}() -> bool:')
-        now, threshold, yes = row.split()
-        tests.append(f'\tif gc_read_before(now: {now}, threshold: {threshold})!={["false","true"][int(yes)]}: return false')
-        if i % 16 == 15 or i+1 == len(rows):
-            tests.append('\treturn true')
-    text = '\n'.join(tests) + '\n'
-    Path('tests.lsrk').write_text(text)
+    assemble(sources(), rows)
     result = run([laser, 'test', 'tests.lsrk', '--target=native64'], 2, log='tests.log')
     count, total = re.search(r'(\d+)/(\d+) passed', result).groups()
-    assert count == total and int(count) >= 1
-    edits = {'strict': ('now<threshold', 'now<=threshold')}
-    for name, (old, new) in edits.items():
-        assert text.count(old) == 1
-        path = 'mut_' + name + '.lsrk'
-        Path(path).write_text(text.replace(old, new))
-        run([laser, 'test', path, '--target=native64'], 2, log=name+'.log', reject=True)
-    print(f'{count} tests passed, {len(edits)} mutations rejected')
+    assert count == total and int(count) >= 34
+    print(result, flush=True)
+    run([laser, 'build', 'driver.lsrk', '--target=wasm32', '--release', '--lean',
+         '-o', 'driver.wasm'], 2, log='driver.log')
+    print(run(['node', home/'oracle/wasm.mjs'], 2), flush=True)
+    run(['python3', '-B', home/'oracle/mutate.py'], 2, log='mutations.log')
+    rejected = [line.split()[1] for line in Path('mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+    assert rejected == list(edits)
+    print(f'{len(rejected)} mutations rejected', flush=True)
     return dict(clock_vectors=len(rows), clock_sha256=digest('clock.txt'), tests=int(count),
-                arms=['native-O3', 'ASan/UBSan forced checks', 'Pilot'], refused=list(edits))
+                snapshots=len(Path('trace.txt').read_text().splitlines()), batches=11,
+                snapshots_sha256=digest('trace.txt'), cases_sha256=digest('stock.txt'),
+                arms=['native-O3', 'ASan/UBSan forced checks', 'Pilot', 'wasm32 replay'],
+                mutations_rejected=len(rejected), refused=rejected)
+
+
+def harvest():
+    print('Recording reference tests and private snapshots', flush=True)
+    run(['python3', '-B', home/'oracle/harvest.py'], 2)
+    commands['2'].extend([
+        'cargo test --offline --locked -p exact-game-core --lib -- --nocapture --test-threads=1 read::',
+        'cargo test --offline --locked -p exact-game-core --test suite -- --nocapture --test-threads=1 before:: marks:: present_reads::',
+    ])
+    assert results('stock-lib') == {'passed': 9, 'ignored': 0}
+    assert results('stock-suite') == {'passed': 16, 'ignored': 2}
+    assert Path('trace.txt').read_bytes() == (home/'oracle/trace.txt').read_bytes()
+    text = transcript('stock-lib.log', 'stock-suite.log')
+    Path('stock.txt').write_text(text)
+    assert text == (home/'oracle/cases.txt').read_text()
 
 
 compiler = pin('compiler', digest(laser))
@@ -118,12 +133,18 @@ lean = build()
 if mode == 'build':
     sys.exit()
 clock_rows = clock()
+harvest()
 data = replay(clock_rows)
+print('Running unmodified core and Drift tests with the K adapter', flush=True)
+subprocess.run(['bash',home/'oracle/adapter/check.sh'], check=True)
+integrated = integration()
 assert compiler == pin('compiler', digest(laser))
 evidence = dict(group='reads', compiler_pin=compiler,
                 exact3_pin=pin('exact3', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
                 host=[platform.system(), platform.release(), platform.machine(), subprocess.check_output(
                     ['rustc', '-V'], cwd=Path(env['RUST_TREE']) / 'game', text=True).strip()],
                 library_sha256=digest('reads.lsrk'),
-                rungs={'1': dict(**lean, commands=commands['1']), '2': dict(**data, commands=commands['2'])})
+                rungs={'1': dict(**lean, commands=commands['1']), '2': dict(**data, commands=commands['2']),
+                       '3': integrated})
 (home / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+print(integrated)

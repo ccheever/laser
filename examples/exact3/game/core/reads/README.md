@@ -16,11 +16,12 @@ and generation, or release a guard. A read grants no capability or edit.
 Frames retains the recording until commit, discards it on cancellation or
 unwind and retries the frame. The recorder owns mask growth, dependency
 selection, insertion order, duplicate elimination and the earliest wake.
-A full buffer leaves the candidate unchanged for retry.
+A full buffer leaves the refused step unchanged. Retry from the reported
+cursor with the earlier successful steps still in the unpublished candidate.
 
 | Rust surface | K counterpart | State and effect |
 |---|---|---|
-| WorldInstance, Clone, PartialEq, Debug | GcWorldInstance, gc_read_instance_equal, gc_read_instance_debug | Copy of a history lifetime stamp. World publishes identity on demand, restore preserves it. |
+| WorldInstance, new, Clone, PartialEq, Debug | GcWorldInstance, gc_read_instance_needed, gc_read_instance_equal, gc_read_instance_debug | Copy of a history lifetime stamp. World publishes identity on demand, restore preserves it. |
 | Read, Clone, Copy | GcRead | Copyable read context. World and epochs lent separately. |
 | Read::get | gc_read_get | Observe row before optional store loan |
 | Read::require | gc_read_require | Observe row before mandatory store loan |
@@ -43,6 +44,48 @@ A full buffer leaves the candidate unchanged for retry.
 | Recorder::row, record, misses, ReadObserver::column | gc_read_route, gc_read_record, gc_read_misses, gc_read_lookup | Recorder selects active or outside, compares full owner identity, handles debug faults |
 | Recording::drop, tick_key | gc_read_finish, gc_read_tick_key | Disable recording and latch abort. Split tick into ordered words. |
 
-The expected Rust boundary is the unmodified provider API and borrowed Rust
-guard types, plus transport of the K decisions into the layout frames uses.
-See NOTES.md for join details.
+## Provider boundary
+
+[NOTES.md](NOTES.md) specifies the request words and phases. Each named
+Read operation above produces an observation or an unobserved scalar.
+gc_read_access orders the provider loan and the observation.
+gc_read_acquire advances a GcReadRecorder in a K-only join. The caller
+lends separate storage to the two recordings. The World specialization
+can resolve live handles, counts, emptiness and Transform loans.
+
+The integration adapter replaces every implementation block and free
+function in read.rs in a scratch copy. It retains the public data layout,
+documentation tests and module declarations. Rust transports the payload
+enum in stack windows of eight dependencies. K scans each window and
+chooses whether to reuse, update, append or ask for more space. The Rust
+frame table supplies the backing Vec allocations, OnceCell and Arc pin.
+The identity comparison borrows two pinned tokens only during a call.
+No address enters K state or a save. K-only callers use GcLifetime stamps.
+
+Existing Rust providers still check registration, resolve component and
+resource types, keep guards live, execute queries and marks, walk the
+hierarchy and publish frames. Those implementations belong to other
+groups. The test adapter translates panic state on drop and formats the
+Rust diagnostics. It has no read.rs fallback.
+
+## Reproduction
+
+Run from this directory. The environment also needs the Rust game
+toolchain, Node, Python 3 and the workspace Bun pin. The check looks for
+the pinned Bun installation under HOME before using PATH. Cargo runs
+offline with the lockfile. The two independent scratch game trees contain
+the oracle with one additional test and the integrated crate with all
+original tests. The latter is checked byte for byte outside read.rs.
+
+The check regenerates [thresholds](oracle/clock.txt),
+[recordings](oracle/trace.txt) and [fixture output](oracle/cases.txt).
+It compares recordings in the three native arms and Wasm, then checks
+the original fixtures through the native adapter. Process identifiers,
+panic locations and timing are excluded from the fixture comparison.
+The two ignored measurements run separately. Their times are observations,
+and the unmodified tests report any missed performance bars.
+
+Production K totals 432 lines. The 123 private test lines and scaffolding
+are excluded from port counts. The oracle has 809 lines including the K
+replay and check driver. The adapter has 504 lines including 457 of Rust.
+Generated bindings and retained vector data are excluded from those totals.
