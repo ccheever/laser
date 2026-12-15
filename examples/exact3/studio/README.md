@@ -99,7 +99,7 @@ Its test modules are loaded directly from the reference copy.
 
 The six implementation files contain 572 physical lines. The handwritten
 Rust carrier is 800 lines including build.rs. Other harness code comprises
-697 Rust lines, 473 Python lines, 44 JavaScript lines, eight shell lines
+697 Rust lines, 475 Python lines, 44 JavaScript lines, eight shell lines
 and 266 K lines of helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
@@ -120,3 +120,12 @@ Use one writer per target directory. For Chrome, set CHROME to a local
 executable or expose chrome-headless-shell on PATH. The runner also
 looks for installed Playwright headless shells. A short target path
 leaves room for the session's temporary Unix socket suffix.
+
+## Evidence at this pin
+
+The library and board tests reached rung 3. The canvas row is rung 2.
+The [study](research.md) describes the earlier socket and browser
+failures, separate reruns, mutation sampling and timing limitations.
+The [evidence snapshot](evidence.json) combines those runs. On the
+corrected socket path, the adapter passed all nine original board
+tests together. All five dependent server tests passed.

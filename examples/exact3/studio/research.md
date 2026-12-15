@@ -103,3 +103,89 @@ long on Darwin. The runner uses a short test scratch root to leave
 space for the suffix. All eight non-web cases passed on this path
 against both the original and the replacement. A later stock invocation
 again hit the browser timeout. The measurements include machine load.
+
+## Results and limits
+
+[observed] The source pin is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Compiler 2f0700f0 built the native static library without the reference
+tree. Lean approved 525 of 909 sites. The remaining 384 keep run-time
+checks. Optimized native, sanitizer and Pilot passed 123 tests apiece.
+Release Wasm passed those same 123 and a separate 54-step lifecycle.
+The typed mock comparison included 145 public operations in 26 scripts,
+matching every answer and effect, including repeated fixture selection
+and the 63/64 response boundary. This yielded 1,402 distinct private
+transitions. We also compared one million deterministic manifest
+projections against serde_json, including malformed inputs. There were
+568,979 selected paths and no observed differences. This exercises a
+dependency boundary. It does not establish full JSON compatibility.
+
+[observed] Skipping each of new, call, the worker and drop was detected.
+All 26 implementation faults and four canvas predicate mutations were
+rejected. oracle/kmutate.tsv preserves the first automated sweep,
+including its miss. These results concern the implementation and the
+observed protocols. Host allocation failure, another operating system,
+the full Contract compiler, byte loans beyond u32 and hostile sequences
+of raw ABI calls remain outside the experiment.
+
+[observed] The successful original web and non-web executions together
+recorded 98 board calls in nine cases. The corresponding K executions
+had the same counts, and all 49 synchronous calls agreed including
+order and diagnostics. Each side used the original tests for the
+remaining 49 Tick and Read results. Two runs with the same public
+effects can still have different numbers of ticks. The saved transcript
+is one schedule. The integrated archive combines the original K run,
+including its failed engine launches, with the successful short-path
+engine rerun and seven calls from the server. Its 1,034 distinct steps
+passed in 65 tests on each of the three K arms. The dependent server
+passed its five tests. Its seven separate canvas tests passed with
+zero Board calls. The archive is useful for catching changes to internal
+words, including pending jobs which cannot be read through the API.
+
+[observed] The first combined stock and K commands each reported
+three passes and six failures at the same socket path limit. The
+web and race cases passed in both. The evidence snapshot records
+the initial failures and the successful test executions separately.
+The subsequent checks use the shorter root. Running the full command
+in a fresh checkout generates new evidence in the target directory.
+The checked-in snapshot also records the independent kmutate sweep and
+the separate benchmark. This is an experimental replacement for this
+crate alone. Leave the shipping Rust workspace unchanged.
+
+## Live-bound cost
+
+[observed] Both implementations were compiled into the same optimized
+benchmark client. It links the release K library and shares Cargo's
+unoptimized dependency graph. Fixture creation and two live launches
+precede the timer. Each iteration constructs a selection, crosses the
+public interface and checks the complete refusal. For ten alternating
+pairs of 20,000 calls, the medians were 6.87 microseconds per Rust
+call and 12.09 per K call. The median paired K/Rust ratio was 2.26.
+The second Rust control took 6.33 microseconds per call at the median.
+The process high-water mark was 4,160 KiB for the two implementations
+together. Raw samples are in oracle/bench.csv.
+
+[inferred] The loaded host limits the comparison. Even the second Rust
+run divided by the first ranged from 0.49 to 2.82. The K implementation
+makes several ABI calls to search three entries and construct the error,
+and the driver allocates its strings. This test cannot isolate the cost
+of each call, apportion resident memory or predict the cost of a web
+refresh. It is enough to identify a slower measured path.
+
+## Final verification
+
+[observed] On the shorter path, a single unfiltered call to the
+adapter's test executable passed all nine board tests in 796.91 s.
+It made 2,735 logged K calls. Including the server's seven calls,
+the 1,034 distinct transitions were byte-identical to the saved
+archive. The fresh replay again passed 65 tests per K arm. The 65
+archived tests also passed on Wasm, bringing each target to 188
+saved checks. A second kmutate sweep of the same 12 board faults
+rejected all 12. The baseline 63 now have no unresolved survivor.
+
+The evidence combines commands from the failed long-path run and
+successful reruns. The stock binary passed its browser case and
+the other eight in two invocations. The pinned tests were unchanged.
+No clean end-to-end invocation of the last runner revision was timed.
+The archive and short-path checks were verified separately. The
+repository gate exceeded its 60-second budget under contention.
+All four components passed independently after the second merge.

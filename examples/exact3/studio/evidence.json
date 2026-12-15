@@ -65,7 +65,8 @@
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
-      "$LASER run $TEMP/replay.lsrk --entry studio_recheck"
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER test $TEMP/archive.lsrk --json"
     ],
     "vectors.lsrk": "6cea00533f403733c5628422938e1a8eded4b8f38dafd018ce3717233a528490",
     "answers.txt": "850f06f17947fc0c450d3c63811fb3bc286247b0129f95b354c050887749b81d",
@@ -259,7 +260,17 @@
       "seeded": 63,
       "first_refused": 62,
       "timed_out": 0,
-      "followup": "EagerDeclare disabled. Added test_fault_declaration and repeated this mutation in the manual suite."
+      "followup": "EagerDeclare disabled. Added test_fault_declaration and repeated this mutation in the manual suite.",
+      "board_retest": "externally sampled by kmutate, 12 refused of 12 on the same seed. See oracle/kmutate-board-retest.tsv",
+      "remaining": 0
+    },
+    "archive": {
+      "passed": 65,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -295,9 +306,9 @@
       "clang -dumpversion",
       "rustc -vV",
       "rustc --print sysroot",
-      "$LASER build $CARGO_TARGET_DIR/studio/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/studio/studio.wasm",
-      "node oracle/cycle.js $CARGO_TARGET_DIR/studio/studio.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/studio/studio.wasm"
+      "$LASER build $TEMP/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $TEMP/studio.wasm",
+      "node oracle/cycle.js $TEMP/studio.wasm",
+      "node oracle/wasm.js $TEMP/studio.wasm"
     ],
     "cycle_steps": 54,
     "passed": 123
@@ -310,6 +321,8 @@
       "TMPDIR=$TEMP $CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --test-threads=1",
       "$LASER test $CARGO_TARGET_DIR/studio/live.lsrk --json",
       "TMPDIR=$CARGO_TARGET_DIR/st2 $CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --skip hourly --test-threads=1",
+      "$LASER test $TEMP/live.lsrk --json",
+      "TMPDIR=$CARGO_TARGET_DIR/st3 $CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --test-threads=1",
       "$LASER test $TEMP/live.lsrk --json"
     ],
     "canvas": {
@@ -411,7 +424,6 @@
       }
     ],
     "compared": 49,
-    "board_abi_calls": 2943,
     "distinct_abi_steps": 1034,
     "transcript": "The original web run and short-path non-web rerun cover all nine tests. The captured block set also includes calls in the first attempt.",
     "exact_studio": {
@@ -427,13 +439,97 @@
         "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
         "original::capture::tests::the_board_on_the_engine"
       ],
-      "abi_calls": 2943
+      "abi_calls": 2735
     },
     "board_operations": 98,
-    "synchronous_operations": 49
+    "synchronous_operations": 49,
+    "complete_rerun": {
+      "passed": 9,
+      "failed": 0,
+      "board_operations": 98,
+      "compared": 49,
+      "abi_calls": 2735,
+      "synchronous_sha256": "5edc6856265d6b38dedbf9352c8a5075772c4d1961213d37ebe6b0da278c2d4f",
+      "calls_by_test": [
+        {
+          "name": "original::capture::tests::hourly_the_board_on_the_web",
+          "reference": 16,
+          "port": 16,
+          "compared": 8
+        },
+        {
+          "name": "original::capture::tests::seeded_a_board_that_launches_every_scenario_when_declared",
+          "reference": 1,
+          "port": 1,
+          "compared": 1
+        },
+        {
+          "name": "original::capture::tests::seeded_a_preview_marked_current_that_was_made_before_the_edit",
+          "reference": 9,
+          "port": 9,
+          "compared": 5
+        },
+        {
+          "name": "original::capture::tests::seeded_a_refresh_that_leaves_its_copy_live",
+          "reference": 13,
+          "port": 13,
+          "compared": 5
+        },
+        {
+          "name": "original::capture::tests::seeded_a_scheduler_that_runs_past_its_bound",
+          "reference": 13,
+          "port": 13,
+          "compared": 5
+        },
+        {
+          "name": "original::capture::tests::seeded_an_edit_that_reaches_one_of_two_live_copies",
+          "reference": 5,
+          "port": 5,
+          "compared": 5
+        },
+        {
+          "name": "original::capture::tests::stale_refresh_does_not_overwrite_live_or_newer_preview",
+          "reference": 18,
+          "port": 18,
+          "compared": 10
+        },
+        {
+          "name": "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
+          "reference": 7,
+          "port": 7,
+          "compared": 2
+        },
+        {
+          "name": "original::capture::tests::the_board_on_the_engine",
+          "reference": 16,
+          "port": 16,
+          "compared": 8
+        }
+      ],
+      "board_abi_calls": 2735,
+      "distinct_abi_steps": 1034,
+      "live": {
+        "passed": 65,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    },
+    "initial_and_partial_abi_calls": 2943,
+    "live": {
+      "passed": 65,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "unfiltered": true
   },
   "integration": {
-    "method": "Aggregate of unmodified test executions. The initial combined command failed at socket creation. Retried the same binaries with a shorter TMPDIR. See research.md for the failed attempts.",
+    "method": "All nine K board tests passed together on retry. The nine reference cases passed in two invocations. The initial combined check failed at Unix socket creation. See research.md.",
     "reference_initial": {
       "passed": 3,
       "failed": 6,
@@ -443,7 +539,8 @@
       "passed": 3,
       "failed": 6,
       "reason": "path must be shorter than SUN_LEN"
-    }
+    },
+    "reference_browser_timeout": "A desktop Chrome run and a separate full reference attempt using headless Chromium timed out at Target.createBrowserContext. Unchanged 15 s timeout."
   },
   "bench": {
     "command": "./check.sh bench",
@@ -457,6 +554,73 @@
     "integrated.lsrk": "34a7248e087c83a7d56cf6658de8525dd9f1535193196182384ed8bbbb61ae7c",
     "board-cases.tsv": "2a9126e63fd5b4b154700ffe9e7eb093d198b3b7a35b2053a7703b81fe17ec7a",
     "bench.csv": "0d23884911ee2295e783a08d9429c4b86b11d56c2c18a9555991ebe891c4f330",
-    "kmutate.tsv": "103d3ffe776e427c384aac50f5ede9a29ae3481cb3eb1e823fb4a34ccd101845"
+    "kmutate.tsv": "103d3ffe776e427c384aac50f5ede9a29ae3481cb3eb1e823fb4a34ccd101845",
+    "kmutate-board-retest.tsv": "c3e76e438687e94ae78af371e7811719ad12898af4f7e479843e0369632ccf33"
+  },
+  "wasm32_archive": {
+    "commands": [
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot",
+      "$LASER build $TEMP/archive.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $TEMP/archive.wasm",
+      "node oracle/cycle.js $TEMP/archive.wasm",
+      "node oracle/wasm.js $TEMP/archive.wasm"
+    ],
+    "cycle_steps": 54,
+    "passed": 65
+  },
+  "portable_recheck": {
+    "rust_tree_supplied": false,
+    "rung1": {
+      "commands": [
+        "$LASER verify $TEMP/studio.lsrk --lean --json",
+        "$LASER build $TEMP/studio.lsrk --release --lean --emit-abi $TEMP/abi --static-lib $TEMP/abi/libport.a"
+      ],
+      "approved": 525,
+      "residual": 384
+    },
+    "rung2": {
+      "commands": [
+        "$LASER test $TEMP/suite.lsrk --json",
+        "$LASER test $TEMP/archive.lsrk --json"
+      ],
+      "suite": {
+        "passed": 123,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "archive": {
+        "passed": 65,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    }
+  },
+  "repository": {
+    "aggregate": "60 second timeout",
+    "individual": [
+      {
+        "command": "node scripts/caps.mjs",
+        "exit": 0
+      },
+      {
+        "command": "node scripts/caps.test.mjs",
+        "exit": 0
+      },
+      {
+        "command": "node scripts/issue.mjs check",
+        "exit": 0
+      },
+      {
+        "command": "python3 ref-check",
+        "exit": 0
+      }
+    ]
   }
 }

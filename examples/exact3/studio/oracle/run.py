@@ -128,18 +128,18 @@ def build():
     section.update(approved=n,residual=proof['lean_total_sites']-n)
     run(laser,'build',source,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libport.a')
 
-def wasm(path):
+def wasm(path,name='suite'):
     version=run('clang','-dumpversion').strip().split('.')[0]
     host=re.search(r'(?m)^host: (.+)$',run('rustc','-vV'))[1]
     bin_dir=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib'/host/'bin'
     linker=shutil.which('wasm-ld') or bin_dir/'rust-lld'
     for bin_name in ['wasm-ld','wasm-ld-'+version]:
-        (tmp/bin_name).symlink_to(linker)
-    wasm=work/'studio.wasm'
+        if not (tmp/bin_name).is_symlink(): (tmp/bin_name).symlink_to(linker)
+    wasm=work/('studio.wasm' if name=='suite' else 'archive.wasm')
     run(laser,'build',path,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o',wasm,extra={'PATH':str(tmp)+os.pathsep+env['PATH']})
     section['cycle_steps']=int(run('node','oracle/cycle.js',wasm).split()[0])
     section['passed']=int(run('node','oracle/wasm.js',wasm).strip().split()[-1])
-    assert section['passed']==report['rung2']['suite']['passed']
+    assert section['passed']==report['rung2'][name]['passed']
 
 def adapter(record):
     ref=(Path(env['RUST_TREE'])/'studio/src/lib.rs').read_text()
@@ -315,9 +315,11 @@ def main():
     generate()
     check_bypasses(expected[1])
     test=suite('suite',tests())
-    suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
+    archive=suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
     section=report['wasm32']={}
     wasm(test)
+    section=report['wasm32_archive']={}
+    wasm(archive,'archive')
     section=report['rung3']={}
     live=tmp/'live.log'
     try:
