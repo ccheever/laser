@@ -1,0 +1,2 @@
+fn test_lu_add_saturation() -> bool:
+	return lu_add(a: LU_MAX,b: 1)==LU_MAX and lu_add(a: LU_MIN,b: -1)==LU_MIN and lu_add(a: -7,b: 2)==-5

@@ -1,0 +1,12 @@
+// @ref LLP 0040#layout-units — keep the saturating method and operator together.
+const LU_MIN: i32=-2147483648
+const LU_MAX: i32=2147483647
+
+@export_abi
+fn lu_add(a,b: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let n=as_i64(a)+%as_i64(b)
+	if n>2147483647: return LU_MAX
+	if n<-2147483648: return LU_MIN
+	return as_i32(n)

@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 layout/unit/examples/seeded_float_sum.rs,28,untouched,,,Rust seed
 layout/unit/src/distribution.rs,201,untouched,,,Rust allocation and distribution
-layout/unit/src/lib.rs,313,untouched,,,Rust geometry
-layout/unit/tests/arithmetic.rs,353,untouched,,,Rust assertions
+layout/unit/src/lib.rs,313,partial,lib.lsrk,oracle/compare.rs,K addition only. Rust owns other geometry
+layout/unit/tests/arithmetic.rs,353,partial,arithmetic.lsrk,laser test,Addition edge only. Rust retains other assertions
 layout/unit/tests/unit_throughout.rs,1072,untouched,,,Rust audit

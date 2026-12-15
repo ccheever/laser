@@ -35,3 +35,4 @@ evaluation and trait syntax are outside the K API.
 The unmodified Rust package is the reference. Rust files under oracle/ are
 test drivers only. The audit's inputs include Rust sources and compiler dumps.
 The host provides filesystem and compiler I/O. K owns the scan and verdict.
+Run `bash oracle/check.sh` from this directory after sourcing the lane environment.
