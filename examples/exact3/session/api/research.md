@@ -28,7 +28,9 @@ The 26 seeded edits each produce at least one failing test across the
 three-arm run. Lean approved 889 sites and kept 362 checks. Wasm ran 163
 tests. The 16 MiB cases in Pilot use a prefix count and actual suffix.
 The unmodified Rust integration test uses complete buffers. The 14 tests
-of the consumer passed through the adapter. See evidence.json for commands
+of the consumer passed through the adapter. Running the oracle a second time
+with that adapter reproduced all 161 answers including the handle and
+explanation cases. See evidence.json for commands
 and the mutation list. Generated vectors are in the scratch target under
 exact-session-api/vectors.lsrk.
 
@@ -40,3 +42,19 @@ alternate positional struct encodings or allocation failures. K accepts
 a fixed-width wire subset. The generic trait bridge and externally owned
 payloads prevent claiming an independent Rust-free replacement for every
 consumer. Joining the schema with base also increases verification cost.
+
+## Timing and memory
+
+The declared workload allocates a returned string for each of 100,000
+checkpoint pairs. The Rust comparator is the pinned function compiled at
+opt-level 3. The K arm includes the generated slice call, a 37-byte
+vector and UTF-8 conversion. Each of nine pairs checks the sum of all
+output bytes and alternates execution order. Median elapsed time was
+13.328 ms for Rust and 8.830 ms for K. The median paired change was
+−34.4%, with individual changes from −51.0% to +128.3%. The slowest K
+sample took 55.277 ms. A separate single-arm process per side used 768
+and 1,536 KiB peak RSS respectively. These process high-water marks
+include runtime and executable pages. See oracle/bench.csv for raw samples.
+An earlier shared-machine run had substantially lower absolute times.
+Neither this noisy microbenchmark nor the correctness runs establish
+production parity. Full transport timings and heap profiles are missing.

@@ -35,8 +35,9 @@ workspace into the target directory. Its two Cargo installations use the
 same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
-No assertion in those tests specifically requires WorkHandle or the text
-formatter, so those rows stay at differential evidence.
+After both suites the runner links the oracle to the adapter and compares
+all 161 answers again. The handle cases cross send and receive. The text
+comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_wire consumes one JSON value and emits fields in
 declaration order. The numeric row IDs and optional markers are documented
@@ -54,6 +55,6 @@ for local schema traversal, field order, option omission, UTF-8, numeric
 bounds, framing and display. Foreign JSON subtrees retain their supplied
 representation. This is a partial port. See research.md for gaps.
 
-Scaffolding outside the port includes 404 Rust oracle lines, 35 benchmark
-lines, 143 Python runner lines, 11 Wasm driver lines and 197 adapter lines
+Scaffolding outside the port includes 414 Rust oracle lines, 35 benchmark
+lines, 153 Python runner lines, 11 Wasm driver lines and 197 adapter lines
 including the installer. The 21 private K test lines are separate.

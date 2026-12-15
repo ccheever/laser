@@ -198,7 +198,9 @@
     "commands": [
       "python3 -B oracle/adapter/prepare.py $CARGO_TARGET_DIR/session-reference/session/api",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api",
-      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine"
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example vectors_api",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_api"
     ],
     "exact-session-api": {
       "passed": 1,
@@ -207,6 +209,7 @@
     "exact-session-host-engine": {
       "passed": 14,
       "ignored": 0
-    }
+    },
+    "matching_oracle_answers": 161
   }
 }

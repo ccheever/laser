@@ -22,7 +22,7 @@ fn sample(k_run: bool) -> (u128, u64) {
 }
 fn main() {
     if let Some(side) = std::env::args().nth(1) {
-        println!("{:?}",sample(side=="k"));
+        println!("{:?}", sample(side == "k"));
         return;
     }
     println!("pair,rust_ns,k_ns,checksum");

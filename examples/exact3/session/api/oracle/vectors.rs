@@ -280,6 +280,16 @@ fn more() {
 fn wire<T: serde::de::DeserializeOwned + serde::Serialize>(id: usize, k: u32, s: &str) {
     let source = lit(s);
     let expected = serde_json::from_str::<T>(s).map(|v| serde_json::to_vec(&v).unwrap());
+    match &expected {
+        Ok(expected) => {
+            let item = receive::<T>(&mut Cursor::new(s)).unwrap().unwrap();
+            let mut line = Vec::new();
+            send(&mut line, &item).unwrap();
+            assert_eq!(line.last(), Some(&10));
+            assert_eq!(&line[..line.len() - 1], expected, "wire case {id}");
+        }
+        Err(_) => assert!(receive::<T>(&mut Cursor::new(s)).is_err(), "wire case {id}"),
+    }
     let check = match expected {
         Ok(v) => format!("n=={} and buf.as_slice().eq_at(0, {})", v.len(), lit(v)),
         Err(_) => "n == -2".into(),

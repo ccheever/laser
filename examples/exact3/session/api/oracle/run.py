@@ -115,7 +115,16 @@ def bench():
     print(samples,end="")
     Path("oracle/bench.csv").write_text(samples)
     for side in ["rust","k"]:
-        print(side,run("/usr/bin/time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
+        print(side,run("time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
+
+def integrated_vectors():
+    ex="vectors_api"
+    run("cargo","build",*cargo,"-p",package,"--example",ex)
+    replayed=run(target/"debug/examples"/ex)
+    expected=(work/"vectors.lsrk").read_text()
+    assert replayed+Path("oracle/private.lsrk").read_text()==expected, "adapter changed oracle answers"
+    section["matching_oracle_answers"]=replayed.count("pub fn test_")
+    print("Matching oracle answers",section["matching_oracle_answers"])
 
 def integrate():
     global section
@@ -138,6 +147,7 @@ try:
     else:
         test()
         integrate()
+        integrated_vectors()
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 finally:
     clean()
