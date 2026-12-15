@@ -1,13 +1,3 @@
-record FsLock:
-	root: u32
-	dir: u32
-	fd: u32
-	leaf: u32
-	path: u32
-	head: u32
-	token: u32
-	previous: u32
-
 fn fs_unheld() -> FsLock:
 	return FsLock(root: FS_NONE, dir: FS_NONE, fd: FS_NONE, leaf: 0, path: 0, head: 0, token: 0, previous: 0)
 
@@ -109,14 +99,6 @@ fn fs_stream_file(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, dir, 
 	if io.err!=0: return false
 	if fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: head): return true
 	return fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: name)
-
-record FsCommit:
-	root: u32
-	path: u32
-	mode: u32
-	digest: u32
-	immutable: bool
-	sync: bool
 
 fn fs_commit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock, plan: FsCommit, dir, leaf: u32) -> bool:
 	facets no_gc, fuel

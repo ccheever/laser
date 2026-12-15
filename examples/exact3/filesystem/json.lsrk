@@ -1,15 +1,5 @@
 // Nodes use indices so growth never leaves borrowed children dangling.
 // Tags 0..6 are null, string, unsigned, object, array, true, other.
-record FsNode:
-	tag: u32
-	key: u32
-	val: u32
-	num: u64
-	parent: u32
-	first: u32
-	last: u32
-	next: u32
-
 fn fs_node(tag, val: u32) -> FsNode:
 	return FsNode(tag:, key: 0, val:, num: 0, parent: 0, first: 0, last: 0, next: 0)
 
@@ -107,9 +97,6 @@ fn fs_scalar(edit b: Slice[u8], at, cp: u32) -> u32:
 		b[j]=as_u8(192|(cp>>6))
 	b[j+1]=as_u8(128|(cp&63))
 	return j+2
-
-record FsCursor:
-	at: u32
 
 fn fs_string(edit io: FsIo, edit b: Slice[u8], edit cur: FsCursor, end: u32) -> u32:
 	facets no_gc, fuel

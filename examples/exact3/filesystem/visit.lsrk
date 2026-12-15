@@ -37,12 +37,6 @@ fn fs_leaf(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 	let added=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 1, val: encoded))
 	return fs_page(left:, size: n)
 
-record FsFrame:
-	dir: u32
-	prefix: u32
-	at: u32
-	end: u32
-
 // A directory remains open until its last child has completed. Quota
 // traversal counts Finder metadata as well as ordinary files.
 fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, prefix, obj, mode: u32, limit: u64) -> u64:

@@ -48,13 +48,6 @@ fn fs_open(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, leaf, flags: u32) -
 	if io.err==40 or io.err==20: io.err=10005
 	return result
 
-record FsKind:
-	directory: bool
-	regular: bool
-	len: u64
-	dev: u64
-	ino: u64
-
 fn fs_empty() -> FsKind:
 	return FsKind(directory: false, regular: false, len: 0, dev: 0, ino: 0)
 
@@ -164,10 +157,6 @@ fn fs_relative(b: Slice[u8], p: u32) -> bool:
 		if stop==end: return true
 		i=stop+1
 	return false
-
-record FsParent:
-	fd: u32
-	leaf: u32
 
 fn fs_parent(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, path: u32, create: bool) -> FsParent:
 	facets no_gc, fuel

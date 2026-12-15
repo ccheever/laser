@@ -56,11 +56,6 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 	let closed=fs_close(edit io:, log:, fd: parent.fd)
 	return value
 
-record FsSession:
-	held: FsLock
-	base: u32
-	again: bool
-
 // The host keeps this record opaque. Publish a new session only after
 // acquiring the lock AND constructing the entire first reply.
 pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32, reads, eof: bool) -> FsIo:
