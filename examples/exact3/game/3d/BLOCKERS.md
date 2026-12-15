@@ -215,3 +215,14 @@ same function, as in geometry/oracle/height.lsrk before splitting.
 Using a helper for sampling and another for both digest loops preserves
 the comparisons. A local diagnostic naming the proof obligation would
 make it easier to keep the three passes next to one another.
+
+### A lathe with two inner passes
+
+Lean reported `suite.g3_shape_lathe ... Lean cutpoint check failed.
+Function not proved. See loops on K lines 2442, 2450, 2455.` A
+profile loop that writes a ring of vertices and then its triangle
+indices into separate loans reproduced this. Moving the two inner
+loops into g3_profile_band and returning both counts made the same
+operations verify. The original loop would be simpler to write if
+the gate could handle two sequential nested loops with separate
+cursors or name the invariant it needs.

@@ -45,5 +45,5 @@ vertex and index capacities. The sample buffer needs one word per
 vertex. Iterate g3_shape_height_next and g3_shape_height_accept using
 the requested coordinates and index. A rejected sample stops the
 build. After the final acceptance g3_shape_height_finish computes
-the skirt depth, finite differences, normals and triangle indices.
+finite differences with the requested minimum span, normals and triangle indices.
 The sample callback stays with the caller.

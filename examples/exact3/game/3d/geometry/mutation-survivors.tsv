@@ -1,0 +1,2 @@
+file	line	was	became	reason
+shapes.lsrk	122	kind==3	true	This private helper accepts sphere, cylinder and capsule. Cylinder already enters this branch. Capsule replaces the lift immediately. Sphere passes a zero height, so the center lift stays zero. At ring one the vertical component is positive or exact positive zero.

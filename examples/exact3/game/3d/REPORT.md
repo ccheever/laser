@@ -408,3 +408,18 @@ At 07:26 the shared ref advanced to 49a000de2. No new group or
 request landed. Three new and five updated core sources brought
 the unchanged vendor set to 320. The next joined check includes
 the primitive and heightfield adapter.
+
+## Mutation follow-up
+
+The first independent particle-owner sweep refused 28 of 40 changes.
+The missing probes covered exact row capacity, malformed keys and
+scopes, blend validation, per-view deadlines and empty headers. The
+second owner and emitter runs each refused 40 of 40. Placement initially
+refused 37 of 40. The corner order is now checked before taking extrema.
+
+Vertex records rejected 40 of 40 and primitives rejected 39 of 40.
+The remaining private branch is documented in geometry/mutation-survivors.tsv.
+The initial heightfield sweep missed four edits. The new probes test
+each non-finite endpoint, the exact 1,048,576 vertex boundary, damaged
+dimensions and an extra completion after the final sample. The repeat
+refused all 40 edits with no timeouts.

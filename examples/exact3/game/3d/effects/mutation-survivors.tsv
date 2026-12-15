@@ -5,3 +5,5 @@ glow_shader.lsrk	55	mix.status!=0	false	The mix size used in the reservation com
 glow_shader.lsrk	59	end!=cap	false	The exact capacity is the input plus the three extra replacement bytes and four fixed suffix lengths. Each append fits by construction and ends at that capacity.
 effects.lsrk	53	>	>=	Equality at positive one writes 0x3f800000, the bit pattern already in the output. NaNs fail both comparisons.
 deadlines.lsrk	108	<	<=	A two-word bank has room only for the header. The immediate two-row reservation needs at least 18 words and returns the same refusal with no changes.
+placement.lsrk	23	step==10	true	This block runs only for 10 through 12. The following assignments for 11 and 12 overwrite the tentative value.
+placement.lsrk	43	>	>=	The additional assignment stores 1.0 only if the component already equals 1.0.
