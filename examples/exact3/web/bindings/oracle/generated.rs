@@ -73,6 +73,7 @@ fn harvest_web_bindings_generated() {
             for (j, slot) in terms.iter_mut().enumerate() {
                 *slot = strings[((x >> (j * 4)) & 15) as usize];
             }
+            arm_case(&terms[..i%9],x,None);
             exclusion_case(x, terms[0], None);
             compare_versions(&terms[..i % 17], (x >> 32) & 1 != 0);
             let mut append = |bytes: &[u8]| {
@@ -251,6 +252,7 @@ fn harvest_web_bindings_generated() {
                 crate::binding_elide::passive_lists(&lp),
                 "{i} {x:x}"
             );
+            member_case(i,x as u32,&noise,None);
             let mut sc = scope0.clone();
             sc.enclosing_kept = Some(if i % 2 == 0 {
                 format!("[{noise}]")
@@ -389,5 +391,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms"]})).unwrap()).unwrap();
 }

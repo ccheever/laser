@@ -31,6 +31,20 @@ fn writer_reference(plan:&Plan)->Vec<u64> {
     out
 }
 '''+Path('oracle/adapter/writers.rs').read_text()+Path('oracle/writers.rs').read_text()
+def member_reference():
+    source=(rust/'web/src/binding-members.rs').read_text()
+    a=source.index('    let frame = |body:')
+    b=source.index('    for (id, region)',a)
+    c=source.index('        let fallback =',b)
+    d=source.index('                let key = crate::resource::key_expr(',c)
+    e=source.index('                let body = a.map_or_else',d)
+    f=source.index('        rows.push(format!("...{value}"));',e)
+    return '''fn member_reference(kind:exact_plan::RegionKind,id:u32,joined:bool,indexed:bool,omit:bool,
+        subject:String,v:String,x:Option<String>,key:String,arms:&[Option<String>])->String{
+    use exact_plan::RegionKind;
+'''+source[a:b]+source[c:d].replace('membership.omit_empty','omit').replace('region.kind','kind')+source[e:f]+'''    format!("...{value}")
+}
+'''+Path('oracle/membership.rs').read_text()
 def prepare():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -39,7 +53,7 @@ def prepare():
     update(tree/'web/src/bindings_probe.rs',Path('oracle/harvest.rs').read_text())
     src=tree/'web/src'
     adapter=Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()
-    oracle=version_reference()
+    oracle=version_reference()+"\n"+member_reference()
     oracle+='\n'+exclusion_reference()+Path('oracle/adapter/exclusions.rs').read_text()+Path('oracle/exclusions.rs').read_text()
     update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
     update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())

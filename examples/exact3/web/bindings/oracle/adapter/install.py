@@ -102,6 +102,24 @@ def install(tree,rust):
     Some(((word>>32)-1,crate::resource::quote(plan.str(exact_plan::StrId(word as u32)))))''',
         'simple_guard':'''let owned=plan.slots.iter().map(|s|s.owner.is_some() as u8).collect::<Vec<_>>();
     crate::web_k::web_binding_members_read(plan.code(code),&owned).unwrap()'''})
+    member=src/'binding-members.rs'
+    s=member.read_text()
+    a=s.index('    let frame = |body:')
+    b=s.index('    for (id, region)',a)
+    c=s.index('        let fallback =',b)
+    d=s.index('\n    }\n    Ok((rows, observes))',c)
+    member.write_text(s[:a]+s[b:c]+Path('oracle/adapter/membership.rs').read_text()+s[d:])
+    s=member.read_text().replace("pub arms: BTreeMap<String, Vec<Code>>","pub arms: ArmLoans")
+    a=s.index('                let branch = membership.arms.entry(')
+    b=s.index('\n            }',a)
+    member.write_text(s[:a]+'''                let loan=&mut membership.arms;
+                loan.names.push_str(guard);
+                for c in membership.codes.drain(start..) {loan.codes.extend([c.offset,c.len]);}
+                loan.ends.extend([loan.names.len().try_into().unwrap(),loan.codes.len().try_into().unwrap()]);'''+s[b:]+Path('oracle/adapter/arms.rs').read_text())
+    s=caller.read_text().replace('    let mut all = membership.codes.clone();','    let mut arms=membership.take_arms();\n    let mut all = membership.codes.clone();')
+    s=s.replace('membership.arms.values().flatten()', 'arms.iter().flat_map(|(_,codes)|codes)')
+    s=s.replace('std::mem::take(&mut membership.arms)', 'std::mem::take(&mut arms)').replace('membership.arms.', 'arms.')
+    caller.write_text(s)
     patch('binding-stops.rs',{
         'print':'''let slot=crate::expr::lower(plan,code,scope)?;
     let bits=stops.iter().map(|n|n.to_bits()).collect::<Vec<_>>();

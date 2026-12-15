@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/binding-constants.rs,129,src,complete,2,constants.lsrk queries.lsrk vendor/engine/core-eval,DFS with active Code pairs and slot and derive caches. K evaluates bytecode in ConstantScope
-web/src/binding-members.rs,329,src,partial,2,queries.lsrk visits.lsrk answer.lsrk,Guard recognition and VisitScope evaluation. Routed membership traversal and JS tree assembly remain Rust
+web/src/binding-members.rs,329,src,partial,2,queries.lsrk visits.lsrk answer.lsrk membership.lsrk,K groups guarded code runs and renders all three region kinds and evaluates visit guards. Rust constructs scopes and walks the routed tree
 web/src/binding-stops.rs,361,src,partial,2,queries.lsrk stops.lsrk print.lsrk writers.lsrk,K groups writers by slot and searches proof rows and requests initializer and arms in order and renders branches. Rust retains source parsing and Location Reference Symbols serde and map callbacks
 web/src/binding-styles.rs,306,src,partial,2,queries.lsrk style.lsrk,Site policy and CSS literal and pixel checks. Rust still owns finite leaf lowering and Parts assembly
 web/src/binding_elide.rs,537,src,partial,2,leaf.lsrk rows.lsrk rowplan.lsrk vendor/engine/core-regions/delivered.lsrk,Scalar proof and row actions and rendering and passive list walk in K. WebRowPlanDeps and normalized keys live in K. Rust supplies lexical values and census callbacks
