@@ -193,7 +193,10 @@ pub fn web_wrap_fragment_href_part(source: Slice[u8], last: u8, edit state: Slic
 	if cut<0: return cut
 	let s=source.take(as_u32(cut))
 	var stop=s.len
-	if last==0: stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+	if last==0:
+		stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+		// The next part must begin on a scalar: never between a lead and its continuation bytes.
+		while s[stop]>=128 and s[stop]<192: stop-=1
 	var count=state[1]
 	let at=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: 0)
 	if at>=0 and as_u32(at)<stop:
@@ -267,16 +270,17 @@ fn web_sanitize_refuse(tag: u32) -> i64:
 	let refusal=WebDynamicSanitizeRefusal(tag:)
 	return -4-as_i64(refusal.tag)
 
-// A value longer than a slice arrives as its first bytes and its length.
+// A value too long for a slice arrives as its first bytes and its length.
 // Return 1 when the slice is the whole value, 0 when it is a head of a
-// longer one, -2 for malformed UTF-8 and -3 for a malformed call. Table
-// names and local IDs are short, so a longer value is never one of them.
+// value of 2^32 bytes or more, -2 for malformed UTF-8 and -3 for a
+// malformed call. Table names, local IDs and CSS values are far shorter,
+// so a value that needs a head is never one of them.
 fn web_sanitize_whole(s: Slice[u8], total: u64) -> i64:
 	facets no_gc, fuel
 	if total==as_u64(s.len):
 		if base_validate(s)!=total: return -2
 		return 1
-	if total<as_u64(s.len): return -3
+	if total<=as_u64(4294967295): return -3
 	let cut=web_sanitize_cut(s:, last: 0)
 	if cut<0: return cut
 	return 0

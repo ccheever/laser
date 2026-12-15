@@ -264,6 +264,9 @@ pub fn test_web_sanitize_hook_parts() -> bool:
 	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaafunction routeHref(xxxxxxxxxx", expected: b"aaaaaaaaaaaaafunction routeHrefBase(xxxxxxxxxxfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
 	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaaafunction routeHref(xxxxxxxxxx", expected: b"aaaaaaaaaaaaaafunction routeHrefBase(xxxxxxxxxxfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
 	if not web_sanitize_expect(op: 7, input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", expected: b"function routeHrefBase(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	// The kept tail starts on a scalar, not inside the two- or four-byte one across it.
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xc3\xa9bbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xc3\xa9bbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaa\xf0\x9f\x8e\xb5bbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaa\xf0\x9f\x8e\xb5bbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
 	var d: FixedArray[u8, 512]=fixed_new()
 	if web_sanitize_parts(op: 7, name: b"", input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(", size: 32, edit dst: d.as_mut_slice())!= -10: return false
 	if web_sanitize_parts(op: 7, name: b"", input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(", size: 32, edit dst: d.as_mut_slice())!= -10: return false
@@ -286,21 +289,26 @@ pub fn test_web_sanitize_hook_parts() -> bool:
 
 pub fn test_web_sanitize_heads() -> bool:
 	facets fuel
-	let wide=as_u64(4294967295)+2
+	// A head stands for a value of 2^32 bytes or more and is at least 32 bytes.
+	let wide=as_u64(4294967295)+1
+	let narrow=as_u64(4294967295)
 	let a32=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	let a40=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	if web_sanitize_whole(s: a32, total: 32)!=1 or web_sanitize_whole(s: a32, total: 33)!=0: return false
-	if web_sanitize_whole(s: a32, total: 31)!= -3 or web_sanitize_whole(s: a32, total: wide)!=0: return false
-	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: 32)!= -3: return false
-	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", total: 33)!=0: return false
-	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", total: 33)!= -2: return false
+	if web_sanitize_whole(s: a32, total: 32)!=1 or web_sanitize_whole(s: a32, total: wide)!=0: return false
+	if web_sanitize_whole(s: a32, total: 31)!= -3 or web_sanitize_whole(s: a32, total: narrow)!= -3: return false
+	if web_sanitize_whole(s: a32, total: 33)!= -3: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide)!= -3: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", total: wide)!=0: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", total: wide)!= -2: return false
 	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", total: 32)!= -2: return false
 	if web_admit_dynamic_svg_tag_head(tag: a32, total: wide, depth: 0)!= -4: return false
+	if web_admit_dynamic_svg_tag_head(tag: b"svgaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide, depth: 1)!= -4: return false
 	if web_admit_dynamic_svg_tag_head(tag: b"svg", total: 4, depth: 0)!= -3: return false
 	if web_admit_dynamic_svg_tag_head(tag: b"svg", total: 3, depth: 0)!=0: return false
 	var d: FixedArray[u8, 96]=fixed_new()
-	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: 41, edit dst: d.as_mut_slice())!= -8: return false
+	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: wide, edit dst: d.as_mut_slice())!= -8: return false
 	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: 40, edit dst: d.as_mut_slice())!=46: return false
+	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: 41, edit dst: d.as_mut_slice())!= -3: return false
 	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: wide, edit dst: d.as_mut_slice())!= -8: return false
 	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: 39, edit dst: d.as_mut_slice())!= -3: return false
 	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: 40, edit dst: d.as_mut_slice())!=52: return false
@@ -308,7 +316,7 @@ pub fn test_web_sanitize_heads() -> bool:
 	if web_admit_dynamic_svg_attr_name(attr: b"oNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide)!= -6: return false
 	if web_admit_dynamic_svg_attr_name(attr: b"href", total: 4)!= -6: return false
 	if web_admit_dynamic_svg_attr_name(attr: b"href", total: 5)!= -3: return false
-	if web_admit_dynamic_css_value_head(value: a32, total: 33)!= -9: return false
+	if web_admit_dynamic_css_value_head(value: a32, total: wide)!= -9: return false
 	if web_admit_dynamic_css_value_head(value: a32, total: 32)!=0: return false
 	if web_admit_dynamic_css_value_head(value: a32, total: 31)!= -3: return false
 	if web_admit_mathml_tag_and_attr_head(tag: a32, tag_total: wide, present: 0, name: b"", name_total: 0, value: b"", value_total: 0)!= -4: return false
