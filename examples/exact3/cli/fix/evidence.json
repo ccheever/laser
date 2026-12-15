@@ -28,7 +28,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --wasm-export laser_xcli_fix_probe --json",
       "exit": 0
     },
     {
@@ -41,6 +41,14 @@
     },
     {
       "cmd": "$WORK/bridge",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/harvest.rs @flags --cfg typed -L . -lstatic=manual -o typed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/typed",
       "exit": 0
     },
     {
@@ -135,14 +143,15 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 13369.47
+    "elapsed_ms": 18611.196
   },
   "wasm32": {
-    "approved": 1556,
-    "residual": 1130,
-    "calls": 1175
+    "approved": 1566,
+    "residual": 1132,
+    "calls": 2194
   },
   "compared": 4007,
+  "adapter_lists": 4007,
   "mutations": [
     "component",
     "revision",
