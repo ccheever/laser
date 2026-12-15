@@ -24,10 +24,16 @@ helpers from oracle/owners.py. Listing them here too caused a duplicate
 dg_boundary after merging 74a884c05. Run python3 -B oracle/join.py in
 this group to regenerate the list and the private declarations.
 
-The 40-group assembly at 74a884c05 stops with
-`modes/vendor/modes_join.lsrk: duplicate num_byte also defined in styles/support/printer.lsrk`.
-It reproduces with records omitted. The earlier sanitize import
-conflict is gone.
+The eight-group join through records checked on 91ed8193 with zero
+diagnostics across three modules. The 42-group assembly after merging
+513a16a27 stops with
+`edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk`.
+It reproduces with records omitted. The earlier num_byte conflict is gone.
+
+The diagnostic and provenance filename projections now use
+web_records_path_end alongside web_records_path. The former trims
+only the trailing components after a successful prefix comparison.
+No change is required to the three requested entry points.
 
 Records needs a generation-bound selection program, a Code range and a
 WebScope to get both the lowered value and the ordered selection reads.

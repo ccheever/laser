@@ -10,9 +10,9 @@ runs according to base_scalar from base 006, and maps separators only for
 Windows. No pointer outlives the writer. On a short buffer the caller
 discards all scratch bytes. The Windows flag has a K test only.
 
-The [paired samples](bench.json) give median times of 19.8 ms in Rust
-and 85.2 ms in K for 500,000 calls after one warmup, with median
-process high-water marks of 2,256 KiB and 2,276 KiB from Linux VmHWM. The first
+The [paired samples](bench.json) give median times of 21.2 ms in Rust
+and 110.9 ms in K for 500,000 calls after one warmup, with median
+process high-water marks of 2,276 KiB and 2,268 KiB from Linux VmHWM. The first
 trial on the shared machine gave 10.5 and 47.6 ms and used wait4,
 which included the launcher. Timing varied substantially with load.
 Rust borrows valid UTF-8. K validates and copies to a reused 128-byte
@@ -115,7 +115,8 @@ The 233-vector build passed 306 tests per arm including Wasm. The
 installed adapter independently matched 158 Rust results and eleven
 staging outcomes. Lean approved 757 of 1,486 native production sites.
 The Wasm test unit includes the replay and its constrained-arena copy.
-The remaining checks include input-dependent token indices, output offsets
+Wasm has 2,690 approvals among 3,588 sites. The 729 residual native
+and 898 residual Wasm sites include input-dependent token indices, output offsets
 and pool boundaries. The corpus includes short buffers, truncated frames
 and rejected completions. No fuel was exhausted on the unchanged replays.
 
@@ -170,8 +171,8 @@ After merging 74a884c05 the lead supplies op, diag and host declarations.
 Only the private SHA-256 helpers and shared type imports remain in
 linked/private.lsrk. The lead join of embed, chunks, sanitize, facts,
 images, styles, draw and records checks with zero diagnostics across
-three modules. The 40-group graph and its 39-group control both stop
-at num_byte shared by modes and styles. See [the note for the lead](NOTES.md).
+three modules. The 42-group graph and its 41-group control both stop
+at NumWidth shared by edits and modes. See [the note for the lead](NOTES.md).
 
 Discarding host_write's boolean directly triggered LSR0105. The local
 unit writers bind it and rely on the sticky failure flag. Mutable slice
@@ -215,7 +216,7 @@ growing arena. The script rechecks the
 unmodified Wasm replay before each sweep. The [seed list](seeds.json) records
 28 independent Wasm failures and five audit regressions applied separately
 on both native builds and Pilot. The first 28 mutations together failed
-160 tests on the three-arm replay. A Wasm timeout on M9 motivated running
+161 tests on the three-arm replay. A Wasm timeout on M9 motivated running
 these five seeds via Laser, which reports the precise trap and test.
 
 ## Whole-package comparison
