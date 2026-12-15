@@ -142,6 +142,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `receipt.rs`, `verify.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
 * For `verify.rs`, replace `shrink::seen` with `DtSeen` via `shared/visitors.lsrk`. Use `dt_seen_` with apply. Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass.
 * For `receipt.rs`, `verify.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
+* For `receipt.rs`, `verify.rs`, replace `verify::Options` with `DtOptions` via `shared/receipts.lsrk`. Use `dt_verify_options_` with add, find, set. Retain optional proof text and explicit walk seed separately from their absence.
 
 ### commands
 
@@ -151,3 +152,4 @@ Import `shared/strings.lsrk` for `main.rs`, `quick.rs`. Use push and next for ar
 * For `main.rs`, `quick.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 * For `main.rs`, `quick.rs`, replace `compare::Outcome` with `DtOutcome` via `shared/outcomes.lsrk`. Use `dt_outcome_row_` with add, find, set. Pair a case and verdict with optional observation lists.
 * For `main.rs`, `quick.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
+* For `main.rs`, replace `verify::Options` with `DtOptions` via `shared/receipts.lsrk`. Use `dt_verify_options_` with add, find, set. Retain optional proof text and explicit walk seed separately from their absence.

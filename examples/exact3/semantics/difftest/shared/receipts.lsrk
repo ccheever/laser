@@ -1,0 +1,24 @@
+from "shared.lsrk" import DtOptions
+
+// verify::Options. Retain optional proof text and explicit walk seed separately from their absence.
+pub fn dt_verify_options_find(rows: Arena[DtOptions], walks: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.walks==walks: return i
+	return 0xffffffff
+
+pub fn dt_verify_options_add(edit rows: Arena[DtOptions], value: DtOptions, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.types>1 or value.runner_only>1 or value.has_seed>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_verify_options_set(edit rows: Arena[DtOptions], id: u32, value: DtOptions) -> bool:
+	requires id<rows.len
+	if value.types>1 or value.runner_only>1 or value.has_seed>1: return false
+	rows[id]=value
+	return true

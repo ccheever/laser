@@ -1,0 +1,36 @@
+from "shared.lsrk" import DtOptions
+from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set
+
+pub fn test_dt_verify_options_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtOptions]=arena_new(0)
+	let item=DtOptions(types: 1, runner_only: 1, prove: 7, walks: 8, steps: 9, walk_seed: 10, has_seed: 1, confirm: 12)
+	if dt_verify_options_find(rows:, walks: item.walks, start: 0)!=0xffffffff: return 1
+	if dt_verify_options_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_verify_options_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.walks=103
+	if dt_verify_options_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_verify_options_find(rows:, walks: item.walks, start: 1)!=0xffffffff: return 5
+	if dt_verify_options_find(rows:, walks: other.walks, start: 0)!=1: return 6
+	if dt_verify_options_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_verify_options_set(edit rows:, id: 1, value: item): return 8
+	if dt_verify_options_find(rows:, walks: item.walks, start: 1)!=1: return 9
+	if dt_verify_options_find(rows:, walks: item.walks, start: 0)!=0: return 10
+	if rows.at(1).confirm!=item.confirm: return 11
+
+	var bad0=item
+	bad0.types=2
+	if dt_verify_options_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_verify_options_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.runner_only=2
+	if dt_verify_options_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_verify_options_set(edit rows:, id: 0, value: bad1): return 33
+
+	var bad2=item
+	bad2.has_seed=2
+	if dt_verify_options_add(edit rows:, value: bad2, limit: 3)!=0xffffffff: return 34
+	if dt_verify_options_set(edit rows:, id: 0, value: bad2): return 35
+	return 0
