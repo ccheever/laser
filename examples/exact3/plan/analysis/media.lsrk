@@ -150,6 +150,9 @@ pub fn pa_project(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) 
 		let n=pa_field(s:, id: as_u32(s[46]), edit d: buf.as_mut_slice())
 		return pa_byte(edit d:, p: 0, v: pa_flag(pa_holds(v: buf.as_slice().take(n), row: s.tail(46))))
 	let n=s.read_u32_le(0)
+	if n==0:
+		if op==2: return 0
+		return pa_byte(edit d:, p: 0, v: pa_flag(op>=3))
 	let reads=s.tail(4).take(n)
 	let arg=s.tail(n+4)
 	if op==0:
