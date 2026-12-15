@@ -23,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=48
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=51
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -59,20 +59,24 @@ reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
-assert len(set(receipt['rung2']['mutations']))==41
+assert len(set(receipt['rung2']['mutations']))==46
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
-receipt['rung2']['commands']+=['./index','./order','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
+receipt['rung2']['commands']+=['./index','./order','./maps','./cases --test-threads=2','node oracle/wasm.mjs','node oracle/block_wasm.mjs']
 fixture=Path('fixture.log').read_text()
 assert '10/10 passed' in fixture and fixture.count('refused')==2
 assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
 receipt['rung2'].update(store_projection=dict(tests=10,mutations=['length','decimal'],lean=lean('fixture')))
 receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
-receipt['rung2']['commands'].append('./numeric')
+receipt['rung2']['commands']+=['./numeric','./block_test']
+receipt['rung2']['typed_rows']=Path('blocks.log').read_text().strip()
+assert receipt['rung2']['typed_rows']=='36876 typed row edits matched across both page widths'
 receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
 assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed boundary round trip matched'
 assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
+receipt['rung2']['wasm_rows']=Path('block-wasm.log').read_text().strip()
+assert receipt['rung2']['wasm_rows']=='18438 wasm32 row edits matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
 commands=['rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants',
           './constants > page_constants.rs','python3 oracle/adapter/overlay.py WORK']
@@ -85,7 +89,7 @@ for profile in ['debug','release']:
 receipt['rung3']=dict(commands=commands,profiles=profiles,
                       full_check_passed=not Path('integration.failed').exists(),
                       paged_tests=sorted(linked),
-                      scope="K supplies the directory, streams, typed edit and serialization requests, schema fields, validation, and row comparison. Rust lends typed storage, executes user effects and renders unsupported shapes.")
+                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust lends opaque cells, performs user effects and renders unsupported shapes.")
 assert len(set(linked))==56
 release=Path('release-exact-game-core.log').read_text()
 optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)

@@ -12,14 +12,24 @@ Treat paths as private temporary values. No reader path may outlive
 its loan. The canonical layout codes are 0 for u32, 1 for biased i32
 and 2 for index followed by generation. Use a separate root per layout.
 
-The scratch integration uses generic Rust keys and actual store row
-loans. The local K row store is scalar. See [research](research.md)
-before using it for world work counts. The store group's current
-directory and cursor helpers lack the typed PagedVec row owner.
+For typed rows gc_pages_blocks_new takes the concrete size. Use the
+same word loan and gc_paged_map_clone to keep a version. The typed
+root stores its width in descriptor word six. Do not use directory
+ticket allocation on that root. Keep one typed binding per block,
+retaining them at clone. A write reply of 4 requests extra pool pages
+before retry. A reply of 2 adds a new binding, 3 copies one binding
+and 1 reuses it exclusively. On a tail take consume the cell before
+dropping any binding named by trim. Pass 23 zeroed u32 cells for the
+paired walk. Kind 2 is the final leaf and kind 0 is the end without
+a leaf. Pass 53 zeroed u64 cells to include child edge visits in the
+hash walk. gc_pages_blocks_drop returns the number of retired nodes.
 
 ## For the lead
 
-No shared declaration request. At integration d45a2a5d3, the full
+No shared declaration request. The local retained tree for typed game
+loans is in blocks.lsrk, with the existing word pool. Consolidate the
+typed storage contract with Store when its retained owner lands.
+ At integration d45a2a5d3, the full
 production join still contains two Tree uses of the old return type
 of gc_pose_compositions. The 110-file join failed native verification
 with LSR0105 at joined.lsrk:11235. In tree/batch.lsrk:114, bind the
