@@ -1,16 +1,15 @@
 ## For the lead
 
-The unmodified web join now accepts embed and edits. No shared type or
-join changes are requested. The order file uses tab-indented copies of
-the Contract lexer with a cs_ prefix. The group check compares those
-files with the original vendor sources after converting only leading
-pairs of spaces. The previous mixed indentation diagnostic is preserved
-in oracle/failures/intermediate.txt.
+The lead's current assembler takes the original Contract lexer files
+and normalizes indentation in the joined unit. The order file names
+the originals. No shared type or join changes are requested for edits.
+The older mixed indentation diagnostic and the obsolete duplicate
+declaration failure are in oracle/failures/intermediate.txt.
 
-Assembling every present group together currently stops earlier at
-conflicting json.lsrk vendors in records, draw, images and web. The
-edits group does not supply a json.lsrk. Reproduce with the lead's
-oracle/join.py assemble and all existing groups in GROUPS.tsv order.
+With all 40 landed directories, the lead assembler reports duplicate
+dg_boundary in records/linked/private.lsrk and records/vendor/diag/record.lsrk.
+Both definitions are outside edits. Import landed from oracle/combined.py
+and pass it to assemble in the lead's oracle/join.py to reproduce.
 
 Design pins the accepted publication. K indexes its one-based handles,
 writes the retained CSS and binding ranges and chooses the update tag.
