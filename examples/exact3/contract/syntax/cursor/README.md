@@ -420,3 +420,13 @@ token for their span. On CS_EX_FULL discard uncommitted bytes and
 repeat from the accepted head. On a syntax error preserve the
 returned cursor, expression diagnostics, completed events and
 maps for recovery. Only success produces a checked Stmt row.
+
+Use cs_p_action_begin when recording NameSpans. It consults the
+same head parser and retains a successful send target even if
+the equals sign is missing. For Command through Retry, follow with
+cs_p_invocation. The source alias table uses the view group's
+cumulative byte ends in triples. The optional source and target
+records are separate. The argument list occupies stack words below
+the expression child and becomes an ordered list only on success.
+The native parser still provides these statement children in its
+isolated check. The full graph uses the K producers.

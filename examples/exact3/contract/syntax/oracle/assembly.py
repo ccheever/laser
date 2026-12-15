@@ -15,7 +15,17 @@ seeds=[
     ("value_name","edit buf:, i: head.value)","edit buf:, i: 0)","joint_values"),
     ("value_extent","owner: head.value, first: head.value, last:)","owner: head.value, first: head.value, last: last-1)","joint_values"),
     ("value_retry","first: head.value, last:): return full","first: head.value, last:):\n      p=q\n      return full","joint_values"),
-    ("value_failure","logs=count\n    return end","logs=0\n    return end","joint_refusal"),
+    ("value_failure","logs=count\n    return end\n  let key=cs_ex_name","logs=0\n    return end\n  let key=cs_ex_name","joint_refusal"),
     ("value_write","collection: write)","collection: false)","joint_write"),
+    ("command_dotted","p.pos==first+4","p.pos==first+3","joint_commands"),
+    ("command_order","x.top=base+frame[0]","x.top=base","joint_commands"),
+    ("command_key","tag: 11, a: key, b: expr.value","tag: 10, a: key, b: expr.value","joint_commands"),
+    ("send_alias","keys: aliases, names:, context: b","keys: aliases.take(0), names:, context: b","joint_sends"),
+    ("send_source","kind: CS_SIDE_SOURCE, owner: first","kind: CS_SIDE_NAME, owner: first","joint_sends"),
+    ("send_retry","first: f[11], last: 0): return full","first: f[11], last: 0):\n        p=q\n        return full","joint_sends"),
+    ("verb_span","if head.status!=CS_ST_COMMAND: first-=1","if head.status==CS_ST_SEND: first-=1","joint_resources"),
+    ("verb_bind","head.status>=CS_ST_SEND and head.status<=CS_ST_RETRY","head.status>=CS_ST_SEND and head.status<CS_ST_RETRY","joint_resources"),
+    ("send_bind_error","if send or (head.status","if false or (head.status","joint_call_errors"),
+    ("command_colon","return cs_ex_fail(edit x:, code: 112, at: cs_ex_token_span(tokens:, i: p.pos), n:)\n    if ask.status","return cs_ex_fail(edit x:, code: 113, at: cs_ex_token_span(tokens:, i: p.pos), n:)\n    if ask.status","joint_call_errors"),
 ]
 run(tests,seeds)
