@@ -1,0 +1,12 @@
+@export_abi
+pub fn co_batch(requests,results: u64) -> u32:
+	if requests!=results: return 307
+	return 0
+
+@export_abi
+pub fn co_ray_check(x,y,z,max: u32,unit: bool) -> u32:
+	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 308
+	let zero: f32=0.0
+	if not co_finite(f32_from_bits(max)) or f32_from_bits(max)<zero: return 309
+	if not unit: return 310
+	return 0
