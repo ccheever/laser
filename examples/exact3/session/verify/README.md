@@ -36,3 +36,13 @@ Failure and ordering probes keep their own schedules and witnesses. A replay
 owns a fresh session, directory and checkpoint. The journal survives a child
 exit. The host executes individual effects. No borrowed slice survives a call.
 Unimplemented rows still have their original Rust owners.
+
+## Reproduction
+
+Source the port environment and set `RUST_TREE` to the pinned reference
+checkout. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable scratch
+directories. Run `./check.sh` for differential evidence and `./check.sh bench`
+for the paired projection workload. The K replay alone uses
+`python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
+uses Cargo artifact messages to link the unmodified library. All vendored
+base code comes from snapshot 006.

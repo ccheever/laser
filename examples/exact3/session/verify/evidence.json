@@ -1,0 +1,38 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "ebfb0b8559e62c16c3630e844156a9e9db8c109f59f708b12937b2aa0fa5004a",
+  "rung1": {
+    "laser build --release --lean": {
+      "lean_approved": 146,
+      "lean_total": 175,
+      "checks_emitted": 29,
+      "verification_mode": "lean4"
+    },
+    "laser build --target=wasm32 --release --lean": {
+      "lean_approved": 146,
+      "lean_total": 175,
+      "checks_emitted": 29,
+      "verification_mode": "lean4"
+    }
+  },
+  "rung2": {
+    "laser test": {
+      "passed": 131,
+      "failed": 0,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "node oracle/wasm.js": 131,
+    "python3 oracle/cargo.py + reference": 130,
+    "forced_digest_mutant_refused": true,
+    "archived_kmutate": 44
+  },
+  "rung3": null
+}
