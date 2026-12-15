@@ -19,6 +19,7 @@
   "siblings": {
     "sha256": {
       "breaks.lsrk": "83a9502d331b20f5ac22b9d01e1423233d2b87a5f7b8d7c555e453e4f03f8bbf",
+      "checkpoints.lsrk": "d734bf2395befaaa433a337215ed29ed879556a1c6739f9cfd7140e9abc033c9",
       "columns.lsrk": "bbeed14fb80923d88e51cb971022064b517a517b2ebc9df03321700f957e9eeb",
       "flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
       "levels.lsrk": "2b6d36652dc07b0a52f64aa7866436bd0afa35560f39e546e344817b9017734d",
@@ -27,6 +28,7 @@
       "safety.lsrk": "33c84e339513f07b6fe2afe8d57c6971a9afe53d075056a226349ce57e2ecf1c",
       "shape_wait.lsrk": "3dcfb3847c1c192bc0bc850b6b41c4e6a79bc628c7da876dcb1b1a7cc79eded0",
       "breaks_test.lsrk": "00a33e0ba431d8a420f6bde0007f1586ce7445f9bbb88ce75d3b180c23db68d8",
+      "checkpoints_test.lsrk": "698c18f486744adb63407a201be07ecf91ad88c60ca2b48e717b74f65f0bdc36",
       "columns_test.lsrk": "58f70f67358603b1b5def62b0ed0cd617d9987237f982be27dad6de7db6c8b6e",
       "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59",
       "levels_test.lsrk": "6d0ab39510dace310e9c5356d50cd84013890f126b249525291752bafc14586b",
@@ -35,7 +37,7 @@
       "safety_test.lsrk": "71e7cb7091bcc0b34d72d71874c6c57218bcbe4d69e3dffeebc474a1ddeccb20",
       "shape_wait_test.lsrk": "45a16cd9f727a786e3b4968035180741040dce61d8fa90b5ed2fd4954f96b52e"
     },
-    "passed_per_arm": 9,
+    "passed_per_arm": 10,
     "native64": {
       "approved": 10,
       "residual": 0
@@ -44,7 +46,7 @@
       "approved": 10,
       "residual": 0
     },
-    "wasm": 9
+    "wasm": 10
   },
   "joined": {
     "paths": [
@@ -76,13 +78,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1309,
-    "sha256": "8a4d1cd55315297dedb858a16dfb7e0b8440931a1ded6fa8195c3ba10f3acc5a",
-    "approved": 1304,
-    "residual": 805,
+    "symbols": 1317,
+    "sha256": "fa1d10b1a4fa5aab2c990f742d427410b589a1de81bb8ca3208963a9173e7958",
+    "approved": 1308,
+    "residual": 806,
     "wasm32": {
-      "approved": 1304,
-      "residual": 805
+      "approved": 1308,
+      "residual": 806
     }
   }
 }

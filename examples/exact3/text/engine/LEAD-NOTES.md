@@ -39,11 +39,13 @@ need a caller migration. Only coverage.csv establishes a completed row.
 ### core
 
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `tests/unicode_conformance.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
+* Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/work.rs`, `src/linebreak.rs`, `src/grapheme.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 
 ### flow
 
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
+* Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/whitespace.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 
 ### bidi
 
@@ -51,6 +53,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/linebreak/css.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `src/bidi.rs`, `src/bidi/sequence.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/linebreak/css.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
+* Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/bidi.rs`, `src/bidi/sequence.rs`, `src/linebreak/css.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 
 ### itemize
 
@@ -60,6 +63,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/shape_wait.lsrk](shared/shape_wait.lsrk) for `src/itemize.rs`, `src/shaping.rs`. Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.
 * Import [shared/runs.lsrk](shared/runs.lsrk) for `src/itemize.rs`. Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/shaping.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
+* Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/itemize.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 
 ### prepare
 
@@ -71,6 +75,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 * Import [shared/runs.lsrk](shared/runs.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
+* Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/lines/prepare.rs`, `src/lines/scheduling_tests.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 
 ### paint
 

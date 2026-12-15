@@ -97,3 +97,13 @@ Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the
 `te_word_append`, `te_safety`, `te_safety_at`
 
 Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
+
+## Work / checkpoint
+
+[shared/checkpoints.lsrk](shared/checkpoints.lsrk)
+
+`TeSchedule` (steps: u8, scheduled: u32, pending: u32)
+
+`te_schedule`, `te_charge_poll`, `te_resume_poll`
+
+Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
