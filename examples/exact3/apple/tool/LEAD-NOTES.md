@@ -10,7 +10,10 @@ build, one relative path per line. Keep top-level names distinct.
 Run each group's check.sh with an already sourced lane environment.
 Take the Rust reference from RUST_TREE. Write generated products under
 CARGO_TARGET_DIR. Put requests under a heading named “For the lead”
-in the group's NOTES.md.
+in the group's NOTES.md. The coordinator has published base
+006. Copy its files unchanged. The root checker verifies every file
+under vendor/base against the published snapshots, including copies
+in group directories.
 
 ## controls
 
@@ -22,7 +25,7 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
-shared layout requests were present at the 04:56 Pacific refresh.
+shared layout requests were present at the 05:16 Pacific refresh.
 The archive includes image symbol selection and the view catalogue.
 Use at_selection_image_roots for ordered image constructor and loader IDs.
 The at_selection_scan_required_links request and completion protocol

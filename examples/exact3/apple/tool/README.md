@@ -28,7 +28,10 @@ Use the pinned LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and Rust
 toolchain, with RUST_TREE pointing at Exact3 and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at scratch. The default scratch subdirectory
 is at_controls. AT_WORK may name a separate, dedicated scratch directory.
-The harness replaces only its private copy of the reference. Cargo runs
+The harness replaces only its private copy of the reference.
+It checks vendored base files against the published snapshots. For a
+standalone copy set AT_BASE_SNAPSHOTS to the directory containing the
+numbered releases. All five files currently match 006. Cargo runs
 offline and locked. For a nested macOS build, set AT_TEST_TMPDIR to a
 short writable path for the dependent's Unix socket fixture. It defaults
 to the lane scratch directory when configured. The checks also need Python 3, Node and kmutate.
@@ -50,7 +53,7 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,019 Python, shell and JavaScript lines including adapter
+lines and 1,049 Python, shell and JavaScript lines including adapter
 tools. The selection harness has 1,051 Rust lines, 438 Rust adapter
 lines and 858 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.

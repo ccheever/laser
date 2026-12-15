@@ -229,3 +229,13 @@ test driver now gives temporary files a shorter scratch root. Both
 the joined and controls-only reruns passed 13 and ignored one with the
 same scratch build path, test command, filters and original assertions.
 The earlier failed combined run is not counted as an integrated pass.
+
+## Base snapshot 006
+
+All five files under vendor/base match 006. The change from 005 affects
+radix. The present callers use decimal formatting. The root check walks
+the writer directories as well and compares raw bytes against the
+published snapshots, reporting the newest exact match per path. A
+private copy differing by one comment was rejected. The new site facts
+file from core-plan appends three functions outside the declarations
+used for image hits. No local record layout changed.
