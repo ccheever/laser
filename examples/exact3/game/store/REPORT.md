@@ -6,31 +6,31 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 0 | 37 | 10,653 |
+| 0 | 36 | 10,494 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 24 | 7,932 |
+| 3 | 25 | 8,091 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 1 complete source, 22 partial sources, 1 replayed test file and 37 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
+The ledgers report 1 complete source, 23 partial sources, 1 replayed test file and 36 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
 
 ## Current integrated checkpoint
 
-Checks on compiler `2f0700f0` produced group evidence for base, index. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
+Checks on compiler `2f0700f0` produced group evidence for base, index, holds. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
 
 | Check | Result |
 |---|---|
-| Portable replay | 5,376 vectors, 38 entries and 38 isolated positive controls |
-| K replay on optimized native, sanitizers and Pilot | 67 main and 36 bounded entries |
+| Portable replay | 5,408 vectors, 39 entries and 39 isolated positive controls |
+| K replay on optimized native, sanitizers and Pilot | 68 main and 36 bounded entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 74 exports plus 16 shared record round trips |
+| Wasm in Node | 75 exports plus 16 shared record round trips |
 | Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
 | Generated comparisons | 6,000,000 inputs including refusals |
-| Deliberate faults | 210 targeted K mutations and 103 individual binding bypasses detected |
+| Deliberate faults | 215 targeted K mutations and 104 individual binding bypasses detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The combined library built 445 declarations with 11 imports. Lean approved 480 of 656 sites in the combined library, 420 of 563 on portable native and 420 of 563 on portable Wasm. Unproved sites retain runtime checks.
+The combined library built 446 declarations with 11 imports. Lean approved 480 of 658 sites in the combined library, 420 of 563 on portable native and 420 of 563 on portable Wasm. Unproved sites retain runtime checks.
 
 The [latest rounded-key sample](bench.json) showed a median paired K change of -20.19% and a repeat Rust change of +0.06%. Peak RSS was 2,015,232 bytes for Rust and 2,015,232 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
 
