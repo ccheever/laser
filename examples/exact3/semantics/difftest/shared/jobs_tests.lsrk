@@ -1,4 +1,4 @@
-from "jobs.lsrk" import DtMemo, dt_memo_start, dt_memo_finish, DtCommandJob, dt_expansion_job_start, dt_expansion_job_finish, dt_lean_job_start, dt_lean_job_finish
+from "jobs.lsrk" import DtMemo, dt_memo_start, dt_memo_finish, DtCommandJob, dt_expansion_job_start, dt_expansion_job_finish, dt_lean_job_start, dt_lean_job_finish, dt_lowering_job_start, dt_lowering_job_finish
 
 pub fn test_dt_memo() -> u32:
 	for mode in 0..<4:
@@ -42,4 +42,19 @@ pub fn test_dt_lean_job() -> u32:
 	job.expectation_errors=0
 	job.tag=3
 	if dt_lean_job_finish(job:, passed: true): return 6
+	return 0
+
+pub fn test_dt_lowering_job() -> u32:
+	var job: DtCommandJob=dt_lowering_job_start(cases: 25, label: 17, errors: 0)
+	if job.cases!=25 or job.label!=17 or job.batch!=16 or job.tag!=2: return 1
+	if job.strict!=1 or job.build_first!=0: return 2
+	if not dt_lowering_job_finish(job:, passed: true) or dt_lowering_job_finish(job:, passed: false): return 3
+	job.script_errors=1
+	if dt_lowering_job_finish(job:, passed: true): return 4
+	job.script_errors=0
+	job.expectation_errors=1
+	if dt_lowering_job_finish(job:, passed: true)!=true: return 5
+	job.expectation_errors=0
+	job.tag=3
+	if dt_lowering_job_finish(job:, passed: true): return 6
 	return 0

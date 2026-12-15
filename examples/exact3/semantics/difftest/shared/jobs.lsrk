@@ -78,3 +78,10 @@ pub fn dt_lean_job_finish(job: DtCommandJob, passed: bool) -> bool:
 
 pub fn dt_lean_job_start(cases: u32, label: u32, expectations: u32, errors: u32) -> DtCommandJob:
 	return DtCommandJob(tag: 1, cases:, label:, batch: 64, strict: 0, build_first: 1, script_errors: errors, expectation_errors: expectations)
+
+pub fn dt_lowering_job_finish(job: DtCommandJob, passed: bool) -> bool:
+	if job.tag!=2: return false
+	return dt_job_dispatch(job:, passed:, kind: DtCommandKind.Lowering)
+
+pub fn dt_lowering_job_start(cases: u32, label: u32, errors: u32) -> DtCommandJob:
+	return DtCommandJob(tag: 2, cases:, label:, batch: 16, strict: 1, build_first: 0, script_errors: errors, expectation_errors: 0)
