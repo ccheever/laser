@@ -12,19 +12,21 @@ and wasm32 still require standalone joins. See BLOCKERS.md for probes.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,218 and 503 production K lines respectively. Sixteen
 other groups can start from the published interfaces. Window, region,
-display and hello test groups await linked execution. No group other
-than index and session had landed at ff3c572c6. There were no type
-change requests. All 311 vendored production files matched the
-corresponding upstream K sources.
+display and hello test groups await linked execution. Seven collaborator directories landed at 95645d51d. Catalogue,
+bytecode, clocks, links, sites and native supplied implementation
+fragments. Display supplied its interface. Three notes answered,
+no shared layout changes. All 320 vendored K files match upstream.
 
-| Highest rung | Files | Rust lines | Status |
+| Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 105 | 50,325 | Untouched, including all 43 test files |
-| 1 | 0 | 0 | No build-only claims |
-| 2 | 10 | 7,188 | Three index and seven session files, all partial |
+| 0 | 99 | 46,501 | 98 untouched including 43 tests, one partial |
+| 1 | 5 | 3,171 | Build and verification only |
+| 2 | 11 | 7,726 | Index, session and links, all partial |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,513 | No complete files |
+| Total | 115 | 57,398 | No complete files |
 
+The brief counts a trailing empty split on every file, 57,513 lines.
+The group and aggregate ledgers now count physical lines at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. Separate
@@ -78,7 +80,10 @@ the apple-appearance counts. Neither fixtures nor expectations were
 edited. The stock layout allocation and census errors and missing
 clipboard fields in other dependent probes remain in research.md.
 Rung 3 requires the passing reference and the missing linked paths.
-The independent group implementations are pending coordinator merges.
+The clocks standalone check at 95645d51d omits base_floor and
+base_validate. Both are defined in the combined graph, which passed
+all seven stages. Requested the standalone fix in LEAD-NOTES.md.
+The lead is integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
 wasm32 arenas and a shared test-thread observer remain unavailable.
 

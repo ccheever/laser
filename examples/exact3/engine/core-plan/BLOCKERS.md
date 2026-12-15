@@ -247,12 +247,19 @@ for every owner permits an all-members native link.
 
 ### Session dependencies
 
-The pinned upstream census still stops rung 3. At ff3c572c6 the only
-landed groups are index and session. No other writer's directories or
-requests are present. Admitted plans, route and column links, the
+The pinned upstream census still stops rung 3. At 95645d51d six groups
+added production fragments and display supplied its interface.
+None yet provides a complete mounted session dependency. Admitted plans, route and column links, the
 mounted graph and layout turn, clocks, tabs, windows and data are
 needed to replace the remaining linked Rust paths. The native session
 experiment owns the independently testable operations described in
 session/README.md. K still needs a shared full-graph staging path to
 replace the integrated settlement. The local conversion of modal
 dimensions depends on exact-core Constraints::from_points.
+
+### Clock harness
+
+The per-group check at 95645d51d fails with LSR0102 on base_floor and
+base_validate at lines 710 and 755 of clocks.lsrk. The lead join passes
+with snapshot 005 math, snapshot 004 UTF-8 and the number helpers.
+The group owns its standalone script. See LEAD-NOTES.md.
