@@ -1,0 +1,27 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,
+gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,
+gpu/painter/src/blur.rs,250,src,untouched,0,,
+gpu/painter/src/clip.rs,204,src,untouched,0,,
+gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk,reads_destination only
+gpu/painter/src/encode.rs,649,src,untouched,0,,
+gpu/painter/src/glyph.rs,1145,src,untouched,0,,
+gpu/painter/src/gpu.rs,1308,src,untouched,0,,
+gpu/painter/src/gpu_blur.rs,827,src,untouched,0,,
+gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
+gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
+gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate
+gpu/painter/src/path_tests.rs,95,test,untouched,0,,
+gpu/painter/src/raster.rs,275,src,untouched,0,,
+gpu/painter/src/resources.rs,804,src,untouched,0,,
+gpu/painter/src/shaders.rs,69,src,untouched,0,,
+gpu/painter/src/stroke.rs,127,src,untouched,0,,
+gpu/painter/tests/coverage_oracle.rs,158,test,untouched,0,,
+gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,
+gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,
+gpu/painter/tests/steps.rs,50,test,untouched,0,,
+gpu/painter/tests/support/area.rs,159,test,untouched,0,,
+gpu/painter/tests/support/build.rs,100,test,untouched,0,,
+gpu/painter/tests/support/device.rs,108,test,untouched,0,,
+gpu/painter/tests/support/scenes.rs,222,test,untouched,0,,
+gpu/painter/tests/support/steps.rs,284,test,untouched,0,,

@@ -1,0 +1,81 @@
+import adapter
+import replay
+import json, os, platform, re, subprocess, sys
+from pathlib import Path
+
+s, r, target, root = [Path(os.environ[k]) for k in ("S","R","CARGO_TARGET_DIR","KPORT")]
+laser = os.environ["LASER"]
+e = dict(host=platform.platform(), rust=(root/"exact3-pin").read_text().strip(),
+         compiler=(root/"compiler-pin").read_text().strip(), runs=[])
+
+def run(*args, reject=False):
+    args = list(map(str,args))
+    cmd = " ".join(args).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
+    p = subprocess.run(args,capture_output=True,text=True)
+    out = p.stdout + p.stderr
+    e["runs"].append(dict(command=cmd,exit=p.returncode))
+    if (p.returncode != 0) != reject:
+        sys.exit(cmd+"\n"+out[-3500:])
+    if reject and "FAIL" not in out:
+        sys.exit("Unexpected rejection "+out[:500])
+    return p.stdout
+
+def test(body, name, reject=False):
+    file = s/(name+".lsrk")
+    file.write_text(body)
+    result = run(laser,"test",file,reject=reject)
+    print(result[-400:])
+
+portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path"))
+replay.fixture(s,r)
+k = s/"painter.lsrk"
+k.write_text(src)
+v = run(laser,"verify",k,"--lean")
+print(v[-300:])
+a,n = map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
+e["rung1"] = dict(approved=a,residual=n-a)
+run(laser,"build",k,"--lean","--release","--emit-abi",s/"abi","--static-lib",s/"libgp.a")
+target=s/"stock-target"
+run("cargo","build","--target-dir",target,"--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
+ops = (r/"src/lib.rs").read_text().split("pub enum CompositeOp {")[1].split("}")[0]
+(s/"ops.rs").write_text("const OPS: &[CompositeOp] = &["+ops+"];")
+run("rustc","--edition=2021","-O","oracle/main.rs","--extern",
+    "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
+    "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
+if sys.argv[1:] == ["bench"]:
+    print(run(s/"oracle","bench"))
+    sys.exit(0)
+vectors = run(s/"oracle")
+tests = "\npub fn test_gp_ops() -> bool:\n\tfacets no_gc\n"
+for line in vectors.splitlines():
+    tag,i,u,d = line.split()
+    tests += f"\tif gp_unbounded({i})!={u}: return false\n"
+    tests += f"\tif gp_reads_destination({i})!={d}: return false\n"
+tests += "\treturn true\n"
+test(portable+tests,"replay")
+seeds = [("op==2 ","op==3 "),("op>=12","op>=13")]
+for i,(before,after) in enumerate(seeds):
+    assert src.count(before)==1
+    test(portable.replace(before,after)+tests,f"seed{i}",True)
+e["rung2"] = dict(vectors=len(vectors.splitlines()),mutations=len(seeds),arms=3)
+Path("oracle/vectors.txt").write_text(vectors)
+wasm = s/"portable.lsrk"
+wasm.write_text(portable)
+run(laser,"build",wasm,"--lean","--release","--target=wasm32","-o",s/"painter.wasm")
+print(run("node","oracle/wasm.js"))
+e["wasm"] = len(vectors.splitlines())
+data=run(s/"oracle","geometry")
+Path("oracle/geometry.txt").write_text(data)
+cases=list(replay.generate(data))
+body=src+"\n"+Path("oracle/replay.lsrk").read_text()
+test(body+"\n".join(cases),"geometry")
+e["rung2"]["geometry"]=len(cases)
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",-17),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3)]):
+    assert body.count(old)==1,old
+    test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
+    e["rung2"]["mutations"]+=1
+adapter.integrate(s,r,run,e)
+Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+if any(v["exit"] for v in e["integration"].values()):
+    sys.exit(1)

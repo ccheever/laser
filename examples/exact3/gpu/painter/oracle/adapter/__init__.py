@@ -1,0 +1,46 @@
+from pathlib import Path
+import os,re,shutil,subprocess
+here=Path(__file__).parent
+
+def replace(file,signature,body):
+    src=file.read_text()
+    i=src.index('{',src.index(signature))
+    j=i+1
+    depth=1
+    while depth:
+        depth+=int(src[j]=='{')-int(src[j]=='}')
+        j+=1
+    file.write_text(src[:i+1]+'\n'+body+'\n'+src[j-1:])
+
+def integrate(s,r,run,e):
+    work=s/'adapted'
+    if not work.exists():
+        shutil.copytree(r.parents[1],work,symlinks=True)
+    src=work/'gpu/painter/src'
+    shutil.copytree(r/'src',src,dirs_exist_ok=True)
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_k",s/"abi/painter.rs",
+        "-L",s,"-lstatic=gp","-o",s/"libgp_k.rlib")
+    for name in ['pack','path']:
+        shutil.copyfile(here/(name+'.rs'),src/('pack.rs' if name=='pack' else 'adapter.rs'))
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod pack;\nmod adapter;\n')
+    replace(src/'lib.rs','pub fn unbounded','gp_k::gp_unbounded(self as u32).unwrap()')
+    replace(src/'destination.rs','pub fn reads_destination','gp_k::gp_reads_destination(self as u32).unwrap()')
+    replace(src/'path.rs','pub fn take(','''let mut remaining=self.0 as u64;
+        let ok=gp_k::gp_take(&mut remaining,points as u64).unwrap();
+        self.0=remaining as usize;
+        ok.then_some(()).ok_or(Exhausted)''')
+    for name,device in [('flatten_within','true'),('user_contours_within','false')]:
+        replace(src/'path.rs','pub fn '+name+'(',f'crate::adapter::flatten(self,t,{device},left)')
+    env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
+    results={}
+    for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name]
+        p=subprocess.run(cmd,cwd=work/subdir,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (s/(name+'.log')).write_text(p.stdout)
+        totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
+        failures=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
+        results[name]=dict(command=' '.join(cmd),exit=p.returncode,counts=[sum(map(int,col)) for col in zip(*totals)],failed=failures)
+        print(results[name],flush=True)
+        if p.returncode and not failures: print(p.stdout[-1800:])
+    e["integration"]=results

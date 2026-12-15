@@ -1,0 +1,21 @@
+fn gp_words(bytes: Slice[u8],edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=words.len*4: return false
+	for i in 0..<words.len:
+		words[i]=bytes.read_u32_le(i*4)
+	return true
+
+fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refused: bool) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,8192]=fixed_new()
+	var remaining: FixedArray[u64,1]=fixed_new()
+	remaining[0]=credit
+	dst[0]=0x12345678
+	let size=gp_path(src:,device: mode==1,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if remaining[0]!=left: return false
+	if refused: return size==18446744073709551615 and dst[0]==0x12345678
+	if size!=as_u64(answer.len/4) or size>as_u64(dst.len): return false
+	let n=as_u32(size)
+	for j in 0..<n:
+		if dst[j]!=answer.read_u32_le(j*4): return false
+	return true
