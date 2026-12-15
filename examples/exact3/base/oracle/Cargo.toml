@@ -23,3 +23,7 @@ crc32c = "=0.6.9"
 [[bin]]
 name = "vectors"
 path = "vectors.rs"
+
+[[bin]]
+name = "forms"
+path = "forms.rs"

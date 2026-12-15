@@ -157,6 +157,10 @@ include!("shared_vectors.rs");
 include!("seed.rs");
 include!("pull_vectors.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("literal_count") {
+        println!("{}", upstream().len());
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("powers") {
         println!("{}", lit(&power_bytes()));
         return;
@@ -177,6 +181,7 @@ fn main() {
         }
         "checksum" => checksum(),
         "ignore" => ignored_vectors(),
+        "bulk" => bulk_vectors(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),

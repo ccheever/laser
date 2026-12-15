@@ -31,7 +31,8 @@ commands = []
 modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin, "host": platform.platform(),
+    "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+    "host": platform.platform(),
     "entry": "./check.sh", "setup": commands, "modules": {},
     "rust_files": 0, "rung3": "No assigned Rust crate, test files or dependent",
 }
@@ -43,6 +44,7 @@ def command(*args, **kw):
     prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
     commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
                     .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
+                    .replace(str(bin_dir), "$CARGO_TARGET_DIR/release")
                     .replace(laser, "$LASER"))
     p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
     return p
@@ -178,6 +180,35 @@ def check(name):
     print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 
 
+def bulk():
+    global commands
+    commands = []
+    d = work / "bulk"
+    d.mkdir()
+    src = d / "bulk.lsrk"
+    vectors = run(bin_dir / "vectors", "bulk")
+    bodies = [Path(name + ".lsrk").read_text()
+              for name in ("text", "radix", "pull", "oracle/bulk")]
+    src.write_text(re.sub(r"(?m)^from .*\n", "", "\n".join(bodies)) + "\n" + vectors)
+    assert len(src.read_text().splitlines()) <= 1500
+    info = {"commands": commands, "source_sha256": sha(src.read_text()),
+            "joined_audit": audit([src]), "numeric_cases": 100000,
+            "literal_cases": int(run(bin_dir / "vectors", "literal_count"))}
+    print("bulk", flush=True)
+    result = json.loads(run(laser, "test", src, "--json"))
+    assert result["ok"] and result["passed"] == vectors.count("pub fn test_base_replay_")
+    assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    info.update(arms=result["arms"], tests=result["passed"])
+    info["native64"] = verify(src, "native64", d)
+    info["wasm32"] = verify(src, "wasm32", d)
+    run(laser, "build", src, "--target=wasm32", "--lean", "--release", "-o", d / "test.wasm")
+    result = run("node", "oracle/wasm.js", d / "test.wasm")
+    info["wasm32"]["passed"] = int(result.split()[-1])
+    assert info["wasm32"]["passed"] == info["tests"]
+    report["bulk"] = info
+    print("bulk passed", info["tests"], info["literal_cases"], info["numeric_cases"],flush=True)
+
+
 if sys.argv[1:] == ["bench"]:
     d = scratch / "bench"
     d.mkdir(exist_ok=True)
@@ -194,13 +225,20 @@ else:
     os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
     report["serde_json"] = package["version"]
     if full:
+        run("cargo", "build", *cargo, "--bin", "forms")
+        report["derive"] = run(bin_dir / "forms").strip()
+        print(report["derive"],flush=True)
         run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
         assert run(work / "unicode") in Path("text.lsrk").read_text()
         report["case_tables_verified"] = 2
     print("scratch", work, flush=True)
     for name in requested:
-        check(name)
+        if name=="bulk":
+            bulk()
+        else:
+            check(name)
     if full:
+        bulk()
         commands = report["consumer_commands"] = []
         client = work / "client"
         client.mkdir()

@@ -91,3 +91,37 @@ fn ignored_vectors() {
         end();
     }
 }
+
+fn bulk_vectors() {
+    let cases = upstream().into_iter().collect::<Vec<_>>();
+    for (i, chunk) in cases.chunks(64).enumerate() {
+        let mut bytes = vec![];
+        for s in chunk {
+            let (code, cursor) = match serde_json::from_slice::<serde_json::Value>(s) {
+                Ok(_) => (0, s.len()),
+                Err(e) => json_error(s, &e),
+            };
+            bytes.extend((s.len() as u32).to_le_bytes());
+            bytes.push(code as u8);
+            bytes.extend((cursor as u32).to_le_bytes());
+            bytes.extend(s);
+        }
+        start(i);
+        println!("\treturn base_corpus_cases({})", lit(&bytes));
+    }
+    for batch in 0..100 {
+        let first = batch * 1000;
+        let mut answers = vec![];
+        for x in first..first + 1000 {
+            let s = format!("{}.{:04}e-{:02}", x / 10000, x % 10000, x % 100);
+            let n = serde_json::from_str::<serde_json::Number>(&s).unwrap();
+            assert!(n.is_f64());
+            answers.extend(n.as_f64().unwrap().to_le_bytes());
+        }
+        start(batch + 1000);
+        println!(
+            "\treturn base_bulk_numbers(first: {first}, answers: {})",
+            lit(&answers)
+        );
+    }
+}

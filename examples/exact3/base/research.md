@@ -311,3 +311,13 @@ tab and two-space K sources initially failed at line 108 with mixed
 indentation. The digest unit and generated digest replay now use two
 spaces. The original bodies compare byte-for-byte. All 3,072 digests,
 3,072 dispatches and 3,072 short-buffer refusals matched sha2.
+
+[observed] The bulk replay feeds all 954 distinct literal inputs from
+the packaged serde_json tests through K, comparing the terminal code
+and cursor. Another 100,000 distinct sources exercise the decimal path.
+Each expected binary64 is supplied as eight bytes, without a hash.
+The 115 batches passed each native arm and Wasm. The five upstream Rust
+suites also passed in an isolated Cargo home after fetching the missing
+locked dev dependencies. The derive probe found an internally tagged
+enum can consume an array with a leading tag. This is independently
+checked by oracle/forms.rs along with unknown-field and duplicate cases.
