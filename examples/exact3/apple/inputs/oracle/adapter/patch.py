@@ -45,6 +45,8 @@ def patch(dst):
     s=p.read_text()
     s+=Path('oracle/adapter/tables.rs').read_text()
     for old,new in [
+        ('cancelled_queue: VecDeque<Ticket>,','cancelled_queue: Vec<Ticket>, abort_cursor:[u32;1],'),
+        ('cancelled_queue: VecDeque::new(),','cancelled_queue: Vec::new(), abort_cursor:[0],'),
         ('BTreeMap<u32, (f64, f64)>','InputRows'),
         ('BTreeMap<u32, f64>','InputRows'),
         ('BTreeMap<u32, (u32, u64)>','InputRows'),

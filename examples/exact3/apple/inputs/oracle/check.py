@@ -122,6 +122,7 @@ def main():
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
     diff['native_records']=owned.native(tree,root,run)
     diff['identifier_frames']=owned.projection(tree,root,run)
+    diff['route_batches']=owned.routes(tree,root,run)
     diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rust_lines=counts,rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)

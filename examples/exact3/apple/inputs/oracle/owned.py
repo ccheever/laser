@@ -2,7 +2,8 @@
 from pathlib import Path
 import re,shutil,tempfile
 
-graphs={'errors': ([], [], 'errors'),
+graphs={'carrier': ([], ['ai_retire'], 'carrier'),
+        'errors': ([], [], 'errors'),
         'collections': (['rows','maps'], ['ai_edit'], 'rows'),
         'names': (['types'], ['ai_projection'], 'names')}
 
@@ -70,3 +71,17 @@ def projection(tree,root,run):
     frames=int(run(root/'projection'))
     assert frames>=100000
     return frames
+
+def routes(tree,root,run):
+    from adapter.install import replace
+    source=(tree/'apple/inputs/worker_carrier.rs').read_text()
+    method=source[source.index('impl WorkerSession {'):source.index('    pub(super) fn retry_replies')]+'}\n'
+    (root/'stock_route.rs').write_text(method)
+    body=Path('oracle/adapter/worker_carrier.inc').read_text().split('// @receive_requests\n')[1].split('// @')[0]
+    (root/'mixed_route.rs').write_text(replace(method,'receive_requests',body))
+    shutil.copyfile('oracle/routes.rs',root/'routes.rs')
+    run('rustc','--edition=2021','-O','--cfg','exact_mac_modules','--cfg','exact_mac_calls',
+        root/'routes.rs','-L',root,'-lstatic=inputs','-o',root/'routes')
+    count=int(run(root/'routes'))
+    assert count>=50000
+    return count
