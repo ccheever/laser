@@ -96,3 +96,8 @@ K_PIN, EXACT3_PIN and RUST_TREE at the reference pin. The entry
 points are `./check.sh`, `./check.sh build` and `./check.sh bench`.
 Compare alternating paired optimized image scans over the colour
 admission fixtures. Report memory separately. Shipping Rust stays.
+
+The first comparison covers cl_plan_uses_images. The harness and check
+driver total 212 lines. The 49-line experimental adapter is separate.
+Neither counts towards K coverage. The Rust oracle is built offline
+and locked. The build-only path needs no Rust checkout.

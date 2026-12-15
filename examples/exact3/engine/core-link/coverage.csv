@@ -41,7 +41,7 @@ engine/core-link/src/lib.rs,1492,src,untouched,0,,Rust reference
 engine/core-link/src/math.rs,460,src,untouched,0,,Rust reference
 engine/core-link/src/native.rs,229,src,untouched,0,,Rust reference
 engine/core-link/src/paint_values.rs,756,src,untouched,0,,Rust reference
-engine/core-link/src/predicates.rs,736,src,untouched,0,,Rust reference
+engine/core-link/src/predicates.rs,736,src,partial,2,predicates.lsrk,Image scan only. Other plan predicates remain Rust.
 engine/core-link/src/style.rs,1097,src,untouched,0,,Rust reference
 engine/core-link/src/tier2.rs,53,src,untouched,0,,Rust reference
 engine/core-link/tests/colour_roles_admission.rs,155,test,untouched,0,,Rust reference
