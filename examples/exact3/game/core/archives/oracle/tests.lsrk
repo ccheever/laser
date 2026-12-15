@@ -635,3 +635,21 @@ pub fn test_gc_archives_min_columns() -> bool:
 	r.pos=0
 	let short=gc_archives_count(edit r:, src: root.as_slice().tail(101).take(874), least: 13)
 	return short==0 and r.code==2
+
+pub fn test_gc_archives_radix() -> bool:
+	var dst: FixedArray[u8, 321]=fixed_new()
+	// Nonzero base, ties, high bytes, and exact scratch boundary.
+	dst[4]=1
+	dst[35]=1
+	dst[66]=1
+	dst[97]=1
+	dst[130]=1
+	for i in 0..<5:
+		for j in 5..<33: dst[i*32+j]=as_u8(33*i+j)
+	if gc_archives_order(edit dst: dst.as_mut_slice().take_mut(320), start: 1, count: 5): return false
+	if not gc_archives_order(edit dst: dst.as_mut_slice(), start: 1, count: 5): return false
+	let order=b"\x03\x02\x04\x01\x00"
+	for i in 0..<5:
+		for j in 5..<33:
+			if dst[i*32+j]!=as_u8(33*as_u32(order[i])+j): return false
+	return dst[1]==1 and dst[34]==1 and dst[66]==1 and dst[99]==1 and dst[132]==1
