@@ -1282,3 +1282,23 @@ accessors from enums. It compares all scalar fields, empty feature and
 variation spans, and the original style and paragraph equality results.
 The suite is separate from the integrated runtime graph. The original
 Rust tests still exercise the runtime paths in the engine library.
+
+## Sizing stacking scratch in K
+
+[observed] Only one sibling set uses flags and mask at a time.
+ce_stack_room verifies cumulative offsets before the first edit and
+selects the widest sibling set. Both requests go to the allocator
+alongside a worst case of one output triple per child. This reduces
+the two temporary arrays in all 32 replay trees from 35 to 20 bytes
+of requested payload. The map, output and allocator overhead are
+excluded. A separate generator computed counts before converting
+them into offsets. Across 500,000 trees the two arrays each asked
+for 58,398,323 elements in total for 540,153,537 children. Another
+500,000 malformed tables all returned the failure token. This is a
+loan size comparison, with no inference about process RSS.
+
+[observed] The first test build failed with LSR0010 on shifts in
+two comparisons. Parentheses around the shifts resolved it.
+All 234 stock observations matched, 76 tests passed on each native
+arm and Wasm, and four focused mutations failed. See
+[workspace comparison](oracle/stack-room-comparison.json).

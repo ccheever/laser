@@ -889,3 +889,12 @@ evidence.json records this run, before ce_product used ce_sample.
 Individual group checks are separate. At 1d6071480 the state check
 also reached E0063. The new measurement and session samples at
 d1a55a319 each rejected 40 of 40 with zero timeouts.
+
+## Stacking workspace
+
+K now sizes flags and masks from the widest sibling set and checks
+all cumulative ends before editing the candidate map. After LSR0010
+on two unparenthesized shifts in the tests, the corrected build
+passed 76 tests per arm and Wasm and rejected four focused changes.
+The oracle reproduced 234 stock observations and checked 500,000
+valid and 500,000 malformed offset tables. Coverage remains partial.

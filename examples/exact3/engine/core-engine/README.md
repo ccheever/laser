@@ -314,10 +314,12 @@ accounting and conversion into the Rust scene container. See
   same contents after growth. The u32 maximum signals invalid storage.
   ce_stack_get reserves the u64 maximum for a miss. Mixed-generation
   slots with the same index remain distinct.
-* ce_stack_publish takes an exclusive candidate map and preorder node,
-  cumulative-end pairs. Children are a flat ID array. Reserve one
-  scratch flag and one mask byte per child, plus three u64 words per
-  potential output row. The count selects a prefix of node, signed
+* ce_stack_room takes preorder node and cumulative-end pairs plus
+  the flat child count. Reject the u64 maximum. The low word sizes
+  both the u32 flags and the byte mask for the widest sibling group.
+  The high word sizes the u64 output for triples. Lend these buffers
+  to ce_stack_publish with an exclusive candidate map, the same pairs
+  and a flat array of child IDs. The count selects a prefix of node, signed
   rank bits and flags (isolation bit 0, policy bit 1). Discard scratch
   and candidate together on failure. The projection owner publishes
   only the successful prefix, keyed by node.
@@ -355,8 +357,8 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,031 lines of lead oracle code, 4,396 lines under
-engine/oracle and 2,628 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 4,120 lines of lead oracle code, 4,396 lines under
+engine/oracle and 2,631 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical

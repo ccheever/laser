@@ -62,6 +62,7 @@ def tree_bytes(visits, result, charge):
     nodes.extend(struct.pack("<9I", *kids, len(result), charge))
     for node, rank, isolate, policy in result:
         nodes.extend(struct.pack("<IqI", node, rank, isolate | policy << 1))
+    nodes.extend(struct.pack("<I", max(len(kids) for _, _, kids in visits)))
     return literal(nodes)
 
 
@@ -123,6 +124,10 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('stack allocation', 'as_u64(total*3)<<32', 'as_u64(total*2)<<32'),
+        ('stack width', 'width=end-prior', 'width=end'),
+        ('offset order', 'if end<prior: return 18446744073709551615', 'if end<=prior: return 18446744073709551615'),
+        ('stack capacity', 'total>1431655765', 'total>=1431655765'),
         ('outside read', 'if node!=SC_NONE and (node&384)!=0:', 'if node==SC_NONE and (node&384)!=0:'),
         ('semantic request', 'if not read: return 1', 'if not read: return 0'),
         ('popover request', 'if sc_eq(a:semantic,b:b"dialog"): return 0', 'if sc_eq(a:semantic,b:b"dialog"): return 2'),
@@ -217,12 +222,26 @@ def expressions(c):
     return dict(seed='7a0149c9', dynamic=dynamic, strings=strings, other_literals=others)
 
 
+def room_trace(c):
+    import os
+    os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
+    binary = c.scratch / 'ce_stack_room'
+    c.run('rustc', '--edition=2021', '-O', '-Awarnings', 'oracle/stack_room.rs',
+          '-L', c.abi, '-lstatic=paint', '-o', binary)
+    total, width = map(int, c.run(binary).split())
+    assert 0 < width < total
+    return dict(seed='c07e125a', valid=500000, malformed=500000,
+                children=total, peak_siblings_sum=width)
+
+
 def test(c, source):
     text = harvest(c)
     assert text == Path('oracle/stack.jsonl').read_text()
     replay(c, source, text)
     results = c.report['rungs'][2]['stack']
     results['stack_requests'] = 256 * 6
+    results['workspace'] = room_trace(c)
+    results['commands'].append('rustc -O oracle/stack_room.rs and libpaint.a then ce_stack_room')
     results['binding_trace'] = binding_trace(c)
     results['commands'].append('rustc bindings.rs with the pinned and adapted can_change bodies')
     results['generated'] = expressions(c)
