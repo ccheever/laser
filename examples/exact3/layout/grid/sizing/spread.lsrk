@@ -1,0 +1,22 @@
+// Local tracks dependency. Dirty indices commit in reverse insertion order.
+record GdSzSpread:
+	span: GdRange
+	stage: u32
+	flexible: bool
+	group: u32
+	space: i64
+	cursor: u32
+	affected: u32
+	factors: LuWide
+	weight: LuWide
+	next_weight: LuWide
+	prefix: LuWide
+	distributed: i64
+	applied: i64
+	targets: u32
+	phase: u32
+
+fn gd_sz_spread_new(span: GdRange, stage: u32, target, gap: i32, flexible: bool, group: u32) -> GdSzSpread:
+	let zero=lu_wide(0)
+	let space=as_i64(target)-gd_sz_gaps(gap:, n: span.end-span.start)
+	return GdSzSpread(span:, stage:, flexible:, group:, space:, cursor: span.start, affected: 0, factors: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: 0, phase: 0)

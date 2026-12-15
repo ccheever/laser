@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/sizing.rs,1016,src,partial,1,sizing/flex.lsrk,FindFr and fraction comparisons
+layout/grid/src/sizing.rs,1016,src,partial,1,sizing/flex.lsrk sizing/axis.lsrk,Flex and finalization
 layout/grid/tests/grid_solver/fractional_tracks.rs,58,test,replayed,1,sizing/oracle/fractional.tsv,All eight width vectors across two tests

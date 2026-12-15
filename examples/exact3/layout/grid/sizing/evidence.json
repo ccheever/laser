@@ -10,8 +10,8 @@
     "$LASER test $WORK/sizing.lsrk --json"
   ],
   "rung1": {
-    "approved": 102,
-    "residual": 18
+    "approved": 170,
+    "residual": 68
   },
   "slice": {
     "ok": true,
@@ -22,6 +22,6 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 2402.542
+    "elapsed_ms": 2164.399
   }
 }

@@ -48,3 +48,8 @@ fn gd_sz_expand_weight(edit carry: f32, q: GdSzFraction, w: LuWide, base: i32) -
 	if raw<as_i64(base): return base
 	carry=pending-f64_to_f32(i64_to_f64(raw))
 	return lu_narrow(raw)
+
+fn gd_sz_share(total: i64, prefix, weight: LuWide) -> i64:
+	facets no_gc, fuel
+	let q=lu_rounded(n: gd_sz_product(x: as_u64(total), y: prefix), d: weight, mode: LU_TRUNC, negative: false)
+	return as_i64(q.lo)

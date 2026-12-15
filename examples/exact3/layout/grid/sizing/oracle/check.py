@@ -43,7 +43,7 @@ def harness(tree, name):
     return dest
 
 def source():
-    return "\n".join(Path(p).read_text() for p in ["../vendor/layout/unit/lib.lsrk","../shared.lsrk","flex.lsrk","track_math.lsrk"])
+    return "\n".join(Path(p).read_text() for p in ["../vendor/layout/unit/lib.lsrk","../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk"])
 
 def replay(raw):
     for i,line in enumerate(raw.splitlines()):
@@ -62,6 +62,10 @@ def replay(raw):
 		if status==1: break"""
         for j,(b,y) in enumerate(zip(bases,expected)):
             yield f"\tif gd_sz_expand_weight(edit carry:, q: f.fraction, w: gd_sz_weight(tracks[{j}]), base: {b})!={y}: return false"
+        yield f"\tif gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: {n}, lower: 0, upper: LU_MAX, align: 0)!={n}: return false"
+        for j,y in enumerate(expected):
+            yield f"\tlet t{j}=tracks[{j}]"
+            yield f"\tif t{j}.base!={y} or t{j}.start!={sum(expected[:j])}: return false"
         yield "\treturn true"
 
 def main():
