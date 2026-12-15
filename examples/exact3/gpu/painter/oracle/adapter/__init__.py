@@ -1,3 +1,4 @@
+from . import geometry
 from . import driver
 from . import engine
 from pathlib import Path
@@ -103,6 +104,7 @@ def integrate(s,r,run,e):
         let n=gp_exgl::gp_encode_exgl_v3(&words,&mut bytes).unwrap();
         bytes.truncate(usize::try_from(n).unwrap());
         bytes""")
+    geometry.transforms(src,replace)
     engine.install(src,replace)
     driver.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
