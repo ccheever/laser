@@ -425,7 +425,7 @@ fn texts(count: usize) {
     }
     for entry in [
         "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "line", "metrics", "rows", "glyph", "edit", "shortcut", "piece", "trim", "field",
+        "line", "metrics", "rows", "glyph", "edit", "shortcut", "piece", "trim", "field", "viewport",
         "overlay", "fixture",
     ] {
         println!("{entry} {tried}");
@@ -604,10 +604,53 @@ mod field {
     use exact_terminal::measure::cluster_cols;
     use unicode_segmentation::UnicodeSegmentation;
     include!("field.inc");
+    use exact_terminal::CellRect;
+    #[derive(Default)]
+    struct Commands {
+        cursor: Option<(usize, usize)>,
+        put: Vec<(i32, i32, String, usize)>,
+    }
+    impl Commands {
+        fn put(&mut self, x:i32, y:i32, g:&str, width:usize, _:(), _:CellRect) {
+            self.put.push((x,y,g.to_owned(),width))
+        }
+    }
+    struct Painted { grid: Commands, fields: Vec<FieldHits> }
+    struct Context { caret: usize }
+
+    fn viewport(i:usize, display:&str, multiline:bool, secure:bool) {
+        let rect=CellRect{x:1,y:2,w:(i%13) as i32,h:(i%5) as i32};
+        let clip=CellRect{x:(i%4) as i32,y:(i%7) as i32,w:(i%9) as i32,h:(i%11) as i32};
+        let focused=i%5!=0;
+        let showing_placeholder=i%7==0;
+        let node_id=1;
+        let ctx=Context{caret:i%23};
+        let mut out=Painted{grid:Commands::default(),fields:Vec::new()};
+        let style=();
+        include!("viewport.inc");
+        let mut stops=vec![0;3*(display.len()+1)];
+        let mut draw=vec![0;4+6*display.len()];
+        let n=k::term_paint_layout(display.as_bytes(),rect.w.max(1) as u32,multiline,secure,showing_placeholder,
+            focused,ctx.caret as u32,&[rect.x,rect.y,rect.w,rect.h,clip.x,clip.y,clip.w,clip.h],
+            &mut vec![0;display.len()],&mut stops,&mut draw).unwrap() as usize;
+        let expected=&out.fields[0].stops;
+        assert_eq!(n,expected.len(),"viewport {i} {display:?}");
+        for (j,&((y,x),index)) in expected.iter().enumerate() {
+            assert_eq!((stops[2*j],stops[2*j+1],stops[stops.len()-1-j] as usize),(y,x,index),"viewport {i} {display:?}");
+        }
+        assert_eq!((draw[0]!=0).then_some((draw[1] as usize,draw[2] as usize)),out.grid.cursor,"cursor {i} {display:?}");
+        assert_eq!(draw[3] as usize,4+6*out.grid.put.len(),"draw {i} {display:?}");
+        for (v,(x,y,g,w)) in draw[4..].chunks_exact(6).zip(out.grid.put) {
+            let glyph=match v[5] {0=>&display[v[2] as usize..v[3] as usize],1=>"•",3=>" ",_=>unreachable!()};
+            assert_eq!((v[0],v[1],glyph,v[4] as usize),(x,y,g.as_str(),w),"glyph {i} {display:?}");
+        }
+    }
+
     pub fn compare(i: usize, text: &str) {
         let width = i % 11;
         let multi = i % 2 == 0;
         let secure = i % 3 == 0;
+        viewport(i,text,multi,secure);
         let layout = FieldLayout::new(text, width, multi, secure);
         let mut ends = vec![0; text.len()];
         let n = k::term_measure_boundaries(text.as_bytes(), false, &mut ends).unwrap();

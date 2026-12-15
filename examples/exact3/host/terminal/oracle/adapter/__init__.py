@@ -469,25 +469,14 @@ fn ibex_message(init:bool,error:&str)->String {
     with (src/"grid.rs").open("a") as f:
         for module in ("pack","grid"):
             f.write("\n"+Path("oracle/adapter/"+module+".rs").read_text())
+    swap("paint","stops: Vec<((i32, i32), usize)>,","stops: Vec<i32>, count: usize,")
     body("paint","pub(crate) fn caret_at(", """
-        let stops:Vec<_>=self.stops.iter().flat_map(|&((r,c),_)|[r,c]).collect();
-        let n=crate::k::term_paint_caret(&stops,row,col).unwrap();
-        n.checked_sub(1).map_or(0,|i|self.stops[i as usize].1)""")
-    body("paint","pub(crate) fn new(value:", """
-        let clusters:Vec<_>=value.grapheme_indices(true).collect();
-        let ends:Vec<_>=clusters.iter().map(|(at,s)|(at+s.len()).try_into().unwrap()).collect();
-        let widths:Vec<_>=clusters.iter().map(|(_,s)|u8::try_from(cluster_cols(s)).unwrap()).collect();
-        let mut cells=vec![0;4*(ends.len()+1)];
-        assert!(crate::k::term_paint_field(value.as_bytes(),&ends,&widths,u32::try_from(width).unwrap_or(u32::MAX),
-            multiline,secure,&mut cells).unwrap());
-        Self(cells.chunks_exact(4).enumerate().map(|(i,c)| FieldCell{
-            at:(c[0] as usize,c[1] as usize),
-            width:c[2] as usize,
-            glyph:match c[3] {0=>clusters[i].1,1=>"•",2=>"",3=>" ",_=>unreachable!()}
-        }).collect())""")
-    body("paint","pub(crate) fn vertical(", """
-        let stops:Vec<_>=self.0.iter().flat_map(|s|[i32::try_from(s.at.0).unwrap(),i32::try_from(s.at.1).unwrap()]).collect();
-        crate::k::term_paint_vertical(&stops,pos.try_into().unwrap(),up).unwrap() as usize""")
+        let n=crate::k::term_paint_caret(&self.stops[..2*self.count],row,col).unwrap();
+        if n==0 {0} else {self.stops[self.stops.len()-n as usize] as usize}""")
+    section("paint","struct FieldCell", "#[allow(clippy::too_many_arguments)]",
+            Path("oracle/adapter/fields.rs").read_text())
+    section("paint","let width = rect.w.max(1) as usize;\n    let FieldLayout", "\n}\n\n#[cfg(test)]",
+            Path("oracle/adapter/field_draw.inc").read_text())
     swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
     section("term/unix","let stdin_ready = fds[0]", "\n        }\n        Ok(_) => Ok(Some", """
             let flags=|i:usize|fds[i].revents().bits() as u32;

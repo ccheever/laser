@@ -47,7 +47,7 @@ term_measure_offer
 term_measure_rows
 term_paint_caret
 term_paint_color
-term_paint_field
+term_paint_layout
 term_paint_inner
 term_paint_snap_rect
 term_paint_vertical

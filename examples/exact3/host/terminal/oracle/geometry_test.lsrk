@@ -159,6 +159,11 @@ fn term_check_field(text,offsets,widths: Slice[u8],limit: u32,multi,secure: bool
 			if cells[4*i+j]!=as_u32(answer[6*i+j]): return false
 		stops[i*2]=as_i32(cells[i*4])
 		stops[i*2+1]=as_i32(cells[i*4+1])
+	var unused: FixedArray[i32,1]=fixed_new()
+	var direct: FixedArray[i32,34]=fixed_new()
+	if term_paint_layout(text:,limit:,multi:,secure:,placeholder: false,focused: false,caret: 0,rect: stops.as_slice().take(0),edit ends: ends.as_mut_slice(),edit stops: direct.as_mut_slice().take_mut(n*2),edit draw: unused.as_mut_slice())!=n: return false
+	for i in 0..<(2*n):
+		if direct[i]!=stops[i]: return false
 	let view=stops.as_slice().take(n*2)
 	for i in 0..<n:
 		if term_paint_vertical(stops: view,pos: i,up: true)!=as_u32(answer[6*i+4]): return false
@@ -262,3 +267,31 @@ fn term_check_edge(x,y,w,h,c,r: i32,release,checked: u32) -> bool:
 	let outside=term_pointer_hit_test(layer: rect,runs: empty,hits: empty,c:,r:)
 	if release==0: return outside==0x80000000
 	return outside==0
+
+pub fn test_term_viewport() -> bool:
+	facets fuel
+	var rect: FixedArray[i32,8]=fixed_new()
+	rect[2]=2
+	rect[3]=1
+	rect[6]=2
+	rect[7]=1
+	var ends: FixedArray[u32,5]=fixed_new()
+	var stops: FixedArray[i32,18]=fixed_new()
+	var draw: FixedArray[i32,16]=fixed_new()
+	let r=rect.as_slice()
+	if term_paint_layout(text: b"abc",limit: 2,multi: false,secure: false,placeholder: false,focused: true,caret: 9,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=2: return false
+	if draw[0]!=1 or draw[1]!=1 or draw[2]!=0 or draw[3]!=10 or draw[6]!=2 or draw[7]!=3: return false
+	if stops[17]!=2 or stops[16]!=3 or stops[1]!=0 or stops[3]!=1: return false
+	if term_paint_layout(text: b"a\nbc",limit: 2,multi: true,secure: false,placeholder: false,focused: true,caret: 4,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=2: return false
+	if draw[0]!=1 or draw[1]!=1 or draw[2]!=0 or draw[3]!=16 or draw[6]!=2 or draw[12]!=3 or draw[14]!=1: return false
+	if term_paint_layout(text: b"abc",limit: 2,multi: false,secure: true,placeholder: true,focused: true,caret: 2,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=0: return false
+	if draw[1]!=0 or draw[3]!=16 or draw[9]!=0: return false
+	if term_paint_layout(text: b"abc",limit: 2,multi: true,secure: true,placeholder: false,focused: false,caret: 2,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=2: return false
+	if draw[0]!=0 or draw[3]!=16 or draw[9]!=1: return false
+	if term_paint_layout(text: b"a",limit: 2,multi: false,secure: false,placeholder: false,focused: true,caret: 1,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice().take_mut(5),edit draw: draw.as_mut_slice())!=0xffffffff: return false
+	if term_paint_layout(text: b"a",limit: 2,multi: false,secure: false,placeholder: false,focused: true,caret: 1,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice().take_mut(9))!=0xffffffff: return false
+	if term_paint_layout(text: b"",limit: 1,multi: false,secure: false,placeholder: false,focused: true,caret: 0,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if term_paint_layout(text: b"",limit: 0,multi: false,secure: false,placeholder: false,focused: true,caret: 0,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=0xffffffff: return false
+	if term_paint_layout(text: b"",limit: 1,multi: false,secure: false,placeholder: false,focused: true,caret: 0,rect: r.take(7),edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=0xffffffff: return false
+	if term_paint_layout(text: b"\xff",limit: 1,multi: false,secure: false,placeholder: false,focused: true,caret: 0,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice(),edit draw: draw.as_mut_slice())!=0xffffffff: return false
+	return term_paint_layout(text: b"a",limit: 2,multi: false,secure: false,placeholder: false,focused: true,caret: 0,rect: r,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice().take_mut(3),edit draw: draw.as_mut_slice())==0xffffffff

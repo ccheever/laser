@@ -22,6 +22,28 @@ fn answers() {
     assert_eq!(term_measure_natural("界".as_bytes()).unwrap(), 2);
     assert_eq!(term_measure_offer(0, 2, 40.).unwrap(), 0x100000005);
 
+    let mut cells = [0; 8];
+    assert!(term_paint_field(b"x", &[1], &[1], 2, false, false, &mut cells).unwrap());
+    assert_eq!(cells, [0, 0, 1, 0, 0, 1, 0, 2]);
+    let mut draw = [0; 10];
+    assert_eq!(
+        term_paint_layout(
+            b"x",
+            2,
+            false,
+            false,
+            false,
+            true,
+            1,
+            &[2, 1, 2, 1, 2, 1, 2, 1],
+            &mut [0],
+            &mut [0; 6],
+            &mut draw
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(draw, [1, 3, 1, 10, 2, 1, 0, 1, 1, 0]);
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.
