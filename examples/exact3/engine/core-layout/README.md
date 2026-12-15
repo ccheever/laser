@@ -137,3 +137,9 @@ Source the lane environment and set RUST_TREE to the pinned Rust root.
 Run ./check.sh for evidence and ./check.sh bench for raw pairs.
 Oracle and adapter code are scaffolding and excluded from port totals.
 
+Grid templates use five input words and seven output words per track.
+The header stores the fixed count, first repeat position and repeat mode.
+cl_resolve_tracks returns 1 for a malformed recipe and 2 for insufficient
+capacity. It borrows both slices and publishes only on success.
+The initial oracle has 291 lines of Rust, K, Python and JS plus a 72-line
+adapter. Vendor holds the eight production K snapshots at a4758abd.

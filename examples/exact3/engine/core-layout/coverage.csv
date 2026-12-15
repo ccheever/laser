@@ -12,7 +12,7 @@ engine/core-layout/src/modal.rs,433,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/observations.rs,599,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/state.rs,202,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/table.rs,1314,src,untouched,0,,Rust owns all behavior
-engine/core-layout/src/templates.rs,100,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/templates.rs,100,src,partial,2,templates.lsrk types.lsrk,Breadth and repeat resolution. Rust owns installation and map.
 engine/core-layout/src/terminal.rs,278,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/text_edit.rs,310,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
