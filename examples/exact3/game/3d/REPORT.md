@@ -8,9 +8,9 @@ have development evidence. The full joined run and visibility are in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 96 | 26,011 | 25 sources, 64 tests and seven examples |
+| Awaiting evidence | 93 | 25,821 | 22 sources, 64 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 4 | 1,556 | Architectural and organic shapes, the shared arch module and standalone cluster slack calculations |
+| 2 only | 7 | 1,746 | Three architecture modules, three visibility modules and standalone cluster slack calculations |
 | 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -532,3 +532,18 @@ capacity, miter, alignment and side decisions, the new selection caught
 32 of 40. The next cases cover the exact reversal, vertical, diagonal
 and face-normal thresholds, a degenerate miter and the tied projections.
 The active implementation and these cases passed the Wasm replay.
+
+## Visibility replay
+
+The oracle compiled the three original Rust modules against recording
+registrar and record callbacks. A first observer build failed with
+`E0382: use of moved value` because the probe for the shadow-read handle
+lacked Copy. The observer now copies that handle like the reference.
+The first mutation stage could not locate the shader edit inside a
+function. The suffix now lives in the text routine itself. The replay
+passed five batches on all four arms with 178 approvals and 63 residuals
+per target and all 37 directed changes refused. The vectors contain 20
+cell validations, 576 record placements, six pipeline sequences and
+both shader texts. Static and moving registrations matched each other.
+The native bypass probe caught all 210 early returns. Initial independent
+sweeps rejected 38 of 40 culling edits and 39 of 40 pane edits.

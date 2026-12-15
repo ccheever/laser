@@ -127,6 +127,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
+| `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -166,10 +167,11 @@ Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per muta
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
-Geometry currently adds 1,401.
-The root, sun, cluster, effects and geometry oracles outside the adapters contain 5,265
-Rust, 1,620 Python, 2,357 K and 14 JavaScript lines. The adapters contain
-3,178 Rust and 680 Python lines including templates and observers.
-The five shell drivers have 45 lines. Scaffolding,
+Geometry currently adds 1,423.
+Visibility currently adds 101.
+The root, sun, cluster, effects, geometry and visibility oracles outside the adapters contain 5,620
+Rust, 1,694 Python, 2,552 K and 14 JavaScript lines. The adapters contain
+3,418 Rust and 715 Python lines including templates and observers.
+The six shell drivers have 52 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

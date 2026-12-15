@@ -376,3 +376,16 @@ was 1.8%. Separate processes peaked at 2,621,440 bytes for Rust,
 2,211,840 for K and 2,555,904 for typed Rust. This shared-machine
 measurement includes allocation and destruction on each path. Its
 scope is CPU mesh creation. No renderer timing is inferred from it.
+
+## Spatial order and blended passes
+
+The observation harness compiles the pinned shape_order, culling,
+panes and text modules unchanged. Bound and pipeline handles name
+ordered callbacks. The harness supplies an observable spatial key
+and captures the selected bound, sort key and write order. The real
+integration calls the renderer for spatial keys with real poses and
+bounds. The K owner controls when a key is requested and whether
+records and bound associations change. Opaque payloads are interned
+only for one comparison, preserving all private generation and owner
+fields without assuming their layout. The host binds the entry names
+returned by K to the renderer's static string lifetime.
