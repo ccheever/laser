@@ -528,3 +528,13 @@ cursor/entry_session.lsrk exercises offset calculation, ordered
 insertion and output. For apply_edits_with, add the boundary
 visitor at each copy point and retain original source offsets.
 The no-visitor path in the parser does not cover that visitor.
+
+## Live File, Expr and Attr exports
+
+The four external requests are in SEAMS.tsv. Vendor shared/document.lsrk
+and see EXPORTS.md. Published means the K carrier and its operations are
+available. Only a consumer can confirm adoption. The CLI File producer
+accepts parser results in source order. The top-level declaration loop,
+unmerged step grammar and normalization still prevent producing an
+arbitrary normalized file directly from source in K. No dependent
+coverage is inferred from this interface.

@@ -165,3 +165,40 @@ invalidates a pending walk. Restart with the new revision. The named
 operations cs_file_expressions, cs_file_attributes and cs_file_statements
 collect matching IDs into a caller loan. On 0xffffffff discard the
 output. Stage edits by ID and commit on the same lease.
+
+## Parsed File assembly for contract/cli
+
+Vendor **shared/document.lsrk**. This producer takes live grammar
+results. A standalone K entry from arbitrary source text still needs
+the remaining parser productions and normalization.
+
+* Open the initialized syntax prefixes with cs_ast_open. Use a K
+  Arena[CsDeclaration] and cs_file_add to append each field number
+  and ID in parser order. Supply the NameSpans row once at field 0.
+  Singletons 1, 15, 16 and 27 are optional. For the other 24 fields
+  append each item separately, including text IDs for 18 and 19 and
+  map entry rows for 9 and 11. The table above gives the field order.
+* Call cs_file_collect with the lease, entry and link arenas, the
+  same six backing buffers, the declaration arena and a slice of
+  type-145 diagnostic IDs. Lend room for four more row words, 29
+  cells, 48 range words, 24 range kinds and an edge per list item.
+  The lease publishes the used lengths. It rejects duplicate
+  singletons, malformed references and insufficient space. On
+  failure retain only the old prefixes and discard scratch storage
+  when retiring the lease.
+* If the parser already owns the 29 cells including list handles,
+  call cs_file_finish with exactly four extra row words and 29
+  extra cells. For an existing root use cs_file_publish. Supply
+  0xffffffff as the root with nonempty diagnostics when recovery
+  cannot keep a file. The parser chooses which errors to retain.
+  cs_file_error returns their IDs in stable line and column order.
+  cs_file_diagnostic projects code and message text IDs and the
+  span row. Keep the same source and text pools for the whole lease.
+* cs_statement_children returns immediate statements in authored
+  order, including both branches, call bodies and match arms.
+  It writes original IDs and returns a count or 0xffffffff. Use
+  cs_file_statements for the whole preorder, cs_attr_at to read
+  attributes and the File projections above to reach components
+  and views. Keep this lease for cs_ast_extend, stage and commit.
+  Expansion can append or redirect rows without renumbering an
+  earlier occurrence.

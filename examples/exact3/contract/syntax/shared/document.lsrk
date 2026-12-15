@@ -331,11 +331,11 @@ pub fn cs_expr_read(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: S
 fn cs_doc_wrapper(kind: u32) -> bool:
   return kind==59 or kind==79 or kind==81
 
-fn cs_doc_operands(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node: u32, edit dst: Slice[u32], accept: fn(u32) -> bool) -> u32:
+fn cs_doc_operands(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node, kind: u32, edit dst: Slice[u32], accept: fn(u32) -> bool) -> u32:
   let id=cs_ast_resolve(lease:, edit entries:, node:)
   if id==CS_DOC_NONE: return CS_DOC_NONE
   let row=entries.at(id)
-  if row.kind!=58 or row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
+  if row.kind!=kind or row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
   var n: u32=0
   let limit=row.count
   for i in 0..<limit:
@@ -343,7 +343,7 @@ fn cs_doc_operands(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit link
     let target=cs_ast_resolve(lease:, edit entries:, node: edge.child)
     if target==CS_DOC_NONE: return CS_DOC_NONE
     let child=entries.at(target)
-    if child.kind==58:
+    if child.kind==kind:
       if n==dst.len: return CS_DOC_NONE
       dst[n]=edge.child
       n+=1
@@ -354,14 +354,14 @@ fn cs_doc_operands(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit link
         let inner=links.at(child.first+j)
         if inner.child>=lease.rows: return CS_DOC_NONE
         let leaf=entries.at(inner.child)
-        if leaf.kind==58:
+        if leaf.kind==kind:
           if n==dst.len: return CS_DOC_NONE
           dst[n]=inner.child
           n+=1
   return n
 
 pub fn cs_expr_children(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node: u32, edit dst: Slice[u32]) -> u32:
-  return cs_doc_operands(lease:, edit entries:, edit links:, node:, edit dst:, accept: cs_doc_wrapper)
+  return cs_doc_operands(lease:, edit entries:, edit links:, node:, kind: 58, edit dst:, accept: cs_doc_wrapper)
 
 // Original bytes of a single-line token, including exact numeric spelling.
 // Use the resolved body's span to spell an expanded literal and the
@@ -628,3 +628,78 @@ pub fn cs_file_finish(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], e
   if not cs_file_publish(edit lease: next, edit entries:, edit links:, cells:, root:, diagnostics:): return false
   lease=next
   return true
+
+// A match stores its "some" block in a pair and its general cases
+// inside arm rows. Include those bodies without descending recursively.
+fn cs_doc_block(kind: u32) -> bool:
+  return kind==182 or kind==83
+
+pub fn cs_statement_children(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node: u32, edit dst: Slice[u32]) -> u32:
+  return cs_doc_operands(lease:, edit entries:, edit links:, node:, kind: 51, edit dst:, accept: cs_doc_block)
+
+pub record CsParseDiagnostic:
+  node: u32
+  code: u32
+  message: u32
+  span: u32
+
+pub fn cs_file_diagnostic(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], index: u32) -> CsParseDiagnostic:
+  let id=cs_file_error(lease:, edit links:, index:)
+  let bad=CsParseDiagnostic(node: CS_DOC_NONE, code: CS_DOC_NONE, message: CS_DOC_NONE, span: CS_DOC_NONE)
+  if id>=lease.rows or id>=entries.len or cells.len<lease.cells: return bad
+  let row=entries.at(id)
+  if row.kind!=145: return bad
+  return CsParseDiagnostic(node: id, code: as_u32(cells[row.start]), message: as_u32(cells[row.start+1]), span: row.site)
+
+// Parser results arrive in source order. Keep the order within each
+// field when partitioning into the 24 File lists. A singleton may be
+// supplied once. Text items use range IDs, all other items use row IDs.
+pub record CsDeclaration:
+  field: u32
+  id: u32
+
+pub fn cs_file_add(edit declarations: Arena[CsDeclaration], field, id: u32) -> bool:
+  if field>=29 or id==CS_DOC_NONE: return false
+  return declarations.push(CsDeclaration(field:, id:))
+
+pub fn cs_file_collect(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit declarations: Arena[CsDeclaration], diagnostics: Slice[u32]) -> bool:
+  if lease.generation==0 or lease.root!=CS_DOC_NONE or lease.errors!=0: return false
+  if lease.rows>=rows.len/4 or lease.cells>cells.len or cells.len-lease.cells<29: return false
+  if lease.ranges>ranges.len/2 or ranges.len/2-lease.ranges<24: return false
+  if lease.ranges>kinds.len or kinds.len-lease.ranges<24: return false
+  if lease.edges>edges.len or lease.bytes>text.len: return false
+  var fields: FixedArray[u64, 29]=fixed_new()
+  let shape=cs_doc_field(kind: 20, tag: 0, count: 29)
+  let schema=CS_DOC_FIELDS
+  var seq=lease.ranges
+  var end=lease.edges
+  let n=declarations.len
+  for i in 0..<29:
+    let at=(shape+i)*2
+    let flags=schema[at+1]
+    var value=CS_DOC_NONE
+    if flags>=2:
+      value=seq
+      kinds[seq]=1
+      ranges[2*seq]=end
+    for j in 0..<n:
+      let item=declarations.at(j)
+      if item.field>=29 or item.id==CS_DOC_NONE: return false
+      if item.field!=i: continue
+      if flags>=2:
+        if end>=edges.len: return false
+        edges[end]=item.id
+        end+=1
+      else:
+        if value!=CS_DOC_NONE: return false
+        value=item.id
+    if flags>=2:
+      ranges[2*seq+1]=end
+      seq+=1
+    else if flags==0 and value==CS_DOC_NONE:
+      return false
+    fields[i]=as_u64(value)
+  let nr=4*(lease.rows+1)
+  let nc=lease.cells+29
+  let bytes=lease.bytes
+  return cs_file_finish(edit lease:, edit entries:, edit links:, edit rows: rows.take_mut(nr), edit cells: cells.take_mut(nc), ranges: ranges.take(seq*2), kinds: kinds.take(seq), edges: edges.take(end), text: text.take(bytes), fields: fields.as_slice(), diagnostics:)
