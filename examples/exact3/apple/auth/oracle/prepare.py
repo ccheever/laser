@@ -14,7 +14,8 @@ def overlay(name):
             if p.name in (skip, ".git", "target"): continue
             dst=folder/p.name
             if base=="apple" and p.name=="account-origin":
-                if dst.exists(): shutil.rmtree(dst)
+                if dst.is_symlink(): dst.unlink()
+                elif dst.exists(): shutil.rmtree(dst)
                 shutil.copytree(p,dst)
                 continue
             if not dst.is_symlink(): dst.symlink_to(p)
