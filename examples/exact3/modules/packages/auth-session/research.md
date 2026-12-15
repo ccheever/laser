@@ -16,14 +16,34 @@ Initial short inputs trapped when eq_at read beyond a two-byte slice. Each prefi
 
 K validates requests, parses redirects and controls listener lifetime. Rust owns serde for AuthSessionRequest and AuthSessionResult and performs the requested socket calls. The caller's serializer and deserializer are open generic Rust types. The minimal reproducer is repro/serde.lsrk. Concrete schema bytes and operation replies are owned by K. The adapter converts typed Rust values and borrows backing from its caller. The README describes which storage each side lends. The generic derives leave lib.rs partial.
 
-## Updated checks
+## Clean archive audit
 
-The build used Laser 91ed8193ec878057442a32463ff2c33e4a7b57be and rustc 1.100.1 (20ddd0171 2026-11-25). Every vendored base file matched snapshot 006 (36 copies). The silent-results audit checked the joined sources for unresolved names, duplicate declarations, byte comparisons, signed slices, floating arithmetic and oversized locals. No package was named by the published silent findings. There is no floating-point math in these operations.
+The harvest now includes seven requests with overlapping faults, plus redirect cases combining a wrong callback, duplicates and malformed state. The first matching failure must agree with Rust. K validates the callback before parsing parameters and compares state after rejecting duplicate fields. Grant end offsets and output expansions are checked before allocation. Synthetic sizes exercise the u32 limit without allocating several GiB.
 
-Lean approved 316 sites with 273 residual. Residual bounds and arithmetic checks remain active. The reference and adapted harnesses agree on 137 committed vectors, including the descriptor. Native release, forced sanitizers, Pilot and Wasm passed 156 cases each. The optimized side-by-side generator recorded 1,112,064 Unicode scalars, 1,000,000 loopback, 1,000,000 publication, 1,000,000 double, 1,000,000 debug, 1,000,000 url, 1,000,000 grant, 1,000,000 request, 1,000,000 redirect, 1,000,000 reducer, 1,000,000 reply. The comparisons share inputs from a seeded corpus. The generator starts with seed 0x1172.
+The package ran under Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25). All 36 vendored base files matched snapshot 006. With both Rust source variables unset, the native, sanitizer, Pilot and Wasm backends each passed 168 checks. Lean approved 316 sites and retained 273 runtime checks. In the full run, Rust and the adapter reproduced the same 149 committed vectors. With seed 0x1172 the generator compared a million inputs per category (loopback, publication, double, debug, url, grant, request, redirect, reducer, reply). The categories share inputs. The Unicode check also compared 1,112,064 scalar values.
 
-All 40 targeted changes were refused. The sampler refused 119 of 120 changes with seed 1 and up to 40 changes per implementation file. The only survivor changes the test on a JSON string length of zero. The writer returns a negative error or a length of at least two. See mutation-survivors.tsv. This sample cannot establish exhaustiveness. The original Rust tests passed 8 cases. The dependent registry passed 41 with 23 ignored. Only this package was replaced for that run. In a separate binary the test driver returned early before each of 19 generated package calls in turn and required a failing test and the named skip diagnostic. Failure injection never changes the original test source.
+The driver rejected all 40 targeted changes and 119 of 120 sampled changes with seed 1. Each implementation file was tested on a separate copy. The only survivor changes a comparison at zero. base_quote returns a negative error or at least two bytes, as described in mutation-survivors.tsv. The original package passed 8 tests. In its own integration run exact-module-registry passed 41 with 23 ignored. All 19 attempts to skip an exported K call failed a test with the expected diagnostic. Each adapter was exercised separately.
+
+The check and benchmark wrote their output outside the archive. The package files kept the same bytes, sizes and modification times. The run was on Linux x86-64. macOS remains unverified. Synthetic capacity tests cover arithmetic at the ABI boundary. Payloads requiring more than u32 addressable storage are outside the measured parity range.
+
+## Private helper probes
+
+In a separate scratch run, each private implementation body was replaced individually with `return false` or `return 0` according to its result type. The unchanged copy passed `./check.sh replay` first. Each replacement reached a failing Wasm assertion. These probes are separate from the kmutate sample.
+
+File | Helper | First failed export
+---|---|---
+schema.lsrk | `au_copy` | `laser_test_case114`
+native.lsrk | `au_debug_string` | `laser_test_au_debug`
+native.lsrk | `au_loop_error` | `laser_test_au_loop_errors`
+lib.lsrk | `au_port` | `laser_test_case19`
+lib.lsrk | `au_equal` | `laser_test_case19`
+lib.lsrk | `au_lower` | `laser_test_case5`
+lib.lsrk | `au_loop_host` | `laser_test_case19`
+lib.lsrk | `au_blank` | `laser_test_case52`
+lib.lsrk | `au_decode` | `laser_test_case48`
+lib.lsrk | `au_lossy` | `laser_test_case48`
+lib.lsrk | `au_key` | `laser_test_case48`
 
 ## Paired baseline
 
-The workload runs 10,000 redirect verifications with a loopback port and a returned code. Both executables use the optimized Cargo host-dev profile. Seven alternating pairs after warmup gave equal checksums. The Rust median was 3,390,238 ns. K with its adapter took 4,665,416 ns (1.38 times Rust). Median process peak RSS was 2,444 KiB for Rust and 2,588 KiB for K. The process reads VmHWM after the loop. This includes startup and libraries. The raw samples in baseline.json reflect contention on a shared machine.
+The workload runs 10,000 redirect verifications with a loopback port and a returned code. Both executables use the optimized host-dev profile. Seven alternating pairs after warmup gave equal checksums. The Rust median was 7,786,668 ns. K with its adapter took 7,325,070 ns (0.94 times Rust). Median process peak RSS was 2,316 KiB for Rust and 2,396 KiB for K, measured with GNU time. Shared-machine load affects these observations. See baseline.json for the raw samples.
