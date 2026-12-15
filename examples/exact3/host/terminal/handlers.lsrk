@@ -48,3 +48,27 @@ pub fn term_handlers_text(op: u32,method,url: Slice[u8],edit dst: Slice[u8]) -> 
 	if op==1: n=term_copy(edit dst:,p: n,s: b"\x60")
 	if op==3: n=term_copy(edit dst:,p: n,s: b"\x22}")
 	return n
+
+// Store response offsets in the same order as the verb/URL pairs.
+// The high word is the status plus bit 16 for the JSON header.
+// A matching 404 is distinct from an absent route.
+pub record TermResponse:
+	status: u32
+	at: u32
+	size: u32
+
+@export_abi
+pub fn term_handlers_reply(method,url,data: Slice[u8],ends: Slice[u32],bodies: Slice[u8],entries: Slice[TermResponse],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	if entries.len!=ends.len/2: return bad
+	let i=term_handlers_find(method:,url:,data:,ends:)
+	if i>entries.len: return bad
+	if i==0:
+		let n=term_handlers_text(op: 3,method:,url:,edit dst:)
+		if n>dst.len: return bad
+		return (as_u64(404)<<32)|as_u64(n)
+	let entry=entries[i-1]
+	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+	for j in 0..<entry.size: dst[j]=bodies[entry.at+j]
+	return (as_u64(65536+entry.status)<<32)|as_u64(entry.size)

@@ -1,0 +1,23 @@
+pub fn test_ses_refusal_storage() -> bool:
+	var bytes: FixedArray[u8,5]=fixed_new()
+	var f=ses_refusal_empty()
+	if ses_refusal_rule(row: SesRefusal(tag: 1,message: 1,location: 0))!=1: return false
+	if ses_refusal_matches(src: f,pool: bytes.as_slice(),text: b""): return false
+	if ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 0,tag: 0,location: 0,text: b""): return false
+	if ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 0,tag: 6,location: 0,text: b""): return false
+	if not ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 5,tag: 1,location: 0,text: b""): return false
+	if not ses_refusal_matches(src: f,pool: bytes.as_slice(),text: b""): return false
+	for i in 1..<6:
+		var location: u32=0
+		if i==3 or i==5: location=1
+		if ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 0,tag: i,location: 1-location,text: b"bad"): return false
+		if not ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 2,tag: i,location:,text: b"msg"): return false
+		if f.row.location!=location or f.row.tag!=i or f.row.message!=3 or f.size!=3: return false
+		let rule=ses_refusal_rule(row: f.row)
+		if (i==1 or i==4) and rule!=1: return false
+		if (i==2 or i==3) and rule!=2: return false
+		if i==5 and rule!=3: return false
+	if ses_refusal_write(edit dst: f,edit pool: bytes.as_mut_slice(),first: 1,tag: 1,location: 0,text: b"large"): return false
+	if ses_refusal_matches(src: f,pool: b"a",text: b"msg") or ses_refusal_matches(src: f,pool: b"xxms",text: b"msg"): return false
+	if ses_refusal_matches(src: f,pool: bytes.as_slice(),text: b"ms"): return false
+	return f.row.tag==5 and ses_refusal_matches(src: f,pool: bytes.as_slice(),text: b"msg")

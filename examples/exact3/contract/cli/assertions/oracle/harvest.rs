@@ -84,5 +84,6 @@ fn main() {
         println!("payload\t{}\t{}",hex(&prefix(&value)),hex(&prefix(&copy)));
     }
     link_vectors();
+    lease_vectors();
 }
 mod k { include!("negative.rs"); }

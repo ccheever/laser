@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+sha512.lsrk	80	3	0	1	SURVIVED	4	var pad: u64=0
+sha512.lsrk	87	3	0	1	SURVIVED	4	var word: u64=0
+sha512.lsrk	100	3	14	15	SURVIVED	4	w[14]=total>>61
+sha512.lsrk	100	3	61	62	SURVIVED	4	w[14]=total>>61
+sha512.lsrk	100	3	61	60	SURVIVED	4	w[14]=total>>61

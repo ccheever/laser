@@ -1,0 +1,41 @@
+from "payload.lsrk" import tui_build_payload
+
+fn tui_pair_payload(kernel: bool,p,n: u64,raw: Slice[u8],size,slots,want: u32) -> bool:
+	facets fuel
+	var b: FixedArray[u8, 8]=fixed_new()
+	var lens: FixedArray[u32, 2]=fixed_new()
+	b[0]=99
+	lens[0]=777
+	lens[1]=444
+	let r=tui_build_payload(sequence: 7,capacity: raw.len,kernel:,plan_len: p,ibc_len: n,raw:,edit lengths: lens.as_mut_slice().take_mut(slots),edit dst: b.as_mut_slice().take_mut(size))
+	if r!=want: return false
+	if r>=5: return b[0]==99 and lens[0]==777 and lens[1]==444
+	if as_u64(lens[0])!=p or as_u64(lens[1])!=n: return false
+	return b.as_slice().eq_at(0,raw.take(as_u32(p+n)))
+
+pub fn test_tui_payload() -> bool:
+	facets fuel
+	let source=b"abcdefg"
+	if not tui_pair_payload(kernel: false,p: 0,n: 0,raw: source.take(0),size: 0,slots: 2,want: 1): return false
+	if not tui_pair_payload(kernel: true,p: 0,n: 0,raw: source.take(0),size: 0,slots: 2,want: 3): return false
+	if not tui_pair_payload(kernel: false,p: 1,n: 0,raw: source.take(1),size: 1,slots: 2,want: 2): return false
+	if not tui_pair_payload(kernel: false,p: 0,n: 1,raw: source.take(1),size: 1,slots: 2,want: 3): return false
+	if not tui_pair_payload(kernel: false,p: 1,n: 2,raw: source.take(3),size: 3,slots: 2,want: 4): return false
+	if not tui_pair_payload(kernel: false,p: 2,n: 2,raw: source.take(7),size: 4,slots: 2,want: 4): return false
+	if not tui_pair_payload(kernel: true,p: 0,n: 3,raw: source.take(4),size: 3,slots: 2,want: 3): return false
+	if not tui_pair_payload(kernel: true,p: 0,n: 4,raw: source.take(3),size: 4,slots: 2,want: 6): return false
+	if not tui_pair_payload(kernel: false,p: 1,n: 3,raw: source.take(3),size: 4,slots: 2,want: 5): return false
+	if not tui_pair_payload(kernel: false,p: 1,n: 3,raw: source.take(4),size: 3,slots: 2,want: 8): return false
+	if not tui_pair_payload(kernel: false,p: 1,n: 3,raw: source.take(4),size: 4,slots: 1,want: 8): return false
+	if not tui_pair_payload(kernel: false,p: 18446744073709551615,n: 0,raw: source.take(1),size: 1,slots: 2,want: 5): return false
+	if not tui_pair_payload(kernel: false,p: 18446744073709551615,n: 1,raw: source.take(2),size: 2,slots: 2,want: 7): return false
+	if not tui_pair_payload(kernel: false,p: 2,n: 18446744073709551615,raw: source.take(2),size: 2,slots: 2,want: 7): return false
+	if not tui_pair_payload(kernel: false,p: 2,n: 18446744073709551613,raw: source.take(2),size: 2,slots: 2,want: 5): return false
+	return true
+
+pub fn test_tui_payload_reservation() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 2]=fixed_new()
+	var n: FixedArray[u32, 2]=fixed_new()
+	let r=tui_build_payload(sequence: 4,capacity: 1,kernel: false,plan_len: 1,ibc_len: 1,raw: b"ab",edit lengths: n.as_mut_slice(),edit dst: b.as_mut_slice())
+	return r==8 and n[0]==0 and n[1]==0 and b[0]==0

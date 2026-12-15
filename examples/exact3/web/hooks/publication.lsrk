@@ -1,0 +1,50 @@
+// The draft may be retried. Publish ranges and descriptor only once every
+// byte (including the optional continuing body) fits.
+pub fn web_hooks_patch(present, controlled, rebind: bool, f: u64, start: u32, page: Slice[u8], edit spans: Slice[u64], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len<4 or spans.len%2!=0: return -3
+	if not present:
+		meta[0]=0
+		return web_hooks_activate(present:, controlled:, rebind:, start:, page:, activation: b"", edit dst:)
+	let n=web_hooks_activation(f:, adopting: true, edit dst:)
+	if n<0: return n
+	var body: Arena[u8]=arena_new(0)
+	for i in 0..<as_u32(n):
+		if not body.push(dst[i]): return -1
+	let action=web_hooks_activate(present:, controlled:, rebind:, start:, page:, activation: body.as_slice(), edit dst:)
+	if action<0: return action
+	let end=page.len+as_u32(n)
+	var extra: i64=0
+	if action==2:
+		extra=web_hooks_activation(f:, adopting: false, edit dst: dst.tail_mut(end))
+		if extra<0: return extra
+	for i in 0..<spans.len:
+		if spans[i]>18446744073709551615-as_u64(n): return -3
+	for i in 0..<spans.len:
+		spans[i]=spans[i]+as_u64(n)
+	meta[0]=as_u32(action)
+	meta[1]=start
+	meta[2]=start+as_u32(n)
+	meta[3]=end
+	return as_i64(end)+extra
+
+// Offsets 0..8 delimit the eight row strings. The suffix records flags,
+// the dispatch tag, rebind presence and the derived text-input bit.
+pub fn web_hooks_row_batch(f, reader: u64, conditional: u8, retire: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len<13: return -3
+	var pos: u32=0
+	meta[0]=0
+	for part in 0..<8:
+		let n=web_hooks_rows(f:, reader:, part:, retire:, edit d: dst.tail_mut(pos))
+		if n<0: return n
+		pos=pos+as_u32(n)
+		meta[part+1]=pos
+	let flags=web_hooks_row_flags(f:, conditional:)
+	meta[9]=flags
+	meta[10]=web_hooks_dispatch(f)
+	meta[11]=0
+	meta[12]=0
+	if meta[3]!=meta[4]: meta[11]=1
+	if (flags&1026)==1026: meta[12]=1
+	return as_i64(pos)

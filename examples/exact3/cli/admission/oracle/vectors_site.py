@@ -55,6 +55,8 @@ def replay(oracle):
         if kind=='duplicate':
             key,old,a,z,n,result=v
             test=f'xcli_admit_duplicate(key: {lit(key)}, previous: {lit(old)}, wanted: {arr(a)}, other: {arr(z)}, count: {n})=={b(result)}'
+            previous=string(old)+words(len(z))+bytes(z)
+            test+=f' and xcli_admit_previous(key: {lit(key)},wanted: {arr(a)},rows: {lit(previous)},count: {n})=={b(result)}'
         if kind=='finding':
             files,data,key,p,out,indices=v
             test=f'xcli_a_finding_test(files: {arr(files)}, raw: {arr(data)}, key: {lit(key)}, present: {b(p)}, expected: {arr(out)}, ids: {arr(indices)})'

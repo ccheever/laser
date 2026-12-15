@@ -1,0 +1,58 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange, at_recipe_append, at_recipe_word, at_recipe_find
+
+@export_abi
+pub fn test_at_recipe_order() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var cuts: FixedArray[u32, 7]=fixed_new()
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"", cuts: cuts.as_slice().take(1)): return false
+	if at_recipe_find(recipe: recipes.at(0), words:, data:, name: b"")!=4294967295: return false
+	cuts[1]=2
+	cuts[2]=3
+	cuts[3]=5
+	cuts[4]=5
+	cuts[5]=7
+	cuts[6]=15
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pa-p----target", cuts: cuts.as_slice()): return false
+	cuts[1]=2
+	cuts[2]=10
+	cuts[3]=13
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"----targetX\x00Y", cuts: cuts.as_slice().take(4)): return false
+	if recipes.len!=3 or words.len!=9 or data.len!=28: return false
+	let a=recipes.at(1)
+	let b=recipes.at(2)
+	if a.start!=0 or a.count!=6 or b.start!=6 or b.count!=3: return false
+	if at_recipe_find(recipe: a, words:, data:, name: b"-p")!=1: return false
+	if at_recipe_find(recipe: a, words:, data:, name: b"-P")!=4294967295: return false
+	if at_recipe_find(recipe: a, words:, data:, name: b"--target")!=4294967295: return false
+	if at_recipe_find(recipe: a, words:, data:, name: b"")!=4: return false
+	if at_recipe_find(recipe: b, words:, data:, name: b"--target")!=2: return false
+	let empty=at_recipe_word(recipe: a, words:, index: 3)
+	let first=at_recipe_word(recipe: b, words:, index: 0)
+	let last=at_recipe_word(recipe: b, words:, index: 2)
+	if empty.start!=5 or empty.length!=0 or first.start!=15 or first.length!=2: return false
+	if last.start!=25 or last.length!=3: return false
+	return data.at(25)==88 and data.at(26)==0 and data.at(27)==89
+
+@export_abi
+pub fn test_at_recipe_bad_offsets() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var cuts: FixedArray[u32, 4]=fixed_new()
+	cuts[0]=1
+	cuts[1]=1
+	cuts[2]=1
+	cuts[3]=2
+	if at_recipe_append(edit recipes:, edit words:, edit data:, args: b"xy", cuts: cuts.as_slice()): return false
+	cuts[0]=0
+	if at_recipe_append(edit recipes:, edit words:, edit data:, args: b"x", cuts: cuts.as_slice()): return false
+	cuts[2]=0
+	if at_recipe_append(edit recipes:, edit words:, edit data:, args: b"xy", cuts: cuts.as_slice()): return false
+	if recipes.len!=0 or words.len!=0 or data.len!=0: return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"x", cuts: cuts.as_slice().take(2)): return false
+	return at_recipe_find(recipe: recipes.at(0), words:, data:, name: b"x")==4294967295

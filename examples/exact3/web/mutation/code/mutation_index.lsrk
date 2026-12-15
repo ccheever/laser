@@ -1,0 +1,33 @@
+from "mutation_rows.lsrk" import WebMutationWrite, WebMutationBucket
+
+// Use at most half of the table. The first mutation for a slot wins,
+// including when a later row has a different queue or follow-up mode.
+fn web_mutation_write_index(writes: Slice[WebMutationWrite], count: u32, edit buckets: Arena[WebMutationBucket]) -> bool:
+	facets fuel
+	if count>writes.len or buckets.len!=0 or count>0x7fffffff: return false
+	let size=count*2
+	for i in 0..<size:
+		if not buckets.push(WebMutationBucket(key: 0, position: 0)): return false
+	for i in 0..<count:
+		let key=writes[i].slot
+		var p=key%size
+		for j in 0..<size:
+			let row=buckets.at(p)
+			if row.position==0:
+				buckets[p]=WebMutationBucket(key:, position: i+1)
+				break
+			if row.key==key: break
+			p+=1
+			if p==size: p=0
+	return true
+
+fn web_mutation_write_position(buckets: Arena[WebMutationBucket], key: u32) -> u32:
+	facets fuel
+	if buckets.len==0: return 0
+	var p=key%buckets.len
+	for i in 0..<buckets.len:
+		let row=buckets.at(p)
+		if row.position==0 or row.key==key: return row.position
+		p+=1
+		if p==buckets.len: p=0
+	return 0

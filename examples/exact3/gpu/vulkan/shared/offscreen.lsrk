@@ -1,0 +1,29 @@
+// Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target.
+pub record GvOffscreenTarget:
+	view: u32
+	width: u32
+	height: u32
+	attached: u32
+
+pub fn gv_offscreen_find(rows: Arena[GvOffscreenTarget], view: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.view==view: return i
+	return rows.len
+
+pub fn gv_offscreen_store(edit rows: Arena[GvOffscreenTarget], item: GvOffscreenTarget) -> bool:
+	facets fuel
+	requires item.attached<2
+	let i=gv_offscreen_find(rows:, view: item.view)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_offscreen_resize(edit row: GvOffscreenTarget, width, height, limit: u32, native: bool) -> u32:
+	if width==0 or height==0 or width>limit or height>limit: return 1
+	if native: return 2
+	row.width=width
+	row.height=height
+	row.attached=1
+	return 0

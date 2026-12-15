@@ -1,22 +1,28 @@
-// The caller holds the leaf. A missing first row gives an empty span.
-// A gap after the first row refuses the read with GS_NONE.
+// The entry module imports the public table loan from shared/loan.lsrk.
+// No lookup of the persistent leaf is allowed for an out-of-range start.
+@export_abi
+pub fn gs_paged_contains(start, len: u32) -> bool:
+	return gs_loan_contains(start:, len:)
+
+@export_abi
+pub fn gs_paged_loan(mask: Slice[u64], start, len, rows: u32) -> GsRowLoan:
+	if rows!=64 and rows!=512:
+		return GsRowLoan(start:, first: 0, count: GS_NONE, width: rows, ready: 0)
+	var loan=gs_loan_open(start:, len:, rows:)
+	if loan.count!=0:
+		let present=gs_loan_find(edit loan:, mask:)
+	return loan
+
 @export_abi
 pub fn gs_paged_cursor(mask: Slice[u64], start, len, rows: u32) -> GsSpan:
-	if start>=len: return GsSpan(first: 0, count: 0)
-	if (rows!=64 and rows!=512) or mask.len!=rows/64:
-		return GsSpan(first: 0, count: GS_NONE)
-	let row=start%rows
-	let low=row&63
-	if ((mask[row/64]>>low)&1)==0: return GsSpan(first: row, count: 0)
-	var count=rows-row
-	if count>len-start: count=len-start
-	let end=row+count
-	let limit=(end+63)/64
-	let first=row/64
-	for w in first..<limit:
-		var wanted: u64=18446744073709551615
-		if w==row/64: wanted=wanted<<low
-		if w+1==limit and (end&63)!=0:
-			wanted=wanted&((as_u64(1)<<(end&63))-1)
-		if (mask[w]&wanted)!=wanted: return GsSpan(first: row, count: GS_NONE)
-	return GsSpan(first: row, count:)
+	let loan=gs_paged_loan(mask:, start:, len:, rows:)
+	return GsSpan(first: loan.first, count: loan.count)
+
+@export_abi
+pub fn gs_paged_write(loan: GsRowLoan) -> u32:
+	return gs_loan_write(loan:)
+
+@export_abi
+pub fn gs_paged_publish(edit loan: GsRowLoan, edit marks: Slice[u64]) -> bool:
+	if loan.ready!=0: return false
+	return gs_loan_publish(edit loan:, edit marks:, track: marks.len!=0)

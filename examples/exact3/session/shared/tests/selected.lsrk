@@ -1,0 +1,16 @@
+pub fn test_ses_selected() -> bool:
+	var a: Arena[SesSite]=arena_new(0)
+	if ses_site_latest(edit sites: a,place: 1)!=0: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 2,revision: 2,component: 0,node_use: 0,component_use: 0,held_identity: 0,held_call: 0,instance_call: 0)!= -1: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 0,component: 0,node_use: 0,component_use: 0,held_identity: 0,held_call: 0,instance_call: 0)!= -2: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 2,component: 2,node_use: 4,component_use: 5,held_identity: 0,held_call: 0,instance_call: 7)!= -3: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 2,component: 0,node_use: 4,component_use: 4,held_identity: 0,held_call: 0,instance_call: 7)!= -3: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 2,component: 2,node_use: 4,component_use: 4,held_identity: 0,held_call: 0,instance_call: 0)!= -4: return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 2,component: 2,node_use: 4,component_use: 4,held_identity: 0,held_call: 9,instance_call: 7)!=1: return false
+	if a[0].caller!=7 or a[0].held!=0 or a[0].component!=2: return false
+	if ses_site_revalidate(edit sites: a,ticket: 2,revision: 2,held: 6): return false
+	if ses_site_revalidate(edit sites: a,ticket: 1,revision: 3,held: 6): return false
+	if not ses_site_revalidate(edit sites: a,ticket: 1,revision: 2,held: 6): return false
+	if ses_site_capture(edit sites: a,selected: 1,declared: 1,revision: 3,component: 2,node_use: 4,component_use: 4,held_identity: 8,held_call: 9,instance_call: 7)!=2: return false
+	if ses_site_capture(edit sites: a,selected: 2,declared: 2,revision: 3,component: 0,node_use: 0,component_use: 0,held_identity: 0,held_call: 9,instance_call: 7)!=3: return false
+	return a[0].held==6 and a[1].caller==9 and a[2].caller==0 and ses_site_latest(edit sites: a,place: 1)==2 and ses_site_latest(edit sites: a,place: 3)==0

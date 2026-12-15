@@ -105,3 +105,36 @@ and resolution. Distribution uses base_round from base/libm, already
 in the production list. Do not include another copy. Native imports
 of shared.lsrk still work. Include the math source with distribution
 to retain certify no_alloc. A direct function import failed that proof.
+
+## Shared targets on compiler 335a4d45
+
+All group lanes were done when the inventory was made. Five rows
+previously marked complete were reopened after tracing the retained
+Rust state. Counts for the two layout files overlap. The complete
+solver comes from the frame integration. Earlier isolated groups
+continue to expose the compatibility view required by upstream Rust
+callers. Read [the contracts](EXPORTS.md) before using a live span.
+
+### core
+
+For `layout/flex/src/distribution.rs` (404 lines), import `FxTarget`
+from the frozen schema and `FxTargetTable` from `shared/targets.lsrk`.
+Lend a live line to `fx_run` with one credit. This moves the choice
+of a row or pass boundary and all row edits out of Rust. Keep the
+old `Target` view only for private test constructors in this link.
+
+### fast
+
+For `layout/flex/src/fast_path.rs` (353 lines), use `fx_targets_at`
+and `fx_targets_finish` from `shared/targets.lsrk` on the same line
+as distribution. Pass the reverse index from `fx_stack_index` and
+the size from `fx_stack_step`. The finish result ends the line.
+
+### layout
+
+For `layout/flex/src/layout.rs` (1,451 lines) and
+`layout/flex/src/layout/cold.rs` (613), import `shared/targets.lsrk`.
+Replace the vector of CSS copies with `fx_targets_new`, reserve via
+`fx_targets_need`, append line output via `fx_targets_append` and
+install late minima via `fx_targets_min`. Borrow `fx_targets_at` for
+styles and layout questions. Both files also depend on pending entries.

@@ -1,0 +1,47 @@
+pub record TeRunRange:
+	start: u32
+	end: u32
+	run: u32
+
+pub record TeBoxRange:
+	start: u32
+	end: u32
+	parent: u32
+	payload: u32
+	closed: u32
+
+pub fn te_run_add(edit rows: Arena[TeRunRange], start, end, run: u32) -> bool:
+	if start>=end: return false
+	if rows.len>0 and rows.at(rows.len-1).end>start: return false
+	return rows.push(TeRunRange(start:, end:, run:))
+
+pub fn te_run_containing(rows: Arena[TeRunRange], byte: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if as_u64(rows.at(m).end)<=byte: lo=m+1
+		else: hi=m
+	if lo<rows.len and as_u64(rows.at(lo).start)<=byte: return lo
+	return rows.len
+
+// top is the current open stack head, or u32::MAX at the root.
+pub fn te_box_enter(edit rows: Arena[TeBoxRange], top, start, payload: u32) -> bool:
+	if top!=0xffffffff:
+		if top>=rows.len: return false
+		let parent=rows.at(top)
+		if parent.closed!=0 or parent.start>start: return false
+	return rows.push(TeBoxRange(start:, end: start, parent: top, payload:, closed: 0))
+
+pub fn te_box_exit(edit rows: Arena[TeBoxRange], top, end: u32) -> bool:
+	if top>=rows.len: return false
+	var box=rows.at(top)
+	if box.closed!=0 or box.start>end: return false
+	if rows.len-1>top:
+		let last=rows.at(rows.len-1)
+		if last.closed==0 or last.end>end: return false
+	box.end=end
+	box.closed=1
+	rows[top]=box
+	return true

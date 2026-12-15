@@ -811,5 +811,240 @@
         "fixture-2"
       ]
     ]
+  },
+  "pure": {
+    "answer": "Ok(\"Some(\\\"A\\\") Chosen { device: HumanSimulator { udid: \\\"A\\\", name: \\\"iPhone 11\\\", runtime: \\\"SimRuntime.iOS-18-4\\\", state: \\\"Booted\\\", device_type: \\\"D\\\" }, matched_by_substring: true } processID == 321 OR eventMessage BEGINSWITH \\\"Exact refused\\\" Some((18, 4, 0)) Some(321) iOS 18.4 true true Some(321)\")",
+    "calls": [
+      [
+        "simctl",
+        "spawn",
+        "A",
+        "log",
+        "stream",
+        "--style",
+        "compact",
+        "--predicate",
+        "processID == 321 OR eventMessage BEGINSWITH \"Exact refused\""
+      ],
+      [
+        "simctl",
+        "install",
+        "A",
+        "A.app"
+      ],
+      [
+        "simctl",
+        "launch",
+        "--terminate-running-process",
+        "A",
+        "org.test",
+        "--interactive",
+        "--url",
+        "exact3:///"
+      ]
+    ]
+  },
+  "cli": {
+    "answer": "[]\nOk(\"\")",
+    "calls": []
+  },
+  "created": {
+    "answer": "Ok(\"fixture-1\")",
+    "calls": [
+      [
+        "simctl",
+        "list",
+        "devicetypes",
+        "runtimes",
+        "-j"
+      ],
+      [
+        "simctl",
+        "create",
+        "exact3-applier-PID",
+        "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+      ],
+      [
+        "simctl",
+        "boot",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "bootstatus",
+        "fixture-1",
+        "-b"
+      ],
+      [
+        "simctl",
+        "shutdown",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "delete",
+        "fixture-1"
+      ]
+    ]
+  },
+  "start": {
+    "answer": "Ok(\"refusing to stop a PID this operation did not launch launch returned an invalid PID\")",
+    "calls": [
+      [
+        "simctl",
+        "list",
+        "devicetypes",
+        "runtimes",
+        "-j"
+      ],
+      [
+        "simctl",
+        "create",
+        "exact3-fixture",
+        "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+      ],
+      [
+        "simctl",
+        "boot",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "bootstatus",
+        "fixture-1",
+        "-b"
+      ],
+      [
+        "simctl",
+        "get_app_container",
+        "fixture-1",
+        "org.test",
+        "data"
+      ],
+      [
+        "simctl",
+        "get_app_container",
+        "fixture-1",
+        "org.test",
+        "data"
+      ],
+      [
+        "simctl",
+        "launch",
+        "fixture-1",
+        "org.test",
+        "--tree",
+        "first",
+        "test"
+      ],
+      [
+        "simctl",
+        "shutdown",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "delete",
+        "fixture-1"
+      ]
+    ]
+  },
+  "paths": {
+    "answer": "Ok(\"fixture-1\")",
+    "calls": [
+      [
+        "simctl",
+        "list",
+        "devicetypes",
+        "runtimes",
+        "-j"
+      ],
+      [
+        "simctl",
+        "create",
+        "exact3-fixture",
+        "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+      ],
+      [
+        "simctl",
+        "boot",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "bootstatus",
+        "fixture-1",
+        "-b"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "a//b/./c.app"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "a/b/c.app"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "./a/b/c.app"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "a/b/c.app/"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "/a/b/c.app"
+      ],
+      [
+        "simctl",
+        "install",
+        "fixture-1",
+        "/a//b/c.app/"
+      ],
+      [
+        "simctl",
+        "shutdown",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "boot",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "bootstatus",
+        "fixture-1",
+        "-b"
+      ],
+      [
+        "simctl",
+        "shutdown",
+        "fixture-1"
+      ],
+      [
+        "simctl",
+        "delete",
+        "fixture-1"
+      ]
+    ]
+  },
+  "cli-rows": {
+    "answer": "[{\"a\":[1,2.75,null,-0.0,{\"u\":\"\u263a\"}],\"z\":true}]\nOk(\"\")",
+    "calls": []
   }
 }

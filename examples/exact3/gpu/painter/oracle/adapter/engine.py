@@ -90,15 +90,15 @@ def install(src,replace):
     replace(file,'pub(crate) fn glyph_upload_staging_bytes(', '''u32::try_from(gp_engine::gp_staging(bitmap.width,bitmap.height,
         bitmap.format==GlyphFormat::Rgba8).unwrap()).unwrap()''')
     color_body='''let mut dst=[0;4];
-        assert!(gp_engine::gp_ink(u32::from_be_bytes([c.r,c.g,c.b,c.a]),1.,false,&mut dst).unwrap());
+        assert!(gp_engine::gp_ink(u32::from_be_bytes([c.r,c.g,c.b,c.a]),1f32.to_bits(),false,&mut dst).unwrap());
         dst.map(f32::from_bits)'''
     replace(src/'gpu_blur.rs','pub(crate) fn premul_color(',color_body)
     replace(src/'glyph.rs','pub(crate) fn run_premul_color(','''let c=default_color;
         let mut dst=[0;4];
         let rgba=if color_rgba==0 {u32::from_be_bytes([c.r,c.g,c.b,c.a])}else{color_rgba};
-        assert!(gp_engine::gp_ink(rgba,1.,false,&mut dst).unwrap());
+        assert!(gp_engine::gp_ink(rgba,1f32.to_bits(),false,&mut dst).unwrap());
         dst.map(f32::from_bits)''')
-    replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1.,false',',alpha,false')+'})')
+    replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1f32.to_bits(),false',',alpha.to_bits(),false')+'})')
     file=src/'destination.rs'
     replace(file,'pub(crate) fn entry(', '''let e=gp_copy::gp_entry(self as u32).unwrap();
         (e!=u32::MAX).then_some(e as usize)''')
@@ -142,7 +142,7 @@ def install(src,replace):
            '                _ if route&8!=0 => push(shape,ink,op as u32),')
     splice(file,'                    match blur_samples(path, *sigma, width, height)', '                    let blurred =', '''                    let n=blur_samples(path,*sigma,width,height).unwrap_or(u64::MAX);
                     if gp_engine::gp_admit(4,0,OVERLAY,false,false,sigma.to_bits(),n,&mut blur_left).unwrap()!=0{
-                        refused=Some(format!("a list's shadow blurs exceed the painter's {BLUR_SAMPLES} samples; draw smaller blurs"));
+                        refused=Some(crate::destination::refusal(3,0));
                         break;
                     }''')
     file.write_text(file.read_text().replace('if !sigma.is_finite() || *sigma < 0.0 {',
@@ -157,7 +157,7 @@ def install(src,replace):
     replace(file,'pub fn destroy(', 'self.releases(pipelines,scratch as u32|((glyph as u32)<<1)|((blur as u32)<<2))')
     file=src/'encode.rs'
     with file.open('a') as f:
-        f.write((here/'steps.rs').read_text()+(here/'passes.rs').read_text())
+        f.write((here/'passes.rs').read_text())
     file=src/'glyph.rs'
     with file.open('a') as f:
         f.write((here/'positions.rs').read_text())

@@ -120,3 +120,48 @@ lib	if size<end: return 0	if size<end: return 1
 runtime	if at>=available	if at>available
 turn_host	count<2 or not op	count<1 or not op
 web_events	cursor[0]>=end-base	cursor[0]>end-base
+reader	at<4: return IbxRead	at<=4: return IbxRead
+reader	s.len==0: return IbxRead	s.len==1: return IbxRead
+reader	s.len<8: return IbxRead	s.len<=8: return IbxRead
+reader	s[0]!=6: return IbxRead	s[0]!=5: return IbxRead
+reader	depth>64	depth>=64
+reader	op==1 or count.fault	op==3 or count.fault
+reader	!=count.value	==count.value
+reader	if dst.len<size: return 0	if dst.len<=size: return 0
+reader	b"trailing "	b"trailing!"
+reader	used: 8,fault: 3	used: 0,fault: 3
+telemetry	event==1	event==2
+telemetry	after.resets+1	after.resets+0
+telemetry	after.fallbacks+1	after.fallbacks+0
+telemetry	after.reused=0	after.reused=1
+telemetry	after.pumps=0	after.pumps=a
+telemetry	after.pumps=a	after.pumps=b
+telemetry	after.charged=b	after.charged=a
+bindings	k==0.0	k==2.0
+bindings	k==1.0	k==0.0
+bindings	group==2	group==3
+bindings	group==3	group==4
+bindings	size>=1000000	size>1000000
+bindings	not searched	searched
+bindings	if found	if not found
+bindings	dst.len<s.len	dst.len<=s.len
+bindings	s.len*256+255	s.len*256+254
+bindings	tag: 4,probe	tag: 5,probe
+bindings	PluralRules	PluralRuleX
+methods	token.len<3	token.len<=3
+methods	token.len>7	token.len>=7
+methods	return gr_method(token)	return 1
+bindings	getRandomValues	getRandomValueX
+bindings	randomUUID	randomUUId
+payloads	total>as_u64(dst.len)	total>=as_u64(dst.len)
+payloads	b"#"	b":"
+payloads	key[j]==35	key[j]==34
+payloads	return j+1	return j
+payloads	stop>available	stop>=available
+payloads	begin+as_u64(count)	begin+as_u64(first)
+payloads	pool[j+old.size]	pool[j]
+payloads	text.len>pool.len-append	text.len>=pool.len-append
+payloads	ok: live==1	ok: live==0
+payloads	if kind==8:	if kind==9:
+payloads	: param shape:	: param shapo:
+payloads	: return shape:	: return shapX:

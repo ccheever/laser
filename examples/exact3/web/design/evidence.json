@@ -5,15 +5,48 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser verify design.lsrk --lean",
-    "approved": 249,
-    "residual": 159,
+    "approved": 414,
+    "residual": 306,
     "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a",
-    "owner": "laser build log.lsrk --owner WebDesignLog --release --lean --emit-abi logabi --static-lib libdesign_storage.a"
+    "owner": "laser build log.lsrk --owner WebDesignLog --release --lean --emit-abi logabi --static-lib libdesign_storage.a",
+    "import_owner": "laser build imports.lsrk --owner WebDesignImports --release --lean --emit-abi mapabi --static-lib libdesign_imports.a",
+    "style_owner": "laser build styles.lsrk --owner WebDesignStyles --release --lean --emit-abi styleabi --static-lib libdesign_styles.a"
+  },
+  "imports": {
+    "command": "./probe sweep",
+    "edits": 1000000,
+    "lookups": 2000000,
+    "refused_bypasses": [
+      "put",
+      "find",
+      "row",
+      "count"
+    ]
+  },
+  "styles": {
+    "command": "./probe sweep",
+    "comparisons": 1000000,
+    "pair_edits": 1000000,
+    "refused_bypasses": [
+      "add",
+      "dump",
+      "assess",
+      "document",
+      "fork",
+      "size"
+    ]
+  },
+  "errors": {
+    "compared": 155,
+    "templates": 31,
+    "refused_bypasses": [
+      "web_design_error"
+    ]
   },
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 210,
+    "passed": 252,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -23,12 +56,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 12706.188
+    "elapsed_ms": 14466.931
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "passed": 210,
-    "bytes": 266868
+    "passed": 252,
+    "bytes": 322071
   },
   "vectors": {
     "shape": 159,
@@ -46,49 +79,76 @@
   "mutations": {
     "command": "kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
     "files": {
+      "errors.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "output": "oracle/mutations/errors.tsv"
+      },
+      "imports.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "output": "oracle/mutations/imports.tsv"
+      },
       "lookup.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/lookup.tsv"
       },
       "policy.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/policy.tsv"
       },
       "range.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/range.tsv"
       },
       "retained.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/retained.tsv"
       },
       "scripts.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/scripts.tsv"
       },
       "session.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/session.tsv"
       },
       "sources.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/sources.tsv"
       },
       "storage.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/storage.tsv"
+      },
+      "styles.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "output": "oracle/mutations/styles.tsv"
       },
       "verdict.lsrk": {
         "tried": 10,
         "refused": 10,
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/verdict.tsv"
       }
     }
@@ -407,8 +467,8 @@
       "residual": 1426
     },
     "web_forma": {
-      "approved": 3456,
-      "residual": 2713
+      "approved": 3513,
+      "residual": 2722
     }
   },
   "group_build": {
@@ -422,24 +482,25 @@
     "exports": {
       "embed": 10,
       "edits": 46,
-      "publication": 1,
-      "design": 25
+      "publication": 39,
+      "design": 26
     },
     "embed": {
       "calls": 189,
-      "bytes": 358012
+      "bytes": 758838
     },
     "native64": {
-      "approved": 2863,
-      "residual": 1757
+      "approved": 6579,
+      "residual": 3804
     },
     "wasm32": {
-      "approved": 2863,
-      "residual": 1757
+      "approved": 6579,
+      "residual": 3804
     },
     "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "0dbea21add918bbdca690c94eca89b8cce7795def025dc9187bbd8c8c9117d9f"
+      "webjoined.lsrk": "68bce5f29c068427f3c1b1953278df7d6ec9d89451bcdb0b116745f97b463e03"
     }
   }
 }

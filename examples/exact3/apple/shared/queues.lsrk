@@ -1,0 +1,73 @@
+from "types.lsrk" import AppleGesture
+
+// A strong motion loan is held separately for each queued occurrence.
+// The latest batch includes every event, including presentation events.
+pub record AppleGestureLoan:
+	tag: u32
+	node: u64
+	payload: u64
+
+fn apple_queue_keep(row: AppleGestureLoan, detach: bool, node: u64) -> bool:
+	return not detach or row.node!=node
+
+fn apple_queue_publish(edit rows: Arena[AppleGestureLoan], before: u32, replace: bool, detach: bool, node: u64) -> unit:
+	facets fuel
+	var next: u32=0
+	for i in 0..<rows.len:
+		let value=rows.at(i)
+		if i>=before or (not replace and apple_queue_keep(row: value, detach:, node:)):
+			rows[next]=value
+			next+=1
+	for j in next..<rows.len: rows.pop()
+
+// Reserve all three tails before editing any live prefix. Detach applies
+// to old pending rows only. New cancellation events may use the same node.
+pub fn apple_shared_gesture_record(edit g: AppleGesture, edit events: Arena[AppleGestureLoan], edit cues: Arena[AppleGestureLoan], edit commits: Arena[AppleGestureLoan], batch: Arena[AppleGestureLoan], detach: bool, node: u64) -> bool:
+	facets fuel
+	if g.events!=events.len or g.haptics!=cues.len or g.commits!=commits.len: return false
+	var ok=true
+	for i in 0..<batch.len:
+		let value=batch.at(i)
+		if not events.push(value): ok=false
+		if value.tag==5 and not cues.push(value): ok=false
+		if value.tag==6 and not commits.push(value): ok=false
+	if not ok:
+		for i in g.events..<events.len: events.pop()
+		for j in g.haptics..<cues.len: cues.pop()
+		for k in g.commits..<commits.len: commits.pop()
+		return false
+	apple_queue_publish(edit rows: events, before: g.events, replace: true, detach:, node:)
+	apple_queue_publish(edit rows: cues, before: g.haptics, replace: false, detach:, node:)
+	apple_queue_publish(edit rows: commits, before: g.commits, replace: false, detach:, node:)
+	g.events=events.len
+	g.haptics=cues.len
+	g.commits=commits.len
+	return true
+
+pub fn apple_shared_gesture_at(rows: Arena[AppleGestureLoan], index: u32) -> AppleGestureLoan:
+	requires index<rows.len
+	return rows.at(index)
+
+// Transfer a bounded prefix. On allocation failure the caller still owns
+// its original output prefix and the queue is unchanged.
+pub fn apple_shared_gesture_take(edit g: AppleGesture, edit rows: Arena[AppleGestureLoan], tag, cap: u32, edit output: Arena[AppleGestureLoan]) -> bool:
+	facets fuel
+	if tag!=5 and tag!=6: return false
+	if tag==5 and rows.len!=g.haptics: return false
+	if tag==6 and rows.len!=g.commits: return false
+	let start=output.len
+	var n: u32=0
+	for i in 0..<rows.len:
+		if i>=cap: break
+		let row=rows.at(i)
+		if row.tag!=tag or not output.push(row):
+			for j in start..<output.len: output.pop()
+			return false
+		n+=1
+	for i in n..<rows.len:
+		let value=rows.at(i)
+		rows[i-n]=value
+	for i in 0..<n: rows.pop()
+	if tag==5: g.haptics=rows.len
+	else: g.commits=rows.len
+	return true

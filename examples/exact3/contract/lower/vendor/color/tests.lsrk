@@ -19,3 +19,159 @@ fn test_color_storage() -> bool:
 	if color_interpolation_css(how:,edit output: small.as_mut_slice())!=0: return false
 	if color_interpolation(first: b"in",space: b"srgb",method: b"\xff",last: b"")==0: return color_own(COLOR_HLG)==COLOR_INVALID
 	return false
+
+// Test both sides of each ABI precondition, including combinations
+// that Rust enums cannot hold. The guard functions use the declarations
+// of the K entry points under test (oracle/guards.py).
+@export_abi
+fn test_color_contracts() -> bool:
+	let good=ColorWide(x: 0.5,y: 0.25,z: 0.0,alpha: 1.0,space: 17,missing: 15)
+	let how=ColorInterpolation(space: 17,hue: 3)
+	if not color_hue_guard(3) or color_hue_guard(4): return false
+	for i in 0..<20:
+		let valid=i<18
+		if color_to_linear_srgb_guard(i)!=valid: return false
+		if color_from_linear_srgb_guard(i)!=valid: return false
+		if color_new_guard(i)!=valid: return false
+		var choice=how
+		choice.space=i
+		if color_mix_guard(a: good,b: good,how: choice)!=(i<13 or i==16 or i==17): return false
+		choice.space=17
+		choice.hue=i
+		if color_mix_guard(a: good,b: good,how: choice)!=(i<4): return false
+	for j in 0..<4:
+		var w=good
+		if j==1 or j==3: w.space=18
+		if j==2 or j==3: w.missing=16
+		let ok=j==0
+		if color_linear_srgb_guard(w)!=ok or color_in_srgb_guard(w)!=ok: return false
+		if color_srgb8_guard(w)!=ok or color_display_p3_8_guard(w)!=ok: return false
+		if color_mix_guard(a: w,b: good,how:)!=ok or color_mix_guard(a: good,b: w,how:)!=ok: return false
+	return color_mix_tag(15)==19 and color_mix_index(18)==19 and color_own(18)==19
+
+@export_abi
+fn test_color_diagnostic_edges() -> bool:
+	var short: FixedArray[u8,17]=fixed_new()
+	var buf: FixedArray[u8,18]=fixed_new()
+	let input=b"rgb (0 0 0)"
+	if color_refusal(input:,edit scratch: short.as_mut_slice())!=COLOR_FULL: return false
+	if color_refusal(input:,edit scratch: buf.as_mut_slice())!=1: return false
+	if color_malformed(s: b"",lo: 0,hi: 0)!=0: return false
+	if color_repair_slash(body: b"1/ 2 3 4",color: false,edit output: buf.as_mut_slice())!=0: return false
+	if color_repair_commas(body: b"1,2,3",space: 0,commas: 2,edit output: buf.as_mut_slice())!=0: return false
+	if color_repair_commas(body: b"1%,1%,1%",space: 16,commas: 2,edit output: buf.as_mut_slice())!=0: return false
+	if color_repair_commas(body: b"1.%,2,3",space: 0,commas: 2,edit output: buf.as_mut_slice())!=0: return false
+	if color_copy_range(s: b"x",lo: 1,hi: 0,edit output: buf.as_mut_slice(),at: 0)!=COLOR_FULL: return false
+	if color_copy_range(s: b"x",lo: 0,hi: 2,edit output: buf.as_mut_slice(),at: 0)!=COLOR_FULL: return false
+	if color_amount(s: b"?",span: 1)!=f64_from_bits(0x7ff0000000000000): return false
+	return color_stop(s: b"2/3",lo: 0,hi: 3,profile: false)==1
+
+@export_abi
+fn test_color_method_failure() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	if color_interpolation(first: b"in",space: b"hsl",method: b"\xff",last: b"")!=0: return false
+	if color_interpolation(first: b"in",space: b"srgb",method: b"",last: b"\xff")!=0: return false
+	if color_interpolation_css(how: ColorInterpolation(space: 18,hue: 0),edit output: buf.as_mut_slice())!=0: return false
+	if color_interpolation_css(how: ColorInterpolation(space: 0,hue: 4),edit output: buf.as_mut_slice())!=0: return false
+	if color_write_method(name: b"srgb",hue: 4,edit output: buf.as_mut_slice())!=0: return false
+	if color_kind(space: 17,index: 1)!=256 or color_kind(space: 17,index: 2)!=512: return false
+	if color_kind(space: 0,index: 0)!=1 or color_kind(space: 1,index: 1)!=2: return false
+	return color_kind(space: 2,index: 2)==4
+
+@export_abi
+fn test_color_exact_storage() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	if color_name(index: 18,edit output: dst.as_mut_slice())!=0: return false
+	if color_name(index: 17,edit output: dst.as_mut_slice())!=3: return false
+	if color_put(s: b"1234567",edit output: dst.as_mut_slice(),at: 0)!=7: return false
+	if color_put(s: b"12345678",edit output: dst.as_mut_slice(),at: 0)!=COLOR_FULL: return false
+	let p=color_parse_profiled(input: b"color(--Brand 1)",edit name: dst.as_mut_slice())
+	if p.count!=1 or p.length!=7: return false
+	var invalid=ColorWide(x: 0.0,y: 0.0,z: 0.0,alpha: 1.0,space: 18,missing: 0)
+	var full: FixedArray[u8,160]=fixed_new()
+	return color_css(v: invalid,edit output: full.as_mut_slice())==0
+
+// Private numeric storage and validation. Only the prefix up to the
+// published limb count is live. Tail words can contain earlier values.
+@export_abi
+fn test_color_numeric_storage() -> bool:
+	var a: FixedArray[u32,120]=fixed_new()
+	var b: FixedArray[u32,120]=fixed_new()
+	a[1]=2
+	b[0]=1
+	b[1]=4
+	let size=num_subtract(edit a:,n: 2,b:,m: 1)
+	if size!=2 or a[0]!=4294967295 or a[1]!=1: return false
+	let sum=num_add(edit a:,n: 2,b:,m: 1)
+	if sum!=2 or a[0]!=0 or a[1]!=2: return false
+	if num_medium(d: 9007199254740995,scale: 0,single: false)!=0x4340000000000002: return false
+	if num_medium(d: 9007199254741474,scale: -4,single: false)!=0: return false
+	if num_parse_f64(b"+").status==0 or num_parse_f64(b"3z2").status==0: return false
+	if num_parse_f64(b"word").status==0 or num_parse_f64(b"xyz").status==0: return false
+	if num_parse_f64(b"inf").bits!=0x7ff0000000000000: return false
+	if num_parse_f64(b"1e99999999").bits!=0x7ff0000000000000: return false
+	if num_inverse(1)!=0xcccccccccccccccc or num_inverse(4)!=0xd1b71758e219652b: return false
+	if num_inverse(9)!=0x89705f4136b4a597 or num_inverse(25)!=0xf79687aed3eec551: return false
+	return num_inverse(27)==0x9e74d1b791e07e48
+
+@export_abi
+fn test_color_unicode_limits() -> bool:
+	if num_utf8(b"\x80") or num_utf8(b"\xc1\xbf") or num_utf8(b"\xf5\x80\x80\x80"): return false
+	if not num_utf8(b"\x7f\xc2\x80\xdf\xbf\xe0\xa0\x80\xed\x9f\xbf"): return false
+	if not num_utf8(b"\xee\x80\x80\xef\xbf\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf"): return false
+	if num_utf8(b"\xe0\x9f\xbf") or num_utf8(b"\xed\xa0\x80"): return false
+	if num_utf8(b"\xf0\x8f\xbf\xbf") or num_utf8(b"\xf4\x90\x80\x80"): return false
+	if num_utf8(b"\xc2\x7f") or num_utf8(b"\xc2\xc0") or num_utf8(b"\xc2"): return false
+	if num_utf8(b"\xe0\xa0") or num_utf8(b"\xf0\x90\x80"): return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	dst[0]=194
+	dst[1]=128
+	if num_prefix(edit dst: dst.as_mut_slice(),at: 3): return false
+	if num_prefix(edit dst: dst.as_mut_slice(),at: 1): return false
+	if num_push_js(edit dst: dst.as_mut_slice(),at: 1,bits: 0).status!=2: return false
+	return num_prefix(edit dst: dst.as_mut_slice(),at: 2)
+
+@export_abi
+fn test_color_private_reductions() -> bool:
+	// A high-word cutoff inside the interval that straddles 3*pi/4.
+	let direct=color_reduce(a: f64_from_bits(0x4002d97cffffffff),ix: 0x4002d97c)
+	return direct.quadrant==1
+
+@export_abi
+fn test_color_moderate_reduction() -> bool:
+	// Moderate cancellation retains the second split's remainder.
+	let medium=color_reduce(a: f64_from_bits(0x3ff921fb94442d18),ix: 0x3ff921fb)
+	return f64_to_bits(medium.tail)==0xbb298a2e03707300
+
+@export_abi
+fn test_color_cube_midpoint() -> bool:
+	// 1.5 cubed is 3.375. Both low limbs must be included at equality.
+	if not color_fits_cube(q: 0x18000000000000,m: 0x1b000000000000,shift: 105): return false
+	if color_fits_cube(q: 0x18000000000001,m: 0x1b000000000000,shift: 105): return false
+	return true
+
+@export_abi
+fn test_color_digit_limits() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if num_reject(cap: 3,at: 1).end!=1: return false
+	if num_finish(cap: 3,at: 3,pos: 3).status!=0: return false
+	if num_byte(edit dst: dst.as_mut_slice(),pos: 3,c: 65)!=4: return false
+	if num_bytes(edit dst: dst.as_mut_slice(),pos: 1,s: b"abc")!=4 or dst[1]!=0: return false
+	if num_bytes(edit dst: dst.as_mut_slice(),pos: 1,s: b"ab")!=3 or dst[2]!=98: return false
+	if num_parse_f64(b"iinfinity").status==0: return false
+	return num_parse_f64(b"1e999999999").bits==0x7ff0000000000000
+
+@export_abi
+fn test_color_remainders() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if color_larger(a: 2.0,b: 1.0)!=2.0: return false
+	let high=color_larger(a: 0.0,b: minus)
+	if (f64_to_bits(high)==0x8000000000000000)!=COLOR_RIGHT_TIE: return false
+	if f64_to_bits(color_smaller(a: minus,b: 0.0))==0x8000000000000000 and COLOR_RIGHT_TIE: return false
+	if f64_to_bits(color_clamp(v: minus,lo: -1.0,hi: 0.0))!=0x8000000000000000: return false
+	if color_rem(v: 360.0,period: 360.0)!=0.0: return false
+	if f64_to_bits(color_rem(v: -720.0,period: 360.0))!=0x8000000000000000: return false
+	if color_rem(v: 1095.0,period: 360.0)!=15.0: return false
+	let r=color_rem(v: inf,period: 360.0)
+	return r!=r

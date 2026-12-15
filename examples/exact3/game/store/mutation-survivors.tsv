@@ -18,7 +18,6 @@ save/staged.lsrk	8	>	>=	At equality reused already equals count. The additional 
 holds/stack.lsrk	120	>	>=	When the cursor already equals stack length the additional assignment leaves it unchanged.
 holds/refusal.lsrk	49	n==GS_NONE	false	Every remaining operation is gd_copy. Starting at GS_NONE leaves no writable byte and returns the same sentinel on each call.
 holds/refusal.lsrk	77	code==485	true	Invalid codes have returned. Any other accepted code overwrites the same one-byte tag and five-byte field at offset zero. On short buffers both attempts write at most the same tag.
-paged/cursor.lsrk	12	>	>=	At the exact page boundary count and len minus start already agree. Reassigning count has no effect.
 query/mask.lsrk	54	<	<=	Valid page shifts are below 32. A shift by 32 is outside the caller contract.
 query/dense.lsrk	29	<	<=	start always names a row in a nonempty run. One past the mask is outside the caller contract.
 query/dense.lsrk	30	-	+	The original upper bound is the remaining row count. Adding start only admits invalid longer counts on this domain of at most 512 rows.
@@ -31,3 +30,5 @@ marks/pages.lsrk	23	origin==0	false	Falling through on a hole sets selected to z
 paged/difference.lsrk	18	>	>=	At equality either side has exactly the same number of children. Returning a instead of b preserves the maximum.
 paged/difference.lsrk	20	>=	>	At base equal to length the subtraction gives zero. A positive row cap then returns zero, just like the early exit.
 paged/difference.lsrk	22	>	>=	At equality the number of remaining positions equals the leaf size. Both paths return the same visit count.
+shared/slot.lsrk	22	>	>=	When base equals end the required 64 byte header cannot fit. The extent check independently refuses the zero-size span. The slot ending exactly at size is exercised by the first write.
+shared/slot.lsrk	30	>	>=	At first equal to limit no bytes are left and required is at least 64. Both versions deny the claim. A claim that consumes all remaining bytes is tested.

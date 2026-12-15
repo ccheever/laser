@@ -1,0 +1,6 @@
+// Probe the missing Sites projection. CliSites is a proposed provider
+// name. The existing map says which lease holds the key.
+from "shared.lsrk" import CliSourceMap, CliSites
+
+pub fn cli_loc_extent_owner(map: CliSourceMap) -> u32:
+	return map.sites

@@ -1,0 +1,30 @@
+// Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame.
+pub record GvStagingChunk:
+	buffer: u64
+	capacity: u64
+	used: u64
+	prepared: u32
+	recycled: u32
+	idle: u32
+
+pub fn gv_staging_belt_find(rows: Arena[GvStagingChunk], buffer: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.buffer==buffer: return i
+	return rows.len
+
+pub fn gv_staging_belt_store(edit rows: Arena[GvStagingChunk], item: GvStagingChunk) -> bool:
+	facets fuel
+	requires item.idle<2
+	let i=gv_staging_belt_find(rows:, buffer: item.buffer)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_staging_belt_return(edit row: GvStagingChunk, accepted: bool) -> bool:
+	if row.idle!=0 or (not accepted and row.recycled==0): return false
+	row.used=0
+	row.prepared=0
+	row.idle=1
+	return true

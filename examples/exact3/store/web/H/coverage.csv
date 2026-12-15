@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/lib.rs,1297,src,partial,3,../A/header.lsrk leases.lsrk commit.lsrk open.lsrk,Lease registry and writer fencing and admission through publication and destruction plus commit decisions. Rust retains store storage and parts of initial recovery.
+store/web/src/observe.rs,95,src,complete,3,observe.lsrk clock.lsrk,"K owns the active part, exclusive elapsed totals and run counts. Host supplies timestamps, thread-local loans and scope drops."
+store/web/src/observe/write.rs,188,src,complete,3,observe.lsrk recording.lsrk ../J/jobpins.lsrk,"K chooses driver and job handles, attributes spans and publishes counters. Host retains borrowed labels, row callback, inputs and public result maps."
+store/web/src/reads.rs,298,src,complete,3,batch.lsrk scan.lsrk requests.lsrk,"K controls point lookup, batch allocation and request order, scan loads, range merge and visitor continuation. Host supplies storage, cursors and calls."
+store/web/tests/allocations.rs,325,test,replayed,3,../C/frame.lsrk ../D/points.lsrk batch.lsrk,All cases in the active and scheduled integrated runs.
+store/web/tests/checks/conformance.rs,1017,test,replayed,3,commit.lsrk open.lsrk scan.lsrk batch.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/crash_schedules.rs,266,test,replayed,3,open.lsrk ../C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/checks/law.rs,160,test,replayed,3,../C/log.lsrk ../C/replay.lsrk ../G/trigger.lsrk,All cases in the active and scheduled integrated runs.
+store/web/tests/checks/mod.rs,658,test,replayed,3,../G/policy.lsrk ../G/trigger.lsrk commit.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/checks/next.rs,546,test,replayed,3,leases.lsrk commit.lsrk ../C/manifest.lsrk,All 16 writer and lease tests including four expected panics.
+store/web/tests/checks/read_merge.rs,155,test,replayed,3,batch.lsrk scan.lsrk,All cases in the active and scheduled integrated runs.
+store/web/tests/checks/reads.rs,232,test,replayed,3,batch.lsrk scan.lsrk,All cases in the active and scheduled integrated runs.
+store/web/tests/measure/mod.rs,75,test,replayed,3,../B/rows.lsrk ../I/blocks.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.

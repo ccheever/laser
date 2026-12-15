@@ -1,0 +1,34 @@
+from "types.lsrk" import G3AnimationWork
+from "animation_work.lsrk" import G3MotionBook, g3_motion_new, g3_motion_clear, g3_motion_note, g3_motion_retained
+
+fn g3_empty_counts(c: G3AnimationWork) -> bool:
+	return c.composed==0 and c.nodes==0 and c.written==0 and c.bytes==0 and c.socket_composed==0 and c.socket_candidates==0 and c.socket_pending==0 and c.socket_visited==0 and c.socket_resolved==0 and c.socket_written==0
+
+@export_abi
+pub fn test_g3_motion_counts() -> bool:
+	var b=g3_motion_new()
+	if b.hosts!=0 or b.moving!=0 or not g3_empty_counts(b.counts): return false
+	for n in 0..<2:
+		if not g3_motion_note(edit book: b, event: 0, first: 33, second: 11): return false
+		if not g3_motion_note(edit book: b, event: 1, first: 4, second: 4294967295): return false
+		if not g3_motion_note(edit book: b, event: 2, first: 9, second: 0): return false
+		if not g3_motion_note(edit book: b, event: 3, first: 1, second: 0): return false
+		if not g3_motion_note(edit book: b, event: 4, first: 2, second: 3): return false
+		if not g3_motion_note(edit book: b, event: 5, first: 7, second: 0): return false
+	let c=b.counts
+	if c.composed!=66 or c.nodes!=22 or c.written!=8 or c.bytes!=8589934590: return false
+	if c.socket_candidates!=18 or c.socket_visited!=2 or c.socket_written!=14: return false
+	if c.socket_resolved!=4 or c.socket_composed!=6 or c.socket_pending!=0: return false
+	if not g3_motion_clear(edit book: b, fresh: false): return false
+	return g3_empty_counts(b.counts)
+
+@export_abi
+pub fn test_g3_motion_retention() -> bool:
+	var b=g3_motion_new()
+	if not g3_motion_retained(edit book: b, hosts: 80, moving: 50, pending: 45): return false
+	if not g3_motion_retained(edit book: b, hosts: 13, moving: 4, pending: 9): return false
+	if b.hosts!=13 or b.moving!=4 or b.counts.socket_pending!=9: return false
+	if not g3_motion_clear(edit book: b, fresh: false): return false
+	if b.hosts!=13 or b.moving!=4 or not g3_empty_counts(b.counts): return false
+	if not g3_motion_clear(edit book: b, fresh: true): return false
+	return b.hosts==0 and b.moving==0 and g3_empty_counts(b.counts)

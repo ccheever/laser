@@ -1,6 +1,19 @@
 ## For the lead
 
-The transaction cache must distinguish the entire 32-byte ConstantDerives hash and the unreachable_destructive set. Please add a companion record keyed by the existing activation input handle. The local table uses eight u32 words for the digest and an interned set handle. The output's fact_delta handle resolves to the additional page flags, CSS uses, selectors, list windows and plan facts captured by the cache.
+Use [order](order). Keep the frozen WebTxDoc and WebActivationCache
+declarations. Resolve web_events_hook_error from events, web_regions_chunk,
+web_regions_sri and web_regions_pairs from regions, web_keep_indices and
+web_keep_digest from history, and web_mutation_request and web_mutation_gate
+from mutation. The matching snapshots under vendor support standalone replay.
+The plan code and num sources in order are unmodified upstream copies.
+The three marker constants are WEB_TRANSACTION_BOOT, WEB_TRANSACTION_VALUE
+and WEB_TRANSACTION_NAV.
+
+The transaction cache now compares the entire digest and the actual keys
+of the unreachable-destructive set. No interning table is required. The
+frozen WebActivationInput still needs a companion for consumers of its
+abbreviated digest. Keep the same build lifetime and key the following
+row by input. The two handles address an ordered set and a 32-byte span.
 
 ```
 pub record WebActivationKeyExtra:
@@ -9,29 +22,42 @@ pub record WebActivationKeyExtra:
 	constant_derives_digest: u32
 ```
 
-Use one 32-byte span handle for constant_derives_digest. Use the same lifetime as WebActivationInput. Do not change the frozen fields.
+For a full K handoff the projection owner needs to lend the facts behind
+the output delta handle, including hooks, helpers, CSS uses, selectors,
+list windows and handler names. The plan owner needs to lend either the
+encoded frozen plan for kept resources or the header, tables, cells,
+spans and pools that plan_encode expects. The split path needs a settled
+route projection, template bindings and sibling paths. Static keeps need
+the plan_element result and projected control, list and pane facts.
 
-The staging script puts the events hook diagnostic in event_hooks.lsrk.
-The combined build should resolve web_events_hook_error from events and
-web_regions_chunk, web_regions_sri and web_regions_pairs from regions.
-All other transaction production files join in lexical order. The adapter
-uses plan opcodes and stdlib values at the pin. Please expose the active
-walker in batch order with zero-filled absent operands. The mutation
-closure hands back the next batch in discovery order.
+K owns the active bytecode walk. Supply immutable code, derive body pairs
+and resource input pairs with exclusive ends. The route query takes the
+same inputs and adds root and mutation continuation pairs. Keep action
+order. Do not precompute an instruction list or intern source names.
 
-The standalone build additionally resolves web_keep_indices and
-web_keep_digest from history. The adapter uses the mutation group's
-web_mutation_request and web_mutation_gate. Join those only once from
-mutation. The local copies under vendor are for isolated replay only.
-The three shared marker constants are WEB_TRANSACTION_BOOT,
-WEB_TRANSACTION_VALUE and WEB_TRANSACTION_NAV. The local cache key is
-19 u32 words. Please preserve absence versus an empty selected-arm map
-when interning it, and preserve projection's full output-delta identity.
+## Join at 3185ddd2c0
 
-For a full handoff, active needs to supply the closure of each requested
-body as ordered opcode and operand rows, including actions discovered
-from Send. The timer proof also needs raw instruction spans by body.
-The candidate writer needs the encoded frozen plan when
-web_transaction_keep_requested returns one. The split owner needs the
-settled route projection, template bindings and final sibling paths before
-calling web_region_tx_emit. The adapter currently constructs those inputs.
+The 38 selected groups pull in history. All 580 source paths assemble
+without a duplicate declaration. Native verification stops on the
+images import. laser check gives 31 diagnostics including LSR0102 for
+cl_text and LSR0203 for web_assets_url_for. The latter is already in
+the joined unit from images/paths.lsrk. nodes/bytes.lsrk imports the
+same symbol from images.lsrk. An unrelated vendored images.lsrk exports
+cl_images_hint and cl_images_check_tag instead. Its SHA-256 digest is
+e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc.
+
+For the lead, resolve that peer import against images/paths.lsrk
+before vendor basename lookup. In scratch, deleting only the import
+line from webjoined.lsrk made laser check pass with zero diagnostics.
+No sources, declarations or groups were dropped. This checks the
+diagnosis only. The unmodified join failed before Wasm verification.
+
+## Earlier join observation
+
+At 6ec82e55c, the lead's held list excludes styles, windows and modules.
+The peer resolver adds styles back for css/attributes.lsrk's escape.lsrk
+import. Nine motion declarations then conflict with edits. The first
+reported declaration is motion_easing_validate. A separate diagnostic
+omitting CSS as well assembled 486 source paths in 38 groups and passed
+laser check. The 39-group join remains blocked. No hold or shared file
+was changed here.

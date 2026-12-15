@@ -1,0 +1,61 @@
+// 0 blank, 1 rendered, 2 suspended. Caller keeps a byte offset across polls.
+fn la_tree_scan_part(text: Slice[u8], rule: u32, edit offset: u32) -> u32:
+	facets fuel
+	if text.len==0:
+		offset=0
+		return 0
+	if rule>LA_WHITE_SPACE_NOWRAP and rule!=LA_WHITE_SPACE_PRE_LINE:
+		offset=0
+		return 1
+	var i=offset
+	let size=text.len
+	var stop=size
+	if size-i>16384: stop=i+16384
+	while i<stop:
+		let b=text[i]
+		if not (b==32 or b==9 or b==13 or b==12 or (b==10 and rule!=LA_WHITE_SPACE_PRE_LINE)):
+			offset=0
+			return 1
+		i=i+1
+	if stop<size:
+		offset=stop
+		return 2
+	offset=0
+	return 0
+
+@export_abi
+pub fn la_rendered_text(text: Slice[u8], rule: u32) -> bool:
+	facets fuel
+	var offset: u32=0
+	var status: u32=2
+	while status==2:
+		status=la_tree_scan_part(text:, rule:, edit offset:)
+	return status==1
+
+// Word layout: consumed bytes, session, slot, generation, storage handle,
+// byte length, version, whitespace, version present. Keep the handle alive
+// with the checkpoint if the host uses recyclable addresses.
+@export_abi
+pub fn la_text_scan_step(edit checkpoint: Slice[u64], text: Slice[u8], identity: u64, index, generation: u32, address, version: u64, rule: u32, versioned: bool) -> u32:
+	facets fuel
+	if checkpoint.len<9: return 3
+	var offset: u32=0
+	var present: u64=0
+	if versioned: present=1
+	if checkpoint[1]==identity and checkpoint[2]==as_u64(index) and checkpoint[3]==as_u64(generation) and checkpoint[4]==address and checkpoint[5]==as_u64(text.len) and checkpoint[6]==version and checkpoint[7]==as_u64(rule) and checkpoint[8]==present and checkpoint[0]<=as_u64(text.len):
+		offset=as_u32(checkpoint[0])
+	let status=la_tree_scan_part(text:, rule:, edit offset:)
+	if status==2:
+		checkpoint[0]=as_u64(offset)
+		checkpoint[1]=identity
+		checkpoint[2]=as_u64(index)
+		checkpoint[3]=as_u64(generation)
+		checkpoint[4]=address
+		checkpoint[5]=as_u64(text.len)
+		checkpoint[6]=version
+		checkpoint[7]=as_u64(rule)
+		checkpoint[8]=present
+	else:
+		for i in 0..<9:
+			checkpoint[i]=0
+	return status

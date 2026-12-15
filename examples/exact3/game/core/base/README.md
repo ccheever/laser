@@ -10,7 +10,10 @@ and never included in an encoding. GcSpan is a loan into one issuing
 table. Check it with gc_span_fits, then check the table's lifetime. Use
 gc_checked_phase on input before publishing GcPhase.
 
-Join the vendored game/data text and digest files, `chance.lsrk`, then `world_chance.lsrk`.
+Follow the manifest for the current Game Data prelude, text and
+digest, then `chance.lsrk` and `world_chance.lsrk`. The draw functions
+keep a private bounded UTF-8 loop to preserve their no-trap proofs.
+The generated suite compares both validators against Rust.
 gc_draw takes selector 0 for custom words, 1 for an entity packed with
 its generation high, 2 for a number or 3 for a UTF-8 name. Results
 include both words, the roll and status (0 success, 1 bad purpose,

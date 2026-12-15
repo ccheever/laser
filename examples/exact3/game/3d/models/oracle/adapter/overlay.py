@@ -17,6 +17,10 @@ def install(src):
     path.write_text(s[:s.index('fn pool(')]+(here/'assets.rs').read_text()+'\n'+s[s.index('macro_rules! assets'):])
     s=path.read_text()
     s=s.replace('pub(super) struct State {','pub(super) struct State {\n    plan: Vec<u32>,')
+    assert s.count('work: [std::cell::Cell<u64>; 2]')==1
+    s=s.replace('work: [std::cell::Cell<u64>; 2]', 'work: std::cell::Cell<mk::G3ModelWork>')
+    assert s.count('work: Default::default(),')==2
+    s=s.replace('work: Default::default(),','work: std::cell::Cell::new(mk::g3_model_work_new().unwrap()),')
     s=s.replace('catalogue: s.catalogue.clone(),','catalogue: s.catalogue.clone(), plan: s.plan.clone(),')
     def splice(before,after,body=''):
         nonlocal s

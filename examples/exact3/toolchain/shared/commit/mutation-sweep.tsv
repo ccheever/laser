@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/commit/xtc_commit.lsrk	11	1	words[at]>used	true	refused	1	if words[at]>used: return false
+shared/commit/xtc_commit.lsrk	22	1	(words[8]&1)!=0	false	refused	1	if (words[8]&1)!=0: next.tree=2
+shared/commit/xtc_commit.lsrk	23	1	!=	==	refused	1	if (words[8]&2)!=0: next.version=4
+shared/commit/xtc_commit.lsrk	25	1	not xtc_commit_span(words:,at: 2*i,used:)	true	refused	1	if not xtc_commit_span(words:,at: 2*i,used:): return false
+shared/commit/xtc_commit.lsrk	38	1	id==0	true	refused	1	if id==0: return row.core
+shared/commit/xtc_commit.lsrk	38	1	id==0	false	refused	1	if id==0: return row.core

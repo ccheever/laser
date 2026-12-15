@@ -21,6 +21,8 @@ def instrument():
         arguments=','.join(p.split(':')[0].strip() for p in args.split(','))
         zero="false" if ty=="bool" else "0"
         probes[name]=sig+'{\n'+f'if std::env::var("AT_CI_SKIP").as_deref()==Ok("{name}"){{return Ok({zero})}}\nffi::{name}({arguments})\n'+'}\n'
+    required=set(Path('oracle/forwards').read_text().splitlines())
+    assert used==required,('missing or extra forwards',required-used,used-required)
     assert used==set(probes),(used-set(probes))
     return probes
 

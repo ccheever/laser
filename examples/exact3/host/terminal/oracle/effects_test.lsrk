@@ -152,6 +152,9 @@ pub fn test_term_guard() -> bool:
 	let n=term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())
 	if n!=15 or not buf.as_slice().eq_at(0,b"\x1b[?1049h\x1b[2J\x1b[H"): return false
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: false,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	let enable=b"\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b[>1u"
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())!=enable.len: return false
+	if not buf.as_slice().eq_at(0,enable): return false
 	step[0]=4
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: true,edit dst: buf.as_mut_slice())==0: return false
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())!=65: return false
@@ -200,3 +203,204 @@ pub fn test_term_ibex_retire() -> bool:
 	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: false,retired: false)!=5: return false
 	if term_ibex_message(init: false,error: b"bad",edit dst: buf.as_mut_slice())!=20: return false
 	return f[0]==2 and buf.as_slice().eq_at(0,b"malformed reply: bad")
+
+pub fn test_term_armed() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	st[0]=6
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=0: return false
+	var old: FixedArray[TermShown,2]=fixed_new()
+	if term_host_armed(old: old.as_slice(),node: 0)!=0: return false
+	old[0]=TermShown(node: 0,used: 1,frame: 20)
+	old[1]=TermShown(node: 2,used: 1,frame: 21)
+	if term_host_armed(old: old.as_slice(),node: 2)!=2: return false
+	old[1]=TermShown(node: 1,used: 1,frame: 10)
+	old[0]=TermShown(node: 3,used: 1,frame: 11)
+	if term_host_armed(old: old.as_slice(),node: 3)!=1: return false
+	if term_host_armed(old: old.as_slice(),node: 1)!=2: return false
+	if term_host_armed(old: old.as_slice(),node: 5)!=0: return false
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=3
+	ids[1]=7
+	ids[2]=3
+	ids[3]=0xffffffff
+	var ages: FixedArray[u64,4]=fixed_new()
+	var table: Arena[TermShown]=arena_new(0)
+	if term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(0),cap: 3,edit rows: table): return false
+	if term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(3),cap: 4,edit rows: table): return false
+	if not term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice().take(0),cap: 4,edit rows: table): return false
+	if table[3].node!=3 or table[3].frame!=11 or table[0].node!=7 or table[0].frame!=12 or table[1].node!=0xffffffff or table[2].used!=0: return false
+	ages[0]=2
+	ages[2]=4
+	var restored: Arena[TermShown]=arena_new(0)
+	if not term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice(),cap: 4,edit rows: restored): return false
+	return restored[3].frame==4 and restored[0].used==1 and restored[0].frame==0
+
+pub fn test_term_mounts() -> bool:
+	facets fuel
+	var keys: FixedArray[TermKey,3]=fixed_new()
+	keys[0]=TermKey(at: 0,size: 2)
+	keys[1]=TermKey(at: 2,size: 2)
+	keys[2]=TermKey(at: 4,size: 2)
+	var queries: FixedArray[TermKey,3]=fixed_new()
+	queries[0]=TermKey(at: 6,size: 2)
+	queries[1]=TermKey(at: 8,size: 2)
+	queries[2]=TermKey(at: 10,size: 2)
+	var slots: FixedArray[u64,6]=fixed_new()
+	var hits: FixedArray[u32,3]=fixed_new()
+	let data=b"abxyabxyzzab"
+	if not term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
+	if hits[0]!=2 or hits[1]!=0 or hits[2]!=3: return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice().take_mut(5),edit indices: hits.as_mut_slice()): return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice().take_mut(4),edit indices: hits.as_mut_slice()): return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice().take_mut(2)): return false
+	if term_key_indices(data: data.take(11),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
+	var state: FixedArray[u64,9]=fixed_new()
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 0,node: 2,a: 0,b: 3,token: 0,guarded: false)!=1 or state[3]!=0: return false
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 0,node: 2,a: 4,b: 0,token: 0,guarded: false)!=1 or state[3]!=0: return false
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 2,node: 2,a: 0,b: 0,token: 0,guarded: false)!=1 or state[3]!=1: return false
+	queries[0]=TermKey(at: 0,size: 2)
+	queries[1]=TermKey(at: 2,size: 2)
+	queries[2]=TermKey(at: 1,size: 1)
+	return not term_key_indices(data: data.take(5),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice())
+
+pub fn test_term_startup() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,40]=fixed_new()
+	let raw=b"ab\x1b]11;rgb:0/0/0\x07xyz"
+	let n=term_copy(edit dst: buf.as_mut_slice(),p: 0,s: raw)
+	if term_unix_reply(edit buf: buf.as_mut_slice().take_mut(n-4))!=0: return false
+	if not term_equal(a: buf.as_slice().take(n),b: raw): return false
+	if term_unix_reply(edit buf: buf.as_mut_slice().take_mut(n))!=4294967301: return false
+	if not term_equal(a: buf.as_slice().take(5),b: b"abxyz"): return false
+	let m=term_copy(edit dst: buf.as_mut_slice(),p: 0,s: b"\x1b]11;rgb:f/f/f\x1b\x5c")
+	return term_unix_reply(edit buf: buf.as_mut_slice().take_mut(m))==8589934592
+
+pub fn test_term_motion() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var stops: FixedArray[i32,14]=fixed_new()
+	let text=b"a\x0d\x0abc\x0a"
+	if term_input_move(text:,name: b"Home",caret: 4,multi: true,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=2: return false
+	if term_input_move(text:,name: b"End",caret: 1,multi: true,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if term_input_move(text:,name: b"ArrowRight",caret: 0xffffffffffffffff,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=5: return false
+	if term_input_move(text:,name: b"ArrowLeft",caret: 0,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0: return false
+	if term_input_move(text:,name: b"ArrowUp",caret: 4,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 0,multi: true,secure: true,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=3: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: true,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0x200000000: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: false,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0x100000000: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: true,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice().take_mut(11))!=0x300000000: return false
+	return term_input_move(text:,name: b"End",caret: 4,multi: false,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice().take_mut(4),edit stops: stops.as_mut_slice())==0x300000000
+
+pub fn test_term_reload_keys() -> bool:
+	facets fuel
+	var keys: FixedArray[TermKey,6]=fixed_new()
+	let missing=TermKey(at: 0,size: 0xffffffff)
+	keys[0]=TermKey(at: 0,size: 1)
+	keys[1]=TermKey(at: 1,size: 1)
+	keys[2]=TermKey(at: 1,size: 1)
+	keys[3]=keys[1]
+	keys[4]=TermKey(at: 2,size: 1)
+	keys[5]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
+	keys[0]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=1: return false
+	keys[2]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=1: return false
+	keys[1]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0: return false
+	keys[0]=TermKey(at: 0,size: 0)
+	keys[4]=TermKey(at: 3,size: 0)
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
+	keys[4]=TermKey(at: 3,size: 1)
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0xffffffff: return false
+	var empty: FixedArray[TermKey,2]=fixed_new()
+	if term_reload_keys(data: b"",keys: empty.as_slice())!=0: return false
+	var bad: FixedArray[TermKey,3]=fixed_new()
+	return term_reload_keys(data: b"",keys: bad.as_slice())==0xffffffff
+
+pub fn test_term_history() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	if term_inline_history(op: 3,count: 0,used: 0,limit: 2,authored: true,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_inline_history(op: 0,count: 0,used: 1,limit: 2,authored: true,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_inline_history(op: 1,count: 0,used: 0,limit: 2,authored: true,node: 0,id: b"",edit rows: rows.as_mut_slice().take_mut(0),edit data: data.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_inline_history(op: 1,count: 0,used: 0,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=4294967299: return false
+	if term_inline_history(op: 1,count: 1,used: 3,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934595: return false
+	if term_inline_history(op: 1,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934595: return false
+	if term_inline_history(op: 0,count: 2,used: 3,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=1: return false
+	if term_inline_history(op: 1,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"xy",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934594: return false
+	if term_inline_history(op: 0,count: 2,used: 2,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	if term_inline_history(op: 2,count: 2,used: 2,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=4294967298: return false
+	if rows[0]!=2 or not data.as_slice().eq_at(0,b"xy"): return false
+	if term_inline_history(op: 1,count: 1,used: 2,limit: 2,authored: true,node: 1,id: b"yzx",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_inline_history(op: 1,count: 1,used: 2,limit: 2,authored: true,node: 1,id: b"yz",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934596: return false
+	if term_inline_history(op: 1,count: 2,used: 4,limit: 2,authored: false,node: 3,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934594: return false
+	return data.as_slice().eq_at(0,b"yz") and rows[1]==4294967299
+
+pub fn test_term_scrolled() -> bool:
+	facets fuel
+	var data: FixedArray[u8,64]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	let line=b"a \x09"
+	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice(),edit ends: ends.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if term_vt_store(line:,missed: 1,edit data: data.as_mut_slice().take_mut(0),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice().take_mut(1),edit ends: ends.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if data[0]!=0: return false
+	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice().take_mut(2),edit ends: ends.as_mut_slice().take_mut(1))!=2: return false
+	let msg=b"[10 rows scrolled past unread]\x0a"
+	let n=msg.len+2
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(6),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(4),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n-1),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if ends[1]!=0: return false
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n),edit ends: ends.as_mut_slice())!=n: return false
+	if ends[1]!=n or ends[0]!=2 or not data.as_slice().eq_at(0,b"a\x0a"): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if term_vt_since(data: data.as_slice().take(n),ends: ends.as_slice(),skip: 1,edit dst: dst.as_mut_slice())!=msg.len: return false
+	if not dst.as_slice().eq_at(0,msg): return false
+	if term_vt_since(data: data.as_slice().take(n),ends: ends.as_slice(),skip: 0,edit dst: dst.as_mut_slice())!=n: return false
+	if term_vt_since(data: data.as_slice().take(2),ends: ends.as_slice(),skip: 1,edit dst: dst.as_mut_slice())!=0: return false
+	if term_vt_since(data: data.as_slice().take(1),ends: ends.as_slice(),skip: 1,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if term_vt_since(data: data.as_slice(),ends: ends.as_slice(),skip: 2,edit dst: dst.as_mut_slice())!=0: return false
+	return term_vt_since(data: data.as_slice(),ends: ends.as_slice(),skip: 0x100000000,edit dst: dst.as_mut_slice())==0
+
+pub fn test_term_body() -> bool:
+	facets fuel
+	var rows: FixedArray[TermResponse,1]=fixed_new()
+	rows[0]=TermResponse(status: 404,at: 1,size: 2)
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=4
+	var dst: FixedArray[u8,64]=fixed_new()
+	let status=term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(2))
+	if status!=((as_u64(65940)<<32)|2) or not dst.as_slice().eq_at(0,b"yz"): return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if term_handlers_find(method: b"a",url: b"/",data: b"",ends: ends.as_slice().take(1))!=0xffffffff: return false
+	if term_handlers_text(op: 0,method: b"az",url: b"",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"AZ"): return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"G",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	rows[0]=TermResponse(status: 65536,at: 1,size: 2)
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	rows[0]=TermResponse(status: 65535,at: 3,size: 0)
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=(as_u64(131071)<<32): return false
+	let want=b"{\x22error\x22:\x22no fixture for PUT /\x22}"
+	if term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(want.len))==0xffffffffffffffff: return false
+	let miss=term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())
+	return (miss>>32)==404 and dst.as_slice().eq_at(0,b"{\x22error\x22:\x22no fixture for PUT /\x22}")
+
+// Real echo, missing export and thrown exception outcomes are harvested
+// from IbexModule. The VM remains an external effect at this boundary.
+fn term_carrier(echo: bool,before: u64,success: bool,after: u64) -> bool:
+	var faults: FixedArray[u64,1]=fixed_new()
+	faults[0]=before
+	if term_ibex_next(edit faults: faults.as_mut_slice(),done: 0,ok: true,retired: false)!=1: return false
+	var reply=term_ibex_next(edit faults: faults.as_mut_slice(),done: 1,ok: echo,retired: false)
+	if echo:
+		if reply!=2: return false
+		reply=term_ibex_next(edit faults: faults.as_mut_slice(),done: 2,ok: true,retired: false)
+	if success and reply!=4: return false
+	if not success and reply!=5: return false
+	return faults[0]==after
