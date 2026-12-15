@@ -128,3 +128,27 @@ fn scene_replay_tabs(b: Slice[u8]) -> bool:
 		if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return false
 		if effects[0]!=as_u32(b[t*81+80]): return false
 	return true
+
+fn scene_replay_exgl(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var scratch: FixedArray[u8, 4096]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let tag=b[i]
+		let len=b.read_u32_le(i+1)
+		let tail=b.tail(i+5)
+		let raw=tail.take(len)
+		i+=5+len
+		var n: i64=-1
+		if tag==0: n=base_encode64(s: raw, edit dst: dst.as_mut_slice())
+		if tag==1: n=scene_decode_exgl(raw:, edit dst: dst.as_mut_slice())
+		if tag==2: n=scene_decode_exgl64(s: raw, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if tag==3: n=scene_encode_exgl(doc: raw, edit dst: dst.as_mut_slice())
+		let expected=b.read_u32_le(i)
+		if n!=as_i64(expected): return false
+		i+=4
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len

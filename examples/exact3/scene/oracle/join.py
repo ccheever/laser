@@ -1,13 +1,14 @@
 from pathlib import Path
 import os
 src=Path(__file__).resolve().parents[1]
-modules="vendor/base/text types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index".split()
-vectors="keys payload roles styles trace frames tabs".split()
+modules="vendor/base/text vendor/base/codec types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index exgl".split()
+vectors="keys payload roles styles trace frames tabs exgl".split()
 
-def assemble():
+def assemble(replay=True):
     with open("scene.lsrk","w") as joined:
         for module in modules:
             print((src/(module+".lsrk")).read_text(),file=joined)
+    if not replay: return
     with open("replay.lsrk","w") as joined:
         print(Path("scene.lsrk").read_text(),file=joined)
         print((src/"oracle/replay.lsrk").read_text(),file=joined)

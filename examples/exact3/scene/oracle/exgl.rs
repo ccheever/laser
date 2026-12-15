@@ -67,3 +67,22 @@ pub fn harvest() {
         let _=decode_raw(&sample);
     }
 }
+
+fn encode_v3(doc:&ExglDocument)->Vec<u8> {
+    let wire=exgl::encode_v3(doc);
+    record(3,&document(&Ok(doc.clone())),&wire);
+    wire
+}
+
+fn encode_v2(doc:&ExglDocument)->Vec<u8> {
+    let wire=exgl::encode_v2(doc);
+    record(3,&document(&Ok(doc.clone())),&wire);
+    wire
+}
+
+fn encode_v1(lines:&[ExglLine],wire:&mut Vec<u8>) {
+    let start=wire.len();
+    exgl::encode_v1(lines,wire);
+    let doc=ExglDocument{version:1,rtl:false,source_text:String::new(),lines:lines.to_vec()};
+    record(3,&document(&Ok(doc)),&wire[start..]);
+}
