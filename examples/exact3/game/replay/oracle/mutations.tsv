@@ -94,9 +94,9 @@ supply	else if s.started==0 or s.fed!=tick:	else if false:
 structure	if tag==30 and not required: return p	if tag==30 or not required: return p
 structure	if required or frame or	if required and frame or
 structure	if required or frame or	if required or frame and
-enumdir	if not known: return p	if known: return p
+enumdir	if not t.found:	if t.found:
 named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
-named	return prints[3*i+2]	return 0
+named	return prints[p+2]	return 0
 grow	return tick>=start	return tick>start
 attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
 attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t
@@ -128,3 +128,7 @@ token	if decoded.code!=0: return decoded	if false: return decoded
 token	if pair.code!=0: return pair	if false: return pair
 token	code: 954, written: size, at:	code: 954, written: 1, at:
 token	code: 955, written: 0, at:	code: 955, written: 0, at: 0
+line	value[0]>limit:	value[0]>=limit:
+line	else if tag==41:	else if false:
+token	if frame and data.len<12:	if false:
+line	if line<0:	if line<=0:

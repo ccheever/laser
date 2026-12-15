@@ -21,6 +21,8 @@ def integrate(s,r,run,evidence,deps):
     replace('capsule','let mut h = Hasher::new();\n    h.bytes(bytes);\n    h.finish()','grbindings::ffi::gr_digest(bytes).unwrap()')
     from adapter.replace import apply
     apply(src)
+    from adapter.callers import verify
+    verify(src, evidence)
     inputs=[f for f in (r/'tests').rglob('*') if f.is_file()]
     assert all(f.read_bytes()==(replay/f.relative_to(r)).read_bytes() for f in inputs)
     shutil.copy('oracle/adapter/bindings.rs',s)

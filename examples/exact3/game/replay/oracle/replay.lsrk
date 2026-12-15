@@ -302,6 +302,7 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%a\xc2\x80", name: true).code!=944: return false
 	if gr_identity(b"-1 2").code!=946: return false
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 4, current: 0, data: b"abc", rendered: b"", optional_crash: false).code!=901: return false
+	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: b"12345678\x00\x00\x00", rendered: b"", optional_crash: false).code!=901: return false
 	let head=b"12345678\x01\x00\x00\x00"
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"abc", optional_crash: false).code!=901: return false
 	if gr_write_line(edit dst: small.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"\x00\x00\x00\x00", optional_crash: false).code!=0: return false
@@ -319,6 +320,14 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 
 fn gr_check_line(row: Slice[u8]) -> bool:
 	if not gr_plain(122) or gr_plain(123): return false
+	let blank=gr_text_span(data: b"\na", pos: 0)
+	if blank.written!=0 or blank.at!=1: return false
+	let max=gr_line(data: b"rate 4294967295", current: 0, started: false)
+	if max.code!=0 or max.value!=4294967295: return false
+	if gr_line(data: b"rate 4294967296", current: 0, started: false).code!=946: return false
+	let crash=gr_line(data: b"crashed", current: 0, started: false)
+	if crash.code!=0 or crash.tag!=41 or crash.format!=0: return false
+	if gr_line(data: b"crashed x", current: 0, started: false).code!=951: return false
 	let end=gr_text_span(data: b"a\nbc", pos: 2)
 	if end.written!=2 or end.at!=4: return false
 	let crlf=gr_text_span(data: b"x\r\ny", pos: 0)
@@ -649,6 +658,7 @@ fn gr_check_identity(row: Slice[u8]) -> bool:
 	let span=gr_text_span(data: version, pos: 0)
 	if span.at!=size or gr_text_gate(names: true, size: 67108864, version: version.take(span.written))!=0: return false
 	if gr_text_gate(names: false, size: 1, version: b"")!=938: return false
+	if gr_text_gate(names: true, size: 4294967296, version: b"")!=959: return false
 	if gr_text_gate(names: true, size: 67108865, version: b"")!=959: return false
 	if gr_text_gate(names: true, size: 1, version: b"")!=947: return false
 	let q=gr_identity(row.tail(4))

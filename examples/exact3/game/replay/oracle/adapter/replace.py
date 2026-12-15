@@ -150,7 +150,20 @@ def apply(src):
 ''')
     swap('rollback','if r.capsule.end_tick() != self.sim.tick() && r.full.is_none() {',
         'if grbindings::ffi::gr_rollback_finish(true,r.full.is_some(),r.capsule.end_tick().0,self.sim.tick().0).unwrap()!=0 {')
-    region('history','        let at = usize::try_from(at)', '\n    }','''        Ok(grbindings::ffi::gr_sink_read(self,at,out).unwrap() as usize)''')
+    region('history','        let at = usize::try_from(at)', '\n    }','''        // Lend one window at a time. Offset and total remain full width
+        // even when the sink or caller buffer exceeds the slice ABI.
+        let base=at-at%(SPILL_BYTES as u64);
+        let mut src=usize::try_from(base).ok().and_then(|p| self.get(p..)).unwrap_or_default();
+        let mut local=at-base;
+        let mut copied=0;
+        loop {
+            let n=src.len().min(SPILL_BYTES);
+            let end=copied+(out.len()-copied).min(SPILL_BYTES);
+            copied+=grbindings::ffi::gr_sink_read(&src[..n],local,&mut out[copied..end]).unwrap() as usize;
+            if n==src.len() || copied==out.len() {return Ok(copied);}
+            src=&src[n..];
+            local=0;
+        }''')
     swap('history','if begins >= to || ends <= from {','if !grbindings::ffi::gr_intersects(begins.0,ends.0,from.0,to.0).unwrap() {')
     swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
         'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
@@ -437,7 +450,9 @@ def apply(src):
     history.write_text(history.read_text().split('/// Plays `records`')[0]+shim('archive'))
     swap('history','self.extend_from_slice(bytes);','''let at=self.len();
         self.resize(at+bytes.len(),0);
-        assert_eq!(k::gr_sink_write(&mut self[at..],bytes).unwrap() as usize,bytes.len());''')
+        for (dst,src) in self[at..].chunks_mut(SPILL_BYTES).zip(bytes.chunks(SPILL_BYTES)) {
+            assert_eq!(k::gr_sink_write(dst,src).unwrap() as usize,src.len());
+        }''')
     swap('history','capsule.checkpoints.retain(|(at, _)| *at > from);',
         '''let ticks:Vec<_>=capsule.checkpoints.iter().map(|(t,_)|t.0).collect();
         let retire=k::gr_history_cut(&ticks,from.0).unwrap();

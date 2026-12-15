@@ -211,6 +211,7 @@ fn main() {
         compare_token(&which, "41", true);
         return;
     }
+    sink_windows();
     direct_readers();
     let hex: String = include_str!("legacy-input.capsule.hex")
         .split_whitespace()
@@ -390,5 +391,34 @@ fn pending_parts(good: &[u8]) {
         seal(&mut candidate);
         let ok = compare!(i, candidate, decode);
         assert_eq!(ok, usize::from(i == 1));
+    }
+}
+
+// Force both sides of the same windows used for multi-gigabyte sinks.
+fn sink_windows() {
+    let window = exact_game_replay::SPILL_BYTES;
+    let input: Vec<_> = (0..2 * window + 9).map(|i| (i % 251) as u8).collect();
+    let mut a = Vec::new();
+    let mut b = Vec::new();
+    exact_game_replay::Sink::write(&mut a, &input).unwrap();
+    overlay::Sink::write(&mut b, &input).unwrap();
+    assert_eq!(a, b);
+    for pos in [
+        0,
+        window as u64 - 1,
+        window as u64,
+        a.len() as u64 - 1,
+        a.len() as u64,
+        1 << 32,
+        u64::MAX,
+    ] {
+        for n in [0, 2, window + 3, a.len() + 1] {
+            let mut x = vec![17; n];
+            let mut y = x.clone();
+            let m = exact_game_replay::Sink::read(&mut a, pos, &mut x).unwrap();
+            let k = overlay::Sink::read(&mut b, pos, &mut y).unwrap();
+            assert_eq!(m, k, "offset {pos} size {n}");
+            assert!(x == y, "sink bytes offset {pos} size {n}");
+        }
     }
 }
