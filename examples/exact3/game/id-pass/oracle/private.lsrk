@@ -122,6 +122,10 @@ fn audit_validate() -> bool:
 	m[15]=1.0
 	m[12]=f32_from_bits(0x7f7fffff)
 	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	m[12]=0.0
+	m[14]=f32_from_bits(0x7f7fffff)
+	m[15]=0.5
+	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
 	m[12]=f32_from_bits(0x7f800000)
 	return idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)==6
 
@@ -135,6 +139,7 @@ fn audit_alpha() -> bool:
 	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	if rgba.at(0)!=9: return false
 	a.inv=0.0
+	if idp_triangle(a: b, b: a, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"7", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice())
 
 fn audit_frame_lengths() -> bool:
