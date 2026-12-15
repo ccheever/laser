@@ -98,3 +98,7 @@ subsumes	plain&secure	plain|secure	sub
 local	(v>>20)==0xac1	(v>>21)==0x560	local
 subsumes	if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and gr_in_ops	if gr_in_ops	permit
 subsumes	if method!=0: n.mask=1<<(method-1)	n.mask=(1<<method)>>1	permit
+unicode	or x==65533	or x==65534	origin
+unicode	if ace:	if false:	parse
+resolve	if not gr_eq(a: imp,b: b"app"): j[importer+10]	if false: j[importer+10]	resolve
+json	if comma: return gr_syntax(s:,at: p,code: 1,edit doc:)	if false: return gr_syntax(s:,at: p,code: 1,edit doc:)	policy

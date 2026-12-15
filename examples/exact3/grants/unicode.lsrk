@@ -133,7 +133,7 @@ fn gr_context(label: Slice[u32],encoded: bool) -> u32:
 	for i in 0..<label.len:
 		let x=label[i]
 		let f=gr_props(x)
-		if encoded and ((f&8388608)!=0 or x==46): return 4
+		if encoded and ((f&8388608)!=0 or x==46 or x==65533): return 4
 		if (x==8204 or x==8205) and not gr_joining(label:,i:): return 4
 		if (f&8192)!=0: status=status|1
 		if (f&32768)==0: end=f

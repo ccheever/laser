@@ -296,16 +296,11 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 	facets no_gc, fuel
 	let i=gr_find(s:,c: 58)
 	if i>=s.len: return 15
-	var file=false
-	if gr_scheme_source(s.take(i+1)):
-		o.scheme=gr_scheme(s.take(i))
-		file=gr_ci(a: s.take(i),b: b"file")
-	else:
-		let size=gr_url_copy(s: s.take(i+1),edit dst: scratch)
-		if size==gr_NONE: return gr_NONE
-		if not gr_scheme_source(scratch.take(size)): return 15
-		o.scheme=gr_scheme(scratch.take(size-1))
-		file=gr_ci(a: scratch.take(size-1),b: b"file")
+	let id=gr_url_scheme(s: s.take(i+1),edit scratch:)
+	if id==gr_NONE: return 15
+	let file=id==6
+	o.scheme=id
+	if file: o.scheme=0
 	var start=i+1
 	if not grant and o.scheme!=0:
 		while start<s.len and (s[start]==47 or s[start]==92):
@@ -354,17 +349,31 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 	// wildcard restrictions belong to grants and run after URL parsing.
 	if status!=0 and status!=5 and status!=6 and status!=7: return status
 	if file and status==0 and gr_ci(a: dst.take(o.n),b: b"localhost"): return 17
+	return gr_url_port(s: s.take(authority_end),stop:,file:,status:,edit o:)
+
+fn gr_url_scheme(s: Slice[u8],edit scratch: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_scheme_source(s):
+		if gr_ci(a: s.take(s.len-1),b: b"file"): return 6
+		return gr_scheme(s.take(s.len-1))
+	let size=gr_url_copy(s:,edit dst: scratch)
+	if size==gr_NONE or not gr_scheme_source(scratch.take(size)): return gr_NONE
+	if gr_ci(a: scratch.take(size-1),b: b"file"): return 6
+	return gr_scheme(scratch.take(size-1))
+
+fn gr_url_port(s: Slice[u8],stop: u32,file: bool,status: u32,edit o: gr_Origin) -> u32:
+	facets no_gc, fuel
 	var port: u32=0
 	var digits=stop+1
-	while digits<end and gr_url_space(s[digits]):
+	while digits<s.len and gr_url_space(s[digits]):
 		digits+=1
-	if digits<end:
+	if digits<s.len:
 		let port_start=digits
-		for j in port_start..<end:
-			if gr_url_space(s[j]): continue
-			if not gr_digit(s[j]): return 4
-			port=port*10+as_u32(s[j])-48
-			if port>65535: return 4
+		for j in port_start..<s.len:
+			if not gr_url_space(s[j]):
+				if not gr_digit(s[j]): return 4
+				port=port*10+as_u32(s[j])-48
+				if port>65535: return 4
 	else:
 		if (o.scheme==0 or file) and status==0: return 12
 		port=80

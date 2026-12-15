@@ -1239,6 +1239,7 @@ fn fixtures_and_seed() {
         "https://\u{ad}xn--.com", "https://\u{ad}xn--ascii-.com",
         "https://\u{ad}xn--a.com", "https://\u{ad}xn--a/", "https://xn--9a\u{ad}",
         "https://xn--bcher-kva\u{fb01}.com", "https://xn--bcher-kvafi.com",
+        "https://xn--zn7c.test", "https://xn--zn7c", "https://xn--0n7c.test",
         "https://xn--9a", "https://*. \u{ad}xn--a.com", "https://*.\u{ad}xn--a.com",
         "\u{1f}https://example.com", "https://example.com\u{1}", "https://example.com",
         "a:b://c", "1h://a?b", "x:y://*.example.com", "https://*.a.com/*",

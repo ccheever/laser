@@ -29,6 +29,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    unicode_domains();
     let mut seed = 0x36451u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -300,4 +301,65 @@ fn main() {
         );
     }
     println!("12 origins matched");
+}
+
+// Exercise the compiled implementation, independently of the table extractor.
+// Compare both error text and successful origins, including mapped ACE input.
+fn unicode_domains() {
+    let mut host = [0; 2048];
+    let mut dst = [0; 2048];
+    let mut clean = [0; 2048];
+    let mut bad = 0;
+    let mut scalars = 0;
+    let mut surrogates = 0;
+    let mut labels = 0;
+    let mut compare = |url: &str| {
+        let expected = reference::origin_of(url)
+            .map(|o| format!("{}://{}:{}", o.scheme, o.host, o.port));
+        let n = ffi::gr_origin_text(url.as_bytes(), &mut host, &mut dst, &mut clean).unwrap();
+        let got = if n >> 32 == 0 { Ok(&dst[..n as usize]) } else { Err(&dst[..(n >> 32) as usize]) };
+        if got != expected.as_ref().map(|s| s.as_bytes()).map_err(|s| s.as_bytes()) {
+            bad += 1;
+            if bad <= 30 {
+                eprintln!("{url:?} Rust {expected:?} K {:?}", got.map(String::from_utf8_lossy).map_err(String::from_utf8_lossy));
+            }
+        }
+    };
+    for cp in 0..=0x10ffff {
+        let Some(c) = char::from_u32(cp) else {
+            // Rust str has no surrogate code points. Reject their UTF-8
+            // byte spellings at the K boundary as well.
+            let mut bytes = *b"https://xxx.test";
+            bytes[8..11].copy_from_slice(&[0xed, 0x80 | ((cp >> 6) & 63) as u8, 0x80 | (cp & 63) as u8]);
+            assert_eq!(ffi::gr_origin_text(&bytes, &mut [0;64], &mut [0;64], &mut [0;64]).unwrap(), u64::MAX);
+            surrogates += 1;
+            continue;
+        };
+        compare(&format!("https://{c}.test"));
+        compare(&format!("https://a{c}z.test"));
+        if !c.is_ascii() {
+            let payload = idna::punycode::encode(&[c]).unwrap();
+            compare(&format!("https://xn--{payload}.test"));
+            labels += 1;
+        }
+        scalars += 1;
+    }
+    // Cover bidi across label boundaries, joining, canonical order,
+    // ignored characters, width folding and expansion around ACE markers.
+    let parts = ["", "xn--", "XN--", "x\u{ad}n--", "ＸＮ－－", "a", "9a", "bcher-kva",
+        "a-", "0", "١", "א", "ب", "क्", "Ａ", "é", "ᄀ", "ᅡ", "ᆨ", "ﬁ", "。", ".",
+        "\u{301}", "\u{323}", "\u{ad}", "\u{200b}", "\u{200c}", "\u{200d}", "\u{fffd}"];
+    for a in parts {
+        for b in parts {
+            for c in parts {
+                compare(&format!("https://{a}{b}{c}.test"));
+                labels += 1;
+            }
+        }
+    }
+    assert_eq!(bad, 0, "domain discrepancies");
+    assert_eq!(scalars + surrogates, 0x110000);
+    println!("{scalars} Unicode scalars in initial and medial position matched");
+    println!("{surrogates} non-scalar refusals matched");
+    println!("{labels} generated domain labels matched");
 }
