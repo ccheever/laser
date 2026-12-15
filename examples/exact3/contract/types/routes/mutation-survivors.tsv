@@ -1,5 +1,4 @@
 file	line	was	became	reason
-table.lsrk	113	<	<=	At four bytes only the site index fits. All rtCheck errors have nonempty messages, so len>dst.len-4 already rejects that size. A successful validation returns before this condition.
 policy.lsrk	101	prefix==0xffffffffffffffff	false	ct_ag_put rejects the sentinel position 0xffffffff against every shorter destination. At maximum length the nonempty suffix cannot fit there either. The subsequent capacity check returns the same retry code and no bytes are published.
 split.lsrk	73	parent==0	true	A row with two or more split ancestors is refused before either local is read. With one split ancestor parent is still zero when the assignment runs. With none the branch is unreachable.
 graph.lsrk	95	true	false	The loop exits on an empty segment before the final return. Each continuing iteration consumes at least one byte from a. After a.len such advances the next segment is empty, within the a.len+1 budget for a representable range.

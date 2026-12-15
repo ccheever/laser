@@ -354,3 +354,13 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   graph run accepted five changes at lines 59, 95, 117 and 145.
   Typed redirects and guard inheritance rejected four on rerun.
   The fifth changes the unreachable return following a bounded scan.
+* After relocation of the enum helper, the graph and declaration
+  scan found one more change at declaration line 19. Flipping the
+  disjunction in the detent rule passed. A private check now isolates
+  its refusal site from earlier admission. Changing any of the three
+  disjunctions on the line failed the rerun.
+* The new table sample had three survivors, at lines 13, 99 and 113.
+  Added an exact-width row, an empty name and the complete diagnostic
+  length alongside the short output tests. Replaying all three faults
+  through the K tests failed, including both greater-than comparisons
+  on line 99. See routes/oracle/mutation-audit.tsv for final counts.

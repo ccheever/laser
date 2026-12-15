@@ -109,3 +109,36 @@ A scalar page predicate could also avoid the output allocation.
 Recheck these ideas against the integrated workload after profiling.
 The checker with routes made fewer allocation requests (2,732 versus
 4,148 per four runs) but requested more bytes. Keep Rust.
+
+## Verification and boundary audit
+
+The first complete replacement passed 2,484 comparisons, 422 tests
+per arm, all 72 directed mutations and all 14 export suppressions.
+One million generated cases per operation checked pages classification
+and source, declaration, literal and template locations and path expansion.
+The scratch library passed the unmodified type and analyzer suites.
+The Rust inputs also cover typed redirects with an unknown destination,
+inherited guard cycles and a non-split ancestor between split rows.
+
+The final differential run covers 2,540 observations and 438 tests
+on optimized native, ASan/UBSan, Pilot and Wasm. The tested Wasm
+module approved 4,556 sites and retained 1,249. A separate pass used
+the 14 uninstrumented Wasm functions in the four-group library. Each
+observation returned the expected code, length and bytes and preserved
+all five read-only loans.
+
+The [independent audit](oracle/mutation-audit.tsv) sampled 40 changes
+per file, seed 1. After strengthening the cases, 437 failed and
+[three](mutation-survivors.tsv) were equivalent. The table changed
+during development. Its new sample tests exact-fit writes instead
+of the earlier equivalent four-byte refusal. Rechecking the previous
+change confirmed that no error message fits after the site word.
+The final table pass compared vectors through the Wasm ABI and ran
+the private K probes. Replaying its surviving changes individually
+through the K tests refused each. No timeout counted as a refusal.
+
+The lesson for the next section is to exercise the smallest complete
+loan as well as a short one. A diagnostic with a fixed-width site
+followed by a string has two such boundaries. The private tests also
+exercise the detent rule directly because the full checker can reject
+the same input earlier in table or split validation.

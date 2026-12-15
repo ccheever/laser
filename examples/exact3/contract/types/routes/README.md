@@ -62,5 +62,5 @@ These line counts exclude generated bindings and the parent runner.
 | Rust adapter | 792 |
 | Rust benchmarks | 157 |
 | Python | 324 |
-| K private probes | 211 |
+| K private probes | 250 |
 | Shell | 24 |
