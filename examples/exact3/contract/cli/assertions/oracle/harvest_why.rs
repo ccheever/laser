@@ -47,10 +47,26 @@ fn expected_refs(expr:&Expr)->Vec<u8> {
 fn name_vectors() {
     let f=contract_syntax::parse(include_str!("preview.contract")).unwrap();
     let span=f.components[0].span;
+    // Use a real endpoint and rename only its alias in the parsed file.
+    // The Rust query supplies group and qualified endpoint answers.
+    let mut api=contract_syntax::parse(r#"api itemApi:
+  url "https://items.example"
+  source fetch() -> string:
+    get "/item"
+component App:
+  resource r = itemApi.fetch()
+  view:
+    text(r.ok ?? "loading")"#).unwrap();
+    let aliases=&mut api.names.vnext_mut().api_aliases;
+    let lowered=aliases.remove(&("itemApi".into(),"fetch".into())).unwrap();
+    aliases.insert(("api".into(),"ep".into()),lowered);
     for (mode,owner,name) in [(0,"","double"),(1,"Root","doubled"),(2,"api","ep")] {
         for q in ["","double","Double","Root","doubled","Root.doubled","root.doubled",
                   "Root/doubled","Root.doubler","Root.doubled.","api","ep","api.ep","ep.api"] {
-            let yes=if mode==2 {q==owner || q==format!("{owner}.{name}")}
+            let yes=if mode==2 {
+                    let why=contract::why_json(&api,q);
+                    why["matches"].as_array().unwrap().iter().any(|r|r["api"]==owner && r["endpoint"]==name)
+                }
                 else {
                     let why=contract::why_json(&f,q);
                     why["matches"].as_array().unwrap().iter().any(|r|r["name"]==name)

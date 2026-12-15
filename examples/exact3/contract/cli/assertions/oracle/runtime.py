@@ -7,6 +7,9 @@ CASES = {
     'pages': ('tests/it/main.rs',
               'static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch',
               ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic']),
+    'cache': ('tests/it/main.rs',
+              'static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why',
+              ['cli_assert_cache','cli_pages_step','cli_why_step']),
     'snapshot': ('unittests src/lib.rs',
                  'assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes',
                  ['cli_scenario_begin','cli_scenario_read','cli_scenario_store','cli_scenario_resume']),
@@ -94,3 +97,6 @@ def controls(work,env,report,run,results):
             report['failed_steps'].append('unexpected return '+name)
     report['suite_control_counts']=dict(observed=len(actual),omissions=len(tested),
         outside_focused_tests=sorted(set(actual)-set(tested)))
+
+    if set(actual)-set(tested):
+        report['failed_steps'].append('missing suite omissions '+str(sorted(set(actual)-set(tested))))
