@@ -625,3 +625,18 @@ pub fn test_cr_mut_walk() -> bool:
 	if cr_child_path(prefix: b"\x80", position: 1, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
 	if cr_arm(start: 4294967293, count: 3, branch: 2)!=CR_NONE: return false
 	return not cr_keep_scope(stateful: false, callers: b"\x01", arm: 1)
+
+pub fn test_cr_mut_matching() -> bool:
+	var probe: FixedArray[u32, 5]=fixed_new()
+	var cost: FixedArray[u64, 1]=fixed_new()
+	probe[1]=1
+	if cr_end_probe(old: 1, size: 2, edit state: probe.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 1, bytes: 4)!=0: return false
+	probe[1]=2
+	if cr_match(edit state: probe.as_mut_slice().take_mut(4), size: 1, ok: false)!=0: return false
+	if cr_payload(region: true, value: true, index: true, depth: 1, kind: 1)!=4: return false
+	if cr_prop(start: 2, derive: 4, len: 2, captured: true, cached: false, depth: 0)!=0: return false
+	if cr_prop(start: 2, derive: 3, len: 2, captured: true, cached: false, depth: 0)!=1: return false
+	if cr_text(failed: true, refused: false, string: true)!=1: return false
+	var state: FixedArray[u32, 2]=fixed_new()
+	if cr_visit(edit state: state.as_mut_slice(), size: 0, reply: 1)!=0: return false
+	return cr_visit(edit state: state.as_mut_slice(), size: 0, reply: 0)==3 and state[1]==2
