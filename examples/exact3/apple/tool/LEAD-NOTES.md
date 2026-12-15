@@ -97,11 +97,19 @@ Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection now publishes the final
 style, pan and invalid-handle rows in product order.
 
+## catalogue
+
+Ready on the frozen handoff in PLAN.md. The store and host artifact
+selection have independent inputs. Start there or with private directory
+choice. The input provider still owns snapshot discovery and verification.
+Keep those calls distinct from archive publication in the oracle.
+
 ## catalogue_inputs
 
-The 0b618a2e6 merge includes the interface and seven unchanged coverage
-rows. Keep the current declarations. The catalogue group still needs a
-working input slice before it can start.
+Keep the seven paths and existing declarations. The catalogue consumer
+can now start independently on the store and host artifacts. PLAN.md
+defines its AtHostInputs handoff and the loan and release of AtInputs
+and AtSnapshot. Report any missing field before changing a signature.
 
 ## admission
 

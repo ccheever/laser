@@ -74,6 +74,31 @@ includes them. With compiler update 4 the portable plan replay runs the
 same private readers over both borrowed and materialized storage. Keep
 the Arena inside the call and use only scalar and slice ABI parameters.
 
+## Catalogue input handoff
+
+Catalogue can begin with the archive store, ordered recipe arguments,
+private directory choice and host_artifacts. They take original bytes and
+do not need a live snapshot. The catalogue owner passes exactly three
+Cargo streams in examples, session, development order. On success it
+publishes one AtHostInputs with the three path handles in that order.
+If a stream is missing or invalid it keeps the first failure, discards
+all candidate paths and publishes no partial record. catalogue_inputs
+borrows the successful paths from the preparation job.
+
+For Catalogue::load_recipes the catalogue owner supplies ordered recipe
+argument spans and the sorted unique package and target spans. The
+catalogue_inputs owner retains AtInputs and AtSnapshot. On success it
+lends a handle to the inputs and the optional bypass reason. Its key
+operation takes that handle, package, target and ordered argument spans
+and returns one key span. Catalogue hashes those keys in recipe order.
+Keep each read failure separate from a successful load with a bypass
+reason. Archive verification takes the inputs handle, package and
+target. Snapshot verification takes the snapshot handle. Each returns
+success or the first failure message. Catalogue releases the inputs
+only after its final verification or cancellation. Record provider
+answers in fixtures until the corresponding K calls land. Do not count
+those recorded answers as implemented input discovery or verification.
+
 ## State and publication
 
 | K owner | State, publication and release |
