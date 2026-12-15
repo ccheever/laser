@@ -4,6 +4,9 @@
 pub fn test_ga_precision() -> bool:
 	let one: f32=1.0
 	let small=f32_from_bits(0x33000000)
+	let k: f32=0.45
+	let part: f32=f32_from_bits(0x42177655)*k
+	if f32_to_bits(f32_from_bits(0x42b88d60)+part)!=0x42daa19a: return false
 	if f32_to_bits((one+small)-one)!=0: return false
 	if ga_real(4294967295)!=f32_from_bits(0x4f800000): return false
 	if ga_as_float(0x8000008000000001)!=f32_from_bits(0x5f000001): return false
