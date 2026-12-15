@@ -79,5 +79,5 @@ replies for all commands in one body precede the next cursor request.
 The adapter aggregates Scan's test-only charge. Rust retains the
 surrounding plan, validation, schema and unrelated core-plan code.
 The Rust harness and adapter are excluded from coverage. The harness
-has 830 Rust lines and the adapter has 640, including the shared
+has 831 Rust lines and the adapter has 640, including the shared
 table projection only in the adapter count.

@@ -13,7 +13,8 @@ fn benchmark() {
         let mut dst = [0u64; 1538];
         for _ in 0..2000 {
             let code = black_box(&body);
-            let mut add = |word| checksum = checksum.rotate_left(5) ^ word;
+            let mut add =
+                |word| checksum = checksum.rotate_left(5).wrapping_mul(0x9e3779b185ebca87) ^ word;
             if laser {
                 assert_eq!(k::cp_scan_walk(code, 0, &mut dst).unwrap(), 0);
                 assert_eq!(dst[1], 256);

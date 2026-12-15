@@ -71,3 +71,16 @@ The native archive imports CpInstruction, CpLiteral and CpClipboardSite
 from a scratch sibling copy of the frozen types. The remaining private
 fragments use record parameters and mutable loans. The portable source
 join is also used for replay and the standalone verifier.
+
+## Timing and memory
+
+The first rotate-XOR checksum cancelled on repeated identical blocks
+and produced 2,000. I added a wrapping multiply to both drivers and
+repeated all seven pairs. The replacement checksum is
+11813730563728756445 for each arm and each pair. baseline.txt holds
+the raw nanoseconds after one warmup pair. The median paired K/Rust
+ratio is 1.485. Individual medians are 4.711 ms for Rust and 10.408 ms
+for K. The process had 1,998,848 bytes peak RSS and K used a 12,304-byte
+result loan. The RSS includes both implementations and the harness.
+Shared-machine variation was large, with three reversals of the
+faster arm. This gives a reproducible workload for later measurement.
