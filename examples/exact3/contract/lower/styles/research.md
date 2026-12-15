@@ -1313,3 +1313,10 @@ entry, including 499,968 invalid UTF-8 inputs. It now visits a
 parameterized homonym before each declaration and checks the cursor,
 duplicate message and publication action against the Rust maps.
 All 14 injected binding bypasses produced a differential failure.
+
+The cursor library passed 2,332 three-arm tests. The portable gate
+now accepted the border tests but refused the new class_index replay
+at 42,042/45,954 sites. The isolated test failed at 351/619 sites.
+Separating the loop that loads previous keys and the per-declaration
+check from the file loop passed on the reduced input at 483/621.
+Keep the same ordinals, spans, flags, lengths and terminal check.

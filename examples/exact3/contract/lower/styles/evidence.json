@@ -6390,6 +6390,14 @@
       "cl_styles_type_longhands",
       "cl_styles_words"
     ],
-    "indices_seed": "0x11212026"
+    "indices_seed": "0x11212026",
+    "first_suite": {
+      "native": 2332,
+      "portable_failure": [
+        "error: wasm32 Lean certify gate failed (42042/45954 sites Lean-certified)",
+        "portable.cl_styles_test_index (function 943), declared on K line 18970: Lean cutpoint check failed. Function not proved. See loops on K lines 18979, 18985."
+      ],
+      "suite_sha256": "89ee8644b1f2c86194644e06835904ac017dea2292a6fbdc307a5dd598890294"
+    }
   }
 }

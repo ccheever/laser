@@ -238,6 +238,32 @@ fn cl_styles_test_declaration(name, input, expected: Slice[u8]) -> bool:
     if hint_len!=0: reply=3
   return false
 
+fn cl_index_test_prior(keys: Slice[u8], edit index: Slice[u32], edit arena: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<keys.len:
+    let n=keys.read_u32_le(p)
+    let name=keys.tail(p+4).take(n)
+    if cl_styles_class_store(name:, action: 2, edit index:, edit arena:)==CL_NONE: return false
+    p+=4+n
+  return p==keys.len
+
+fn cl_index_test_row(decls, expected: Slice[u8], p: u32, edit index: Slice[u32], edit arena: Slice[u8], edit cursor: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  if cl_styles_class_index(index: index, arena: arena, decls:, edit cursor:)!=1: return CL_NONE
+  if cursor[1]!=as_u32(expected[p]): return CL_NONE
+  let at=cursor[3]
+  if at>decls.len or decls.len-at<4: return CL_NONE
+  let name=decls.tail(at+4).take(decls.read_u32_le(at))
+  if cursor[0]!=at+4+name.len: return CL_NONE
+  let code=cl_styles_class_publish(style: name, duplicate: cursor[2], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
+  let size=as_u32(expected[p+3])
+  if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return CL_NONE
+  if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return CL_NONE
+  if cl_styles_class_store(name:, action: as_u32(code>>32), edit index:, edit arena:)==CL_NONE: return CL_NONE
+  return p+4+size
+
 fn cl_styles_test_index(input: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   let keys=input.tail(1).take(as_u32(input[0]))
@@ -245,27 +271,11 @@ fn cl_styles_test_index(input: Slice[u8], count: u32, expected: Slice[u8]) -> bo
   var index: FixedArray[u32,64]=fixed_new()
   var arena: FixedArray[u8,128]=fixed_new()
   var cursor: FixedArray[u32,4]=fixed_new()
-  var dst: FixedArray[u8,128]=fixed_new()
+  if not cl_index_test_prior(keys:, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
   var p: u32=0
-  while p<keys.len:
-    let n=keys.read_u32_le(p)
-    let name=keys.tail(p+4).take(n)
-    if cl_styles_class_store(name:, action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())==CL_NONE: return false
-    p+=4+n
-  p=0
   for i in 0..<count:
-    if cl_styles_class_index(index: index.as_slice(), arena: arena.as_slice(), decls:, edit cursor: cursor.as_mut_slice())!=1: return false
-    if cursor[1]!=as_u32(expected[p]): return false
-    let at=cursor[3]
-    if at>decls.len or decls.len-at<4: return false
-    let name=decls.tail(at+4).take(decls.read_u32_le(at))
-    if cursor[0]!=at+4+name.len: return false
-    let code=cl_styles_class_publish(style: name, duplicate: cursor[2], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
-    let size=as_u32(expected[p+3])
-    if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return false
-    if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return false
-    if cl_styles_class_store(name:, action: as_u32(code>>32), edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())==CL_NONE: return false
-    p+=4+size
+    p=cl_index_test_row(decls:, expected:, p:, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice(), edit cursor: cursor.as_mut_slice())
+    if p==CL_NONE: return false
   return p==expected.len and cl_styles_class_index(index: index.as_slice(), arena: arena.as_slice(), decls:, edit cursor: cursor.as_mut_slice())==0
 
 fn cl_styles_index_step(decls: Slice[u8], edit cursor: Slice[u32]) -> u32:
