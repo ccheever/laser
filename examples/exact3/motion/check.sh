@@ -4,4 +4,4 @@ set -eu
 cd "$(dirname "$0")"
 export TMPDIR="$LANE_ROOT/scratch"
 export PATH="/opt/homebrew/opt/llvm@22/bin:$PATH"
-exec python3 oracle/check.py "$@"
+exec python3 -B oracle/check.py "$@"

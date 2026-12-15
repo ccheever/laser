@@ -19,3 +19,11 @@ math	sin	return pair.y	return pair.x
 math	cos	return pair.x	return pair.y
 math	log	return color_log(x)	return x
 math	sqrt	return f64_sqrt(x)	return x
+easing	keywords	x1: 0.25, y1: 0.1	x1: 0.25, y1: 0.2
+easing	solver	0..<8:	0..<1:
+easing	step	before and exact	before and not exact
+easing	linear	if found: return motion_result(exact)	if found: return motion_result(x)
+easing	limit	if n>MOTION_EASING_MAX_LINEAR_STOPS	if n>=MOTION_EASING_MAX_LINEAR_STOPS
+easing	order	if x<last: return 6	if x<last: return 7
+easing	css	stops[2*i]*100.0	stops[2*i]*10.0
+easing	diagnostic	at most 64 stops	at most 63 stops

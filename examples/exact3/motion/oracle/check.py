@@ -11,6 +11,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from fixtures import fixture
 
 lane = Path(os.environ["LANE_ROOT"])
 rust = lane / "rust"
@@ -21,9 +22,9 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity", "word", "math"]
+entries = ["velocity","word","easing","math"]
 color = ["vendor/color/"+f for f in ("common","math","trig")]
-num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","utf8")]
+num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
@@ -89,6 +90,7 @@ def suites(folder, env=None):
 
 
 def vectors(entry, lib):
+    fixture(d, entry)
     src=shutil.copy(oracle/(entry+".rs"),d)
     call("rustc","--edition=2021",src,"--extern","stock="+str(lib/"libexact_motion.rlib"),
          "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
@@ -158,7 +160,7 @@ def replay(body):
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        deps = {"velocity":[], "word":num, "math":color}[entry]
+        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"]}[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
@@ -226,6 +228,10 @@ def main():
         dest=base/"motion/src"/(entry+".rs")
         original=dest.read_text()
         impl=(adapt/dest.name).read_text()
+        if entry=="easing":
+            decl = original[original.index("/// Where"):original.index("impl StepPosition")]
+            decl += original[original.index("///",original.index("\n}",original.index("impl StepPosition"))):original.index("impl std::fmt::Display")]
+            impl=impl.replace("// DECLARATIONS",decl)
         if "#[cfg(test)]" in original:
             impl+="\n"+original[original.index("#[cfg(test)]"):]
         dest.write_text(impl)
