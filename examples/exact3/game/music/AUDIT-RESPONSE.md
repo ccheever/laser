@@ -10,8 +10,8 @@ a direct rerun.
 | Finding | Change and evidence |
 |---|---|
 | F2 | The freestanding LLVM build could emit an unresolved `memmove`. The Wasm clang launcher enables bulk memory, which supports overlapping ranges through `memory.copy`. The linker receives an 8 MiB stack. Node instantiates the release module without imports and runs all 15 exported checks. |
-| F3, M4 | Seeking to exactly the number of frames selects the last frame for a nonempty track. The boundary test checks position, retirement of the old generation and subsequent queue state. Changing the inclusive comparison fails `test_music_seek_exact_end`. |
-| F4, M5 | Rendering exactly 1024 frames consumes the last slot and restores credit at the boundary. The strict comparison mutant fails `test_music_credit_at_block_end`. |
+| F3, M4 | Seeking to exactly the number of frames selects the last frame for a nonempty track. The boundary test checks positions on both sides, the new generation and an empty track. Changing the inclusive comparison fails `test_music_seek_exact_end`. |
+| F4, M5 | Rendering exactly 1024 frames consumes the head block and restores credit at the boundary. The strict comparison mutant fails `test_music_credit_at_block_end`. |
 | F5, M8 | With tied minimum gains the first minimum must be evicted. A fifth play makes the identity audible. The last-minimum mutant fails `test_music_evict_first_minimum`. |
 | F6 | Removed the renamed sine implementation. Both crates now join identical game/math types and turn sources with the original license. The driver links Cargo's libm 0.2.16 artifact and checks each binary32 result, accepting NaNs by class. Both functions matched on all 1,000,014 inputs. On this host the platform library differed 59 times for sine and 105 times for cosine, each by at most one ULP. |
 
