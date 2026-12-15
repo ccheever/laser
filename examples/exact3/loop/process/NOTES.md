@@ -4,16 +4,17 @@ The interface is in README.md. Shared definitions stay in types.lsrk.
 
 ## For the lead
 
-Keep types.lsrk unchanged. Stage vendor/base/text.lsrk once as text.lsrk
-beside the joined process module, as the units build currently does.
+Keep types.lsrk unchanged. The lead now stages fields, number and text
+from base 006 once beside the shared graph. The process group retains
+the same files in its standalone build.
 The production step requests two nested K operations. Flag 83 needs
 lo_process_includes and flag 89 needs base_sha256. Toolchain lookup
 also needs lo_process_channel. For a standalone process library,
 oracle/check.py joins order plus services and builds digest separately.
 For the combined host, stage the same auxiliary library with a distinct
 symbol prefix to avoid collisions with the main graph, or share the
-reader with its text dependency in the same module. The record probe
-does not execute these callbacks. The standalone adapter does. See joined_probe() in oracle/check.py for
+reader with its text dependency in the same module. The lead's services probe
+executes the reader callbacks and checks the channel projections. See joined_probe() in oracle/check.py for
 a working combined link using --symbol-prefix nested_ and re-exporting
 only the include entry point alongside the joined process driver.
 
@@ -47,7 +48,9 @@ Call lo_process_holder_error before retiring the slab. Flag 49 with op zero is a
 there requests check 48 and action 2 releases. Flags 50–53 remove the holder,
 unlock, close and discard an unpublished temp. Errors use word 15. Values
 40, 42, 48, 54 and 55 identify invalid parent, busy, expired, corrupt and
-storage or read failure. Host errors use IDs from 100. Missing file is 2.
+storage or read failure. Call lo_process_failure_text for 40 and 48 and
+for command errors 106, 107, 117 and 131. The result is the required
+length. A short buffer stays untouched. Other codes return zero. Host errors use IDs from 100. Missing file is 2.
 
 Operations 1 and 2 receive two little-endian words for merged and lossy.
 The driver lends a prepared command. Registrations, logs, watcher, candidate
