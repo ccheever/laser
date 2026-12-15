@@ -1,0 +1,78 @@
+// A scoped occurrence has its own register. Shadowing chooses another
+// register, never a destructive write to the enclosing name.
+@export_abi
+pub fn cl_anatomy_platform(source: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_anatomy_eq(a: source,b: b"exactViewport"): return 1
+  if cl_anatomy_eq(a: source,b: b"exactDelivery"): return 2
+  if cl_anatomy_eq(a: source,b: b"exactSurface"): return 2
+  if cl_anatomy_eq(a: source,b: b"exactCanvasPerformance"): return 2
+  return 0
+
+// A fact is (kind, target, input, gate). 0 seeds a viewport or the
+// formal being summarized. 1 is a binding, assignment, return or arm.
+// 2 is a call edge: both an argument and the corresponding summary
+// must hold. 3 is a direct displayMode read and 4 a summarized read.
+// Read targets are span ordinals in stable source, line, column order.
+// Reads inside functions target summary registers via 1 or 2 instead.
+// A finite monotone graph handles recursive functions and action calls.
+@export_abi
+pub fn cl_anatomy_platform_check(facts: Slice[u32], edit held: Slice[u8], edit reads: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if facts.len%4!=0: return 4294967295
+  let n=facts.len/4
+  for i in 0..<n:
+    let p=i*4
+    let kind=facts[p]
+    if kind>4: return 4294967295
+    if kind<3 and facts[p+1]>=held.len: return 4294967295
+    if kind>0 and facts[p+2]>=held.len: return 4294967295
+    if (kind==2 or kind==4) and facts[p+3]>=held.len: return 4294967295
+  cl_anatomy_propagate(facts:, edit held:)
+  return cl_anatomy_collect(facts:, held:, edit reads:)
+
+fn cl_anatomy_propagate(facts: Slice[u32], edit held: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  let n=facts.len/4
+  for i in 0..<held.len: held[i]=0
+  var changed=true
+  while changed:
+    changed=false
+    for i in 0..<n:
+      let p=i*4
+      let kind=facts[p]
+      let target=facts[p+1]
+      if kind>2 or held[target]!=0: continue
+      if kind!=0 and held[facts[p+2]]==0: continue
+      if kind==2 and held[facts[p+3]]==0: continue
+      held[target]=1
+      changed=true
+
+fn cl_anatomy_collect(facts: Slice[u32], held: Slice[u8], edit reads: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=facts.len/4
+  var used: u32=0
+  for i in 0..<n:
+    let p=i*4
+    let kind=facts[p]
+    if kind<3 or held[facts[p+2]]==0: continue
+    if kind==4 and held[facts[p+3]]==0: continue
+    let span=facts[p+1]
+    used=cl_anatomy_insert(edit reads:, used:, span:)
+    if used==4294967295: return used
+  return used
+
+fn cl_anatomy_insert(edit reads: Slice[u32], used, span: u32) -> u32:
+  facets no_gc, fuel
+  var at=used
+  while at>0:
+    if reads[at-1]<=span: break
+    at-=1
+  if at>0 and reads[at-1]==span: return used
+  if used>=reads.len: return 4294967295
+  var j=used
+  while j>at:
+    reads[j]=reads[j-1]
+    j-=1
+  reads[at]=span
+  return used+1

@@ -4,13 +4,14 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 14,
-    "residual": 4,
+    "approved": 146,
+    "residual": 144,
     "commands": [
-      "laser verify anatomy.lsrk --lean",
-      "laser build anatomy.lsrk --release --lean --static-lib libanatomy.a --emit-abi abi"
+      "cat $(cat sources.txt) > wide.lsrk",
+      "laser verify wide.lsrk --lean",
+      "laser build wide.lsrk --lean --release --emit-abi wideabi --static-lib libwide.a"
     ]
   },
-  "source_sha256": "aa42b019e90d5bca8a12033909ef68f40da658861f2b4b7b64488e8f33c0d675",
+  "source_sha256": "a8c05f486cbfed337ba6101c881932c6107f3ce446b118c41fcad9978ad04f45",
   "provisional": "68 tests from isolated Rust reach body passed three arms and Wasm, linked crate pending"
 }

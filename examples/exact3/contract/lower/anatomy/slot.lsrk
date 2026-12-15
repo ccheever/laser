@@ -1,0 +1,51 @@
+// Projected preorder triples as in cl_anatomy_described. Additional
+// kinds: use 3, when 4, each 5, both match forms 6, transparent 0.
+// The first placement's outermost enclosing cause wins. Duplicate
+// diagnostics precede that cause. A successful path is root first.
+@export_abi
+pub fn cl_anatomy_slot_chain(nodes: Slice[u32], edit path: Slice[u32], edit errors: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if nodes.len%3!=0: return 5
+  let n=nodes.len/3
+  var first=n
+  var failures: u32=0
+  for i in 0..<n:
+    let parent=nodes[3*i]
+    let kind=nodes[3*i+1]
+    if (parent!=4294967295 and parent>=i) or kind>6: return 5
+    if kind!=2: continue
+    if first==n:
+      first=i
+    else:
+      if failures>=errors.len/2: return 2
+      errors[2*failures]=2
+      errors[2*failures+1]=i
+      failures+=1
+  if first==n:
+    if errors.len<2: return 2
+    errors[0]=1
+    errors[1]=4294967295
+    return 4294967297
+  var cause: u32=0
+  var count: u32=0
+  var cur=nodes[3*first]
+  while cur!=4294967295:
+    let kind=nodes[3*cur+1]
+    if kind>=3: cause=kind
+    if kind==1: count+=1
+    cur=nodes[3*cur]
+  if cause!=0:
+    if failures>=errors.len/2: return 2
+    errors[2*failures]=cause
+    errors[2*failures+1]=first
+    failures+=1
+  if failures!=0: return (as_u64(failures)<<32)|as_u64(1)
+  if count>path.len: return 2
+  cur=nodes[3*first]
+  var left=count
+  while cur!=4294967295:
+    if nodes[3*cur+1]==1:
+      left-=1
+      path[left]=cur
+    cur=nodes[3*cur]
+  return as_u64(count)<<32

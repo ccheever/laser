@@ -1,1 +1,5 @@
 reach.lsrk
+parts.lsrk
+slot.lsrk
+library.lsrk
+platform.lsrk
