@@ -67,3 +67,16 @@ record IdpTable:
 record IdpPredicate:
 	request: u32
 	slot: u32
+
+record IdpAudit:
+	request: u32
+	index: u32
+	found: u32
+	extent: u32
+
+record IdpVisibility:
+	tag: u32
+	count: u32
+	hit: u32
+	translucent: u32
+	total: u64
