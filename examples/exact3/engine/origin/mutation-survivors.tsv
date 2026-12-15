@@ -4,3 +4,4 @@ lib.lsrk	19	2654435761	2654435760	Only the starting bucket changes. Linear probi
 session.lsrk	61	>	>=	At equality the remaining length is zero. The adjacent condition rejects any remainder shorter than the four-byte length prefix before writing.
 opening.lsrk	13	65	64	Only ASCII @ changes. Its folded byte would be a backtick. Neither byte occurs in the all-letter lowercase target and both are refused.
 opening.lsrk	13	90	91	Only ASCII left bracket changes. Its folded byte would be a left brace. Neither byte occurs in the all-letter lowercase target and both are refused.
+paged.lsrk	61	>	>=	Equality stores the same outstanding count already held in the high-water word. Neither the resulting ledger nor the return value changes.

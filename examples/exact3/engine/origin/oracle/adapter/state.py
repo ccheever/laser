@@ -154,6 +154,57 @@ def page():
 
     replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
 
+    span('paged','        if paging.body_cursor().is_none() {','        let mut ledger=', '''        let body=paging.body_cursor().is_some();
+        let mut resolved=None;
+        let mut attempted=false;
+        loop {
+            match k::eo_first(body,attempted,resolved.is_some()).unwrap() {
+                0=>break,
+                1=>{resolved=exact_core_fetch::normalized_request_url(&first.url);attempted=true;},
+                2=>{seen.insert(resolved.unwrap());break;},
+                3=>{seen.insert(first.url.clone());break;},
+                _=>unreachable!(),
+            }
+        }
+''')
+    span('paged','    served.counts.bytes += counts.bytes;', '        Ok(decoded) => decoded,','''    served.counts.account(counts.bytes,counts.numbers,0,0);
+    let failure_tag=match &decoded {
+        Ok(_)=>0,Err(PageFailure::Rows(_))=>1,Err(PageFailure::CursorShape(..))=>2,
+        Err(PageFailure::Link(..))=>3,Err(PageFailure::CrossOriginNext(..))=>4,
+        Err(PageFailure::InvalidRequestUrl)=>5,
+    };
+    let action=k::eo_page_result(failure_tag,matches!(&decoded,Err(PageFailure::Rows(Some(_)))),served.convert_ranked.is_some()).unwrap();
+    let (value,next)=match (action,decoded) {
+''')
+    for tag,pattern in [(3,'Rows(Some(why))'),(4,'Rows(None)'),(5,'CursorShape(pointer, actual)'),(6,'Link(reason, fix)'),(7,'CrossOriginNext(first, target, fix)'),(8,'InvalidRequestUrl')]:
+        token=f'Err(PageFailure::{pattern})'
+        replace('paged',token+' =>',f'({tag},{token}) =>')
+    replace('paged','        Ok(decoded) => decoded,','        (1|2,Ok(decoded)) => decoded,')
+    replace('paged','    };\n    let (number, max)', '        _=>unreachable!(),\n    };\n    let (number, max)')
+    replace('paged','served.counts.reread += response.body.len() as u64;', 'served.counts.account(0,0,response.body.len() as u64,0);')
+    replace('paged','served.counts.converted += rows.len();', 'served.counts.account(0,0,0,rows.len());')
+    span('paged','    let rows = match served.convert_ranked','    let rows = rows.map_err', '''    let rows=match action {
+        1=>served.convert.convert_flat(decoded),
+        2=>(served.convert_ranked.unwrap())(&served.convert,decoded),
+        _=>unreachable!(),
+    };
+''')
+    replace('paged','fn failure(served:', '''pub(super) fn recover(why:&OriginRefusal)->bool {
+    let kind=match why {
+        OriginRefusal::RecoveryRequired=>1,
+        OriginRefusal::Store(records::origin::StoreWhy::OpenAsCurrentWriter)=>2,
+        OriginRefusal::Store(records::origin::StoreWhy::ReopenStore)=>3,
+        _=>0,
+    };
+    k::eo_recover(true,kind).unwrap()
+}
+
+fn failure(served:''')
+    span('paged','        Err(PageRefused::Replace(ReplaceRefusal::Port(', 'OriginAnswer::Served(Err(port_refusal(RECOVERY, why)))',
+        '        Err(PageRefused::Replace(ReplaceRefusal::Port(why))) if recover(&why) => ')
+    span('lib','            CollectionReply::Replaced(Err(ReplaceRefusal::Port(', 'OriginAnswer::Served(Err(port_refusal(RECOVERY, why)))',
+        '            CollectionReply::Replaced(Err(ReplaceRefusal::Port(why))) if paged::recover(&why) => ')
+
 def callbacks(body):
     replace('hook','use exact_core_engine::ActionHook;', 'use super::k;\nuse exact_core_engine::ActionHook;')
     replace('hook','if let Some((_, val)) = self.overrides.iter().find(|(id, _)| *id == slot) {','''let ids:Vec<_>=self.overrides.iter().map(|(id,_)|id.0).collect();
