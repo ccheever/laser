@@ -69,7 +69,7 @@ def tests(only=None,rows=None):
     if rows is None: rows=P('oracle/vectors.tsv').read_text().splitlines()
     for i,line in enumerate(rows):
         kind,m,a,b,code,answer,*meta=line.split('\t')
-        if only and kind!=only: continue
+        if only and kind not in only.split(','): continue
         if kind in ('emit','runtime','children'):
             call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
                   'runtime':f'web_draw_runtime(url: {literal(a)},',

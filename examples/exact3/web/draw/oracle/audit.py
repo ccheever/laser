@@ -1,7 +1,7 @@
 from pathlib import Path as P
 import os,subprocess,csv
 
-groups={'selection':'diff','wasm':'module','module':'module','assets':'runtime',
+groups={'selection':'diff','wasm':'module','module':'module','assets':'emit,runtime',
         'carrier':'emit','projection':'children','effects':'children','bytes':'turn',
         'turn':'turn','form':'layout','layout':'layout','writers':'pack',
         'signature':'diff','difference':'diff'}
