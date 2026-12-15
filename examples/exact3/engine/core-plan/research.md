@@ -514,3 +514,36 @@ one census failure on each side and 25 cost passes with six ignored
 on each side. The two candidate censuses were identical. The older
 adapter matched all 775 operations. The later mounted session
 experiments are in session/research.md.
+
+## Indexed replacement and splice charges
+
+Op 42 accepts an arbitrary enumeration of a unique key-to-position
+map. K validates every byte end and the permutation, allocates a
+temporary inverse, then builds new generations and a canonical position
+table in target order. It retains the private key bytes in enumeration
+order. Ordinary replacement shares the builder and needs no inverse
+allocation. The Rust caller uses replace_keys_indexed directly. The
+private tests cover invalid permutations and duplicate keys outside the
+Rust contract. The traces include empty and multibyte keys, signed zero
+height, preserved measurements and generations, end edits, rollback
+and a nonfinite total. A new ordered comparison after reordering
+verifies the second same-order check in Rust's non-indexed method.
+
+The first run passed 20/22. Both new traces failed on the work field
+of step 2. SumTree::new reads the root to check its total. Accounting
+for that read exposed two later differences, again 20/22. The
+front-buffer survivor in indexed step 30 lives in an ordinary Vec.
+Splice step 76 compacted K's byte pool, an extra physical copy outside
+the Rust observer. The K work projection now counts the central row
+slice and the two retained order slices, the surviving middle rows,
+the new tree and its total, and the checkpoint copy when armed.
+K still pays for byte compaction. Timings and peak memory must include
+that cost. The logical count cannot stand in for either measurement.
+Refused splices can stop at different internal steps in each language.
+
+The expanded Rust harvest yielded 1,433 operations in 20 traces.
+Native, ASan/UBSan and Pilot agreed on 22/22 including both private
+tests. Lean certified 496 of 985 sites. The standalone release owner
+built. The before/after inputs include both orderings of a three-key
+replacement and a suffix survivor. The full combined run started
+before op 42 and uses the prior 1,293-operation index.

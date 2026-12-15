@@ -116,6 +116,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 30–32 | capture_anchor, retarget_anchor, restore_anchor |
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
+| 42 | replace_keys_indexed with key bytes and explicit position pairs |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -134,7 +135,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,197 lines and the index Rust adapter has 357. The
+root oracle has 2,301 lines and the index Rust adapter has 357. The
 session oracle has 1,803 lines and its adapter has 324 lines of Rust
 and 170 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

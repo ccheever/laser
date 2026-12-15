@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,332 and 911 production K lines respectively. All twenty
+and session, 1,383 and 911 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 9a723f226. The
 lead answered their notes without changing the shared layout. All
@@ -30,7 +30,7 @@ The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
 read-only tree. Host preview handles, test-only accounting across owners, slice
-charges, indexed map transfer and allocation refusal parity remain open.
+charges on refused calls and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
@@ -40,9 +40,9 @@ layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,293 operations over 18
+The index compares 54 scalar vectors and 1,433 operations over 20
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
-Node. All 19 stateful and private tests passed. The latest 40 sampled
+Node. All 22 stateful and private tests passed. The latest 40 sampled
 changes failed after adding collision, splice and partial-spread cases.
 Session passed 39/39 with 1,081 operations in 29 traces and ten
 private tests. Lean certified 704/1,216 sites. This slice includes
@@ -54,7 +54,9 @@ journal through K let it match 1,059/1,059 stock operations, including
 17 numeric actions, 30 stores, six nonempty journal batches, 50 geometry
 calls and nine callback drains. Expressions passed 4/4. Cost phases
 passed four and ignored one, holding 153,984 bytes for one row.
-The separate session evidence file is older than these focused runs.
+A new Cargo harvest matched all 1,081 operations after linking the
+pinned artifacts directly for the first probe. The separate session
+evidence file is older than these focused runs.
 
 All nine stages of the ten-group joined build passed at 9a723f226.
 Lean certified 4,206 sites in the joined helpers and retained 4,202
