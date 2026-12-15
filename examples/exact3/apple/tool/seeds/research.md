@@ -36,3 +36,70 @@ windows suffice. Pilot and sanitizer execution matter because ordinary
 return after a partial scratch edit does not imply publication.
 
 The lane excludes reviewers. Astra 6.3, Fable and Neon seats remain open.
+
+## Staging and the integrated build
+
+[observed] [Staging](stage.lsrk) keeps order, remaining paths,
+the offsets of both streams and the first failed I/O across calls.
+The caller retains three disjoint buffers and one open file for an
+outstanding request. The host performs an individual operation and
+releases the handle on K's close request. Staging preserves an earlier
+successful path if a later read or anchor fails. It does not make fs::write
+atomic. A cancelled write may already have changed a file. The host
+discards the candidate and never retries a committed write. Whole-file
+reads split at 32 KiB growth boundaries. The public word layout is fixed
+width as in LLP 0041.004. A frame beyond the portable u32 range cannot
+be represented. The regular tests do not allocate a 4 GiB string.
+
+[observed] The original and adapted modules produced identical results,
+path lists and staged bytes in [17 cases](oracle/stage.rs). This includes
+missing files, invalid text, a bad output parent, a directory instead of
+a file, duplicate paths, unchanged sources, unknown selection and a
+later refusal after publication. The state tests inject stale replies,
+interruption, cancellation, short reads and writes, mkdir errors and
+write-zero failures. Rust has no public cancellation or resume interface.
+These extra checks cover K's protocol. They cannot establish Rust
+cancellation parity.
+
+[observed] K's job API takes more code than Rust's synchronous fs calls.
+Numbered cells preserve the lead's ABI but make mistakes easier. A
+private view of AtJob and AtRequest would improve field access. An
+overlapping copy and the named whole-slice loans already work in K.
+No proposed language change. Keep the current checked functions and
+try a table index and different scratch growth in a separate profile.
+
+[observed] The release comparison covers the file and scratch boundary
+as well as the section. See [the paired measurements](bench.json).
+The directory and filesystem cache are warm after two rounds. Each
+sample has two identical Rust arms as a noise control. Intervals are
+percentiles of 4,000 resamples of eleven paired ratios with seed 42.
+The integrated interval crosses one and the control varies considerably.
+Process peak memory is a joint cost. It cannot isolate either allocator.
+The adapter holds clean and patched bytes simultaneously and copies the
+registry back into Rust values for public field access. The integrated
+benchmark calls the staging entry directly, without this latter conversion.
+Do not adopt. The lane has no rendering or signing benchmark.
+
+## Oracle boundary
+
+[observed] The wave tests use Rust's own literal string edits. They never
+call the production registry. The compiler proxy extracts those literals
+and checks candidate edits against the Swift input observed at swiftc.
+For a repeated anchor it includes nearby context to name one occurrence.
+The K method replays ordered rows on the original bytes and the proxy
+must obtain identical output before compiling. An unchanged source or
+assembled probe uses an empty patch list. This tests copying, selection
+and exact Swift bytes. Rust still builds fixtures, chooses assertions
+and checks UIKit through the actual simulator. The replay does not
+implement UIKit in K. The portable recordings do not require Xcode.
+
+[observed] A separate crate-linked oracle records the 29 affected files
+and all 240 retired names' target files. It includes malformed and edited
+registries in supplementary tests. The generated population is skewed
+toward refusals. Its byte cases also compare UTF-8 acceptance. Separate
+bypass faults replace each generated binding's answer with zero or false.
+The check must observe a failed assertion. The sampled mutation sweep is
+bounded and cannot certify all possible edits. The first sweep missed
+a wrong parent name of the correct length and lost anchor-error status.
+Both now have direct tests. The two redundant rejection paths are in
+[the survivor table](mutation-survivors.tsv).

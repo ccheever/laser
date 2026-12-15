@@ -1,0 +1,3 @@
+file	line	was	became	reason
+registry.lsrk	40	first==0	false	The final success value is first itself. After a failed scan first is zero. Removing this early exit can only run extra bounds-checked scans before returning zero.
+registry.lsrk	47	<	<=	Exactly four remaining bytes hold the infrastructure flag but leave no lengths for find and replace. The following checked skip then returns zero as well.

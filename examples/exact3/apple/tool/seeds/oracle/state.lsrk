@@ -4,6 +4,8 @@ pub fn test_seed_paths() -> bool:
 	var target: FixedArray[u8,8]=fixed_new()
 	var done: FixedArray[u64,8]=fixed_new()
 	job[7]=3
+	let wrong=b"apple/wrong/Head.swift"
+	if at_seeds_apple(path: wrong, leaf: at_seeds_component(path: wrong, end: wrong.len)): return false
 	if at_stage_development_sources(development: false, path: b"apple/swift/Head.swift", dir: b"", clean: b"", done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=0: return false
 	if at_stage_sources(path: b"other/swift/Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=1: return false
 	if at_stage_file(path: b"dir/\xff", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=2: return false

@@ -45,7 +45,12 @@ def state(vectors):
     stale=start+f'''	if {call}!= -4 or job[1]!=1 or job[3]!=2: return false
 	job[5]=1
 '''+step(3)+step(-3)+error
-    cases=[good,stale,start+step(-1,err=2)+error,start+step(8)+step(3,err=5)+step(-1)+error,
+    missing=next(v for v in map(json.loads,vectors.read_text().splitlines()[1:]) if v[0]=='Head.swift' and 'found 0' in v[4])
+    no_match=start+step(8)+step(8,len(missing[1].encode()))+step(3)+step(-2)
+    no_match=no_match.replace('clean: source','clean: badSource')
+    no_match=f'\tlet badSource={lit(missing[1]+"!")}\n'+no_match
+    no_match+=f'\tif job[18]!={len(missing[4])} or not bytes.as_slice().eq_at(0,{lit(missing[4])}): return false\n'+error
+    cases=[good,stale,no_match,start+step(-1,err=2)+error,start+step(8)+step(3,err=5)+step(-1)+error,
            write+step(3)+step(-7)+error,write+step(3,err=28)+step(-1)+error,
            read+step(6)+step(4,err=17)+step(-1)+error]
     return Path('oracle/state.lsrk').read_text()+''.join(f'\npub fn test_stage_{i}() -> bool:\n'+intro+body for i,body in enumerate(cases))

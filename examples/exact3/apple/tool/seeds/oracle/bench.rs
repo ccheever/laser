@@ -1,8 +1,8 @@
 use exact_apple_tool::build::seed_patches::*;
 use std::{hint::black_box, time::Instant};
-mod k {
-    include!(concat!(env!("SEEDS_WORK"), "/abi/seeds.rs"));
-}
+type Result<T> = std::result::Result<T, String>;
+mod seed_patches;
+use seed_patches::native as k;
 fn main() {
     let reg = registry();
     let dir = exact_apple_tool::root().join("apple/swift");
@@ -46,6 +46,36 @@ fn main() {
         }
         if i >= 2 {
             println!("{} {} {} {}", sample[0], sample[1], sample[2], sample[3]);
+        }
+    }
+
+    let output = std::path::Path::new("bench-stage");
+    let expected_path = output.join("seeded_swift/Head.swift");
+    let paths = [dir.join("Other.swift"), dir.join(name), output.join(name)];
+    let run = |use_k| {
+        let start = Instant::now();
+        for _ in 0..10 {
+            let mut inputs = black_box(paths.clone());
+            if use_k {
+                seed_patches::stage_development_sources(true, &mut inputs, output).unwrap();
+            } else {
+                stage_development_sources(true, &mut inputs, output).unwrap();
+            }
+            assert_eq!(inputs[0], paths[0]);
+            assert_eq!(inputs[1], expected_path);
+            assert_eq!(inputs[2], paths[2]);
+            assert_eq!(std::fs::read(&inputs[1]).unwrap(), expected.as_bytes());
+        }
+        start.elapsed().as_nanos()
+    };
+    for i in 0..13 {
+        let mut sample = [0; 3];
+        for j in 0..3 {
+            let index = (i + j) % 3;
+            sample[index] = run(index == 0);
+        }
+        if i >= 2 {
+            println!("{} {} {}", sample[0], sample[1], sample[2]);
         }
     }
 }
