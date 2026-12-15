@@ -53,6 +53,12 @@ seeds=[
     ('platform','p.pos=p.pos+4','p.pos=p.pos+3','names'),
     ('continue','above, and a declaration','above, and each declaration','names'),
     ('same_line','parentheses opened there','parentheses nearby','names'),
+    ('option_case','if option_case and cs_p_case_value','if not option_case and cs_p_case_value','expected'),
+    ('unit_text','at=cs_p_unit_text(id: t.unit_id','at=cs_p_unit_text(id: 1','expected'),
+    ('newline','an action prop is declared','an action is declared','expected'),
+    ('binder','expected a name, found','expected a symbol, found','expected'),
+    ('duplicate_attr','ranges[j*2+1]-at==width','ranges[j*2+1]-at!=width','dups'),
+    ('duplicate_location','first declared at','also declared at','dups'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

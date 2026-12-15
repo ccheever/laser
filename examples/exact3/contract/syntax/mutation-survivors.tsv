@@ -1,0 +1,2 @@
+file	line	was	became	reason
+cursor/names.lsrk	28	<	<=	The only extra iteration reads the required final EOF. The first identifier check breaks immediately. Both paths return CS_NONE without advancing or writing.

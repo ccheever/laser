@@ -213,3 +213,119 @@ fn cs_verify_names(data: Slice[u8]) -> bool:
       let short=cs_check_name(edit p: again, tokens: tokens.take(11*r.count), text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size-1))
       if short!=CS_NONE: return false
   return pos==data.len
+
+fn cs_check_error_id(id: u32, word: Slice[u8]) -> bool:
+  if id==CS_OK: return word.len==0
+  if id==CS_P_EXPECTED: return word.len==15 and cs_matches(data: word, pos: 0, word: b"syntax-expected")
+  if id==CS_P_NEWLINE: return word.len==23 and cs_matches(data: word, pos: 0, word: b"syntax-expected-newline")
+  if id==CS_P_EXPECTED_NAME or id==CS_P_RESERVED: return word.len==20 and cs_matches(data: word, pos: 0, word: b"syntax-expected-name")
+  return false
+
+fn cs_check_expect(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], mode: u32, edit dst: Slice[u8]) -> CsResult:
+  if mode==7 or mode==8:
+    let first=cs_p_next(edit p:, tokens:)
+    if mode==8:
+      let skip=cs_p_skip_newlines(edit p:, tokens:)
+  if mode==0 or mode==8:
+    let t=cs_p_peek(p:, tokens:)
+    let n=cs_p_describe(t:, text:, edit dst:, pos: 0)
+    return CsResult(status: 0, value: n)
+  var r=CsResult(status: 0, value: 0)
+  if mode==1:
+    r=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+  else if mode==2:
+    r=cs_p_expect_word(edit p:, tokens:, text:, word: b"from")
+  else if mode==3:
+    r=cs_p_case_word(edit p:, tokens:, text:, word: b"some")
+  else if mode==4:
+    r=cs_p_case_word(edit p:, tokens:, text:, word: b"none")
+  else if mode==5:
+    r=cs_p_ident(edit p:, tokens:, text:)
+  else:
+    r=cs_p_newline(edit p:, tokens:)
+  if r.status==0: return CsResult(status: 0, value: 0)
+  let id=r.value
+  var n: u32=0
+  if mode==1:
+    n=cs_p_expected_message(tokens:, text:, word: b":", id:, option_case: false, edit dst:)
+  else if mode==2:
+    n=cs_p_expected_message(tokens:, text:, word: b"from", id:, option_case: false, edit dst:)
+  else if mode==3:
+    n=cs_p_expected_message(tokens:, text:, word: b"some", id:, option_case: true, edit dst:)
+  else if mode==4:
+    n=cs_p_expected_message(tokens:, text:, word: b"none", id:, option_case: true, edit dst:)
+  else if mode==5:
+    n=cs_p_name_message(tokens:, text:, id:, edit dst:)
+  else:
+    n=cs_p_newline_message(tokens:, text:, id:, edit dst:)
+  return CsResult(status: r.status, value: n)
+
+fn cs_verify_expected(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 80]=fixed_new()
+  var toks: FixedArray[u32, 154]=fixed_new()
+  var errors: FixedArray[u32, 70]=fixed_new()
+  var stack: FixedArray[u32, 16]=fixed_new()
+  var text: FixedArray[u8, 160]=fixed_new()
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let src=rest.take(n)
+    pos+=4+n
+    let mode=data.read_u32_le(pos)
+    let cursor=data.read_u32_le(pos+4)
+    let len=data.read_u32_le(pos+8)
+    let id=data.tail(pos+12)
+    pos+=12+len
+    let size=data.read_u32_le(pos)
+    let expected=data.tail(pos+4)
+    pos+=4+size
+    let r=cs_tokenize(src:, first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    let tokens=toks.as_slice()
+    let bytes=text.as_slice()
+    let msg=cs_check_expect(edit p:, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size))
+    if not cs_check_error_id(id: msg.status, word: id.take(len)): return false
+    if msg.value!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+    if size>0:
+      var again=cs_p_init(r.count)
+      let short=cs_check_expect(edit p: again, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size-1))
+      if short.value!=CS_NONE: return false
+  return pos==data.len
+
+fn cs_verify_dups(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ranges: FixedArray[u32, 16]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let count=data.read_u32_le(pos)
+    pos+=4
+    for i in 0..<count:
+      let width=data.read_u32_le(pos)
+      ranges[i*2]=pos+4
+      pos+=4+width
+      ranges[i*2+1]=pos
+    let line=data.read_u32_le(pos)
+    let length=data.read_u32_le(pos+4)
+    let msg=data.tail(pos+8)
+    pos+=8+length
+    let index=cs_unique_attrs(ranges: ranges.as_slice().take(count*2), text: data)
+    if line==0:
+      if index!=CS_NONE or length!=0: return false
+    else:
+      if index!=line-1: return false
+      let start=ranges[index*2]
+      let tail=data.tail(start)
+      let n=cs_p_duplicate_attr(name: tail.take(ranges[index*2+1]-start), owner_name: b"Node", edit dst: dst.as_mut_slice().take_mut(length))
+      if n!=length or not cs_matches(data: dst.as_slice(), pos: 0, word: msg.take(n)): return false
+    let bytes=data.read_u32_le(pos)
+    let expected=data.tail(pos+4)
+    let names=data.tail(ranges[0])
+    let actual=cs_p_duplicate(what: b"component", name: names.take(ranges[1]-ranges[0]), first: cs_span_point(line: 1, col: 3), edit dst: dst.as_mut_slice().take_mut(bytes))
+    if actual!=bytes or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(bytes)): return false
+    pos+=4+bytes
+  return pos==data.len

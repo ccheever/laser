@@ -350,3 +350,13 @@ test_cs_cst_crossing_reject_invalid, test_cs_word_window_bounds,
 test_cs_mismatched_closer_stack and test_cs_cursor_hidden respectively.
 The changed word window also traps on an out-of-range subtraction.
 The corresponding unchanged modules passed 56 lex and 24 cursor checks.
+
+[observed] Added 145 messages and 10 duplicate-name checks from
+unchanged parser methods in the scratch exposure. All 26 focused
+cursor checks passed across three builds, including status, error ID,
+message bytes, position and a short output loan. The parser now renders
+units via the lexical table and base_display. The duplicate-attribute
+search compares UTF-8 by range and reports the first repeated row.
+The dotted-name audit found one equivalent mutation. Reading the
+required EOF at the end of the token prefix fails the identifier
+test before consuming anything. See mutation-survivors.tsv.
