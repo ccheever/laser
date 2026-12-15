@@ -20,7 +20,7 @@ LASER = Path(os.environ["LASER"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) / "rust")).resolve()
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
-sources = ["vendor/base/text.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
+sources = ["vendor/base/text.lsrk", "vendor/plan/layout.lsrk", "vendor/base/radix.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
                                     if line and not line.startswith('#')]
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
@@ -58,13 +58,14 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
 
 
 def pin(k):
-    key = k.upper()+'_PIN'
+    keys = ['K_PIN','LASER_PIN','COMPILER_PIN'] if k=='compiler' else ['EXACT3_PIN']
+    for key in keys:
+        if os.environ.get(key):
+            return os.environ[key]
     if 'KPORT' in os.environ:
         path = Path(os.environ['KPORT'])/(k+'-pin')
         if path.exists():
             return run(0,'cat',path).strip()
-    if key in os.environ:
-        return os.environ[key]
     return run(0,'git','rev-parse','HEAD',cwd=RUST if k=='exact3' else LASER.parents[2]).strip()
 
 
@@ -76,6 +77,7 @@ def rust():
     for line in log.splitlines():
         if line.startswith('{'):
             obj=json.loads(line)
+            if obj.get('reason')!='compiler-artifact': continue
             for path in obj.get("filenames",[]):
                 if path.endswith((".rlib",".so",".dylib")):
                     deps.add(Path(path).parent)
@@ -86,7 +88,12 @@ def rust():
 
 
 def join():
-    return '\n'.join(f.read_text() for f in [Path(os.environ.get('DISPLAY_TYPES',ROOT.parent/'types.lsrk')), *map(Path,sources)])
+    from collections import Counter
+    source='\n'.join(f.read_text() for f in [Path(os.environ.get('DISPLAY_TYPES',ROOT.parent/'types.lsrk')), *map(Path,sources)])
+    names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source,re.M))
+    duplicates=[name for name,count in names.items() if count>1]
+    if duplicates: raise ValueError('duplicate K declarations '+str(duplicates))
+    return source
 
 
 def replay(data):
@@ -139,25 +146,50 @@ def build(base):
 def mutate():
     import csv
     files=[s for s in sources if not s.startswith("vendor/")]
-    p=subprocess.run(["./oracle/mutate.sh",*files],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    from collections import Counter
+    # Keep a new report per run. A failed command cannot reuse old rows.
+    mutation_dir=WORK/'mutations'
+    mutation_dir.mkdir()
+    p=subprocess.run(["./oracle/mutate.sh",*files],text=True,stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,env=dict(os.environ,CARGO_TARGET_DIR=str(mutation_dir)))
     print(p.stdout,flush=True)
     results=[]
+    sizes={}
     for name in files:
-        with (TARGET/(name+'.tsv')).open() as f:
+        with (mutation_dir/(name+'.tsv')).open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
+        sizes[name]=len(rows)
         results.extend(rows)
-    refused=sum(1 for r in results if r["result"]=="refused")
+    def key(r):
+        return tuple(r[col] for col in ('file','line','was','became','source'))
+    with Path("mutation-survivors.tsv").open() as f:
+        allowed=list(csv.DictReader(f,delimiter='\t'))
+    if any(not row['reason'].strip() for row in allowed):
+        raise ValueError('Every equivalent change needs a reason')
+    refused=sum(r['result']=='refused' for r in results)
+    survivors=[r for r in results if r["result"]=="SURVIVED"]
+    explained=Counter(map(key,survivors))==Counter(map(key,allowed))
     E["rungs"]["2"].append(dict(command="./oracle/mutate.sh "+" ".join(files),
-                                 exit=p.returncode,mutation="kmutate --max 6 --seed 1 per file",
-                                 tried=len(results),refused=refused,
-                                 survivors=[r for r in results if r["result"]!="refused"]))
-    if p.returncode or refused!=len(results) or refused!=6*len(files):
-        raise RuntimeError("mutation check incomplete")
+                                 exit=p.returncode,mutation="kmutate --seed 1, default maximum 40 per file",
+                                 tried=len(results),refused=refused,per_file=sizes,
+                                 survivors=survivors,all_survivors_explained=explained))
+    if (p.returncode!=int(bool(survivors)) or not explained or
+        refused+len(survivors)!=len(results) or
+        any(n!=(23 if name=='tier2.lsrk' else 40) for name,n in sizes.items())):
+        raise RuntimeError("mutation check incomplete or survivor ledger differs")
+    with (ROOT/"mutation-sample.tsv").open('w') as f:
+        w=csv.DictWriter(f,fieldnames=list(results[0]),delimiter='\t',lineterminator='\n')
+        w.writeheader()
+        w.writerows(results)
 
 
 def main():
     E.update(exact3=pin('exact3'),compiler=pin('compiler'),rustc=run(0,'rustc','--version').strip(),
              compiler_sha256=hashlib.sha256(LASER.read_bytes()).hexdigest())
+    if not all(re.fullmatch(r'[a-f0-9]{40}',E[key]) for key in ('compiler','exact3')):
+        raise RuntimeError('Expected full Exact3 and compiler pins')
+    if MODE!=['build'] and E['rustc'].split()[1] != '1.100.1':
+        raise RuntimeError('Wrong toolchain for the pinned Rust reference')
     base=join()
     build(base)
     if MODE==['mutate']:
@@ -171,6 +203,9 @@ def main():
             ROOT/'oracle/bench.rs','-o','bench')
         print(run(0, shutil.which('time'), '-l' if sys.platform=='darwin' else '-v', './bench'),end='')
         return
+    run(2,'rustc','--edition=2024','-O','-Lnative=abi','-lstatic=display',
+        ROOT/'oracle/whitespace.rs','-o','whitespace')
+    run(2,'./whitespace',comparison='char::is_whitespace on every Unicode scalar')
     if MODE==['check'] or MODE==['record']:
         import concurrent.futures
         from integration import integrated
@@ -194,7 +229,7 @@ def main():
     (WORK/'suite.lsrk').write_text(base+tests)
     run(1,LASER,'verify','suite.lsrk','--lean')
     run(2,LASER,'test','suite.lsrk',vectors=len(data.splitlines()))
-    run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
+    run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=131072','-o','suite.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','suite.wasm')
     for old,new in [('id==204 or id==67','id==203 or id==67'), ('node_type!=5','node_type==5'), ('b" on plan node "','b" on node "')]:
         if base.count(old)!=1: raise ValueError('seed needs one target: '+old)

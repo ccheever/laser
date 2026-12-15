@@ -16,9 +16,25 @@ def producers(src):
     jobs=api/"jobs/oracle/adapter"
     sys.path.insert(0,str(jobs))
     from scheduler import install
+    import cold, shape
+    # Use the producers' public overlay recipe in this same workspace.
+    retire=src/"retirement.rs"
+    old=retire.read_text()
+    docs=old[old.index("    /// The owner"):old.index("    pub fn job(")]
+    retire.write_text((jobs/"retire.rs").read_text().replace("    pub fn job(",docs+"    pub fn job("))
     job=src/"job.rs"
-    merge=re.search(r"(?ms)^fn merge_revision\(.*?^}",(jobs/"writes.rs").read_text())[0]
-    job.write_text((install(job.read_text())+"\n"+merge+"\n").replace("jobs_k::ffi::","txn_k::"))
+    code=job.read_text().replace("budget.remaining.saturating_sub(1)","jobs_k::ffi::la_jobs_offer(budget.remaining).unwrap()")
+    code=install(code.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();"))
+    code=code.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    code=code.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
+    code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    code=code.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
+    job.write_text(code+"\n"+(jobs/"writes.rs").read_text()+"\n"+(jobs/"stack.rs").read_text())
+    cold_path=src/"job/cold.rs"
+    cold_path.write_text(cold.install(cold_path.read_text()))
+    shape.install(src)
+    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs"):
+        path.write_text(path.read_text().replace("jobs_k::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"
     body="\n".join((obs/name).read_text() for name in ["row.rs","observe.rs","summary.rs"])
@@ -35,9 +51,17 @@ def producers(src):
         txn_k::la_parent_summary_eq(&summary_style(style),&summary(a),&summary(b)).unwrap()""")
     path.write_text(s)
 
-def overlay():
-    work=mirror("txn_overlay")
+def overlay(with_styles=False):
+    work=mirror("txn_styles" if with_styles else "txn_overlay")
     src=work/"layout/api/src"
+    if with_styles:
+        # The lengths and admission overlay changed disjoint modules.
+        # Use the same generated K binding for all of them.
+        style=out/"style/adapter/layout/api/src"
+        for name in ("lib.rs","lengths_bridge.rs","percentage.rs","positioned.rs",
+                     "calculation.rs","style_forms.rs","style/resolve.rs","style/admission.rs"):
+            body=(style/name).read_text()
+            (src/name).write_text(body.replace("lengths_k::","txn_k::"))
     producers(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
@@ -91,32 +115,37 @@ def overlay():
                                 cache.store_intrinsic""")
     s=s.replace("if !w.stack.is_empty() {","if flags&32!=0 {")
     assert s.count("la_txn_finish_frame")==2 and "if action==2" in s
+    from control import controls, frame_events
+    s=frame_events(controls(s,src))
     path.write_text(s+"\nmod obs_wire;\n")
     path=src/"incremental/revalidate.rs"
     s=path.read_text()
-    s=span(s,"            let changed = match","            self.state.arena.release_space", """
-            let old=self.state.accepted_roots.get(&r).copied();
-            let changed=txn_k::la_txn_changed(old.is_some(),old.map_or(0,|x|x.0.0),space_id.0,
-                old.map_or(0,|x|x.1 as u32),solver as u32).unwrap();
+    s=method(s,"validate",body="self.txn_review(roots,slices).await")
+    s=s.replace("self.state.txn.validating = true;", """let entry=txn_k::la_txn_review_status(self.state.txn.active,false).unwrap();
+            debug_assert_eq!(entry,1);
+            self.state.txn.validating = entry==1;""")
+    s=s.replace("self.state.txn.validating = false;", "self.state.txn.validating=txn_k::la_txn_review_status(self.state.txn.active,true).unwrap()==1;")
+    s=method(s,"reclaim",body="""
+        let mut ops=txn_k::la_txn_review_drop(1,0).unwrap();
+        while ops!=0 {
+            match ops&255 {
+                1=>self.queued.reclaim(&self.arena),
+                2=>self.solved_roots.reclaim(&self.arena),
+                _=>unreachable!()
+            }
+            ops>>=8;
+        }
 """)
-    s=span(s,"            if self.state.txn.inserted(node)","            if marks.queued.insert(node)", """
-            let parent=self.tree.parent(node);
-            if txn_k::la_txn_skip_new(self.state.txn.inserted(node),self.tree.epoch(node)==self.tree.turn(),
-                self.state.caches.observation(&node).is_some(),
-                parent.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
-                parent.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                roots.iter().any(|(r,..)|*r==node)).unwrap() {continue;}
+    s=method(s,"drop",start=s.index("impl Drop for HeldFragment"),body="""
+        if txn_k::la_txn_review_drop(2,0).unwrap()==3 {self.0.release(self.1);}
 """)
-    s=span(s,"                    let refused = obs.ineligible","                });", """
-                    txn_k::la_txn_candidate(obs.ineligible,obs.questions.is_empty(),self.tree.contains(parent),
-                        self.tree.style(node).display==Display::None,marks.queued.contains(&parent),
-                        self.tree.has_unread_keywords(node)).unwrap().then_some(parent)
+    s=method(s,"drop",start=s.index("impl Drop for HeldAnswers"),body="""
+        let mut held=self.answers.drain(..);
+        while txn_k::la_txn_review_drop(3,held.len().try_into().unwrap()).unwrap()==4 {
+            held.next().unwrap().1.release(&self.arena);
+        }
 """)
-    s=span(s,"                            let keep = emitted","                            if emitted", """
-                            let keep=txn_k::la_txn_keep_patch(emitted,!consumed.is_empty(),
-                                self.state.patched_live.contains_key(&node),self.tree.has_measured_leaf(node)).unwrap();
-""")
-    path.write_text(s)
+    path.write_text(s+"\n"+(folder/"review.rs").read_text())
     path=src/"incremental/rollback.rs"
     s=path.read_text()
     tests=s[s.index("#[cfg(test)]"):]
@@ -210,15 +239,16 @@ def binding():
         out/"txn.rs",f"-Lnative={out}","-lstatic=txn","-o",lib,cwd=RUST)
     return f"-Ldependency={out} --extern=txn_k={lib}"
 
-def integrate():
-    work=overlay()
+def integrate(with_styles=False):
+    work=overlay(with_styles)
+    target=out/("adapted_styles" if with_styles else "adapted")
     flags=binding()
-    env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(out/"adapted")}
+    env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(target)}
     env.pop("CCC_OVERRIDE_OPTIONS",None)
     suites=[]
     for pkg in ("exact-layout","exact-layout-grid"):
         cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
-        log=out/(pkg+".log")
+        log=out/(("styles-" if with_styles else "")+pkg+".log")
         with log.open("w") as f:
             p=subprocess.run(cmd,cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
         data=log.read_text()

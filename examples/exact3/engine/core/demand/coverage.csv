@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/demand.rs,496,src,partial,1,../types.lsrk,"H ID, typed value, phase and sample. Graph, expressions and evaluation remain in Rust."
+engine/core/src/demand/bindings.rs,306,src,untouched,0,,H demand
+engine/core/src/demand/edges.rs,367,src,untouched,0,,H demand
+engine/core/src/demand/phases.rs,596,src,untouched,0,,H demand
+engine/core/tests/demand_phases.rs,710,test,untouched,0,,H demand
+engine/core/tests/demand_phases/seeds.rs,58,test,untouched,0,,H demand

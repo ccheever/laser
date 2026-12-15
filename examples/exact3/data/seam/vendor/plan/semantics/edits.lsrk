@@ -66,21 +66,19 @@ fn plan_add_hatch(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStri
 	let value=PlanHatchesRow(word: PlanStrId(index: id), platforms:)
 	return plan_hatches_append(edit t:, edit cells:, data:, value:, limit: PLAN_NONE)
 
-fn plan_set_module_substitute(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u32, json: Slice[u8]) -> bool:
-	if i>=t.rows: return false
+fn plan_set_module_substitute(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
 	let id=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: json)
-	if id==PLAN_NONE: return false
-	var value=plan_modules_read(t:, cells:, data:, id: i)
+	if id==PLAN_NONE or i>=as_u64(t.rows): return false
+	var value=plan_modules_read(t:, cells:, data:, id: as_u32(i))
 	value.substitute=PlanStrId(index: id)
-	return plan_modules_replace(edit t:, edit cells:, data:, id: i, value:, limit: PLAN_NONE)
+	return plan_modules_replace(edit t:, edit cells:, data:, id: as_u32(i), value:, limit: PLAN_NONE)
 
-fn plan_set_tool_face(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u32, json: Slice[u8]) -> bool:
-	if i>=t.rows: return false
+fn plan_set_tool_face(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
 	let id=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: json)
-	if id==PLAN_NONE: return false
-	var value=plan_tools_read(t:, cells:, data:, id: i)
+	if id==PLAN_NONE or i>=as_u64(t.rows): return false
+	var value=plan_tools_read(t:, cells:, data:, id: as_u32(i))
 	value.face=PlanStrId(index: id)
-	return plan_tools_replace(edit t:, edit cells:, data:, id: i, value:, limit: PLAN_NONE)
+	return plan_tools_replace(edit t:, edit cells:, data:, id: as_u32(i), value:, limit: PLAN_NONE)
 
 // The caller lends consecutive UTF-8 bindings with cumulative end offsets.
 fn plan_add_view(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, tag, extension, package: Slice[u8], displayed: bool, binds: Slice[u8], ends: Slice[u32], agent: Slice[u8], edit scratch: Slice[u8]) -> bool:

@@ -1,0 +1,55 @@
+fn cs_tree_lower(x: u8) -> u8:
+  if x>=65 and x<=90: return x+32
+  return x
+
+fn cs_tree_case_eq(a, b: Slice[u8]) -> bool:
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if cs_tree_lower(a[i])!=cs_tree_lower(b[i]): return false
+  return true
+
+@export_abi
+pub fn cs_one_spelling_edit(a, b: Slice[u8]) -> bool:
+  if a.len>64 or b.len>64: return false
+  if a.len>b.len+1 or b.len>a.len+1: return false
+  for i in 0..<a.len:
+    if a[i]>=128: return false
+  for i in 0..<b.len:
+    if b[i]>=128: return false
+  var skip: u32=0
+  for i in 0..<a.len:
+    if i==b.len or a[i]!=b[i]: break
+    skip+=1
+  if a.len<b.len: return b.eq_at(skip+1, a.tail(skip))
+  if a.len>b.len: return a.eq_at(skip+1, b.tail(skip))
+  if skip==a.len: return false
+  if a.eq_at(skip+1, b.tail(skip+1)): return true
+  if skip+1==a.len: return false
+  return a[skip]==b[skip+1] and a[skip+1]==b[skip] and a.eq_at(skip+2, b.tail(skip+2))
+
+// Candidates are concatenated UTF-8 words and exclusive ends. Preserve
+// the last equal candidate's identity. Distinct best matches are ambiguous.
+@export_abi
+pub fn cs_suggestion(name, text: Slice[u8], ends: Slice[u32]) -> u32:
+  if cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
+  if ends.len==0 or ends[ends.len-1]!=text.len: return CS_NONE
+  for pass in 0..<2:
+    var start: u32=0
+    var found=CS_NONE
+    var prev: u32=0
+    for i in 0..<ends.len:
+      let end=ends[i]
+      if end<start or end>text.len: return CS_NONE
+      let tail=text.tail(start)
+      let word=tail.take(end-start)
+      if pass==0 and cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
+      if base_compare(a: word, b: name)!=0:
+        var fits=cs_tree_case_eq(a: word, b: name)
+        if pass==1: fits=cs_one_spelling_edit(a: name, b: word)
+        if fits:
+          if found!=CS_NONE and (ends[found]-prev!=word.len or not text.eq_at(prev,word)): return CS_NONE
+          found=i
+          prev=start
+      start=end
+    if found!=CS_NONE: return found
+  return CS_NONE

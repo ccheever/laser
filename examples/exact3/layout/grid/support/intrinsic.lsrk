@@ -1,0 +1,179 @@
+// Six suspended levels in scratch, no copied subtrees. A parent stores
+// the next child, the border-box bounds, two wide sums and its outer extras.
+// Modes are upper (0), exact (1), and item contribution upper bound (2).
+fn gd_probe_bound(data: Slice[u32], at: u32, edges, fallback: i32) -> i32:
+	if data[at]!=1: return fallback
+	return gd_specified_border_size(sizing: data[8], length: as_i32(data[at+1]), edges:, gutter: as_i32(data[9]))
+
+fn gd_probe_width(body, edges, low, high: i32) -> i32:
+	return gd_clamp_unit(value: lu_add(a: body, b: edges), low:, high:)
+
+fn gd_probe_add(total, amount: i64, sum: bool, gap: i32) -> i64:
+	if sum: return total+as_i64(gap)+amount
+	if amount>total: return amount
+	return total
+
+fn gd_probe_unit(value: u64) -> i32:
+	return as_i32(as_u32(value))
+
+fn gd_probe_margin(a,b: i32, signed_value: bool) -> i64:
+	if signed_value: return as_i64(a)+as_i64(b)
+	return as_i64(gd_larger(a: 0, b: a))+as_i64(gd_larger(a: 0, b: b))
+
+fn gd_probe_finish_item(edit s: Slice[u64], value: i32) -> u32:
+	s[0]=1
+	s[2]=as_u64(as_i64(value)+as_i64(s[5]))
+	s[3]=0
+	return 1
+
+// State words 0..7 carry action, depth, key or answer, child index,
+// item margin and item limits. Each level starts at 8+16*depth.
+@export_abi
+fn gd_intrinsic_step(mode, depth: u32, v: Slice[u32], edit s: Slice[u64]) -> u32:
+	facets fuel
+	if mode>2 or depth>GD_MAX_MIN_PROBE_DEPTH or s.len<104: return 0
+	let action=s[0]
+	if s[1]>as_u64(depth) or (action!=0 and action!=2 and action!=3): return 0
+	let exact=mode==1
+	var level=as_u32(s[1])
+	if action==0 and level!=0: return 0
+	s[0]=4
+	var p: u32=8+level*16
+	var low: i32=0
+	var high: i32=0
+	var done=false
+	if action==3:
+		if v.len!=3 or v[0]!=1: return 0
+		let edges=gd_probe_unit(s[p+4])
+		let minimum=gd_probe_unit(s[p+5])
+		let maximum=gd_probe_unit(s[p+6])
+		low=gd_probe_width(body: as_i32(v[1]), edges:, low: minimum, high: maximum)
+		high=gd_probe_width(body: as_i32(v[2]), edges:, low:, high: maximum)
+		done=true
+	else:
+		if v.len!=32: return 0
+		let flags=v[4]
+		let display=v[2]
+		let skip=action==2 and (display==LA_DISPLAY_NONE or v[3]==LA_POSITION_ABSOLUTE)
+		if not skip:
+			let basis_edges=as_i32(v[30])
+			if action==0 and mode==2:
+				if (flags&294912)!=0 or v[18]>1 or v[20]>1 or v[22]>1: return 0
+				s[5]=as_u64(gd_probe_margin(a: as_i32(v[28]), b: as_i32(v[29]), signed_value: true))
+				let a=gd_probe_bound(data: v, at: 18, edges: basis_edges, fallback: basis_edges)
+				let b=gd_larger(a:, b: gd_probe_bound(data: v, at: 20, edges: basis_edges, fallback: LU_MAX))
+				if v[22]==1 or v[18]==1:
+					let w=gd_probe_bound(data: v, at: 22, edges: basis_edges, fallback: a)
+					return gd_probe_finish_item(edit s:, value: gd_smaller(a: w, b: b))
+				if v[31]!=LA_OVERFLOW_VISIBLE and v[31]!=LA_OVERFLOW_CLIP:
+					return gd_probe_finish_item(edit s:, value: basis_edges)
+				s[6]=as_u64(a)
+				s[7]=as_u64(b)
+			if action==2:
+				if level>=depth: return 0
+				let row=s[p+7]!=0
+				if exact:
+					if (flags&17408)!=0: return 0
+					if row and (flags&14336)!=0: return 0
+				if (flags&32768)!=0: return 0
+				level=level+1
+				p=p+16
+				s[p+12]=as_u64(gd_probe_margin(a: as_i32(v[28]), b: as_i32(v[29]), signed_value: exact))
+				s[p+13]=as_u64(LU_MIN)
+				if not exact and row and (flags&2048)!=0:
+					if v[26]>1: return 0
+					if v[26]==1:
+						if (flags&262144)!=0: return 0
+						s[p+13]=as_u64(gd_probe_bound(data: v, at: 26, edges: basis_edges, fallback: LU_MIN))
+			if display!=LA_DISPLAY_BLOCK and display!=LA_DISPLAY_FLEX: return 0
+			// Non-default writing, columns, text, NaN or a failed padding reply.
+			if (flags&185)!=0: return 0
+			if exact and (flags&66)!=0: return 0
+			if (flags&6)==6 or v[18]>1 or v[20]>1 or v[22]>1: return 0
+			let pad=lu_add(a: as_i32(v[13]), b: as_i32(v[11]))
+			let edges=lu_add(a: lu_add(a: pad, b: as_i32(v[17])), b: as_i32(v[15]))
+			var minimum=edges
+			if (flags&131072)==0:
+				minimum=gd_probe_bound(data: v, at: 18, edges:, fallback: edges)
+			let maximum=gd_larger(a: minimum, b: gd_probe_bound(data: v, at: 20, edges:, fallback: LU_MAX))
+			s[p]=as_u64(v[0])
+			s[p+1]=as_u64(v[1])
+			s[p+2]=as_u64(v[5])
+			s[p+3]=0
+			s[p+4]=as_u64(edges)
+			s[p+5]=as_u64(minimum)
+			s[p+6]=as_u64(maximum)
+			if v[22]==1:
+				let w=gd_probe_bound(data: v, at: 22, edges:, fallback: edges)
+				low=gd_clamp_unit(value: w, low: minimum, high: maximum)
+				high=low
+				done=true
+			else:
+				if v[5]==0:
+					if (flags&256)!=0:
+						if (flags&512)!=0: return 0
+						s[0]=3
+						s[1]=as_u64(level)
+						s[2]=s[p]
+						s[3]=s[p+1]
+						return 3
+					low=minimum
+					high=low
+					done=true
+				else:
+					if level>=depth: return 0
+					let flex=display==LA_DISPLAY_FLEX
+					if exact:
+						if (flags&65536)!=0: return 0
+						if flex and v[6]!=LA_FLEX_DIRECTION_ROW and v[6]!=LA_FLEX_DIRECTION_COLUMN: return 0
+						if flex and v[7]!=LA_FLEX_WRAP_NOWRAP and v[7]!=LA_FLEX_WRAP_WRAP: return 0
+					s[p+7]=0
+					s[p+8]=0
+					if flex and v[6]==LA_FLEX_DIRECTION_ROW and (exact or v[7]==LA_FLEX_WRAP_NOWRAP):
+						s[p+7]=1
+						if v[7]==LA_FLEX_WRAP_WRAP: s[p+7]=2
+						if v[24]>1: return 0
+						if v[24]==1: s[p+8]=as_u64(gd_larger(a: 0, b: as_i32(v[25])))
+					s[p+9]=0
+					s[p+10]=0
+					s[p+11]=0
+	// Bubble a completed child up through at most five parents.
+	for step in 0..<7:
+		if done:
+			if level==0:
+				if mode==2:
+					let answer=gd_clamp_unit(value: low, low: gd_probe_unit(s[6]), high: gd_probe_unit(s[7]))
+					return gd_probe_finish_item(edit s:, value: answer)
+				s[0]=1
+				s[2]=as_u64(as_i64(low))
+				s[3]=0
+				if exact: s[3]=as_u64(high)
+				return 1
+			let margin=as_i64(s[p+12])
+			let basis=gd_probe_unit(s[p+13])
+			var a=as_i64(gd_larger(a: low, b: basis))+margin
+			var b=as_i64(high)+margin
+			if a<0: a=0
+			if b<0: b=0
+			level=level-1
+			p=p-16
+			var gap: i32=0
+			if s[p+9]!=0: gap=gd_probe_unit(s[p+8])
+			s[p+10]=as_u64(gd_probe_add(total: as_i64(s[p+10]), amount: a, sum: s[p+7]==1, gap:))
+			s[p+11]=as_u64(gd_probe_add(total: as_i64(s[p+11]), amount: b, sum: s[p+7]!=0, gap:))
+			s[p+9]=s[p+9]+1
+		if s[p+3]<s[p+2]:
+			s[0]=2
+			s[1]=as_u64(level)
+			s[2]=s[p]
+			s[3]=s[p+1]
+			s[4]=s[p+3]
+			s[p+3]=s[p+3]+1
+			return 2
+		let edges=gd_probe_unit(s[p+4])
+		let minimum=gd_probe_unit(s[p+5])
+		let maximum=gd_probe_unit(s[p+6])
+		low=gd_probe_width(body: lu_narrow(as_i64(s[p+10])), edges:, low: minimum, high: maximum)
+		high=gd_probe_width(body: lu_narrow(as_i64(s[p+11])), edges:, low:, high: maximum)
+		done=true
+	return 0

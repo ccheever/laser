@@ -3,8 +3,8 @@ impl Measured {
         v.extend([
             self.length.to_bits(),
             self.closed as u32,
-            self.pieces.len() as u32,
-            self.chords.len() as u32,
+            u32::try_from(self.pieces.len()).unwrap(),
+            u32::try_from(self.chords.len()).unwrap(),
         ]);
         for p in self.pieces.all() {
             let (kind, a, b, c, d) = match *p {
@@ -51,7 +51,7 @@ impl Walk<'_> {
         let visits = m.visits;
         let r = self.stock_locate(d, m)?;
         if let Some((c, t)) = r {
-            let mut src = vec![self.length.to_bits(), 0, 0, self.chords.items.len() as u32];
+            let mut src = vec![self.length.to_bits(), 0, 0, u32::try_from(self.chords.items.len()).unwrap()];
             for chord in self.chords.items {
                 src.extend([chord.distance.to_bits(), chord.piece, chord.t]);
             }

@@ -42,6 +42,7 @@ pub fn test_ce_snapshot_duplicate_pairing() -> bool:
 	views[8]=3
 	views[10]=2
 	sites[7]=11
+	if ce_style_snapshot(core: core.as_slice(), views: views.as_slice(), edit claimed: claimed.as_mut_slice(), edit pairs: pairs.as_mut_slice().take_mut(11))!= -1: return false
 	let count=ce_style_snapshot(core: core.as_slice(), views: views.as_slice(), edit claimed: claimed.as_mut_slice(), edit pairs: pairs.as_mut_slice())
 	if count!=3 or pairs[1]!=2 or pairs[3]!=0 or pairs[5]!=1 or pairs[6]!=8 or pairs[9]!=3 or pairs[11]!=3: return false
 	if ce_dev_style_snapshot_map_back(pairs: pairs.as_slice(), view: 3)!=7: return false
@@ -70,6 +71,8 @@ pub fn test_ce_snapshot_slot_domains() -> bool:
 	overrides[0]=8
 	overrides[1]=1
 	overrides[2]=77
+	if ce_snapshot_committed_slots(slots: rows.take(5), runtime: overrides.as_slice(), unit_value: 1, edit values: values.as_mut_slice())!=2: return false
+	if ce_snapshot_committed_slots(slots: rows, runtime: overrides.as_slice().take(2), unit_value: 1, edit values: values.as_mut_slice())!=2: return false
 	if ce_snapshot_committed_slots(slots: rows, runtime: overrides.as_slice(), unit_value: 1, edit values: values.as_mut_slice())!=0: return false
 	return values[0]==1 and values[1]==77
 
@@ -91,6 +94,11 @@ pub fn test_ce_snapshot_lexical_path() -> bool:
 	var frames: FixedArray[u32,21]=fixed_new()
 	var keys: FixedArray[u32,3]=fixed_new()
 	var path: FixedArray[u32,6]=fixed_new()
+	frames[0]=1
+	if ce_snapshot_scope_read(frames: frames.as_slice().take(7), payloads: keys.as_slice(), bindings: keys.as_slice().take(0), leaf: 2, query: 1, key: 0, rooted: false)!= -2: return false
+	if ce_snapshot_scope_read(frames: frames.as_slice(), payloads: keys.as_slice().take(0), bindings: keys.as_slice().take(0), leaf: 1, query: 1, key: 0, rooted: false)!= -2: return false
+	frames[0]=4
+	if ce_snapshot_scope_read(frames: frames.as_slice(), payloads: keys.as_slice(), bindings: keys.as_slice().take(0), leaf: 1, query: 1, key: 0, rooted: false)!= -2: return false
 	frames[0]=2
 	frames[2]=3
 	frames[3]=1
@@ -103,6 +111,12 @@ pub fn test_ce_snapshot_lexical_path() -> bool:
 	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())!=2: return false
 	if path[0]!=1 or path[1]!=3 or path[2]!=1 or path[3]!=0 or path[4]!=9 or path[5]!=14: return false
 	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice().take(2), leaf: 3, edit path: path.as_mut_slice())!= -2: return false
+	// Reject a forward link to a real, terminating frame before trying
+	// a cycle. A missing parent-order check must fail without hanging.
+	frames[8]=3
+	frames[15]=0
+	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 2, edit path: path.as_mut_slice())!= -2: return false
+	frames[8]=1
 	frames[15]=3
 	return ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())== -2
 
@@ -127,7 +141,10 @@ pub fn test_ce_snapshot_derive_lifetime() -> bool:
 	var roots: FixedArray[u32,1]=fixed_new()
 	var answer: FixedArray[u32,2]=fixed_new()
 	var empty: FixedArray[u32,1]=fixed_new()
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 1, component: 0, compiled: compiled.as_slice(), extra: empty.as_slice().take(0), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=7: return false
 	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: empty.as_slice().take(0), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=8: return false
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice().take_mut(0), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=8: return false
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice().take_mut(0), completed: 0, edit answer: answer.as_mut_slice())!=8: return false
 	compiled[0]=4
 	extra[0]=9
 	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=3 or answer[0]!=1: return false
@@ -165,6 +182,7 @@ fn ce_snapshot_replay_resource_scope(inputs, values, opcodes: Slice[u8]) -> bool
 	return true
 
 pub fn test_ce_snapshot_live_candidates() -> bool:
+	if ce_snapshot_scope_resource(part: 9, present: true, pending: false, failed: false, current: false, tail: true)!=4294967295: return false
 	if ce_snapshot_live_resource(live: true, settled: false, failed: false, pending: true, current: false, initial: true, viewport: true, placeholder: true)!=12: return false
 	if ce_snapshot_live_resource(live: true, settled: false, failed: true, pending: false, current: true, initial: true, viewport: true, placeholder: true)!=16: return false
 	if ce_snapshot_live_resource(live: true, settled: true, failed: false, pending: false, current: true, initial: true, viewport: true, placeholder: true)!=16: return false

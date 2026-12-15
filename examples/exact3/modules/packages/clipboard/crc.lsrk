@@ -1,0 +1,4 @@
+@export_abi
+pub fn clip_crc(data: Slice[u8]) -> u32:
+	facets fuel
+	return base_crc32(prior: 0, s: data, castagnoli: false)
