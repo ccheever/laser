@@ -52,7 +52,9 @@ pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
                 }
                 b'w' => {
                     let witness = row_name(row, true);
-                    assert!(s.tables().sides.texts.values().any(|(_, t)| t == &witness));
+                    assert!(s.tables().sides.texts.values().any(|(_, t)| {
+                        ffi::ec_same(true, t.as_bytes(), witness.as_bytes()).unwrap() == 0
+                    }));
                     continue;
                 }
                 b'C' => {
