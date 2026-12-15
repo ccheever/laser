@@ -72,7 +72,7 @@ seeds += [
     ('sides','if end>=2 and piece.eq_at(end-2,b"px"):', 'if end>=2 and piece.eq_at(end-2,b"PX"):'),
     ('sides','rows[2*i+1]=number.bits','rows[2*i+1]=0'),
     ('side_arm','if count<2 and not force:', 'if count<2 or not force:'),
-    ('side_arm','if count==0: ranges[0]=as_u64(text.len)','if count==0: ranges[0]=0'),
+    ('side_arm','if count==0: ranges[0]=as_u64(text.len)\n  for i', 'if count==0: ranges[0]=0\n  for i'),
 ]
 seeds += [
     ('scheme','c<48 or c>57): return false','c<48 or c>=57): return false'),
@@ -87,4 +87,18 @@ seeds += [
     ('template','tag: 2, data: index','tag: 2, data: index+1'),
     ('template','dst[begin]=3','dst[begin]=1'),
     ('template','if text[i]==41:', 'if text[i]==42:'),
+]
+seeds.append(('short', 'if not cl_text(text): return CL_NONE\n  var depth: i64', 'if false: return CL_NONE\n  var depth: i64'))
+seeds += [
+    ('branches','if plus<=2:', 'if plus<=3:'),
+    ('branches','if kind==3: need+=1','if kind==4: need+=1'),
+    ('branches','if (result>>32)==3: split=true','if (result>>32)==2: split=true'),
+    ('branches','if not split: return 0','if split: return 0'),
+    ('branches','cl_tags_failure(p: p+1, size: as_u32(result))','cl_tags_failure(p: p+2, size: as_u32(result))'),
+    ('branches','if word[0]==1:', 'if word[0]==4:'),
+    ('branches','if count>1: return (as_u64(3)','if count>2: return (as_u64(3)'),
+    ('branches','dst[end]=5','dst[end]=6'),
+    ('branches','dst[begin+i]=0', 'dst[begin+i]=1'),
+    ('branches','x: number.bits, n: 8', 'x: number.bits, n: 7'),
+    ('branches','word.take(word.len-1).tail(6)','word.take(word.len-1).tail(5)'),
 ]

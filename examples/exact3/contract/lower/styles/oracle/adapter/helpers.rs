@@ -1,5 +1,5 @@
 use crate::tags::{attrs::Stream, record, validation::diagnostic};
-use contract_syntax::{Attr, Span};
+use contract_syntax::{Attr, Expr, Span, TemplatePart};
 
 pub(crate) fn field(tag: &str, attrs: &[Attr], atom: bool) -> Result<(), crate::LowerError> {
     let stream = Stream::attrs(attrs);
@@ -123,11 +123,7 @@ pub(crate) fn sides_literal(
     ))
 }
 
-pub(crate) fn template_words(
-    parts: &[contract_syntax::TemplatePart],
-    span: Span,
-) -> Option<Vec<contract_syntax::Expr>> {
-    use contract_syntax::{Expr, TemplatePart};
+fn template_input(parts: &[TemplatePart]) -> (Vec<u8>, Vec<&Expr>) {
     let mut data = Vec::new();
     let mut refs = Vec::new();
     for part in parts {
@@ -146,6 +142,15 @@ pub(crate) fn template_words(
         data.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
         data.extend(text.as_bytes());
     }
+    (data, refs)
+}
+
+pub(crate) fn template_words(
+    parts: &[contract_syntax::TemplatePart],
+    span: Span,
+) -> Option<Vec<contract_syntax::Expr>> {
+    use contract_syntax::{Expr, TemplatePart};
+    let (data, refs) = template_input(parts);
     let mut flat = vec![0; data.len()];
     let mut dst = vec![0; data.len() * 8];
     let code = cl_ffi::cl_styles_template_words(&data, &mut flat, &mut dst).unwrap();
@@ -158,22 +163,7 @@ pub(crate) fn template_words(
     let mut words = Vec::new();
     while let Some((&kind, rest)) = input.split_first() {
         input = rest;
-        let mut pieces = Vec::new();
-        while input[0] != 0 {
-            let tag = input[0];
-            let value = u32::from_le_bytes(input[1..5].try_into().unwrap()) as usize;
-            input = &input[5..];
-            pieces.push(match tag {
-                1 => {
-                    let (text, rest) = input.split_at(value);
-                    input = rest;
-                    TemplatePart::Text(std::str::from_utf8(text).unwrap().into())
-                }
-                2 => TemplatePart::Expr(refs[value].clone()),
-                _ => unreachable!(),
-            });
-        }
-        input = &input[1..];
+        let mut pieces = read_parts(&mut input, &refs);
         words.push(match kind {
             1 => {
                 let TemplatePart::Text(s) = pieces.pop().unwrap() else {
@@ -188,4 +178,190 @@ pub(crate) fn template_words(
     }
     assert_eq!(words.len() + 1, (code >> 32) as usize);
     Some(words)
+}
+
+fn read_parts(cursor: &mut &[u8], refs: &[&Expr]) -> Vec<TemplatePart> {
+    let mut input = *cursor;
+    let mut pieces = Vec::new();
+    while input[0] != 0 {
+        let tag = input[0];
+        let value = u32::from_le_bytes(input[1..5].try_into().unwrap()) as usize;
+        input = &input[5..];
+        pieces.push(match tag {
+            1 => {
+                let (text, rest) = input.split_at(value);
+                input = rest;
+                TemplatePart::Text(std::str::from_utf8(text).unwrap().into())
+            }
+            2 => TemplatePart::Expr(refs[value].clone()),
+            _ => unreachable!(),
+        });
+    }
+    input = &input[1..];
+    *cursor = input;
+    pieces
+}
+
+#[derive(Default)]
+struct ResultTree {
+    bytes: Vec<u8>,
+    spans: Vec<(usize, Span)>,
+}
+
+impl ResultTree {
+    fn push(&mut self, e: &Expr) {
+        let (kind, payload) = match e {
+            Expr::Str(s, _) => (1, s.as_bytes().to_vec()),
+            Expr::Template(parts, _) => (2, template_input(parts).0),
+            Expr::Ternary(..) | Expr::Match { .. } => (3, vec![]),
+            Expr::Let { .. } => (4, vec![]),
+            _ => (0, vec![]),
+        };
+        self.spans.push((self.bytes.len() + 1, e.span()));
+        self.bytes.push(kind);
+        self.bytes
+            .extend(u32::try_from(payload.len()).unwrap().to_le_bytes());
+        self.bytes.extend(payload);
+        match e {
+            Expr::Ternary(_, a, b, _)
+            | Expr::Match {
+                some: a, none: b, ..
+            } => {
+                self.push(a);
+                self.push(b);
+            }
+            Expr::Let { body, .. } => self.push(body),
+            _ => {}
+        }
+    }
+}
+
+fn read_rows(e: &Expr, width: usize, cursor: &mut &[u8]) -> Vec<Expr> {
+    if cursor[0] == 5 {
+        *cursor = &cursor[1..];
+        return match e {
+            Expr::Ternary(c, a, b, at) => {
+                let left = read_rows(a, width, cursor);
+                let right = read_rows(b, width, cursor);
+                left.into_iter()
+                    .zip(right)
+                    .map(|(a, b)| Expr::Ternary(c.clone(), Box::new(a), Box::new(b), *at))
+                    .collect()
+            }
+            Expr::Match {
+                subject,
+                var,
+                some,
+                none,
+                span,
+            } => {
+                let left = read_rows(some, width, cursor);
+                let right = read_rows(none, width, cursor);
+                left.into_iter()
+                    .zip(right)
+                    .map(|(a, b)| Expr::Match {
+                        subject: subject.clone(),
+                        var: var.clone(),
+                        some: Box::new(a),
+                        none: Box::new(b),
+                        span: *span,
+                    })
+                    .collect()
+            }
+            Expr::Let {
+                name,
+                value,
+                body,
+                span,
+            } => read_rows(body, width, cursor)
+                .into_iter()
+                .map(|b| Expr::Let {
+                    name: name.clone(),
+                    value: value.clone(),
+                    body: Box::new(b),
+                    span: *span,
+                })
+                .collect(),
+            _ => unreachable!(),
+        };
+    }
+    let refs: Vec<_> = match e {
+        Expr::Template(parts, _) => parts
+            .iter()
+            .filter_map(|p| match p {
+                TemplatePart::Expr(x) => Some(x),
+                _ => None,
+            })
+            .collect(),
+        _ => vec![],
+    };
+    let mut out = Vec::with_capacity(width);
+    for _ in 0..width {
+        let kind = cursor[0];
+        *cursor = &cursor[1..];
+        out.push(match kind {
+            0 => e.clone(),
+            1 => {
+                let n = u32::from_le_bytes(cursor[..4].try_into().unwrap()) as usize;
+                let text = std::str::from_utf8(&cursor[4..4 + n]).unwrap();
+                *cursor = &cursor[4 + n..];
+                Expr::Str(text.into(), e.span())
+            }
+            2 => {
+                let n = f64::from_le_bytes(cursor[..8].try_into().unwrap());
+                *cursor = &cursor[8..];
+                Expr::Number(n, e.span())
+            }
+            3 => Expr::Template(read_parts(cursor, &refs), e.span()),
+            _ => unreachable!(),
+        });
+    }
+    out
+}
+
+pub(crate) fn sides(name: &str, value: &Expr) -> Result<Option<Vec<Expr>>, crate::LowerError> {
+    if let Expr::Str(s, span) = value {
+        return sides_literal(name, s, *span);
+    }
+    let mut tree = ResultTree::default();
+    tree.push(value);
+    let mut flat = vec![0; 2 * tree.bytes.len()];
+    let mut words = vec![0; 8 * tree.bytes.len()];
+    let mut dst = vec![0; 256 + name.len() + 12 * tree.bytes.len()];
+    let code = cl_ffi::cl_styles_sides(
+        name.as_bytes(),
+        &tree.bytes,
+        &mut flat,
+        &mut words,
+        &mut dst,
+    )
+    .unwrap();
+    record("sides");
+    assert_ne!(code, u64::MAX);
+    if code == 0 {
+        return Ok(None);
+    }
+    let high = (code >> 32) as usize;
+    let mut data = &dst[..code as u32 as usize];
+    if matches!(high, 2 | 4) {
+        let rows = read_rows(value, high, &mut data);
+        assert!(data.is_empty());
+        return Ok(Some(rows));
+    }
+    let span = tree
+        .spans
+        .into_iter()
+        .find(|(offset, _)| *offset == high)
+        .unwrap()
+        .1;
+    let (id, message) = std::str::from_utf8(data).unwrap().split_once('\0').unwrap();
+    let id = ["lower-css-shorthand", "lower-attr-value"]
+        .into_iter()
+        .find(|&s| s == id)
+        .unwrap();
+    Err(crate::LowerError {
+        id,
+        message: message.into(),
+        span,
+    })
 }

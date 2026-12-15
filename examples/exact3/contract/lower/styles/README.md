@@ -90,3 +90,23 @@ the used byte length. Words start with 1 for a literal or 3 for a template,
 then text (1, length, bytes) and expression (2, ordinal) chunks and a zero
 terminator. Ordinals refer to interpolations in author order. The job
 retains those expressions and the original template span.
+
+## Box expressions
+
+cl_styles_sides consumes a preorder result tree. Each record has a kind
+and little-endian u32 byte count, then that many bytes. Opaque (0),
+two arms (3) and a body (4) have empty payloads. String (1) holds UTF-8
+and template (2) contains the template parts above. Supply twice the
+input length for flat scratch and eight times for normalized words,
+plus private result storage. On failure discard all output except the
+published diagnostic. CL_TAGS_BAD means invalid input or short storage.
+Zero means no distribution. A high word of two or four selects that
+many rows. Other positive high words locate the first error using the
+node's byte offset plus one. The low word counts output bytes.
+
+The result preserves preorder. Byte 5 rebuilds a wrapper around its
+projected operands. Each leaf has one entry per row. Byte 0 retains
+the original expression, 1 carries a length-prefixed string, 2 carries
+a little-endian f64 and 3 carries a terminated sequence of template
+chunks. The overlay reconstructs only those nodes and preserves the
+Rust span, condition, subject, binder and interpolated expressions.

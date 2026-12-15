@@ -49,3 +49,9 @@ pub fn test_cl_styles_boundary() -> bool:
   if cl_styles_decorations_check_field(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_text_box_trim_refusal(name: b"\xff", tag: b"", module: false, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_styles_text_box_trim_refusal(name: b"", tag: b"\xff", module: false, edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_styles_words_invalid_utf8() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,8]=fixed_new()
+  if cl_styles_words(text: b"\xff", atom: false, edit dst: words.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_words(text: b"x\xc0\x80", atom: true, edit dst: words.as_mut_slice())==CL_NONE

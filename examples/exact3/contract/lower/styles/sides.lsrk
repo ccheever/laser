@@ -83,6 +83,12 @@ fn cl_styles_side_error(name, text: Slice[u8], scan: u64, width: u32, edit dst: 
   n=cl_decimal(edit dst:, pos: n, value: count)
   return cl_tags_failure(p: 1, size: n)
 
+fn cl_styles_piece_number(piece: Slice[u8]) -> NumDecimal:
+  facets no_gc, fuel
+  var end=piece.len
+  if end>=2 and piece.eq_at(end-2,b"px"): end-=2
+  return num_css_f64(piece.take(end))
+
 // Zero keeps the original expression. A sibling may force projection.
 // Two u64s per row: 1 and a half-open byte range, or 2 and f64 bits.
 // Diagnostics return the span selector and byte length of id NUL message.
@@ -103,9 +109,7 @@ pub fn cl_styles_sides_literal(name, text: Slice[u8], force: bool, edit rows: Sl
     let pick=cl_styles_side_pick(count:, index: i)
     let span=ranges[pick]
     let piece=text.take(as_u32(span)).tail(as_u32(span>>32))
-    var end=piece.len
-    if end>=2 and piece.eq_at(end-2,b"px"): end-=2
-    let number=num_css_f64(piece.take(end))
+    let number=cl_styles_piece_number(piece)
     if number.status==0:
       rows[2*i]=2
       rows[2*i+1]=number.bits

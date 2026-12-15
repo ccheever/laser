@@ -121,3 +121,19 @@ has 75 files with 2,713 of 4,712 sites certified. The first 12 targeted
 literal mutations all failed the replay. The independent fields audit
 refused 39 of 40 seeded faults. The surviving change excluded digit 9
 from a URL scheme. The next capture adds a9: and the same mutation.
+
+## Projecting conditional expressions
+
+The reference captures 400 additional calls to the pinned sides function.
+Nested matches, conditionals and let bodies have distinguishable spans
+derived from their node offsets. A refusal compares the offset, identifier
+and exact message including the interpolation placeholder. K projects
+each arm in preorder and discards its private plan when no leaf needs
+distribution. The adapter forwards direct literals to the optimized
+string path and other expressions to the tree projection. The computed
+list refusal and non-box component grammars are still Rust.
+
+The template and scheme replay killed 15 targeted changes including the
+survivor from the first fields audit. The first words audit refused 39
+of 40. The unchecked UTF-8 case now has two explicit malformed inputs
+and its own seeded change.
