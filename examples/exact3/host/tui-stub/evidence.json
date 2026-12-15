@@ -715,13 +715,13 @@
   "groups": {
     "order": [
       "reload",
-      "surface"
+      "surface",
+      "serve"
     ],
     "checked": [
       "surface"
     ],
     "absent": [
-      "serve",
       "kernel",
       "build",
       "worker",

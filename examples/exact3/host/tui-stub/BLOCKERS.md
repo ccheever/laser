@@ -211,3 +211,25 @@ arrays and retains rooted JS objects during recursive conversions. The
 terminal store and VM object construction are Rust. K owns terminal
 frame validation, Plan argument decoding, admission at each conversion
 and reply byte encoding. Neither partial file earns a full replacement claim.
+
+## Serve group
+
+The two tests in tests/serve_integration.rs are under
+`#![cfg(feature = "net")]`. The first real exchange starts with
+`TcpStream::connect(("127.0.0.1", port)).expect("connect loopback")`.
+Running `cargo test --locked --offline -p exact-tui-stub --features net --test serve_integration`
+would therefore use the network. The lane prohibits that operation.
+No TCP exchange was attempted. The private oracle exercises admission
+and budget behavior without transport. None of the Tokio, Hyper or VM
+lifetimes can be replaced by an integer slot alone.
+
+For the minimal binding probe run `laser check listener.lsrk` on
+
+```
+extern fn tui_listener_poll(slot: u32) -> u32
+```
+
+The parser reports `listener.lsrk: K line 1: expected fn or pub fn`.
+A listener provider and a reentrant JS owner would have to implement
+the outstanding completions. The restricted tests and those host
+effects keep the three sources partial and the test file untouched.
