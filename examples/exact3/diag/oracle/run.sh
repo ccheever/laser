@@ -16,6 +16,10 @@ PYTIME
 else
     # Cargo builds host-side TOML dependencies as native objects without LTO.
     rustc --edition 2021 -C opt-level=3 -C panic=abort -L "$s" -l static=port "${args[@]}" oracle/tables.rs -o "$s/tables"
+    "$s/check" catalog "$s/catalog.bin"
+    python3 oracle/cache.py "$s/catalog.bin" > "$s/rows.lsrk"
+    tail -1 data.lsrk | cmp - "$s/rows.lsrk"
+    echo "K catalogue matches the pinned diagnostic table"
     "$s/tables"
     "$s/check"
 fi

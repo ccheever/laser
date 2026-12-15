@@ -4,5 +4,5 @@ source oracle/env.sh
 work=$(mktemp -d "$TMPDIR/replay.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 python3 oracle/join.py "$work"
-"$LASER" build "$work/replay.lsrk" --lean --dev --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$work/test.wasm"
+"$LASER" build "$work/wasm_replay.lsrk" --lean --dev --target=wasm32 -o "$work/test.wasm"
 node oracle/wasm.js "$work/test.wasm"

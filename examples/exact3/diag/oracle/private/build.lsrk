@@ -3,7 +3,10 @@ fn dg_table_ok(table: Slice[u8]) -> bool:
 	var t: FixedArray[u64,1024]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
 	var p=dg_state()
-	return dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table:)!=0
+	var events: FixedArray[u32,1024]=fixed_new()
+	var raw: FixedArray[u8,1024]=fixed_new()
+	let root=dg_import(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: table, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	return dg_rows(edit t: t.as_mut_slice(), b: b.as_slice(), root:)!=0
 
 pub fn test_dg_table_rules() -> bool:
 	facets no_gc, fuel

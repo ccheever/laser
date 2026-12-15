@@ -8,6 +8,24 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    if std::env::args().nth(1).as_deref() == Some("catalog") {
+        let input = include_bytes!(concat!(env!("RUST_TREE"), "/diag/tables/diagnostics.toml"));
+        let mut dst = vec![0; 65536];
+        let len = k::dg_compile(
+            16,
+            input,
+            &[],
+            &mut vec![0; 32768],
+            &mut vec![0; 65536],
+            &mut vec![0; 8192],
+            &mut vec![0; 32768],
+            &mut dst,
+        )
+        .unwrap();
+        assert!(len <= dst.len() as u64);
+        std::fs::write(std::env::args().nth(2).unwrap(), &dst[..len as usize]).unwrap();
+        return;
+    }
     let limit = usize::try_from(u32::MAX).unwrap();
     assert_eq!(wire_capacity(1, limit - 65537), Some(limit));
     assert_eq!(wire_capacity(1, limit - 65536), None);

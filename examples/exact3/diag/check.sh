@@ -32,8 +32,9 @@ bash oracle/run.sh | tee "$s/native.log"
 for target in native64 wasm32; do
     "$LASER" verify "$s/port.lsrk" --lean --target="$target" --json > "$s/$target.json"
 done
-"$LASER" build "$s/replay.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$s/port.wasm" | tee "$s/wasm-build.log"
-node oracle/wasm.js "$s/port.wasm" | tee "$s/wasm.log"
+"$LASER" build "$s/port.lsrk" --lean --release --target=wasm32 -o "$s/port.wasm" | tee "$s/wasm-port.log"
+"$LASER" build "$s/wasm_replay.lsrk" --lean --release --target=wasm32 -o "$s/replay.wasm" | tee "$s/wasm-build.log"
+node oracle/wasm.js "$s/replay.wasm" | tee "$s/wasm.log"
 adapter=0
 bash oracle/adapter/run.sh > "$s/integrated.log" 2>&1 || adapter=$?
 grep -E '^test result:|^error:|^test .*FAILED' "$s/integrated.log" || true

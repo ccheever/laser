@@ -67,6 +67,10 @@ pub fn test_dg_build_precedence() -> bool:
 	if not dg_compile_case(op: 29, table:, s: b"\x03\x00\x00\x00a.b", status: 4294967296, want: b""): return false
 	let wrong=b"budget.ids=1\n[[diagnostic]]\nid='a.b'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle='t'\nrule=1"
 	if not dg_compile_case(op: 28, table: wrong, s: b"", status: 4294967296, want: b""): return false
+	return true
+
+pub fn test_dg_short_nodes_and_deep_key() -> bool:
+	facets no_gc, fuel
 	var short_nodes: FixedArray[u64,15]=fixed_new()
 	var t: FixedArray[u64,2048]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
@@ -83,3 +87,25 @@ pub fn test_dg_multiline_open() -> bool:
 	facets no_gc, fuel
 	let table=b"budget.ids=1\n[[diagnostic]]\nid='a.b-c1'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle=\"\"\"\nA\"\"\"\nrule=' y '"
 	return dg_compile_case(op: 26, table:, s: b"", status: 0, want: b"pub const A_B_C1:Id=Id{name:\"a.b-c1\",class:Class::Finding,severity:Severity::Warning,title:\"A\"};\npub const ALL:&[Id]=&[A_B_C1,];")
+
+pub fn test_dg_frame_storage() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u8,30]=fixed_new()
+	var p=dg_state()
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"")!=0: return false
+	p=dg_state()
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"\x02\x00\x00\x001a")!=0: return false
+	p=dg_state()
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"\x01\x00\x00\x001x")!=0: return false
+	p=dg_state()
+	let frame=b"\x01\x00\x00\x001\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	p.used=2
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: frame)!=0 or p.err!=1: return false
+	p=dg_state()
+	p.used=1
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: frame)!=16: return false
+	if p.used!=30 or t[23]!=1 or t[39]!=10 or t[44]!=30: return false
+	p=dg_state()
+	p.free=32
+	return dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: frame)==0 and p.err==1
