@@ -20,12 +20,13 @@ pub(super) fn consumed_payload_refusal(error: &NSError) -> bool {
         let d = stack[0] as usize;
         let node = nodes[d].as_deref().unwrap_or(error);
         let answer = match request {
-            0 | 2 => {
+            0 => u64::from(node.domain().isEqualToString(cocoa)) * 2,
+            2 => {
                 let domain = node.domain();
-                if domain.isEqualToString(cocoa) {
-                    2
-                } else if domain.isEqualToString(posix) {
+                if domain.isEqualToString(posix) {
                     1
+                } else if domain.isEqualToString(cocoa) {
+                    2
                 } else {
                     0
                 }

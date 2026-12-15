@@ -40,6 +40,7 @@ def harvest():
     }
     snippets["encoding"]=[]
     snippets["errors"]=[]
+    snippets["host"]=[]
     snippets["present"]=[("present","on_presented"),("present","record_presented"),
                          ("present","presenting_completion"),("present","session_state")]
     for key, functions in snippets.items():
@@ -47,6 +48,16 @@ def harvest():
         if key=="encoding":
             text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
             source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
+        if key=="host":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            for start,end in [("pub(super) fn native<","mod compute;"),
+                              ("fn swap_claim(","pub(super) fn claim_layer("),
+                              ("pub(super) fn error_text(","/// Darwin/POSIX"),
+                              ("/// Classification of a failed","/// An `NSError` as a command buffer")]:
+                source+=text[text.index(start):text.index(end)]
+            source+="pub(super) fn swap(l:&CAMetalLayer,e:Option<&Claim>,r:Option<&Claim>)->bool{swap_claim(l,e,r)}\n"
+            source+="pub(super) fn build(status:i32, output:[u8;128],len:usize)->Result<Vec<u8>,String>{\n"
+            source+=text[text.index("    if status != 0 {",text.index("pub(super) fn os_build(")):text.index("use std::sync::mpsc;")]
         if key=="present":
             source+="type CompletedHandler=block2::RcBlock<dyn Fn(NonNull<Cmd>)>;\n"
         if key=="errors":
@@ -118,9 +129,26 @@ def present(tag,x):
     return calls
 
 
+def host(tag,x):
+    if tag=="background":
+        domain,read,code,denied,out=x
+        calls=[f"gm_native_background(metal: {boolean(domain)}, read: false, code: 0, denied: {denied})=={read}"]
+        if read: calls.append(f"gm_native_background(metal: true, read: true, code: {code}, denied: {denied})=={out*2}")
+        return calls
+    if tag=="message":
+        kind,n,*data=x
+        return [f"gm_native_compare_message(kind: {kind}, text: {literal(data[:n])}, expected: {literal(data[n:])})"]
+    if tag=="claim":
+        current,expected,replacement,out=x
+        return [f"gm_native_claim(current: {current}, expected: {expected})=={boolean(out)}"]
+    assert tag=="build"
+    failed,n,out,*data=x
+    return [f"gm_native_os_build(failed: {boolean(failed)}, count: {n}, buffer: {literal(data)})=={out}"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -152,6 +180,10 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("host","current==expected","current!=expected"),
+        ("host","if not metal: return 0","if not metal: return 1"),
+        ("host","if count<2","if count<=2"),
+        ("host","output[end+i]","output[end-i]"),
         ("present","if record: return 2","if record: return 1"),
         ("present","status==completed","status!=completed"),
         ("present","bits|3","bits|1"),

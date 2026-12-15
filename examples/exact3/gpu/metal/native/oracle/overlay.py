@@ -22,7 +22,7 @@ def overlay(tree):
     src = tree/"metal/src"
     ffi = src/"ffi.rs"
     encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
-    bindings = ["limits", "encoding", "errors", "present"]
+    bindings = ["limits", "encoding", "errors", "present", "host"]
     for name in bindings:
         with ffi.open("a") as stream:
             stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
@@ -53,6 +53,21 @@ def overlay(tree):
     assert original.index("\n}",start)==len(original.rstrip())-2
     present.write_text(original[:start]+(fragments/"session.rs").read_text())
     body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
+    body(ffi, "pub(super) fn native<", "mod compute;", "message.rs")
+    body(ffi, "    if status != 0 {", "use std::sync::mpsc;", "host.rs")
+    replace(ffi,"objc2::ffi::objc_getAssociatedObject(object, key) != pointer(expected)",
+            "!gm_host::gm_native_claim(objc2::ffi::objc_getAssociatedObject(object, key).addr() as u64, "
+            "pointer(expected).addr() as u64).unwrap()")
+    replace(ffi,'|| "Metal returned neither a result nor an error description".into(),\n        |d| d.to_string(),',
+            '|| native_message(1, ""),\n        |d| native_message(2, &d.to_string()),')
+    replace(ffi,"""err.domain().isEqualToString(domain)
+            && err.code() as usize == MTLCommandBufferError::NotPermitted.0""",
+            """{
+            let metal = err.domain().isEqualToString(domain);
+            let denied = MTLCommandBufferError::NotPermitted.0 as u64;
+            let request = gm_host::gm_native_background(metal, false, 0, denied).unwrap();
+            request == 1 && gm_host::gm_native_background(metal, true, err.code() as u64, denied).unwrap() == 2
+        }""")
     body(ffi,"impl EncoderScope<'_> {","pub(super) fn os_build(", "encoding.rs")
     replace(encode,"assert!(offset <= len && bytes.len() <= len - offset);",
             "assert!(gm_limits::gm_native_span(len as u64, offset as u64, bytes.len() as u64).unwrap());")
@@ -69,6 +84,8 @@ def overlay(tree):
 def bypass(tree,cargo,run):
     src = tree/"metal/src/ffi"
     cases = [
+        ("../ffi.rs","    let bytes = text.as_bytes();",'    return String::new();', "lib",
+         "seeded_pipeline_callback_delivers_one_error_when_error_description_throws"),
         ("present.rs", "        if gm_present::gm_native_presented(", "        return;", "lib",
          "a_failed_presenting_buffer_sets_no_first_picture"),
         ("../ffi.rs","    let mut stack = [0u32; 9];","    return false;", "lib",

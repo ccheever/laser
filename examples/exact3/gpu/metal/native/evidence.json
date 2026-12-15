@@ -24,6 +24,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_NATIVE/native_host.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_host.a",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
       "exit": 0
     },
@@ -48,6 +52,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 $GM_NATIVE/host.rs -o $GM_NATIVE/host",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/present.rs -o $GM_NATIVE/present",
       "exit": 0
     },
@@ -58,6 +70,22 @@
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
@@ -144,6 +172,10 @@
     "native_present": {
       "approved": 0,
       "residual": 0
+    },
+    "native_host": {
+      "approved": 6,
+      "residual": 9
     }
   },
   "rung2": {
@@ -156,9 +188,17 @@
       "error": 276,
       "handler": 4,
       "presented": 8,
-      "session": 16
+      "session": 16,
+      "message": 10,
+      "background": 14,
+      "build": 32,
+      "claim": 27
     },
     "refused": {
+      "host: current==expected -> current!=expected": 4,
+      "host: if not metal: return 0 -> if not metal: return 1": 2,
+      "host: if count<2 -> if count<=2": 1,
+      "host: output[end+i] -> output[end-i]": 1,
       "present: if record: return 2 -> if record: return 1": 1,
       "present: status==completed -> status!=completed": 2,
       "present: bits|3 -> bits|1": 2,
@@ -176,7 +216,7 @@
       "limits: if bytes>limit -> if bytes>=limit": 6,
       "limits: if not present: return 3 -> if present: return 3": 8
     },
-    "passed": 68,
+    "passed": 76,
     "failed": 0,
     "arms": [
       "native-o3",

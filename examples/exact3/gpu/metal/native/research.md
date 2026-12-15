@@ -76,3 +76,14 @@ The full cause traversal sweep rejected 183 of 184 mutations. The
 [remaining branch](mutation-survivors.tsv) is redundant for a valid
 request. The explicit request tags distinguish presence observations
 from ordinary child enumeration. There were no timeouts.
+
+## Native diagnostics and identity
+
+The harness observes the original classifier's domain check and whether
+it read an error code. Other inputs cover three layer identities under
+a monitored swap, absent descriptions, Unicode and embedded zeros,
+exceptions, sysctl failures, missing terminators, empty strings and the
+128-byte build buffer. The build fixture substitutes the OS response at
+the start of the original status check. Only K requests an error code
+after matching the Metal domain. A diagnostic uses a size query and an
+exact output loan. The host converts the resulting UTF-8 to String.
