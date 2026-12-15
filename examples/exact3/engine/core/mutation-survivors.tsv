@@ -6,3 +6,4 @@ lead/window2d.lsrk	28	<=	<	When hi equals sticky, a validated lo is at most stic
 lead/window2d.lsrk	29	<=	<	At lo equal to sticky and hi greater than sticky, sticky plus the difference hi minus lo equals hi without overflow.
 lead/window2d.lsrk	34	<=	<	At lo equal to sticky the earlier i test covers smaller offsets. For i at least sticky, lo plus the difference i minus sticky equals i.
 lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is at least sticky. Adding sticky to x minus lo returns x.
+storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.
