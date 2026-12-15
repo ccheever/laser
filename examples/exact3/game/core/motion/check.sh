@@ -51,8 +51,6 @@ fi
 export CARGO_TARGET_DIR="$TMPDIR/reference-target"
 source "$here/oracle/record.sh"
 python3 "$here/oracle/audit.py" compare
-bash "$here/oracle/adapter/test.sh" > adapter.log 2>&1 &
-adapter=$!
 python3 "$here/oracle/bells.py" > bells.log 2>&1 &
 bells=$!
 failed=0
@@ -63,6 +61,8 @@ node "$here/oracle/wasm.mjs" | tee wasm.log || failed=1
 python3 "$here/oracle/mutate.py" | tee mutations.log || failed=1
 wait "$bells" || failed=1
 cat bells.log
+bash "$here/oracle/adapter/test.sh" > adapter.log 2>&1 &
+adapter=$!
 python3 "$here/oracle/audit.py" structure | tee structure.log || failed=1
 python3 "$here/oracle/edges.py" | tee edges.log || failed=1
 wait "$adapter" || failed=1

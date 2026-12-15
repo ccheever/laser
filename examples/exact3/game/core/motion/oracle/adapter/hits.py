@@ -47,10 +47,13 @@ def require(observed, expected):
 
 def check():
     core = seen(out / "hits-core")
-    # The stock suite need not call the public units helper directly.
-    require(core, (sample - {"gc_sampling_exact_track_units"}) | keeper)
+    # Core exercises detach. The matched probes call the public units
+    # and tracks_moving APIs that the stock suite never calls directly.
+    common = sample | keeper | {"gc_motion_header", "gc_motion_seen"}
+    probe_only = {"gc_sampling_exact_track_units", "gc_sim_tracks_moving"}
+    require(core, (common - probe_only) | {"gc_motion_copy", "gc_motion_size"})
     probes = seen(out / "hits-probe")
-    require(probes, sample | keeper)
+    require(probes, common | {"gc_motion_overlay_moving"})
     # The unmodified crate ran identical probes and returned identical
     # bytes. Its lack of native calls must still reject either substitution.
     stock = seen(out / "hits-stock")

@@ -99,7 +99,7 @@ of the digit-at-byte-zero rule.
 
 The differential harness, benchmark, generators, receipts and K tests
 directly under oracle/ contain 2,299 source lines. The forwarding adapter
-under oracle/adapter/ contains 448 lines. The check driver adds 72 lines.
+under oracle/adapter/ contains 451 lines. The check driver adds 72 lines.
 These counts exclude generated build output, pinned data and production K.
 The [frame vectors](oracle/frames.csv) include a digest of every staged and
 running row. [Phase ranges](oracle/ranges.txt) list duration, curve tag and
