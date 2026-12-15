@@ -1,0 +1,402 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "adapter": {
+    "search/oracle/adapter/grant.rs": "d434e00cf487701641c939d08b1e86845b00f5b774520693ee390bf721e87d9e",
+    "search/oracle/adapter/search.rs": "1a96e05dfb3cf77e40a2a65d7288a553b83a8fa3a51202c5df954747c43e8e5a",
+    "search/oracle/adapter/trajectory.rs": "d0db650cc02c737f5c9a9ab0d09b53eae19cbcced4046e01850ab1ddb7874f63",
+    "terrain/oracle/adapter/contact.rs": "d92f91fd6fdf99635ea0461e461734bf4514cbf7b3bc5375e1f411b86d4cfcfc",
+    "terrain/oracle/adapter/feature.rs": "6f8c5976269a033670433babcb7d77f68a77be8f343e4cfd16d75edbee02eef5",
+    "terrain/oracle/adapter/names.rs": "3d33c805e5fa4200ea402a44ed4342cfa9eab04945903bc3d52b5c3fc031c67d",
+    "terrain/oracle/adapter/paths.rs": "f0724bcae8e5b6032804819115b671c4201d8be828663e73772bedcd3fedcbad",
+    "terrain/oracle/adapter/selection.rs": "c63e652247ca3013b4750c88e1484f339294b07a4a093a9b127ff0803464ea06",
+    "terrain/oracle/adapter/source.rs": "9e27528c6eaf779ea048d9966fb45a5bd36d2c0cf40ea69d6774381eb37c8f92",
+    "terrain/oracle/adapter/walk.rs": "48b2e37fc1eb8beeeedcb7f66f2c40a7018c6c0dc80c807e6f60a87f6b14ae6a",
+    "terrain/oracle/adapter/window.rs": "3d62e92bd55f965e7a90677e20029094126c3083d5e300d74e676244291e74ad",
+    "broad/oracle/adapter/proxy.rs": "ad973a1e7f342db148813007a0c0338a1e8e346bc9540e6a0cbbe014c3d0cba4",
+    "broad/oracle/adapter/tree.rs": "b2f38fc2f96acd020695008f80da6ecc369ceb07d1144e390f5e4133f5872dcd",
+    "bodies/oracle/adapter/author.rs": "d82da4a33cc55dabebba3409603ba5e54118b2f2306501798adfcc5e268cbffb",
+    "bodies/oracle/adapter/body.rs": "c9a4c3c7c23ab4c9eb552a108c0cdc8c8f9f6d5fd80cf551ec191838a934bc03",
+    "bodies/oracle/adapter/mass.rs": "a36a6305006969eab5ab300382f74ff1e46fe08a49e849a68fcde49651280b73",
+    "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
+    "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
+    "geometry/oracle/adapter/mesh_contact.rs": "58d8f6d9ed220f8f637450f7c6bdf8132859013eb5ec278ed54774ef86ba9c1d",
+    "geometry/oracle/adapter/parts.rs": "91ebbef80b484bdbf55372c992444dfdb5a05fb17e23f9a33ec5e8bac72eb37f",
+    "geometry/oracle/adapter/query.rs": "a2307df596dea54cb3dd61096577067ddd30b17f2892011e1597a41e9304da93",
+    "geometry/oracle/adapter/support.rs": "1fc4d4c4dc5f8d157e73ad5201794d0d3921edef4f1b23d89a59bf3a40bcd894",
+    "geometry/oracle/adapter/sweep.rs": "02359667a32f322339cd57925facee2e445b9e98a9dbd6250c5e731c8a7a6842",
+    "geometry/oracle/adapter/tables.rs": "a9a9f21ee7022cc661fbf2221e9c6ab070ee25e8d72fc8f6ae26beb084395590",
+    "geometry/oracle/adapter/triangles.rs": "740770fba830ccd8a1bf695488586aa3c152a3feae37a19852f99dcaaff8982a",
+    "mesh/oracle/adapter/seal.rs": "8b3aabb099b7a6ce3ae141bb7603e9cf2cf250e136f51a320ce23ab795e3f08e",
+    "convex/oracle/adapter/clip.rs": "18b74417784e26ca828a85b7661dfaf699cead64987856bec3ab471b7f0d6496",
+    "convex/oracle/adapter/data.rs": "06a7588b30f16d636b64617376c85804b2de025d77316354beec3f154f7506ac",
+    "convex/oracle/adapter/material.rs": "f89224d1a917e34c62618507945d2bc20216b2d650dd23064bba4050787abc41",
+    "convex/oracle/adapter/rounded.rs": "af979744c87ed0980d3314645e5bf112423746e9ff9d7ac41e4c6d5c95838189",
+    "convex/oracle/adapter/sat.rs": "d66eceb963ff25c7953e222c42ba14523f987e5ce1bc18d76b1ac5334ee04de3",
+    "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
+    "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
+  },
+  "bindings": "639ec9a8ecd0a26c554dc255298f86902a951e895da897645dbfa3b51864f1ee",
+  "source": "ea6643bb0868e13d15505e1821de9578218048d84090b2aa5805b9e294c7b1d7",
+  "object": "243a647684af308cd3213cbeca2bc73b0fdcf78502b34f246fbc06d37d57dc16",
+  "results": {
+    "unit": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "tunnel_tests::",
+            "sweep_families::",
+            "progress_shapes::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        57,
+        0,
+        0
+      ],
+      "tests_sha256": "840f20e7b52e3738dd76447a5c50241e42b258b3a2d779cd06b0c29d7573f8a4",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 8,
+          "sha256": "1eacc8c10d0cdd8e4fef3d60fc25e5f32b3e29675e63ec3cbe4d9f244d1bfb40"
+        }
+      }
+    },
+    "sweeps": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "sweep",
+            "--test",
+            "free_and_swept",
+            "--",
+            "--include-ignored",
+            "--test-threads=1"
+          ],
+          "exit": 101
+        }
+      ],
+      "exit": 101,
+      "totals": [
+        39,
+        1,
+        0
+      ],
+      "tests_sha256": "433c4b35de968b2f95c8b3b6e0f068cc33c9d03971e25d7a6c87d81292e9c91c",
+      "rotation": [],
+      "failures": [
+        [
+          "the_pinned_swept_trace_shows_every_event",
+          "thread 'the_pinned_swept_trace_shows_every_event' panicked at physics/3d/tests/sweep.rs:296:5:\nassertion `left == right` failed: swept trace\n  left: 16307371035968687395\n right: 9729907823132185094\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      ]
+    },
+    "stock-sweeps": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "sweep",
+            "--test",
+            "free_and_swept",
+            "--",
+            "--include-ignored",
+            "--test-threads=1"
+          ],
+          "exit": 101
+        }
+      ],
+      "exit": 101,
+      "totals": [
+        39,
+        1,
+        0
+      ],
+      "tests_sha256": "433c4b35de968b2f95c8b3b6e0f068cc33c9d03971e25d7a6c87d81292e9c91c",
+      "rotation": [],
+      "failures": [
+        [
+          "the_pinned_swept_trace_shows_every_event",
+          "thread 'the_pinned_swept_trace_shows_every_event' panicked at physics/3d/tests/sweep.rs:296:5:\nassertion `left == right` failed: swept trace\n  left: 16307371035968687395\n right: 9729907823132185094\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      ]
+    },
+    "hulls": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-hulls",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        4,
+        0,
+        1
+      ],
+      "tests_sha256": "064d516747623e9b94c490b7d5b9fba51a90147390b76df76dae45f0b113ff8e",
+      "rotation": [],
+      "failures": []
+    },
+    "contact_product": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::contact_product"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "9ff6da9265ce9d5cc3d7e69dfd4719cac1b76e878df43755111ffd2d578b70ab",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 19440,
+          "sha256": "b891af8926c0786e0c5cf47f3ae595a417e12bc4f137979808b44d4c436b1f57"
+        }
+      }
+    },
+    "successive_carriers": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::successive_carriers"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "72f818a2ceca8fe258480425bf3806e8866c0f927bd164f4e20d7595eb535c8f",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 8,
+          "sha256": "1eacc8c10d0cdd8e4fef3d60fc25e5f32b3e29675e63ec3cbe4d9f244d1bfb40"
+        }
+      }
+    },
+    "coordinate_endpoints": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::coordinate_endpoints"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "d57536d2c7c6498e965f5860fbe63a7c1dad0e64f9ec8377b07b725926129059",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 128,
+          "sha256": "e374288e6fd77688ab0bf9c4f4da1c9310f37aa631ec818b593d9d22c3a25e4b"
+        }
+      }
+    },
+    "parallel_corridors": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::parallel_corridors"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "8cdab290325d7851caed191b024f5df92d3154817365455c046a824e47449f77",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 15,
+          "sha256": "4258636b131e930b376d5302337e391e497cf80f99758bdc7b673ef5f6c97dfb"
+        }
+      }
+    },
+    "touching_product": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::touching_product"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "d7729e8a416f9409bff9f6e93a198710bc3359c634ae0fc1de83e362fc62da85",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 19440,
+          "sha256": "b891af8926c0786e0c5cf47f3ae595a417e12bc4f137979808b44d4c436b1f57"
+        }
+      }
+    },
+    "incident_product": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "--exact",
+            "sweep_families::generated::incident_product"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "tests_sha256": "69273f5f4aede81d56d9063773c747a596793dc9831206f80551c7d391bd0950",
+      "rotation": [],
+      "failures": [],
+      "environment": {
+        "SWEEP_CASES": {
+          "count": 8184,
+          "sha256": "606352f284c5ec5f0ce958e52cde53a57aca483c7f4a1a17689f652545cb4a3e"
+        }
+      }
+    }
+  },
+  "stock_agrees": {
+    "stock-sweeps": true
+  }
+}

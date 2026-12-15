@@ -17,13 +17,91 @@ fn main() {
     let mut out = [0; 4096];
     let mut st = [0];
     let mut raw = [0; 80];
-    let mut counts = [0; 4];
-    let mut failed = [false; 4];
+    let mut counts = [0; 6];
+    let mut failed = [false; 6];
     let dir = tempfile::tempdir().unwrap();
-    let entry = dir.path().join("entry");
-    let invalid = dir.path().join("invalid");
-    std::fs::write(&entry, "a🐦b\nlast\r\n").unwrap();
-    std::fs::write(&invalid, [0xff]).unwrap();
+    let app = dir.path().join("app");
+    std::fs::create_dir_all(app.join("sub")).unwrap();
+    let entry = app.join("entry");
+    std::fs::write(&entry, "a🐦b\nlast\r\nαβ\r\n").unwrap();
+    std::fs::write(app.join("invalid"), [0xff]).unwrap();
+    std::fs::write(app.join("sub/f"), "🐦").unwrap();
+    std::fs::write(app.join("empty"), "").unwrap();
+    std::fs::write(app.join("long"), "abcde\n".repeat(100_000)).unwrap();
+    let files = [
+        None,
+        Some(entry.clone()),
+        Some(app.join("sub/f")),
+        Some(app.join("sub/")),
+        Some(app.join("sub/f/")),
+        Some(app.join("sub/.")),
+        Some(app.clone()),
+        Some(app.join("")),
+        Some(dir.path().join("outside")),
+        Some(dir.path().join("appx/f")),
+        Some(app.join("invalid")),
+        Some(app.join(std::ffi::OsStr::from_bytes(b"\xff\xfeq"))),
+        Some("//".into()),
+        Some("/./".into()),
+        Some("".into()),
+        Some(app.join("long")),
+        Some(app.join("missing")),
+        Some(app.join("sub/../entry")),
+        Some(app.join("sub//")),
+        Some("relative/sub/".into()),
+    ];
+    let apps = [
+        app.clone(),
+        app.join(""),
+        app.join("."),
+        PathBuf::new(),
+        dir.path().to_owned(),
+    ];
+    let passes = ["app", "parse", "", "App"];
+    let max = u32::MAX;
+    let spans = [
+        (2, 3, 7),
+        (0, 0, 0),
+        (max, max, max),
+        (1, 3, 2),
+        (1, 2, 3),
+        (3, 2, 4),
+        (99999, 6, 9),
+    ];
+    let mut grid = 0;
+    for file in &files {
+        for base in &apps {
+            for pass in passes {
+                for (line, col, stop) in spans {
+                    let error = || contract::CompileError {
+                        pass,
+                        id: "x".into(),
+                        message: "/a: b".into(),
+                        span: contract_syntax::Span::at(line, col, stop, 0),
+                        file: file.clone().map(PathBuf::into_boxed_path),
+                        related: Box::new([]),
+                    };
+                    assert_eq!(
+                        original::compiler_refusal(error(), &entry, base),
+                        via_k::compiler_refusal(error(), &entry, base),
+                        "{file:?} {base:?} {pass:?} {line} {col} {stop}"
+                    );
+                    grid += 1;
+                }
+            }
+        }
+    }
+    println!("grid {grid}");
+    let ids = [
+        original::STATIC,
+        original::REGION_FALLBACK,
+        original::REPEATED,
+        original::CREDENTIAL_ADDRESS,
+        original::INPUT,
+        original::URL_CONTINUITY,
+        original::IO,
+        original::USAGE,
+    ];
     for index in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let x = seed;
@@ -50,8 +128,13 @@ fn main() {
             3 => "\\n",
             _ => "\\u0061",
         };
+        let base = &apps[(x as usize >> 12) % apps.len()];
+        let file = match (x as usize >> 6) % files.len() {
+            15 => Some(app.join("empty")), // keep the long input in the fixed grid
+            i => files[i].clone(),
+        };
         let error = || contract::CompileError {
-            pass: if x & 256 == 0 { "app" } else { "parse" },
+            pass: passes[(x as usize >> 26) % passes.len()],
             id: if x & 512 == 0 {
                 "contract-module-target-unsupported".into()
             } else {
@@ -62,24 +145,38 @@ fn main() {
                 1 => format!("/{name}{x}"),
                 _ => String::from_utf8_lossy(bytes).into_owned(),
             },
-            span: contract_syntax::Span::at(x % 5, (x >> 8) % 15, (x >> 16) % 20, 0),
-            file: match x % 4 {
-                0 => Some(dir.path().join("missing").into_boxed_path()),
-                1 => Some(invalid.clone().into_boxed_path()),
-                _ => None,
+            span: if x % 13 == 0 {
+                contract_syntax::Span::at(2, max - 1, max, 0)
+            } else {
+                contract_syntax::Span::at(x % 5, (x >> 8) % 15, (x >> 16) % 20, 0)
             },
+            file: file.clone().map(PathBuf::into_boxed_path),
             related: Box::new([]),
         };
-        let expected = original::compiler_refusal(error(), &entry, dir.path());
-        let actual = via_k::compiler_refusal(error(), &entry, dir.path());
+        let expected = original::compiler_refusal(error(), &entry, base);
+        let actual = via_k::compiler_refusal(error(), &entry, base);
         if actual == expected {
             counts[3] += 1;
         } else {
             if !failed[3] {
-                eprintln!("diagnostic {index}: {actual:?} {expected:?}");
+                eprintln!("diagnostic {index} {base:?} {file:?}: {actual:?} {expected:?}");
             }
             failed[3] = true;
         }
+        let id = ids[(x as usize >> 20) % ids.len()];
+        let msg = error().message;
+        assert_eq!(
+            original::refusal(id, &msg, name),
+            via_k::refusal(id, &msg, name),
+            "refusal {index}"
+        );
+        counts[4] += 1;
+        assert_eq!(
+            serde_json::to_vec(&original::usage(&msg)).unwrap(),
+            serde_json::to_vec(&via_k::usage(&msg)).unwrap(),
+            "usage {index}"
+        );
+        counts[5] += 1;
         let version = if x % 11 == 0 { x } else { 1 };
         let query = if x % 7 == 0 { "missing" } else { "k" };
         let mut src=format!(r#"{{"version":{version},
@@ -146,7 +243,7 @@ fn main() {
             && match &expected {
                 Ok(row) => {
                     st[0] == 0
-                        && previous(&src).build==*row
+                        && previous(&src).build == *row
                         && serde_json::from_slice::<BuildRecord>(&out[..n as usize])
                             .as_ref()
                             .ok()

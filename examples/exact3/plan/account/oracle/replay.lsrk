@@ -1,0 +1,33 @@
+// One Rust classification: the plan bytes Rust encoded, whether it needs
+// classification, its account call (has_call false for None) and its
+// sources as (kind, host_owned) byte pairs.
+fn plan_account_case(data: Slice[u8], needs, has_call: bool, call, sources: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return false
+	if view.code.offset>data.len or view.code.len>data.len-view.code.offset: return false
+	let code=data.tail(view.code.offset).take(view.code.len)
+	if plan_needs_account_classification(tables:, cells:, data:, spans:, code:)!=needs: return false
+	let found=plan_account_call(tables:, cells:, data:, spans:, code:)
+	if found==PLAN_ACCOUNT_FAILED or (found!=PLAN_NONE)!=has_call: return false
+	if has_call:
+		let at=plan_account_span(spans:, id: found)
+		if not plan_account_same(a: data.tail(at.offset).take(at.len), b: call): return false
+	var dst: Arena[PlanResourceSource]=arena_new(0)
+	if plan_resource_sources(tables:, cells:, data:, spans:, code:, edit dst:)!=0: return false
+	if dst.len*2!=sources.len: return false
+	return plan_account_sources_match(dst:, sources:)
+
+fn plan_account_sources_match(dst: Arena[PlanResourceSource], sources: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=dst.len
+	for i in 0..<n:
+		let s=dst.at(i)
+		var host: u8=0
+		if s.host_owned and (s.kind==1 or s.kind==4): host=1
+		if as_u32(sources[i*2])!=s.kind or sources[i*2+1]!=host: return false
+	return true

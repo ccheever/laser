@@ -54,6 +54,8 @@ fn urls() {
         "x",
         "http:///bad",
         "ftp://any",
+        "httpp://any",
+        "http://localhosx",
         "HTTPS://idp.example/authorize",
         "http://localhost@evil.com/auth",
         "http://localhost:80@evil.com/auth",
@@ -104,6 +106,9 @@ fn urls() {
     }
     for (grant, cb) in [
         ("", ""),
+        ("http://[::1]", "http://[::1]:80/"),
+        ("http://[::1]", "http://[::1]:80/other"),
+        ("http://localhosx", "http://localhosx:80/"),
         ("exactapp://cb", "exactapp://cb"),
         ("exactapp://cb", "evil://cb"),
         ("http://localhost", "http://localhost:0/"),
@@ -294,6 +299,16 @@ fn lifecycle() {
         binding: exact_module_door::Binding::Double,
     };
     let mut state = AuthSessionReducer.initial_state();
+    for name in ["", "openAuthSessioX", "openAuthSession2"] {
+        let input = ReducerInput::Call {
+            request_id: 2,
+            operation: name.into(),
+            args: Default::default(),
+        };
+        let (_, effects) = AuthSessionReducer.step(&state, &input, &env);
+        assert!(effects.is_empty());
+        println!("au_reduce(kind: 1,name: {},busy: false)=={}", bytes(name), effects.len());
+    }
     for busy in [false, true] {
         if busy {
             state.session["inFlight"] = 1.into()

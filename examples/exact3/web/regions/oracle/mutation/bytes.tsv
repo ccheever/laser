@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-bytes.lsrk	15	1	false	true	refused	22	if s.len>dst.len-pos: return false
-bytes.lsrk	26	1	and	or	refused	34	if needle.len==0 and s.len==0: return 0
-bytes.lsrk	26	1	needle.len==0 and s.len==0	true	refused	26	if needle.len==0 and s.len==0: return 0
-bytes.lsrk	31	1	<=	<	refused	48	return span.start<=store.len and span.count<=store.len-span.start
-bytes.lsrk	35	1	false	true	SURVIVED	28	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(pos))
-bytes.lsrk	36	1	false	true	SURVIVED	21	if n<0: return false
-bytes.lsrk	38	1	true	false	refused	25	return true
+bytes.lsrk	15	1	false	true	refused	17	if s.len>dst.len-pos: return false
+bytes.lsrk	26	1	and	or	refused	19	if needle.len==0 and s.len==0: return 0
+bytes.lsrk	26	1	needle.len==0 and s.len==0	true	refused	20	if needle.len==0 and s.len==0: return 0
+bytes.lsrk	31	1	<=	<	refused	20	return span.start<=store.len and span.count<=store.len-span.start
+bytes.lsrk	35	1	false	true	SURVIVED	26	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(pos))
+bytes.lsrk	36	1	false	true	refused	23	if n<0: return false
+bytes.lsrk	38	1	true	false	refused	23	return true
 bytes.lsrk	47	1	n<0	true	refused	23	if n<0: return false
-bytes.lsrk	49	1	k<0	true	refused	25	if k<0: return false
-bytes.lsrk	49	1	<	<=	SURVIVED	20	if k<0: return false
-bytes.lsrk	64	1	as_u64(available)>bound	false	refused	30	if as_u64(available)>bound: return as_u32(bound)
-bytes.lsrk	70	1	false	true	refused	19	if i==available or not buf.push(0): return false
+bytes.lsrk	49	1	k<0	true	refused	18	if k<0: return false
+bytes.lsrk	49	1	<	<=	SURVIVED	21	if k<0: return false
+bytes.lsrk	64	1	as_u64(available)>bound	false	refused	24	if as_u64(available)>bound: return as_u32(bound)
+bytes.lsrk	70	1	false	true	refused	20	if i==available or not buf.push(0): return false
