@@ -170,6 +170,14 @@ fn lower_adapter_style_values_probe() {
     for (i, (id, value)) in rows.into_iter().enumerate() {
         assert_eq!((id, value), (ids[i], components[i % 3].clone()));
     }
+    let invalid = Expr::Str("solid secondary-label".into(), at);
+    let hint = crate::style_values("border", &invalid).unwrap_err();
+    assert_eq!(hint.id, "lower-css-shorthand");
+    assert_eq!(hint.span, at);
+    assert_eq!(
+        hint.message,
+        "write `border=\"solid -exact-secondary-label\"`: a role is spelled `-exact-<role>` (LLP 1081; the roles: `contract vocab color`)"
+    );
     let failure = crate::style_values("column-count", &Expr::Number(0.0, at)).unwrap_err();
     assert_eq!(failure.id, "lower-attr-value");
     assert_eq!(failure.span, at);

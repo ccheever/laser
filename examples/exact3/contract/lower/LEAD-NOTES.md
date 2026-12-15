@@ -586,3 +586,12 @@ syntax generation shared with the group and cell projections. The
 staged wrapper still checks the separate transforms/final report and
 its hashes. Layout keeps the existing borrowed projection, manifests
 and compiler provenance from its new evidence. No layout changes.
+
+### Values dependency in styles
+
+The styles source now calls cl_values_four_sided, cl_edits_role_hint,
+cl_edits_clause, cl_edits_shifted and cl_edits_lead. The temporary
+style family tables and decoration scanner were removed. The standalone
+driver reads the unchanged values files plus the three locale modules
+used by values. When assembling a whole job, follow GROUPS.tsv and the
+per-group manifests as before. Each file appears once.

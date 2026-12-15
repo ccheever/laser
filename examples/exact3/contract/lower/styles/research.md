@@ -1110,3 +1110,26 @@ answers including reversed, repeated and wrong-width row sequences.
 On 91ed8193 the focused original passed 58 tests. The altered copy
 failed test_cl_styles_seed748_family_order on all three arms. Its
 other 62 tests passed.
+
+## Adopting values edit functions
+
+At 0b618a2e6 the values group published its colour and non-colour
+role scanner, range shift and text formatters. These replace the
+private decoration scanner and the border adapter's call to Rust
+edits. The shorthand parser still asks the kernel whether a proposed
+colour is valid and consults the design when necessary.
+
+The earlier decoration mutations that targeted the removed scanner
+now edit equivalent decisions in the actual values source in memory.
+They cover function names, system roles, comma boundaries and colour
+lookup. The original source file stays under its own group's control.
+The border tests check both the shifted interval and the exact lead
+text from K against the captured Rust service. The integration probe
+requires the new K call on a refused bare role.
+
+The five focused families and private probes passed 320 three-arm
+tests on 91ed8193. The library approved 5,209 of 8,195 sites.
+There are 35,593 Rust answers including 643 decoration, 1,312
+border, 1,960 style projection and 11 direct family answers.
+The capture continues to call Rust four_sided for class projection.
+The class adapter requests that decision from values in K.

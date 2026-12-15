@@ -14,11 +14,17 @@ from capture import compile_driver,prepare,tree,target
 def prefix_code():
     extra=[Path(name).stem for name in entries(src,'base.txt')]
     numbers=[src.parent/'vendor'/(part+'.lsrk') for part in vendor_deps['styles']]
+    # Keep the values implementation in its manifest order. The edit
+    # module participates in the role mutation replay below.
+    numbers.extend(src.parent/'locales'/(part+'.lsrk') for part in ('intersect','projection','media'))
+    numbers.extend(f for f in sources(src.parent/'values')
+                   if f.stem in ('overflow', 'format', 'containment'))
     return library(extra=extra,syntax=True)+'\n'+'\n'.join(joined(f).expandtabs(2) for f in numbers)+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
 
 
 def body_code():
-    return '\n'+'\n'.join(joined(f) for f in sources(src))
+    files = [src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
+    return '\n'+'\n'.join(joined(f) for f in files)
 
 
 def tests(raw):
@@ -69,6 +75,8 @@ def tests(raw):
             test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='shorthand_bind':
             test=f'cl_styles_test_shorthand_bind(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='style_family':
+            test=f'cl_values_four_sided({lit(data)})=={str(bool(int(code))).lower()}'
         elif tag=='style_values':
             test=f'cl_styles_test_style_values(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='component':

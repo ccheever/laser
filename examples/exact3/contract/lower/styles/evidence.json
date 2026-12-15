@@ -5254,5 +5254,27 @@
     "wasm_tests": 2311,
     "wasm_approved": 41304,
     "wasm_residual": 3479
+  },
+  "role": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "4fd538c5809d6aa52235a5ec12fedc857e619147491842314081318804a0ee00",
+    "vectors_sha256": "dfdb84fc6f343677207528481bf26b706c4bc322fc2adb5c1d494173375e2ad7",
+    "approved": 5209,
+    "residual": 2986,
+    "tests": 320,
+    "vectors": {
+      "border": 1312,
+      "decoration": 643,
+      "type_rows": 288,
+      "style_family": 11,
+      "style_values": 1960
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   }
 }

@@ -224,6 +224,12 @@ Zero in the high word publishes the canonical string. One publishes
 the diagnostic ID, NUL and message at the literal span. The low word
 counts bytes. CL_TAGS_BAD discards the private buffers.
 
+The role scanner is the values group's cl_edits_role_hint in
+non-colour mode. For an admitted bare role, cl_edits_clause writes
+the suggested spelling. The standalone driver reads overflow, style_syntax, format,
+containment and edits from the same values directory that the joined
+build uses. The edit declarations are included in mutation replay.
+
 ## State choices
 
 cl_styles_state_choices takes the literal-choice preorder kinds and
@@ -836,8 +842,9 @@ as `cl_tags_attr_valued`. The output contains style IDs in publication
 order. A high word of 0 returns no rows, 1 copies the input expression,
 2 requests a sides result, 3 requests one component per row, and 4
 uses the side at each index. Reply 1 if sides returned no split and 2
-if it supplied expressions. Return service failures immediately. The
-pair and quadruple tables match the two-row and four-row families in
+if it supplied expressions. Return service failures immediately.
+The values group’s cl_values_four_sided matches the two-row and
+four-row families in
 the pinned schema.
 
 `cl_styles_component` walks an expression projection in preorder.
@@ -859,8 +866,12 @@ check replies 1 if accepted and 2 otherwise. A role hint replies 3
 with the lead text or 4 if absent. For a dotted design name, reply 8
 plus bits for a bound theme, a named token, a scale base and a length
 measurement. The returned storage belongs to the calling projection.
-Rust still supplies the kernel colour and design services and the
-edit wording from edits.rs.
+For request 3 use cl_styles_border_hint with the original attribute
+name, full value, rejected word and byte position from the first four
+output bytes. It calls cl_edits_role_hint in colour mode, shifts the
+range with cl_edits_shifted and renders the proposal with cl_edits_lead.
+Zero means absent. A positive length returns the lead bytes. Discard
+output on CL_NONE. Rust supplies the kernel colour and design services.
 
 `cl_styles_bind_shorthand` publishes triples for normalization,
 component selection, typed compilation, validation, row publication

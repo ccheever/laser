@@ -440,8 +440,8 @@ Data, generated bindings and constant projections are excluded.
 | oracle/adapter | 212 | 162 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 7,989 | 1,643 | 2,005 | 13 | 27 |
-| styles/oracle/adapter | 3,728 | 394 | 0 | 0 | 0 |
+| styles/oracle | 8,017 | 1,664 | 2,037 | 13 | 27 |
+| styles/oracle/adapter | 3,747 | 394 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
