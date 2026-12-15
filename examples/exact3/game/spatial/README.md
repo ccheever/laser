@@ -121,7 +121,7 @@ linker and an 8 MiB Wasm stack.
 * `bash check.sh bench` runs the single offset-box smoke workload.
   The raw samples and limits of the measurement are in research.md.
 
-The harness totals 3684 lines under oracle excluding adapter files,
+The harness totals 3766 lines under oracle excluding adapter files,
 generated code and bindings. The adapter directory has 1412 lines,
 including 670 lines of patch context, deletions and additions across
 two patches. These counts exclude the launcher check.sh. The project
@@ -137,5 +137,5 @@ accept any NaN for an expected NaN and preserve the sign of zero.
 After a successful check, run `python3 oracle/sweep.py` from this directory
 for the separate kmutate sample. It tests up to three mutations per
 implementation file with seed 2, including the data and math modules. To select files, pass their
-stems as arguments. Captures, logs and compiler output stay in the target
+stems as arguments. Use `active` to sample the definitions selected by `oracle/base.py`. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.

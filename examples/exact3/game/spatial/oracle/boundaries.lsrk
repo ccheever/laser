@@ -407,3 +407,28 @@ pub fn test_space_extend_last_run() -> u32:
 	if not game_space_extend_run(edit items:, edit run:, extra: 2): return 4
 	if items.len!=5 or run.base!=2 or items.at(2).id!=9: return 5
 	return 0
+
+pub fn test_space_axis_finiteness_and_separation() -> u32:
+	facets no_gc
+	let inf=f32_from_bits(0x7f800000)
+	if game_space_finite(p: SpacePoint3(x: 0.0, y: inf, z: 0.0)): return 1
+	if game_space_finite(p: SpacePoint3(x: 0.0, y: 0.0, z: inf)): return 2
+	if game_space_finite(p: SpacePoint3(x: inf, y: 0.0, z: 0.0)): return 3
+	let lo=SpaceGridKey(x: 0, y: 0, z: 0)
+	let hi=SpaceGridKey(x: 1, y: 1, z: 1)
+	let left=SpaceGridKey(x: -4, y: 1, z: 0)
+	let right=SpaceGridKey(x: 1, y: 1, z: 5)
+	if game_space_apart(key: left, lo:, hi:)!=4: return 4
+	if game_space_apart(key: right, lo:, hi:)!=4: return 5
+	if game_space_apart(key: lo, lo:, hi:)!=0: return 6
+	return 0
+
+pub fn test_space_row_invalid_high() -> bool:
+	facets no_gc
+	let z=game_space_zero()
+	let index=game_space_register(size: 1.0, coarse: 1, offsets: false)
+	let inf=SpacePoint3(x: 0.0, y: f32_from_bits(0x7f800000), z: 0.0)
+	let big=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: z, hi: inf), index:)
+	let one=SpacePoint3(x: 1.0, y: 0.0, z: 0.0)
+	let backwards=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: one, hi: z), index:)
+	return not big.live and not backwards.live
