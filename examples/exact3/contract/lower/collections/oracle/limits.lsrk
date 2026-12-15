@@ -299,3 +299,83 @@ pub fn test_cl_col_notice_edges() -> bool:
   if n==CL_NONE or not cl_same(a: dst.as_slice().take(n), b: b"`keep-mounted` names rows by the `for`'s key, a bool; these keys are strings and would name no row"): return false
   if cl_col_refusal(code: 21, row: true, name: b"", tag: b"", ty: b"", key: 0, keep: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_col_refusal(code: 21, row: true, name: b"", tag: b"", ty: b"", key: 1, keep: 4, edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_col_test_names(text, ends, expected: Slice[u8]) -> bool:
+  facets fuel
+  var input: FixedArray[u32,32]=fixed_new()
+  var output: FixedArray[u32,32]=fixed_new()
+  let n=ends.len/4
+  if n>32 or expected.len!=ends.len: return false
+  for i in 0..<n:
+    input[i]=ends.read_u32_le(i*4)
+  if cl_col_symbols(text:, ends: input.as_slice().take(n), edit ids: output.as_mut_slice().take_mut(n))!=0: return false
+  for i in 0..<n:
+    if output[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+pub fn test_cl_col_symbols_edges() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,5]=fixed_new()
+  var ends: FixedArray[u32,5]=fixed_new()
+  if cl_col_symbols(text: b"", ends: ends.as_slice().take(0), edit ids: ids.as_mut_slice())!=0: return false
+  if cl_col_symbols(text: b"", ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(4))!=2: return false
+  if cl_col_symbols(text: b"a", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=5: return false
+  ends[0]=1
+  if cl_col_symbols(text: b"", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=5: return false
+  if cl_col_symbols(text: b"a", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=5: return false
+  if cl_col_symbols(text: b"\xff", ends: ends.as_slice().take(1), edit ids: ids.as_mut_slice())!=5: return false
+  ends[0]=0
+  ends[1]=CL_NONE
+  ends[2]=1
+  ends[3]=2
+  ends[4]=3
+  if cl_col_symbols(text: b"aba", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=0: return false
+  if ids[0]!=0 or ids[1]!=CL_NONE or ids[2]!=1 or ids[3]!=2 or ids[4]!=1: return false
+  if cl_col_order_field(ids: ids.as_slice(), start: 5, key: 9)!=7: return false
+  if cl_col_order_field(ids: ids.as_slice(), start: CL_NONE, key: 9)!=CL_NONE: return false
+  if cl_col_order_field(ids: ids.as_slice().take(0), start: 5, key: 9)!=CL_NONE: return false
+  return cl_col_order_field(ids: ids.as_slice().take(4), start: 5, key: 9)==9
+
+pub fn test_cl_col_bindings() -> bool:
+  facets fuel
+  var s: FixedArray[u32,7]=fixed_new()
+  var t: FixedArray[u32,5]=fixed_new()
+  var pair: FixedArray[u32,2]=fixed_new()
+  s[2]=1
+  s[3]=CL_NONE
+  s[4]=0
+  s[5]=1
+  t[3]=7
+  t[4]=8
+  if cl_col_slot_owner(slots: s.as_slice(), i: 2)!=0: return false
+  if cl_col_slot_owner(slots: s.as_slice(), i: 3)!=2: return false
+  if cl_col_slot_owner(slots: s.as_slice(), i: 4)!=2: return false
+  if cl_col_slot_owner(slots: s.as_slice(), i: 5)!=CL_NONE: return false
+  if cl_col_slot_owner(slots: s.as_slice().take(2), i: 0)!=CL_NONE: return false
+  if cl_col_slot_owner(slots: s.as_slice().take(6), i: 3)!=CL_NONE: return false
+  if not cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice()): return false
+  if pair[0]!=7 or pair[1]!=8: return false
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 0, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 2, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice().take_mut(1)): return false
+  if cl_col_binding(slots: s.as_slice().take(2), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice().take(6), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice().take(4), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice().take(2), write: 1, edit pair: pair.as_mut_slice()): return false
+  // Zero declared bindings, despite an otherwise consistent inverse.
+  s[2]=0
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_slot_owner(slots: s.as_slice(), i: 3)!=CL_NONE: return false
+  // An ordinal just beyond the inverse, with enough status words.
+  var wide: FixedArray[u32,9]=fixed_new()
+  s[2]=3
+  s[4]=2
+  if cl_col_binding(slots: s.as_slice(), statuses: wide.as_slice(), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_slot_owner(slots: s.as_slice(), i: 7)!=CL_NONE: return false
+  s[4]=0
+  s[2]=1
+  if cl_col_binding(slots: s.as_slice(), statuses: t.as_slice().take(3), write: 1, edit pair: pair.as_mut_slice()): return false
+  if cl_col_binding(slots: s.as_slice().take(3), statuses: t.as_slice(), write: 0, edit pair: pair.as_mut_slice()): return false
+  s[5]=0
+  if cl_col_slot_owner(slots: s.as_slice(), i: 3)!=CL_NONE: return false
+  return not cl_col_binding(slots: s.as_slice(), statuses: t.as_slice(), write: 1, edit pair: pair.as_mut_slice())

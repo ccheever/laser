@@ -26,3 +26,7 @@ ct_collections_field	an_enum_or_id_field_is_refused_at_the_field
 ct_collections_write	a_write_to_a_served_collection_is_refused_at_the_write
 ct_ev_mutation	a_mutation_refreshing_a_served_collection_is_refused_at_the_name
 cl_col_refusal	origin::abi_edges::theme_and_flow
+cl_col_symbols	origin::abi_edges::served_fields
+cl_col_order_field	origin::abi_edges::served_fields
+cl_col_slot_owner	origin::abi_edges::served_fields
+cl_col_binding	origin::abi_edges::served_fields

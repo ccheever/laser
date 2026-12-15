@@ -6,6 +6,7 @@ cl_col_admission_bound
 cl_col_alias
 cl_col_arguments
 cl_col_attr
+cl_col_binding
 cl_col_descriptor_bound
 cl_col_draft
 cl_col_filter_visits
@@ -25,6 +26,7 @@ cl_col_measure
 cl_col_mode
 cl_col_nesting
 cl_col_normalize
+cl_col_order_field
 cl_col_pack
 cl_col_paths
 cl_col_point_flags
@@ -37,7 +39,9 @@ cl_col_row_field
 cl_col_schema
 cl_col_served
 cl_col_slot
+cl_col_slot_owner
 cl_col_string
+cl_col_symbols
 cl_col_template
 cl_col_trial
 cl_col_virtual

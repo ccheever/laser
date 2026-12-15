@@ -6,3 +6,4 @@ served.lsrk
 origin.lsrk
 flow.lsrk
 refusals.lsrk
+symbols.lsrk

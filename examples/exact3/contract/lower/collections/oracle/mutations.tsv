@@ -319,3 +319,43 @@ refusals.lsrk	129	1	==	!=	refused	1	if code==29:
 refusals.lsrk	132	1	code==30	true	refused	1	if code==30:
 refusals.lsrk	138	1	code==32	false	refused	1	if code==32:
 refusals.lsrk	141	1	==	!=	refused	1	if code==33:
+symbols.lsrk	16	1	<=	<	refused	1	requires start<=end and end<=text.len and table.len>0
+symbols.lsrk	16	1	<=	<	refused	1	requires start<=end and end<=text.len and table.len>0
+symbols.lsrk	22	1	==	!=	refused	1	if row.ticket==0:
+symbols.lsrk	22	1	row.ticket==0	false	refused	1	if row.ticket==0:
+symbols.lsrk	25	1	row.end-row.start==word.len and text.eq_at(row.start,word)	false	refused	1	if row.end-row.start==word.len and text.eq_at(row.start,word): return row.ticket
+symbols.lsrk	27	1	==	!=	refused	1	if slot==table.len: slot=0
+symbols.lsrk	35	1	<	<=	refused	1	if ids.len<ends.len or ends.len>0x7fffffff: return 2
+symbols.lsrk	35	1	or	and	refused	1	if ids.len<ends.len or ends.len>0x7fffffff: return 2
+symbols.lsrk	35	1	ids.len<ends.len or ends.len>0x7fffffff	true	refused	1	if ids.len<ends.len or ends.len>0x7fffffff: return 2
+symbols.lsrk	38	1	<	<=	refused	0	for i in 0..<size:
+symbols.lsrk	39	1	not table.push(ClColSymbol(start: 0, end: 0, ticket: 0))	true	refused	1	if not table.push(ClColSymbol(start: 0, end: 0, ticket: 0)): return 2
+symbols.lsrk	42	1	<	<=	refused	0	for i in 0..<ends.len:
+symbols.lsrk	44	1	end==CL_NONE	false	refused	1	if end==CL_NONE:
+symbols.lsrk	47	1	>	>=	refused	1	if end<start or end>text.len: return 5
+symbols.lsrk	47	1	end<start or end>text.len	false	refused	1	if end<start or end>text.len: return 5
+symbols.lsrk	47	1	or	and	refused	1	if end<start or end>text.len: return 5
+symbols.lsrk	47	1	end<start or end>text.len	true	refused	1	if end<start or end>text.len: return 5
+symbols.lsrk	48	1	not cl_text(text.take(end).tail(start))	true	refused	1	if not cl_text(text.take(end).tail(start)): return 5
+symbols.lsrk	48	1	not cl_text(text.take(end).tail(start))	false	refused	1	if not cl_text(text.take(end).tail(start)): return 5
+symbols.lsrk	50	1	ticket==0	false	SURVIVED	2	if ticket==0: return 5
+symbols.lsrk	50	1	==	!=	refused	1	if ticket==0: return 5
+symbols.lsrk	51	1	==	!=	refused	1	if ticket==next: next+=1
+symbols.lsrk	62	1	ids.len==0	false	refused	1	if ids.len==0: return CL_NONE
+symbols.lsrk	62	1	ids.len==0	true	refused	1	if ids.len==0: return CL_NONE
+symbols.lsrk	62	1	==	!=	refused	1	if ids.len==0: return CL_NONE
+symbols.lsrk	65	1	==	!=	refused	1	if ids[i]==ids[n]:
+symbols.lsrk	66	1	i>CL_NONE-start	true	refused	1	if i>CL_NONE-start: return CL_NONE
+symbols.lsrk	74	1	slots.len<3 or (slots.len-3)%2!=0	true	refused	1	if slots.len<3 or (slots.len-3)%2!=0: return CL_NONE
+symbols.lsrk	75	1	i<3	true	refused	1	if i<3: return 0
+symbols.lsrk	75	1	<	<=	refused	1	if i<3: return 0
+symbols.lsrk	78	1	ordinal>=slots[2] or ordinal>=n	true	refused	1	if ordinal>=slots[2] or ordinal>=n: return CL_NONE
+symbols.lsrk	85	1	slots.len<3 or (slots.len-3)%2!=0 or statuses.len<3 or pair.len<2	true	refused	1	if slots.len<3 or (slots.len-3)%2!=0 or statuses.len<3 or pair.len<2: return false
+symbols.lsrk	85	1	or	and	refused	1	if slots.len<3 or (slots.len-3)%2!=0 or statuses.len<3 or pair.len<2: return false
+symbols.lsrk	85	1	<	<=	SURVIVED	1	if slots.len<3 or (slots.len-3)%2!=0 or statuses.len<3 or pair.len<2: return false
+symbols.lsrk	89	1	>=	>	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+symbols.lsrk	89	1	>=	>	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+symbols.lsrk	89	1	ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n	true	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+symbols.lsrk	89	1	>=	>	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+symbols.lsrk	89	1	or	and	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+symbols.lsrk	94	1	true	false	refused	1	return true

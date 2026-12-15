@@ -145,13 +145,24 @@ fn main() {
         };
         let malformed = Attr {
             name: "reach-margin".into(),
-            value: Expr::Str(format!("{}!", String::from_utf8_lossy(&m)),span),
-            span, written:true,
+            value: Expr::Str(format!("{}!", String::from_utf8_lossy(&m)), span),
+            span,
+            written: true,
         };
-        let want=reference::refusal(&malformed,active).as_bytes();
-        let mut dst=[0;512];
-        let n=k::cl_col_refusal(if active {19} else {18}, false, b"reach-margin", b"list", b"", 0, 0, &mut dst).unwrap();
-        assert_eq!(&dst[..n as usize],want,"refusal {SEED:x} {i}");
+        let want = reference::refusal(&malformed, active).as_bytes();
+        let mut dst = [0; 512];
+        let n = k::cl_col_refusal(
+            if active { 19 } else { 18 },
+            false,
+            b"reach-margin",
+            b"list",
+            b"",
+            0,
+            0,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], want, "refusal {SEED:x} {i}");
         lower.resize(m.len(), 0);
         let got = k::cl_col_reach(&m, literal, active, &mut lower);
         assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
@@ -272,8 +283,62 @@ fn main() {
         counters[4] += 1;
     }
     let (draft, subject) = indexes(&mut random);
+    let symbols = symbol_batches(&mut random);
     println!(
-        "seed={SEED:x} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
+}
+
+// Compare the entire sequence of assigned IDs, including absent and
+// duplicate names, with the original Rust HashMap projection.
+fn symbol_batches(random: &mut Stream) -> u32 {
+    use std::collections::HashMap;
+    let mut cases = 0;
+    for i in 0..CASES {
+        let n = random.draw(11);
+        let mut words = String::new();
+        let mut ends = Vec::new();
+        let mut want = Vec::new();
+        let mut intern = HashMap::new();
+        for j in 0..n {
+            if random.draw(8) == 0 {
+                ends.push(u32::MAX);
+                want.push(u32::MAX);
+                continue;
+            }
+            let name = match random.draw(7) {
+                0 => String::new(),
+                1 => "id".into(),
+                2 => "€\0é".into(),
+                3 => "\n".into(),
+                4 => format!("s{}", i % 37),
+                _ => format!("f{}", random.draw(j + 1)),
+            };
+            words.push_str(&name);
+            ends.push(words.len() as u32);
+            let fresh = intern.len() as u32;
+            want.push(*intern.entry(name).or_insert(fresh));
+        }
+        let mut got = vec![0; n];
+        assert_eq!(
+            k::cl_col_symbols(words.as_bytes(), &ends, &mut got),
+            Ok(0),
+            "symbols {SEED:x} {i} {words:?} {ends:?}"
+        );
+        assert_eq!(got, want, "symbols {SEED:x} {i} {words:?} {ends:?}");
+        if let Some((query, fields)) = want.split_last() {
+            let at = fields
+                .iter()
+                .position(|v| v == query)
+                .map_or(9, |p| p as u32 + 42);
+            assert_eq!(
+                k::cl_col_order_field(&got, 42, 9),
+                Ok(at),
+                "order {SEED:x} {i} {got:?}"
+            );
+        }
+        cases += 1;
+    }
+    cases
 }
