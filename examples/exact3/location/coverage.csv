@@ -1,23 +1,23 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-location/src/codec.rs,456,partial,codec.lsrk values.lsrk,check.sh,Query typed round trips. Unmatched path and trial spellings remain.
-location/src/declared.rs,379,untouched,,,Rust owns all behavior
-location/src/entity.rs,390,partial,entity.lsrk,check.sh,Policy conversion only. Rust owns entity keys.
-location/src/lib.rs,37,partial,api.lsrk,check.sh,URL dispatch only. Rust retains other exports.
-location/src/model.rs,1395,partial,maps.lsrk model.lsrk tests.lsrk,check.sh,Table validation and typed overlap. Rust retains index and location values.
-location/src/projection.rs,167,complete,projection.lsrk values.lsrk oracle/trials.rs,check.sh,Full pane and pop traces at both widths including cold Back on 1862 fixtures.
-location/src/redirect.rs,222,partial,redirect.lsrk,check.sh,K validation and rewrite implemented. Differential checks pending.
-location/src/restore.rs,219,complete,restore.lsrk values.lsrk oracle/trials.rs,check.sh,Both versions. 1862 exact writer and reader fixtures. 667 corruptions.
-location/src/root_tests.rs,180,partial,tests.lsrk,check.sh,Root admission and canonical spelling. Long values and restore remain.
-location/src/s1_tests.rs,476,partial,tests.lsrk cases.lsrk,check.sh,Safe integers and fragment spellings. Restore and redirect cases remain.
-location/src/trial/cases.rs,445,partial,cases.lsrk,check.sh,K tables. Oracle supplies exhaustive values.
-location/src/trial/grouped.rs,80,untouched,,,Rust owns all behavior
-location/src/trial/mod.rs,274,untouched,,,Rust owns all behavior
-location/src/trial/nested.rs,152,untouched,,,Rust owns all behavior
-location/src/trial/owners.rs,113,untouched,,,Rust owns all behavior
-location/src/trial/prefix.rs,45,untouched,,,Rust owns all behavior
-location/src/trial/properties.rs,274,partial,tests.lsrk oracle/trials.rs,check.sh,Canonical and refusal fixtures plus exhaustive Query. Other properties remain.
-location/src/trial/regressions.rs,243,partial,projection.lsrk oracle/trials.rs,check.sh,Cold projections including pairs. Inherited and modal variants remain.
-location/src/trial/seeded_tests.rs,111,partial,restore.lsrk projection.lsrk oracle/trials.rs,check.sh,Mutation and back traces. Missing URL mutation.
-location/src/trial/tie.rs,277,untouched,,,Rust owns all behavior
-location/src/url.rs,297,complete,url.lsrk store.lsrk api.lsrk tests.lsrk,check.sh,All 11 operations including both decode modes. Two original tests and 22688 comparisons.
-location/tests/declared.rs,242,untouched,,,Rust owns all behavior
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+location/src/codec.rs,456,src,partial,0,codec.lsrk values.lsrk,Query typed round trips. Unmatched path and trial spellings remain.
+location/src/declared.rs,379,src,untouched,0,,Rust owns all behavior
+location/src/entity.rs,390,src,partial,0,entity.lsrk,Policy conversion only. Rust owns entity keys.
+location/src/lib.rs,37,src,partial,0,api.lsrk,URL dispatch only. Rust retains other exports.
+location/src/model.rs,1395,src,partial,0,maps.lsrk model.lsrk tests.lsrk,Table validation and typed overlap. Rust retains index and location values.
+location/src/projection.rs,167,src,complete,0,projection.lsrk values.lsrk,Full pane and pop traces at both widths including cold Back on 1862 fixtures.
+location/src/redirect.rs,222,src,partial,0,redirect.lsrk,K validation and rewrite implemented. Differential checks pending.
+location/src/restore.rs,219,src,complete,0,restore.lsrk values.lsrk,Both versions. 1862 exact writer and reader fixtures. 667 corruptions.
+location/src/root_tests.rs,180,test,partial,0,tests.lsrk,Root admission and canonical spelling. Long values and restore remain.
+location/src/s1_tests.rs,476,test,partial,0,tests.lsrk cases.lsrk,Safe integers and fragment spellings. Restore and redirect cases remain.
+location/src/trial/cases.rs,445,src,partial,0,cases.lsrk,K tables. Oracle supplies exhaustive values.
+location/src/trial/grouped.rs,80,src,untouched,0,,Rust owns all behavior
+location/src/trial/mod.rs,274,src,untouched,0,,Rust owns all behavior
+location/src/trial/nested.rs,152,src,untouched,0,,Rust owns all behavior
+location/src/trial/owners.rs,113,src,untouched,0,,Rust owns all behavior
+location/src/trial/prefix.rs,45,src,untouched,0,,Rust owns all behavior
+location/src/trial/properties.rs,274,src,partial,0,tests.lsrk,Canonical and refusal fixtures plus exhaustive Query. Other properties remain.
+location/src/trial/regressions.rs,243,src,partial,0,projection.lsrk,Cold projections including pairs. Inherited and modal variants remain.
+location/src/trial/seeded_tests.rs,111,test,partial,0,restore.lsrk projection.lsrk,Mutation and back traces. Missing URL mutation.
+location/src/trial/tie.rs,277,src,untouched,0,,Rust owns all behavior
+location/src/url.rs,297,src,complete,0,url.lsrk store.lsrk api.lsrk tests.lsrk,All 11 operations including both decode modes. Two original tests and 22688 comparisons.
+location/tests/declared.rs,242,test,untouched,0,,Rust owns all behavior

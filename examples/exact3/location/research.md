@@ -36,3 +36,14 @@ counts, addresses and every typed destination in pop order. The independent
 reader comparisons include 667 edits, truncations and version changes.
 The writer consumes a contiguous tail. The reader defers route checks until
 the binary structure is complete and traverses restored children in sorted order.
+
+## Revised evidence protocol
+
+The recorder links exact-location and includes the pin's modules by path
+to reach the private candidates. Its first harvest wrote 158,407 records
+(66,451,767 bytes). This includes the original iteration counts of the
+19,999-seed declared suite, 1,848 exhaustive values, all four codecs,
+the seeded generators, binary corruptions and additional browser inputs.
+Harvest alone earns no rung. The old direct comparisons remain historical
+evidence until replay is verified. No numbered base snapshot was present
+at merge ede7efbc. The compiler pin had not changed.
