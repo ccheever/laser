@@ -113,9 +113,17 @@ eleven paired rounds of 2,000 complete jobs after warmup. Each round
 runs the original fixture assertions. The K sample is between two Rust
 runs whose order alternates. Cargo release builds and optimized ThinLTO
 drivers use the same Rust harness. The K owner is built separately with
-release optimization and Lean. The median paired change was +61.38%
-with the middle half from +8.14% to +191.43%. The Rust repeat ranged
-from −20.95% to +75.91% over the middle half. GNU time reported
+release optimization and Lean. The current samples use 2f0700f0. The
+[previous samples](oracle/bench-378c10b8.csv) and [previous summary](oracle/bench-378c10b8.json)
+retain the requested 378c10b8 baseline.
+
+| Compiler | K time change, p25 / median / p75 | Rust repeat, p25 / median / p75 |
+|---|---|---|
+| 378c10b8 | +8.14% / +61.38% / +191.43% | −20.95% / +5.61% / +75.91% |
+| 2f0700f0 | +0.85% / +35.21% / +107.20% | −9.07% / +4.42% / +56.76% |
+
+The shared host was busy and even the Rust control varied widely. These
+runs do not isolate the effect of changing compilers. GNU time reported
 2,359,296 bytes peak process RSS for each sample. That resolution
 cannot separate owner storage from process overhead. An earlier
 Python wait4 probe included the launcher's high-water mark, so the
@@ -142,7 +150,7 @@ Their joint SHA-256 is recorded under supplemental in evidence.json.
 This failure remains unresolved in the pin and is excluded from passing
 totals. The million-line clamp and link-map tests remain ignored.
 
-## Seeded faults
+## Seeded faults on 378c10b8
 
 The default kmutate run tried 40 changes per implementation file with
 seed 1. It used the five production files in SOURCES joined with the
@@ -166,10 +174,10 @@ freeze pass, a zero-size spread, plan length, the fit-content cap and
 the internal prepare result. Four substitutions preserve the result
 even at equality. See [the reasoning](mutation-survivors.tsv).
 
-## Supplemental adapter sweep
+## Supplemental adapter sweep on both pins
 
-A separate scratch run compared 2,048 traces and 132,399 progress calls.
-Both byte streams hashed to
+A separate scratch run on each pin compared 2,048 traces and 132,399
+progress calls. The reference and both adapter streams hashed to
 `de5a35d2b9426e57cfc5bb611170093172121fb8e6c63333cb0647b44bf12171`.
 These are 32 repetitions of the 64 shapes with different contribution
 seeds. Some shapes do not consume random inputs. This is supplementary
