@@ -160,7 +160,10 @@ fn id_token(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit 
 		m[2]+=1
 		m[14]=1
 	if (flags&512)!=0:
-		if status.len>=3 and status.eq_at(0,b"302"):
+		if status.len<3 or (status.len>3 and status[3]>=128 and status[3]<192):
+			m[16]=4
+			return 0
+		if status.eq_at(0,b"302"):
 			m[15]=302
 			m[16]=2
 			let p=id_put(edit d: outbuf, p: 0, s: cfg.tail(5).take(cfg.read_u32_le(1)))
@@ -255,6 +258,7 @@ pub fn id_respond(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8],
 		let removed=id_prune(edit m:, edit d:, now:, scan: (flags&4096)!=0)
 	if id_equal(s: method, value: b"GET") and id_equal(s: path, value: b"/fixture/log"): return as_i64(id_log(m:, edit outbuf:))
 	let count=id_route(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, method:, path:, query: target.tail(start), bearer:, form:, random:, status:, body:, flags:, now:)
+	if m[16]==4: return -3
 	let longest=as_u64(cfg.len)+as_u64(target.len)*3+256
 	if longest>m[17]: m[17]=longest
 	if not direct:

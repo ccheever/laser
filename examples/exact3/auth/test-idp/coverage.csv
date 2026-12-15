@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-auth/test-idp/src/bin/exact-auth-idp.rs,35,src,complete,3,cli.lsrk service.lsrk,Host supplies arguments and prints issuer and parks
-auth/test-idp/src/lib.rs,228,src,complete,3,service.lsrk store.lsrk protocol.lsrk,K controls phases and hold state. Host executes socket and thread operations
-auth/test-idp/src/protocol.rs,577,src,complete,3,challenge.lsrk bytes.lsrk fields.lsrk store.lsrk redirect.lsrk protocol.lsrk,161 requests and three unmodified private tests. Caller lends arena and supplies clock and entropy
-auth/test-idp/src/wire.rs,107,src,complete,3,wire.lsrk service.lsrk bytes.lsrk protocol.lsrk,Incremental reader and response encoding with host stream I/O
-auth/test-idp/tests/protocol.rs,577,test,replayed,3,protocol.lsrk service.lsrk wire.lsrk,All 12 integration cases through the loopback adapter
+auth/test-idp/src/bin/exact-auth-idp.rs,34,src,complete,3,cli.lsrk service.lsrk,Host supplies arguments and prints issuer and parks
+auth/test-idp/src/lib.rs,227,src,complete,3,service.lsrk store.lsrk protocol.lsrk,K controls phases and hold state. Host executes socket and thread operations
+auth/test-idp/src/protocol.rs,576,src,complete,3,challenge.lsrk bytes.lsrk fields.lsrk store.lsrk redirect.lsrk protocol.lsrk,161 requests and three unmodified private tests. Caller lends arena and supplies clock and entropy
+auth/test-idp/src/wire.rs,106,src,complete,3,wire.lsrk service.lsrk bytes.lsrk protocol.lsrk,Incremental reader and response encoding with host stream I/O
+auth/test-idp/tests/protocol.rs,576,test,replayed,3,protocol.lsrk service.lsrk wire.lsrk,All 12 integration cases through the loopback adapter

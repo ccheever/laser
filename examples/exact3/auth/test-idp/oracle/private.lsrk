@@ -46,3 +46,93 @@ pub fn test_id_short_retry() -> bool:
 	if not id_config(edit m: m.as_mut_slice(), cfg: cfg.as_slice().take(n), ttl: 0, access: 0, defaults: 3): return false
 	if id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: cfg.as_slice().take(n), method: b"GET", target: b"/api/me", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags: 0, now: 0)!= -1: return false
 	return m[3]==0 and m[5]==0 and m[18]==0
+
+pub fn test_id_digest_capacity() -> bool:
+	var src: FixedArray[u8, 33]=fixed_new()
+	var dst: FixedArray[u8, 44]=fixed_new()
+	if id_opaque(src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if id_opaque(src: src.as_slice().take(31), edit dst: dst.as_mut_slice()): return false
+	if id_opaque(src: src.as_slice().take(32), edit dst: dst.as_mut_slice().take_mut(42)): return false
+	if not id_opaque(src: src.as_slice().take(32), edit dst: dst.as_mut_slice()): return false
+	if id_challenge(verifier: b"", edit dst: dst.as_mut_slice().take_mut(42)): return false
+	return dst[42]==65 and dst[43]==0
+
+pub fn test_id_bytes_edges() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if id_put(edit d: dst.as_mut_slice(), p: 65, s: b"")!=0: return false
+	if id_put(edit d: dst.as_mut_slice(), p: 64, s: b"x")!=0: return false
+	if id_put(edit d: dst.as_mut_slice(), p: 63, s: b"x")!=64: return false
+	if id_num(edit d: dst.as_mut_slice(), p: 63, x: 10)!=0: return false
+	if id_quote(edit d: dst.as_mut_slice(), p: 63, s: b"")!=0: return false
+	if id_quote(edit d: dst.as_mut_slice(), p: 0, s: b"\xff")!=0: return false
+	if id_at(s: b"aba", start: 1, c: 97)!=2 or id_at(s: b"a", start: 1, c: 97)!=1: return false
+	if not id_ci(s: b"AZaz", value: b"azAZ") or id_ci(s: b"A", value: b"aa"): return false
+	if id_ci(s: b"@[", value: b"`{") or id_ci(s: b"`{", value: b"@["): return false
+	if id_ci(s: b"[", value: b"{") or id_ci(s: b"{", value: b"["): return false
+	for i in 0..<256:
+		let c=as_u8(i)
+		let letter=(i>64 and i<91) or (i>96 and i<123)
+		let alnum=letter or (i>47 and i<58)
+		if id_alpha(c)!=letter or id_alnum(c)!=alnum: return false
+		let n=id_encode(edit d: dst.as_mut_slice(), start: 0, s: b"AZaz09*-._ +~")
+		if n!=17 or not dst.as_slice().eq_at(0,b"AZaz09*-._+%2B%7E"): return false
+	return true
+
+pub fn test_id_field_bounds() -> bool:
+	var d: FixedArray[u8, 16385]=fixed_new()
+	var ix: FixedArray[u32, 16]=fixed_new()
+	let s=b"b&c&a"
+	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(14), edit ix: ix.as_mut_slice())!=0: return false
+	if id_fields(s:, edit buf: d.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(9))!=0: return false
+	if id_fields(s:, edit buf: d.as_mut_slice().take_mut(15), edit ix: ix.as_mut_slice().take_mut(10))!=10: return false
+	if ix[1]!=2 or ix[4]!=0 or ix[7]!=1: return false
+	if id_fields(s: b"&&%61=2&a=4&", edit buf: d.as_mut_slice(), edit ix: ix.as_mut_slice())!=0: return false
+	let n=id_decode(s: b"+%aF%2b%ZZ%F0%9f", edit outbuf: d.as_mut_slice(), at: 0)
+	if n!=11 or not d.as_slice().eq_at(0,b" \xef\xbf\xbd+%ZZ\xef\xbf\xbd"): return false
+	let m=id_decode(s: b"%2A%2a%3f%", edit outbuf: d.as_mut_slice(), at: 0)
+	if m!=4 or not d.as_slice().eq_at(0,b"**?%"): return false
+	return true
+
+pub fn test_id_verifier_lengths() -> bool:
+	var d: FixedArray[u8, 129]=fixed_new()
+	for i in 0..<129:
+		d[i]=65
+	if id_valid_verifier(d.as_slice().take(42)) or id_valid_verifier(d.as_slice().take(129)): return false
+	if not id_valid_verifier(d.as_slice().take(43)) or not id_valid_verifier(d.as_slice().take(128)): return false
+	if not id_valid_challenge(d.as_slice().take(43)) or id_valid_challenge(d.as_slice().take(44)): return false
+	return true
+
+pub fn test_id_verifier_chars() -> bool:
+	var d: FixedArray[u8, 43]=fixed_new()
+	for i in 0..<43:
+		d[i]=65
+	let specials=b"-._~!"
+	for i in 0..<5:
+		d[20]=specials[i]
+		if id_valid_verifier(d.as_slice().take(43))!=(i<4): return false
+	return true
+
+pub fn test_id_cli_progress() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	if id_arg(edit state: s.as_mut_slice(), arg: b"\xff", done: false)!=5: return false
+	if id_arg(edit state: s.as_mut_slice(), arg: b"--port", done: false)!=0: return false
+	if id_arg(edit state: s.as_mut_slice(), arg: b"+80", done: false)!=0 or s[1]!=80: return false
+	if id_arg(edit state: s.as_mut_slice(), arg: b"--account", done: false)!=0: return false
+	if id_arg(edit state: s.as_mut_slice(), arg: b"--port", done: false)!=1: return false
+	if id_diagnostic(reason: 5, pending: 0, arg: b"x", edit dst: d.as_mut_slice().take_mut(1))!=0: return false
+	return id_arg(edit state: s.as_mut_slice(), arg: b"", done: true)==2
+
+pub fn test_id_shutdown_phases() -> bool:
+	var d: FixedArray[u8, 24]=fixed_new()
+	if id_issuer(port: 65536, edit dst: d.as_mut_slice())!=0: return false
+	if id_issuer(port: 0, edit dst: d.as_mut_slice().take_mut(23))!=0: return false
+	if id_issuer(port: 65535, edit dst: d.as_mut_slice())!=22 or not d.as_slice().eq_at(0,b"http://127.0.0.1:65535"): return false
+	if id_timeout()!=2: return false
+	if id_faults(bits: 511, has_form: false, has_status: false, has_body: false)!=255: return false
+	if id_faults(bits: 0, has_form: true, has_status: true, has_body: true)!=1792: return false
+	for i in 0..<6:
+		if id_service(phase: i, result: 0)!=i+1: return false
+	if id_service(phase: 2, result: 1)!=0: return false
+	if id_service(phase: 7, result: 0)!=3 or id_service(phase: 8, result: 0)!=3: return false
+	return id_service(phase: 14, result: 0)==0

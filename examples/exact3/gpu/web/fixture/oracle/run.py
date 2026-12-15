@@ -198,6 +198,9 @@ def integrate():
     os.environ["GPU_WEB_RECORD"]=str(work)
     os.environ["XDG_RUNTIME_DIR"]=str(work)
     os.environ["MESA_SHADER_CACHE_DIR"]=str(work/"mesa")
+    install(Path("oracle/adapter/client.rs"),crate/"examples/fixture_client.rs")
+    run("cargo","run",*cargo,"--example","fixture_client")
+    section["client_cases"]=12
     rust_tests(package)
     section["recordings"]={f:sha((work/f).read_bytes().hex()) for f in ("scene.bin","draw.bin","wrong-clear.bin")}
     rust_tests("exact-gpu-wgpu")

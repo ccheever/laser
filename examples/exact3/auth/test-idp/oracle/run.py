@@ -219,6 +219,9 @@ def integrate():
     (crate/"src/protocol.rs").write_text(Path("oracle/adapter/private.rs").read_text()+"\n"+tests)
     section["private_tests_sha256"]=sha(tests)
     (crate/"examples/vectors_auth.rs").unlink(missing_ok=True)
+    run("cargo","build",*cargo,"--bin","exact-auth-idp")
+    run("python3","oracle/adapter/client.py",target/"debug/exact-auth-idp")
+    section["cli_cases"]=6
     rust_tests(package)
     rust_tests("exact-auth-oauth")
 
