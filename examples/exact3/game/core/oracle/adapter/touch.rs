@@ -15,7 +15,7 @@
             #[cfg(debug_assertions)]
             self.slot.at.set(Some(self.at));
             let revision = self.store.mark();
-            self.slot.stamp.set(crate::gc::gc_resource_stamp(revision.0, false, 0).unwrap());
+            self.slot.stamp.set(crate::gc::gc_cell_set(revision.0, true, false, 0).unwrap());
             if permit.action == 2 {
                 *value = value.clone_rc();
             }

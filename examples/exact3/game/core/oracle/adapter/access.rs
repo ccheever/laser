@@ -3,7 +3,7 @@
         let value = slot.value.try_borrow();
         let access = crate::gc::gc_resource_open(
             slot.holds.get(), false, false, slot.content, value.is_ok(),
-            value.as_ref().is_ok_and(|v| v.is_some()),
+            slot.stamp.get().tag != 0,
         ).unwrap();
         match access.status {
             0 => (),
@@ -40,7 +40,7 @@
         let value = slot.value.try_borrow_mut();
         let access = crate::gc::gc_resource_open(
             slot.holds.get(), true, false, slot.content, value.is_ok(),
-            value.as_ref().is_ok_and(|v| v.is_some()),
+            slot.stamp.get().tag != 0,
         ).unwrap();
         match access.status {
             0 => (),

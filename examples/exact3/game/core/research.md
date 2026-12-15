@@ -1547,3 +1547,24 @@ three arms, the 8,155-byte Wasm module matched 153 bytes and
 approved 41/68 sites. All ten targeted edits failed. The native
 World archive approved 1,017/1,930 sites. The adapted control
 passed 35 with one ignored and all 56 skips failed.
+
+[observed] The 18:58 build at cacfac6bc joined 203 sources on
+91ed8193. Both targets approved 6,832 of 12,434 sites with 5,602
+residual. Wasm size 810,977 bytes. All 18 automatic resource
+clone failure edits were refused. That fix came after 18:58.
+
+[observed] The resource probe first failed at E0599 because
+Sim::world returns Read. The corrected probe observes the private
+resource calls through World inside an edit. It recorded 96
+operations, including 29 absent states and 67 present ones.
+The initial focused assembly omitted access.lsrk and the Rust
+bridge passed a cell by value instead of the ABI's shared borrow.
+The compiler rejected those drafts with LSR0102 and E0308. With
+the dependency and borrow corrected, both three-arm tests passed,
+the 22,593-byte Wasm module matched 1,824 bytes and approved
+157/208 sites. All 15 targeted edits failed. The native World
+archive approved 1,020/1,933 sites. The adapted control passed
+36 cases with one ignored and all 57 skips failed. This covers
+the presence byte and the stamp through cache, exchange and
+restore. Rust still encodes each arbitrary typed payload.
+The automatic cell sweep refused 12/12 edits with zero timeouts.

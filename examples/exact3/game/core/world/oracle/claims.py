@@ -198,6 +198,10 @@ if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in p
 if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
+if proof['2'].get('cells', {}).get('rows') == 96 and all(
+        'gc_cell_'+op in proof['3']['adapter_bypasses_refused'] for op in ('set','swap','cache')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' cells.lsrk', notes + ' K owns presence through exchange, encoding, hashing and restore.')
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')

@@ -1,0 +1,15 @@
+pub fn test_gc_cell_drop_first() -> bool:
+	facets no_gc
+	var cell=gc_cell_set(revision: 6, present: false, known: false, digest: 8)
+	if cell.tag!=0 or cell.known or cell.digest!=0 or cell.revision!=6: return false
+	cell=gc_cell_cache(cell:, digest: 0)
+	if cell.tag!=0 or not cell.known or cell.digest!=0 or cell.revision!=6: return false
+	if gc_cell_swap(edit cell:, revision: 7, present: true, first: true): return false
+	if cell.tag!=1 or cell.known or cell.digest!=0 or cell.revision!=7: return false
+	cell=gc_cell_cache(cell:, digest: 123)
+	if not gc_cell_swap(edit cell:, revision: 8, present: false, first: true): return false
+	if cell.tag!=0 or not cell.known or cell.digest!=123 or cell.revision!=7: return false
+	if gc_cell_swap(edit cell:, revision: 8, present: false, first: false): return false
+	if cell.tag!=0 or cell.known or cell.digest!=0 or cell.revision!=8: return false
+	cell=gc_cell_set(revision: 18446744073709551615, present: true, known: true, digest: 17)
+	return cell.tag==1 and cell.known and cell.digest==17 and cell.revision==18446744073709551615

@@ -1,0 +1,38 @@
+// The tag is the canonical presence byte written by Resources::encode.
+// It belongs to the slot, independent of whether the cached digest is
+// known. In particular a cached hash of an absent value is meaningful.
+record GcResourceCell:
+	revision: u64
+	known: bool
+	digest: u64
+	tag: u8
+
+@export_abi
+pub fn gc_cell_set(revision: u64, present, known: bool, digest: u64) -> GcResourceCell:
+	facets no_gc
+	let stamp=gc_resource_stamp(revision:, known:, digest:)
+	var tag: u8=0
+	if present: tag=1
+	return GcResourceCell(revision: stamp.revision, known: stamp.known, digest: stamp.digest, tag:)
+
+// After swapping the payload, publish its tag even if the seeded early
+// destructor panics. True requests the drop. Resume with first=false
+// if it returns. Otherwise the previous stamp and cache remain visible.
+@export_abi
+pub fn gc_cell_swap(edit cell: GcResourceCell, revision: u64, present, first: bool) -> bool:
+	facets no_gc
+	let plan=gc_resource_exchange(revision:, first:, occupied: cell.tag!=0)
+	let next=gc_cell_set(revision: plan.revision, present:, known: plan.known, digest: plan.digest)
+	if plan.pending:
+		cell.tag=next.tag
+		return true
+	cell=next
+	return false
+
+@export_abi
+pub fn gc_cell_cache(cell: GcResourceCell, digest: u64) -> GcResourceCell:
+	facets no_gc
+	var next=cell
+	next.known=true
+	next.digest=digest
+	return next

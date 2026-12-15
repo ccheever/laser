@@ -1,11 +1,13 @@
+        let present = value.is_some();
         let mut held = self.value.replace(value);
-        let mut next = crate::gc::gc_resource_exchange(revision.0, first, held.is_some()).unwrap();
-        if next.pending {
+        let mut cell = self.stamp.get();
+        let pending = crate::gc::gc_cell_swap(&mut cell, revision.0, present, first).unwrap();
+        self.stamp.set(cell);
+        if pending {
             drop(held.take());
-            next = crate::gc::gc_resource_exchange(revision.0, first, held.is_some()).unwrap();
-            assert!(!next.pending);
+            assert!(!crate::gc::gc_cell_swap(&mut cell, revision.0, present, false).unwrap());
+            self.stamp.set(cell);
         }
-        self.stamp.set(next);
         held
     }
 
@@ -15,6 +17,4 @@
     }
 
     fn cache(&self, digest: u64) {
-        self.stamp.set(
-            crate::gc::gc_resource_stamp(self.stamp.get().revision, true, digest).unwrap(),
-        );
+        self.stamp.set(crate::gc::gc_cell_cache(&self.stamp.get(), digest).unwrap());

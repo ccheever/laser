@@ -24,6 +24,16 @@ def write_bridge(source):
     end = source.index('/// A resource, read.', start)
     source = source[:start] + (here / 'resource_text.rs').read_text() + '\n' + source[end:]
     for old, new in [
+        ('        self.slots[slot].value.borrow().is_some()', """        let _hold = self.slots[slot].value.borrow();
+        self.slots[slot].stamp.get().tag != 0"""),
+        ("""        w.bool(value.is_some());
+        if let Some(value) = &*value {
+            value.encode(w);
+        }""", """        let tag = self.slots[slot].stamp.get().tag;
+        w.u8(tag);
+        if tag != 0 {
+            value.as_ref().unwrap().encode(w);
+        }"""),
         ('    value: RefCell<Value>,', '    value: RefCell<Value>,\n    holds: Cell<u64>,'),
         ("    value: RefMut<'w, Value>,", "    value: RefMut<'w, Value>,\n    _access: Access<'w>,"),
         ("pub struct Res<'w, R>(CellRef<'w, R>);", """pub struct Res<'w, R>(CellRef<'w, R>, #[allow(dead_code)] Access<'w>);
@@ -41,7 +51,7 @@ impl Drop for Access<'_> {
         ('bases: Vec<(ListId, u32)>,', 'bases: Vec<u64>,'),
         ('bases: schema.resource_bases.clone(),', 'bases,'),
         ('    mark: Cell<u64>,\n    hash: Cell<Option<u64>>,',
-         '    stamp: Cell<crate::gc::GcResourceStamp>,'),
+         '    stamp: Cell<crate::gc::GcResourceCell>,'),
         ('slot.hash.set(Some(value.digest));', 'slot.cache(value.digest);'),
         ('let memo = slot.hash.get();', 'let memo = slot.memo();'),
         ('self.slots[slot].mark.get() > since.0',
@@ -52,7 +62,7 @@ impl Drop for Access<'_> {
         ('let memo = cell.get();', 'let memo = cell.memo();'),
         ('cell.set(Some(result.digest));', 'cell.cache(result.digest);'),
         ('            slot.mark.set(write[1]);\n            slot.hash.set((write[2] != 0).then_some(write[3]));',
-         '            slot.stamp.set(crate::gc::gc_resource_stamp(write[1], write[2] != 0, write[3]).unwrap());'),
+         '            slot.stamp.set(crate::gc::gc_cell_set(write[1], capture.values[i].is_some(), write[2] != 0, write[3]).unwrap());'),
     ]:
         assert source.count(old) == 1, old
         source = source.replace(old, new)

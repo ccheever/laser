@@ -70,6 +70,10 @@ shutil.copy(world/'propagation/observe.rs', 'propagation.rs')
 shutil.copy(world/'staging_keys/observe.rs', 'staging_keys.rs')
 shutil.copy(world/'staging_keys/observed.txt', 'staging_keys.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
+with (src/'resources.rs').open('a') as f:
+    f.write('\n' + (world/'cells/probe.rs').read_text())
+shutil.copy(world/'cells/observe.rs', 'cells.rs')
+shutil.copy(world/'cells/observed.txt', 'cells.txt')
 shutil.copy(world/'clone_failure/observe.rs', 'clone_failure.rs')
 shutil.copy(world/'clone_failure/observed.txt', 'clone_failure.txt')
 # Reach u64::MAX in the private control binary without simulating
@@ -130,6 +134,8 @@ for name in sorted(sites):
         test = 'scratch_epochs'
     if name == 'gc_resource_write_claim':
         test = 'failed_clone'
+    if name in ('gc_cell_set', 'gc_cell_swap', 'gc_cell_cache'):
+        test = 'resource_cells'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

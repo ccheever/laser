@@ -45,17 +45,17 @@ column id and canonical bytes to gc_staging_stage. The result gives
 status and byte offset. gc_staging_cancel releases unpublished rows and
 gc_staging_commit publishes in ordinal order, including empty bundles.
 Breaks carry the committed handles. Read a Transform only after checking
-gc_world_has. Despawn operates on leaves. Tree will provide postorder
-for a whole subtree. K scans free slots in index order and permanently
+gc_world_has. Despawn operates on leaves. [Tree](../tree/world.lsrk) supplies
+postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 16,790 lines of oracle code include the Rust observers, K replay driver,
+Its 17,056 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
-bridge uses K for column lookup, both ordinal checks and the
-pending pose break queue. Rust still stores arbitrary typed rows.
+bridge uses K for column lookup, both ordinal checks, duplicate
+row admission and the pending pose break queue. Rust still stores arbitrary typed rows.
 See [the receipt](evidence.json) for the last full run.
 
 ## Scratch ownership
@@ -1046,3 +1046,29 @@ and makes three writes. Opening the checkpoint still yields the
 original value. The comparison records values, clone counts and
 both panic payload types over three rounds. Rust supplies the
 opaque allocation, Clone callback and unwind.
+
+## Resource presence and encoding
+
+[GcResourceCell](cells.lsrk) owns the presence byte, revision
+and cached digest of a physical slot. A zero presence byte is an
+absent value. The digest of that one-byte encoding may itself be
+cached. A present resource starts with byte one, followed by its
+typed encoding. The adapter borrows the underlying cell on each
+read to preserve borrow errors, even when it needs only the tag.
+A restore installs the tag and any seal together. The host still
+keeps the typed reference and calls the resource's encoder.
+
+Call gc_cell_swap after swapping the payload. On a normal write
+it publishes the new revision and clears the cache. For the seeded
+early destructor it publishes only the new presence byte and asks
+for release. If release returns, repeat with first=false to finish
+invalidation. The early destructor can unwind before that point.
+The [control](oracle/cells/limits.lsrk) checks both states.
+
+The [fixture](oracle/cells/observe.rs) runs 96 requests including
+a stored zero, u32 max, mutable writes and restores to a retained
+checkpoint and an empty one. The [private probe](oracle/cells/probe.rs)
+calls the original presence test, encoder and hash methods. Its
+adapter copy calls the replacements. The byte and digest replay
+uses a single u32 resource. Arbitrary resource encoders remain
+host callbacks.

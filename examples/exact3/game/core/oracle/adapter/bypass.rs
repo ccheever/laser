@@ -88,3 +88,9 @@ mod clone_failure;
 fn failed_clone() {
     assert_eq!(clone_failure::observe(), include_str!("clone_failure.txt"));
 }
+
+mod cells;
+#[test]
+fn resource_cells() {
+    assert_eq!(cells::observe(), include_str!("cells.txt"));
+}

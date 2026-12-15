@@ -51,3 +51,4 @@ propagation.lsrk
 staging_keys.lsrk
 epochs.lsrk
 clone_failure.lsrk
+cells.lsrk
