@@ -1,0 +1,7 @@
+file	line	was	became	reason
+animation.lsrk	80	>	>=	The f32 total just above one is a multiple of 2^-23. Subtracting one there is exact. The f32 value of 0.0001 is not a multiple of that spacing, so equality cannot occur.
+animation_owner.lsrk	10	code!=0	false	Successful ga_animation produces ordered boundaries within b.len for both wire versions. Only these bounds can make ga_view fail.
+asset_refusals_wasm.lsrk	64	size==0	false	With zero size the first loan is empty. ga_animation returns 820 and ga_motion_offset returns zero, making the next guard return the same zero.
+bundle.lsrk	38	<	<=	Exactly five remaining bytes leave an empty payload after the header. A positive length fails the size check and a zero length fails the catalogue header check. Both return 820 before storing a descriptor.
+model_picture.lsrk	23	size==0	false	After the first zero side, all remaining shifts through 31 yield zero. ga_level_bytes for side zero contributes zero for every encoding.
+record.lsrk	55	>	>=	The outer guard already establishes that body plus pixels differs from b.len.
