@@ -9,8 +9,6 @@ from combined import combined
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-continuing=mode=='integrate'
-if continuing:mode='check'
 refresh=mode=='refresh'
 if refresh:mode='check'
 vectors=Path('oracle/vectors.tsv')
@@ -153,30 +151,22 @@ def save():
     Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
 save()
 if mode=='check':
-    if not continuing:
-        audit_log=(work/'mutations.log').open('w')
-        process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
+    audit_log=(work/'mutations.log').open('w')
+    process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()
     log['integration']=report(work,linked)
     save()
-    if continuing:
-        # Rejoin an independently started audit only on byte-identical inputs.
-        from audit import report as classify
-        root=Path(os.environ['CARGO_TARGET_DIR'])/'shape-audit'
-        files=sorted(Path('.').glob('*.lsrk'))
-        for path in files+[vectors,Path('oracle/refusals.tsv'),Path('oracle/private.lsrk'),
-                           Path('oracle/mutate.py'),Path('oracle/wasm.mjs')]:
-            assert path.read_bytes()==(root/'src'/path).read_bytes(),path
-        log['audit']=classify({p.name:root/(p.name+'.tsv') for p in files})
+    from assigned import selected
+    assigned=selected(work,log['compiler'],log['joined'])
+    code=process.wait()
+    audit_log.close()
+    if Path('audit.json').exists():
+        log['audit']=json.loads(Path('audit.json').read_text())
         save()
-    else:
-        code=process.wait()
-        audit_log.close()
-        if Path('audit.json').exists():
-            log['audit']=json.loads(Path('audit.json').read_text())
-            save()
-        if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
+    if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
+    if assigned['passed']!=17:
+        sys.exit('Assigned case missing or unsuccessful. See focused.json.')
     if any(r['exit'] or not r.get('passed') for r in linked.values()):
         sys.exit('Integration failed. See evidence.json and oracle/failures.')
