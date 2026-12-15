@@ -1,0 +1,30 @@
+"""Audit a single source in a temporary copy using its Rust fixture families."""
+from pathlib import Path
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+from check import body_code, oracle, prefix_code, replay, tests
+
+families = {
+    'fields': ['atoms', 'decorations', 'scheme'],
+    'words': ['atom', 'short'],
+    'class': ['axes'],
+    'shorthands': ['rows', 'long', 'trim'],
+    'states': ['press', 'row_name', 'target', 'state', 'lint', 'value'],
+}
+cases = tests((oracle/'vectors.tsv').read_text())
+assert set(cases) == {name for names in families.values() for name in names}
+suite = prefix_code()+body_code()+replay({k: cases[k] for k in families[sys.argv[1]]})
+suite = suite.replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
+names = re.findall(r'^pub fn (test_cl_styles_\w+)\(',suite,re.M)
+assert names
+with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
+    (Path(work)/'suite.lsrk').write_text(suite)
+    subprocess.run([os.environ['LASER'],'build','suite.lsrk','--target=wasm32',
+                    '--dev','--lean',*[arg for name in names for arg in
+                                     ('--wasm-export','laser_'+name)]],
+                   cwd=work,check=True)
+    subprocess.run(['node',oracle/'wasm.js',str(len(names))],cwd=work,check=True,timeout=30)

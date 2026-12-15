@@ -44,3 +44,12 @@ style ID or CL_NONE. cl_styles_row_name returns zero for an unmapped
 ID. cl_styles_checked_as publishes the UTF-8 key used during checking.
 The state projection includes runner, host and active admission. It
 leaves the fold, provenance and press scaling to the next slice.
+
+The root overlay installs the [helper adapter](oracle/adapter/).
+It replaces the 14 selected runtime calls in the five literal modules
+and states, and projects the press constant from the K declaration.
+The adapter preserves Rust expression identity and spans. Only the
+helpers cross this boundary. The rest of each module still runs Rust.
+The independent source audit is `styles/oracle/mutate.sh`, with the
+same pinned inputs as check.sh. It exercises the relevant Rust
+families and boundary cases in Wasm in each mutated copy.

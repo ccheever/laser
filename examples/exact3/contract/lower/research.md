@@ -290,3 +290,15 @@ The original driver has 224 three-arm and portable tests. The private
 spelling boundary case later increased both counts to 225 in separate
 replays. Five unused Rust declarations in other modules generate
 warnings because K now selects the literal descriptors.
+
+## First styles projection
+
+The partial files and new local state_attr projection are listed in
+[styles](styles/research.md). The group reuses the tag stream and
+shorthand descriptors. The first five partial rows passed 21 seeded
+mutations. State admission then increased the suite to 2,216 Rust
+fixtures with 145 three-arm and Wasm tests. The word baseline K/Rust
+ratio is 1.60. Styles has no complete file. Its partial runtime adapter
+is installed alongside the tag and foundation adapters for the next
+combined check. The Rust job still owns expression emission, folding,
+typed bindings and collection publication.
