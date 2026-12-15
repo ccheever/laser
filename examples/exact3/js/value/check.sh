@@ -16,7 +16,7 @@ tail -n +2 "$base/number.lsrk" > "$d/number.lsrk"
 # Leave out the unrelated Unicode case conversion tables.
 sed '/^const BASE_PAIRS/,$d' "$base/text.lsrk" > "$d/utf8.lsrk"
 cat "$base/fields.lsrk" "$d/number.lsrk" "$d/utf8.lsrk" types.lsrk codec.lsrk index.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk shapes.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk transfer.lsrk objects.lsrk rows.lsrk session.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
-python3 oracle/audit.py "$d/value.lsrk"
+python3 oracle/audit.py "$d/value.lsrk" oracle/abi.lsrk
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"
 }
@@ -39,7 +39,7 @@ python3 oracle/cases.py
 bash oracle/link.sh harvest
 "$d/run_harvest" "$d/vectors"
 python3 oracle/replay.py
-cat "$d/value.lsrk" "$d/batches.lsrk" > "$d/check.lsrk"
+cat "$d/value.lsrk" oracle/abi.lsrk "$d/batches.lsrk" > "$d/check.lsrk"
 pids=()
 # Let siblings drain on a failure so another check can reuse scratch.
 trap 'wait' EXIT
