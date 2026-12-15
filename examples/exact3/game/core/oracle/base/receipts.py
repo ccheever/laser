@@ -15,7 +15,8 @@ def validate(raw: bytes, group: str, compiler: str, exact3: str, work: Path):
     # A running process can inherit yesterday's revision even when the
     # compiler at the shared path has changed. Check both tools when given.
     laser, checker = (work/'compiler-pair').read_text().splitlines()
-    for field, expected in [('compiler_sha256', laser), ('lean_checker_sha256', checker)]:
+    for field, expected in [('compiler_sha256', laser), ('laser_sha256', laser),
+                            ('lean_checker_sha256', checker)]:
         if field in record and record[field] != expected:
             raise ValueError(f'{group} recorded {field} {record[field]}, expected {expected}')
 

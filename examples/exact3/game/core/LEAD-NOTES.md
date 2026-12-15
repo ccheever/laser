@@ -1218,3 +1218,22 @@ error[E0308]: `match` arms have incompatible types
 
 The merged saves/oracle/adapter/restore.rs line 36 already uses
 the requested statement block. Keep it through the adapter run.
+
+## 18:11 UTC
+
+### Queue
+
+The 13:18 snapshot passed 87 three-arm tests, Core 887 with 19
+ignored, Replay 147 and seven contact tests. Its evidence paired
+the old environment with the installed Update 5 compiler.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+Check the pin at both ends of a shared compiler run in addition
+to reading LASER_PIN or K_PIN in queue/oracle/evidence.py.
+A changed compiler or checker must prevent publication. The
+root collector now compares the laser_sha256 spelling used in
+Queue, Archives, Saves and History as well as compiler_sha256.
