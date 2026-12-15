@@ -1,0 +1,3 @@
+file	line	change	reason
+native_typed.lsrk	175	at>nodes.len to at>=nodes.len	At equality the next disjunct nodes.len-at<2 holds with zero remaining. Both short-circuit before reading a node.
+native_typed.lsrk	395	remove second arity cursor refusal	CL_NONE is u32::MAX. cl_decimal calls base_padded which refuses a start with no room for even one digit and returns CL_NONE. Every following cl_put preserves that cursor and the same all-ones status is returned.

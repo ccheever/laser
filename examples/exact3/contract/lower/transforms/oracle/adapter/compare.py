@@ -14,6 +14,10 @@ native=(orig_src/'native.rs').read_text()
 typed=(orig_src/'native_typed.rs').read_text()
 original='mod reference {\nuse crate::{tags,err,LowerError};\nuse super::*;\n'
 original+='use crate::tags::Tag; use exact_kernel_style::{NodeType, StyleId};\n'
+original+='use contract_syntax::File;\n'
+original+=native[native.index('pub(crate) fn name_the_fix'):native.index('/// The props besides')]
+original+=native[native.index('pub fn module_tags('):native.index("impl Lowerer")]
+original+=native[native.index('pub fn names_tokens_outside_views'):native.index('/// A view command')]
 original+=native[native.index('const RESERVED'):native.index('/// Whether an attribute')]
 original+=native[native.index('pub(crate) fn declared('):native.index('/// `attrs`, written')]
 swipe=(orig_src/'swipe_rows.rs').read_text()
@@ -30,7 +34,7 @@ trace=work/'extra.trace'
 trace.unlink(missing_ok=True)
 env=dict(os.environ,TRANSFORMS_LIB=str(work),TRANSFORMS_TRACE=str(trace),
          TRANSFORM_STRESS=str(work/'samples'),TRANSFORM_VECTORS=str(work/'integrated.tsv'),TRANSFORM_DETAILS=str(work/'integrated-trees.txt'))
-cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms','stress::direct_transforms']
+cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms','stress::direct_transforms','stress::adapter_boundaries']
 subprocess.run(cmd,cwd=dst,env=env,check=True)
 results={'generated_per_entry':int((work/'samples').read_text()),'command':' '.join(cmd),'reached':sorted(set(trace.read_text().splitlines()))}
 assert {'cl_native_tag','cl_native_declared','cl_a11y_merge_mark_merged_view','cl_swipe_rows_erase'} <= set(results['reached'])
@@ -41,5 +45,8 @@ for orig,actual in [('vectors.tsv','integrated.tsv'),('reference-trees.txt','int
     errors=[i+1 for i,(x,y) in enumerate(zip(a,b)) if x!=y]
     assert not errors,(actual,errors)
     results[actual]=len(a)
+from bypass import check_bypasses
+probes=[s for s in cmd[cmd.index('--')+1:] if s!='stress::generated_transforms']
+results['bypass']=check_bypasses(work,dst,env,probes,results['reached'])
 (work/'extra.json').write_text(json.dumps(results))
 print(results)

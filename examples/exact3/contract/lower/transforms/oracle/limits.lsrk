@@ -56,9 +56,9 @@ pub fn test_cl_transforms_condition_0() -> bool:
   c[9]=4
   c[10]=12
   c[11]=42
-  if cl_chrome_route_arm(c.as_slice())!=42: return false
+  if cl_chrome_route_arm(data: b"\x04\x00\x00\x00name", cond: c.as_slice())!=42: return false
   c[1]=0
-  return cl_chrome_route_arm(c.as_slice())==CL_NONE
+  return cl_chrome_route_arm(data: b"\x04\x00\x00\x00name", cond: c.as_slice())==CL_NONE
 
 pub fn test_cl_transforms_context_0() -> bool:
   facets no_gc, fuel
@@ -117,3 +117,12 @@ pub fn test_cl_transforms_names_0() -> bool:
   if cl_tx_local(data: b"\x06\x00\x00\x00remote", id: 0): return false
   if cl_tx_local(data: b"\x05\x00\x00\x00local", id: 0): return false
   return cl_tx_local(data: b"\x06\x00\x00\x00local/", id: 0)
+
+pub fn test_cl_transforms_invalid_0() -> bool:
+  facets no_gc, fuel
+  if cl_native_typed_names_case(decl: b"enum<x>", value: b"\xff"): return false
+  if cl_native_typed_names_case(decl: b"\xfe", value: b"x"): return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,22]=fixed_new()
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice().take(1), depth: 0, edit dst: dst.as_mut_slice())!=0: return false
+  return cl_native_typed_view_event(data: b"", args: nodes.as_slice().take(0), params: nodes.as_slice().take(2), tag: b"t", event: b"e", name: b"n", action: 2, edit dst: dst.as_mut_slice())==0xffffffffffffffff

@@ -7,6 +7,7 @@ fn tree_cases(v:&mut String) {
     use projection::add;
     let span=Span::default();
     let mut details=String::new();
+    chrome_cases(v);
     let s=|name:&str|Expr::Str(name.into(),span);
     let var=|name:&str|Expr::Ident(name.into(),span);
     let attr=|name:&str,value|Attr{name:name.into(),value,written:true,span};
@@ -75,15 +76,19 @@ fn tree_cases(v:&mut String) {
             writeln!(v,"template\t{}\t{}\t{}\t{mode}",hex(&t.data),words(&t.rows),words(&t.attrs)).unwrap();
         }
     }
-    for i in 0..12 {
+    for i in 0..13 {
         let routes=if i==0{String::new()}else{format!("routes nav\n  page \"/\" {}\n\n",if i==1{"Other"}else{"Page"})};
         let file=contract_syntax::parse(&format!("{routes}component Page:\n  chrome:\n    title = \"Hello\"\n    scroll-edge = primary\n    tab-bar = {}\n  view:\n    text(\"hi\")\n",if i==2{"visible"}else if i>=7{"false"}else{"true"})).unwrap();
+        assert_eq!(chrome::needs_pass(&file),!file.names.vnext().unwrap().chrome.is_empty());
         let mut scroll=vec![];
         if i==5{scroll.push(attr("id",s("scroll")));}
         if i==11{scroll.push(attr("overflow-y",s("hidden")));}
         let children=if i==3{vec![]}else{vec![el(if i==6{"list"}else{"scroll"},scroll,vec![])]};
         let root=if i==10{vec![]}else{vec![el("column",vec![],children)]};
-        let mut view=vec![each(vec![when(root,vec![])])];
+        let mut arm=when(root,vec![]);
+        let route=if i==12 {"other"} else {"page"};
+        if let Node::When{cond:Expr::Binary(_,_,r,_),..}=&mut arm { **r=s(route); }
+        let mut view=vec![each(vec![arm])];
         if i==8||i==9{
             view.push(el("row",vec![attr("role",s("tablist")),attr("display",if i==8{s("grid")}else{var("vis")})],vec![]));
             if let Node::Element{instance,..}=view.last_mut().unwrap(){*instance=0;}
@@ -101,7 +106,7 @@ fn tree_cases(v:&mut String) {
         for (id,node) in tx_tree::index(&view).iter().enumerate(){
             match node{
                 Some(Node::Each{..})=>t.rows[id*12+10]=1,
-                Some(Node::When{..})=>t.rows[id*12+10]=add(&mut t.data,b"page"),
+                Some(Node::When{..})=>t.rows[id*12+10]=add(&mut t.data,route.as_bytes()),
                 Some(Node::Element{attrs,..})=>t.rows[id*12+11]=(crate::overflow::Overflow::of(attrs,"scroll").scrolls_y()!=Some(false)) as u32,
                 _=>{}
             }
@@ -179,4 +184,42 @@ fn tree_cases(v:&mut String) {
         writeln!(v,"grouped\t{}\t{}\t{}\t{mode}\t{count}",hex(&t.data),words(&t.rows),words(&t.attrs)).unwrap();
     }
     fs::write(env::var("TRANSFORM_DETAILS").unwrap(),details).unwrap();
+}
+
+#[path="chrome_input.rs"]
+mod chrome_input;
+
+fn chrome_cases(v: &mut String) {
+    use contract_syntax::{Expr,Attr,Span};
+    let sp=Span::default();
+    let lit=|s:&str| Expr::Str(s.into(),sp);
+    let id=|s:&str| Expr::Ident(s.into(),sp);
+    let attr=|s:&str,value| Attr{name:s.into(),value,written:true,span:sp};
+    for slot in ["nav","other"] {
+        for name in ["stack","tabs","other"] {
+            for e in [Expr::Call(name.into(),vec![id(slot)],sp),
+                Expr::Call(name.into(),vec![id(slot),id(slot)],sp),
+                Expr::Member(Box::new(id(slot)),name.into(),sp)] {
+                let mut data=vec![];
+                let mut rows=vec![];
+                chrome_input::expression(&mut data,&e,&mut rows);
+                let kind=if crate::routes::is_stack_list(&e,"nav") {1}
+                    else if matches!(&e,Expr::Member(_,field,_) if field=="tabs" && slot=="nav") {2} else {0};
+                writeln!(v,"loop\t{}\t{}\t{kind}",hex(&data),words(&rows)).unwrap();
+            }
+        }
+    }
+    let choice=|a,b| Expr::Ternary(Box::new(id("flag")),Box::new(a),Box::new(b),sp);
+    for value in [lit(") clip"),lit("hidden"),lit("visible"),lit("clip"),lit("hidden visible"),lit("clip visible"),
+        lit("  calc(1 + 2)\tclip"),lit("unset"),lit("  "),Expr::None(sp),id("dynamic"),
+        choice(lit("hidden clip"),lit("clip visible")),choice(lit("hidden"),lit("auto")),
+        Expr::Let{name:"k".into(),value:Box::new(id("any")),body:Box::new(lit("hidden")),span:sp}] {
+        for key in ["overflow", "overflow-y", "overflowX", "overflow-x","overflowY","width"] {
+            let attrs=vec![attr("overflow",lit("clip visible")),attr(key,value.clone())];
+            let mut data=vec![];
+            let rows=chrome_input::overflow_input(&mut data,&attrs);
+            let yes=u32::from(crate::overflow::Overflow::of(&attrs,"scroll").scrolls_y()!=Some(false));
+            writeln!(v,"vertical\t{}\t{}\t{yes}",hex(&data),words(&rows)).unwrap();
+        }
+    }
 }

@@ -49,3 +49,13 @@ with the pop guard. Both descents now converge at one guarded push.
 There is one loop back-edge and the invariant is unchanged. The
 2f0700f0 verification of the imported module no longer reports
 LEAN_CUTPOINT_FAIL.
+
+## Chrome syntax
+
+Use cl_chrome_loop and cl_chrome_vertical for the last two fields of
+the temporary projection. The same expression triples carry the name
+of a Member for cl_chrome_route_arm. Ops 50 through 55 construct a
+slot, top call, member, route literal, equality and disjunction. The
+declaration operand carries the source of the first hiding span.
+Op 35 consumes the complete expression handle. No route or overflow
+producer is required for this pass.

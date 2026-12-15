@@ -30,6 +30,7 @@ def harvest():
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
     shutil.copyfile(oracle/"trees.rs",src/"trees.rs")
     shutil.copyfile(oracle/"commands.rs",src/"commands.rs")
+    (src/"chrome_input.rs").write_text((oracle/"adapter/chrome_input.rs").read_text().replace("crate::projection","super::projection"))
     (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().split("pub fn render(")[0].replace("crate::projection","super::projection"))
     env["TRANSFORM_DETAILS"]=str(work/"reference-trees.txt")
     for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
@@ -65,6 +66,8 @@ def replay(raw):
                 if tag=='a11y': a[3:3]=['','']
                 a.insert(5,str(tag=='chrome').lower())
             test='cl_tx_replay_'+fn+'('+', '.join(k+': '+(x if k in ('chrome','changed','present') else lit(x)) for k,x in zip(labels.split(),a))+')'
+        elif tag in ('vertical','loop'):
+            test=f'cl_tx_replay_{tag}(data: {lit(a[0])}, expr: {lit(a[1])}, expected: {a[2]})'
         elif tag=='bindings':
             labels='data rows attrs required supplied order written error'
             test='cl_tx_replay_bindings('+', '.join(k+': '+(x if k in ('supplied','written') else lit(x)) for k,x in zip(labels.split(),a))+')'
