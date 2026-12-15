@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/lease.rs,74,src,partial,1,lease.lsrk effects.lsrk step.lsrk,Unix lease lifecycle. Bounded busy read and incomplete corrupt diagnostics.
-loop/src/process.rs,850,src,partial,2,policy.lsrk run.lsrk step.lsrk effects.lsrk reap.lsrk configuration.lsrk,Cargo configuration and recorded group cleanup and filtering and command lifecycle with host watch and callback boundary
-loop/src/process_tests.rs,315,test,untouched,0,,Seven cases
-loop/src/tests/environment.rs,122,test,untouched,0,,Four cases
-loop/tests/support/mod.rs,122,test,untouched,0,,Fixture helpers
+loop/src/lease.rs,74,src,partial,2,lease.lsrk effects.lsrk step.lsrk,Unix lease lifecycle. Bounded busy read and incomplete corrupt diagnostics.
+loop/src/process.rs,850,src,partial,2,policy.lsrk run.lsrk step.lsrk effects.lsrk reap.lsrk configuration.lsrk commands.lsrk watch.lsrk,Cargo configuration and recorded group cleanup and filtering and command lifecycle with host syscalls and callbacks
+loop/src/process_tests.rs,315,test,replayed,0,oracle/adapter.py,Seven cases reach K. Six pass. Stock and adapter fail the same wide ps assertion.
+loop/src/tests/environment.rs,122,test,replayed,1,oracle/fixture.lsrk,Four original tests through K fixture preparation.
+loop/tests/support/mod.rs,122,test,replayed,1,oracle/fixture.lsrk,No cases defined here. Fixture inputs via four environment tests. Filesystem setup stays Rust.

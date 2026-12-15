@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+configuration.lsrk	34	1	s[23]==s[20]*2	false	refused	9	if s[23]==s[20]*2:
+configuration.lsrk	53	1	n>as_u64(input.len-16) or h!=as_u64(input.len-16)-n	false	refused	9	if n>as_u64(input.len-16) or h!=as_u64(input.len-16)-n: return lo_process_reap_error(edit s:, code: 80)
+configuration.lsrk	73	1	<	<=	refused	0	for j in 0..<8: b[pos+j]=as_u8(as_u64(tag.len)>>(j*8))
+configuration.lsrk	94	1	as_u64(count)+4>(s[20]*2)-s[22]	false	refused	10	if as_u64(count)+4>(s[20]*2)-s[22]: return 2
+configuration.lsrk	124	1	==	!=	refused	11	if e[id]==5 or e[id]==6: child=e[id+10]
+configuration.lsrk	124	1	==	!=	refused	11	if e[id]==5 or e[id]==6: child=e[id+10]
+configuration.lsrk	153	1	r[5]>s[10]	false	refused	9	if r[5]>s[10]: return lo_process_reap_error(edit s:, code: 85)
+configuration.lsrk	156	1	==	!=	refused	9	if s[4]==89:
+configuration.lsrk	187	1	not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: canonical, size: size)	false	refused	9	if not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: canonical, size: size): return lo_process_reap_error(edit s:, code: 85)
+configuration.lsrk	189	1	not lo_process_hash_part(edit s:, edit b:, tag: b"", start: offset, size: count)	false	refused	11	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: offset, size: count): return lo_process_reap_error(edit s:, code: 85)

@@ -12,4 +12,6 @@ lease.lsrk
 run.lsrk
 reap.lsrk
 configuration.lsrk
+watch.lsrk
 step.lsrk
+commands.lsrk

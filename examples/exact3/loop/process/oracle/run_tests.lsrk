@@ -119,3 +119,29 @@ pub fn test_lo_process_stale() -> u32:
 	if lo_process_step(action: 0, operation: 1, input: input.take(15), edit state: bad.as_mut_slice(), edit bytes: b, reply: r)!=0: return 6
 	if bad[15]!=100: return 7
 	return 0
+
+pub fn test_lo_process_cancel_after_signal_and_read_retry() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	let s=state.as_mut_slice()
+	let r=reply.as_mut_slice()
+	let b=buf.as_slice()
+	s[4]=121
+	s[17]=1
+	s[24]=1
+	if lo_process_run(edit s:, b:, r:)!=14 or s[4]!=141: return 1
+	if lo_process_run(edit s:, b:, r:)!=0 or s[11]!=2: return 2
+	s[17]=0
+	s[4]=124
+	s[2]=2
+	s[30]=12
+	r[2]=4
+	if lo_process_run(edit s:, b:, r:)!=3 or s[9]!=12 or s[10]!=52: return 3
+	r[2]=0
+	r[5]=52
+	if lo_process_run(edit s:, b:, r:)!=1 or s[11]!=3 or s[6]!=8256: return 4
+	r[5]=0
+	if lo_process_run(edit s:, b:, r:)!=0 or s[15]!=125: return 5
+	return 0

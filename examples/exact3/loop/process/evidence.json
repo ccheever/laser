@@ -3,27 +3,36 @@
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "passed": true,
+  "passed": false,
   "oracle": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::lo_process_vectors --exact",
-    "vectors": 308
+    "vectors": 315
   },
   "rung1": {
     "native": {
       "command": "laser build process.lsrk --release --lean --emit-abi abi --static-lib libprocess.a --json",
-      "approved": 1293,
-      "residual": 928
+      "approved": 1412,
+      "residual": 1073
     },
     "wasm": {
       "command": "laser build process.lsrk --release --lean --target=wasm32 -o process.wasm --json",
-      "approved": 1293,
-      "residual": 928
+      "approved": 1412,
+      "residual": 1073
+    },
+    "digest": {
+      "command": "laser build digest.lsrk --release --lean --emit-abi digest_abi --static-lib libdigest.a --json",
+      "approved": 142,
+      "residual": 17
     }
+  },
+  "wasm": {
+    "command": "node oracle/wasm.js process.wasm oracle/vectors.json",
+    "comparisons": 278
   },
   "rung2": {
     "replay": {
       "command": "laser test replay.lsrk --json",
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -62,11 +71,35 @@
       [
         "r[1]<s[20]",
         "r[1]<=s[20]"
+      ],
+      [
+        "tag: b\"path\", start: pos",
+        "tag: b\"Path\", start: pos"
       ]
     ]
   },
   "rung3": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- process::tests:: tests::environment:: lock_excludes_second_writer expired_lease_refuses_landing --test-threads=1",
+    "tests": {
+      "adapter": {
+        "passed": 12,
+        "exit": 101,
+        "failed": [
+          "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
+        ],
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 59.10s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+      },
+      "stock": {
+        "passed": 12,
+        "exit": 101,
+        "failed": [
+          "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
+        ],
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 64.31s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+      }
+    },
+    "established": false,
     "dependents": [],
-    "established": false
+    "matched_stock": true
   }
 }

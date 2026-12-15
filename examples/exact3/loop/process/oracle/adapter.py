@@ -15,10 +15,16 @@ def install(dest,d):
     shutil.copy(d/'libprocess.a',dest/'loop')
     shutil.copy(d/'digest_abi/digest.rs',src/'digest_k.rs')
     shutil.copy(d/'libdigest.a',dest/'loop')
+    shutil.copy(d/'fixture_abi/fixture.rs',src/'fixture_k.rs')
+    shutil.copy(d/'libfixture.a',dest/'loop')
+    shutil.copy('oracle/adapter/fixture.rs',src/'test_environment.rs')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('mod test_environment;','mod fixture_support;\n#[cfg(test)] mod fixture_k;\n#[cfg(test)] mod test_environment;'))
     build=dest/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=process");
+    println!("cargo:rustc-link-lib=static=fixture");
     println!("cargo:rustc-link-lib=static=digest");'''))
     p=src/'process.rs'
     body=p.read_text()+'\n#[path="process_k.rs"] pub(crate) mod k;\n'
@@ -37,4 +43,15 @@ def install(dest,d):
     first=body.index('fn configuration_file(')
     end=body.index('\n}',first)+2
     body=body[:first]+body[end:]+'\n#[path="digest_k.rs"] mod digest_k;\n'
+    from commands import commands
+    body=commands(body,replace)
+    left=body.index('struct Watch {')
+    right=body.index('#[cfg(unix)]\nfn spawn_lock()',left)
+    body=body[:left]+Path('oracle/adapter/watch.rs').read_text()+'\n'+body[right:]
+    left=body.index('    #[cfg(unix)]\n    fn start_with(')
+    right=body.index('\n}',left)
+    body=body[:left]+body[right:]
+    left=body.index('#[cfg(unix)]\nimpl Drop for Watch')
+    right=body.index('\n}',left)+2
+    body=body[:left]+body[right:]
     p.write_text(body)

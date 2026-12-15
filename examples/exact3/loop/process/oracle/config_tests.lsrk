@@ -47,3 +47,25 @@ fn lo_process_test_config(doc, expected: Slice[u8], child: bool, err: u64) -> u3
 	if err!=0: return 0
 	if not saw or s[12]!=64 or not b.eq_at(0,expected): return 4
 	return 0
+
+pub fn test_lo_process_config_limits() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let bad=b"\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00/"
+	if lo_process_configuration(input: bad, edit s:, edit b:)!=0 or s[15]!=80: return 1
+	s[15]=0
+	s[20]=128
+	s[22]=128
+	s[23]=256
+	if lo_process_config_next(edit s:, edit b:)!=0 or s[12]!=4 or not b.eq_at(0,b"none"): return 2
+	if lo_process_seen(edit s:, edit b:, count: 125)!=2: return 3
+	if lo_process_seen(edit s:, edit b:, count: 124)!=0: return 4
+	s[4]=80
+	s[10]=128
+	reply[5]=129
+	if lo_process_config_reply(edit s:, edit b:, r: reply.as_slice())!=0 or s[15]!=85: return 5
+	return 0

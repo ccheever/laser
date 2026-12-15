@@ -1,0 +1,48 @@
+fn lo_process_test_shell(script, args, log, expected: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	if lo_process_shell(script:, edit dst: buf.as_mut_slice())!=as_u64(args.len): return false
+	if not buf.as_slice().eq_at(0,args): return false
+	let n=lo_process_capture_text(args:, log:, success: ok, timed: false, edit dst: buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn lo_process_test_channel(doc, expected: Slice[u8], result: i64) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_channel(data: doc, toml: true, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: buf.as_mut_slice())
+	return n==result and buf.as_slice().eq_at(0,expected)
+
+fn lo_process_test_error(msg, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_io_error(context: b"open command log", error: msg, emfile: false, available: false, limit: 0, edit dst: buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_lo_process_commands() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let b=buf.as_mut_slice()
+	let paths=lo_process_resolve(answer: b" /tool/bin/cargo\x0a", inherited: b"x:y", regular: true, edit dst: b)
+	if (paths>>32)!=13 or as_u32(paths)!=4 or not b.eq_at(0,b"/tool/bin:x:ytool"): return 1
+	if lo_process_resolve(answer: b"bin/cargo", inherited: b"", regular: true, edit dst: b)!=0: return 2
+	if lo_process_resolve(answer: b"/bin/cargo", inherited: b"", regular: true, edit dst: b)!=1: return 3
+	if lo_process_resolve(answer: b"/a:b/bin/cargo", inherited: b"", regular: true, edit dst: b)!=2: return 4
+	let msg=b"machine-limit: open-file limit reached at 10; raise the limit"
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: true, limit: 10, edit dst: b)!=as_u64(msg.len): return 5
+	if not b.eq_at(0,msg): return 6
+	let timed=b"budget-exceeded: a b was stopped with its process group"
+	if lo_process_capture_text(args: b"a\x00b", log: b"", success: false, timed: true, edit dst: b)!=as_u64(timed.len): return 7
+	if not b.eq_at(0,timed): return 8
+	return 0
+
+pub fn test_lo_process_short_command_buffers() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	if lo_process_capture_text(args: b"c", log: b" x ", success: false, timed: false, edit dst: buf.as_mut_slice())!=4: return false
+	var events: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_channel(data: b"toolchain.channel='stable'", toml: true, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n!=6 or buf[0]!=0: return false
+	return lo_process_resolve(answer: b"/cargo", inherited: b"", regular: true, edit dst: buf.as_mut_slice())==1

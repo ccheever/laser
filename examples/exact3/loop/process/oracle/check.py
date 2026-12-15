@@ -1,10 +1,12 @@
-import json, os, platform, re, shutil, subprocess, sys, tempfile
+import csv, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+if not __debug__ or mode not in ('check','bench','integration','fault','harvest'):
+    raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 source = '\n'.join(line for p in Path('order').read_text().splitlines() for line in Path(p).read_text().splitlines() if not line.startswith('from '))
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
@@ -39,7 +41,7 @@ def capture():
     assert '1 passed' in log
     fresh = json.loads((work/'fresh.json').read_text())
     assert len(fresh)>=200
-    if mode in ('freeze','harvest'):
+    if mode=='harvest':
         vectors.write_text(''.join(json.dumps(r)+'\n' for r in fresh))
     assert fresh==rows(), 'Rust answers changed'
     return dict(command=' '.join(cmd),vectors=len(fresh))
@@ -53,6 +55,20 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='fixture':
+            lines.append(f'\tif not lo_process_test_fixture(mask: {v[0]}, mode: {v[1]}, size: {v[2]}, visits: {v[3]}, expected: {v[4]}): return {i+1}')
+            continue
+        if kind=='shell':
+            lines.append(f'\tif not lo_process_test_shell(script: {literal(s)}, args: {literal(v[0])}, log: {literal(v[1])}, expected: {literal(v[3])}, ok: {str(v[2]).lower()}): return {i+1}')
+            continue
+        if kind=='channel':
+            wanted=v[0] if isinstance(v[0],str) else ''
+            length=len(wanted.encode()) if isinstance(v[0],str) else v[0]
+            lines.append(f'\tif not lo_process_test_channel(doc: {literal(s)}, expected: {literal(wanted)}, result: {length}): return {i+1}')
+            continue
+        if kind=='io':
+            lines.append(f'\tif not lo_process_test_error(msg: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
+            continue
         if kind=='config':
             lines.append(f'\tif lo_process_test_config(doc: {literal(s)}, expected: {literal(v[2])}, child: {str(v[0]).lower()}, err: {v[1]})!=0: return {i+1}')
             continue
@@ -81,7 +97,7 @@ def tests():
             continue
         elif kind=='saturate':
             expr='lo_process_add(a: 20, b: 0xffffffffffffffff)'
-        elif kind=='scrub': 
+        elif kind=='scrub':
             expr=f'lo_process_scrubbed({literal(s)})'
         elif kind=='reason':
             expr=f'lo_process_reason({literal(s)})'
@@ -92,8 +108,12 @@ def tests():
     return '\n'.join('pub fn test_lo_process_rows_%s() -> u32:\n'%i+
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
-def exercise(src,fail=False):
-    (d/'replay.lsrk').write_text('from "digest.lsrk" import base_sha256\n'+src+'\n'+Path('oracle/config_tests.lsrk').read_text()+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+Path('oracle/reap_tests.lsrk').read_text()+'\n'+tests())
+def exercise(src,fail=False,fixture=None):
+    pieces=['from "digest.lsrk" import base_sha256',src]
+    pieces.append(fixture or Path('oracle/fixture.lsrk').read_text())
+    pieces.extend(p.read_text() for p in sorted(Path('oracle').glob('*_tests.lsrk')))
+    pieces.append(tests())
+    (d/'replay.lsrk').write_text('\n'.join(pieces))
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
@@ -117,6 +137,12 @@ def build():
     assert report['ok'] and report['verification_mode']=='lean4'
     info['digest']=dict(command='laser '+' '.join(cmd[1:]),approved=report['lean_approved'],
                         residual=report['lean_total']-report['lean_approved'])
+    shutil.copy('oracle/fixture.lsrk',d)
+    cmd=[laser,'build','fixture.lsrk','--release','--lean','--emit-abi','fixture_abi','--static-lib','libfixture.a','--json']
+    report=json.loads(run(cmd,d))
+    assert report['ok'] and report['verification_mode']=='lean4'
+    info['fixture']=dict(command='laser '+' '.join(cmd[1:]),approved=report['lean_approved'],
+                         residual=report['lean_total']-report['lean_approved'])
     return info
 
 def bench():
@@ -158,26 +184,47 @@ def integration():
         if len(names)!=13:
             print(p.stdout[-3500:])
             raise RuntimeError(kind+' missing tests')
-        logs[kind]=dict(passed=sum(v=='ok' for v in names.values()),exit=p.returncode,
+        logs[kind]=dict(cases=names,passed=sum(v=='ok' for v in names.values()),exit=p.returncode,
                         failed=[k for k,v in names.items() if v=='FAILED'])
         print(kind,logs[kind],flush=True)
         if p.returncode:
             output=p.stdout[p.stdout.index('failures:'):]
             print(output[:1400],flush=True)
             logs[kind]['output']=re.sub(r'\(\d{5,}\)', '(thread)',output[:1400])
-    return dict(command=' '.join(cmd),tests=logs,established=False,dependents=[])
+    meta=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
+    packages=next(json.loads(line)['packages'] for line in run(meta,tree).splitlines() if line.startswith('{'))
+    dependents=[pkg['name'] for pkg in packages
+                if any(dep['name']=='exact-loop' for dep in pkg['dependencies'])]
+    return dict(command=' '.join(cmd),tests=logs,established=False,
+                metadata=' '.join(meta),dependents=dependents)
 
 def main():
     shutil.copy('vendor/base/digest.lsrk',d)
-    shutil.copy(os.environ.get('LO_TYPES','../types.lsrk'),d)
+    if mode!='fault':
+        shutil.copy('../types.lsrk',d)
     if mode=='integration':
         build()
-        return integration()
+        result=integration()
+        if any(x['exit'] for x in result['tests'].values()): raise SystemExit(1)
+        return
     if mode=='bench': return bench()
     if mode=='fault':
         exercise(source)
         return
-    evidence=dict(exact3=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],
+    base=Path('vendor/base')
+    version=(base/'SNAPSHOT').read_text().strip()
+    snapshot=Path('../../base/snapshot')/version
+    for path in base.rglob('*.lsrk'):
+        assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
+    with Path('coverage.csv').open() as stream:
+        inventory=list(csv.DictReader(stream))
+    assert len(inventory)==5
+    for row in inventory:
+        assert len((tree/row['rust_path']).read_bytes().splitlines())==int(row['rust_lines'])
+    pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN']
+    evidence.update(exact3=pin,laser=os.environ['K_PIN'],base=version,
+                  source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                  vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                   host=platform.platform(),rustc=run(['rustc','--version']).strip(),passed=False)
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
     evidence['oracle']=capture()
@@ -189,21 +236,38 @@ def main():
     faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
     faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
     faults.extend([('tag: b"path", start: pos','tag: b"Path", start: pos')])
+    faults.extend([('b"exact-watch-"','b"exact-watcH-"'),('b"sh\\x00-c\\x00"','b"sh\\x00-e\\x00"'),
+                   ('b"channel"','b"chenNEl"'),('if phase==121: s[24]=2','if phase==121: s[24]=1')])
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1
         exercise(source.replace(old,new,1),True)
-    evidence['rung2']=dict(replay=replay,refused=faults)
+    fixture=Path('oracle/fixture.lsrk').read_text()
+    fault=('visits+=2','visits+=3')
+    assert fixture.count(fault[0])==1
+    exercise(source,True,fixture.replace(*fault))
+    evidence['rung2']=dict(replay=replay,refused=faults+[fault])
+    save()
     evidence['rung3']=integration()
     evidence['rung3']['matched_stock']=evidence['rung3']['tests']['stock']['failed']==evidence['rung3']['tests']['adapter']['failed']
     evidence['passed']=all(x['exit']==0 for x in evidence['rung3']['tests'].values())
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print(evidence)
+    print('Replay',replay,'mutations',len(faults)+1,flush=True)
     if not evidence['passed']:
         raise SystemExit(1)
 
+def save():
+    if mode=='check':
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+evidence={'passed':False}
 if mode!='fault':
     tree=Path(os.environ['RUST_TREE']).resolve()
 with tempfile.TemporaryDirectory(dir=work) as temp:
     d=Path(temp)
-    main()
+    try:
+        main()
+    except Exception as exc:
+        evidence['failure']=str(exc).replace(str(work),'$BUILD').replace(laser,'laser')
+        raise
+    finally:
+        save()

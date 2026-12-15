@@ -59,3 +59,24 @@ for the complete adapter. Its indentation differs from the group's source.
 The 006 TOML and JSON files are already in order. K keeps bounded regions
 for frames, seen paths, hash input and replies. Current adapter provisions
 64 KiB each. Reader text is 8192 bytes with 8192 event words.
+
+A nested watcher uses operation 2 and four input words (supervised, has
+directory, PID and nonce sequence). Flags 150–153 lock spawn, open pipes
+(op 38) and start the leader. 154 reads readiness and 155 checks for
+early exit. Flags 156–158 publish the record. The live watch returns with
+159. Cancel it with action 2 to close the writer, signal, wait and drain.
+Flags 160–169 preserve the record when the final probe finds a survivor.
+All slots start in generation one inside a fresh, single-use host table.
+
+The fixture module under oracle/ is test-only. Its generated ABI is linked
+only in the overlay. The adapter redirects test_environment in the copied
+lib.rs and still uses the original support file for filesystem setup.
+
+## Remaining coordination
+
+For the lead, the shared read_json and write_json boundary belongs to
+inventory. This group needs the original typed error information for
+a malformed Holder. Please expose the read path, error text, line and
+column as text spans and u32 positions, or supply a typed decoder when
+available. The local decoder distinguishes corrupt data, missing records
+and successful reads. It does not reproduce every serde message.

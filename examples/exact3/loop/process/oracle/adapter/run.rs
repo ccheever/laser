@@ -75,7 +75,11 @@
                 123 => logs[s[2] as usize-2].as_mut().unwrap().rewind().map_err(|e|e.to_string())?,
                 124 => {
                     let dst=&mut bytes[s[9] as usize..][..s[10] as usize];
-                    r[5]=logs[s[2] as usize-2].as_mut().unwrap().read(dst).map_err(|e|e.to_string())? as u64;
+                    match logs[s[2] as usize-2].as_mut().unwrap().read(dst) {
+                        Ok(n)=>r[5]=n as u64,
+                        Err(e) if e.kind()==std::io::ErrorKind::Interrupted=>r[2]=4,
+                        Err(e)=>return Err(e.to_string()),
+                    }
                 }
                 125 => {
                     bytes.try_reserve(s[6] as usize-bytes.len()).map_err(|e|e.to_string())?;

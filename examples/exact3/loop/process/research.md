@@ -57,3 +57,21 @@ its indentation. This costs one extra call per digest. Error text for TOML
 syntax and unusual path encodings, relative roots, normalized components
 and inputs over storage bounds are weaker than Rust. The harness does not
 establish parity for arbitrary Cargo configurations.
+
+## Watchers, commands and fixtures
+
+[observed] The first watcher driver borrowed the state across a closure that
+mutated other driver fields. Copying the request cured Rust E0500. In the
+host the pipe and spawn mutex loan ends immediately after spawn. K supplies
+the command, gate retries, identity record and five second cleanup policy.
+The original panic guard in Group and the actual signal-hook storage remain Rust.
+The Rust adapter selects the environment source for the toolchain file and
+performs filesystem checks. K parses the channel, resolves path components,
+formats capture results, constructs shell arguments and chooses the environment
+scrub. Config syntax diagnostics differ.
+
+[observed] The first fixture replay disagreed at row 339 in all three arms.
+The Rust generator reused a previous mode's rustup directory for a new
+inherited environment. The generator now uses one root per inheritance mask.
+K chooses the variable source IDs and visit count. Filesystem discovery and
+the final loop applying the declared variables remain host operations.
