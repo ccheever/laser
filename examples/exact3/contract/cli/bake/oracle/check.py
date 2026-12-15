@@ -1,5 +1,6 @@
 from pathlib import Path
 from proofs import WRITERS,bind,guard_tests
+from concurrent.futures import ThreadPoolExecutor
 import collections, json, os, platform, re, shlex, shutil, subprocess, sys
 root = Path.cwd()
 oracle = root / 'oracle'
@@ -145,6 +146,7 @@ def harness(bench=False):
         out=run(2,'generated',['./harvest','generate',str(count)])
         ev['generated']={name:int(n) for name,n in re.findall(r'^checked (\w+) (\d+)$',out,re.M)}
         assert set(ev['generated'])==set(entries) and min(ev['generated'].values())>=count
+        ev['generator']=next(line for line in out.splitlines() if line.startswith('generated seed'))
         print(ev['generated'])
     return vectors
 
@@ -184,10 +186,12 @@ def main():
     run(1,'build',[laser,'build','bake.lsrk','--release','--lean','--static-lib','libbake.a','--emit-abi','abi'])
     if sys.argv[1:]==['bench']: return harness(True)
     vectors=harness()
-    cases=replay(vectors)+guard_tests(run)+(oracle/'guards.lsrk').read_text()
+    guards=guard_tests(run)+(oracle/'guards.lsrk').read_text()
+    ev['guard_tests']=len(re.findall(r'^pub fn test_cli_',guards,re.M))
+    cases=replay(vectors)+guards
     (work/'tests.lsrk').write_text(source+cases)
     run(2,'replay',[laser,'test','tests.lsrk'])
-    assert ev['rungs']['2'][-1]['passed']>=sum(ev['vectors'].values())
+    assert ev['rungs']['2'][-1]['passed']==sum(ev['vectors'].values())+ev['guard_tests']
     if sys.argv[1:]==['capture']: return
     exports=re.findall(r'@export_abi\npub fn (cli_\w+)',source)
     flags=[opt for fn in exports for opt in ['--wasm-export','laser_'+fn]]
@@ -195,12 +199,15 @@ def main():
     out=run(2,'wasm_replay',['node',oracle/'wasm.js',oracle/'vectors.tsv'])
     assert 'Wasm vectors '+str(len(vectors.splitlines())) in out
     ev['rungs']['2'][-1]['passed']=len(vectors.splitlines())
-    for line in (oracle/'mutations.tsv').read_text().splitlines():
+    def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
         groups={"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
-        (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
-        run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
+        path='fault_'+name+'.lsrk'
+        (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
+        run(2,'reject_'+name,[laser,'test',path],reject=True)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        list(workers.map(fault,(oracle/'mutations.tsv').read_text().splitlines()))
     print(ev['vectors'])
     if not sys.argv[1:]:
         from integration import integrate

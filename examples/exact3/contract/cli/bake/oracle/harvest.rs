@@ -11,7 +11,9 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn vector(kind: &str, data: &[u8], answer: &[u8]) {
-    if generate::compare(kind,data,answer){return;}
+    if generate::compare(kind, data, answer) {
+        return;
+    }
     let output = if answer.is_empty() {
         "-".to_owned()
     } else {
@@ -87,15 +89,19 @@ fn midi_cases() {
 }
 
 fn main() {
-    let args:Vec<_>=std::env::args().collect();
-    if args.len()>1{
-        match args[1].as_str(){
-            "generate"=>generate::run(args[2].parse().unwrap()),
-            "skip"=>generate::skip(&args[2],args[3].parse().unwrap()),
-            "space"=>for i in 0..=0x10ffffu32{
-                if char::from_u32(i).is_some_and(char::is_whitespace){println!("{i}");}
-            },
-            _=>panic!("invalid check mode"),
+    let args: Vec<_> = std::env::args().collect();
+    if args.len() > 1 {
+        match args[1].as_str() {
+            "generate" => generate::run(args[2].parse().unwrap()),
+            "skip" => generate::skip(&args[2], args[3].parse().unwrap()),
+            "space" => {
+                for i in 0..=0x10ffffu32 {
+                    if char::from_u32(i).is_some_and(char::is_whitespace) {
+                        println!("{i}");
+                    }
+                }
+            }
+            _ => panic!("invalid check mode"),
         }
         return;
     }
@@ -609,23 +615,25 @@ fn settle_cases() {
     }
 }
 
-fn scope_cases(){
-    let session=bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
-    for op in 0..7{
-        for n in [0,1,6,9]{
-            for key in [0,1,2,3,7,9]{
-                let (s,d)=bake::scope_case(&session,19,n,op,key);
-                vector("scope",&s,&d);
+fn scope_cases() {
+    let session =
+        bake::BakedSession::boot(compile(DEFAULT_APP), NoData, Default::default()).unwrap();
+    for op in 0..7 {
+        for n in [0, 1, 6, 9] {
+            for key in [0, 1, 2, 3, 7, 9] {
+                let (s, d) = bake::scope_case(&session, 19, n, op, key);
+                vector("scope", &s, &d);
             }
         }
     }
 }
 
-fn resource_cases(){
-    let mut session=bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
+fn resource_cases() {
+    let mut session =
+        bake::BakedSession::boot(compile(DEFAULT_APP), NoData, Default::default()).unwrap();
     for op in 0..12 {
-        for flags in [0,1,2,4,8,15,16] {
-            bake::resource_case(&mut session,flags,op,"data","\0\n世界","refused");
+        for flags in [0, 1, 2, 4, 8, 15, 16] {
+            bake::resource_case(&mut session, flags, op, "data", "\0\n世界", "refused");
         }
     }
 }

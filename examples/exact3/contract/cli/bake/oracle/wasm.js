@@ -1,7 +1,7 @@
 const fs = require("node:fs")
 const assert = require("node:assert/strict")
 const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("bake.wasm"))).exports
-const start = w.memory.grow(16) * 65536
+const start = w.memory.grow(32) * 65536
 const data = new DataView(w.memory.buffer)
 const vectors = fs.readFileSync(process.argv[2], "utf8").split("\n").filter(Boolean)
 let pos
@@ -243,4 +243,44 @@ const nanIn=slice(nanViewport),nanOut=slice(Buffer.alloc(nanMessage.length))
 assert.equal(w.laser_cli_lint_at(nanIn,nanOut,start),0)
 assert.equal(Number(data.getBigInt64(start,true)),nanMessage.length)
 assert.deepEqual(Buffer.from(w.memory.buffer,nanOut+8,nanMessage.length),nanMessage)
+function words(...values) {
+  const b=Buffer.alloc(values.length*4)
+  values.forEach((v,i)=>b.writeUInt32LE(v,4*i))
+  return b
+}
+const loanFrames=words(2,0,1,5,32,1)
+const loanScope=words(6,1,1,3,0,0,1,1,0,1)
+const loanRead=Buffer.from([9,1,1,1,1,1,0,0,0,65,0,0,0,0,1,0,0,0,66])
+for(const [fn,loan,fields] of [
+  ["tree_frames",loanFrames,[[0,3],[12,6],[20,2]]],
+  ["layout_dimension",words(8,0,0),[[0,9]]],
+  ["bake_scope",loanScope,[[0,7],[8,2],[12,4],[24,3],[28,2]]],
+  ["bake_read",loanRead,[[5,15],[9,255],[18,255]]]
+]){
+  for(let n=0;n<loan.length;n++) malformed(fn,loan.subarray(0,n))
+  malformed(fn,Buffer.concat([loan,Buffer.of(0)]))
+  for(const [offset,value] of fields) {
+    const b=Buffer.from(loan)
+    b[offset]=value
+    malformed(fn,b)
+  }
+}
+for(let i=0;i<5;i++){
+  const b=Buffer.from(loanRead)
+  b[i]=i===0?12:2
+  malformed("bake_read",b)
+}
+resultCode("tree_frames",words(1,0xfffffffe,2,4,0,0),-3)
+resultCode("tree_frames",words(1,0xfffffffe,1,4,0,0),12)
+malformed("bake_scope",words(0,0,2,0,0,0,1,0,0,0,0,0,0))
+for(const n of [65535,65536,65537]){
+  const deep=Buffer.alloc(12+20*n)
+  deep.writeUInt32LE(1)
+  deep.writeUInt32LE(n,8)
+  resultCode("bake_scope",deep,n<=65535?4:0)
+  deep.writeUInt32LE(0)
+  deep.writeUInt32LE(1,4)
+  deep.writeUInt32LE(1,16+20*(n-1))
+  resultCode("bake_scope",deep,n<=65536?4:0)
+}
 treeOverflow()
