@@ -20,6 +20,35 @@ pub fn test_term_grid_edges() -> bool:
 	if term_grid_sgr(before: 0,after: 0,depth: 0,edit dst: tmp.as_mut_slice().take_mut(63))!=0xffffffff: return false
 	if term_grid_sgr(before: 0x200000000000000,after: 0,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
 	if term_grid_sgr(before: 0,after: 0x100000000000000,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
+	// Short previous planes, invalid UTF-8 and clipped zero-width copies.
+	var data: FixedArray[u8,25]=fixed_new()
+	if term_grid_valid(data: data.as_slice().take(23),count: 1): return false
+	data[0]=24
+	data[4]=24
+	data[8]=24
+	if not term_grid_valid(data: data.as_slice().take(24),count: 1): return false
+	var output: FixedArray[u8,512]=fixed_new()
+	let n=term_grid_render(mode: 3,cols: 1,rows: 1,depth: 24,data: data.as_slice().take(24),prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: output.as_mut_slice())
+	if n==0xffffffffffffffff: return false
+	data[4]=25
+	data[8]=25
+	data[24]=255
+	if term_grid_valid(data: data.as_slice(),count: 1): return false
+	data[24]=32
+	data[19]=64
+	data[22]=128
+	if not term_grid_valid(data: data.as_slice(),count: 1): return false
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b""): return false
+	data[16]=8
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;4m \x1b[0m"): return false
+	data[16]=16
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;7m \x1b[0m"): return false
+	data[16]=0
+	data[22]=0
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;48;2;0;0;0m \x1b[0m"): return false
+	tmp[0]=1
+	if term_grid_blit(src: b"",edit dst: tmp.as_mut_slice())!=0 or tmp[0]!=1: return false
+	if term_grid_blit(src: b"\x01",edit dst: tmp.as_mut_slice().take_mut(0))!=0: return false
 	var a: FixedArray[u8,26]=fixed_new()
 	var b: FixedArray[u8,26]=fixed_new()
 	a[0]=24
