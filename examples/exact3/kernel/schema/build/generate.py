@@ -33,7 +33,7 @@ def emit(rom,digest):
     status=lib.laser_sc_source(view(data),c.c_uint64(digest),view(out),c.byref(size))
     if status or not 0<size.value<=len(out): raise RuntimeError(('sc_source',status,size.value))
     return bytes(out[:size.value])
-base=['types','vendor/base/text','vendor/base/number','common','numbers']
+base=['types','vendor/base/text','vendor/base/number','oracle/base_tests','common','numbers']
 lib=library('reader',base+['build/json','build/emit'])
 raw=buf((R/'../tables/schema.json').read_bytes())
 dst=(c.c_ubyte*(4*len(raw)))()
