@@ -22,3 +22,25 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The lead will publish the field and linked-input queries first. No
 group request or integration failure was present at the initial merge.
+
+## canvas
+
+The K scanner exports at_selection_field_handles, at_selection_field_submit
+and at_selection_secure_field_text. Start against the validated node,
+binding and event columns described in selection/README.md. Keep the
+request for native kind or Swift registry data separate.
+
+## sources
+
+The K scanner exports at_selection_required_inputs. It accepts the
+validated nodes and timer count and returns a Boolean. This is enough
+to start the input and link cases. Native kinds and style refusals
+still need a separate provider.
+
+## capture
+
+The initial editor API includes at_selection_field_completion,
+at_selection_field_handles, at_selection_field_policy and
+at_selection_secure_field_text. The controls emitters are available.
+The second case of pan_tests.rs still needs the selection group's
+style refusal implementation.
