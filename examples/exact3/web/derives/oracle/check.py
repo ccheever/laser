@@ -32,8 +32,14 @@ def run(*args, refuse=False, **kwargs):
 
 
 def build():
+    for f in Path('vendor/base').glob('*/*.lsrk'):
+        latest = max(Path('../../base/snapshot').glob('[0-9]*'))
+        assert f.read_bytes() == (latest/f.name).read_bytes()
+        print(f.name, 'matches base', latest.name, flush=True)
+        shutil.copyfile(f, w/f.name)
     shutil.copyfile('../types.lsrk', w/'types.lsrk')
-    k.write_text('\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk'))))
+    lines = [line for f in sorted(Path('.').glob('*.lsrk')) for line in f.read_text().splitlines()]
+    k.write_text('\n'.join(sorted(lines, key=lambda x: not x.startswith('from ')))+'\n')
     stage['sha256'] = hashlib.sha256(k.read_bytes()).hexdigest()
     for target, flags in [('native', ['--emit-abi', w, '--static-lib', w/'libwebderives.a']),
                           ('wasm32', ['--target=wasm32', '-o', w/'webderives.wasm'])]:
@@ -52,6 +58,8 @@ def harvest():
     body = derive[derive.index('pub(crate) const RUNTIME'):derive.index('fn field_view')]
     shutil.copyfile(src/'derive.js', w/'derive.js')
     code = 'mod active { pub mod events {\n'+replace+'\n}}\nmod derive {\n'+body+'\n}\n'
+    import extract
+    code += extract.leaf(src, w)
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
         '-o', w/'oracle', env=dict(env, ABI=str(abi)))
@@ -73,6 +81,10 @@ def cases():
     for i, line in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
         op, *args, result = line.split('\t')
         n = len(result)//2
+        if op == 'leaf':
+            import leaf_vectors
+            yield leaf_vectors.case(i, args, result, literal)
+            continue
         a, b = args
         yield f"""pub fn test_web_derives_{i}() -> bool:
 	facets fuel
@@ -92,7 +104,7 @@ def replay():
     source = k.read_text()
     path = w/'replay.lsrk'
     path.write_text(source+'\n'+'\n'.join(tests))
-    r = json.loads(run(laser, 'test', path, '--json'))
+    r = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json'))
     print(r, flush=True)
     assert r['ok'] and r['passed'] == len(tests)
     assert r['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
@@ -100,7 +112,7 @@ def replay():
     for old, new in [('if scoped==1:', 'if scoped==0:'), ('if journal==1:', 'if journal==0:')]:
         assert source.count(old) == 1
         path.write_text(source.replace(old, new)+'\n'+'\n'.join(tests))
-        result = json.loads(run(laser, 'test', path, '--json', refuse=True))
+        result = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json', refuse=True))
         assert result['failed'] > 0
         stage['refused'].append(old)
 
@@ -121,4 +133,4 @@ def main():
         Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
 
 
-main()
+if __name__ == '__main__': main()

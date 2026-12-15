@@ -35,3 +35,15 @@ pub fn web_derive_emit(scoped, journal: u8, edit dst: Slice[u8]) -> i64:
 	else:
 		p=web_derives_put(edit dst:, pos: p, text: b"const identity=id+'|'+key,old=deriveCache.get(identity);")
 	return web_derives_put(edit dst:, pos: p, text: WEB_DERIVES_TAIL)
+
+fn web_derives_num(edit dst: Slice[u8], pos: i64, number: u32) -> i64:
+	facets fuel
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var n=number
+	var start: u32=10
+	while start>0:
+		start-=1
+		digits[start]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return web_derives_put(edit dst:, pos:, text: digits.as_slice().tail(start))
