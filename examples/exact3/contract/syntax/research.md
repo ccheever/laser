@@ -759,3 +759,15 @@ expression evaluation and the top-level file commit.
 Six assembly mutations failed in the intended tests. They changed
 nested spans, inner and outer publication, pattern row type, tuple
 type and rollback after the last row failed.
+
+## Group report provenance
+
+The tree and members checks write their evidence in the temporary
+target directory named on the first log line. Other checks write it
+next to their group code. A committed copy can be older than a fresh
+successful run. Run group writers in a clean scratch copy without
+past reports. Bind each result to the successful status and to both
+pins. The ninth tree run reported 1,876 vectors, 723 assertions,
+61 three-build tests, 61 Wasm tests, 168 integrations and five
+supplemental tests. The loader selected that report and refused an
+absent cursor status.

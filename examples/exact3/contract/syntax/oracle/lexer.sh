@@ -58,4 +58,4 @@ if [[ ${#failed[@]} != 0 ]]; then
     echo "Failed syntax groups: ${failed[*]}. Logs in $here" >&2
     exit 1
 fi
-python3 "$src/oracle/evidence.py"
+python3 -B "$src/oracle/evidence.py"

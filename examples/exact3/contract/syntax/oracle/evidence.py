@@ -153,16 +153,8 @@ def combined():
         if group=="lex":
             groups[group] = "See root rungs"
             continue
-        assert Path(f"{group}.log").exists() and get(f"{group}.status")=="0"
-        evidence = src/group/"evidence.json"
-        groups[group] = {"command":f"cd {group} && ./check.sh", "exit":0}
-        if evidence.exists():
-            groups[group].update(path=f"{group}/evidence.json",sha256=digest(evidence))
-            if group=="cursor":
-                detail = json.loads(get(evidence))
-                assert detail["compiler_pin"]==get("compiler-pin") and detail["exact3_pin"]==get("exact3-pin")
-                groups[group]["rungs"] = detail["rungs"]
-                groups[group]["wasm"] = detail["wasm"]
+        from groups import result
+        groups[group]=result(group)
     return dict(commands=["python3 oracle/join.py .","laser verify joined.lsrk --lean --target=native64",
                           "laser build joined.lsrk --release --lean --target=native64 --emit-abi all_abi --static-lib libjoined.a",
                           "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex"],

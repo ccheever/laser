@@ -34,6 +34,8 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/evidence.py" --ledger
+    python3 -B "$src/oracle/groups.py"
+    export K_PIN=$(cat compiler-pin) EXACT3_PIN=$(cat exact3-pin)
     failed=()
     cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
     echo "Checking cursor, tree and expression integration"
@@ -56,7 +58,7 @@ if [[ $# == 0 ]]; then
         # across them if they share a target directory.
         (
             export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
-            mkdir -p "$CARGO_TARGET_DIR" && cd "$src/$group" && exec bash ./check.sh
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$here/sources/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
