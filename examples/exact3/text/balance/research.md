@@ -19,7 +19,7 @@ The final differential replays 46 jobs including callback results, budget
 and output order. A separate native comparison checks 254,808 polls, with
 32 cancellation runs and a small-buffer retry. A repeated endpoint mutant
 initially survived because the invalid case also missed the terminal index.
-The invalid pair now ends at the right index and all 29 retained mutations fail.
+The invalid pair now ends at the right index and all 30 retained mutations fail.
 The first dependent link failed with E0463 for laser_balance. Supplying
 the generated rlib directory as a dependency search path fixed it.
 The layout-block suite passed three tests with two hourly ignores.
