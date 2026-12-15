@@ -24,7 +24,7 @@ signed i32 raw layout units (64 per pixel). See Exact3 LLP 1186 §5.5.
 Row words are i32 with unsigned offsets and dimensions interpreted by bits.
 Value copies can share immutable payloads. The Rust derives for copying,
 debugging and comparison require no geometry callbacks. The host supplies
-only disjoint backing storage and the invocation. K owns all temporary
+disjoint backing storage, marshals the fields and invokes K. K owns all temporary
 indices, reservation, reuse and release. No persistent owner, credits,
 cancellation or callbacks cross the return boundary.
 
@@ -35,16 +35,70 @@ reservation), 2 rejects malformed input, 3 means a u32 limit was exceeded.
 Discard scratch on any failure or trap and restart the entire query with a
 fresh loan. An empty success is distinct from refusal.
 
-## Rebuild
+A nonpositive width or inverted or empty band returns zero without
+reading the rows. For a valid band, plan one word per projected exclusion
+plus a final gap slot. A polygon also needs one word per vertex for
+ordering and one per breakpoint including duplicates. K reuses that space
+on the next shape. The low count in a short response can be smaller than
+the final requirement. The driver doubles the loan or uses the reported
+minimum, whichever is larger. See [the retry loop](oracle/compare.rs).
 
-Run in Bash in this directory with LANE_ROOT set to the lane directory.
+## Rebuild and replay
+
+Start in the lane root. The pinned toolchain needs the Lean checker,
+offline Cargo cache, Clang, wasm-ld, Node and Python 3. The separate
+benchmark uses macOS `/usr/bin/time -l`.
 
 ```bash
-source "$LANE_ROOT/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
-python3 oracle/reference.py
-bash oracle/check.sh
+source "$PWD/lane-env.sh"
+cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
+./check.sh
+./check.sh bench
 ```
 
-The Rust comparison program in `oracle/compare.rs` is test scaffolding.
-Generated bindings and build outputs live in scratch.
+[check.sh](check.sh) runs the following stages in scratch. A successful
+run writes [evidence.json](evidence.json) here. The benchmark prints one
+pair of samples and leaves the evidence alone.
+
+1. [reference.py](oracle/reference.py) copies unchanged shapes and unit
+   crates with their pinned Cargo entries and runs the seven original
+   tests. [harvest.sh](oracle/harvest.sh) builds the Rust-only mode of
+   [compare.rs](oracle/compare.rs). The original test functions run with
+   both query names intercepted to record the arguments. The harness
+   asks unmodified Rust for all answers. For a single edge call it also
+   queries a one-unit band at that cursor, saturating at the upper bound.
+2. The [32 checked-in calls](oracle/fixtures.jsonl) cover all seven cases.
+   Each JSON line contains width, top, bottom, row words, xy words, mask
+   bytes, both next-edge answers and ordered gap pairs. The expanded
+   corpus includes extreme values, seeded random inputs and benchmark
+   inputs. Regenerate it in `scratch/cases.jsonl` with the same command.
+   [vectors.py](oracle/vectors.py) encodes every line in little-endian
+   form for [K replay](oracle/vectors.lsrk) under `laser test`.
+3. K checks the existing nine tests and the harness runs 41 source
+   mutations. Lean verifies library and test builds for both targets.
+   [The adapter](oracle/adapter/lib.rs) replaces the entire shapes source
+   directory in a second scratch workspace. It reuses only the public
+   Rust data declarations, marshals rows, and calls K for constructor
+   defaults and both queries. It grows backing storage on capacity
+   refusal. Inputs beyond the K slice limit cannot fit the Rust adapter
+   and cause a panic. The Rust signatures have no refusal channel.
+   The original test files and all layout-block tests stay unchanged.
+4. Native and Node replay the corpus in normal and forced builds.
+   Native checks retry and guarding words. Node checks every published
+   word and a trailing canary. The repository gate runs offline.
+
+[The layout-unit snapshot](vendor/unit/SNAPSHOT) identifies the merged
+commit containing the unchanged [vendored file](vendor/unit/lib.lsrk).
+The shared shape records are in [model.lsrk](model.lsrk). The join order
+is in [check.sh](check.sh). Use `scratch/library.lsrk` for the library
+alone. Its core needs no host operations beyond access to the loans.
+
+## Scaffolding excluded from coverage
+
+The adapter contains 89 Rust lines plus the 75-line shared
+[batch encoder](oracle/batch.rs). Its workspace and runner add 78 lines.
+The rest of the oracle and evidence harness has 858 lines, including 456
+Rust lines for comparison and measurement. The top-level driver has 62
+lines. These counts exclude data, generated bindings, the copied type
+declarations and vendored K. [Coverage](coverage.csv) counts the four
+assigned files alone. See [research.md](research.md) for limitations.

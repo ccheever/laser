@@ -1,0 +1,42 @@
+record GrPin:
+	tick: u64
+
+record GrKeeperState:
+	start: u64
+	spacing: u64
+	cap: u32
+
+// Request 1 compares the initial saves, 2 and 3 compare boundary chains,
+// 4 loads the predecessor pair, 5 folds, 6 compares post-tick saves.
+// Terminal values are 0 (equal), 7 (different) or a refusal number.
+record GrSearch:
+	request: u32
+	start: u64
+	end: u64
+	every: u64
+	low: u64
+	high: u64
+	tick: u64
+	limit: u64
+	left: u64
+	right: u64
+	comparisons: u64
+	folds: u64
+	steps: u64
+	frames: u32
+
+record GrParts:
+	headers: u32
+	recording: u32
+	hashed: u32
+	emitted: u32
+	crash: u32
+	pending: u32
+	code: u32
+	action: u32
+
+record GrFrame:
+	ordinal: u64
+	events: u32
+	code: u32
+	at: u32

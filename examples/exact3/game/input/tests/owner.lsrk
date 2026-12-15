@@ -1,0 +1,32 @@
+// An undersized loan must not commit the tick or partially publish an
+// event. Grow the loan, retry the identical event and append its release.
+pub fn test_gi_capacity_and_append() -> bool:
+	var words: FixedArray[u32,512]=fixed_new()
+	var none: FixedArray[u32,1]=fixed_new()
+	if gi_parse(edit h: words.as_mut_slice(),s: b"p0 action a Space",fault: 0)!=0: return false
+	if gi_index(edit h: words.as_mut_slice())!=0: return false
+	if gi_join(edit h: words.as_mut_slice(),id: 3,at: 1,p: 0,kind: 0,s: b"k")!=0: return false
+	let before=words[11]
+	if gi_raw(edit h: words.as_mut_slice().take_mut(before),id: 3,at: 9,tag: 0,a: 1,b: 0,s: b"Space",ptr: none.as_slice())!=GI_FULL: return false
+	if words[11]!=before or words[14]!=1 or words[16]!=0: return false
+	if gi_raw(edit h: words.as_mut_slice(),id: 3,at: 9,tag: 0,a: 1,b: 0,s: b"Space",ptr: none.as_slice())!=0: return false
+	if gi_raw(edit h: words.as_mut_slice(),id: 3,at: 10,tag: 0,a: 0,b: 0,s: b"Space",ptr: none.as_slice())!=0: return false
+	let i=words[9]
+	return words[16]==2 and words[i+3]==1 and words[i+11]==2 and words[i+7]==97 and words[i+15]==97
+
+pub fn test_gi_opaque_table_and_refusal() -> bool:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var buf: FixedArray[u8,5]=fixed_new()
+	let h=words.as_mut_slice()
+	if gi_parse(edit h:,s: b"p0 axis t WheelTravel scale=-2",fault: 0)!=0: return false
+	if gi_text(h:,edit d: buf.as_mut_slice())!=GI_NONE: return false
+	var controls: FixedArray[u32,1]=fixed_new()
+	controls[0]=GI_TRAVEL
+	let config=gi_axis_config(h:,p: 0,s: b"t",controls: controls.as_slice())
+	if config==GI_NONE or h[config+1]!=0xc0000000: return false
+	if gi_parse(edit h:,s: b"p0 action \xff Space",fault: 0)!=GI_INVALID: return false
+	if gi_parse(edit h:,s: b"p0 action t Unknown",fault: 0)!=402: return false
+	if gi_count(h)!=0 or gi_fragment(h:,fault: 0)!=9: return false
+	if gi_display(h:,edit d: buf.as_mut_slice(),delivery: true,fault: 0)!=5: return false
+	return base_compare(a: buf.as_slice(),b: b"E0402")==0
+

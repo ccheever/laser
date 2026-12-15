@@ -1,0 +1,36 @@
+text-scan	code==62	code==63
+magic	0x44324345	0x44324344
+operand-limit	limit: 26	limit: 0
+object	ids[used]=canvas_id(x)	ids[used]=0
+append	at: pos,v: code	at: pos,v: 0
+padding	bits==6	bits==4
+surrogate	return 65533	return 63
+pair	lo>=56320	lo>=57344
+array	write+=4+size	write+=4
+frame	frame=1	frame=0
+causes	c&other	c|other
+composite	k==9	k==8
+message	dst[pos]=58	dst[pos]=59
+matrix	t.c*m.f	t.c*m.e
+inverse	1.0/canvas_matrix_det	2.0/canvas_matrix_det
+baseline	(raw[7]-raw[8])	(raw[7]+raw[8])
+estimate	n*size*0.5	n*size*0.25
+squeeze	scale=max_width/width	scale=width/max_width
+pixels	pixels*4	pixels*3
+rectangle	if ok: return true	if ok: return false
+through	u=(x*a+y*c)+e	u=(x*a+y*c)-e
+opposite	dst[0]=t.d/det	dst[0]=t.a/det
+save	frame+=12	frame+=0
+style	k<8 and v<=0.0	k<8 and v<0.0
+dash	n%2==1	n%2==0
+transform	step.d=a[1]	step.d=a[0]
+path	code: code+39	code: code+38
+rect	i==1 or i==2	i==1 or i==3
+pending	if tag==3: state=1	if tag==3: state=0
+release	op==6 and tag==2	op==6 and tag==3
+subscription	rows[p]==1 and canvas_bits	rows[p]==2 and canvas_bits
+zero-image	the image is zero-sized	the image is ready
+units	4.0/3.0	3.0/4.0
+family	if quoted: return 0	if quoted: return 1
+bold	b"bold "	b"BOLD "
+font-size	k< -6 or k>20	k< -6 or k>0

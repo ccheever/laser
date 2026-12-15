@@ -1,0 +1,68 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "scope": "Only the K paths named in coverage.csv",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/replay-abi --static-lib $LANE_ROOT/scratch/replay-abi/libibx.a"
+    ],
+    "sha256": "c7f1081f6124a563df8ab369bc8e8bba855e45d09e03877f5aa033adc3993404",
+    "native64": {
+      "approved": 16,
+      "residual": 30
+    },
+    "wasm32": {
+      "approved": 16,
+      "residual": 30
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/text.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/text.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/text.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/text.wasm",
+      "$LASER test $LANE_ROOT/scratch/textmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/textmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/textmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/textmut3.lsrk --json"
+    ],
+    "writer_inputs": 149,
+    "writer_limits": 447,
+    "rust_tests": 0,
+    "vectors_sha256": "ce14b859bae7aa629fb430b32fe061cc240e9aad42b8cb76af6b5037e8b72dcb",
+    "text": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 149,
+      "wasm_passed": 149,
+      "replay_sha256": "2b754a480aa7124dfe0e6ea971eb75dc9bffa973e4a678fc6343ea37140e9402",
+      "rejected": [
+        [
+          "return 0xfffd",
+          "return 0xfffc"
+        ],
+        [
+          "dst[start]=2",
+          "dst[start]=3"
+        ],
+        [
+          "as_u64(size)>limit",
+          "as_u64(size)>=limit"
+        ],
+        [
+          "if not wide: return as_u32(raw[i])",
+          "if not wide: return as_u32(raw[i])&127"
+        ]
+      ]
+    }
+  },
+  "rung3": {
+    "commands": []
+  }
+}

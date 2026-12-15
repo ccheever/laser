@@ -1,0 +1,590 @@
+record EaCapabilityInfo:
+	ticket: u64
+	session: u64
+	generation: u64
+	owner: u64
+	kind: u32
+	recovery: u32
+
+record EaSource:
+	file: u32
+	start: u32
+	end: u32
+
+record EaIssuer:
+	serial: u64
+	salt: u64
+
+record EaReplyEpoch:
+	stamp: u64
+	generation: u64
+
+record EaConstruction:
+	session: u64
+	generation: u64
+	stamp: u64
+
+record EaCapability:
+	info: EaCapabilityInfo
+	stamp: u64
+
+record EaArrival:
+	ingress: u64
+	observed: u64
+
+record EaViewport:
+	width: f32
+	height: f32
+	font: f32
+
+record EaSafeAreaInsets:
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+record EaContentOwnerId:
+	node: u32
+	generation: u32
+
+record EaOwnerSample:
+	width: f32
+	height: f32
+	safe_area: EaSafeAreaInsets
+	cover: u32
+
+record EaScrollTerms:
+	reach: EaSafeAreaInsets
+	overlap: EaSafeAreaInsets
+	keyboard: EaSafeAreaInsets
+
+record EaScrollClearance:
+	padding: EaSafeAreaInsets
+	credit: EaSafeAreaInsets
+
+record EaSegmentRect:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+record EaViewportFold:
+	posture: u8
+	cols: u8
+	rows: u8
+	separating: bool
+	hinge_x: f32
+	hinge_w: f32
+	hinge_y: f32
+	hinge_h: f32
+	segment_count: u8
+	a: EaSegmentRect
+	b: EaSegmentRect
+	c: EaSegmentRect
+	d: EaSegmentRect
+
+record EaLayoutRegions:
+	present: bool
+	a: EaSafeAreaInsets
+	b: EaSafeAreaInsets
+	c: EaSafeAreaInsets
+	d: EaSafeAreaInsets
+	e: EaSafeAreaInsets
+
+record EaLayoutEnv:
+	safe_area: EaSafeAreaInsets
+	width: f32
+	height: f32
+	regions: EaLayoutRegions
+	fold: EaViewportFold
+	keyboard_height: f32
+
+record EaViewportSample:
+	width: f32
+	height: f32
+	font: f32
+	safe_area: EaSafeAreaInsets
+	regions: EaLayoutRegions
+	keyboard_height: f32
+	fold: EaViewportFold
+	preferences: u32
+
+record EaRange:
+	start: u32
+	count: u32
+
+record EaTarget:
+	revision: u64
+	node: u32
+	generation: u32
+
+record EaAcknowledgement:
+	session: u64
+	revision: u64
+	generation: u32
+
+record EaObservation:
+	session: u64
+	revision: u64
+	generation: u32
+	node: u32
+	node_generation: u32
+	interaction: u32
+	kind: u32
+	phase: u32
+	value_offset: u32
+	value_count: u32
+
+record EaScrollReport:
+	recorded: EaObservation
+	status: u32
+	remaining: u32
+
+record EaShownInput:
+	event: u32
+	secure_at_capture: bool
+
+record EaCaptured:
+	tag: u32
+	target: EaTarget
+	kind: u32
+	request: u64
+	value: EaRange
+	secure_at_capture: bool
+
+record EaImageSize:
+	session: u64
+	revision: u64
+	node: u32
+	generation: u32
+	source: EaRange
+	width: f32
+	height: f32
+
+record EaDrawSession:
+	session: u64
+
+record EaDrawIncarnation:
+	session: u64
+	stamp: u64
+
+record EaCanvasAcknowledgement:
+	stamp: u64
+	shown: EaAcknowledgement
+
+record EaDrawIdentity:
+	session: u64
+	incarnation: u64
+	node: u32
+	generation: u32
+	version: u64
+
+record EaDrawBox:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+sum EaDrawCause:
+	Mount
+	Arguments
+	Geometry
+	Style
+
+record EaDrawEnvironment:
+	has_color: bool
+	current_color: u32
+	rtl: bool
+	p3: bool
+
+record EaDrawRequest:
+	capability: EaCapability
+	identity: EaDrawIdentity
+	surface: EaRange
+	args: EaRange
+	names: EaRange
+	content: EaDrawBox
+	environment: EaDrawEnvironment
+	scale: f64
+	time_ms: f64
+	mounted_ms: f64
+	cause: u32
+	recorder: u64
+
+record EaDrawList:
+	lists: EaRange
+	wants_frame: bool
+
+record EaDrawFailure:
+	tag: u32
+	text: EaRange
+
+record EaCanvasDrawing:
+	identity: EaDrawIdentity
+	content: EaDrawBox
+	scale: f64
+	revision: u64
+	reset: bool
+	list: EaDrawList
+
+record EaCanvasPublication:
+	scene: u32
+	drawings: EaRange
+	acknowledgement: EaCanvasAcknowledgement
+
+record EaOperationId:
+	epoch: u64
+	counter: u64
+
+record EaOriginHead:
+	seq: u64
+	has_last: bool
+	last_op: EaOperationId
+
+record EaPageCommit:
+	has_load: bool
+	load_id: u64
+	page: u32
+	final_page: bool
+	rows: EaRange
+	has_token: bool
+	next_token: EaRange
+
+record EaPageAck:
+	head: EaOriginHead
+	load_id: u64
+	page: u32
+	final_page: bool
+
+record EaReplaceRefusal:
+	kind: u32
+	detail: u32
+	actual: u64
+	limit: u64
+
+record EaPageRefused:
+	different_rows: bool
+	why: EaReplaceRefusal
+
+record EaCollectionOp:
+	tag: u32
+	payload: u32
+
+record EaCollectionReply:
+	tag: u32
+	ok: bool
+	payload: u32
+
+record EaCollectionWork:
+	capability: EaCapability
+	op: EaCollectionOp
+
+record EaCollectionOpen:
+	app_id: EaRange
+	name: EaRange
+
+record EaCollectionRead:
+	cut: u32
+	limit: u32
+
+record EaCollectionEdit:
+	collection: u32
+	op: EaOperationId
+	expected_head: EaOriginHead
+	writes: EaRange
+
+record EaImageBatch:
+	session: u64
+	revision: u64
+	native_button_sizing: bool
+
+record EaOwner:
+	id: u64
+	has_parent: bool
+	parent: u64
+	kind: u32
+	key: u64
+	life: u32
+
+record EaInstanceKey:
+	parent_instance: u64
+	use_or_slot_site: u32
+	keyed_row_path: EaRange
+	mount_incarnation: u64
+
+record EaMetrics:
+	width: f32
+	height: f32
+	baseline: f32
+
+record EaMeasurement:
+	text: EaRange
+	runs: EaRange
+	offer: u32
+	size: f32
+	width: f32
+
+record EaRefusal:
+	reason: u32
+	detail: EaRange
+	fix: EaRange
+
+record EaWindowIntent:
+	open_window: bool
+	url: EaRange
+	has_target: bool
+	target_id: EaRange
+	reuse: bool
+	force: bool
+	issued_epoch: u64
+
+record EaScrollMotion:
+	tag: u32
+	amount: f64
+
+record EaScrollPosition:
+	offset: f64
+	maximum: f64
+
+// A shown event's input must be an earlier row, preventing cycles.
+record EaEvent:
+	capture: EaCaptured
+	modal_root_visit: u64
+	motion: EaScrollMotion
+	has_position: bool
+	position: EaScrollPosition
+	has_interval: bool
+	by_ms: f64
+	observation: EaObservation
+	input: u32
+
+record EaQuestion:
+	tag: u32
+	node: u32
+	name: EaRange
+	value: EaRange
+
+record EaAnswered:
+	tag: u32
+	has_node: bool
+	node: u32
+	texts: EaRange
+	site: u32
+
+record EaComponentUseSource:
+	use_id: u32
+	source: EaSource
+	has_file: bool
+	file: EaRange
+
+record EaSite:
+	has_declaration: bool
+	declaration: u32
+	source: EaSource
+	tokens: EaRange
+	has_revision: bool
+	contract_revision: EaRange
+	has_instance: bool
+	instance: EaComponentUseSource
+
+record EaMounted:
+	site: u64
+	has_use: bool
+	use_id: u32
+	has_keys: bool
+	keys: EaRange
+	has_node: bool
+	node: u32
+	has_test_id: bool
+	test_id: EaRange
+
+record EaWork:
+	capability: EaCapability
+	target: EaRange
+	method: EaRange
+	url: EaRange
+	headers: EaRange
+	body: EaRange
+	forced: bool
+	cacheable: bool
+
+record EaCall:
+	capability: EaCapability
+	target: EaRange
+	source: EaRange
+	args: EaRange
+
+sum EaFailureKind:
+	Network
+	Timeout
+	Refused
+	Status
+	Decode
+
+sum EaCallFailureKind:
+	UnknownSource
+	BadArguments
+	Unavailable
+
+record EaCallFailure:
+	kind: u32
+	message: EaRange
+
+sum EaDurableFailureKind:
+	Unavailable
+	Refused
+	Aborted
+	RecoveryRequired
+
+record EaDurableFailure:
+	kind: u32
+	message: EaRange
+
+record EaDurableWork:
+	capability: EaCapability
+	operation: u64
+	attempt: u64
+	recovery: u32
+	target: EaRange
+	source: EaRange
+	payload: EaRange
+
+record EaDurableCompletion:
+	operation: u64
+	attempt: u64
+	recovery: u32
+	ok: bool
+	value: EaRange
+	failure: EaDurableFailure
+
+record EaReply:
+	tag: u32
+	status: u32
+	headers: EaRange
+	body: EaRange
+	kind: u32
+	message: EaRange
+	ok: bool
+	payload: u32
+
+record EaCause:
+	tag: u32
+	text: EaRange
+	event: u32
+	ticket: u64
+	firing: u32
+
+record EaWrite:
+	slot: EaRange
+	value: EaRange
+	has_source: bool
+	source: EaSource
+
+sum EaReadKind:
+	State
+	Derive
+	Resource
+	Mutation
+	Param
+
+record EaRead:
+	kind: u32
+	name: EaRange
+	scope: EaRange
+
+record EaTurn:
+	index: u64
+	cause: EaCause
+	reads: EaRange
+	writes: EaRange
+	verdict: u32
+	released: EaRange
+	cancelled: EaRange
+	url: EaRange
+	arrival: EaArrival
+
+record EaDeadline:
+	at_ms: f64
+	now_ms: f64
+	tolerance_ms: f64
+
+record EaArmedDeadline:
+	time: EaDeadline
+	construction: EaConstruction
+	owner: u64
+
+record EaClockStep:
+	scheduled: bool
+	scheduled_ms: f64
+	by_ms: f64
+
+record EaLiveClockStep:
+	cutoff_ms: f64
+	samples: EaRange
+
+record EaClockFiring:
+	arm: EaArmedDeadline
+	now_ms: f64
+	has_step: bool
+	step: EaClockStep
+	has_live: bool
+	live: EaLiveClockStep
+	arrival: EaArrival
+
+record EaDialogCommand:
+	target: u32
+	action: u32
+
+record EaSessionInput:
+	tag: u32
+	activity: u32
+	ticket: u64
+	arm: EaArmedDeadline
+	now_ms: f64
+
+record EaSessionRecord:
+	after_turns: u64
+	input: EaSessionInput
+	verdict: u32
+
+record EaEngineRequest:
+	method: u32
+	row: u32
+	argument: u64
+	arrival: EaArrival
+
+record EaEngineResult:
+	verdict: u32
+	present: bool
+	rows: EaRange
+	value: u64
+	arrival: EaArrival
+
+// Origin rows and keys index the store's immutable payload tables.
+record EaOriginWrite:
+	tag: u32
+	row: u32
+	key: u32
+	fields: EaRange
+
+record EaOriginRefusal:
+	tag: u32
+	index: u64
+	app: EaRange
+	name: EaRange
+	reason: u32
+
+record EaEditReply:
+	committed: bool
+	op: EaOperationId
+	head: EaOriginHead
+	why: EaOriginRefusal
+
+record EaEditDelivery:
+	reconcile: bool
+	op: EaOperationId
+	answer: u32
+
+record EaOriginWindow:
+	head: EaOriginHead
+	rows: EaRange

@@ -1,0 +1,42 @@
+// Header (total rows, columns, sticky rows and columns). Then each
+// command carries the two ranges and an independent cell lookup.
+fn core_trace(edit live, edit stage: Arena[u64], ops: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if ops.len<4 or (ops.len-4)%6!=0: return 0
+	var w=core_view_empty()
+	if core_view_open(edit w:, rows: ops[0], cols: ops[1], sticky_rows: ops[2], sticky_cols: ops[3])!=0: return 0
+	var p: u32=0
+	let n=(ops.len-4)/6
+	for i in 0..<n:
+		let at=4+6*i
+		let code=core_view_step(edit w:, edit live:, edit stage:, r0: ops[at], r1: ops[at+1], c0: ops[at+2], c1: ops[at+3])
+		let d=core_view_delta(w)
+		var total: u32=0
+		if code==0: total=2*(d.entered+d.left)
+		if as_u64(p)+11+as_u64(total)+2*as_u64(w.count)>as_u64(dst.len): return 0
+		dst[p]=as_u64(code)
+		dst[p+1]=w.version
+		dst[p+2]=as_u64(w.r0)
+		dst[p+3]=as_u64(w.r1)
+		dst[p+4]=as_u64(w.c0)
+		dst[p+5]=as_u64(w.c1)
+		dst[p+6]=as_u64(w.count)
+		dst[p+7]=core_view_cell(w:, live:, row: ops[at+4], col: ops[at+5])
+		dst[p+8]=0
+		dst[p+9]=0
+		dst[p+10]=0
+		if code==0:
+			if d.woke_engine: dst[p+8]=1
+			dst[p+9]=as_u64(d.entered)
+			dst[p+10]=as_u64(d.left)
+		p+=11
+		for j in 0..<total:
+			dst[p]=stage.at(w.count+j)
+			p+=1
+		let count=w.count
+		for k in 0..<count:
+			let xy=core_view_coord(w:, i: k)
+			dst[p]=core_view_key(xy)
+			dst[p+1]=core_view_cell(w:, live:, row: xy.row, col: xy.col)
+			p+=2
+	return p

@@ -1,0 +1,62 @@
+fn trust_epoch_has(epoch: Slice[u8],n: u32,keys: Slice[u8],at: u32) -> bool:
+  facets no_gc, fuel
+  for j in 0..<n:
+    if trust_equal(a: epoch,x: 64+j*32,b: keys,y: at,n: 32): return true
+  return false
+
+fn trust_overlap(epoch: Slice[u8],size: u64,keys: Slice[u8],count: u32) -> bool:
+  facets no_gc, fuel
+  if size==0 or size>32: return false
+  for i in 0..<count:
+    if trust_epoch_has(epoch:,n: as_u32(size),keys:,at: 1120+i*64): return true
+  return false
+
+// Overflow marks the epoch unknown, so future revocation cannot
+// silently evict a key and reset a poisoned floor.
+fn trust_union(edit epoch: FixedArray[u8,1088],size: u64,keys: Slice[u8],count: u32) -> u64:
+  facets no_gc, fuel
+  if size>32: return 33
+  var n=as_u32(size)
+  for i in 0..<count:
+    let at=1120+i*64
+    if trust_epoch_has(epoch: epoch.as_slice(),n:,keys:,at:): continue
+    if n==32:
+      for j in 64..<1088:
+        epoch[j]=0
+      return 33
+    for j in 0..<32:
+      epoch[64+n*32+j]=keys[at+j]
+    n+=1
+  for i in 1..<n:
+    var j=64+i*32
+    while j>64 and trust_less(a: epoch.as_slice(),x: j,y: j-32,n: 32):
+      for k in 0..<32:
+        let byte=epoch[j+k]
+        epoch[j+k]=epoch[j-32+k]
+        epoch[j-32+k]=byte
+      j-=32
+  return as_u64(n)
+
+fn trust_advance(floor,issued,now: u64) -> u64:
+  facets no_gc
+  var t=issued
+  if now<t: t=now
+  if t<floor: return floor
+  return t
+
+fn trust_future(issued,now: u64) -> bool:
+  facets no_gc
+  return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+
+fn trust_identity(data,s: Slice[u8],m: Slice[u64],edit r: FixedArray[u64,24],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=1376
+  for i in 0..<2:
+    let n=as_u32(data.read_u64_le(48+i*8))
+    let at=as_u32(m[3+i*2])
+    let len=as_u32(m[4+i*2])
+    if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+      let _=trust_copy(edit dst:,p: 9280,src: s,at:,n: len)
+      return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+    p+=n
+  return 0

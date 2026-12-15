@@ -1,0 +1,56 @@
+fn sv_dispatch(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display, exit_only: bool) -> bool:
+	facets no_gc, fuel
+	let op=sv_get(s:, a: a, key: b"op")
+	if sv_eq(s:, a: op, t: b"replay"): return sv_replay(edit d:, edit w:, s:, a:, display:, check_only: false)!=0
+	if sv_eq(s:, a: op, t: b"walk"): return sv_walk(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
+	if sv_eq(s:, a: op, t: b"evidence"): return sv_provenance(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
+	if sv_eq(s:, a: op, t: b"claim"): return sv_claim(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
+	if sv_eq(s:, a: op, t: b"invocation"):
+		let wrote7=sv_put(edit d:, edit w:, t: b"{")
+		for i in 0..<4:
+			var field=sv_get(s:, a: a, key: b"changed_only")
+			if i==0:
+				let wrote11=sv_put(edit d:, edit w:, t: b"\"changed_only\":")
+			if i==1:
+				field=sv_get(s:, a: a, key: b"mobile")
+				let wrote14=sv_put(edit d:, edit w:, t: b",\"mobile\":")
+			if i==2:
+				field=sv_get(s:, a: a, key: b"all")
+				let wrote17=sv_put(edit d:, edit w:, t: b",\"all\":")
+			if i==3:
+				field=sv_get(s:, a: a, key: b"pseudo_locale")
+				let wrote20=sv_put(edit d:, edit w:, t: b",\"pseudo_locale\":")
+			if field==0:
+				let wrote22=sv_put(edit d:, edit w:, t: b"false")
+			else:
+				if s.at(field)!=2 and s.at(field)!=3: return false
+				let wrote25=sv_atom(edit d:, edit w:, s:, a: field)
+		let seed=sv_get(s:, a: a, key: b"seed")
+		if s.at(seed)>1 and not sv_uint(s:, a: seed, limit: ~as_u64(0)): return false
+		let wrote28=sv_put(edit d:, edit w:, t: b",\"seed\":")
+		let wrote29=sv_atom(edit d:, edit w:, s:, a: seed)
+		let wrote30=sv_put(edit d:, edit w:, t: b"}")
+		return true
+	if op!=0 and not sv_eq(s:, a: op, t: b"receipt"): return false
+	return sv_receipt(edit d:, edit w:, s:, a:, display:, exit_only:)
+
+pub fn sv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=sv_parse(t:, edit s:)
+	if root==0: return 0
+	if root==1: return ~as_u64(0)
+	let op=sv_get(s:, a: root, key: b"op")
+	let game=sv_eq(s:, a: op, t: b"game")
+	let display=sv_yes(s:, a: sv_get(s:, a: root, key: b"display"))
+	let exit_only=sv_yes(s:, a: sv_get(s:, a: root, key: b"exit"))
+	var w=sv_Writer(n: 0, escape: false)
+	if game or sv_eq(s:, a: op, t: b"unavailable"):
+		if not sv_game(edit d: tmp, edit w:, s:, a: root, game:): return 0
+		if w.n>as_u64(tmp.len): return ~as_u64(0)
+		let source=tmp.take(as_u32(w.n))
+		let a=sv_parse(t: source, edit s:)
+		if a==1: return ~as_u64(0)
+		if a==0: return 0
+		w.n=0
+	if not sv_dispatch(edit d:, edit w:, s:, a: root, display:, exit_only:): return 0
+	return w.n+1

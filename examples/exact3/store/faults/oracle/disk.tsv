@@ -1,0 +1,5 @@
+status=d.status	status=0
+if q.at>as_u64(f.size) or q.n>f.size-as_u32(q.at): return 2	if q.at>as_u64(f.size) or q.n>f.size-as_u32(q.at): return 1
+if mode==50:	if mode==51:
+if not sf_anchors	if sf_anchors
+if not f.removed: count+=1	if f.removed: count+=1

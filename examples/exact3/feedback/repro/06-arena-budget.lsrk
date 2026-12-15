@@ -1,0 +1,19 @@
+// laser test 06-arena-budget.lsrk -> 0/5 passed: each test returns how many one-byte pushes an arena accepts. Pilot stops at the byte budget given to arena_new (8, 100, 1024, 1500, 5000); native code stops at 1024, 1024, 1024, 1024 and 4096.
+fn ab_count(budget: u32) -> u32:
+	facets no_gc, fuel
+	var data: Arena[u8]=arena_new(budget)
+	var n: u32=0
+	for i in 0..<100000:
+		if not data.push(0): return n
+		n=n+1
+	return n
+pub fn test_ab_8() -> u32:
+	return ab_count(8)
+pub fn test_ab_100() -> u32:
+	return ab_count(100)
+pub fn test_ab_1024() -> u32:
+	return ab_count(1024)
+pub fn test_ab_1500() -> u32:
+	return ab_count(1500)
+pub fn test_ab_5000() -> u32:
+	return ab_count(5000)

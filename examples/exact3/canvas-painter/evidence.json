@@ -1,0 +1,127 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "runs": [
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/solid.lsrk --lean",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/solid.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libsolid.a",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-canvas-painter -p exact-canvas-painter-dash --message-format=json",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/rust"
+    },
+    {
+      "command": "rustc oracle/main.rs --edition=2024 -O -Cpanic=abort -L $LANE_ROOT/scratch -lstatic=solid -L dependency=$LANE_ROOT/scratch/target/release/build/libm/e36caa39e88558e4/out --extern libm=$LANE_ROOT/scratch/target/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$LANE_ROOT/scratch/target/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$LANE_ROOT/scratch/target/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$LANE_ROOT/scratch/target/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$LANE_ROOT/scratch/target/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$LANE_ROOT/scratch/target/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$LANE_ROOT/scratch/target/release --extern exact_canvas_painter=$LANE_ROOT/scratch/target/release/libexact_canvas_painter.rlib -L dependency=$LANE_ROOT/scratch/target/release --extern exact_canvas_painter_dash=$LANE_ROOT/scratch/target/release/libexact_canvas_painter_dash.rlib -o $LANE_ROOT/scratch/vectors",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LANE_ROOT/scratch/vectors",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/solid_cases.lsrk",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed0.lsrk",
+      "exit": 1,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed1.lsrk",
+      "exit": 1,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed2.lsrk",
+      "exit": 1,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed3.lsrk",
+      "exit": 1,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/engine.lsrk --lean",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/engine.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libengine.a",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/rust"
+    },
+    {
+      "command": "python3 oracle/adapter/overlay.py",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/scratch/integrated"
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    },
+    {
+      "command": "node oracle/wasm.js",
+      "exit": 0,
+      "cwd": "$LANE_ROOT/laser/examples/exact3/canvas-painter"
+    }
+  ],
+  "rung1": {
+    "solid": {
+      "approved": 6,
+      "residual": 6
+    },
+    "engine": {
+      "approved": 1089,
+      "residual": 796
+    }
+  },
+  "rung2": {
+    "solid": 34,
+    "mutations": 4,
+    "arms": 3
+  },
+  "stock": {
+    "crate": 51,
+    "dependent": 32,
+    "ignored": 0
+  },
+  "rung3": {
+    "crate": 51,
+    "dependent": 32,
+    "ignored": 0
+  },
+  "wasm_solid": {
+    "command": "$LASER build $LANE_ROOT/scratch/solid.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/solid.wasm",
+    "exit": 0,
+    "vectors": 34
+  },
+  "wasm_engine": {
+    "command": "$LASER build $LANE_ROOT/scratch/engine.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/engine.wasm",
+    "exit": 1,
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1564:24: error: unknown type name 'LaserArena'\n 1564 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1574:40: error: unknown type name 'LaserArena'\n 1574 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:1574:104: error: unknown type name 'LaserArena'\n 1574 | uint32_t laser_gp_clip_to_device(const Laser"
+  }
+}

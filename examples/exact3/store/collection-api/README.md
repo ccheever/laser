@@ -56,7 +56,7 @@ use the runner's required test_ca_ prefix.
 | Access.read_many/visit, Apart.open/rows | K store view, ca_apart_open, ca_apart_rows | caller supplies store contents or failure, K selects records and stages operations |
 | Layout.is_paged/read/require_unmarked/edit | ca_is_paged, ca_layout, ca_unmarked, ca_layout_edit | layout call |
 
-## Replay
+## Replay and evidence
 
 From the lane root in Bash, with the supplied environment and populated
 Cargo registry, run
@@ -64,12 +64,19 @@ Cargo registry, run
 ```bash
 source "$PWD/lane-env.sh"
 cd laser/examples/exact3/store/collection-api
-(source oracle/stock.sh)
-(source oracle/check.sh)
-python3 oracle/mutate.py
+./check.sh
+./check.sh bench
 ```
 
 oracle/stock.sh links unmodified Rust sources into a scratch workspace
 and prunes unrelated workspace dependencies from the copied lockfile.
 oracle/main.rs is test scaffolding linked against that crate and generated
 bindings. The port itself requires neither. Build artifacts live in scratch.
+
+The original differential driver and revised vector harvester live under
+oracle/. The first revision of the three-arm runner handles rollback,
+shape, digest, decimal, schema and structural packet vectors. The driver
+writes scratch/vectors before building K. Only the distinct_replayed
+field of evidence.json counts the vectors executed by laser test.
+The first revised harness has 1,138 lines before adding the replay runner.
+No integrated adapter is claimed at this checkpoint.

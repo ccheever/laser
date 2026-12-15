@@ -1,0 +1,8 @@
+fn scene_put32(edit dst: Slice[u8], i: u32, v: u32) -> unit:
+	dst[i]=as_u8(v)
+	dst[i+1]=as_u8(v>>8)
+	dst[i+2]=as_u8(v>>16)
+	dst[i+3]=as_u8(v>>24)
+
+fn scene_finite(bits: u32) -> bool:
+	return (bits&0x7f800000)!=0x7f800000

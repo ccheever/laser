@@ -1,0 +1,12 @@
+// The freestanding build has no Arena runtime. Use the same functions on
+// private, fixed backing for these bounded traces. A short buffer refuses.
+fn core_window_reserve(edit words: Slice[u64], count: u32) -> bool:
+	facets no_gc
+	return count<=words.len
+
+@export_abi
+pub fn core_window_trace(ops: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var live: FixedArray[u64,1024]=fixed_new()
+	var stage: FixedArray[u64,5120]=fixed_new()
+	return core_trace(edit live: live.as_mut_slice(), edit stage: stage.as_mut_slice(), ops:, edit dst:)

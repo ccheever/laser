@@ -3,6 +3,10 @@
 const SH_MAX_WORD: u64=0xffffffff
 const SH_MIN_EDGE: i32=-2147483648
 
+fn sh_raw(v: i32) -> f64:
+	facets no_gc
+	return i32_to_f64(lu_raw(v))
+
 fn sh_lesser(a,b: f64) -> f64:
 	facets no_gc
 	if a<b: return a
@@ -131,16 +135,6 @@ fn sh_curved(cx,cy,rx,ry,top,bottom,margin,x,width: f64,wrap: u32,circle: bool) 
 			extent=u32_to_f64(sh_integer_chord(rx: a,ry: b,d: as_u32(f64_to_js_i32(d))))
 		else: extent=sh_arc(rx:,ry:,top: d,bottom: d,margin:)
 	return sh_exclude(left: cx-extent,right: cx+extent,x:,width:,wrap:)
-
-record ShCorners:
-	ax: f64
-	ay: f64
-	bx: f64
-	by: f64
-	cx: f64
-	cy: f64
-	dx: f64
-	dy: f64
 
 fn sh_limit(scale,length,total: f64) -> f64:
 	facets no_gc

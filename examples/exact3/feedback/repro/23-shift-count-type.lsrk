@@ -1,0 +1,5 @@
+// laser check 23-shift-count-type.lsrk -> [LSR0105] binary operands have different integer types: `u64` and `u32`. The same shift by a u32 variable or by a named u32 local is accepted.
+pub fn sh_byte(v: u64, i: u32) -> u64:
+	return v>>(8*i)
+pub fn test_sh_byte() -> bool:
+	return sh_byte(v: 65280, i: 1)==255

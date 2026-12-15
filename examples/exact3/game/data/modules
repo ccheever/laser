@@ -1,4 +1,12 @@
+types.lsrk
 text.lsrk digest.lsrk
 codec.lsrk
 fixed.lsrk about.lsrk
 refusal.lsrk
+index.lsrk
+migration.lsrk
+shape.lsrk
+slots.lsrk
+wire.lsrk
+convert.lsrk
+view.lsrk

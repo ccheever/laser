@@ -1,0 +1,5 @@
+// Hasher.bytes prefixes the UTF-8 byte length as a little-endian u64.
+@export_abi
+pub fn gcx_id(name: Slice[u8]) -> u64:
+	let state=gd_hash_str(v: gd_hasher(), data: name, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)
