@@ -1,0 +1,54 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "python3 ../../base/refresh.py vendor/base",
+    "cargo test --offline --locked -p exact-static-web --lib web_records_harvest",
+    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
+    "node oracle/wasm.js $TMPDIR/records.wasm",
+    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
+    "rustc --version"
+  ],
+  "native": {
+    "ir_hash": "436a1cf68c2c2b78e0cc2d64b2c9c65cb4ef8b5e62d5d164e84d8936bd8e1094",
+    "verification_mode": "lean4",
+    "lean_approved": 13,
+    "lean_total": 21,
+    "ok": true,
+    "residual": 8
+  },
+  "wasm": {
+    "ok": true,
+    "target": "wasm32",
+    "module": "records",
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "checks_elided": 30,
+    "checks_emitted": 25,
+    "wasm_bytes": 7646,
+    "elapsed_ms": 977.9,
+    "lean_approved": 64,
+    "lean_total": 89,
+    "passed": 1
+  },
+  "replay": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 596.957
+  },
+  "rejected": 1,
+  "vectors": 30
+}

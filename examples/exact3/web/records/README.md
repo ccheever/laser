@@ -33,3 +33,6 @@ and LASER_CACHE_DIR set. Run `./check.sh bench` for repeated paired samples
 of publication key conversion on identical nested paths. Compare elapsed
 nanoseconds and peak process RSS for optimized native loops with equal
 output checks. This is a leaf baseline only. Keep the shipping Rust build.
+
+The initial oracle has 24 Rust lines, with a separate 30-line benchmark
+and 29 lines of adapter installation code. None count toward the port.
