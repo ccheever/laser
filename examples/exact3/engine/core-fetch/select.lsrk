@@ -389,6 +389,8 @@ fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchW
 	t[0]=as_u64(r.at)
 	if r.err==2: return 0
 	if twice:
+		let projected_error=r.err
+		r.err=0
 		w[14]=3
 		r.at=0
 		r.errors=false
@@ -396,6 +398,7 @@ fn fetch_run(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: FetchW
 		if not fetch_document(s:, edit w:, edit b:, edit r:, root: root+16) or r.errors: result=0
 		t[0]=t[0]+as_u64(r.at)
 		if r.err==2: return 0
+		if projected_error!=0: r.err=projected_error
 	if (flags&8)!=0:
 		w[14]=0
 		r.at=0
