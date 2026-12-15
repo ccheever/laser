@@ -100,13 +100,43 @@ The presentation cases all enter the K scheduler, while reset,
 conflict, repacking and interrupted transaction effects stay with the
 Rust provider. They have no independent standalone full-frame oracle.
 In render, independent Chase and id inputs accompany the pixel rows.
-The combined tests also exercise camera precedence in Orbit. Most
-render assertions concern the pose tree, scope and row-change readers.
+The combined tests also exercise camera precedence in Orbit.
+The integrated archive joins the unmodified Tree provider to cover
+the pose propagation in the world-only render cases. A second driver
+calls each original render body in its own process with observation
+enabled. Only successful calls at the generated native boundary set
+bits. The driver requires at least one per case. The receipt matches
+its case names against Cargo's passed render tests.
 
-The benchmark in bench.csv on this pin gives median 10.734 ms for
-Rust and 24.752 ms for the generated K call, each with median 12,288
-KiB process peak RSS. The host was shared and several timings varied
-by multiples. The checksum matched on every pair. No whole-frame
+## Recheck on the updated compiler
+
+The silent findings listed Pose in game/core. The Views join has no
+unresolved calls, duplicate names, Slice[i64] or unguarded dynamic
+byte comparisons. For save equality the lengths match before eq_at.
+Anchor lookup validates the table, total used, offset and remaining
+range before comparing a dynamic name. One-bit changes, prefixes,
+empty names, invalid UTF-8 and truncated inputs exercise the guards.
+A seeded corpus also compares one million inputs per byte operation
+with Rust, including maximum and short output loans. The wasm replay
+uses an explicit 2 MiB stack. The production library uses the default.
+Neither the replay nor the adapter imports platform transcendental
+functions or uses a Rust serde implementation.
+
+The original column replay now checks ordered findings as well as
+scalar decisions. The adapter lends at most 256 columns at once and
+keeps input order across loans. K reserves two possible results per
+column. The refusal probes cover incomplete rows and insufficient
+output. The proof name formatter checks the schema name before copying,
+or emits the sixteen hexadecimal digits with prefix. The view visit
+machine skips ready preparation and orders the callback, finish and
+apply under the original guard. The original host effects cannot be
+fully replaced until Frames owns a live transaction and games supply
+typed rig and look storage. See the two small probes in repro/.
+The byte interface remains limited to u32 loan lengths.
+
+The benchmark in bench.csv on this pin gives median 7.145 ms for
+Rust and 16.400 ms for the generated K call, each with median 12,288
+KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
 performance inference follows from a single conversion loop.
 
 ## Failures found and addressed
@@ -132,28 +162,45 @@ performance inference follows from a single conversion loop.
 
 ## Mutation evidence and run layout
 
-[The sample](oracle/sample.tsv) covers all nine production files.
-Run the optional sampler in an empty scratch TMPDIR from this directory
-with `source oracle/mutate.sh $(cat join)` in the toolchain environment.
-It samples up to 40 faults per scalar file and 10 per stateful file.
-Some builds are rejected by the compiler. This broader sampling is
-distinct from the default behavioral gate. The first stateful sample
-missed collapsed projection, changes to one key field, default flags,
-success returns and invalid UTF-8 masked by a short buffer. After adding
-checks, rerunning the same four samples refused 40 of 40. Overall 178
-of 180 were refused. [Two equivalents](mutation-survivors.tsv) remain.
-Earlier compiler snapshots contributed the pixel, lens and audit
-samples. The default gate always runs on the active compiler.
+[The sample](oracle/sample.tsv) covers all nine production files on
+the current pin. Run `source oracle/around_mutate.sh` in an empty
+scratch TMPDIR for the complete advance file. This seeds all 149
+possible faults. The first run let 11 through. Checks now observe
+each cursor word during progress, including the last flag on a
+refused hook, old flags at initialization and the reader and duplicate
+pause masks. All 149 were refused on the rerun.
 
-The default check generates single-fault copies of K functions and
+Use `source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk`
+for the other eight files. The sampler uses up to 40 faults per
+scalar file and 10 per stateful file. A compiler rejection can count
+in this tool. Two view changes initially survived. One suppressed
+the success result of enabling a linear scene. One rejected an empty
+anchor starting at the end of the used range. Both now fail the
+default behavioral gate and the rerun of the sample. In total the
+tools refused 288 of 289 with zero timeouts. The sole
+[equivalent](mutation-survivors.tsv) chooses a different arm for
+signed zero in the pixel conversion. Either arm returns integer zero.
+
+The regular gate generates single-fault copies of K functions and
 the callers between each copy and an existing test. Each unaltered test
 must pass and its altered copy must return false. A build error or
-trap fails the check. This keeps 35 repeatable faults in the same run
-as the 88 positive and refusal tests. Native optimized, ASan/UBSan,
-Pilot and wasm each passed all 123 tests against 799 Rust vector rows.
-The first full receipt combines the replay and adapter invocations of
-check.sh. The joined sources, binding, native archive and production
-wasm were compared byte for byte before combining the logs.
+trap fails the check. The 95 positive and refusal tests and 43 named
+faults passed on native optimized, ASan/UBSan, Pilot and wasm32 using
+799 Rust vectors. A separate generated suite ran a million inputs per
+byte entry. The integrated baseline reached 23 Views entries and Tree
+propagation. Skipping any one of these 24 entries failed its probe.
+
+The full check ran on the pinned compiler and Rust toolchain. During
+the integration run the two additional view mutations were added.
+The final receipt uses the strengthened replay and that integration
+run. The standalone K sources, binding, production archive, wasm,
+generated byte archive and Rust vectors were compared byte for byte
+before combining logs. The independent render witness ran against
+the same suite artifacts. All 15 render cases reached K, including
+three that reached Tree alone. The receipt gives the actual calls.
+The integrated archive has 1,918 approved and 1,420 residual sites.
+The standalone library has 380 approved and 273 residual on each
+target. The shared 141-file join checked with no diagnostics.
 
 The integrated core run passed 887 cases with 19 ignored by default.
 The aggregate build and individual tests are independent checks.
