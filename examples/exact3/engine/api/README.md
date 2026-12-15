@@ -165,7 +165,7 @@ Run npm run check from the Laser root for repository checks.
 The standalone k option runs with RUST_TREE unset. It uses the 776
 committed sample calls and 68 committed matrix expectations. The full
 gate regenerates the matrix and checks it against that snapshot, and
-replays the entire fresh call log. It runs 79 API and three matrix
+replays the entire fresh call log. It runs 82 API and three matrix
 mutations through laser test. API variants share unchanged functions
 and constants. Each has its own changed function, transitive callers
 and tests. A variant without a separately identified failure on all
@@ -194,7 +194,10 @@ selections. The names helper captures the enabled Event, Reply,
 Observed and NativeEvent variants in declaration order. It compares
 the K set against the stock sorted, qualified set. It also evaluates
 the stock configuration match for all eight flag combinations. Both
-sets of expectations are committed in tests/names.lsrk. The harvest instruments temporary copies of receivers and the
+sets of expectations are committed in tests/names.lsrk. The stock private capability
+helper and independent parts of the test harness supply the expected
+mutations, metrics, response bodies and refused-delivery observations
+in tests/fixtures.lsrk. The harvest instruments temporary copies of receivers and the
 test-only image publisher. The stock oracle also supplies boundary and
 seeded examples. K processes typed helper calls, authority and scoped
 batch data. For open receiver calls it checks routing and payload lifetime
@@ -216,7 +219,7 @@ the Cargo guard with two skipped calls. The selected build enables native, typog
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 2,690 lines in `oracle/*.*`. The adapter adds 932 lines in
+The harness has 2,820 lines in `oracle/*.*`. The adapter adds 932 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

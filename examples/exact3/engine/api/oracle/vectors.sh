@@ -16,3 +16,5 @@ python3 oracle/link.py vectors.artifacts extra stock-extra exact_engine_api exac
 "$s/stock-extra" > "$s/extra.stock"
 python3 oracle/names.py
 cmp "$s/names.lsrk" tests/names.lsrk
+python3 oracle/fixtures.py
+cmp "$s/fixtures.lsrk" tests/fixtures.lsrk

@@ -73,6 +73,13 @@ names. oracle/names.py regenerates the Rust answers for byte comparison
 with tests/names.lsrk. enum_names.rs and receivers.rs are partial because
 Rust still supplies declaration metadata and performs the source probes.
 
+oracle/fixtures.lsrk increments each capability field and checks the
+expected refusal and side effects. It also checks state and scene bytes
+in stock error order, formats response bodies and supplies the fixed
+platform metrics. oracle/fixtures.py regenerates expectations using the
+original private helper and independent definitions from harness.rs.
+Private engine access, scene formatting and typed callbacks stay in Rust.
+
 ---
 
 # Earlier response to the independent audit

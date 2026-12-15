@@ -27,3 +27,4 @@ vendor/collection/lib.lsrk
 vendor/collection/remedy.lsrk
 wire.lsrk
 oracle/census.lsrk
+oracle/fixtures.lsrk
