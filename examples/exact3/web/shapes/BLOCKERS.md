@@ -53,7 +53,9 @@ with its binding identity, literal value and update indices. See
 the same indices. A previous skipped binding changes the runtime ID and
 therefore the data bytes. A candidate index alone cannot publish the
 right ID. The joined bindings query surface has no runtime_id entry
-and the derives owner has no leaf_updates::indices adapter here.
+and the linked unit has no plan-to-indices adapter. The derives group
+has web_derives_indices for an already computed selection, sorted reads
+and reached slots. This unit still needs those inputs from the plan.
 
 Rust still walks children and ancestors, obtains the binding and handler
 facts, projects literals through serde_json::Value and stores the
