@@ -19,3 +19,5 @@ literals.lsrk
 probe.lsrk
 cache.lsrk
 carried.lsrk
+class_sources.lsrk
+visits.lsrk

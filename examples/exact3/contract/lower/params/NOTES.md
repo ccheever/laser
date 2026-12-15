@@ -26,6 +26,13 @@ parent projection with this call so new sites stay synchronized.
   after that traversal. It cannot acquire the original File or publish
   a changed Checked root. Rust still supplies those projections and
   holds the FileTokens buffers and per-file lazy initialization.
+* params/rewrite.rs uses the original class arena, first matching
+  spans, raw attribute occurrences and the file-wide sole-owner map.
+  Expression edges and staged callback ordinals now use ClOccurrence.
+  Please supply the checked File, Node, Attr and Expr child handles,
+  mutable string / template text ranges and the scoped naming and
+  diagnostic writer callbacks. The shared classes and occurrence
+  services hold IDs, without those source payloads or callbacks.
 
 
 R6 is resolved. The lead ledger now contains just the four foundation

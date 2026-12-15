@@ -87,6 +87,51 @@ def install(lower,tree,overlay,log=None):
                 let p=&c.params.list[index as usize];
                 {
     """ + s[end:]
+    # Bind source operations to occurrence handles. Feed the original
+    # Rust expression shapes through the same projection on both passes.
+    a=s.index('fn source_parts(')
+    b=s.index('\n}',a)+2
+    s=s[:a]+s[a:b].replace('source_parts(', 'source_projection(')+s[b:]
+    a=s.index('fn texts(')
+    b=s.index('fn walk(',a)
+    c=s.index('\n}',b)+2
+    walk=s[b:c].replace(', f)',', f, projection, here)')
+    walk=walk.replace("f: &mut Visit<'_>) {", """f: &mut Visit<'_>, projection:&mut ParamVisits,parent:u32) {
+        let scope=e.span().source_id;
+        let here=projection.node(parent,scope,(value as u32)|((quoted as u32)<<1));
+        // Descendants describe only the immediate edge. K propagates both bits.
+        let (value,quoted)=(true,false);
+    """).replace('f(s, at(', 'projection.leaf(here,scope,s, at(')
+    walk=walk.replace('(false, false), None)),','(false, false), None),f),').replace('glued, start));','glued, start),f);')
+    s=s[:a]+'\n'.join((adapter/name).read_text() for name in ['source_ids.rs','style_sources.rs','visit.rs'])+'\n'+walk+s[c:]
+    a=s.index('    for s in &mut file.styles {',s.index('pub fn rewrite('))
+    b=s.index('        if let Some(c) = owner',a)
+    s=s[:a]+'''    let source=style_sources(file,&owners,&[]);
+    for (index,s) in file.styles.iter_mut().enumerate() {
+        let owner=file.components.get(source.owners[index] as usize);
+'''+s[b:]
+    s=s.replace('for a in &mut s.attrs {','for &attr in &source.attrs[index] { let a=&mut s.attrs[attr];')
+    a=s.index('    file.styles',s.index('pub fn owned('))
+    b=s.index('            names.then',a)
+    s=s[:a]+'''    let source=style_sources(file,&owners,&[]);
+    file.styles.iter().enumerate().filter_map(|(index,s)| {
+            let i=source.owners[index] as usize;
+            let _=file.components.get(i)?;
+            let names=source.attrs[index].iter().any(|&j|!named_in(&mut s.attrs[j].value.clone()).is_empty());
+'''+s[b:]
+    s=s.replace('    for o in owned {\n        let Some(s) = file.styles.iter().find(|s| s.span == o.style) else {','''    let source=style_sources(file,&owners,owned);
+    for (o,index) in owned.iter().zip(source.matches) {
+        let Some(s)=file.styles.get(index as usize) else {''')
+    a=s.index('    for (i, c)',s.index('pub fn unused('))
+    s=s[:a]+'    let source=style_sources(file,&owners,&[]);\n'+s[a:]
+    a=s.index('        for style in file.styles.iter().filter',a)
+    b=s.index('                texts(',a)
+    s=s[:a]+'''        for (index,style) in file.styles.iter().enumerate() {
+            if source.owners[index] as usize!=i {continue;}
+            for &attr in &source.attrs[index] {
+                let a=&style.attrs[attr];
+'''+s[b:]
+    replaced.extend(['params/rewrite::class sources','params/rewrite::scope checked visits'])
     path.write_text(s)
     replaced.append("params/rewrite::unused marks")
     replace('motion','motion')

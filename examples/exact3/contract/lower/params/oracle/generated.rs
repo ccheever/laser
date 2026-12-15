@@ -506,7 +506,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_cache carried_ids probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "class_sources occurrence_ids variable_cache carried_ids probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -812,6 +812,25 @@ fn declarations(
     );
 }
 
+mod style_rows {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"),"/source_ids.rs"));
+    pub fn compare(i:usize) {
+        let k=(i%4) as u32;
+        let other=(i%3) as u32;
+        let (own,attrs,hits)=class_sources(&[k,1,2,k,1,3,4,2,3],&[1,0,0],&[k,1,k,other,4,2],&[1,2,3]);
+        let sole=if other==1{1}else{u32::MAX};
+        assert_eq!(own,[sole,sole,2]);
+        assert_eq!(attrs,[1,0,0]);
+        assert_eq!(hits,[0,2,u32::MAX]);
+        let (flags,ids)=occurrence_ids(&[u32::MAX,1,k,0,2,other,1,2,1],&[2,2,1,2]);
+        let value=k&1!=0 && other&1!=0;
+        let quote=k&2!=0 || other&2!=0;
+        let result=value as u32 + 2*quote as u32;
+        assert_eq!(flags,[k,result,result]);
+        assert_eq!(ids,[2,1]);
+    }
+}
 mod storage {
     use crate::{cl_ffi,Span};
     include!(concat!(env!("CL_ADAPTER"),"/storage.rs"));
@@ -852,6 +871,7 @@ mod probes {
 fn selections(s: &str, i: usize) {
     probes::compare(s,i);
     storage::compare(i);
+    style_rows::compare(i);
     let declarations = [s, "param.x", "ink", "duration.fast"];
     let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
     let mut rows = [0; 8];

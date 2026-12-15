@@ -13,3 +13,5 @@ literals.lsrk	41	>= -> >	At byte length four, start already equals four. Skippin
 probe.lsrk	22	<= -> <	An eleven-byte prefix without digits still fails the i==11 test.
 probe.lsrk	29	>= -> >	At the exact bound the digit loop breaks without advancing i. That digit is neither a dot nor the end and cannot mark a bucket.
 probe.lsrk	47	true -> false	The merged handle is present in either case. Probe cloning reads only that handle and generation, never the motion reuse bit.
+cache.lsrk	47	id==CL_NONE -> false	A successful publish just inserted this exact cache row in the same generation and set phase three. The lookup cannot miss.
+carried.lsrk	40	visit==CL_NONE -> false	The expanded visit has a valid root parent, one fixed generation and room for the bounded count of visits. A failed allocation is outside this input equivalence and is left guarded.

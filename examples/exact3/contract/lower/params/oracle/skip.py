@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_params_styles":"owners[0] ^= 1;",
+    "cl_params_visits":"nodes[0] ^= 1;",
     "cl_var_tokens_cache":"job[0] ^= 1;",
     "cl_var_tokens_carried":"selected[0] ^= 1;",
     "cl_params_probe":"plan[0] ^= 1;",
