@@ -1,4 +1,7 @@
 pub fn test_ses_archive_pool_growth() -> bool:
+	return ses_archive_growth(expected: 0, compare: false)
+
+fn ses_archive_growth(expected: u64, compare: bool) -> bool:
 	facets fuel
 	var s: FixedArray[u64,37440]=fixed_new()
 	var pool: FixedArray[u64,65600]=fixed_new()
@@ -17,6 +20,13 @@ pub fn test_ses_archive_pool_growth() -> bool:
 			if need[0]!=37440 or need[1]!=65600 or s[SES_AR_LEN]!=1024 or s[SES_AR_EVICTED]!=0: return false
 		if ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w.as_slice(), text: b"", edit need: need.as_mut_slice())!=i+1: return false
 	if s[SES_AR_LEN]!=1025 or s[SES_AR_CAP]!=2048 or s[SES_AR_EVICTED]!=0: return false
+	if compare:
+		var digest: u64=0
+		for i in 0..<513:
+			let id=ses_archive_ram(s: s.as_slice(), ticket: as_u64(i), generation: 0, exact: false)
+			if id==0: return false
+			digest=digest*%65537+%s[ses_archive_row(id)+1]
+		if digest!=expected: return false
 	for i in 0..<1024:
 		if ses_archive_get_ram(s: s.as_slice(), ticket: as_u64(i/2), generation: as_u64(1024-i))!=i+1: return false
 		if ses_archive_ram(s: s.as_slice(), ticket: as_u64(i/2), generation: 0, exact: false)!=2*(i/2)+2: return false

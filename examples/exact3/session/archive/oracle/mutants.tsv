@@ -18,3 +18,10 @@ if slot==0: words[n-1]=s[SES_AR_SEQ]	if slot==0: words[n-1]=0
 if total>as_u64(pool.len/64):	if total>=as_u64(pool.len/64):
 text[byte]=as_u8((bits>>(8*j))&255)	text[byte]=as_u8((bits>>(8*j))&127)
 stack.eq_at(0,key.as_slice().take(as_u32(n)))	true
+s[SES_AR_BEST]<=s[SES_AR_LAST_LOST]	s[SES_AR_BEST]<s[SES_AR_LAST_LOST]
+for i in 0..<256:	for i in 0..<255:
+if disk<2: s[SES_AR_DISK]=2	if disk<2: s[SES_AR_DISK]=4
+number[0]>65535	number[0]>65536
+id=as_u32(s[p+6])	id=as_u32(s[p+5])
+value>65535	value>65536
+if end-p>1 and s[p]==48: return -2	// dropped leading-zero refusal
