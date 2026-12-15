@@ -4,3 +4,10 @@ fn test_color_hue_arcs() -> bool:
 	if color_hue(h1: 180.0,h2: 0.0,method: COLOR_SHORTER,written: true)!=0.0: return false
 	if color_hue(h1: 0.0,h2: 180.0000001,method: COLOR_SHORTER,written: false)!=180.0000001: return false
 	return color_hue(h1: 10.0,h2: 350.0,method: COLOR_DECREASING,written: true)== -10.0
+
+@export_abi
+fn test_color_named() -> bool:
+	if color_named(b"red")!=0x01ff0000: return false
+	if color_named(b"BLACK")!=0x01000000: return false
+	if color_named(b"rEbEcCaPuRpLe")!=0x01663399: return false
+	return color_named(b"redx")==0 and color_named(b"\xff")==0

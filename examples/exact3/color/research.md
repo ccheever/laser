@@ -18,3 +18,9 @@ The initial archive build failed with `ar: illegal option -- D` and
 A standalone link first failed with `Unknown attribute kind (105)`
 (LLVM 22 Rust bitcode versus Apple LLVM 21). Using Rust thin LTO as in
 the release profile resolved it.
+
+The copied keyword dispatch from examples/color checks full spellings
+after the hash. All 148 lower-case, upper-case and suffixed variants
+matched Rust parse. The shorter comparison path uses immutable literal
+data and no per-key allocation. The first red test failed after changing
+its low byte. Full parse including UTF-8 checks is a separate step.

@@ -6,6 +6,7 @@ scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
 code = (scratch / 'color.lsrk').read_text()
 for before, after, test in [
     ('d<=0.0', 'd<0.0', 'hue_arcs'),
+    ('0x01ff0000', '0x01ff0001', 'named'),
 ]:
     assert before in code
     path = scratch / 'seed.lsrk'

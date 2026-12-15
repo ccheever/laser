@@ -26,4 +26,22 @@ fn check_hue() {
 }
 fn main() {
     check_hue();
+    check_named();
+}
+
+fn check_named() {
+    let mut count = 0;
+    for name in include_str!("names.txt").lines() {
+        for text in [name.to_owned(),name.to_ascii_uppercase(),format!("{name}x")] {
+            let expected = match parse(&text) {
+                Some(Parsed::Legacy(c,_))=>u32::from_be_bytes([1,c.r,c.g,c.b]),
+                None=>0,
+                _=>panic!("{text}"),
+            };
+            assert_eq!(k::color_named(text.as_bytes()).unwrap(),expected,"{text}");
+            count+=1;
+        }
+    }
+    assert_eq!(count,444);
+    println!("Matched {count} named cases");
 }
