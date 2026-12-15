@@ -1,0 +1,13 @@
+log.lsrk	if sr32(b: b, p: start+4)!=~length or length>limit-at-32: return 0	if false: return 0
+log.lsrk	probe.flushed<probe.num and	probe.flushed<=probe.num and
+run.lsrk	if last>bound: return SR_SEQUENCE	if false: return SR_SEQUENCE
+heads.lsrk	if frozen>=sr32(b: b, p: p+96): return 0	if false: return 0
+heads.lsrk	if (sr32(b: b, p: p+52)&2)!=0 and sr64(b: b, p: p+176)==durable:	if (sr32(b: b, p: p+52)&2)!=0 or sr64(b: b, p: p+176)==durable:
+native.lsrk	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE	if false: return SR_SEQUENCE
+native.lsrk	if state.last==SR_MAX: return SR_SEQUENCE	if false: return SR_SEQUENCE
+native.lsrk	if not found and newest>=wanted: return SR_MISSING	if false: return SR_MISSING
+native.lsrk	if not found: cut=false	if false: cut=false
+parts.lsrk	if sr32(b: b, p: page+4092)!=t.sum or not sr_sealed(b: b, p: page, end: page+4096): return SR_INDEX	if false: return SR_INDEX
+parts.lsrk	if not last or n!=a.rows or dead!=a.deletes: return SR_FOOTER	if false: return SR_FOOTER
+parts.lsrk	if sr_crc(b: b, p: r.value, end: r.value+length, poly: SR_C)!=sum: return SR_BLOCK	if sr_crc(b: b, p: r.value, end: r.value+length, poly: SR_C)==sum: return SR_BLOCK
+walk.lsrk	if from>=as_u64(input.len): result[0]=from	if false: result[0]=from
