@@ -1553,3 +1553,31 @@ Replaying the five distinct counter faults and the loan fault
 individually rejected all six. One extra removal of an absent
 key returns the same value without editing storage. See
 mutation-survivors.tsv.
+
+### Fragment ownership counts on 335a4d45
+
+The state comparison at incremental/state.rs:124 uses
+HashMap<FragmentId, usize>. Its only iteration is sorted by the
+caller. FragmentId is a u32. Use the complete key in the directory's
+hash word and let the existing base table hash it for placement.
+K can then keep the entire key and count, resolve equality, grow,
+publish, remove and recycle slots. The live caller supplies its
+usize maximum. A private test rejects overflow and confirms that
+a removal at the limit returns the prior count. The check still
+collects the original owners and compares the reported counts.
+This is one use of the map re-exported by lib.rs. Arbitrary key
+types, borrowed mutable values, hash builders and hashbrown's
+broader API remain open.
+
+The release overlay at 237caaa065 passed all 112 layout and 67 flex
+tests. The public, style, mark, page and map drivers matched the
+five files emitted by stock Rust. Skipping any one of the 31
+binding calls changed output or caused a panic. The three-arm
+control passed 34 private tests. With lengths, 1,222 of 1,793
+sites were approved on each target and 571 remained checked.
+The expanded Wasm replay adds 294 operations from Rust HashMap,
+including sorted comparison of unmatched entries, to the 1,620
+page observations. The compressed reference occupies 3,004 bytes.
+All 1,914 matched on the release and forced-check two-module
+builds and on the live adapter Wasm. All 12 isolated mutations
+were refused by comparison assertions.
