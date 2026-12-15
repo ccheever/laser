@@ -16,3 +16,16 @@ anchor	anchored!=0 and latest_only==0	anchored==0 and latest_only==0
 latest	latest_only==0	latest_only!=0
 resize	v=v+0.5	v=v+0.0
 limit	x>GS_MOST	x>=GS_MOST
+level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
+order	rows[2*mid]<bus	rows[2*mid]<=bus
+volume-replace	rows[at]==bus	rows[at]!=bus
+volume-full	if n==rows.len/2: return GS_VOLUME_FULL	if n==rows.len/2: return 0
+magic	not src.eq_at(0, b"EXACT3PS\x01")	not src.eq_at(0, b"EXACT3PS\x02")
+flag	h.error=3	h.error=2
+utf8	h.error=4	h.error=1
+absent	h.error=5	h.error=1
+count	h.error=6	h.error=2
+trailing	h.error=7	h.error=0
+invalid-volume	h.error=8	h.error=1
+encode	dst[9]=as_u8(present)	dst[9]=0
+short-write	count: n)>as_u64(dst.len): return 0	count: n)>as_u64(dst.len): return 1

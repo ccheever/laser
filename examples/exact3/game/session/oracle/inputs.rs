@@ -4,6 +4,7 @@ use exact_game_session::core::{InputEvent,InputKind,Pointer,PointerPhase,Tick,Pl
 use exact_game_session::Session;
 use std::io::Write;
 mod held;
+include!("settings.rs");
 include!("scripts.rs");
 include!("contact.rs");
 fn sample(x:i32,y:i32,view:u32,player:u8)->InputEvent{
@@ -68,6 +69,7 @@ fn vectors(){
     }
     let mut a=vec![];
     for x in [9,2,8,-9,1,-11]{movement(&mut w,&mut a,sample(x,0,0,0),Some([0,0]),false);}
+    settings(&mut w);
     let s=Session::new(1,1);
     for p in [0.,-0.,-1.,0.125,0.5,1.,1.25,2.5,4096.,8192.,8192.5,f32::INFINITY,f32::NAN,f32::MAX]{
         for scale in [0.5,1.,2.,f32::NAN]{

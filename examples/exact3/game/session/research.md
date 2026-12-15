@@ -85,3 +85,18 @@ The K size call took 93.3% less time (93.3 to 94.1% less), Rust control
 method constructing a View and full errors. The latter is a shipping
 comparison only, with different error costs. Neither result warrants adoption.
 All 298 adapter cases passed including the warmed allocation guard.
+
+## Settings
+
+[observed] 100 additional inputs cover overwrite and insertion, KeyD and
+ArrowRight bindings from the Rust tests, malformed and truncated bytes,
+duplicate buses, invalid UTF-8 and out-of-range levels. 13 mutations were
+rejected. K validates the envelope before asking the input provider to parse
+its binding span. It uses the unmodified core snapshot's gd_utf8 predicate.
+Volume output is unpublished scratch until success. K requires 16 bytes per
+volume slot plus 18 fixed and 10 per encoded volume plus binding bytes.
+The Rust adapter also materializes Volume objects and parses the binding
+text. The game/input snapshot has partial binding and parser rows pending
+audit repairs. Device installation and restoration still need the live hub.
+[inferred] A two-stage reader avoids error reordering. It costs an extra
+crossing. Keep this comparison open for integrated measurement.

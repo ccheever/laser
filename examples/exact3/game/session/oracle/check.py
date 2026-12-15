@@ -101,7 +101,9 @@ if 'capture' in sys.argv:
     sys.exit(0)
 assert actual==P('oracle/inputs.txt').read_text()
 proof['rung2']['inputs']=len(actual.splitlines())
-tests+=inputs.replay(actual)
+clock_tests=tests
+input_tests=inputs.replay(actual)
+tests+=input_tests
 test=w/'replay.lsrk'
 test.write_text(src+'\n'+tests)
 result=run(laser,'test',test)
@@ -112,13 +114,12 @@ for line in P('oracle/mutations.tsv').read_text().splitlines():
     name,old,new=line.split('\t')
     assert src.count(old)==1,(old,src.count(old))
     bad=w/'mutant.lsrk'
-    focused=tests[:tests.index("pub fn test_gs_hold_0")] if old in P('clock.lsrk').read_text() else tests[tests.index("pub fn test_gs_hold_0"):]
+    focused=clock_tests if old in P('clock.lsrk').read_text() else input_tests
     bad.write_text(src.replace(old,new)+'\n'+focused)
     run(laser,'test',bad,mutant=True)
     proof['rung2']['mutations'].append(name)
 print('Rejected',proof['rung2']['mutations'],flush=True)
 if 'differential' in sys.argv:
-    (w/'differential.json').write_text(json.dumps(proof,indent=2)+'\n')
     print(json.dumps(proof,indent=2))
     sys.exit(0)
 overlay=w/'overlay'

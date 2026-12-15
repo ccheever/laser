@@ -20,7 +20,7 @@ game/session/src/refusal.rs,282,src,untouched,0,,
 game/session/src/reload.rs,383,src,untouched,0,,
 game/session/src/report.rs,96,src,untouched,0,,
 game/session/src/seed.rs,175,src,untouched,0,,
-game/session/src/settings.rs,140,src,untouched,0,,
+game/session/src/settings.rs,140,src,partial,2,settings.lsrk types.lsrk,K owns sorted volumes and settings wire envelope. Rust input parses and emits binding text. Session installs settings.
 game/session/src/tape.rs,279,src,untouched,0,,
 game/session/src/views.rs,786,src,untouched,0,,
 game/session/tests/admit.rs,1041,test,untouched,0,,

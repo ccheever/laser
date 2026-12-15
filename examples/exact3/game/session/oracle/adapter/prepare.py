@@ -27,3 +27,14 @@ replace('lib.rs','match self.seeded(Seed::Truncates) {\n            true => [siz
         'let _=view; [size.width,size.height].map(|v|ffi::gs_side(v,scale,self.seeded(Seed::Truncates)).unwrap())')
 replace('lib.rs','pixels.iter().all(|p| (1..=MOST).contains(p))','ffi::gs_within(pixels[0],pixels[1]).unwrap()!=0')
 # All other modules and private unit tests remain original.
+
+def section(file,start,end,body):
+    path=src/file
+    code=path.read_text()
+    a=code.index(start)
+    b=code.index(end,a)
+    path.write_text(code[:a]+body+code[b:])
+
+section('settings.rs','const MAGIC:', '/// A bus volume','')
+section('settings.rs','    pub fn set_volume','\n}\n\nimpl<V:',Path('oracle/adapter/settings.rs').read_text())
+replace('lib.rs','use tape::contact;','')

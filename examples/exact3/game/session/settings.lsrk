@@ -1,0 +1,116 @@
+// PlayerSettings uses bus/level word pairs in strictly increasing bus order.
+// The owner lends spare slots. Only the returned prefix is live.
+const GS_VOLUME_ERROR: u32=4294967295
+const GS_VOLUME_FULL: u32=4294967294
+
+@export_abi
+pub fn gs_set_volume(edit rows: Slice[u64], n: u32, bus, level: u64) -> u32:
+	facets fuel
+	if level>1000: return GS_VOLUME_ERROR
+	if n>rows.len/2: return GS_VOLUME_FULL
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[2*mid]<bus: lo=mid+1
+		else: hi=mid
+	let at=2*lo
+	if lo<n and rows[at]==bus:
+		rows[at+1]=level
+		return n
+	if n==rows.len/2: return GS_VOLUME_FULL
+	var end=n*2
+	while end>at:
+		end=end-1
+		rows[end+2]=rows[end]
+	rows[at]=bus
+	rows[at+1]=level
+	return n+1
+
+fn gs_put(edit dst: Slice[u8], at, width: u32, word: u64) -> u32:
+	for i in 0..<width:
+		dst[at+i]=as_u8(word>>(i*%8))
+	return at+width
+
+@export_abi
+pub fn gs_settings_size(bytes, count: u32) -> u64:
+	return 18+as_u64(bytes)+(10*%as_u64(count))
+
+@export_abi
+pub fn gs_encode_settings(edit dst: Slice[u8], present: u32, text: Slice[u8], rows: Slice[u64]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or present>1 or (present==0 and text.len!=0): return 0
+	if gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len): return 0
+	if not gd_utf8(text): return 0
+	for i in 0..<n:
+		if rows[2*i+1]>1000: return 0
+		if i>0 and rows[2*i]<=rows[2*i-2]: return 0
+	let magic=b"EXACT3PS\x01"
+	for i in 0..<9: dst[i]=magic[i]
+	dst[9]=as_u8(present)
+	let start=gs_put(edit dst:, at: 10, width: 4, word: as_u64(text.len))
+	for i in 0..<text.len: dst[start+i]=text[i]
+	var at=gs_put(edit dst:, at: start+text.len, width: 4, word: as_u64(n))
+	for i in 0..<n:
+		at=gs_put(edit dst:, at:, width: 8, word: rows[2*i])
+		at=gs_put(edit dst:, at:, width: 2, word: rows[2*i+1])
+	return at
+
+// Parse the binding before taking the count. A parse refusal takes priority
+// over truncation or a bad volume in the following section.
+@export_abi
+pub fn gs_settings_header(src: Slice[u8]) -> GsSettings:
+	var h=GsSettings(error: 1, present: 0, end: 0, count: 0, bus: 0, level: 0)
+	if src.len<9 or not src.eq_at(0, b"EXACT3PS\x01"): return h
+	h.error=2
+	if src.len<10: return h
+	if src[9]>1:
+		h.error=3
+		return h
+	h.present=as_u32(src[9])
+	if src.len<14: return h
+	let n=src.read_u32_le(10)
+	if n>src.len-14: return h
+	let tail=src.tail(14)
+	if not gd_utf8(tail.take(n)):
+		h.error=4
+		return h
+	if h.present==0 and n!=0:
+		h.error=5
+		return h
+	h.end=14+n
+	h.error=0
+	return h
+
+@export_abi
+pub fn gs_decode_volumes(src: Slice[u8], header: GsSettings, edit rows: Slice[u64]) -> GsSettings:
+	facets fuel
+	var h=header
+	if h.error!=0: return h
+	let start=h.end
+	h.error=2
+	if start>src.len or src.len-start<4: return h
+	let n=src.read_u32_le(start)
+	var at=start+4
+	if n>(src.len-at)/10:
+		h.error=6
+		return h
+	h.count=0
+	for i in 0..<n:
+		let bus=as_u64(src.read_u32_le(at))|(as_u64(src.read_u32_le(at+4))<<32)
+		let level=as_u32(src.read_u16_le(at+8))
+		let size=gs_set_volume(edit rows:, n: h.count, bus:, level: as_u64(level))
+		if size==GS_VOLUME_ERROR:
+			h.error=8
+			h.bus=bus
+			h.level=level
+			return h
+		if size==GS_VOLUME_FULL:
+			h.error=9
+			return h
+		h.count=size
+		at=at+10
+	h.error=0
+	if at!=src.len: h.error=7
+	return h

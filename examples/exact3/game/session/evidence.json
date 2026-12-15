@@ -34,13 +34,25 @@
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
-    "cargo test --offline --locked -p exact-game-session -p exact-game-hosted (scratch adapter overlay)"
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk"
   ],
   "rung1": {
-    "functions": 22,
-    "approved": 31,
-    "residual": 21,
-    "ir": "d9de24f60e8db169068418399bd22e2748f56be8ac40b8f08777c4a2ee025fe1"
+    "functions": 40,
+    "approved": 101,
+    "residual": 72,
+    "ir": "2d5580b394a8a199bc8e3b1992eb9da13f10beecd550b2d234a1c9473651d39d"
   },
   "rung2": {
     "clock_harness": 10,
@@ -64,19 +76,36 @@
       "anchor",
       "latest",
       "resize",
-      "limit"
+      "limit",
+      "level",
+      "order",
+      "volume-replace",
+      "volume-full",
+      "magic",
+      "flag",
+      "utf8",
+      "absent",
+      "count",
+      "trailing",
+      "invalid-volume",
+      "encode",
+      "short-write"
     ],
-    "inputs": 228,
-    "three_arm": 266
+    "inputs": 328,
+    "three_arm": 352
   },
-  "rung3": {
-    "exact-game-hosted": {
-      "passed": 37,
-      "ignored": 0
+  "previous_integration": {
+    "rung3": {
+      "exact-game-hosted": {
+        "passed": 37,
+        "ignored": 0
+      },
+      "exact-game-session": {
+        "passed": 261,
+        "ignored": 0
+      }
     },
-    "exact-game-session": {
-      "passed": 261,
-      "ignored": 0
-    }
+    "ir": "d9de24f60e8db169068418399bd22e2748f56be8ac40b8f08777c4a2ee025fe1",
+    "commit": "d90da2df"
   }
 }
