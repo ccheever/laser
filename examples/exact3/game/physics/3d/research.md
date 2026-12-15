@@ -410,3 +410,26 @@ are not supplied by the K join. Neither this projection nor the example
 establishes a K-owned simulation. The example and architecture tests
 need the registered tier, and each uncredited test stays at zero until
 all of its cases run against the corresponding implementation.
+
+## End of the group pass
+
+The seven provider directories at the final merge supply 304 unchanged
+K files. The joined module reaches the provider's scratch admission
+and stable row merge directly. There are no edits to the shared schema,
+external compiler, provider files or pinned tests.
+
+The inventory checks each group's production closure against a digest
+computed from the current join, and each fixture against the reported
+input digest. Older full mutation reports are retained where a later
+compiler verification covers the same group. The fourteen current
+closures and their fixtures matched on 91ed8193. The sum of 9,053
+three-arm tests counts test entry points, including grouped vector
+tests. The million generated mesh inputs are separate.
+
+The ignored publication test arms EveryResponse. Its sweep digest
+differs at the first of three values, while both added-shape values
+match. The result, including the assertion text with the thread ID
+removed, agrees with the stock run. See commit/integration.json.
+The two default save failures persist independently of this seed.
+The release allocation control also shows why the extra debug failure
+should be reported with its build profile. See solver/allocation.json.

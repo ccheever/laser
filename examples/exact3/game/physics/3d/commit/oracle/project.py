@@ -29,4 +29,4 @@ def install(src,skip=False):
     p.write_text(code+"\n"+bridge)
 unit=["--lib","--","--include-ignored","--test-threads=1","publication_tests::","contact_owner_tests::","saved_row_tests::","sequence_tests::"]
 saves=["--test","continuation","--test","earlier_rows","--test","durable_save","--test","save_layout","--","--include-ignored","--test-threads=1"]
-suites=[("unit","3d",unit),("saves","3d",saves),("stock-saves","3d",saves),("hulls","hulls",["--","--test-threads=1"])]
+suites=[("unit","3d",unit),("stock-unit","3d",unit),("saves","3d",saves),("stock-saves","3d",saves),("hulls","hulls",["--","--test-threads=1"])]

@@ -13,6 +13,7 @@ mkdir -p "$P3_BUILD"
 export TMPDIR="$P3_BUILD"
 case "${1:-}" in
     ""|joined|build-joined) exec python3 oracle/combined.py "$@" ;;
+    inventory) exec python3 oracle/inventory.py ;;
     imports) exec python3 oracle/imports.py ;;
     fields) exec python3 -c 'import sys; sys.path.insert(0,"oracle"); from join import headers; print(headers(),end="")' ;;
     *) exec python3 oracle/check.py "$@" ;;

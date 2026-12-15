@@ -1,0 +1,40 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "source": "125464cba9db098b0be5aa038934b103516b027438ac3a4cd809b8a1091647c8",
+  "object": "d23ac0c8c1b706df11b79a9350aea3a3899222acb7c539108365ef4e35872c7b",
+  "test": "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+  "limit": 10485760,
+  "observations": [
+    {
+      "run": "stock-debug",
+      "bytes_by_spread": {
+        "1": 10882264
+      },
+      "test": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.04s"
+    },
+    {
+      "run": "projection-debug",
+      "bytes_by_spread": {
+        "1": 10882264
+      },
+      "test": "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.17s"
+    },
+    {
+      "run": "stock-release",
+      "bytes_by_spread": {
+        "1": 9789880,
+        "8": 9789880
+      },
+      "test": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.20s"
+    },
+    {
+      "run": "projection-release",
+      "bytes_by_spread": {
+        "1": 9789880,
+        "8": 9789880
+      },
+      "test": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s"
+    }
+  ]
+}

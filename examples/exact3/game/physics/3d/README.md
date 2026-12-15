@@ -59,8 +59,8 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 45 | 1042 |
-| Mesh | 559 | 148 | 252 | 80 | 296 |
+| Root and rotation | 506 | 160 | 115 | 45 | 1158 |
+| Mesh | 559 | 148 | 252 | 80 | 300 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 625 | 413 | 511 | 0 | 130 |
 | Bodies | 310 | 189 | 193 | 0 | 47 |
@@ -130,3 +130,21 @@ experiments are available as `./check.sh build-joined` and
 `./check.sh imports`. See [PLAN](PLAN.md) for the integer-only recipe
 and [LEAD-NOTES](LEAD-NOTES.md) for group decisions. These scripts
 do not alter assignments or substitute implementations for absent groups.
+
+## Evidence inventory
+
+Run `./check.sh inventory` to validate pins, source closures, fixture
+hashes, per-target Lean counts and coverage. The inventory uses matching
+evidence.json or verification.json in each group and writes inventory.json.
+The verify mode covers the two targets and the replay tests. It gives
+no credit for a mutation or an integration run. Use `./mesh/check.sh verify`
+to refresh the mesh verification including the million generated codec
+inputs. The full check retains its mutation and integration stages.
+
+The allocator control in solver/allocation.json uses the same Rust
+retained_allocation binary source on both sides. Run
+`cargo test --release --offline --locked -p exact-game-physics-3d --test retained_allocation -- --test-threads=1 --nocapture heap::a_window_of_scattered_impulses`
+from the pinned game tree and the solver projection in
+`$P3_BUILD/integrated/game`. In the projection use the same RUSTFLAGS
+and RUSTDOCFLAGS as oracle/projected.py. The ordinary solver group
+also exercises the ignored case under the debug allocator.

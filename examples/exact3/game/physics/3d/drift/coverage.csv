@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/3d/src/ccd.rs,740,src,partial,1,impact.lsrk schedule.lsrk,"K chooses sweep priority, budgets and rechecks, and computes normal impulses, friction and velocity kicks. Rust retains the event loop, clamp callbacks, staged paths and final publication."
-game/physics/3d/tests/unit/clamp_spin.rs,251,test,replayed,1,,All cases run through the drift projection with ignored cases enabled.
-game/physics/3d/tests/unit/spin.rs,142,test,replayed,1,,All cases run through the drift projection with ignored cases enabled.
+game/physics/3d/tests/unit/clamp_spin.rs,251,test,replayed,1,impact.lsrk schedule.lsrk,All cases run through the drift projection with ignored cases enabled.
+game/physics/3d/tests/unit/spin.rs,142,test,replayed,1,impact.lsrk schedule.lsrk,All cases run through the drift projection with ignored cases enabled.
 game/physics/3d/tests/unit/corpus/scenes.rs,552,test,untouched,0,,Rust
-game/physics/3d/tests/sweep.rs,682,test,replayed,1,,All cases run with ignored tests enabled. The stock and projected pinned sweep digest failures agree.
-game/physics/3d/tests/free_and_swept.rs,880,test,replayed,1,,All cases run through the drift projection with ignored cases enabled.
+game/physics/3d/tests/sweep.rs,682,test,replayed,1,impact.lsrk schedule.lsrk,All cases run with ignored tests enabled. The stock and projected pinned sweep digest failures agree.
+game/physics/3d/tests/free_and_swept.rs,880,test,replayed,1,impact.lsrk schedule.lsrk,All cases run through the drift projection with ignored cases enabled.
 game/physics/3d/tests/swept_rest.rs,802,test,untouched,0,,Rust
 game/physics/3d/tests/swept_rest/cases.rs,54,test,untouched,0,,Rust
 game/physics/3d/tests/swept_rest/families.rs,837,test,untouched,0,,Rust
