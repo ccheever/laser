@@ -441,3 +441,20 @@ was 48/48 on all arms and 892/1,448 sites certified. The release
 owner built. The sparse row shares the dense candidate field for a
 host position. The new presence bit fits beside the two existing
 flags without changing the one-row allocation test.
+
+## Committed effects
+
+The first synthetic alertdialog lacked an action. The Contract compiler
+rejected it with lower-alertdialog. Adding the command button matched
+the web-fixture dialog. The missing target then produced the actual
+Core(Refused(Fault(InvalidPlan))) instead of the initially assumed
+Core(InvalidPlan(InvalidPlan)). The harness matches the former exactly.
+
+The observer reads each commit while another session defers the first
+read over a missing dialog and a later successful replacement. With
+the same two-tab plan the initial reset produces visits 2 and 3 from
+an old next counter of 2. A rejected action leaves the previous bit
+set until the first read. A new accepted action replaces it. The
+initial 49 tests passed. Additional malformed inputs, prefix commands
+and retained old visit checks passed 50/50 with Lean approving 926 of
+1,495 sites. The release owner built.

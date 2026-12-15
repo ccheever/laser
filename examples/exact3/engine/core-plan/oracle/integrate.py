@@ -121,6 +121,26 @@ def adapted_session(work, dest, env, records):
     item["write_site_reads"] = len(sites)
     if len(requested) != 98 or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
+    log = (work / "adapted-session.log").read_text()
+    dialogs = re.findall(r"^K dialog (\w+) (\d+)$", log, re.M)
+    resets = re.findall(r"^K reset (\d+) (\d+) (\d+)$", log, re.M)
+    want_dialogs, want_resets = [], []
+    enabled = False
+    for line in expected.splitlines():
+        trace, op, name, _, args, status, result = line.split("\t")
+        if trace != "committed_effects":
+            continue
+        # The companion reads every commit while the original defers
+        # the read over a refusal or a superseding accepted action.
+        if op == "42":
+            enabled = args == "1"
+        if op == "43" and enabled:
+            want_dialogs.extend([(bytes.fromhex(name).decode(), status)] * 2)
+        if op == "44":
+            want_resets.extend([(*args.split(",")[1:], result)] * 2)
+    item.update(dialog_queries=len(dialogs), reset_checks=len(resets))
+    if not want_resets or not want_dialogs or dialogs != want_dialogs or resets != want_resets:
+        raise RuntimeError(f"unexpected K target queries or reset checks {dialogs}, {resets}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

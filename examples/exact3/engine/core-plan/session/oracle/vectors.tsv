@@ -94,6 +94,43 @@ write_sites	40		-	2	0	0
 write_sites	40		-	1	0	0
 write_sites	40		-	0	0	0
 write_sites	40		-	4294967295	0	0
+committed_effects	0		-	0,1,1,4294967295	0	0,1
+committed_effects	46		-	-	0	0
+committed_effects	42		-	0	0	-
+committed_effects	43	73686f774d6f64616c	-	1,1	0	0
+committed_effects	45		-	0	0	-
+committed_effects	46		-	-	0	0
+committed_effects	46		-	-	0	0
+committed_effects	42		-	1	0	-
+committed_effects	44		2,3	0,2,4	0	1
+committed_effects	45		-	1	0	-
+committed_effects	42		-	1	0	-
+committed_effects	43	73686f774d6f64616c	-	1,1	17	0
+committed_effects	46		-	-	0	1
+committed_effects	46		-	-	0	0
+committed_effects	42		-	1	0	-
+committed_effects	43	73686f774d6f64616c	-	1,2	0	0
+committed_effects	45		-	0	0	-
+committed_effects	46		-	-	0	0
+committed_effects	46		-	-	0	0
+committed_effects	42		-	1	0	-
+committed_effects	43	636c6f7365	-	1,2	0	0
+committed_effects	45		-	0	0	-
+committed_effects	46		-	-	0	0
+committed_effects	46		-	-	0	0
+committed_effects	42		-	0	0	-
+committed_effects	44		4,5	0,4,6	0	1
+committed_effects	45		-	1	0	-
+committed_effects	46		-	-	0	1
+committed_effects	46		-	-	0	0
+committed_effects	42		-	1	0	-
+committed_effects	44		6,7	0,6,8	0	1
+committed_effects	45		-	1	0	-
+committed_effects	42		-	0	0	-
+committed_effects	43	73686f774d6f64616c	-	1,1	0	0
+committed_effects	45		-	0	0	-
+committed_effects	46		-	-	0	0
+committed_effects	46		-	-	0	0
 direct	0		-	0,1,1,4294967295	0	0,1
 direct	31		-	0,4607182418800017408	0	0,4607182418800017408
 direct	31		-	1,18446744073709551614	0	0,18446744073709551614

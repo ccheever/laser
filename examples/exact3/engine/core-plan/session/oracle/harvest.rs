@@ -130,6 +130,7 @@ include!("turns.rs");
 fn main() {
     scalar_turns();
     write_sites();
+    committed_effects();
     direct_turns();
     named_root_turns();
     timer_views();

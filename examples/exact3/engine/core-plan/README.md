@@ -136,9 +136,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,315 lines and the index Rust adapter has 357. The
-session oracle has 2,195 lines and its adapter has 422 lines of Rust
-and 221 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,335 lines and the index Rust adapter has 357. The
+session oracle has 2,322 lines and its adapter has 471 lines of Rust
+and 240 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -859,8 +859,8 @@ earn no source coverage.
 | `Session::drain_command_overloads` | `CpSession.send` 29 with predicate answers, then 14 | session |
 | `Session::restore_commands` | `CpSession.send` 11 per command in reverse order | session |
 | `Session::drain_named_commands` | `CpSession.send` 12 mode 1, then 14 | session |
-| `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |
-| `Session::take_did_reset` | `cp_session_take_did_reset` | session |
+| `Session::set_validate_dialog_commands` | `CpSession.send` 42 | session |
+| `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
 | `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |

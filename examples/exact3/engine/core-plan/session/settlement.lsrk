@@ -159,3 +159,43 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		if not roots.push(next): return 6
 	msg[0]=next.candidate
 	return 0
+
+// Determine whether the router discarded every old visit. The graph
+// supplies the proposed visit ids of every tab in declaration order.
+fn cp_session_disjoint(previous, next: u64, visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if next<=previous: return false
+	for i in 0..<visits.len:
+		if visits[i]<previous: return false
+	return true
+
+// The scene answers target requests against the staged turn. A rejected
+// candidate never sends op 45 and leaves the previous reset bit intact.
+fn cp_session_effect(edit s: CpSessionMeta, op: u32, name: Slice[u8], visits: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==42 or op==45:
+		if msg[0]>1: return 8
+		if s.mounted:
+			if op==42: s.validate_dialogs=msg[0]!=0
+			else: s.did_reset=msg[0]!=0
+		return 0
+	if op==46:
+		msg[0]=0
+		if s.did_reset: msg[0]=1
+		s.did_reset=false
+		return 0
+	if op==44:
+		msg[0]=0
+		if cp_session_disjoint(previous: msg[1], next: msg[2], visits:): msg[0]=1
+		return 0
+	let arity=msg[0]
+	let target=msg[1]
+	if arity>0xffffffff or target>2 or base_validate(name)!=as_u64(name.len): return 8
+	msg[0]=0
+	if not s.validate_dialogs: return 0
+	let show=name.len==9 and name.eq_at(0,b"showModal")
+	let close=name.len==5 and name.eq_at(0,b"close")
+	if not show and not (close and arity>0): return 0
+	if arity==0 or target==1: return 17
+	if target==0: msg[0]=1
+	return 0

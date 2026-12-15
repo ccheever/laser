@@ -256,3 +256,23 @@ Op 41 drops only the sites. Both compact unused rows while preserving
 the positions of outstanding host loans. For dense numeric roots the
 action evaluator records sites directly and op 23 reads them. Op 41
 also clears that table's sites.
+
+## Dialog validation and router resets
+
+* Op 42 sets dialog validation on mounted sessions from word 0.
+* Op 43 checks one command. Pass its UTF-8 name, arity in word 0 and
+  target answer in word 1. Start with an unknown answer (0). A result
+  of 1 in word 0 requests a lookup in the staged scene. Resubmit the
+  same command with 1 for invalid or 2 for valid. A zero result with
+  status 0 accepts the command. Status 17 refuses the turn as an
+  invalid plan. A zero-argument close needs no lookup.
+* Op 44 checks a proposed router after a reset action. Pass the old
+  and proposed next counters in words 1 and 2, and all proposed visit
+  ids across every retained tab as arguments. Word 0 reports whether
+  the new counter grew and every visit reached the old counter.
+* Op 45 publishes the final reset bit in word 0 on acceptance. This
+  includes any later reset from route guards. Omit it on refusal.
+  Op 46 returns the bit in word 0 and clears it.
+
+The session never keeps the scene or router loans. The adapter still
+decodes router values, runs route guards and answers scene lookups.

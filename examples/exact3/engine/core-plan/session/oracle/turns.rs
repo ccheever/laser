@@ -640,3 +640,88 @@ fn write_sites() {
     record(trace, 41, "", &[], &[], 0, &[]);
     read(&s);
 }
+
+fn committed_effects() {
+    let source = r#"routes nav
+  tab home "/"
+  tab other "/other"
+
+component App
+  action replace
+    nav = reset(nav, path("home"))
+  action show
+    showModal("confirm")
+  action missing
+    showModal("absent")
+  action hide
+    close("confirm")
+  view
+    column
+      text "home"
+      dialog id="confirm" role="alertdialog"
+        text "confirm"
+        button commandfor="confirm" command="close"
+          text "Close"
+"#;
+    let p = contract::compile(source).unwrap();
+    let trace = "committed_effects";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    // A companion observes every accepted commit. Keep the primary
+    // session unread across refusal and replacement.
+    let mut observer = exact_core_plan::boot_selected(
+        &p, 1, Default::default(), "/", 0., exact_core_link::dynamic(StyleColumn::Web),
+    ).unwrap();
+    let route = |s: &Session| {
+        let (routes, v) = s.route().unwrap();
+        routes.router(v).unwrap()
+    };
+    let take = |s: &mut Session| {
+        let answer = s.take_did_reset();
+        record(trace, 46, "", &[], &[], 0, &[answer as u64]);
+        answer
+    };
+    assert!(!take(&mut s));
+    for (enabled, action, read) in [
+        (false, 2, true),
+        (true, 0, false),
+        (true, 2, true),
+        (true, 1, true),
+        (true, 3, true),
+        (false, 0, true),
+        (true, 0, false),
+        (false, 2, true),
+    ] {
+        s.set_validate_dialog_commands(enabled);
+        record(trace, 42, "", &[], &[enabled as u64], 0, &[]);
+        let old = route(&s);
+        let result = s.action(ActionsId(action), &[]);
+        let accepted = match result {
+            Ok(()) => true,
+            Err(ActionError::Core(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            ))) => false,
+            other => panic!("unexpected action {action} {other:?}"),
+        };
+        observer.set_validate_dialog_commands(enabled);
+        assert_eq!(observer.action(ActionsId(action), &[]).is_ok(), accepted);
+        let reset = observer.take_did_reset();
+        assert_eq!(reset, action == 0);
+        if reset {
+            assert!(accepted);
+            let new = route(&s);
+            let visits: Vec<_> = new.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
+            record(trace, 44, "", &visits, &[0, old.next, new.next], 0, &[reset as u64]);
+        } else {
+            let cmd = if action == 3 { "close" } else { "showModal" };
+            let target = if action == 2 { 1 } else { 2 };
+            record(trace, 43, cmd, &[], &[1, target], if accepted { 0 } else { 17 }, &[0]);
+        }
+        if accepted {
+            record(trace, 45, "", &[], &[reset as u64], 0, &[]);
+        }
+        if read {
+            take(&mut s);
+            assert!(!take(&mut s));
+        }
+    }
+}

@@ -29,6 +29,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 			return 0
 		if op==3 and msg[1]>0xffffffff: return 8
 		return cp_session_anchor(edit anchors:, op:, edit msg:)
+	if op>=42 and op<=46: return cp_session_effect(edit s:, op:, name: key, visits: args, edit msg:)
 	if op==36:
 		if msg[0]>1: return 8
 		if s.mounted:

@@ -420,3 +420,52 @@ impl Port {
         assert_eq!(self.call(41, &mut [0; 10]), 0);
     }
 }
+
+impl Port {
+    pub(super) fn set_effect(&self, op: u32, yes: bool) {
+        let mut msg = [0; 10];
+        msg[0] = yes.into();
+        assert_eq!(self.call(op, &mut msg), 0);
+    }
+
+    pub(super) fn take_reset(&self) -> bool {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(46, &mut msg), 0);
+        msg[0] != 0
+    }
+
+    pub(super) fn disjoint(&self, prior: u64, next: &exact_core_eval::routes::Router) -> bool {
+        let mut msg = [0; 10];
+        msg[1] = prior;
+        msg[2] = next.next;
+        let ids: Vec<_> = next.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
+        let code = self.0.borrow_mut().send(0, 44, &[], &ids, &mut msg).unwrap();
+        assert_eq!(code, 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K reset {prior} {} {}", next.next, msg[0]);
+        }
+        msg[0] != 0
+    }
+
+    pub(super) fn dialog(&self, name: &str, arity: usize, target: impl FnOnce() -> bool) -> bool {
+        let ask = |answer| {
+            let mut msg = [0; 10];
+            msg[0] = arity as u64;
+            msg[1] = answer;
+            let code = self.0.borrow_mut().send(0, 43, name.as_bytes(), &[], &mut msg).unwrap();
+            assert!(code == 0 || code == 17);
+            (code, msg[0])
+        };
+        match ask(0) {
+            (0, 0) => true,
+            (0, 1) => {
+                let (code, pending) = ask(1 + u64::from(target()));
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K dialog {name} {code}");
+                }
+                (code, pending) == (0, 0)
+            }
+            _ => false,
+        }
+    }
+}

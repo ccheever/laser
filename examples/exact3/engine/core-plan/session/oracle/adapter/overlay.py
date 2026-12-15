@@ -219,3 +219,22 @@ def install(root):
             "\n    }", "        self.port.last_pc(slot)")
     replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
             f"            {handle}.clear_pcs();")
+    replace(state, "    validate_dialog_commands: bool,", "    timers: Vec<", "")
+    replace(state, "            state.validate_dialog_commands = enabled;", "\n",
+            f"            {handle}.set_effect(42, enabled);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.last_turn_reset))",
+            "\n    }", "        self.port.take_reset()")
+    settle = directory / "settlement.rs"
+    replace(settle, "                        let disjoint = new_r.next > old_r.next", "\n                        Some(disjoint)",
+            f"                        let disjoint = {handle}.disjoint(old_r.next, &new_r);")
+    replace(settle, "            if state.validate_dialog_commands {", "\n            let staged_router", """            for (name, args) in &commands {
+                if !state.session_port.as_ref().unwrap().dialog(name, args.len(), || {
+                    args.first().and_then(Value::as_str).is_some_and(|id| {
+                        turn.has_dialog_target(id, crate::vocab::PropId::Popover as u16)
+                    })
+                }) {
+                    return Err(CoreFault::InvalidPlan);
+                }
+            }""")
+    replace(settle, "        state.last_turn_reset = turn_did_reset;", "\n",
+            f"        {handle}.set_effect(45, turn_did_reset);")

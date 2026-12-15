@@ -167,3 +167,15 @@ EDITS.update({
     "site_max": ("if msg[1]>0xffffffff or msg[2]>0xffffffff:", "if msg[1]>0xffffffff:"),
     "site_dense": ("row.last_pc=0xffffffffffffffff", "row.last_pc=0"),
 })
+
+EDITS.update({
+    "reset_next": ("if next<=previous: return false", "if next<previous: return false"),
+    "reset_visit": ("if visits[i]<previous: return false", "if visits[i]<=previous: return false"),
+    "reset_tab": ("if visits[i]<previous: return false", "if visits[0]<previous: return false"),
+    "reset_clear": ("s.did_reset=false", "s.did_reset=true"),
+    "reset_publish": ("else: s.did_reset=msg[0]!=0", "else: s.did_reset=false"),
+    "dialog_policy": ("if not s.validate_dialogs: return 0", "if s.validate_dialogs: return 0"),
+    "dialog_empty": ("close and arity>0", "close and arity>=0"),
+    "dialog_bad": ("if arity==0 or target==1: return 17", "if arity==0: return 17"),
+    "dialog_query": ("if target==0: msg[0]=1", "if target==0: msg[0]=0"),
+})
