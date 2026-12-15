@@ -91,9 +91,20 @@ def replay(name, code, vectors):
 stage(ref)
 examples = ref/'intl/examples'
 examples.mkdir()
+if sys.argv[1:]==['bench']:
+    src=work/'catalogue.lsrk'
+    src.write_text(Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text())
+    build(src)
+    (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
+                                    '\n'+Path('oracle/bench.rs').read_text())
+    run('cargo','rustc',*cargo,'--manifest-path',ref/'intl/Cargo.toml','--example','bench',
+        '--','-Lnative='+str(work),'-lstatic=intl_k',
+        env=dict(os.environ,INTL_BINDINGS=str(work/'catalogue.rs')))
+    print(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench'),end='')
+    sys.exit()
 (examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                   '\n'+Path('oracle/vectors.rs').read_text())
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
 Path('oracle/vectors.txt').write_text(vectors)
-replay('catalogue',Path('catalogue.lsrk').read_text(),vectors)
+replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
