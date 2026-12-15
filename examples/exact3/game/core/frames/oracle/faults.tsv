@@ -32,3 +32,7 @@ present.lsrk	105	==	!=
 targets.lsrk	11	<	<=
 targets.lsrk	14	>=	>
 targets.lsrk	89	count==GC_FRAMES_WORLD	false
+publish.lsrk	55	<	<=
+publish.lsrk	55	and	or
+publish.lsrk	136	rows[at+4]==0	false
+publish.lsrk	176	rows[at+4]==0	false

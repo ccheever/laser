@@ -17,6 +17,11 @@ pub fn test_gc_frames_delta_limits() -> bool:
 		if a==5 and right.action!=7: return false
 		let past=gc_frames_delta(action: a, first: max, left: max, right: max, i: max, j: max, same: true, trim: true)
 		if past.action!=8 or past.i!=max or past.j!=max: return false
+	// Matching the final left item leaves only a right-side insertion.
+	let insert=gc_frames_delta(action: 2, first: 0, left: 1, right: 2, i: 0, j: 1, same: true, trim: true)
+	if insert.action!=6 or insert.j!=0 or insert.right!=1: return false
+	let remove=gc_frames_delta(action: 2, first: 0, left: 2, right: 1, i: 1, j: 0, same: true, trim: true)
+	if remove.action!=5 or remove.i!=0 or remove.left!=1: return false
 	let last=gc_frames_delta(action: 1, first: max-1, left: max, right: max, i: max-1, j: max-1, same: true, trim: true)
 	return last.action==7 and last.first==max
 
@@ -113,6 +118,16 @@ fn gc_frames_refusal_case(mode, expected: u32) -> bool:
 		runs[0]=1
 		runs[3]=4
 		runs[6]=11
+	// A free slot can still contain an old owner or an expired key span.
+	if mode==16 or mode==17:
+		looks.slots=1
+		looks.free_count=1
+		if mode==16:
+			p.fixed=true
+			s.turns=1
+			rows[6]=5
+		else:
+			rows[2]=1
 	let ok=gc_frames_publish(edit p:, edit s:, old: old.as_slice(), active: active.as_slice(), runs: runs.as_slice(), edit next: next.as_mut_slice(), keys: b"", edit looks:, edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), edit edits: edits.as_mut_slice().take_mut(available), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice().take_mut(releases), breaks: GcSpan(first: 0, count: 0))
 	if p.status!=expected: return false
 	if expected==0: return ok and s.bank and not s.unfinished and looks.live==1 and pool[1]==1
@@ -120,7 +135,7 @@ fn gc_frames_refusal_case(mode, expected: u32) -> bool:
 
 pub fn test_gc_frames_refusal_precedence() -> bool:
 	facets fuel
-	let statuses=b"\x00\x05\x03\x03\x03\x03\x03\x03\xff\x02\x02\x03\x02\x02\x03\x04"
+	let statuses=b"\x00\x05\x03\x03\x03\x03\x03\x03\xff\x02\x02\x03\x02\x02\x03\x04\x00\x00"
 	for mode in 0..<statuses.len:
 		var expected=as_u32(statuses[mode])
 		if expected==255: expected=750
