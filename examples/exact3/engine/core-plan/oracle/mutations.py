@@ -158,3 +158,11 @@ EDITS.update({
     "lifetime_rebuild": ("next.rebuilds+=1", "next.rebuilds+=0"),
     "lifetime_grow": ("s.tree_visits=0\n\ts.base=base", "s.tree_visits=1\n\ts.base=base"),
 })
+
+EDITS.update({
+    'error_width': ('if as_u64(dst.len)<size: return size', 'if as_u64(dst.len)<=size: return size'),
+    'error_short': ('if as_u64(dst.len)<size: return size', 'if as_u64(dst.len)<size: return 0'),
+    'error_utf8': ('if base_validate(key)!=as_u64(key.len): return 0', 'if false: return 0'),
+    'error_suffix': ('dst[text.len+i]=key[i]', 'dst[text.len+i]=key[0]'),
+    'error_variant': ('if code==3: return cp_index_write_error', 'if code==4: return cp_index_write_error'),
+})

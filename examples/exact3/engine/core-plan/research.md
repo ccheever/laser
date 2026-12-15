@@ -807,3 +807,15 @@ seven counts and yielded 500 of 506 for display, including three
 manual seeds. The evidence now retains the entire survivor list and
 the group's failed comparison. Six malformed count probes failed as
 expected. The corrected aggregation leaves the failed exits intact.
+
+## Independent error display
+
+The Rust error can outlive its index. Exporting the K formatter as
+a free function avoids manufacturing a session to render one. The
+native probe presents nine stock messages through a dyn Error and
+checks the result byte for byte, including the empty duplicate key
+and a repeated multibyte key with NULs. Each short buffer retained
+all its sentinels. Four private cases and 27 traces passed on all
+three arms, with 1,947 operations and 572 approvals in 1,168 sites.
+The five error mutations altered exact-fit behavior, short capacity,
+UTF-8 rejection, a suffix byte and the key variant. All were caught.

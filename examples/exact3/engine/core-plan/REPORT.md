@@ -43,19 +43,19 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
-| Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 31/31 | 1,947 operations in 27 traces plus four private tests |
+| Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 63/63 | 1,774 operations in 44 traces plus 19 private tests |
 | Session portable subset | Node passed | 82 launch and modal cases |
 | Native session adapter | 1,648/1,648 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 9/9 | All ten landed groups, through resource visibility |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-Lean certified 565/1,161 sites on the index trace, 1,065/1,696 on the
+Lean certified 572/1,168 sites on the index trace, 1,065/1,696 on the
 session trace and 4,745/9,408 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
-targeted end, rollback and visit mutations were detected. The earlier 1,059-call command slice
+targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes and two journal rollback changes were caught. The earlier 1,059-call command slice
 caught all 87 seeded mutations. The new mounted harness observed 17
 numeric actions and 30 stores, six nonempty journal batches, 21 journal
 views, 50 geometry

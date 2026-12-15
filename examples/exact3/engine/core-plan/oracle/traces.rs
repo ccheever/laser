@@ -587,11 +587,16 @@ pub fn traces() {
         IndexError::InvalidGeometry,
         IndexError::DuplicateKey("🔑".to_owned()),
         IndexError::UnknownKey("🔑".to_owned()),
+        IndexError::DuplicateKey(String::new()),
+        IndexError::UnknownKey("雪\0".repeat(22)),
         IndexError::ExtentOverflow,
         IndexError::CapacityOverflow,
         IndexError::GenerationExhausted,
     ] {
-        let key = "🔑";
+        let key = match &err {
+            IndexError::DuplicateKey(k) | IndexError::UnknownKey(k) => k.as_str(),
+            _ => "🔑",
+        };
         let text = err.to_string();
         errors.record(
             37,

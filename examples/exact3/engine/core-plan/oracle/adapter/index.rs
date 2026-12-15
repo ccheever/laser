@@ -35,6 +35,44 @@ pub enum IndexError {
     GenerationExhausted,
 }
 
+impl core::fmt::Display for IndexError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        use core::fmt::Error;
+        use native::ffi::cp_index_format_error;
+        let (code, key) = match self {
+            Self::InvalidHeight => (1, ""),
+            Self::InvalidGeometry => (2, ""),
+            Self::DuplicateKey(key) => (3, key.as_str()),
+            Self::UnknownKey(key) => (4, key.as_str()),
+            Self::ExtentOverflow => (5, ""),
+            Self::CapacityOverflow => (6, ""),
+            Self::GenerationExhausted => (7, ""),
+        };
+        let write = |dst: &mut [u8]| {
+            let count = cp_index_format_error(code, key.as_bytes(), dst).map_err(|_| Error)?;
+            usize::try_from(count).map_err(|_| Error)
+        };
+        let mut local = [0; 96];
+        let n = write(&mut local)?;
+        if n == 0 {
+            return Err(Error);
+        }
+        let mut extended;
+        let bytes = if n > local.len() {
+            extended = vec![0; n];
+            if write(&mut extended)? != n {
+                return Err(Error);
+            }
+            extended.as_slice()
+        } else {
+            &local[..n]
+        };
+        f.write_str(core::str::from_utf8(bytes).map_err(|_| Error)?)
+    }
+}
+
+impl core::error::Error for IndexError {}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MeasurementToken {
     epoch: u64,

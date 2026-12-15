@@ -4,6 +4,7 @@ extern crate alloc;
 include!("adapter/index.rs");
 
 fn main() {
+    println!("{} error displays matched", replay_errors());
     let mut index = SizeIndex::new(f64::MAX).unwrap();
     index.replace_keys(vec![Rc::from("one")], None).unwrap();
     let token = index.measurement_token_at(0).unwrap();
@@ -22,11 +23,7 @@ fn main() {
             continue;
         }
         let mut anchor = original.clone();
-        let data: Vec<u8> = row[3]
-            .as_bytes()
-            .chunks_exact(2)
-            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect();
+        let data = unhex(row[3]);
         let mut start = 0;
         let keys = row[4]
             .split(',')
@@ -118,11 +115,7 @@ fn replay_membership(trace: &str) -> usize {
     let mut segments = vec![];
     for line in lines {
         let row: Vec<_> = line.split('\t').collect();
-        let data: Vec<u8> = row[3]
-            .as_bytes()
-            .chunks_exact(2)
-            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect();
+        let data = unhex(row[3]);
         let ends = numbers(row[4]);
         let args = numbers(row[5]);
         let expected = numbers(row[7]);
@@ -350,11 +343,7 @@ fn replay_previews() -> usize {
     let launch = lines.next().unwrap();
     let mut index = SizeIndex::new(f64::from_bits(numbers(launch[5])[0])).unwrap();
     let replace = lines.next().unwrap();
-    let data: Vec<u8> = replace[3]
-        .as_bytes()
-        .chunks_exact(2)
-        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-        .collect();
+    let data = unhex(replace[3]);
     index
         .replace_keys(keys(&data, &numbers(replace[4]), 1), None)
         .unwrap();
@@ -383,5 +372,51 @@ fn replay_previews() -> usize {
     drop(again);
     index.push_back(Rc::from("new")).unwrap();
     assert!(index.pop_back().unwrap());
+    cases
+}
+
+fn unhex(data: &str) -> Vec<u8> {
+    assert_eq!(data.len() % 2, 0);
+    data.as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect()
+}
+
+fn replay_errors() -> usize {
+    use IndexError::*;
+    let mut codes = [false; 7];
+    let mut cases = 0;
+    for line in include_str!("vectors.tsv")
+        .lines()
+        .filter(|l| l.starts_with("trace\terrors\t37\t"))
+    {
+        let row: Vec<_> = line.split('\t').collect();
+        let data = unhex(row[3]);
+        let (key, text) = data.split_at(row[4].parse().unwrap());
+        let key = core::str::from_utf8(key).unwrap();
+        let code = row[5].parse::<usize>().unwrap();
+        let error = match code {
+            1 => InvalidHeight,
+            2 => InvalidGeometry,
+            3 => DuplicateKey(key.into()),
+            4 => UnknownKey(key.into()),
+            5 => ExtentOverflow,
+            6 => CapacityOverflow,
+            7 => GenerationExhausted,
+            _ => panic!("unexpected error code {code}"),
+        };
+        let object: &dyn core::error::Error = &error;
+        assert_eq!(object.to_string().as_bytes(), text);
+        let mut short = vec![0xa5; text.len() - 1];
+        assert_eq!(
+            native::ffi::cp_index_format_error(code as u32, key.as_bytes(), &mut short).unwrap(),
+            text.len() as u64
+        );
+        assert!(short.iter().all(|byte| *byte == 0xa5));
+        codes[code - 1] = true;
+        cases += 1;
+    }
+    assert!(codes.into_iter().all(|seen| seen));
     cases
 }

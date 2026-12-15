@@ -151,3 +151,15 @@ pub fn test_cp_host_previews() -> u32:
 	pool.generation=CP_MISS
 	if cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op: 43, edit msg: msg.as_mut_slice())!=7: return 23
 	return 0
+
+pub fn test_cp_index_error_buffers() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,26]=fixed_new()
+	for i in 0..<26: dst[i]=0xa5
+	if cp_index_format_error(code: 3, key: b"x", edit dst: dst.as_mut_slice())!=27: return false
+	if cp_index_format_error(code: 4, key: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if cp_index_format_error(code: 8, key: b"", edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<26:
+		if dst[i]!=0xa5: return false
+	if cp_index_format_error(code: 3, key: b"", edit dst: dst.as_mut_slice())!=26: return false
+	return dst.as_slice().eq_at(0,b"duplicate collection key: ")

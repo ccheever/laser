@@ -201,3 +201,13 @@ rollback. In the absence of such a snapshot, queries after arming
 still count after a row-only rollback. Rebuilds count successful
 ordered or indexed membership changes. Rollback restores the count
 from the first arm.
+
+## Error formatting without a live owner
+
+The exported cp_index_format_error and the owner's format_error call
+the same K implementation. The exported entry also works before
+construction and after drop. The native adapter's Display trait
+uses a 96-byte local buffer and retries at the exact required size
+for a long key. Errors implement core::error::Error. The caller
+supplies only the status and optional rejected key. K validates
+the key and emits all bytes, including embedded zeroes.

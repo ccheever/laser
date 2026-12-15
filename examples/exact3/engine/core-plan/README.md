@@ -152,7 +152,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,170 lines and the index Rust adapter has 545. The
+root oracle has 3,232 lines and the index Rust adapter has 583. The
 session oracle has 2,879 lines and its adapter has 676 lines of Rust
 and 314 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
@@ -497,7 +497,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` | index |
+| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` and `cp_index_format_error` | index |
 | `MeasurementToken` | `CpMeasurementToken` | index |
 | `Anchor` | `CpAnchor` | index |
 | `Window` | `CpWindow` | index |
