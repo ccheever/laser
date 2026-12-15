@@ -76,15 +76,13 @@ typed response matching and path resolution. This keeps lib.rs partial.
 
 ## Timing and memory
 
-These figures are the original baseline before the compiler update.
-
 The declared admission workload cycles through the 22 verdicts and a
 deterministic checkpoint predicate one million times per arm. The two
 arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
-Median Rust time was 2.749 ms and K took 5.262 ms. The median paired
-regression was 101.5%, with individual changes from +69.5% to +165.3%.
+The median took 4.772 ms in Rust and 9.928 ms in K. The median paired
+change was +101.8%, ranging from +16.1% to +296.2%.
 Separate single-arm processes both peaked at 1,536 KiB RSS. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
@@ -103,3 +101,15 @@ The paired run passed 1 API test, 14 engine tests and 36 conformance
 tests. A further exact-session --lib run with both adapters reproduced
 the baseline 265 passes, eight failures and 17 ignores. The lane blockers
 file records the failed tests and their output.
+
+## Independent fault seeding tool
+
+The external kmutate tool rejected 50 changes across all six local
+implementation files. The first journal sample accepted a narrowed
+clock tag range and a weakened state-length guard. The private checks
+now exercise tags 8 and 9, a short loan, a bad disposition and an
+out-of-range tag. Repeating all ten journal seeds rejected both edits.
+The final rows in oracle/kmutate.tsv use seed 1 and one job. Each copy
+runs python3 -B oracle/replay.py against the committed vectors. Use
+--max 10 for journal.lsrk and --max 8 for every other local source.
+These are samples. They do not prove that every possible fault is caught.
