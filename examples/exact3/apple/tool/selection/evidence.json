@@ -6,13 +6,13 @@
   "rung1": {
     "library": {
       "command": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
-      "approved": 288,
-      "residual": 218
+      "approved": 340,
+      "residual": 249
     },
     "wasm_tests": {
       "command": "laser build selection_wasm.lsrk --release --lean --target=wasm32 -o selection.wasm",
-      "approved": 17251,
-      "residual": 673
+      "approved": 18566,
+      "residual": 2128
     }
   },
   "rung2": {
@@ -20,17 +20,17 @@
       "cargo run --offline --locked -p exact-apple-tool --example at_selection",
       "cmp actual.jsonl oracle/vectors.jsonl",
       "laser test selection_test.lsrk",
-      "node ../oracle/wasm.js selection.wasm 272",
+      "node ../oracle/wasm.js selection.wasm 374",
       "laser test seed.lsrk",
       "python3 -B oracle/matrix.py"
     ],
-    "vectors": 268,
+    "vectors": 370,
     "private_checks": 4,
-    "native": 272,
-    "wasm": 272,
+    "native": 374,
+    "wasm": 374,
     "refused": {
       "timer": 261,
-      "list": 101,
+      "list": 2,
       "reports": 1,
       "submit": 2,
       "input": 2,
@@ -89,15 +89,28 @@
         "attempted": 18,
         "refused": 18,
         "equivalent": 0
+      },
+      "links.lsrk": {
+        "attempted": 286,
+        "refused": 286,
+        "equivalent": 0
+      },
+      "rows.lsrk": {
+        "attempted": 52,
+        "refused": 52,
+        "equivalent": 0
       }
     },
     "generated": {
       "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK/selection -l static=selection",
       "absent": 596565,
+      "account_queries": 864472,
       "canvas_errors": 82237,
       "drawers": 33363,
+      "link_plans": 1000000,
       "literals": 403435,
-      "plans": 1000000
+      "plans": 1000000,
+      "row_sets": 4608
     }
   },
   "rung3": {

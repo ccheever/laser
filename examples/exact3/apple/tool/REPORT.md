@@ -33,11 +33,11 @@ cases of registry_selection_tests.rs are replayed.
 * Selection passed 489 differential vectors and four private rejections
   on each native arm and Wasm. Lean approved 402 with 265 residual in the
   library and 20,801 with 2,144 residual in the Wasm tests. Individual
-  sweeps rejected 753 of 757 seeded faults across ten files. The four
+  sweeps rejected 1,091 of 1,095 seeded faults across twelve files. The four
   equivalent changes affect unused capacity or decimal formatting
   options, as recorded in selection/mutation-survivors.tsv. All 38 adapter
   bypasses were rejected. The generated comparison passed one million
-  typed plans. The combined refresh is still in progress. The corrected
+  typed plans. The base 006 refresh is in progress. The corrected
   generator also checked one million symbol lists and one million
   Canvas manifest and colour queries. A separate million generated
   link scans matched every output and 864,472 account consultations.
@@ -45,7 +45,7 @@ cases of registry_selection_tests.rs are replayed.
   mutations failed. Twelve additional cases rejected five missed link
   changes. A sixth mutation originally stalled and was stopped. It failed
   by value on rerun. These targeted checks extend the last recorded
-  combined run. The expanded sweep is still pending.
+  combined run. The base 005 sweep subsequently rejected all 286 link changes without a timeout.
 * K emitted 703,496 C header and Swift string pairs and 296,504 errors
   matching Rust. Of 242 registry mutations, 235 failed at first. Two
   further writes failed on retest after moving the length store. Five
@@ -75,7 +75,9 @@ The older 38-source refresh failed in both macOS overlays with
 "path must be shorter than SUN_LEN" at resources_tests.rs:136. Each
 had 12 passes, 1 failure and 1 ignore. With a shorter temporary path
 each rerun passed 13 and ignored 1. The original failure is preserved
-in research.md. Its successful selection sweep is in selection/evidence.json.
+in research.md. The later 40-source combined check on base 005 passed
+with 37 selection bypasses rejected, 374 replays on each arm and the
+same 125 and 13 library passes. See joined.json and selection/evidence.json.
 
 ## Blockers and remaining coverage
 
