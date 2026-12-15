@@ -81,7 +81,7 @@ main::run_expansion_fn	callback	semantics/difftest/src/main.rs	564	published
 main::run_lean_fn	callback	semantics/difftest/src/main.rs	564	published
 main::run_lowering_fn	callback	semantics/difftest/src/main.rs	564	published
 expansion::Outcome	payload	semantics/difftest/src/expansion.rs	530	published
-expansion::Prepared	payload	semantics/difftest/src/expansion.rs	530	open
+expansion::Prepared	payload	semantics/difftest/src/expansion.rs	530	published
 expansion::Verdict	payload	semantics/difftest/src/expansion.rs	530	open
 Precision.dropped	map	semantics/difftest/src/suggest.rs	514	open
 Suggestions.frames	map	semantics/difftest/src/suggest.rs	514	open

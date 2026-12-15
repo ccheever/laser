@@ -121,3 +121,4 @@ beside each source shows exact call labels and imports.
 | `main::run_lean_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_lean_job_` | start, finish | Request build and comparison in batches of 64. Reject both expectation and script failures. |
 | `main::run_lowering_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_lowering_job_` | start, finish | Request strict lowering in batches of 16. Reject script failures even on success. |
 | `expansion::Outcome` | [validation_rows](shared/validation_rows.lsrk) | `DtExpansionOutcome` | `dt_expansion_outcome_` | add, find, set | Attach a separately optional type note to each expansion verdict. |
+| `expansion::Prepared` | [validation_rows](shared/validation_rows.lsrk) | `DtExpandedProgram` | `dt_expanded_program_` | add, find, set | Keep both Lean modules, oracle text, reference observations, component flag and event text. |

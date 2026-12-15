@@ -160,3 +160,34 @@ pub fn dt_expansion_outcome_set(edit rows: Arena[DtExpansionOutcome], id: u32, v
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// expansion::Prepared. Keep both Lean modules, oracle text, reference observations, component flag and event text.
+pub record DtExpandedProgram:
+	flat: u32
+	comp: u32
+	oracle: u32
+	runner: u32
+	has_component_defs: u8
+	events: u32
+
+pub fn dt_expanded_program_find(rows: Arena[DtExpandedProgram], flat: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.flat==flat: return i
+	return 0xffffffff
+
+pub fn dt_expanded_program_add(edit rows: Arena[DtExpandedProgram], value: DtExpandedProgram, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.has_component_defs>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expanded_program_set(edit rows: Arena[DtExpandedProgram], id: u32, value: DtExpandedProgram) -> bool:
+	requires id<rows.len
+	if value.has_component_defs>1: return false
+	rows[id]=value
+	return true
