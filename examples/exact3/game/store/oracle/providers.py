@@ -7,6 +7,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+from dependencies import VENDOR
+from records import joined_fragment
 
 
 def digest(path):
@@ -36,12 +38,17 @@ def providers():
         bodies.append("\n".join(line for line in lines if not line.startswith("from ")))
         exports.extend(re.findall(r"^pub fn (test_gs_\w+)\(", bodies[-1], re.M))
     assert exports and len(set(exports)) == len(exports)
-    if source.joinpath("meter.lsrk").exists():
-        # Core uses the same published field order as base/present_work.
-        record = re.search(r"^record GsPresentWork:\n(?:\t.*\n)+", Path("types.lsrk").read_text(), re.M)
-        assert "pub " + record[0] in (source/"meter.lsrk").read_text()
-    if (source/"detached.lsrk").exists():
-        modules.append(Path("shared/kind.lsrk"))
+    # Import the public form of the frozen snapshot once, and use it
+    # directly with the original private store operations.
+    frozen = Path("types.lsrk")
+    record = re.search(r"^record GsPresentWork:\n(?:\t.*\n)+", frozen.read_text(), re.M)
+    assert "pub " + record[0] in (source/"meter.lsrk").read_text()
+    modules.append(Path("shared/kind.lsrk"))
+    bindings = [*VENDOR, frozen, *(Path(p) for p in (
+        "base/present_work.lsrk", "base/work.lsrk", "index/prepared.lsrk",
+        "save/capture.lsrk", "save/staged.lsrk", "save/column_codec.lsrk",
+        "query/dense.lsrk", "marks/words.lsrk"))]
+    sources = [joined_fragment(p).replace(record[0], "") for p in bindings]
     # The two fingerprints include every output in order. Get fresh
     # answers from the pinned libraries, never from a checked-in K result.
     stock = execute("cargo", "run", "--offline", "--locked", "--quiet",
@@ -52,9 +59,9 @@ def providers():
     imports.add('from "kind.lsrk" import gs_kind_install')
     exports.extend(re.findall(r"^pub fn (test_gs_\w+)\(", replay, re.M))
     assert len(exports) == len(set(exports))
-    graph = "\n".join([*sorted(imports), "", *bodies]) + "\n"
+    graph = "\n".join([*sorted(imports), "", *sources, *bodies]) + "\n"
     result = dict(compiler_pin=pin, rust_pin=os.environ.get("EXACT3_PIN"), command="./check.sh providers",
-                  sources={str(p): digest(p) for p in modules + clients},
+                  sources={str(p): digest(p) for p in modules + clients + bindings},
                   client_sha256=hashlib.sha256(graph.encode()).hexdigest(), exports=exports)
     result["stock"] = dict(oracle_sha256=digest(Path("oracle/clients.rs")),
                            replay_sha256=digest(Path("oracle/clients.lsrk")), map_edits=204, map_reads=1128, decode_cases=3840,

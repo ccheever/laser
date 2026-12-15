@@ -129,3 +129,5 @@ The [contracts](EXPORTS.md) include the files to vendor. Counts below cover over
 * Marks / ChangedPages uses [shared/core/effective.lsrk](shared/core/effective.lsrk) for 2,648 waiting lines. At publication the cumulative graph passed 10 tests on each native arm and 10 Wasm exports.
 
 * Work / PresentWork uses [shared/core/meter.lsrk](shared/core/meter.lsrk) for 2,353 waiting lines. At publication the cumulative graph passed 12 tests on each native arm and 12 Wasm exports.
+
+The [expanded consumer check](shared/core/evidence.json) now passes 24 tests on each native arm and Wasm. The [combined scenario](oracle/clients.lsrk) uses all six interfaces in one restore and query. The checks use the pinned Rust reader and map as well as the existing K operations. Core controls vendor adoption and its own coverage ledger.
