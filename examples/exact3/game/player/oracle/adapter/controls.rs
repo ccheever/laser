@@ -4,3 +4,29 @@ fn public_stretch() {
         assert_eq!(exact_game_audio_player::stretch(rate), expected);
     }
 }
+
+#[test]
+fn abi_helpers() {
+    use laser_k::*;
+    assert_eq!(ply_reserve(48001,60).unwrap(),8010);
+    assert!(ply_started(true,3,3,3).unwrap());
+    assert!(!ply_started(true,4,3,3).unwrap());
+    let mut audio=[1.,2.,3.,4.,5.,6.];
+    assert_eq!(ply_fast(&mut audio,2).unwrap(),4);
+    assert_eq!(&audio[..4], &[1.,2.,5.,6.]);
+    let q=PlyRing{capacity:2,head:1,count:1,..Default::default()};
+    let r=ply_pop(&q,&[0;6],1).unwrap();
+    assert_eq!((r.count,r.head,r.status),(0,0,0));
+    assert_eq!(ply_music_trim(4097,4100).unwrap(),4097);
+    let packet=ply_packet_read(&[0,0,0,9,2,5],1).unwrap();
+    assert_eq!((packet.arrived,packet.start,packet.end),(9,2,5));
+    let b=ply_bridge(10,1,6,3).unwrap();
+    assert_eq!((b.tick,b.end,b.request),(11,7,1));
+    let m=ply_music_gains(&PlyMusic::default(),0.25,0.5).unwrap();
+    assert_eq!((m.bus,m.master),(0.25,0.5));
+    let stream=(1u64<<32)|48000;
+    assert_eq!(ply_stream(1,48000).unwrap(),stream);
+    assert_eq!(ply_configure(u32::MAX,48000).unwrap(),stream);
+    assert_eq!(ply_chunk(513).unwrap(),512);
+    assert_eq!(ply_render(1,48000,44100,false).unwrap(),2);
+}

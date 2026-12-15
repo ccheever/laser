@@ -1,403 +1,403 @@
 file	line	class	was	became	result	seconds	source
 character.lsrk	44	1	not	(removed)	refused	1	if not (x<to or x>to): return x
-character.lsrk	54	1	gm_v3_eq(a: plane, b: gm_v3_zero())	false	refused	2	if gm_v3_eq(a: plane, b: gm_v3_zero()): return v
-character.lsrk	60	1	gm_v3_eq(a: plane, b: gm_v3_zero())	true	refused	2	if gm_v3_eq(a: plane, b: gm_v3_zero()):
-character.lsrk	60	1	gm_v3_eq(a: plane, b: gm_v3_zero())	false	refused	2	if gm_v3_eq(a: plane, b: gm_v3_zero()):
+character.lsrk	54	1	gm_v3_eq(a: plane, b: gm_v3_zero())	false	refused	1	if gm_v3_eq(a: plane, b: gm_v3_zero()): return v
+character.lsrk	60	1	gm_v3_eq(a: plane, b: gm_v3_zero())	true	refused	1	if gm_v3_eq(a: plane, b: gm_v3_zero()):
+character.lsrk	60	1	gm_v3_eq(a: plane, b: gm_v3_zero())	false	refused	1	if gm_v3_eq(a: plane, b: gm_v3_zero()):
 character.lsrk	62	1	<=	<	refused	1	if n.y<=v_kin_zero or gm_v3_eq(a: h, b: gm_v3_zero()): return v
 character.lsrk	62	1	n.y<=v_kin_zero or gm_v3_eq(a: h, b: gm_v3_zero())	true	refused	1	if n.y<=v_kin_zero or gm_v3_eq(a: h, b: gm_v3_zero()): return v
 character.lsrk	67	1	gm_v3_dot(a: line, b: v)<v_kin_zero	false	refused	1	if gm_v3_dot(a: line, b: v)<v_kin_zero: line=gm_v3_neg(line)
 character.lsrk	75	1	or	and	refused	1	if distance>v_kin_zero or closing>v_kin_slack: return KinBlock(room:, stop: 1)
 character.lsrk	77	1	other<room	false	refused	1	if other<room: return KinBlock(room: other, stop: 0)
-character.lsrk	88	1	>	>=	refused	2	if left>v_kin_zero: return gm_v3_add(a: push, b: gm_v3_scale(a: u, k: left))
+character.lsrk	88	1	>	>=	refused	1	if left>v_kin_zero: return gm_v3_add(a: push, b: gm_v3_scale(a: u, k: left))
 character.lsrk	116	1	or	and	refused	1	return rounding+rounding<room or unrounded
-character.lsrk	125	1	across	false	refused	2	if across: s.across=1
+character.lsrk	125	1	across	false	refused	1	if across: s.across=1
 character.lsrk	130	1	>=	>	refused	1	if gm_v3_dot(a: v, b: m)>=zero: return v
-character.lsrk	141	1	s.stage==1	false	refused	2	if s.stage==1:
-character.lsrk	143	1	not found or distance>=s.length	true	refused	2	if not found or distance>=s.length:
-character.lsrk	151	1	kin_makes(distance:, least:, unrest:)	false	refused	2	if kin_makes(distance:, least:, unrest:):
-character.lsrk	157	1	state.stage==5	false	refused	2	if state.stage==5: return s
+character.lsrk	141	1	s.stage==1	false	refused	1	if s.stage==1:
+character.lsrk	143	1	not found or distance>=s.length	true	refused	1	if not found or distance>=s.length:
+character.lsrk	151	1	kin_makes(distance:, least:, unrest:)	false	refused	1	if kin_makes(distance:, least:, unrest:):
+character.lsrk	157	1	state.stage==5	false	refused	1	if state.stage==5: return s
 character.lsrk	158	1	s.stage==2	true	refused	1	if s.stage==2:
 character.lsrk	159	1	kin_walkable(y: s.normal.y, cosine:, loose:)	false	refused	1	if kin_walkable(y: s.normal.y, cosine:, loose:):
 character.lsrk	159	1	kin_walkable(y: s.normal.y, cosine:, loose:)	true	refused	1	if kin_walkable(y: s.normal.y, cosine:, loose:):
-character.lsrk	160	1	s.across==0	true	refused	2	if s.across==0: return s
+character.lsrk	160	1	s.across==0	true	refused	1	if s.across==0: return s
 character.lsrk	168	1	==	!=	refused	1	if s.stage==3:
-character.lsrk	169	1	==	!=	refused	2	if state.action==3 and found: return s
+character.lsrk	169	1	==	!=	refused	1	if state.action==3 and found: return s
 character.lsrk	172	1	step and s.across!=0	true	refused	1	if step and s.across!=0:
 character.lsrk	172	1	and	or	refused	1	if step and s.across!=0:
 character.lsrk	177	1	state.action==4 and found	true	refused	1	if state.action==4 and found:
 character.lsrk	181	1	!=	==	refused	1	if s.across!=0 and n.y>=zero: n=kin_level(n)
-character.lsrk	185	1	dot<zero	false	refused	2	if dot<zero: v=gm_v3_sub(a: v, b: gm_v3_scale(a: n, k: dot))
-character.lsrk	185	1	dot<zero	true	refused	2	if dot<zero: v=gm_v3_sub(a: v, b: gm_v3_scale(a: n, k: dot))
-character.lsrk	186	1	s.met>0	true	refused	2	if s.met>0: v=kin_crease(v:, m: s.a, n:)
+character.lsrk	185	1	dot<zero	false	refused	1	if dot<zero: v=gm_v3_sub(a: v, b: gm_v3_scale(a: n, k: dot))
+character.lsrk	185	1	dot<zero	true	refused	1	if dot<zero: v=gm_v3_sub(a: v, b: gm_v3_scale(a: n, k: dot))
+character.lsrk	186	1	s.met>0	true	refused	1	if s.met>0: v=kin_crease(v:, m: s.a, n:)
 character.lsrk	186	1	>	>=	refused	1	if s.met>0: v=kin_crease(v:, m: s.a, n:)
 character.lsrk	186	1	s.met>0	false	refused	1	if s.met>0: v=kin_crease(v:, m: s.a, n:)
 character.lsrk	187	1	s.met>1	true	refused	1	if s.met>1: v=kin_crease(v:, m: s.b, n:)
 character.lsrk	188	1	s.met>2	true	refused	1	if s.met>2: v=kin_crease(v:, m: s.c, n:)
 character.lsrk	189	1	s.met==0	false	refused	1	if s.met==0: s.a=n
-character.lsrk	197	1	or	and	refused	2	if s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:)): return s
+character.lsrk	197	1	or	and	refused	1	if s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:)): return s
 character.lsrk	197	1	s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:))	true	refused	1	if s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:)): return s
 character.lsrk	209	1	given	false	refused	1	if given:
-character.lsrk	210	1	order.len<keys.len	true	refused	2	if order.len<keys.len: return false
+character.lsrk	210	1	order.len<keys.len	true	refused	1	if order.len<keys.len: return false
 character.lsrk	211	1	<	<=	refused	0	for i in 0..<keys.len:
 contact.lsrk	4	1	and	or	refused	1	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
 contact.lsrk	4	1	not sourced and seen and not kin_has(seeds:, seed: 29)	false	refused	1	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
-contact.lsrk	4	1	and	or	refused	2	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
-contact.lsrk	5	1	kin_refresh(has_since: since, fresh: fresh or r.reset==1, all: kin_has(seeds:, seed: 4))	true	refused	3	if kin_refresh(has_since: since, fresh: fresh or r.reset==1, all: kin_has(seeds:, seed: 4)): r.all=1
+contact.lsrk	4	1	and	or	refused	1	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
+contact.lsrk	5	1	kin_refresh(has_since: since, fresh: fresh or r.reset==1, all: kin_has(seeds:, seed: 4))	true	refused	1	if kin_refresh(has_since: since, fresh: fresh or r.reset==1, all: kin_has(seeds:, seed: 4)): r.all=1
 contact.lsrk	6	1	kin_has(seeds:, seed: 0) or not indexed or saved!=count	true	refused	1	if kin_has(seeds:, seed: 0) or not indexed or saved!=count: r.rebuild=1
-contact.lsrk	8	1	kin_has(seeds:, seed: 5)	false	refused	2	if kin_has(seeds:, seed: 5): r.scan=1
-contact.lsrk	17	1	==	!=	refused	2	if used>0 and keys.at(order.at(used-1))==keys.at(slot): continue
-contact.lsrk	17	1	used>0 and keys.at(order.at(used-1))==keys.at(slot)	true	refused	2	if used>0 and keys.at(order.at(used-1))==keys.at(slot): continue
+contact.lsrk	8	1	kin_has(seeds:, seed: 5)	false	refused	1	if kin_has(seeds:, seed: 5): r.scan=1
+contact.lsrk	17	1	==	!=	refused	1	if used>0 and keys.at(order.at(used-1))==keys.at(slot): continue
+contact.lsrk	17	1	used>0 and keys.at(order.at(used-1))==keys.at(slot)	true	refused	1	if used>0 and keys.at(order.at(used-1))==keys.at(slot): continue
 contact.lsrk	24	1	or	and	refused	1	return as_u32(low>>32)==index or as_u32(high>>32)==index
-contact.lsrk	30	1	q.action==0 and paired	false	refused	2	if q.action==0 and paired: return KinQuery(action: 1, slot: 0, other: 0)
-contact.lsrk	30	1	and	or	refused	2	if q.action==0 and paired: return KinQuery(action: 1, slot: 0, other: 0)
-contact.lsrk	43	1	==	!=	refused	2	if prev.action==1:
+contact.lsrk	30	1	q.action==0 and paired	false	refused	1	if q.action==0 and paired: return KinQuery(action: 1, slot: 0, other: 0)
+contact.lsrk	30	1	and	or	refused	1	if q.action==0 and paired: return KinQuery(action: 1, slot: 0, other: 0)
+contact.lsrk	43	1	==	!=	refused	1	if prev.action==1:
 contact.lsrk	49	1	delta<0	false	refused	1	if delta<0: r.action=3
-contact.lsrk	49	1	delta<0	true	refused	2	if delta<0: r.action=3
-contact.lsrk	52	1	r.index<pairs.len/2	false	refused	2	if r.index<pairs.len/2:
-contact.lsrk	60	1	==	!=	refused	2	if changes==0: return 0
-contact.lsrk	62	1	whole	true	refused	2	if whole: op=2
-contact.lsrk	63	1	early	true	refused	2	if early: op=3
-contact.lsrk	64	1	outside	true	refused	2	if outside: op=op|4
-contact.lsrk	69	1	and	or	refused	2	if began and total>=most: return total+1
-contact.lsrk	76	1	>=	>	refused	2	return not kept and rank>=kin_rank(owners:, owner:, by_owner:)
+contact.lsrk	49	1	delta<0	true	refused	1	if delta<0: r.action=3
+contact.lsrk	52	1	r.index<pairs.len/2	false	refused	1	if r.index<pairs.len/2:
+contact.lsrk	60	1	==	!=	refused	1	if changes==0: return 0
+contact.lsrk	62	1	whole	true	refused	1	if whole: op=2
+contact.lsrk	63	1	early	true	refused	1	if early: op=3
+contact.lsrk	64	1	outside	true	refused	1	if outside: op=op|4
+contact.lsrk	69	1	and	or	refused	1	if began and total>=most: return total+1
+contact.lsrk	76	1	>=	>	refused	1	return not kept and rank>=kin_rank(owners:, owner:, by_owner:)
 contact.lsrk	86	1	rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank)	false	refused	1	if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
-contact.lsrk	86	1	and	or	refused	2	if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
-contact.lsrk	86	1	rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank)	true	refused	2	if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
-contact.lsrk	103	1	not a and not b	false	refused	2	if not a and not b: return 0
-contact.lsrk	103	1	not	(removed)	refused	2	if not a and not b: return 0
+contact.lsrk	86	1	and	or	refused	1	if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
+contact.lsrk	86	1	rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank)	true	refused	1	if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
+contact.lsrk	103	1	not a and not b	false	refused	1	if not a and not b: return 0
+contact.lsrk	103	1	not	(removed)	refused	1	if not a and not b: return 0
 contact.lsrk	105	1	not	(removed)	refused	1	if not b: return 2
 contact.lsrk	106	1	x==u and y==v	true	refused	1	if x==u and y==v: return 1
 contact.lsrk	107	1	<	<=	refused	1	if x<u or (x==u and y<v): return 2
-contact.lsrk	117	1	not	(removed)	refused	2	"if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b""absent""))"
-contact.lsrk	117	1	not present	true	refused	2	"if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b""absent""))"
+contact.lsrk	117	1	not	(removed)	refused	1	"if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b""absent""))"
+contact.lsrk	117	1	not present	true	refused	1	"if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b""absent""))"
 contact.lsrk	126	1	dst.len<16	true	refused	1	if dst.len<16: return 0
-contact.lsrk	137	1	and	or	refused	2	return not previous or a<low or (a==low and b<high)
-contact.lsrk	137	1	not	(removed)	refused	2	return not previous or a<low or (a==low and b<high)
-contact.lsrk	153	1	==	!=	refused	2	if mode==0 or completed==5: return 0
-contact.lsrk	154	1	==	!=	refused	2	if completed==0 and (mode&4)!=0: return 1
-contact.lsrk	154	1	completed==0 and (mode&4)!=0	false	refused	2	if completed==0 and (mode&4)!=0: return 1
-contact.lsrk	155	1	completed<=1	false	refused	2	if completed<=1: return 1+(mode&3)
-contact.lsrk	161	1	reverse	false	refused	2	if reverse:
-contact.lsrk	164	1	began	true	refused	2	if began: e.action=1
-definitions.lsrk	2	1	or	and	refused	2	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
+contact.lsrk	137	1	and	or	refused	1	return not previous or a<low or (a==low and b<high)
+contact.lsrk	137	1	not	(removed)	refused	1	return not previous or a<low or (a==low and b<high)
+contact.lsrk	153	1	==	!=	refused	1	if mode==0 or completed==5: return 0
+contact.lsrk	154	1	==	!=	refused	1	if completed==0 and (mode&4)!=0: return 1
+contact.lsrk	154	1	completed==0 and (mode&4)!=0	false	refused	1	if completed==0 and (mode&4)!=0: return 1
+contact.lsrk	155	1	completed<=1	false	refused	1	if completed<=1: return 1+(mode&3)
+contact.lsrk	161	1	reverse	false	refused	1	if reverse:
+contact.lsrk	164	1	began	true	refused	1	if began: e.action=1
+definitions.lsrk	2	1	or	and	refused	1	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
 definitions.lsrk	2	1	<=	<	refused	1	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
-definitions.lsrk	3	1	or	and	refused	2	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
-definitions.lsrk	3	1	>=	>	refused	2	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
-definitions.lsrk	22	1	or	and	refused	2	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
-definitions.lsrk	23	1	>=	>	refused	2	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
-definitions.lsrk	23	1	>=	>	refused	2	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
-definitions.lsrk	23	1	or	and	refused	2	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	3	1	or	and	refused	1	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	3	1	>=	>	refused	1	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	22	1	or	and	refused	1	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
+definitions.lsrk	23	1	>=	>	refused	1	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	23	1	>=	>	refused	1	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	23	1	or	and	refused	1	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
 definitions.lsrk	31	1	<=	<	refused	1	if x<=f64_to_f32(0.0):
-definitions.lsrk	38	1	==	!=	refused	2	return tick_hi>start_hi or (tick_hi==start_hi and tick_lo>=start_lo)
-definitions.lsrk	38	1	and	or	refused	2	return tick_hi>start_hi or (tick_hi==start_hi and tick_lo>=start_lo)
-definitions.lsrk	41	1	==	!=	refused	2	return high>as_u32(1) or (high==as_u32(1) and tick_lo>=start_lo)
+definitions.lsrk	38	1	==	!=	refused	1	return tick_hi>start_hi or (tick_hi==start_hi and tick_lo>=start_lo)
+definitions.lsrk	38	1	and	or	refused	1	return tick_hi>start_hi or (tick_hi==start_hi and tick_lo>=start_lo)
+definitions.lsrk	41	1	==	!=	refused	1	return high>as_u32(1) or (high==as_u32(1) and tick_lo>=start_lo)
 definitions.lsrk	41	1	and	or	refused	1	return high>as_u32(1) or (high==as_u32(1) and tick_lo>=start_lo)
 definitions.lsrk	41	1	>	>=	refused	1	return high>as_u32(1) or (high==as_u32(1) and tick_lo>=start_lo)
 definitions.lsrk	43	1	tick_lo>=start_lo	true	refused	1	if tick_lo>=start_lo:
-definitions.lsrk	47	1	curve==as_u32(1)	true	refused	3	if curve==as_u32(1):
+definitions.lsrk	47	1	curve==as_u32(1)	true	refused	1	if curve==as_u32(1):
 definitions.lsrk	49	1	curve==as_u32(2)	true	refused	1	if curve==as_u32(2):
 definitions.lsrk	49	1	==	!=	refused	1	if curve==as_u32(2):
 definitions.lsrk	51	1	curve==as_u32(3)	false	refused	1	if curve==as_u32(3):
-definitions.lsrk	53	1	==	!=	refused	3	if curve==as_u32(4):
-definitions.lsrk	61	1	not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	true	refused	3	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-definitions.lsrk	61	1	not	(removed)	refused	2	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-definitions.lsrk	61	1	not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	false	refused	3	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-definitions.lsrk	63	1	gm_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	false	refused	3	if gm_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-definitions.lsrk	67	1	>	>=	refused	3	if whole>as_u32(4294967295)-(units>>as_u32(16)):
-definitions.lsrk	67	1	whole>as_u32(4294967295)-(units>>as_u32(16))	true	refused	2	if whole>as_u32(4294967295)-(units>>as_u32(16)):
-definitions.lsrk	71	1	==	!=	refused	3	if moved==as_u32(0) and part<start_phase:
-definitions.lsrk	73	1	ticks==as_u32(0)	true	refused	3	if ticks==as_u32(0):
+definitions.lsrk	53	1	==	!=	refused	1	if curve==as_u32(4):
+definitions.lsrk	61	1	not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	true	refused	1	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
+definitions.lsrk	61	1	not	(removed)	refused	1	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
+definitions.lsrk	61	1	not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	false	refused	1	if not gm_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
+definitions.lsrk	63	1	gm_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	false	refused	1	if gm_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
+definitions.lsrk	67	1	>	>=	refused	1	if whole>as_u32(4294967295)-(units>>as_u32(16)):
+definitions.lsrk	67	1	whole>as_u32(4294967295)-(units>>as_u32(16))	true	refused	1	if whole>as_u32(4294967295)-(units>>as_u32(16)):
+definitions.lsrk	71	1	==	!=	refused	1	if moved==as_u32(0) and part<start_phase:
+definitions.lsrk	73	1	ticks==as_u32(0)	true	refused	1	if ticks==as_u32(0):
 definitions.lsrk	73	1	ticks==as_u32(0)	false	SURVIVED	1	if ticks==as_u32(0):
-definitions.lsrk	77	1	>=	>	refused	2	if elapsed>=ticks:
+definitions.lsrk	77	1	>=	>	refused	1	if elapsed>=ticks:
 definitions.lsrk	77	1	elapsed>=ticks	true	refused	1	if elapsed>=ticks:
 definitions.lsrk	80	1	(elapsed==as_u32(0) and rest==as_u32(0)) or curve==as_u32(4)	false	refused	1	if (elapsed==as_u32(0) and rest==as_u32(0)) or curve==as_u32(4):
-definitions.lsrk	89	1	<=	<	SURVIVED	2	if fraction<=f64_to_f32(0.0):
+definitions.lsrk	89	1	<=	<	SURVIVED	1	if fraction<=f64_to_f32(0.0):
 definitions.lsrk	89	1	fraction<=f64_to_f32(0.0)	true	refused	1	if fraction<=f64_to_f32(0.0):
 definitions.lsrk	91	1	fraction>=f64_to_f32(1.0)	false	refused	1	if fraction>=f64_to_f32(1.0):
-definitions.lsrk	95	1	fraction<=f64_to_f32(0.0)	false	refused	2	if fraction<=f64_to_f32(0.0):
+definitions.lsrk	95	1	fraction<=f64_to_f32(0.0)	false	refused	1	if fraction<=f64_to_f32(0.0):
 definitions.lsrk	95	1	fraction<=f64_to_f32(0.0)	true	refused	1	if fraction<=f64_to_f32(0.0):
-definitions.lsrk	95	1	<=	<	SURVIVED	2	if fraction<=f64_to_f32(0.0):
+definitions.lsrk	95	1	<=	<	SURVIVED	1	if fraction<=f64_to_f32(0.0):
 definitions.lsrk	97	1	fraction>=f64_to_f32(1.0)	true	refused	1	if fraction>=f64_to_f32(1.0):
-definitions.lsrk	97	1	fraction>=f64_to_f32(1.0)	false	refused	3	if fraction>=f64_to_f32(1.0):
+definitions.lsrk	97	1	fraction>=f64_to_f32(1.0)	false	refused	1	if fraction>=f64_to_f32(1.0):
 digest.lsrk	3	1	==	!=	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
 digest.lsrk	3	1	phase==0	true	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
 digest.lsrk	3	1	phase==0	false	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
-digest.lsrk	3	3	7	6	refused	2	if phase==0: return KinScript(request: 1, argument: 7)
-digest.lsrk	3	3	1	0	refused	2	if phase==0: return KinScript(request: 1, argument: 7)
-digest.lsrk	3	3	7	8	refused	2	if phase==0: return KinScript(request: 1, argument: 7)
-digest.lsrk	4	1	phase==1	false	refused	2	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	3	3	7	6	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
+digest.lsrk	3	3	1	0	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
+digest.lsrk	3	3	7	8	refused	1	if phase==0: return KinScript(request: 1, argument: 7)
+digest.lsrk	4	1	phase==1	false	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
 digest.lsrk	4	1	phase==1	true	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
 digest.lsrk	4	1	==	!=	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
-digest.lsrk	4	3	2	1	refused	3	if phase==1: return KinScript(request: 2, argument: 600)
-digest.lsrk	4	3	1	2	refused	2	if phase==1: return KinScript(request: 2, argument: 600)
-digest.lsrk	4	3	600	599	refused	2	if phase==1: return KinScript(request: 2, argument: 600)
-digest.lsrk	4	3	600	601	refused	2	if phase==1: return KinScript(request: 2, argument: 600)
-digest.lsrk	5	3	3	2	refused	2	return KinScript(request: 3, argument: kin_digest(script:, world:))
+digest.lsrk	4	3	2	1	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	4	3	1	2	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	4	3	600	599	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	4	3	600	601	refused	1	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	5	3	3	2	refused	1	return KinScript(request: 3, argument: kin_digest(script:, world:))
 digest.lsrk	9	1	dst.len<19	false	refused	1	if dst.len<19: return 0
 digest.lsrk	9	1	dst.len<19	true	refused	1	if dst.len<19: return 0
 digest.lsrk	9	1	<	<=	refused	1	if dst.len<19: return 0
-digest.lsrk	10	3	48	47	refused	2	dst[0]=48
-digest.lsrk	11	3	1	2	refused	2	dst[1]=120
+digest.lsrk	10	3	48	47	refused	1	dst[0]=48
+digest.lsrk	11	3	1	2	refused	1	dst[1]=120
 digest.lsrk	12	1	<	<=	refused	0	for i in 0..<16:
-digest.lsrk	12	3	16	17	refused	2	for i in 0..<16:
+digest.lsrk	12	3	16	17	refused	1	for i in 0..<16:
 digest.lsrk	13	2	>>	<<	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
 digest.lsrk	13	2	-	+	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
-digest.lsrk	13	2	&	|	refused	2	let digit=as_u32((value>>as_u64((15-i)*4))&15)
-digest.lsrk	13	3	15	16	refused	2	let digit=as_u32((value>>as_u64((15-i)*4))&15)
-digest.lsrk	13	3	15	14	refused	2	let digit=as_u32((value>>as_u64((15-i)*4))&15)
-digest.lsrk	13	3	15	14	refused	3	let digit=as_u32((value>>as_u64((15-i)*4))&15)
-digest.lsrk	14	1	digit<10	false	refused	2	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	13	2	&	|	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
+digest.lsrk	13	3	15	16	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
+digest.lsrk	13	3	15	14	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
+digest.lsrk	13	3	15	14	refused	1	let digit=as_u32((value>>as_u64((15-i)*4))&15)
+digest.lsrk	14	1	digit<10	false	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
 digest.lsrk	14	1	digit<10	true	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
 digest.lsrk	14	1	<	<=	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
 digest.lsrk	14	2	+	-	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
 digest.lsrk	14	2	+	-	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
-digest.lsrk	14	3	10	11	refused	2	if digit<10: dst[i+2]=as_u8(48+digit)
-digest.lsrk	14	3	2	3	refused	2	if digit<10: dst[i+2]=as_u8(48+digit)
-digest.lsrk	14	3	48	49	refused	2	if digit<10: dst[i+2]=as_u8(48+digit)
-digest.lsrk	14	3	10	9	refused	2	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	14	3	10	11	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	14	3	2	3	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	14	3	48	49	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	14	3	10	9	refused	1	if digit<10: dst[i+2]=as_u8(48+digit)
 digest.lsrk	15	2	+	-	refused	1	else: dst[i+2]=as_u8(87+digit)
 digest.lsrk	15	2	+	-	refused	1	else: dst[i+2]=as_u8(87+digit)
-digest.lsrk	15	3	87	86	refused	2	else: dst[i+2]=as_u8(87+digit)
-digest.lsrk	16	3	18	19	refused	3	dst[18]=10
-digest_wasm.lsrk	5	3	2	1	refused	2	let done=kin_script(phase: 2, script:, world:)
+digest.lsrk	15	3	87	86	refused	1	else: dst[i+2]=as_u8(87+digit)
+digest.lsrk	16	3	18	19	refused	1	dst[18]=10
+digest_wasm.lsrk	5	3	2	1	refused	1	let done=kin_script(phase: 2, script:, world:)
 digest_wasm.lsrk	5	3	2	3	SURVIVED	1	let done=kin_script(phase: 2, script:, world:)
 example.lsrk	10	1	i>=64000	false	refused	1	if i>=64000:
 example.lsrk	10	1	i>=64000	true	refused	1	if i>=64000:
 example.lsrk	10	1	>=	>	refused	1	if i>=64000:
-example.lsrk	12	2	-	+	refused	2	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
-example.lsrk	12	2	-	+	refused	2	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
-example.lsrk	12	3	253	254	refused	2	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
-example.lsrk	13	2	+	-	refused	3	let box=GMV3(x: half, y: half+f64_to_f32(u32_to_f64(i%7))*rise, z: half)
-example.lsrk	14	3	1	2	refused	3	return KinBench(action: 1, origin: at, vector: box, size: half, height: h)
-example.lsrk	27	1	op==0	false	refused	2	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
-example.lsrk	27	1	==	!=	refused	2	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
-example.lsrk	27	1	op==0	true	refused	2	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
+example.lsrk	12	2	-	+	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
+example.lsrk	12	2	-	+	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
+example.lsrk	12	3	253	254	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
+example.lsrk	13	2	+	-	refused	1	let box=GMV3(x: half, y: half+f64_to_f32(u32_to_f64(i%7))*rise, z: half)
+example.lsrk	14	3	1	2	refused	1	return KinBench(action: 1, origin: at, vector: box, size: half, height: h)
+example.lsrk	27	1	op==0	false	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
+example.lsrk	27	1	==	!=	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
+example.lsrk	27	1	op==0	true	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
 example.lsrk	28	1	==	!=	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
-example.lsrk	28	1	op==1	true	refused	2	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
-example.lsrk	28	1	op==1	false	refused	2	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
-example.lsrk	29	3	5	4	refused	2	return KinBench(action: 5, origin: gm_v3_zero(), vector: kin_motion(i), size: z, height: h)
+example.lsrk	28	1	op==1	true	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
+example.lsrk	28	1	op==1	false	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
+example.lsrk	29	3	5	4	refused	1	return KinBench(action: 5, origin: gm_v3_zero(), vector: kin_motion(i), size: z, height: h)
 example.lsrk	36	1	prev.action==0	true	refused	1	if prev.action==0:
-example.lsrk	36	1	prev.action==0	false	refused	2	if prev.action==0:
+example.lsrk	36	1	prev.action==0	false	refused	1	if prev.action==0:
 example.lsrk	36	1	==	!=	refused	1	if prev.action==0:
-example.lsrk	38	1	prev.action==1	false	refused	2	else if prev.action==1:
-example.lsrk	38	1	==	!=	refused	3	else if prev.action==1:
-example.lsrk	38	1	prev.action==1	true	refused	2	else if prev.action==1:
+example.lsrk	38	1	prev.action==1	false	refused	1	else if prev.action==1:
+example.lsrk	38	1	==	!=	refused	1	else if prev.action==1:
+example.lsrk	38	1	prev.action==1	true	refused	1	else if prev.action==1:
 example.lsrk	41	1	prev.action==2	true	refused	1	else if prev.action==2:
-example.lsrk	41	1	prev.action==2	false	refused	2	else if prev.action==2:
-example.lsrk	41	1	==	!=	refused	2	else if prev.action==2:
-example.lsrk	42	3	1	0	refused	3	r.index+=1
+example.lsrk	41	1	prev.action==2	false	refused	1	else if prev.action==2:
+example.lsrk	41	1	==	!=	refused	1	else if prev.action==2:
+example.lsrk	42	3	1	0	refused	1	r.index+=1
 example.lsrk	43	1	r.index==100	false	refused	1	if r.index==100: r.action=3
 example.lsrk	43	1	==	!=	refused	1	if r.index==100: r.action=3
-example.lsrk	43	1	r.index==100	true	refused	2	if r.index==100: r.action=3
-example.lsrk	44	1	==	!=	refused	2	else if prev.action==3:
+example.lsrk	43	1	r.index==100	true	refused	1	if r.index==100: r.action=3
+example.lsrk	44	1	==	!=	refused	1	else if prev.action==3:
 example.lsrk	44	1	prev.action==3	true	refused	1	else if prev.action==3:
 example.lsrk	44	1	prev.action==3	false	refused	1	else if prev.action==3:
 example.lsrk	48	1	r.batch==30	true	refused	1	if r.batch==30: r.action=4
 example.lsrk	48	1	==	!=	refused	1	if r.batch==30: r.action=4
 example.lsrk	48	1	r.batch==30	false	refused	1	if r.batch==30: r.action=4
-example.lsrk	53	1	r.op==3	false	refused	2	if r.op==3: r.action=5
-example.lsrk	53	1	r.op==3	true	refused	2	if r.op==3: r.action=5
-example.lsrk	53	1	==	!=	refused	2	if r.op==3: r.action=5
-example.lsrk	53	3	5	4	refused	3	if r.op==3: r.action=5
-example.lsrk	58	3	30	29	refused	3	var order: FixedArray[u32, 30]=fixed_new()
-example.lsrk	60	3	15	14	refused	2	return f64_from_bits(samples.at(order.at(15)))
-lib.lsrk	5	1	outside	true	refused	3	if outside: return 0
-lib.lsrk	5	1	outside	false	refused	2	if outside: return 0
-lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	3	if since or (walked and not keep_bodies) or fork: flags=flags|1
-lib.lsrk	7	1	not	(removed)	refused	2	if since or (walked and not keep_bodies) or fork: flags=flags|1
-lib.lsrk	7	1	and	or	refused	2	if since or (walked and not keep_bodies) or fork: flags=flags|1
-lib.lsrk	8	1	not	(removed)	refused	3	if not rebuild: flags=flags|4
-lib.lsrk	8	1	not rebuild	true	refused	2	if not rebuild: flags=flags|4
-lib.lsrk	9	1	not keep_seen	false	refused	2	if not keep_seen: flags=flags|8
+example.lsrk	53	1	r.op==3	false	refused	1	if r.op==3: r.action=5
+example.lsrk	53	1	r.op==3	true	refused	1	if r.op==3: r.action=5
+example.lsrk	53	1	==	!=	refused	1	if r.op==3: r.action=5
+example.lsrk	53	3	5	4	refused	1	if r.op==3: r.action=5
+example.lsrk	58	3	30	29	refused	1	var order: FixedArray[u32, 30]=fixed_new()
+example.lsrk	60	3	15	14	refused	1	return f64_from_bits(samples.at(order.at(15)))
+lib.lsrk	5	1	outside	true	refused	1	if outside: return 0
+lib.lsrk	5	1	outside	false	refused	1	if outside: return 0
+lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1
+lib.lsrk	7	1	not	(removed)	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1
+lib.lsrk	7	1	and	or	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1
+lib.lsrk	8	1	not	(removed)	refused	1	if not rebuild: flags=flags|4
+lib.lsrk	8	1	not rebuild	true	refused	1	if not rebuild: flags=flags|4
+lib.lsrk	9	1	not keep_seen	false	refused	1	if not keep_seen: flags=flags|8
 lib.lsrk	9	1	not	(removed)	refused	1	if not keep_seen: flags=flags|8
-lib.lsrk	26	1	bodies	false	refused	2	if bodies: flags=1
-lib.lsrk	26	1	bodies	true	refused	2	if bodies: flags=1
-lib.lsrk	27	1	riding	true	refused	2	if riding: flags=flags|2
+lib.lsrk	26	1	bodies	false	refused	1	if bodies: flags=1
+lib.lsrk	26	1	bodies	true	refused	1	if bodies: flags=1
+lib.lsrk	27	1	riding	true	refused	1	if riding: flags=flags|2
 lib.lsrk	27	1	riding	false	refused	1	if riding: flags=flags|2
-lib.lsrk	40	1	not	(removed)	refused	2	return not outside
+lib.lsrk	40	1	not	(removed)	refused	1	return not outside
 lib.lsrk	49	1	updated	false	refused	1	if updated: mark.valid=1
-lib.lsrk	50	1	walked	false	refused	2	if walked: mark.valid=mark.valid|2
-lib.lsrk	51	1	pairs	true	refused	2	if pairs: mark.pairs=1
-lib.lsrk	52	1	seen	false	refused	2	if seen: mark.seen=2
-lib.lsrk	52	1	seen	true	refused	2	if seen: mark.seen=2
-lib.lsrk	59	1	!=	==	refused	2	let flags=kin_restore(since: (now.valid&1)!=0, walked: (now.valid&2)!=0, outside: kin_has(seeds: r.seeds, seed: 0), keep_bodies: kin_has(seeds: r.seeds, seed: 8), fork: kin_has(seeds: r.seeds, seed: 7), rebuild: kin_has(seeds: r.seeds, seed: 19), keep_seen: kin_has(seeds: r.seeds, seed: 25))
-lib.lsrk	64	1	!=	==	refused	3	if (flags&1)!=0:
-lib.lsrk	64	1	(flags&1)!=0	true	refused	3	if (flags&1)!=0:
-lib.lsrk	64	1	(flags&1)!=0	false	refused	4	if (flags&1)!=0:
-lib.lsrk	68	1	!=	==	refused	2	if (flags&2)!=0:
-lib.lsrk	68	1	(flags&2)!=0	false	refused	2	if (flags&2)!=0:
+lib.lsrk	50	1	walked	false	refused	1	if walked: mark.valid=mark.valid|2
+lib.lsrk	51	1	pairs	true	refused	1	if pairs: mark.pairs=1
+lib.lsrk	52	1	seen	false	refused	1	if seen: mark.seen=2
+lib.lsrk	52	1	seen	true	refused	1	if seen: mark.seen=2
+lib.lsrk	59	1	!=	==	refused	1	let flags=kin_restore(since: (now.valid&1)!=0, walked: (now.valid&2)!=0, outside: kin_has(seeds: r.seeds, seed: 0), keep_bodies: kin_has(seeds: r.seeds, seed: 8), fork: kin_has(seeds: r.seeds, seed: 7), rebuild: kin_has(seeds: r.seeds, seed: 19), keep_seen: kin_has(seeds: r.seeds, seed: 25))
+lib.lsrk	64	1	!=	==	refused	1	if (flags&1)!=0:
+lib.lsrk	64	1	(flags&1)!=0	true	refused	1	if (flags&1)!=0:
+lib.lsrk	64	1	(flags&1)!=0	false	refused	1	if (flags&1)!=0:
+lib.lsrk	68	1	!=	==	refused	1	if (flags&2)!=0:
+lib.lsrk	68	1	(flags&2)!=0	false	refused	1	if (flags&2)!=0:
 lib.lsrk	68	1	(flags&2)!=0	true	refused	1	if (flags&2)!=0:
-lib.lsrk	70	1	!=	==	refused	3	if (flags&4)!=0: r.pairs=saved.pairs
-lib.lsrk	70	1	(flags&4)!=0	false	refused	2	if (flags&4)!=0: r.pairs=saved.pairs
-lib.lsrk	71	1	!=	==	refused	2	if (flags&8)!=0: r.seen=saved.seen
-lib.lsrk	77	1	counter==0	true	refused	3	if counter==0: r.looked+=delta
-lib.lsrk	78	1	==	!=	refused	2	if counter==1: r.visited+=delta
-lib.lsrk	79	1	==	!=	refused	3	if counter==2: r.pairs+=delta
-lib.lsrk	79	1	counter==2	true	refused	2	if counter==2: r.pairs+=delta
-lib.lsrk	79	1	counter==2	false	refused	2	if counter==2: r.pairs+=delta
-lib.lsrk	80	1	counter==3	true	refused	3	if counter==3: r.written+=delta
-lib.lsrk	81	1	==	!=	refused	2	if counter==4: r.published+=delta
-lib.lsrk	81	1	counter==4	true	refused	2	if counter==4: r.published+=delta
-lib.lsrk	81	1	counter==4	false	refused	2	if counter==4: r.published+=delta
-lib.lsrk	96	1	dst.len<24	true	refused	2	if dst.len<24: return 0
+lib.lsrk	70	1	!=	==	refused	1	if (flags&4)!=0: r.pairs=saved.pairs
+lib.lsrk	70	1	(flags&4)!=0	false	refused	1	if (flags&4)!=0: r.pairs=saved.pairs
+lib.lsrk	71	1	!=	==	refused	1	if (flags&8)!=0: r.seen=saved.seen
+lib.lsrk	77	1	counter==0	true	refused	1	if counter==0: r.looked+=delta
+lib.lsrk	78	1	==	!=	refused	1	if counter==1: r.visited+=delta
+lib.lsrk	79	1	==	!=	refused	1	if counter==2: r.pairs+=delta
+lib.lsrk	79	1	counter==2	true	refused	1	if counter==2: r.pairs+=delta
+lib.lsrk	79	1	counter==2	false	refused	1	if counter==2: r.pairs+=delta
+lib.lsrk	80	1	counter==3	true	refused	1	if counter==3: r.written+=delta
+lib.lsrk	81	1	==	!=	refused	1	if counter==4: r.published+=delta
+lib.lsrk	81	1	counter==4	true	refused	1	if counter==4: r.published+=delta
+lib.lsrk	81	1	counter==4	false	refused	1	if counter==4: r.published+=delta
+lib.lsrk	96	1	dst.len<24	true	refused	1	if dst.len<24: return 0
 lib.lsrk	97	1	<	<=	refused	0	for i in 0..<4:
-mover.lsrk	6	1	not	(removed)	refused	2	if not fixed: radius+=c.skin
+mover.lsrk	6	1	not	(removed)	refused	1	if not fixed: radius+=c.skin
 mover.lsrk	21	1	sourced	true	refused	1	if sourced: r.action=3
-mover.lsrk	21	1	sourced	false	refused	2	if sourced: r.action=3
-mover.lsrk	36	1	known and (unseen or not gone)	true	refused	3	if known and (unseen or not gone): return 1
+mover.lsrk	21	1	sourced	false	refused	1	if sourced: r.action=3
+mover.lsrk	36	1	known and (unseen or not gone)	true	refused	1	if known and (unseen or not gone): return 1
 mover.lsrk	37	1	unread	true	refused	1	if unread: return 2
-mover.lsrk	37	1	unread	false	refused	2	if unread: return 2
-mover.lsrk	47	1	collider	false	refused	2	if collider: return 0
-mover.lsrk	47	1	collider	true	refused	2	if collider: return 0
-mover.lsrk	48	1	not same	false	refused	2	if not same: return 3
-mover.lsrk	67	1	not free	true	refused	2	if not free: by=kin_flat(v: by, plane:)
-mover.lsrk	67	1	not	(removed)	refused	2	if not free: by=kin_flat(v: by, plane:)
-mover.lsrk	70	1	gm_v3_eq(a: by, b: gm_v3_zero())	true	refused	2	if gm_v3_eq(a: by, b: gm_v3_zero()): n=0
-mover.lsrk	77	1	grounded and (whole or blocked) and same and gm_v3_eq(a: end, b: carried)	true	refused	3	if grounded and (whole or blocked) and same and gm_v3_eq(a: end, b: carried):
+mover.lsrk	37	1	unread	false	refused	1	if unread: return 2
+mover.lsrk	47	1	collider	false	refused	1	if collider: return 0
+mover.lsrk	47	1	collider	true	refused	1	if collider: return 0
+mover.lsrk	48	1	not same	false	refused	1	if not same: return 3
+mover.lsrk	67	1	not free	true	refused	1	if not free: by=kin_flat(v: by, plane:)
+mover.lsrk	67	1	not	(removed)	refused	1	if not free: by=kin_flat(v: by, plane:)
+mover.lsrk	70	1	gm_v3_eq(a: by, b: gm_v3_zero())	true	refused	1	if gm_v3_eq(a: by, b: gm_v3_zero()): n=0
+mover.lsrk	77	1	grounded and (whole or blocked) and same and gm_v3_eq(a: end, b: carried)	true	refused	1	if grounded and (whole or blocked) and same and gm_v3_eq(a: end, b: carried):
 mover.lsrk	80	1	grounded and not (product and at.s.x*at.s.y*at.s.z==zero)	false	refused	1	if grounded and not (product and at.s.x*at.s.y*at.s.z==zero):
-mover.lsrk	80	1	and	or	refused	2	if grounded and not (product and at.s.x*at.s.y*at.s.z==zero):
-mover.lsrk	83	1	not	(removed)	refused	2	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
-mover.lsrk	83	1	not	(removed)	refused	2	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
-mover.lsrk	83	1	rewrite or not same or not gm_v3_eq(a: r.local, b: old)	true	refused	2	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
-mover.lsrk	83	1	or	and	refused	2	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
+mover.lsrk	80	1	and	or	refused	1	if grounded and not (product and at.s.x*at.s.y*at.s.z==zero):
+mover.lsrk	83	1	not	(removed)	refused	1	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
+mover.lsrk	83	1	not	(removed)	refused	1	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
+mover.lsrk	83	1	rewrite or not same or not gm_v3_eq(a: r.local, b: old)	true	refused	1	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
+mover.lsrk	83	1	or	and	refused	1	if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
 mover.lsrk	95	1	clear	false	refused	1	if clear: return r
-mover.lsrk	97	1	>=	>	refused	2	if tries>=4 or gm_v3_eq(a: next, b: q):
-mover.lsrk	97	1	tries>=4 or gm_v3_eq(a: next, b: q)	false	refused	2	if tries>=4 or gm_v3_eq(a: next, b: q):
-mover.lsrk	109	1	bare	true	refused	2	if bare: action=2
-mover.lsrk	116	1	prev.action==3	false	refused	2	if prev.action==3:
-mover.lsrk	121	1	prev.action==2	false	refused	2	if prev.action==2:
-mover.lsrk	129	1	kin_ease(p: r.position, skin:, within: depth, pushed: r.named!=0)	false	refused	2	if kin_ease(p: r.position, skin:, within: depth, pushed: r.named!=0): r.action=4
-mover.lsrk	131	1	r.named==0	false	refused	2	if r.named==0:
-mover.lsrk	136	1	==	!=	refused	2	if op==2: r.action=5
+mover.lsrk	97	1	>=	>	refused	1	if tries>=4 or gm_v3_eq(a: next, b: q):
+mover.lsrk	97	1	tries>=4 or gm_v3_eq(a: next, b: q)	false	refused	1	if tries>=4 or gm_v3_eq(a: next, b: q):
+mover.lsrk	109	1	bare	true	refused	1	if bare: action=2
+mover.lsrk	116	1	prev.action==3	false	refused	1	if prev.action==3:
+mover.lsrk	121	1	prev.action==2	false	refused	1	if prev.action==2:
+mover.lsrk	129	1	kin_ease(p: r.position, skin:, within: depth, pushed: r.named!=0)	false	refused	1	if kin_ease(p: r.position, skin:, within: depth, pushed: r.named!=0): r.action=4
+mover.lsrk	131	1	r.named==0	false	refused	1	if r.named==0:
+mover.lsrk	136	1	==	!=	refused	1	if op==2: r.action=5
 mover.lsrk	144	1	<	<=	SURVIVED	1	if found and distance<travel: travel=distance
-mover.lsrk	154	1	distance>zero	true	refused	2	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
-mover.lsrk	154	1	distance>zero	false	refused	3	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
-mover.lsrk	166	1	<=	<	refused	2	if cos<=zero: return zero
+mover.lsrk	154	1	distance>zero	true	refused	1	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
+mover.lsrk	154	1	distance>zero	false	refused	1	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
+mover.lsrk	166	1	<=	<	refused	1	if cos<=zero: return zero
 mover.lsrk	168	1	travel<=zero	true	refused	1	if travel<=zero: return zero
-mover.lsrk	169	1	>=	>	SURVIVED	2	if travel>=length: return length
-mover.lsrk	174	1	!=	==	refused	2	return hit!=me and (met or hit!=ground)
-mover.lsrk	174	1	!=	==	refused	2	return hit!=me and (met or hit!=ground)
-mover.lsrk	179	1	<	<=	refused	2	if depth<other: return 1
+mover.lsrk	169	1	>=	>	SURVIVED	1	if travel>=length: return length
+mover.lsrk	174	1	!=	==	refused	1	return hit!=me and (met or hit!=ground)
+mover.lsrk	174	1	!=	==	refused	1	return hit!=me and (met or hit!=ground)
+mover.lsrk	179	1	<	<=	refused	1	if depth<other: return 1
 mover.lsrk	181	1	>	>=	refused	1	if entity>second: return 1
-mover.lsrk	181	1	entity>second	true	refused	2	if entity>second: return 1
-mover.lsrk	181	1	entity>second	false	refused	2	if entity>second: return 1
-refusal.lsrk	6	1	not present	true	refused	3	if not present: return 321
-refusal.lsrk	7	1	not	(removed)	refused	2	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320
-refusal.lsrk	7	1	not	(removed)	refused	2	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320
-refusal.lsrk	8	1	not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin)	false	refused	2	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320
-refusal.lsrk	8	1	not	(removed)	refused	2	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320
-refusal.lsrk	9	1	<	<=	refused	2	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
-refusal.lsrk	9	1	or	and	refused	3	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
-refusal.lsrk	9	1	or	and	refused	2	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
-refusal.lsrk	10	1	or	and	refused	2	if c.step<v_kin_zero or c.snap<v_kin_zero or c.skin<=v_kin_zero or c.skin>=c.radius: return 320
-refusal.lsrk	11	1	!=	==	refused	2	if c.planar!=0:
-refusal.lsrk	11	1	c.planar!=0	false	refused	2	if c.planar!=0:
-refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	true	refused	3	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
+mover.lsrk	181	1	entity>second	true	refused	1	if entity>second: return 1
+mover.lsrk	181	1	entity>second	false	refused	1	if entity>second: return 1
+refusal.lsrk	6	1	not present	true	refused	1	if not present: return 321
+refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320
+refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320
+refusal.lsrk	8	1	not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin)	false	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320
+refusal.lsrk	8	1	not	(removed)	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320
+refusal.lsrk	9	1	<	<=	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
+refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
+refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
+refusal.lsrk	10	1	or	and	refused	1	if c.step<v_kin_zero or c.snap<v_kin_zero or c.skin<=v_kin_zero or c.skin>=c.radius: return 320
+refusal.lsrk	11	1	!=	==	refused	1	if c.planar!=0:
+refusal.lsrk	11	1	c.planar!=0	false	refused	1	if c.planar!=0:
+refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	true	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
 refusal.lsrk	12	1	or	and	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
 refusal.lsrk	12	1	not	(removed)	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
 refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	false	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
-refusal.lsrk	13	1	not	(removed)	refused	3	if not gm_finite3(motion): return 322
-refusal.lsrk	15	1	not	(removed)	refused	2	if not transform: return 324
-refusal.lsrk	24	1	or	and	refused	2	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	24	1	<	<=	refused	2	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	24	1	or	and	refused	3	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	13	1	not	(removed)	refused	1	if not gm_finite3(motion): return 322
+refusal.lsrk	15	1	not	(removed)	refused	1	if not transform: return 324
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
 refusal.lsrk	24	1	>	>=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	24	1	or	and	refused	2	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	24	1	seed or raw.len<12 or args.len<12 or code<320 or code>325	true	refused	2	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	24	1	<	<=	refused	2	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
-refusal.lsrk	29	1	code==322	false	refused	3	if code==322:
-refusal.lsrk	46	1	planar	false	refused	2	if planar:
-refusal.lsrk	46	1	planar	true	refused	3	if planar:
-refusal.lsrk	56	1	code<320 or code>327 or dst.len<5	true	refused	2	if code<320 or code>327 or dst.len<5: return 0
-refusal.lsrk	56	1	<	<=	refused	3	if code<320 or code>327 or dst.len<5: return 0
-refusal.lsrk	56	1	>	>=	refused	2	if code<320 or code>327 or dst.len<5: return 0
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	24	1	seed or raw.len<12 or args.len<12 or code<320 or code>325	true	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+refusal.lsrk	29	1	code==322	false	refused	1	if code==322:
+refusal.lsrk	46	1	planar	false	refused	1	if planar:
+refusal.lsrk	46	1	planar	true	refused	1	if planar:
+refusal.lsrk	56	1	code<320 or code>327 or dst.len<5	true	refused	1	if code<320 or code>327 or dst.len<5: return 0
+refusal.lsrk	56	1	<	<=	refused	1	if code<320 or code>327 or dst.len<5: return 0
+refusal.lsrk	56	1	>	>=	refused	1	if code<320 or code>327 or dst.len<5: return 0
 refusal.lsrk	67	1	r.fragment==326	false	refused	1	if r.fragment==326:
-refusal.lsrk	85	1	==	!=	refused	2	if r.code==320:
+refusal.lsrk	85	1	==	!=	refused	1	if r.code==320:
 refusal.lsrk	85	1	r.code==320	true	refused	1	if r.code==320:
 refusal.lsrk	109	1	r.code==321	false	refused	1	if r.code==321:
-refusal.lsrk	109	1	==	!=	refused	2	if r.code==321:
-refusal.lsrk	114	1	r.code==322	true	refused	2	if r.code==322:
-refusal.lsrk	128	1	r.code==323	false	refused	2	if r.code==323:
-refusal.lsrk	134	1	r.code==324	false	refused	2	if r.code==324:
-refusal.lsrk	140	1	==	!=	refused	2	if r.code==325:
-refusal.lsrk	140	1	r.code==325	false	refused	3	if r.code==325:
-touching.lsrk	5	1	<	<=	SURVIVED	2	if a<b: return a
-touching.lsrk	11	1	sensor_a==sensor_b	true	refused	2	if sensor_a==sensor_b: return false
-touching.lsrk	11	1	false	true	refused	2	if sensor_a==sensor_b: return false
-touching.lsrk	12	1	!=	==	refused	2	if sensor_a: return (touches_a&on_b)!=0
-touching.lsrk	12	1	sensor_a	true	refused	3	if sensor_a: return (touches_a&on_b)!=0
-touching.lsrk	12	1	sensor_a	false	refused	3	if sensor_a: return (touches_a&on_b)!=0
-touching.lsrk	13	1	!=	==	refused	3	return (touches_b&on_a)!=0
-touching.lsrk	14	1	!=	==	refused	3	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
-touching.lsrk	14	1	or	and	refused	2	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
-touching.lsrk	14	1	and	or	refused	2	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
-touching.lsrk	14	1	or	and	refused	2	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
-touching.lsrk	18	1	and	or	refused	2	return not same and sensor and (touches&on)!=0
-touching.lsrk	18	1	not	(removed)	refused	2	return not same and sensor and (touches&on)!=0
-touching.lsrk	22	1	was==now	true	refused	3	if was==now: return 0
-touching.lsrk	23	1	now	true	refused	2	if now: return 1
-touching.lsrk	29	1	and	or	refused	2	if n>most and not early: return n
-touching.lsrk	29	1	n>most and not early	true	refused	3	if n>most and not early: return n
-touching.lsrk	34	1	or	and	refused	2	return not has_since or fresh or all
-touching.lsrk	43	1	!=	==	refused	4	if pairs.at(2*a)!=pairs.at(2*b): return pairs.at(2*a)<pairs.at(2*b)
-touching.lsrk	58	1	>=	>	refused	3	if p>=size/2: return true
-touching.lsrk	58	1	true	false	refused	2	if p>=size/2: return true
-touching.lsrk	60	1	child+1<size and kin_less(pairs:, a: child, b: child+1)	false	refused	2	if child+1<size and kin_less(pairs:, a: child, b: child+1): child+=1
-touching.lsrk	61	1	not kin_less(pairs:, a: p, b: child)	false	refused	2	if not kin_less(pairs:, a: p, b: child): return true
-touching.lsrk	61	1	not	(removed)	refused	2	if not kin_less(pairs:, a: p, b: child): return true
-touching.lsrk	61	1	true	false	refused	2	if not kin_less(pairs:, a: p, b: child): return true
-touching.lsrk	61	1	not kin_less(pairs:, a: p, b: child)	true	refused	2	if not kin_less(pairs:, a: p, b: child): return true
-touching.lsrk	70	1	<	<=	refused	1	for i in 0..<half:
-touching.lsrk	77	1	<	<=	refused	1	for k in 0..<n:
-touching.lsrk	78	1	not	(removed)	refused	3	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
-touching.lsrk	78	1	>	>=	refused	3	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
-touching.lsrk	78	1	used>0 and not kin_less(pairs:, a: used-1, b: k)	true	refused	2	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
-touching.lsrk	87	1	<	<=	refused	1	for i in 0..<owners.len:
-touching.lsrk	88	1	==	!=	refused	2	if owners.at(i)==owner:
-touching.lsrk	88	1	owners.at(i)==owner	false	refused	2	if owners.at(i)==owner:
-touching.lsrk	89	1	by_owner	false	refused	3	if by_owner: return 1
-touching.lsrk	95	1	early or outside and changed==0	false	refused	3	if early or outside and changed==0: return 0
-touching.lsrk	95	1	and	or	refused	4	if early or outside and changed==0: return 0
-touching.lsrk	95	1	early or outside and changed==0	true	refused	2	if early or outside and changed==0: return 0
-touching.lsrk	95	1	or	and	refused	2	if early or outside and changed==0: return 0
-touching.lsrk	96	1	whole	true	refused	3	if whole: return total
+refusal.lsrk	109	1	==	!=	refused	1	if r.code==321:
+refusal.lsrk	114	1	r.code==322	true	refused	1	if r.code==322:
+refusal.lsrk	128	1	r.code==323	false	refused	1	if r.code==323:
+refusal.lsrk	134	1	r.code==324	false	refused	1	if r.code==324:
+refusal.lsrk	140	1	==	!=	refused	1	if r.code==325:
+refusal.lsrk	140	1	r.code==325	false	refused	1	if r.code==325:
+touching.lsrk	5	1	<	<=	SURVIVED	1	if a<b: return a
+touching.lsrk	11	1	sensor_a==sensor_b	true	refused	1	if sensor_a==sensor_b: return false
+touching.lsrk	11	1	false	true	refused	1	if sensor_a==sensor_b: return false
+touching.lsrk	12	1	!=	==	refused	1	if sensor_a: return (touches_a&on_b)!=0
+touching.lsrk	12	1	sensor_a	true	refused	1	if sensor_a: return (touches_a&on_b)!=0
+touching.lsrk	12	1	sensor_a	false	refused	1	if sensor_a: return (touches_a&on_b)!=0
+touching.lsrk	13	1	!=	==	refused	1	return (touches_b&on_a)!=0
+touching.lsrk	14	1	!=	==	refused	1	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
+touching.lsrk	14	1	or	and	refused	1	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
+touching.lsrk	14	1	and	or	refused	1	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
+touching.lsrk	14	1	or	and	refused	1	return (sensor_a or sensor_b) and ((touches_a&on_b)!=0 or (touches_b&on_a)!=0)
+touching.lsrk	18	1	and	or	refused	1	return not same and sensor and (touches&on)!=0
+touching.lsrk	18	1	not	(removed)	refused	1	return not same and sensor and (touches&on)!=0
+touching.lsrk	22	1	was==now	true	refused	1	if was==now: return 0
+touching.lsrk	23	1	now	true	refused	1	if now: return 1
+touching.lsrk	29	1	and	or	refused	1	if n>most and not early: return n
+touching.lsrk	29	1	n>most and not early	true	refused	1	if n>most and not early: return n
+touching.lsrk	34	1	or	and	refused	1	return not has_since or fresh or all
+touching.lsrk	43	1	!=	==	refused	1	if pairs.at(2*a)!=pairs.at(2*b): return pairs.at(2*a)<pairs.at(2*b)
+touching.lsrk	58	1	>=	>	refused	1	if p>=size/2: return true
+touching.lsrk	58	1	true	false	refused	1	if p>=size/2: return true
+touching.lsrk	60	1	child+1<size and kin_less(pairs:, a: child, b: child+1)	false	refused	1	if child+1<size and kin_less(pairs:, a: child, b: child+1): child+=1
+touching.lsrk	61	1	not kin_less(pairs:, a: p, b: child)	false	refused	1	if not kin_less(pairs:, a: p, b: child): return true
+touching.lsrk	61	1	not	(removed)	refused	1	if not kin_less(pairs:, a: p, b: child): return true
+touching.lsrk	61	1	true	false	refused	1	if not kin_less(pairs:, a: p, b: child): return true
+touching.lsrk	61	1	not kin_less(pairs:, a: p, b: child)	true	refused	1	if not kin_less(pairs:, a: p, b: child): return true
+touching.lsrk	70	1	<	<=	refused	0	for i in 0..<half:
+touching.lsrk	77	1	<	<=	refused	0	for k in 0..<n:
+touching.lsrk	78	1	not	(removed)	refused	1	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
+touching.lsrk	78	1	>	>=	refused	1	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
+touching.lsrk	78	1	used>0 and not kin_less(pairs:, a: used-1, b: k)	true	refused	1	if used>0 and not kin_less(pairs:, a: used-1, b: k): continue
+touching.lsrk	87	1	<	<=	refused	0	for i in 0..<owners.len:
+touching.lsrk	88	1	==	!=	refused	1	if owners.at(i)==owner:
+touching.lsrk	88	1	owners.at(i)==owner	false	refused	1	if owners.at(i)==owner:
+touching.lsrk	89	1	by_owner	false	refused	1	if by_owner: return 1
+touching.lsrk	95	1	early or outside and changed==0	false	refused	1	if early or outside and changed==0: return 0
+touching.lsrk	95	1	and	or	refused	1	if early or outside and changed==0: return 0
+touching.lsrk	95	1	early or outside and changed==0	true	refused	1	if early or outside and changed==0: return 0
+touching.lsrk	95	1	or	and	refused	1	if early or outside and changed==0: return 0
+touching.lsrk	96	1	whole	true	refused	1	if whole: return total
 walk.lsrk	13	1	s.stage==1	true	refused	1	if s.stage==1:
-walk.lsrk	13	1	s.stage==1	false	refused	3	if s.stage==1:
+walk.lsrk	13	1	s.stage==1	false	refused	1	if s.stage==1:
 walk.lsrk	17	1	not	(removed)	refused	1	if not gm_v3_eq(a: r.vector, b: gm_v3_zero()):
-walk.lsrk	24	1	s.stage==2 or s.stage==3	true	refused	2	if s.stage==2 or s.stage==3: r.position=answer
-walk.lsrk	24	1	or	and	refused	2	if s.stage==2 or s.stage==3: r.position=answer
-walk.lsrk	27	1	!=	==	refused	2	if s.motion.y!=zero:
-walk.lsrk	27	1	s.motion.y!=zero	true	refused	2	if s.motion.y!=zero:
+walk.lsrk	24	1	s.stage==2 or s.stage==3	true	refused	1	if s.stage==2 or s.stage==3: r.position=answer
+walk.lsrk	24	1	or	and	refused	1	if s.stage==2 or s.stage==3: r.position=answer
+walk.lsrk	27	1	!=	==	refused	1	if s.motion.y!=zero:
+walk.lsrk	27	1	s.motion.y!=zero	true	refused	1	if s.motion.y!=zero:
 walk.lsrk	31	1	==	!=	refused	1	if r.stage==3:
 walk.lsrk	34	1	<=	<	refused	1	if r.stood!=0 and s.motion.y<=zero: r.stage=4
-walk.lsrk	36	1	s.stage==4	true	refused	2	if s.stage==4:
-walk.lsrk	36	1	==	!=	refused	4	if s.stage==4:
-walk.lsrk	37	1	not found	true	refused	2	if not found:
+walk.lsrk	36	1	s.stage==4	true	refused	1	if s.stage==4:
+walk.lsrk	36	1	==	!=	refused	1	if s.stage==4:
+walk.lsrk	37	1	not found	true	refused	1	if not found:
 walk.lsrk	45	1	==	!=	refused	1	if s.stage==5:
 walk.lsrk	50	1	==	!=	refused	1	if s.stage==6:
-walk.lsrk	51	1	found	false	refused	2	if found: r.position=s.snapped
-walk.lsrk	58	1	found	true	refused	2	if found: r.normal=answer
-walk.lsrk	67	1	any	false	refused	2	if any: h=h*ten
-walk.lsrk	72	1	reach!=zero	false	refused	2	if reach!=zero:
-walk.lsrk	78	1	and	or	refused	2	if found and distance<length: return distance
-walk.lsrk	92	1	s.stage==1	false	refused	2	if s.stage==1:
-walk.lsrk	94	1	not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:)	true	refused	2	if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
+walk.lsrk	51	1	found	false	refused	1	if found: r.position=s.snapped
+walk.lsrk	58	1	found	true	refused	1	if found: r.normal=answer
+walk.lsrk	67	1	any	false	refused	1	if any: h=h*ten
+walk.lsrk	72	1	reach!=zero	false	refused	1	if reach!=zero:
+walk.lsrk	78	1	and	or	refused	1	if found and distance<length: return distance
+walk.lsrk	92	1	s.stage==1	false	refused	1	if s.stage==1:
+walk.lsrk	94	1	not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:)	true	refused	1	if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
 walk.lsrk	94	1	not	(removed)	refused	1	if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
-walk.lsrk	94	1	or	and	refused	2	if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
+walk.lsrk	94	1	or	and	refused	1	if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
 walk.lsrk	98	1	s.stage==2	false	refused	1	else if s.stage==2:
 walk.lsrk	98	1	==	!=	refused	1	else if s.stage==2:
 walk.lsrk	103	1	s.stage==3	true	refused	1	else if s.stage==3:
-walk.lsrk	103	1	==	!=	refused	2	else if s.stage==3:
-walk.lsrk	110	1	s.stage==4	true	refused	2	else if s.stage==4:
-walk.lsrk	110	1	==	!=	refused	2	else if s.stage==4:
-walk.lsrk	115	1	s.stage==5	true	refused	2	else if s.stage==5:
+walk.lsrk	103	1	==	!=	refused	1	else if s.stage==3:
+walk.lsrk	110	1	s.stage==4	true	refused	1	else if s.stage==4:
+walk.lsrk	110	1	==	!=	refused	1	else if s.stage==4:
+walk.lsrk	115	1	s.stage==5	true	refused	1	else if s.stage==5:
 walk.lsrk	119	1	s.stage==6	true	refused	1	else if s.stage==6:
-walk.lsrk	120	1	<=	<	refused	2	if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
-walk.lsrk	120	1	or	and	refused	4	if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
-walk.lsrk	121	1	true	false	refused	2	let travel=kin_travel(length: s.reach, distance:, found: true)
-walk.lsrk	135	1	<=	<	refused	2	if depth<=skin: return 0
-walk.lsrk	136	1	==	!=	refused	2	if depth-skin>=least or i==4: return 2
-walk.lsrk	136	1	or	and	refused	2	if depth-skin>=least or i==4: return 2
-walk.lsrk	163	1	travel==length	true	refused	2	if travel==length: return gm_v3_add(a: start, b: by)
-walk.lsrk	182	1	i%50<25	false	refused	4	if i%50<25: return GMV3(x: speed, y: fall, z: side)
-walk.lsrk	182	1	i%50<25	true	refused	2	if i%50<25: return GMV3(x: speed, y: fall, z: side)
+walk.lsrk	120	1	<=	<	refused	1	if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
+walk.lsrk	120	1	or	and	refused	1	if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
+walk.lsrk	121	1	true	false	refused	1	let travel=kin_travel(length: s.reach, distance:, found: true)
+walk.lsrk	135	1	<=	<	refused	1	if depth<=skin: return 0
+walk.lsrk	136	1	==	!=	refused	1	if depth-skin>=least or i==4: return 2
+walk.lsrk	136	1	or	and	refused	1	if depth-skin>=least or i==4: return 2
+walk.lsrk	163	1	travel==length	true	refused	1	if travel==length: return gm_v3_add(a: start, b: by)
+walk.lsrk	182	1	i%50<25	false	refused	1	if i%50<25: return GMV3(x: speed, y: fall, z: side)
+walk.lsrk	182	1	i%50<25	true	refused	1	if i%50<25: return GMV3(x: speed, y: fall, z: side)

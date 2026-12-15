@@ -34,3 +34,9 @@ a==low and b<high	a==low and b<=high
 seeds|(as_u64(1)<<seed)	seeds|(as_u64(1)<<(seed+1))
 c.step<v_kin_zero	c.step<=v_kin_zero
 c.snap<v_kin_zero	c.snap<=v_kin_zero
+if (x<to)==(x>v_kin_zero)	if (x>to)==(x>v_kin_zero)
+y>=cosine-v_kin_slack	y>cosine-v_kin_slack
+rounding+rounding<room	rounding+rounding<=room
+if s.met>2: v=kin_crease(v:, m: s.c, n:)	if s.met>2: v=kin_crease(v:, m: s.b, n:)
+if dst.len<24: return 0	if dst.len<23: return 0
+return distance>least or	return distance>=least or

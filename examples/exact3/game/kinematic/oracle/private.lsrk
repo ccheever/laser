@@ -439,3 +439,52 @@ fn audit_step_snap_zero() -> bool:
 	c.snap=0.0
 	c.step=f32_from_bits(0x80000001)
 	return kin_refusal(c:, motion: z, present: true, parent: false, transform: true)==320
+
+fn audit_rounding_and_rest() -> bool:
+	let y=gm_v3_y()
+	// far=1 and distance=0, so twice the rounding is exactly 2^-20.
+	if kin_commit_direct(start: y, end: y, room: f32_from_bits(0x357fffff), unrounded: false): return false
+	if kin_commit_direct(start: y, end: y, room: f32_from_bits(0x35800000), unrounded: false): return false
+	if not kin_commit_direct(start: y, end: y, room: f32_from_bits(0x35800001), unrounded: false): return false
+	if kin_makes(distance: f32_from_bits(0x3f7fffff), least: 1.0, unrest: false): return false
+	if kin_makes(distance: 1.0, least: 1.0, unrest: false): return false
+	if not kin_makes(distance: f32_from_bits(0x3f800001), least: 1.0, unrest: false): return false
+	return kin_makes(distance: 1.0, least: 1.0, unrest: true) and not kin_makes(distance: 0.0, least: 1.0, unrest: true)
+
+fn audit_slope_equality() -> bool:
+	if kin_walkable(y: f32_from_bits(0x3f7fffef), cosine: 1.0, loose: false): return false
+	if not kin_walkable(y: f32_from_bits(0x3f7ffff0), cosine: 1.0, loose: false): return false
+	if not kin_walkable(y: f32_from_bits(0x3f7ffff1), cosine: 1.0, loose: false): return false
+	if kin_walkable(y: f32_from_bits(0x3f7ff971), cosine: 1.0, loose: true): return false
+	return kin_walkable(y: f32_from_bits(0x3f7ff972), cosine: 1.0, loose: true)
+
+fn audit_next_float() -> bool:
+	if f32_to_bits(kin_toward(x: 1.0, to: 2.0))!=0x3f800001: return false
+	if f32_to_bits(kin_toward(x: 1.0, to: 0.0))!=0x3f7fffff: return false
+	let neg=f32_from_bits(0xbf800000)
+	if f32_to_bits(kin_toward(x: neg, to: 0.0))!=0xbf7fffff: return false
+	return f32_to_bits(kin_toward(x: neg, to: f32_from_bits(0xc0000000)))==0xbf800001
+
+fn audit_last_crease() -> bool:
+	let zero=gm_v3_zero()
+	let x=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	var s=kin_slide_new(start: zero, motion: x, plane: zero, across: false)
+	s.stage=4
+	s.iteration=4
+	s.rest=x
+	s.normal=gm_v3_y()
+	s.a=x
+	s.b=x
+	s.c=gm_v3_neg(x)
+	s.met=2
+	if not gm_v3_eq(a: audit_cast(s:, hit: false, normal: zero).left, b: x): return false
+	s.met=3
+	return gm_v3_eq(a: audit_cast(s:, hit: false, normal: zero).left, b: zero)
+
+fn audit_component_room() -> bool:
+	var short: FixedArray[u8, 23]=fixed_new()
+	short[0]=77
+	if kin_components(on: 1, index: 2, generation: 3, x: 4, y: 5, z: 6, edit dst: short.as_mut_slice())!=0 or short.at(0)!=77: return false
+	var exact: FixedArray[u8, 24]=fixed_new()
+	if kin_components(on: 1, index: 2, generation: 3, x: 4, y: 5, z: 6, edit dst: exact.as_mut_slice())!=24: return false
+	return exact.at(0)==1 and exact.at(20)==6 and exact.at(23)==0

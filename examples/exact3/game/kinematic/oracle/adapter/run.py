@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'kin_walkable': '!v', 'kin_sentence': 'v-v'}
+faults={'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -78,6 +78,7 @@ def patch(file,changes):
 # Never inherit an earlier run's patched body when a patch is omitted.
 shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
 exec(Path('oracle/adapter/patch.py').read_text())
+(target/'tests/audit_controls.rs').unlink(missing_ok=True)
 results={}
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
@@ -128,6 +129,23 @@ def challenge(entry, binary, case):
     results.setdefault('result_controls',{})[entry]=dict(command=' '.join(cmd),exit=neg.returncode)
 challenge('kin_walkable','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')
 challenge('kin_sentence','kinematic','triggers::a_sensor_touching_past_its_bound_is_refused_by_name')
+challenge('kin_character_new','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')
+control=target/'tests/audit_controls.rs'
+digest=re.search(r'kin_digest\(script: (\d+), world: (\d+)\)==(\d+)',Path('oracle/vectors.txt').read_text())
+code=Path('oracle/adapter/controls.rs').read_text()
+code+='const DIGEST:(u64,u64,u64)=('+','.join(digest.groups())+');'
+control.write_text(code)
+try:
+    cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
+    if pkg=='audio-player': cmd+=['--features','music']
+    cmd+=['--test','audit_controls','--','--test-threads=1','--nocapture']
+    extra=run(*cmd,cwd=game)
+    assert 'test abi_helpers ... ok' in extra
+    supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
+    results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
+        passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
+finally:
+    control.unlink()
 # The committed contract is per test, not a union across the suite.
 observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}
 (s/'calls.json').write_text(json.dumps(observed,indent=2)+'\n')
@@ -162,4 +180,14 @@ for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
 queries=list(map(int,re.search(r'^K_QUERIES (\d+) (\d+) (\d+)$',bench,re.M).groups()))
 assert queries==[3000,3000,3000],queries
 results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=sum(queries),by_query=queries)
+# Keep public ABI tests separate from the claims for the original crate.
+exports=set()
+for f in here.glob('*.lsrk'):
+    exports.update(re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M))
+example_calls=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',native+bench))
+covered=set(results[pkg]['k_bodies']) | supplemental | example_calls
+assert exports and not exports-covered, ('unobserved exports',sorted(exports-covered))
+results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
+                    'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
+                    'examples':sorted(exports & example_calls)}
 print(json.dumps(results))

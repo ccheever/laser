@@ -52,17 +52,15 @@ impl Character {
 }
 '''+c[c.index('#[derive(Clone, Copy, Debug, PartialEq)]\n#[non_exhaustive]'):]
 c=c.replace('if !(motion.x.is_finite() && motion.y.is_finite() && motion.z.is_finite()) {','if k::kin_refusal(&c.value(),kv(motion),true,false,true).unwrap()==322 {')
-c=c[:c.index('fn level(v:')]+'''fn level(v:Vec3)->Vec3{rv(k::kin_level(kv(v)).unwrap())}
-fn far(v:Vec3)->f32{k::kin_far(kv(v)).unwrap()}
-fn toward(x:f32,to:f32)->f32{k::kin_toward(x,to).unwrap()}
-'''+c[c.index("impl<'a> Mover<'a>"):]
-c=replace(c,'fn flat(','''        rv(k::kin_flat(kv(v),self.plane_k()).unwrap())
+# Direction, stepping and crease helpers are internal to K's motion requests.
+c=c[:c.index('fn level(v:')]+c[c.index("impl<'a> Mover<'a>"):]
+c=c[:c.index('    fn flat(')]+'''    fn plane_k(&self)->k::GMV3{
+        kv(self.plane.filter(|_|!has(self.seeds(),Seed::PlaneIgnored)).unwrap_or_default())
     }
-    fn plane_k(&self)->k::GMV3{
-        kv(self.plane.filter(|_|!has(self.seeds(),Seed::PlaneIgnored)).unwrap_or_default())''')
-c=replace(c,'fn turned(', '        rv(k::kin_turned(kv(v),kv(n),self.plane_k()).unwrap())')
+
+'''+c[c.index('    fn cast('):]
 c=replace(c,'fn walkable(', '        k::kin_walkable(n.y,self.cos,has(self.seeds(),Seed::SlopeLoose)).unwrap()')
-c=replace(c,'fn makes(', '        k::kin_makes(d,self.least,has(self.seeds(),Seed::NeverRests)).unwrap()')
+c=c[:c.index('    fn makes(')]+c[c.index('    fn supports('):]
 c=replace(c,'fn slide(',Path('oracle/adapter/slide.rs').read_text())
 c=replace(c,'fn push(','''        let mut push=kv(Vec3::ZERO);
         for h in &self.hits.borrow().0 {

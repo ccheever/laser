@@ -38,13 +38,15 @@ pub use port::*;
     }
 }
 """
-faults={'ply_stretch': 'v+1'}
+faults={'ply_volume': 'v^32768', 'ply_stretch': 'v+1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_','ga_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
     poison=''
     if fn in faults:
         poison=f'if std::env::var_os("FAULT_{fn}").is_some(){{eprintln!("K_FAULT[{fn}]");return r.map(|v|{faults[fn]});}}'
+    if fn=='ply_volume':
+        poison=poison.replace('if std::env', 'if stopped && std::env')
     wrapper+=f"""pub fn {fn}({args})->{ret}{{
     let r=port::{fn}({names});
     if r.is_ok() {{
@@ -144,9 +146,18 @@ assert samples
 code+='const EXPECTED_STRETCH:&[(u32,u64)]=&['+','.join(f'({x},{y})' for x,y in samples)+'];'
 control.write_text(code)
 try:
+    cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
+    if pkg=='audio-player': cmd+=['--features','music']
+    cmd+=['--test','audit_controls','--','--test-threads=1','--nocapture']
+    extra=run(*cmd,cwd=game)
+    assert 'test abi_helpers ... ok' in extra
+    supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
+    results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
+        passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
     challenge('ply_stretch','audit_controls','public_stretch')
 finally:
     control.unlink()
+challenge('ply_volume','realtime_output','master_volume_survives_silent_interruptions_and_route_changes')
 # The committed contract is per test, not a union across the suite.
 observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}
 (s/'calls.json').write_text(json.dumps(observed,indent=2)+'\n')
@@ -158,4 +169,14 @@ for case,entries in needed.items():
     assert not missing,(case,'missing K entries',sorted(missing))
 assert set(observed)==set(needed)-skips, set(observed)^set(needed)
 results['required_calls']=sum(len(v) for t,v in needed.items() if t not in skips)
+# Keep public ABI tests separate from the claims for the original crate.
+exports=set()
+for f in here.glob('*.lsrk'):
+    exports.update(re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M))
+example_calls=set()
+covered=set(results[pkg]['k_bodies']) | supplemental | example_calls
+assert exports and not exports-covered, ('unobserved exports',sorted(exports-covered))
+results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
+                    'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
+                    'examples':sorted(exports & example_calls)}
 print(json.dumps(results))
