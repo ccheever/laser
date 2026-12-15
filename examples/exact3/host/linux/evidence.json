@@ -1,0 +1,41 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    [
+      "cargo run -q -p exact-linux --example harvest --offline --locked",
+      0
+    ],
+    [
+      "laser build $TMPDIR/linux.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/liblx.a --json",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ]
+  ],
+  "rung1": {
+    "approved": 1,
+    "residual": 0
+  },
+  "rung2": {
+    "ok": true,
+    "passed": 196,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 1129.085
+  },
+  "vectors": 196,
+  "mutations": 1
+}
