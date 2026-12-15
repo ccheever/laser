@@ -1,0 +1,372 @@
+start
+put 0 0 0 loose 0
+put 0 1 0 fragile 0
+put 0 0 1 loose 1
+put 0 1 1 fragile 1
+put 0 0 2 loose 2
+put 0 1 2 fragile 2
+put 0 0 3 loose 3
+put 0 1 3 fragile 3
+put 0 0 4 loose 4
+put 0 1 4 fragile 4
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+share 0 1
+alias 0 0 1
+alias 1 0 1
+alias 0 1 1
+alias 1 1 1
+alias 0 2 1
+alias 1 2 1
+alias 0 3 1
+alias 1 3 1
+alias 0 4 1
+alias 1 4 1
+push 1 0 1 !
+alias 0 0 0
+alias 1 0 1
+alias 0 1 0
+alias 1 1 1
+alias 0 2 0
+alias 1 2 1
+alias 0 3 0
+alias 1 3 1
+alias 0 4 0
+alias 1 4 1
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1!
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+take 0 0 0
+take 0 0 1
+take 0 0 2
+take 0 0 3
+take 0 0 4
+read 0 1 0 fragile 0
+read 0 1 1 fragile 1
+read 0 1 2 fragile 2
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 5
+take 1 0 0
+take 1 0 1
+take 1 0 2
+take 1 0 3
+take 1 0 4
+read 1 1 0 fragile 0
+read 1 1 1 fragile 1
+read 1 1 2 fragile 2
+read 1 1 3 fragile 3
+read 1 1 4 fragile 4
+count 1 5
+share 0 2
+take 0 1 2
+read 0 1 0 fragile 0
+read 0 1 1 fragile 1
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 4
+put 0 1 2 late
+read 0 1 0 fragile 0
+read 0 1 1 fragile 1
+read 0 1 2 late
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 5
+push 0 1 0 !
+read 0 1 0 fragile 0!
+read 0 1 1 fragile 1
+read 0 1 2 late
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 5
+share 2 0
+read 0 1 0 fragile 0
+read 0 1 1 fragile 1
+read 0 1 2 fragile 2
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 5
+read 1 1 0 fragile 0
+read 1 1 1 fragile 1
+read 1 1 2 fragile 2
+read 1 1 3 fragile 3
+read 1 1 4 fragile 4
+count 1 5
+alias 1 0 1
+alias 1 1 1
+alias 1 2 1
+alias 1 3 1
+alias 1 4 1
+end
+start
+put 0 0 0 loose 0
+put 0 1 0 fragile 0
+put 0 0 1 loose 1
+put 0 1 1 fragile 1
+put 0 0 2 loose 2
+put 0 1 2 fragile 2
+put 0 0 3 loose 3
+put 0 1 3 fragile 3
+put 0 0 4 loose 4
+put 0 1 4 fragile 4
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+share 0 1
+push 0 0 1 é
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1é
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 1
+alias 0 1 0
+alias 1 1 1
+alias 0 2 0
+alias 1 2 1
+alias 0 3 0
+alias 1 3 1
+alias 0 4 0
+alias 1 4 1
+push 1 1 3 x
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1é
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3x
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 0
+alias 0 1 0
+alias 1 1 0
+alias 0 2 0
+alias 1 2 0
+alias 0 3 0
+alias 1 3 0
+alias 0 4 0
+alias 1 4 0
+push 1 1 3 é
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1é
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3xé
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 0
+alias 0 1 0
+alias 1 1 0
+alias 0 2 0
+alias 1 2 0
+alias 0 3 0
+alias 1 3 0
+alias 0 4 0
+alias 1 4 0
+push 0 0 1 x
+read 0 0 0 loose 0
+read 0 1 0 fragile 0
+read 0 0 1 loose 1éx
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3xé
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 0
+alias 0 1 0
+alias 1 1 0
+alias 0 2 0
+alias 1 2 0
+alias 0 3 0
+alias 1 3 0
+alias 0 4 0
+alias 1 4 0
+push 0 0 0 é
+read 0 0 0 loose 0é
+read 0 1 0 fragile 0
+read 0 0 1 loose 1éx
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3xé
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 0
+alias 0 1 0
+alias 1 1 0
+alias 0 2 0
+alias 1 2 0
+alias 0 3 0
+alias 1 3 0
+alias 0 4 0
+alias 1 4 0
+push 1 1 3 x
+read 0 0 0 loose 0é
+read 0 1 0 fragile 0
+read 0 0 1 loose 1éx
+read 0 1 1 fragile 1
+read 0 0 2 loose 2
+read 0 1 2 fragile 2
+read 0 0 3 loose 3
+read 0 1 3 fragile 3
+read 0 0 4 loose 4
+read 0 1 4 fragile 4
+count 0 10
+read 1 0 0 loose 0
+read 1 1 0 fragile 0
+read 1 0 1 loose 1
+read 1 1 1 fragile 1
+read 1 0 2 loose 2
+read 1 1 2 fragile 2
+read 1 0 3 loose 3
+read 1 1 3 fragile 3xéx
+read 1 0 4 loose 4
+read 1 1 4 fragile 4
+count 1 10
+alias 0 0 0
+alias 1 0 0
+alias 0 1 0
+alias 1 1 0
+alias 0 2 0
+alias 1 2 0
+alias 0 3 0
+alias 1 3 0
+alias 0 4 0
+alias 1 4 0
+take 1 0 0
+take 1 0 1
+take 1 0 2
+take 1 0 3
+take 1 0 4
+read 1 1 0 fragile 0
+read 1 1 1 fragile 1
+read 1 1 2 fragile 2
+read 1 1 3 fragile 3xéx
+read 1 1 4 fragile 4
+count 1 5
+take 0 0 0
+take 0 0 1
+take 0 0 2
+take 0 0 3
+take 0 0 4
+read 0 1 0 fragile 0
+read 0 1 1 fragile 1
+read 0 1 2 fragile 2
+read 0 1 3 fragile 3
+read 0 1 4 fragile 4
+count 0 5
+end

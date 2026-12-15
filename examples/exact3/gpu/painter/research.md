@@ -317,3 +317,43 @@ Every arena in production uses zero for the unlimited budget. There are
 no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
 stack for local fixture arrays. The 32,768-word geometry destination
 runs on native targets. Base snapshot 004 supplies the UTF-8 validator.
+
+## Compiler 378c10b8
+
+The native import subset still excludes the floating point records and
+slice functions exchanged by these modules. The harness joins declarations
+and rejects duplicate names before compiling. Three new Rust vectors cover
+intermediate f32 rounding in the strip ramp, signed area and miter. The
+caller supplies the Rust tree, compiler and cache paths. Wasm receives a
+1 MiB stack.
+
+### Command publication
+
+All five public list methods publish through the K record stream and
+translate the result back to the required public tuple field. Clients can
+also initialize that field directly. Replay imports it once, then gp_visit
+advances both the word cursor and opaque loan index, refusing inconsistent
+final counts without publishing either. A Rust iterator no longer selects
+the command alongside it.
+
+### Glyph loans
+
+The K index points to a parallel completion array. The bitmap belongs to
+the open rasterizer. K commits negative, empty and drawable outcomes and
+refuses double completions. A second lookup of a missing glyph stays
+negative. The adapter only converts keys and performs requested calls.
+
+### Encoder buffers
+
+The driver owns the live prefix of the caller's step slab. It combines
+adjacent draws, handles copy and blur barriers and refuses short buffers
+before publishing. Instance, coverage and uniform uploads all use gp_bytes
+to populate caller-provided storage. The typed Step conversion supplies
+device requests with the original Rust types.
+
+### Replay resources
+
+K interprets the ink tag, converts floored channels, decides transparency
+and requests samples for opaque shader loans. It folds emitted batch
+descriptors after clipping to determine which resources the executor must
+create. The bridge still has typed batch construction and storage.

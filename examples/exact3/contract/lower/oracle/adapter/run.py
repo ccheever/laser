@@ -54,8 +54,8 @@ def suite(name, args):
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
     print("K calls",markers,flush=True)
-    if name in ("dependent","integrated") and not {"tag","attr","valued","rows","roles"}.issubset(markers):
-        sys.exit(f"{name} did not reach K tag functions")
+    if name in ("dependent","integrated") and not {"tag","attr","valued","rows","roles","sides","sides_literal","computed_list"}.issubset(markers):
+        sys.exit(f"{name} did not reach K tag and shorthand functions")
     return dict(command=" ".join(cmd),passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])

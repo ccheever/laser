@@ -19,7 +19,16 @@ fn build(f: &PackFilter, coll: bool) -> Result<Vec<u8>, String> {
         mask = k::jp_select(mask, name.as_bytes()).unwrap();
     }
     let mut bytes = vec![0; 2 << 20];
-    let len = k::jp_build(coll, f.locales.is_none(), mask, &keep, &mut bytes).unwrap();
+    let len = k::jp_build(
+        coll,
+        f.locales.is_none(),
+        mask,
+        &keep,
+        &mut vec![0; 10000],
+        &mut vec![0; 10000],
+        &mut bytes,
+    )
+    .unwrap();
     if len == 0 {
         return Err("insufficient pack storage".into());
     }

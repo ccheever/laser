@@ -1,0 +1,17 @@
+fn plan_codec_structure_case(data, expected: Slice[u8], lent: bool) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent:, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return false
+	let code=view.code
+	let bytes=view.bytes
+	var dst: Arena[u8]=arena_new(0)
+	var values: FixedArray[u8,256]=fixed_new()
+	if not plan_structure(header: view.header, tables:, cells:, data:, spans:, text: data, bytes: data.tail(bytes.offset).take(bytes.len), code: data.tail(code.offset).take(code.len), edit dst:, edit values: values.as_mut_slice()): return false
+	if dst.len!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected[i]: return false
+	return true

@@ -1,0 +1,153 @@
+// The caller lends immutable wire bytes and a detached candidate. Errors
+// carry the first bad offset. Only a successful result publishes a length.
+const GC_EVENTS_BAD: u32=4294967295
+
+record GcEventsReader:
+	pos: u32
+	error: u32
+	at: u32
+
+fn gc_events_start() -> GcEventsReader:
+	return GcEventsReader(pos: 0, error: 0, at: 0)
+
+fn gc_events_fail(edit r: GcEventsReader, code, at: u32) -> bool:
+	if r.error==0:
+		r.error=code
+		r.at=at
+	return false
+
+fn gc_events_take(src: Slice[u8], edit r: GcEventsReader, n: u32) -> bool:
+	if r.error!=0: return false
+	let at=r.pos
+	if at>src.len or n>src.len-at: return gc_events_fail(edit r:, code: 1, at: src.len)
+	r.pos=at+n
+	return true
+
+fn gc_events_u32(src: Slice[u8], edit r: GcEventsReader) -> u32:
+	let at=r.pos
+	if not gc_events_take(src:, edit r:, n: 4): return 0
+	return src.read_u32_le(at)
+
+fn gc_events_count(src: Slice[u8], edit r: GcEventsReader) -> u32:
+	let at=r.pos
+	let n=gc_events_u32(src:, edit r:)
+	if n>src.len-r.pos:
+		let _=gc_events_fail(edit r:, code: 2, at:)
+		return 0
+	return n
+
+fn gc_events_blob(src: Slice[u8], edit r: GcEventsReader, text: bool) -> bool:
+	let at=r.pos
+	let n=gc_events_count(src:, edit r:)
+	let p=r.pos
+	if not gc_events_take(src:, edit r:, n:): return false
+	if text:
+		let rest=src.tail(p)
+		if not gd_utf8(rest.take(n)): return gc_events_fail(edit r:, code: 3, at:)
+	return true
+
+fn gc_events_flag(src: Slice[u8], edit r: GcEventsReader) -> bool:
+	let at=r.pos
+	if not gc_events_take(src:, edit r:, n: 1): return false
+	if src[at]>1: return gc_events_fail(edit r:, code: 4, at:)
+	return true
+
+fn gc_events_slot(src: Slice[u8], edit r: GcEventsReader) -> bool:
+	let at=r.pos
+	if gc_events_u32(src:, edit r:)>1: return gc_events_fail(edit r:, code: 5, at:)
+	return r.error==0
+
+fn gc_events_pointer(src: Slice[u8], edit r: GcEventsReader) -> bool:
+	if not gc_events_take(src:, edit r:, n: 20): return false
+	let at=r.pos
+	if gc_events_u32(src:, edit r:)>3: return gc_events_fail(edit r:, code: 6, at:)
+	if not gc_events_flag(src:, edit r:): return false
+	if src[at+4]!=0: return gc_events_take(src:, edit r:, n: 24)
+	return true
+
+fn gc_events_kind(src: Slice[u8], edit r: GcEventsReader, slots: bool) -> bool:
+	let at=r.pos
+	let tag=gc_events_u32(src:, edit r:)
+	if tag<=2 or tag==5:
+		if not gc_events_blob(src:, edit r:, text: true): return false
+		if tag==2: return gc_events_take(src:, edit r:, n: 8)
+		if tag==5: return gc_events_blob(src:, edit r:, text: false)
+		return true
+	if tag==3: return gc_events_pointer(src:, edit r:)
+	if tag==4: return gc_events_blob(src:, edit r:, text: false)
+	if tag==6: return gc_events_take(src:, edit r:, n: 16)
+	if tag==7 and slots:
+		if not gc_events_slot(src:, edit r:): return false
+		return gc_events_pointer(src:, edit r:)
+	return gc_events_fail(edit r:, code: 7, at:)
+
+fn gc_events_event(src: Slice[u8], edit r: GcEventsReader, slots: bool) -> bool:
+	if not gc_events_take(src:, edit r:, n: 9): return false
+	return gc_events_kind(src:, edit r:, slots:)
+
+fn gc_events_result(r: GcEventsReader, size, written: u32) -> GcBlockResult:
+	if r.error!=0: return GcBlockResult(status: r.error, at: r.at, length: 0)
+	if r.pos!=size: return GcBlockResult(status: 8, at: r.pos, length: 0)
+	if written==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: size, length: 0)
+	return GcBlockResult(status: 0, at: size, length: written)
+
+fn gc_events_word(edit dst: Slice[u8], at, value: u32) -> u32:
+	return gd_put(edit dst:, at:, kind: 3, bits: as_u64(value))
+
+fn gc_events_tick(edit dst: Slice[u8], at: u32, tick: u64) -> u32:
+	return gd_put(edit dst:, at:, kind: 4, bits: tick)
+
+fn gc_events_copy(edit dst: Slice[u8], at: u32, src: Slice[u8], first, n: u32) -> u32:
+	if first>src.len or n>src.len-first: return GC_EVENTS_BAD
+	if at>dst.len or n>dst.len-at: return GC_EVENTS_BAD
+	for i in 0..<n: dst[at+i]=src[first+i]
+	return at+n
+
+// InputKind.decode followed by encode. Preserve both signs of zero.
+@export_abi
+pub fn gc_events_codec(src: Slice[u8], slots: bool, edit dst: Slice[u8]) -> GcBlockResult:
+	var r=gc_events_start()
+	if not gc_events_kind(src:, edit r:, slots:) or r.pos!=src.len:
+		return gc_events_result(r:, size: src.len, written: 0)
+	let n=gd_copy(edit dst:, at: 0, src:)
+	if n!=GC_EVENTS_BAD and src.read_u32_le(0)==2:
+		let x=gc_events_word(edit dst:, at: n-8, value: gd_canonical32(src.read_u32_le(n-8)))
+		let y=gc_events_word(edit dst:, at: n-4, value: gd_canonical32(src.read_u32_le(n-4)))
+	return gc_events_result(r:, size: src.len, written: n)
+
+// Returns the pointer offset, or no sample. The four-byte slot precedes
+// the offset for contact kinds. The offset is local to this immutable loan.
+@export_abi
+pub fn gc_input_kind_pointer_sample(src: Slice[u8], slots: bool) -> u32:
+	var r=gc_events_start()
+	if not gc_events_kind(src:, edit r:, slots:) or r.pos!=src.len: return GC_EVENTS_BAD
+	let tag=src.read_u32_le(0)
+	if tag==3: return 4
+	if tag==7: return 8
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_input_kind_cancelled_pointer(src: Slice[u8], slots: bool, edit dst: Slice[u8]) -> u32:
+	let p=gc_input_kind_pointer_sample(src:, slots:)
+	if p==GC_EVENTS_BAD: return 0
+	let n=gd_copy(edit dst:, at: 0, src:)
+	if n!=GC_EVENTS_BAD: dst[p+20]=3
+	return n
+
+// Bridge named variants to released tags independently of declaration order.
+// Metadata belongs to the schema. Encoding and dispatch use the K table.
+@export_abi
+pub fn gc_events_kind_write(name: Slice[u8], slots: bool) -> u32:
+	if name.len==7 and gd_match(src: name, pat: b"Pressed", at: 0): return 0
+	if name.len==8 and gd_match(src: name, pat: b"Released", at: 0): return 1
+	if name.len==4 and gd_match(src: name, pat: b"Axis", at: 0): return 2
+	if name.len==7 and gd_match(src: name, pat: b"Pointer", at: 0): return 3
+	if name.len==9 and gd_match(src: name, pat: b"Arguments", at: 0): return 4
+	if name.len==7 and gd_match(src: name, pat: b"Message", at: 0): return 5
+	if name.len==7 and gd_match(src: name, pat: b"Content", at: 0): return 6
+	if slots and name.len==7 and gd_match(src: name, pat: b"Contact", at: 0): return 7
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_events_kind_is(tag: u32, name: Slice[u8], slots: bool) -> bool:
+	return tag<=7 and gc_events_kind_write(name:, slots:)==tag

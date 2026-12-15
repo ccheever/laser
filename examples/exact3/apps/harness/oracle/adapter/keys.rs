@@ -59,21 +59,36 @@ impl std::fmt::Debug for Keys {
 }
 impl Keys {
     pub fn load(dir: Option<PathBuf>) -> Self {
-        let file = dir
-            .as_ref()
-            .and_then(|d| std::fs::read_to_string(d.join("keys")).ok())
-            .unwrap_or_default();
         let mut result = Self {
             values: vec![],
             dir,
         };
-        for name in NAMES {
-            let env = std::env::var(name).unwrap_or_default();
-            let mut b = vec![0; file.len() + env.len()];
-            let n = k::ha_keys(file.as_bytes(), name.as_bytes(), env.as_bytes(), &mut b).unwrap();
-            if n > 0 {
-                b.truncate(n as usize);
-                result.update(name, std::str::from_utf8(&b).unwrap());
+        let mut file = String::new();
+        let mut step = 0;
+        let mut ok = true;
+        loop {
+            step = k::ha_key_io(step, result.dir.is_some(), cfg!(unix), ok, false).unwrap() as u32;
+            match step {
+                1 => {
+                    let read = std::fs::read_to_string(result.dir.as_ref().unwrap().join("keys"));
+                    ok = read.is_ok();
+                    file = read.unwrap_or_default();
+                }
+                2..=5 => {
+                    let mut key = [0; 32];
+                    let n = k::ha_name(step - 1, &mut key).unwrap() as usize;
+                    let name = std::str::from_utf8(&key[..n]).unwrap();
+                    let env = std::env::var(name);
+                    ok = env.is_ok();
+                    let env = env.unwrap_or_default();
+                    let mut b = vec![0; file.len() + env.len()];
+                    let size = k::ha_keys(file.as_bytes(), name.as_bytes(), env.as_bytes(), &mut b)
+                        .unwrap();
+                    assert_ne!(size, u32::MAX);
+                    result.update(name, std::str::from_utf8(&b[..size as usize]).unwrap());
+                }
+                20 => break,
+                _ => unreachable!(),
             }
         }
         result
@@ -105,38 +120,88 @@ impl Keys {
     pub fn set(&mut self, name: &str, v: &str) -> Result<(), String> {
         let value = trim(v);
         self.update(name, value);
-        if let Some(dir) = &self.dir {
-            write_line(dir, name, value)?
-        }
-        Ok(())
+        persist(self.dir.as_deref(), name, value)
     }
 }
 pub fn write_line(dir: &Path, name: &str, value: &str) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    #[cfg(unix)]
-    let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    persist(Some(dir), name, value)
+}
+fn persist(dir: Option<&Path>, name: &str, value: &str) -> Result<(), String> {
+    let disk = dir.is_some();
+    let dir = dir.unwrap_or(Path::new(""));
     let path = dir.join("keys");
-    let old = std::fs::read_to_string(&path).unwrap_or_default();
-    let mut b = vec![0; old.len() + name.len() + value.len() + 4];
-    let n = k::ha_write(old.as_bytes(), name.as_bytes(), value.as_bytes(), &mut b).unwrap();
-    let err = |e| format!("cannot write {}: {e}", path.display());
-    let mut opts = std::fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    opts.mode(0o600);
-    let mut f = opts.open(&path).map_err(err)?;
-    #[cfg(unix)]
-    f.set_permissions(std::fs::Permissions::from_mode(0o600))
-        .map_err(err)?;
-    f.write_all(&b[..n as usize]).map_err(err)
+    let mut step = 10;
+    let mut error = None;
+    let mut f: Option<std::fs::File> = None;
+    let mut bytes = Vec::new();
+    loop {
+        let request = k::ha_key_io(step, disk, cfg!(unix), error.is_none(), false).unwrap();
+        step = request as u32;
+        let _mode = (request >> 32) as u32;
+        error = match step {
+            11 => std::fs::create_dir_all(dir).err(),
+            #[cfg(unix)]
+            12 => std::fs::set_permissions(dir, std::fs::Permissions::from_mode(_mode)).err(),
+            13 => {
+                let read = std::fs::read_to_string(&path);
+                let old = read.as_deref().unwrap_or("");
+                bytes.resize(old.len() + name.len() + value.len() + 4, 0);
+                let n = k::ha_write(
+                    old.as_bytes(),
+                    name.as_bytes(),
+                    value.as_bytes(),
+                    &mut bytes,
+                )
+                .unwrap();
+                assert_ne!(n, u32::MAX);
+                bytes.truncate(n as usize);
+                read.err()
+            }
+            14 => {
+                let mut opts = std::fs::OpenOptions::new();
+                opts.write(true).create(true).truncate(true);
+                #[cfg(unix)]
+                opts.mode(_mode);
+                opts.open(&path).map(|file| f = Some(file)).err()
+            }
+            #[cfg(unix)]
+            15 => f
+                .as_ref()
+                .unwrap()
+                .set_permissions(std::fs::Permissions::from_mode(_mode))
+                .err(),
+            16 => f.as_mut().unwrap().write_all(&bytes).err(),
+            17..=19 => {
+                drop(f.take());
+                error
+            }
+            20 => return Ok(()),
+            21 | 22 => {
+                let p = if step == 21 { dir } else { &path }.to_string_lossy();
+                let why = error.unwrap().to_string();
+                let mut b = vec![0; p.len() + why.len() + 32];
+                let n = k::ha_key_error(step, p.as_bytes(), why.as_bytes(), &mut b).unwrap();
+                b.truncate(n as usize);
+                return Err(String::from_utf8(b).unwrap());
+            }
+            _ => unreachable!(),
+        }
+    }
 }
 pub fn scrub(text: &str, secrets: &[String]) -> String {
-    let mut s = text.to_owned();
-    for key in secrets {
-        let mut b = vec![0; 10 * s.len()];
-        let n = k::ha_scrub(s.as_bytes(), key.as_bytes(), &mut b).unwrap();
-        b.truncate(n as usize);
-        s = String::from_utf8(b).unwrap()
+    let mut keys = vec![];
+    for s in secrets {
+        super::encode(&super::Value::str(s), &mut keys);
     }
-    s
+    let mut size = text.len().max(16);
+    loop {
+        let mut b = vec![0; size];
+        let mut tmp = vec![0; size];
+        let n = k::ha_redactions(text.as_bytes(), &keys, &mut tmp, &mut b).unwrap();
+        if n != u32::MAX {
+            b.truncate(n as usize);
+            return String::from_utf8(b).unwrap();
+        }
+        size *= 2;
+    }
 }

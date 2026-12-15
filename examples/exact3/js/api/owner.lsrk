@@ -11,6 +11,7 @@ owner JaSession:
 	state: JaDispatcher=JaDispatcher(phase: 0, present: false, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
 	log: Arena[JaRecord]=arena_new(0)
 	bytes: Arena[u8]=arena_new(0)
+	handles: Arena[u32]=arena_new(0)
 	keys: Arena[JaSignature]=arena_new(0)
 	configs: Arena[JaConfig]=arena_new(0)
 	modules: Arena[JaModule]=arena_new(0)
@@ -57,22 +58,49 @@ owner JaSession:
 	fn pending_fault() -> u32:
 		return state.fault
 
+	fn factory_request() -> u32:
+		if modules.len==1 and not ready: return 2
+		return 0
+
 	fn init(success: bool) -> bool:
 		if modules.len!=1 or not success or ready: return false
 		ready=true
 		state=ja_init()
 		return true
 
-	fn signature(name: Slice[u8], arity: u32, result: bool) -> bool:
+	fn signature(name: Slice[u8], args: Slice[u32], result: u32) -> bool:
 		facets no_gc, fuel
 		if not plan_utf8(data: name, offset: 0, len: name.len): return false
 		if not ready or state.phase!=0 or pending or log.len!=0: return false
+		let start=handles.len
+		let saved=bytes.len
 		let k=ja_save(edit bytes:, src: name)
-		if k.len==4294967295: return false
-		let index=keys.len
-		var handle: u32=4294967295
-		if result: handle=index
-		return keys.push(JaSignature(name: k, args: PlanRange(start: index, len: arity), result: handle))
+		if k.len!=4294967295:
+			for i in 0..<args.len:
+				if not handles.push(args[i]): break
+			if handles.len-start==args.len:
+				if keys.push(JaSignature(name: k, args: PlanRange(start:, len: args.len), result:)): return true
+		while handles.len>start:
+			handles.pop()
+		while bytes.len>saved:
+			bytes.pop()
+		return false
+
+	fn arity(index: u32) -> u32:
+		if index>=keys.len: return 4294967295
+		let entry=keys[index]
+		let span=entry.args
+		return span.len
+
+	fn shapes(index: u32, edit args: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if index>=keys.len: return 4294967295
+		let entry=keys[index]
+		let span=entry.args
+		if span.len!=args.len: return 4294967295
+		for i in 0..<args.len:
+			args[i]=handles[span.start+i]
+		return entry.result
 
 	fn find(name: Slice[u8]) -> u32:
 		facets no_gc, fuel
@@ -83,9 +111,7 @@ owner JaSession:
 			var same=true
 			for j in 0..<name.len:
 				if name[j]!=bytes[k.offset+j]: same=false
-			if same:
-				let args=entry.args
-				return args.start
+			if same: return i
 		return 4294967295
 
 	fn step(event: u32, args: Slice[u8], fault: u32, dead: bool, draws: u64, crossings: u32) -> u32:
@@ -99,6 +125,13 @@ owner JaSession:
 		if not pending or state.phase!=0: return false
 		if not plan_utf8(data: source, offset: 0, len: source.len): return false
 		if not plan_utf8(data: detail, offset: 0, len: detail.len): return false
+		var at: u32=0
+		while at<lines.len:
+			if lines.len-at<4: return false
+			let n=lines.read_u32_le(at)
+			at+=4
+			if not plan_utf8(data: lines, offset: at, len: n): return false
+			at+=n
 		let start=bytes.len
 		let name=ja_save(edit bytes:, src: source)
 		let text=ja_save(edit bytes:, src: detail)
@@ -117,7 +150,7 @@ owner JaSession:
 		return log.len
 
 	fn read(i: u32, edit fields: Slice[u64]) -> bool:
-		if i>=log.len or fields.len<4: return false
+		if i>=log.len or fields.len<8: return false
 		let row=log[i]
 		let fault=row.fault
 		fields[0]=row.draws
@@ -125,6 +158,26 @@ owner JaSession:
 		fields[2]=as_u64(fault.tag)
 		fields[3]=0
 		if row.retired: fields[3]=1
+		let source=row.source
+		let detail=fault.detail
+		let lines=row.lines
+		fields[4]=fault.number
+		fields[5]=as_u64(source.len)
+		fields[6]=as_u64(detail.len)
+		fields[7]=as_u64(lines.len)
+		return true
+
+	fn text(i: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if i>=log.len: return false
+		let row=log[i]
+		let source=row.source
+		let fault=row.fault
+		let detail=fault.detail
+		let lines=row.lines
+		if source.len+detail.len+lines.len!=dst.len: return false
+		for j in 0..<dst.len:
+			dst[j]=bytes[source.offset+j]
 		return true
 
 	fn replacements() -> u64:

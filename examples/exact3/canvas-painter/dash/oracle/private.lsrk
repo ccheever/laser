@@ -19,3 +19,42 @@ pub fn test_dash_short_storage() -> bool:
 	var m=dash_meter(4)
 	if dash_pay(edit m:,n: 5): return false
 	return m.left==4 and m.work==0 and m.error==DASH_EXHAUSTED
+
+pub fn test_dash_reply_bound() -> bool:
+	return dash_reply_fits(2147483645) and not dash_reply_fits(2147483646) and not dash_reply_fits(0xffffffff)
+
+pub fn test_dash_empty_piece() -> bool:
+	var m=dash_meter(0)
+	var w=dash_walk(dash_empty(first: 0,start: 0))
+	if dash_piece(edit w:,index: 0,end: 0,edit m:): return false
+	return m.error==DASH_NO_PIECE and m.work==0
+
+pub fn test_dash_clamp_edges() -> bool:
+	let max=f32_from_bits(0x7f7fffff)
+	let large=f64_from_bits(0x7fefffffffffffff)
+	return dash_single(large)==max and dash_single(-large)== -max
+
+pub fn test_dash_storage_error() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(1)
+	var src: FixedArray[u64,1]=fixed_new()
+	var total: u32=42
+	return dash_accept(src: src.as_slice(),edit gaps:,edit total:)==3 and gaps.len==0 and total==42
+
+pub fn test_dash_flat_equality() -> bool:
+	let p=gp_P(x: gp_zero,y: gp_zero)
+	let q=gp_P(x: gp_half,y: gp_zero)
+	let a=DashPiece(kind: 3,a: p,b: q,c: p,d: p)
+	let b=DashPiece(kind: 3,a: p,b: p,c: q,d: p)
+	return not dash_curvy(p: a,tol: gp_half) and not dash_curvy(p: b,tol: gp_half)
+
+pub fn test_dash_empty_segment() -> bool:
+	facets no_gc, fuel
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var m=dash_meter(0)
+	let c=dash_empty(first: 0,start: 0)
+	var w=dash_walk(c)
+	let frame=DashFrame(t: cp_transform(canvas_identity()),shift: gp_D(x: 0.0,y: 0.0),caps: false)
+	return dash_segment(pieces:,chords:,c:,edit w:,from: gp_one,to: gp_zero,frame:,edit pts:,edit m:) and m.work==0

@@ -135,7 +135,11 @@ fn ca_tasks(x: Slice[u8], c: u32, mutation: bool, edit d: Slice[u8], pos: u32) -
 						p=ca_text(edit d:, p:, s: b"` cannot send `")
 						p=ca_name(edit d:, p:, x:, i: m)
 						p=ca_text(edit d:, p:, s: b"`")
-						let frame=ca_ancestor(x:, i:, tag: CA_CALL)
+						var frame: u32=0
+						var caller=ca_parent(x:, i:)
+						while caller!=a and caller!=0:
+							if ca_tag(x:, i: caller)==CA_CALL: frame=caller
+							caller=ca_parent(x:, i: caller)
 						if frame!=0:
 							p=ca_text(edit d:, p:, s: b" (it calls `")
 							p=ca_shown(edit d:, pos: p, x:, i: frame)

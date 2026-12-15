@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/origin-start/src/account.rs,103,src,untouched,0,,Interface mapped
+engine/origin-start/src/lib.rs,866,src,partial,1,path.lsrk,Unix account directory only
+engine/origin-start/src/refused.rs,230,src,complete,1,refused.lsrk,Presentation and retry over borrowed dependency diagnostics
+engine/origin-start/tests/flat_link.rs,63,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/accounts.rs,788,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/calls.rs,179,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/late.rs,211,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/main.rs,10,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/paged.rs,348,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/promises.rs,442,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/refusals.rs,851,test,untouched,0,,Interface mapped
+engine/origin-start/tests/start/support.rs,482,test,untouched,0,,Interface mapped

@@ -1,8 +1,8 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "joined_sha256": "1bb95d1fdbb974253df2585b566a5d6e4c98f350d81aec71ff69396a24f7a397",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "joined_sha256": "f1cd2aca5acde44809eda61efe3f1c9b5fc9fd9e5ca2f542b5e8091a09eadfdb",
   "rung1": {
     "commands": [
       "laser verify tree.lsrk --target=native64 --lean --json",
@@ -12,25 +12,34 @@
     ],
     "sites": {
       "native64": {
-        "approved": 371,
-        "residual": 331
+        "approved": 1330,
+        "residual": 914
       },
       "wasm32": {
-        "approved": 371,
-        "residual": 331
+        "approved": 1330,
+        "residual": 914
       }
     }
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc --version",
       "cargo build --offline --locked -p exact-game-core --message-format=json",
       "rustc --edition=2021 ./record.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -o ./record",
       "./record",
+      "node oracle/wasm.mjs",
       "laser test tests.lsrk --target=native64",
-      "laser test mutant.lsrk --target=native64 per edit"
+      "cargo test --offline --locked -p exact-game-core --test suite -- hier:: --include-ignored",
+      "cargo test --offline --locked -p exact-game-core --lib -- hier_tests:: --include-ignored",
+      "laser test mutants.lsrk --target=native64"
     ],
+    "reference_cases": 90,
     "cursors": 261,
+    "wasm_cursors": 261,
     "saved": 14,
+    "messages": 10,
+    "edits": 60,
     "mutants": [
       "dead",
       "sibling",
@@ -43,8 +52,69 @@
       "expand",
       "cross",
       "forward",
-      "reverse"
+      "reverse",
+      "child",
+      "parent",
+      "self",
+      "ancestor",
+      "same",
+      "singular",
+      "finite",
+      "root",
+      "first",
+      "order",
+      "retry",
+      "queue",
+      "movement",
+      "wrap",
+      "stale",
+      "revision",
+      "reset",
+      "stored",
+      "matrix",
+      "keep",
+      "breaks",
+      "above",
+      "work",
+      "word",
+      "last",
+      "page",
+      "stable",
+      "merge",
+      "short",
+      "mergecost",
+      "unplace",
+      "placed",
+      "early",
+      "moved",
+      "inject",
+      "count",
+      "restore",
+      "tag",
+      "fields",
+      "decode",
+      "require",
+      "error",
+      "digits"
     ],
-    "tests": 16
+    "tests": 34
+  },
+  "rung3": {
+    "wide": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-core --test suite -- hier:: --include-ignored",
+      "passed": 88,
+      "ignored": 0
+    },
+    "camera": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-camera",
+      "passed": 147,
+      "ignored": 0
+    },
+    "core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+      "passed": 887,
+      "ignored": 19
+    },
+    "matching_hierarchy_cases": 90
   }
 }
