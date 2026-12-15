@@ -134,3 +134,27 @@ pub fn test_plan_env_order_length() -> bool:
 	facets no_gc, fuel
 	let frame=b"[\x22digest:u64\x22,\x22settings:bytes32\x22,\x22body:bytes32\x22,\x22extra\x22]"
 	return plan_env_order(s: frame, frame: 0, body: b"body:bytes32")==PLAN_NONE
+
+pub fn test_plan_env_codec_ids() -> bool:
+	facets no_gc, fuel
+	if plan_env_width(s: b"\x22", c: 0)!=0: return false
+	var dst: Arena[u8]=arena_new(8)
+	if not plan_env_id(edit dst:, s: b"\x22idx:a_bc-d\x22", c: 0): return false
+	let want=b"ABcDId"
+	if dst.len!=want.len: return false
+	for i in 0..<want.len:
+		if dst.at(i)!=want[i]: return false
+	return true
+
+pub fn test_plan_env_field_capacity() -> bool:
+	facets no_gc, fuel
+	let s=b"[{\x22name\x22:\x22x\x22,\x22codec\x22:\x22u8\x22}]"
+	var short: Arena[u8]=arena_new(7)
+	if plan_env_fields(edit dst: short, s:, row: b"Test", fields: 0, write: true, extended: false): return false
+	if short.len!=0: return false
+	var prefix: Arena[u8]=arena_new(8)
+	if plan_env_fields(edit dst: prefix, s:, row: b"Test", fields: 0, write: true, extended: false): return false
+	if prefix.len!=8: return false
+	var read: Arena[u8]=arena_new(15)
+	if plan_env_fields(edit dst: read, s:, row: b"Test", fields: 0, write: false, extended: true): return false
+	return read.len==15 and read.at(12)==120 and read.at(13)==58 and read.at(14)==32
