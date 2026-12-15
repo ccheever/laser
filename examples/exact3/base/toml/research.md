@@ -264,3 +264,46 @@ pairs for 10,000 parse-and-lookup operations was 19,085,750 ns Rust and
 of 1,152 bytes for a 99-byte input. Shared-host noise is visible in the
 individual samples. The table-width run above uses the same v2 index
 with the earlier vendored dependencies.
+
+## Ordered records and expression windows
+
+The SDK ledger is a Serialize struct. Its declared order differs from
+the order of keys in a Value table. Its unsigned fields also have the
+full u64 range. The K record writer takes a compact field list, raw
+string windows and scalar bits. It preserves that order and writes u64
+directly. The test derives are extracted from the pinned SDK ledger
+source for the Rust comparison. The K input contains raw fields.
+
+The other consumer with special syntax is the Apple world manifest.
+The test extracts the pinned macro body and runs the Rust macro with
+a changing package string. K quotes that raw string, replaces the
+expression at the supplied byte offsets and reads the resulting
+document. Quotes, line endings, backslashes and NUL in the input are
+data. Callers select expression windows. Evaluating an arbitrary Rust
+token stream is beyond the K interface.
+
+The initial encoder import test reported `[LSR0102] unknown K function
+be_position`. The test had reached for a private helper. The positive
+u32 output range is now a public checked predicate exercised at zero,
+one, u32::MAX and one past it. The first full integration attempt using
+the newer overlay also found that its fault injection wrote a literal
+backslash and n before an if statement. Fixing the injected line break
+allowed both forced bypasses to fail at runtime.
+
+## Failure injection
+
+The scratch library overlay returns early on demand at the parse or
+position entry. The reference comparisons independently force a return
+from the scratch ABI bindings, leaving output buffers untouched. Each
+bypass must both log its execution and cause a Rust assertion failure.
+
+The km-*.tsv files are development samples of 40 changes per run,
+including intermediate revisions. The projection module has samples
+both before and after the Value conversions. Additional tests cover
+empty buffers, full last slots, short projections, nonprinting Unicode,
+implicit defaults, tuple boundaries, insertion into inline tables,
+replacement links, detached roots and the signed error text. See
+mutation-survivors.tsv for unchanged behavior or unreachable paths on
+valid inputs. The named seeds in mutations.tsv, project.tsv, map.tsv,
+render.tsv and encode.tsv must compile and produce runtime test failures.
+The fixed seeds and random samples overlap. Their counts are separate.

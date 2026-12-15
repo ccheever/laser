@@ -8,3 +8,5 @@ missing-real-zero	buf[n-1]>=48 and buf[n-1]<=57	buf[n-1]>48 and buf[n-1]<=57
 exact-empty	rows.len<10 or e.len<16	rows.len<=10 or e.len<16
 exact-root	rows.len<10 or e.len<16	rows.len<10 or e.len<=16
 exact-child	used>rows.len or rows.len-used<10	used>rows.len or rows.len-used<=10
+offset-min	return next>0 and next<=4294967295	return next>=0 and next<=4294967295
+offset-max	return next>0 and next<=4294967295	return next>0 and next<4294967295

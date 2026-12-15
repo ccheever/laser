@@ -33,7 +33,9 @@ Stage reader, position, diagnostic, projection, render, map and encode beside
 the vendored fields, text and number modules from base snapshot 006.
 Use [the import test](oracle/imports.lsrk) as a working example.
 Explicit targets concatenate these sources once in scratch, dropping
-the import lines. The reader alone needs fields, text and number.
+the import lines. The reader alone needs fields, text and number. The map module calls
+base_toml_balance on an internal index node during deletion. Callers
+should use the public insert and remove operations to preserve tree links.
 
 Pass distinct buffers. `text` needs s.len bytes. Each event uses 16 u32
 words. A conservative reservation is 16 × (s.len + 2) words, subject
@@ -163,6 +165,7 @@ seeded mutation to 120 seconds. The standalone replay allows 90 seconds.
 | Native on the pinned tree | 1,260 | All regular .toml files outside target and .git |
 | Typed native | 13,000,000 generated and 794 real | Field selection, values, defaults, rejection spans and text |
 | Formatting native | 1,000,000 generated plus valid corpus files | Inline, document and child output, including failure text |
+| Declared records and expressions | 1,000,000 generated pairs | SDK ledger field order and safely quoted Apple package names |
 | Mutable views native | 1,000,000 sequences and corresponding manifests | Ordering, indexing, mutation, conversion, refusal and resulting bytes |
 
 The input sets overlap. Both readers compare error messages and display,
@@ -198,6 +201,6 @@ Scaffolding line counts exclude manifests, lockfiles and generated data.
 | Rust timing and allocator probes | 136 |
 | Rust adapter | 134 |
 | Python overlay builder | 62 |
-| Python runner, descriptor generation and mutations | 611 |
-| K replay, import and contract helpers | 391 |
+| Python runner, descriptor generation and mutations | 625 |
+| K replay, import and contract helpers | 399 |
 | Wasm driver and shell entry | 22 |

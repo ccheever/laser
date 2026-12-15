@@ -116,3 +116,6 @@ Use a trusted descriptor with unique names and complete rows. An empty
 array emits a key with value []. The return is the required byte count.
 Invalid inputs can return −1. As for the other writers, discard partial
 output and retry with enough room.
+
+The `base_toml_output_fits` predicate checks that a nonempty scalar's
+end offset is in 1..4294967295 before it is narrowed to u32.

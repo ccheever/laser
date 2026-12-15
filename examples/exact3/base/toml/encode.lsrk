@@ -29,6 +29,13 @@ fn be_scalar(edit dst: Slice[u8], at, kind, a, b: u32, text: Slice[u8]) -> i64:
 	if size<0: return -1
 	return as_i64(at)+size
 
+// Each encoded scalar contributes at least one byte. Keep the end offset
+// wide until the caller checks that the result fits the output window.
+pub fn base_toml_output_fits(next: i64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return next>0 and next<=4294967295
+
 // Expand one string expression of a TOML literal before parsing it.
 // Use source byte offsets to avoid substituting inside comments or strings.
 @export_abi
@@ -38,7 +45,7 @@ pub fn base_toml_expand(source: Slice[u8], start, end: u32, value: Slice[u8], ed
 	if start>=end or end>source.len: return -1
 	let head=base_toml_write(edit dst:, at: 0, src: source.take(start))
 	let next=be_scalar(edit dst:, at: head, kind: 14, a: 0, b: value.len, text: value)
-	if next<0 or next>4294967295: return -1
+	if not base_toml_output_fits(next:): return -1
 	return as_i64(base_toml_write(edit dst:, at: as_u32(next), src: source.tail(end)))
 
 // Ordered arrays of structs. The descriptor is a sequence of one-byte
@@ -78,7 +85,7 @@ pub fn base_toml_records(key, fields, text: Slice[u8], data: Slice[u32], edit ds
 			i=base_toml_write(edit dst:, at: i, src: name)
 			i=base_toml_write(edit dst:, at: i, src: b" = ")
 			let next=be_scalar(edit dst:, at: i, kind:, a: data[p], b: data[p+1], text:)
-			if next<0 or next>4294967295: return -1
+			if not base_toml_output_fits(next:): return -1
 			i=base_toml_write(edit dst:, at: as_u32(next), src: b"\n")
 			p+=2
 	return as_i64(i)

@@ -92,7 +92,8 @@ def check(base, info):
     }}
 ''' + ffi[pos:]
     bindings.write_text(ffi)
-    proof["additional_no_alloc"] = len(entries)
+    assert "base_toml_output_fits  certify no_alloc (compiler checks passed)" in build
+    proof["additional_no_alloc"] = len(entries)+1
     run("cargo","rustc","--bin","encode","--release","--offline","--locked",
         "--manifest-path","oracle/Cargo.toml","--","-Lnative="+str(work),"-lstatic=reader")
     vectors = run(bin_dir/"encode","vectors")
@@ -106,7 +107,7 @@ def check(base, info):
     for part in parts:
         shutil.copy(part, imports)
     consumer = imports/"consumer.lsrk"
-    consumer.write_text('from "encode.lsrk" import base_toml_records, base_toml_expand\n'
+    consumer.write_text('from "encode.lsrk" import base_toml_records, base_toml_expand, base_toml_output_fits\n'
                         'from "reader.lsrk" import base_toml_sorted\n'
                         'from "render.lsrk" import base_toml_render\n'
                         'from "projection.lsrk" import base_toml_project\n'+tests)

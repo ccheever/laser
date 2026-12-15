@@ -9,6 +9,11 @@ fn be_verify(fields, text, data, want, source: Slice[u8], start, end: u32, name,
 	if base_toml_records(key: b"fixture", fields:, text:, data: input, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
 	for j in 0..<want.len:
 		if buf[j]!=want[j]: return false
+	return be_manifest(source:, start:, end:, name:, manifest:)
+
+fn be_manifest(source: Slice[u8], start, end: u32, name, manifest: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
 	var e: FixedArray[u32, 512]=fixed_new()
 	var t: FixedArray[u8, 768]=fixed_new()
 	let size=base_toml_expand(source:, start:, end:, value: name, edit dst: buf.as_mut_slice())
@@ -50,3 +55,6 @@ pub fn test_record_fields() -> bool:
 	if base_toml_records(key:, fields: b"\x0ek\x00", text: b"", data: data.as_slice(), edit dst: buf.as_mut_slice())!=-1: return false
 	data[1]=0
 	return base_toml_records(key:, fields: b"\x0ek\x00", text: b"", data: data.as_slice(), edit dst: buf.as_mut_slice())==18
+
+pub fn test_encoded_offset() -> bool:
+	return base_toml_output_fits(next: 1) and base_toml_output_fits(next: 4294967295) and not base_toml_output_fits(next: 4294967296) and not base_toml_output_fits(next: 0) and not base_toml_output_fits(next: -1)
