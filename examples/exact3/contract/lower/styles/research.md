@@ -1213,3 +1213,11 @@ The rerun refused all 14 registry mutations in one three-arm batch.
 The witness for the earlier survivor was test_cl_styles_seed1_store_order.
 See the order entry of evidence.json for the selected seed numbers,
 the source and vector digests, and each failing test name.
+
+A separate kmutate run on fold_link at 01c1c5ebf refused 33 of
+40 sampled faults. Seven survived the small standalone harness,
+including a stale target and an empty-name boundary. Extend the
+harness with a truncated graph, altered operation tag, zero and
+out-of-range offsets, a live empty key, an impossible slot count
+and a zero cached offset. Keep this sample separate from the
+hand-selected mutations in evidence.json.
