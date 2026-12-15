@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import subprocess
@@ -129,8 +130,51 @@ pub fn test_plan_symbols_{name}() -> bool:
     wasm('linked',test('linked',suite+tables))
     evidence['files']['plan/tests/support/collection_symbols.rs']=2
 
+def fixtures():
+    """Replay every remaining observation of the three test files on three arms."""
+    import gzip
+    from fixtures import build
+    output=run('cargo','test','--offline','--locked','--release','-p','exact-plan',
+               '--test','format','--test','query','--test','list_maxima',cwd=rust)
+    passed=[int(n) for n in re.findall(r'test result: ok\. (\d+) passed',output)]
+    assert sorted(passed)==[3,5,30],passed
+    evidence['rungs']['2'][-1]['passed']=sum(passed)
+    run('python3',root/'oracle/format_inputs.py','format')
+    inputs=work/'format-inputs'
+    report=json.loads((inputs/'report.json').read_text())
+    pinned=json.loads((root/'oracle/fixture_hashes.json').read_text())
+    for group in ('format','query','list_maxima'):
+        assert report[group]==pinned['fixtures'][group],group
+    schema=json.loads(gzip.decompress((root/'schema/inputs/format.json.gz').read_bytes()))
+    body,ledger,counts=build(inputs,schema)
+    assert counts==EXPECTED_COUNTS,counts
+    for name,seen in ledger.items():
+        assert sum(seen.values())>0,name
+    evidence['fixtures']=dict(counts=counts,ledger=ledger)
+    passed=test('fixtures',body,[
+        ('_count','return n<=PLAN_MAX_COUNT and n<=remaining','return n<PLAN_MAX_COUNT and n<=remaining'),
+        ('_jump','let target=labels.at(patch.label)-1','let target=labels.at(patch.label)'),
+        ('_utf8','return base_validate(tail.take(len))==as_u64(len)','return true'),
+        ('_finite','if not plan_values_finite(bits):','if false:'),
+        ('_tag','x: as_u64(tag), y: 0)\n\treturn plan_values_bad()','x: 0, y: 0)\n\treturn plan_values_bad()'),
+        ('_depth','if frames.len>PLAN_MAX_VALUE_DEPTH:','if frames.len>PLAN_MAX_VALUE_DEPTH*2:'),
+        ('_record','if kind.wire==6 and range.len!=span.len: return 3','if false: return 3'),
+        ('_limit','if limit>0 and span.len>limit: return 2','if limit>0 and span.len>limit+1: return 2'),
+        ('_maximum','\treturn r.maximum\n','\treturn r.maximum+1\n'),
+        ('_digest','const PLAN_FORMAT_DIGEST: u64=11213387992989169662','const PLAN_FORMAT_DIGEST: u64=11213387992989169663'),
+        ('_sha','(w15 >> 3)','(w15 >> 4)'),
+        ('_range','if not plan_code_fit(span: c, limit: data.len):','if false:')])
+    assert passed==EXPECTED_TESTS,passed
+    for path in ('plan/tests/format.rs','plan/tests/query.rs','plan/tests/list_maxima.rs'):
+        evidence['files'][path]=2
+
+EXPECTED_TESTS=27
+EXPECTED_COUNTS={'count': 3, 'value': 199, 'jump': 1, 'digest': 1, 'read_value': 3073, 'conforms': 5,
+                 'check_code': 3, 'maximum': 3, 'shape': 3, 'sha': 4, 'query_clear': 2, 'query_invalid': 1}
+
 from replay import literal
 symbols()
+fixtures()
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True
