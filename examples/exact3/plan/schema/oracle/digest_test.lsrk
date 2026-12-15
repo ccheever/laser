@@ -66,3 +66,16 @@ pub fn test_plan_digest_modes() -> bool:
 	if plan_schema_table_message(s: b"{}", ends: tape.as_slice(), table: 0, ops: 2, edit dst: tmp.as_mut_slice())!=0: return false
 	if plan_schema_table_message(s: b"[]", ends: tape.as_slice(), table: 2, ops: 0, edit dst: tmp.as_mut_slice())!=0: return false
 	return result[0]==87
+
+// Rust panics map to the invalid-input status. No failure may publish a hash.
+fn plan_schema_audit(input, want: Slice[u8], mode, id: u32) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,90000]=fixed_new()
+	var clean: FixedArray[u8,90000]=fixed_new()
+	var tmp: FixedArray[u8,180000]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	answer[0]=123
+	let status=plan_schema_digest(input:, mode:, id:, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())
+	if want.len==0: return status==2 and answer[0]==123
+	let bits=as_u64(want.read_u32_le(0))|(as_u64(want.read_u32_le(4))<<32)
+	return status==0 and bits==answer[0]

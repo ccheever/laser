@@ -31,6 +31,22 @@ fn case(id: &str, v: &Value, tables: &[usize], full: bool) {
     println!("pub fn test_plan_digest_{id}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_replay(input: {}, want: {}, full: {full})",literal(&raw),literal(&want));
 }
 
+fn audit(id: &str, v: &Value, mode: u32, index: usize, panic: bool) {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = std::panic::catch_unwind(|| match mode {
+        0 => digest::digest(v.clone()),
+        1 => digest::core_abi_digest(v.clone()),
+        2 => digest::table_digest(&v["tables"][index], &v["opcodes"]),
+        _ => unreachable!(),
+    });
+    std::panic::set_hook(prev);
+    assert_eq!(result.is_err(), panic, "{id}");
+    let want = result.map(|n| n.to_le_bytes().to_vec()).unwrap_or_default();
+    let raw = serde_json::to_vec(v).unwrap();
+    println!("pub fn test_plan_audit_{id}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_audit(input: {}, want: {}, mode: {mode}, id: {index})", literal(&raw), literal(&want));
+}
+
 fn main() {
     let value: Value = serde_json::from_slice(include_bytes!("format.json")).unwrap();
     assert_eq!(digest::core_abi_digest(value.clone()), plan::FORMAT_DIGEST);
@@ -61,6 +77,11 @@ fn main() {
     assert_eq!(op["format_extension"], "resource_pages");
     op["operands"][0] = json!("idx:mutations");
     case("pages", &v, &[table_id::RESOURCE_PAGES as usize], false);
+    let mut original: Value = serde_json::from_slice(include_bytes!("format.json")).unwrap();
+    let tables = original["tables"].as_array_mut().unwrap();
+    let index = tables.len();
+    tables.push(json!({"name":null,"fields":[]}));
+    audit("pinned_null_name", &original, 2, index, false);
     println!("// short");
     let mut seed = 0xa110ce_u32;
     for i in 0..8 {
@@ -78,6 +99,83 @@ fn main() {
                    {"format_extension":"b"},{"format_extension":"c"}]
     });
     case("edges", &edges, &[0, 1, 2], true);
+    audit("empty", &json!({}), 1, 0, false);
+    let only = json!({"tables":[{"name":"a"}]});
+    audit("no_opcodes", &only, 1, 0, false);
+    audit("missing_ops_refusal", &only, 2, 0, true);
+    audit("no_tables", &json!({"opcodes":[]}), 1, 0, false);
+    audit("null_root", &Value::Null, 1, 0, false);
+    for (i, root) in [json!(7), json!([]), json!("bad"), json!(false)]
+        .iter()
+        .enumerate()
+    {
+        audit(&format!("root{i}"), root, 1, 0, true);
+    }
+    audit(
+        "ordered",
+        &json!({"a":2,"op":0,"opcodes2":true,"tab":4,"tables2":"q","z":1}),
+        1,
+        0,
+        false,
+    );
+    audit(
+        "nonnull_ops",
+        &json!({"opcodes":[{"format_extension":false},{"format_extension":4},{"format_extension":{}},{"format_extension":[]},{"format_extension":null}],"tables":[]}),
+        1,
+        0,
+        false,
+    );
+    audit(
+        "mixed_ext",
+        &json!({"tables":[{"format_extension":"x"},{"format_extension":null},{"format_extension":true},{"format_extension":3}],"opcodes":[]}),
+        1,
+        0,
+        false,
+    );
+    audit("last_prose", &json!({"A":1,"_last":true}), 0, 0, false);
+    audit(
+        "missing_name",
+        &json!({"tables":[{"fields":[]}],"opcodes":[{},{"format_extension":null}]}),
+        2,
+        0,
+        false,
+    );
+    audit(
+        "null_name",
+        &json!({"tables":[{"name":null}],"opcodes":[{},{"format_extension":null}]}),
+        2,
+        0,
+        false,
+    );
+    audit("bad_ops", &json!({"tables":[{}],"opcodes":{}}), 2, 0, true);
+    audit(
+        "null_table",
+        &json!({"tables":[null],"opcodes":[{}]}),
+        2,
+        0,
+        false,
+    );
+    audit(
+        "scalar_table",
+        &json!({"tables":[42],"opcodes":[]}),
+        2,
+        0,
+        false,
+    );
+    audit(
+        "scalar_refusal",
+        &json!({"tables":[42],"opcodes":[{}]}),
+        2,
+        0,
+        true,
+    );
+    audit(
+        "structured",
+        &json!({"tables":[{"name":{"_k":1}}],"opcodes":[{"format_extension":{"_k":2}},{"format_extension":{"_k":1}}]}),
+        2,
+        0,
+        false,
+    );
     println!("// rows");
     rows();
     metadata();
