@@ -310,19 +310,26 @@ impl<E, W> Handle<E, W> {
         f: ViewFacts,
         at: WallTime,
     ) -> Result<(), Unsent<W>> {
-        if self.shared.read(0) == 2 {
-            return Err(Unsent {
-                value,
-                kind: UnsentKind::Closed,
-                why: Refusal("open another mount before posting a window".into()),
-            });
-        }
-        if let Err(why) = valid(f) {
-            return Err(Unsent {
-                value,
-                why,
-                kind: UnsentKind::Invalid,
-            });
+        let stage = self.shared.read(0);
+        let validation = valid(f);
+        match gm_offer(stage, validation.is_ok()).unwrap() {
+            1 => {
+                return Err(Unsent {
+                    value,
+                    kind: UnsentKind::Closed,
+                    why: Refusal("open another mount before posting a window".into()),
+                });
+            }
+            2 => {
+                let why = validation.unwrap_err();
+                return Err(Unsent {
+                    value,
+                    why,
+                    kind: UnsentKind::Invalid,
+                });
+            }
+            0 => {}
+            _ => unreachable!(),
         }
         lock(&self.windows).offer(id, value, f, at, self.shared.read(4))?;
         self.shared.wake.signal();

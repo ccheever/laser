@@ -75,3 +75,12 @@ pub fn gm_channel(edit q: Slice[u64], op: u32, a, b: u64) -> u32:
 pub fn gm_replace(owner, id: u64, occupied: bool) -> bool:
 	facets no_gc
 	return owner==id and occupied
+
+// Validate a posted window before the offer acquires the window ring.
+// The sealer can still win the race and is checked again inside the ring.
+@export_abi
+pub fn gm_offer(stage: u64, valid: bool) -> u32:
+	facets no_gc
+	if stage==2: return 1
+	if not valid: return 2
+	return 0

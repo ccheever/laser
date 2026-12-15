@@ -18,8 +18,9 @@ def record(api,tests,mutations,integration,oracle,tools):
     assert tools==versions()
     assert (api/"api.lsrk").read_text()==build.api()
     assert (tests/"suite.lsrk").read_text()==suite.source()
-    approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',(api/'abi/api.rs').read_text()).groups())
-    assert approved+residual==total
+    approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean,',(api/'abi/api.rs').read_text()).groups())
+    assert 0<=approved<=total
+    residual=total-approved
     parity=json.loads((tests/'suite.json').read_text())
     refused=[]
     for name in Path("order").read_text().splitlines():

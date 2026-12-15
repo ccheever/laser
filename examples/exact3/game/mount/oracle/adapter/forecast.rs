@@ -5,6 +5,19 @@ use exact_gpu_device::{Capabilities, Recorder};
 use std::num::{NonZeroU32, NonZeroU64};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+pub(crate) fn nanos(duration: Duration, negative: bool, wall: bool) -> Option<u64> {
+    let mut value = [0];
+    gm_nanos(
+        duration.as_secs(),
+        duration.subsec_nanos(),
+        negative,
+        wall,
+        &mut value,
+    )
+    .unwrap()
+    .then_some(value[0])
+}
+
 /// A portable clock for first readings, and a complete recording host for tests.
 pub struct Forecast {
     elapsed: Box<dyn Fn() -> u64>,
@@ -21,15 +34,14 @@ pub struct Forecast {
 impl Forecast {
     pub fn new(period: NonZeroU64) -> Result<Self, Refusal> {
         let origin = Instant::now();
-        let epoch = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .ok()
-            .and_then(|d| d.as_nanos().try_into().ok())
+        let sample = SystemTime::now().duration_since(UNIX_EPOCH);
+        let negative = sample.is_err();
+        let epoch = nanos(sample.unwrap_or_default(), negative, true)
             .ok_or_else(|| Refusal("supply a wall clock in epoch nanoseconds".into()))?;
         Ok(Self::with_clock(
             period,
             WallTime(epoch),
-            move || origin.elapsed().as_nanos().try_into().unwrap_or(u64::MAX),
+            move || nanos(origin.elapsed(), false, false).unwrap(),
             |duration| match duration {
                 Some(d) => thread::park_timeout(d),
                 None => thread::park(),
@@ -57,7 +69,10 @@ impl Forecast {
         }
     }
     pub fn target_kind(&self) -> TargetKind {
-        TargetKind::Forecast
+        match gm_forecast(13, 0).unwrap() {
+            1 => TargetKind::Forecast,
+            _ => TargetKind::Display,
+        }
     }
     pub fn now(&self) -> HostTime {
         HostTime((self.elapsed)())
@@ -124,7 +139,10 @@ impl FrameExecutor<Recorder> for Forecast {
         gm_forecast(1, began).unwrap()
     }
     fn register(&mut self, _: &mut Recorder, _: &[u8]) -> Result<(), String> {
-        Err("supply a bundle-capable device for this world".into())
+        match gm_forecast(8, 0).unwrap() {
+            1 => Err("supply a bundle-capable device for this world".into()),
+            _ => unreachable!(),
+        }
     }
     fn visible(&mut self, d: &mut Recorder, shown: bool) -> Result<(), String> {
         d.set_visible(gm_forecast(6, shown as u64).unwrap() != 0);
@@ -135,10 +153,13 @@ impl FrameExecutor<Recorder> for Forecast {
         Ok(())
     }
     fn end_generation(&mut self, device: &mut Recorder) -> Vec<Reply> {
-        device.poll()
+        match gm_forecast(14, 0).unwrap() {
+            1 => device.poll(),
+            _ => unreachable!(),
+        }
     }
     fn close_retained_generation(&mut self) -> Vec<Reply> {
-        Vec::new()
+        Vec::with_capacity(gm_forecast(9, 0).unwrap() as usize)
     }
     fn recover(&mut self, _: Option<Recorder>, generation: u32) -> Result<Recorder, String> {
         Ok(Recorder::new(
@@ -154,7 +175,10 @@ impl FrameHost<Recorder> for Forecast {
         self
     }
     fn format(&self) -> Format {
-        Format::Rgba8Unorm
+        match gm_forecast(12, 0).unwrap() {
+            0 => Format::Rgba8Unorm,
+            _ => unreachable!(),
+        }
     }
     fn monotonic(&self) -> HostTime {
         self.now()
@@ -171,10 +195,13 @@ impl FrameHost<Recorder> for Forecast {
         Ok(())
     }
     fn fits(&mut self, _: &mut Recorder, _: [u32; 2]) -> bool {
-        true
+        gm_forecast(10, 0).unwrap() != 0
     }
     fn detach(&mut self, _: &mut Recorder) -> Result<Closure, Refusal> {
-        Ok(Closure::Released)
+        Ok(match gm_forecast(11, 0).unwrap() {
+            0 => Closure::Released,
+            _ => Closure::DeviceLost,
+        })
     }
     fn close_lost(&mut self, _: &mut Recorder) {}
     fn envelope(&mut self, b: &[u8], aside: Option<&Refusal>) -> Result<(), Refusal> {

@@ -72,3 +72,9 @@ pub fn test_gm_window_boundary() -> bool:
 	if gm_windows(edit w: w.as_mut_slice(), op: 3, id: 0, at: 5, fence: 4)!=2: return false
 	if gm_bound(250000000)!=250000000 or gm_bound(1000000000)!=1000000000: return false
 	return gm_bound(600000000000)==1000000000
+
+pub fn test_gm_offer_order() -> bool:
+	facets no_gc
+	if gm_offer(stage: 2, valid: false)!=1: return false
+	if gm_offer(stage: 0, valid: false)!=2: return false
+	return gm_offer(stage: 1, valid: true)==0 and gm_offer(stage: 0, valid: true)==0

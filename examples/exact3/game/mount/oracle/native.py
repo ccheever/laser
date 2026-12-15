@@ -33,6 +33,24 @@ def cases(text):
 def stats(results):
     return {k:sum(v==k for _,v in results) for k in ("ok","ignored")}
 
+def mutation_cases():
+    # Read only the names. Running the original script requires exact
+    # Rust source text and rewrites a copy of the implementation.
+    import ast
+    source=Path(os.environ["RUST_TREE"])/"game/mount/tests/mutations.py"
+    names={}
+    def value(n):
+        if isinstance(n,ast.Name): return names[n.id]
+        if isinstance(n,ast.BinOp) and isinstance(n.op,ast.Add):
+            return value(n.left)+value(n.right)
+        return ast.literal_eval(n)
+    for item in ast.parse(source.read_text()).body:
+        if not isinstance(item,ast.Assign): continue
+        key=item.targets[0].id
+        if key=="seeds": return [value(row.elts[3]) for row in item.value.elts]
+        if isinstance(item.value,ast.Constant): names[key]=value(item.value)
+    raise AssertionError("missing mutation list")
+
 def summary(tmp):
     results={}
     for key in ["mount","hosted","holder","capture","contacts"]:
@@ -44,6 +62,11 @@ def summary(tmp):
         adapted=cases(source("adapter").read_text())
         assert stock==adapted,(key,set(stock)^set(adapted))
         results[key]=stats(stock)
+        if key=="mount":
+            targets=mutation_cases()
+            missing=set(targets)-{name for name,status in adapted if status=="ok"}
+            assert targets and not missing,missing
+            results["rust_mutation_targets"]=dict(seeds=len(targets),passing_cases=len(set(targets)))
     rows=gzip.decompress(Path("oracle/trace.gz").read_bytes())
     assert capture.upload(rows)==Path("oracle/upload.txt").read_text()
     for tag in ["stock","adapter"]:

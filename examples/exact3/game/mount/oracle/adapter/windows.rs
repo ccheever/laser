@@ -42,7 +42,7 @@ impl WindowWait {
         wait: impl FnOnce(&Condvar, MutexGuard<'a, EndState>, Duration) -> MutexGuard<'a, EndState>,
     ) -> WindowEnd {
         let c = &self.completion;
-        let n = gm_bound(bound.as_nanos().try_into().unwrap_or(u64::MAX)).unwrap();
+        let n = gm_bound(crate::forecast::nanos(bound, false, false).unwrap()).unwrap();
         let mut s = wait(&c.changed, lock(&c.state), Duration::from_nanos(n));
         match gm_completion(&mut *s, false).unwrap() {
             0 => WindowEnd::Completed,

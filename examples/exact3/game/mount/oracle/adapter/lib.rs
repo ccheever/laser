@@ -276,7 +276,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
         let mut first: Option<Failed> = None;
         let mut text = String::new();
         let mut record = exact_game_host::RecordAnswer::default();
-        self.state[BOUND_F] = bound.as_nanos().try_into().unwrap_or(u64::MAX);
+        self.state[BOUND_F] = crate::forecast::nanos(bound, false, false).unwrap();
         loop {
             let op = ffi::gm_step(&mut *self.state, &mut self.runs, &mut words, action)
                 .unwrap_or_else(|e| panic!("{e:?} at pc {}", self.state[PC_F]));
