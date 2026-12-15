@@ -1,0 +1,109 @@
+// Parse replies preserve clears and distinguish percentage from a
+// calculation whose percentage coefficient is exactly zero.
+pub fn cp_percent_block_offset(a: Slice[u32]) -> u32:
+	facets fuel
+	if a.len<3 or a.len%2!=1 or a[2]>1: return CP_DISPLAY_NONE
+	if a[0]!=1 or (a[1]!=24 and a[1]!=26) or a[2]==0: return 0
+	var i: u32=3
+	while i<a.len:
+		if a[i]==1 or (a[i]==2 and a[i+1]!=0): return 1
+		i+=2
+	return 0
+
+fn cp_display_offset_prop(kind, id: u32) -> u32:
+	if kind!=1: return 0
+	if id==24: return 19
+	if id==26: return 21
+	if id==1: return 2
+	return 0
+
+// One exact scalar and column parser reply for offset_values.
+fn cp_display_exact(a: Slice[u32]) -> u32:
+	if a.len!=7 or a[1]==0 or a[1]>6: return 0
+	if a[0]==2 and a[1]!=1: return 0
+	return cp_display_flag(a[1]==a[4] and a[2]==a[5] and a[3]==a[6])
+
+fn cp_display_stable(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let code=as_u32(scalar&0xffffffff)
+		let end=as_u32(scalar>>32)
+		if code==0xffffffff or code==40: return false
+		if (i==0 or end==s.len) and base_whitespace(code): return false
+		i=end
+	return true
+
+// Node header: parent, arm, surface, type, count. Binding rows:
+// kind, id, written, literal, token, word start/end, offset witness.
+fn cp_display_box(a: Slice[u32], text: Slice[u8], root: bool) -> u32:
+	facets fuel
+	if a.len<5 or a[4]!=(a.len-5)/8 or (a.len-5)%8!=0: return CP_DISPLAY_NONE
+	if a[1]!=0 or a[2]!=0: return 0
+	if root and (a[0]!=CP_DISPLAY_NONE or a[3]!=0): return 0
+	if not root and a[0]==CP_DISPLAY_NONE: return 0
+	var height=false
+	var relative=false
+	var top=false
+	var bottom=false
+	let n=a[4]
+	for j in 0..<n:
+		let i=5+8*j
+		let id=a[i+1]
+		let lo=a[i+5]
+		let hi=a[i+6]
+		if a[i]>1 or id>65535 or a[i+2]>1 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or not cp_display_text(s: text, lo:, hi:): return CP_DISPLAY_NONE
+		if a[i]==0:
+			if cp_display_layout_prop(id): return 0
+			continue
+		if id==242: return 0
+		let fixed=a[i+3]==1 and a[i+4]==0
+		let word=text.tail(lo).take(hi-lo)
+		if root:
+			if id==23: return 0
+			if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"block")): return 0
+			if id==1:
+				if height or a[i+2]==0 or a[i+7]==0: return 0
+				height=true
+			continue
+		if id==23:
+			if relative or a[i+2]==0 or not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"relative"): return 0
+			relative=true
+		if id==24 or id==26:
+			if (id==24 and top) or (id==26 and bottom): return 0
+			if id==24: top=true
+			if id==26: bottom=true
+			if fixed:
+				if not cp_display_stable(word): return 0
+			else:
+				if a[i+7]==0: return 0
+	return cp_display_flag(relative or height)
+
+// Child success with an unknown parent requests one root projection.
+// A denied parent is cached just like a proven one.
+pub fn cp_display_offset_covers(a: Slice[u32], text: Slice[u8], root: bool, edit w: Slice[u32]) -> u32:
+	facets fuel
+	if a.len<1: return CP_DISPLAY_NONE
+	let parent=a[0]
+	if parent==CP_DISPLAY_NONE: return 0
+	if parent>=w.len: return CP_DISPLAY_NONE
+	if root:
+		let proof=cp_display_box(a: a.tail(1), text:, root: true)
+		if proof>1: return CP_DISPLAY_NONE
+		w[parent]=proof+1
+		return proof
+	let child=cp_display_box(a:, text:, root: false)
+	if child!=1: return child
+	if w[parent]==0: return 2
+	if w[parent]>2: return CP_DISPLAY_NONE
+	return w[parent]-1
+
+pub fn cp_display_offset_record(edit w: Slice[u32]) -> u32:
+	facets fuel
+	var roots: u32=0
+	for i in 0..<w.len:
+		if w[i]==2: roots+=1
+		if w[i]>2: return CP_DISPLAY_NONE
+		w[i]=0
+	return roots
