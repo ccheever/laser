@@ -30,3 +30,21 @@ delivery	key: b"seq"	key: b"sequence"
 delivery	key: b"version"	key: b"revision"
 delivery	key: b"executors"	key: b"executor"
 delivery	if id==3: return pa_bool	if id==2: return pa_bool
+scans	if site!=PA_FULL: return 0	if site!=PA_FULL: return 1
+scans	if s[p]==41	if s[p]==42
+scans	op==33 and x==15	op==33 and x==14
+scans	op==14 and x<=1	op==14 and x<=2
+scans	if op==6: tag=0	if op==6: tag=3
+scans	if op>=56: d[8]=1	if op>=60: d[8]=1
+scans	if bit>63: bit=63	if bit>63: bit=62
+scans	if kind==1 or kind==2: depth+=1	if kind==2: depth+=1
+scans	if s.read_u32_le(r+8)!=0:	if s.read_u32_le(r+8)==0:
+values	if id==1: return 12	if id==1: return 3
+values	PA_TIMER_FIRE_LIMIT: u32=4096	PA_TIMER_FIRE_LIMIT: u32=4095
+values	if kind==0: return pa_number(edit d:, p:, v: 0.0)	if kind==0: return pa_number(edit d:, p:, v: 1.0)
+values	if s[r+28]!=0	if s[r+28]==0
+values	if depth!=0 or stack[0]!=0	if depth!=0 or stack[0]==0
+values	if c.len!=6 or s[c.offset]!=2	if c.len!=6 or s[c.offset]!=3
+values	PA_SURFACE_MAX_BYTES: u64=16777216	PA_SURFACE_MAX_BYTES: u64=16777217
+values	if state==len:	if state==0:
+values	expected=2	expected=1
