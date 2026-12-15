@@ -30,6 +30,8 @@ def run(*args, cwd=here, negative=False, env=None):
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if cmd==[str(work/'generated')] and p.returncode:
+        print(p.stdout,flush=True)
     if (p.returncode!=0)!=negative:
         entry['output']=clean(p.stdout[-4000:])
         print(entry['output'])
@@ -109,7 +111,7 @@ def generated():
     overlay(src)
     args=rust_args()
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
-        work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
+        work/'fast.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
     args+=['-L',f'dependency={work}','--extern',f'pt={work}/libfastpt.rlib']
     run(*args,'--crate-type=rlib','--crate-name=ported',src/'lib.rs','-o',work/'libported.rlib',cwd=game)
     args+=['--extern',f'ported={work}/libported.rlib']
@@ -225,6 +227,7 @@ fn trace(name:&'static str) -> bool {
     report['skip_rejected']=rejected
     from cases import compare
     traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
@@ -289,7 +292,7 @@ def main():
     print(wasm,flush=True)
     total=suite.read_text().count('pub fn test_')
     assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
-    generated()
+    shutil.copy(work/'abi/pt.rs',work/'fast.rs')
     # The Rust build gets its configured two jobs. Each K loop is serial.
     with ThreadPoolExecutor(max_workers=2) as pool:
         comparison=pool.submit(integrated)
@@ -299,16 +302,18 @@ def main():
         comparison.result()
 
 def audit(body):
+    generated()
     guard=work/'guard.lsrk'
     guard.write_text(focus(body+Path('oracle/audit.lsrk').read_text(),'guard'))
-    assert '1/1 passed' in run(laser,'test',guard)
+    total=guard.read_text().count("pub fn test_")
+    assert total>0 and f'{total}/{total} passed' in run(laser,'test',guard)
     wasm=work/'guard.wasm'
     run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
-    assert run('node','oracle/wasm.mjs',wasm).startswith('1 ')
+    assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
     result=run('python3','-B','oracle/audit.py')
     print(result.splitlines()[-1],flush=True)
     table=Path('oracle/independent.tsv').read_bytes()
-    report['independent']=dict(guard=1,guard_wasm=1,seed=1,per_file=4,
+    report['independent']=dict(guard=total,guard_wasm=total,seed=1,per_file=4,
         refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
 
 def mutations(body,replay,groups,total,wasm):
