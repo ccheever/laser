@@ -15,7 +15,7 @@ def save():
     report.write_text(json.dumps(ev,indent=2)+'\n')
 def run(rung,*cmd,cwd=work,fail=False):
     def short(s):
-        return s.replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE')
+        return s.replace(os.environ['CARGO_TARGET_DIR']+'/release','$CARGO_TARGET_DIR/release').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE')
     group=ev['rungs'].setdefault(str(rung),[])
     row=dict(command=short(shlex.join(map(str,cmd))),cwd=short(str(cwd)))
     group.append(row)
@@ -35,13 +35,22 @@ def record():
     run(2,'python3','oracle/harvest.py',cwd=root)
     row,data=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record',cwd=work/'reference')
     (work/'recorded.lsrk').write_text(data)
-    row['observations']=data.count('if sh_')
+    row['observations']=data.count(': return false')
+    if mode==['record']: return
     if data!=Path('oracle/vectors.lsrk').read_text():
         sys.exit('Reference changed, inspect recorded.lsrk')
-if full or bench: record()
-code='\n'.join(Path(x).read_text() for x in Path('order').read_text().split())
+if mode==['record'] or full or bench:
+    record()
+    if mode==['record']: sys.exit()
+if full:
+    row,log=run(1,'python3','../../base/refresh.py','vendor/base',cwd=root)
+    row['snapshots']=log.replace(str(root),'$CRATE').splitlines()
+    for path in sorted(Path('vendor').rglob('*.lsrk')):
+        if path.parts[1]!='base': assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes(),path
+from join import joined
+code=joined()
 (work/'host.lsrk').write_text(code)
-tests=Path('oracle/vectors.lsrk').read_text()
+tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
 (work/'suite.lsrk').write_text(code+'\n'+tests)
 def replay(name,fail=False):
     row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--json',fail=fail)
@@ -66,8 +75,7 @@ if not bench:
     row,log=run('wasm','node',root/'oracle/wasm.mjs',*names)
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
-ev['passed']=True
-save()
+
 if bench:
     from resource import getrusage,RUSAGE_CHILDREN
     os.environ['SH_ABI']=str(work/'abi')
@@ -79,3 +87,9 @@ if bench:
     assert len(row['samples'])==7
     print(log)
     save()
+
+if full:
+    from integrate import integrate
+    integrate(run,root,work)
+ev['passed']=True
+save()

@@ -1,6 +1,7 @@
 use exact_sdui_host::*;
 use exact_sdui_wire::NodeKind;
 fn main() {
+    leaf();
     let mut kinds = Vec::new();
     for frame in [scene_projection::build_hand_encoded_x3wd_mortgage(), hardening_1222::build_chart_and_event_widget(5001)] {
         let mut host = WidgetHost::new(7001);

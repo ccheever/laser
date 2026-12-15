@@ -1,0 +1,39 @@
+fn sh_check(answer: u64, b: Slice[u8], code: u32, want: Slice[u8]) -> bool:
+	return as_u32(answer)==code and sw_len(answer)==want.len and sw_eq(b:, p: 0, text: want)
+
+fn sh_roundtrip(b: Slice[u8], code: u32) -> bool:
+	var rows: FixedArray[u64,3588]=fixed_new()
+	let rc=sh_sdv_decode(b:, edit rows: rows.as_mut_slice())
+	if rc!=code: return false
+	if rc!=0: return true
+	var dst: FixedArray[u8,65536]=fixed_new()
+	let wire=b.tail(as_u32(rows[2])).take(sw_len(rows[2]))
+	let answer=sh_sdv_encode(w: as_u32(rows[0]), h: as_u32(rows[1]), wire:, text: b, rows: rows.as_slice().tail(4).take(as_u32(rows[3])*7), edit b: dst.as_mut_slice())
+	return sh_check(answer:, b: dst.as_slice(), code: 0, want: b)
+
+// Cases with a large backing buffer stay compact in the replay.
+pub fn test_sh_capacity() -> bool:
+	var b: FixedArray[u8,65537]=fixed_new()
+	var r: FixedArray[u64,3591]=fixed_new()
+	if sh_sdv_decode(b: b.as_slice(), edit rows: r.as_mut_slice())!=5: return false
+	if sh_sdv_decode(b: b.as_slice().take(65536), edit rows: r.as_mut_slice())!=4: return false
+	let v=b"\x00\x00\x00\x00\x00\x00"
+	var t: FixedArray[u8,65536]=fixed_new()
+	for i in 0..<513:
+		r[i*7+4]=1
+	if sh_sdv_encode(w: 1,h: 1,wire: v,text: t.as_slice(),rows: r.as_slice(),edit b: b.as_mut_slice())!=5: return false
+	let valid=sh_sdv_encode(w: 1,h: 1,wire: v,text: t.as_slice(),rows: r.as_slice().take(3584),edit b: b.as_mut_slice())
+	if sw_len(valid)!=11800: return false
+	if sh_sdv_decode(b: b.as_slice().take(11800),edit rows: r.as_mut_slice())!=0: return false
+	b[22]=1
+	if sh_sdv_decode(b: b.as_slice().take(11800),edit rows: r.as_mut_slice())!=5: return false
+	r[6]=sw_span(p: 0,n: 65489)
+	r[4]=1
+	r[5]=0
+	r[2]=0
+	if sw_len(sh_sdv_encode(w: 1,h: 1,wire: v,text: t.as_slice(),rows: r.as_slice().take(7),edit b: b.as_mut_slice()))!=65536: return false
+	r[6]=sw_span(p: 0,n: 65490)
+	if sh_sdv_encode(w: 1,h: 1,wire: v,text: t.as_slice(),rows: r.as_slice().take(7),edit b: b.as_mut_slice())!=5: return false
+	r[6]=sw_span(p: 0,n: 65536)
+	if sh_sdv_encode(w: 1,h: 1,wire: v,text: t.as_slice(),rows: r.as_slice().take(7),edit b: b.as_mut_slice())!=5: return false
+	return true

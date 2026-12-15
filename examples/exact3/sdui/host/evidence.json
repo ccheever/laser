@@ -14,7 +14,7 @@
         "command": "cargo run --offline --locked --release -q -p exact-sdui-host --example sh_record",
         "cwd": "$WORK/reference",
         "exit": 0,
-        "observations": 28
+        "observations": 168
       },
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
@@ -22,7 +22,7 @@
         "exit": 0,
         "results": {
           "ok": true,
-          "passed": 1,
+          "passed": 4,
           "failed": 0,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -32,7 +32,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 626.211
+          "elapsed_ms": 4060.682
         }
       },
       {
@@ -41,7 +41,7 @@
         "exit": 1,
         "results": {
           "ok": false,
-          "passed": 0,
+          "passed": 3,
           "failed": 1,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -60,11 +60,90 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 709.092
+          "elapsed_ms": 4004.417
+        }
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 3,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_leaf",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_leaf 0 0",
+              "native-asan-ubsan": "test_sh_leaf 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 3919.067
+        }
+      },
+      {
+        "command": "$LASER test fault.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "results": {
+          "ok": false,
+          "passed": 3,
+          "failed": 1,
+          "pilot_fuel": 200000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [
+            {
+              "test": "test_sh_sdv",
+              "pilot": "Ok(0)",
+              "native-o3": "test_sh_sdv 0 0",
+              "native-asan-ubsan": "test_sh_sdv 0 0",
+              "o3_success": true,
+              "checked_success": true
+            }
+          ],
+          "elapsed_ms": 4110.902
         }
       }
     ],
     "1": [
+      {
+        "command": "python3 ../../base/refresh.py vendor/base",
+        "cwd": "$CRATE",
+        "exit": 0,
+        "snapshots": [
+          "$CRATE/vendor/base/codec.lsrk\t006",
+          "$CRATE/vendor/base/libm/binary.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/cube.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/elementary.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/fused.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/integral.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/libm-LICENSE.txt\t005,006",
+          "$CRATE/vendor/base/libm/logarithm.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/power.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/remainder.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/roots.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/selection.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/single.lsrk\t005,006",
+          "$CRATE/vendor/base/libm/trig.lsrk\t005,006",
+          "$CRATE/vendor/base/text.lsrk\t005,006",
+          "$CRATE/vendor/base: 15 files match 006, copied 0"
+        ]
+      },
       {
         "command": "$LASER verify host.lsrk --lean --target=native64",
         "cwd": "$WORK",
@@ -74,21 +153,101 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1,
-        "residual": 0
+        "approved": 556,
+        "residual": 541
       }
     ],
     "wasm": [
       {
-        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_role",
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_capacity --wasm-export laser_test_sh_leaf --wasm-export laser_test_sh_sdv --wasm-export laser_test_sh_role",
         "cwd": "$WORK",
         "exit": 0
       },
       {
-        "command": "node $CRATE/oracle/wasm.mjs laser_test_sh_role",
+        "command": "node $CRATE/oracle/wasm.mjs laser_test_sh_capacity laser_test_sh_leaf laser_test_sh_sdv laser_test_sh_role",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1
+        "passed": 4
+      }
+    ],
+    "3": [
+      {
+        "command": "python3 oracle/adapter/install.py",
+        "cwd": "$CRATE",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --profile host-dev -p exact-sdui-host",
+        "cwd": "$WORK/reference",
+        "exit": 0,
+        "cases": [
+          "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip",
+          "jni::tests::seeded_jni_rejects_zero_negative_and_unaligned_handles",
+          "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal",
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
+          "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold",
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
+          "seeded_visibility_cascade_and_empty_string_slot_delta_hold",
+          "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold",
+          "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len",
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
+          "seeded_prj1_binary_projection_delta_and_refusals_hold",
+          "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation",
+          "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless"
+        ],
+        "passed": 17
+      },
+      {
+        "command": "cargo test --offline --locked --profile host-dev -p exact-sdui-server",
+        "cwd": "$WORK/reference",
+        "exit": 0,
+        "cases": [
+          "widget_schema_card_stays_under_1500_bytes_and_lists_canonical_vocab",
+          "seeded_vocab_single_source_diff_limits_retryable_done_and_strict_dry_run_hold",
+          "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
+          "seeded_jsonl_diagnostics_actionable_1_edit_fixes_and_single_turn_agent_repair",
+          "declarative_screen_template_auto_diff_and_stream_delivery_hold",
+          "envelope_manifest_from_plan_derives_primitives_tokens_components_actions_and_ts_sdk",
+          "contract_plan_lowers_directly_to_screen_template_slots_and_manifest",
+          "empirical_llm_regression_patterns_compile_and_repair_in_one_turn",
+          "seeded_chart_lowering_refuses_non_finite_and_point_overflow",
+          "all_six_declarative_chart_marks_emit_valid_runtime_vectors",
+          "slider_driven_amortization_chart_lowers_and_scrubs_with_zero_engine_wakes",
+          "seeded_template_depth_cap_and_codegen_escaping_dedup",
+          "seeded_push_hub_resumable_catchup_keepalives_and_slow_subscriber_eviction_hold",
+          "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold",
+          "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold",
+          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
+          "seeded_push_hub_ring_rollover_interruption_epoch_restart_and_seq_max_hold",
+          "diagrams_flowchart_sequence_and_state_layout_deterministically_and_enforce_bounds",
+          "seeded_math_depth_and_command_bombs_fail_closed",
+          "math_box_layout_scales_from_17pt_to_106pt_ax5_bold_with_zero_glyph_overlap",
+          "jsonl_streams_math_and_diagram_leaves_into_sealed_x3wd_skeleton",
+          "hello_android_links_zero_sdui_host_bytes",
+          "c_header_rust_ffi_and_swift_bridge_are_in_1_to_1_symbol_parity",
+          "apple_and_android_tier_2b_artifact_jails_enforce_llp_1020",
+          "kotlin_bridge_and_rust_jni_are_in_1_to_1_symbol_parity",
+          "seeded_native_bridge_contract_refuses_symbol_drift_and_javascript_interface",
+          "native_tree_views_enforce_profile_split_ceilings_and_drive_sdui_demo",
+          "native_ui_reconciliation_fixtures_and_optional_device_suites_pass",
+          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
+          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
+          "seeded_contract_refuses_as_remote_x3wd_and_plaintext_http_remote_source",
+          "notes_assistant_contract_compiles_with_x3rs_accept_header_and_surface_views",
+          "hello_build_emits_zero_sdui_bytes_and_notes_assistant_runs_live_in_chromium",
+          "sdui_demo_contract_compiles_for_native_bridges_and_drives_x3rs_x3wd_and_tier_2b",
+          "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
+          "seeded_rust_vs_published_js_wire_admission_eval_and_event_parity_holds",
+          "seeded_cross_host_push_missed_delta_action_and_cold_reconnect_replay_parity",
+          "seeded_fail_soft_calc_non_text_sink_quota_rollback_and_poison_pill",
+          "end_to_end_mortgage_calculator_quiz_flashcards_and_booking_picker",
+          "seeded_expr_parser_utf8_escape_and_jsonl_streaming_caps_hold"
+        ],
+        "passed": 40
       }
     ]
   },

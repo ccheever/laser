@@ -1,0 +1,183 @@
+// Run columns are raw x, y, width, height, pt, flags, and a UTF-8 span.
+// Metadata for the vector payload precedes the runs on decode.
+fn sh_positive(bits: u32) -> bool:
+	return bits>0 and bits<0x7f800000
+
+fn sh_valid_run(a, d, pt: u32) -> bool:
+	return f32_from_bits(a)>=0.0 and f32_from_bits(d)>=0.0 and sh_positive(pt)
+
+pub fn sh_sdv_decode(b: Slice[u8], edit rows: Slice[u64]) -> u32:
+	if b.len>SH_SDV1_BYTES: return 5
+	if b.len<18 or not b.eq_at(0,SH_SDV1_MAGIC): return 4
+	let w=b.read_u32_le(4)
+	let h=b.read_u32_le(8)
+	if not sh_positive(w) or not sh_positive(h): return 4
+	let size=b.read_u32_le(12)
+	if size>b.len-18: return 3
+	if vector_validate_runtime_wire(b.tail(16).take(size))!=0: return 4
+	let n=b.read_u16_le(16+size)
+	if n>SH_SDV1_RUNS or rows.len<4+n*7: return 5
+	rows[0]=as_u64(w)
+	rows[1]=as_u64(h)
+	rows[2]=sw_span(p: 16, n: size)
+	rows[3]=as_u64(n)
+	var pos=18+size
+	for i in 0..<n:
+		let k=4+i*7
+		for j in 0..<5:
+			if b.len-pos<4: return 3
+			let bits=b.read_u32_le(pos)
+			if (bits&0x7fffffff)>=0x7f800000: return 4
+			rows[k+j]=as_u64(bits)
+			pos+=4
+		if not sh_valid_run(a: as_u32(rows[k+2]), d: as_u32(rows[k+3]), pt: as_u32(rows[k+4])): return 4
+		if b.len-pos<3: return 3
+		rows[k+5]=as_u64(b[pos])
+		let len=b.read_u16_le(pos+1)
+		pos+=3
+		if len>b.len-pos: return 3
+		let span=sw_span(p: pos, n: len)
+		if not sw_utf8(b:, s: span): return 13
+		rows[k+6]=span
+		pos+=len
+	if pos!=b.len: return 14
+	return 0
+
+pub fn sh_sdv_encode(w, h: u32, wire, text: Slice[u8], rows: Slice[u64], edit b: Slice[u8]) -> u64:
+	if not sh_positive(w) or not sh_positive(h): return 4
+	let n=rows.len/7
+	if n>SH_SDV1_RUNS: return 5
+	if rows.len%7!=0 or vector_validate_runtime_wire(wire)!=0: return 4
+	var c=sw_io()
+	let _=sw_text(edit b:, edit c:, t: SH_SDV1_MAGIC)
+	sh_word(edit b:, edit c:, v: w, n: 4)
+	sh_word(edit b:, edit c:, v: h, n: 4)
+	sh_word(edit b:, edit c:, v: wire.len, n: 4)
+	let _=sw_text(edit b:, edit c:, t: wire)
+	sh_word(edit b:, edit c:, v: n, n: 2)
+	for i in 0..<n:
+		let k=i*7
+		for j in 0..<5:
+			let bits=as_u32(rows[k+j])
+			if (bits&0x7fffffff)>=0x7f800000: return 4
+			sh_word(edit b:, edit c:, v: bits, n: 4)
+		if not sh_valid_run(a: as_u32(rows[k+2]), d: as_u32(rows[k+3]), pt: as_u32(rows[k+4])): return 4
+		let span=rows[k+6]
+		if sw_len(span)>65535: return 5
+		if not sw_utf8(b: text, s: span): return 13
+		sh_word(edit b:, edit c:, v: as_u32(rows[k+5]), n: 1)
+		sh_word(edit b:, edit c:, v: sw_len(span), n: 2)
+		let _=sw_copy(edit b:, edit c:, src: text, s: span)
+		if c.err!=0 or c.p>SH_SDV1_BYTES: return 5
+	if c.p>SH_SDV1_BYTES: return 5
+	return sh_result(c)
+
+pub fn sh_diagram(wire, spec: Slice[u8], present: bool, edit b: Slice[u8]) -> u64:
+	if vector_validate_runtime_wire(wire)!=0: return 4
+	var w: u32=0x43b40000
+	var h: u32=0x43480000
+	var rows: FixedArray[u64,1792]=fixed_new()
+	var n: u32=0
+	if present:
+		var t: FixedArray[u64,1283]=fixed_new()
+		let answer=sw_math_codec(src: spec, edit t: t.as_mut_slice(), edit dst: b, mode: 0, diagram: true)
+		if answer.err!=0: return as_u64(answer.err)
+		w=as_u32(t[0])
+		h=as_u32(t[1])
+		n=as_u32(t[2])
+		for i in 0..<n:
+			for j in 0..<4:
+				rows[i*7+j]=t[3+i*5+j]
+			rows[i*7+4]=0x41400000
+			rows[i*7+5]=as_u64(SH_CENTERED)
+			rows[i*7+6]=t[7+i*5]
+	else if wire.len>=22 and (wire[0]&1)!=0:
+		let x=wire.read_u32_le(14)
+		let y=wire.read_u32_le(18)
+		if sh_positive(x) and sh_positive(y):
+			w=x
+			h=y
+	return sh_sdv_encode(w:, h:, wire:, text: spec, rows: rows.as_slice().take(n*7), edit b:)
+
+fn sh_offset(x: u64) -> f32:
+	return f32_from_bits(as_u32(x))+8.0
+
+pub fn sh_math(ast: Slice[u8], pt: f32, bold: bool, edit b: Slice[u8]) -> u64:
+	if not sh_positive(f32_to_bits(pt)): return 4
+	var size=pt
+	if pt<10.0: size=10.0
+	if pt>106.0: size=106.0
+	// The wire bounds the tree at 256 nodes. Each delimiter may add
+	// two virtual glyphs, and each rule uses at most five points.
+	var t: FixedArray[u64,16384]=fixed_new()
+	var words: FixedArray[u64,12288]=fixed_new()
+	var text: FixedArray[u8,16384]=fixed_new()
+	var metrics: FixedArray[u32,1]=fixed_new()
+	let decoded=sw_math_codec(src: ast, edit t: t.as_mut_slice(), edit dst: b, mode: 0, diagram: false)
+	if decoded.err!=0: return as_u64(decoded.err)
+	let layout=sw_layout(src: ast, edit t: t.as_mut_slice(), size: f32_to_bits(size), bold:, requests: false, metrics: metrics.as_slice().take(0), edit output_words: words.as_mut_slice(), edit text: text.as_mut_slice())
+	if layout.err!=0: return as_u64(layout.err)
+	let w=sw_max_pt(a: f32_from_bits(as_u32(words[0]))+16.0, b: 24.0)
+	let h=sw_max_pt(a: f32_from_bits(as_u32(words[1]))+16.0, b: 24.0)
+	let count=as_u32(words[3])
+	var r: FixedArray[u32,16384]=fixed_new()
+	let p=sh_rules(words: words.as_slice(), w:, h:, count:, edit r: r.as_mut_slice())
+	var wire: FixedArray[u8,65536]=fixed_new()
+	let enc=vector_try_encode(r: r.as_slice().take(p), edit dst: wire.as_mut_slice())
+	if as_u32(enc)!=0: return 5
+	let v=wire.as_slice().take(sw_len(enc))
+	if vector_validate_runtime_wire(v)!=0: return 4
+	if count>SH_SDV1_RUNS: return 5
+	var rows: FixedArray[u64,3584]=fixed_new()
+	for i in 0..<count:
+		let j=5+i*8
+		let k=i*7
+		rows[k]=sw_pt(sh_offset(words[j]))
+		rows[k+1]=sw_pt(sh_offset(words[j+1]))
+		rows[k+2]=words[j+2]
+		rows[k+3]=words[j+3]
+		rows[k+4]=words[j+5]
+		rows[k+5]=words[j+6]*as_u64(SH_BOLD)
+		rows[k+6]=words[j+7]
+	return sh_sdv_encode(w: f32_to_bits(w), h: f32_to_bits(h), wire: v, text: text.as_slice(), rows: rows.as_slice().take(count*7), edit b:)
+
+// Columns alternate attribute tags and spans. First matching attribute wins.
+pub fn sh_leaf(kind: u32, attrs: Slice[u64], data: Slice[u8], pt: f32, edit b: Slice[u8]) -> u64:
+	var vec: u64=0
+	var spec: u64=0
+	var has=false
+	var labels=false
+	let n=attrs.len/2
+	for i in 0..<n:
+		let tag=attrs[i*2]
+		let s=attrs[i*2+1]
+		if not sw_fits(b: data, s:): return 3
+		if kind==15 and tag==1:
+			return sh_math(ast: data.tail(as_u32(s)).take(sw_len(s)), pt:, bold: false, edit b:)
+		if tag==2 and not has:
+			has=true
+			vec=s
+		if tag==3 and not labels:
+			labels=true
+			spec=s
+	if kind!=16 or not has: return 4
+	return sh_diagram(wire: data.tail(as_u32(vec)).take(sw_len(vec)), spec: data.tail(as_u32(spec)).take(sw_len(spec)), present: labels, edit b:)
+
+fn sh_rules(words: Slice[u64], w,h: f32, count: u32, edit r: Slice[u32]) -> u32:
+	let rules=as_u32(words[4])
+	var p=sh_record(edit r:, w:, h:, label: b"Math expression")
+	var at=5+count*8
+	for i in 0..<rules:
+		let thick=sw_max_pt(a: f32_from_bits(as_u32(words[at])), b: 1.0)
+		let n=as_u32(words[at+1])
+		at+=2
+		if n>=2:
+			p=sh_shape(edit r:, p:, kind: 1, light: 0x0f172aff, dark: 0xf8fafcff, stroke: thick)
+			r[p]=n
+			p+=1
+			for j in 0..<n:
+				var verb: u32=1
+				if j==0: verb=0
+				p=sh_segment(edit r:, p:, verb:, x: sh_offset(words[at+j*2]), y: sh_offset(words[at+j*2+1]))
+		at+=n*2
+	return p

@@ -1,0 +1,18 @@
+// A successful writer returns length in the high half and zero in the low half.
+// Status values are the one-based WireError ordinals used by sdui/wire.
+const SH_SDV1_BYTES: u32=65536
+const SH_SDV1_RUNS: u32=512
+const SH_SDV1_MAGIC: Slice[u8]=b"SDV1"
+const SH_BOLD: u32=1
+const SH_CENTERED: u32=2
+
+fn sh_result(c: SwIO) -> u64:
+	if c.err!=0: return as_u64(c.err)
+	return as_u64(c.p)<<32
+
+fn sh_word(edit b: Slice[u8], edit c: SwIO, v, n: u32) -> unit:
+	let _=sw_put(edit b:, edit c:, x: as_u64(v), n:)
+	return
+
+fn sh_span(b: Slice[u8]) -> u64:
+	return sw_span(p: 0, n: b.len)
