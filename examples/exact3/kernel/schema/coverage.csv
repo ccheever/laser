@@ -1,25 +1,25 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-kernel/schema/build.rs,1016,partial,build/digest.lsrk build/rows.lsrk vocabulary.lsrk,oracle/vocab.rs,Remaining tables and validation in Rust
-kernel/schema/build/names.rs,159,partial,build/rows.lsrk vocabulary.lsrk,oracle/vocab.rs,Symbol spellings still in Rust
-kernel/schema/build/roles.rs,94,untouched,,,Rust reference
-kernel/schema/build/scale.rs,277,untouched,,,Rust reference
-kernel/schema/build/schema_types.rs,409,partial,build/json.lsrk vocabulary.lsrk,oracle/vocab.rs,Schema shape validation still in Rust
-kernel/schema/build/tables.rs,543,partial,vocabulary.lsrk,oracle/vocab.rs,Keyword and platform tables remain in Rust
-kernel/schema/build/validate.rs,339,untouched,,,Rust reference
-kernel/schema/src/bars.rs,410,untouched,,,Rust reference
-kernel/schema/src/confirmation.rs,67,complete,confirmation.lsrk common.lsrk,test_sc_alert and test_sc_alert_text plus 4096 oracle tuples,K owns logic and values
-kernel/schema/src/control.rs,62,complete,control.lsrk,core.rs 2964,K owns logic and values
-kernel/schema/src/detents.rs,82,complete,detents.lsrk decimal.lsrk,numbers.rs 5000,K owns logic and values
-kernel/schema/src/enums.rs,291,untouched,,,Rust reference
-kernel/schema/src/font_features.rs,388,untouched,,,Rust reference
-kernel/schema/src/font_variations.rs,165,untouched,,,Rust reference
-kernel/schema/src/gradient.rs,18,complete,gradient.lsrk,core.rs 4096,K owns logic and values
-kernel/schema/src/lib.rs,49,partial,modules,check.sh,Remaining modules in Rust
-kernel/schema/src/metrics.rs,165,partial,metrics.lsrk,test_sc_metrics,Full oracle replay pending
-kernel/schema/src/node.rs,266,partial,node.lsrk,test_sc_nodes,Exhaustive Rust comparison pending
-kernel/schema/src/paint_order.rs,150,complete,paint_order.lsrk,core.rs 64 sequences and 14 policies,K owns logic and values
-kernel/schema/src/rotation.rs,51,complete,rotation.lsrk decimal.lsrk numbers.lsrk,numbers.rs 5000,K owns logic and values
-kernel/schema/src/safe_area.rs,83,complete,safe_area.lsrk,core.rs 6912,K owns logic and values
-kernel/schema/src/scroll_edge.rs,39,untouched,,,Rust reference
-kernel/schema/src/symbols.rs,218,untouched,,,Rust reference
-kernel/schema/src/text.rs,535,untouched,,,Rust reference
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/schema/build.rs,1016,build,partial,0,build/digest.lsrk build/rows.lsrk vocabulary.lsrk,Remaining tables and validation in Rust
+kernel/schema/build/names.rs,159,src,partial,0,build/rows.lsrk vocabulary.lsrk,Symbol spellings still in Rust
+kernel/schema/build/roles.rs,94,src,untouched,0,,Rust reference
+kernel/schema/build/scale.rs,277,src,untouched,0,,Rust reference
+kernel/schema/build/schema_types.rs,409,src,partial,0,build/json.lsrk vocabulary.lsrk,Schema shape validation still in Rust
+kernel/schema/build/tables.rs,543,src,partial,0,vocabulary.lsrk,Keyword and platform tables remain in Rust
+kernel/schema/build/validate.rs,339,src,untouched,0,,Rust reference
+kernel/schema/src/bars.rs,410,src,untouched,0,,Rust reference
+kernel/schema/src/confirmation.rs,67,src,complete,0,confirmation.lsrk common.lsrk,K owns logic and values
+kernel/schema/src/control.rs,62,src,complete,0,control.lsrk,K owns logic and values
+kernel/schema/src/detents.rs,82,src,complete,0,detents.lsrk vendor/base/number.lsrk,K owns logic and values
+kernel/schema/src/enums.rs,291,src,untouched,0,,Rust reference
+kernel/schema/src/font_features.rs,388,src,untouched,0,,Rust reference
+kernel/schema/src/font_variations.rs,165,src,untouched,0,,Rust reference
+kernel/schema/src/gradient.rs,18,src,complete,0,gradient.lsrk,K owns logic and values
+kernel/schema/src/lib.rs,49,src,partial,0,modules,Remaining modules in Rust
+kernel/schema/src/metrics.rs,165,src,partial,0,metrics.lsrk,Full oracle replay pending
+kernel/schema/src/node.rs,266,src,partial,0,node.lsrk,Exhaustive Rust comparison pending
+kernel/schema/src/paint_order.rs,150,src,complete,0,paint_order.lsrk,K owns logic and values
+kernel/schema/src/rotation.rs,51,src,complete,0,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,K owns logic and values
+kernel/schema/src/safe_area.rs,83,src,complete,0,safe_area.lsrk,K owns logic and values
+kernel/schema/src/scroll_edge.rs,39,src,untouched,0,,Rust reference
+kernel/schema/src/symbols.rs,218,src,untouched,0,,Rust reference
+kernel/schema/src/text.rs,535,src,untouched,0,,Rust reference
