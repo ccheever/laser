@@ -1,3 +1,133 @@
+pub fn test_wire100() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:[{\x22settled\x22:0},10]}}", edit dst: buf.as_mut_slice())
+	return n==62 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:{\x22wait\x22:{\x22until\x22:{\x22settled\x22:0},\x22within_ms\x22:10}}}")
+
+pub fn test_wire101() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:{\x22start_verify\x22:[null,null]}}", edit dst: buf.as_mut_slice())
+	return n==73 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22op\x22:{\x22start_verify\x22:{\x22depth\x22:null,\x22states\x22:null,\x22merge\x22:null}}}")
+
+pub fn test_wire102() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4]", edit dst: buf.as_mut_slice())
+	return n==55 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4}")
+
+pub fn test_wire103() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,5]", edit dst: buf.as_mut_slice())
+	return n==76 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:5}")
+
+pub fn test_wire104() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"[\x22s\x22,1,{\x22site\x22:0,\x22keys\x22:[]},null,null,null]", edit dst: buf.as_mut_slice())
+	return n==99 and buf.as_slice().eq_at(0, b"{\x22subject\x22:\x22s\x22,\x22node\x22:1,\x22mount\x22:{\x22site\x22:0,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}")
+
+pub fn test_wire105() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 39, s: b"[\x22Queued\x22]", edit dst: buf.as_mut_slice())
+	return n==20 and buf.as_slice().eq_at(0, b"{\x22verdict\x22:\x22Queued\x22}")
+
+pub fn test_wire106() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 11, s: b"{\x22start_verify\x22:[4294967295,null]}", edit dst: buf.as_mut_slice())
+	return n==64 and buf.as_slice().eq_at(0, b"{\x22start_verify\x22:{\x22depth\x22:4294967295,\x22states\x22:null,\x22merge\x22:null}}")
+
+pub fn test_wire107() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 11, s: b"{\x22start_verify\x22:[4294967296,null]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire108() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 11, s: b"{\x22start_verify\x22:[null]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire109() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 11, s: b"{\x22start_verify\x22:[null,null,null,null]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire110() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 11, s: b"{\x22wait\x22:[{\x22settled\x22:0}]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire111() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire112() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0,\x22disk\x22]", edit dst: buf.as_mut_slice())
+	return n==76 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22store_close\x22:\x22disk\x22}")
+
+pub fn test_wire113() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"[\x22s\x22,1,{\x22site\x22:0,\x22keys\x22:[]},null,null]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire114() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 39, s: b"[\x22Queued\x22,\x22bad\x22,false]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire115() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 31, s: b"{\x22state\x22:{\x22expression\x22:\x22x\x22,\x22plan\x22:[0,255],\x22names\x22:[],\x22read\x22:{\x22paths\x22:[],\x22schema\x22:\x22s\x22}}}", edit dst: buf.as_mut_slice())
+	return n==87 and buf.as_slice().eq_at(0, b"{\x22state\x22:{\x22expression\x22:\x22x\x22,\x22plan\x22:[0,255],\x22names\x22:[],\x22read\x22:{\x22paths\x22:[],\x22schema\x22:\x22s\x22}}}")
+
+pub fn test_wire116() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 31, s: b"{\x22state\x22:{\x22expression\x22:\x22x\x22,\x22plan\x22:[256],\x22names\x22:[],\x22read\x22:{\x22paths\x22:[],\x22schema\x22:\x22s\x22}}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire117() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 75, s: b"[1,null,3]", edit dst: buf.as_mut_slice())
+	return n==26 and buf.as_slice().eq_at(0, b"{\x22ticket\x22:1,\x22cap_bytes\x22:3}")
+
+pub fn test_wire118() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 75, s: b"[1,null]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_escaped_node_0() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006eode 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_1() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22n\x5cu006fde 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_2() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22node\x5cu00207\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_3() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006e\x5cu006f\x5cu0064\x5cu0065\x5cu0020\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==59 and buf.as_slice().eq_at(0, b"node  (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_4() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22node\x5cu00a07\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==74 and buf.as_slice().eq_at(0, b"node node\xc2\xa07 (node 7, site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_5() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22node\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==71 and buf.as_slice().eq_at(0, b"node node (node 7, site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_escaped_node_6() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22n\x5cu006fdeX\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==72 and buf.as_slice().eq_at(0, b"node nodeX (node 7, site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
 pub fn test_display80() -> bool:
 	var buf: FixedArray[u8, 2048]=fixed_new()
 	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22web\x22,\x22key\x22:\x22a\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22plan\x22,\x22status\x22:\x22rebuilt\x22,\x22inputs\x22:[{\x22file\x22:\x22hello\x22,\x22range\x22:[1,2,3,4]}],\x22elapsed_ms\x22:20}]}}", edit dst: buf.as_mut_slice())
