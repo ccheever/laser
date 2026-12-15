@@ -48,3 +48,15 @@ impl Doc {
         self.row(38,tag,&fields)
     }
 }
+impl Doc {
+    pub fn field(&mut self,f:&contract_syntax::Field)->u32 {
+        let name=self.text(&f.name);
+        let ty=self.ty(&f.ty);
+        self.row(37,0,&[name,ty,NONE])
+    }
+    pub fn shape(&mut self,s:&contract_syntax::ShapeDecl)->u32 {
+        let name=self.text(&s.name);
+        let fields=self.map(&s.fields,Self::field);
+        self.row(33,0,&[name,fields,NONE])
+    }
+}

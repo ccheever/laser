@@ -73,13 +73,14 @@ def lit(h):
     return 'b"'+''.join('\\x%02x'%x for x in bytes.fromhex(h))+'"'
 
 def stage():
-    code='\n'.join(Path(f).read_text() for f in Path('sources.txt').read_text().splitlines())
+    from join import join
+    code=join()
     (w/'modules.lsrk').write_text(code)
     replay=(oracle/'replay.lsrk').read_text()
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same'].index(name)
+        op=['same','written','schema','reason'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
     (w/'tests.lsrk').write_text(code+'\n'+replay)
     return code,replay

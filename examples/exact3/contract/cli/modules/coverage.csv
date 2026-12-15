@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/module_events.rs,157,src,untouched,0,,modules
-contract/cli/src/modules.rs,1146,src,partial,2,store.lsrk types.lsrk,Type equivalence only.
-contract/cli/src/shape_schema.rs,268,src,untouched,0,,modules
+contract/cli/src/modules.rs,1146,src,partial,2,store.lsrk types.lsrk written.lsrk lists.lsrk texts.lsrk,Type equivalence and display.
+contract/cli/src/shape_schema.rs,268,src,partial,2,schema.lsrk json.lsrk,Schema generation only.
 contract/cli/tests/it/modules.rs,23,test,untouched,0,,modules
 contract/cli/tests/it/shape_cycles.rs,172,test,untouched,0,,modules

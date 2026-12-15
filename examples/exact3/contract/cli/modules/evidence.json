@@ -10,8 +10,8 @@
         "command": "$LASER verify modules.lsrk --lean",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 35,
-        "residual": 36
+        "approved": 648,
+        "residual": 323
       }
     ],
     "2": [
@@ -38,20 +38,38 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 72,
-        "tests": 72
+        "passed": 133,
+        "tests": 133
       },
       {
         "name": "fault_same",
         "command": "$LASER test fault.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 60,
-        "tests": 72,
+        "passed": 121,
+        "tests": 133,
+        "refused": true
+      },
+      {
+        "name": "fault_schema",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 131,
+        "tests": 133,
+        "refused": true
+      },
+      {
+        "name": "fault_written",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 125,
+        "tests": 133,
         "refused": true
       }
     ],
     "3": []
   },
-  "vectors": 72
+  "vectors": 133
 }

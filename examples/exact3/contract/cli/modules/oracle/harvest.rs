@@ -46,6 +46,7 @@ fn types()->Vec<T>{
     all
 }
 fn main(){
+    schemas();
     let all=types();
     for (i,t) in all.iter().enumerate(){
         for j in [i,(i+1)%all.len(),(i+2)%all.len()]{
@@ -54,5 +55,38 @@ fn main(){
             let b=d.ty(&all[j]);
             emit("same",&d,a,b,&[modules::same(t,&all[j]) as u8]);
         }
+    }
+}
+fn schema_case(shapes:&[contract_syntax::ShapeDecl],name:&str) {
+    let mut d=Doc::default();
+    let a=d.text(name);
+    let b=d.map(shapes,Doc::shape);
+    let map=shapes.iter().map(|x|(x.name.clone(),x.clone())).collect();
+    let response=shape_schema::schema(name,&map);
+    let op=if response.is_ok() {"schema"} else {"reason"};
+    let bytes=response.map(|v|v.to_string()).unwrap_or_else(|e|e);
+    emit(op,&d,a,b,bytes.as_bytes());
+}
+fn schemas(){
+    use contract_syntax::{Field,ShapeDecl};
+    let span=Span::default();
+    let orig=contract_syntax::parse(include_str!("bounded.txt")).unwrap();
+    schema_case(&orig.shapes,"Props");
+    schema_case(&orig.shapes,"Missing");
+    let mut set=types();
+    set.push(T::Named("bool".into(),span));
+    set.push(T::Named("Unit".into(),span));
+    set.push(T::Enum(vec!["\n\"\\\u{0}".into(),"\u{301}".into()],span));
+    for t in set {
+        let mut d=Doc::default();
+        let a=d.ty(&t);
+        emit("written",&d,a,0,modules::written(&t).as_bytes());
+        let shape=ShapeDecl{name:"Props".into(),fields:vec![Field{name:"é".into(),ty:t,span}],span};
+        schema_case(&[shape],"Props");
+    }
+    for value in ["number","Inner[]","option<Props>","Missing","string"]{
+        let text=format!("type Props = {{\n  z: Inner,\n  a: option<Inner[]>,\n  b: bool,\n}}\ntype Inner = {{\n  x: {value},\n}}\n");
+        let file=contract_syntax::parse(&text).unwrap();
+        schema_case(&file.shapes,"Props");
     }
 }

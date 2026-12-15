@@ -21,8 +21,22 @@ fn cli_m_load(edit d: Slice[u64], data: Slice[u8]) -> bool:
 
 fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 	facets fuel
-	var words: FixedArray[u64,512]=fixed_new()
+	var words: FixedArray[u64,4096]=fixed_new()
 	let d=words.as_mut_slice()
 	if not cli_m_load(edit d:, data:): return false
 	if op==0: return cli_module_same(d:, b: text, left: a, right: c)==(expected[0]==1)
-	return false
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	cli_m_put(edit d:, edit b:, word: text)
+	var result_id: u32=CLI_M_NONE
+	if op==1: result_id=cli_module_written(edit d:, edit b:, ty: a)
+	else:
+		var why: u32=CLI_M_NONE
+		let obj=cli_shape_schema(edit d:, edit b:, name: a, shapes: c, edit why:)
+		if op==3:
+			if obj!=CLI_M_NONE: return false
+			result_id=why
+		else:
+			if why!=CLI_M_NONE: return false
+			result_id=cli_m_encode(edit d:, edit b:, root: obj)
+	return d[3]==0 and cli_m_is(d:, b:, id: result_id, word: expected)
