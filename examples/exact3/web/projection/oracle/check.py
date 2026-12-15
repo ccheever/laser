@@ -132,6 +132,12 @@ def test(src, reject=False):
 
 def check():
     global stage
+    if mode=="mixed":
+        report["rustc"]=run("rustc","--version").strip()
+        from mixed import mixed
+        env["BINDINGS"]=str(work/"projection.rs")
+        mixed(run,work,report)
+        return
     if mode=="stock":
         report["rustc"]=run("rustc","--version").strip()
         from stock import linked
@@ -186,7 +192,7 @@ except Exception as exc:
     report.update(ok=False,error=str(exc))
     raise
 finally:
-    if mode=="stock":
-        Path("stock.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode in ("mixed","stock"):
+        Path(mode+".json").write_text(json.dumps(report,indent=2)+"\n")
     if mode=="check":
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

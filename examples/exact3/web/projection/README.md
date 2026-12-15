@@ -44,12 +44,17 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
 * `./check.sh k` uses the committed vectors without any Rust source tree.
 * `./check.sh bench` runs the nine alternating pairs in baseline.json.
 * `./check.sh stock` repeats just the public builder check after a build.
+* `./check.sh mixed` runs after the default build. It copies the Rust
+  tree into scratch and replaces only escape and record_region_link
+  with calls through the generated ABI. mixed.json records named tests
+  reaching each writer. The browser file selections avoid sockets and
+  browser drivers. The rest of the builder remains Rust.
 * `./oracle/mutate.sh bytes.lsrk 8` samples individual faults after a
   full check. The other sample sizes are 4 for routes and 2 each for
   controls, document and page. Keep the original seed for a rerun.
 
-Scaffolding consists of 280 lines of Rust oracle code and 20 of Rust
-adapter, plus 263 Python, 20 shell, 34 JavaScript and 239 K fixture
+Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
+adapter and tracing, plus 340 Python, 20 shell, 34 JavaScript and 250 K fixture
 lines under oracle. These and the unchanged base snapshot have no
 ported-line credit.
 
