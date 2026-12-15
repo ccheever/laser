@@ -1,6 +1,6 @@
 ## For the lead
 
-### src/incremental.rs on 335a4d45
+### src/incremental.rs
 
 The group join now consumes the lead's shared K modules through
 owners/SOURCES. The flat SOURCES stays usable in the frozen API join.
@@ -27,6 +27,25 @@ and RemovedNode, the journal payload for TxnUndo and Chunked, the
 CalcValue owner and the leaf provider's retained source IDs. The
 typed solver and pending tree/ancestor work still belong to the host.
 No completion claim is made for a temporary ABI loan.
+
+### src/incremental/rollback.rs
+
+The runtime now passes at most 64 parents to la_txn_move_links.
+Counter growth returns the completed prefix so it cannot count a link
+twice. The tail debit and saved-head restore use shared/patches.lsrk
+and the job’s actual counter buffers. The inserted bookmark is taken
+once and its overlay is returned for retirement.
+
+The missing persistent handles above also affect rollback. The live
+job still stores the Vec of typed parents in PatchedLive and TxnUndo.
+A shared patch slot must survive across all budget returns and until
+the last graph hold is released. The tree bridge needs a RemovedNode
+loan (56 words plus orphan progress and parent edge), the exact grew
+key and the AncestorUndo cursor. Cache exchange returns both planes.
+A producer must release the displaced graph and observation references
+before recycling that handle. The shared style and LeafTable undo runs
+against K heaps in replay. Wiring it into the job needs the matching
+heap, undo depth, source ID reference counts and memo slot across polls.
 
 ### Earlier session work
 

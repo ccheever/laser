@@ -102,6 +102,7 @@ fn txn_runtime_observations() {
                 slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
             }
             assert_eq!(job.state.patched_live.get(&leaf).unwrap().1,[node,parent]);
+            assert_eq!(job.state.patched_above.get(&node).map(|n|n.to_owned()),Some(1));
             arena.release(patch);
         }
         assert_eq!(job.state.patched_above.contains_key(&node),inside);
@@ -257,6 +258,9 @@ fn txn_runtime_observations() {
     job.txn_reparent(child, root, 1);
     let (lo,hi)=job.state.bookmarks.get(&root).unwrap().dirty_range();
     println!("TXN range {lo} {hi}");
+    let added=job.txn_insert(Some(root),BoxStyle::default());
+    job.state.bookmarks.keep(&arena,added,fragment,9);
+    job.state.bookmarks.overlay(&added,7);
     job.state.txn.undo.push(TxnUndo::PatchedLive {
         key: child, old: Some((fragment, vec![root; 65])),
     });
@@ -266,4 +270,5 @@ fn txn_runtime_observations() {
         println!("TXN patch {done} {n}");
     }
     while job.rollback_txn(&mut Budget::new(1)).is_none() {}
+    assert!(job.state.bookmarks.get(&added).is_none());
 }

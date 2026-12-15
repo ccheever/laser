@@ -151,7 +151,7 @@ vectors=check_text("turns")+check_text("roots")
 result=test(replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
-    "turns and roots compared with oracle/{turns,roots}.txt","laser test styles.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
+    "turns and roots compared with oracle/{turns,roots}.txt","laser test style_cases.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
     "vectors":vectors,"tests":result}
 style_cases,_=style.replay(sorted(set(style.vectors(here/"oracle/style.bin"))))
 wasm_replay=replay+"\n"+style_cases

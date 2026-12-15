@@ -15,6 +15,16 @@ impl AuthoredPercentage {
 """)
     with (src/"incremental/children.rs").open("a") as f:
         f.write("""
+impl Bookmarks {
+    pub(super) fn txn_unmark(&mut self,arena:&FragmentArena,node:&NodeKey) {
+        let Some(mark)=self.get(node) else {return;};
+        let action=txn_k::la_txn_unmark((u64::from(node.generation)<<32)|u64::from(node.index),
+            mark.fragment.0,mark.serial,mark.first as u64,mark.end as u64,!mark.overlays.is_empty()).unwrap();
+        assert!(matches!(action,1|2));
+        let old=self.0.as_mut().unwrap().remove(node).unwrap();
+        if action==2 {arena.retire_values(old.overlays);} else {assert!(old.overlays.is_empty());}
+    }
+}
 impl Bookmark {
     pub(super) fn txn_changed(&mut self,node:NodeKey,first:usize,end:usize) {
         let mut bounds=[self.first as u64,self.end as u64];
@@ -74,15 +84,11 @@ impl Bookmark {
 """)
     s=method(s,"uncount_chain",body="""
         let state=&mut self.state;
-        let Some((_,chain))=state.patched_live.get_mut(&key) else {return true;};
+        let Some((fragment,chain))=state.patched_live.get_mut(&key) else {return true;};
         let batch=txn_k::la_txn_chain_batch(chain.len() as u64).unwrap();
-        for _ in 0..(batch as u32) {
-            let above=chain.pop().unwrap();
-            if let Some(count)=state.patched_above.subtract(above) {
-                let left=txn_k::la_txn_chain_debit(count).unwrap();
-                assert_eq!(state.patched_above.get(&above),(left!=0).then_some(left));
-            }
-        }
+        let start=chain.len()-(batch as u32 as usize);
+        let moved=state.patched_above.txn_links(key,*fragment,false,&chain[start..]);
+        chain.truncate(chain.len()-moved);
         batch>>32!=0
 """)
     s=method(s,"receive",body="""

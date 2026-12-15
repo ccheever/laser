@@ -31,6 +31,7 @@ la_txn_frame_handoff
 la_txn_inserted
 la_txn_leaf_effect
 la_txn_move_effects
+la_txn_move_links
 la_txn_next_frame
 la_txn_order_parent
 la_txn_patch_request
@@ -60,6 +61,7 @@ la_txn_suspend
 la_txn_touch_effect
 la_txn_turn_needed
 la_txn_undo_program
+la_txn_unmark
 la_txn_walk_charge
 la_txn_wide
 la_txn_wide_credit
