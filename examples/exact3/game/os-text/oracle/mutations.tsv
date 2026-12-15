@@ -34,3 +34,5 @@ empty-line	if raw.len<24	if raw.len<=24
 line-output	if n>dst.len: return 0	if false: return 0
 bitmap-pixels	n==0 or n>pixels.len	n==0 and n>pixels.len
 bitmap-meta	meta.len<5 or dst.len<20	meta.len<5 and dst.len<20
+badge-buffer	pixels.len<1024	false
+letter-buffer	pixels.len<n: return 0	pixels.len<=n: return 0
