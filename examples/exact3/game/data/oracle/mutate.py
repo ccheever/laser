@@ -2,7 +2,8 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
-    ("t.code=12u005cnu005ctu005ctreturn GD_NONE","t.code=0u005cnu005ctu005ctreturn GD_NONE"),("if mode==2: found=p","if mode==1: found=p"),
+    ("rows[p+4]+=1\n\treport.work","rows[p+4]+=2\n\treport.work"), ("defaulted: rows[p+3]+=1","defaulted: rows[p+3]+=2"),
+    ("t.code=12\n\t\treturn GD_NONE","t.code=0\n\t\treturn GD_NONE"),("if mode==2: found=p","if mode==1: found=p"),
     ("l==r and not reverse_equal","l==r and reverse_equal"),("nodes[p+1]=nodes[q+1]","nodes[p+1]=0"),
     ("pool[p+2]=0","pool[p+2]=1"), ("items[at]=seq.empty","items[at]=0"),
     ("dst.len>255","dst.len>3"),("row.kind!=2","row.kind==2"), 
@@ -19,7 +20,7 @@ edits = [
 ]
 with tempfile.TemporaryDirectory(dir=os.environ['LANE_ROOT']+'/scratch') as tmp:
     path=Path(tmp)/'mut.lsrk'
-    src=Path(os.environ["S"]+"/suite.lsrk").read_text()
+    src=Path(os.environ["S"]+"/private.lsrk").read_text()
     for before, after in edits:
         assert src.count(before)==1,before
         path.write_text(src.replace(before,after))
@@ -27,3 +28,4 @@ with tempfile.TemporaryDirectory(dir=os.environ['LANE_ROOT']+'/scratch') as tmp:
         msg=p.stdout+p.stderr
         print(before, p.returncode, msg[:350],flush=True)
         assert p.returncode and "FAIL test_gd_" in msg,msg
+        print("refused",repr(before),flush=True)

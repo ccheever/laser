@@ -47,3 +47,23 @@ stream and on repeated framed field writes followed by a digest. Include
 call overhead and allocation. Check equal results each round. After warmup
 rotate Rust, K and repeat Rust, report paired medians, quartiles and
 peak process memory. These are baselines on a shared machine.
+
+## Running the lane
+
+From the crate directory run in Bash
+
+```bash
+source /Users/ccheever/k-port/lanes/game-data/lane-env.sh
+./check.sh
+```
+
+The command stages builds under the lane scratch directory printed on
+the first line and replaces evidence.json. The Rust harness in oracle/
+reads the unmodified workspace and copies fixture declarations into
+scratch for harvesting. Each row in vectors.txt has a family and a hex
+record written by Rust. The generated K replay checks pages of up to
+256 length-delimited records under laser test. No host computation
+supplies a K answer. Regenerate vectors with the command above.
+The earlier K tests of text, lists, hash and index remain as controls.
+The standalone Rust comparison also drives large operation streams
+through native generated bindings. It is separate from three-arm replay.

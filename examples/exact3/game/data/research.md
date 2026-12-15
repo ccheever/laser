@@ -47,3 +47,45 @@ destructible elements, arbitrary comparator or panic unwinding. The
 host supplies physical capacity. A slot write and rotations cost K moves,
 so absolute Vec reallocation counters are not comparable. Merge publishes
 a fresh header only on success, with bounds into the original source.
+
+[observed] After the rule change, merged origin/port/exact3 at ede7efbc,
+read the updated PORTING and compiler pin. No numbered base snapshot
+or compiler update was published then. Moved shared declarations into
+types.lsrk. The vector writer links debug Rust and the actual core derives.
+Cargo uses debug/build/*/*/out here, so -L debug/deps alone failed with
+E0463 for exact_game_core. The harness includes both search paths.
+Case extraction works on scratch copies and the stock crate is unchanged.
+
+[observed] Migration work. The four vectors include both sizes, both
+algorithms, each ordered field and exact work. Three-arm replay passed
+44 tests in 24.37 seconds. Wasm with default stack failed with
+`RuntimeError: memory access out of bounds` in wasm-function[136].
+The replay allocates 188,416 bytes of fixed workspace. An explicit
+1 MiB link stack passes the same vectors. Header-only drops and renames
+are distinct from the typed callback, which still needs a caller.
+
+[observed] Shape tables store eight words per node in preorder. A variant
+payload is a synthetic row excluded from nesting depth. Both parsing and
+skipping use explicit stacks. 264 schema and seven skip vectors passed on
+all three arms, including duplicate fields at each requested depth,
+64/65 nesting, zero-width item work and early short-input refusal.
+The sibling lookup is linear. Large schemas with many distinct tags can
+therefore cost quadratic work compared to the reference tag index.
+
+[observed] Record planning. Rust writes current field defaults beside
+the shape because saved schemas omit defaults. The 19 slot vectors check
+the actual gauge and holder fixtures, missing and ignored fields, no
+finish, saved order and nested declarations with their own sentinel.
+K uses explicit frames, rewinds saved positions, and counts byte reads.
+The decode-to-skip fault reproduces eight reads at depth three and the
+1,001st refused read at depth 24. The explicit stacks are bounded.
+An unmodified Rust test remains responsible for tracking Rust allocations.
+
+[observed] Integrated subset. Generated bindings are a separate rlib
+to keep the original crate's unsafe ban in force. The first overlay
+failed at store with E0463 for exact_game_data. Adding the rlib
+dependency search path fixed transitive resolution. All source edits
+are in a scratch clone. The original const Sip code is private to
+variant_id for static tables. Only the runtime Sip, text functions,
+fixed string constructor, numeric field operations and clamps cross
+to K. The remaining Rust bodies are live. This is not crate-wide rung 3.
