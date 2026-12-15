@@ -71,7 +71,8 @@ def check_removed(work, adapter):
     import tempfile
     removed = []
     with tempfile.TemporaryDirectory(dir=work) as scratch:
-        copy = shutil.copytree(adapter, scratch+'/adapter')
+        copy = work / scratch / 'adapter'
+        shutil.copytree(adapter, copy)
         required(copy)
         for path in sorted([copy/'run.py', *copy.glob('*.rs')]):
             src = path.read_text()
