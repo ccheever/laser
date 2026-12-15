@@ -275,3 +275,18 @@ validation and tree results separately. A source snapshot must stay
 fixed across the positive and mutation runs. One early run re-read
 a changing foundation length during mutation generation and produced
 a truncated module. The driver now captures the prefix once.
+
+## Joined library on base 004
+
+The full tag library, the combined build and the adapter input have the
+same source digest bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e.
+The tag driver passed 2,581 fixtures and 61 seeded mutations. Its own
+coverage stops at rung 2. The root adapter adds rung 3 for all four
+tag files. All 205 default crate tests and 177 default dependent tests
+passed with tag, valued, role, row, validation, link and recipient calls
+observed in both. The 3 ignored width tests and 2 ignored model tests
+passed separately. One additional adapter probe reached spelling.
+The original driver has 224 three-arm and portable tests. The private
+spelling boundary case later increased both counts to 225 in separate
+replays. Five unused Rust declarations in other modules generate
+warnings because K now selects the literal descriptors.
