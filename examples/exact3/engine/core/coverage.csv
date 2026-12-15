@@ -57,7 +57,7 @@ engine/core/src/style_ir/tokens.rs,100,src,untouched,0,,E style
 engine/core/src/style_ir/typography.rs,189,src,partial,1,types.lsrk,E1 typography rows. Operations remain in Rust.
 engine/core/src/style_ir/wire.rs,442,src,untouched,0,,E style
 engine/core/src/sub_arena.rs,976,src,partial,1,types.lsrk,N sub-arena identity. Operations remain in Rust.
-engine/core/src/table_work.rs,90,src,partial,1,types.lsrk,A Counter fields. Read and count operations remain in Rust.
+engine/core/src/table_work.rs,90,src,partial,1,types.lsrk lead/table_work.lsrk,A K stages publishes and reads counter snapshots. Caller closure sites still in Rust.
 engine/core/src/vm.rs,95,src,partial,1,types.lsrk,"G Budget fields. Budget calculation, plan, opcode and admission logic remain in Rust."
 engine/core/src/vm/action.rs,78,src,partial,1,types.lsrk,A action and error tags plus payload references. Operations remain in Rust.
 engine/core/src/vm/dispatch.rs,152,src,untouched,0,,G vm
