@@ -1,0 +1,128 @@
+# exact-apple-session in Laser K
+
+Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
+the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
+47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
+The other eight writers own their rows in their directories. Shipping Rust
+stays in place. A planned name below does not imply implementation.
+
+## Interface
+
+The tables include feature-gated items and macro expansions. In each row
+functions correspond left to right. C entries lose the exact_ prefix and
+gain apple_. Captured archives reuse the same operation with their own
+engine handle. References into an owner expire on its next corresponding
+edit or release. Callbacks receive a synchronous loan unless the owner has
+explicitly retained the callback. C shims convert pointers and perform
+operations K requests. No pointer is a portable identifier.
+
+| Rust types, fields and exports | K representation | Owner |
+|---|---|---|
+| links::Registry, FixedRegistry, Default, core, into_raw, take | AppleRegistry, apple_links_create, apple_links_transfer. open_at_creation, accessible, requests, account_requests, lists, list_seek, router, transport, settings and row_pairs are flag bits 0..9. border_grid is grid. | Creator transfers one box to boot. Null selects core. |
+| links::{requests, requests_account, transport, router, settings, lists, list_seek, canvas, format, geometry, surface, keyframes, components}::select and exact_links_ exports | apple_links_select, in link_table order. The account and seek variants refine request and list. | Exclusive selection before transfer |
+| identifiers::Cursor, Default, Receive | AppleCursor, AppleIdentifier and synchronous visitor | Cursor owns names, callback borrows one update |
+| Held, ExactPixelRect, ExactReorderRow, ExactReorderRowEmit, ExactReorderVisit | AppleHeld, ApplePixelRect, AppleReorderRow (node, role, parent_list, row_node, flags, index, id_len, row_y, row_height), visit request | Snapshot lends rows, visitor copies ID bytes |
+| Session, SessionState, SessionLoader, captured_session::Session, CoreEngine, canvas::Interim | AppleSession with loader and engine handles | Session owns loaded engine and optional children |
+| BODY_CEILING, PAGE_LINKED | APPLE_BODY_CEILING, APPLE_PAGE_LINKED | Immutable build selection |
+| Measure, PlatformMeasure, StyledMeasure, PlatformStyledMeasure, Platform::measure, StyledPlatform::measure | AppleMeasure, apple_measure, AppleMetrics | Platform lends callback until close |
+| ClipboardEmit, HapticEmit | AppleRequest delivery operations | Caller owns callback context |
+| WindowIo (intent_url, intent_target, nav_bytes), AppHandle, ColumnRectC (column, x_px, width_px, visible), HostCommand | AppleWindowIo, AppleApp, AppleColumnRect, AppleCommand | Window owns output buffers and an app hold |
+| app_modules::Pending, Inbox, Notice::{Cancel, Start}, Receive, Cancel | ApplePending, inbox handles, AppleNotice, AppleCall and callback requests | Pending owns live completions and argument bytes |
+| AppleIbexCarrier, IbexAppCarrier | AppleWorker.runtime | Carrier holds VM until close |
+| AppleGestureSession, Default, ExactGestureCommitEmit, ExactReorderOffsetEmit, ExactReorderTargetEmit, ExactReorderListQuery, ExactReorderHandleEmit | AppleGesture, AppleRequest and AppleCompletion | Motion owner drains one queue per request |
+| SCROLL_ALLOW_SIMULTANEOUS, SCROLL_REQUIRE_FAILURE, SCROLL_BLOCK_INTERCEPT, BRIDGE_STATE_POSSIBLE, BRIDGE_STATE_BEGAN, BRIDGE_STATE_CHANGED, BRIDGE_STATE_ENDED, BRIDGE_STATE_CANCELLED | Same names with APPLE_ prefix, scroll bits 1/2/4 and states 0..4 | Immutable wire constants |
+| canvas::RowInfo, Command (op, operands), REPLAY | AppleRowInfo, AppleDrawCommand, APPLE_REPLAY | Frame owns rows and command slabs |
+| tier2_text::appkit::DrawFonts | AppleFont rows | Window retains faces |
+| ImageSize, ContentOwnerId, LayoutRegions, OwnerSample, ScrollClearance, ScrollTerms, ViewportSample, RowPairConfig, ImageNodeRow, VectorNodeRow, Lifecycle, LifecyclePublisher, DEFAULT_VIEWPORT, ListPlacement | Borrow corresponding image API, engine API, core engine and core plan projections unchanged | Defining dependency owns the underlying value |
+| input_constructors!, styled_input_constructors!, core_entries!, drive_entries!, native_entries!, native_input_installers!, window_entries!, controller_entry!, apple_scroll_query!, viewport_entries! | Per-archive exports of the operations below. Installer takes a selected engine operation. | Build selects namespace. No second runtime owner. |
+
+Public modules accessibility, identifiers, links, window, app_modules, canvas,
+captured_session, gestures, ibex_carrier, mac_calls and tier2_text (including
+appkit) map to their source rows. Root and launch glob reexports refer to
+the same entries. The Rust tests retain their original symbols.
+
+| Rust module and functions | K targets | State or output owner |
+|---|---|---|
+| `src/links` — `core`, `into_raw`, `take`, `select_requests` | `apple_links_create`, `apple_links_transfer`, `apple_links_transfer`, `apple_links_select` | Exclusive registry |
+| `src/links` — `select_account_requests`, `configure`, `select_lists`, `select_seek` | `apple_links_select`, `apple_links_configure`, `apple_links_select`, `apple_links_select` | Exclusive registry |
+| `src/links` — `check_session_bytes`, `check_origin_plan`, `exact_links_border_grid`, `exact_links_create` | `apple_links_session`, `apple_links_origin`, `apple_links_grid`, `apple_links_create` | Exclusive registry |
+| `src/links` — `exact_links_create_deferred` | `apple_links_create` | Exclusive registry |
+| `src/accessibility` — `exact_links_accessibility_walk`, `exact_links_accessibility_receipts`, `exact_links_accessibility_row_pairs` | `apple_accessibility`, `apple_accessibility`, `apple_accessibility` | Exclusive registry |
+| `src/identifiers` — `read_test_identifiers`, `read`, `exact_identifier_cursor_free`, `exact_session_identifiers` | `apple_identifier_visit / apple_identifier_finish`, `apple_identifier_read`, `apple_identifier_cursor_free`, `apple_session_identifiers` | Cursor |
+| `src/revision` — `exact_revision_header`, `exact_revision_rows`, `exact_revision_release` | `apple_revision_header`, `apple_revision_rows`, `apple_revision_release` | Revision reader |
+| `src/snapshot` — `exact_snapshot_grid_update`, `exact_snapshot_pixel_rect`, `exact_snapshot_create`, `exact_snapshot_admits_canvas` | `apple_snapshot_grid_update`, `apple_snapshot_pixel_rect`, `apple_snapshot_create`, `apple_snapshot_admits_canvas` | Held scene |
+| `src/snapshot` — `exact_snapshot_apply`, `exact_snapshot_header`, `exact_snapshot_node`, `exact_snapshot_parent` | `apple_snapshot_apply`, `apple_snapshot_header`, `apple_snapshot_node`, `apple_snapshot_parent` | Held scene |
+| `src/snapshot` — `exact_snapshot_font`, `exact_snapshot_text`, `exact_snapshot_name`, `exact_snapshot_role` | `apple_snapshot_font`, `apple_snapshot_text`, `apple_snapshot_name`, `apple_snapshot_role` | Held scene |
+| `src/snapshot` — `exact_snapshot_inert`, `exact_snapshot_accepts_target`, `exact_snapshot_order`, `exact_snapshot_has_modal` | `apple_snapshot_inert`, `apple_snapshot_accepts_target`, `apple_snapshot_order`, `apple_snapshot_has_modal` | Held scene |
+| `src/snapshot` — `exact_snapshot_scroll_extent`, `exact_snapshot_entries`, `exact_snapshot_error`, `exact_snapshot_free` | `apple_snapshot_scroll_extent`, `apple_snapshot_entries`, `apple_snapshot_error`, `apple_snapshot_free` | Held scene |
+| `src/snapshot` — `exact_snapshot_seed_base`, `exact_revision_wrong_base`, `exact_snapshot_whole`, `exact_revision_fixture` | `apple_snapshot_seed_base`, `apple_revision_wrong_base`, `apple_snapshot_whole`, `apple_revision_fixture` | Held scene |
+| `src/snapshot` — `exact_snapshot_all`, `exact_snapshot_place`, `exact_snapshot_children`, `exact_snapshot_row` | `apple_snapshot_all`, `apple_snapshot_place`, `apple_snapshot_children`, `apple_snapshot_row` | Held scene |
+| `src/snapshot` — `exact_snapshot_node_table_mask`, `exact_snapshot_side_text`, `exact_snapshot_visit_reorders`, `exact_snapshot_title` | `apple_snapshot_node_table_mask`, `apple_snapshot_side_text`, `apple_snapshot_visit_reorders`, `apple_snapshot_title` | Held scene |
+| `src/snapshot` — `exact_snapshot_apply_measured` | `apple_snapshot_apply_measured` | Held scene |
+| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_observe` | Held scene |
+| `src/gestures` — `new`, `observe`, `register_dsl`, `sample_transform` | `apple_gestures_new`, `apple_gestures_observe`, `apple_gestures_register_dsl`, `apple_gestures_sample_transform` | Gesture session |
+| `src/gestures` — `handoff_bounds`, `primary_gesture_id`, `remove`, `scroll_arbitration` | `apple_gestures_handoff_bounds`, `apple_gestures_primary_gesture_id`, `apple_gestures_remove`, `apple_gestures_scroll_arbitration` | Gesture session |
+| `src/gestures` — `step_pointer`, `advance`, `next_deadline`, `detach_node` | `apple_gestures_step_pointer`, `apple_gestures_advance`, `apple_gestures_next_deadline`, `apple_gestures_detach_node` | Gesture session |
+| `src/gestures` — `observe_when_idle`, `take_haptics`, `take_commits`, `last_events` | `apple_gestures_observe_when_idle`, `apple_gestures_take_haptics`, `apple_gestures_take_commits`, `apple_gestures_last_events` | Gesture session |
+| `src/gestures` — `exact_gesture_session_create`, `exact_gesture_session_free`, `exact_gesture_register_dsl`, `exact_gesture_scroll_arbitration` | `apple_gesture_session_create`, `apple_gesture_session_free`, `apple_gesture_register_dsl`, `apple_gesture_scroll_arbitration` | Gesture session |
+| `src/gestures` — `exact_gesture_step_pointer`, `exact_gesture_advance`, `exact_gesture_next_deadline`, `exact_gesture_detach_node` | `apple_gesture_step_pointer`, `apple_gesture_advance`, `apple_gesture_next_deadline`, `apple_gesture_detach_node` | Gesture session |
+| `src/gestures` — `exact_gesture_sample_transform`, `exact_gesture_handoff_bounds`, `exact_gesture_take_haptics`, `exact_gesture_take_commits` | `apple_gesture_sample_transform`, `apple_gesture_handoff_bounds`, `apple_gesture_take_haptics`, `apple_gesture_take_commits` | Gesture session |
+| `src/gestures` — `exact_gesture_reorder_sync_snapshot`, `exact_gesture_reorder_step_pointer`, `exact_gesture_reorder_refresh`, `exact_gesture_reorder_reject_hold` | `apple_gesture_reorder_sync_snapshot`, `apple_gesture_reorder_step_pointer`, `apple_gesture_reorder_refresh`, `apple_gesture_reorder_reject_hold` | Gesture session |
+| `src/gestures` — `exact_gesture_reorder_cancel`, `exact_gesture_reorder_autoscroll`, `exact_gesture_reorder_lifted`, `exact_gesture_reorder_sibling_offsets` | `apple_gesture_reorder_cancel`, `apple_gesture_reorder_autoscroll`, `apple_gesture_reorder_lifted`, `apple_gesture_reorder_sibling_offsets` | Gesture session |
+| `src/gestures` — `exact_gesture_reorder_available_actions`, `exact_gesture_reorder_step_action`, `exact_gesture_observe_style` | `apple_gesture_reorder_available_actions`, `apple_gesture_reorder_step_action`, `apple_gesture_observe_style` | Gesture session |
+| `src/text` — `boot_styled`, `boot_styled_inputs`, `create_styled`, `exact_session_create_styled` | `apple_text_boot_styled`, `apple_boot_styled_inputs`, `apple_text_create_styled`, `apple_session_create_styled` | Window measurer |
+| `src/tier2_text` — `project`, `get`, `exact_session_font_ref`, `exact_session_tier2_invalidate_env` | `apple_tier2_text_project`, `apple_tier2_text_get`, `apple_session_font_ref`, `apple_session_tier2_invalidate_env` | Window font state |
+| `src/tier2_text` — `exact_session_tier2_benchmark`, `exact_tier2_benchmark_into`, `exact_session_stress_prepare`, `exact_session_stress_reflow` | `apple_session_tier2_benchmark`, `apple_tier2_benchmark_into`, `apple_session_stress_prepare`, `apple_session_stress_reflow` | Window font state |
+| `canvas/commands` — `validate`, `records`, `lower` | `apple_commands_validate`, `apple_commands_records`, `apple_commands_lower` | Drawing session |
+| `canvas/session` — `create`, `exact_canvas_take`, `exact_canvas_scene`, `exact_canvas_row` | `apple_session_create`, `apple_canvas_take`, `apple_canvas_scene`, `apple_canvas_row` | Drawing session |
+| `canvas/session` — `exact_canvas_row_error`, `exact_canvas_free`, `exact_canvas_settle`, `exact_canvas_appearance` | `apple_canvas_row_error`, `apple_canvas_free`, `apple_canvas_settle`, `apple_canvas_appearance` | Drawing session |
+| `canvas/session` — `exact_canvas_test_node`, `exact_canvas_work`, `exact_canvas_apply_drawing`, `exact_canvas_backing_limit` | `apple_canvas_test_node`, `apple_canvas_work`, `apple_canvas_apply_drawing`, `apple_canvas_backing_limit` | Drawing session |
+| `canvas/session` — `exact_canvas_waiting_on_mount`, `exact_canvas_image_sizes`, `exact_canvas_shown_identity`, `exact_canvas_shown_identity_same` | `apple_canvas_waiting_on_mount`, `apple_canvas_image_sizes`, `apple_canvas_shown_identity`, `apple_canvas_shown_identity_same` | Drawing session |
+| `canvas/session` — `exact_canvas_shown_identity_release`, `exact_canvas_post_press`, `exact_canvas_post_text`, `exact_canvas_post_submit` | `apple_canvas_shown_identity_release`, `apple_canvas_post_press`, `apple_canvas_post_text`, `apple_canvas_post_submit` | Drawing session |
+| `canvas/session` — `exact_canvas_post_native`, `exact_canvas_run_native`, `exact_canvas_post_text_with_capture`, `exact_canvas_field_edit_queued` | `apple_canvas_post_native`, `apple_canvas_run_native`, `apple_canvas_post_text_with_capture`, `apple_canvas_field_edit_queued` | Drawing session |
+| `src/app_modules` — `send`, `append`, `take_ordinary`, `collect` | `apple_app_modules_send`, `apple_app_modules_append`, `apple_app_modules_take_ordinary`, `apple_app_modules_collect` | Pending and inbox |
+| `src/app_modules` — `publish`, `complete`, `exact_app_modules_take`, `exact_app_modules_live` | `apple_app_modules_publish`, `apple_app_modules_complete`, `apple_app_modules_take`, `apple_app_modules_live` | Pending and inbox |
+| `src/app_modules` — `exact_app_modules_publish`, `exact_app_modules_reply` | `apple_app_modules_publish`, `apple_app_modules_reply` | Pending and inbox |
+| `src/ibex_carrier` — `pump_session_calls`, `open`, `call`, `carrier` | `apple_ibex_carrier_pump_session_calls`, `apple_ibex_carrier_open`, `apple_ibex_carrier_call`, `apple_ibex_carrier_carrier` | Carrier |
+| `src/ibex_carrier` — `exact_ibex_carrier_create`, `exact_ibex_carrier_call`, `exact_ibex_carrier_error`, `exact_ibex_carrier_free` | `apple_ibex_carrier_create`, `apple_ibex_carrier_call`, `apple_ibex_carrier_error`, `apple_ibex_carrier_free` | Carrier |
+| `src/ibex_carrier` — `exact_ibex_carrier_pump_session` | `apple_ibex_carrier_pump_session` | Carrier |
+| `src/mac_calls` — `take_worker_modules`, `exchange_worker_calls`, `exact_mac_calls_start`, `exact_mac_calls_pump` | `apple_mac_calls_take_worker_modules`, `apple_mac_calls_exchange_worker_calls`, `apple_mac_calls_start`, `apple_mac_calls_pump` | Pending calls and worker |
+| `src/mac_calls` — `exact_mac_calls_idle`, `exact_mac_calls_discard`, `exact_mac_calls_close` | `apple_mac_calls_idle`, `apple_mac_calls_discard`, `apple_mac_calls_close` | Pending calls and worker |
+| `src/window` — `read_optional_utf8`, `read_utf8_slice`, `write_target_id_out`, `write_window_intent_out` | `apple_window_read_optional_utf8`, `apple_window_read_utf8_slice`, `apple_window_write_target_id_out`, `apple_window_write_window_intent_out` | Window or app hold |
+| `src/window` — `write_export_nav_out`, `write_surface_message_out`, `build_core_in_app`, `build_core_styled_in_app` | `apple_window_write_export_nav_out`, `apple_window_write_surface_message_out`, `apple_window_build_core_in_app`, `apple_window_build_core_styled_in_app` | Window or app hold |
+| `src/window` — `exact_session_set_webpage_origin`, `exact_session_set_dual_screen`, `exact_session_set_fold_geometry`, `exact_session_set_modal_bounds` | `apple_session_set_webpage_origin`, `apple_session_set_dual_screen`, `apple_session_set_fold_geometry`, `apple_session_set_modal_bounds` | Window or app hold |
+| `src/window` — `exact_session_attach_inspector`, `exact_session_update_owner`, `exact_session_update_owner_with_keyboard`, `exact_session_target_id` | `apple_session_attach_inspector`, `apple_session_update_owner`, `apple_session_update_owner_with_keyboard`, `apple_session_target_id` | Window or app hold |
+| `src/window` — `exact_session_sync_auth_fence`, `exact_session_take_window_intent`, `exact_session_export_nav`, `exact_session_restore_nav` | `apple_session_sync_auth_fence`, `apple_session_take_window_intent`, `apple_session_export_nav`, `apple_session_restore_nav` | Window or app hold |
+| `src/window` — `exact_app_create`, `exact_app_destroy`, `exact_app_find_window_by_target`, `exact_app_auth_epoch` | `apple_app_create`, `apple_app_destroy`, `apple_app_find_window_by_target`, `apple_app_auth_epoch` | Window or app hold |
+| `src/window` — `exact_app_scheme`, `deliver_host_commands`, `exact_session_take_host_commands`, `exact_session_acknowledge_host_commands` | `apple_app_scheme`, `apple_window_deliver_host_commands`, `apple_session_take_host_commands`, `apple_session_acknowledge_host_commands` | Window or app hold |
+| `src/window` — `exact_session_app_scheme`, `exact_session_create_in_app`, `exact_session_create_styled_in_app`, `exact_session_set_surface_record` | `apple_session_app_scheme`, `apple_session_create_in_app`, `apple_session_create_styled_in_app`, `apple_session_set_surface_record` | Window or app hold |
+| `src/window` — `exact_session_take_surface_message`, `host_command_wire` | `apple_session_take_surface_message`, `apple_host_command_wire` | Window or app hold |
+| `src/window/controller` — `exact_session_update_controller`, `exact_session_update_controller_regions` | `apple_session_update_controller`, `apple_session_update_controller_regions` | Window or app hold |
+| `src/window/launch` — `retain_app`, `styled_window`, `exact_app_for_window` | `apple_launch_retain_app`, `apple_launch_styled_window`, `apple_app_for_window` | Window or app hold |
+| `src/viewport` — `record_resize_with_insets`, `exact_session_resize_with_insets`, `exact_session_resize_with_sample`, `exact_session_resize_placed` | `apple_viewport_record_resize_with_insets`, `apple_session_resize_with_insets`, `apple_session_resize_with_sample`, `apple_session_resize_placed` | Session viewport |
+| `src/viewport` — `exact_session_keyboard_settled`, `exact_session_column_rects`, `exact_session_viewport_cover`, `exact_session_viewport_layout_pass` | `apple_session_keyboard_settled`, `apple_session_column_rects`, `apple_session_viewport_cover`, `apple_session_viewport_layout_pass` | Session viewport |
+| `src/viewport` — `exact_session_scroll_terms`, `exact_session_scroll_padding`, `exact_session_scroll_clearance` | `apple_session_scroll_terms`, `apple_session_scroll_padding`, `apple_session_scroll_clearance` | Session viewport |
+| `src/lib` — `strip_app_scheme`, `prepared`, `prepare`, `prepare_with_url` | `apple_session_strip_app_scheme`, `apple_session_prepared`, `apple_session_prepare`, `apple_session_prepare_with_url` | Session loader |
+| `src/lib` — `failed`, `output`, `image_error`, `window_io` | `apple_session_failed`, `apple_session_output`, `apple_session_image_error`, `apple_session_window_io` | Session loader |
+| `src/lib` — `advance_live_clock`, `engine`, `resize`, `open` | `apple_session_advance_live_clock`, `apple_session_engine`, `apple_session_resize`, `apple_session_open` | Session loader |
+| `src/lib` — `open_bytes`, `settler`, `run`, `keep_turns` | `apple_session_open_bytes`, `apple_session_settler`, `apple_session_run`, `apple_session_keep_turns` | Session loader |
+| `src/lib` — `read_turns`, `finish_reading_turns`, `record`, `record_acknowledgement` | `apple_session_read_turns`, `apple_session_finish_reading_turns`, `apple_session_record`, `apple_session_record_acknowledgement` | Session loader |
+| `src/lib` — `acknowledge_revision`, `refuse_revision`, `dismiss_modal`, `error_output` | `apple_session_acknowledge_revision`, `apple_session_refuse_revision`, `apple_session_dismiss_modal`, `apple_session_error_output` | Session loader |
+| `src/lib` — `take`, `post`, `boot`, `boot_inputs` | `apple_session_take`, `apple_session_post`, `apple_session_boot`, `apple_boot_inputs` | Session loader |
+| `src/lib` — `boot_core`, `boot_core_styled`, `create`, `exact_session_open` | `apple_session_boot_core`, `apple_session_boot_core_styled`, `apple_session_create`, `apple_session_open` | Session loader |
+| `src/lib` — `exact_session_resize`, `exact_session_press`, `exact_session_text`, `exact_session_back` | `apple_session_resize`, `apple_session_press`, `apple_session_text`, `apple_session_back` | Session loader |
+| `src/lib` — `exact_session_dismiss_modal`, `exact_session_run`, `exact_session_take_clipboard`, `exact_session_take_haptics` | `apple_session_dismiss_modal`, `apple_session_run`, `apple_session_take_clipboard`, `apple_session_take_haptics` | Session loader |
+| `src/lib` — `exact_session_keep_turns`, `exact_session_acknowledge`, `exact_session_error`, `exact_session_take` | `apple_session_keep_turns`, `apple_session_acknowledge`, `apple_session_error`, `apple_session_take` | Session loader |
+| `src/lib` — `exact_session_free`, `exact_session_refuse`, `exact_mac_text_scale`, `exact_mac_window_page` | `apple_session_free`, `apple_session_refuse`, `apple_mac_text_scale`, `apple_mac_window_page` | Session loader |
+| `src/lib` — `default_row_pairs`, `plan_has_list`, `core_engine`, `core_styled_engine` | `apple_session_default_row_pairs`, `apple_session_plan_has_list`, `apple_session_core_engine`, `apple_session_core_styled_engine` | Session loader |
+| `src/lib` — `exact_session_image_sizes`, `field_edit_queued`, `exact_session_create` | `apple_session_image_sizes`, `apple_session_field_edit_queued`, `apple_session_create` | Session loader |
+| `src/captured_session` — `read`, `exact_session_identifiers`, `exact_session_open`, `exact_session_resize` | `apple_captured_session_read`, `apple_session_identifiers`, `apple_session_open`, `apple_session_resize` | Session loader |
+| `src/captured_session` — `exact_session_back`, `exact_session_dismiss_modal`, `exact_session_run`, `exact_session_take_clipboard` | `apple_session_back`, `apple_session_dismiss_modal`, `apple_session_run`, `apple_session_take_clipboard` | Session loader |
+| `src/captured_session` — `exact_session_take_haptics`, `exact_session_keep_turns`, `exact_session_acknowledge`, `exact_session_error` | `apple_session_take_haptics`, `apple_session_keep_turns`, `apple_session_acknowledge`, `apple_session_error` | Session loader |
+| `src/captured_session` — `exact_session_take`, `exact_session_free`, `exact_session_refuse` | `apple_session_take`, `apple_session_free`, `apple_session_refuse` | Session loader |
+| `src/drive` — `drive`, `drive_json`, `url_output`, `install_fixtures` | `apple_drive_drive`, `apple_drive_drive_json`, `apple_drive_url_output`, `apple_drive_install_fixtures` | Carried exchanges |
+| `src/drive` — `exact_session_drive`, `exact_session_url`, `exact_session_fixtures`, `exact_session_development_sites` | `apple_session_drive`, `apple_session_url`, `apple_session_fixtures`, `apple_session_development_sites` | Carried exchanges |
+| `src/native` — `native_input`, `exact_session_native`, `exact_session_native_decision`, `exact_session_webview_policy` | `apple_native_native_input`, `apple_session_native`, `apple_session_native_decision`, `apple_session_webview_policy` | Session loader |
+| `src/native` — `exact_session_webview_sizes` | `apple_session_webview_sizes` | Session loader |
+| `src/mac_markdown` — `exact_mac_markdown`, `exact_mac_markdown_free` | `apple_mac_markdown`, `apple_mac_markdown_free` | Session loader |
+| `src/no_std_rt` — `rust_eh_personality` | `apple_no_std_rt_rust_eh_personality` | Platform runtime |
