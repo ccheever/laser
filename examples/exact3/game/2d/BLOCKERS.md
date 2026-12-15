@@ -194,3 +194,24 @@ GPU and particle shader cases. particles.rs rejects invalid FX data
 before K installation. The remaining calls into K in these files do
 not justify whole-file credit. The original tests and fixtures stay
 unchanged, including these 17 files.
+
+### ABI probe for the proposed borrowed view
+
+The negative K files repro/borrow.lsrk and repro/arena.lsrk are
+separate from the identity probes. Copy them to scratch and run
+`$LASER build borrow.lsrk --lean --release --target=wasm32` and the
+same command on arena.lsrk. On 2f0700f0 the former still reports
+`borrow.lsrk: K line 2: public record fields require a fixed-width integer`.
+The latter reports
+
+~~~
+wasm32 clang failed (exit status: 1):
+<stdin>:1319:29: error: unknown type name 'LaserArena'
+<stdin>:1321:29: error: unknown type name 'LaserArena'
+2 errors generated.
+~~~
+
+The native `--emit-abi abi --static-lib arena.a` run succeeds but the
+generated Rust file says `// C only. No Rust ABI for g2_use.`.
+This is an ergonomic issue for glyph and kerning slices. Independent
+output windows work today and the integrated port uses them.

@@ -1,7 +1,7 @@
 # exact-game-2d in Laser K
 
-Experimental work against Exact3 fa6a2bcc. Keep shipping Rust. The interface
-below is a plan. [Coverage](coverage.csv) identifies implemented portions.
+Experimental work against Exact3 fa6a2bcc. Keep shipping Rust. The table maps the intended API. The implemented boundary below
+distinguishes the current K operations from remaining host calls. [Coverage](coverage.csv) identifies implemented portions.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
 and RUST_TREE set. Use `./check.sh bench` for optimized paired samples.
 
@@ -59,14 +59,14 @@ assuming an entire Rust owner has moved.
 | Family | K decides and writes | Still held outside K |
 |---|---|---|
 | Sort and encoding | Range boundaries, finite Y, raw key and rekey, blending refusal, UV, quad, every payload byte and the kind directory | Rust value projections and panic transport |
-| Images | Atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, wait and cancel policy, late placement rewrite | Sprite builders, pixel allocations, shelf, registration, wait map, view and upload lifetimes |
-| Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, sorted rows, replacement, raster, formatting, kerning, layout, parts and report digest | Rust look values, Vec backing, glyph pictures, retained labels and cache |
-| HUD | Safe-area anchor, validation, key, layout and complete glyph payloads, shared clip keys, counts and compaction | Rust keeps parallel opaque ids, held owners and forgotten views, invokes renderer before releasing old clips |
-| Sprite and shape | Geometry, ordering policy, glyph reuse, cache digest, parallax, camera bytes, alpha cutout, record description and local bounds | Changes traversal, view projection, rim records, storage, callbacks and draw |
+| Images | Tagged sprite edits, atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, wait and cancel policy, late placement rewrite | Pixel windows, shelf, registration, shader variants, wait identity and upload lifetimes |
+| Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, sorted rows, replacement, raster, formatting, kerning, layout, indexed parts, text edits and report digest | Rust const constructors, storage, custom set registry and renderer ids |
+| HUD | Safe-area anchor, validation, key, layout and complete glyph payloads, shared clip keys, counts, held-slot edits and compaction | Rust keeps parallel opaque ids, held owners and forgotten views, invokes renderer before releasing old clips |
+| Sprite and shape | Shape edits and rim requests, sprite effects, batch selection, pose flags, geometry, ordering policy, glyph reuse, cache digest, parallax, camera bytes, alpha cutout, record description, bounds and projection sequence | Changes traversal, actual projection, record operations, storage and pass callbacks |
 | Shader | One word of feature flags, callback order, exact WGSL emission, text, pixel, cutout, depth and layer predicate patches | Host supplies the output window, installs extensions and executes callbacks |
-| Particles | Installation checks and grid, generation comparison, sticky prefix admission and both credits, generation bytes, latest deadline, dirty writes, display clock and pending cursor | Rust groups scope rows and executes requests, retains history, calls FX evaluation, synchronizes payloads and draws |
-| Refusals | Delivery code, arity, argument tags and ordered words | Rust retains text handles, formats debug panics and raises the error |
-| Examples | Hash, lower-case hexadecimal line, length-prefixed packet encoding | Page memory, scene runners, host console and graphics |
+| Particles | Installation checks and grid, generation comparison, sticky prefix admission and both credits, generation bytes, latest deadline, dirty writes, display clock, arrival, history actions, generation lookup, frame style and rotated corners | Rust groups scope rows and executes requests, retains history, calls FX evaluation, synchronizes payloads and draws |
+| Refusals | Delivery code, arity, arguments, seeded truncation, debug message and integer and binary32 decimal text | Rust supplies borrowed text and raises the error |
+| Examples | Hash, lower-case hexadecimal line, frame and measurement requests, packet bytes, picture specification, waiting sequence, tint and result | Page memory, scene runners, console, shelf and renderer startup |
 
 The clip table holds five words per key plus one spare row on acquire.
 Keep renderer ids in lockstep with K's returned index. Publish the new
@@ -89,12 +89,15 @@ the Rust inventory and keeps all overlay changes in that directory.
 - `./check.sh build` builds and checks K on native and Wasm without
   reading Rust sources. It also compiles the generated Rust binding.
 - `./check.sh quick` adds Rust fixture harvesting, direct three-arm
-  tests, exact WGSL byte checks and execution of the Wasm tests.
+  tests, generated text and record comparisons, exact WGSL byte checks
+  and execution of the Wasm tests.
 - `./check.sh` also refuses seeded mutants, exercises both Cargo
   packages and the two ignored timing fixtures. It runs the original picture
-  arrival example on the native host with and without the waiting
-  configuration, then replays sampled
-  calls with the original encoder. Only the full command writes
+  arrival example and the K sequence on the native host with and
+  without the waiting configuration. Each run also tests five other
+  page paths. The checker replays sampled calls with the original
+  encoder and checks that skipping the binding calls loses the
+  native observations. Only the full command writes
   [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
   false, with the three-arm runner reporting failure.
@@ -118,14 +121,14 @@ only in a separate scratch tree. It checks test bytes against the
 reference. Each row of oracle/visits.tsv contains package, file, case
 and a comma-separated list of observed bindings. A dash means no binding
 was observed. The visit table identifies test-thread entry into a K
-binding. Merely registering a pipeline does not demonstrate that all
+binding after the actual native call. Merely registering a pipeline does not demonstrate that all
 of a test's meaningful inputs entered K.
 
 ## Scaffolding
 
-There are 1,546 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 3,178 lines, check.sh 18
-and the adapter 1,394, including Rust, Python and the binding trace.
+There are 2,568 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 4,537 lines, check.sh 18
+and the adapter 3,003, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
@@ -136,3 +139,17 @@ compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
 and EXACT3_PIN from the environment and records rustc --version. The test
 driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
 without optimization to check the large local arrays.
+
+
+## Ownership probes and audit data
+
+Use `python3 repro/check.py` with the same environment to reproduce the
+private renderer fields and const-call limitations in [BLOCKERS.md](BLOCKERS.md).
+Pass the work directory printed by the full run to
+`python3 repro/held.py WORK` to count retained source lines.
+
+The latest sample per module is [steer-sweep.tsv](oracle/steer-sweep.tsv).
+Run `python3 oracle/retry.py oracle/steer-sweep.tsv` to repeat the
+non-equivalent survivor checks. [steer-recheck.tsv](oracle/steer-recheck.tsv)
+records the actual first failing Wasm test by source location. Historical
+sweeps use older line numbers and belong with their original revisions.
