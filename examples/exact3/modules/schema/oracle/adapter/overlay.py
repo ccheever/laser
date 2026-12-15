@@ -52,3 +52,29 @@ def install(src, orig, adapter):
         Some(&self.{collection}[i])
     }}''')
     lib.write_text(body)
+    local=src/'local.rs'
+    body=local.read_text()
+    for name,sig,value,ans in [
+        ('kotlin_package','slug:&str','slug.as_bytes()','String'),
+        ('view_tag','id:&str,declared:&str','&(id,declared).ms_bytes()','String'),
+        ('valid_scheme','scheme:&str','scheme.as_bytes()','bool')]:
+        body=replace(body,name,('' if ans=='bool' else 'pub ')+
+            f'fn {name}({sig}) -> {ans} {{ k::call(k::ms_{name},{value}).unwrap()'+
+            ('=="1"' if ans=='bool' else '')+' }')
+    local.write_text(replace(body,'slug','''pub fn slug(id:&str) -> Result<&str,String> {
+        let v=k::call(k::ms_slug,id.as_bytes())?;
+        Ok(&id[id.len()-v.len()..])
+    }'''))
+    cg.write_text(replace(cg.read_text(),'swift_type','''pub fn swift_type(ty:&TypeRef,optional:bool)->String {
+        use crate::k::{self,Loan};
+        k::call(k::ms_swift_type,&(ty,optional).ms_bytes()).unwrap()
+    }'''))
+    ex=src/'export.rs'
+    body=replace(ex.read_text(),'package_short_name','''pub fn package_short_name(package_id:&str)->Option<&str> {
+        let v=crate::k::call(crate::k::ms_package_short_name,package_id.as_bytes()).ok()?;
+        Some(&package_id[package_id.len()-v.len()..])
+    }''')
+    ex.write_text(replace(body,'type_string','''pub fn type_string(ty:&TypeRef,enums:&BTreeMap<&str,&[String]>)->Result<String,String> {
+        use crate::k::{self,Loan};
+        k::call(k::ms_type_string,&(ty,enums).ms_bytes())
+    }'''))

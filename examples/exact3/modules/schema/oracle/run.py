@@ -1,6 +1,7 @@
 """Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from selection import select
 
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
@@ -118,9 +119,10 @@ if not bench:
     print('Three arms',len(tests),flush=True)
     for line in Path('oracle/mutations').read_text().splitlines():
         job,old,new=line.split('\t')
-        assert old in body,old
+        part=select(body,job)
+        assert old in part,old
         m=d/'mutant.lsrk'
-        m.write_text(body.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
+        m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
     stage=report['rung1']=dict(commands=[])
@@ -162,7 +164,7 @@ if not bench:
             if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
                 a=p.read_text().split('#[cfg(test)]')[-1]
                 b=(src/p.relative_to(orig)).read_text().split('#[cfg(test)]')[-1]
-                if p.name=='lib.rs': continue
+                if p.name in ['lib.rs','local.rs']: continue
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
         os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')

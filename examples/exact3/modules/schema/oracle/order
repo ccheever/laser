@@ -7,3 +7,8 @@ vendor/base/codec.lsrk
 digest.lsrk
 rows.lsrk
 lib.lsrk
+unicode.lsrk
+debug.lsrk
+local.lsrk
+export.lsrk
+type_name.lsrk

@@ -11,3 +11,9 @@ module_schema_provider	key: ms_next(s:, p: 5), field: 0	key: ms_next(s:, p: 5), 
 module_schema_slice	return ms_module_schema_provider(s:, edit dst:)	return -3
 slice_decl_adapter_sources	p:)==12 and	p:)==11 and
 target_support_refusal_for_slice	if s[yes+5]==0	if s[yes+5]==1
+slug	segments: true	segments: false
+kotlin_package	let quoted=ms_keyword(s)	let quoted=false
+view_tag	local-s	local-X
+package_short_name	s.len<=7	s.len<7
+type_string	b"enum<"	b"kind<"
+swift_type	b"Int64"	b"Int32"

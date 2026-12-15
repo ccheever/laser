@@ -58,3 +58,13 @@ The original Rust buffers outlive borrowed return values. Renaming the
 transport trait method from bytes to ms_bytes fixed E0599 in the scratch
 adapter, which had shadowed str::bytes. The first 77 vectors plus thirteen
 mutations cover individual queries, not construction of the whole document.
+
+## Local identifiers and type spelling
+
+The writer handles UTF-8 byte lengths, Kotlin keywords, segment checks and
+Rust-style escaped diagnostics. oracle/unicode.rs extracts the pinned
+toolchain's non-printable ranges for K binary search. Type spelling follows
+the unary chain in both directions using the fixed-width variant header.
+The export spelling looks up enums separately from named shapes. The
+159-vector run included nested types, local IDs from local/tests.rs and
+non-ASCII text. The host still owns full files and declarations.

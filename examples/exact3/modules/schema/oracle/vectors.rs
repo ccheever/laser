@@ -15,6 +15,7 @@ fn main() {
     android_cases();
     digest_cases();
     lookups();
+    spellings();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -125,6 +126,35 @@ fn lookups() {
         if step==3 { support.refusal_reason=None; }
         for name in ["audio","camera"] {
             vector("target_support_refusal_for_slice",(&support,name).ms_bytes(),support.refusal_for_slice(name).ok_or_else(String::new));
+        }
+    }
+}
+
+fn spellings() {
+    for name in ["when","while","class","scanner","one-two","as","abc","","Étoile"] {
+        vector("kotlin_package",name,Ok(local::kotlin_package(name)));
+    }
+    for name in ["local/../scanner","@exact/barcode","local//scanner","local/SCANNER",
+                 "local/a-1","local/a--b","local/phone-kit","local/é","local/x\n\"","local/\u{301}a"] {
+        vector("slug",name,local::slug(name).map(String::from));
+        vector("view_tag",(name,"barcode-scanner").ms_bytes(),Ok(local::view_tag(name,"barcode-scanner")));
+    }
+    for id in ["@exact/","@exact/sample","@exact/tmp/a","@exact/β","local/a"] {
+        vector("package_short_name",id,export::package_short_name(id).map(String::from).ok_or_else(String::new));
+    }
+    let pair=two_slice_schema();
+    let enums: std::collections::BTreeMap<&str,&[String]>=pair.enums.iter()
+        .map(|e|(e.name.as_str(),e.members.as_slice())).collect();
+    let mut types=vec![TypeRef::Unit, TypeRef::Bool, TypeRef::Int {min:None,max:None},
+        TypeRef::Float{min:None,max:None},TypeRef::String{max_bytes:None}, TypeRef::Bytes{max_bytes:None},
+        TypeRef::Handle{handle_kind:"Item".into(),borrowed:false},
+        TypeRef::Named{name:"Shared".into()},TypeRef::Named{name:"Missing".into()}];
+    types.extend(pair.shapes.iter().flat_map(|s|s.fields.iter().map(|f|f.ty.clone())));
+    types.push(TypeRef::Option{inner:Box::new(TypeRef::List{item:Box::new(types[7].clone()),max_len:Some(1)})});
+    for t in types {
+        vector("type_string",(&t,&enums).ms_bytes(),export::type_string(&t,&enums));
+        for opt in [false,true] {
+            vector("swift_type",(&t,opt).ms_bytes(),Ok(codegen::swift_type(&t,opt)));
         }
     }
 }
