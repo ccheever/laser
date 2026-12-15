@@ -53,3 +53,13 @@ Use te_level_add for aligned original class, resolved class and optional level, 
 `te_core_publish`, `te_core_acquire`, `te_core_drop`
 
 Use te_core_publish, te_core_acquire and te_core_drop for PreparedCore identity, borrowing and the sole final release. Each borrower must drop exactly once. The caller owns the core data.
+
+## Shaper / IsolatedShape
+
+[shared/shape_wait.lsrk](shared/shape_wait.lsrk)
+
+`TeShapeWait` (ticket: u32, action: u32, reply: u32, phase: u32)
+
+`te_wait_new`, `te_wait_reply`, `te_wait_cancel`
+
+Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matching completion and te_wait_cancel to reject late delivery. Actions 0 and 1 select validation and projection. Keep payloads in the layout owner's storage.

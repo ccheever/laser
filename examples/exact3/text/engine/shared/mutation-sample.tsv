@@ -22,3 +22,8 @@ shared/prepared_refs.lsrk	26	1	r.closed!=0	false	refused	209
 shared/prepared_refs.lsrk	26	1	r.closed!=0	true	refused	3
 shared/prepared_refs.lsrk	28	1	and	or	refused	4
 shared/prepared_refs.lsrk	31	1	r.refs==0	true	refused	188
+shared/shape_wait.lsrk	29	1	ticket!=job.ticket or job.phase!=0	false	refused	4
+shared/shape_wait.lsrk	30	1	not te_accept_ticket(reply, te_shape_ticket)	true	refused	3
+shared/shape_wait.lsrk	30	1	not	(removed)	refused	4
+shared/shape_wait.lsrk	37	1	true	false	refused	57
+shared/shape_wait.lsrk	40	1	job.phase!=0	true	refused	185

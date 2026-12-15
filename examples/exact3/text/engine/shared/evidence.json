@@ -22,12 +22,14 @@
       "flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
       "levels.lsrk": "2b6d36652dc07b0a52f64aa7866436bd0afa35560f39e546e344817b9017734d",
       "prepared_refs.lsrk": "380f4a4db2678d52dba580b74cba8b397f5265a72a714147825bbde2aae67fbd",
+      "shape_wait.lsrk": "3dcfb3847c1c192bc0bc850b6b41c4e6a79bc628c7da876dcb1b1a7cc79eded0",
       "columns_test.lsrk": "58f70f67358603b1b5def62b0ed0cd617d9987237f982be27dad6de7db6c8b6e",
       "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59",
       "levels_test.lsrk": "6d0ab39510dace310e9c5356d50cd84013890f126b249525291752bafc14586b",
-      "prepared_refs_test.lsrk": "25a2e72b12c6ebf6cd3a81738bdf2dda9333f9f01e8a220daf5611a082c1f722"
+      "prepared_refs_test.lsrk": "25a2e72b12c6ebf6cd3a81738bdf2dda9333f9f01e8a220daf5611a082c1f722",
+      "shape_wait_test.lsrk": "45a16cd9f727a786e3b4968035180741040dce61d8fa90b5ed2fd4954f96b52e"
     },
-    "passed_per_arm": 5,
+    "passed_per_arm": 6,
     "native64": {
       "approved": 4,
       "residual": 0
@@ -36,7 +38,7 @@
       "approved": 4,
       "residual": 0
     },
-    "wasm": 5
+    "wasm": 6
   },
   "joined": {
     "paths": [
@@ -68,13 +70,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1287,
-    "sha256": "f3d2bd2ec8c2790b54b5ad3921377e6cdf662a4748f7b1624d80af25f01ecc8a",
-    "approved": 1258,
-    "residual": 823,
+    "symbols": 1295,
+    "sha256": "208b967569ce53f703ee39f1f7c27220791e515b8614d6a8ec4d6159db989ed0",
+    "approved": 1285,
+    "residual": 799,
     "wasm32": {
-      "approved": 1258,
-      "residual": 823
+      "approved": 1285,
+      "residual": 799
     }
   }
 }
