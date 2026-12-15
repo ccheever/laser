@@ -60,7 +60,7 @@ the last listed use.
 ## Implemented boundary
 
 The lead owns four source files and replays refusal_tests.rs. The other
-36 files belong to nine open groups. Keep shipping Rust. See the
+36 files are split among compare (also held by the lead) and eight other groups. Keep shipping Rust. See the
 [lead coverage](coverage.csv), [evidence](evidence.json) and
 [study](research.md) for details. [REPORT.md](REPORT.md) summarizes
 the handoff, results and integration blocker.
@@ -124,11 +124,18 @@ Run commands sequentially when sharing that directory.
 
 ```bash
 ./check.sh
+./check.sh joined
 ./check.sh k
 ./check.sh bench
 ```
 
-The full check compiles the original Rust bodies, re-harvests cases,
+The joined command runs the 42 cross-module record checks and builds
+all staged groups in dependency order for native and Wasm. The full
+command additionally runs the lead and each landed group's check,
+including after a failure, and writes exit codes to combined.json.
+It regenerates aggregate.csv from the per-writer coverage ledgers.
+
+The lead check compiles the original Rust bodies, re-harvests cases,
 checks byte identity, runs generated comparisons, builds the K libraries
 with Lean, tests native optimized, sanitizer and Pilot arms, executes
 the Wasm replays, and requires rejection of the selected mutations.
