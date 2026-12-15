@@ -216,4 +216,23 @@ pub fn test_la_lists_intern_canonical() -> bool:
 	return a[131]==hot and la_space_interner_release(edit a: a.as_mut_slice(), id: 1)==2
 
 pub fn test_la_lists_intern_max_size() -> bool:
-	return la_intern_length_fits(0xfffffff9) and not la_intern_length_fits(0xfffffffa)
+	if la_intern_preflight(capacity: 0xffffffff, length: 4294967092)!=0: return false
+	if la_intern_preflight(capacity: 0, length: 4294967093)!=4: return false
+	if la_intern_preflight(capacity: 195, length: 0)!=0: return false
+	return la_intern_preflight(capacity: 194, length: 0)==1
+
+pub fn test_la_lists_intern_partial_word() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 213]=fixed_new()
+	var bytes: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<10: bytes[i]=as_u64(i+1)
+	let short_result=la_break_interner_intern_try(edit a: a.as_mut_slice().take_mut(0), data: bytes.as_slice())
+	if short_result.status!=1: return false
+	let result=la_break_interner_intern_try(edit a: a.as_mut_slice(), data: bytes.as_slice())
+	if result.status!=0: return false
+	let p=la_intern_id(a: a.as_slice(), id: result.id)
+	var h=la_lists_mix(h: 0, word: 10)
+	h=la_lists_mix(h:, word: 0x0807060504030201)
+	h=la_lists_mix(h:, word: 9)
+	h=la_lists_mix(h:, word: 10)
+	return a[p+2]==la_lists_finish(h)
