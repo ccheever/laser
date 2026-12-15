@@ -1,0 +1,42 @@
+// Payloads index the matching session-owned records in issue order.
+const EA_COLLECTION_OPEN: u32=0
+const EA_COLLECTION_EDIT: u32=1
+const EA_COLLECTION_READ: u32=2
+const EA_COLLECTION_REPLACE: u32=3
+const EA_COLLECTION_PAGE: u32=4
+
+fn ea_op_kind(op: EaCollectionOp) -> u32:
+	facets no_gc
+	if op.tag>EA_COLLECTION_PAGE: return 4294967295
+	return op.tag
+
+fn ea_reply_kind(reply: EaCollectionReply) -> u32:
+	facets no_gc
+	if reply.tag>EA_COLLECTION_PAGE: return 4294967295
+	return reply.tag
+
+fn ea_collection_result(work: EaCollectionWork, reply: EaCollectionReply, verdict: u32, valid: bool) -> u32:
+	facets no_gc
+	if verdict!=EA_QUEUED: return verdict
+	let kind=ea_op_kind(work.op)
+	if not valid or kind>EA_COLLECTION_PAGE or kind!=ea_reply_kind(reply): return EA_REPLY_REFUSED
+	return EA_ACCEPTED
+
+// The delegated text is the origin port's Display or the store's remedy.
+fn ea_refusal_text(why: EaPageRefused, delegated: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if why.different_rows: return ea_copy(src: b"retry with the committed page rows", edit dst:)
+	let r=why.why
+	if r.kind==1: return ea_copy(src: b"write an origin collection's rows through its edits", edit dst:)
+	if r.kind==2: return ea_copy(src: b"open the collection before replacing its rows", edit dst:)
+	if r.kind==3 or r.kind==4:
+		if base_validate(delegated)!=as_u64(delegated.len): return -2
+		return ea_copy(src: delegated, edit dst:)
+	if r.kind!=5: return -2
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var n=ea_copy(src: b"a reply too large for one commit: its rows take ", edit dst: buf.as_mut_slice())
+	n+=base_digits(bits: r.actual, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" bytes of the ", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: r.limit, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" one commit holds; serve fewer or smaller rows", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	return ea_copy(src: buf.as_slice().take(as_u32(n)), edit dst:)

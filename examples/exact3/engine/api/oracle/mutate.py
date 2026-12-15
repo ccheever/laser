@@ -5,7 +5,33 @@ import subprocess
 
 scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
 source = (scratch / 'api.lsrk').read_text()
+source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("UTF-8", "base_validate(bytes)!=as_u64(count)", "base_validate(bytes)>as_u64(count)"),
+    ("scroll phase", "if completed: phase=EA_COMPLETED", "if not completed: phase=EA_COMPLETED"),
+    ("scroll separator", "scratch[i]=47", "scratch[i]=48"),
+    ("canvas incarnation", "ack.stamp!=incarnation.stamp", "ack.stamp==incarnation.stamp"),
+    ("canvas session", "ack.shown.session!=incarnation.session", "ack.shown.session==incarnation.session"),
+    ("arrival JSON", "if a.observed==0: return base_display", "if a.ingress!=0: return base_display"),
+    ("arrival decode", "if bytes[0]!=123:", "if bytes[0]==123:"),
+    ("image size", "if row.revision==0 or row.revision>header.revision", "if row.revision==0 or row.revision>=header.revision"),
+    ("image conflict", "prior.width!=r.width or prior.height", "prior.width==r.width or prior.height"),
+    ("image write", "live[index*6+5]=as_u64(f32_to_bits(r.width))", "live[index*6+5]=as_u64(f32_to_bits(r.height))"),
+    ("image wire", "ea_image_dimension(v: item.width,", "ea_image_dimension(v: item.height,"),
+    ("image escaping", "if c==10: escaped=110", "if c==10: escaped=116"),
+    ("op kind", "return op.tag", "return 0"),
+    ("reply kind", "return reply.tag", "return 0"),
+    ("oversize", "bits: r.actual,", "bits: r.limit,"),
+    ("different rows", "retry with the committed page rows", "retry with other rows"),
+    ("turn mapping", "result.arrival=arrival", "result.arrival=turn.arrival"),
+    ("clock mapping", "if ea_needs_firing(cause):", "if not ea_needs_firing(cause):"),
+    ("timed replay", "if method==EA_METHOD_REPLAY_DELIVERY:", "if method==EA_METHOD_RESIZE_RECORDED:"),
+    ("worker release", "response.value=1", "response.value=0"),
+    ("key policy", "kind: 6, request: 0, value:, secure_at_capture: secure", "kind: 6, request: 0, value:, secure_at_capture: false"),
+    ("viewport font", "or s.font<=0.0", "or s.font<0.0"),
+    ("hinge", "not ea_nonnegative(f.hinge_w)", "false"),
+    ("keyboard", "not ea_nonnegative(s.keyboard_height)", "false"),
+    ("region finite", "if not r.present: return 0", "if r.present: return 0"),
     ("session", "and c.session!=session", "and c.session==session"),
     ("generation", "and c.generation!=epoch.generation", "and c.generation==epoch.generation"),
     ("stamp", "and c.stamp!=epoch.stamp", "and c.stamp==epoch.stamp"),
@@ -20,11 +46,14 @@ mutants = [
     ('negative zero', 'or bits==0x8000000000000000', 'or bits==1'),
     ('observed validity', 'or b.ingress==0: return ea_absent()', ': return ea_absent()'),
 ]
+failures = []
 for label, before, after in mutants:
     assert source.count(before) == 1, label
     path = scratch / 'mutant.lsrk'
     path.write_text(source.replace(before, after))
     run = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64'],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    print(label, run.stdout[:350])
-    assert run.returncode and 'FAIL test_ea_' in run.stdout, label
+    print(label, run.stdout[:350],flush=True)
+    if not (run.returncode and 'FAIL test_ea_' in run.stdout): failures.append(label)
+assert not failures, failures
+print(len(mutants), 'mutations refused')

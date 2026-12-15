@@ -13,6 +13,9 @@ stock = lane / 'rust/engine/api/src'
 
 
 def prepare():
+    if root.exists():
+        shutil.copy2(lane/"rust/Cargo.lock", root/"Cargo.lock")
+        shutil.copy2(stock.parent/"Cargo.toml", api.parent/"Cargo.toml")
     if not root.exists():
         shutil.copytree(lane / 'rust', root, symlinks=True,
                         ignore=shutil.ignore_patterns('target', '.git'))

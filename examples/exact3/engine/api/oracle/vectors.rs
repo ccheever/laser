@@ -1,3 +1,4 @@
+mod protocol;
 // Run independently of the K artifact. Only Rust decides expected outputs.
 use exact_engine_api::*;
 use exact_scene::Target;
@@ -155,6 +156,7 @@ fn main() {
     }
     collection();
     wire();
+    protocol::vectors();
     for n in [1,2,4294967294,4294967295,u64::MAX] {
         let stamp:reply_authority::ReplyStamp=serde_json::from_str(&n.to_string()).unwrap();
         println!("scene {n} {}",stamp.scene_generation().unwrap_or(0));
