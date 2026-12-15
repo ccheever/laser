@@ -77,7 +77,18 @@ fn jc_data(b: Slice[u8], table, ids: Slice[u32]) -> JcData:
 	r=jc_reader(b:, table:, id: ids[6])
 	let scalars=jc_bytes(b:, edit r:, text: false)
 	let wide=jc_bytes(b:, edit r:, text: false)
-	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:, wide:)
+	r=jc_reader(b:, table:, id: ids[7])
+	let flags=as_u32(jc_var(b:, edit r:, wide: false))
+	r=jc_reader(b:, table:, id: ids[0])
+	let limit=as_u32(jc_var(b:, edit r:, wide: false))
+	let perm=jc_bytes(b:, edit r:, text: false)
+	let ranges=jc_bytes(b:, edit r:, text: false)
+	r=jc_reader(b:, table:, id: ids[8])
+	let primaries=jc_bytes(b:, edit r:, text: false)
+	let variable=jc_u16(b:, s: primaries, i: flags&3)<<16
+	var numeric: u32=0
+	if r.pos<r.end: numeric=as_u32(b[r.pos])<<24
+	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:, wide:, flags:, limit:, perm:, ranges:, variable:, numeric:)
 
 fn jc_valid(d: JcData) -> bool:
 	let root=d.root
@@ -85,6 +96,10 @@ fn jc_valid(d: JcData) -> bool:
 	let nfd=d.nfd
 	let decomp=nfd.data
 	let weights=d.diacritics
+	let perm=d.perm
+	if (d.flags&32)!=0 and perm.len!=256: return false
+	if d.numeric==0: return false
+	if (d.flags&16)==0 and weights.len!=158: return false
 	return data.len>=512 and decomp.len>=512 and weights.len>0
 
 fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:

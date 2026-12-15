@@ -69,7 +69,7 @@
     "approved": 307,
     "residual": 261,
     "passed": 46,
-    "full_assets": 4
+    "full_assets": 6
   },
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
@@ -82,5 +82,35 @@
   "exact-js-ibex": {
     "passed": 170,
     "ignored": 1
+  },
+  "rung2_assets": {
+    "commands": [
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
+    ],
+    "refused": [
+      {
+        "mutation": "marker==3 or marker==44\tmarker==3 or marker==45",
+        "witness": "2 65992"
+      },
+      {
+        "mutation": "if all or locale==0:\tif all or locale==1:",
+        "witness": "2 10608"
+      },
+      {
+        "mutation": "let checksum=index.read_u32_le(h+20)!=0\tlet checksum=index.read_u32_le(h+20)==0",
+        "witness": "0 1130175"
+      },
+      {
+        "mutation": "if coll or marker<55:\tif coll or marker<56:",
+        "witness": "4 60641"
+      }
+    ]
   }
 }

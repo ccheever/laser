@@ -6,7 +6,7 @@ fn jc_test_pair(tag, a, other: Slice[u8], option: u32) -> u32:
 	var keys: FixedArray[u8, 64]=fixed_new()
 	var key: FixedArray[u8, 64]=fixed_new()
 	let slot=jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag:, option:, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
-	if slot<16: return slot+10
+	if slot<20: return slot+10
 	var chars: FixedArray[u32, 64]=fixed_new()
 	var left: FixedArray[u64, 64]=fixed_new()
 	var right: FixedArray[u64, 64]=fixed_new()
@@ -31,3 +31,9 @@ pub fn test_jc_fifo() -> bool:
 	let long=JcKey(size: 3, option: 3, numeric: false, error: 0)
 	if jc_insert(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"und", k: long, ids: ids.as_slice())!=0: return false
 	return state[3]==before and keys[1]==66
+
+fn jc_message(status: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var error: FixedArray[u8, 128]=fixed_new()
+	let n=jc_open_error(status:, edit dst: error.as_mut_slice())
+	return n==want.len and error.as_slice().eq_at(0,want)

@@ -65,6 +65,34 @@ fn main() {
             }
             continue;
         }
+        for marker in [
+            0xee2aab00u32,
+            0x1b97d363,
+            0x77f84ee8,
+            0x6819b266,
+            0x96bbc16b,
+            0xbe508063,
+            0xc26da1f2,
+            0x011ad855,
+            0x232d47c9,
+        ] {
+            let mut damaged = bytes.clone();
+            let at = damaged
+                .windows(4)
+                .rposition(|w| w == marker.to_be_bytes())
+                .unwrap();
+            damaged[at] ^= 1;
+            let mut original = CollatorCatalogue::from_postcard(&damaged).unwrap();
+            let mut ported = port::CollatorCatalogue::from_postcard(&damaged).unwrap();
+            let x = original
+                .compare("ja", &CollatorOptions::default(), "a", "b")
+                .unwrap_err();
+            let y = ported
+                .compare("ja", &port::CollatorOptions::default(), "a", "b")
+                .unwrap_err();
+            assert_eq!(x, y);
+            assert_eq!((ported.cache_len(), ported.formatter_builds()), (0, 0));
+        }
         for i in 0..100 {
             check(&format!("en-US-x-v{i}"), 3, false, "a", "b");
         }
@@ -150,6 +178,31 @@ fn main() {
             ("ἄ", "α\u{313}\u{301}"),
         ] {
             check("en", 3, true, a, b);
+        }
+        for (locale, a, b) in [
+            ("hu", "dzs", "dzz"),
+            ("hu", "cs", "cz"),
+            ("es-u-co-trad", "ch", "cz"),
+            ("cs", "ch", "h"),
+            ("sk", "ch", "i"),
+            ("de-u-co-phonebk", "ö", "oe"),
+            ("ca", "l·l", "ll"),
+            ("da", "aa", "z"),
+            ("en-u-kf-upper", "A", "a"),
+            ("da", "A", "a"),
+            ("da-u-kf-lower", "A", "a"),
+            ("fr-CA", "côte", "coté"),
+            ("fr", "côte", "coté"),
+            ("ru", "я", "A"),
+            ("en", "я", "A"),
+            ("el", "Ω", "a"),
+            ("ja", "あ", "b"),
+            ("th", "a b", "ab"),
+            ("th", "abc", "a-bc"),
+        ] {
+            for s in 0..4 {
+                check(locale, s, false, a, b);
+            }
         }
         let mut seed = 37813u32;
         for i in 0..128 {
