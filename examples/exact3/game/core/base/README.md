@@ -17,3 +17,17 @@ include both words, the roll and status (0 success, 1 bad purpose,
 2 bad name, 3 unknown selector). Internal gc_world_roll helpers accept
 a GcClock, GcRollKey and validated text. Insert GcTick after the clock
 for the at forms and append a u32 index for the n forms.
+
+The [join](join) lists paths from the crate root. Assign the code
+after world_chance in order to the compact save section owner.
+Call `gc_section_capacity(src, decode)` to size the loan, then
+`gc_section_append(src, edit store, used, decode)` with separate source
+and destination storage. K allocates from the suffix starting at used.
+It returns a GcBlockResult. Success gives the new total prefix length.
+Raw, Invalid or Full leave length at used. Only Invalid supplies a
+decode offset. Bytes at and beyond the returned length are scratch.
+Release a range by returning to the earlier prefix after ending loans.
+The underlying gc_lz_compress and gc_lz_decompress functions use a fresh
+block at offset zero. A valid decoded length of zero is a success.
+The one-byte delimiter, lengths and input count in replay files are
+test framing only. They are never put on the save wire.

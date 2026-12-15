@@ -4,7 +4,7 @@ set -euo pipefail
 out=${1:?scratch directory}
 g="$LANE_ROOT/laser/examples/exact3/game/core"
 export TMPDIR="$LANE_ROOT/scratch"
-python3 "$g/oracle/base/inputs.py" "$out"
+if [[ ${2:-} != bench ]]; then python3 "$g/oracle/base/inputs.py" "$out"; fi
 cd "$LANE_ROOT/rust/game"
 cargo build --offline --locked --release -p exact-game-core --message-format=json > "$out/cargo.jsonl"
 mapfile -t libs < <(python3 - "$out/cargo.jsonl" <<'PY'
@@ -17,6 +17,7 @@ for path in sorted(dirs):
 PY
 )
 printf '%s\n' "${libs[@]}" > "$out/libs"
+if [[ ${2:-} == bench ]]; then exit 0; fi
 cp "$g/oracle/base/vectors.rs" "$out/"
 printf '#[path="%s/core/src/save/lz.rs"] mod lz;\n' "$PWD" > "$out/source.rs"
 rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
