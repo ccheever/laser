@@ -1,8 +1,72 @@
 # SDUI host audit response
 
+## Second review
+
+The reviewer confirmed the three complete source rows and both replayed
+test files. The verdict was **verified with gaps**. All 62 edge inputs
+agreed, including the signed-zero chart cases. The three gaps were in
+dependency freshness and test coverage. The coordinator reserves rung 4.
+
+### F1 · Stale vector dependency
+
+The clean check at the reviewed integration revision stopped on
+`AssertionError: vendor/vector/wire.lsrk`. After merging `e8e8008207`
+I copied the current [vector wire](vendor/vector/wire.lsrk) and
+[core types](vendor/engine/core/types.lsrk) without changes. The core
+types also differed at this newer revision. The 20 vendored base files
+already matched snapshot 007. The [check](oracle/check.py) still
+compares peer files byte for byte, checks base against its published
+snapshots and compares the fresh recording with the committed vectors.
+
+### F2 · PRJ1 delta eligibility
+
+[The replay](oracle/replay.lsrk) now checks the frame type, node count
+and first emitted node. With revisions 8 and 6 and one text edit,
+requests for 5 and 7 require both nodes in a full frame. A request for
+6 returns only the edited node. Changing Text to Kpi in one frame
+forces a full frame. The check also varies the kind at node 300 of a
+512-node sandboxed scene and checks the empty current-revision delta.
+
+[The writer comparison](oracle/writers.rs) adds one million histories.
+It varies each condition independently, including the revision, node
+kind, parent, index, profile, arena, skeleton and length. Each K result
+must match the entire Rust frame or the exact refusal. The supplemental
+[public caller](oracle/routes.rs) includes P1, P2, P3 and P11. The
+stock and overlay programs must print identical output.
+
+### F3 · High semantic tags
+
+The replay checks the spelling and length of `component-island` at 128
+and `deferred-slot` at 129. It also checks 127, 130 and a short buffer.
+The native comparison calls K for all 256 possible tag bytes and checks
+both roles and spellings against stock Rust for every defined kind.
+K supplies the spellings for the K writer inputs. The public caller
+also visits every defined kind through the integrated crate.
+
+### Second review fault controls
+
+The unchanged Wasm sample passed. Each of the five edits that escaped
+the earlier sample now fails the named K test below. Each edit is in
+[the regular fault list](oracle/mutations.tsv).
+
+| Edit | Test | Native evidence |
+| --- | --- | --- |
+| A1, ignore the previous revision | `test_sh_delta_topology` | Reapplied to native K, first disagreement at eligibility case 0 |
+| A2, ignore a kind change | `test_sh_delta_topology` | Reapplied to native K, first disagreement at eligibility case 10 |
+| A4, reduce the minimum x range | `test_sh_plot_bounds` | The reviewer also observed a mismatch on generated Scatter case 33,909 |
+| A6, change the high tag offset | `test_sh_island_tags` | Reapplied to native K, wrong spelling at 128 |
+| A7, negative zero baseline | `test_sh_plot_bounds` | The reviewer also observed a mismatch on generated Area case 2 |
+
+The chart replay checks a range of 5e−13 and the threshold of 1e−12.
+For an all-positive series it checks the sign of the Bar and Area
+baselines and the positive Line minimum. A3, A5 and A8 were already
+refused by the PRJ1 error, SDV1 and projection tests.
+
+## First review
+
 The first audit found two wrong chart domains, a missing delta comparison
 and gaps in generated coverage. This response covers the fixes in the lane.
-An independent rerun is pending.
+The second review confirmed the corrected results on all 62 of its inputs.
 
 ## F1 · Chart domains lost the sign of zero
 
@@ -109,7 +173,7 @@ The [equivalence table](mutation-survivors.tsv) explains the remaining
 pie slices, and reassigning an identical binary64 maximum preserves
 all bits.
 
-## Verification from a clean archive
+## First review verification from a clean archive
 
 The [full check](evidence.json) and [benchmark](bench.json) used the
 implementation, replay and private boundary tests from archive
