@@ -3,3 +3,6 @@ if pos==first: return 0	if pos==first: return 1
 id==62	id==61
 body[0]!=8	body[0]!=9
 op==10 or	op==11 or
+if rows[at]!=0: continue	if rows[at]==0: continue
+work[uses[j*2]]==0	work[uses[j*2]]!=0
+if rows[i]>1: return	if rows[i]>5: return

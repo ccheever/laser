@@ -51,3 +51,17 @@ the shared benchmark. No standalone bytecode speed claim.
 [inferred] A positive wire list plus exhaustive replay makes additions
 fail closed. Keep the present syntax. Avoid calling an item-only key
 index independent solely because the caller happened to pass zero.
+
+## Component scopes
+
+[observed] A first-frame scan feeds a reachability search through caller
+fills. An outlet can enable a previously unreachable parent. Eight
+combinations cover reverse dependencies, duplicate frames, inherited
+capture and blocked fills. The caller lends one u32 per use and
+one per definition plus two per arm for the search. The old Rust
+worklist stores waiting lists instead. The K fixed point can revisit
+the graph and may be slower. Binding the half-length to a local
+resolved a Lean cutpoint failure. See the lane friction log.
+No new language proposal beyond [LLP 0037.001](../../../../llp/0037.001-lean-feedback.rfc.md).
+The K path stops at scope selection. Retained arguments, slot initialization
+and caller context still require the missing Core instance store.

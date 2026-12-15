@@ -30,6 +30,7 @@ fn parse_case(s: &str) {
 
 fn main() {
     delivered();
+    components();
     println!("pub fn test_cr_template() -> bool:");
     for (path,key) in [("", ""), ("/0","n:1"), ("/0:3:n:7/1","s:a key of more than nine bytes"),("/1:0:/99","s:海/🌲:")] {
         path_case(path, key);
@@ -88,4 +89,54 @@ fn delivered() {
         wire(&buf);
     }
     println!("\treturn true");
+}
+
+include!("harvest/projection.rs");
+
+fn array(name:&str, xs:&[u32]) -> String {
+    println!("\tvar {name}: FixedArray[u32, {}]=fixed_new()", xs.len().max(1));
+    for (j,x) in xs.iter().enumerate() {
+        if *x!=0 {println!("\t{name}[{j}]={x}");}
+    }
+    println!("\tlet {name}_all={name}.as_slice()");
+    println!("\tlet {name}_view={name}_all.take({})",xs.len());
+    format!("{name}_view")
+}
+
+fn components(){
+    use exact_plan::*;
+    use exact_core_regions::template::{component_scopes, component_fills};
+    for n in 0..8 {
+        let mut p=Plan::default();
+        for i in 0..6 {
+            p.regions.push(RegionsRow{parent:None,arm:if i==5 {Some(ArmsId(4))}else{None},order:i,kind:RegionKind::When,subject:Code::default(),key:Code::default(),arms:ArmsRange{start:i,len:1}});
+            p.arms.push(ArmsRow{region:RegionsId(i)});
+        }
+        for i in 0..3 {
+            p.component_defs.push(ComponentDefsRow{name:StrId(i),arm:ArmsId(i),props:Default::default()});
+            p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(i),parent:None,arm:i.checked_sub(1).map(ArmsId),order:i,args:Default::default()});
+        }
+        p.component_def_frames.push(ComponentDefFramesRow{def:ComponentDefsId(2),slots:Default::default(),action_props:Default::default()});
+        for (id,fill) in [(0,3),(1,4),(1,3)] {
+            p.component_use_frames.push(ComponentUseFramesRow{use_id:ComponentUsesId(id),action_args:Default::default(),slot_arm:Some(ArmsId(fill))});
+        }
+        for (bit,def,arm) in [(1,0,5),(2,1,1),(4,0,0)] {
+            if n&bit!=0 {p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(def),arm:Some(ArmsId(arm)),parent:None,order:0});}
+        }
+        println!("pub fn test_cr_scopes_{n}() -> bool:");
+        for (i,table) in cr_tables(&p).iter().enumerate(){ array(&format!("c{i}"),table); }
+        println!("\tvar rows: FixedArray[u32, 3]=fixed_new()\n\tvar work: FixedArray[u32, 15]=fixed_new()");
+        println!("\tif not cr_component_scopes(defs: c0_view, parents: c1_view, uses: c2_view, frames: c3_view, captured: c4_view, slots: c5_view, edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice()): return false");
+        for (i,s) in component_scopes(&p).iter().enumerate(){
+            let tag=s.slot_arm.map_or(u32::from(s.captured),|a|a.0+2);
+            println!("\tif rows[{i}]!={tag}: return false");
+        }
+        let mut at=0;
+        for (u,a) in component_fills(&p){
+            let pair=(u.order as u64)<<32 | (a.0 as u64+2);
+            println!("\tif cr_component_fills(rows: rows.as_slice(), start: {at})!={pair}: return false");
+            at=u.order+1;
+        }
+        println!("\treturn cr_component_fills(rows: rows.as_slice(), start: {at})==0");
+    }
 }

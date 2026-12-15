@@ -15,7 +15,7 @@ laser = os.environ["LASER"]
 work = lane / "scratch/regions"
 work.mkdir(exist_ok=True)
 rust = lane / "rust"
-ws = work / "exact"
+ws = work / "reference"
 crate = ws / "engine/core-regions"
 abi = work / "abi"
 src = work / "regions.lsrk"
@@ -76,6 +76,7 @@ def digest(data):
 reset()
 original=(rust/"engine/core-regions/src/template/delivered.rs").read_text()
 body=original[original.index("    fn body("):original.index("    /// Each instruction")]
+install(Path("oracle/adapter/projection.rs"),crate/"examples/harvest/projection.rs")
 (crate/"examples/harvest").mkdir(exist_ok=True)
 (crate/"examples/harvest/body.rs").write_text(body)
 raw = join()
@@ -120,4 +121,12 @@ run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)
 count=int(run("node","oracle/wasm.js",wasm).split()[-1])
 assert count==verdict["passed"]
 section.update(passed=count)
+if os.getenv("CR_DEV"):
+    sys.exit()
+from integrate import integrate
+section=report["integration"]={"scope":"partial adapter"}
+ws=work/"exact"
+crate=ws/"engine/core-regions"
+reset()
+integrate(run, section, abi, ws, work)
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

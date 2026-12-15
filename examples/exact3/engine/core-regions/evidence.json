@@ -12,11 +12,14 @@
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
     ],
-    "vectors_sha256": "b3483dc3205478dd439ff2ce86cea72148d00360006cd80e425d19068f7578e1",
-    "comparisons": 519,
-    "tests": 6,
+    "vectors_sha256": "6edc37e6500c4fe0a40acfe3bde7e6c3b9975e6091a2c235d51d7f853227afd5",
+    "comparisons": 560,
+    "tests": 14,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -47,23 +50,50 @@
         "op==10 or",
         "op==11 or",
         1
+      ],
+      [
+        "if rows[at]!=0: continue",
+        "if rows[at]==0: continue",
+        8
+      ],
+      [
+        "work[uses[j*2]]==0",
+        "work[uses[j*2]]!=0",
+        1
+      ],
+      [
+        "if rows[i]>1: return",
+        "if rows[i]>5: return",
+        5
       ]
     ]
   },
-  "source_sha256": "8b4080b7fc97fdfe262b2982f68976d969459563ecd2cf1d5a3ed22354e8a1b0",
+  "source_sha256": "1c1d81fe6b66c03410da6c38e5fb8fc2aeb6e582a5104c3db3335abf17bc06e3",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 49,
-    "residual": 48
+    "approved": 83,
+    "residual": 98
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 6
+    "passed": 14
+  },
+  "integration": {
+    "scope": "partial adapter",
+    "commands": [
+      "rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
+      "cargo test --offline --locked -p exact-core-regions",
+      "cargo test --offline --locked -p exact-core-products",
+      "cargo test --offline --locked -p exact-core-plan --lib"
+    ],
+    "exact-core-regions": 3,
+    "exact-core-products": 21,
+    "exact-core-plan": 195
   }
 }
