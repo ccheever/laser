@@ -72,3 +72,8 @@ shared/discretionary.lsrk	21	1	rows.at(mid).end<end	false	refused	3
 shared/discretionary.lsrk	23	1	lo>=rows.len	false	refused	4
 shared/discretionary.lsrk	25	1	or	and	refused	3
 shared/discretionary.lsrk	25	1	<	<=	refused	3
+shared/balance_poll.lsrk	20	1	==	!=	refused	5
+shared/balance_poll.lsrk	43	1	!=	==	refused	3
+shared/balance_poll.lsrk	43	1	or	and	refused	2
+shared/balance_poll.lsrk	49	1	>=	>	refused	4
+shared/balance_poll.lsrk	49	1	rows.len>0 and rows.at(rows.len-1).point>=point	false	refused	3
