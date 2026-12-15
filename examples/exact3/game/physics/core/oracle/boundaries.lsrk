@@ -110,6 +110,9 @@ pub fn test_extra_tier_kinematic() -> bool:
 	pairs[1]=4
 	pairs[2]=2
 	let selected=movers.as_slice()
+	pairs[0]=2
+	if pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
+	pairs[0]=3
 	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
 
 pub fn test_extra_tier_sweep_paths() -> bool:
