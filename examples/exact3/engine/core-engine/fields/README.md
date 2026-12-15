@@ -89,6 +89,6 @@ Keyed maps and all other integrated paths.
 There are 1,148 lines in the nine implementation files. The 65 lines
 in integration/ are selected dependency definitions. The oracle contains
 1,600 lines outside adapter/ (750 Rust, 659 Python, 176 K tests, 15 JS).
-The adapter adds 426 lines. The check driver adds 14 shell lines.
+The adapter adds 453 lines. The check driver adds 14 shell lines.
 All these counts exclude generated FFI files and vector data. Only
 coverage.csv counts original Rust paths.

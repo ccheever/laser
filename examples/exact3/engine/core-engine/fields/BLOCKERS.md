@@ -103,3 +103,14 @@ uses the unchanged tab-indented base 003 digest. Allowing separate source
 units per target with one indentation convention per source would remove
 this issue. Importing a record layout alone does not remove the need to
 join private functions.
+
+## Rust oracle needs Lake
+
+Four failures in tests/oracle.rs originate in the same external build
+at core-difftest/tests/subject.rs:392. The log reports
+`lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)`.
+The reference pins Lean 4.36.0. Its test helper checks the elan default
+and PATH. Neither has lake here. The lane forbids installation. The
+pinned Laser Lean checker is present and passed both targets. See
+evidence.json for the four names and original panic output. The
+remaining nine targets were run separately and passed.

@@ -159,3 +159,14 @@ The whitespace scan of the branch reports trailing tabs on three
 vectors (empty TSV fields for keyboard, payload and Markdown) and the
 original EOF blank line of vendor/scene/bytes.lsrk. The vector bytes
 are required for exact Rust comparisons. Vendor bytes are unchanged.
+
+The Rust oracle target requires a separate Lean toolchain via Lake.
+Ten tests in that target passed and four failed because the helper
+could not start lake. The driver records the failure, then runs the
+unattempted targets with Cargo's no-fail-fast option. It keeps the
+original engine and contract commands as the integration gate.
+The last nine targets contributed 36 passes and two upstream ignores.
+Across all executed engine commands 244 tests passed, 4 failed and
+6 were ignored. The 41 dependent tests passed separately. The
+contract cases could not run. These results exercise selected bindings
+in a Rust engine and do not imply a complete engine port.
