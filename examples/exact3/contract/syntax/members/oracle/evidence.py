@@ -37,6 +37,8 @@ def parity(path):
 def rust_counts(log):
     return [int(n) for n in re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored;',log)]
 
+layouts, kinds = numbers("adapted.log", r'(\d+) layouts, (\d+) step kinds')
+(probes,) = numbers("panics.log", r'(\d+) expected panics')
 passed = parity('parity.log')
 negative = parity('negative.log')
 approved, sites = numbers('verify.log', r'(\d+)/(\d+) sites Lean-certified')
@@ -54,7 +56,7 @@ for name in (src/'sources.txt').read_text().splitlines():
     assert rows and all(r['result']=='refused' and r['file']==name for r in rows),name
     sweep[name] = len(rows)
     records.extend(rows)
-with (src/"oracle/mutations.tsv").open("w") as f:
+with Path("mutations.tsv").open("w") as f:
     columns = ['file','line','class','was','became','result']
     writer = csv.DictWriter(f,columns,delimiter='\t',lineterminator='\n',extrasaction='ignore')
     writer.writeheader()
@@ -64,10 +66,12 @@ reference = sum(rust_counts(Path('harvest.log').read_text()))
 integrated = rust_counts(Path('integrated.log').read_text())
 assert sum(integrated)>reference>0
 assert digest("adapted.tsv")==digest("answers.tsv")
+assert Path("compiler.txt").read_text().strip() == pin("K_PIN","compiler-pin")
+assert Path("rustc.txt").read_text() == subprocess.check_output(["rustc","--version"],text=True)
 data = dict(
     compiler=pin("K_PIN","compiler-pin"), exact3=pin("EXACT3_PIN","exact3-pin"),
     laser_sha256=digest(os.environ["LASER"]), host=platform.platform(),
-    rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
+    rustc=Path("rustc.txt").read_text().strip(),
     module=digest("joined.lsrk"), vectors=digest(vectors),
     build=dict(rung=1,command="./check.sh build", targets=["native64","wasm32"],
                sources=len(json.loads(Path("joined.json").read_text())),
@@ -80,7 +84,8 @@ data = dict(
                    negative_tests=negative,sweep_command="./check.sh sweep (kmutate --max 12 --seed 41)",
                    sweep_refused=sweep,survived=0),
     integrated=dict(rung=3,command="./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
+                    layouts=layouts,step_kinds=kinds,panic_checks=probes,
                     contract_syntax=reference,contract_validate=sum(integrated)-reference,
                     adapter_driver="./adapted > adapted.tsv && cmp answers.tsv adapted.tsv",
                     answers_sha256=digest("answers.tsv")))
-(src/"evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

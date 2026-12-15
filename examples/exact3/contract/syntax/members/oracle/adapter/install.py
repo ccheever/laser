@@ -52,7 +52,7 @@ s=s[:s.index('/// The method a misspelling')]+s[s.index('/// Why a list operatio
 body("is_method","k::cs_is_method(name.as_bytes()).unwrap()")
 body("method_form",'''let first=match args.first(){Some(crate::Expr::Ident(s,_))=>Some(s.as_bytes()),_=>None};
 wire::text(128+2*name.len()+first.map_or(0,|s|s.len()),|dst|k::cs_method_form(name.as_bytes(),args.len().try_into().unwrap(),first.is_some(),first.unwrap_or_default(),dst)).unwrap()''')
-body("argument","wire::text(80+name.len(),|dst|k::cs_argument(name.as_bytes(),i.try_into().unwrap(),dst)).unwrap()")
+body("argument","wire::text(80+name.len(),|dst|k::cs_argument(name.as_bytes(),i.try_into().expect(\"argument index exceeds u32\"),dst)).unwrap()")
 body("method_fix","wire::text(640+2*name.len(),|dst|k::cs_method_fix(name.as_bytes(),dst)).unwrap()")
 body("refusal","wire::text(640,|dst|k::cs_refusal(name.as_bytes(),dst))")
 save()
@@ -69,7 +69,7 @@ const("PART",quoted(data("PART")))
 const("SECTION",quoted(data("SECTION")))
 body("is_empty","k::cs_anatomy_is_empty(self.parts.len().try_into().unwrap(),self.marks.len().try_into().unwrap()).unwrap()")
 body("declared",'''let mut text=vec![];
-let ends=groups.iter().map(|g|{text.extend(g.as_bytes());text.len() as u32}).collect::<Vec<_>>();
+let ends=groups.iter().map(|g|{text.extend(g.as_bytes());u32::try_from(text.len()).unwrap()}).collect::<Vec<_>>();
 wire::text(name.len()+text.len()+ends.len()+2,|dst|k::cs_anatomy_declared(name.as_bytes(),&text,&ends,dst)).unwrap()''')
 body("written","wire::text(name.len()+7,|dst|k::cs_anatomy_written(name.as_bytes(),dst)).unwrap()")
 body("take_marks","wire::marks(view)")

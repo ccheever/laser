@@ -3,13 +3,14 @@ set -euo pipefail
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
-export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
-export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+export LASER_CACHE_DIR CARGO_TARGET_DIR
 export TMPDIR="$CARGO_TARGET_DIR/members" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 echo "$here"
-if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE=$(cd "$RUST_TREE" && pwd); fi
+if [[ -n ${RUST_TREE:-} ]]; then RUST_TREE=$(cd "$RUST_TREE" && pwd); export RUST_TREE; fi
 cd "$here"
 python3 "$src/../oracle/join.py" . lex members
 if [[ ${1:-} == sweep ]]; then
@@ -25,16 +26,20 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
 if [[ $# != 0 && $1 != bench ]]; then echo "usage: ./check.sh [build|bench|sweep]" >&2; exit 2; fi
 python3 "$src/oracle/workspace.py"
-(cd work && cargo build --offline --locked --release -p contract-syntax)
-source "$src/../oracle/compile.sh"
+rustc --version > rustc.txt
+printf '%s\n' "${K_PIN:?}" > compiler.txt
+(cd work && cargo build --offline --locked --release -p contract-syntax --message-format=json) > release.json
 source "$src/oracle/link.sh"
-compile_driver vectors -C lto=thin
+export CS_LAYOUTS="$here/layouts.rs"
+python3 "$src/oracle/fixtures.py" > "$CS_LAYOUTS"
+python3 "$src/oracle/driver.py" release vectors vectors
 python3 "$src/oracle/harvest.py" setup
 export CS_CAPTURE="$here/capture.tsv" RUST_TEST_THREADS=2
 (cd work && cargo test --offline --locked -p contract-syntax) >harvest.log 2>&1 || { tail -60 harvest.log; exit 1; }
 unset CS_CAPTURE
 python3 "$src/oracle/harvest.py" collect | tee harvest.txt
-./vectors > answers.tsv
+./vectors > answers.tsv 2>layouts.log || { cat layouts.log; exit 1; }
+cat layouts.log
 python3 "$src/oracle/pack.py"
 python3 "$src/oracle/replay.py" > replay.lsrk
 cat joined.lsrk "$src/tests.lsrk" "$src/oracle/replay.lsrk" replay.lsrk > cases.lsrk

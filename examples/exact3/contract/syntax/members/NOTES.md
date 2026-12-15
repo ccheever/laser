@@ -1,7 +1,11 @@
 ## For the lead
 
-No shared changes requested. The brief and wc -l give 1,357 lines. The root
-table counts an additional line for each of the nine files.
+Please remove the nine members rows from the root coverage.csv per R6.
+They duplicate members/coverage.csv, report untouched declarations and
+count one extra line each. Keep the root table for lead-owned files.
+Change oracle/join.py to check the union of root and group tables against
+GROUPS.tsv, retaining its uniqueness check across all 93 paths. Today it
+requires all 93 in the root table. No shared record changes are needed.
 
 ## Calls for parser and expansion
 

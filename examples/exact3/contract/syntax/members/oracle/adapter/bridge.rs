@@ -6,6 +6,7 @@ pub(crate) fn text(
     cap: usize,
     f: impl FnOnce(&mut [u8]) -> Result<u32, k::LaserError>,
 ) -> Option<String> {
+    u32::try_from(cap).expect("text capacity exceeds u32");
     let mut buf = vec![0; cap];
     let n = f(&mut buf).unwrap();
     if n == u32::MAX {
@@ -36,7 +37,11 @@ pub(crate) fn lookup<'a, T: 'a>(
     for (s, v) in entries {
         let start = data.len();
         data.extend(s.as_bytes());
-        pairs.extend([start as u32, data.len() as u32, values.len() as u32]);
+        pairs.extend([
+            u32::try_from(start).unwrap(),
+            u32::try_from(data.len()).unwrap(),
+            u32::try_from(values.len()).unwrap(),
+        ]);
         values.push(v);
     }
     let id = query(name.as_bytes(), &data, &pairs).unwrap();
@@ -47,7 +52,11 @@ pub(crate) fn marks(view: &mut [Node]) -> Vec<Mark> {
     let v = project(view);
     let mut stack = vec![0; v.spans.len()];
     let mut keep = vec![0; v.original.len()];
-    let mut output = vec![0; 4 * v.original.len()];
+    let size = u32::try_from(v.original.len())
+        .unwrap()
+        .checked_mul(4)
+        .unwrap();
+    let mut output = vec![0; size as usize];
     let count = k::cs_take_marks(
         view.len().try_into().unwrap(),
         &v.nodes,
@@ -97,15 +106,16 @@ pub(crate) fn names(c: &Component) -> impl Iterator<Item = (&str, bool, Span)> {
     macro_rules! fields {
         ($($field:ident),*)=>{$(
             refs.extend(c.$field.iter().map(|v|(v.name.as_str(),v.span)));
-            ends.push(refs.len() as u32);
+            ends.push(u32::try_from(refs.len()).unwrap());
         )*};
     }
     fields!(
         props, injects, provides, states, persist, derives, resources, mutations, actions, tasks,
         sequences
     );
-    let ids = (0..refs.len() as u32).collect::<Vec<_>>();
-    let mut dst = vec![0; 2 * refs.len()];
+    let ids = (0..u32::try_from(refs.len()).unwrap()).collect::<Vec<_>>();
+    let size = u32::try_from(refs.len()).unwrap().checked_mul(2).unwrap();
+    let mut dst = vec![0; size as usize];
     let count = k::cs_members_declared(&ends, &ids, &mut dst).unwrap();
     (0..count as usize).map(move |i| {
         let (name, span) = refs[dst[2 * i] as usize];
@@ -130,7 +140,7 @@ fn ranges(c: &Component) -> [u32; 16] {
     .enumerate()
     {
         res[i * 2] = n;
-        n += u32::try_from(len).unwrap();
+        n = n.checked_add(u32::try_from(len).unwrap()).unwrap();
         res[i * 2 + 1] = n;
     }
     res
@@ -177,11 +187,15 @@ pub(crate) fn splice(host: &mut Component, at: members::Splice, block: Component
     .map(|n| u32::try_from(n).unwrap());
     let he = h.iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
     let be = b.iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
+    let total = h[15].checked_add(b[15]).unwrap();
     let ids = (0..h[15]).collect::<Vec<_>>();
-    let insert = (h[15]..h[15] + b[15]).collect::<Vec<_>>();
+    let insert = (h[15]..total).collect::<Vec<_>>();
     let mut dst = vec![0; ids.len() + insert.len()];
     let mut ends = [0; 8];
-    assert!(k::cs_splice(&ids, &he, &cuts, &insert, &be, &mut dst, &mut ends).unwrap());
+    assert!(
+        k::cs_splice(&ids, &he, &cuts, &insert, &be, &mut dst, &mut ends).unwrap(),
+        "invalid splice cut"
+    );
     fn unpack<T>(old: &mut Vec<T>, new: Vec<T>, order: &[u32], left: u32, right: u32, bound: u32) {
         let mut host = std::mem::take(old)
             .into_iter()

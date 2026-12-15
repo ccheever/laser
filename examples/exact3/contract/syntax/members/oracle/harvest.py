@@ -26,7 +26,7 @@ def setup():
     inject('tool','pub fn derive(tool: &str, clause: &str) -> String {',
            r'crate::capture::emit(format!("tool\t{}\t{}",crate::capture::hex(tool),crate::capture::hex(clause)));')
     inject('members','pub fn after(c: &Component) -> Self {',
-           r'crate::capture::emit(format!("after\t{}",crate::capture::words(&[c.states.len() as _,c.persist.len() as _,c.derives.len() as _,c.resources.len() as _,c.mutations.len() as _,c.actions.len() as _,c.tasks.len() as _,c.sequences.len() as _])));')
+           r'crate::capture::emit(format!("after\t{}",crate::capture::words(&[c.states.len().try_into().unwrap(),c.persist.len().try_into().unwrap(),c.derives.len().try_into().unwrap(),c.resources.len().try_into().unwrap(),c.mutations.len().try_into().unwrap(),c.actions.len().try_into().unwrap(),c.tasks.len().try_into().unwrap(),c.sequences.len().try_into().unwrap()])));')
     inject('test_steps','pub fn named(word: &str) -> Option<Self> {',
            r'crate::capture::emit(format!("named\t{}\t{}",stringify!($name),crate::capture::hex(word)));')
     inject('anatomy','pub fn take_marks(view: &mut [Node]) -> Vec<Mark> {',

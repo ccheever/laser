@@ -1,7 +1,7 @@
 """Add one fixture per Rust variant, including raw NaN and absent options."""
 from schema import definitions
 from pathlib import Path
-import gzip,sys
+import gzip
 
 def sample(i, ty):
     if ty=='f64': return 0xfff8000000000001+i
@@ -16,8 +16,6 @@ for t,name,variants in definitions():
         values=','.join(str(sample(i,ty)) for i,(_,ty) in enumerate(fields))
         lines+=f"row\t{t}\t{tag}\t{values}\n".encode()
 path=Path(__file__).with_name('vectors.tsv.gz')
-if sys.argv[1:] == ['save']:
-    path.write_bytes(gzip.compress(lines,mtime=0))
-else:
-    assert gzip.decompress(path.read_bytes())==lines,"Rust answers differ from vectors"
+Path("vectors.tsv.gz").write_bytes(gzip.compress(lines,mtime=0))
+assert gzip.decompress(path.read_bytes())==lines,"Rust answers differ from vectors"
 print(len(lines.splitlines()),"vectors")
