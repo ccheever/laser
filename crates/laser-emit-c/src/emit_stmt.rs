@@ -829,8 +829,8 @@ impl<'a> CEmitter<'a> {
                     let _ = writeln!(self.c, "{pad}switch ({sc}) {{");
                     for arm in arms {
                         for &v in &arm.values {
-                            match scrutinee.ty() {
-                                Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => {
+                            match scrutinee.ty().representation() {
+                                Ty::Scalar(ScalarTy::U64) => {
                                     let _ = writeln!(self.c, "{pad}case UINT64_C({v}):");
                                 }
                                 Ty::Scalar(ScalarTy::I64) => {

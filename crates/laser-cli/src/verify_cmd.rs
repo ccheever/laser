@@ -7,7 +7,8 @@ use std::path::Path;
 use std::process;
 use std::time::Instant;
 
-use laser_ir::{elaborate_source, load_program_from_disk_with_std, IrModule};
+use crate::target::{self, Target};
+use laser_ir::{elaborate_for_width, load_program_from_disk_with_std, IrModule};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
     ClauseVerdict, apply_lean_mask_fail_closed, audit_spec_vacuity, LeanCheckMask, LeanResidualDiag, VerifyReport,
@@ -69,6 +70,10 @@ pub(crate) fn load_graph(
     path: &str,
     std_dir: Option<&Path>,
 ) -> Result<Graph, String> {
+    load_target_graph(path, std_dir, Target::Portable)
+}
+
+fn load_target_graph(path: &str, std_dir: Option<&Path>, target: Target) -> Result<Graph, String> {
     let p = Path::new(path);
     if file_has_imports(p) {
         let mut prog = load_program_from_disk_with_std(p, std_dir)?;
@@ -99,7 +104,7 @@ pub(crate) fn load_graph(
         })
     } else {
         let (name, src, map) = crate::mapped_input(path)?;
-        Ok(Graph { entry: elaborate_source(&name, &src), deps: vec![], errors: vec![], map, dep_maps: Default::default() })
+        Ok(Graph { entry: elaborate_for_width(&name, &src, target.width()), deps: vec![], errors: vec![], map, dep_maps: Default::default() })
     }
 }
 
@@ -179,14 +184,22 @@ fn check_lean(m: &mut IrModule, dump: bool, posts: &mut Postconditions) -> Resul
         eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
         return Err(2);
     };
-    let (lsrw, sites, table) = build_module_lsrw_with_diags(m, "cli_ir", "cli_spec");
+    let (ir, spec) = target::witness_keys(m, ("cli_ir", "cli_spec"));
+    let (lsrw, sites, table) = build_module_lsrw_with_diags(m, &ir, &spec);
     let tmp = env::temp_dir().join(format!("laser_cli_{}.lsrw", process::id()));
     fs::write(&tmp, &lsrw).map_err(|e| {
         eprintln!("failed to write temp .lsrw: {e}");
         2
     })?;
     let started = Instant::now();
-    let result = run_lean_check(&bin, &tmp, sites, None);
+    let result = if m.pointer_width.is_some() {
+        laser_verify::lean_mask::replay_sized(m, &bin, &tmp, &ir, &spec)
+    } else {
+        run_lean_check(&bin, &tmp, sites, None).and_then(|mask| {
+            apply_lean_mask_fail_closed(m, &mask)?;
+            Ok(mask)
+        })
+    };
     let _ = fs::remove_file(&tmp);
     if dump {
         if let Ok(dest) = env::var("LASER_DUMP_LSRW") {
@@ -197,10 +210,7 @@ fn check_lean(m: &mut IrModule, dump: bool, posts: &mut Postconditions) -> Resul
         eprintln!("{}: {e}", m.name);
         1
     })?;
-    apply_lean_mask_fail_closed(m, &mask).map_err(|e| {
-        eprintln!("{}: SiteId bijection error: {e}", m.name);
-        1
-    })?;
+
     for f in &m.functions {
         for i in 0..f.ensures.len() {
             let status = table.clause_verdict(&mask, f.id.0, i);
@@ -223,6 +233,9 @@ fn check_contracts(
     dump: bool,
     posts: &mut Postconditions,
 ) -> Result<Option<LeanVerdict>, i32> {
+    if m.pointer_width.is_some() && m.has_errors() {
+        return Ok(None);
+    }
     if lean {
         return check_lean(m, dump, posts).map(Some);
     }
@@ -246,12 +259,13 @@ fn check_contracts(
 // @ref LLP 0018.000#summary — imported declarations are usable as bounds only
 // when the definitions in the entire loaded graph meet their obligations.
 fn checked_entry(
+    target: Target,
     path: &str,
     std_dir: Option<&Path>,
     use_lean: bool,
 ) -> Result<(Graph, Postconditions), i32> {
     let mut posts = Postconditions::default();
-    let mut graph = load_graph(path, std_dir).map_err(|e| {
+    let mut graph = load_target_graph(path, std_dir, target).map_err(|e| {
         eprintln!("{e}");
         2
     })?;
@@ -272,7 +286,7 @@ fn checked_entry(
     Ok((graph, posts))
 }
 
-pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
+pub(crate) fn cmd_verify(args: &[String], json: bool, target: Target) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]");
         return 2;
@@ -286,7 +300,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
     }
     let vmode = if use_lean { "lean4" } else { "tier1-only" };
     let t0 = Instant::now();
-    let (Graph { entry: mut m, errors: dep_errors, map, deps, dep_maps }, mut posts) = match checked_entry(path, std_dir.as_deref(), use_lean) {
+    let (Graph { entry: mut m, errors: dep_errors, map, deps, dep_maps }, mut posts) = match checked_entry(target, path, std_dir.as_deref(), use_lean) {
         Ok(v) => v,
         Err(code) => return code,
     };
@@ -331,9 +345,10 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
 
     // Lean checks the requested obligations. A residual outside the
     // requested class (e.g. arithmetic with bounds_eliminated) is permitted.
-    let lean_ok = dep_errors.is_empty() && lean_summary.as_ref().is_none_or(|v| v.errors.is_empty());
+    let lean_ok = !(m.pointer_width.is_some() && m.has_errors()) && dep_errors.is_empty() && lean_summary.as_ref().is_none_or(|v| v.errors.is_empty());
     // Beam's legacy exit code tracks the requested certify properties.
     // K also requires every source postcondition to pass.
+    let size = target::label(&m, json);
     let portable = path.ends_with(".lsrk");
     let ok = (!portable || posts.ok()) && !m.has_errors() && vac.is_empty() && lean_ok
         && (use_lean || (rep.certify_ok && rep.repair_queue.is_empty()));
@@ -364,7 +379,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
         + repairs.iter().filter(|r| !r.kind.starts_with("postcondition")).count()
         + unresolved + dep_errors.len() + claims.len();
     if json {
-        let scope = if portable { r#""scope":"portable-k","assembly_verified":false,"# } else { "" };
+        let scope = if portable && m.pointer_width.is_some() { r#""scope":"target-k","assembly_verified":false,"# } else if portable { r#""scope":"portable-k","assembly_verified":false,"# } else { "" };
         let diagnostics = if portable {
             entry::json(path, &m, map.as_ref())
         } else {
@@ -405,7 +420,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             String::new()
         };
         println!(
-            "{{{scope}\"ok\":{},\"certify_ok\":{},\"verification_mode\":\"{vmode}\"{post_json}{details},\"certification_errors\":[{}],\"allocation_traces\":[{}],\"elapsed_ms\":{:.3},\"progress_basis\":\"tier1\",\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}{diagnostics}}}",
+            "{{{scope}\"ok\":{},\"certify_ok\":{},\"verification_mode\":\"{vmode}\"{post_json}{details}{size},\"certification_errors\":[{}],\"allocation_traces\":[{}],\"elapsed_ms\":{:.3},\"progress_basis\":\"tier1\",\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}{diagnostics}}}",
             ok,
             (use_lean || rep.certify_ok) && lean_ok,
             dep_errors.iter().chain(&claims).map(|e| jstr(e)).collect::<Vec<_>>().join(","),
@@ -799,7 +814,7 @@ pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
         return 2;
     }
     let vmode = if use_lean { "lean4" } else { "tier1-only" };
-    let (Graph { entry: mut m, errors: dep_errors, map, .. }, mut posts) = match checked_entry(path, std_dir.as_deref(), use_lean) {
+    let (Graph { entry: mut m, errors: dep_errors, map, .. }, mut posts) = match checked_entry(Target::Portable, path, std_dir.as_deref(), use_lean) {
         Ok(v) => v,
         Err(code) => return code,
     };

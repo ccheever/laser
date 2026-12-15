@@ -14,7 +14,12 @@ use crate::types::*;
 
 /// Elaborate a standalone Beam source string into a checked `IrModule`.
 pub fn elaborate_source(module_name: &str, src: &str) -> IrModule {
-    elaborate_source_with_imports(module_name, src, &[]).0
+    elaborate_for_width(module_name, src, None)
+}
+
+/// A missing selection keeps portable source independent of host width.
+pub fn elaborate_for_width(module_name: &str, src: &str, width: Option<PointerWidth>) -> IrModule {
+    elaborate_inner(module_name, src, &[], false, width).0
 }
 
 /// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
@@ -33,6 +38,16 @@ pub(crate) fn elaborate_module(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     k_imports: bool,
 ) -> (IrModule, BTreeSet<String>) {
+    elaborate_inner(module_name, src, imports, k_imports, None)
+}
+
+fn elaborate_inner(
+    module_name: &str,
+    src: &str,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+    k_imports: bool,
+    width: Option<PointerWidth>,
+) -> (IrModule, BTreeSet<String>) {
     let parsed = laser_syntax::parse(src);
     let mut diags: Vec<Diagnostic> = parsed
         .errors
@@ -48,6 +63,7 @@ pub(crate) fn elaborate_module(
 
     let mut elab = Elaborator::new(module_name, src, &mut diags);
     elab.k_imports = k_imports;
+    elab.target = width;
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
@@ -66,6 +82,9 @@ pub(crate) struct FnSigInfo {
 }
 
 pub(crate) struct Elaborator<'a> {
+    pub(crate) target: Option<PointerWidth>,
+    pub(crate) uses_size: bool,
+    pub(crate) conversions: Vec<IrFunction>,
     pub(crate) k_imports: bool,
     pub(crate) module_name: &'a str,
     pub(crate) src: &'a str,
@@ -90,6 +109,9 @@ pub(crate) struct Elaborator<'a> {
 impl<'a> Elaborator<'a> {
     fn new(module_name: &'a str, src: &'a str, diags: &'a mut Vec<Diagnostic>) -> Self {
         Self {
+            target: None,
+            uses_size: false,
+            conversions: Vec::new(),
             k_imports: false,
             module_name,
             src,
@@ -483,7 +505,9 @@ impl<'a> Elaborator<'a> {
             }
         }
 
+        crate::sizes::prepend_helpers(&mut functions, &mut self.conversions);
         IrModule {
+            pointer_width: self.target.filter(|_| self.uses_size),
             name: self.module_name.to_string(),
             source: self.src.to_string(),
             consts: std::mem::take(&mut self.consts),
@@ -547,6 +571,12 @@ impl<'a> Elaborator<'a> {
     }
 
     pub(crate) fn resolve_type(&mut self, te: &TypeExpr, mode: ParamMode) -> Ty {
+        if let TypeExpr::Named { args, span, .. } = te {
+            if self.target.is_some() && args.iter().any(|arg| matches!(arg, TypeExpr::Named { name, .. } if name == "usize")) {
+                self.err("LSR0105", *span, "usize container elements are unsupported", None);
+                return Ty::Hole;
+            }
+        }
         match te {
             TypeExpr::Refined { base, .. } => self.resolve_type(base, mode),
             TypeExpr::IntLit { .. } | TypeExpr::Error(_) => Ty::Hole,
@@ -561,11 +591,15 @@ impl<'a> Elaborator<'a> {
                 // @ref LLP 0041.003#width-mismatch — a target cannot
                 // silently store a narrower value than Pilot verified.
                 "usize" => {
+                    if let Some(width) = self.target.filter(|_| args.is_empty()) {
+                        self.uses_size = true;
+                        return Ty::Scalar(ScalarTy::Usize(width));
+                    }
                     // The signature and body passes both resolve parameters.
                     let message = "usize has no portable width in Laser";
                     if !self.diags.iter().any(|d| d.span == *span && d.message == message) {
                         self.err("LSR0105", *span, message,
-                            Some("Choose u32 or u64 and check conversions at the host boundary."));
+                            Some("Choose u32 or u64, or select --target=native64, native32 or wasm32 on a standalone module."));
                     }
                     Ty::Hole
                 }

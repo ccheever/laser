@@ -20,7 +20,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Scalar(ScalarTy::U32) => "uint32_t".into(),
         Ty::Scalar(ScalarTy::I64) => "int64_t".into(),
         Ty::Scalar(ScalarTy::U64) => "uint64_t".into(),
-        Ty::Scalar(ScalarTy::Usize) => "size_t".into(),
+        Ty::Scalar(ScalarTy::Usize(_)) => c_ty(ty.representation(), module),
         Ty::Scalar(ScalarTy::F32) => "float".into(),
         Ty::Scalar(ScalarTy::F64) => "double".into(),
         Ty::Record(rid) => module.record(rid).name.clone(),
@@ -59,7 +59,7 @@ pub(crate) fn scalar_tag(s: ScalarTy) -> &'static str {
         ScalarTy::U32 => "u32",
         ScalarTy::I64 => "i64",
         ScalarTy::U64 => "u64",
-        ScalarTy::Usize => "usize",
+        ScalarTy::Usize(_) => scalar_tag(s.representation()),
         ScalarTy::F32 => "f32",
         ScalarTy::F64 => "f64",
         ScalarTy::Bool => "bool",
@@ -247,6 +247,15 @@ pub fn emit_c_header(module: &IrModule) -> String {
     emit_c_header_with_prefix(module, "laser_")
 }
 
+// @ref LLP 0041.004#artifact-identity — an emitted C bundle can be
+// consumed by a different compiler long after Laser exits.
+pub(crate) fn guard_width(out: &mut String, module: &IrModule) {
+    if let Some(width) = module.pointer_width {
+        let bits = width.bits();
+        let _ = writeln!(out, "_Static_assert(sizeof(void*) == {0} && sizeof(size_t) == {0} && SIZE_MAX == UINT{bits}_MAX, \"Laser usize requires {bits}-bit pointers and size_t\");", bits / 8);
+    }
+}
+
 /// Emit public `@export_abi` C11 `.h` header with configurable symbol & guard prefix (`LLP 0025.000 Step 10.1`).
 pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> String {
     let mut h = String::new();
@@ -261,6 +270,7 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         module.name
     );
     let _ = writeln!(h, "#ifndef {guard}\n#define {guard}\n#include \"laser_rt.h\"\n");
+    guard_width(&mut h, module);
     for (elem, len) in collect_fixed_arrays(module) {
         let name = format!("LaserFixed_{}_{}", scalar_tag(elem), len);
         let ety = c_ty(Ty::Scalar(elem), module);
@@ -365,6 +375,10 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     rs.push_str("#[allow(dead_code, non_camel_case_types, clippy::too_many_arguments)]\n");
     let has_tags = module.sums.iter().any(|s| s.is_fieldless() && uses_outcome(module, s.id));
     rs.push_str("pub mod ffi {\n\n");
+    if let Some(width) = module.pointer_width {
+        let bits = width.bits();
+        let _ = writeln!(rs, "#[cfg(not(target_pointer_width = \"{bits}\"))]\ncompile_error!(\"Laser usize requires a {bits}-bit target\");");
+    }
     rs.push_str(
         "#[derive(Copy, Clone, Debug, Eq, PartialEq)]\n\
          pub enum LaserError {\n\
@@ -683,7 +697,7 @@ pub(crate) fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Scalar(ScalarTy::U32) => "u32".into(),
         Ty::Scalar(ScalarTy::I64) => "i64".into(),
         Ty::Scalar(ScalarTy::U64) => "u64".into(),
-        Ty::Scalar(ScalarTy::Usize) => "usize".into(),
+        Ty::Scalar(ScalarTy::Usize(_)) => rust_abi_ty(ty.representation(), module),
         Ty::Scalar(ScalarTy::F32) => "f32".into(),
         Ty::Scalar(ScalarTy::F64) => "f64".into(),
         Ty::Record(rid) => module.record(rid).name.clone(),

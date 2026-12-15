@@ -213,7 +213,8 @@ after the earlier reviews challenged the constant-only approach.
 | [Integer constants](0041.000-constant-checks.rfc.md) | Keep. Correct silent truncation and require explicit wrapping. All 157 existing declarations replayed unchanged. |
 | [Floating constants](0041.001-floating-constants.rfc.md) | Revise and keep finite named literals with a rounding check. The same bits on two targets and fewer edit sites justify the limited feature. |
 | [Import errors](0041.002-sibling-diagnostics.rfc.md) | Keep. Identify the failing argument or result of a visible function. Private names still appear absent. |
-| [Width choice](0041.003-portable-width.rfc.md) | Keep explicit widths. Withdraw the constants-only workaround. The [checked adapter](../examples/counts/README.md) handles native sizes today. |
+| [Width choice](0041.003-portable-width.rfc.md) | Keep fixed widths by default and the [checked adapter](../examples/counts/README.md). Withdraw the constants-only workaround. |
+| [Target-sized integers](0041.004-target-sized-integers.rfc.md) | Revise and keep for standalone modules with an explicit target. Portable byte counts stay u64. Check each supported width separately. |
 
 [inferred] Neon favored postponing named floats. Astra and Fable
 raised conditions on spelling, rounding and use. Reading the original
@@ -244,7 +245,7 @@ cannot establish the Exact3 incremental goal or a comparison with Rust.
 
 ## Starting point for the next coordinator
 
-[observed] The final compiler suite passed 292 tests, with seven
+[observed] The compiler suite at 2dfbe18 passed 292 tests, with seven
 ignored. The [combined framework overlay](../examples/exact3/README.md)
 on Exact3 `d446a92f8d1c2ada8818030356a47d1a8decef19` passed 1,075
 checks with 38 ignored. The additional unit_throughout audit failed
@@ -263,3 +264,23 @@ their revisions. Start game profiling with the grid and predicate calls.
 Keep the Rust path available until every primary comparison clears
 parity, including uncertainty and memory cost. Further experimental
 ports can proceed after correctness, ownership and baseline measurements.
+
+## Language priorities for the next ports
+
+[inferred] Begin independent experiments on one pinned compiler. The
+[width trial](0041.004-target-sized-integers.rfc.md) removes the silent
+mismatch for the supported cases. Keep ordinary shared interfaces
+fixed-width. Have the first team that actually needs a continuing writer
+try the [record import design](0040.001.000-native-record-imports.rfc.md)
+with an opaque state and checked constructors. Measure how much packing,
+reconstruction or repeated work this saves. Keep scalars or a local
+helper when they suffice.
+
+[inferred] Prioritize recoverable failure for stateful owners. Return
+ordinary refusal, progress and remaining credit together. Test cancellation
+and retry with the original Rust owner. Throw away unpublished work after
+an unexpected trap. [Flex](0040.002-editable-records.rfc.md#trial-disposition)
+shows why reading mutated state on that path is unreliable. Keep a single
+owner for release, publication and cleanup until a particular port
+demonstrates equivalent lifetimes. These questions can be addressed on
+the affected subsystems while other teams port independent work.

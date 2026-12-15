@@ -46,10 +46,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
             (l, r)
         } else {
             let l = lower(self, lhs, expected);
-            let r = lower(self, rhs, Some(l.ty()));
+            let count = shift && (l.ty().is_size() || matches!(rhs, Expr::Ident(..))) && !literal_operand(rhs);
+            let r = lower(self, rhs, (!count).then_some(l.ty()));
             (l, r)
         };
-        if !shift && l.ty().is_int() && r.ty().is_int() && l.ty() != r.ty() {
+        if shift && (l.ty().is_size() || r.ty().is_size()) && !(l.ty().is_int() && r.ty().is_int()) {
+            self.elab.err("LSR0105", rhs.span(), "a shift needs integer operands", None);
+        }
+        if !shift && l.ty() != r.ty() && ((l.ty().is_int() && r.ty().is_int()) || l.ty().is_size() || r.ty().is_size()) {
             let defs = self.elab.type_defs();
             let message = format!(
                 "binary operands have different integer types: `{}` and `{}`",
@@ -69,10 +73,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
         }
     }
 
-    pub(crate) fn collect_int_pat_values(&mut self, pat: &Pattern, out: &mut Vec<i128>) {
+    pub(crate) fn collect_int_pat_values(&mut self, pat: &Pattern, ty: Ty, out: &mut Vec<i128>) {
         match pat {
             Pattern::Int(n, _) => out.push(*n),
             Pattern::ConstIdent(name, sp) => {
+                if let Some((_, declared, _, _)) = self.elab.const_by_name.get(name) {
+                    if declared.is_size() != ty.is_size() {
+                        self.elab.err("LSR0105", *sp, "cannot mix usize and fixed-width match patterns", None);
+                        return;
+                    }
+                }
                 if let Some((_, _, ConstVal::Int(n), _)) = self.elab.const_by_name.get(name) {
                     let v = *n;
                     self.elab.used_imports.insert(name.clone());
@@ -92,7 +102,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             Pattern::Or(alts, _) => {
                 for a in alts {
-                    self.collect_int_pat_values(a, out);
+                    self.collect_int_pat_values(a, ty, out);
                 }
             }
             _ => {}
@@ -145,6 +155,23 @@ impl<'a, 'b> FnElab<'a, 'b> {
     /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
     /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
     pub(crate) fn lower_expr_to_pure(
+        &mut self,
+        expr: &Expr,
+        expected: Option<Ty>,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let value = self.lower_value(expr, expected, out);
+        // Index, length and budget lowering also goes through this path.
+        // Do not let a size take a u32 slot via an implicit C conversion.
+        if let Some(ty) = expected {
+            if value.ty().is_size() != ty.is_size() {
+                return self.check_type(value, ty);
+            }
+        }
+        value
+    }
+
+    fn lower_value(
         &mut self,
         expr: &Expr,
         expected: Option<Ty>,
@@ -250,6 +277,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     inner
                 };
                 self.check_scalar_operands(*span, &[inner.ty()]);
+                if *op == UnaryOp::Neg && inner.ty().is_size() {
+                    self.elab.err("LSR0105", *span, "cannot negate a size", None);
+                }
                 let ty = match op {
                     UnaryOp::Not => Ty::Scalar(ScalarTy::Bool),
                     UnaryOp::Neg | UnaryOp::BitNot => inner.ty(),
@@ -548,6 +578,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             Expr::Unary { op, expr, span } => {
                 let e = self.lower_contract_expr(expr, allow_result);
+                if e.ty().is_size() && *op != UnaryOp::BitNot {
+                    self.elab.err("LSR0105", *span, "invalid unary operator on usize", None);
+                }
                 let ty = if *op == UnaryOp::Not {
                     Ty::Scalar(ScalarTy::Bool)
                 } else {

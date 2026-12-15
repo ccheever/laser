@@ -258,12 +258,12 @@ impl<'a> CEmitter<'a> {
     pub(crate) fn emit_checked_expr(&mut self, expr: &PureExpr, f: &IrFunction, indent: usize) -> String {
         let pad = "    ".repeat(indent);
         match expr {
-            PureExpr::Int(n, ty, _) => match ty {
+            PureExpr::Int(n, ty, _) => match ty.representation() {
                 // @ref LLP 0034.007#mixed-integer-widths — a positive
                 // magnitude of 2^63 would make native comparisons unsigned.
                 Ty::Scalar(ScalarTy::I64) if *n == i128::from(i64::MIN) => "INT64_MIN".into(),
                 Ty::Scalar(ScalarTy::I32) if *n == i128::from(i32::MIN) => "INT32_MIN".into(),
-                Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("UINT64_C({n})"),
+                Ty::Scalar(ScalarTy::U64) => format!("UINT64_C({n})"),
                 Ty::Scalar(ScalarTy::I64) => format!("INT64_C({n})"),
                 Ty::Scalar(ScalarTy::U32) => format!("{n}u"),
                 Ty::Scalar(ScalarTy::U8) => format!("(uint8_t){n}u"),
@@ -393,11 +393,11 @@ impl<'a> CEmitter<'a> {
                     }
                     UnaryOp::Neg => format!("(-({inner}))"),
                     UnaryOp::Not => format!("(!({inner}))"),
-                    UnaryOp::BitNot => match ty {
+                    UnaryOp::BitNot => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)(~(uint8_t)({inner})))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)(~(uint32_t)({inner})))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)(~(uint32_t)({inner})))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => {
+                        Ty::Scalar(ScalarTy::U64) => {
                             format!("((uint64_t)(~(uint64_t)({inner})))")
                         }
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)(~(uint64_t)({inner})))"),
@@ -443,40 +443,40 @@ impl<'a> CEmitter<'a> {
                     return format!("((uint32_t)(({l}) + ({r})))");
                 }
                 match op {
-                    BinOp::WrapAdd => match ty {
+                    BinOp::WrapAdd => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_add_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_add_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_add_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_add_wrap({l}, {r})"),
                         _ => format!("laser_u32_add_wrap({l}, {r})"),
                     },
-                    BinOp::WrapSub => match ty {
+                    BinOp::WrapSub => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_sub_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_sub_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_sub_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_sub_wrap({l}, {r})"),
                         _ => format!("laser_u32_sub_wrap({l}, {r})"),
                     },
-                    BinOp::WrapMul => match ty {
+                    BinOp::WrapMul => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_mul_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_mul_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_mul_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_mul_wrap({l}, {r})"),
                         _ => format!("laser_u32_mul_wrap({l}, {r})"),
                     },
-                    BinOp::Shl => match ty {
+                    BinOp::Shl => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) << ((uint32_t)({r}) & 7u)))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) << ((uint32_t)({r}) & 31u)))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::U64) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) << ((uint32_t)({r}) & 63u)))"),
                         _ => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
                     },
-                    BinOp::Shr => match ty {
+                    BinOp::Shr => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 7u)))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 31u)))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::U64) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) >> ((uint32_t)({r}) & 63u)))"),
                         _ => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
                     },
@@ -501,7 +501,7 @@ impl<'a> CEmitter<'a> {
                             }
                             let tid = self.next_tmp();
                             let cty = c_ty(*ty, self.module);
-                            let helper = match (ty, op) {
+                            let helper = match (ty.representation(), op) {
                                 (Ty::Scalar(ScalarTy::U8), BinOp::Add) => "laser_u8_add_checked",
                                 (Ty::Scalar(ScalarTy::U8), BinOp::Sub) => "laser_u8_sub_checked",
                                 (Ty::Scalar(ScalarTy::U8), BinOp::Mul) => "laser_u8_mul_checked",
@@ -517,11 +517,11 @@ impl<'a> CEmitter<'a> {
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Mul) => "laser_i32_mul_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Div) => "laser_i32_div_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Rem) => "laser_i32_rem_checked",
-                                (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Add) => "laser_u64_add_checked",
-                                (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Sub) => "laser_u64_sub_checked",
-                                (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Mul) => "laser_u64_mul_checked",
-                                (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Div) => "laser_u64_div_checked",
-                                (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Rem) => "laser_u64_rem_checked",
+                                (Ty::Scalar(ScalarTy::U64), BinOp::Add) => "laser_u64_add_checked",
+                                (Ty::Scalar(ScalarTy::U64), BinOp::Sub) => "laser_u64_sub_checked",
+                                (Ty::Scalar(ScalarTy::U64), BinOp::Mul) => "laser_u64_mul_checked",
+                                (Ty::Scalar(ScalarTy::U64), BinOp::Div) => "laser_u64_div_checked",
+                                (Ty::Scalar(ScalarTy::U64), BinOp::Rem) => "laser_u64_rem_checked",
                                 (Ty::Scalar(ScalarTy::I64), BinOp::Add) => "laser_i64_add_checked",
                                 (Ty::Scalar(ScalarTy::I64), BinOp::Sub) => "laser_i64_sub_checked",
                                 (Ty::Scalar(ScalarTy::I64), BinOp::Mul) => "laser_i64_mul_checked",
@@ -634,8 +634,8 @@ impl<'a> CEmitter<'a> {
     ) -> String {
         let pad = "    ".repeat(indent);
         match expr {
-            PureExpr::Int(n, ty, _) => match ty {
-                Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("UINT64_C({n})"),
+            PureExpr::Int(n, ty, _) => match ty.representation() {
+                Ty::Scalar(ScalarTy::U64) => format!("UINT64_C({n})"),
                 Ty::Scalar(ScalarTy::I64) => format!("INT64_C({n})"),
                 Ty::Scalar(ScalarTy::U32) => format!("{n}u"),
                 Ty::Scalar(ScalarTy::U8) => format!("(uint8_t){n}u"),
@@ -696,11 +696,11 @@ impl<'a> CEmitter<'a> {
                 let v = self.emit_contract_expr_checked(inner, f, param_override, ok_var, indent);
                 match op {
                     UnaryOp::Not => format!("(!({v}))"),
-                    UnaryOp::BitNot => match ty {
+                    UnaryOp::BitNot => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)(~(uint8_t)({v})))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)(~(uint32_t)({v})))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)(~(uint32_t)({v})))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)(~(uint64_t)({v})))"),
+                        Ty::Scalar(ScalarTy::U64) => format!("((uint64_t)(~(uint64_t)({v})))"),
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)(~(uint64_t)({v})))"),
                         _ => format!("(~({v}))"),
                     },
@@ -739,47 +739,47 @@ impl<'a> CEmitter<'a> {
                 let l = self.emit_contract_expr_checked(lhs, f, param_override, ok_var, indent);
                 let r = self.emit_contract_expr_checked(rhs, f, param_override, ok_var, indent);
                 match op {
-                    BinOp::WrapAdd => match ty {
+                    BinOp::WrapAdd => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_add_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_add_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_add_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_add_wrap({l}, {r})"),
                         _ => format!("laser_u32_add_wrap({l}, {r})"),
                     },
-                    BinOp::WrapSub => match ty {
+                    BinOp::WrapSub => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_sub_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_sub_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_sub_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_sub_wrap({l}, {r})"),
                         _ => format!("laser_u32_sub_wrap({l}, {r})"),
                     },
-                    BinOp::WrapMul => match ty {
+                    BinOp::WrapMul => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("laser_u8_mul_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_mul_wrap({l}, {r})"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64) => format!("laser_u64_mul_wrap({l}, {r})"),
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_mul_wrap({l}, {r})"),
                         _ => format!("laser_u32_mul_wrap({l}, {r})"),
                     },
-                    BinOp::Shl => match ty {
+                    BinOp::Shl => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) << ((uint32_t)({r}) & 7u)))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) << ((uint32_t)({r}) & 31u)))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::U64) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) << ((uint32_t)({r}) & 63u)))"),
                         _ => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
                     },
-                    BinOp::Shr => match ty {
+                    BinOp::Shr => match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 7u)))"),
                         Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
                         Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 31u)))"),
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::U64) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
                         Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) >> ((uint32_t)({r}) & 63u)))"),
                         _ => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
                     },
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem if ty.is_int() => {
                         let tid = self.next_tmp();
                         let cty = c_ty(*ty, self.module);
-                        let helper = match (ty, op) {
+                        let helper = match (ty.representation(), op) {
                             (Ty::Scalar(ScalarTy::U8), BinOp::Add) => "laser_u8_add_checked",
                             (Ty::Scalar(ScalarTy::U8), BinOp::Sub) => "laser_u8_sub_checked",
                             (Ty::Scalar(ScalarTy::U8), BinOp::Mul) => "laser_u8_mul_checked",
@@ -795,11 +795,11 @@ impl<'a> CEmitter<'a> {
                             (Ty::Scalar(ScalarTy::I32), BinOp::Mul) => "laser_i32_mul_checked",
                             (Ty::Scalar(ScalarTy::I32), BinOp::Div) => "laser_i32_div_checked",
                             (Ty::Scalar(ScalarTy::I32), BinOp::Rem) => "laser_i32_rem_checked",
-                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Add) => "laser_u64_add_checked",
-                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Sub) => "laser_u64_sub_checked",
-                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Mul) => "laser_u64_mul_checked",
-                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Div) => "laser_u64_div_checked",
-                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Rem) => "laser_u64_rem_checked",
+                            (Ty::Scalar(ScalarTy::U64), BinOp::Add) => "laser_u64_add_checked",
+                            (Ty::Scalar(ScalarTy::U64), BinOp::Sub) => "laser_u64_sub_checked",
+                            (Ty::Scalar(ScalarTy::U64), BinOp::Mul) => "laser_u64_mul_checked",
+                            (Ty::Scalar(ScalarTy::U64), BinOp::Div) => "laser_u64_div_checked",
+                            (Ty::Scalar(ScalarTy::U64), BinOp::Rem) => "laser_u64_rem_checked",
                             (Ty::Scalar(ScalarTy::I64), BinOp::Add) => "laser_i64_add_checked",
                             (Ty::Scalar(ScalarTy::I64), BinOp::Sub) => "laser_i64_sub_checked",
                             (Ty::Scalar(ScalarTy::I64), BinOp::Mul) => "laser_i64_mul_checked",

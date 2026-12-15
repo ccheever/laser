@@ -50,16 +50,41 @@ pub enum ScalarTy {
     U32,
     I64,
     U64,
-    Usize,
+    Usize(PointerWidth),
     F32,
     F64,
 }
 
+// @ref LLP 0041.004#one-decision-before-verification — never use
+// the compiler host's word size when interpreting a target program.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub enum PointerWidth {
+    W32,
+    W64,
+}
+
+impl PointerWidth {
+    pub const fn bits(self) -> u32 {
+        match self {
+            Self::W32 => 32,
+            Self::W64 => 64,
+        }
+    }
+}
+
 impl ScalarTy {
+    pub const fn representation(self) -> Self {
+        match self {
+            Self::Usize(PointerWidth::W32) => Self::U32,
+            Self::Usize(PointerWidth::W64) => Self::U64,
+            other => other,
+        }
+    }
+
     pub const fn is_int(self) -> bool {
         matches!(
             self,
-            Self::U8 | Self::I32 | Self::U32 | Self::I64 | Self::U64 | Self::Usize
+            Self::U8 | Self::I32 | Self::U32 | Self::I64 | Self::U64 | Self::Usize(_)
         )
     }
 
@@ -71,9 +96,9 @@ impl ScalarTy {
         match self {
             Self::U8 => Some((0, 255)),
             Self::I32 => Some((i32::MIN as i128, i32::MAX as i128)),
-            Self::U32 => Some((0, u32::MAX as i128)),
+            Self::U32 | Self::Usize(PointerWidth::W32) => Some((0, u32::MAX as i128)),
             Self::I64 => Some((i64::MIN as i128, i64::MAX as i128)),
-            Self::U64 | Self::Usize => Some((0, u64::MAX as i128)),
+            Self::U64 | Self::Usize(PointerWidth::W64) => Some((0, u64::MAX as i128)),
             _ => None,
         }
     }
@@ -82,8 +107,8 @@ impl ScalarTy {
         match self {
             Self::Unit => (0, 1),
             Self::Bool | Self::U8 => (1, 1),
-            Self::I32 | Self::U32 | Self::F32 => (4, 4),
-            Self::I64 | Self::U64 | Self::Usize | Self::F64 => (8, 8),
+            Self::I32 | Self::U32 | Self::Usize(PointerWidth::W32) | Self::F32 => (4, 4),
+            Self::I64 | Self::U64 | Self::Usize(PointerWidth::W64) | Self::F64 => (8, 8),
         }
     }
 }
@@ -142,6 +167,17 @@ pub enum Ty {
 }
 
 impl Ty {
+    pub const fn representation(self) -> Self {
+        match self {
+            Self::Scalar(s) => Self::Scalar(s.representation()),
+            other => other,
+        }
+    }
+
+    pub const fn is_size(self) -> bool {
+        matches!(self, Self::Scalar(ScalarTy::Usize(_)))
+    }
+
     pub const fn privilege(self) -> Privilege {
         match self {
             Self::Slice { writable: false, .. }

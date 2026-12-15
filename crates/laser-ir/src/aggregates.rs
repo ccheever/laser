@@ -29,7 +29,10 @@ impl TypeDefs<'_> {
     // @ref LLP 0034.002#checking-mixed-programs — a record index is local
     // to one elaboration. It cannot tell the caller which type to supply.
     pub(crate) fn spelling(self, ty: Ty) -> String {
-        let scalar = |s: ScalarTy| format!("{s:?}").to_ascii_lowercase();
+        let scalar = |s: ScalarTy| match s {
+            ScalarTy::Usize(_) => "usize".into(),
+            _ => format!("{s:?}").to_ascii_lowercase(),
+        };
         let record = |r: RecordId| {
             self.records.get(r.0 as usize).map_or("?", |v| v.name.as_str())
         };
@@ -111,8 +114,7 @@ impl TypeDefs<'_> {
     /// hardcoded 64-bit `_Static_assert(sizeof(T) == N)` would break 32-bit / `wasm32` targets!
     pub fn has_target_dependent_size(self, ty: Ty) -> bool {
         match ty {
-            Ty::Scalar(ScalarTy::Usize)
-            | Ty::Slice { .. }
+            Ty::Slice { .. }
             | Ty::SlabView(_) | Ty::RowEdit(_)
             | Ty::SharedBytes
             | Ty::Arena(_)

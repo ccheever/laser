@@ -20,6 +20,8 @@ mod build_cmd;
 mod owner_cmd;
 mod feedback;
 mod thin_lto;
+mod target;
+use target::Target;
 #[cfg(test)]
 mod compact_tests;
 mod verify_cmd;
@@ -50,6 +52,10 @@ fn main() {
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
     }
+    let target = Target::parse(&args[0], options).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        process::exit(2)
+    });
     if options.iter().any(|s| s.starts_with("--k-modules"))
         && (!matches!(args[0].as_str(), "check" | "build")
             || options.iter().filter(|s| *s == "--k-modules").count() != 1
@@ -108,11 +114,11 @@ fn main() {
     let json = args.iter().any(|a| a == "--json");
     let rc = match args[0].as_str() {
         "lower-k" => cmd_lower_k(&args[1..]),
-        "check" => cmd_check(&args[1..], json),
-        "verify" => verify_cmd::cmd_verify(&args[1..], json),
+        "check" => cmd_check(&args[1..], json, target),
+        "verify" => verify_cmd::cmd_verify(&args[1..], json, target),
         "bridge" => bridge::command(&args[1..]),
-        "build" => build_cmd::cmd_build(&args[1..], json),
-        "test" => cmd_test(&args[1..], json),
+        "build" => build_cmd::cmd_build(&args[1..], json, target),
+        "test" => cmd_test(&args[1..], json, target),
         "fmt" => cmd_fmt(&args[1..]),
         "query" => verify_cmd::cmd_query(&args[1..], json),
         "spec-lock" => verify_cmd::cmd_spec_lock(&args[1..], json),
@@ -129,6 +135,7 @@ fn main() {
 fn print_help() {
     println!(
         "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish + Lean 4)\n\n\
+         Standalone usize: check, verify, build --target=native32|native64|wasm32 (test: native only).\n\
          Usage:\n\
            laser check <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--json]\n\
            laser check <file.lsrk|file.ts> [--entry <fn>] [--buffers=snapshot|--buffers=loan] [--guard-sums] [--json]\n\
@@ -308,7 +315,7 @@ fn mapped_k(path: &str, source: &str) -> Result<(String, String, Option<laser_sy
     Ok((name.to_owned(), beam, Some(map)))
 }
 
-fn cmd_check(args: &[String], json: bool) -> i32 {
+fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!("usage: laser check <file.lsr> [--std-dir <dir>] [--json]");
         return 2;
@@ -442,7 +449,7 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
             return 2;
         }
     };
-    let mut m = elaborate_source(&name, &src);
+    let mut m = elaborate_for_width(&name, &src, target.width());
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -462,8 +469,9 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
     let ok = all_diags.iter().all(|d| d.severity != Severity::Error);
 
     if json {
-        print_check_json(path, ok, elapsed_ms, &all_diags, &rep);
+        print_check_json(path, ok, elapsed_ms, &all_diags, &rep, &m);
     } else {
+        target::label(&m, false);
         println!(
             "check {path}: {} ({:.2} ms, {} diags, {}/{} checks deleted)",
             if ok { "OK" } else { "FAILED" },
@@ -488,7 +496,7 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
     if ok { 0 } else { 1 }
 }
 
-fn cmd_test(args: &[String], json: bool) -> i32 {
+fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     if args.iter().any(|a| a == "--symbol-prefix" || a.starts_with("--symbol-prefix=")) {
         eprintln!("error: `--symbol-prefix` is only supported on `laser build` (not `laser test`)");
         return 2;
@@ -536,7 +544,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
                 return 2;
             }
         };
-        let m = elaborate_source(&name, &src);
+        let m = elaborate_for_width(&name, &src, target.width());
         if m.has_errors() {
             for d in &m.diagnostics {
                 eprintln!("[{}] {}", d.code, d.message);
@@ -550,6 +558,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
         let _rep = verify_module(m);
     }
 
+    let size = target::label(&modules[entry_idx], json);
     let test_fns: Vec<(String, Ty)> = modules[entry_idx]
         .functions
         .iter()
@@ -587,6 +596,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
             let c_ret = match rty {
                 Ty::Scalar(ScalarTy::Bool) => "bool",
                 Ty::Scalar(ScalarTy::I32) => "int32_t",
+                Ty::Scalar(ScalarTy::U64) => "uint64_t",
                 _ => "uint32_t",
             };
             let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
@@ -596,6 +606,12 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
     for (tf, rty) in &test_fns {
         use std::fmt::Write as _;
         match rty {
+            Ty::Scalar(ScalarTy::Usize(PointerWidth::W64) | ScalarTy::U64) => {
+                let _ = writeln!(
+                    driver,
+                    "    {{ uint64_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
+                );
+            }
             Ty::Scalar(ScalarTy::Bool) => {
                 let _ = writeln!(
                     driver,
@@ -746,7 +762,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     if json {
         println!(
-            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":{:.3}}}",
+            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":{:.3}{size}}}",
             failed == 0,
             passed,
             failed,
@@ -825,7 +841,9 @@ fn print_check_json(
     elapsed_ms: f64,
     diags: &[Diagnostic],
     rep: &laser_verify::VerifyReport,
+    module: &IrModule,
 ) {
+    let size = target::label(module, true);
     let dj: Vec<String> = diags
         .iter()
         .map(|d| {
@@ -841,7 +859,7 @@ fn print_check_json(
         })
         .collect();
     println!(
-        "{{\"file\":{},\"ok\":{},\"elapsed_ms\":{:.3},\"checks_deleted\":{},\"checks_total\":{},\"diagnostics\":[{}]}}",
+        "{{\"file\":{},\"ok\":{},\"elapsed_ms\":{:.3},\"checks_deleted\":{},\"checks_total\":{},\"diagnostics\":[{}]{size}}}",
         jstr(path),
         ok,
         elapsed_ms,

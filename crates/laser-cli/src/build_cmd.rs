@@ -8,7 +8,8 @@ use std::process::{self, Command};
 use std::time::Instant;
 
 use laser_emit_c::{emit_module, is_valid_symbol_prefix, EmitOptions};
-use laser_ir::elaborate_source;
+use crate::target::{self, Target};
+use laser_ir::elaborate_for_width;
 use crate::project;
 use laser_sunfish::{BuildPolicy, SunfishCache};
 use laser_verify::{
@@ -103,7 +104,7 @@ fn parse_symbol_prefix(args: &[String]) -> Result<(String, bool), String> {
     }
 }
 
-pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
+pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!(
             "usage: laser build <file.lsr|dir> [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
@@ -146,8 +147,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
     let release = args.iter().any(|a| a == "--release");
     let opt_flag = if release { "-O3" } else { "-O0" };
     let mode_cmd_flag = if release { "--release" } else { "--dev" };
-    let target_wasm32 = args.iter().any(|a| a == "--target=wasm32")
-        || args.windows(2).any(|w| w[0] == "--target" && w[1] == "wasm32");
+    let target_wasm32 = target == Target::Wasm32;
     let out_file = args
         .windows(2)
         .find(|w| w[0] == "-o" || w[0] == "--out")
@@ -274,7 +274,8 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             return 2;
         }
     };
-    let mut m = elaborate_source(&name, &src);
+    let mut m = elaborate_for_width(&name, &src, target.width());
+    let size = target::label(&m, json);
     if m.has_errors() {
         for d in &m.diagnostics {
             eprintln!("[{}] {}", d.code, d.message);
@@ -333,13 +334,22 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
         }
         let lean_info = if let Some(lb) = lean_bin.as_deref() {
             let _ = verify_module(&mut m);
-            let (lsrw, total_sites) = build_module_lsrw(&m, "wasm_ir", "wasm_spec");
+            let (ir, spec) = target::witness_keys(&m, ("wasm_ir", "wasm_spec"));
+            let (lsrw, total_sites) = build_module_lsrw(&m, &ir, &spec);
             let lsrw_tmp = env::temp_dir().join(format!("laser_wasm_{}.lsrw", process::id()));
             if let Err(e) = fs::write(&lsrw_tmp, &lsrw) {
                 eprintln!("failed to write temp .lsrw: {e}");
                 return 2;
             }
-            let mask = match run_lean_check(lb, &lsrw_tmp, total_sites, None) {
+            let result = if m.pointer_width.is_some() {
+                laser_verify::lean_mask::replay_sized(&mut m, lb, &lsrw_tmp, &ir, &spec)
+            } else {
+                run_lean_check(lb, &lsrw_tmp, total_sites, None).and_then(|mask| {
+                    apply_lean_mask_fail_closed(&mut m, &mask)?;
+                    Ok(mask)
+                })
+            };
+            let mask = match result {
                 Ok(mk) => mk,
                 Err(e) => {
                     let _ = fs::remove_file(&lsrw_tmp);
@@ -348,10 +358,6 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
                 }
             };
             let _ = fs::remove_file(&lsrw_tmp);
-            if let Err(e) = apply_lean_mask_fail_closed(&mut m, &mask) {
-                eprintln!("SiteId bijection error: {e}");
-                return 1;
-            }
             // Fail closed on wasm32 Lean certify + cutpoint gates (`Beam cb0d3ba4 Phase 19` Step 19.0)!
             let lean_cert_ok = laser_verify::evaluate_post_mask_certify_strict(&m, &mask);
             if !lean_cert_ok {
@@ -425,7 +431,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
                     .unwrap_or_default();
                 if json {
                     println!(
-                        "{{\"ok\":true,\"target\":\"wasm32\",\"module\":{},\"opt\":{},\"verification_mode\":{},\"checks_elided\":{},\"checks_emitted\":{},\"wasm_bytes\":{nbytes},\"out\":{},\"elapsed_ms\":{:.3}{lean_json}}}",
+                        "{{\"ok\":true,\"target\":\"wasm32\",\"module\":{},\"opt\":{},\"verification_mode\":{},\"checks_elided\":{},\"checks_emitted\":{},\"wasm_bytes\":{nbytes}{size},\"out\":{},\"elapsed_ms\":{:.3}{lean_json}}}",
                         jstr(&name),
                         jstr(wasm_opt_flag),
                         jstr(vmode),
@@ -485,6 +491,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             }
         }
     };
+    let width_flag = m.pointer_width.map(|w| format!(" --target=native{}", w.bits())).unwrap_or_default();
     let banner_sites = if source_map.is_some() {
         portable::sites(lean_info.as_ref())
     } else {
@@ -541,7 +548,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             &name,
             &art.lsri_hash,
             &banner_sites,
-            &format!("laser build {path} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-inline-header"),
+            &format!("laser build {path}{width_flag} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-inline-header"),
         );
         written &= fs::write(&hdr_path, format!("{banner}{}", bundle.c_source)).is_ok();
     }
@@ -560,7 +567,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
         );
         let _ = fs::create_dir_all(&dir);
         let cmd_s = format!(
-            "laser build {path} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-abi"
+            "laser build {path}{width_flag} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-abi"
         );
         let c_ban = c_provenance_banner(&name, &art.lsri_hash, &banner_sites, &cmd_s);
         let rs_ban = rs_provenance_banner(&name, &art.lsri_hash, &banner_sites, &cmd_s);
@@ -580,7 +587,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             .map(|mk| format!(",\"lean_approved\":{},\"lean_total\":{}", mk.approved_sites, mk.total_sites))
             .unwrap_or_default();
         println!(
-            "{{\"ok\":true,\"module\":{},\"opt\":{},\"verification_mode\":{},\"cache_hit\":{},\"elapsed_ms\":{:.3},\"lsri_hash\":{},\"ir_hash\":{},\"obj_hash\":{},\"obj_path\":{},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}{lean_json}{labels}}}",
+            "{{\"ok\":true,\"module\":{},\"opt\":{},\"verification_mode\":{},\"cache_hit\":{},\"elapsed_ms\":{:.3},\"lsri_hash\":{},\"ir_hash\":{},\"obj_hash\":{},\"obj_path\":{},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}{lean_json}{labels}{size}}}",
             jstr(&art.module_name),
             jstr(opt_flag),
             jstr(vmode),

@@ -387,6 +387,7 @@ impl<'a> CEmitter<'a> {
             self.c.push('\n');
         }
 
+        crate::ffi::guard_width(&mut self.c, self.module);
         let prelude_end = self.c.len();
         if self.page_constructor.is_some() {
             self.c.push_str(include_str!("pages.c.in"));
@@ -542,7 +543,9 @@ impl<'a> CEmitter<'a> {
                 || self.inline_records.contains(&f.id)))
         {
             "static LASER_ALWAYS_INLINE "
-        } else if f.export_abi || !self.opts.static_internal {
+        // @ref LLP 0041.004#conversions — a private cast relies on its
+        // checked caller, including with the Wasm export-all default.
+        } else if f.export_abi || (!self.opts.static_internal && self.module.pointer_width.is_none()) {
             ""
         } else {
             "static "

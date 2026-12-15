@@ -591,6 +591,8 @@ pub struct ImportedFnMeta {
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
 #[derive(Clone, Debug)]
 pub struct IrModule {
+    /// Concrete only when this module actually depends on the target.
+    pub pointer_width: Option<crate::PointerWidth>,
     pub name: String,
     pub source: String,
     pub consts: Vec<ConstDef>,

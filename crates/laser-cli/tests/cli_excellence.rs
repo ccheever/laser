@@ -1264,3 +1264,6 @@ export function read(data: Uint8Array, mode: number): number {
         }
     }
 }
+
+#[path = "width/target.rs"]
+mod target_sizes;

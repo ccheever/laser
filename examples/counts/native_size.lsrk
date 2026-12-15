@@ -1,0 +1,33 @@
+// @ref LLP 0041.004#concrete-workload — the tag belongs to a machine
+// position. File offsets and the wire tag have their own fixed widths.
+const LIMIT: usize=~0
+const TAG: usize=~(LIMIT>>1)
+
+@export_abi
+fn position(entry: usize) -> usize:
+	return entry & ~TAG
+
+@export_abi
+fn section_end(start, count, stride: usize) -> usize:
+	return start+count*stride
+
+@export_abi
+fn native_length(bytes: u64) -> usize:
+	return usize_from_u64(bytes)
+
+@export_abi
+fn index32(position: usize) -> u32:
+	return u32_from_usize(position)
+
+@export_abi
+fn expand(index: u32) -> usize:
+	return usize_from_u32(index)
+
+@export_abi
+fn fits(bytes: u64) -> bool:
+	return bytes<=as_u64(LIMIT)
+
+@export_abi
+fn test_roundtrip() -> bool:
+	let n=expand(42)
+	return index32(n)==42 and position(n | TAG)==n

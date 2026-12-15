@@ -162,7 +162,7 @@ fn beam_float_import_checks_alias_width() {
 // @ref LLP 0041.003#width-mismatch — the same spelling must fail in
 // slots with no arithmetic, including unused fields and local storage.
 #[test]
-fn explicit_host_width_is_rejected() {
+fn host_width_is_rejected_without_a_target() {
     for src in [
         "const BIG: usize = 4294967296",
         "fn step(in x: usize) -> usize { return x + 1 }",

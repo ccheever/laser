@@ -358,6 +358,11 @@ impl SunfishCache {
     ) -> String {
         let mut s = String::new();
         let _ = writeln!(s, "sunfish:ir:v1:mod={}", module.name);
+        // @ref LLP 0041.004#artifact-identity — private sizes may fold
+        // away. Public signatures already carry the concrete nominal type.
+        if let Some(width) = module.pointer_width {
+            let _ = writeln!(s, "pointer-width:{}", width.bits());
+        }
         for (dep_mod, dep_h) in dep_lsri_hashes {
             let _ = writeln!(s, "dep:{dep_mod}:{dep_h}");
         }
@@ -582,6 +587,15 @@ impl SunfishCache {
         clauses: Option<WitnessDiagTable>,
     ) -> Result<bool, String> {
         laser_verify::apply_lean_mask_fail_closed(module, mask)?;
+        Self::check_replay(module, mask, policy, clauses)
+    }
+
+    fn check_replay(
+        module: &IrModule,
+        mask: &LeanCheckMask,
+        policy: BuildPolicy,
+        clauses: Option<WitnessDiagTable>,
+    ) -> Result<bool, String> {
         // @ref LLP 0034.004#native-k-modules — every provider promise must
         // hold in this replay, including private helpers on warm builds.
         if let Some(table) = clauses {
@@ -639,9 +653,16 @@ impl SunfishCache {
         k: bool,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let (lsri_hash, input, clauses) = self.prepare_replay(module, dep_lsri_hashes, k)?;
-        let mask = laser_verify::run_lean_check(lean_bin, &input.path, input.total_sites, None)?;
+        let mask = if module.pointer_width.is_some() {
+            let hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
+            laser_verify::lean_mask::replay_sized(module, lean_bin, &input.path, &hash, &lsri_hash)?
+        } else {
+            let mask = laser_verify::run_lean_check(lean_bin, &input.path, input.total_sites, None)?;
+            laser_verify::apply_lean_mask_fail_closed(module, &mask)?;
+            mask
+        };
         drop(input);
-        let certify_ok = Self::apply_replay(module, &mask, policy, clauses)?;
+        let certify_ok = Self::check_replay(module, &mask, policy, clauses)?;
         self.replayed_object(
             Replayed {
                 module,

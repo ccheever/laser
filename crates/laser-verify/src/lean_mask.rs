@@ -22,9 +22,9 @@ use crate::farkas::LinIneq;
 pub(crate) fn scalar_tag_lean(s: ScalarTy) -> &'static str {
     match s {
         ScalarTy::U8 => "u8",
-        ScalarTy::U32 => "u32",
+        ScalarTy::U32 | ScalarTy::Usize(laser_ir::PointerWidth::W32) => "u32",
         ScalarTy::I32 => "i32",
-        ScalarTy::U64 | ScalarTy::Usize => "u64",
+        ScalarTy::U64 | ScalarTy::Usize(laser_ir::PointerWidth::W64) => "u64",
         ScalarTy::I64 => "i64",
         _ => "u32",
     }
@@ -322,6 +322,27 @@ fn parse_batch(mut reply: &str, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMas
     Ok(masks)
 }
 
+/// @ref LLP 0041.004#artifact-identity — site numbers repeat at each
+/// width. Only accept a reply echoing this exact module's fresh witness.
+/// No detached verdict can cross the gap between checking and application.
+pub fn replay_sized(
+    module: &mut IrModule,
+    bin: &Path,
+    path: &Path,
+    ir_hash: &str,
+    spec_hash: &str,
+) -> Result<LeanCheckMask, String> {
+    if module.pointer_width.is_none() || module.has_errors() {
+        return Err("expected an elaborated target-sized module".into());
+    }
+    let (witness, total_sites) = crate::build_module_lsrw(module, ir_hash, spec_hash);
+    let input = LeanInput { path: path.into(), witness, total_sites };
+    let mut masks = run_lean_batch(bin, &[input])?;
+    let mask = masks.pop().ok_or("missing single-module mask")?;
+    apply_sites(module, &mask)?;
+    Ok(mask)
+}
+
 /// Fail-closed mask application using module-unique intrinsic `SiteId`s (`LLP 0019.000 §1.1 Stage 5.0a`):
 /// 1. Validates every `IrModule` intrinsic `site_id` is unique across the entire module AND
 ///    bijects 1-to-1 with the serialized `CheckIr` site count (`seen.len() == mask.total_sites`).
@@ -330,6 +351,13 @@ fn parse_batch(mut reply: &str, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMas
 ///    flag to `false` (fail-closed!).
 /// 3. Never approves `CageLoad`, `CageStoreBarrier`, or `BuiltinCall` (conservative runtime-checked).
 pub fn apply_lean_mask_fail_closed(module: &mut IrModule, mask: &LeanCheckMask) -> Result<(), String> {
+    if module.pointer_width.is_some() {
+        return Err("target-sized code requires witness-bound replay".into());
+    }
+    apply_sites(module, mask)
+}
+
+fn apply_sites(module: &mut IrModule, mask: &LeanCheckMask) -> Result<(), String> {
     let mut by_id = std::collections::BTreeMap::new();
     for fm in &mask.fn_masks {
         if by_id.insert(fm.fn_id, fm).is_some() {

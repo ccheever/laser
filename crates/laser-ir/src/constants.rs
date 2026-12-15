@@ -34,7 +34,7 @@ fn integer(n: i128, ty: ScalarTy, span: Span) -> Result<ConstVal, Failure> {
 }
 
 fn truncate(n: i128, ty: ScalarTy) -> i128 {
-    match ty {
+    match ty.representation() {
         ScalarTy::U8 => i128::from(n as u8),
         ScalarTy::U32 => i128::from(n as u32),
         ScalarTy::I32 => i128::from(n as i32),
@@ -147,7 +147,7 @@ impl Elaborator<'_> {
         let span = expr.span();
         let bad = || invalid(span, "expression does not match the declared constant type");
         let int_ty = || match ty {
-            Ty::Scalar(s) if s.is_int() && s != ScalarTy::Usize => Ok(s),
+            Ty::Scalar(s) if s.is_int() => Ok(s),
             _ => Err(bad()),
         };
         match expr {

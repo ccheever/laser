@@ -42,6 +42,11 @@ pub(super) fn report(
     writes: Option<bool>,
     json: bool,
 ) -> String {
+    let (key, scope) = if let Some(w) = module.pointer_width {
+        ("target_k", SCOPE.replace("Portable K", &format!("{}-bit K", w.bits())))
+    } else {
+        ("portable_k", SCOPE.to_owned())
+    };
     let outputs = match writes {
         Some(true) => "completed",
         Some(false) => "incomplete",
@@ -110,18 +115,18 @@ pub(super) fn report(
     let residual = mask.map(|m| m.total_sites.saturating_sub(m.approved_sites));
     if json {
         format!(
-            r#","portable_k":{{"output_writes":"{outputs}","sites":{},"residual_sites":{},"certify":"{certification}","functions":[{}],"scope":{}}}"#,
+            r#","{key}":{{"output_writes":"{outputs}","sites":{},"residual_sites":{},"certify":"{certification}","functions":[{}],"scope":{}}}"#,
             jstr(&sites(mask)),
             residual.map_or_else(|| "null".into(), |n| n.to_string()),
             rows.join(","),
-            jstr(SCOPE)
+            jstr(&scope)
         )
     } else {
         let remaining = residual
             .filter(|n| *n != 0)
             .map_or_else(String::new, |n| format!(", {n} residual"));
         format!(
-            "  {}{remaining}, output writes {outputs}\n{}\n  {SCOPE}",
+            "  {}{remaining}, output writes {outputs}\n{}\n  {scope}",
             sites(mask),
             rows.join("\n")
         )

@@ -10,10 +10,12 @@ The [Exact3 framework](examples/exact3/README.md) and
 [game](examples/game/README.md) examples are experimental overlays.
 Rust remains in production.
 
-Use explicit integer widths. The compiler rejects source `usize` in
-both front ends after a cross-target mismatch. See the
-[portable count example](examples/counts/README.md) for checked
-conversions at a host boundary.
+Use fixed widths for portable data. A standalone module can opt into
+`usize` when the computation depends on pointer width. Pass
+`--target=native64` on a 64-bit host or `--target=wasm32` for WebAssembly.
+Check each target you intend to use. See [both count examples](examples/counts/README.md)
+for conversions and [RFC 0041.004](llp/0041.004-target-sized-integers.rfc.md)
+for the experimental limits.
 
 Laser takes its name from both the focused beam of light and the sailing
 dinghy. The tools use sailing vocabulary (`laser`, **Pilot**, **Sunfish**,

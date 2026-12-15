@@ -427,8 +427,17 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             default_body = Some(self.lower_block(&arm.body));
                         } else {
                             let mut vals = Vec::new();
-                            self.collect_int_pat_values(&arm.pattern, &mut vals);
+                            self.collect_int_pat_values(&arm.pattern, sc.ty(), &mut vals);
                             for &v in &vals {
+                                // @ref LLP 0041.004#falsification — a C switch converts each
+                                // case to the scrutinee's promoted type. Avoid matching zero
+                                // on a 32-bit target for a case written as 4294967296.
+                                if let Ty::Scalar(t) = sc.ty() {
+                                    if t.bounds().is_some_and(|(lo, hi)| !(lo..=hi).contains(&v)) {
+                                        self.elab.err("LSR0105", arm.span,
+                                            format!("case {v} is outside the matched integer range"), None);
+                                    }
+                                }
                                 if !seen_vals.insert(v) {
                                     self.elab.err(
                                         "LSR0115",

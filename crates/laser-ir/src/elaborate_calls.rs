@@ -670,6 +670,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             let pe = self.lower_expr_to_pure(&a.value, None, out);
                             cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
                         }
+                        if expected.is_some_and(Ty::is_size) || cargs.iter().any(|(_, a)| a.ty().is_size()) {
+                            self.elab.err("LSR0105", span, "a size requires a typed call boundary", None);
+                        }
                         let rty = expected.unwrap_or(match field.as_str() {
                             "is_live" => Ty::Scalar(ScalarTy::Bool),
                             "sub_budget" => Ty::AllocCap,
@@ -926,6 +929,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             {
                 let inner = self.lower_expr_to_pure(&args[0].value, None, out);
                 self.check_scalar_operands(span, &[inner.ty()]);
+                if inner.ty().is_size() && name != "as_u64" {
+                    self.elab.err("LSR0105", span, "use as_u64 or u32_from_usize to convert a size", None);
+                }
                 let (to, sext) = match name.as_str() {
                     "as_u8" => (ScalarTy::U8, 0),
                     "as_u32" => (ScalarTy::U32, 0),
@@ -1068,6 +1074,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     None => PureExpr::Bool(true, span),
                 };
             }
+            if matches!(name.as_str(), "usize_from_u32" | "usize_from_u64" | "u32_from_usize") {
+                return self.size_conversion(name, args, span, out);
+            }
             // Typed pure builtin intrinsics (`LLP 0027.000` Step 12.0c + Step 12.1): enforce exact
             // arity, parameter modes (`in`), and parameter types rather than falling through to
             // untyped generic `BuiltinCall`!
@@ -1130,6 +1139,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             for a in args {
                 let pe = self.lower_expr_to_pure(&a.value, None, out);
                 cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
+            }
+            if expected.is_some_and(Ty::is_size) || cargs.iter().any(|(_, a)| a.ty().is_size()) {
+                self.elab.err("LSR0105", span, "a size requires a typed call boundary", None);
             }
             let rty = expected.unwrap_or(match name.as_str() {
                 "publish" => Ty::SharedBytes,

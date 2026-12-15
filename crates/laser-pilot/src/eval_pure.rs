@@ -20,11 +20,11 @@ pub(crate) fn check_int_bounds(val: i128, ty: Ty) -> Result<i128, PilotTrap> {
 }
 
 pub(crate) fn wrap_int(val: i128, ty: Ty) -> i128 {
-    match ty {
+    match ty.representation() {
         Ty::Scalar(ScalarTy::U8) => (val as u8) as i128,
         Ty::Scalar(ScalarTy::U32) => (val as u32) as i128,
         Ty::Scalar(ScalarTy::I32) => (val as i32) as i128,
-        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (val as u64) as i128,
+        Ty::Scalar(ScalarTy::U64) => (val as u64) as i128,
         Ty::Scalar(ScalarTy::I64) => (val as i64) as i128,
         _ => val,
     }
@@ -71,7 +71,7 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             BinOp::BitOr => Ok(Val::Int(wrap_int(a | b, ty))),
             BinOp::BitXor => Ok(Val::Int(wrap_int(a ^ b, ty))),
             BinOp::Shl => {
-                let (mask, ua) = match ty {
+                let (mask, ua) = match ty.representation() {
                     Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
                     Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
                     _ => (63u32, a as u64),
@@ -80,7 +80,7 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
                 Ok(Val::Int(wrap_int((ua.wrapping_shl(sh)) as i128, ty)))
             }
             BinOp::Shr => {
-                let (mask, ua) = match ty {
+                let (mask, ua) = match ty.representation() {
                     Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
                     Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
                     _ => (63u32, a as u64),
@@ -185,11 +185,11 @@ pub(crate) fn eval_pure_expr_with_site(
             } else if *sign_ext_bits == 16 {
                 ((n as u16) as i16) as i128
             } else {
-                match to {
+                match to.representation() {
                     ScalarTy::U8 => (n as u8) as i128,
                     ScalarTy::U32 => (n as u32) as i128,
                     ScalarTy::I32 => (n as i32) as i128,
-                    ScalarTy::U64 | ScalarTy::Usize => (n as u64) as i128,
+                    ScalarTy::U64 => (n as u64) as i128,
                     ScalarTy::I64 => (n as i64) as i128,
                     _ => n,
                 }
@@ -253,11 +253,11 @@ pub(crate) fn eval_pure_expr_with_site(
                 }),
                 (UnaryOp::Neg, Val::Float(x)) => Ok(Val::Float(-x)),
                 (UnaryOp::BitNot, Val::Int(n)) => {
-                    let res = match ty {
+                    let res = match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => (!(n as u8)) as i128,
                         Ty::Scalar(ScalarTy::U32) => (!(n as u32)) as i128,
                         Ty::Scalar(ScalarTy::I32) => (!(n as i32)) as i128,
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (!(n as u64)) as i128,
+                        Ty::Scalar(ScalarTy::U64) => (!(n as u64)) as i128,
                         Ty::Scalar(ScalarTy::I64) => (!(n as i64)) as i128,
                         _ => !n,
                     };
