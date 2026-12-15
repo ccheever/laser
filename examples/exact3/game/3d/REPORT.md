@@ -563,3 +563,8 @@ checks. The first K parse refused an elif at joined line 1430. The
 tags now use separate branches. The initial ABI probe gave three
 E0308 argument errors for look values passed by value. Passing the
 generated references fixed these and all 219 early returns were caught.
+
+The first model development overlay passed 43 active tests across
+the models binary and six suite modules. Twenty-six cases called
+model-look entries. The others exercise admission, setup or another
+owner. This slice gives those test files no coverage credit.

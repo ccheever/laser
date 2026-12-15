@@ -175,7 +175,7 @@ Visibility currently adds 101.
 Models currently adds 146.
 The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 5,784
 Rust, 1,770 Python, 2,644 K and 14 JavaScript lines. The adapters contain
-3,581 Rust and 750 Python lines including templates and observers.
+3,592 Rust and 754 Python lines including templates and observers.
 The seven shell drivers have 59 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

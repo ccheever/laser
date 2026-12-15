@@ -193,6 +193,8 @@ path = "lib.rs"
     local.extend(geometry_install(src,entries))
     from visibility.oracle.adapter.overlay import install as visibility_install
     local.extend(visibility_install(src))
+    from models.oracle.adapter.overlay import install as models_install
+    local.extend(models_install(src))
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
@@ -232,6 +234,8 @@ def integrate(run,work,tree):
     geometry_entries=geometry_scenes(run,work,game)
     from visibility.oracle.adapter.overlay import scenes as visibility_scenes
     visibility_entries=visibility_scenes(run,work,game)
+    from models.oracle.adapter.overlay import scenes as models_scenes
+    models_entries=models_scenes(run,work,game)
     assert all(surface_entries.values())
     assert {'g3_shape_cone','g3_shape_ring','g3_shape_torus'}<=set(surface_entries[
         'effects_and_particles::cone_ring_torus_have_unit_normals_and_valid_indices'])
@@ -284,7 +288,7 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),
