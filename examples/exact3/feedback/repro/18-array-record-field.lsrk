@@ -1,0 +1,6 @@
+// laser check 18-array-record-field.lsrk -> K line 3: expected one typed field per line.
+record AfQueue:
+	buf: FixedArray[u8, 16]
+	count: u32
+pub fn af_ok() -> bool:
+	return true

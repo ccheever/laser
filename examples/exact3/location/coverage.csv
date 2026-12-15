@@ -1,23 +1,23 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-location/src/codec.rs,456,untouched,,,Rust owns all behavior
-location/src/declared.rs,379,untouched,,,Rust owns all behavior
-location/src/entity.rs,390,partial,entity.lsrk,check.sh,Policy conversion only. Rust owns entity keys.
-location/src/lib.rs,37,partial,api.lsrk,check.sh,URL dispatch only. Rust retains other exports.
-location/src/model.rs,1395,partial,maps.lsrk model.lsrk tests.lsrk,check.sh,Table validation and typed overlap. Rust retains index and location values.
-location/src/projection.rs,167,untouched,,,Rust owns all behavior
-location/src/redirect.rs,222,untouched,,,Rust owns all behavior
-location/src/restore.rs,219,untouched,,,Rust owns all behavior
-location/src/root_tests.rs,180,partial,tests.lsrk,check.sh,Duplicate and seeded root admission. Round trips remain in Rust.
-location/src/s1_tests.rs,476,untouched,,,Rust owns all behavior
-location/src/trial/cases.rs,445,untouched,,,Rust owns all behavior
-location/src/trial/grouped.rs,80,untouched,,,Rust owns all behavior
-location/src/trial/mod.rs,274,untouched,,,Rust owns all behavior
-location/src/trial/nested.rs,152,untouched,,,Rust owns all behavior
-location/src/trial/owners.rs,113,untouched,,,Rust owns all behavior
-location/src/trial/prefix.rs,45,untouched,,,Rust owns all behavior
-location/src/trial/properties.rs,274,untouched,,,Rust owns all behavior
-location/src/trial/regressions.rs,243,untouched,,,Rust owns all behavior
-location/src/trial/seeded_tests.rs,111,untouched,,,Rust owns all behavior
-location/src/trial/tie.rs,277,untouched,,,Rust owns all behavior
-location/src/url.rs,297,complete,url.lsrk store.lsrk api.lsrk tests.lsrk,check.sh,All 11 operations including both decode modes. Two original tests and 22688 comparisons.
-location/tests/declared.rs,242,untouched,,,Rust owns all behavior
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+location/src/codec.rs,456,src,complete,1,codec.lsrk tree.lsrk hooks.lsrk interface.lsrk,"Wire, web filter, opened trees, URL emission and ordered callback requests, including custom spellings."
+location/src/declared.rs,379,src,complete,1,declared.lsrk table.lsrk,"Checked construction, typed and legacy matching, fallback, static domains and canonicalization."
+location/src/entity.rs,390,src,complete,2,entity.lsrk identity.lsrk,All 50 key vectors on three arms. 10000 policy conversions on native. Rust const conversions stay in the adapter.
+location/src/lib.rs,37,src,complete,1,api.lsrk interface.lsrk,Both ABI dispatchers and re-exported operations. Rust layout conversion stays in the adapter.
+location/src/model.rs,1395,src,complete,1,model.lsrk index.lsrk values.lsrk study.lsrk interface.lsrk,"Shapes, trie, static pages, typed values, identity and unit variant codec. 24 exact index traces."
+location/src/projection.rs,167,src,complete,1,projection.lsrk values.lsrk,Full pane and pop traces at both widths including cold Back on 1902 fixtures.
+location/src/redirect.rs,222,src,complete,3,redirect.lsrk hooks.lsrk interface.lsrk,All 25 validation and resolution vectors on three arms. One-shot callback probe and integrated suites.
+location/src/restore.rs,219,src,complete,1,restore.lsrk values.lsrk,"1902 exact writer and reserialization fixtures. 2577 restore-to-URL records, including corruptions."
+location/src/root_tests.rs,180,test,replayed,1,tests.lsrk oracle/fixtures.rs,Native vectors cover all root cases including 65536-byte text and unusual names.
+location/src/s1_tests.rs,476,test,replayed,1,oracle/fixtures.rs oracle/adapter/overlay.py,All five tests pass via K. Direct value construction and identity checks included in adapter runs.
+location/src/trial/cases.rs,445,src,replayed,1,cases.lsrk,Test-only module. K tables. Oracle supplies exhaustive values.
+location/src/trial/grouped.rs,80,src,complete,1,grouped.lsrk,K read and write with candidate vectors from stock trials.
+location/src/trial/mod.rs,274,src,replayed,1,tree.lsrk cases.lsrk,"Test-only module. Canonical, cold and restore replays. Rust still owns report rendering."
+location/src/trial/nested.rs,152,src,complete,1,nested.lsrk,K read and write with candidate vectors from stock trials.
+location/src/trial/owners.rs,113,src,complete,1,owners.lsrk,"Activation and request handles, stale and duplicate delivery and independent outlet lifetimes."
+location/src/trial/prefix.rs,45,src,complete,1,prefix.lsrk,K read and write with candidate vectors from stock trials.
+location/src/trial/properties.rs,274,src,replayed,1,tree.lsrk index.lsrk oracle/fixtures.rs,"Test-only module. All codecs at and over depth, corruptions and invalid tables. Generator and assertions in Rust."
+location/src/trial/regressions.rs,243,src,replayed,1,projection.lsrk values.lsrk oracle/fixtures.rs,"Test-only module. Inherited, placement, modal and 1024 query cases. Rust owns test setup and expected panes."
+location/src/trial/seeded_tests.rs,111,test,replayed,1,study.lsrk projection.lsrk restore.lsrk oracle/fixtures.rs,"Lossy URL identities, mutated restore and cold Back traces. Original Rust assertions retained."
+location/src/trial/tie.rs,277,src,replayed,1,nested.lsrk study.lsrk oracle/fixtures.rs,"Test-only module. Shared key and alias collisions, scaled pattern catalogues. Rust owns trial Markdown."
+location/src/url.rs,297,src,complete,3,url.lsrk store.lsrk api.lsrk tests.lsrk,"All 22699 browser records on three arms, mutations and the original location and route suites through K."
+location/tests/declared.rs,242,test,replayed,1,oracle/fixtures.rs declared.lsrk,"All 19999 seeds and explicit typed and static cases on native, sanitizer and Wasm."

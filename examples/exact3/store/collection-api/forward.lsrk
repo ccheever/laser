@@ -1,0 +1,97 @@
+// Forward View protocol. A request at state[9] asks for the next row
+// (1) or its next field (2). End-of-iterator is an explicit completion.
+// No count or replayable input is needed. A failing turn drops the suffix.
+fn ca_view_start(edit h: Slice[u64], plan: u32, flat, list: bool) -> u32:
+	if not list: return ca_error(edit h:, code: 211, a: CA_NONE, b: CA_NONE, c: 0)
+	let state=ca_alloc(edit h:, n: 12)
+	if state==0: return 0
+	for i in 0..<12: h[state+i]=0
+	h[state]=as_u64(plan)
+	h[state+9]=1
+	h[state+10]=h[plan+4]
+	if flat: h[state+10]=as_u64(CA_NONE)
+	return state
+
+fn ca_view_fail(edit h: Slice[u64], state, code, number: u32) -> u32:
+	let index=as_u32(h[state+3])
+	h[0]=as_u64(state)
+	return ca_error(edit h:, code:, a: index, b: number, c: 0)
+
+fn ca_view_position(edit h: Slice[u64], state: u32) -> u32:
+	if h[state+5]==h[state+10]:
+		if h[state+7]==0:
+			let pos=ca_pair(edit h:, a: 1, b: h[state+3])
+			if pos==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+			h[as_u32(h[state+4])+1+as_u32(h[state+5])]=as_u64(pos)
+		h[state+5]=h[state+5]+1
+	return 2
+
+fn ca_view_row(edit h: Slice[u64], state: u32, present, record: bool) -> u32:
+	if h[state+9]!=1: return ca_view_fail(edit h:, state:, code: CA_TAG, number: CA_NONE)
+	if not present:
+		let rows=ca_flatten(edit h:, n: as_u32(h[state+3]), last: as_u32(h[state+2]))
+		if rows==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+		h[state+11]=rows
+		h[state+9]=0
+		return 0
+	if not record: return ca_view_fail(edit h:, state:, code: 211, number: CA_NONE)
+	let plan=as_u32(h[state])
+	let n=as_u32(h[as_u32(h[plan+2])])
+	let values=ca_vec(edit h:, n:)
+	if values==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+	h[state+4]=as_u64(values)
+	h[state+5]=0
+	h[state+7]=0
+	h[state+8]=h[plan+5]
+	h[state+9]=2
+	return ca_view_position(edit h:, state:)
+
+fn ca_view_finish_record(edit h: Slice[u64], state: u32) -> u32:
+	if h[state+7]!=0: return ca_view_fail(edit h:, state:, code: as_u32(h[state+7]), number: as_u32(h[state+6]))
+	let plan=as_u32(h[state])
+	let index=h[state+3]
+	let fields=as_u32(h[state+4])
+	let slots=as_u32(h[plan+3])
+	let prev=as_u32(h[state+2])
+	if index==1:
+		let table=ca_table_empty(edit h:, count: 32)
+		if table==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+		h[state+1]=as_u64(table)
+		let first=as_u32(h[prev])
+		if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+	if index>0 and not ca_remember(edit h:, table: as_u32(h[state+1]), slots:, fields:):
+		let first=as_u32(h[as_u32(h[plan+2])+1+as_u32(h[slots+1])])
+		return ca_view_fail(edit h:, state:, code: 213, number: as_u32(h[first]))
+	let row=ca_alloc(edit h:, n: 3)
+	let link=ca_pair(edit h:, a: as_u64(row), b: as_u64(prev))
+	if link==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+	h[row]=h[plan]
+	h[row+1]=h[plan+1]
+	h[row+2]=as_u64(fields)
+	h[state+2]=as_u64(link)
+	h[state+3]=index+1
+	h[state+9]=1
+	return 1
+
+fn ca_view_field(edit h: Slice[u64], state: u32, present: bool, input: Slice[u8]) -> u32:
+	if h[state+9]!=2: return ca_view_fail(edit h:, state:, code: CA_TAG, number: CA_NONE)
+	let values=as_u32(h[state+4])
+	let slot=as_u32(h[state+5])
+	if present==(h[values]==as_u64(slot)): return ca_view_fail(edit h:, state:, code: 211, number: CA_NONE)
+	if not present: return ca_view_finish_record(edit h:, state:)
+	if h[state+7]==0:
+		let meta=as_u32(h[as_u32(h[state])+2])
+		let f=as_u32(h[meta+1+slot])
+		var cursor: u32=0
+		var room=h[state+8]
+		let value=ca_input_field(edit h:, f:, index: as_u32(h[state+3]), s: input, edit cursor:, edit room:)
+		if value==0:
+			if h[1]<211: return ca_view_fail(edit h:, state:, code: as_u32(h[1]), number: CA_NONE)
+			h[state+7]=h[1]
+			h[state+6]=h[3]
+			h[1]=0
+		else:
+			h[state+8]=room
+			h[values+1+slot]=as_u64(value)
+	h[state+5]=as_u64(slot+1)
+	return ca_view_position(edit h:, state:)

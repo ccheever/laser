@@ -1,0 +1,41 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "source_sha256": "4508b005294f3b1be007757490af89757459bad4348a8e7e88609ccab0f29b90",
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify audio.lsrk --lean --json",
+        "laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a",
+        "laser build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
+        "node oracle/wasm.mjs"
+      ],
+      "approved": 15,
+      "residual": 38,
+      "ok": true
+    },
+    "2": {
+      "commands": [
+        "cargo build --release --offline --locked -p exact-game-audio",
+        "oracle > vectors.lsrk",
+        "laser test suite.lsrk",
+        "python3 oracle/check.py"
+      ],
+      "vectors_sha256": "cba11b624c57ef2985bd7dc3611c860cc332b435802d80961a397b242ab5bf57",
+      "wasm": "wasm32 6 passed",
+      "tests": "3-arm parity test /home/ccheever/k-port/lanes/game-audio/scratch/audio/suite.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 1692.71 ms",
+      "mutations": [
+        "retention",
+        "wrap",
+        "clear",
+        "stereo"
+      ]
+    },
+    "3": {
+      "commands": [],
+      "passed": 0
+    }
+  }
+}

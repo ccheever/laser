@@ -1,0 +1,9 @@
+handshake	req.op==5 and hide	req.op==5 and not hide
+inventory	dst[i]=files[i]	dst[i]=0
+utf8	if c==237: high=159	if c==237: high=191
+sync	op: SF_SYNC_FILE, name: from	op: SF_RENAME, name: from
+rename	op: SF_RENAME, name: action.name	op: SF_RENAME, name: action.to
+unlink	op: SF_UNLINK, name:, to: name	op: SF_SYNC_FILE, name:, to: name
+parent	op: SF_SYNC_PARENT, name: action.to	op: SF_SYNC_PARENT, name: action.name
+failure	error:, failed: true	error:, failed: false
+reason	if x[i]!=y[i]: return false	if x[i]==y[i]: return false

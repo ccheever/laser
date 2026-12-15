@@ -1,0 +1,130 @@
+// Every accepted scheme, authority and path consists entirely of ASCII.
+fn trust_digit(x: u8) -> bool:
+  facets no_gc
+  return x>=48 and x<=57
+
+fn trust_alpha(x: u8) -> bool:
+  facets no_gc
+  let y=x|32
+  return y>=97 and y<=122
+
+fn trust_hexdigit(x: u8) -> bool:
+  facets no_gc
+  let y=x|32
+  return trust_digit(x:) or (y>=97 and y<=102)
+
+fn trust_ipv4(s: Slice[u8], start,end: u32) -> bool:
+  facets no_gc, fuel
+  var i=start
+  for part in 0..<4:
+    let at=i
+    var n: u32=0
+    while i<end and trust_digit(x: s[i]):
+      n=n*10+(as_u32(s[i])-48)
+      if n>255: return false
+      i+=1
+    if at==i or (s[at]==48 and i-at>1): return false
+    if part<3:
+      if i==end or s[i]!=46: return false
+      i+=1
+  return i==end
+
+fn trust_ipv6(s: Slice[u8], start,end: u32) -> bool:
+  facets no_gc, fuel
+  var i=start
+  var words: u32=0
+  var gap=false
+  if i==end: return false
+  if s[i]==58:
+    if end-i<2 or s[i+1]!=58: return false
+    i+=2
+    gap=true
+  while i<end:
+    let at=i
+    while i<end and trust_hexdigit(x: s[i]):
+      i+=1
+    if i==at or i-at>4: return false
+    if i<end and s[i]==46:
+      if not trust_ipv4(s:,start: at,end:): return false
+      words+=2
+      break
+    words+=1
+    if i==end: break
+    if s[i]!=58: return false
+    i+=1
+    if i==end: return false
+    if s[i]==58:
+      if gap: return false
+      gap=true
+      i+=1
+  if gap: return words<8
+  return words==8
+
+fn trust_dns(s: Slice[u8], start,end: u32) -> bool:
+  facets no_gc, fuel
+  var last=end
+  if last>start and s[last-1]==46: last-=1
+  if last==start or last-start>253: return false
+  var count: u32=0
+  for i in start..<last:
+    let x=s[i]
+    if x==46:
+      if count==0 or s[i-1]==45: return false
+      count=0
+    else:
+      if x==45:
+        if count==0: return false
+      else if not trust_digit(x:) and not trust_alpha(x:): return false
+      count+=1
+      if count>63: return false
+  return count>0 and s[last-1]!=45
+
+fn trust_path(s: Slice[u8], start: u32) -> bool:
+  facets no_gc, fuel
+  let punct: Slice[u8]=b"/-._~!$&'()*+,;=:@"
+  var i=start
+  while i<s.len:
+    let x=s[i]
+    if x==37:
+      if s.len-i<3 or not trust_hexdigit(x: s[i+1]) or not trust_hexdigit(x: s[i+2]): return false
+      i+=3
+    else:
+      if not trust_digit(x:) and not trust_alpha(x:):
+        var found=false
+        for j in 0..<punct.len:
+          if punct[j]==x: found=true
+        if not found: return false
+      i+=1
+  return true
+
+@export_abi
+pub fn trust_valid_origin_url(s: Slice[u8], allow: bool) -> bool:
+  facets no_gc, fuel
+  var start: u32=8
+  if s.len>=7 and s.eq_at(0,b"http://"):
+    if not allow: return false
+    start=7
+  else if s.len<8 or not s.eq_at(0,b"https://"): return false
+  var end=start
+  var colon=start
+  var port=false
+  while end<s.len and s[end]!=47:
+    if s[end]==58:
+      colon=end
+      port=true
+    end+=1
+  if end==start or not trust_path(s:,start: end): return false
+  if s[end-1]!=93 and port:
+    var n: u32=0
+    for i in colon+1..<end:
+      if not trust_digit(x: s[i]): return false
+      n=n*10+(as_u32(s[i])-48)
+      if n>65535: return false
+    if n==0: return false
+    end=colon
+  if end==start: return false
+  if start==7:
+    return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+  if s[start]==91 and s[end-1]==93:
+    return trust_ipv6(s:,start: start+1,end: end-1)
+  return trust_dns(s:,start:,end:)

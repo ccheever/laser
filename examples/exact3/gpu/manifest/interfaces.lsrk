@@ -1,0 +1,70 @@
+fn gm_pair(s: Slice[u8], limits: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var r=GMReader(p: 0, err: 0)
+	if limits:
+		let _=gm_take(s:, edit r:, n: 20)
+	let unused=gm_varyings(s:, edit r:)
+	let outputs=gm_varyings(s:, edit r:)
+	var fragment=true
+	if limits: fragment=gm_tagged(s:, edit r:, max: 1, error: 4)==1
+	var inputs: u32=0
+	var colors: u32=0
+	if fragment:
+		inputs=gm_varyings(s:, edit r:)
+		colors=gm_varyings(s:, edit r:)
+	if r.err!=0 or r.p!=s.len: return gm_error(edit dst:, text: b"invalid interface")
+	let count=s.read_u32_le(outputs)
+	var bad=false
+	if fragment:
+		let n=s.read_u32_le(inputs)
+		for i in 0..<n:
+			let p=inputs+8+i*9
+			let location=s.read_u32_le(p)
+			var found=false
+			for j in 0..<count:
+				let q=outputs+8+j*9
+				if s.read_u32_le(q)==location:
+					found=s.at(q+4)==s.at(p+4) and s.read_u32_le(q+5)>=s.read_u32_le(p+5)
+					break
+			if not found:
+				var at=gm_add(edit dst:, at: 0, text: b"Vulkan stage interface mismatch at location ")
+				at=gm_number(edit dst:, at:, v: location)
+				return gm_err(gm_add(edit dst:, at:, text: b"; fix: write every fragment input from the vertex entry with its type"))
+		if not limits: return 0
+		if n>0: bad=(s.read_u32_le(inputs+8+(n-1)*9)+%1)*%4>s.read_u32_le(4)
+		let m=s.read_u32_le(colors)
+		for j in 0..<m:
+			let p=colors+8+j*9
+			let loc=s.read_u32_le(p)
+			if loc>=s.read_u32_le(8) or (as_u64(loc)<s.read_u64_le(12) and s.at(p+4)!=0): bad=true
+	if bad or (count>0 and (s.read_u32_le(outputs+8+(count-1)*9)+%1)*%4>s.read_u32_le(0)):
+		return gm_error(edit dst:, text: b"Vulkan stage interface exceeds the device's limits or a target's type; fix: use fewer locations or float outputs")
+	return 0
+
+fn gm_varying_order(s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let n=s.read_u32_le(p)
+	for i in 0..<n:
+		let a=p+8+i*9
+		let c=s.read_u32_le(a+5)
+		if c==0 or c>4: return false
+		if i>0 and s.read_u32_le(a-9)>=s.read_u32_le(a): return false
+	return true
+
+fn gm_interfaces(s: Slice[u8], v: GMRecord) -> bool:
+	facets no_gc, fuel
+	let n=s.read_u32_le(v.stages)
+	if n!=s.read_u32_le(v.reflection+32): return false
+	var r=GMReader(p: v.reflection+40, err: 0)
+	var q=v.stages+8
+	for i in 0..<n:
+		let e=gm_entry(s:, edit r:)
+		let inputs=s.read_u32_le(q)
+		if not gm_varying_order(s:, p: q): return false
+		q+=8+inputs*9
+		let outputs=s.read_u32_le(q)
+		if not gm_varying_order(s:, p: q): return false
+		if e.stage==0 and inputs!=0: return false
+		if e.stage==3 and (inputs!=0 or outputs!=0): return false
+		q+=8+outputs*9
+	return true

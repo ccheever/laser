@@ -340,3 +340,6 @@ fn do_not_substitute_scalar_storage_for_a_named_element() {
         assert!(log.contains("element type"), "{ty} {log}");
     }
 }
+
+#[path = "outcomes/records.rs"]
+mod records;

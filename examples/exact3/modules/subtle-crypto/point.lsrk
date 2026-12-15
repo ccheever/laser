@@ -1,0 +1,126 @@
+// SEC 2 secp256r1 domain parameters and Fermat exponents.
+const SC_P: Slice[u8]=b"\xff\xff\xff\xff\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff"
+const SC_N: Slice[u8]=b"\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xbc\xe6\xfa\xad\xa7\x17\x9e\x84\xf3\xb9\xca\xc2\xfc\x63\x25\x51"
+const SC_PI: Slice[u8]=b"\xff\xff\xff\xff\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xfd"
+const SC_NI: Slice[u8]=b"\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xbc\xe6\xfa\xad\xa7\x17\x9e\x84\xf3\xb9\xca\xc2\xfc\x63\x25\x4f"
+const SC_ROOT: Slice[u8]=b"\x3f\xff\xff\xff\xc0\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+const SC_GX: Slice[u8]=b"\x6b\x17\xd1\xf2\xe1\x2c\x42\x47\xf8\xbc\xe6\xe5\x63\xa4\x40\xf2\x77\x03\x7d\x81\x2d\xeb\x33\xa0\xf4\xa1\x39\x45\xd8\x98\xc2\x96"
+const SC_GY: Slice[u8]=b"\x4f\xe3\x42\xe2\xfe\x1a\x7f\x9b\x8e\xe7\xeb\x4a\x7c\x0f\x9e\x16\x2b\xce\x33\x57\x6b\x31\x5e\xce\xcb\xb6\x40\x68\x37\xbf\x51\xf5"
+const SC_B: Slice[u8]=b"\x5a\xc6\x35\xd8\xaa\x3a\x93\xe7\xb3\xeb\xbd\x55\x76\x98\x86\xbc\x65\x1d\x06\xb0\xcc\x53\xb0\xf6\x3b\xce\x3c\x3e\x27\xd2\x60\x4b"
+
+// Prime field context, 8 words per value. Point (X,Y,Z) at 64,
+// generator at 88, second affine point at 104, scratch from 120.
+fn sc_field(edit w: Slice[u32],a: u32,bytes: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let _=sc_load(edit w:,n: 8,d: a,s: bytes)
+  if sc_ge(w:,n: 8,a:,b: 0): return false
+  let _=sc_mont(edit w:,n: 8,d: a,a:,b: 32)
+  return true
+
+fn sc_double(edit w: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  if sc_zero(w:,n: 8,a: 80): return
+  // delta=Z², gamma=Y², beta=X*gamma, alpha=3*(X-delta)*(X+delta)
+  let _=sc_mont(edit w:,n: 8,d: 120,a: 80,b: 80)
+  let _=sc_mont(edit w:,n: 8,d: 128,a: 72,b: 72)
+  let _=sc_mont(edit w:,n: 8,d: 136,a: 64,b: 128)
+  let _=sc_sub(edit w:,n: 8,d: 144,a: 64,b: 120)
+  let _=sc_add(edit w:,n: 8,d: 152,a: 64,b: 120)
+  let _=sc_mont(edit w:,n: 8,d: 144,a: 144,b: 152)
+  let _=sc_add(edit w:,n: 8,d: 152,a: 144,b: 144)
+  let _=sc_add(edit w:,n: 8,d: 144,a: 144,b: 152)
+  // Z'=2YZ, X'=alpha²-8beta, Y'=alpha*(4beta-X')-8gamma².
+  let _=sc_mont(edit w:,n: 8,d: 80,a: 72,b: 80)
+  let _=sc_add(edit w:,n: 8,d: 80,a: 80,b: 80)
+  let _=sc_add(edit w:,n: 8,d: 136,a: 136,b: 136)
+  let _=sc_add(edit w:,n: 8,d: 136,a: 136,b: 136)
+  let _=sc_add(edit w:,n: 8,d: 152,a: 136,b: 136)
+  let _=sc_mont(edit w:,n: 8,d: 64,a: 144,b: 144)
+  let _=sc_sub(edit w:,n: 8,d: 64,a: 64,b: 152)
+  let _=sc_sub(edit w:,n: 8,d: 152,a: 136,b: 64)
+  let _=sc_mont(edit w:,n: 8,d: 72,a: 144,b: 152)
+  let _=sc_mont(edit w:,n: 8,d: 128,a: 128,b: 128)
+  for i in 0..<3:
+    let _=sc_add(edit w:,n: 8,d: 128,a: 128,b: 128)
+  let _=sc_sub(edit w:,n: 8,d: 72,a: 72,b: 128)
+
+fn sc_mixed(edit w: Slice[u32],q: u32) -> unit:
+  facets no_gc, fuel
+  if sc_zero(w:,n: 8,a: 80):
+    let _=sc_copy(edit w:,n: 16,d: 64,a: q)
+    let _=sc_copy(edit w:,n: 8,d: 80,a: 24)
+    return
+  // H=x*Z²-X, R=y*Z³-Y. Equal points double, inverses cancel.
+  let _=sc_mont(edit w:,n: 8,d: 120,a: 80,b: 80)
+  let _=sc_mont(edit w:,n: 8,d: 128,a: q,b: 120)
+  let _=sc_sub(edit w:,n: 8,d: 128,a: 128,b: 64)
+  let _=sc_mont(edit w:,n: 8,d: 136,a: 120,b: 80)
+  let _=sc_mont(edit w:,n: 8,d: 136,a: 136,b: q+8)
+  let _=sc_sub(edit w:,n: 8,d: 136,a: 136,b: 72)
+  if sc_zero(w:,n: 8,a: 128):
+    if sc_zero(w:,n: 8,a: 136):
+      let _=sc_double(edit w:)
+    else:
+      let _=sc_load(edit w:,n: 8,d: 80,s: b"")
+    return
+  // V=X*H², Z'=Z*H, X'=R²-H³-2V, Y'=R*(V-X')-Y*H³
+  let _=sc_mont(edit w:,n: 8,d: 144,a: 128,b: 128)
+  let _=sc_mont(edit w:,n: 8,d: 152,a: 144,b: 128)
+  let _=sc_mont(edit w:,n: 8,d: 144,a: 144,b: 64)
+  let _=sc_mont(edit w:,n: 8,d: 80,a: 80,b: 128)
+  let _=sc_mont(edit w:,n: 8,d: 64,a: 136,b: 136)
+  let _=sc_sub(edit w:,n: 8,d: 64,a: 64,b: 152)
+  let _=sc_sub(edit w:,n: 8,d: 64,a: 64,b: 144)
+  let _=sc_sub(edit w:,n: 8,d: 64,a: 64,b: 144)
+  let _=sc_sub(edit w:,n: 8,d: 144,a: 144,b: 64)
+  let _=sc_mont(edit w:,n: 8,d: 144,a: 144,b: 136)
+  let _=sc_mont(edit w:,n: 8,d: 72,a: 72,b: 152)
+  let _=sc_sub(edit w:,n: 8,d: 72,a: 144,b: 72)
+
+fn sc_public(edit w: Slice[u32],key: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if key.len!=65 and key.len!=33: return false
+  if not sc_field(edit w:,a: 104,bytes: key.tail(1).take(32)): return false
+  // Recover y from x³-3x+B for compressed SEC1. Always check y².
+  let _=sc_mont(edit w:,n: 8,d: 120,a: 104,b: 104)
+  for i in 0..<3:
+    let _=sc_sub(edit w:,n: 8,d: 120,a: 120,b: 24)
+  let _=sc_mont(edit w:,n: 8,d: 120,a: 120,b: 104)
+  let _=sc_field(edit w:,a: 128,bytes: SC_B)
+  let _=sc_add(edit w:,n: 8,d: 120,a: 120,b: 128)
+  if key.len==65:
+    if key[0]!=4 or not sc_field(edit w:,a: 112,bytes: key.tail(33)): return false
+  else:
+    if key[0]!=2 and key[0]!=3: return false
+    let _=sc_power(edit w:,n: 8,d: 112,a: 120,exponent: SC_ROOT)
+    let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 16)
+    if (w[128]&1)!=(as_u32(key[0])&1):
+      let _=sc_minus(edit w:,n: 8,d: 112,a: 0,b: 112)
+  let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 112)
+  let _=sc_sub(edit w:,n: 8,d: 128,a: 128,b: 120)
+  return sc_zero(w:,n: 8,a: 128)
+
+// Return x(uG+vQ) mod n. Input scalars are ordinary limbs.
+fn sc_point(s: Slice[u32],u,v: u32,key: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,160]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_P)
+  let _=sc_field(edit w:,a: 88,bytes: SC_GX)
+  let _=sc_field(edit w:,a: 96,bytes: SC_GY)
+  if v!=0 and not sc_public(edit w:,key:): return false
+  for i in 0..<256:
+    let bit=255-i
+    let mask=as_u32(1)<<(bit&31)
+    let _=sc_double(edit w:)
+    if (s[u+(bit>>5)]&mask)!=0: let _=sc_mixed(edit w:,q: 88)
+    if v!=0 and (s[v+(bit>>5)]&mask)!=0: let _=sc_mixed(edit w:,q: 104)
+  if sc_zero(w:,n: 8,a: 80): return false
+  let _=sc_power(edit w:,n: 8,d: 120,a: 80,exponent: SC_PI)
+  let _=sc_mont(edit w:,n: 8,d: 120,a: 120,b: 120)
+  let _=sc_mont(edit w:,n: 8,d: 64,a: 64,b: 120)
+  let _=sc_mont(edit w:,n: 8,d: 64,a: 64,b: 16)
+  let _=sc_load(edit w:,n: 8,d: 0,s: SC_N)
+  let _=sc_reduce(edit w:,n: 8,d: 64,high: 0)
+  let _=sc_store(w:,a: 64,edit dst:)
+  return true

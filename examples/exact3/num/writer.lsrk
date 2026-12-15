@@ -1,11 +1,5 @@
 // Positions count the bytes required even after the destination fills.
 // Callers publish only on success. A short buffer can be retried exactly.
-record NumWrite:
-	end: u32
-	left: u32
-	needed: u64
-	status: u32
-
 fn num_reject(cap, at: u32) -> NumWrite:
 	if at>cap: return NumWrite(end: 0, left: cap, needed: 0, status: 2)
 	return NumWrite(end: at, left: cap-at, needed: 0, status: 2)

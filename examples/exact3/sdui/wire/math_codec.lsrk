@@ -1,0 +1,160 @@
+// Math strings have no cumulative allocation charge. Validation precedes
+// the encoded length bound, while decoding checks the bound first.
+fn sw_math_text(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire) -> u32:
+	if w.err!=0: return w.err
+	if w.i>=t.len: return sw_reject(edit w:, e: 5)
+	let i=w.i
+	w.i+=1
+	var c=SwIO(p: w.p, err: 0)
+	if w.mode==0:
+		let n=sw_get(b: src, edit c:, n: 2)
+		if c.err!=0 or n>src.len-c.p: return sw_reject(edit w:, e: 3)
+		t[i]=sw_span(p: c.p, n:)
+		c.p+=n
+	if w.mode==1:
+		let n=sw_len(t[i])
+		if w.mode==1 and n>65535: return sw_reject(edit w:, e: 5)
+		let _=sw_put(edit b: dst, edit c:, x: as_u64(n), n: 2)
+		let _=sw_copy(edit b: dst, edit c:, src:, s: t[i])
+	if not sw_utf8(b: src, s: t[i]): return sw_reject(edit w:, e: 13)
+	w.p=c.p
+	if w.mode!=2: w.err=c.err
+	return w.err
+
+// Node stride 12. Parent, first child, next sibling, last child, tag,
+// pending children, remaining matrix rows, row index, column index,
+// matrix height, text slot, child ordinal. Zero is the null link.
+fn sw_link(edit tree: Slice[u32], edit state: SwTree, parent, tag, slot: u32) -> u32:
+	state.used+=12
+	let id=state.used
+	for i in 0..<12:
+		tree[id+i]=0
+	tree[id]=parent
+	tree[id+4]=tag
+	tree[id+10]=slot
+	let last=tree[parent+3]
+	if last!=0:
+		tree[last+2]=id
+		tree[id+11]=tree[last+11]+1
+	else:
+		tree[parent+1]=id
+	tree[parent+3]=id
+	return id
+
+fn sw_walk(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit tree: Slice[u32]) -> u32:
+	if w.mode!=4 and tree.len<9240: return sw_reject(edit w:, e: 5)
+	var state=SwTree(used: 0, count: 0, depth: 0)
+	for j in 0..<12:
+		tree[j]=0
+	tree[5]=1
+	var p: u32=0
+	let limit=t.len*2+1024
+	for step in 0..<limit:
+		if w.err!=0: break
+		if tree[p+5]==0:
+			if tree[p+6]!=0:
+				let cols=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+				if w.mode==0 and cols>32: return sw_reject(edit w:, e: 5)
+				if w.mode==1 and cols>65535: return sw_reject(edit w:, e: 5)
+				tree[p+5]=cols
+				tree[p+6]-=1
+				continue
+			if p==0:
+				w.scans=state.used
+				return state.count
+			if tree[p+4]==10:
+				let close=tree[p+10]+1
+				let _=sw_link(edit tree:, edit state:, parent: p, tag: 3, slot: close)
+			p=tree[p]
+			state.depth-=1
+			continue
+		if state.depth>12 and w.mode!=4: return sw_reject(edit w:, e: 7)
+		state.count+=1
+		if state.count>256 and w.mode!=4: return sw_reject(edit w:, e: 5)
+		tree[p+5]-=1
+		let tag=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if w.err!=0: break
+		if tag>11: return sw_reject(edit w:, e: 4)
+		let slot=w.i
+		let prev=tree[p+3]
+		let id=sw_link(edit tree:, edit state:, parent: p, tag:, slot:)
+		if tree[p+4]==11:
+			let row=tree[p+9]-tree[p+6]-1
+			tree[id+7]=row
+			if prev!=0 and tree[prev+7]==row: tree[id+8]=tree[prev+8]+1
+		if tag>=1 and tag<=4:
+			let _=sw_math_text(src:, edit t:, edit dst:, edit w:)
+			continue
+		if tag==0:
+			let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+			if w.mode==0 and n>256: return sw_reject(edit w:, e: 5)
+			tree[id+5]=n
+		if tag==5 or tag==7 or tag==8: tree[id+5]=2
+		if tag==6:
+			let has=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+			tree[id+5]=1
+			if has!=0:
+				if w.mode==0: t[slot]=1
+				tree[id+5]=2
+		if tag==9: tree[id+5]=3
+		if tag==10:
+			let _=sw_math_text(src:, edit t:, edit dst:, edit w:)
+			let _=sw_math_text(src:, edit t:, edit dst:, edit w:)
+			let _=sw_link(edit tree:, edit state:, parent: id, tag: 3, slot:)
+			tree[id+5]=1
+		if tag==11:
+			let rows=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+			if w.mode==0 and rows>32: return sw_reject(edit w:, e: 5)
+			if w.mode==1 and rows>65535: return sw_reject(edit w:, e: 5)
+			tree[id+6]=rows
+			tree[id+9]=rows
+		p=id
+		state.depth+=1
+	if w.err!=0: return 0
+	return state.count
+
+fn sw_diagram(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire) -> u32:
+	var c=sw_io()
+	if w.mode==0:
+		if src.len<14 or not sw_eq(b: src, p: 0, text: b"DGL1"): return sw_reject(edit w:, e: 4)
+	else:
+		if sw_text(edit b: dst, edit c:, t: b"DGL1")!=0: return sw_reject(edit w:, e: 5)
+	w.p=4
+	for j in 0..<2:
+		let v=sw_num(src:, edit t:, edit dst:, edit w:, n: 4)
+		if v==0 or v>=0x7f800000: return sw_reject(edit w:, e: 4)
+	let count=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if count>256: return sw_reject(edit w:, e: 5)
+	for i in 0..<count:
+		var invalid=false
+		for j in 0..<4:
+			let v=sw_num(src:, edit t:, edit dst:, edit w:, n: 4)
+			if (v&0x7fffffff)>=0x7f800000: return sw_reject(edit w:, e: 4)
+			if j>=2 and not sw_nonneg(v): invalid=true
+		if invalid: return sw_reject(edit w:, e: 4)
+		if sw_math_text(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+		if w.p>16384: return sw_reject(edit w:, e: 5)
+	return w.err
+
+@export_abi
+pub fn sw_math_codec(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], mode: u32, diagram: bool) -> SwIO:
+	if mode==0 and src.len>16384: return SwIO(p: 0, err: 5)
+	var w=sw_wire(mode:, sandbox: false, end: src.len, q: sw_budget(false))
+	if mode==2: w.mode=3
+	var tree: FixedArray[u32, 9240]=fixed_new()
+	if mode==1 and not diagram:
+		var check=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
+		let _=sw_walk(src:, edit t:, edit dst:, edit w: check, edit tree: tree.as_mut_slice())
+		if check.err!=0: return SwIO(p: 0, err: check.err)
+	var count: u32=0
+	if diagram:
+		let _=sw_diagram(src:, edit t:, edit dst:, edit w:)
+	else:
+		count=sw_walk(src:, edit t:, edit dst:, edit w:, edit tree: tree.as_mut_slice())
+	if w.err!=0: return SwIO(p: 0, err: w.err)
+	if mode==2: return SwIO(p: count, err: 0)
+	if mode==0:
+		if w.p!=src.len: return SwIO(p: 0, err: 14)
+		return SwIO(p: w.i, err: 0)
+	if w.p>16384: return SwIO(p: 0, err: 5)
+	return SwIO(p: w.p, err: 0)

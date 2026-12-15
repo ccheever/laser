@@ -1,4 +1,4 @@
-source /Users/ccheever/k-port/lanes/route/lane-env.sh
+source "$LANE_ROOT/lane-env.sh"
 set -eu
 export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust"
 export TMPDIR="$S" SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
@@ -10,3 +10,4 @@ route_oracle() {
       --extern exact_route="$(find "$deps" -name 'libexact_route-*.rlib' | head -1)" \
       --extern serde_json="$(find "$deps" -name 'libserde_json-*.rlib' | sort | head -1)" "$@")
 }
+export PYTHONDONTWRITEBYTECODE=1

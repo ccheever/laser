@@ -1,5 +1,11 @@
 # Shared Exact3 foundations
 
+Use [snapshot 002](snapshot/002/INDEX.md) for all eight modules.
+[Snapshot 001](snapshot/001/INDEX.md) contains text and native Arena
+vectors. Copy files unchanged into vendor/base/ and record the
+snapshot number. The JSON module needs text.lsrk and number.lsrk
+in the same directory.
+
 Experimental portable K. Import public functions from sibling files, e.g.
 `from "text.lsrk" import base_compare`. All names below have the
 `base_` prefix. Lengths and indices are u32, byte totals u64. A call borrows
@@ -9,16 +15,20 @@ and measurements. There are no assigned Exact3 source files.
 
 | File | Rust counterpart | K interface and owner | Evidence |
 |---|---|---|---|
-| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, all Unicode scalars |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | 4,096 traces and all hex pairs |
-| json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
-| digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | planned |
+| json | serde_json::from_slice and to_vec | accept, json, quote. K owns nesting, validation, string decoding and serialization | 44,806 inputs, oracle/json.rs |
+| digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | 2,048 digests, oracle/digest.rs |
 
-Each module will have a three-arm test, seeded differential and source mutation.
+The [evidence](evidence.json) gives counts, hashes and commands per module.
+The table lists the additional native differentials. With no assigned
+Rust crate there are zero source and test rows in coverage.csv. Module
+rung 2 covers three-arm replay, mutation testing and Lean. There is no
+crate API or Rust test suite for an integration adapter or rung 3.
 See [research](research.md) for timing and verification scope. No adoption decision.
 
 Source the lane environment and run from this directory.
@@ -26,13 +36,31 @@ Source the lane environment and run from this directory.
 ```bash
 source /Users/ccheever/k-port/lanes/base/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/base"
-python3 oracle/run.py
+./check.sh
 ```
 
-Use a module stem as argument for one section. The runner writes to
-scratch, uses cargo rustc --offline --locked --release and checks a
-temporary mutant for each line of oracle/mutations.tsv. K test exports
-use the test_base_ prefix required for discovery.
+The full command regenerates evidence.json and checks the embedded case
+tables with rustc 1.97. Use `./check.sh json` for a partial replay written
+to scratch/partial.json. Use `./check.sh bench` for the single compare256
+workload. The lane supplies Laser, Lean, LLVM 22, Node and Cargo's offline
+registry. The runner uses cargo --offline --locked --release and creates
+a new scratch directory ($WORK in the evidence) for the K builds.
+
+oracle/vectors.rs emits K test functions with Rust answers for boundary
+and seeded inputs. The runner joins each library, existing regression tests
+and those vectors, then checks a temporary mutant for each line of
+oracle/mutations.tsv. The larger Rust harness calls the generated native
+bindings. The K consumer imports all 30 public functions together.
+
+Scaffolding counts exclude manifests, data and generated output.
+
+| Role | Lines |
+|---|---:|
+| Rust oracle including vector and Unicode data generation | 1,256 |
+| Three-arm K regression cases | 112 |
+| Import consumer | 53 |
+| Python runner, Node Wasm runner, shell entry | 186 + 11 + 6 |
+| Rust adapter | 0 |
 
 ## Text
 
@@ -48,7 +76,7 @@ The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
 
 ## Number
 
-integer and digits use signed=true for i64 and false for u64.
+integer and digits use is_signed=true for i64 and false for u64.
 float and display use single=true for f32 and false for f64.
 Pass raw bits (low word for f32). Parsers store in dst[0] only on success.
 Status 0 succeeds, 1 empty, 2 invalid, 3 positive overflow, 4 negative
@@ -93,3 +121,33 @@ hex emits lowercase, unhex accepts either case. encode64 and decode64
 use the standard padded alphabet and reject nonzero discarded bits.
 All return a byte length, -1 for short output or -2 for invalid input.
 Publish only on success. Decoding can leave scratch bytes on error.
+
+## JSON
+
+accept validates a complete byte slice. json reads the same grammar
+and writes compact JSON in serde_json::Value order. Provide one u32
+of scratch tape per input byte. Duplicate decoded object keys keep
+the last value. quote writes a JSON string from unquoted UTF-8.
+Writers return byte length, -1 for short storage, -2 for malformed
+input. Discard scratch and unpublished output on failure. json imports
+text and number. The default serde_json feature set and recursion
+limit apply. Error classification is acceptance or rejection only.
+
+## Digest
+
+sha256 and sha512 accept a byte slice and a disjoint editable byte
+destination. Success writes exactly 32 or 64 bytes and returns that
+length. Short storage returns zero and leaves the destination intact.
+
+## Snapshot 003 interfaces
+
+Each new operation borrows caller storage. The oracle compares the whole
+buffer on refusal where specified. The following interfaces extend 002.
+
+| Module | Counterpart | Caller contract |
+| --- | --- | --- |
+| radix | char::to_digit, from_digit, from_str_radix and integer formatting | nibble returns 16 for invalid input, hex_digit returns 0 for invalid value. hex4 reads four digits at an offset or returns 65536. padded writes a u64 in decimal or hex with minimum width and returns the new end or -1 without writing. |
+| text | char::from_u32, encode_utf8 and is_whitespace | encode_scalar returns the new end, -2 for invalid scalar or -1 for capacity without writing. whitespace tests one code point. |
+| json | serde_json string stream | unquote decodes one quoted token into dst and publishes the next byte in next[0] on success. |
+| cursor | slice ranges, u64::from_le_bytes and to_le_bytes | reserve, read_le, write_le and append use [position, sticky error]. Widths 1 through 8. |
+| checksum | fnv, crc32fast and crc32c | fnv64 and crc32 take the previous result and a byte slice. |

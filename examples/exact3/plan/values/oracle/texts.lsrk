@@ -1,0 +1,44 @@
+fn plan_values_text_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var words: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	for i in 0..<2:
+		let n=as_u32(plan_reader_u8(edit r:, data:))
+		let tail=data.tail(r.pos)
+		let s=tail.take(n)
+		r.pos+=n
+		let small=plan_reader_u8(edit r:, data:)!=0
+		let identity=plan_reader_u64(edit r:, data:)
+		let v=plan_value_str(edit slots:, edit cells:, s:)
+		if (plan_value_tag(v)==3)!=small or plan_value_text_len(slots:, v:)!=n: return false
+		if small and plan_value_str_identity(v)!=identity: return false
+		let shared=plan_value_to_shared_str(edit slots:, edit cells:, v:)
+		let converted=plan_value_from_shared(edit slots:, cells:, v: shared)
+		if not plan_value_same_str(a: v, b: converted): return false
+		if not plan_value_release(edit slots:, cells:, v: converted): return false
+		let forced=plan_value_str_shared_for_tests(edit slots:, edit cells:, s:)
+		if not words.push(v) or not words.push(forced): return false
+		dst.clear()
+		if not plan_str_as_str(slots:, cells:, v: forced, edit dst:): return false
+		if not plan_values_match(dst:, data: s): return false
+	for i in 0..<4:
+		let a=words.at(i/2)
+		let b=words.at(2+i%2)
+		if plan_value_eq(slots:, cells:, a:, b:)!=(plan_reader_u8(edit r:, data:)!=0): return false
+		if plan_value_same_str(a:, b:)!=(plan_reader_u8(edit r:, data:)!=0): return false
+	let done=plan_values_discard(edit slots:, cells:, stack: words)
+	return plan_values_clean(slots)
+
+fn plan_values_texts(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let n=plan_reader_u32(edit r:, data:)
+		let tail=data.tail(r.pos)
+		if not plan_values_text_case(tail.take(n)): return false
+		r.pos+=n
+	return true

@@ -1,0 +1,321 @@
+// @ref LLP 0040#layout-units — wide arithmetic stays in K all the way
+// through cancellation at a device edge and the last flex freeze.
+// @ref LLP 0038#line-geometry — one raw unit is exactly 1/64 px.
+// Keep the error separate from the clamped result for both conversion APIs.
+const LU_SCALE: i32=64
+const LU_FIT_ALLOWANCE: f64=0.015625
+const LU_ZERO: i32=0
+const LU_SUM_ZERO: i64=0
+const LU_TRUNC: u32=0
+const LU_NEEDS_INTRINSIC: u32=7
+const LU_MIN: i32=-2147483648
+const LU_MAX: i32=2147483647
+const LU_SUM_MIN: i64=-9223372036854775808
+const LU_SUM_MAX: i64=9223372036854775807
+const LU_FLOOR: u32=1
+const LU_CEIL: u32=2
+const LU_NEAREST: u32=3
+const LU_DEVICE: u32=4
+const LU_NAN_INPUT: u32=1
+const LU_SATURATED: u32=2
+const LU_EMPTY_DENOMINATOR: u32=3
+const LU_FACTOR_CLAMPED: u32=4
+const LU_INVALID_BUFFER: u32=5
+const LU_INVALID_MODE: u32=6
+
+@export_abi
+fn lu_fits(used, offer: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return used<=offer+LU_FIT_ALLOWANCE
+
+@export_abi
+fn lu_pixels(raw: i32) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return i32_to_f64(raw)*LU_FIT_ALLOWANCE
+
+@export_abi
+fn lu_percent(basis: i32, fraction: f32) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_pixels(raw: basis)*f32_to_f64(fraction)
+
+@export_abi
+fn lu_narrow(value: i64) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if value>2147483647: return LU_MAX
+	if value<-2147483648: return LU_MIN
+	return as_i32(value)
+
+@export_abi
+fn lu_add(a,b: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_narrow(value: as_i64(a)+%as_i64(b))
+
+@export_abi
+fn lu_sub(a,b: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_narrow(value: as_i64(a)-%as_i64(b))
+
+@export_abi
+fn lu_sum(a: i64, b: i32, subtract: bool) -> i64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var step=as_i64(b)
+	if subtract: step=as_i64(0)-%step
+	let v=a+%step
+	if step>0 and v<a: return LU_SUM_MAX
+	if step<0 and v>a: return LU_SUM_MIN
+	return v
+
+@export_abi
+fn lu_quantize(px: f64, mode: u32) -> LuResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	if mode>LU_NEAREST: return LuResult(raw: 0, diagnostic: LU_INVALID_MODE)
+	if px!=px: return LuResult(raw: 0, diagnostic: LU_NAN_INPUT)
+	let v=px*64.0
+	// Guard the truncation first. Just outside the stored interval the
+	// selected rule can still round back to the edge without a diagnostic.
+	if v>=2147483648.0: return LuResult(raw: LU_MAX, diagnostic: LU_SATURATED)
+	if v<=-2147483649.0: return LuResult(raw: LU_MIN, diagnostic: LU_SATURATED)
+	let n=f64_to_i32_sat(v)
+	let rem=v-i32_to_f64(n)
+	if (mode==LU_FLOOR and rem<0.0) or (mode==LU_NEAREST and rem<=-0.5):
+		if n==LU_MIN: return LuResult(raw: n, diagnostic: LU_SATURATED)
+		return LuResult(raw: n-%1, diagnostic: 0)
+	if (mode==LU_CEIL and rem>0.0) or (mode==LU_NEAREST and rem>=0.5):
+		if n==LU_MAX: return LuResult(raw: n, diagnostic: LU_SATURATED)
+		return LuResult(raw: n+%1, diagnostic: 0)
+	return LuResult(raw: n, diagnostic: 0)
+
+@export_abi
+fn lu_quantize32(px: f32, mode: u32) -> LuResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_quantize(px: f32_to_f64(px), mode:)
+
+@export_abi
+fn lu_resolve(basis: i32, fraction: f32, mode: u32) -> LuResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_quantize(px: lu_percent(basis:, fraction:), mode:)
+
+// The two words hold a magnitude, except when taking the difference
+// of two unbounded snapped edges. Signed differences use two's complement.
+const LU_MASK32: u64=0xffffffff
+const LU_SIGN: u64=0x8000000000000000
+
+fn lu_wide(value: u64) -> LuWide:
+	facets no_gc
+	return LuWide(hi: 0, lo: value)
+
+fn lu_mag(value: i64) -> u64:
+	facets no_gc
+	if value<0: return as_u64(0)-%as_u64(value)
+	return as_u64(value)
+
+fn lu_less(a,b: LuWide) -> bool:
+	facets no_gc
+	return a.hi<b.hi or (a.hi==b.hi and a.lo<b.lo)
+
+fn lu_plus(a,b: LuWide) -> LuWide:
+	facets no_gc
+	let lo=a.lo+%b.lo
+	var hi=a.hi+%b.hi
+	if lo<a.lo: hi=hi+%1
+	return LuWide(hi:, lo:)
+
+fn lu_minus(a,b: LuWide) -> LuWide:
+	facets no_gc
+	var hi=a.hi-%b.hi
+	if a.lo<b.lo: hi=hi-%1
+	return LuWide(hi:, lo: a.lo-%b.lo)
+
+fn lu_twice(a: LuWide) -> LuWide:
+	facets no_gc
+	return LuWide(hi: (a.hi<<1)|(a.lo>>63), lo: a.lo<<1)
+
+// @ref LLP 0038#shape-exclusions — carry the low product into each
+// cross term separately so the intermediate sums fit in one word.
+fn lu_product(a,b: u64) -> LuWide:
+	facets no_gc
+	let lo=a&LU_MASK32
+	let hi=a>>32
+	let x=b&LU_MASK32
+	let y=b>>32
+	let t=(hi*%x)+%((lo*%x)>>32)
+	let u=(lo*%y)+%(t&LU_MASK32)
+	return LuWide(hi: (hi*%y)+%(t>>32)+%(u>>32), lo: a*%b)
+
+fn lu_bits(a: LuWide) -> u32:
+	facets no_gc
+	if a.hi==0: return 64-%clz64(a.lo)
+	return 128-%clz64(a.hi)
+
+fn lu_nth(a: LuWide, i: u32) -> u64:
+	facets no_gc
+	if i>=64: return (a.hi>>as_u64(i&63))&1
+	return (a.lo>>as_u64(i&63))&1
+
+fn lu_signed(a: LuWide, negative: bool) -> LuWide:
+	facets no_gc
+	if negative: return lu_minus(a: lu_wide(value: 0), b: a)
+	return a
+
+// The denominator is positive and at most 69 bits. Each step starts
+// with r<d, appends one dividend bit and restores r<d.
+fn lu_rounded(n,d: LuWide, mode: u32, negative: bool) -> LuWide:
+	facets no_gc, fuel
+	var q=lu_wide(value: 0)
+	var r=lu_wide(value: 0)
+	let dividend=n.lo
+	let divisor=d.lo
+	if n.hi==0 and d.hi==0 and divisor>=1:
+		q=lu_wide(value: dividend/divisor)
+		r=lu_wide(value: dividend%divisor)
+	else:
+		let count=lu_bits(a: n)
+		for j in 0..<count:
+			let bit=lu_nth(a: n, i: count-%1-%j)
+			q=lu_twice(a: q)
+			r=lu_twice(a: r)
+			r=LuWide(hi: r.hi, lo: r.lo|bit)
+			if not lu_less(a: r, b: d):
+				r=lu_minus(a: r, b: d)
+				q=LuWide(hi: q.hi, lo: q.lo|1)
+	if r.hi!=0 or r.lo!=0:
+		var increment=(mode==LU_FLOOR and negative) or (mode==LU_CEIL and not negative)
+		if mode==LU_NEAREST: increment=not lu_less(a: lu_twice(a: r), b: d)
+		// Device snapping rounds half toward positive infinity.
+		if mode==LU_DEVICE:
+			increment=not lu_less(a: lu_twice(a: r), b: d)
+			if negative: increment=lu_less(a: d, b: lu_twice(a: r))
+		if increment: q=lu_plus(a: q, b: lu_wide(value: 1))
+	return lu_signed(a: q, negative:)
+
+fn lu_device(a: LuWide) -> i64:
+	facets no_gc
+	if a.hi==0 and a.lo<LU_SIGN: return as_i64(a.lo)
+	if a.hi==0xffffffffffffffff and a.lo>=LU_SIGN: return as_i64(a.lo)
+	if a.hi>=LU_SIGN: return LU_SUM_MIN
+	return LU_SUM_MAX
+
+@export_abi
+fn lu_mul_div(raw: i32, num,den: i64, mode: u32) -> LuResult:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if mode>LU_NEAREST: return LuResult(raw: 0, diagnostic: LU_INVALID_MODE)
+	if den==0: return LuResult(raw: 0, diagnostic: LU_EMPTY_DENOMINATOR)
+	let n=lu_product(a: lu_mag(value: as_i64(raw)), b: lu_mag(value: num))
+	let d=lu_wide(value: lu_mag(value: den))
+	let negative=(raw<0)!=((num<0)!=(den<0))
+	let value=lu_device(a: lu_rounded(n:, d:, mode:, negative:))
+	let result=lu_narrow(value:)
+	if as_i64(result)!=value: return LuResult(raw: result, diagnostic: LU_SATURATED)
+	return LuResult(raw: result, diagnostic: 0)
+
+// A signed i64 position plus an i32 extent always has a magnitude
+// below 2^64. Its low word alone cannot tell whether it crossed zero.
+fn lu_snap_wide(raw: i64, delta: i32, num: u64, d: LuWide) -> LuWide:
+	facets no_gc, fuel
+	let end=raw+%as_i64(delta)
+	var negative=end<0
+	if delta>0 and end<raw: negative=false
+	if delta<0 and end>raw: negative=true
+	var magnitude=as_u64(end)
+	if negative: magnitude=as_u64(0)-%magnitude
+	return lu_rounded(n: lu_product(a: magnitude, b: num), d:, mode: LU_DEVICE, negative:)
+
+@export_abi
+fn lu_snap(raw: i64, delta: i32, num,den: i64) -> LuSpan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if num<=0 or den<=0: return LuSpan(origin: 0, extent: 0, valid: 0)
+	let d=lu_product(a: as_u64(den), b: 64)
+	let first=lu_snap_wide(raw:, delta: 0, num: as_u64(num), d:)
+	let origin=lu_device(a: first)
+	if delta==0: return LuSpan(origin:, extent: 0, valid: 1)
+	let last=lu_snap_wide(raw:, delta:, num: as_u64(num), d:)
+	return LuSpan(origin:, extent: lu_device(a: lu_minus(a: last, b: first)), valid: 1)
+
+fn lu_definite(raw: i32) -> LuAvailable:
+	return LuAvailable(kind: LuAvailability.Definite, raw:)
+
+fn lu_min_content() -> LuAvailable:
+	return LuAvailable(kind: LuAvailability.MinContent, raw: 0)
+
+fn lu_default_available() -> LuAvailable:
+	return LuAvailable(kind: LuAvailability.MaxContent, raw: 0)
+
+@export_abi
+fn lu_from_raw(raw: i32) -> i32:
+	return raw
+
+@export_abi
+fn lu_raw(value: i32) -> i32:
+	return value
+
+@export_abi
+fn lu_pos_from_raw(raw: i64) -> i64:
+	return raw
+
+@export_abi
+fn lu_pos_raw(value: i64) -> i64:
+	return value
+
+@export_abi
+fn lu_sum_from_raw(raw: i64) -> i64:
+	return raw
+
+@export_abi
+fn lu_sum_raw(value: i64) -> i64:
+	return value
+
+@export_abi
+fn lu_saturating(px: f64, mode: u32) -> LuResult:
+	let r=lu_quantize(px:, mode:)
+	if r.diagnostic==LU_SATURATED: return LuResult(raw: r.raw, diagnostic: 0)
+	return r
+
+@export_abi
+fn lu_eval_calc(px: f64, mode: u32) -> LuResult:
+	return lu_quantize(px:, mode:)
+
+@export_abi
+fn lu_snap_edge(raw,num,den: i64) -> LuSpan:
+	facets no_gc, fuel
+	return lu_snap(raw:, delta: 0, num:, den:)
+
+// Only immutable UTF-8 literals enter the table. Copy a complete row
+// before exposing either field, with source immediately after site.
+const LU_CONVERSION_COUNT: u32=11
+fn lu_site(site,source: Slice[u8], rounding: u32, edit dst: Slice[u8]) -> LuConversionSite:
+	facets no_gc, fuel
+	if site.len>dst.len or source.len>dst.len-%site.len:
+		return LuConversionSite(site: 0,source: 0,rounding: LU_INVALID_BUFFER)
+	for i in 0..<site.len:
+		dst[i]=site[i]
+	for i in 0..<source.len:
+		dst[site.len+%i]=source[i]
+	return LuConversionSite(site: site.len,source: source.len,rounding:)
+
+@export_abi
+fn lu_conversion(index: u32, edit dst: Slice[u8]) -> LuConversionSite:
+	facets no_gc, fuel
+	if index==0: return lu_site(site: b"authored length",source: b"1177.005 \xc2\xa73.1, \xc2\xa73.4",rounding: LU_TRUNC,edit dst:)
+	if index==1: return lu_site(site: b"percentage",source: b"1186 \xc2\xa71.2",rounding: LU_TRUNC,edit dst:)
+	if index==2: return lu_site(site: b"mixed calc",source: b"1186 \xc2\xa71.1",rounding: LU_TRUNC,edit dst:)
+	if index==3: return lu_site(site: b"measured size",source: b"1186 \xc2\xa71.1",rounding: LU_TRUNC,edit dst:)
+	if index==4: return lu_site(site: b"ratio transfer",source: b"1177.005 \xc2\xa73.1",rounding: LU_TRUNC,edit dst:)
+	if index==5: return lu_site(site: b"per-item share",source: b"1186 \xc2\xa71.2 candidate",rounding: LU_TRUNC,edit dst:)
+	if index==6: return lu_site(site: b"cumulative share",source: b"1186 \xc2\xa71.2 candidate",rounding: LU_FLOOR,edit dst:)
+	if index==7: return lu_site(site: b"glyph run origin",source: b"1186 \xc2\xa71.3 candidate",rounding: LU_TRUNC,edit dst:)
+	if index==8: return lu_site(site: b"line inline size",source: b"1186 \xc2\xa71.3 candidate, clamped on fit",rounding: LU_CEIL,edit dst:)
+	if index==9: return lu_site(site: b"intrinsic inline size",source: b"1186 \xc2\xa71.3 candidate",rounding: LU_CEIL,edit dst:)
+	if index==10: return lu_site(site: b"device edge plus half a pixel",source: b"1186 \xc2\xa71.4",rounding: LU_FLOOR,edit dst:)
+	return LuConversionSite(site: 0,source: 0,rounding: LU_INVALID_MODE)

@@ -1,0 +1,108 @@
+// The native caller transfers returned handles into File. Inputs are
+// borrowed for the synchronous operation. A session owns only its lock
+// handles when opened on a borrowed root.
+fn fs_api_error(edit io: FsIo, edit b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let code=io.err
+	if code<=FS_MORE: return false
+	io.err=0
+	let message=fs_error(edit io:, edit b:, code:)
+	if io.err!=0: return false
+	io.err=code
+	io.detail=message
+	return true
+
+pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, data, token: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32) -> FsIo:
+	facets no_gc, fuel
+	var io=fs_init(pid)
+	var lock=fs_unheld()
+	if session.base!=0:
+		io.top=session.base
+		lock=session.held
+	if not fs_utf8(name) or not fs_utf8(aux) or not fs_utf8(token): io.err=10013
+	let p=fs_text(edit io:, edit b:, s: name)
+	if io.err!=0: return io
+	if op==1:
+		let result=fs_root(edit io:, log:, edit b:, path: p, create: arg!=0, mac: false)
+		if io.err==0: io.fd=result
+	if op==2:
+		let result=fs_child(edit io:, log:, b:, fd:, leaf: p, create: arg!=0, ancestor: false)
+		if io.err==0: io.fd=result
+	if op==3:
+		let parent=fs_parent(edit io:, log:, edit b:, root: fd, path: p, create: arg!=0)
+		if io.err==0:
+			io.fd=parent.fd
+			io.a=parent.leaf
+	if op==4:
+		let result=fs_file(edit io:, log:, b:, fd:, leaf: p, flags: arg)
+		if io.err==0: io.fd=result
+	if op==5:
+		let result=fs_read(edit io:, log:, edit b:, dir: fd, leaf: p, maximum: limit)
+		if io.err==0: io.a=result
+	if op==6:
+		var names: Arena[u32]=arena_new(0)
+		let truncated=fs_names(edit io:, log:, edit b:, edit names:, dir: fd, limit: arg)
+		if io.err==0:
+			io.a=io.top
+			io.b=names.len
+			io.c=as_u32(truncated)
+			for i in 0..<names.len:
+				let at=fs_alloc(edit io:, cap: b.len, n: 4)
+				if at==0: break
+				let x=names.at(i)
+				b[at]=as_u8(x&255)
+				b[at+1]=as_u8((x>>8)&255)
+				b[at+2]=as_u8((x>>16)&255)
+				b[at+3]=as_u8(x>>24)
+	if op==7 or op==8:
+		var leaf=p
+		if op==8: leaf=0
+		let info=fs_stat(edit io:, log:, b:, fd:, leaf:)
+		if io.err==0:
+			io.limit=info.len
+			io.a=as_u32(info.dev)
+			io.b=as_u32(info.dev>>as_u64(32))
+			io.c=as_u32(info.ino)
+			io.d=as_u32(info.ino>>as_u64(32))
+			io.detail=as_u32(info.directory)+2*as_u32(info.regular)
+	if op==9:
+		let result=fs_unlink(edit io:, log:, b:, fd:, leaf: p, directory: arg!=0)
+	if op==10 or op==11:
+		let dest=fs_text(edit io:, edit b:, s: aux)
+		let result=fs_publish(edit io:, log:, b:, fd:, src: p, target: arg, dst: dest, immutable: op==10)
+	if op==12:
+		let result=fs_call(edit io:, log:, op: 14, fd:, a: 6, b: 0, c: 0, d: 0)
+	if op==13:
+		let body=fs_text(edit io:, edit b:, s: data)
+		let id=fs_text(edit io:, edit b:, s: token)
+		let plan=FsCommit(root: fd, path: p, mode: 3, digest: 0, immutable: (arg&1)!=0, sync: (arg&2)==0)
+		let result=fs_write(edit io:, log:, edit b:, lock:, plan:, dir: fd, leaf: p, body:, token: id)
+		if io.err==0: io.a=result
+	if op==14 or op==15:
+		var js: Arena[FsNode]=arena_new(0)
+		let count=fs_visit(edit io:, log:, edit b:, edit js:, root: fd, prefix: p, obj: 0, mode: 18-op, limit: FS_MAX)
+		if io.err==0: io.limit=count
+	if op==16:
+		let id=fs_text(edit io:, edit b:, s: token)
+		let held=fs_acquire(edit io:, log:, edit b:, root: fd, path: p, token: id)
+		if io.err==0:
+			session.held=held
+			session.base=io.top
+			io.a=held.head
+	if op==17:
+		let valid=fs_verify(edit io:, log:, edit b:, lock:)
+	if op==18:
+		let dropped=fs_drop(edit io:, log:, lock:)
+		if io.err==0: session.base=0
+	if op==19:
+		var js: Arena[FsNode]=arena_new(0)
+		let input=fs_parse(edit io:, edit b:, edit js:, p:)
+		if io.err==0:
+			let result=fs_operate(edit io:, log:, edit b:, edit js:, root: fd, input:, lock:)
+			let at=fs_response(edit io:, log:, edit b:, js:, value: result, missing: false)
+			if io.err==0:
+				io.a=at
+				io.b=io.top-at
+	if op==20: io.a=p
+	let failed=fs_api_error(edit io:, edit b:)
+	return io

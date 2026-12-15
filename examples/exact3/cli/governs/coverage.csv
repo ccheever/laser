@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+cli/governs/src/answer.rs,308,src,partial,1,answer.lsrk,Selection and grouping. Repository comparison pending
+cli/governs/src/checks.rs,453,src,partial,1,checks.lsrk,Workspace resolution and K target cache using local TOML
+cli/governs/src/cite.rs,157,src,complete,2,cite.lsrk,Ordered triples and optional section spans
+cli/governs/src/cli.rs,456,src,partial,1,cli.lsrk,Render and handler on K node model. Diagnostics differential pending
+cli/governs/src/copied.rs,235,src,partial,1,copied.lsrk,TOML subset and copy and owner queries
+cli/governs/src/discover.rs,551,src,partial,1,discover.lsrk,Explicit module stack and Cargo targets. Unicode classification approximate
+cli/governs/src/lib.rs,20,src,complete,1,lib.lsrk,All modules in fixed join order
+cli/governs/src/record.rs,710,src,partial,2,record.lsrk pool.lsrk,Parser and patterns replayed. Host read pending repository comparison
+cli/governs/src/tree.rs,303,src,partial,1,tree.lsrk,Unix paths and git or walk requests
+cli/governs/tests/pieces.rs,574,test,replayed,1,checks.lsrk copied.lsrk,18 passed in adapter
+cli/governs/tests/record.rs,175,test,replayed,1,record.lsrk checks.lsrk answer.lsrk,1 passed and same 3 failures as stock

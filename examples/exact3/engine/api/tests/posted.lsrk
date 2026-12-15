@@ -12,3 +12,34 @@ pub fn test_ea_compact_arrival_records() -> bool:
 	let minus=ea_arrival(f64_from_bits(0x8000000000000000))
 	let invalid=ea_with_observation(a: zero, ms: f64_from_bits(0x7ff8000000000000))
 	return ea_equal_arrival(a: zero, b: minus) and invalid.ingress==0 and ea_checked_reading(0xbff0000000000000)==0 and ea_checked_reading(0x7ff0000000000000)==0
+
+pub fn test_ea_scroll_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2]=fixed_new()
+	buf[0]=123
+	let target=EaTarget(revision: 1, node: 1, generation: 1)
+	let report=ea_scroll_observation(session: 7, generation: 1, target:, offset: 0, maximum: 0, completed: true, edit value: buf.as_mut_slice())
+	return report.status==EA_QUEUE_FULL and report.remaining==2 and report.recorded.value_count==3 and buf[0]==123
+
+pub fn test_ea_batch_conflict_and_retry() -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u64, 6]=fixed_new()
+	var reports: FixedArray[u64, 12]=fixed_new()
+	live[0]=7
+	live[1]=1
+	live[2]=11
+	live[3]=1
+	live[4]=4294967296
+	for i in 0..<6:
+		reports[i]=live[i]
+		reports[i+6]=live[i]
+	reports[5]=0x41a0000042200000
+	reports[11]=0x41a0000042200001
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_APP_REFUSED or live[5]!=0: return false
+	reports[11]=reports[5]
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_ACCEPTED or live[5]!=reports[5]: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_IDLE: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"\xff", captions: b"")!=EA_APP_REFUSED: return false
+	reports[1]=2
+	reports[7]=2
+	return ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")==EA_DROPPED and live[5]==reports[5]

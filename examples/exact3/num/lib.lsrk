@@ -35,10 +35,6 @@ fn num_parse_f64(s: Slice[u8]) -> NumDecimal:
 fn num_parse_f32(s: Slice[u8]) -> NumDecimal:
 	return num_read_decimal(s:, single: true)
 
-record NumPoints:
-	value: i32
-	present: bool
-
 @export_abi
 fn num_roundtrip_basis_points(bits: u32) -> NumPoints:
 	let percent=f32_from_bits(bits)

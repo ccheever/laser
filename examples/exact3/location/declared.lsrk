@@ -1,0 +1,179 @@
+fn loc_reset_error(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  a[2]=0
+  a[3]=0
+  a[4]=0
+  a[8]=0
+  return 0
+
+fn loc_undeclared(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return loc_error(edit a: a, code: 1, detail: b"router parameter declaration", fix: b"supply the router's typed Params record")
+
+fn loc_declared_params(edit a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  let defs=loc_list(edit a: a)
+  let typed=loc_defs(a: a, row: row)
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0:
+    let k=loc_cap(a: a, part: p)
+    if k!=0 and loc_has(a: a, xs: a[14], k: k):
+      let def=loc_lookup(a: a, xs: typed, k: k)
+      let _=loc_param(edit a: a, defs: defs, name: k, kind: loc_tag(a: a, e: def), required: 1, variants: loc_get(a: a, p: loc_val(a: a, e: def), i: 1), identity: loc_get(a: a, p: loc_val(a: a, e: def), i: 2), default_value: loc_get(a: a, p: loc_val(a: a, e: def), i: 3))
+    p=loc_next(a: a, e: p)
+  var d=loc_head(a: a, xs: typed)
+  while d!=0:
+    if not loc_has(a: a, xs: defs, k: loc_key(a: a, e: d)):
+      let _=loc_insert(edit a: a, xs: defs, k: loc_key(a: a, e: d), v: loc_val(a: a, e: d), tag: loc_tag(a: a, e: d), sorted: false)
+    d=loc_next(a: a, e: d)
+  var q=loc_head(a: a, xs: a[15])
+  while q!=0:
+    if not loc_has(a: a, xs: defs, k: loc_key(a: a, e: q)):
+      let _=loc_param(edit a: a, defs: defs, name: loc_key(a: a, e: q), kind: 0, required: 0, variants: 0, identity: 0, default_value: 0)
+    q=loc_next(a: a, e: q)
+  return loc_set(edit a: a, p: row, i: 2, v: defs)
+
+fn loc_declared_parent(a: Slice[u32], rows: u32, row: u32) -> u32:
+  facets no_gc, fuel
+  let idx=loc_get(a: a, p: row, i: 13)
+  if loc_len(a: a, s: idx)==0: return 0
+  let n=loc_number(a: a, s: idx)
+  if n>=as_u64(loc_count(a: a, xs: rows)): return 0
+  var e=loc_head(a: a, xs: rows)
+  let bound42=as_u32(n)
+  for i in 0..<bound42:
+    e=loc_next(a: a, e: e)
+  return loc_val(a: a, e: e)
+
+fn loc_ancestor_tab(a: Slice[u32], rows: u32, row: u32, tabs: u32) -> u32:
+  facets no_gc, fuel
+  var current=row
+  let bound50=loc_count(a: a, xs: rows)
+  for i in 0..<bound50:
+    current=loc_declared_parent(a: a, rows: rows, row: current)
+    if current==0: return 0
+    if loc_is(a: a, s: loc_flags(a: a, row: current), b: b"T") and loc_has(a: a, xs: tabs, k: loc_rname(a: a, row: current)): return loc_rname(a: a, row: current)
+  return loc_nth(a: a, xs: tabs, n: 0)
+
+fn loc_declared(edit a: Slice[u32], rows: u32) -> u32:
+  facets no_gc, fuel
+  let live=loc_list(edit a: a)
+  let tabs=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: rows)
+  while e!=0:
+    let row=loc_val(a: a, e: e)
+    let _=loc_set(edit a: a, p: row, i: 13, v: loc_parent(a: a, row: row))
+    let _=loc_declared_params(edit a: a, row: row)
+    if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"N"):
+      if a[10]==0: a[10]=row
+    else:
+      let _=loc_push(edit a: a, xs: live, k: loc_rname(a: a, row: row), v: row)
+      if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"T") and loc_no_required(a: a, row: row):
+        let _=loc_push(edit a: a, xs: tabs, k: loc_rname(a: a, row: row), v: 0)
+    e=loc_next(a: a, e: e)
+  e=loc_head(a: a, xs: live)
+  while e!=0:
+    let row=loc_val(a: a, e: e)
+    let parent=loc_declared_parent(a: a, rows: rows, row: row)
+    let _=loc_set(edit a: a, p: row, i: 7, v: loc_rname(a: a, row: parent))
+    let places=loc_list(edit a: a)
+    let _=loc_push(edit a: a, xs: places, k: loc_lit(edit a: a, b: b"M"), v: 0)
+    let _=loc_set(edit a: a, p: row, i: 3, v: places)
+    if loc_count(a: a, xs: tabs)>=2:
+      if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"T"):
+        if loc_has(a: a, xs: tabs, k: loc_rname(a: a, row: row)):
+          let _=loc_push(edit a: a, xs: places, k: loc_lit(edit a: a, b: b"C"), v: 0)
+      else:
+        let _=loc_set(edit a: a, p: row, i: 4, v: tabs)
+        let _=loc_set(edit a: a, p: row, i: 5, v: loc_ancestor_tab(a: a, rows: rows, row: row, tabs: tabs))
+    e=loc_next(a: a, e: e)
+  a[5]=live
+  return live
+
+fn loc_unmatched_url(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_split_query(edit a: a, s: s, keep: 0)
+  if loc_failed(a): return 0
+  let path=loc_get(a: a, p: w, i: 0)
+  let segments=loc_path_segments(edit a: a, path: path)
+  if loc_failed(a): return 0
+  let result=loc_room(edit a: a, n: loc_len(a: a, s: path)+1, mult: 3)
+  var p=loc_head(a: a, xs: segments)
+  if p==0:
+    let _=loc_add(edit a: a, s: result, c: 47)
+  while p!=0:
+    let _=loc_add(edit a: a, s: result, c: 47)
+    let _=loc_escaped(edit a: a, dst: result, s: loc_key(a: a, e: p), mode: 0)
+    p=loc_next(a: a, e: p)
+  let canonical=loc_url_canonical(edit a: a, s: result)
+  if loc_byte(a: a, s: canonical, i: 1)==47: return loc_bad_path(edit a: a)
+  let _=loc_set(edit a: a, p: w, i: 0, v: loc_lit(edit a: a, b: b"/"))
+  let d=loc_decode_destination(edit a: a, w: w)
+  if loc_failed(a): return 0
+  let pair=loc_encode_destination(edit a: a, v: d)
+  return loc_join_query(edit a: a, path: canonical, query: loc_get(a: a, p: pair, i: 1))
+
+fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool) -> u32:
+  facets no_gc, fuel
+  let old=a[5]
+  let trie=a[23]
+  let root=a[20]
+  if loc_head(a: a, xs: old)==0: return loc_undeclared(edit a: a)
+  let row=loc_route(edit a: a, fields: loc_split(edit a: a, s: loc_lit(edit a: a, b: b"notfound|/||M"), c: 124, start: 0))
+  let _=loc_set(edit a: a, p: row, i: 2, v: loc_defs(a: a, row: a[10]))
+  let rows=loc_list(edit a: a)
+  let _=loc_push(edit a: a, xs: rows, k: loc_rname(a: a, row: row), v: row)
+  a[5]=rows
+  if loc_check_table(edit a: a)==0: return 0
+  let cut=loc_find(a: a, s: s, start: 0, c: 35)
+  var base=s
+  if frag: base=loc_sub(edit a: a, s: s, i: 0, end: cut)
+  var spelled=loc_unmatched_url(edit a: a, s: base)
+  a[5]=old
+  a[23]=trie
+  a[20]=root
+  if loc_failed(a): return 0
+  if frag and cut<loc_len(a: a, s: s):
+    let f=loc_encode_fragment(edit a: a, s: loc_sub(edit a: a, s: s, i: cut+1, end: loc_len(a: a, s: s)))
+    if loc_len(a: a, s: f)!=0: spelled=loc_concat(edit a: a, s: loc_concat(edit a: a, s: spelled, t: loc_lit(edit a: a, b: b"#")), t: loc_lit(edit a: a, b: b""))
+    spelled=loc_concat(edit a: a, s: spelled, t: f)
+  let reopened=loc_open(edit a: a, s: spelled, frag: frag)
+  if a[2]==5:
+    let _=loc_reset_error(edit a: a)
+    return spelled
+  return loc_url(edit a: a, nodes: reopened, frag: frag)
+
+fn loc_canonical(edit a: Slice[u32], s: u32, frag: bool, legacy: bool) -> u32:
+  facets no_gc, fuel
+  if not legacy and not frag and loc_find(a: a, s: s, start: 0, c: 35)<loc_len(a: a, s: s):
+    return loc_error(edit a: a, code: 2, detail: b"fragment", fix: b"use an origin-relative path without a fragment or backslash")
+  if loc_count(a: a, xs: a[7])!=0:
+    let resolved=loc_resolve(edit a: a, s: s)
+    if a[2]!=5: return loc_url(edit a: a, nodes: resolved, frag: frag)
+    let _=loc_reset_error(edit a: a)
+  let nodes=loc_open(edit a: a, s: s, frag: frag)
+  if a[2]!=5 or a[10]==0: return loc_url(edit a: a, nodes: nodes, frag: frag)
+  let _=loc_reset_error(edit a: a)
+  return loc_fallback(edit a: a, s: s, frag: frag)
+
+fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let names=loc_list(edit a: a)
+  var x=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
+  while x!=0 and a[1]==0:
+    let nodes=loc_open(edit a: a, s: loc_field(edit a: a, s: loc_key(a: a, e: x)), frag: false)
+    var name: u32=0
+    if nodes!=0: name=loc_rname(a: a, row: loc_route_of(a: a, v: loc_byte(a: a, s: nodes, i: 0)))
+    if a[2]==5 and a[10]!=0: name=loc_rname(a: a, row: a[10])
+    if name!=0:
+      let _=loc_put(edit a: a, xs: names, k: name, v: 0, tag: 0)
+    let _=loc_reset_error(edit a: a)
+    x=loc_next(a: a, e: x)
+  let result=loc_buf(edit a: a, n: a[0])
+  var e=loc_head(a: a, xs: names)
+  while e!=0:
+    if e!=loc_head(a: a, xs: names):
+      let _=loc_add(edit a: a, s: result, c: 10)
+    let _=loc_append(edit a: a, s: result, t: loc_key(a: a, e: e))
+    e=loc_next(a: a, e: e)
+  return result

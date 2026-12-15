@@ -1,0 +1,98 @@
+{
+  "crate": "vector",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "sites": {
+        "native64": {
+          "approved": 1824,
+          "residual": 367
+        },
+        "wasm32": {
+          "approved": 1824,
+          "residual": 367
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-vector",
+        "rustc oracle/vectors.rs and run harvest",
+        "cargo test --locked --offline --release -p exact-vector --test lowering --no-run",
+        "rustc oracle/plans.rs and run plans",
+        "laser test --target=native64",
+        "node (Wasm test exports)",
+        "rustc oracle/check.rs and run check",
+        "laser test mutant.lsrk --target=native64"
+      ],
+      "vectors": {
+        "seed": 162,
+        "wire": 79,
+        "lower": 602,
+        "numeric": 8,
+        "overflow": 6,
+        "encode": 89,
+        "geometry": 182,
+        "bake": 6,
+        "refusal": 2
+      },
+      "vectors_sha256": "c4c0171f9af396b8e5e77785d9f58060b8205d7667ad50b0f85ae2658d918967",
+      "three_arm_tests": 105,
+      "wasm_tests": 105,
+      "native_differential": [
+        "7168 dash checks",
+        "20000 wire cases, 12278 canonical reencodings, Swift guards"
+      ],
+      "mutations_refused": [
+        "dash-period",
+        "dash-count",
+        "align",
+        "parent",
+        "row",
+        "node-count",
+        "finite",
+        "trailing",
+        "encoding",
+        "sweep",
+        "relative",
+        "close",
+        "ellipse",
+        "length",
+        "alias",
+        "refusal",
+        "diagnostic",
+        "align-axis",
+        "px",
+        "box",
+        "repeat",
+        "numeric"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked -p exact-vector (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-sdui-host (oracle/adapter/run.sh)"
+      ],
+      "passed": {
+        "exact-vector": 33,
+        "exact-sdui-host": 17
+      },
+      "ignored": {
+        "exact-vector": 2,
+        "exact-sdui-host": 0
+      },
+      "bypassed": [
+        "record.rs (wire, geometry, dash budget)",
+        "lib.rs (catalogue after lowering)",
+        "lower.rs (view box, aspect, length, dashes)"
+      ]
+    }
+  }
+}
