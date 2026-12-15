@@ -45,7 +45,7 @@ pub fn plan_frame_replay() -> u32:
 	let data=PLAN_FRAME_TRACE
 	var r=plan_sticky_new(plan_reader_new())
 	let count=plan_reader_u32(edit r:, data:)
-	if count!=451: return 1
+	if count!=454: return 1
 	for i in 0..<count:
 		let code=plan_frame_case(edit r:, data:)
 		if code!=0: return (i+1)*100+code

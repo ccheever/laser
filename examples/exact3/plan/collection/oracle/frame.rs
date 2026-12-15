@@ -84,6 +84,11 @@ fn main() {
     let good=1.5f64.to_bits();
     let base=decl(b"notes",ORIGIN,&[KEY_ASCENDING],good);
     let plain=frame(DIGEST,&base);
+    for count in [0u8,2,255] {
+        let mut changed=base.clone();
+        changed[0]=count;
+        save(&frame(DIGEST,&changed),3,0);
+    }
     for n in 0..plain.len() { save(&plain[..n],3,0); }
     for n in 0..base.len() { save(&frame(DIGEST,&base[..n]),3,0); }
     for i in 0..plain.len()-8 {
