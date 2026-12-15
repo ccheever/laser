@@ -274,3 +274,15 @@ peak of roughly 20 GB.
 Open. The contract types K lends a URL and the custom scheme list in
 one `u32` slice, so those paths still panic at 2^32 bytes (BLOCKERS.md).
 The check records it as `contract_url_panics`.
+
+Verification on compiler 335a4d45 (update 6), from evidence.json.
+
+- **Lean.** Approvals rose to 158 of 227 sites in this file, from 122
+  of 164 before the change.
+- **Mutation sweep.** 924 of 965 faults were refused. The first sweep
+  of the new code left 58 survivors. Those that were not equivalent
+  led to `test_web_sanitize_part_edges` and to two simplifications;
+  the 41 that remain are argued equivalent one by one.
+- **An error of mine.** One targeted fault I wrote, `valid>len+1`, was
+  itself equivalent, and the check correctly failed on it. I replaced
+  it with a fault that drops the `last==1` test.

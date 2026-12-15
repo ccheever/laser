@@ -53,7 +53,14 @@ With `"a".repeat(2^32+1)`, `admit_dynamic_svg_tag` and
   32 bytes, 2^32 - 1 and 2^32, the seventh lookahead byte, the
   nineteenth byte before a part's end, 70 and 71 reference bytes.
 - Nine targeted faults on the new lines join the 23 earlier ones
-  (`oracle/audit.py`), and the kmutate sweep covers the whole file.
+  (`oracle/audit.py`), and all 32 are refused. The full kmutate sweep
+  of the new file refused 924 of 965 faults; each of the 41 survivors
+  has an equivalence argument in `mutation-survivors.tsv`. The first
+  sweep (58 survivors) found the gaps in the new code. They were
+  empty last parts that carry state, continuation bytes at the hook's
+  held-back tail, a DEL run, the kept-count saturation and a bare `:`.
+  `test_web_sanitize_part_edges` now refuses each of them. The hook's
+  `at<stop` guards and a shift test were redundant and are gone.
 
 **Open, owned by contract types.** The URL reexports and the custom
 scheme lists go through `ct_*` exports that lend one `u32` slice.
@@ -89,8 +96,10 @@ number of poisoned calls refused.
 
 ## The rest of the steering
 
-- **Merge.** `origin/port/exact3` (`513a16a27`) is merged. Compiler
-  `91ed8193` (`$K_PIN`, update 5) built and verified everything here.
+- **Merge.** `origin/port/exact3` is merged through `b6a8643bd7`. The
+  whole check ran on compiler `335a4d45` (`$K_PIN`, update 6) and
+  Rust 1.100.1, and evidence.json records both. The native stages also
+  passed under `91ed8193`.
 - **Lane paths.** `check.sh` and every script it calls take tools and
   trees from the environment. The kmutate command no longer sources a
   lane file.
@@ -98,3 +107,7 @@ number of poisoned calls refused.
   the newest. `$KPORT/STALE-BASE.tsv` lists nothing for this directory.
 - **Mutation sweep.** `mutation-survivors.tsv` gives the reason for
   each survivor of the full sweep on the new file.
+- **K without Rust.** `./check.sh k` passes with `RUST_TREE` unset. It
+  covers Lean, the three-arm replay, Wasm and the targeted faults.
+- **Rung 3.** The rows are unchanged. The linked run fails the same 129
+  tests as stock Rust, at the same locations (evidence.json, `rung3`).
