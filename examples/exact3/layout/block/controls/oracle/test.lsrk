@@ -28,6 +28,7 @@ fn lb_ct_sizes_probe() -> bool:
 	if read3!=0x10000000a+as_u64(3): return false
 	if lb_clamp_change(edit slots: b.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 72,generation: 1,value: 0xffffffff)!=0x10000000b: return false
 	if lb_clamp_change(edit slots: b.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 2,index: 72,generation: 1,value: 0)!=0x1ffffffff: return false
+	if counts[0]!=3 or counts[1]!=4: return false
 	if lb_clamp_change(edit slots: b.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 2,index: 72,generation: 1,value: 0)!=0: return false
 	if lb_clamp_change(edit slots: b.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 0,index: 72,generation: 9,value: 0)!=0: return false
 	if counts[0]!=3 or counts[1]!=4: return false
@@ -44,6 +45,22 @@ pub fn lb_controls_contract() -> bool:
 	if lb_controls_call(row: row.as_slice(),edit dst: short.as_mut_slice()): return false
 	row[0]=24
 	if lb_controls_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	// An eligible natural answer needs metrics. Resolution can fix the
+	// block size, return an invalid length, or admit a search.
+	row[0]=18
+	row[8]=1
+	row[12]=1
+	if not lb_controls_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=4: return false
+	row[16]=1
+	if not lb_controls_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=3: return false
+	row[16]=2
+	if not lb_controls_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=5: return false
+	row[16]=3
+	if not lb_controls_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=6: return false
 	return lb_ct_sizes_probe()
 
 pub fn test_lb_controls_contract() -> bool:

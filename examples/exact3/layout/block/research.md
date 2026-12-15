@@ -938,3 +938,39 @@ both recorded inputs and observed K calls. The five native skip probes
 failed the selected tests, while both executions of the stock code and
 the intact adapter passed. The full block run logged 34,181,534 calls
 to the frame adapter, apart from the two API hooks.
+
+## Buttons and line clamps
+
+A button's first question depends on both the fit predicate and the
+offer. K chooses between passing it through and requesting a max-content
+layout. Only an oversized result at max-content calls for the min-content
+pass. If the final fragment supplies neither baseline, the K replacement
+uses the end of the content box. The first baseline stays absent.
+The ancestor pass carries a pending baseline owner and records the
+nearest enclosing button. The descendant pass works on a borrowed stack
+and returns the compound and fragmentation flags to install at each push.
+
+For a legacy clamp, K tracks a signed 64-bit remaining count so an exact
+last line can be distinguished from overflow. Reaching zero records an end.
+Passing zero makes a cut possible. A separately charged descent can yield
+after exhausting a batch, before another block is entered. Each completed
+child reports whether to install its border-box extent in the job table,
+return a named refusal or keep searching. The typed adapter retains the
+natural fragment across a shape request. Completion and cancellation
+have different release actions.
+
+The job table uses base_map64 and full generation/index keys. A growth
+request keeps the old table live until a successful rehash. A test uses
+513 inserts, overwrites and removals with indices shared across seven
+generations. The direct K checks include invalid views, an incorrect
+live count, tombstones and failed lookup after removal.
+
+The test module for line clamping is gated on debug assertions. A release
+filter selected no tests. Rebuilding with the test profile, opt-level 3
+and debug assertions ran the ignored million-line case unchanged.
+Both executions finished in 65,915 polls for the first offer, 66,053
+for the second and 132,090 for the clamped layout. Heights were
+1,025,000,000, 1,025,000,000 and 3,075 raw units. The slowest clamped
+poll took 226.54 ms in stock Rust and 245.53 ms in the adapter run. The
+test compares each with its own unclamped passes. Timing does not enter
+the cross-build equality check. See controls/million.json.

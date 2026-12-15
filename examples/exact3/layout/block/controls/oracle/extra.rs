@@ -189,3 +189,49 @@ fn shifted_baselines_columns_and_inset_labels(){
     observe(&[14,1,10,12,1,10],&[]);
     observe(&[14,1,9,12,1,10],&[1,1,1,0,u32::MAX,u32::MAX,1,21,0]);
 }
+
+#[test]
+fn label_gate_neighbors(){
+    let px=LengthValue::Px(7.);
+    let block=||BoxStyle{display:Display::Block,..Default::default()};
+    for n in 0..1024u32{
+        let flag=|k:u32|n&k!=0;
+        let mut t=SimpleTree::default();
+        let mut b=block();
+        if flag(1){b.column_style_mut().width=Some(LayoutUnit::from_raw(1))}
+        if flag(2){b.size=[px;2]}
+        let owner=t.insert(None,b);
+        let mut check=|t:&SimpleTree|{
+            let _=crate::check_button_contents(t,owner);
+            let _=crate::button_scope::check_button_contents_with_clamped_labels(t,owner);
+        };
+        check(&t);
+        let mut p=block();
+        if flag(4){p.display=Display::Flex}
+        if flag(8){p.column_style_mut().width=Some(LayoutUnit::from_raw(9))}
+        let parent=t.insert(Some(owner),p);
+        let mut label=block();
+        label.display=if flag(16){Display::Inline}else{Display::Block};
+        label.size[0]=if flag(32){px}else{LengthValue::Auto};
+        label.size[1]=if flag(64){px}else{LengthValue::Auto};
+        if flag(128){label.overflow=[Overflow::Auto;2]}
+        if flag(256){label.position=Position::Absolute}
+        let n=t.insert(Some(if flag(512){owner}else{parent}),label);
+        t.set_text(n,"letter".into());check(&t);
+    }
+    for n in 0..128u32{
+        let mut t=SimpleTree::default();
+        let mut b=block();b.size=[px;2];b.position=Position::Relative;
+        if n&1!=0{b.display=Display::Flex}
+        if n&2!=0{b.column_style_mut().width=Some(LayoutUnit::from_raw(2))}
+        let owner=t.insert(None,b);
+        let mut s=block();s.size[0]=LengthValue::Percent(0.5);
+        if n&4!=0{s.display=Display::Flex}
+        if n&8!=0{s.overflow=[Overflow::Auto;2]}
+        if n&16!=0{s.size[1]=px}
+        let child=t.insert(Some(owner),s);
+        if n&32!=0{t.set_text(child,"label".into())}
+        if n&64!=0{t.insert(Some(child),block());}
+        let _=crate::button_scope::check_button_contents_with_clamped_labels(&t,owner);
+    }
+}

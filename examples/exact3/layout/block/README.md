@@ -32,7 +32,10 @@ All five ratio-sizing, two length-math and two trim cases reached K.
 The lines and inline groups manage line output, column edits, lookahead
 and the paragraph pass. Alignment advances translations and calls the
 vendored K scroll operations. [Reuse](reuse/README.md) handles resumed
-flow, cold layout and patching previously retained lists. See the
+flow, cold layout and patching previously retained lists. The
+[controls group](controls/README.md) chooses the button's sizing passes
+and permitted label contexts. It searches natural fragments for a line
+limit and owns the table of temporary extents for the second pass. See the
 geometry README for its per-operation protocols and excluded scaffolding.
 
 ## Public interface
@@ -80,9 +83,9 @@ with its diagnostic or name. No host callback implements a layout decision.
 | lines module, line_boxes, line_inline_extents | lines group, lb_line_boxes, lb_line_inline_extents | Read published records into caller-owned pairs |
 | lines::cut_lines, cut_lines_with_baselines | lb_cut_lines, lb_cut_lines_with_baselines | Caller owns copied lines and optional baseline pair via LbLineCut |
 | configure_button_content, button_fits, check_button_contents | lb_configure_button_content, lb_button_fits, lb_check_button_contents | Tree commits style edit on success, other calls borrow |
-| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_frame_with_clamped_labels, lb_button_frame_step | Wrapper owns inner frame and widths |
-| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_sizes_new, lb_clamp_sizes_retain | Job owns the shared path table until last release |
-| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new, lb_clamp_frame_with_line_limit, lb_clamp_frame_step, lb_clamp_frame_drop | Wrapper owns natural hold, search and path edits |
+| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_entry (6), lb_button_frame_step | Wrapper owns inner frame and widths |
+| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_need, lb_clamp_change, lb_clamp_move | Job owns the shared path table until last release |
+| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new (both limits), lb_clamp_frame_step, lb_controls_call (21) | Wrapper owns natural hold, search and path edits |
 
 BlockRule uses these tag values in declaration order. Only Place carries the
 text engine's PlaceRule tag.
