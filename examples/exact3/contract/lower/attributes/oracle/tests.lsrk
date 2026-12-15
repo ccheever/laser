@@ -480,3 +480,26 @@ pub fn test_cl_attributes_lookup_lifted() -> bool:
     if r==0 and (reply[2]!=i or (reply[1]==1)!=(i<2)): return false
     if i==3 and (reply[0]!=1 or reply[3]!=2): return false
   return true
+
+pub fn test_cl_attributes_signature_limits() -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  var typed: FixedArray[u8,64]=fixed_new()
+  if cl_handlers_payload(event:b"pan",params:b"\x02",bound:1,edit dst:dst.as_mut_slice())!=0: return false
+  if cl_handlers_payload(event:b"press",params:b"",bound:0,edit dst:dst.as_mut_slice())!=0: return false
+  return cl_handlers_signature(event:b"press",control:b"",last:b"\xff",params:b"",given:0,ty:0,edit typed:typed.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_attributes_lookup_priority() -> bool:
+  facets fuel
+  var table: FixedArray[u32,4]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var props: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  for i in 0..<3:
+    props[2]=1
+    if i==1: props[2]=0
+    if i==2: props[3]=1
+    let r=cl_handlers_lookup(tag:b"view",event:b"press",control:b"",name:b"a",form:1,actions:1,root:1,names:b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a",ids:ids.as_slice(),props:props.as_slice(),types:b"\x01",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+    if i==0 and (r!=0 or reply[3]!=CL_NONE): return false
+    if i!=0 and r!=CL_TAGS_BAD: return false
+  return true
