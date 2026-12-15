@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/lint.rs,966,src,partial,2,hints.lsrk dispatch.lsrk vocabulary.lsrk style.lsrk,Hint and edge selection only
-contract/lower/src/warnings.rs,1409,src,untouched,0,,Interface only
-contract/lower/tests/authoring_diagnostics.rs,193,test,partial,0,oracle/harvest.rs,Five spellings in one case
+contract/lower/src/lint.rs,966,src,partial,1,lint.lsrk hints.lsrk dispatch.lsrk vocabulary.lsrk style.lsrk,Service projection and expression reassembly in hosted adapter. Integrated run pending full differential
+contract/lower/src/warnings.rs,1409,src,partial,1,warnings.lsrk clock.lsrk dispatch.lsrk,Clock and visitor schedule built. Colour analysis pending
+contract/lower/tests/authoring_diagnostics.rs,193,test,replayed,1,oracle/harvest.rs,All six source families projected to K lint. Type and lowering providers remain external

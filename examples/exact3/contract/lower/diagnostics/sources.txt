@@ -1,4 +1,7 @@
 vocabulary.lsrk
 hints.lsrk
 style.lsrk
+lint.lsrk
+clock.lsrk
+warnings.lsrk
 dispatch.lsrk

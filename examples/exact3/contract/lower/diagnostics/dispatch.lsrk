@@ -51,9 +51,24 @@ fn cl_lint_inset_conflict(d: Slice[u8], edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn cl_diagnostics(op: u32, d: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
+  if op==19:
+    if not cl_text(d): return CL_NONE-1
+    return cl_diagnostics_back(name: d, edit dst:)
   if op>=8:
     if not cl_wl_valid(d): return CL_NONE-1
     if op==8: return cl_lint_inset_conflict(d:, edit dst:)
+    if op==16: return cl_diagnostics_performance_now(d:, edit dst:)
+    if op==17 or op==18: return cl_diagnostics_helper(d:, op:, edit dst:)
+    if op==20: return cl_warnings(d:, edit dst:)
+    if op==21: return cl_warnings_with_text_styles(d:, edit dst:)
+    if op==22 or op==23: return cl_diagnostics_select(d:, distinct: op==23, edit dst:)
+    if op==24: return cl_warnings_refusals_view(edit dst:)
+    if op==9: return cl_lint(d:, edit dst:)
+    if op==10: return cl_lint_with_views(d:, edit dst:)
+    if op==11: return cl_lint_unused(d:, edit dst:)
+    if op==12: return cl_lint_unused_with_views(d:, edit dst:)
+    if op==13 or op==14: return cl_diagnostics_lint_finish(d:, unused: op==14, edit dst:)
+    if op==15: return cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00\x60a11y-merge\x60 requires a boolean literal (\x60true\x60 or \x60false\x60)")
     return CL_NONE-1
   if op==2: return cl_diagnostics_attr(d:, edit dst:)
   if op>=3 and op<=6:

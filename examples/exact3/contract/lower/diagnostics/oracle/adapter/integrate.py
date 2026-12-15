@@ -25,3 +25,31 @@ def link(work,ref,src):
     i=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependencies = [')
     lock.write_text(s[:i]+'\n "cd-ffi",'+s[i:]+'\n[[package]]\nname = "cd-ffi"\nversion = "'+version+'"\n')
     os.environ["CD_LIB"]=str(work)
+
+def install(src, test=False):
+    shutil.copyfile(here/'warn_rows.rs',src/'warnings/warn_rows.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[allow(unused_imports,dead_code)] mod warn_rows;\n')
+    shutil.copyfile(here/'rows.rs',src/'diagnostics_rows.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[allow(dead_code,unused_imports)] mod diagnostics_rows;\n')
+        if test:f.write('#[allow(dead_code)] mod cd_lint;\n')
+    shutil.copyfile(here/'lint.rs',src/('cd_lint.rs' if test else 'lint.rs'))
+
+def integration(work,run,stage):
+    ref,src=stage()
+    link(work,ref,src)
+    install(src)
+    results={}
+    for name in ['contract-lower','exact-core-eval']:
+        trace=work/(name+'.trace')
+        trace.unlink(missing_ok=True)
+        os.environ['CD_TRACE']=str(trace)
+        cmd=['cargo','test','--offline','--locked','-p',name]
+        log=run(name,cmd,ref)
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
+        assert passed and not failed and trace.stat().st_size>0
+        results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=Counter(trace.read_bytes()))
+        print(name,results[name],flush=True)
+    del os.environ['CD_TRACE']
+    return results

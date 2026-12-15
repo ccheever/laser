@@ -222,3 +222,24 @@ fn edges() {
         }
     }
 }
+
+fn file(src:&str)->File{
+    let f=contract_syntax::parse(src).unwrap_or_else(|e|panic!("{src:?} {e:?}"));
+    let views=Default::default();
+    assert_eq!(crate::cd_lint::lint(&f),lint(&f),"{src}");
+    assert_eq!(crate::cd_lint::lint_unused(&f),lint_unused(&f),"{src}");
+    assert_eq!(crate::cd_lint::lint_with_views(&f,&views),lint_with_views(&f,&views));
+    assert_eq!(crate::cd_lint::lint_unused_with_views(&f,Some(&views)),lint_unused_with_views(&f,Some(&views)));
+    f
+}
+#[test]
+fn lint_cases(){
+    for s in ["button \"a\" click=go", "column margin-x=8","div x=\"1\"","column a11y-merge=1","text \"x\" color=\"notacolor\"","column flex=\"none\"","column flex=\"x\"","column border=\"bad\"","column style=\"a:b\"","column font-family=\"abc\"","column padding=\"bad\"","column gesture=1","column data-id=1"]{
+        file(&format!("component App:\n  view:\n    {s}\n"));
+    }
+    for count in [0,1,19,20,21]{
+        file(&format!("component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  view:\n{}    text \"x\" color=\"notacolor\"\n","    column zz=1\n".repeat(count)));
+    }
+    file("component App:\n  view:\n    Other()\ncomponent Other:\n  view:\n    text \"x\" color=\"notacolor\"\n");
+    file("component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  derive choice = true ? \"bad\" : \"good\"\n  view:\n    column border=choice\n");
+}

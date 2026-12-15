@@ -1,6 +1,7 @@
 import os, sys, re, platform, hashlib, subprocess, shutil, json
 from pathlib import Path
 from collections import Counter
+from adapter import integrate
 
 here = Path(__file__).resolve().parent
 group = here.parent
@@ -34,19 +35,32 @@ def stage():
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def harvest():
     ref,src=stage()
-    shutil.copyfile(here/'adapter/rows.rs',src/'diagnostics_rows.rs')
-    with (src/'lib.rs').open('a') as f:f.write('\nmod diagnostics_rows;\n')
+    integrate.link(work,ref,src)
+    integrate.install(src,test=True)
     test=(src.parent/'tests/authoring_diagnostics.rs').read_text()
     events,fixture=re.search(r'for bad in (\[.*?\]) \{\s+let src = format!\(\s+(".*?")\s+\);',test,re.S).groups()
     path=src/'lint'
     path.mkdir(exist_ok=True)
     (path/'events.rs').write_text(events)
     (path/'fixture.rs').write_text(fixture)
-    shutil.copyfile(here/'harvest.rs',path/'capture.rs')
+    case=test[test.index('fn compile_err'):].replace('contract_lower::','crate::').replace('contract_syntax::parse(', 'parse_case(')
+    case='''
+mod authored {
+    fn parse_case(src:&str)->Result<contract_syntax::File,contract_syntax::SyntaxError>{
+        Ok(super::file(src))
+    }
+    '''+case+'\n}\n'
+    (path/'capture.rs').write_text((here/'harvest.rs').read_text()+case)
     with (src/'lint.rs').open('a') as f:f.write('\n#[cfg(test)] mod capture;\n')
-    capture=work/'capture.tsv'
+    w=src/'warnings'
+    case=re.search(r'clock_warnings_need_room.*?parse\(\s*(".*?"),', (src/'warnings.rs').read_text(),re.S)[1]
+    (w/'clock_case.rs').write_text(case)
+    shutil.copyfile(here/'warning_cases.rs',w/'capture.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod capture;\n')
+    capture=work/'capture.tsv' 
     capture.unlink(missing_ok=True)
     env['CD_CAPTURE']=str(capture)
+    env['CD_PROTOCOL']=str(capture)
     log=run('reference',cargo+['--lib','::capture::'],ref)
     assert 'harvest_authoring ... ok' in log
     return ''.join(sorted(set(capture.read_text().splitlines(True))))
@@ -84,13 +98,6 @@ def suite(raw):
     return t
 
 vectors=here/'vectors.tsv'
-if mode in ('record','check'):
-    raw=harvest()
-    if mode=='record':
-        vectors.write_text(raw)
-        sys.exit()
-    assert vectors.read_text()==raw,'Rust vector drift'
-else:raw=vectors.read_text()
 source=library()
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
@@ -103,6 +110,15 @@ if mode=='build':sys.exit()
 if mode=='bench':
     import bench
     bench.benchmark(work,run,stage);sys.exit()
+if mode=='integration':
+    integrate.integration(work,run,stage);sys.exit()
+if mode in ('record','check'):
+    raw=harvest()
+    if mode=='record':
+        vectors.write_text(raw)
+        sys.exit()
+    assert vectors.read_text()==raw,'Rust vector drift'
+else:raw=vectors.read_text()
 tests=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']

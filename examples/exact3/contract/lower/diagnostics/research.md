@@ -29,3 +29,30 @@ SVG refusal strings and placeholder edits are local projections. Name
 lookups, shorthand rows, var() reads, Unicode, trim and syntax accessors
 reuse the shared lower tree. The standalone join imports the original
 records via the lead's join.import_records.
+
+## Component and warning traversal
+
+The first component run captured 43 syntax projections per lint variant.
+A copied authoring test additionally lends every successfully parsed file
+to all four lint surfaces and compares the resulting full error vectors to
+the unmodified functions. The original tests stay intact for integration.
+The 1,203-row combined replay passed 34 batches including refusal checks
+on the three arms and Wasm. Service request bytes are K traces checked
+against these integrated results, separate from direct Rust answers.
+A first fixture omitted the parentheses in Other(). The parser refused it
+with syntax-expected. The corrected fixture reaches a component use.
+
+K owns the use graph, source-file restriction, SVG exclusion, declaration
+lookup, shadowing, cycle pruning, 64-read budget, postfix choices, service
+selection, literal span membership and cap. The hosted projection still
+provides native, dataset, state, inherited, token, target and SVG service
+replies. Rust materializes the requested syntax for shorthand and value
+services. Integrated authoring coverage reaches hint calls in lowering.
+It cannot establish that type checking or other passes are in K.
+
+The warning schedule uses preorder intervals and the layout group's
+last-attribute and seen-site accessors. K owns rank and distinct keys using
+foundation functions on ClDiagnostic. The clock frame stack computes the
+argument kinds for each call together and uses two generations of names.
+The first build rejected work.truncate with "use an explicit return,
+binding or assignment". Arena.pop released the top frame.

@@ -99,3 +99,143 @@ impl<'a> Tree<'a> {
         t.pack()
     }
 }
+
+pub(crate) fn read(b: &[u8]) -> usize {
+    u32::from_le_bytes(b[..4].try_into().unwrap()) as usize
+}
+
+pub(crate) fn call(op: u32, d: &[u8]) -> Vec<u8> {
+    if std::env::var("CD_BYPASS").ok().and_then(|v| v.parse().ok()) == Some(op) {
+        return vec![];
+    }
+    let mut dst = vec![0; 256];
+    loop {
+        let n = cd_ffi::cl_diagnostics(op, d, &mut dst).unwrap();
+        if n == u32::MAX {
+            let next = dst.len().saturating_mul(2).min((u32::MAX - 2) as usize);
+            assert!(next > dst.len(), "diagnostics capacity exhausted");
+            dst.resize(next, 0);
+            continue;
+        }
+        assert!(
+            n as usize <= dst.len(),
+            "diagnostics invalid projection {op}"
+        );
+        dst.truncate(n as usize);
+        use std::io::Write;
+        if let Ok(path) = std::env::var("CD_TRACE") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(&[op as u8])
+                .unwrap();
+        }
+        #[cfg(test)]
+        if let Ok(path) = std::env::var("CD_PROTOCOL") {
+            let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+            let s = format!("{op}\t{}\t{}\n", hex(d), hex(&dst));
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(s.as_bytes())
+                .unwrap();
+        }
+        return dst;
+    }
+}
+
+impl<'a> Tree<'a> {
+    pub fn expr(&mut self, e: &'a Expr) -> usize {
+        use contract_syntax::TemplatePart;
+        use exact_plan::Stdlib;
+        let (kind, name, x): (_, &str, _) = match e {
+            Expr::Number(..) => (30, "", 0),
+            Expr::Str(s, ..) => (31, s, 0),
+            Expr::Ident(n, ..) => (32, n, 0),
+            Expr::Bool(..) => (33, "", 0),
+            Expr::Ternary(..) => (34, "", 0),
+            Expr::Match { var, .. } => (35, var, 0),
+            Expr::Call(n, ..) => (
+                36,
+                n,
+                match Stdlib::from_name(n) {
+                    Some(Stdlib::PerformanceNow) => 1,
+                    Some(Stdlib::Length) => 2,
+                    Some(Stdlib::IndexOf) => 3,
+                    Some(f) if f.returns() == "bool" => 4,
+                    _ => 0,
+                },
+            ),
+            Expr::Member(_, n, ..) => (37, n, 0),
+            Expr::List(..) => (38, "", 0),
+            Expr::Some(..) => (39, "", 0),
+            Expr::None(..) => (40, "", 0),
+            Expr::Typed(..) => (41, "", 0),
+            Expr::Unary(op, ..) => (42, "", *op as u32),
+            Expr::Binary(op, ..) => (43, "", *op as u32),
+            Expr::Template(..) => (44, "", 0),
+            Expr::Let { name, .. } => (46, name, 0),
+            Expr::EnumMatch { outcome, .. } => (
+                47,
+                "",
+                u32::from(outcome.as_ref().is_some_and(|o| o.gate.is_some())),
+            ),
+            Expr::Arrow { .. } => (48, "", 0),
+            Expr::Hole(..) => (49, "", 0),
+            Expr::RecordUpdate { .. } => (50, "", 0),
+            Expr::EnumVariant { .. } => (51, "", 0),
+            Expr::OutcomeIs { .. } => (52, "", 0),
+            Expr::ParseId { .. } => (53, "", 0),
+            Expr::NamedArg(..) => (54, "", 0),
+        };
+        let i = self.open(kind, name, e.span(), x, 0);
+        self.exprs[i] = Some(e);
+        if let Expr::Template(parts, _) = e {
+            for p in parts {
+                match p {
+                    TemplatePart::Text(s) => {
+                        self.leaf(45, s, e.span(), 0, 0);
+                    }
+                    TemplatePart::Expr(x) => {
+                        self.expr(x);
+                    }
+                }
+            }
+        } else {
+            for (child, binds) in e.scoped_operands() {
+                let j = self.expr(child);
+                self.parent = j;
+                for name in binds.iter() {
+                    self.leaf(15, name, child.span(), 0, 0);
+                }
+                self.close();
+            }
+        }
+        self.close();
+        i
+    }
+    pub fn node(&mut self, node: &'a Node) -> usize {
+        let (kind, name): (_, &str) = match node {
+            Node::Element { tag, .. } => (1, tag),
+            Node::Use { name, .. } => (2, name),
+            Node::When { .. } => (3, ""),
+            Node::Each { var, .. } => (4, var),
+            Node::Match { some, .. } => (5, &some.0),
+            Node::MatchArms { .. } => (6, ""),
+            Node::Let { name, .. } => (7, name),
+            Node::WithStyle { .. } => (8, ""),
+            Node::Section { name, .. } => (9, name),
+            Node::Empty(..) => (10, ""),
+            Node::Children { .. } => (11, ""),
+            Node::Hole(..) => (12, ""),
+            Node::Slot { .. } => (13, ""),
+        };
+        let i = self.open(kind, name, node.span(), 0, 0);
+        self.nodes[i] = Some(node);
+        i
+    }
+}
