@@ -20,9 +20,9 @@ pub(super) fn scheme_rows(f: &forma::Folding) -> (u32, Vec<u32>, Vec<u64>) {
     let mut values = Vec::new();
     for (t, d) in f.tokens.iter().zip(&f.design.tokens) {
         for v in &t.values {
-            values.push(match v {
-                forma::Value::Color(forma::Folded::One(h)) => h.wide().alpha.to_bits(),
-                _ => u64::MAX,
+            values.extend(match v {
+                forma::Value::Color(forma::Folded::One(h)) => [1, h.wide().alpha.to_bits()],
+                _ => [0, 0],
             });
         }
         data.extend([
@@ -33,7 +33,7 @@ pub(super) fn scheme_rows(f: &forma::Folding) -> (u32, Vec<u32>, Vec<u64>) {
             intern(d.value.value.trim(), true),
             u32::from(!d.whens.is_empty()),
             u32::from(t.fixed),
-            u32::try_from(values.len()).unwrap(),
+            u32::try_from(values.len() / 2).unwrap(),
         ]);
     }
     (ids.len() as u32, data, values)

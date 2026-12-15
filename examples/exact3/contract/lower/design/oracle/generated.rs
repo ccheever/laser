@@ -4,6 +4,20 @@ fn design_generated() {
     use crate::ffi;
     let mut seed = 1121u32;
     let mut checked = 0;
+    let mut panics = 0;
+    let limit = 1.0f64 - 1e-9;
+    let special = [
+        0,
+        (-0.0f64).to_bits(),
+        f64::NEG_INFINITY.to_bits(),
+        f64::INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        1,
+        u64::MAX,
+        limit.to_bits() - 1,
+        limit.to_bits(),
+        limit.to_bits() + 1,
+    ];
     let mut invalid = 0;
     let design =
         exact_forma::parse("forma t\n\ntheme\n  ink = #123456\n  label = #ffffff\n").unwrap();
@@ -81,13 +95,30 @@ fn design_generated() {
                 "role {case} {name:?}"
             );
         }
-        // A control '(' immediately after a non-ASCII scalar triggers
-        // the separately tested reference panic. Place a space there.
-        let input = if sep == '(' && !head.is_ascii() {
-            input.replace('(', " (")
-        } else {
-            input
-        };
+        let bits = special
+            .get(case as usize)
+            .copied()
+            .unwrap_or((u64::from(seed) << 32) | u64::from(seed.rotate_left(19)));
+        let mut row = [0u32; 8];
+        row[7] = 2;
+        let mut selected = [0u32; 3];
+        assert_eq!(
+            ffi::cl_theme_one_scheme_tokens(
+                1,
+                1,
+                &row,
+                &[1, bits, 1, 1f64.to_bits()],
+                &mut [0; 5],
+                &mut selected
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            selected,
+            [0, if f64::from_bits(bits) >= limit { 0 } else { 1 }, 1],
+            "alpha {bits:x}"
+        );
         let read = Read {
             literals: vec![(input.clone(), Span::point(9, 1), case & 1 != 0)],
             computed: false,
@@ -96,7 +127,7 @@ fn design_generated() {
             rows: vec![],
             left: Default::default(),
         };
-        let expected = read.bind(&design);
+        let expected = std::panic::catch_unwind(|| read.bind(&design));
         let pool = format!("inklabel{input}");
         let mut merged = [0u32; 256];
         let mut rows = [0u32; 128];
@@ -116,27 +147,35 @@ fn design_generated() {
             &mut chosen,
         )
         .unwrap();
-        let (n, m) = ((answer >> 32) as usize, answer as u32 as usize);
-        assert_eq!(
-            (n, m),
-            (expected.words.len(), expected.synthetic.len()),
-            "read {case} {input:?}"
-        );
-        let text = |p: &[u32]| &pool[p[0] as usize..(p[0] + p[1]) as usize];
-        assert!(
-            merged[..2 * n]
-                .chunks_exact(2)
-                .map(text)
-                .eq(expected.words.iter().map(String::as_str)),
-            "set {case} {input:?}"
-        );
-        for (&id, want) in chosen[..m].iter().zip(&expected.synthetic) {
-            let row = &rows[id as usize * 3..][..3];
+        assert_ne!(answer, u64::MAX);
+        if let Ok(expected) = expected {
+            let (n, m) = ((answer >> 32) as usize, answer as u32 as usize);
             assert_eq!(
-                (text(row), row[2]),
-                (want.expr.as_str(), 0),
-                "expr {case} {input:?}"
+                (n, m),
+                (expected.words.len(), expected.synthetic.len()),
+                "read {case} {input:?}"
             );
+            let text = |p: &[u32]| &pool[p[0] as usize..(p[0] + p[1]) as usize];
+            assert!(
+                merged[..2 * n]
+                    .chunks_exact(2)
+                    .map(text)
+                    .eq(expected.words.iter().map(String::as_str)),
+                "set {case} {input:?}"
+            );
+            for (&id, want) in chosen[..m].iter().zip(&expected.synthetic) {
+                let row = &rows[id as usize * 3..][..3];
+                assert_eq!(
+                    (text(row), row[2]),
+                    (want.expr.as_str(), 0),
+                    "expr {case} {input:?}"
+                );
+            }
+        } else {
+            let payload = expected.err().unwrap();
+            let msg = payload.downcast_ref::<String>().unwrap();
+            assert!(msg.contains("is not a char boundary"), "{msg}");
+            panics += 1;
         }
         let diagnostic = format!(
             "{head} line {} {name} line 00{seed}",
@@ -189,5 +228,5 @@ fn design_generated() {
         invalid += 1;
         checked += 1;
     }
-    println!("DESIGN_GENERATED {checked} {invalid}");
+    println!("DESIGN_GENERATED {checked} {invalid} {panics}");
 }

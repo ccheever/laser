@@ -1,42 +1,39 @@
 // Identity table for this checked generation. Role keys share an ID
 // across spellings. Exact spelling IDs remain separate.
-use super::{forma, role_named};
-use std::collections::BTreeMap;
+use super::forma;
 
 pub(super) fn scheme_rows(f: &forma::Folding) -> (u32, Vec<u32>, Vec<u64>) {
-    let mut ids = BTreeMap::new();
-    let mut intern = |s: &str, role: bool| {
-        let key = if role {
-            role_named(s)
-                .map(|(id, _)| Ok(id))
-                .unwrap_or_else(|| Err(s.to_owned()))
-        } else {
-            Err(s.to_owned())
-        };
-        let n = u32::try_from(ids.len()).unwrap();
-        *ids.entry(key).or_insert(n)
-    };
+    let pairs = f.tokens.iter().zip(&f.design.tokens);
+    let (ids, first) = keys(pairs.clone().flat_map(|(t, d)| {
+        [
+            (d.name.value.as_str(), 0),
+            (t.name.as_str(), 0),
+            (d.name.value.as_str(), 1),
+            (t.name.as_str(), 1),
+            (d.value.value.trim(), 1),
+        ]
+    }));
     let mut data = Vec::new();
     let mut values = Vec::new();
-    for (t, d) in f.tokens.iter().zip(&f.design.tokens) {
+    for ((t, d), key) in pairs.zip(ids.chunks_exact(5)) {
         for v in &t.values {
-            values.push(match v {
-                forma::Value::Color(forma::Folded::One(h)) => h.wide().alpha.to_bits(),
-                _ => u64::MAX,
+            values.extend(match v {
+                forma::Value::Color(forma::Folded::One(h)) => [1, h.wide().alpha.to_bits()],
+                _ => [0, 0],
             });
         }
         data.extend([
-            intern(&d.name.value, false),
-            intern(&t.name, false),
-            intern(&d.name.value, true),
-            intern(&t.name, true),
-            intern(d.value.value.trim(), true),
+            key[0],
+            key[1],
+            key[2],
+            key[3],
+            key[4],
             u32::from(!d.whens.is_empty()),
             u32::from(t.fixed),
-            u32::try_from(values.len()).unwrap(),
+            u32::try_from(values.len() / 2).unwrap(),
         ]);
     }
-    (ids.len() as u32, data, values)
+    (first.len() as u32, data, values)
 }
 
 use super::Expr;

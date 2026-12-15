@@ -16,7 +16,7 @@ def generated(run):
     finally:
         os.environ.clear()
         os.environ.update(env)
-    valid,invalid=map(int,re.search(r'DESIGN_GENERATED (\d+) (\d+)',log).groups())
+    valid,invalid,panics=map(int,re.search(r'DESIGN_GENERATED (\d+) (\d+) (\d+)',log).groups())
     assert valid>=1_000_000 and invalid>=1_000_000
     print('Generated',valid,'reference comparisons and',invalid,'invalid byte inputs',flush=True)
-    return dict(seed=1121,comparisons=valid,invalid=invalid)
+    return dict(seed=1121,comparisons=valid,invalid=invalid,read_oracle_panics=panics)
