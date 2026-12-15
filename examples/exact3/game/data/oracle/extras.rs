@@ -473,3 +473,33 @@ pub fn migrations() {
         emit("defaults",w);
     }
 }
+
+static TEST_FIELDS: &[Slot] = &[
+    Slot{tag:7,name:"x",shape:u8::shape,skip:skip::<u8>,default:None},
+    Slot{tag:2,name:"z",shape:u8::shape,skip:skip::<u8>,default:Some(|w|w.u8(88))}
+];
+pub fn plans(){
+    for tags in [&[7u32][..], &[2,7], &[7,9], &[2], &[7,2], &[9,7], &[77], &[]] {
+        for fault in [CodecFault::None,CodecFault::RawDefault,CodecFault::SavedOrder,CodecFault::NoFinish] {
+            let data=[1u8,2,3,4,5];
+            let mut wire=Wire::default();
+            let fields:Vec<_>=tags.iter().map(|&tag|WireField{tag,skip:(tag==9).then_some(Shape::U16)}).collect();
+            wire.record_fields(31,&fields).unwrap();
+            let mut r=Reader::evolving(&data,&wire);
+            r.set_fault(fault);
+            let mut cursor=Cursor::default();
+            let v:Result<(u8,u8),DecodeError>=(||{
+                cursor.plan(&mut r,31,TEST_FIELDS)?;
+                let a=cursor.field(&mut r)?;
+                let b=cursor.or_default(&mut r)?;
+                cursor.finish(&mut r);
+                Ok((a,b))
+            })();
+            let mut w=Writer::new();w.u32(fault as u32);w.raw(&data);w.len(tags.len());
+            for &tag in tags{w.u32(tag)}
+            outcome(&mut w,v.clone().err(),r.position());
+            if let Ok((a,b))=v{w.u8(a);w.u8(b);}
+            emit("plans",w);
+        }
+    }
+}

@@ -20,6 +20,11 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if fault==5: r.written=3','if fault==5: r.written=2'),
+    ('offsets[slot]=pos','offsets[slot]=0'),
+    ('if (item>>32)!=0:', 'if (item>>32)==0:'),
+    ('if (declared[i]>>32)!=0: continue','if (declared[i]>>32)==0: continue'),
+
     ('if present: return 3','if present: return 4'),
     ('if not ok: return 6','if not ok: return 1'),
     ('if migrated: rows[6*i+2]+=1','if migrated: rows[6*i+2]+=2'),
@@ -57,7 +62,7 @@ controls = [
 d=Path(os.environ["S"])
 # The earlier private tests use only the prefix through migration.
 source=(d/'gd.lsrk').read_text()
-private=source.split('// Preorder nodes,')[0]+(d/'private.lsrk').read_text()[len(source):]
+private=source.split('// Preorder nodes,')[0]+''.join(p.read_text() for p in sorted(Path('tests').glob('*.lsrk')) if p.name!='slots.lsrk')
 replay=source+(d/'controls.lsrk').read_text()
 cases=[(replay,*pair) for pair in controls]+[(private,*pair) for pair in edits]
 for src,before,after in cases:

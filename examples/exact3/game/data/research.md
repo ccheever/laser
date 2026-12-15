@@ -223,3 +223,13 @@ new typed, defaults and record trace vectors passed on all three arms
 and Wasm. The scratch overlay removed the old migration bodies and
 passed 55 data and 88 input tests. The original work tests remain
 included verbatim. Rung promotion waits for the final rerun.
+
+[observed] Slots now uses a callback interface for caller-defined
+types. K selects active slots and retired skips, refuses absent
+required fields, and determines which default or read to request.
+The bridge marshals up to 64 descriptors on the stack and lends
+larger buffers on demand. K decides iteration, selection and seek
+positions. The original nested allocation tests passed with the
+original Rust planner removed. All 32 plan cases plus both loose
+fixtures passed on the three native arms and Wasm. The programmatic
+gd_decode entry for two schema buffers remains useful separately.

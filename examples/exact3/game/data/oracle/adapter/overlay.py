@@ -75,3 +75,6 @@ s=p.read_text()
 p.write_text(s[:s.index('#[derive(Clone)]')]+Path('oracle/adapter/migration.rs').read_text()
              +s[s.index('/// Counts for a saved record'):s.index('impl LoadReport')]
              +s[s.index('#[cfg(all(test,'):])
+p=source/'slots.rs'
+s=p.read_text()
+p.write_text(s[:s.index('/// Steps over one value of')].replace('CodecFault, ', '')+Path('oracle/adapter/slots.rs').read_text())
