@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 piece-table/src/lib.rs,145,untouched,,,interface only
 piece-table/src/revision.rs,141,untouched,,,interface only
-piece-table/src/source.rs,155,partial,source.lsrk text.lsrk,oracle/check.rs,classification only. Rust retains line scanner
-piece-table/tests/pieces.rs,90,untouched,,,interface only
+piece-table/src/source.rs,155,complete,source.lsrk text.lsrk,tests.lsrk oracle/check.rs,3 cases and 6000 comparisons
+piece-table/tests/pieces.rs,90,partial,tests.lsrk,test_pt_strings test_pt_adjacent,Rust retains three growth cases

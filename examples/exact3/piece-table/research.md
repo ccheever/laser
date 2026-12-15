@@ -1,1 +1,2 @@
 1000 file names matched. The scanner and table parser are next. Baseline will alternate nine paired optimized runs of Rust and K counting the same source, checking results and measuring peak process RSS separately.
+K stores nested depth and quote state in one call-local record. Both token adjacency examples and Java paths pass. A seeded stream of partial tokens including vertical tabs and character literals matched 5000 Rust counts.
