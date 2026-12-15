@@ -341,8 +341,8 @@ def suite():
         return (w[12]&1)==1
     ''','96',180)
     case('write_annotation',[('AFTER','go'),('ACTION','go',('CAP','focus'),('WRITE','a')),('ALLOW','a')],'''
-        return ca_check_only_writes(x:, D!)==12 and d[9]==97
-    ''',0,60)
+        return ca_check_only_writes(x:, W!, D!)==12 and d[9]==97
+    ''','0',60)
     case('hold_retry',[('STATE','n',('NUMBER','1')),('HOLD','n',('WHOLE',''))],'''
         w[23]=x.len
         return ca_hold(x:, c: 1, line: @3, W!, D!, pos: 0)==CA_FULL

@@ -30,3 +30,11 @@ faults.append(('tag: CA_FIELD, key: node', 'tag: CA_FIELD, key: shape'))
 # Round 4 M5. The framed diagnostic must quote NUL in a displayed name.
 faults.append(('p=ca_byte(edit d:, p:, v: ca_encoded(ch: v))',
                'p=ca_byte(edit d:, p:, v: v)'))
+
+# Round 4 scaling changes. Missing the final slot and treating a read
+# beyond the owner as present must both change the public verdict.
+faults.extend([
+    ('if w[2*k+1]==0: return w[2*k]', 'if w[2*k+1]==0 and k+1<count: return w[2*k]'),
+    ('if ca_tag(x:, i: own)!=CA_OWN: return false', 'if ca_tag(x:, i: own)!=CA_OWN: return true'),
+    ('if ca_tag(x:, i: owner)!=CA_LETVIEW: break', 'if true: break'),
+])

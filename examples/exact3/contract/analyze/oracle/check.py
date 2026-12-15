@@ -82,7 +82,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3241 or total-n>1229:
+    if n<3288 or total-n>1255:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
@@ -182,7 +182,7 @@ assert count>=1000000 and 0<nul<count and 0<allowed<count
 three.update(generated_urls=count,urls_with_nul=nul,urls_permitted=allowed)
 save()
 from entries import observe,skip_check
-three['function_entries']=observe(d,vectors)
+three['function_entries']=observe(d,vectors,stock_scale)
 save()
 print(three['function_entries'])
 assert not three['function_entries']['unreached']
