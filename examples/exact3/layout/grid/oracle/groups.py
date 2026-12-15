@@ -204,6 +204,8 @@ def group_directory(group, work):
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
+    from arena_stage import enable
+    enable(stage/group.name)
     return stage/group.name
 
 def track_inputs():

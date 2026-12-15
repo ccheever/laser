@@ -140,14 +140,16 @@ def targets(rows):
     count=int(run("node","oracle/wasm.js",wasm).strip())
     assert count==sum(r.startswith("valid\t") for r in rows)
     src=work/"table.lsrk"
-    src.write_text(source()+Path("oracle/private.lsrk").read_text())
+    tables=source()+Path("oracle/private.lsrk").read_text()+"\n".join(replay(rows))
+    src.write_text(tables.replace("@export_abi\n","").replace("pub fn test_gd_","@export_abi\npub fn test_gd_"))
     proof=json.loads(run(laser,"verify",src,"--target=wasm32","--lean","--json"))
     assert proof["lean_certify_ok"]
-    blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
-    assert "LaserArena" in blocked
+    run(laser,"build",src,"--target=wasm32","--lean","--release","--wasm-ld-arg=-zstack-size=1048576","-o",work/"table.wasm")
+    checked=int(run("node","oracle/table.js",work/"table.wasm"))
+    assert checked==tables.count("pub fn test_gd_")
     arena=json.loads(run(laser,"test","oracle/arena-limit.lsrk","--json"))
     assert arena["ok"] and arena["passed"]==1
-    return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
+    return dict(wasm_identifiers=count,wasm_table_tests=checked,
                 arena_limit_passed=arena["passed"],arena_limit_arms=arena["arms"])
 
 def integration(abi):
@@ -188,6 +190,11 @@ def integration(abi):
         assert (dst/'layout/grid/src/position.rs').read_text()==run_path('position/oracle/install.py')['source']()
         assert 'gd_position_offer' in (abi/'position.rs').read_text()
         info['bypassed'].append('layout/grid/src/position.rs')
+    if (abi/'simple.rs').exists():
+        expected=Path('simple/oracle/adapter/simple.rs').read_text().replace('guard.as_mut()?.ids[i].is_some()', 'guard.as_mut()?.has(i)')
+        assert (dst/'layout/grid/src/simple_inline.rs').read_text()==expected
+        assert 'gd_simple_step' in (abi/'simple.rs').read_text()
+        info['bypassed'].append('layout/grid/src/simple_inline.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -258,7 +265,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","lanes","support","lane_updates","patch","position"):
+        for group in ("geometry","place","lanes","support","lane_updates","patch","position","simple"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs

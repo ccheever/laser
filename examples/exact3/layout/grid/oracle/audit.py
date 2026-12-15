@@ -79,7 +79,7 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position'):
+        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position','simple'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
@@ -102,7 +102,21 @@ def validate(rust, names):
             traces=run_path('lanes/oracle/scenarios.py')['traces']
             assert (group/'oracle/phases.tsv').read_text().splitlines()==list(traces())
             assert run['owner_cycles']==len(list(traces()))
+        if group.name=='simple':
+            deps='\n'.join(Path(f).read_text() for f in ['vendor/layout/api/shared.lsrk','vendor/layout/unit/types.lsrk','vendor/layout/unit/lib.lsrk'])
+            code=deps.replace('@export_abi\n','')+'\n'+'\n'.join(f.read_text() for f in groups.sources([group]))
+            assert digest(code)==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            traces=(group/'oracle/traces.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert digest(traces)==run['trace_coverage']['sha256']
+            assert len(traces.splitlines())==run['trace_coverage']['traces']
+            assert len(vectors.splitlines())==run['harvest']['distinct']
+            assert run['rung2']['wasm']==len(vectors.splitlines())+len(traces.splitlines())
+            assert run['adapter_rows']==dict(decisions={'1':92,'0':62},snapshots=110)
+            assert run['harvest']['cases']==data['rung3']['patch_cases']
         if group.name=='position':
+            assert run['adapter_rows']==216
             assert digest(groups.position_source())==run['rung1']['source_sha256']
             vectors=(group/'oracle/vectors.tsv').read_text()
             assert digest(vectors)==run['rung2']['vector_sha256']

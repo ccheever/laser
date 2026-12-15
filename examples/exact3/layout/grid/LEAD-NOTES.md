@@ -464,3 +464,18 @@ separate checks for each missing inset and safe flex-start alignment.
 The 05:58 Pacific merge brought no new requests. At 06:02 the fetched
 tree still lacked simple, so the lead reserved it in 319e54eca. Frame
 is open. The shared records retain their original layout.
+
+### tracks
+
+At 9d7587d8 the Wasm arena build is expected to pass. The assertion
+in tracks/oracle/wasm.py that the build must fail with LaserArena is
+obsolete. Please test both unmodified storage and bounded storage.
+Refresh Node memory views after each call that can grow memory. The
+lead applies this change in the disposable stage until it lands.
+
+### sizing
+
+At 9d7587d8 sizing/oracle/check.py still requires a LaserArena build
+failure. Run the 64 axes with direct arena storage and keep the
+bounded comparison too. The lead applies both checks in the staged
+copy until the group removes that assertion.

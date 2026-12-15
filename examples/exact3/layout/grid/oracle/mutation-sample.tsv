@@ -223,3 +223,35 @@ position/offer.lsrk	22	1	!=	==	refused	3	if a[3]!=0 and a[4]!=0: return 4
 position/offer.lsrk	26	1	==	!=	refused	11	if a[8]==2 and a[5]!=0 and (s[q+2]==GD_POS_AUTO or s[q+3]==GD_POS_AUTO):
 position/offer.lsrk	26	1	a[8]==2 and a[5]!=0 and (s[q+2]==GD_POS_AUTO or s[q+3]==GD_POS_AUTO)	true	refused	5	if a[8]==2 and a[5]!=0 and (s[q+2]==GD_POS_AUTO or s[q+3]==GD_POS_AUTO):
 position/offer.lsrk	44	1	size<min	true	refused	4	if size<min: size=min
+simple/scan.lsrk	6	1	cursor.len!=5 or tag>1 or n==0 or n>32 or span==0 or span>n	true	refused	2	if cursor.len!=5 or tag>1 or n==0 or n>32 or span==0 or span>n: return 0
+simple/scan.lsrk	6	1	!=	==	refused	1	if cursor.len!=5 or tag>1 or n==0 or n>32 or span==0 or span>n: return 0
+simple/scan.lsrk	10	1	tag==1	false	refused	1	if tag==1:
+simple/scan.lsrk	10	1	==	!=	refused	1	if tag==1:
+simple/scan.lsrk	12	1	start<col	true	refused	1	if start<col: row=row+1
+simple/scan.lsrk	15	1	col+span>n	true	refused	1	if col+span>n:
+simple/scan.lsrk	25	1	end==n	true	refused	1	if end==n:
+simple/scan.lsrk	25	1	end==n	false	refused	1	if end==n:
+simple/columns.lsrk	23	1	a[22]!=0 and a[21]>=4	true	refused	2	if a[22]!=0 and a[21]>=4: return 2
+simple/columns.lsrk	43	1	a[23]==0	false	refused	1	if a[23]==0: return 2
+simple/columns.lsrk	51	1	!=	==	refused	4	if a[16]!=0 or a[17]==0 or a[18]==0 or (a[19]!=0 and d!=LA_DISPLAY_BLOCK): return 0
+simple/columns.lsrk	60	1	a[0]==1 and a[1]==5	false	refused	1	else if a[0]==1 and a[1]==5:
+simple/columns.lsrk	86	1	gd_simple_place(n: as_u32(s[3]),tag: as_u32(a[3]),start: as_u32(a[4]),span: as_u32(a[5]),edit cursor: cursor.as_mut_slice())==0	true	refused	1	if gd_simple_place(n: as_u32(s[3]),tag: as_u32(a[3]),start: as_u32(a[4]),span: as_u32(a[5]),edit cursor: cursor.as_mut_slice())==0: return 0
+simple/columns.lsrk	91	1	s[7]==0	true	refused	2	if s[7]==0: return 6
+simple/columns.lsrk	110	1	maximum>s[17] and (s[18]==GD_SIMPLE_NONE or maximum>s[18])	true	refused	2	if maximum>s[17] and (s[18]==GD_SIMPLE_NONE or maximum>s[18]): s[18]=maximum
+simple/columns.lsrk	130	1	==	!=	refused	2	if s[14]!=0 or explicit==GD_SIMPLE_NONE: return 4
+simple/layout.lsrk	39	1	or	and	refused	2	if a[8]==0 or (a[9]!=0 and a[10]!=0 and a[11]==a[12]): return 1
+simple/layout.lsrk	49	1	==	!=	refused	1	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES: return 3
+simple/layout.lsrk	58	1	==	!=	refused	1	if stage==0 and patched==0 and previous!=0: return 1
+simple/layout.lsrk	67	1	s[25]==1 and h>s[27]	false	refused	1	if s[25]==1 and h>s[27]: s[27]=h
+simple/layout.lsrk	67	1	==	!=	refused	1	if s[25]==1 and h>s[27]: s[27]=h
+simple/layout.lsrk	92	1	or	and	refused	1	s[47]=as_i64(s[37]!=0 and (s[38]==0 or a[9]==0))
+simple/layout.lsrk	112	1	s[44]!=0	false	refused	1	if s[44]!=0: s[54]=as_i64(LA_HEIGHT_PROOF_UNPROVED)
+simple/layout.lsrk	113	1	a[3]!=0 and a[4]==s[39]	false	refused	2	if a[3]!=0 and a[4]==s[39]: s[54]=as_i64(LA_HEIGHT_PROOF_DEFINITE)
+simple/step.lsrk	22	1	op==1	false	refused	2	if op==1: return gd_simple_track(a:,edit s:)
+simple/step.lsrk	37	1	op==8	false	refused	1	if op==8: return gd_simple_bound(a:,edit s:)
+simple/step.lsrk	38	1	op==9	false	refused	2	if op==9:
+simple/step.lsrk	41	1	==	!=	refused	1	if op==10:
+simple/step.lsrk	62	1	and	or	refused	2	if a[3]!=0 and a[4]!=0 and a[5]!=0 and a[6]==s[5] and a[7]!=0 and a[8]!=0 and a[9]!=0 and a[10]!=0: s[38]=1
+simple/step.lsrk	67	1	action==0	true	refused	1	if action==0: return 0
+simple/step.lsrk	85	1	s.len!=160	true	refused	2	if s.len!=160: return 0
+simple/step.lsrk	86	1	!=	==	refused	2	if a.len!=65 or s[0]!=as_i64(op) or op==0 or op==21:
