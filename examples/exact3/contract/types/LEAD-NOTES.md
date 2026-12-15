@@ -496,3 +496,12 @@ publication operations needed by `lib.rs`. The existing driver
 still needs to populate them from inference. The checked-file lease
 must be closed before releasing the syntax and type generations.
 Publication alone changes no coverage status.
+
+### lead surface read
+
+The K payload store now supplies `surface_arguments.rs` (30 lines).
+The native and Wasm diagnostic replay, joined lookup, one million
+generated comparisons and both suppression and substitution checks
+passed. The type payload still affects `frame.rs` and `lib.rs`.
+The three published joined results are in
+[shared-results.json](oracle/shared-results.json).

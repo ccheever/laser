@@ -193,3 +193,13 @@ The recorder consumes the inference walk's visit and return events.
 It replaces the pointer-keyed memo. The checker remains responsible
 for computing the condition, unification and branch type. See
 [test_ternaries.lsrk](shared/test_ternaries.lsrk).
+
+## Using the five files together
+
+[The K consumer test](shared/test_handoff.lsrk) imports all five
+files as siblings. It resolves a name in a child call scope, records
+a nested result, reads its checked occurrence and compares that type
+with an ordered field. Both stores use the same entity name ID and
+different carriers. The test checks the conversion direction and
+ends the lease. Run `laser test shared/test_handoff.lsrk --json`
+or use `./check.sh joined` for native and Wasm.

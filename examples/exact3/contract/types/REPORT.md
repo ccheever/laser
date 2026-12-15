@@ -1,9 +1,9 @@
 # Contract types integration
 
 **Eleven groups have complete ownership claims.** The lead and
-driver are open. Three lead files previously reached rung 3 in
-integration and remain partial pending the stricter ownership check.
-The eleven-group application passed the type, analyzer and lower suites. Keep shipping
+driver are open. Frame and sink reached rung 3 in integration and
+remain partial pending the stricter ownership check. The joined
+application passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
@@ -1550,3 +1550,29 @@ The ternary recorder passed two sibling tests on native O3,
 ASan/UBSan, Pilot and Wasm (44 sites approved and 40 retained on
 Wasm). The five entries in the downstream request list count 13
 distinct consumer files. No consumer adoption is claimed.
+
+The [joined results](oracle/shared-results.json) link each tested
+revision to its input hashes, compiler, target checks, replay totals
+and Cargo results. On `16ea288451` and `02ba75201f`, the scope
+and checked-file revisions passed the same joined comparisons as
+`08b8819ec6`. Each passed 285 tests with three ignored. The first
+approved 7,962 sites and kept 7,212 on each target. The second
+approved 8,049 and kept 7,253. All three checks detected every
+skipped lead call and the wrong type substitution.
+
+The current surface reader also passed the 136 diagnostic and surface
+vectors independently under native O3, sanitizers, Pilot and Wasm.
+It holds no input `Vec<Ty>`. Every lookup uses the K index and a
+first successful read projects K's bytes into the immutable public
+slice. These results close `surface_arguments.rs` at rung 3. They
+do not close `frame.rs` or `sink.rs`.
+
+The first checked-file, field and ternary sweeps respectively
+reported 32, 29 and 32 refusals in 40 seeded changes, with no timeouts.
+After bounding the lexical walk, 37 changes were refused. The
+remaining three exposed gaps in directory consistency tests. With
+those tests the rerun refused 40 of 40. The current tests for
+scopes (4), checked expressions (3), ordered fields (2), ternaries
+(4) and the [combined consumer](shared/test_handoff.lsrk) (1)
+passed on O3, ASan/UBSan, Pilot and Wasm. The handoff build approved
+260 sites and retained 193 on Wasm.

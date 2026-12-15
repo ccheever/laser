@@ -3,8 +3,8 @@ Ty (contract/lower)	payload	contract/lower/src/atoms.rs,contract/lower/src/colle
 Scope (contract/lower)	storage	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	published
 Checked (contract/cli)	object	contract/cli/src/assert_scenarios.rs,contract/cli/src/lean.rs,contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	4342	published
 Checked (contract/lower)	object	contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/var_tokens.rs	3146	published
-Ty	payload	contract/types/src/lib.rs,contract/types/src/frame.rs,contract/types/src/surface_arguments.rs	1577	published
 Sink	storage	contract/types/src/lib.rs,contract/types/src/sink.rs	1556	open
+Ty	payload	contract/types/src/lib.rs,contract/types/src/frame.rs	1547	published
 Scope	storage	contract/types/src/lib.rs	1497	published
 ComponentTypes	storage	contract/types/src/lib.rs	1497	open
 ComponentTypes.sources	map	contract/types/src/lib.rs	1497	open

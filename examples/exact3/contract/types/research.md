@@ -1172,3 +1172,41 @@ if it only moves the allocation to a different boundary or requires
 unchecked host references. Measure this separately from improvements
 to the existing adapter. The lane brief excludes reviewers, leaving
 the Astra 6.3, Fable and Neon seats open.
+
+## File-scoped results for lower and CLI
+
+The consumer needs an identity for a syntax occurrence even when
+two expansions have the same span. A second complication is a local
+name that resolves differently after entering a child scope. The
+[reader test](shared/test_handoff.lsrk) carries both IDs through
+the memo and checked expression. It uses the inferred ID to compare
+an entity with the target field. A lookup with no entry and a failed
+inference require different answers. A failed entry prevents the
+lowerer from retrying a failed subtree.
+
+The recorder appends once on entry, fills a reserved slot on return
+and closes open failures on the outer return. Reading every slot in
+order takes linear time. Repeated searches by occurrence can take
+quadratic time. Interning and checked expression insertion also scan
+the prefix. A future measurement should vary fanout and depth while
+holding the answered queries and failure sequence constant. Include
+the cost of a reusable index, the spelling table and the retained
+edge arrays. Compare the same visit order in optimized Rust, then
+include expansion and publication in the shipping check. A sibling
+test alone supplies no integrated timing evidence for these readers.
+
+### Sub-RFC for generation checks on borrowed IDs
+
+Today a `u32` slot remains well formed after a different file
+reuses the same number. Passing the generation checks the store,
+but cannot distinguish a single number copied from an old store.
+Try a type parameter bound to the owner's loan for IDs returned
+from a lookup. Reject a read against an unrelated owner even when
+the layouts are identical. Keep explicit generation and range checks
+at FFI and on persisted inputs. Test two simultaneous files, a
+release followed by reuse, and growth with an unchanged prefix.
+Compare generated code size, dynamic checks, peak space and paired
+lookup costs against today's checked IDs. A design that admits a
+stale reference or requires allocating each ID separately fails.
+No reviewer was contacted under the lane brief. Astra 6.3, Fable
+and Neon remain open.

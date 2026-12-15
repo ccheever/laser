@@ -398,12 +398,12 @@ the proposed experiment in data/research.md. Neither blocks the port.
 ## Group integration
 
 The lead is working through the following groups in dependency
-order under the updated lane instructions. Group sizes are totals,
-including finished files. See each coverage table for progress.
+order under the updated lane instructions. Counts include only the remaining
+files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| lead | 3 | 139 | Move surface payloads, frame edits and the diagnostic stores to K |
+| lead | 2 | 109 | Move frame edits and the diagnostic stores to K |
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
