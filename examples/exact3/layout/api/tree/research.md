@@ -291,3 +291,16 @@ repeat exercised this retry once. The native run compared 1,000,000
 valid inputs, 1,000,117 scan steps and 62,500 invalid UTF-8 refusals.
 The Rust String API cannot accept an invalid sequence, so the oracle
 for invalid bytes is str::from_utf8 and the K slot must stay unchanged.
+
+## Adapter bypass control
+
+A first projection trial stopped with `NameError: name 'folder' is not
+defined` in the scratch installer. Supplying the adapter path let the
+trial proceed. The first deliberate dependency bypass then reported
+`AssertionError: ('adapter accepted skipped call', 'la_tree_project_deps')`.
+The original probe used absolute sizes and did not ask for ancestor
+hints. An authored percentage and an explicit observation of the root's
+counts and hints now distinguish this case. All 15 initial controls
+were rejected with that change. The normal suites use the unmodified
+generated bindings. The separate control uses a second link of the
+same overlay and archive, with optional early returns before the FFI.

@@ -1,4 +1,4 @@
-import json, os, platform, subprocess, sys
+import hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
@@ -6,9 +6,11 @@ api = Path(os.environ.get("TREE_API",here.parent))
 out = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
-pin = Path(os.environ.get("KPORT", here/"oracle"))/"compiler-pin"
+pin = here/"oracle/compiler-pin"
+def digest():
+    return hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                laser=pin.read_text().strip(), host=platform.platform(), commands=[])
+                laser=os.environ.get("K_PIN",pin.read_text().strip()), host=platform.platform(), commands=[])
 
 def run(*args, cwd=out, fail=False):
     cmd = list(map(str,args))
@@ -25,6 +27,7 @@ def flags():
              "--message-format=json", cwd=rust)
     libs={r["target"]["name"]:Path(f) for r in map(json.loads,data.splitlines()) if "filenames" in r
           for f in r["filenames"] if f.endswith(".rlib")}
+    flags.dependencies=libs
     return ["--edition=2024","-Copt-level=3","-Cpanic=abort","--extern",f"exact_layout={libs['exact_layout']}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
@@ -123,7 +126,6 @@ def generated():
 def check():
     src=implementation()
     if "audit" in sys.argv:
-        import hashlib
         replay=replay_source(src)
         stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
         if not stamp.exists():
@@ -133,8 +135,9 @@ def check():
             stamp.touch()
         return
     Path(out/"tree.lsrk").write_text(src)
-    evidence["compiler_sha256"]=run("sha256sum",laser).split()[0]
-    evidence["compiler_commit"]=run("cat",pin).strip()
+    evidence["compiler_sha256"]=digest()
+    evidence["compiler_commit"]=os.environ.get("K_PIN",os.environ.get("LASER_PIN",pin.read_text().strip()))
+    assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]
     if not "build" in sys.argv:
         evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
         assert evidence["rustc"].startswith("rustc 1.100.1 ")
@@ -166,7 +169,9 @@ def check():
     run("./large")
     run("node",here/"oracle/large.mjs")
     generated()
-    evidence["rung2"]["order_traces_per_target"]=8
+    sizes=[int(x.split()[1]) for x in (out/"answers.txt").read_text().splitlines() if x.startswith("order ")]
+    assert {16,64,65,128,129,257,8192,65536}<=set(sizes)
+    evidence["rung2"]["order_traces_per_target"]=len(sizes)
     if "trial" in sys.argv: return
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
     seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
@@ -226,7 +231,8 @@ def check():
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
     evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    assert evidence["compiler_sha256"]==digest()
+    (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     check()

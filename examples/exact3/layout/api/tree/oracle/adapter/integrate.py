@@ -5,7 +5,7 @@ from run_tree import api, here, out, rust, run
 sys.path.append(str(api/"oracle"))
 import workspace as ws
 
-def integrate():
+def overlay():
     ws.OUT=out
     os.environ["TMPDIR"]=str(out)
     work=ws.mirror("tree_overlay")
@@ -20,6 +20,18 @@ def integrate():
     s=s[:s.index("#[derive(Default)]\npub struct TextScan")]+(folder/"scan.rs").read_text()+s[s.index("const TEXT_PART_BYTES"):]
     style.write_text(s)
     projected(src)
+    for name in ["tests","admission","order","children"]:
+        path=Path("style")/(name+".rs")
+        original=(rust/"layout/api/src"/path).read_text()
+        adapted=(src/path).read_text()
+        if name=="tests": assert adapted==original
+        else: assert adapted[adapted.index("#[test]"):]==original[original.index("#[test]"):]
+    return work
+
+def integrate():
+    work=overlay()
+    from adapter.negative import check_calls
+    check_calls(work/"layout/api/src")
     wasm=out/"wasm"
     wasm.mkdir(exist_ok=True)
     target="wasm32-unknown-unknown"
@@ -32,7 +44,9 @@ def integrate():
             *args,out/"tree.rs",f"-Lnative={path}","-lstatic=tree","-o",lib,cwd=rust)
         return f"-Ldependency={path} --extern=tree_k={lib}"
     flags=binding(out)
-    env={"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags, "RUSTDOCFLAGS":flags,
+    host=next(line.split()[1] for line in run("rustc","-vV",cwd=rust).splitlines() if line.startswith("host:"))
+    key="CARGO_TARGET_"+host.upper().replace("-","_")+"_RUSTFLAGS"
+    env={key:flags, "RUSTDOCFLAGS":flags,
          "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS":binding(wasm,"--target",target)}
     return [ws.suite(work,p,"--","--include-ignored",env=env)
             for p in ["exact-layout","exact-layout-flex"]]
@@ -89,6 +103,6 @@ def projected(src):
     from adapter.reads import install as reads
     reads(src, here/"oracle/adapter", ws.method)
     from adapter.writes import install as writes
-    writes(src,folder,ws.method)
+    writes(src,here/"oracle/adapter",ws.method)
     p=src/"style/state.rs"
     p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))

@@ -20,8 +20,8 @@ assert result["ok"] and result["passed"]==3+peer_count and len(result["arms"])==
 print("Limits and public trace",result,flush=True)
 if not os.environ.get("KMUTATE_ROOT"):
     path=Path("evidence.json")
-    data=json.loads(path.read_text())
-    assert data["compiler_sha256"]==tree.run("sha256sum",tree.laser).split()[0]
+    data=json.loads((tree.out/"main.json").read_text())
+    assert data["compiler_sha256"]==tree.digest()
     assert (tree.out/"tree.lsrk").read_text()==source
     data["limits"]={k:result[k] for k in ["passed","failed","arms"]}
     data["limits"]["repeated"]=1
