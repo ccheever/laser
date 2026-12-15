@@ -1,6 +1,6 @@
 # Studio audit response
 
-## Round 3 (audit of 3b5476346), compiler 9d7587d8
+## Round 3 (audit of 3b5476346), compilers 9d7587d8 and 91ed8193
 
 The row stays partial at rung 3. The wrong results are fixed; the named
 remainder is serde_json's error text (below).
@@ -72,7 +72,25 @@ file. Every survivor got a test (test_st_skip_strings,
 test_st_skip_numbers, test_st_skip_members, test_st_sum_shapes,
 test_st_events_*, test_st_ordinal_past_end) or a line in
 mutation-survivors.tsv; the reruns in oracle/kmutate.tsv show the
-remaining survivors are those lines.
+remaining survivors are those lines. The first codec and events runs
+left 24 and 6 survivors. The first board run left 3, at lines 116, 131
+and 142. Its table was overwritten by the rerun, so those counts come
+from the session log. The reruns leave 12 of 450 (board 0, codec 10,
+events 2), each with a reason.
+
+### Results on 91ed8193
+
+The full check passed on 2026-12-15 (evidence.json): 104 K tests (83
+Rust vectors, 21 private) in native-o3, native-asan-ubsan and pilot,
+104 in wasm32. Lean approved 770 sites and kept 496 checks. All 12
+fixed mutations are refused. 15,750,000 generated documents gave no
+difference in canonical bytes, refusals, pretty bytes or the
+positional round trip. Ignored-value depth timings: 3,652 ns at 512,
+5,832 at 1,000, 29,043 at 5,000, 115,939 at 20,000 and 230,817 at
+40,000. That is linear at about 5.8 ns per level. exact-session-api
+passes 1 test and exact-studio-api has none. The client passes 3
+round trips and 3 document checks. The adapter reproduces all 83
+vectors. Both bypasses are refused.
 
 
 ## S1 — K owns the document

@@ -1,4 +1,5 @@
 {
+  "base_snapshot": "006",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-studio-api",
   "tools": {
@@ -9,10 +10,10 @@
       "rustc --print sysroot"
     ]
   },
-  "source_sha256": "5168a6d4e979bf9782f7b14d7d128196b5d1ba97fad3dab1e1763f958ba716ad",
+  "source_sha256": "a6cb7982e062468acf683c60c148247eb06181b9c60820916365cfc488ef9aea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -25,14 +26,19 @@
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json"
     ],
-    "oracle_cases": 69,
-    "private_cases": 8,
-    "oracle_sha256": "297d6b7c14ff86d71990d3f09d4e3a6a6ce15c13f1ef306773698cb962d0441c",
-    "vectors_sha256": "7a9ff0a3bd67d0b068a3920ddfdafd12ceb4c6360c0b5f27dee82341435a6a75",
-    "vectors": 77,
-    "tests": 77,
+    "oracle_cases": 83,
+    "private_cases": 21,
+    "oracle_sha256": "5da9302c9078c328f247f66e44878a3089c54468e38b36fb4674f96727a34833",
+    "vectors_sha256": "828bf07954e0854990acd87df0dcce39584d0f188e1b1e6f871453ef3bd0dfeb",
+    "vectors": 104,
+    "tests": 104,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -57,7 +63,7 @@
       [
         "if found!=0: return 1",
         "if found!=0: return found",
-        1
+        2
       ],
       [
         "name: b\"replayed\"",
@@ -73,6 +79,31 @@
         "field==0: return -2",
         "field!=0: return -2",
         8
+      ],
+      [
+        "return i==s.len",
+        "return i<=s.len",
+        2
+      ],
+      [
+        "if next==1 or",
+        "if next==99 or",
+        1
+      ],
+      [
+        "t==9 and i!=2",
+        "t==9 and i>2",
+        1
+      ],
+      [
+        "if c!=116 and c!=102:",
+        "if c!=116 and c!=102 and c!=110:",
+        1
+      ],
+      [
+        "if mode>2:",
+        "if mode>3:",
+        1
       ]
     ]
   },
@@ -81,15 +112,107 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-studio/abi --static-lib $CARGO_TARGET_DIR/kport-studio/abi/libport.a"
     ],
-    "approved": 581,
-    "residual": 382
+    "approved": 770,
+    "residual": 496
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/kport-studio/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-studio/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/kport-studio/port.wasm"
     ],
-    "passed": 77
+    "passed": 104
+  },
+  "generated": {
+    "seed": 20261215,
+    "commands": [
+      "cargo rustc --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --release --example compare_studio -- -Lnative=$CARGO_TARGET_DIR/kport-studio/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/release/examples/compare_studio"
+    ],
+    "types": {
+      "10": {
+        "documents": 1050000,
+        "accepted": 498771,
+        "projected": 124558
+      },
+      "11": {
+        "documents": 1050000,
+        "accepted": 373025,
+        "projected": 93262
+      },
+      "12": {
+        "documents": 1050000,
+        "accepted": 497888,
+        "projected": 124470
+      },
+      "13": {
+        "documents": 1050000,
+        "accepted": 497527,
+        "projected": 124413
+      },
+      "14": {
+        "documents": 1050000,
+        "accepted": 559720,
+        "projected": 140035
+      },
+      "15": {
+        "documents": 1050000,
+        "accepted": 478164,
+        "projected": 119620
+      },
+      "16": {
+        "documents": 1050000,
+        "accepted": 415394,
+        "projected": 103372
+      },
+      "17": {
+        "documents": 1050000,
+        "accepted": 460715,
+        "projected": 115298
+      },
+      "30": {
+        "documents": 1050000,
+        "accepted": 439372,
+        "projected": 110138
+      },
+      "31": {
+        "documents": 1050000,
+        "accepted": 307256,
+        "projected": 76788
+      },
+      "32": {
+        "documents": 1050000,
+        "accepted": 306516,
+        "projected": 76785
+      },
+      "33": {
+        "documents": 1050000,
+        "accepted": 370433,
+        "projected": 92143
+      },
+      "34": {
+        "documents": 1050000,
+        "accepted": 479457,
+        "projected": 119802
+      },
+      "35": {
+        "documents": 1050000,
+        "accepted": 367281,
+        "projected": 91627
+      },
+      "36": {
+        "documents": 1050000,
+        "accepted": 540285,
+        "projected": 135253
+      }
+    },
+    "depth_ns": {
+      "512": 3652,
+      "1000": 5832,
+      "5000": 29043,
+      "20000": 115939,
+      "40000": 230817
+    },
+    "documents": 15750000
   },
   "rung3": {
     "commands": [
@@ -100,6 +223,7 @@
       "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
       "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
       "$CARGO_TARGET_DIR/debug/examples/vectors_studio",
+      "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
       "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client"
     ],
     "exact-studio-api": {
@@ -111,8 +235,11 @@
       "ignored": 0
     },
     "dependent_roundtrips": 3,
-    "identical_vectors": 69,
-    "document_checks": 2,
-    "bypass_rejected": true
+    "document_checks": 3,
+    "identical_vectors": 83,
+    "bypass_rejected": [
+      "document",
+      "events"
+    ]
   }
 }
