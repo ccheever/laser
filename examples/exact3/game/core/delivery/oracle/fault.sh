@@ -10,20 +10,23 @@ case ${1:-delivery} in
     head -3 base/join | xargs cat > "$work/trial.lsrk"
     (cd delivery && xargs cat < join && cat oracle/{replay,private,vectors}.lsrk) >> "$work/trial.lsrk"
     ;;
-  base)
+  base|garden)
     xargs cat < base/join > "$work/trial.lsrk"
+    if [[ $1 == garden ]]; then cat base/roll_at.lsrk >> "$work/trial.lsrk"; fi
     python3 delivery/oracle/base_replay.py >> "$work/trial.lsrk"
-    cat base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/blocks.lsrk delivery/oracle/base_cases.lsrk >> "$work/trial.lsrk"
+    cat base/{chance_tests,section_tests}.lsrk oracle/base/blocks.lsrk delivery/oracle/base_cases.lsrk >> "$work/trial.lsrk"
     ;;
   *) exit 2 ;;
 esac
 runner=$PWD/delivery/oracle/fault.mjs
 cd "$work"
-if [[ ${1:-delivery} == base || ${FAULT_NATIVE:-0} == 1 ]]; then
+if [[ ${1:-delivery} == garden || ${FAULT_NATIVE:-0} == 1 ]]; then
     "$LASER" test trial.lsrk --target=native64
 else
     awk '/^pub fn test_gc_/ {print "@export_abi"} {print}' trial.lsrk > exported.lsrk
     "$LASER" build exported.lsrk --lean --dev --target=wasm32 -o trial.wasm \
         --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576
-    node "$runner"
+    # A flipped table-growth test can leave size stuck at zero. Limit
+    # the Wasm execution only. The unmodified suite takes <1 CPU second.
+    (ulimit -t 5; exec node "$runner")
 fi

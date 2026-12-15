@@ -1,0 +1,5 @@
+file	line	was	became	reason
+delivery/kinds.lsrk	10	0	1	The temporary span is never returned. Only kind.id and valid leave the call.
+delivery/state.lsrk	51	<	<=	Equality assigns 16 to a variable already equal to 16.
+delivery/state.lsrk	52	<	<=	Equality assigns need to a variable already equal to need.
+delivery/state.lsrk	85	false	true	Topic UTF-8 was validated before any write. The second validation sees the same immutable bytes.
