@@ -1,3 +1,11 @@
+# Web active port study
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
 ## Reader input
 
 The oracle links the original reader module against exact_markdown built from the
@@ -7,7 +15,331 @@ a thread-local Vec. The input byte loan ends at return. Neither the allocator no
 the final Wasm pointer interface is compared by this experiment. The boundary
 mutation accepted 16383 but incorrectly rejected 16384 and failed replay.
 
-The baseline workload will alternate optimized Rust prepare and K prepare over
-the same sizes, check retained bytes and report all paired times and capacity.
+The baseline workload alternates optimized Rust prepare and K prepare over
+the same sizes, checks retained bytes and reports all paired times and capacity.
 Measure resizing only after warming both buffers. Shared host timings cannot
 establish a shipping performance win.
+
+## Reader ABI and parser
+
+[observed] The vendored Markdown implementation matches the integrated
+markdown directory byte for byte. The group uses the internal piece table
+after styling and flattening. It encodes flags, weight, scale bits, length
+and text directly. The C bridge owns instance storage and exposes pointers.
+K clears regrowth and reports logical lengths. Invalid input has no visible
+output. No caller slice survives a call. The Wasm adapter reserves 16 MiB of
+word scratch, 128 KiB of output and 16 KiB of input. This is considerably
+more committed address space than a small Rust Vec. No allocation parity
+claim follows. The original resize-only observation above predates this ABI.
+
+[observed] In [baseline.json](baseline.json) the median of eleven 14,000-call
+batches is 367875 ns for optimized shipping Rust, 477500 ns for K and 370666 ns
+for the repeated Rust control. The paired K minus Rust median is +108500 ns,
+with a distribution-free interval from the second to tenth ordered difference
+of -72833 to +168375 ns. The checksum touches the last byte, which is zero on
+this sequence. Both implementations have 16384 writable bytes after warming.
+No conclusion on integrated timing. Keep shipping Rust.
+
+[inferred] The first optimization trial should size the word loan from actual
+block and piece counts. A shared Markdown piece visitor could expose a stable
+interface without a syntax change. A private joined table is workable today.
+No language change proposed. The lane brief bars reviews, so Astra 6.3, Fable
+and Neon remain open. These conclusions are the author's.
+
+## Accounts and replies
+
+[observed] The oracle adds one private test to a scratch copy, leaving
+every original body intact. It compiles the account cookie fixture and
+records the two states around lowering, including every source factory,
+resource decoder and missing and duplicate template hooks. The same
+activation can have a raw reply marker before sign-in is declared.
+Check the marker even for that case. The original tests exercise the
+page fence and malformed manifest paths. A caller supplies the Contract
+web_auth and event_streams results, plan rows, quoted resource strings,
+access facts and census expressions. K consumes these in order. A plan
+delta stores cumulative ends and numeric IDs. Failed drafts are unpublished.
+The adapter stores returned rows and converts immutable diagnostics to
+the static Rust interface. The binding maps the four exact K literals to static strings after
+the runtime selection. No cache or length-based dispatch remains. The lib test and the three assigned binaries passed 4 and
+15 cases respectively with the first adapter. This includes the ignored
+fixture publisher, offline, with an example origin.
+
+[observed] Joined event functions implement replace_once and hook errors.
+The standalone compiler uses the same definitions from events. The base
+snapshot owns Base64. A full browser reader module is a new build input
+and will change the document bytes. Embedded module equivalence is
+behavioral. A malformed activation can leave the Rust caller with some
+replacements before refusal. The K writer obeys the web draft protocol
+and leaves those changes unpublished. Keep that difference visible.
+
+[inferred] Eleven ordered template edits can repeatedly copy the whole
+account script. A single scan of known markers can change behavior if
+a quoted value contains a later marker. A trial should separate the five
+activation edits from the seven application substitutions, time exact
+and short writes, and include a literal marker in the fixture. Keep the
+language unchanged until those costs are isolated. No integrated parity
+claim. The resize baseline does not measure template processing.
+
+## Build and walk
+
+[observed] WebRequest and WebCompletion cross the native file boundary
+by import from types.lsrk. Only scalar and slice values cross the C ABI.
+K sequences two directives and either two reference compiler invocations
+or one K invocation. Host code resolves OS paths, spawns and returns status.
+Reference mode reproduced both directives and the identical 174269-byte
+Wasm file. The 219762-byte candidate contains the joined reader and its
+dependency closure. The build uses 3 state words, 6 request and 7 reply
+u64s and one disposable argument buffer. The larger Wasm artifact is a
+size regression. No browser startup or integrated latency parity claim.
+
+[observed] The plan decoder is the unchanged types, entry, reader, layout
+and decode set shared with bindings. K marks a range on pop, preserving
+root order and avoiding repeated work for shared derives. Operand sets
+are sorted during insertion. Reachability expands the initializers of
+seed slots too and removes the router last. A tight caller retries with
+larger private stack and result loans. A raw instruction costs six u64s.
+Two short arrays start at 16 extra code words and 64 output words.
+The plan adapter currently marshals every resource at each visit. That
+cost and linear scans of visited ranges can dominate a short expression.
+
+[inferred] First measure retaining a per-generation packed graph, then
+a range hash table if the remaining scan matters. No syntax change
+needed to test either. Explicit completion matching and checked offsets
+were straightforward. Multiple outstanding effects would benefit from
+a typed owner API, but a new language construct is not justified here.
+
+## Integrated reader measurement rule
+
+Use the complete parse.tsv set, including the 16 KiB document and both
+sides of the piece limit. Check every byte before timing. Warm each
+module with four passes. Measure eleven alternating pairs of four passes,
+including input copies, prepare, parse, size and a last-byte checksum,
+plus a repeated Rust control. Report the median paired difference, its
+second and tenth ordered samples, binary size and linear memory after
+warmup. Both are size-optimized freestanding Wasm modules on the same
+Node process. A positive or inconclusive difference retains Rust.
+These numbers include the host boundary. Report reserved memory, not
+peak resident usage or individual allocation traffic.
+
+## Reader comparison
+
+[observed] The [paired Wasm run](wasm-baseline.json) checks all 91
+vectors before timing. The median K minus Rust difference was +454583 ns
+per four passes, with ordered bounds -2124125 to +3281375 ns. That interval
+does not resolve parity. K used 17170432 bytes of linear memory after
+warmup against 1441792 for Rust. The K module measured 219850 bytes and
+Rust 174269. The earlier size above came before extracting the forbidden
+piece predicate. The unchanged parser's word scratch dominates the K
+reservation. These are committed Wasm page counts visible to JavaScript.
+They do not measure process RSS.
+
+[inferred] Profile md_init, the style columns and md_flatten together.
+A smaller fixed array would need an upper bound for every accepted
+16 KiB input. Shrinking it on the observed corpus alone risks turning a
+valid parse into a capacity refusal. Retain the current capacity and the
+Rust implementation pending that study.
+
+## Handler staging and publication
+
+[observed] Input and output temporaries have different lifetimes. An
+identity load does not force a snapshot of a subsequent expression. A
+second write to a slot gives the earlier occurrence a suffixed name. K
+takes one ID, one fact word and one dependency end per write, plus the
+read IDs and guard facts. It publishes one choice word per write and
+three decisions for guard, trap and snapshot staging. The adapter
+retains the actual lowered expression and stage objects. Reusing the
+same serializer for callbacks avoids a second ordering rule in the
+host. A missing optional callback still contributes a body end.
+
+[inferred] The nested read check and later-write lookup are quadratic
+in many small writes. Benchmark a versioned slot map before changing
+the representation. The principal ergonomic cost was the repeated
+translation between Rust trees and flat K facts. An immutable expression
+handle table would make a better experiment than a language change.
+Pending that provider, retain the Rust object owner. No language change
+or sub-RFC is proposed for this section.
+
+The account microbenchmark compiles the original private account_script
+and replace_once functions verbatim with rustc -O. It first compares
+every output byte, then alternates eleven pairs of 1000 calls with a
+repeat Rust control. The K writer borrows two 16 KiB buffers across the
+batch. Rust allocates and drops its actual String results. The timings
+include Rust allocation and the generated K ABI. They exclude the Rust
+adapter's growing buffer retries. Report Rust final capacity separately
+from K reserved capacity. Neither measures peak temporary allocation.
+
+## Verification limits
+
+[observed] Each target verifies the publication unit with 1117 Lean
+approvals and 341 residual checks. The reader has 1349 approvals and
+1897 residual checks. Residual checks stay enabled. The seven-group join
+uses the lead's assembler, including its handling of identical vendor
+definitions. Its static check covers 149 source files. The resulting
+unit does not supply an end-to-end page owner.
+
+[observed] The three-arm publication run has 35 account and stream
+answers, three action walks, four build payloads and 28 private tests.
+The reader has 20 resize cases, 91 parse cases and an edge test. Its
+optimized native comparison agreed on all one million generated inputs,
+including 550073 accepted and 449927 refused. The generator favors short
+fragments. It does not enumerate the maximum-size language. Node ran the
+91 parser vectors and 83 publication calls on 42 vectors. One-byte-short
+writes are checked separately in publication.mjs. No browser parity
+claim follows from running Wasm under Node.
+
+[observed] Twenty-one manually selected faults failed a named test.
+The separate [sample](sweep.tsv) ran kmutate with seed 1 and at most
+eight faults on every owned production K file. Its final 104 changed
+programs failed. Templates had no eligible mutations. Their three byte
+strings are checked against the original JavaScript sources. During
+development the suite accepted changes to stream names, request edits,
+completion widths, page selection, event admission and router reads.
+The added tests cover those particular misses. The sampled run is not
+exhaustive. A changed template with correct anchors still needs browser
+coverage for behavioral guarantees.
+
+[observed] A failed focused adapter compile called len on plan::Timers.
+The [compiler output](oracle/timer-adapter-failure.json) records both
+failed targets. The forwarding code now counts selected timers through
+the iterator. This change leaves K unchanged.
+
+[inferred] Prefer short, independent fact queries in one generation and
+a typed, reusable workspace for publication. Holding a read slice across
+its next write raised the ownership check. Inlining the bounded loan made
+its end unambiguous. Splitting the code-walk loop into visited and extend
+helpers made its invariant tractable. The compiler also needed an explicit
+return type and separate edit annotations. No proposed language change.
+Astra 6.3, Fable and Neon did not review any section. The lane brief
+prohibits outside review.
+
+## Account script results
+
+[observed] The [first run](publication-first.json) and
+[repeat](publication-baseline.json) agree on the direction of each
+difference. Times below are nanoseconds per 1000 calls. Bounds are the
+second and tenth ordered paired differences from eleven alternating
+pairs. They describe the local run on a shared host. The Rust control
+is a second run of the same optimized reference in each pair.
+
+| Script | Run | Rust median | K median | Rust control | Median K minus Rust | Bounds |
+|---|---|---:|---:|---:|---:|---|
+| Plain | First | 249167 | 186041 | 238708 | -63126 | -128916 to -19416 |
+| Plain | Repeat | 238125 | 167958 | 239125 | -78875 | -103125 to -63000 |
+| Paginated | First | 5003958 | 146725208 | 4995292 | +135613375 | +100816458 to +167450959 |
+| Paginated | Repeat | 5042291 | 133602292 | 5001459 | +122251916 | +109855793 to +143928209 |
+
+K reserves 32768 bytes across its two buffers. The Rust result capacities
+were 13155 and 16312 bytes. The paginated Rust path also uses transient
+strings. This experiment does not measure their peak. The plain path
+benefits from reuse. The paginated K path still scans, verifies unique
+markers and copies successive drafts. Profile the searches and byte copies
+in the complete publisher before proposing an optimization. Keep Rust.
+
+## Update 6 ownership experiment
+
+[observed] The ABI now accepts an owner with an imported numeric record.
+The page index sorts by table, site and field. Each handler points to
+adjacent write and read ranges. Replacing a handler changes the ranges
+used for the next projection, so the page drops obsolete writes and
+unreachable initializers. Projection failure invalidates the view.
+Mutable state stays in the instance. Rust retains the expression graph,
+derivation guards and helper effects. Earlier dependency bytes and
+lowered objects remain allocated until page destruction. Insertion into
+the middle shifts the following rows.
+
+[observed] The reply instance keeps sorted 64-bit site and input keys
+and typed stream records. Cloning lends a snapshot to a new owner.
+Action names resolve in event, open, end order. The validation pass uses
+checked slice lengths before publishing any stream. An invalid callback
+leaves the previous row visible. A missing optional callback consumes
+a body end without issuing an action. Rust still calls the Contract
+source map and drives the census action renderer with a mutable turn
+scope. The public live scalar is the K decision projected into the
+publisher's Rust plan.
+
+[observed] The Rust comparison compiles the same private test twice.
+The reference invocation appends the test to the original scratch module
+and keeps all original implementations. The linked invocation uses the
+K adapter. It compares 48 generated plans with two passes over each
+page, including reverse traversal, replacement, input literals, multiple
+writes and cold settings. The reply comparison uses 48 manifest variants
+and one million generated site selections, lookups and patch results.
+Cloning is exercised by the manifest cases. The separate bytecode check
+compares instruction locations, opcodes, operands, raw float bits, failure
+and exhaustion to exact_plan::bytecode::instructions. Inputs are short
+and seeded. This does not prove exhaustive coverage of the whole plan
+grammar.
+
+[observed] The test build instruments disposable generated Rust bindings
+after the native status check. Checked-in call counts are independent of
+the output comparison. On a static page and empty replies, four injected
+early returns preserve the answer while deleting a required native call.
+The negative controls require all four changes in the trace. They do not
+establish call coverage for every possible plan. Originally, six sampled
+changes survived in allocation failure, view validity, stream serialization,
+callback lengths and missing fetch handling. A one-byte arena exercises
+allocation refusal without imposing a capacity on publication. New
+malformed inputs and an explicit check of the stream writer result cover
+the remaining misses.
+
+### Performance questions
+
+[observed] The index microbenchmark alternates eleven batches of
+optimized Rust and release K. Each side constructs keys in the same
+permuted order and publishes the same ordered vector. Eight sizes
+compare complete vectors before timing. The Rust model isolates BTreeMap
+and BTreeSet operations. Both sides omit lowered expression
+evaluation. Rust builds input vectors and owned strings while K copies
+slices into the session. K pays the generated call cost per operation
+and serializes a temporary view. Separate processes record maximum RSS,
+which includes the loader and allocator. These differences prevent a
+claim about shipping performance. The paired interval is the second
+through tenth ordered K-minus-Rust differences, an exact sign-based
+98.8 percent interval for a continuous median under independent sampling.
+The shared machine and back-to-back batches can violate independence.
+
+[inferred] In a separate integrated pass, sample shifted rows, repeated
+key writes, bytes retained after replacement and projection traffic.
+Try a bulk append and sort once per view or an open-addressed index
+with one ordered output pass. Preserve last-write precedence, deterministic
+order, stale-view rejection and the short-buffer retry. Compare complete
+publication against equivalent optimized and shipping Rust, including
+lowering, helper collection, census effects, wall time and peak RSS.
+No adoption until the integrated results and each primary workload
+show at least parity with uncertainty accounted for.
+
+### Language questions
+
+[inferred] Prefer the existing checked handle exchange where the
+provider can return a value and a list of effects. The remaining
+foreign operations and compiler diagnostics are recorded with minimal
+reproducers in the lane's BLOCKERS.md. The closed K operation syntax
+cannot represent an arbitrary retained host callback. A shared native
+K expression provider may resolve the remaining dependency without a
+language change. No change to the ownership guarantees is proposed.
+
+### Page index results
+
+[observed] [Samples and memory](store-baseline.json) for each page
+size use batch times in nanoseconds.
+
+| Keys | Pages per batch | Rust median | K median | Median paired difference | Bounds |
+|---:|---:|---:|---:|---:|---|
+| 8 | 500 | 495875 | 634750 | +161250 | +48124 to +436083 |
+| 256 | 40 | 1626125 | 8508208 | +6935001 | +6096292 to +8132458 |
+| 1024 | 3 | 764750 | 6821125 | +6056375 | +5436167 to +6367958 |
+
+At 2048 keys the isolated process used 3653632 peak resident bytes in
+Rust and 3719168 in K. Each measured page size favors Rust. No integrated
+performance win or adoption recommendation follows from the account
+or reader results.
+
+## Scope of the linked runs
+
+Commit 9f0c0277a records the unchanged Update 6 check. The later full
+run uses the revised owners and adapter, with a fresh oracle and an
+isolated publication directory. The selected publisher that is ignored
+by default ran in the focused command with an example origin. The Cargo
+suites run offline with a network fence. The reference failures come
+from the lead's separate stock Rust runs. Test and panic site agreement
+is weaker than comparing all diagnostic bytes and cannot confer rung 3.

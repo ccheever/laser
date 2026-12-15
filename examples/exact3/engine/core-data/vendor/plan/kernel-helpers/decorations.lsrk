@@ -137,7 +137,7 @@ pub fn kh_style_table(s: Slice[u8], reply: u32, edit j: Slice[u32], edit d: Slic
 		if row!=0:
 			let id=j[row+2]
 			let value=j[id+3]
-			if j[row]!=2 or value==0 or j[value+3]!=0: return 3
+			if j[row]!=2 or id==0 or value==0 or j[value+3]!=0: return 3
 			var index: u64=0
 			if not gr_unsigned(j:,d:,i:id,edit v:index) or index>=256: return 4
 			j[row+8]=as_u32(index)
@@ -181,12 +181,12 @@ pub fn kh_map_error(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit ds
 			if end==0 or end>s.len: return kh_syntax(s:,edit j:,edit d:,edit dst:)
 			let i=gr_json(s:s.take(end),edit j:,edit d:,edit doc:)
 			if i==0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
-			if j[i]==7: n=gr_put(edit dst:,p:n,s:b"null")
+			if j[i]==7: n=gr_put(edit dst:,p:n,s: b"null")
 			else:
 				if j[i]==4:
 					let raw=s.tail(at).take(end-at)
 					var num: FixedArray[u64,1]=fixed_new()
-					if base_integer(s:raw,is_signed:raw[0]==45,edit dst:num.as_mut_slice())==0 and not gr_eq(a:raw,b:b"-0"):
+					if base_integer(s:raw,is_signed:raw[0]==45,edit dst: num.as_mut_slice())==0 and not gr_eq(a:raw,b:b"-0"):
 						n=gr_put(edit dst:,p:n,s:b"integer `")
 					else: n=gr_put(edit dst:,p:n,s:b"floating point `")
 				else: n=gr_put(edit dst:,p:n,s:b"boolean `")

@@ -53,4 +53,3 @@ fn color_write_method(name: Slice[u8],hue: u32,edit output: Slice[u8]) -> u32:
 	if hue==3: at=color_put(s: b" decreasing hue",edit output:,at:)
 	if at==COLOR_FULL or hue>3: return 0
 	return at
-

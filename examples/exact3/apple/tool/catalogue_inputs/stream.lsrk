@@ -1,0 +1,58 @@
+// SHA-256 state crosses host read boundaries as opaque, single-owner
+// windows. Only the prefix size mod 64 of pending contains live bytes.
+// Use the compression, initial state and padding from the joined digest.
+@export_abi
+pub fn at_catalogue_feed(data: Slice[u8], framed: bool, edit size: Slice[u64], edit words: Slice[u32], edit pending: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+	let old=size[0]
+	var prefix: u64=0
+	if framed: prefix=8
+	let length=as_u64(data.len)
+	let add=prefix+length
+	if old>0x1fff_ffff_ffff_ffff-add: return false
+	var h=base_sha256_init_state()
+	if old>0:
+		for i in 0..<8: h[i]=words[i]
+	var block: FixedArray[u8,64]=fixed_new()
+	var used=as_u32(old&63)
+	for i in 0..<used: block[i]=pending[i]
+	var at: u64=0
+	while at<add:
+		if at<prefix:
+			block[used]=as_u8(length>>(as_u32(at)*8))
+		else:
+			block[used]=data[as_u32(at-prefix)]
+		used+=1
+		if used==64:
+			let _=base_sha256_compress(edit h:,block:)
+			used=0
+		at+=1
+	for i in 0..<used: pending[i]=block[i]
+	for i in 0..<8: words[i]=h[i]
+	size[0]=old+add
+	return true
+
+// Finalization is a read-only observation. A failed publication and a
+// successful checkpoint both permit further appends.
+@export_abi
+pub fn at_catalogue_finish(size: Slice[u64], words: Slice[u32], pending: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+	let count=size[0]
+	if count>0x1fff_ffff_ffff_ffff: return false
+	var h=base_sha256_init_state()
+	if count>0:
+		for i in 0..<8: h[i]=words[i]
+	var block: FixedArray[u8,64]=fixed_new()
+	let used=as_u32(count&63)
+	for i in 0..<used: block[i]=pending[i]
+	block[used]=128
+	if used>=56:
+		let _=base_sha256_compress(edit h:,block:)
+		for i in 0..<64: block[i]=0
+	let _=base_pad256(edit block:,size: count)
+	let done=base_sha256_compress(edit h:,block:)
+	for i in 0..<32:
+		dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	return true

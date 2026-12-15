@@ -1,6 +1,5 @@
-// The engine phase writes two separate growable outputs.
+// ParagraphLines.next_line takes an open host callback (Exclusions).
+// Even a scalar reply cannot cross the ABI as a function argument.
 @export_abi
-pub fn paragraph_start(edit cells: Arena[u32], edit edges: Arena[u32], first: u32) -> bool:
-	facets fuel
-	if not cells.push(first): return false
-	return edges.push(first)
+pub fn band(start: u32, exclusions: fn(u32) -> u32) -> u32:
+	return exclusions(start)

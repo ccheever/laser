@@ -87,9 +87,9 @@ pub fn test_g2_bad_atlas() -> bool:
 	if g2_flat_size(cell: 2, columns: 1, count: 0xffffffff, edit size: a.as_mut_slice())!=200: return false
 	if g2_flat_size(cell: 1, columns: 0x40000000, count: 1, edit size: a.as_mut_slice())!=200: return false
 	if g2_flat_size(cell: 1, columns: 0x3fffffff, count: 1, edit size: a.as_mut_slice())!=0: return false
-	if g2_flat(cell: 1, columns: 1, colours: b"x", edit rgba: b.as_mut_slice()): return false
-	if g2_flat(cell: 1, columns: 1, colours: b"1234", edit rgba: b.as_mut_slice().take_mut(3)): return false
-	if g2_flat(cell: 1, columns: 0, colours: b"1234", edit rgba: b.as_mut_slice()): return false
+	if g2_flat(cell: 1, columns: 1, count: 1, checked: true, colours: b"x", edit rgba: b.as_mut_slice()): return false
+	if g2_flat(cell: 1, columns: 1, count: 1, checked: true, colours: b"1234", edit rgba: b.as_mut_slice().take_mut(3)): return false
+	if g2_flat(cell: 1, columns: 0, count: 1, checked: true, colours: b"1234", edit rgba: b.as_mut_slice()): return false
 	if g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"1234", edit dst: a.as_mut_slice().take_mut(4))!=1: return false
 	return g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"123", edit dst: a.as_mut_slice())==200
 
@@ -132,8 +132,9 @@ pub fn test_g2_report_windows() -> bool:
 @export_abi
 pub fn test_g2_atlas_byte_limit() -> bool:
 	// (2^31-1)*(2^31+1) is exactly 2^62-1.
-	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc)!=0: return false
-	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==2
+	var expected: FixedArray[u64, 1]=fixed_new()
+	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc, checked: true, edit expected: expected.as_mut_slice())!=0: return false
+	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0, checked: true, edit expected: expected.as_mut_slice())==2
 
 @export_abi
 pub fn test_g2_geometry_windows() -> bool:
@@ -201,3 +202,27 @@ pub fn test_g2_shader_windows() -> bool:
 	if g2_patch(op: 5, src: b"no marker", edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if not g2_matches(src: b"xxuv", start: 2, pattern: b"uv"): return false
 	return not g2_matches(src: b"xxu", start: 2, pattern: b"uv")
+
+@export_abi
+pub fn test_g2_release_atlas() -> bool:
+	var e: FixedArray[u64, 1]=fixed_new()
+	let max: u32=0xffffffff
+	if g2_atlas_new(w: max, h: max, cols: 1, rows: 1, bytes: 0, checked: false, edit expected: e.as_mut_slice())!=200: return false
+	if e[0]!=18446744039349813252: return false
+	if g2_atlas_new(w: max, h: max, cols: 1, rows: 1, bytes: 0, checked: true, edit expected: e.as_mut_slice())!=2: return false
+	if g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0, checked: false, edit expected: e.as_mut_slice())!=0 or e[0]!=0: return false
+	if g2_atlas_new(w: 1, h: 1, cols: 1, rows: 1, bytes: 4, checked: false, edit expected: e.as_mut_slice().take_mut(0))!=1: return false
+	var d: FixedArray[u32, 3]=fixed_new()
+	if g2_flat_plan(cell: 2, columns: 0x80000001, count: 1, checked: false, edit dims: d.as_mut_slice())!=201 or d[0]!=2 or d[1]!=2: return false
+	if g2_flat_plan(cell: 2, columns: 0x80000000, count: 1, checked: false, edit dims: d.as_mut_slice())!=200 or d[0]!=0 or d[1]!=2: return false
+	if g2_flat_plan(cell: 1, columns: 1, count: 1, checked: false, edit dims: d.as_mut_slice().take_mut(2))!=2: return false
+	if g2_flat_plan(cell: 1, columns: 2, count: 3, checked: false, edit dims: d.as_mut_slice())!=0 or d[2]!=2: return false
+	return g2_colour(aw: 1, ah: 2, cols: 1, rows: 1, cell: 0x80000000, checked: false, rgba: b"12345678")==0x34333231
+
+@export_abi
+pub fn test_g2_flat_window() -> bool:
+	if not g2_flat_window(w: 0x3fffffff, h: 1, bytes: 0xfffffffc): return false
+	if g2_flat_window(w: 0x40000000, h: 1, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 0, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 1, bytes: 3): return false
+	return g2_flat_window(w: 1, h: 1, bytes: 4)

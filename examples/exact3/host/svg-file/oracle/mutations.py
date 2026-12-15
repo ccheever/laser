@@ -3,6 +3,18 @@ import re
 
 # Function, edit and the test that must fail. All cases also run unedited.
 seeds = [
+    ("svg_entity", "if x>1114111:", "if false:", "xml_entity_range"),
+    ("svg_read", "b<a", "b<=a", "size_spans"),
+    ("svg_read", "d<c", "d<=c", "size_spans"),
+    ("svg_read", "seen==SVG_NONE", "false", "size_spans"),
+    ("svg_view_box", "s.tail(a))\n\t\tif val.status==0:", "s.tail(a))\n\t\tif true:", "size_spans"),
+    ("svg_diagnostic_len", "len>as_u64", "len>=as_u64", "xml_diagnostic_length"),
+    ("svg_selector", "(score&254)>=128", "(score&254)>128", "css_26"),
+    ("svg_selector", "(score&254)>=128", "(score&254)>=126", "css_25"),
+    ("svg_selector", "c!=95 and ", "", "css_27"),
+    ("svg_selector", "c!=95 and ", "", "css_28"),
+    ("svg_read_attr", "and (seen&4)==0:", "and true:", "size_33"),
+    ("svg_read_attr", "and (seen&4)==0:", "and true:", "size_34"),
     ("svg_head", 'b"<svg:svg"', 'b"<svg:x"', "vector_8"),
     ("svg_head", "s[p]==47", "s[p]==48", "vector_7"),
     ("svg_sniff", "n=4096", "n=4097", "vector_11"),
@@ -27,7 +39,7 @@ seeds = [
     ("svg_pixels", "factor=inch/mm", "factor=inch/cm", "size_11"),
     ("svg_size", "h=w/(x/y)", "h=w*(x/y)", "size_2"),
     ("svg_view_box", "f<=0.0", "f<0.0", "size_8"),
-    ("svg_read", "f>0.0", "f>=0.0", "size_22"),
+    ("svg_read_attr", "f>0.0", "f>=0.0", "size_22"),
     ("svg_selector", "score+=256", "score+=258", "css_0"),
     ("svg_candidates", "if tags!=0", "if tags==0", "work_2"),
     ("svg_visit", "progress.left-=cost", "progress.left-=0", "css_0"),

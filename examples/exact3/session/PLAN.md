@@ -3,7 +3,7 @@
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
 the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead writes checks/, sources/, editing/ and the crate entry points.
+evidence and notes. The lead writes checks/, sources/, jobs/, editing/ and the crate entry points.
 The sibling crates api/, host/, ios/ and verify/ are separate assignments.
 Never take over a path from another row. Each coverage row belongs only
 to its own group. Treat cfg(test) children under origin_tests and
@@ -16,7 +16,7 @@ and tagged alternatives. Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. With compiler update 5, every one
+`from "types.lsrk" import SesAsked`. With compiler update 6, every one
 of the 49 published records can travel by value across native and
 wasm32 module calls. The generated Rust interface borrows 27 of the
 arguments and takes 22 by value. Follow the generated signature for
@@ -24,6 +24,10 @@ each type. A group can import the same type as its caller. The test
 in oracle/records.py constructs every field, relays the whole record
 through another file and checks every returned field on each target.
 No shared record requires a source join. Keep the published layouts.
+Update 6 also accepts single boolean fields and nested public records.
+Import each referenced inner type directly from its defining file.
+For record slices all fields must still be numeric, including nested
+ones. The existing integer flags remain unchanged.
 
 ## Joined build
 
@@ -50,8 +54,8 @@ copied recursively into scratch with file-local imports. A conflicting
 provider with the same basename fails the build. Imports of another
 file in the same sources.order and cross-group imports resolved in the
 root module are omitted there. Entries under vendor/ normally
-remain separate providers. A private helper, sum, owner or compound
-record that crosses a file boundary needs a local join. Plan's
+remain separate providers. A private helper, private sum or owner
+implementation that crosses a file boundary needs a local join. Plan's
 certify no_alloc also requires the body of base_validate in scope.
 In the six-group build, first verify all matching provider bytes.
 Inline the shared base files once in field, text, radix, number, pull,

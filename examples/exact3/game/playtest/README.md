@@ -7,7 +7,7 @@ ordered join in `modules` includes every local definition and the
 vendored definitions it uses, selected by `oracle/library.py`. K builds
 without Rust source.
 The check records `K_PIN` and `rustc --version` in `evidence.json`. The lane uses unchanged files from
-base snapshot 006 and the game dependencies at coordinator aa1a78cb3.
+base snapshot 006 and the game dependencies at coordinator 513a16a27.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 
@@ -86,10 +86,15 @@ defaults to `EXACT3_BASE`. To use a disposable checkout, set `RUST_TREE`.
 Absent build and cache directories default to temporary storage. Cargo
 reports the library paths in compiler-artifact messages. The check
 uses Cargo offline with the game lockfile, Node for Wasm, and the
-coordinator's `kmutate` on PATH for the per-file audit. The first output line names a fresh working
-directory. All generated files including `evidence.json` and
+coordinator's `kmutate` on PATH for the per-file audit. The offline
+index must cover the game workspace, including target-specific entries
+such as x11rb. Release LTO is disabled for direct rustc linking. On
+Darwin, native test links use Clang's SDK default linker. The first
+output line names a fresh working directory. All generated files including `evidence.json` and
 `independent.tsv` stay there. The committed results are copies from
-successful runs. No step updates the checkout. It links the original crate for golden values, checks
+successful runs. No step updates the checkout.
+
+The check links the original crate for golden values, checks
 the committed vectors, verifies both targets, runs three-arm replay,
 executes the Wasm tests in Node and requires a named test failure for
 each mutation. The fresh scratch overlay checks the unmodified
@@ -99,12 +104,29 @@ arguments and results. The traces remain in the printed work directory.
 Evidence stores the byte count and hash per case. The check forces an
 early error at each K entry reached by the original cases and reruns
 a calling case to require its failure. A supplemental wire test runs in
-both scratch builds and covers any remaining binding. The comparison
-also checks the set of calls against the adapter source. The generated differential uses
+both scratch builds and covers any remaining binding. The committed
+[call list](oracle/bindings.tsv) fixes each required entry and its
+number of call sites per file. Deleting a call fails that contract.
+A separate build replaces the adapter quote function with stock Rust,
+requires identical trace bytes and requires the runtime gate to catch
+the missing pt_quote call.
+
+The generated differential uses
 the same Rust game fixture on both sides. It records counts and refusals
 per entry. It reports the seed, iteration and input on the first failure.
 For floating results the oracle compares NaNs by class and every other
-value by bits, including the sign of zero.
+value by bits, including the sign of zero. The same K library accepts
+a target flag for signed-zero ties in Rust min and max. Every replay
+tests both x86-64 and AArch64 expectations. The host Rust output must
+match the complete committed profile for that target byte for byte.
+The public JSONL limit applies at dispatch. The direct parser uses
+caller storage sized to its actual input.
+
+The check compares each vendored base file with the published snapshots
+and requires the newest one. It also compares the game copies with the
+sibling sources. For an isolated crate copy, the published digests in
+[the manifest](oracle/vendor.tsv) pin those same bytes. See
+[the audit response](AUDIT-RESPONSE.md) for individual regressions.
 
 Run `./check.sh k-only` with both `RUST_TREE` and `EXACT3_BASE`
 unset to build the native library and Wasm module directly from the
@@ -128,9 +150,9 @@ fresh processes and normalizes peak RSS to KiB.
 
 ## Scaffolding
 
-The 17 local K modules total 2,406 lines. The adapter has 1,999 Rust
+The 17 local K modules total 2,422 lines. The adapter has 2,001 Rust
 lines and 277 Python lines in `oracle/adapter`. The harness outside
-that directory has 2,469 Rust, 639 Python, 1,142 K and 11 JavaScript
+that directory has 2,550 Rust, 757 Python, 1,243 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.

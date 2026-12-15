@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -167,6 +167,20 @@
         "exit": 0,
         "approved": 969,
         "residual": 622
+      },
+      {
+        "name": "verify_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER verify schedule.lsrk --lean",
+        "exit": 0,
+        "approved": 21,
+        "residual": 8
+      },
+      {
+        "name": "build_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER build schedule.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libschedule.a",
+        "exit": 0
       }
     ],
     "2": [
@@ -293,7 +307,7 @@
         "cwd": "$WORK",
         "command": "./app_cases vectors",
         "exit": 0,
-        "cases": 481
+        "cases": 505
       },
       {
         "name": "generate_app",
@@ -340,6 +354,14 @@
         "exit": 0,
         "passed": 201,
         "tests": 201
+      },
+      {
+        "name": "replay_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER test schedule_test.lsrk",
+        "exit": 0,
+        "passed": 26,
+        "tests": 26
       },
       {
         "name": "control_apps",
@@ -417,7 +439,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if c<128: return as_u8(c)"
           }
         ],
@@ -439,7 +461,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "5",
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
           }
         ],
@@ -461,7 +483,7 @@
             "was": "i==s.len",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "6",
             "source": "if i==s.len: break"
           }
         ],
@@ -483,7 +505,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "19",
+            "seconds": "10",
             "source": "while i>0 and s[i]>=128 and s[i]<192:"
           },
           {
@@ -493,7 +515,7 @@
             "was": "not more",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "15",
+            "seconds": "10",
             "source": "if not more: break"
           },
           {
@@ -503,7 +525,7 @@
             "was": "prefix==0",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "16",
+            "seconds": "10",
             "source": "if prefix==0:"
           },
           {
@@ -513,7 +535,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "22",
+            "seconds": "9",
             "source": "more=false"
           }
         ],
@@ -557,7 +579,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "17",
+            "seconds": "11",
             "source": "if end<0: return 0"
           }
         ],
@@ -601,7 +623,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "21",
+            "seconds": "17",
             "source": "if p>dst.len or s.len>dst.len-p: return CLI_MSG_FULL"
           },
           {
@@ -611,10 +633,21 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "21",
+            "seconds": "17",
             "source": "return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))"
           }
         ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_schedule",
+        "cwd": "$WORK/audit",
+        "command": "kmutate schedule.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schedule-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test schedule_test.lsrk'",
+        "exit": 0,
+        "possible": 89,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       }
     ],

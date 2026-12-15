@@ -27,15 +27,15 @@ refusal.lsrk	46	1	code==830	true	refused	1	if code==830: return 0xf // spring_da
 refusal.lsrk	46	1	==	!=	refused	1	if code==830: return 0xf // spring_damping
 refusal.lsrk	47	1	code==831	false	refused	1	if code==831: return 0xf // spring_swing
 refusal.lsrk	48	1	==	!=	refused	1	if code==832: return 0xf // spring_speed
-refusal.lsrk	48	1	code==832	false	refused	2	if code==832: return 0xf // spring_speed
+refusal.lsrk	48	1	code==832	false	refused	1	if code==832: return 0xf // spring_speed
 refusal.lsrk	48	1	code==832	true	refused	1	if code==832: return 0xf // spring_speed
 refusal.lsrk	49	1	code==833	false	refused	1	if code==833: return 0xf7 // spring_turns
-refusal.lsrk	56	1	==	!=	refused	2	if sig==0 or dst.len<6: return GD_NONE
+refusal.lsrk	56	1	==	!=	refused	1	if sig==0 or dst.len<6: return GD_NONE
 refusal.lsrk	69	1	==	!=	refused	1	if tag==3 or tag==5:
 refusal.lsrk	72	1	>	>=	refused	1	if at>payload.len or n>payload.len-at: return GD_NONE
 refusal.lsrk	74	1	tag==3	false	refused	1	if tag==3:
 refusal.lsrk	74	1	==	!=	refused	1	if tag==3:
 refusal.lsrk	74	1	tag==3	true	refused	1	if tag==3:
 refusal.lsrk	82	1	pos==GD_NONE	false	SURVIVED	1	if pos==GD_NONE: return GD_NONE
-refusal.lsrk	83	1	sig!=15	false	refused	2	if sig!=15: return GD_NONE
+refusal.lsrk	83	1	sig!=15	false	refused	1	if sig!=15: return GD_NONE
 refusal.lsrk	83	1	!=	==	refused	1	if sig!=15: return GD_NONE

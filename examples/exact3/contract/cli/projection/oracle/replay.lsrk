@@ -1,3 +1,15 @@
+// A mismatched dynamic needle must never validate a differential replay.
+fn cli_projection_equal(src: Slice[u8], offset: u32, expected: Slice[u8]) -> bool:
+	if offset>src.len or expected.len>src.len-offset: return false
+	return src.eq_at(offset,expected)
+
+pub fn test_cli_projection_dynamic_needle() -> bool:
+	if not cli_projection_equal(src: b"abc", offset: 1, expected: b"bc"): return false
+	if cli_projection_equal(src: b"abc", offset: 1, expected: b"bd"): return false
+	if cli_projection_equal(src: b"abc", offset: 2, expected: b"bc"): return false
+	if cli_projection_equal(src: b"abc", offset: 4, expected: b""): return false
+	return cli_projection_equal(src: b"abc", offset: 3, expected: b"")
+
 fn cli_projection_words(raw: Slice[u8], edit dst: Slice[u32]) -> bool:
 	if raw.len!=dst.len*4: return false
 	for i in 0..<dst.len: dst[i]=raw.read_u32_le(4*i)
@@ -16,9 +28,10 @@ fn cli_projection_json_case(t, a: u32, bytes, edges, rows, cells, want, full: Sl
 	if not cli_projection_words(raw: rows, edit dst: r.as_mut_slice().take_mut(nr)): return false
 	for i in 0..<nc: c[i]=cells.read_u64_le(i*8)
 	let n=cli_tests_json(root: t, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(want.len))
-	if n!=as_i64(want.len) or not d.as_slice().eq_at(0,want): return false
+	if n!=as_i64(want.len) or not cli_projection_equal(src: d.as_slice(), offset: 0, expected: want): return false
 	let m=cli_authored_json(tests: t, properties: a, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(full.len))
-	if m!=as_i64(full.len) or not d.as_slice().eq_at(0,full): return false
+	if m!=as_i64(full.len) or not cli_projection_equal(src: d.as_slice(), offset: 0, expected: full): return false
+	if cli_tests_json(root: t, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(want.len-1))!=-1: return false
 	return cli_authored_json(tests: t, properties: a, bytes:, edges: e.as_slice().take(ne), rows: r.as_slice().take(nr), cells: c.as_slice().take(nc), edit dst: d.as_mut_slice().take_mut(full.len-1))==-1
 
 fn cli_projection_plan_case(raw, bytes, want, results: Slice[u8]) -> bool:
@@ -36,6 +49,8 @@ fn cli_projection_plan_case(raw, bytes, want, results: Slice[u8]) -> bool:
 	if n!=as_i64(len): return false
 	for i in 0..<len:
 		if rows[i]!=want.read_u32_le(i*4): return false
+	if len>0 and cli_use_views_nodes(p:, edit dst: rows.as_mut_slice().take_mut(len-1))!=-1: return false
+	if cli_use_views_nodes(p:, edit dst: rows.as_mut_slice().take_mut(len))!=n: return false
 	var at: u32=0
 	while at<results.len:
 		let start=results.read_u32_le(at)
@@ -50,7 +65,7 @@ fn cli_projection_plan_case(raw, bytes, want, results: Slice[u8]) -> bool:
 		else:
 			v=cli_resolved_node_literal_value(p:, bytes:, view:, offset: off, length: count, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
 		if (v>>32)!=as_u64(length): return false
-		if length>0 and not h.as_slice().eq_at(as_u32(v),results.tail(at).take(length)): return false
+		if length>0 and not cli_projection_equal(src: h.as_slice(), offset: as_u32(v), expected: results.tail(at).take(length)): return false
 		at+=length
 	return true
 
@@ -63,4 +78,4 @@ fn cli_projection_alias_case(raw, bytes: Slice[u8], call, off, n, arm: u32, want
 	let got=cli_resolved_node_argument_alias_in(p: words.as_slice().take(size), bytes:, call:, offset: off, length: n, arm:, edit dst: dst.as_mut_slice())
 	if want.len==0: return got==0
 	if got!=4 or want.len<8 or dst[2]!=want.read_u32_le(0) or dst[3]!=want.read_u32_le(4): return false
-	return dst[1]==want.len-8 and bytes.eq_at(dst[0],want.tail(8))
+	return dst[1]==want.len-8 and cli_projection_equal(src: bytes, offset: dst[0], expected: want.tail(8))
