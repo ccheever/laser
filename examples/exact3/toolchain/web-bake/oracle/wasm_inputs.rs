@@ -12,11 +12,15 @@
 //
 // Usage: wasm_inputs <cases> <seed>. Reinterpretation and float stores
 // expose NaN bits, which K reproduces as wasmi computes them on x86-64.
+// Elsewhere the sign and payload of a NaN are a property of the host's
+// floating point (WORKAROUNDS R4), so off x86-64 the generator leaves out
+// the operators that expose them and NaN results compare by class.
 use exact_plan::Value;
 use exact_web_bake::{Module, Work};
 include!(concat!(env!("WB_DIR"), "/abi/wb.rs"));
 
 const FUEL: u64 = 10_000_000;
+static NAN_PROBES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const I32: u8 = 0x7f;
 const I64: u8 = 0x7e;
 const F32: u8 = 0x7d;
@@ -77,6 +81,18 @@ fn name(b: &mut Vec<u8>, s: &str) {
     b.extend_from_slice(s.as_bytes());
 }
 
+// A NaN with a random sign, payload and quiet bit.
+fn nan_bits(r: &mut Rng, wide: bool) -> u64 {
+    let sign = r.below(2);
+    if wide {
+        let pay = 1 + r.below((1 << 51) - 1) | (r.below(2) << 51);
+        sign << 63 | 0x7ff0000000000000 | pay
+    } else {
+        let pay = 1 + r.below((1 << 22) - 1) | (r.below(2) << 22);
+        sign << 31 | 0x7f800000 | pay
+    }
+}
+
 #[derive(Clone)]
 struct Label {
     lp: bool,
@@ -103,6 +119,8 @@ struct Gen {
     depth: u32,
     budget: i32,
     runaway: bool,
+    // (function, f64, operator, form, immediate) of a NaN helper
+    nan_helper: Option<(u32, bool, u8, u8, u64)>,
 }
 
 const NUM: [u8; 4] = [I32, I64, F32, F64];
@@ -127,6 +145,119 @@ impl Gen {
     fn i32c(&mut self, v: i32) {
         self.emit(0x41);
         sleb(&mut self.c, v as i64);
+    }
+    // A float operator on two NaNs (one in eight times a NaN and a number),
+    // each operand an immediate or a select wasmi cannot fold, stored and
+    // classified into the reply byte: 1 for the left operand quieted, 2 for
+    // the right, 0 otherwise. A select leaves its result in wasmi's
+    // accumulator register, and for add, mul, min and max wasmi orders the
+    // operands by register, slot and immediate; which NaN its handler
+    // then returns is how that handler was compiled, not a rule K can
+    // follow (BLOCKERS.md, WORKAROUNDS R4). For those the byte is 1 when
+    // the result is a NaN: compared by class.
+    fn fconst(&mut self, wide: bool, v: u64) {
+        if wide {
+            self.emit(0x44);
+            self.c.extend_from_slice(&v.to_le_bytes());
+        } else {
+            self.emit(0x43);
+            self.c.extend_from_slice(&(v as u32).to_le_bytes());
+        }
+    }
+    fn nan_probe(&mut self) {
+        NAN_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let quietbit = |wide: bool| if wide { 1u64 << 51 } else { 1 << 22 };
+        let mut wide = self.r.chance(1, 2);
+        let mut k = self.r.below(6) as u8;
+        let mut reg = false;
+        let mut called = false;
+        let mut quiet = [0u64; 2];
+        self.i32c(256);
+        if let Some((f, w, kk, form, imm)) = self.nan_helper.filter(|_| self.r.chance(1, 2)) {
+            // Both NaNs reach the helper as parameters: slots in its frame.
+            wide = w;
+            k = kk;
+            let x = nan_bits(&mut self.r, wide);
+            let y = nan_bits(&mut self.r, wide);
+            self.fconst(wide, x);
+            self.fconst(wide, y);
+            self.emit(0x10);
+            self.u(f as u64);
+            called = true;
+            quiet = match form {
+                0 => [x, y],
+                2 => [imm, y],
+                _ => [x, imm],
+            };
+            for q in quiet.iter_mut() {
+                *q |= quietbit(wide);
+            }
+        } else {
+            for q in quiet.iter_mut() {
+                let x = if self.r.chance(7, 8) { nan_bits(&mut self.r, wide) } else if wide { 1.5f64.to_bits() } else { 1.5f32.to_bits() as u64 };
+                *q = x | quietbit(wide);
+                self.fconst(wide, x);
+                if self.r.chance(1, 2) {
+                    // The select's arms differ only in the quiet bit, so either
+                    // one quiets to the same value whatever the condition.
+                    reg = true;
+                    let top = if wide { 0x7ff0000000000000 } else { 0x7f800000 };
+                    let y = if x & top == top { x ^ quietbit(wide) } else { x ^ 1 };
+                    self.fconst(wide, y);
+                    self.emit(0x20);
+                    self.u(0);
+                    self.emit(0x1b);
+                }
+            }
+        }
+        let op = k + if wide { 0xa0 } else { 0x92 };
+        let commutative = k == 0 || k == 2 || k == 4 || k == 5;
+        if !called {
+            self.emit(op);
+        }
+        self.emit(if wide { 0x39 } else { 0x38 });
+        self.u(0);
+        self.u(0);
+        self.i32c(1);
+        if commutative && reg {
+            // By class: 1 when the stored result is a NaN.
+            for _ in 0..2 {
+                self.i32c(256);
+                self.emit(if wide { 0x2b } else { 0x2a });
+                self.u(0);
+                self.u(0);
+            }
+            self.emit(if wide { 0x62 } else { 0x5c });
+        } else {
+            for (k, q) in quiet.iter().enumerate() {
+                self.i32c(256);
+                if wide {
+                    self.emit(0x29);
+                    self.u(0);
+                    self.u(0);
+                    self.emit(0x42);
+                    sleb(&mut self.c, *q as i64);
+                    self.emit(0x51);
+                } else {
+                    self.emit(0x28);
+                    self.u(0);
+                    self.u(0);
+                    self.emit(0x41);
+                    sleb(&mut self.c, *q as u32 as i32 as i64);
+                    self.emit(0x46);
+                }
+                if k == 1 {
+                    self.i32c(2);
+                    self.emit(0x6c);
+                    self.emit(0x6a);
+                }
+            }
+        }
+        self.emit(0x3a);
+        self.u(0);
+        self.u(0);
+        self.emit(0x42);
+        sleb(&mut self.c, 8589934592);
     }
     fn addr(&mut self) {
         match self.r.below(60) {
@@ -867,6 +998,7 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
         depth: 0,
         budget: 0,
         runaway: false,
+        nan_helper: None,
     };
     g.runaway = g.r.chance(1, 200);
     // signature faults for get_typed_func
@@ -971,6 +1103,34 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
         specials.push((g.types.len() as u32 - 1, Some(depth), c));
     }
     let calls: Vec<(u32, Option<i32>)> = specials.iter().enumerate().map(|(i, s)| (nf + i as u32, s.1)).collect();
+    if bits && g.r.chance(1, 4) {
+        // NaN helper (T, T) -> T: two parameters, a parameter and an
+        // immediate on either side (forms 0, 3 and 2 of num.lsrk).
+        let wide = g.r.chance(1, 2);
+        let k = g.r.below(6) as u8;
+        let form = g.r.pick(&[0u8, 2, 3]);
+        let imm = nan_bits(&mut g.r, wide);
+        let t = if wide { F64 } else { F32 };
+        let mut c = vec![0];
+        let save = std::mem::take(&mut g.c);
+        match form {
+            0 => g.c.extend_from_slice(&[0x20, 0, 0x20, 1]),
+            2 => {
+                g.fconst(wide, imm);
+                g.c.extend_from_slice(&[0x20, 1]);
+            }
+            _ => {
+                g.c.extend_from_slice(&[0x20, 0]);
+                g.fconst(wide, imm);
+            }
+        }
+        g.emit(k + if wide { 0xa0 } else { 0x92 });
+        g.emit(0x0b);
+        c.extend(std::mem::replace(&mut g.c, save));
+        g.types.push((vec![t, t], vec![t]));
+        g.nan_helper = Some((nf + specials.len() as u32, wide, k, form, imm));
+        specials.push((g.types.len() as u32 - 1, None, c));
+    }
     for s in &specials {
         g.funcs.push(s.0);
     }
@@ -998,7 +1158,9 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
             3 => g.body(f, &|g: &mut Gen| {
                 lead(g);
                 if g.types[g.funcs[3] as usize].1 == [I64] {
-                    if g.r.chance(7, 10) {
+                    if g.bits && g.types[g.funcs[3] as usize].0 == [I32, I32, I32] && g.r.chance(1, 8) {
+                        g.nan_probe();
+                    } else if g.r.chance(7, 10) {
                         g.i32c(1);
                         g.expr(I32);
                         g.emit(0x3a);
@@ -1421,7 +1583,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let cases: u64 = args.get(1).map_or(1_000_000, |s| s.parse().unwrap());
     let seed: u64 = args.get(2).map_or(0x7762_6578_6563_0001, |s| s.parse().unwrap());
-    let bits = true;
+    let bits = cfg!(target_arch = "x86_64");
     let mut r = Rng(seed);
     let names = ["countLetters", "a", "", "q\u{301}", "十"];
     // valid, invalid, replied, refused-at-run, fuel-compared evaluations,
@@ -1488,5 +1650,5 @@ fn main() {
             eprintln!("{n:>8} {k}");
         }
     }
-    println!("{}", serde_json::json!({"cases": cases, "seed": seed, "valid": counts[0], "invalid": counts[1], "replies": counts[2], "run_refusals": counts[3], "fuel_points": counts[4], "store_ids_normalized": counts[5]}));
+    println!("{}", serde_json::json!({"cases": cases, "seed": seed, "valid": counts[0], "invalid": counts[1], "replies": counts[2], "run_refusals": counts[3], "fuel_points": counts[4], "store_ids_normalized": counts[5], "nan_bits_compared": bits, "nan_probes": NAN_PROBES.load(std::sync::atomic::Ordering::Relaxed)}));
 }

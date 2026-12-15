@@ -108,6 +108,11 @@ run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
 def vm_section():
     # Vectors that run out of 10M fuel need more Pilot steps than the default.
     vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
+    # NaN selection vectors expose NaN bits, a property of the host's
+    # floating point (WORKAROUNDS R4). K computes them as wasmi does on
+    # x86-64; elsewhere this step is skipped by name.
+    if platform.machine() in ('x86_64','AMD64'): vm+=vectors('nan','nan')
+    else: evidence.setdefault('not_run',[]).append('vm NaN selection vectors: NaN bits are a host property (R4)')
     replay('vm',vm,VM_FAULTS,('--pilot-fuel','4000000000'))
 VM_FAULTS=[('if index[WB_H_EXPORTS+WB_X_MEMORY]!=(3<<28)','if false'),('required_fuel=")','required_fuel: ")'),
            ('trap=WT_DIV_ZERO','trap=WT_OVERFLOW'),('if eng[f]==0:','if false:'),('if frames.len>=WB_DEPTH','if frames.len>WB_DEPTH'),
