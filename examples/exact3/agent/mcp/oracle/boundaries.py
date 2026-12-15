@@ -133,4 +133,10 @@ def controls():
         out.append(test(f'report_fit_{i}',f'mcp_check_action(value: {call}, expected: {vectors.literal(expected)}, code: 2, buf: dst.as_slice())'))
     invalid=f'mcp_process(s: b"", action: 26, yes: true, io_error: false, path: b"", error: b"", {edit})'
     result('cli_invalid_completion',invalid,2)
+    ctx=dict(active_route='//n/x',query_params={},selection=[])
+    call=f'mcp_context(s: {arg([ctx,cfg])}, epoch: 0, {edit})'
+    msg=vectors.literal('`//n/x` must be a normalized path starting with a single `/`')
+    out.append(test('context_route_error',f'mcp_check_action(value: {call}, expected: {msg}, code: 6, buf: dst.as_slice())'))
+    ctx['active_route']='/n/:literal'
+    result('context_colon',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 0, {edit})',0)
     return ''.join(out)
