@@ -1,0 +1,315 @@
+fn p3_tt_word(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(i*4)
+
+fn p3_tt_f(d: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(p3_tt_word(d:, i:))
+
+fn p3_tt_vec(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: p3_tt_f(d:, i:), y: p3_tt_f(d:, i: i+1), z: p3_tt_f(d:, i: i+2))
+
+fn p3_tt_same(d: Slice[u8], i: u32, x: f32) -> bool:
+	if x!=x: return p3_tt_f(d:, i:)!=p3_tt_f(d:, i:)
+	return p3_tt_word(d:, i:)==f32_to_bits(x)
+
+fn p3_tt_xyz(d: Slice[u8], i: u32, v: GMV3) -> bool:
+	return p3_tt_same(d:, i:, x: v.x) and p3_tt_same(d:, i: i+1, x: v.y) and p3_tt_same(d:, i: i+2, x: v.z)
+
+fn p3_tt_direction(d: Slice[u8], i: u32, r: P3Direction) -> bool:
+	if r.found!=(p3_tt_word(d:, i:)!=0): return false
+	return p3_tt_xyz(d:, i: i+1, v: r.dir)
+
+fn p3_tt_window(d: Slice[u8], i: u32, s: Slice[u32]) -> bool:
+	let frame=P3ConvexFrame(tag: 4, radius: 0.0, half: gm_v3_zero(), centre: p3_tt_vec(d:, i:), x: p3_tt_vec(d:, i: i+3), y: p3_tt_vec(d:, i: i+6), z: p3_tt_vec(d:, i: i+9))
+	let b=P3Box(lo: p3_tt_vec(d:, i: i+12), hi: p3_tt_vec(d:, i: i+15))
+	let r=p3_local_xz(frame:, s:, bound: b, slop: p3_tt_f(d:, i: i+18))
+	let at=(i+19)*4
+	if f64_to_bits(r.x0)!=d.read_u64_le(at) or f64_to_bits(r.x1)!=d.read_u64_le(at+8): return false
+	return f64_to_bits(r.z0)==d.read_u64_le(at+16) and f64_to_bits(r.z1)==d.read_u64_le(at+24)
+
+fn p3_tt_normals(d: Slice[u8], size, words, count: u32, s: Slice[u32]) -> u32:
+	facets fuel
+	var at=size+4+words
+	let request=p3_tt_vec(d:, i: at)
+	at=at+3
+	for tri in 0..<count:
+		for feature in 0..<7:
+			let r=p3_source_normal(s:, tri:, feature:, request:)
+			if not p3_tt_direction(d:, i: at, r:): return 100+7*tri+feature
+			at=at+4
+	if not p3_tt_window(d:, i: at, s:): return 9
+	return 0
+
+fn p3_tt_surface(d: Slice[u8], size: u32) -> u32:
+	facets fuel
+	var src: FixedArray[u32, 512]=fixed_new()
+	var tmp: FixedArray[u32, 16]=fixed_new()
+	var store: FixedArray[u32, 4096]=fixed_new()
+	for j in 0..<size: src[j]=p3_tt_word(d:, i: j+2)
+	let input=src.as_slice().take(size)
+	let layout=p3_source_layout(input)
+	if layout.status!=0: return 2
+	let status=p3_source_patch(src: input, edit s: store.as_mut_slice().take_mut(layout.words), edit tmp: tmp.as_mut_slice().take_mut(layout.count*2))
+	if status!=p3_tt_word(d:, i: size+2): return 3
+	if status!=0: return 0
+	let words=p3_tt_word(d:, i: size+3)
+	if layout.words!=words: return 4
+	if p3_source_patch(src: input, edit s: store.as_mut_slice().take_mut(words-1), edit tmp: tmp.as_mut_slice())!=8: return 10
+	if p3_source_patch(src: input, edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(layout.count*2-1))!=8: return 11
+	if p3_source_layout(input.take(size-1)).status!=7: return 12
+	for j in 0..<words:
+		if store[j]!=p3_tt_word(d:, i: size+4+j): return 1000+j
+	return p3_tt_normals(d:, size:, words:, count: layout.count, s: store.as_slice().take(words))
+
+fn p3_tt_paths(d: Slice[u8], n: u32) -> u32:
+	facets fuel
+	let k=p3_tt_word(d:, i: 2)
+	let indexed=p3_tt_word(d:, i: 3)!=0
+	var paths: FixedArray[u32, 224]=fixed_new()
+	for i in 0..<7*k: paths[i]=p3_tt_word(d:, i: 4+i)
+	let keep=p3_window_record(edit paths: paths.as_mut_slice().take_mut(7*k), keep: 0, indexed:)
+	let size=keep+n-k
+	for i in 0..<7*(n-k): paths[7*keep+i]=p3_tt_word(d:, i: 4+7*k+i)
+	let count=p3_window_record(edit paths: paths.as_mut_slice().take_mut(7*size), keep:, indexed:)
+	if count!=p3_tt_word(d:, i: 4+7*n): return 20
+	for i in 0..<7*count:
+		if paths[i]!=p3_tt_word(d:, i: 5+7*n+i): return 21
+	for j in 0..<count:
+		let id=p3_tt_word(d:, i: 5+7*n+j*7)
+		if p3_window_path(paths: paths.as_slice().take(7*count), id:)!=j: return 55
+	if p3_window_path(paths: paths.as_slice().take(7*count), id: 0xffffffff)!=0xffffffff: return 56
+	if p3_window_record(edit paths: paths.as_mut_slice().take_mut(1), keep: 0, indexed:)!=0xffffffff: return 22
+	if p3_window_record(edit paths: paths.as_mut_slice().take_mut(0), keep: 1, indexed:)!=0xffffffff: return 23
+	return 0
+
+fn p3_tt_grid(edit store: Slice[u32]) -> P3ConvexFrame:
+	facets fuel
+	var src: FixedArray[u32, 50]=fixed_new()
+	src[0]=12
+	src[1]=4
+	var x: f32=0.0
+	for j in 0..<4:
+		src[2+9*j]=f32_to_bits(x)
+		src[5+9*j]=f32_to_bits(x)
+		src[6+9*j]=0x3f800000
+		src[8+9*j]=f32_to_bits(x+1.0)
+		x=x+2.0
+	for j in 0..<12: src[38+j]=j
+	var tmp: FixedArray[u32, 24]=fixed_new()
+	let status=p3_mesh_seal(src: src.as_slice(), edit s: store, edit tmp: tmp.as_mut_slice())
+	return P3ConvexFrame(tag: 4+status, radius: 0.0, half: gm_v3_zero(), centre: gm_v3_zero(), x: GMV3(x: 1.0, y: 0.0, z: 0.0), y: GMV3(x: 0.0, y: 1.0, z: 0.0), z: GMV3(x: 0.0, y: 0.0, z: 1.0))
+
+fn p3_tt_selected(d: Slice[u8], start: u32, low, active: bool) -> u32:
+	facets fuel
+	let at=P3PartPair(i: p3_tt_word(d:, i: 3), j: p3_tt_word(d:, i: 4))
+	let area=P3Box(lo: p3_tt_vec(d:, i: 5), hi: p3_tt_vec(d:, i: 8))
+	var store: FixedArray[u32, 192]=fixed_new()
+	let frame=p3_tt_grid(edit store: store.as_mut_slice())
+	if frame.tag!=4: return 25
+	var ids: FixedArray[u32, 10]=fixed_new()
+	var count: u32=0
+	for k in 0..<9:
+		var id: u32=2
+		if k==0: id=3
+		if k==1 or k==3: id=1
+		if k==2 or k==6: id=0
+		if k==5: id=4
+		if k==7: id=9
+		if p3_window_accept(frame:, s: store.as_slice(), id: as_u64(id), bound: area, slop: 0.0):
+			ids[count]=id
+			count=count+1
+	let size=p3_window_unique(edit ids: ids.as_mut_slice().take_mut(count))
+	let idx=p3_window_cold(ids: ids.as_slice().take(size), field_low: low, at:)
+	var cold: u32=0
+	if idx<size: cold=ids[idx]
+	ids[size]=2
+	var used=p3_window_unique(edit ids: ids.as_mut_slice().take_mut(size+1))
+	if not active: used=0
+	if used!=p3_tt_word(d:, i: start): return 26
+	for k in 0..<used:
+		let a=p3_tt_word(d:, i: start+1+2*k)
+		let b=p3_tt_word(d:, i: start+2+2*k)
+		if low and (a!=ids[k] or b!=0): return 27
+		if not low and (b!=ids[k] or a!=0): return 28
+	let pos=start+1+2*used
+	if (idx<size)!=(p3_tt_word(d:, i: pos)!=0): return 29
+	let a=p3_tt_word(d:, i: pos+1)
+	let b=p3_tt_word(d:, i: pos+2)
+	if low and (a!=cold or b!=0): return 30
+	if not low and (b!=cold or a!=0): return 31
+	return 0
+
+fn p3_tt_walk(d: Slice[u8], low: bool) -> u32:
+	facets fuel
+	let active=p3_tt_word(d:, i: 2)!=0
+	let count=p3_tt_word(d:, i: 11)
+	var rows: u32=1
+	var cols: u32=4
+	if low:
+		rows=4
+		cols=1
+	var dst: FixedArray[u32, 6]=fixed_new()
+	var at: u32=0
+	for i in 0..<3:
+		let used=p3_all_parts(rows:, cols:, active:, first: as_u64(at), edit dst: dst.as_mut_slice())
+		if used==0: break
+		for j in 0..<2*used:
+			if dst[j]!=p3_tt_word(d:, i: 12+2*at+j): return 32
+		at=at+used
+	if at!=count: return 33
+	if p3_all_parts(rows:, cols: 0, active:, first: 0, edit dst: dst.as_mut_slice())!=0: return 34
+	return p3_tt_selected(d:, start: 12+2*count, low:, active:)
+
+fn p3_tt_names(d: Slice[u8], start: u32, input: Slice[u32]) -> u32:
+	facets fuel
+	var features: FixedArray[u32, 56]=fixed_new()
+	var names: FixedArray[u32, 28]=fixed_new()
+	let n=input[0]
+	var at: u32=1
+	for i in 0..<n:
+		for j in 0..<14: features[14*i+j]=input[at+9+j]
+		at=at+23
+		for j in 0..<3:
+			at=at+2+3*(input[at]+input[at+1])
+	let raw=features.as_slice().take(14*n)
+	if p3_source_names(features: raw.take(1), edit names: names.as_mut_slice())!=7: return 42
+	if p3_source_names(features: raw, edit names: names.as_mut_slice().take_mut(7*n-1))!=8: return 43
+	if p3_source_names(features: raw, edit names: names.as_mut_slice().take_mut(7*n))!=0: return 44
+	for i in 0..<7*n:
+		if p3_source_feature(names: names.as_slice().take(7*n), raw: i)!=p3_tt_word(d:, i: start+i): return 45
+	return 0
+
+fn p3_tt_frame(d: Slice[u8], i: u32) -> P3ConvexFrame:
+	return P3ConvexFrame(tag: p3_tt_word(d:, i:), radius: p3_tt_f(d:, i: i+1), half: p3_tt_vec(d:, i: i+2), centre: p3_tt_vec(d:, i: i+5), x: p3_tt_vec(d:, i: i+8), y: p3_tt_vec(d:, i: i+11), z: p3_tt_vec(d:, i: i+14))
+
+fn p3_tt_witness(d: Slice[u8], i: u32, hit: P3Witness) -> bool:
+	if hit.i!=p3_tt_word(d:, i: i+6) or hit.j!=p3_tt_word(d:, i: i+7): return false
+	return p3_tt_xyz(d:, i:, v: hit.a) and p3_tt_xyz(d:, i: i+3, v: hit.b)
+
+fn p3_tt_patch(d: Slice[u8], i: u32, p: P3Patch) -> u32:
+	facets fuel
+	if not p3_tt_xyz(d:, i:, v: p.n): return 221
+	if p.count!=p3_tt_word(d:, i: i+3): return 222
+	if p.has_lower!=(p3_tt_word(d:, i: i+4)!=0) or not p3_tt_same(d:, i: i+5, x: p.lower): return 223
+	if p.degraded!=(p3_tt_word(d:, i: i+6)!=0): return 224
+	for j in 0..<4:
+		if not p3_tt_witness(d:, i: i+7+8*j, hit: p3_geo_witness(p:, i: j)): return 225+j
+	let nearest=p3_geo_nearest(p)
+	if nearest.found!=(p3_tt_word(d:, i: i+39)!=0): return 229
+	if not p3_tt_same(d:, i: i+40, x: nearest.gap): return 230
+	if not p3_tt_witness(d:, i: i+41, hit: nearest.hit): return 231
+	return 0
+
+fn p3_tt_contact(d: Slice[u8], size: u32) -> u32:
+	facets fuel
+	var src: FixedArray[u32, 512]=fixed_new()
+	var tmp: FixedArray[u32, 16]=fixed_new()
+	var store: FixedArray[u32, 4096]=fixed_new()
+	for j in 0..<size: src[j]=p3_tt_word(d:, i: j+2)
+	let input=src.as_slice().take(size)
+	let layout=p3_source_layout(input)
+	let status=p3_source_patch(src: input, edit s: store.as_mut_slice().take_mut(layout.words), edit tmp: tmp.as_mut_slice())
+	if status!=0: return 35
+	let at=2+size
+	let a=p3_tt_frame(d:, i: at)
+	let b=p3_tt_frame(d:, i: at+17)
+	let empty=gm_v3_zero()
+	let travel=P3GeoTravel(present: false, a: empty, b: empty)
+	let request=P3GeoMeshRequest(cluster: 0, last: p3_tt_vec(d:, i: at+34), slop: 0.03125, side: p3_tt_vec(d:, i: at+38), has_side: p3_tt_word(d:, i: at+37)!=0, travel:, seed: false)
+	let reverse=p3_tt_word(d:, i: at+41)!=0
+	var poly: FixedArray[u32, 48]=fixed_new()
+	var buffer: FixedArray[u32, 48]=fixed_new()
+	var hits: FixedArray[u32, 256]=fixed_new()
+	let s=store.as_slice().take(layout.words)
+	let r=p3_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	if r.status!=0: return 36
+	if r.tests>0 and b.tag==2:
+		let short=p3_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit poly: poly.as_mut_slice().take_mut(0), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+		if short.status!=8: return 37
+	let check=p3_tt_patch(d:, i: at+42, p: r.patch)
+	if check!=0: return check
+	if p3_source_route(end: 0, a: 4, b: b.tag)!=1: return 38
+	if p3_source_route(end: 1, a: b.tag, b: 4)!=2: return 39
+	if p3_source_route(end: 0, a: 4, b: 4)!=3: return 40
+	if p3_source_route(end: 0xffffffff, a: 4, b: b.tag)!=0: return 41
+	return p3_tt_names(d:, start: at+91, input:)
+
+fn p3_tt_discover_keys(low: bool, seen: u32, edit extra: Slice[u64], edit sweeps: Slice[u64]) -> u32:
+	let a: u64=1
+	let b: u64=0x100000001
+	var part: u64=2
+	var kept=as_u64(seen)
+	if low:
+		part=part<<32
+		kept=kept<<32
+	extra[0]=0
+	extra[1]=b
+	extra[2]=part
+	extra[3]=a
+	extra[4]=b
+	extra[5]=part
+	extra[6]=a
+	extra[7]=b+1
+	extra[8]=part/2
+	sweeps[0]=a
+	sweeps[1]=b
+	sweeps[2]=kept
+	return 3
+
+fn p3_tt_discover_step(s: Slice[u32], frame: P3ConvexFrame, area: P3Box, low: bool, sweeps: Slice[u64], edit extra: Slice[u64], n: u32) -> u32:
+	facets fuel
+	var count=n
+	for k in 0..<9:
+		var id: u32=2
+		if k==0: id=3
+		if k==1 or k==3: id=1
+		if k==2 or k==6: id=0
+		if k==5: id=4
+		if k==7: id=9
+		if p3_window_accept(frame:, s:, id: as_u64(id), bound: area, slop: 0.0):
+			let short=p3_window_discover(sweeps:, edit extra: extra.take_mut(3*count), count:, low: 1, high: 0x100000001, field_low: low, id:)
+			let more=p3_window_discover(sweeps:, edit extra:, count:, low: 1, high: 0x100000001, field_low: low, id:)
+			if more==0xffffffff or (short==0xffffffff)!=(more>count): return 0xffffffff
+			count=more
+	return count
+
+fn p3_tt_discover(d: Slice[u8], low: bool) -> u32:
+	facets fuel
+	let seen=p3_tt_word(d:, i: 2)
+	let present=p3_tt_word(d:, i: 3)!=0
+	let area=P3Box(lo: p3_tt_vec(d:, i: 4), hi: p3_tt_vec(d:, i: 7))
+	var store: FixedArray[u32, 192]=fixed_new()
+	let frame=p3_tt_grid(edit store: store.as_mut_slice())
+	var extra: FixedArray[u64, 21]=fixed_new()
+	var sweeps: FixedArray[u64, 3]=fixed_new()
+	var count=p3_tt_discover_keys(low:, seen:, edit extra: extra.as_mut_slice(), edit sweeps: sweeps.as_mut_slice())
+	var at: u32=10
+	for step in 0..<2:
+		let before=count
+		if present: count=p3_tt_discover_step(s: store.as_slice(), frame:, area:, low:, sweeps: sweeps.as_slice(), edit extra: extra.as_mut_slice(), n: count)
+		if count==0xffffffff: return 50
+		if (count!=before)!=(p3_tt_word(d:, i: at)!=0): return 51
+		let span=p3_window_extras(keys: extra.as_slice().take(3*count), low: 1, high: 0x100000001)
+		if span.start!=1 or span.count!=p3_tt_word(d:, i: at+1): return 52
+		at=at+2
+		for j in 0..<span.count:
+			let bits=extra[3*(j+span.start)+2]
+			if bits!=(as_u64(p3_tt_word(d:, i: at))<<32|as_u64(p3_tt_word(d:, i: at+1))): return 53
+			at=at+2
+	return 0
+
+@export_abi
+pub fn p3_probe_terrain(d: Slice[u8]) -> u32:
+	facets fuel
+	let tag=p3_tt_word(d:, i: 0)
+	let size=p3_tt_word(d:, i: 1)
+	if tag==5: return p3_tt_discover(d:, low: size!=0)
+	if tag==4: return p3_tt_contact(d:, size:)
+	if tag==2: return p3_tt_paths(d:, n: size)
+	if tag==3: return p3_tt_walk(d:, low: size!=0)
+	if tag==0:
+		var cuts: FixedArray[u32, 48]=fixed_new()
+		for i in 0..<3*size: cuts[i]=p3_tt_word(d:, i: i+5)
+		let r=p3_source_closest(request: p3_tt_vec(d:, i: 2), cuts: cuts.as_slice().take(3*size))
+		if not p3_tt_direction(d:, i: 5+3*size, r:): return 1
+		return 0
+	return p3_tt_surface(d:, size:)

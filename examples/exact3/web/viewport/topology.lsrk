@@ -291,3 +291,20 @@ fn web_viewport_topology_emit(op, flags, id: u32, source, extra: Slice[u8], meta
 	if op==13: return web_viewport_comparison(edit dst:,start: 0,input: source,text: extra,row: meta)
 	if op==14: return web_viewport_paint_guard(mask: flags,whole: id,text: source,meta:,edit dst:)
 	return -3
+
+// The projection owner lends an optional read set. Do not query the
+// plan for embedded documents, which have no standalone measurement.
+@export_abi
+pub fn web_viewport_paint_source(document, painted: bool) -> u32:
+	if not document: return 0
+	if painted: return 2
+	return 1
+
+// Select a single request to the analysis owner. Its absence reply means
+// the consumer has to compare the whole fact. Width and height use media
+// queries. Only the paint guard compares the pointer's three samples.
+@export_abi
+pub fn web_viewport_query(mask, field: u32, guard: bool) -> u32:
+	if field>=10 or not web_viewport_has(mask:,field:): return 0
+	if field<6 or (guard and field==8): return 1
+	return 2

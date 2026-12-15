@@ -22,44 +22,30 @@ fn canonical(bytes: &[u8]) -> Result<Vec<u8>, String> {
         }
     }
 }
-fn catalog(root: &Path, at: &Value) -> Result<Vec<u8>, String> {
-    let file = at
-        .as_str()
-        .ok_or("`purchases.catalog` names a JSON file beside app.json")?;
-    let prefix = format!("`purchases.catalog`: {file}");
-    let text = std::fs::read_to_string(root.join(file)).map_err(|e| format!("{prefix}: {e}"))?;
-    let doc = canonical(text.as_bytes()).map_err(|e| format!("{prefix}: {e}"))?;
+fn catalog(root: &Path, file: &str) -> Result<Vec<u8>, String> {
+    let error = |code, doc: &[u8]| {
+        let mut msg = vec![0; file.len() + doc.len() + 256];
+        let n = cli_k::cli_reach_catalog_error(code, file.as_bytes(), doc, &mut msg).unwrap();
+        String::from_utf8(msg[..n as usize].to_vec()).unwrap()
+    };
+    let text = std::fs::read_to_string(root.join(file))
+        .map_err(|e| error(-3, e.to_string().as_bytes()))?;
+    let doc = canonical(text.as_bytes()).map_err(|e| error(-3, e.as_bytes()))?;
     let mut ids = vec![0; doc.len() / 32 + 1];
     match cli_k::cli_reach_catalog(&doc, &mut ids).unwrap() {
         0 => Ok(doc),
-        -2 => Err(format!("{prefix} is a list of ItemDetails")),
-        pos => {
-            let item = serde_json::Deserializer::from_slice(&doc[pos as usize..])
-                .into_iter::<Value>()
-                .next()
-                .unwrap()
-                .unwrap();
-            Err(format!(
-                "{prefix}: each item has a unique `itemId`, a `title`, a `type` (product or subscription) and a `price` {{currency, value}}; `{item}` does not"
-            ))
-        }
+        code => Err(error(code, &doc)),
     }
 }
-fn substitute(plan: &mut Plan, extensions: &[u32], kind: u32, value: &[u8]) {
-    for (i, &ext) in extensions.iter().enumerate() {
-        if ext != kind {
-            continue;
-        }
-        let doc = canonical(plan.str(plan.modules[i].substitute).as_bytes()).unwrap_or_default();
-        let size = doc.len() + value.len() + 32;
-        let mut tmp = vec![0; size];
-        let mut tape = vec![0; size];
-        let mut dst = vec![0; size];
-        let n =
-            cli_k::cli_reach_substitute(kind, &doc, value, &mut tmp, &mut tape, &mut dst).unwrap();
-        if n != 0 {
-            plan.set_module_substitute(i, std::str::from_utf8(&dst[..n as usize]).unwrap())
-        }
+fn substitute(plan: &mut Plan, i: usize, kind: u32, value: &[u8]) {
+    let doc = canonical(plan.str(plan.modules[i].substitute).as_bytes()).unwrap_or_default();
+    let size = doc.len() + value.len() + 32;
+    let mut tmp = vec![0; size];
+    let mut tape = vec![0; size];
+    let mut dst = vec![0; size];
+    let n = cli_k::cli_reach_substitute(kind, &doc, value, &mut tmp, &mut tape, &mut dst).unwrap();
+    if n != 0 {
+        plan.set_module_substitute(i, std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }
 fn token(doc: &[u8], pos: u32) -> String {
@@ -67,7 +53,7 @@ fn token(doc: &[u8], pos: u32) -> String {
     let n = cli_k::base_unquote(doc, pos, &mut [0], &mut bytes).unwrap();
     String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
 }
-fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (&'static str, String)> {
+fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (String, String)> {
     let Some(tools) = intents.get("tools").and_then(Value::as_object) else {
         return Ok(());
     };
@@ -93,90 +79,30 @@ fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (&'static str, String)>
             &mut dst,
         )
         .unwrap();
-        let word = || token(json.as_bytes(), info[0]);
-        let param = || token(sig.as_bytes(), info[0]);
-        match n {
-            -3 => {
-                return Err((
-                    "intents-tool",
-                    format!(
-                        "intents.tools names `{name}`, and the app has no `tool {name}` line (LLP 1133.023 D8)"
-                    ),
-                ));
-            }
-            -4 => {
-                return Err((
-                    "intents-door",
-                    format!(
-                        "tool `{name}`'s face names door `{}`; the doors are apple, android and web",
-                        word()
-                    ),
-                ));
-            }
-            -5 => {
-                return Err((
-                    "intents-destroys-door",
-                    format!(
-                        "tool `{name}` destroys, and the {} door has no confirmation the person answers, so its face may not name it (LLP 1133.023 D10)",
-                        word()
-                    ),
-                ));
-            }
-            -6 => {
-                return Err((
-                    "intents-web-description",
-                    format!(
-                        "tool `{name}`'s face reaches the web door, and its description is blank: write what the tool does between its `tool` line's quotes, which an agent reads to choose it (WebMCP §4.2 requires a description), or leave web out of the face's `doors`"
-                    ),
-                ));
-            }
-            -7 => {
-                return Err((
-                    "intents-web-name",
-                    format!(
-                        "tool `{name}`'s face reaches the web door, and its name is {} characters: a WebMCP tool name is at most 128 (WebMCP §3, tool definition), so shorten the `tool` line's name, or leave web out of the face's `doors`",
-                        info[0]
-                    ),
-                ));
-            }
-            -11..=-8 => {
-                let why = [
-                    "`type` may only be `integer`, on a number",
-                    "its entity kind is not in intents.entities",
-                    "only a string may name an entity",
-                    "a face's parameter is a string, number or bool",
-                ][(-n - 8) as usize];
-                return Err((
-                    "intents-face-type",
-                    format!(
-                        "tool `{name}`'s parameter `{}` ({}): {why} (LLP 1133.023 D5)",
-                        param(),
-                        token(sig.as_bytes(), info[1])
-                    ),
-                ));
-            }
-            -12 => {
-                return Err((
-                    "intents-face-type",
-                    format!(
-                        "tool `{name}`'s face names parameter `{}`, which its action does not take",
-                        word()
-                    ),
-                ));
-            }
-            -13 => {
-                return Err((
-                    "intents-face-type",
-                    format!(
-                        "tool `{name}` returns {}; a face's tool returns a string, number or bool (LLP 1133.023 D5)",
-                        param()
-                    ),
-                ));
-            }
-            _ => assert!(n >= 0),
+        if n < 0 {
+            let mut msg = vec![0; 512 + 2 * name.len() + sig.len() + json.len()];
+            let count = cli_k::cli_reach_error(
+                n,
+                name.as_bytes(),
+                sig.as_bytes(),
+                json.as_bytes(),
+                &info,
+                &mut msg,
+            )
+            .unwrap();
+            let text = std::str::from_utf8(&msg[..count as usize]).unwrap();
+            let (id, detail) = text.split_once(": ").unwrap();
+            return Err((id.into(), detail.into()));
         }
+        let mut tags = vec![0; n as usize];
+        let count = cli_k::cli_reach_doors(&dst[..n as usize], &mut tags).unwrap();
         let mut updated = face.clone();
-        updated["doors"] = serde_json::from_slice(&dst[..n as usize]).unwrap();
+        updated["doors"] = Value::Array(
+            tags[..count as usize]
+                .iter()
+                .map(|&d| Value::String(["apple", "android", "web"][d as usize - 1].into()))
+                .collect(),
+        );
         let i = index.unwrap();
         updated["digest"] = Value::String(crate::faces::face_digest(plan, i, &updated));
         plan.set_tool_face(i, &updated.to_string());
@@ -202,41 +128,31 @@ pub(crate) fn from_manifest(
             related: Box::new([]),
         }]
     };
-    crate::manifest::auth::check_build(
-        path,
-        root,
-        file,
-        plan,
-        manifest.declared.then_some(manifest),
-        sources,
-    )?;
-    match cli_k::cli_from_manifest(
-        manifest.declared,
-        plan.app_id.as_bytes(),
-        manifest.id.as_bytes(),
-        true,
-        false,
-        false,
-        false,
-    )
-    .unwrap()
-    {
-        0 => return Ok(()),
-        2 => {
-            return Err(refuse(
-                "app-identity",
-                format!(
-                    "the plan names app {}, but app.json names {}",
-                    plan.app_id, manifest.id
-                ),
-            ));
-        }
-        _ => {}
-    }
-    for (word, platforms) in native::hatch_rows(manifest).map_err(|m| refuse("app-manifest", m))? {
-        plan.add_hatch(&word, platforms)
-    }
-    let nav = file.components.first().is_some_and(|root| {
+    let mut state = [0; 4];
+    let mut nav = false;
+    let mut extensions = Vec::new();
+    let mut items = Vec::new();
+    let json = manifest.json.to_string();
+    let doc = json.as_bytes();
+    loop {
+        let op = cli_k::cli_reach_next(
+            &mut state,
+            manifest.declared,
+            plan.app_id.as_bytes(),
+            manifest.id.as_bytes(),
+            doc,
+            nav,
+            &extensions,
+        )
+        .unwrap();
+        match op {
+            0=>return Ok(()),
+            1|2=>crate::manifest::auth::check_build(path,root,file,plan,(op==1).then_some(manifest),sources)?,
+            3=>for (word,platforms) in native::hatch_rows(manifest).map_err(|m|refuse("app-manifest",m))?{
+                plan.add_hatch(&word,platforms)
+            },
+            4=>{
+    nav = file.components.first().is_some_and(|root| {
         root.view.iter().any(|node| match node {
             Node::Element { attrs, .. } => attrs
                 .iter()
@@ -244,29 +160,23 @@ pub(crate) fn from_manifest(
             _ => false,
         })
     });
-    let extensions: Vec<_> = plan
+    extensions = plan
         .modules
         .iter()
         .map(|m| cli_k::cli_reach_extension(plan.str(m.extension).as_bytes()).unwrap())
         .collect();
-    let shortcuts = manifest.json["shortcuts"]
-        .as_array()
-        .filter(|a| !a.is_empty());
-    match cli_k::cli_from_manifest(true,plan.app_id.as_bytes(),manifest.id.as_bytes(),nav,shortcuts.is_some(),extensions.contains(&1),extensions.contains(&2)).unwrap(){
-        3=>return Err(refuse("quick-actions-root","a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
-        4=>return Err(refuse("search-index-root","a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
-        _=>{}
+
+            }
+            5=>substitute(plan,state[1] as usize-1,1,&doc[state[2] as usize..state[3] as usize]),
+            6=>items=catalog(root,&token(doc,state[2])).map_err(|m|refuse("purchases-catalog",m))?,
+            7=>substitute(plan,state[1] as usize-1,3,&items),
+            8=>faces(&manifest.json["intents"],plan).map_err(|(id,m)|refuse(&id,m))?,
+            9=>{plan.app_id.clone_from(&manifest.id);return Ok(())}
+            10=>return Err(refuse("app-identity",format!("the plan names app {}, but app.json names {}",plan.app_id,manifest.id))),
+            11=>return Err(refuse("quick-actions-root","a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
+            12=>return Err(refuse("search-index-root","a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
+            13=>return Err(refuse("purchases-catalog","`purchases.catalog` names a JSON file beside app.json".into())),
+            _=>unreachable!()
+        }
     }
-    if let Some(items) = shortcuts {
-        substitute(plan, &extensions, 1, &serde_json::to_vec(items).unwrap())
-    }
-    if let Some(at) = manifest.json.pointer("/purchases/catalog") {
-        let items = catalog(root, at).map_err(|m| refuse("purchases-catalog", m))?;
-        substitute(plan, &extensions, 3, &items);
-    }
-    if let Some(intents) = manifest.json.get("intents") {
-        faces(intents, plan).map_err(|(id, m)| refuse(id, m))?
-    }
-    plan.app_id.clone_from(&manifest.id);
-    Ok(())
 }

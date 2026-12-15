@@ -140,7 +140,8 @@ def replay(src):
 def main():
     global stage
     if mode=='docs':
-        from integration import retry_docs
+        from integration import retry_docs, retry_storage
+        retry_storage(work,clean)
         return retry_docs(work,clean)
     if mode in ('evidence','differential'):
         from audit_results import assemble

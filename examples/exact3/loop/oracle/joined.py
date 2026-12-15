@@ -247,6 +247,15 @@ def combined(run, evidence, work, launch=True):
             report['route'] = int(run(['node','units/oracle/route.js',folder/'loop.wasm',
                                         'units/oracle/route.jsonl']))
             report['wasm_validation'].append('node units/oracle/route.js loop.wasm units/oracle/route.jsonl')
+            report['covered'] = int(run(['node','units/oracle/covered.js',folder/'loop.wasm',
+                                        'units/oracle/covered.jsonl']))
+            report['wasm_validation'].append('node units/oracle/covered.js loop.wasm units/oracle/covered.jsonl')
+            report['chain'] = int(run(['node','units/oracle/chain.js',folder/'loop.wasm',
+                                         'units/oracle/chain.jsonl']))
+            report['wasm_validation'].append('node units/oracle/chain.js loop.wasm units/oracle/chain.jsonl')
+            report['membership'] = int(run(['node','units/oracle/membership.js',folder/'loop.wasm',
+                                              'units/oracle/membership.jsonl']))
+            report['wasm_validation'].append('node units/oracle/membership.js loop.wasm units/oracle/membership.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

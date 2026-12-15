@@ -1,0 +1,156 @@
+// A short grant must leave the published batch and both queues
+// unchanged. Exercise the retry and the order of cancellation delivery.
+@export_abi
+pub fn test_gesture_reserve() -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u64,3]=fixed_new()
+	var src: FixedArray[u64,4]=fixed_new()
+	var x: FixedArray[u64,3]=fixed_new()
+	var y: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[u32,4]=fixed_new()
+	if apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 0, runtime: 2): return false
+	if apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 0): return false
+	if not apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 2): return false
+	t[0]=5
+	t[1]=6
+	t[2]=5
+	t[3]=6
+	src[0]=41
+	src[1]=41
+	src[2]=42
+	src[3]=43
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice().take_mut(1), tags: t.as_slice(), batch: src.as_slice(), detach: false, node: 41)!= -2: return false
+	if h[2]!=0 or h[3]!=0 or h[4]!=0 or a[0]!=0 or b[0]!=0: return false
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: x.as_mut_slice().take_mut(2), edit commit_ops: y.as_mut_slice().take_mut(2), tags: t.as_slice(), batch: src.as_slice(), detach: false, node: 41)!=0: return false
+	if apple_gesture_last_events(h.as_slice())!=4 or h[3]!=2 or h[4]!=2: return false
+	if a[0]!=41 or a[1]!=42 or b[0]!=41 or b[1]!=43: return false
+	if x[1]!=0x100000002 or y[0]!=0x100000001: return false
+	t[2]=3
+	t[3]=0
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: src.as_slice(), detach: true, node: 41)!=1: return false
+	if h[3]!=2 or h[4]!=2 or a[0]!=42 or b[0]!=43 or a[1]!=41 or b[1]!=41: return false
+	if x[0]!=1 or x[1]!=0x100000000 or y[0]!=1 or y[1]!=0x100000001: return false
+	if apple_gesture_take_haptics(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), cap: 0)!=0: return false
+	if apple_gesture_take_haptics(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), cap: 1)!=1 or a[0]!=41: return false
+	if apple_gesture_take_commits(edit h: h.as_mut_slice())!=2 or h[3]!=1: return false
+	if apple_gesture_take_commits(edit h: h.as_mut_slice())!=0: return false
+	if apple_gesture_take_haptics(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), cap: 9)!=1: return false
+	if not apple_gesture_session_free(edit h: h.as_mut_slice()): return false
+	if h[0]!=0 or h[1]!=0 or h[2]!=0 or h[3]!=0 or h[4]!=0: return false
+	return not apple_gesture_session_free(edit h: h.as_mut_slice())
+
+@export_abi
+pub fn test_gesture_request_identity() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=42
+	q[1]=9
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 299, handle: 0, count: 9)!=0: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 400, handle: 0, count: 9)!=0: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 300, handle: 0, count: 9)!=1: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 311, handle: 1, count: 1)!=0: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 311, session: 42, generation: 9, ticket: 1, status: 0)!= -1: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 300, session: 41, generation: 9, ticket: 1, status: 0)!= -1: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 300, session: 42, generation: 8, ticket: 1, status: 0)!= -1: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 300, session: 42, generation: 9, ticket: 2, status: 0)!= -1: return false
+	if q[3]!=300 or q[5]!=9: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 300, session: 42, generation: 9, ticket: 1, status: -5)!= -5: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 399, handle: 1, count: 1)!=2: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 399, session: 42, generation: 9, ticket: 2, status: 0)!=0: return false
+	return q[3]==0
+
+@export_abi
+pub fn test_gesture_snapshot_order() -> bool:
+	var r: FixedArray[u32,81]=fixed_new()
+	var dst: FixedArray[u32,18]=fixed_new()
+	// Two list declarations with the same ID. Only the first receives slots.
+	for i in 0..<9:
+		r[i*9+1]=1
+		r[i*9+8]=0x3f800000
+	r[5]=2
+	r[10]=0
+	r[19]=0
+	r[32]=1
+	r[41]=1
+	r[46]=2
+	r[56]=1
+	r[71]=0x80000000
+	r[79]=0x7fc00000
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice(), mounted: false, edit order: dst.as_mut_slice().take_mut(17))!= -2: return false
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice(), mounted: false, edit order: dst.as_mut_slice())!=6: return false
+	if dst[0]!=1 or dst[2]!=2 or dst[4]!=3 or dst[6]!=4 or dst[8]!=0 or dst[10]!=5: return false
+	if dst[5]!=0 or dst[7]!=0 or dst[9]!=0: return false
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice().take(0), mounted: false, edit order: dst.as_mut_slice())!= -1: return false
+	return apple_gesture_reorder_sync_snapshot(rows: r.as_slice().take(0), mounted: true, edit order: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_gesture_bindings() -> bool:
+	if not apple_gesture_register_dsl(b"") or not apple_gesture_register_dsl(b"\xf0\x9f\x8d\x92"): return false
+	if apple_gesture_register_dsl(b"\xc0\x80") or apple_gesture_register_dsl(b"\xed\xa0\x80"): return false
+	if apple_gesture_split(text: b"\xc3\xa9x", id_len: 1)!=3: return false
+	if apple_gesture_split(text: b"\xc3\xa9x", id_len: 2)!=2: return false
+	if apple_gesture_split(text: b"x", id_len: 9)!=1: return false
+	if apple_gesture_split(text: b"\x80", id_len: 0)!= -1: return false
+	if apple_gesture_step_pointer(0)!=301 or apple_gesture_step_pointer(1)!=302 or apple_gesture_step_pointer(4)!=302 or apple_gesture_step_pointer(5)!=0: return false
+	if apple_gesture_advance()!=303 or apple_gesture_remove()!=304 or apple_gesture_detach_node()!=305: return false
+	if apple_gesture_dispatch(op: 305, success: true)!=7 or apple_gesture_dispatch(op: 302, success: false)!=0: return false
+	if apple_gesture_dispatch(op: 301, success: true)!=1: return false
+	if apple_gesture_observe_next(step: 0, success: true)!=1 or apple_gesture_observe_next(step: 1, success: true)!=2: return false
+	if apple_gesture_observe_next(step: 2, success: true)!=3 or apple_gesture_observe_next(step: 3, success: true)!=0: return false
+	if apple_gesture_observe_next(step: 2, success: false)!=0: return false
+	if apple_gesture_register_next(mask: 0, after: 0)!=1 or apple_gesture_register_next(mask: 5, after: 0)!=2: return false
+	if apple_gesture_register_next(mask: 7, after: 3)!=4 or apple_gesture_register_next(mask: 15, after: 0)!=5: return false
+	if apple_gesture_register_next(mask: 15, after: 4)!=5 or apple_gesture_register_next(mask: 15, after: 5)!=6: return false
+	if apple_gesture_register_next(mask: 15, after: 6)!=0: return false
+	if apple_gesture_observe_when_idle(height: true, registered: true, held: true, same: false): return false
+	if apple_gesture_observe_when_idle(height: false, registered: true, held: false, same: true): return false
+	if not apple_gesture_observe_when_idle(height: true, registered: true, held: false, same: false): return false
+	if apple_gesture_observe(now: 0.2, clock: 0.5)!=0.5 or apple_gesture_observe(now: 1.0, clock: 0.5)!=1.0: return false
+	if apple_gesture_next_deadline(present: false, deadline: 4.0)!= -1.0 or apple_gesture_next_deadline(present: true, deadline: 0.3)!=0.3: return false
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=42
+	if apple_gesture_primary_gesture_id(ids.as_slice())!=42 or apple_gesture_primary_gesture_id(ids.as_slice().take(0))!=0: return false
+	if apple_gesture_haptic_kind(4)!=0xffffffff or apple_gesture_haptic_kind(3)!=3: return false
+	if not apple_gesture_commit(wire: 17, bytes: 1024) or apple_gesture_commit(wire: 17, bytes: 1025): return false
+	return apple_gesture_commit(wire: 13, bytes: 1025)
+
+@export_abi
+pub fn test_gesture_projection_loans() -> bool:
+	var v: FixedArray[f64,9]=fixed_new()
+	for i in 0..<9: v[i]=7.0
+	if apple_gesture_sample_transform(mask: 0, height: false, settling: false, held: true, edit values: v.as_mut_slice().take_mut(5)): return false
+	if v[0]!=7.0: return false
+	if not apple_gesture_sample_transform(mask: 31, height: true, settling: true, held: false, edit values: v.as_mut_slice()): return false
+	for i in 0..<6:
+		if v[i]!=7.0: return false
+	if apple_gesture_sample_transform(mask: 16, height: false, settling: false, held: false, edit values: v.as_mut_slice()): return false
+	if v[0]!=0.0 or v[1]!=0.0 or v[2]!=1.0 or v[3]!=0.0 or v[4]!=1.0 or v[5]==v[5]: return false
+	if not apple_gesture_sample_transform(mask: 0, height: false, settling: false, held: true, edit values: v.as_mut_slice()): return false
+	if apple_gesture_handoff_bounds(present: false, lo: -1.0, hi: 2.0, edit dst: v.as_mut_slice()): return false
+	if not apple_gesture_handoff_bounds(present: true, lo: -1.0, hi: 2.0, edit dst: v.as_mut_slice().take_mut(2)): return false
+	if v[0]!= -1.0 or v[1]!=2.0: return false
+	var n: FixedArray[u64,4]=fixed_new()
+	var rect: FixedArray[f64,4]=fixed_new()
+	rect[3]=4.0
+	if not apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: false, hidden: 11, target: 102, rect: rect.as_slice(), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice(), edit vals: v.as_mut_slice()): return false
+	if n[0]!=101 or n[1]!=100 or n[2]!=0 or n[3]!=102: return false
+	if v[3]!=4.0 or v[4]!=5.0 or v[5]!=6.0 or v[6]!=7.0 or v[7]!=8.0 or v[8]!=9.0: return false
+	if not apple_gesture_reorder_autoscroll(present: true, node: 42, axis: 1, velocity: 7.0, edit dst: n.as_mut_slice()): return false
+	return n[0]==42 and n[1]==1 and n[2]==f64_to_bits(7.0)
+
+@export_abi
+pub fn test_gesture_reorder_requests() -> bool:
+	if apple_gesture_handle(0) or not apple_gesture_handle(1): return false
+	if apple_gesture_touch(0) or not apple_gesture_touch(1) or not apple_gesture_touch(2) or apple_gesture_touch(3): return false
+	if apple_gesture_reorder_step_pointer(input: 0, phase: 3, claimed: true, active: true)!=0: return false
+	if apple_gesture_reorder_step_pointer(input: 0, phase: 1, claimed: false, active: true)!=2: return false
+	if apple_gesture_reorder_step_pointer(input: 1, phase: 2, claimed: true, active: true)!=7: return false
+	if apple_gesture_reorder_step_pointer(input: 2, phase: 0, claimed: false, active: false)!=0: return false
+	if apple_gesture_reorder_refresh(success: true, phase: 1)!=1 or apple_gesture_reorder_refresh(success: false, phase: 1)!=2: return false
+	if apple_gesture_reorder_refresh(success: false, phase: 4)!=0: return false
+	if apple_gesture_input_handle(0xffffffffffffffff) or not apple_gesture_input_handle(0xffffffff): return false
+	if apple_gesture_reorder_cancel()!=322 or apple_gesture_reorder_reject_hold()!=321: return false
+	if not apple_gesture_reorder_sibling_offsets(active: false, settling: true) or apple_gesture_reorder_sibling_offsets(active: false, settling: false): return false
+	if apple_gesture_reorder_available_actions(up: false, down: true)!=2 or apple_gesture_reorder_available_actions(up: true, down: false)!=1: return false
+	if apple_gesture_reorder_step_action(0)!=330 or apple_gesture_reorder_step_action(2)!=332 or apple_gesture_reorder_step_action(3)!=0: return false
+	return true

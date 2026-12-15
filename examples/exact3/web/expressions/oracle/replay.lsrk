@@ -78,3 +78,85 @@ fn web_expressions_test_group(mode: u32, code, facts, expected: Slice[u8]) -> bo
 	var meta: FixedArray[u32,3]=fixed_new()
 	let n=web_expr_read(code:, facts:, frames: b"", flags: mode, shift: 0, edit scratch: scratch.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))
 	return n==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn web_expressions_test_merge(yes, no: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var meta: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	let size=expected.len-3
+	let written=web_expr_merge(test: b"test", yes:, no:, prefix: b"q", index: 0, left: tag&7, right: (tag>>3)&7, arms: tag>=64, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(size))
+	if written!=as_i64(size): return false
+	for i in 0..<3:
+		if meta[i]!=as_u32(expected[i]): return false
+	if not buf.as_slice().eq_at(0,expected.tail(3)): return false
+	if size==0: return true
+	return web_expr_merge(test: b"test", yes:, no:, prefix: b"q", index: 0, left: tag&7, right: (tag>>3)&7, arms: tag>=64, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(size-1))==-1
+
+pub fn test_web_expressions_finish() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	let err=web_expr_finish(schedule: 0, height: 0, choices: true, joins: false, statements: b"refresh(0);", top: b"", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if err!=24 or meta[0]!=2 or not dst.as_slice().eq_at(0,b"unclosed resource branch"): return false
+	let n=web_expr_finish(schedule: 1, height: 1, choices: false, joins: false, statements: b"a();", top: b"v", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==23 and meta[0]==1 and dst.as_slice().eq_at(0,b"(()=>{a();return v;})()")
+
+pub fn test_web_expressions_walk() -> bool:
+	facets fuel
+	// derive 0 reads itself and requests resource 0. That resource
+	// reaches slot 0, whose initializer reads resource status.
+	var bodies: FixedArray[u32,8]=fixed_new()
+	bodies[1]=5
+	bodies[2]=5
+	bodies[3]=10
+	bodies[4]=15
+	bodies[5]=5
+	bodies[6]=20
+	bodies[7]=5
+	var resources: FixedArray[u32,2]=fixed_new()
+	resources[0]=2
+	resources[1]=3
+	var marks: FixedArray[u8,4]=fixed_new()
+	let code=b"\x07\x00\x00\x00\x00\x07\x00\x00\x00\x00\x2a\x00\x00\x00\x00\x06\x00\x00\x00\x00\x2b\x00\x00\x00\x00"
+	let flags=web_dataset_walk(code:, bodies: bodies.as_slice(), roots: 1, derives: 1, resources: resources.as_slice(), follow: false, edit marks: marks.as_mut_slice())
+	if flags!=1 or marks[3]!=0: return false
+	let bits=web_dataset_walk(code:, bodies: bodies.as_slice(), roots: 1, derives: 1, resources: resources.as_slice(), follow: true, edit marks: marks.as_mut_slice())
+	return bits==3 and marks[3]==1
+
+pub fn test_web_expressions_colors() -> bool:
+	if web_dataset_color(b"exact-selection-color")!=1: return false
+	if web_dataset_color(b"exact-selection-background")!=2: return false
+	if web_dataset_color(b"exact-scrollbar-color")!=3: return false
+	if web_dataset_color(b"exact-scrollbar-colos")!=0: return false
+	if web_dataset_color_value(name: b"data-foo", value: b"")!=-4: return false
+	if web_dataset_color_value(name: b"data-exact-scrollbar-color", value: b"\x02\x00\x00\x00\x00\x28")!=-5: return false
+	return web_dataset_color_value(name: b"data-exact-scrollbar-color", value: b"\x02\x07\x00\x00\x00")==7
+
+pub fn test_web_expressions_frames() -> bool:
+	facets fuel
+	var r: FixedArray[u32,16]=fixed_new()
+	r[4]=1
+	r[7]=2
+	r[11]=3
+	r[15]=2
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 1, mode: 0, target: 2)!=2: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 0, mode: 0, target: 2)!=0: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 2, mode: 0, target: 3)!=-4: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 3, mode: 0, target: 0)!=3: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 0, mode: 1, target: 2)!=1: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 1, mode: 1, target: 2)!=0: return false
+	if web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 1, mode: 2, target: 3)!=1: return false
+	return web_expr_frames(rows: r.as_slice(), start: 1, count: 3, shift: 1, mode: 3, target: 0)==3
+
+pub fn test_web_expressions_errors() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var errors: FixedArray[u32,4]=fixed_new()
+	rows[7]=9
+	rows[8]=1
+	rows[15]=3
+	if web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice())!=2: return false
+	if errors[0]!=9 or errors[1]!=0 or errors[2]!=3 or errors[3]!=0: return false
+	if web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice().take_mut(3))!=-1: return false
+	rows[8]=0
+	return web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice())==-3

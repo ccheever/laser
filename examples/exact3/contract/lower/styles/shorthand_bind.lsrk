@@ -1,0 +1,47 @@
+// Plan triples are command, first row and count. A clear keyword
+// compiles once and validates all font rows before any publication.
+// A normal shorthand publishes each validated component immediately.
+// A failing service stops the interpreter and preserves the prefix.
+fn cl_bind_emit(pos, op, start, count: u32, edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if pos>plan.len or plan.len-pos<3: return CL_NONE
+  plan[pos]=op
+  plan[pos+1]=start
+  plan[pos+2]=count
+  return pos+3
+
+@export_abi
+pub fn cl_styles_bind_shorthand(name, text: Slice[u8], nodes: Slice[u32], reply: u32, edit ids: Slice[u8], edit plan: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+  let font=cl_same(a: name, b: b"font")
+  var clear: u32=0
+  if font and nodes[0]==1:
+    clear=cl_styles_font_clear(text.take(nodes[2]).tail(nodes[1]))
+    if clear==CL_NONE: return CL_TAGS_BAD
+  var n: u32=0
+  if clear!=0:
+    if reply!=0: return CL_TAGS_BAD
+    let size=cl_put(edit dst: ids, pos: 0, part: CL_STYLE_FONT)
+    if size==CL_NONE: return CL_TAGS_BAD
+    n=cl_bind_emit(pos: n, op: clear, start: 0, count: 0, edit plan:)
+    n=cl_bind_emit(pos: n, op: 4, start: 0, count: 0, edit plan:)
+    n=cl_bind_emit(pos: n, op: 5, start: 0, count: size, edit plan:)
+    n=cl_bind_emit(pos: n, op: 6, start: 0, count: size, edit plan:)
+    return cl_tags_failure(p: 0, size: n)
+  if font:
+    if reply==0:
+      return as_u64(1)<<32
+    if reply==1: return 0
+    if reply!=2: return CL_TAGS_BAD
+  else:
+    if reply!=0: return CL_TAGS_BAD
+  let size=cl_styles_rows(name:, edit dst: ids)
+  if size==CL_NONE: return CL_TAGS_BAD
+  for i in 0..<size:
+    n=cl_bind_emit(pos: n, op: 3, start: i, count: 1, edit plan:)
+    n=cl_bind_emit(pos: n, op: 4, start: i, count: 0, edit plan:)
+    n=cl_bind_emit(pos: n, op: 5, start: i, count: 1, edit plan:)
+    n=cl_bind_emit(pos: n, op: 6, start: i, count: 1, edit plan:)
+  if font: n=cl_bind_emit(pos: n, op: 7, start: 270, count: 0, edit plan:)
+  return cl_tags_failure(p: 0, size: n)

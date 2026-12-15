@@ -117,6 +117,7 @@ pub fn test_cp_host_previews() -> u32:
 	var pool=cp_preview_empty()
 	if cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op: 43, edit msg: msg.as_mut_slice())!=8: return 1
 	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return 2
+	if cp_index_host(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, edit pool:, edit view:, op: 52, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return 52
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"x", front: false)!=0: return 3
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"y", front: false)!=0: return 4
 	if cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op: 43, edit msg: msg.as_mut_slice())!=0: return 5

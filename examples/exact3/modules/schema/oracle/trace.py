@@ -51,7 +51,7 @@ for i, line in enumerate(Path(sys.argv[1]).read_bytes().splitlines()):
         if out.value != -1:
             break
         size *= 2
-    value = answer.encode()
+    value = bytes.fromhex(answer) if job=='materialize' else answer.encode()
     assert out.value == (-2 if ok is None else len(value) if ok else -3-len(value)), (i, job)
     assert buffers[-1].raw[:len(value)] == value, (i, job)
 missing = [name for name, hit in zip(definitions, hits) if not hit]

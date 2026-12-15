@@ -19,6 +19,7 @@ def source():
             (Path("lead/shadows.lsrk"),["CT_STANDARD_NAMES"]),
             (pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit"]),
             *pieces.LITERAL.items(),
+            (pieces.SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"]),
             (pieces.SYNTAX/"members/idioms.lsrk",["cs_refusal","CS_NOW_REFUSED"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
@@ -36,6 +37,8 @@ def harvest():
     import observe
     observe.instrument(src)
     observe.refinement(src)
+    observe.actions(src)
+    with (src/"actions.rs").open("a") as f:f.write('\ninclude!("act_probes.rs");\n')
     with (src/"calls.rs").open("a") as f:f.write('\ninclude!("ca_probes.rs");\n')
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
