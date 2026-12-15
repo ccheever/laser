@@ -400,7 +400,7 @@ sample cannot establish complete branch coverage or exhaustive parity.
 
 ## Update 2 and the compiler audit
 
-The lane environment supplied Laser 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+At this checkpoint the lane environment supplied the Update 2 compiler
 and rustc 1.100.1. The pinned Rust and the K build are separate inputs.
 Cargo runs offline and locked. The harness takes its link paths from
 the artifact stream and uses an explicit output path for the generated
@@ -487,8 +487,8 @@ possibility of untested boundaries.
 
 ## Integration limits
 
-The pinned root workspace lists sdui/server as a member. The only
-package manifest mentioning exact-sdui-server is its own. Even with
+The pinned root workspace lists sdui/server as a member. Cargo metadata at the pin has 203 members and zero reverse
+dependencies for this crate. Even with
 the server integration passing, there is no real downstream suite
 for rung 3. The adapter also still exposes the partial paths described
 above. The original test sources are unchanged. The calls table counts
@@ -536,3 +536,46 @@ do not establish exhaustive error reporting or memory bounds.
 The benchmark measures peak resident set size using a separate child
 for each mode. It includes process startup and may reflect memory
 inherited at process creation. It is not a K allocator measurement.
+
+## Verification
+
+The full check used Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede and
+rustc 1.100.1 (20ddd0171 2026-11-25). The Exact3 input was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The release reference reharvested the committed answers after the
+last dependency refresh. No vector changed. The support harness
+reharvested its answers and checked byte equality.
+
+* Native O3, ASan/UBSan and Pilot each passed 839 tests. The main unit
+  ran 669 and the support unit ran 170. Wasm passed 831 cases, excluding
+  the eight dependency tests. Of the 831, 814 are reference comparisons
+  and 17 are private regression tests. The check also covered
+  1,112,064 Unicode scalars and regenerated the pinned Debug tables.
+* Lean approved 4,834 main sites with 3,497 residual
+  and 474 support sites with 192 residual on each target.
+* All 245 targeted mutations were refused, 173 main and 72 support.
+  The final independent sample refused 31 of 31. The 105 earlier
+  trials, including 23 initial survivors, are listed separately in
+  oracle/kmutate-review.tsv. Their follow-ups were regression cases for 19 survivors
+  and four equivalence explanations.
+* A separate optimized native generator completed 1,000,000
+  comparisons on each of 14 entries using seed 316132094.
+  These are in addition to the fixed three-arm and Wasm results.
+* The direct Rust control passed 40 tests but lacked
+  all 57 required K observations. The gate rejected that bypass.
+  All 40 original server tests passed through the partial adapter.
+  28 named tests made 5,197 calls to 57 distinct
+  generated bindings in this run. Five files had every case enter K.
+  The remaining cases include conditional, host and source checks.
+  The workspace has no dependent and no rung 3 claim.
+* Both trigonometric functions matched libm on all 2,080 inputs.
+  The platform library differed in 49 sine and 59 cosine results,
+  by at most one ULP. None differed after f32 conversion.
+
+## Timing and memory
+
+Nine alternating samples of 140,000 URL checks had medians of
+40.45 ms in K, 27.12 ms in Rust and 27.59 ms in the repeated
+Rust control. The peak process RSS measurements were 12,200 KiB for K
+and 12,300 KiB for Rust. These results include the runtime on a
+shared Linux host. They measure the admission routine only. Raw
+samples are in oracle/bench.csv and oracle/memory.json.
