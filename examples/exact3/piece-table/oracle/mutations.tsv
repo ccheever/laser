@@ -9,11 +9,11 @@ checked	t[z+11]=1	t[z+11]=0
 absorb	if total<limit: t[n+13]+=1	t[n+13]+=1
 reason	b"Ceiling-Reason:"	b"ceiling-Reason:"
 retire	if pt_path_eq(b:, a: name, v: path): return true	if pt_path_eq(b:, a: name, v: path): return false
-datetime	if tag>=10 and tag<=13:	if tag>=14 and tag<=13:
+datetime	if tag==7: kind=2	if tag==7 or tag==10: kind=2
 float	if tag==8 and (val<<1)==0:	if tag==8:
 overflow	b"\nu64 value was too large"	b"\nvalue was too large"
 dotted	if header==0: tag=3	if header==0: tag=5
 framing	if not w.framed: return pt_write	if w.framed: return pt_write
 scale	let scale=k-as_i64(length)	let scale=k+as_i64(length)
-rounding	if rest>half or (rest==half	if rest>half or (rest<=half
+rounding	if rest>half: q=q+1	if rest<=half: q=q+1
 array	else if tag>=5: kind=3	else if tag>5: kind=3
