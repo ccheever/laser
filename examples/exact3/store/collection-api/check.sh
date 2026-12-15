@@ -6,6 +6,7 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/collection-api"
 mkdir -p "$S"
 export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export CA_PIN="${K_PIN:?}" RUST_TEST_THREADS=4
 if [[ -f "${KPORT:-}/compiler-pin" ]]; then export CA_PIN="$(cat "$KPORT/compiler-pin")"; fi

@@ -300,3 +300,37 @@ checked-in versions before replay. The 35-test private and supplemental
 suite passed under laser test. Per-file audit refusals can include
 invalid K produced by the tool. They are reported separately from the
 handwritten mutants that must reach a failed assertion.
+
+## Compiler update 4
+
+[observed] The update 3 full page jobs had each used over two CPU
+hours without results when 9d7587d8 arrived. The new Pilot shares
+slice windows. I stopped both obsolete jobs and regenerated all
+pin-dependent evidence. Base 006 has the same text.lsrk bytes as 005.
+The synchronous store API dependency is unchanged. The fixed-order
+join is still needed for mutually dependent modules. An internal Arena
+can now lend its initialized bytes on Wasm. Session objects survive
+across calls on both ABIs and still use leased offset storage. A local
+Arena cannot keep those roots alive between calls.
+
+[observed] The old per-row comparison failed all three pages on all
+arms. The replay envelope has little-endian lengths. The row count
+inside the packet is big-endian. The per-row test incorrectly read it
+with read_u32_le. With just that read corrected, the probe passed 21/21.
+The final two suites each passed 21/21 with ca_write_rows on a full
+output buffer. They check the wire bytes directly, with no second
+decoder for the count. The first run's summary and failures follow.
+
+```
+  FAIL test_ca_page_0: pilot=Ok(0) arm1=`test_ca_page_0 0 0` arm2=`test_ca_page_0 0 0`
+  FAIL test_ca_page_1: pilot=Ok(0) arm1=`test_ca_page_1 0 0` arm2=`test_ca_page_1 0 0`
+  FAIL test_ca_page_2: pilot=Ok(0) arm1=`test_ca_page_2 0 0` arm2=`test_ca_page_2 0 0`
+3-arm parity test pages.lsrk: 18/21 passed (Native -O3 == ASan/UBSan == Pilot) in 24738.19 ms
+```
+
+[observed] The 200,000,000 Pilot fuel option is explicit on generated
+suites. Both private histories now retain every row at once. The
+public origin suite no longer restores checkpoints. All 19 private
+and 44 trace tests passed. Fewer tests now cover the same input calls
+because each history is one test. No result from earlier split histories
+is needed for the final evidence.
