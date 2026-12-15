@@ -147,7 +147,6 @@
         "was": "a==7 or a==11",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if a==7 or a==11: return cs_st_equal(x:, y:)"
       },
       {
@@ -157,7 +156,6 @@
         "was": "t.kind!=CS_T_STR or t.text.start==t.text.end",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if t.kind!=CS_T_STR or t.text.start==t.text.end:"
       },
       {
@@ -167,7 +165,6 @@
         "was": "s.code!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "6",
         "source": "if s.code!=0: return CS_NONE"
       },
       {
@@ -177,7 +174,6 @@
         "was": "s.code!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if s.code!=0: return CS_NONE"
       },
       {
@@ -187,7 +183,6 @@
         "was": "cs_p_at_punct(p:, tokens:, text:, word: b\"+\") or cs_p_at_punct(p:, tokens:, text:, word: b\"-\")",
         "became": "false",
         "result": "refused",
-        "seconds": "7",
         "source": "if cs_p_at_punct(p:, tokens:, text:, word: b\"+\") or cs_p_at_punct(p:, tokens:, text:, word: b\"-\"):"
       },
       {
@@ -197,7 +192,6 @@
         "was": "n==2 and msg.eq_at(0,b\"at\")",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if n==2 and msg.eq_at(0,b\"at\"):"
       },
       {
@@ -207,7 +201,6 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "7",
         "source": "if s.code!=0: return CS_NONE"
       },
       {
@@ -217,7 +210,6 @@
         "was": "cs_st_eat(edit p:, tokens:, text:, word: b\"expect\")",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if cs_st_eat(edit p:, tokens:, text:, word: b\"expect\"):"
       },
       {
@@ -227,7 +219,6 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "7",
         "source": "if not cs_st_whole(ms) or ms<1.0 or ms>3600000.0:"
       },
       {
@@ -237,7 +228,6 @@
         "was": "s.code!=0",
         "became": "false",
         "result": "SURVIVED",
-        "seconds": "7",
         "source": "if s.code!=0: return CS_NONE"
       },
       {
@@ -247,7 +237,6 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "8",
         "source": "if s.code!=0: return CS_NONE"
       },
       {
@@ -257,7 +246,6 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "6",
         "source": "if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b\"contains includes has matches startsWith\") or (cs_p_peek_kind(p:, tokens:)==CS_T_PUNCT and not cs_p_at_punct(p:, tokens:, text:, word: b\"==\")):"
       },
       {
@@ -267,7 +255,6 @@
         "was": "not cs_st_eat(edit p:, tokens:, text:, word: b\"data\")",
         "became": "true",
         "result": "refused",
-        "seconds": "6",
         "source": "if not cs_st_eat(edit p:, tokens:, text:, word: b\"data\"):"
       },
       {
@@ -277,7 +264,6 @@
         "was": "not cs_st_whole(n) or n<1.0 or n>1000.0",
         "became": "true",
         "result": "refused",
-        "seconds": "6",
         "source": "if not cs_st_whole(n) or n<1.0 or n>1000.0:"
       },
       {
@@ -287,7 +273,6 @@
         "was": "cs_token_word(t: prev, text:, word:)",
         "became": "true",
         "result": "refused",
-        "seconds": "7",
         "source": "if cs_token_word(t: prev, text:, word:):"
       },
       {
@@ -297,7 +282,6 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "10",
         "source": "if s.code==0:"
       }
     ]

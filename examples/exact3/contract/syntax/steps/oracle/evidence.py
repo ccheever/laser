@@ -25,6 +25,8 @@ integrated=tests('integrated.log')
 stock=tests('harvest.log')
 assert all(integrated.values()) and stock['contract-syntax']==integrated['contract-syntax']
 mutations=json.loads(read('mutants.json'))
+for trial in mutations:
+    trial.pop('seconds')  # Timing belongs in the scratch logs.
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
     sources={name:sha(root/name) for name in (root/'sources.txt').read_text().split()},
@@ -34,5 +36,8 @@ report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],host=pl
         wasm={p:read(p).splitlines() for p in ('wasm-test.log','graph-test.log')},generated=read('generate.log').splitlines(),vectors=read(root/'oracle/answers.sha256').splitlines(),
         launch_fault=int('FAIL test_cs_launch' in read('mutant.log')),tag_and_error_faults=read('seed.log').count('FAIL test_cs_steps_seed_'),kmutate_refused=sum(t['result']=='refused' for t in mutations),kmutate=mutations),
     rung3=dict(command='cargo test --offline --locked -p contract-syntax -p contract-validate',passed=integrated))
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+data=json.dumps(report,indent=2)+'\n'
+Path('evidence.json').write_text(data)
+# The lead runs in a fresh copy and reads the group-local file.
+(root/'evidence.json').write_text(data)
 print('rung 3',integrated,'evidence',Path('evidence.json').resolve())

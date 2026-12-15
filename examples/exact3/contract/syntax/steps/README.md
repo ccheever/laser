@@ -80,8 +80,8 @@ method bytes, and explicit method presence bits.
 joined module and the version that imports nine records, for native64
 and wasm32. The full command also needs RUST_TREE, EXACT3_PIN and K_PIN
 or LASER_PIN. It prints a fresh directory under CARGO_TARGET_DIR and
-writes evidence.json there. This directory contains a committed result
-from that workflow. `./check.sh bench` measures the five-step workload.
+writes evidence.json there and in the group directory. The committed result
+comes from that workflow. `./check.sh bench` measures the five-step workload.
 
 The scratch adapter replaces all six Rust files. It packs lexer rows,
 loans backing storage, retries capacity refusals, materializes Rust AST
@@ -90,7 +90,7 @@ passes stay Rust in this integration. The launch vocabulary is a constant
 at the adapter boundary. The parser logic and AST construction in K
 build independently of Rust. The other groups own their coverage.
 
-The oracle directory contains 985 lines of test and build code outside
+The oracle directory contains 990 lines of test and build code outside
 the adapter and 742 lines under adapter, including test-only tracing,
 skip controls and installation scripts. Neither total counts as K port
 coverage. The harness links stock Rust for public comparisons. A second
