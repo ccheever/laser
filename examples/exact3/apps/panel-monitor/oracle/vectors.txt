@@ -530,3 +530,17 @@ pub fn test_panel_config() -> bool:
 	if panel_config(13)!=2607: return false
 	if panel_config(14)!=2864: return false
 	return panel_config(15)==0
+pub fn test_panel_directive() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	let packed=panel_build(step: 0, ok: true, edit dst: b.as_mut_slice())
+	return (packed&255)==1 and base_compare(a: b.as_slice().take(packed>>8), b: b"cargo:rerun-if-changed=panel.contract")==0
+pub fn test_panel_cli_9() -> bool:
+	var b: FixedArray[u8, 96]=fixed_new()
+	let status=panel_main(step: 4, ok: true, arg: b"--frame", file: false, linux_host: false)
+	let n=panel_cli_error(code: status, edit dst: b.as_mut_slice())
+	return status==9 and base_compare(a: b.as_slice().take(n), b: b"--frame needs the file to write")==0
+pub fn test_panel_cli_10() -> bool:
+	var b: FixedArray[u8, 96]=fixed_new()
+	let status=panel_main(step: 4, ok: true, arg: b"", file: false, linux_host: false)
+	let n=panel_cli_error(code: status, edit dst: b.as_mut_slice())
+	return status==10 and base_compare(a: b.as_slice().take(n), b: b"a display needs Linux and Wayland; on this machine use --frame FILE")==0

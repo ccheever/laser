@@ -62,11 +62,10 @@ fn main() -> Result<(), String> {
             7 => panel_monitor::flipper::on_the_panel(host.as_mut().unwrap()),
             #[cfg(target_os = "linux")]
             8 => exact_linux::wayland::run(host.as_mut().unwrap(), "panel-monitor")?,
-            9 => return Err("--frame needs the file to write".into()),
-            10 => {
-                return Err(
-                    "a display needs Linux and Wayland; on this machine use --frame FILE".into(),
-                )
+            9 | 10 => {
+                let mut msg = [0; 96];
+                let len = k::panel_cli_error(step, &mut msg).unwrap();
+                return Err(String::from_utf8(msg[..len as usize].to_vec()).unwrap());
             }
             _ => unreachable!(),
         }

@@ -11,6 +11,9 @@ use tests::DuoData;
 struct DuoData;
 fn query(s: &str, argc: usize, size: usize, factor: u32) -> (Result<Value, DataError>, usize) {
     let mut buf = vec![0; 131072];
+    #[cfg(not(test))]
+    let status = k::duo_answer(s.as_bytes(), argc.try_into().unwrap(), &mut buf).unwrap();
+    #[cfg(test)]
     let status = k::duo_query(
         s.as_bytes(),
         argc.try_into().unwrap(),
@@ -21,7 +24,11 @@ fn query(s: &str, argc: usize, size: usize, factor: u32) -> (Result<Value, DataE
     .unwrap();
     let v = match status {
         -2 => Err(DataError::UnknownSource(s.into())),
-        -3 => Err(DataError::BadArguments("expected no arguments".into())),
+        -3 => {
+            let len = k::duo_bad_arguments(&mut buf).unwrap();
+            buf.truncate(len as usize);
+            Err(DataError::BadArguments(String::from_utf8(buf).unwrap()))
+        }
         n if n >= 0 => {
             return (
                 Ok(Value::from_bytes(&buf[..n as u32 as usize]).unwrap()),
