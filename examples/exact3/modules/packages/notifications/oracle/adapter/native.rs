@@ -204,28 +204,60 @@ impl NativeNotificationsHost {
         owner: u64,
         origin: CallOrigin,
     ) -> Result<DoorCallOutcome, DoorError> {
-        if k::nt_door(0, self.is_destroyed(), false, false).unwrap() == 3 {
-            return Err(self.destroyed_error());
+        let mut origin = Some(origin);
+        let (mut completed, mut id) = (0, 0);
+        let (mut outcome, mut failure, mut waiting) = (None, None, None);
+        let mut woken = vec![];
+        loop {
+            completed = k::nt_dispatch(
+                completed,
+                self.is_destroyed(),
+                waiting.is_some(),
+                failure.is_some(),
+            )
+            .unwrap();
+            match completed {
+                1 => match door.admit_call(
+                    coords,
+                    PACKAGE_ID,
+                    operation,
+                    &args,
+                    owner,
+                    origin.take().unwrap(),
+                    false,
+                    true,
+                    false,
+                    None,
+                    None,
+                ) {
+                    Ok((ctx, admission)) => {
+                        id = ctx.request_id;
+                        if let Admission::Queued(waiter) = admission {
+                            waiting = Some(waiter)
+                        }
+                    }
+                    Err(e) => failure = Some(e),
+                },
+                2 => outcome = Some(self.run(operation, &args)),
+                3 => return Err(self.destroyed_error()),
+                4 => {
+                    self.queued
+                        .put(&id.to_be_bytes(), (operation.to_owned(), args));
+                    return Ok(DoorCallOutcome::Queued {
+                        request_id: id,
+                        waiter: waiting.unwrap(),
+                    });
+                }
+                5 => match door.deliver_reply(coords, id, &reply(outcome.as_ref().unwrap())) {
+                    Ok(v) => woken = v,
+                    Err(e) => failure = Some(e),
+                },
+                6 => woken = self.drain_woken(door, coords, woken),
+                7 => return outcome.unwrap().map(|v| DoorCallOutcome::Settled(v, woken)),
+                8 => return Err(failure.unwrap()),
+                _ => unreachable!(),
+            }
         }
-        let (ctx, admission) = door.admit_call(
-            coords, PACKAGE_ID, operation, &args, owner, origin, false, true, false, None, None,
-        )?;
-        let id = ctx.request_id;
-        if k::nt_door(0, false, matches!(admission, Admission::Queued(_)), false).unwrap() == 4 {
-            let Admission::Queued(waiter) = admission else {
-                unreachable!()
-            };
-            self.queued
-                .put(&id.to_be_bytes(), (operation.to_owned(), args));
-            return Ok(DoorCallOutcome::Queued {
-                request_id: id,
-                waiter,
-            });
-        }
-        let result = self.run(operation, &args);
-        let woken = door.deliver_reply(coords, id, &reply(&result))?;
-        let other = self.drain_woken(door, coords, woken);
-        result.map(|v| DoorCallOutcome::Settled(v, other))
     }
     pub fn drain_woken(
         &mut self,

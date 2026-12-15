@@ -25,3 +25,4 @@ state[1]=state[1]+1|state[1]=state[1]+2
 b"DeferredToGa"|b"deferred"
 b"content_available"|b"contentAvailable"
 tags[3]<=2|tags[3]<=3
+if completed==5: return 6|if completed==5: return 7

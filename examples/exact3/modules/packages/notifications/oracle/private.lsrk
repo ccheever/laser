@@ -43,3 +43,30 @@ pub fn test_nt_action_types() -> bool:
   if nt_layout(kind: 1, edit dst: d.as_mut_slice())<0 or not nt_is(s: d.as_slice(), at: 6, word: b"content_available"): return false
   if nt_real(name: b"subscribePush", edit dst: d.as_mut_slice())<0: return false
   return nt_is(s: d.as_slice(), at: 0, word: b"DeferredToGa")
+
+pub fn test_nt_malformed_schedule() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  if nt_reduce(code: 1, scheduled: b"", id: b"1", edit dst: dst.as_mut_slice())!=0: return false
+  if nt_reduce(code: 1, scheduled: b"{}", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"[}", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"{]", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 1, scheduled: b"[]", id: b"", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_reduce(code: 9, scheduled: b"[]", id: b"1", edit dst: dst.as_mut_slice())!=2: return false
+  if nt_safe_path(b"%0Z") or nt_safe_path(b"%Z0"): return false
+  return nt_safe_path(b"%30")
+
+pub fn test_nt_lookup_and_release() -> bool:
+  var dst: FixedArray[u8, 4]=fixed_new()
+  let old=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  if nt_table(op: 2, old:, key: b"a", value: b"", edit dst: dst.as_mut_slice())!=1 or dst[0]!=98: return false
+  var state: FixedArray[u64, 2]=fixed_new()
+  state[1]=1
+  if nt_fifo(edit state: state.as_mut_slice(), op: 3)!=1: return false
+  return state[1]==0
+
+pub fn test_nt_dispatch_stops() -> bool:
+  if nt_dispatch(completed: 0, dead: true, queued: false, failed: false)!=3: return false
+  if nt_dispatch(completed: 1, dead: false, queued: true, failed: false)!=4: return false
+  if nt_dispatch(completed: 2, dead: false, queued: false, failed: false)!=5: return false
+  if nt_dispatch(completed: 5, dead: false, queued: false, failed: true)!=8: return false
+  return nt_dispatch(completed: 5, dead: false, queued: false, failed: false)==6

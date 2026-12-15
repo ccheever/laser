@@ -1,0 +1,2 @@
+file	line	change	reason
+table.lsrk	19	> to >=	At equality the key occupies all remaining bytes. The next guard sees zero bytes for the value header and returns the same -2.
