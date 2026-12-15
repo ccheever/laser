@@ -4,10 +4,11 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
-      "$LASER verify columns.lsrk --lean --json"
+      "$LASER verify columns.lsrk --lean --json",
+      "$LASER build columns.lsrk --lean --release --owner LcSolver --emit-abi . --static-lib libcolumns.a"
     ],
-    "approved": 485,
-    "residual": 139
+    "approved": 771,
+    "residual": 303
   },
   "rung2": {
     "commands": [
@@ -27,5 +28,20 @@
     ],
     "mutations": 1
   },
-  "rung3": {}
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-layout-columns --no-fail-fast -- --test-threads=2 --include-ignored",
+      "cargo test --offline --locked -p exact-layout-block --no-fail-fast -- --test-threads=2"
+    ],
+    "exact-layout-columns": {
+      "passed": 22,
+      "ignored": 0,
+      "binaries": 5
+    },
+    "exact-layout-block": {
+      "passed": 181,
+      "ignored": 4,
+      "binaries": 25
+    }
+  }
 }
