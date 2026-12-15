@@ -22,3 +22,10 @@ child list. Each retained child must transfer once or be released.
 The caller lends typed tree, fragment, memo and observation storage.
 A decline must restore the caller's observation mark. No new exchange
 record is required. The enclosing simple solver consumes GdColdResult.
+
+Run `./check.sh` in this directory to build the Lean release library,
+capture the four cases in incremental_patch.rs and seeded edge inputs,
+compare native, sanitizer, Pilot and Wasm, and check the fixed mutations.
+Use `./check.sh replay` for only the committed vectors and private tests.
+A test case that never enters the patcher contributes no placement row.
+The crate check exercises the whole test file.

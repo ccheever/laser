@@ -1,0 +1,11 @@
+1	n>as_i64(limit)	n>=as_i64(limit)
+1	mask<<c	mask
+1	(occ[y]&bits)!=0	(occ[y]&bits)==0
+1	0..<257-height	0..<256-height
+1	cell.row_start==256	cell.row_start==255
+1	a[p]!=0 or a[p+1]!=0	a[p]!=0 and a[p+1]!=0
+1	place.start<col	place.start>col
+1	col+place.span>ncols	col+place.span>=ncols
+1	a[p+2]==0	a[p+2]!=0
+1	dst[slot]==0	dst[slot]!=0
+1	as_i64(cell.row_end)-1>dst[1]	as_i64(cell.row_end)-1<dst[1]

@@ -1,0 +1,33 @@
+@export_abi
+fn gd_patch_replay(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<24: return 0
+	let op=bytes.read_u32_le(0)
+	let n=bytes.read_u32_le(8)
+	let m=bytes.read_u32_le(16)
+	if n>512 or m>256 or bytes.len!=24+8*(n+m): return 0
+	var input: FixedArray[i64,512]=fixed_new()
+	var result: FixedArray[i64,256]=fixed_new()
+	for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(24+8*i))
+	let a=input.as_slice().take(n)
+	if op==1:
+		let success=gd_patch_place(a:,edit dst: result.as_mut_slice())
+		result[0]=as_i64(success)
+	else: return 0
+	for i in 0..<m:
+		if result[i]!=as_i64(bytes.read_u64_le(24+8*(n+i))): return 0
+	return 1
+
+pub fn test_gd_patch_place_guards() -> bool:
+	facets fuel
+	var a: FixedArray[i64,13]=fixed_new()
+	var dst: FixedArray[i64,38]=fixed_new()
+	if gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=33
+	if gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=1
+	if gd_patch_place(a: a.as_slice().take(1),edit dst: dst.as_mut_slice())!=0: return false
+	if gd_patch_place(a: a.as_slice().take(12),edit dst: dst.as_mut_slice())!=0: return false
+	var short: FixedArray[i64,37]=fixed_new()
+	if gd_patch_place(a: a.as_slice(),edit dst: short.as_mut_slice())!=0: return false
+	return gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())==1

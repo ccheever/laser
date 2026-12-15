@@ -9,7 +9,7 @@ layout/grid/src/placement.rs,576,src,complete,3,shared.lsrk place/lines.lsrk pla
 layout/grid/src/position.rs,371,src,untouched,0,,position group. Rust owns all behavior.
 layout/grid/src/repeat.rs,120,src,complete,3,place/lines.lsrk place/repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.
 layout/grid/src/simple_inline.rs,1068,src,untouched,0,,simple group. Rust owns all behavior.
-layout/grid/src/simple_inline/patch.rs,1368,src,untouched,0,,patch group. Rust owns all behavior.
+layout/grid/src/simple_inline/patch.rs,1368,src,partial,2,patch/place.lsrk support/columns.lsrk shared.lsrk,K replays sparse and dense placement with clean samples. Rust still controls the trial and column checks.
 layout/grid/src/simple_inline/patch_env.rs,637,src,untouched,0,,patch group. Rust owns all behavior.
 layout/grid/src/simple_inline/support.rs,822,src,complete,3,shared.lsrk support/columns.lsrk support/boxes.lsrk support/leaf.lsrk support/intrinsic.lsrk support/pool.lsrk support/guards.lsrk support/owner.lsrk,"K owns simple placement and sizing, bounded intrinsic probes, fragment handoff and pool reset decisions. The frame adapter applies masks to live slots. 2487 oracle rows."
 layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk sizing/groups.lsrk sizing/step.lsrk sizing/spread.lsrk sizing/owner.lsrk tracks/math.lsrk tracks/stages.lsrk,Native owner. Track resolution remains with the track provider
