@@ -24,3 +24,15 @@ pub fn test_http_checked_quote() -> bool:
 	var chunk: FixedArray[u8,64]=fixed_new()
 	let code=http_string(c: 34, limit: 0, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
 	return code==HTTP_MORE and state[0]==1 and state[3]==2
+
+pub fn test_http_empty_key_and_end() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	if http_name(names: b"a", ends: ends.as_slice(), value: b"")!=2: return false
+	ends[1]=0
+	if http_name(names: b"a", ends: ends.as_slice(), value: b"")!=0: return false
+	if not http_room(n: 32, added: 0, maximum: 32): return false
+	if not http_room(n: 31, added: 1, maximum: 32): return false
+	if http_room(n: 32, added: 1, maximum: 32): return false
+	return not http_room(n: 33, added: 0, maximum: 32)
