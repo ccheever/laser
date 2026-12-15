@@ -138,6 +138,12 @@ def run_group(group, arguments, details=None):
         # Apply the same native SDK choice as records and lead replays.
         if env.get("AT_SDKROOT"):
             env["SDKROOT"] = env["AT_SDKROOT"]
+            # AppKit tests invoke Swift at run time. They need the
+            # active Xcode SDK, including the macOS 27 NSView methods.
+            # A native Cargo runner changes only the child environment.
+            if sys.platform == "darwin" and not os.environ.get("SDKROOT"):
+                arch = "AARCH64" if os.uname().machine == "arm64" else "X86_64"
+                env.setdefault(f"CARGO_TARGET_{arch}_APPLE_DARWIN_RUNNER", "/usr/bin/env -u SDKROOT")
         env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"

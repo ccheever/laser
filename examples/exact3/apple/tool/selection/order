@@ -96,3 +96,13 @@ stamp.lsrk
 presentation.lsrk
 ../vendor/engine/origin/links.lsrk
 origin.lsrk
+../vendor/kernel/style/words.lsrk
+../vendor/kernel/style/style_viewport.lsrk
+../vendor/kernel/style/svg/length.lsrk
+../vendor/kernel/style/svg/paint.lsrk
+../vendor/kernel/style/vendor/num/lib.lsrk
+../vendor/kernel/style/vendor/svg-parse/types.lsrk
+../vendor/kernel/style/vendor/svg-parse/text.lsrk
+../vendor/kernel/style/vendor/svg-parse/affine.lsrk
+../vendor/kernel/style/svg/filter.lsrk
+blur.lsrk

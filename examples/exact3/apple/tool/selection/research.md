@@ -813,3 +813,27 @@ for the name and message. The altered visitor decodes the name even
 in diagnostic mode. Its short-loan response differs from success.
 For both changes the unchanged archive returned 0. The repeat
 comparison and the two later checks are separate from a full sweep.
+
+The foreground adapter now lends code and table columns. The original
+Rust classifier remains only in the oracle. The core-plan closed domain
+walker handles literals, slots and branches. The kernel SVG parser reads
+each string in a single six-word row, since a second filter already
+requires the capable catalogue. cl_blur classifies the first row. Both
+IEEE zero encodings suppress the request. Malformed lists select it.
+
+The new inputs include filters outside node ranges, units, exponent
+limits, Unicode trim, invalid tails and conditional arms. Of 335 hint
+inputs, 27 selected foreground blur and 103 selected native hints. The
+linked probe observed 670 foreground calls, comparing the provider and
+the composite result separately. The 428 style cases now include
+Boolean angle payloads, mixed guards and a persisted slot. The first
+overlay tried to replace a nonexistent foreground_blur helper and
+raised ValueError. Appending that helper separately fixed the join.
+The 146-source replay passed 3,804 checks per target, all 94 bypasses
+and the four Rust filters (125, 13, 13 and 1).
+
+The independent origin sweep at 3,759 replays rejected 111 of 116
+changes. The two mask additions cannot set a bit that the origin
+provider returns. The header has only four possible byte lengths and
+fits in seven bits. The later three length bytes remain zero in all
+three surviving shift changes.

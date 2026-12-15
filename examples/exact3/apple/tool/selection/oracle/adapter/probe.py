@@ -49,7 +49,8 @@ def verify():
             let name=exact_scene_images::uikit_style(b.id as u32).unwrap().0;
 """+rulings[j:].replace("            answers.push(u8::from(ok));","")
         (scratch / "at_rulings.in").write_text(rulings)
-        (scratch / "at_hints.in").write_bytes((parent / "hints.rs").read_bytes())
+        hints=(parent / "hints.rs").read_text().replace("exact_core_link::plan_uses_foreground_blur(p)", "selection::foreground_blur(p)")
+        (scratch / "at_hints.in").write_text(hints)
         (scratch / "at_tabs.contract").write_bytes((overlay.tool / "tests/navigation/tab_roots.contract").read_bytes())
         (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
@@ -68,6 +69,7 @@ def verify():
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
                 src += "\n" + (parent / "adapter/conflicts.rs").read_text()
+                src += "\n" + (parent / "adapter/blur.rs").read_text()
                 src = src.replace("fn gesture_carried_style(", "pub(super) fn gesture_carried_style(")
                 src += "\n" + (parent / "adapter/glyph.rs").read_text()
                 src = src.replace("fn style_scope(", "pub(super) fn style_scope(")
@@ -79,6 +81,7 @@ def verify():
                 src = src.replace("fn style_jobs(", "pub(super) fn style_jobs(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
                 src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
+                src = src.replace("fn foreground_blur(", "pub(super) fn foreground_blur(")
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
                 src = src.replace("fn registry(", "pub(super) fn registry(")
                 src = src.replace("fn emit_registry(", "pub(super) fn emit_registry(")

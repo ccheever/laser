@@ -39,7 +39,7 @@ def install_selection(tool):
 """+source[b:]
             source+="\n"+(adapter/"origin.rs").read_text()
             source += "\nmod at_views;\n"
-            for unit in ("conflicts", "glyph", "handles"):
+            for unit in ("conflicts", "glyph", "handles", "blur"):
                 source += "\n" + (adapter / (unit + ".rs")).read_text()
             a = source.index("pub(crate) fn style_refusals_for_product(")
             b = source.index("\n}",a)+2

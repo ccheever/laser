@@ -124,6 +124,31 @@ fn ruling_cases(bound:&Plan) {
         *p.nodes.to_mut()=vec![n];
         ruling_record(&p);
     }
+    // A Boolean is not an angle even when its payload is a valid
+    // string index. Numeric zero is not the string "none" in a guard.
+    let old=std::mem::take(&mut p.strings);
+    for (i,word) in (&old).into_iter().enumerate() {
+        p.strings.push(match i {0=>"none",1=>"90deg",_=>word});
+    }
+    let mut mixed=vec![1,1,30,21,0,0,0,0];
+    mixed.extend(0f64.to_le_bytes());
+    mixed.extend([29,26,0,0,0,2]);
+    mixed.extend((base+1).to_le_bytes());
+    mixed.push(40);
+    p.slots[0].persist=true;
+    p.slots[0].owner=None;
+    p.slots[0].init=words[1];
+    p.handlers.clear();
+    for raw in [vec![1,1,40],vec![1,0,40],mixed,vec![6,0,0,0,0,40]] {
+        let expr=Code{offset:p.code.len() as u32,len:raw.len() as u32};
+        p.code.to_mut().extend(raw);
+        let rows:Vec<_>=[62,157,76,143,83,153].into_iter().map(|id|
+            BindingsRow{kind:BindingKind::Style,id,expr,written:true,..b}).collect();
+        n.bindings.len=rows.len() as u32;
+        *p.nodes.to_mut()=vec![n];
+        *p.bindings.to_mut()=rows;
+        ruling_record(&p);
+    }
     *p.nodes.to_mut()=vec![];
     *p.bindings.to_mut()=vec![];
     ruling_record(&p);

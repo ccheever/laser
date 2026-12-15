@@ -343,3 +343,10 @@ facts from an admitted plan. K chooses an archive, checks compatibility,
 selects the constructor and feature set, formats refusals and appends
 the clock opener to the two registry strings. The adapter still relies
 on Rust to decode envelopes, supply plan facts and compute clock entries.
+
+The foreground filter uses the unchanged svg/filter, length, paint,
+style_viewport, words, numeric and SVG parsing sources from kernel/style
+and the core-link cl_blur query. The projection pulls in whole required
+declarations alongside the numeric reader already in the motion sources.
+K now owns the complete foreground query. The Rust call is confined to
+the independent oracle.

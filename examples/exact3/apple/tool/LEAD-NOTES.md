@@ -113,6 +113,14 @@ label inputs in tests::plain_label_styles_agree_in_per_app_and_stamped_hosts
 separately. The first check on 136 sources passed all six comparisons.
 The stamp side of that assertion remains the Rust reference.
 
+The first diagnostics launch at 74a884c05 passed 301 native replays.
+The lead launcher also passed SDKROOT through to AppKit. This caused
+navigation_insets.rs:60 to reject the macOS 27 beginDraggingSession
+override. The same test passed with the SDK variable unset. The lead
+launcher now clears its compatibility override for Cargo executables.
+Please keep SDKROOT local to the native Laser invocations in the
+standalone checker. The linker still fails on macOS 27 TAPI stubs.
+
 ## distribution
 
 The diagnostics slice has landed. This group can start with the frozen

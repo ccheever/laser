@@ -100,7 +100,11 @@ def checker():
             lines.append(f"if({key}())return 1;")
             continue
         if "native_hints" in r and "tabs" in r:
-            lines.extend(hint_tests.comparison(r))
+            key=f"hint_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ bool got; uint32_t id;")
+            functions.extend(hint_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))

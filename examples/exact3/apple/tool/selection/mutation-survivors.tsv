@@ -68,3 +68,8 @@ selection/transforms.lsrk	21	3	4	The literal decoder needs three words and neith
 selection/transforms.lsrk	23	literal[1]!=1	false	Other successful literal payloads are Boolean bits or a u32 string index. Their binary64 reinterpretation cannot round to binary32 one.
 selection/transforms.lsrk	44	0	1	Only strings, records and calls consume the auxiliary word. All three explicitly assign it before use.
 selection/transforms.lsrk	77	id!=60 and id!=158 and id!=179	false	The layer provider sets mask four only for the same three translation keys. Other admitted styles never set that bit.
+selection/origin.lsrk	21	32	33	The only constructor masks are 0, 8 and 40. None sets bit zero, so adding it to the test mask changes no choice.
+selection/origin.lsrk	22	8	9	The only constructor masks are 0, 8 and 40. None sets bit zero, so adding it to the test mask changes no choice.
+selection/origin.lsrk	49	>>	<<	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
+selection/origin.lsrk	49	8	9	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
+selection/origin.lsrk	49	8	7	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
