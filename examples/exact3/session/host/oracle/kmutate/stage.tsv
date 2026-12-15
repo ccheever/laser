@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+stage.lsrk	5	1	previous==0	false	refused	10	if previous==0:
+stage.lsrk	8	1	op==2	true	refused	9	if op==2: return 6
+stage.lsrk	11	1	==	!=	refused	9	if previous==1:
+stage.lsrk	19	1	previous==4 or previous==5	true	refused	9	if previous==4 or previous==5: return 0
+stage.lsrk	26	1	temp	true	refused	10	if temp:
+stage.lsrk	63	1	first>=16	false	refused	9	if first>=16: return first
+stage.lsrk	69	1	true	false	refused	9	while true:
+stage.lsrk	69	1	true	false	refused	8	while true:
+stage.lsrk	72	1	pair and have_time and event!=2	false	refused	8	if pair and have_time and event!=2:
+stage.lsrk	81	1	==	!=	refused	7	if s[extra]==93: return 32
+stage.lsrk	84	1	event>=16	true	refused	8	if event>=16: return event
+stage.lsrk	86	1	or	and	refused	10	if not have_name or not have_time:
+stage.lsrk	87	1	pair	false	refused	8	if pair:
+stage.lsrk	111	1	<	<=	SURVIVED	9	if base_skip_field(s:, edit state: st, edit stack: name.tail_mut(length))<0:
+stage.lsrk	114	1	bad>=16	true	SURVIVED	8	if bad>=16: return bad
+stage.lsrk	115	1	bad==0	true	SURVIVED	9	if bad==0: return 24
+stage.lsrk	115	1	bad==0	false	SURVIVED	9	if bad==0: return 24
+stage.lsrk	118	1	>=	>	SURVIVED	9	if event>=16: return event
+stage.lsrk	119	1	kind==1	true	refused	10	if kind==1:
+stage.lsrk	126	1	!=	==	refused	7	if event!=9: return 80+event
+stage.lsrk	133	1	==	!=	refused	12	if started.len==0 or name.len<s.len: return -1
+stage.lsrk	133	1	started.len==0 or name.len<s.len	true	refused	11	if started.len==0 or name.len<s.len: return -1
+stage.lsrk	142	1	<	<=	refused	1	for i in 0..<offset:
+stage.lsrk	158	1	code==19	true	refused	9	if code==19: return host_write(edit w:, edit dst:, s: b"EOF while parsing a value")
+stage.lsrk	158	1	==	!=	refused	9	if code==19: return host_write(edit w:, edit dst:, s: b"EOF while parsing a value")
+stage.lsrk	159	1	==	!=	refused	9	if code==20: return host_write(edit w:, edit dst:, s: b"expected \x60:\x60")
+stage.lsrk	160	1	code==21	false	SURVIVED	7	if code==21: return host_write(edit w:, edit dst:, s: b"expected \x60,\x60 or \x60]\x60")
+stage.lsrk	162	1	==	!=	refused	10	if code==23: return host_write(edit w:, edit dst:, s: b"expected ident")
+stage.lsrk	163	1	code==24	false	refused	9	if code==24: return host_write(edit w:, edit dst:, s: b"expected value")
+stage.lsrk	165	1	code==26	true	refused	10	if code==26: return host_write(edit w:, edit dst:, s: b"invalid number")
+stage.lsrk	168	1	code==29	false	SURVIVED	11	if code==29: return host_write(edit w:, edit dst:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+stage.lsrk	184	1	code==0	true	refused	9	if code==0: return 0
+stage.lsrk	190	1	code==105	false	refused	10	if code==105:
+stage.lsrk	198	1	>=	>	refused	11	else if code>=101:
+stage.lsrk	210	1	>=	>	refused	10	if event>=9 and event<=11:
+stage.lsrk	214	1	event==11	false	refused	10	if event==11:
+stage.lsrk	223	1	kind==2	false	refused	11	if kind==2:
+stage.lsrk	240	1	c==123 or c==91	false	refused	7	if c==123 or c==91:
+stage.lsrk	242	1	c==123	true	refused	9	if c==123:
+stage.lsrk	247	1	c==110	true	refused	9	if c==110:

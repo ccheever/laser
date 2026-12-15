@@ -20,6 +20,8 @@ if __name__ == "__main__":
         tests = cases()
         src.write_text(join()+"\n"+tests)
         subprocess.run([os.environ["LASER"],"build",str(src),"--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o",str(wasm)],check=True)
-        output = subprocess.check_output(["node","oracle/wasm.js",str(wasm)],text=True)
+        # A seeded missing malformed-field return can leave the iterator
+        # at the same byte forever. Bound execution separately from compilation.
+        output = subprocess.check_output(["node","oracle/wasm.js",str(wasm)],text=True,timeout=60)
         assert int(output.split()[-1]) == tests.count("pub fn test_") > 0
         print(output.strip())

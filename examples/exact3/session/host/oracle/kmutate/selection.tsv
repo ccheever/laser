@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	4	1	and	or	refused	9	return has_node and has_keys and number==node and expected==site and host_equal(a: keys, b: mounted)
+selection.lsrk	8	1	and	or	refused	9	if tag==0: return has_id and host_equal(a: id, b: mounted)
+selection.lsrk	8	1	==	!=	refused	10	if tag==0: return has_id and host_equal(a: id, b: mounted)
+selection.lsrk	8	1	tag==0	false	SURVIVED	10	if tag==0: return has_id and host_equal(a: id, b: mounted)
+selection.lsrk	9	1	and	or	refused	10	return tag==1 and has_node and number==node
+selection.lsrk	9	1	==	!=	refused	11	return tag==1 and has_node and number==node
+selection.lsrk	9	1	==	!=	refused	10	return tag==1 and has_node and number==node
+selection.lsrk	13	1	==	!=	refused	11	if query==0: return 1
+selection.lsrk	13	1	query==0	false	refused	8	if query==0: return 1
+selection.lsrk	13	1	query==0	true	refused	9	if query==0: return 1
+selection.lsrk	14	1	query==2 and held	true	refused	11	if query==2 and held: return 2
+selection.lsrk	14	1	and	or	refused	10	if query==2 and held: return 2
+selection.lsrk	21	1	and	or	refused	10	if query==1 and held: return 1
+selection.lsrk	21	1	==	!=	refused	9	if query==1 and held: return 1
+selection.lsrk	21	1	query==1 and held	false	refused	8	if query==1 and held: return 1
+selection.lsrk	22	1	not	(removed)	refused	10	if query!=0 or not found: return 0
+selection.lsrk	22	1	!=	==	refused	11	if query!=0 or not found: return 0
+selection.lsrk	22	1	query!=0 or not found	true	refused	8	if query!=0 or not found: return 0
+selection.lsrk	23	1	and	or	refused	9	if held and host_equal(a: identity, b: current): return 0
+selection.lsrk	23	1	held and host_equal(a: identity, b: current)	true	refused	10	if held and host_equal(a: identity, b: current): return 0
+selection.lsrk	23	1	held and host_equal(a: identity, b: current)	false	refused	11	if held and host_equal(a: identity, b: current): return 0
+selection.lsrk	27	1	not	(removed)	refused	10	if not has_node: return 1
+selection.lsrk	27	1	not has_node	false	refused	9	if not has_node: return 1
+selection.lsrk	28	1	not has_keys	true	refused	10	if not has_keys: return 2
+selection.lsrk	28	1	not has_keys	false	refused	8	if not has_keys: return 2
+selection.lsrk	33	1	false	true	refused	9	var w=HostWriter(at: 0, failed: false)
+selection.lsrk	55	1	!=	==	refused	10	if r.pos!=0:
+selection.lsrk	55	1	r.pos!=0	true	refused	8	if r.pos!=0:
+selection.lsrk	55	1	r.pos!=0	false	refused	10	if r.pos!=0:
+selection.lsrk	58	1	r.bad	false	refused	96	if r.bad: return -2
+selection.lsrk	60	1	has_use	false	refused	9	if has_use:
+selection.lsrk	67	1	reason==0	false	refused	9	if reason==0: return 0
+selection.lsrk	68	1	reading	true	refused	9	if reading: return host_copy(s: b"the node has no mounted identity; rebuild with development sites", edit dst:)
+selection.lsrk	69	1	reason==1	true	refused	10	if reason==1: return host_copy(s: b"The selection has no node number. Select a mounted element.", edit dst:)
+selection.lsrk	69	1	==	!=	refused	9	if reason==1: return host_copy(s: b"The selection has no node number. Select a mounted element.", edit dst:)
+selection.lsrk	69	1	reason==1	false	refused	10	if reason==1: return host_copy(s: b"The selection has no node number. Select a mounted element.", edit dst:)
+selection.lsrk	76	1	not found	false	refused	10	if not found: return absence
+selection.lsrk	76	1	not found	true	refused	9	if not found: return absence
+selection.lsrk	78	1	!=	==	refused	10	if reason!=0: return 3+reason
+selection.lsrk	78	1	reason!=0	true	refused	10	if reason!=0: return 3+reason

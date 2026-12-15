@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+launch.lsrk	27	1	!=	==	refused	9	if start>as_u64(before.len) or sha.len!=64: return -2
+launch.lsrk	29	1	was.len>before.len-p	false	refused	10	if was.len>before.len-p: return -2
+launch.lsrk	29	1	>	>=	refused	6	if was.len>before.len-p: return -2
+launch.lsrk	30	1	!=	==	refused	8	if base_validate(before)!=as_u64(before.len) or base_validate(was)!=as_u64(was.len) or base_validate(written)!=as_u64(written.len): return -2
+launch.lsrk	31	1	not host_boundary(s: before, p:)	false	refused	8	if not host_boundary(s: before, p:): return -2
+launch.lsrk	35	1	kept>dst.len or written.len>dst.len-kept	true	refused	5	if kept>dst.len or written.len>dst.len-kept: return -1
+launch.lsrk	73	1	tag>5	false	SURVIVED	10	if tag>5: return 0
+launch.lsrk	73	1	>	>=	refused	9	if tag>5: return 0
+launch.lsrk	87	1	found and ok	true	refused	10	if found and ok: return 3
+launch.lsrk	89	1	previous==2	false	refused	9	if previous==2:
+launch.lsrk	90	1	found	false	refused	8	if found: return 3
+launch.lsrk	92	1	not	(removed)	refused	10	if not ok: return 5
+launch.lsrk	93	1	and	or	refused	6	if previous==3 and ok: return 4
+launch.lsrk	94	1	==	!=	refused	10	if previous==4: return 0
+launch.lsrk	112	1	>	>=	refused	9	if table.len<2 or table[0]>(table.len-2)/3 or table[1]>names.len: return -2
+launch.lsrk	112	1	table.len<2 or table[0]>(table.len-2)/3 or table[1]>names.len	false	refused	11	if table.len<2 or table[0]>(table.len-2)/3 or table[1]>names.len: return -2
+launch.lsrk	115	1	<	<=	refused	1	for i in 0..<used:
+launch.lsrk	118	1	start>table[1] or n>table[1]-start or table[4+3*i]>3	false	refused	12	if start>table[1] or n>table[1]-start or table[4+3*i]>3: return -2
+launch.lsrk	118	1	or	and	refused	11	if start>table[1] or n>table[1]-start or table[4+3*i]>3: return -2
+launch.lsrk	118	1	>	>=	refused	8	if start>table[1] or n>table[1]-start or table[4+3*i]>3: return -2
+launch.lsrk	118	1	start>table[1] or n>table[1]-start or table[4+3*i]>3	true	refused	8	if start>table[1] or n>table[1]-start or table[4+3*i]>3: return -2
+launch.lsrk	125	1	tag>3	true	refused	10	if tag>3: return -2
+launch.lsrk	127	1	slot == -2	false	refused	9	if slot == -2: return -2
+launch.lsrk	127	1	==	!=	refused	10	if slot == -2: return -2
+launch.lsrk	133	1	count>=(table.len-2)/3 or key.len>names.len-start	true	refused	10	if count>=(table.len-2)/3 or key.len>names.len-start: return -1
+launch.lsrk	133	1	or	and	refused	9	if count>=(table.len-2)/3 or key.len>names.len-start: return -1
+launch.lsrk	133	1	count>=(table.len-2)/3 or key.len>names.len-start	false	refused	9	if count>=(table.len-2)/3 or key.len>names.len-start: return -1
+launch.lsrk	133	1	>=	>	refused	9	if count>=(table.len-2)/3 or key.len>names.len-start: return -1
+launch.lsrk	134	1	<	<=	refused	1	for j in 0..<key.len:
+launch.lsrk	154	1	<	<=	SURVIVED	10	if dst.len<s.len: return -1
+launch.lsrk	159	1	base_pull(s:, edit state: st.as_mut_slice())==3	true	SURVIVED	11	if base_pull(s:, edit state: st.as_mut_slice())==3:
+launch.lsrk	159	1	base_pull(s:, edit state: st.as_mut_slice())==3	false	refused	8	if base_pull(s:, edit state: st.as_mut_slice())==3:
+launch.lsrk	161	1	true	false	refused	6	while true:
+launch.lsrk	161	1	true	false	refused	10	while true:
+launch.lsrk	163	1	event>=16	false	SURVIVED	9	if event>=16:
+launch.lsrk	169	1	==	!=	refused	10	if event==6:
+launch.lsrk	173	1	event==5 and st[1]==1	false	refused	10	if event==5 and st[1]==1:
+launch.lsrk	183	1	exists	false	refused	10	if exists:
+launch.lsrk	184	1	host_equal(a: key, b: reported)	true	refused	9	if host_equal(a: key, b: reported): return 0
+launch.lsrk	184	1	host_equal(a: key, b: reported)	false	refused	9	if host_equal(a: key, b: reported): return 0

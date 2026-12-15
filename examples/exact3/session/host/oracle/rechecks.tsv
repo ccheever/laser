@@ -1,0 +1,13 @@
+file	line	was	became	test_or_equivalence
+stage.lsrk	111	<	<=	equivalent
+stage.lsrk	114	bad>=16	true	test_host_stage_error_37
+stage.lsrk	115	bad==0	true	test_host_stage_error_37
+stage.lsrk	115	bad==0	false	test_host_stage_skip_scratch
+stage.lsrk	118	>=	>	equivalent
+stage.lsrk	160	code==21	false	test_host_stage_error_35
+stage.lsrk	168	code==29	false	test_host_stage_error_36
+launch.lsrk	73	tag>5	false	test_host_design_errors
+launch.lsrk	154	<	<=	test_host_design_errors
+launch.lsrk	159	base_pull(s:, edit state: st.as_mut_slice())==3	true	equivalent
+launch.lsrk	163	event>=16	false	test_host_design_errors
+selection.lsrk	8	tag==0	false	test_host_identity_target

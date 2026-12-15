@@ -1,0 +1,4 @@
+file	line	was	became	reason
+stage.lsrk	111	<	<=	base_skip_field returns a negative error or an absolute offset after consuming at least the colon and a value. Zero cannot be returned.
+stage.lsrk	118	>=	>	This pull immediately follows an object key. Its phase is 3 at object depth 1. Code 16 is EOF in the array delimiter phase, which cannot occur on this pull.
+launch.lsrk	159	base_pull(s:, edit state: st.as_mut_slice())==3	true	Moving the first pull into the loop consumes the opening object with forma false and has no effect. Other roots have no object key at depth one, so fall back identically. Both readers exit on syntax errors.
