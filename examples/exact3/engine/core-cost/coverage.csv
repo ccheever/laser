@@ -11,7 +11,7 @@ engine/core-cost/examples/notes_core.rs,60,example,untouched,0,,
 engine/core-cost/examples/rows_core.rs,41,example,untouched,0,,
 engine/core-cost/src/calibrate.rs,303,src,untouched,0,,
 engine/core-cost/src/classes.rs,239,src,untouched,0,,
-engine/core-cost/src/classes/grid.rs,21,src,untouched,0,,
+engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,164 Rust inputs
 engine/core-cost/src/drive.rs,1008,src,untouched,0,,
 engine/core-cost/src/judge.rs,321,src,untouched,0,,
 engine/core-cost/src/lib.rs,159,src,untouched,0,,
