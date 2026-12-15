@@ -1,3 +1,4 @@
+mod android;
 mod desktop;
 mod memory;
 use exact_secrets::*;
@@ -80,6 +81,9 @@ fn main() {
     }
     let root = std::env::args().nth(1).unwrap();
     let root = Path::new(&root);
+    if std::env::args().nth(2).as_deref() == Some("android") {
+        return android::emit(root);
+    }
     for (i, name) in names(root).iter().enumerate() {
         let s = bytes(name);
         let a = code(check_name(name));

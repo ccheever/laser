@@ -33,7 +33,15 @@ mod k {include!(env!("SECRETS_RS"));}''')
     s=replace(s,'Arc<Mutex<BTreeSet<String>>>','Arc<Records>',2)
     s=replace(s,'flights.remove(&self.name);','flights.write(&self.name,None,false).expect("release");')
     s=region(s,'        if !flights.insert','        let flights = self.flights.clone()', '        flights.write(name,Some(""),true)?;\n')
-    return s
+    s=region(s,'    let cleaned = strip_xml_comments','    if valid {','''    let mut tmp=vec![0;xml.len()];
+    let status=k::sec_backup(xml.as_bytes(),&mut tmp).map_err(store_error)?;
+    if status==2 {
+        return Err(SecretError::Unavailable(
+            "Android backup configuration contains an unterminated XML comment".into()));
+    }
+    let valid=status==0;
+''')
+    return s[:s.index('fn strip_xml_comments')]
 
 def prepare(rust,work):
     root=work/"integration"

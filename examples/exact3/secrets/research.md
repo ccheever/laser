@@ -38,3 +38,9 @@ locked probes, hashes domain-separated slot bytes and plain target bytes,
 and selects the highest verified sequence. Rust still serializes, owns
 the fallback map and executes platform operations. Synthetic torn slots
 and the unmodified checksum assertion exercise both digest paths.
+
+[observed] All nine raw strings were harvested from tests/seeded.rs.
+The single-pass depth scan after comment stripping also matched ten
+additional cases including duplicate attributes and quoted delimiters.
+One temporary slice of input length replaces the Rust tag lists. K
+checks UTF-8 before scanning. Rust supplies that temporary loan.
