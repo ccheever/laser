@@ -129,5 +129,40 @@ add('component H:\n  view:\n    ', 'h1 role="heading" aria-level=2 "hi"',
 for base in ('','/','///','x','x/','x///'):
     add(api, f'url "{base}"\n  source row() -> T:\n    get "p"',
         f'url "{base}"\n  source row() -> T')
+# Inputs that separated kmutate survivors from Rust. The first group are
+# edge or harvested inputs copied verbatim (no newline is appended).
+samples.extend([
+    'api Net:\n  /- url "x"\n  source name()',
+    'app Y } [/- http(0)]\n',
+    'app foo z\n',
+    'assert',
+    'assert foo():\n  do a(1 2)\n',
+    'assert App():\n  /- do',
+    'component App\n  fragment rowx: string)\n    text x\n  fragment row()\n',
+    'keyframes Fade\n  12%,12%,72%,43%,75% "Z"=1\n',
+    'api Net"Z"\n  source getItems(q: number) -> Item:\n    post "a"\n    get "b"\n  header "a"\n  method "GET"\n',
+    'fn f() -> number:\n  let =1\n  if x:\n    y\n  else:\n    0\n',
+    'app X uses [\n(y)]\n',
+    'data.value',
+    'component App\n  view:\n    match x:\n      case none:\n        text "no"\n      case some(',
+    'style Demo /-  Base with:\n  x=foo; y=bar\n',
+    'style Demo:\n  &:active true }\n',
+    'component App\n  action go():\n    match x:\n      "Z" some(y) =>\n        x=y\n',
+    'assert App(1, 2',
+])
+# Authored for the remaining survivors: a source without a url line, a
+# later duplicate profile behind descriptors, entry and provided-name
+# duplicates where a second error is also pending, heading lookalikes,
+# prefix-only attribute names and a header line with trailing text.
+add(api, 'source x() -> T:\n    timeout 3', 'source x() -> T:\n    header "a" "b"')
+add('color-profile --aa\ncolor-profile --bb\ncolor-profile --bb', ' src="x"',
+    ' rendering-intent="y" src="x"')
+add('theme', '\n  x="ok"\ntheme\n  a="a"\n  a="b"', ' foo\n  a="b"', ': x\n  a="b"')
+add(view, 'h12 "hi"', 'x1 "hi"', 'h1x role="x"', 'h1 aria-levelx=2 "hi"', 'h1 roles="x" "hi"',
+    'h2 rol="x" aria-leve=1')
+add('decoration X', ' ab=1 a=2', ': a=1', ' a=1 ab=2')
+add('preview "Demo":\n  provide:\n    x=1\n    ', 'x=2\n  text x', 'xy=2\n  text x')
+add(api, 'url "https://x"\n  method "POST"\n  source a() -> T:\n    pointer "/d"\n  source b() -> T:\n    pointer "/e"',
+    'method "POST"\n  source a() -> T:\n    pointer "/d"')
 Path('cases.bin').write_bytes(b''.join(struct.pack('<4I',len(s.encode()),1,1,77)+s.encode() for s in samples))
 print(len(samples),'boundary and seeded sources')

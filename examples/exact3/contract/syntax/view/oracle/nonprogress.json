@@ -16,5 +16,6 @@
   "style X:\n  :hover\n    }- color=1\n    a=1\n",
   "style X:\n  :hover\n    }:selection\n",
   "style X:\n  :hover:\n    }=\"red\"\n",
-  "style X:\n  }hover:active:\n    color=\"red\"\n"
+  "style X:\n  }hover:active:\n    color=\"red\"\n",
+  "style Demo:\n  }:active true }\n"
 ]

@@ -13,17 +13,25 @@ for name in Path('sources.txt').read_text().split():
     code=Path(name).read_text()
     if name=='entry.lsrk' and file in ops:
         code=''.join(line for line in code.splitlines(keepends=True)
-                     if not (m:=re.search(r'if op==(\d+): return cs_p_',line)) or int(m[1]) in targets)
+                     if not (m:=re.search(r'if op==(\d+): return cs_p_\w+\(edit p:',line)) or int(m[1]) in targets)
     pieces.append(code)
 if file=='extent':
     pieces.extend([Path('tests.lsrk').read_text(),(work/'replay.lsrk').read_text()])
 else:
     pieces.append(Path('oracle/requests.lsrk').read_text())
-    from trace import selected,frames,emit
+    from trace import frames,emit
     Path('calls.bin').write_bytes(zlib.decompress(Path('oracle/calls.zlib').read_bytes()))
-    emit(selected(frames([])))
+    # Every recorded request of the affected operations. One example per
+    # progress transition let faults through whose inputs differed only in
+    # rows, offsets or a second pending error (see AUDIT-RESPONSE.md).
+    emit(frames([]))
     frames=Path('frames.lsrk').read_text()
     for m in re.finditer(r'^pub fn test_cs_view_op(\d+)_.*\n.*\n',frames,re.M):
+        if int(m[1]) in targets:pieces.append(m[0])
+    from trace import emit_short
+    Path('refusals.bin').write_bytes(zlib.decompress(Path('oracle/refusals.zlib').read_bytes()))
+    emit_short()
+    for m in re.finditer(r'^pub fn test_cs_view_op(\d+)_short_.*\n.*\n',Path('short.lsrk').read_text(),re.M):
         if int(m[1]) in targets:pieces.append(m[0])
     # Check exact capacity and one short on this same copied implementation.
     from limits import emit_limits
@@ -31,10 +39,12 @@ else:
     for part in re.split(r"(?=^pub fn test_cs_view_op)",Path("tight.lsrk").read_text(),flags=re.M):
         m=re.match(r"pub fn test_cs_view_op(\d+)_",part)
         if m and int(m[1]) in targets:pieces.append(part)
-    if file not in ops or file in ("imports","regions"):
-        guards=Path("oracle/guards.lsrk").read_text()
-        for part in re.split(r"(?=^pub fn test_cs_view_)",guards,flags=re.M):
-            if file not in ops or not part.startswith("pub fn") or any(f"op{i}_" in part for i in targets):pieces.append(part)
+    # Helpers always; tests for every file outside the operation map, and
+    # for a mapped file the tests whose names carry one of its operations.
+    guards=Path("oracle/guards.lsrk").read_text()
+    for part in re.split(r"(?=^(?:pub )?fn )",guards,flags=re.M):
+        test=re.match(r"pub fn test_cs_view_(?:op(\d+)_)?",part)
+        if not test or file not in ops or test[1] and int(test[1]) in targets:pieces.append(part)
 Path('inputs.lsrk').write_text('\n'.join(pieces))
 with open('trial.lsrk','w') as stream:
     subprocess.run([sys.executable,'oracle/focus.py','inputs.lsrk'],stdout=stream,check=True)

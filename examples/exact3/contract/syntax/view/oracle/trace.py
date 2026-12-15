@@ -21,6 +21,38 @@ def frames(offsets):
         offsets.append(i)
         yield (u32(),u32(),words(),data(),words(),words(),words(),data(),data(),
                u32(),u32(),words(),words(),data(),words())
+def refusals(path='refusals.bin'):
+    # Steps K refused for short scratch: the step's inputs, then the dst
+    # and event lengths it had and the refusal status.
+    b=Path(path).read_bytes()
+    i=0
+    def take(n):
+        nonlocal i
+        start=i
+        i+=n
+        assert i<=len(b)
+        return b[start:i]
+    def u32(): return int.from_bytes(take(4),'little')
+    def words():
+        n=u32()
+        return struct.unpack(f'<{n}I',take(n*4))
+    def data(): return take(u32())
+    while i<len(b):
+        yield (u32(),u32(),words(),data(),words(),words(),words(),data(),data()),u32(),u32(),u32()
+def emit_short(filename='short.lsrk',path='refusals.bin'):
+    # Replay each refused step with exactly the lengths it had. A fault
+    # that ignores a short loan then reads or writes past it, or answers.
+    kept=skipped=0
+    with open(filename,'w') as stream:
+        for i,(x,dst,events,status) in enumerate(refusals(path)):
+            if len(x[2])>528 or len(x[5])>320 or len(x[6])>16 or dst>512 or events>64:
+                skipped+=1
+                continue
+            raw=b''.join(map(encode,x))
+            literal=''.join('\\x%02x'%c for c in raw)
+            print(f'pub fn test_cs_view_op{x[0]}_short_{i}() -> bool:\n  return cs_view_replay(data: b"{literal}", bytes: {dst}, slots: {len(x[5])}, marks: {events}, refused: {status})',file=stream)
+            kept+=1
+    return kept,skipped
 def u(n):return struct.pack('<I',n)
 def encode(item):
     if isinstance(item,int):return u(item)
@@ -75,6 +107,8 @@ def match(path,data):
 if __name__=='__main__':
     match('answers.zlib',Path('expected.out').read_bytes())
     match("calls.zlib",Path("calls.bin").read_bytes())
+    match("refusals.zlib",Path("refusals.bin").read_bytes())
+    short,unreplayed=emit_short()
     offsets=[]
     items=list(frames(offsets))
     counts=Counter(x[0] for x in items)
@@ -83,6 +117,7 @@ if __name__=='__main__':
     chosen=list(selected(items))
     emit(chosen)
     emit(items,"all.lsrk")
-    result=dict(requests=len(items),selected=len(chosen),rust_exits=exits,per_op=counts)
+    result=dict(requests=len(items),selected=len(chosen),rust_exits=exits,per_op=counts,
+                short_loans=short,short_loans_too_large=unreplayed)
     print(json.dumps(result))
     Path('traces.json').write_text(json.dumps(result))
