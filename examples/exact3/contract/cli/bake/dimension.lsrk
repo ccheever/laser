@@ -1,0 +1,42 @@
+// Inputs are the authored dimension tag and its two scalar payloads.
+// Environment-dependent values borrow the kernel's resolved basis.
+// Result tag zero means the caller's default. Calc carries two f64s.
+@export_abi
+pub fn cli_layout_dimension(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	if s.len!=12: return -2
+	let kind=s.read_u32_le(0)
+	if kind>8: return -2
+	if d.len<20: return -1
+	let a=s.read_u32_le(4)
+	let b=s.read_u32_le(8)
+	let x=f32_from_bits(a)
+	let y=f32_from_bits(b)
+	let hundred: f32=100.0
+	var tag=kind
+	var bits: u64=0
+	var second: u64=0
+	if kind==4:
+		bits=as_u64(a)
+	else if kind==5:
+		let points=num_roundtrip_basis_points(a)
+		if points.present:
+			tag=6
+			bits=as_u64(as_u32(points.value))
+		else:
+			bits=as_u64(f32_to_bits(x/hundred))
+	else if kind==6:
+		tag=7
+		bits=f64_to_bits(f32_to_f64(y))
+		second=f64_to_bits(f32_to_f64(x)/100.0)
+	else if kind==7:
+		tag=4
+		bits=as_u64(f32_to_bits(x*y/hundred))
+	else if kind==8:
+		tag=0
+		if (a&0x7f800000)!=0x7f800000:
+			tag=4
+			bits=as_u64(a)
+	let t=pa_word(edit d:, p: 0, v: tag)
+	let v=pa_long(edit d:, p: t, v: bits)
+	let w=pa_long(edit d:, p: v, v: second)
+	return as_i64(w)

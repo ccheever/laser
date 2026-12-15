@@ -1,0 +1,100 @@
+// The witness job consumes typed host completions. 1 accepts a completion.
+// The remaining codes choose a refusal or the next source fragment.
+@export_abi
+pub fn vfy_admit(op: u32,ok,tail: bool,n,key: u64) -> u32:
+  if op==0: return 2
+  if op==1:
+    if ok: return 1
+    if tail: return 3
+    return 4
+  if op==2:
+    if n!=key: return 5
+    return 1
+  if op==3:
+    if n==0: return 6
+    if n==2: return 7
+    return 1
+  if op==4:
+    if n!=1: return 8
+    return 1
+  if op==5:
+    if n!=0: return 9
+    if key!=1: return 10
+    return 1
+  if op==6:
+    if not ok: return 11
+    if not tail or n!=key: return 12
+    return 1
+  if op==7:
+    if n!=1 or not ok: return 13
+    return 1
+  if op==8:
+    if not ok: return 14
+    if tail: return 15
+    return 1
+  if op==9:
+    if not ok: return 16
+    return 1
+  return 0
+
+@export_abi
+pub fn vfy_witness_text(op: u32,a,b,c,d: Slice[u8],count: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==2: return vfy_append(edit dst:,at: 0,data: b"call")
+  if op==3: return vfy_append(edit dst:,at: 0,data: b"declare a named failure view under the target's `failedMore` guard")
+  if op==4: return vfy_append(edit dst:,at: 0,data: b"declare a named failure view under the target's `failed` guard")
+  if op==5: return vfy_append(edit dst:,at: 0,data: b"the session reached a different state before delivery")
+  if op==6: return vfy_append(edit dst:,at: 0,data: b"the release has no triggering input")
+  if op==8: return vfy_append(edit dst:,at: 0,data: b"expected one failure test")
+  if op==9:
+    p=vfy_append(edit dst:,at: 0,data: b"failure injection did not run: ")
+    return vfy_append(edit dst:,at: p,data: a)
+  if op==10:
+    p=vfy_append(edit dst:,at: 0,data: b"expected one injected failure, got ")
+    return vfy_decimal(edit dst:,at: p,value: count)
+  if op==11:
+    p=vfy_append(edit dst:,at: 0,data: b"the test delivered the wrong failure: ")
+    return vfy_append(edit dst:,at: p,data: a)
+  if op==12: return vfy_append(edit dst:,at: 0,data: b"the fixture failed a different release")
+  if op==13: return vfy_append(edit dst:,at: 0,data: b"the expected failure witness was present or did not replay")
+  if op==14: return vfy_append(edit dst:,at: 0,data: b"the session did not return its turns")
+  if op==15: return vfy_append(edit dst:,at: 0,data: b"the failure test had a refused turn")
+  if op==16: return vfy_append(edit dst:,at: 0,data: b"no session record")
+  if op==17:
+    p=vfy_append(edit dst:,at: 0,data: a)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: b)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: c)
+    p=vfy_append(edit dst:,at: p,data: b") failed with ")
+    return vfy_append(edit dst:,at: p,data: d)
+  if op==18:
+    p=vfy_append(edit dst:,at: 0,data: b"expected tree to have ")
+    return ks_debug_str(edit dst:,pos: p,value: a)
+  if op==19:
+    p=vfy_append(edit dst:,at: 0,data: a)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    return vfy_append(edit dst:,at: p,data: b)
+  return 0
+
+// One step per row. Only the final row fires the release. End an
+// explicit launch before arming the injected failure for that row.
+@export_abi
+pub fn vfy_contract(index,count: u64,step,failure,quoted: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if index>=count: return 0
+  var p: u64=0
+  if index==0: p=vfy_append(edit dst:,at: 0,data: b"test \"the failed request is presented\"\n  before data\n")
+  if index+1==count:
+    if vfy_admit(op: 3,ok: false,tail: false,n: count,key: 0)==7:
+      p=vfy_append(edit dst:,at: p,data: b"  clock settle\n")
+    p=vfy_append(edit dst:,at: p,data: b"  ")
+    p=vfy_append(edit dst:,at: p,data: failure)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+  p=vfy_append(edit dst:,at: p,data: b"  ")
+  p=vfy_append(edit dst:,at: p,data: step)
+  p=vfy_append(edit dst:,at: p,data: b"\n")
+  if index+1==count:
+    p=vfy_append(edit dst:,at: p,data: b"  expect tree has ")
+    p=vfy_append(edit dst:,at: p,data: quoted)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+  return p

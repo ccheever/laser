@@ -16,7 +16,15 @@ def render(gpu,run,cargo,scratch,laser,record):
     p.write_text(old[:at]+hook+old[at:])
     try:
         run('cargo','clean','--offline','--locked','-p','exact-gpu-device',cwd=gpu)
-        result=run(*cargo,'--test','render_modes','--','--test-threads=1','--nocapture',cwd=gpu)
+        # These five original fixture tests validate before device creation.
+        cases = ['seeded_resolve_format_size_and_samples_are_refused',
+                 'seeded_strip_missing_or_mismatched_index_is_refused',
+                 'seeded_list_pipeline_declares_strip_index',
+                 'seeded_nonindexed_draw_declares_strip_index',
+                 'hostile_depth_bias_is_refused_before_execution']
+        result=run(*cargo,'--test','render_modes','--','--exact',*cases,'--test-threads=1','--nocapture',cwd=gpu)
+        assert all(case+' ... ok' in result or 'test '+case+' ... ' in result for case in cases)
+        assert f'{len(cases)} passed' in result
     finally:
         p.write_text(old)
     rows=re.findall(r'DIRECT (.+)',result)

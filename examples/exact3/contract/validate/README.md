@@ -35,8 +35,12 @@ graphs with corrupt offsets are outside that contract.
 | 1, 2 | Select all issues or just mismatches from a supplied report |
 | 3 | Resume an arena image and apply node, merge and comparison operations |
 
-The return is the number of published bytes. u32::MAX requests larger
-loans and u32::MAX minus one signals an invalid node operation. A failed
+The return is the number of published bytes, or u32::MAX to request
+larger loans. Where the Rust panics (an index past the arena, a string id
+past its pool, a malformed opcode operand, `created` past usize, a body
+range outside the code), K answers the status u32::MAX followed by the
+panic's text, which the adapter raises with panic!. Node ids are 64-bit
+(two words) end to end. A failed
 attempt may modify the work buffer. Keep the prior image for a retry.
 The adapter copies the successful K image through the allocation cursor.
 It mirrors K's append log for the lifetime of references from node().
@@ -47,17 +51,36 @@ even if the child has yet to be constructed.
 
 ## Reproduction
 
-Set RUST_TREE to the pinned workspace, with LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR and CARGO_TARGET_DIR from the build environment. Run
-`./check.sh` here to join sources.txt, verify both targets, refresh
-oracle/vectors.txt, test the K builds and mutations, then run the
-unchanged Rust tests in a scratch copy. A failing dependent triggers
-a stock control, records both results and exits nonzero. Run
-`./check.sh bench` to refresh oracle/bench.csv.
+Source `~/k-port/env.sh` (LASER, LASER_LEAN_CHECK, K_PIN, the pinned
+toolchain), set RUST_TREE to the Rust tree at EXACT3_PIN and
+CARGO_TARGET_DIR (and LASER_CACHE_DIR) to scratch directories, then run
+`./check.sh` here from any checkout. The K builds from sources.txt and
+the committed files alone. Each stage fails the check:
 
-The ordinary check also regenerates all Rust Debug escape boundaries
-from the selected rustc and compares them with the committed syntax
-table. The K library build itself has no Rust input.
+1. every vendored file equals its owner's published file (syntax, plan),
+   every vendored base file equals the newest snapshot under
+   examples/exact3/base, and the Debug escape boundaries regenerated from
+   this rustc equal the committed syntax table for every scalar;
+2. Lean verification on native64 and wasm32 and the release build;
+3. the stock Rust tests; the vectors harvested from stock Rust (fixtures,
+   DAG reproductions, pool and table panics, and programs compiled by the
+   real Contract compiler) must equal the committed oracle/vectors.txt,
+   which K replays natively, on wasm32, under `laser test` with the
+   private tests, with ten smaller workspaces per input and against the
+   seeded mutations;
+4. the generated differential (oracle/fuzz.rs): components composed from
+   the grammar the validator reads, compiled by the real compiler, run
+   unchanged and with their plans corrupted (bytecode bits and bytes,
+   operands, string and type pools, write sets, body ranges and slots),
+   in both modes, plus the report selections. Results, refusals and the
+   text of Rust's panics are compared byte for byte; four seeded shards
+   cover at least a million plans and the check fails below that;
+5. the crate's Rust test and exact-session-verify through the adapter,
+   plus the public adapter comparison; a failure runs the stock control;
+6. the same with the binding answering without calling K (an empty
+   report): every public request op must then differ from Rust.
+
+Run `./check.sh bench` to refresh oracle/bench.csv.
 
 ## Timing control
 
@@ -103,12 +126,13 @@ These counts exclude generated bindings, vectors and data.
 
 | Source | Lines |
 |---|---:|
-| Rust reference harvest | 494 |
+| Rust reference harvest | 904 |
+| Rust generated differential | 510 |
 | Rust timing | 11 |
 | Rust Debug table check | 26 |
-| Rust projection and forwarding | 560 |
-| Python adapter setup | 88 |
-| Python checks, replay and mutation audit | 345 |
+| Rust projection and forwarding | 609 |
+| Python adapter setup | 142 |
+| Python checks, replay and mutation audit | 500 |
 | Wasm replay | 27 |
-| Private K tests | 188 |
-| Shell | 15 |
+| Private K tests | 201 |
+| Shell | 21 |

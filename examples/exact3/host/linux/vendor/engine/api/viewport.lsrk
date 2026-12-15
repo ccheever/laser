@@ -260,3 +260,19 @@ pub fn ea_view_project(op: u32, w: Slice[u32], edit dst: Slice[u32]) -> bool:
 		if op==3: s=ea_sample(ea_viewport(s))
 	else if op!=2: return false
 	return ea_write_view(env: ea_layout_env(s), font: s.font, preferences: s.preferences, edit w: dst)
+
+@export_abi
+pub fn ea_view_message(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==1: return ea_copy(src: b"viewport width, height, and font must be finite and positive", edit dst:)
+	if code==2: return ea_copy(src: b"safe area insets must be finite and non-negative", edit dst:)
+	if code==3: return ea_copy(src: b"keyboard_height must be finite and non-negative", edit dst:)
+	if code==4: return ea_copy(src: b"layout region inset must be finite", edit dst:)
+	if code==5: return ea_copy(src: b"viewport fold posture must be 0 (continuous) or 1 (folded)", edit dst:)
+	if code==6: return ea_copy(src: b"viewport fold cols and rows must each be at least 1", edit dst:)
+	if code==7: return ea_copy(src: b"viewport fold grid exceeds maximum 4 segments", edit dst:)
+	if code==8: return ea_copy(src: b"1x1 viewport fold must carry 0 segments", edit dst:)
+	if code==9: return ea_copy(src: b"viewport fold segment_count must equal cols * rows", edit dst:)
+	if code==10: return ea_copy(src: b"viewport fold hinge coordinates must be finite and non-negative", edit dst:)
+	if code==11: return ea_copy(src: b"viewport fold segment rect must have finite non-negative dimensions", edit dst:)
+	return -2

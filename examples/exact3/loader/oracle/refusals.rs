@@ -4,7 +4,69 @@ use exact_loader::{
     faults::{Action, Faults, Row},
 };
 
+mod cache {
+    use exact_engine_api::*;
+    use exact_loader::{faults::Faults, Loader};
+
+    mod fixture {
+        use super::*;
+        include!("helpers/stub.rs");
+    }
+
+    pub fn revalidate() {
+        let saturated = "max-age=18446744073709551, stale-while-revalidate=1000";
+        for (cc, validators, now) in [
+            ("max-age=0", vec![], 5),
+            ("max-age=0", vec![("ETag", "x")], 5),
+            ("max-age=0", vec![("Last-Modified", "a")], 5),
+            (
+                "max-age=0",
+                vec![
+                    ("ETag", "x"),
+                    ("etag", "y"),
+                    ("Last-Modified", "a"),
+                    ("last-modified", "b"),
+                ],
+                5,
+            ),
+            (
+                "max-age=0",
+                vec![
+                    ("ETag", " "),
+                    ("etag", "y"),
+                    ("Last-Modified", " "),
+                    ("last-modified", "b"),
+                ],
+                5,
+            ),
+            (saturated, vec![], u64::MAX - 1),
+            (saturated, vec![], u64::MAX),
+        ] {
+            let mut loader = Loader::new(1024);
+            let mut engine = fixture::Stub::default();
+            let mut wire = Faults::default();
+            engine.ask("GET", false);
+            loader.pump(&mut engine, &mut wire, 5);
+            let token = wire.take_started().pop().unwrap().capability;
+            let mut headers = vec![("Cache-Control".into(), cc.into())];
+            headers.extend(validators.into_iter().map(|(k, v)| (k.into(), v.into())));
+            let reply = Reply::Response {
+                status: 200,
+                headers,
+                body: vec![1],
+            };
+            assert_eq!(loader.complete(&token, reply, 5), Verdict::Queued);
+            loader.pump(&mut engine, &mut wire, 5);
+            engine.ask("GET", false);
+            loader.pump(&mut engine, &mut wire, now);
+            let sent: Vec<_> = wire.take_started().into_iter().map(|r| r.headers).collect();
+            println!("cache {now} {} {sent:?}", engine.delivered.len());
+        }
+    }
+}
+
 fn main() {
+    cache::revalidate();
     // Exercise both ways of a route-dependent gate in the encoded plan.
     // It may be resolved after opening but cannot be sent before the URL.
     use exact_plan::{asm::Asm, builder::PlanBuilder, Opcode, Stdlib, TypeKind, Value};

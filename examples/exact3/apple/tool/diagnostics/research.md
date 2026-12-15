@@ -80,7 +80,7 @@ pinned Rust scalar table. The test rebuilds that table separately.
 The combined controls, selection and diagnostics graph certified after
 normalizing indentation in scratch. See NOTES.md for the lead change.
 
-## Final differential and mutations
+## First handoff differential and mutations
 
 The native optimized, sanitizer and Pilot arms agreed on 198 Rust
 vectors and 51 private assertions. The same 249 assertions ran as
@@ -129,7 +129,7 @@ cover exact error text and success. The real process test demonstrates
 no successful delivery of TERM. The unfiltered iOS attempt and its
 diagnostics are recorded above. The passing dependent is exact-macos.
 
-## Ownership and cost
+## First handoff ownership and cost
 
 The vendored K inputs are unmodified base 006 text and digest,
 diag revision and the JSON, records, request, diagnostic and envelope
@@ -149,7 +149,7 @@ have no per-record heap allocation, but the integrated adapter does.
 Typed JSON conversion, malformed simulator diagnostics, contract
 formatting and product execution remain outside the claims. A live
 replacement needs those providers and a K owner for long-lived command
-buffers. No full-source row is marked complete.
+buffers. At the first handoff no full-source row was complete.
 
 Median time over eight classification pairs was 1,007,208.5 ns in K,
 560,771 ns in Rust and 558,624.5 ns for the repeated Rust control.
@@ -230,3 +230,161 @@ creating a million products. Refusals use the unchanged Rust entry.
 One million successful requests, one million refusals and one million
 nested terminal values agreed. The original Rust binary tests passed
 all four cases on this host.
+
+## Compiler and audit refresh
+
+The sourced toolchain already contained compiler update 4. The silent
+findings list had no apple/tool entry. The stale-base inventory was
+absent locally. The current base snapshot is 006. Direct comparison
+matched all eight vendor files, and the default checker verifies the
+base copies. No duplicate names, f32 operations, signed i64 slices or
+oversized local frames were found. The joined native and Wasm builds
+resolve calls and reject unsupported frames. The one variable needle in
+production was the artifact root. The guarded call on this compiler
+has a new unequal same-length case and a shorter-path case. Replacing
+the comparison by true is now an explicit seeded mutation.
+
+Each of the six Rust paths appeared once across the coverage tables.
+The 98 top-level Swift files matched the reference byte for byte before
+ratchet evaluation. They account for the same 23,066 lines on both sides.
+
+## Second handoff
+
+The production library built with 1,171 of 1,665 sites approved by
+Lean. The remaining 494 checks run at runtime. The Wasm replay module
+had 2,389 approved and 512 residual. The modules differ because the
+Wasm program also exports the tests. The four-group join now spans
+107 source paths. It still fails at raw line 3029. Normalizing only
+the scratch indentation gave 3,684 approved and 1,802 residual sites
+with the shared declarations intact. Appending repro/style.lsrk then
+failed at line 9287 with LSR0102, as expected for the absent provider.
+
+The first 300-assertion sample let two changes in process.lsrk pass.
+An already sufficient soft limit must skip setrlimit and request the
+child directly. A terminal dot component must disappear while a dot
+prefix in a filename must survive. The new state probe and two path
+cases exercise those distinctions. The original sample had 142 refusals
+and two survivors. The check was restarted to include these regressions
+on all backends and in every mutation trial.
+
+A git archive of the committed group compiled with an empty Laser
+cache, a fresh target, no lane root variable and a nonexistent Rust
+source path. The release build still approved 1,171 of 1,665 sites.
+The raw decoder repro failed 0/1 in this copy. The default checker
+also reran the reference, the seven generated comparisons and the
+integrated cases. The pinned control and the full library reproduced
+the same Swift ceiling failure. All 33 CLI cases matched. The 16
+individual early returns caused observable failures in the adapter
+probe. The selected dependent was exact-macos, with 128 passes and
+77 ignores in 14 suites.
+
+The final three-arm and Wasm runs each passed 301 assertions, including
+240 vectors regenerated from Rust. Each of 29 targeted changes triggered
+at least one named assertion. The final kmutate sample refused 12 per
+handwritten file, 144 in total with no survivors or timeouts. The two
+previously surviving sites both failed on the new inputs. The Unicode
+data remains checked separately by regeneration. The survey uses a
+fresh copy and a seed of 1. It samples the eligible sites. It does
+not establish exhaustive mutation coverage.
+
+## Selection integration
+
+The lead now normalizes indentation and provides the style visitor.
+The joined controls, diagnostics and selection archive built with
+the frozen types. In a scratch overlay the original label test
+passed. Each of six plans reached the request, stamp and row calls
+exactly once, traced after a successful return from the generated
+binding. The stamped comparison still uses Rust as its independent
+reference. The host supplies plan storage and the catalogue facts.
+The adapter restores the source modules after the run.
+
+The standalone linker first reported undefined symbols including
+printf with the default SDK. The check now discovers the installed
+26 SDK for native Laser calls as the lead does. An exploratory
+concurrent Cargo run used an overlay before its bindings were supplied
+and failed with E0425. The checker restores original sources before
+building any reference and sequences these operations.
+
+## Raw envelope decoding
+
+The K path now parses the same byte slice as qualify, using the full
+base 006 JSON reader. A sorted Value must precede the Diagnostic
+visitor. A later duplicate may replace an invalid earlier finding.
+A bounded stack traverses the already accepted Value. Type errors
+use decoded names and Debug spelling for string values. The returned
+length selects a single publication, either the canonical document
+or exact error text. Zero asks for a larger workspace. The adapter
+still projects public Rust types.
+
+The first oracle run missed the expected field in the fixture and
+panicked in pointer_mut. After supplying the fixture, five distinct
+messages differed on 222 rows, including escaped unknown variants
+and the negative usize case. Additional positional, unit enum and
+control character tests brought the input set to 382 rows. The
+corrected optimized comparison matched all 382, and a seeded grammar
+and byte mutation run matched one million more. The native replay
+passed 684 assertions in three arms. The first mutation survey hung
+when the terminal event was ignored. A test process was stopped and
+that survey was discarded. The parser now bounds the scan by input
+length plus one event. A second mutation changed the boundary at
+the unused empty list tag. See mutation-survivors.tsv.
+
+## Field transfer and latest measurements
+
+K now owns the JSON writer and the scalar reader at the typed
+boundary. The scratch adapter lends fields in declaration order.
+Canonical JSON from the original Rust implementation remains the
+reference. The K reader reconstructs floating-point bits from the
+known writer output. Reapplying the raw JSON parser here could round
+a second time. The adapter keeps public Rust enum and struct storage,
+performs OS operations and invokes child owners. It does not call
+serde for conversion. The independent probe uses serde to compare
+the public return values and serialized bytes.
+
+A first portable test exceeded the 65,536-byte frame limit with a
+150,880-byte workspace. The replay now allocates by the observed
+token and nesting maxima. Production receives caller windows. The
+first wire mutation sample accepted a stray tag, two roots and
+unconsumed text. The tests now isolate these from other invalid
+conditions. All three substitutions failed on the next run.
+The survey runs its matching assertions on freestanding Wasm. The
+clean native run still checks all arms. Cache keys cover the actual
+test source, K source, compiler pin, order and survey driver.
+
+The independent cold build used an empty compiler cache, an empty
+target, a nonexistent RUST_TREE and no lane variable. Lean approved
+1,831 of 2,778 sites with 947 residual. The lead's four-group graph
+built all 131 sources with 4,996 of 7,815 sites approved. The plain
+record imports use the unchanged shared file. Private functions and
+base declarations still require the normalized join. The seven base
+files matched 006. Five op sources and the diag revision writer matched
+their owners byte for byte.
+
+The latest classification baseline used the same 1,048,576 calls per
+arm. The eight paired rows in oracle/pairs.csv supersede the initial
+observations. Median times were 840,354.5 ns in Rust, 1,263,812.5 ns
+through K and 840,417 ns in the repeat Rust control. Every checksum
+was 2,604,800. Combined peak RSS was 4,915,200 bytes. The ABI call
+cost is included. This does not measure decoding or child operations.
+
+## Final differential additions
+
+The new tests isolate the record and selection boundaries. Four
+Rust loans use the detailed nested fixture, each class, both severities,
+both action kinds, all three applicability values, a Next and an
+Artifact. Their expected bytes come from serde on the original types.
+These tests and the framing case brought the diagnostics replay to
+864 assertions. Eight additional substitutions failed named tests.
+They changed syntax, position, missing field, unknown variant, class,
+action, record key order and string escaping.
+
+The six plans are extracted from lib_tests.rs. The Rust test's
+per-app and stamped results agree before the harness lends the plan
+rows and records the expected requests and stamp answers. All six
+passed on the three native arms. Changing the carried style decision
+failed three cases. When switching from the standalone archive, a
+cached Cargo search path produced “Undefined symbols for architecture
+arm64” for six selection calls. The scratch build script now declares
+DIAG_ROOT and DIAG_BINDINGS as build inputs. The original test passed
+again with six successful returns per call. All 19 individual early
+returns broke the public API probe.

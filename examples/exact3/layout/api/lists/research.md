@@ -24,8 +24,8 @@ conversion and call overhead, and work on the shared machine was noisy.
 
 ## Interner
 
-For each domain a K allocator reuses sorted holes. Two linked indexes
-and a 32-way recent cache use the full key on collision, adapting the
+The first allocator reused sorted holes for all lengths. Two linked indexes
+and an initial 32-way recent cache use the full key on collision, adapting the
 mixer and lookup scheme in examples/layout_graph.lsrk. The directory
 example's reserve-before-publish rule still applies. The original fixed bucket count caused long searches. The audit revision grows both indexes together. The snapshot
 002 map does not manage dual indexes, owned keys or refcounts. Break
@@ -251,3 +251,62 @@ gave median elapsed times of 8.43 ms for K, 4.17 ms for Rust and
 Median process high water was 2,416 KiB for K and 2,400 KiB for Rust.
 The older samples came from a shared machine under different loads,
 so they cannot establish a change in compiler speed.
+
+## Compiler update 4 · Audit at 3b547634
+
+The pre-fix release comparison reproduced the formatter and edit
+differences in [the response](AUDIT-RESPONSE.md). Passing the formatter
+bits directly kept rendering inside K. The case with width 85 exceeds
+the old fixed-size loan. A per-step allowance of 16 bytes per column
+covers four fields and four UTF-8 bytes per fill character. The test
+also checks an odd amount of centering padding and nondecimal negatives.
+
+### Mixed-size churn
+
+I used seed 491 to generate zero to eleven opaque bytes, then zero to
+three rectangles per exclusion space. On about half of nonempty offers
+the driver selects a random currently held reference and releases it.
+The first run compared digests and live counts. The current run also
+compares a transcript for every token ID, optional exclusion ID and
+release result. It reads back every seventeenth live value after timing.
+
+| Inputs per kind | Old Rust ms | Old adapter ms | New Rust ms | New adapter ms | New adapter token phase ms |
+|---:|---:|---:|---:|---:|---:|
+| 100,000 | 18.38 | 1,630.30 | 19.17 | 57.60 | 29.18 |
+| 200,000 | 43.62 | 8,143.07 | 39.82 | 146.53 | 69.05 |
+| 400,000 | 106.51 | 64,668.96 | 99.96 | 369.92 | 183.06 |
+| 800,000 | — | — | 246.30 | 888.30 | 372.08 |
+| 1,000,000 | — | — | 295.35 | 1,127.05 | 481.14 |
+
+These are single runs on the shared machine. The new numbers are from
+the standalone adapter gate. The full gate repeats the experiment and
+stores its own timings and digests in evidence.json. At 400,000 the
+old adapter took 190 ms through the token phase. The remainder involved
+allocating and releasing mixed-size exclusion records. The new comparison
+spends time recording and checking the transcript in both arms.
+
+K now keeps 16 recent probes and uses header words 147 through 192
+as size-specific stacks of reusable slots. The header is still 195
+words. IDs remain monotonic. Exact slots for lengths through 15 and
+for length 37 cover the common sizes. Larger payloads through 2³¹
+round up to powers of two. A size can retain unused slots until
+a matching request or the last removal. This trades space for bounded
+stack operations. Hash collision chains still depend on the key
+distribution. At one million inputs per kind the adapter was 3.82
+times slower than Rust. These data do not establish a general speedup
+for layout.
+
+The [seven normalization pairs](oracle/update4_samples.csv) measured
+median 7.07 ms for K and 4.03 ms for Rust with peak process RSS
+medians of 2,416 and 2,400 KiB. The Rust repeat took 3.02 ms. The
+control variation and concurrent work limit precision.
+
+### Verification
+
+The full production join with the adapter exports retains 1,167
+checks on each target. These include 665 bounds, 480 arithmetic,
+nine division, six call preconditions, four slice tails and three
+slice takes. In particular the formatter still checks buffer writes
+and arithmetic, and the interner checks size growth and free links.
+No checks were disabled. The clean replay exercises all 129 entries
+on each native arm and Wasm, with 307 further Wasm normalization calls.

@@ -52,17 +52,7 @@ fn limits(s: &str) -> BTreeMap<String, usize> {
 pub fn ceilings(text: &str) -> Result<BTreeMap<String, usize>, String> {
     call(2, "", text, "", "", "").map(|s| limits(&s))
 }
-pub fn ceiling(row: toml::Table) -> Result<Option<usize>, &'static str> {
-    let text = toml::to_string(&row).unwrap();
-    match call(0, "", &text, "", "", "") {
-        Ok(s) => Ok(s.parse().ok()),
-        Err(s) if s.starts_with("ceiling sum") => Err("ceiling sum must fit a nonnegative count"),
-        Err(s) if s.starts_with("state a nonnegative") => {
-            Err("state a nonnegative base and distinct [integer, reason] growths")
-        }
-        Err(_) => Err("piece table exceeds ABI capacity"),
-    }
-}
+include!(concat!(env!("PORT_DIR"), "/oracle/adapter/typed.rs"));
 pub struct Revision {
     query: [String; 4],
     pub checked_ceilings: BTreeMap<String, usize>,

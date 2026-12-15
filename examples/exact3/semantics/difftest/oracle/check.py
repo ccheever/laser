@@ -2,6 +2,7 @@
 import verify
 import overlay
 from assemble import assemble
+import fcntl
 import hashlib
 import json
 import os
@@ -174,7 +175,21 @@ def main():
         for unit in faults:
             check_unit(unit)
         return
+    # Sibling checkouts can reuse this Cargo target and its mutable copy
+    # of the pinned workspace. Serialize only the overlay's lifetime.
+    with open(env.get('DT_CHECK_LOCK',overlay.base/'integration.lock'),'a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        integration()
+
+def integration():
     overlay.prepare()
+    if sys.argv[1:2]==['integration']:
+        evidence['integration']=verify.integrated(run,build)
+        report=Path(os.environ['TMPDIR'])/('dt-'+sys.argv[2]+'-integration.json')
+        report.write_text(json.dumps(evidence,indent=2)+'\n')
+        if not evidence['integration']['ok']:
+            sys.exit('Integration failed. See '+str(report))
+        return
     evidence['oracle']=verify.capture(run,build)
     print(evidence['oracle'],flush=True)
     for unit in faults:

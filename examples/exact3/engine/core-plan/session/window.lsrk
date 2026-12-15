@@ -1,0 +1,46 @@
+// Look up all host subscriptions affected by a new page. The pair
+// of offsets is the end of the source name and the end of its schema.
+// Return row positions, keeping the cursor at the first unread row.
+fn cp_session_window(text: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<3 or msg[0]>0xffffffff or msg[1]>0xffffffff or msg[2]>as_u64(ends.len): return 8
+	let old=as_u32(msg[0])
+	let next=as_u32(msg[1])
+	var row=as_u32(msg[2])
+	var used: u32=2
+	msg[0]=0
+	msg[1]=0
+	if old==next: return 0
+	var start: u32=0
+	if row>0: start=as_u32(ends[row-1])
+	while row<ends.len:
+		let pair=ends[row]
+		let cut=as_u32(pair>>32)
+		let end=as_u32(pair)
+		if cut<start or end<cut or end>text.len: return 8
+		if cd_host_reads_window(source: text.tail(start).take(cut-start), schema: text.tail(cut).take(end-cut), changed: true, old:, next:):
+			if used==msg.len:
+				msg[0]=as_u64(row)
+				break
+			msg[used]=as_u64(row)
+			used+=1
+		start=end
+		row+=1
+	if row==ends.len and start!=text.len: return 8
+	msg[1]=as_u64(used-2)
+	return 0
+
+// A terminal refresh can target every app source or a caller list.
+// Only sources owned by the runner are excluded. Account sources
+// are eligible when explicitly requested or under the empty filter.
+fn cp_session_refresh(text: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<2 or msg[0]>as_u64(text.len) or msg[1]>1: return 8
+	let name=text.take(as_u32(msg[0]))
+	let data=msg[1]!=0
+	let result=cp_session_named(mounted: true, text:, ends:, edit msg:)
+	if result!=0: return result
+	let included=ends.len==0 or msg[0]!=0xffffffff
+	msg[0]=0
+	if data and included and not plan_runner_owned_source(name): msg[0]=1
+	return 0

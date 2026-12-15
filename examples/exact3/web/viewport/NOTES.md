@@ -1,0 +1,116 @@
+# Viewport integration
+
+## For the lead
+
+No shared type change requested. WebViewport can retain the field mask and
+indices into the publication owner's row and sheet tables. The group's
+order file is authoritative. Import WebSpan from types.lsrk, keep one copy
+of the base 006 modules, and resolve web_escape_inline_script from sanitize.
+The analysis and evaluation orders in vendor are separate libraries for
+the Cargo experiment. Do not append them to the web module.
+
+The adapter links web_window_contains with region policy 2 and
+web_window_summary from the windows group's selection.lsrk. Supply
+one contains_region bit per original region and one containment bit
+for the plan. Use the former as bit 1 of each
+byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
+2 of operation 3 for containment. List selection must precede this call.
+A windowed Each never enters the retained viewport journal.
+The Rust extractor walks nodes and enclosing arms nearest first. It
+supplies admitted pitch and Virtualized prop flags. Connect these to the
+same frozen plan used for window selection in the shared build.
+
+The integrated publisher still needs the bindings owner's ordered child
+codes and pane bit per arm, the shapes input renderer, census interning,
+expression and time code, and projection's style patch and declaration.
+Several producers have
+K slices, including the timer group's wall_time.lsrk. The Rust bridge
+supplies the live inputs and applies returned deltas in the experiment. Keep it out of a K-only
+publication path until those owners can supply the same inputs. Preserve
+the order of the two region calls around census interning. Restore row
+declarations after a successful specialization only. Apply visibility
+and bake deltas to the same private plan generation in that order.
+
+## Calling convention
+
+Enter through web_viewport_emit. It validates the two UTF-8 buffers before
+dispatching to the joined implementations, including the PLAN entry points
+web_viewport_list_emit and web_viewport_pointer_emit. All scalar flags are
+packed from bit 0 upward. For a nonnegative byte count, status[0] is 0 for
+bytes or 5 for a domain diagnostic. Discard the private buffer on a negative
+count. Grow it on -1, reject malformed UTF-8 on -2 and invalid tags on -3.
+A hook replacement may briefly use more bytes than the final program.
+
+| Operation | Inputs and output |
+|---|---|
+| 0 | development, startup, enabled, split transaction select adoption text |
+| 1 and 2 | development, route split, flat scope and region ID select computation then call |
+| 3 | development, flat view, containment, enabled and retirement text select DOM hooks |
+| 4 | development, platform, enabled, window and retirement text preserve rows |
+| 5 | drawings in bit 0 and enabled in bit 3 select transaction hooks |
+| 6 and 7 | top predicate and stable cursor literals |
+| 8 and 9 | topology field tag and optional value expression select read or validation |
+| 10 to 12 | mask and callback select install, close or refresh |
+| 13 | one comparison, input expression and constant bytes |
+| 14 | mask with document in bit 10, whole-read mask and comparisons give the paint guard |
+| 15 and 16 | declaration flags, source kind, field descriptors and decisions give admission or row |
+| 17 and 18 | lifecycle flags, read mask, runtime and clock and pointer fragments give wire or helpers |
+| 19 | pointer read, declaration and three selected keyword bits give subscriber |
+| 20 | hide mask and site give visibility CSS |
+| 21 | site, fine text, coarse length and concatenated coarse and none text give style CSS |
+
+Comparison records hold six u32 words for field, operator, constant kind,
+two payload words and the truth mask. Numbers use low then high IEEE bits.
+Strings borrow a byte offset and length. A row header holds field count,
+global, local and whole masks and gate length, then four words per field
+for tag, type, name offset and byte count. The remaining words are comparisons.
+See oracle/adapter for the positional flags for wire and admission.
+
+## Evidence boundary
+
+Every reached differential writer compares bytes or a diagnostic before
+returning. All 194 copy publications and all 13 viewport cases run through
+the bypass when the explicit control test is included. The byte ceiling is
+still a failure. For the repeated fixture, compare both pages to the control
+and replay all six ordered writer calls separately on each test backend. The missing browser package blocks the end-to-end comparison.
+The retained byte corpus is a selection, and the mutation sample is bounded.
+Shipping Rust stays until the integrated tests and performance gate pass.
+
+## Paint input selection
+
+The projection owner supplies optional painted reads. Call
+web_viewport_paint_source first. Request 0 immediately emits the embedded
+mount refusal, 1 uses analysis of the plan and 2 borrows the painted set.
+For each field web_viewport_query returns 0 for skip, 1 for comparisons
+and 2 for media. The bridge transfers analysis replies into the six-word
+records used by the writer. It converts the external Rust Reads through
+its public accessors because its fields are private.
+
+## Region requests
+
+web_viewport_region_action returns 0 to preserve the input, 1 to emit an
+inline function or 2 to request an interned name from the census. The
+native bypass now supplies ordered dependency values and scope names to
+the shapes group's operation 54. Window selection, enabled and retained
+are checked against the original entry points during capture.
+
+## Row continuation
+
+The publication owner lends resource columns to web_viewport_snapshot
+before specialization and passes the resulting store to web_viewport_resume
+with the specialization status. Each six-word record has a name, two
+offset and length pairs and a reader bit. The last original declaration
+wins even if specialization reorders or duplicates the resources. An
+unsuccessful specialization returns without writes. The snapshot stays
+private to a single attempt. The adapter copies the changed columns back
+into the borrowed plan. web_viewport_refresh checks action instruction
+pairs and web_viewport_row_request selects local, wall or projected work.
+The native bypass links the timers group's wall-time K and adapter.
+
+## Pointer resource replies
+
+An evaluator resource request now supplies its declaration arity, field
+index and sample ordinal to web_viewport_resource. The returned bytes are
+a complete evaluator record. Reuse the reply storage only after ce_drive
+has consumed it. web_viewport_passive accepts node flags and a byte per
+binding. A Prop Id or a nonliteral unlowered binding precludes mounting.

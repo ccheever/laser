@@ -1,5 +1,5 @@
 """Require successful FFI calls even when the Rust fallback answers correctly."""
-import artifacts, re, shutil
+import adapter, artifacts, re, shutil
 from pathlib import Path
 
 def verify(s,r,run,e):
@@ -12,15 +12,22 @@ def verify(s,r,run,e):
         code=(s/(file+'.rs')).read_text()
         # Instrument the successful status return in a test-only binding.
         def traced(match):
-            return (match[0]+'\n    static ONCE: std::sync::Once = std::sync::Once::new();'
-                    +'\n    ONCE.call_once(|| println!("called '+match[1]+'"));')
+            return '#[track_caller]\n'+match[0]+"""
+    static SEEN: std::sync::Mutex<std::collections::BTreeSet<(&str,u32,u32)>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let site=std::panic::Location::caller();
+    if SEEN.lock().unwrap().insert((site.file(),site.line(),site.column())) {
+        println!("called """+match[1]+""" {}:{}:{}",
+            std::path::Path::new(site.file()).file_name().unwrap().to_string_lossy(),
+            site.line(),site.column());
+    }"""
         code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',traced,code,flags=re.S)
         unit=work/(name+'.rs')
         unit.write_text(code)
         lib=work/('lib'+name+'.rlib')
         run('rustc','--edition=2021','--crate-type=rlib','--crate-name='+name,unit,'-L',s,'-lstatic='+archive,'-o',lib)
         links.extend(['--extern',name+'='+str(lib)])
-    expected=set('gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
+    expected=set('gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
     restored={'gp_blur_samples','gp_box_pass','gp_raster','gp_lookup_step','gp_lookup_byte','gp_row_at','gp_save','gp_restore','gp_push_clip','gp_stroke','gp_gaussian_weights','gp_uniform'}
     # Run the identical assertions on an independent, stock Rust source copy.
     stock=work/'stock'
@@ -31,10 +38,20 @@ def verify(s,r,run,e):
         '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
         '-o',work/'stock_probe')
     run(work/'stock_probe')
-    for fallback in (False,True):
+    def sites(output):
+        return set(re.findall(r'called (gp_\w+ [\w.]+:\d+:\d+)',output))
+
+    for variant in ('adapted','single','five'):
         src=work/'src'
         shutil.copytree(s/'adapted/gpu/painter/src',src,dirs_exist_ok=True)
-        if fallback:
+        if variant=='single':
+            # Restore just one caller of gp_ink. Preserve line numbering for
+            # every subsequent site so the set difference is unambiguous.
+            original=(r/'src/gpu_blur.rs').read_text()
+            start=original.index('{',original.index('fn premul_color('))+1
+            body=original[start:original.index('\n}',start)]
+            adapter.replace(src/'gpu_blur.rs','fn premul_color(',' '.join(body.split())+'\n\n')
+        if variant=='five':
             for name in ['blur','clip','stroke','gpu_blur','raster']:
                 shutil.copyfile(r/'src'/(name+'.rs'),src/(name+'.rs'))
         with (src/'lib.rs').open('a') as f:
@@ -43,15 +60,25 @@ def verify(s,r,run,e):
         run('rustc','--edition=2024','--crate-name=exact_gpu_painter',src/'lib.rs',
             '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
             *links,'-o',exe)
-        calls=set(re.findall(r'^called (gp_\w+)$',run(exe),re.M))
+        found=sites(run(exe))
+        calls={item.split()[0] for item in found}
         missing=expected-calls
-        if fallback:
+        if variant=='single':
+            lost=probe-found
+            assert calls==set(e['bypass']['called']) and not found-probe
+            assert len(lost)==1 and next(iter(lost)).startswith('gp_ink gpu_blur.rs:'),lost
+            e['bypass']['single_reversion']=dict(called=sorted(calls),lost=sorted(lost))
+        elif variant=='five':
+            lost=probe-found
+            assert 'gp_ink' in calls and any(x.startswith('gp_ink gpu_blur.rs:') for x in lost)
+            e['bypass']['rust_reversion_lost_sites']=sorted(lost)
             assert missing==restored,('Rust reversion did not trip call check',missing)
             e['bypass']['rust_reversion_missing']=sorted(missing)
         else:
+            probe=found
             assert not missing,('Adapter skipped K',missing)
             e['bypass']=dict(called=sorted(calls),required=sorted(expected))
-        print('Rust fallback' if fallback else 'Adapted',len(calls),'distinct K calls, missing',sorted(missing))
+        print(variant,len(calls),'distinct K calls, missing',sorted(missing))
 
     # Exercise the unchanged internal tests with the same instrumented
     # bindings. A Rust body can return the right answer without using K.
@@ -68,8 +95,15 @@ def verify(s,r,run,e):
 
     # The required lists persist if a Rust reversion removes a call site.
     # Also refuse any new direct binding that neither probe exercised.
-    adapter=(s/'adapted/gpu/painter/src').glob('*.rs')
-    targets=set(re.findall(r'gp_\w+::(gp_\w+)', '\n'.join(p.read_text() for p in adapter)))
-    observed=calls|set(e['bypass']['called'])
-    assert targets<=observed,('Unexercised adapter bindings',targets-observed)
-    e['bypass']['distinct_bindings']=len(observed)
+    targets=set()
+    for path in (s/'adapted/gpu/painter/src').glob('*.rs'):
+        for i,line in enumerate(path.read_text().splitlines(),1):
+            for m in re.finditer(r'gp_\w+::(gp_\w+)\(',line):
+                targets.add(f'{m[1]} {path.name}:{i}:{m.start()+1}')
+    observed=sites(output)|probe
+    print('Sites',len(targets),len(observed),'missing',sorted(targets-observed),'extra',sorted(observed-targets))
+    required_sites=set(Path('oracle/required-sites.txt').read_text().splitlines())
+    assert targets==required_sites,('Adapter call sites changed',required_sites-targets,targets-required_sites)
+    assert targets==observed,('Unexercised adapter sites',targets-observed,observed-targets)
+    e['bypass']['sites']=sorted(observed)
+    e['bypass']['distinct_bindings']=len({x.split()[0] for x in observed})

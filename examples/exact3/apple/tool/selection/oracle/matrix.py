@@ -3,6 +3,7 @@ import csv
 import os
 from pathlib import Path
 import link_tests
+import origin_tests
 import registry_tests
 import parent_tests
 import viewport_tests
@@ -28,6 +29,9 @@ from replay import rows, source, ROOTS
 work = Path(os.environ["AT_WORK"]) / "selection"
 
 def checker():
+    # Let each policy case release its plan and scratch space before the
+    # next one. At -O0 one C frame for all of them exceeds the Mac stack.
+    functions=[]
     lines = ['#include "selection.h"', "#include <string.h>", "int main(void) { bool got; uint32_t id;"]
     lines.append(r"""
     static const uint32_t bad[] = {4,6,0,1,0};
@@ -89,10 +93,18 @@ def checker():
             lines.extend(handle_tests.comparison(r))
             continue
         if "rulings" in r:
-            lines.extend(ruling_tests.comparison(r))
+            key=f"style_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ uint32_t id;")
+            functions.extend(ruling_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
             continue
         if "native_hints" in r and "tabs" in r:
-            lines.extend(hint_tests.comparison(r))
+            key=f"hint_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ bool got; uint32_t id;")
+            functions.extend(hint_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))
@@ -122,7 +134,10 @@ def checker():
         if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
-        if "link_case" in r or "opener" in r:
+        if "origin_fixture" in r or "opener" in r:
+            lines.extend(origin_tests.comparison(r))
+            continue
+        if "link_case" in r:
             lines.extend(link_tests.comparison(r))
             continue
         lines.append("{")
@@ -220,7 +235,7 @@ def checker():
                     'memcpy(&start,spans.ptr+id*8,4); memcpy(&len,spans.ptr+id*8+4,4);'
                     f'if(len!={n} || memcmp(text.ptr+start,"{text}",len))return 1;}}')
         lines.append("}")
-    return "\n".join(lines + ["return 0; }"])
+    return "\n".join(lines[:2]+functions+lines[2:]+["return 0; }"])
 
 def compile_checker():
     path = work / "expected.c"
@@ -262,7 +277,10 @@ def sweep():
         return tuple(r[k] for k in ("file", "line", "was", "became"))
     documented = csv.DictReader(Path("mutation-survivors.tsv").read_text().splitlines(),
                                 delimiter="\t", quoting=csv.QUOTE_NONE)
-    expected = {key(r) for r in documented if r["reason"]}
+    # Identical tokens on the same line may be independent sites.
+    # Require a documented reason for every surviving occurrence.
+    from collections import Counter
+    expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
@@ -286,7 +304,9 @@ def sweep():
             if row["result"] == "refused":
                 refused += 1
             elif row["result"] == "SURVIVED" and key(row) in expected:
-                expected.remove(key(row))
+                expected[key(row)] -= 1
+                if not expected[key(row)]:
+                    del expected[key(row)]
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)

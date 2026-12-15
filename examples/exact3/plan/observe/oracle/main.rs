@@ -101,6 +101,7 @@ fn more() {
     let opt = b.option(n);
     let list = b.list(opt);
     let bounded = b.list_with_maximum(yes, std::num::NonZeroU32::new(2));
+    let single = b.record("Single", &[("enabled", yes)]);
     let rec = b.record("Row", &[("label", s), ("items", list)]);
     b.slot("state", rec, Default::default());
     b.slot("same", rec, Default::default());
@@ -126,6 +127,12 @@ fn more() {
     for (t, input) in [
         (rec, r#"["red",[1,null,-0.25]]"#),
         (rec, r#"["black",[]]"#),
+        (single, "[]"),
+        (single, "[true]"),
+        (single, "[true,false]"),
+        (s, r#""re""#),
+        (s, r#""redd""#),
+        (s, r#""""#),
         (yes, "true  X"),
         (yes, "true"),
         (rec, "[]"),

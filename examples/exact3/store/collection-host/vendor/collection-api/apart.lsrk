@@ -77,6 +77,11 @@ fn ca_summary_equal(h: Slice[u64], a, b: u32) -> bool:
 		if h[a+j]!=h[b+j]: return false
 	return true
 
+fn ca_contains_summary(h: Slice[u64], held, sum: u32) -> bool:
+	for i in 0..<as_u32(h[held]):
+		if ca_summary_equal(h:, a: sum, b: as_u32(h[held+1+i])): return true
+	return false
+
 fn ca_push(edit h: Slice[u64], list, item: u32) -> bool:
 	h[list+1+as_u32(h[list])]=as_u64(item)
 	h[list]=h[list]+1
@@ -282,7 +287,7 @@ fn ca_complete(edit h: Slice[u64], c, body, sums, puts, old, held: u32) -> u32:
 			v=ca_apart_value(edit h:, scalar: as_u32(h[f+1]), bytes:)
 			if v==0: return 2
 		else:
-			if old==0 or not ca_summary_equal(h:, a: sum, b: ca_named(h:, list: held, id: i)): return 0
+			if old==0 or not ca_contains_summary(h:, held:, sum:): return 0
 			v=as_u32(h[as_u32(h[old+2])+1+i])
 		h[as_u32(h[body+2])+1+i]=as_u64(v)
 	return 1

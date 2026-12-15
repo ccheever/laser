@@ -105,6 +105,8 @@ def check():
         details["bypasses"]=refuse(link,bypass)
     from traces import compare
     details["checkpoints"]=compare(link)
+    from acceptances import compare as acceptances
+    details["acceptances"]=acceptances(link)
     assert compiler_pin()==pin
     result["commands"]=commands
     target.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")

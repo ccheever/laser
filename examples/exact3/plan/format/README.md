@@ -24,3 +24,18 @@ and 1,583,406 byte inputs passed all three builds and Wasm on Linux.
 The generator also compared one million inputs with Rust, including
 partial names and invalid UTF-8. Six substitutions failed as expected.
 The harness has 224 lines and a five-line launcher.
+
+## Remaining observations
+
+./format/check.sh then runs the three stock binaries. The 32, 5 and 2
+active tests all pass. It reruns them through `format_inputs.py format`,
+which adds the query, list-maximum and arity probes in
+oracle/extras.py, and checks the pinned hashes of the shared capture.
+oracle/fixtures.py turns every observation that codec and builder do
+not replay into direct K calls. Those are value encodings and reads,
+reader counts and the assembler jump. They also include the format
+digest, conformance and shapes, list maxima, SHA-256, the cleared query
+table and the invalid query name. The suite has 30 K tests and passes
+on the three arms. Twelve seeded edits all fail it. The record-width
+edit survived the stock observations. Three Rust-computed arity vectors
+(oracle/format.rs) now refuse it.

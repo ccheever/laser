@@ -30,6 +30,8 @@ fn queries() -> Vec<serde_json::Value> {
         results.push(json!([1, n, [], [], answer as u32]));
     }
     let mut programs = vec![
+        vec![3, 30, 11, 0, 0, 0, 29, 12, 0, 0, 0, 3, 40],
+        vec![3, 3, 30, 13, 0, 0, 0, 3, 29, 8, 0, 0, 0, 3, 40],
         vec![10, 0, 0, 20, 10, 0, 0, 21, 40],
         vec![3, 30, 1, 0, 0, 0, 3, 29, 13, 0, 0, 0, 3, 40],
         vec![3, 30, 12, 0, 0, 0, 3, 29, 13, 0, 0, 0, 3, 40, 36, 36],
@@ -133,6 +135,7 @@ fn queries() -> Vec<serde_json::Value> {
         let compiled = contract::compile(&source).unwrap();
         let plan = Plan::new(&compiled);
         plan_inputs(&mut results, &compiled);
+        probe_selection(&mut results, &compiled);
         results.push(serde_json::json!([
             5,
             0,
@@ -187,7 +190,17 @@ fn queries() -> Vec<serde_json::Value> {
             }
         }
     }
+    for source in [
+        "component App\n  state x = 1\n  derive twice = x + x\n  view\n    text `${twice}`\n",
+        "component App\n  view\n    text \"Hello\"\n",
+    ] {
+        probe_selection(&mut results, &contract::compile(source).unwrap());
+    }
+    probe_styles(&mut results);
+    probe_rows(&mut results);
+    probe_constants(&mut results);
     stops::probe_proofs(&mut results);
+    stops::probe_print(&mut results);
     stops::probe_refusals(&mut results);
     members::probe_visits(&mut results);
     results

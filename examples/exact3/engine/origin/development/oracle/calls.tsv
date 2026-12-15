@@ -1,0 +1,164 @@
+eod_compiled	()	2
+eod_open_next	(2, true, false)	3
+eo_for_admitted_plan	0	0
+eod_open_next	(3, true, false)	4
+eo_select	(0, 0)	true
+eod_open_next	(4, true, false)	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_compiled_with_application	false	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, false, false)	1
+eod_open_next	(7, false, false)	1
+eod_compiled_selected	()	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_compiled_with_application	true	6
+eod_open_next	(6, true, false)	8
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	8	10
+eod_open_next	(10, true, false)	13
+eod_open_next	(13, true, false)	0
+eod_open_next	(8, true, false)	0
+eod_compiled	()	2
+eod_open_next	(2, true, false)	3
+eo_for_admitted_plan	0	0
+eod_open_next	(3, true, false)	4
+eo_select	(0, 0)	true
+eod_open_next	(4, true, false)	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_style_trace	()	15
+eod_trace_next	(15, false)	1
+eod_application_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1720, 1720, true)	18
+eod_compare	(1720, 1720)	true
+eod_compare_next	(0, 0, true)	19
+eod_trace_next	(19, true)	20
+eod_trace_next	(20, false)	1
+eod_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1720, 1720, true)	18
+eod_compare	(1720, 1720)	true
+eod_compare_next	(0, 0, true)	19
+eod_trace_next	(19, true)	20
+eod_trace_next	(20, false)	1
+eod_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1720, 1720, true)	18
+eod_compare	(1720, 1720)	true
+eod_compare_next	(0, 0, true)	19
+eod_trace_next	(19, true)	20
+eod_trace_next	(20, true)	0
+eod_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1720, 1720, true)	18
+eod_compare	(1720, 1720)	false
+eod_compare_next	(0, 0, false)	21
+eod_text	(21, [116, 104, 101, 32, 97, 112, 112, 39, 115, 32, 115, 111, 117, 114, 99, 101, 32, 99, 104, 97, 110, 103, 101, 100, 32, 115, 105, 110, 99, 101, 32, 108, 97, 117, 110, 99, 104, 59, 32, 114, 101, 115, 116, 97, 114, 116, 32, 116, 104, 101, 32, 115, 101, 115, 115, 105, 111, 110])	58
+eod_trace_next	(21, false)	1
+eod_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, false)	1
+eod_trace_next	(1, false)	1
+eod_application_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1720, 1720, true)	18
+eod_compare	(1720, 1720)	true
+eod_compare_next	(0, 0, true)	19
+eod_trace_next	(19, true)	20
+eod_trace_next	(20, true)	0
+eod_compiled	()	2
+eod_open_next	(2, false, false)	1
+eod_compiled	()	2
+eod_open_next	(2, true, false)	3
+eo_for_admitted_plan	64	0
+eod_open_next	(3, true, false)	4
+eo_select	(64, 0)	true
+eod_open_next	(4, true, false)	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_style_trace	()	15
+eod_trace_next	(15, true)	16
+eod_text	(16, [97, 112, 112, 46, 99, 111, 110, 116, 114, 97, 99, 116])	12
+eod_trace_next	(16, true)	17
+eod_trace_next	(17, true)	18
+eod_compare_next	(1304, 1304, true)	18
+eod_compare	(1304, 1304)	true
+eod_compare_next	(0, 0, true)	19
+eod_trace_next	(19, true)	20
+eod_trace_next	(20, true)	0
+eod_compiled	()	2
+eod_open_next	(2, true, false)	3
+eo_for_admitted_plan	80	16
+eod_open_next	(3, true, false)	4
+eo_select	(80, 16)	true
+eod_open_next	(4, true, false)	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_compiled	()	2
+eod_open_next	(2, true, false)	3
+eo_for_admitted_plan	81	81
+eod_open_next	(3, true, false)	4
+eo_select	(81, 81)	true
+eod_open_next	(4, true, false)	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, false)	11
+eod_open_next	(11, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_compiled_with_application	false	5
+eod_open_next	(5, true, false)	7
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	7	9
+eod_open_next	(9, true, true)	12
+eod_open_next	(12, true, false)	0
+eod_open_next	(7, true, false)	0
+eod_compiled_with_application	true	6
+eod_open_next	(6, true, false)	8
+eod_viewport	[1136852992, 1146290176, 1099431936]	true
+eod_inner	8	10
+eod_open_next	(10, true, true)	14
+eod_open_next	(14, true, false)	0
+eod_open_next	(8, true, false)	0

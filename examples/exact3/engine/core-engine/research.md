@@ -1282,3 +1282,77 @@ accessors from enums. It compares all scalar fields, empty feature and
 variation spans, and the original style and paragraph equality results.
 The suite is separate from the integrated runtime graph. The original
 Rust tests still exercise the runtime paths in the engine library.
+
+## Sizing stacking scratch in K
+
+[observed] Only one sibling set uses flags and mask at a time.
+ce_stack_room verifies cumulative offsets before the first edit and
+selects the widest sibling set. Both requests go to the allocator
+alongside a worst case of one output triple per child. This reduces
+the two temporary arrays in all 32 replay trees from 35 to 20 bytes
+of requested payload. The map, output and allocator overhead are
+excluded. A separate generator computed counts before converting
+them into offsets. Across 500,000 trees the two arrays each asked
+for 58,398,323 elements in total for 540,153,537 children. Another
+500,000 malformed tables all returned the failure token. This is a
+loan size comparison, with no inference about process RSS.
+
+[observed] The first test build failed with LSR0010 on shifts in
+two comparisons. Parentheses around the shifts resolved it.
+All 234 stock observations matched, 76 tests passed on each native
+arm and Wasm, and four focused mutations failed. See
+[workspace comparison](oracle/stack-room-comparison.json).
+
+## Host measurement and engine preferences
+
+[observed] The earlier synthetic column identities exercised the
+link choice. The revised fixture also takes Column and column_index
+directly from kernel/schema/src/metrics.rs. All six host columns, all
+six overrides or no override and four routing combinations gave 168
+matching rows. Material and Terminal measure using Web. The selected
+style can still be Material or Terminal. The production join selects
+sc_column_index from the unchanged schema metrics file in vendor.
+This lookup has no metric row dependency. The five projection refusal
+payloads also matched.
+
+[observed] ce_configure edits the four resident flags through a byte
+loan. An existing session must see a sizing update even if the bit
+is unchanged. An open request sees rooted already set and keeps this
+state on refusal. The canvas-disabled product ignores symbol requests.
+The fixture takes the five methods from lib.rs. Its session and open
+callbacks record the effects. All 1,280 traces matched with and without
+canvas in the two products combined. BorderGrid still contains a
+private Rust function pointer. The settings store remains an opaque
+Arc held by the admitted plan. Neither crosses the four-byte loan.
+
+## Settings and stacking sample at 8f437cf65
+
+[observed] The sample refused all forty changes to each file. The
+first audit exited 1 on an obsolete allowance for stacking line 27.
+The old comparison of field >= 65536 against field > 65536 changes
+only a field with ID zero, rejected for both style and property. The
+new sample did not select that line. Removing the obsolete row and
+checking both unchanged TSV files again gave exit zero. The audit
+still requires an exact match to the surviving mutations.
+
+## Saved-image admission
+
+[observed] The lead joins core-data's cd_decode_for_account with the
+plan's reader, value slots, binary decoding and conformance. The plan
+types and reader match the snapshot group's copies. The evaluator's
+width and scalar helpers match the state group. The adapter borrows
+core-data's plan table projection and supplies flags and fetch headers.
+ce_image_room checks the original u64 length before any byte loan.
+A minimum 38 bytes per entry after the eight-byte header bounds the
+private index. K expands the validated rows backwards after checking
+the whole image. The Rust projection now requires no conformance test
+or image parsing. It still needs to materialize the typed values from
+their admitted byte ranges for the pinned session.
+
+[observed] At 91ed8193 the real decoder and the bridge agreed on
+1,000,369 inputs, including 101,961 accepted and 898,408 refused.
+The comparison includes trimmed validators, duplicate names, account
+scope, secret-bearing fetches, nested lists with a maximum, truncations
+and an LCG sample of byte edits. It compares all four entry fields and
+the account on success. The separate 960-case scheduler probe still
+uses a synthetic decoder peer to observe the order of effects.

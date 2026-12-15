@@ -12,18 +12,26 @@ warning: unused import: `NodeType`
 4 | use exact_kernel_style::{NodeType, PropId};
   |                          ^^^^^^^^
 
-warning: unused imports: `ColorValue` and `roles`
-  --> web/src/grouped.rs:10:9
+warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+  --> web/src/grouped.rs:6:5
    |
+ 6 |     generated::MetricValue,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+ 7 |     style::{
+ 8 |         metrics::{self, Column},
+   |                   ^^^^  ^^^^^^
+ 9 |         relative::{self, Unit},
 10 |         roles,
    |         ^^^^^
 11 |     },
 12 |     ColorValue, NodeType, PropId, StyleId,
    |     ^^^^^^^^^^
 
-warning: unused import: `fmt::Write`
-  --> web/src/grouped.rs:19:5
+warning: unused imports: `HashSet` and `fmt::Write`
+  --> web/src/grouped.rs:18:48
    |
+18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+   |                                                ^^^^^^^
 19 |     fmt::Write,
    |     ^^^^^^^^^^
 
@@ -32,6 +40,12 @@ warning: unused import: `BindingKind`
   |
 5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
   |                  ^^^^^^^^^^^
+
+warning: unused import: `fmt::Write`
+ --> web/src/height_drag.rs:7:34
+  |
+7 | use std::{collections::BTreeMap, fmt::Write};
+  |                                  ^^^^^^^^^^
 
 warning: associated items `start_only`, `uniform`, and `nonzero` are never used
   --> web/src/reach.rs:41:19
@@ -59,20 +73,8 @@ warning: method `estimated` is never used
 329 |     pub(crate) fn estimated(self)->bool{k::web_window_estimated(self.mask()).unwrap()}
     |                   ^^^^^^^^^
 
-warning: constant `LOOK_PAST` is never used
-  --> web/src/grouped.rs:25:7
-   |
-25 | const LOOK_PAST: usize = 2;
-   |       ^^^^^^^^^
-
-warning: function `length_metric` is never used
-   --> web/src/grouped.rs:225:4
-    |
-225 | fn length_metric(name: &str) -> String {
-    |    ^^^^^^^^^^^^^
-
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 0.26s
+warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 11.48s
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/522c9192b442e6ce/out/keyed_stack-522c9192b442e6ce)
 
 running 1 test
@@ -82,7 +84,7 @@ failures:
 
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (1849211) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (1942099) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"
@@ -95,7 +97,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_keyed_stack_cases
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`
 error: 1 target failed:

@@ -151,3 +151,20 @@ pub fn web_control_json(rows: Slice[u32], text: Slice[u8], edit d: Slice[u8]) ->
 	let _=web_controls_labels(edit d:, edit p:, mask: combined)
 	let _=web_controls_put(edit d:, edit p:, s: b"}")
 	return p
+
+// Feed a host Value sink using the base JSON reader, with no host parser.
+// Reports contain objects, arrays, keys, strings and unsigned integers.
+// The 135-word cursor belongs to one document and starts at zero.
+@export_abi
+pub fn web_control_token(json: Slice[u8], edit state: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<135: return -1
+	let tag=base_pull(s: json, edit state:)
+	if tag==5 or tag==6:
+		var next: FixedArray[u32,1]=fixed_new()
+		let start=state[3]
+		let n=base_unquote(s: json, start:, edit next: next.as_mut_slice(), edit dst: text)
+		if n<0: return n
+		state[5]=as_u32(n)
+	if tag<=6 or tag==9: return as_i64(tag)
+	return -3

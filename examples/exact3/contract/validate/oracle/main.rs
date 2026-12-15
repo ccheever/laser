@@ -56,6 +56,7 @@ fn vector(
 fn main() {
     arena_edges();
     pool_vectors();
+    compiled_vectors();
     lookup_vectors();
     dag_vectors(true);
     dag_vectors(false);
@@ -878,5 +879,26 @@ fn resource(name: exact_plan::StrId) -> exact_plan::ResourcesRow {
         transient: false,
         keep: false,
         gate: Default::default(),
+    }
+}
+
+// Programs through the real compiler: operands popped in order for lists,
+// calls and commands of two to four arguments, and a list long enough for
+// the intern hash to wrap.
+fn compiled_vectors() {
+    for (derive, body) in [
+        ("[count, 1, label.length, 3, 4, 5, 6, 7, 8]", "setRangeText(\"a\", label, count, 2)"),
+        ("max(count, 2) - min(1, count)", "setSelectionRange(\"a\", count, 3)"),
+        ("[label, \"x\", label.slice(1, count)]", "format(label, count)"),
+        ("sum([count, 2, 3]) + label.indexOf(\"b\")", "if count > 1\n      copyText(label)\n    else\n      setPageZoom(count)"),
+        ("label.startsWith(\"a\") ? count : 0", "let t = [count, 2]\n    count = t.length"),
+    ] {
+        let src = format!("component App\n  state count = 0\n  state label = \"\"\n  derive d = {derive}\n  action go\n    {body}\n  view\n    text label\n");
+        let f = contract_syntax::parse(&src).unwrap();
+        let e = contract_syntax::expand(&f).unwrap();
+        let p = contract::compile(&src).unwrap();
+        for sharing in [true, false] {
+            vector(&f, &e, &p, sharing);
+        }
     }
 }
