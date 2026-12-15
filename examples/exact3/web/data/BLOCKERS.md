@@ -119,3 +119,16 @@ each missing capability, including any partial subroutines inside them.
   repro/settlement.lsrk. The empty table cannot supply the settled
   answer needed before validation and page-key rebuilding. The adapter
   also still calls the Rust lowerer for the argument body.
+* app_data_types.rs needs a K provider of publication signatures and
+  their TypeScript check. Lines 18–32 and 44–71 cover 43 of 72 lines
+  (60%). See repro/declarations.lsrk. The checker requires generated
+  declarations even when the captured input map contains valid app.ts.
+  Tools::resolve, SourceMap::publication_declarations, check_collected
+  and conversion to the shared Diagnostic still use Rust.
+
+## Friction with request dispatch
+
+An earlier request loop used `elif operation==5 or operation==8:`
+after a one-line if. The compiler reported "K line 16: invalid assignment
+target". Separate guarded if statements now express the branches. A
+diagnostic identifying the unsupported elif would have saved a retry.

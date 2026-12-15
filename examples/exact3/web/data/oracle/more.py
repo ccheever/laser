@@ -37,4 +37,4 @@ def install(web,replace,part):
 fn protocol(error:''').replace('format!("Evaluator exchange failed: {error}")','protocol_message(false,error.to_string())').replace('format!("Cannot start exact-web-bake: {error}")','protocol_message(true,error.to_string())')
     p.write_text(s)
     p=web/'src/app_data_types.rs'
-    p.write_text(p.read_text().split('pub(crate) fn check(')[0]+'use super::k;\n'+part('types'))
+    p.write_text(p.read_text().split('pub(crate) fn check(')[0]+'use super::k;\n'+part('type_sources')+part('types'))
