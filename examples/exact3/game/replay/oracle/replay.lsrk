@@ -5,6 +5,7 @@ fn gr_check_digest(row: Slice[u8]) -> bool:
 	return gr_digest(row.tail(8))==row.read_u64_le(0)
 
 fn gr_check_chain(row: Slice[u8]) -> bool:
+	if not gr_capsule_edges(): return false
 	let h=gr_chain(previous: row.read_u64_le(0), tick: row.read_u64_le(8), frames: row.tail(40), hashed: true, hash: row.read_u64_le(16), has_emitted: true, emitted: row.read_u64_le(24))
 	let expected=row.read_u64_le(32)
 	let initial=gr_validation(start: 0, end: 2, every: 1, bounded: true)
@@ -942,3 +943,43 @@ fn gr_growth_edges() -> bool:
 	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: max, frame_bytes: 0, save_bytes: 0, limit: max, dense: false, history: true).code!=957: return false
 	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: false).code!=957: return false
 	return gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: true).code==0
+
+fn gr_capsule_edges() -> bool:
+	let bare=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 0, has_emitted: false, emitted: 0)
+	if bare!=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 7, has_emitted: false, emitted: 9): return false
+	if gr_tick_range(start: 3, end: 2, every: 65)!=915 or gr_tick_range(start: 0, end: 0, every: 0)!=915: return false
+	if gr_interval_facts(start: 1, tick: 0, every: 1, frames: true, hash: true, emitted: true, chain: 0)!=918: return false
+	if gr_interval_facts(start: 1, tick: 1, every: 0, frames: true, hash: true, emitted: true, chain: 0)!=918: return false
+	if gr_frame_validate(tick: 1, tag: 21, at: 1, category: 21)!=0: return false
+	if gr_frame_validate(tick: 1, tag: 21, at: 0, category: 21)!=914: return false
+	if gr_frame_validate(tick: 1, tag: 21, at: 2, category: 22)!=914: return false
+	let empty=gr_frame_view(tick: 1, ordinal: 0, kind: 4, player: 0, first: 0, count: 0)
+	if empty.code!=913 or empty.name!=925: return false
+	if gr_frame_view(tick: 1, ordinal: 0, kind: 5, player: 0, first: 0, count: 1).name!=926: return false
+	if gr_frame_view(tick: 1, ordinal: 0, kind: 0, player: 0, first: 0, count: 1).name!=927: return false
+	var bytes: FixedArray[u8, 12]=fixed_new()
+	if gr_frame_bytes(edit dst: bytes.as_mut_slice(), ordinal: 2, count: 0, events: b"")!=12: return false
+	if gr_frame_bytes(edit dst: bytes.as_mut_slice(), ordinal: 2, count: 0, events: b"x")!=GD_NONE: return false
+	var ids: FixedArray[u64, 2]=fixed_new()
+	ids[0]=1
+	ids[1]=1
+	if gr_ordered(ids.as_slice()): return false
+	if gr_record_order(start: 0, end: 1, tick: 0, ordinals: ids.as_slice())!=918: return false
+	ids[1]=2
+	if gr_record_order(start: 0, end: 1, tick: 0, ordinals: ids.as_slice())!=0: return false
+	if gr_record_order(start: 0, end: 1, tick: 1, ordinals: ids.as_slice())!=918: return false
+	if gr_stamp(tick: 1, recorded: 1)!=0 or gr_stamp(tick: 1, recorded: 2)!=919: return false
+	let bad=gr_validation(start: 2, end: 3, every: 65, bounded: true)
+	if bad.code!=916 or gr_validation(start: 2, end: 3, every: 65, bounded: false).code!=0: return false
+	if gr_validation(start: 2, end: 1, every: 65, bounded: false).code!=915: return false
+	let held=gr_validate_record(state: bad, tick: 0, every: 1, frames: false, hashed: false, emitted: false, chain: 0)
+	if held.code!=916 or held.count!=0: return false
+	if gr_validate_end(state: held, end: 3, every: 1, pending: ids.as_slice())!=916: return false
+	let ok=gr_validation(start: 2, end: 2, every: 1, bounded: true)
+	if gr_validate_end(state: ok, end: 1, every: 1, pending: ids.as_slice())!=915: return false
+	if gr_validate_end(state: ok, end: 2, every: 0, pending: ids.as_slice().take(0))!=915: return false
+	if gr_validate_end(state: ok, end: 2, every: 1, pending: ids.as_slice())!=918: return false
+	let stopped=gr_folded(state: ok, value: 2, expected: 1, boundary: true, rewrite: false, stopped: true)
+	if stopped.code!=922 or stopped.tick!=2: return false
+	let sparse=gr_folded(state: ok, value: 2, expected: 1, boundary: false, rewrite: false, stopped: false)
+	return sparse.code==0 and sparse.write==0 and sparse.tick==3
