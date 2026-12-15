@@ -116,3 +116,25 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
         required.resize(n+frontier.len()-before,0);
         ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
     replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
+    f='candidates.rs'
+    body(f,'fn pair(&self,','self.pairs.get(pair_row(&self.pairs,p,|r|r.pair))')
+    body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
+        let r=ps::ps_retry(&mut grew).unwrap();
+        self.grew=grew[0]!=0;
+        r''')
+    body(f,'fn root(','''let ids:Vec<_>=self.bases.iter().map(|p|p.body.id.index).collect();
+        self.bases.get(ps::ps_first(&ids,id).unwrap() as usize)''')
+    body(f,'fn base(','''let keys:Vec<_>=self.bases.iter().map(|p|encoded(p.id)).collect();
+        self.bases.get(ps::ps_lookup(&keys,encoded(id)).unwrap() as usize)''')
+    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
+    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);')
+    replace(f,'candidate.keys.sort_unstable();','order_rows(&mut candidate.keys,|&(a,b)|[a as u64,b as u64]);')
+    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let r=p.regions.get(ps::ps_first(&ids,slot).unwrap() as usize)?;
+        ''')
+    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        p.regions.get(i)?;''')
+    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        if i==ids.len(){''')

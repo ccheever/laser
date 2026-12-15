@@ -159,3 +159,17 @@ pub fn ps_reopen(frontier: Slice[u32], before: u32, edit dst: Slice[u32]) -> u32
 @export_abi
 pub fn ps_retire(low_subshape: u32, holds: bool) -> bool:
 	return low_subshape<0xfffffffe and holds
+
+// Path growth requests one retry, consumed before solving again.
+@export_abi
+pub fn ps_retry(edit grew: Slice[u32]) -> bool:
+	let active=grew[0]!=0
+	grew[0]=0
+	return active
+
+@export_abi
+pub fn ps_first(ids: Slice[u32], id: u32) -> u32:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len
