@@ -97,3 +97,31 @@ pub fn st_forward(q: Slice[u32],p: u32,edit dst: MutSlice[u32]) -> bool:
 	dst[1]=f32_to_bits(v.y)
 	dst[2]=f32_to_bits(v.z)
 	return true
+
+// Select in nearest order before the index sort. Discarded rows have the
+// last possible key and never precede a retained row, even at u32::MAX.
+@export_abi
+pub fn st_selection(me,limit: u64,keep_order: bool,edit keys: MutSlice[u64],edit order: MutSlice[u32]) -> u32:
+	if keys.len!=order.len: return 0xffffffff
+	var count: u32=0
+	for i in 0..<keys.len:
+		if keys[i]==me or as_u64(count)>=limit:
+			keys[i]=0xffffffffffffffff
+		else:
+			keys[i]=(keys[i]&0xffffffff00000000)|as_u64(i)
+			if keep_order: keys[i]=as_u64(i)
+			count+=1
+	if count==0: return 0
+	if not base_sort64(keys:,edit p: order): return 0xffffffff
+	return count
+
+@export_abi
+pub fn st_distance(points: Slice[u32]) -> u64:
+	if points.len!=6: return 0
+	let d=st_sub(a: st_w(st_read(a: points,i: 0)),b: st_w(st_read(a: points,i: 3)))
+	return f64_to_bits(st_dot(a: d,b: d))
+
+@export_abi
+pub fn st_school_check(movers,results: u64) -> u32:
+	if movers!=results: return 356
+	return 0

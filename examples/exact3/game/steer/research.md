@@ -37,3 +37,34 @@ Both opt-in school measurements pass. The original native example printed
 0x266073a91a09ee08. The entry point and the game itself remain Rust. Only
 the isolated K replays run in wasm32. The 300-entity example needs Sim,
 registration, component derives, transforms, hashing and the spatial view.
+
+## Final measurements
+
+The dt_100000 workload produced 11 paired samples with
+matching checksums. Median elapsed nanoseconds were 198,750 for Rust
+and 311,041 for K including the native boundary. Maximum resident
+size was 2,129,920 bytes for the combined process. No per-language memory
+or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+
+The final overlay used 145 Rust differential vectors, 146 three-arm tests,
+145 Wasm replays and 19 detected K mutations. Lean approved
+798 of 952 sites on each target, leaving 154 residual.
+Approval is conditional on entry assumptions. The remaining sites retain
+runtime checks. Only the vector subset runs on all builds. File-level
+replay uses the native overlay and preserves the original Rust assertions.
+The mixed package is not a standalone K implementation.
+
+The shared refresh is from local merge d0361425. Provider sources live
+under vendor/game. The fixed module list defines the actual build inputs.
+Base files use snapshot 002. Native integer record imports cannot remove
+the join on both targets. No other lane's source or compiler was patched.
+
+## Final school path
+
+The refreshed overlay removes the unused Rust motion algorithms. The
+debug scan seed asks K for wide distances. The normal path selects and
+orders through st_selection and the unchanged snapshot 002 base_sort64.
+Keys, positions and selected rows use three additional warmed host vectors.
+An extra private three-arm test checks stale generations, capping before
+ordering and the index-order seed. The Wasm runner executes Rust vectors
+only. The separate opt-in measurements also pass with this scratch layout.
