@@ -3,19 +3,20 @@ from pathlib import Path
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
-lane = Path(os.environ["LANE_ROOT"])
-rust = lane / "rust"
-work = lane / "scratch" / "style"
+rust = Path(os.environ["RUST_TREE"]) if "RUST_TREE" in os.environ else None
+target = Path(os.environ["CARGO_TARGET_DIR"])
+work = target / "ks-build"
 laser = os.environ["LASER"]
 abi = work / "abi"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+              compiler_pin=os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
               host=platform.platform(), setup={}, rung1={}, rung2={}, rung3={},
               wasm32={}, crate_rung3=False, failures=[])
 bench = sys.argv[1:]==["bench"]
-assert bench or not sys.argv[1:]
+standalone = sys.argv[1:]==["build"]
+assert bench or standalone or not sys.argv[1:]
 stage = report["setup"]
 
 
@@ -23,7 +24,7 @@ def run(*args, env=None, rejected=False):
     cmd = shlex.join(list(map(str, args)))
     if env:
         cmd = " ".join(k+"="+shlex.quote(v) for k,v in env.items())+" "+cmd
-    stage.setdefault("commands", []).append(cmd.replace(str(lane), "$LANE_ROOT").replace(laser, "$LASER"))
+    stage.setdefault("commands", []).append(cmd.replace(str(target), "$CARGO_TARGET_DIR").replace(laser, "$LASER"))
     result = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True, capture_output=True)
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
@@ -55,6 +56,10 @@ def harvest():
     examples = w/"kernel/style/examples"
     examples.mkdir(exist_ok=True)
     shutil.copy(oracle/"harvest.rs", examples)
+    # Private helper in the same source, outside the public Rust surface.
+    style = (w/"kernel/style/src/style.rs").read_text()
+    (examples/"pixel.inc").write_text(re.search(
+        r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",style)[0]+"\n")
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
     assert data and data == (oracle/"vectors.txt").read_text(), "Rust vector drift"
     groups = {}
@@ -92,7 +97,8 @@ def replay(body, cases):
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio"}[group]
+        unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio",
+                "basis":"style_viewport","length":"style_viewport"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -114,19 +120,33 @@ def check():
     for d in (abi,work/"stock",work/"integrated"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
-    cases = harvest()
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source(numeric+["types","words","position_try","ratio"])
+    body = source(numeric+["types","words","position_try","ratio","style_viewport"])
     stage = report["rung1"]
     src = work/"style.lsrk"
+    names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body)
+    assert len(set(names))==len(names), "duplicate K declaration"
     src.write_text(body)
+    stage["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
     graph = json.loads(run(laser,"check","position_try.lsrk","--json"))
     assert graph["ok"] and graph["modules"]==3
-    stage["native_import_modules"]=graph["modules"]
+    native = work/"native"
+    native.mkdir(exist_ok=True)
+    result = json.loads(run(laser,"build","position_try.lsrk","--lean","--release",
+                            "--emit-abi",native,"--static-lib",native/"libfallback.a","--json"))
+    assert result["ok"] and result["verification_mode"]=="lean4"
+    stage["native_imports"] = dict(modules=result["modules"],approved=result["lean_approved"],
+                                   residual=result["lean_total"]-result["lean_approved"])
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,
         "--static-lib",abi/"libstyle.a","--json")
+    if standalone:
+        run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"style.wasm","--json")
+        return
+    assert rust is not None, "set RUST_TREE to the Exact3 source tree"
+    stage = report["setup"]
+    cases = harvest()
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -142,12 +162,14 @@ def check():
         stage["tests"]=json.loads(run("node",oracle/"wasm.mjs",work/"replay.wasm"))
         assert len(stage["tests"])==report["rung2"]["passed"]
     stage = report["rung3"]
-    overlay(workspace("integrated"))
+    overlay(workspace("integrated"),not bench)
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["stock"]=suites(cargo,"stock",None)
-        stage["overlay"]=suites(cargo,"integrated",env)
+        stage["files"] = ["src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["stock"]=suites(cargo,"stock",None,{})
+        stage["parse_calls"]={}
+        stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])
         assert stage["stock"]==stage["overlay"]
         print("overlay",stage["overlay"])
 
@@ -159,4 +181,4 @@ if __name__=="__main__":
         report["failures"].append(repr(e))
         raise
     finally:
-        Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        if not standalone: Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")

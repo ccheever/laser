@@ -17,6 +17,7 @@ fn tactic(input: [u8; 4]) {
 }
 
 fn main() {
+    viewports();
     ratios();
     fallback_cases();
     tactic(BlockTactic::default().sides());
@@ -177,3 +178,134 @@ fn ratios() {
     }
 }
 use exact_kernel_style::ratio::AspectRatio;
+
+mod pixel {
+    use exact_num::css_f64 as parse_css_number;
+    include!("pixel.inc");
+}
+
+fn viewport_text(s: &str) {
+    use exact_kernel_style::style::relative::{parse, Unit};
+    let (tag, bits) = match parse(s) {
+        Some((Unit::Viewport(unit), v)) => (unit as u32, v.to_bits()),
+        _ => (u32::MAX, 0),
+    };
+    let mut data = Vec::new();
+    for field in [
+        s.len() as u32,
+        tag,
+        bits,
+        pixel::parse_pixel_length(s).map_or(u32::MAX, f32::to_bits),
+    ] {
+        data.extend(field.to_le_bytes());
+    }
+    data.extend(s.as_bytes());
+    emit("length", &data);
+}
+
+fn viewports() {
+    use exact_kernel_style::{Env, ViewportUnit};
+    for (i, unit) in ViewportUnit::ALL.into_iter().enumerate() {
+        let mut name = [0u8; 4];
+        name[..unit.name().len()].copy_from_slice(unit.name().as_bytes());
+        for (w, h) in [
+            (640., 320.),
+            (112., 900.),
+            (0., -0.),
+            (-0., 0.),
+            (f32::NAN, 9.),
+            (f32::INFINITY, -2.),
+            (17., f32::NAN),
+            (-1., -2.),
+        ] {
+            for screen in [None, Some((h, w))] {
+                let mut env = Env::default();
+                env.viewport_width = w;
+                env.viewport_height = h;
+                env.screen = screen;
+                let mut data = Vec::new();
+                for field in [
+                    i as u32,
+                    unit as u32,
+                    u32::from_le_bytes(name),
+                    w.to_bits(),
+                    h.to_bits(),
+                    screen.is_some() as u32,
+                    h.to_bits(),
+                    w.to_bits(),
+                    unit.basis(&env).to_bits(),
+                ] {
+                    data.extend(field.to_le_bytes());
+                }
+                emit("basis", &data);
+            }
+        }
+        viewport_text(&format!(" +1e1{} ", unit.name().to_ascii_uppercase()));
+        for n in [
+            "1",
+            "0",
+            "-1",
+            "10",
+            "-0",
+            "3.4028235e38",
+            "+.002",
+            "1e-46",
+            "1.000000059604644775390626",
+        ] {
+            viewport_text(&format!("{n}{}", unit.name()));
+        }
+    }
+    let grammar = include_str!("../tests/grammar_and_recursion.rs");
+    literals(
+        grammar
+            .split_once("fn line_height_pixel_strings")
+            .unwrap()
+            .1
+            .split("#[test]")
+            .next()
+            .unwrap(),
+        viewport_text,
+    );
+    let relative = include_str!("../src/style/relative.rs");
+    literals(
+        relative
+            .split_once("fn viewport_units_use_css_numbers")
+            .unwrap()
+            .1
+            .split("#[test]")
+            .next()
+            .unwrap(),
+        viewport_text,
+    );
+    for s in [
+        "\t+0.25dVh\r",
+        "0",
+        "0.0E+3",
+        "1e-500",
+        "1e-500px",
+        "-0e-50",
+        "+0px",
+        ".5PX",
+        "1 px",
+        "-1px",
+        "3.4028234663852886e38px",
+        "-3.4028234663852886e38px",
+        "-3.4028235e38px",
+        "3.4028234e38px",
+        "3.4028235e38px",
+        "1e500px",
+        "1.0vmax ",
+        "\x0b1vw",
+        "2wv",
+        "界vw",
+        "",
+    ] {
+        viewport_text(s);
+    }
+    let mut state = 0x15222413u32;
+    for _ in 0..64 {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let unit = ViewportUnit::ALL[state as usize % 10].name();
+        viewport_text(&format!("{}e-{}{}", state, state % 60, unit));
+    }
+}

@@ -17,3 +17,16 @@ ratio	css	s: b" / "	s: b"/"
 ratio	preferred	f32_from_bits(w)/f32_from_bits(h)	f32_from_bits(w)*f32_from_bits(h)
 ratio	natural	or ks_aspect_ratio_preferred(value)==0	and ks_aspect_ratio_preferred(value)==0
 ratio	content	and ks_aspect_ratio_preferred(value)!=0	or ks_aspect_ratio_preferred(value)!=0
+basis	order	return index	return index+1
+basis	name	if unit==0: return 0x7776	if unit==0: return 0x7775
+basis	screen	if screen:	if not screen:
+basis	minZero	return w|h	return w&h
+basis	maxZero	return w&h	return w|h
+basis	nan	if x!=x: return h	if x!=x: return w
+basis	width	(unit&1)==0	(unit&1)!=0
+length	pixelLimit	value>limit	value>=0.0
+length	zero	c>=49 and c<=57	c>=48 and c<=57
+length	px	pattern: b"px"	pattern: b"pt"
+length	doubleRound	num_css_f64(number)	num_css_f32(number)
+length	case	c+=32	c+=31
+length	suffix	if end-first<len:	if end-first<len+2:

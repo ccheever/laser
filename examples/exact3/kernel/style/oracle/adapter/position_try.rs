@@ -41,11 +41,15 @@ impl PositionTryFallbacks {
 
 /// Packed, checked permutation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BlockTactic(u32);
+pub struct BlockTactic([u8; 4]);
 
 impl Default for BlockTactic {
     fn default() -> Self {
-        Self(k::ks_block_tactic_default().unwrap())
+        Self(
+            k::ks_block_tactic_sides(k::ks_block_tactic_default().unwrap())
+                .unwrap()
+                .to_le_bytes(),
+        )
     }
 }
 
@@ -53,11 +57,11 @@ impl BlockTactic {
     /// Validate four side indices.
     pub fn from_sides(sides: [u8; 4]) -> Option<Self> {
         let v = k::ks_block_tactic_from_sides(u32::from_le_bytes(sides)).unwrap();
-        (v != u32::MAX).then_some(Self(v))
+        (v != u32::MAX).then(|| Self(k::ks_block_tactic_sides(v).unwrap().to_le_bytes()))
     }
 
     /// Transport the four bytes in public order.
     pub const fn sides(self) -> [u8; 4] {
-        self.0.to_le_bytes()
+        self.0
     }
 }

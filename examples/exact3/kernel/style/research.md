@@ -65,3 +65,40 @@ The combined build approved 338 sites and retained 168. With both files
 replaced, the two unchanged suites passed again. The grammar regression
 suite exercises this file's inputs, but its other five cases span pending
 groups and the file gets no replay credit.
+
+## Viewport and pixel lengths
+
+[observed] For the public oracle the Rust relative parser supplies
+viewport tag and payload. For the private pixel helper the harness
+compiles the unchanged function from the pinned source beside the
+oracle. No Rust input is needed to build K. Name and basis vectors
+cover all ten wire ordinals, with and without a screen, mixed axis
+order, NaNs, opposite signs of zero and infinity. The pixel path first
+checks the binary64 value against the exact binary32 limit and then
+narrows. The ratio path instead rounds its decimal directly to binary32.
+The half-way decimal probes distinguish the two paths.
+
+[observed] The mutation requiring at least two bytes before a unit
+initially survived. The initial set contained negative one and ten,
+and no accepted single-digit value. The actual failure was
+
+```text
+laser test length_suffix.lsrk --json returned 0
+{"ok":true,"passed":1,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":2787.029}
+```
+
+Added zero and one for every viewport suffix and tested both signs
+around the exact pixel limit. No cases removed. The revised set
+rejects the mutation. Combined counts are 160 basis, 197 length, 136
+ratio, 126 fallback and 690 permutation cases, with 32 mutations.
+
+[observed] Importing KsBlockTactic from types.lsrk in the native
+position_try graph saves a layout copy or join. Three native modules
+build with 43 approved sites and 15 residual checks. The num port
+uses record results. For those calls, three-arm replay and Wasm use
+a scratch join with the original records. The joined library approved
+352 sites and retained 181 on both targets. There were seven replay
+tests in Node. ks_word and ks_trim_start are local byte matchers for
+the two whitespace rules. No CSS or numeric behavior is delegated
+to Rust. Scalar and lexical slice operations require no retained K
+allocation.

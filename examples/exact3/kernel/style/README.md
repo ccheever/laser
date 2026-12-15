@@ -5,7 +5,14 @@ implemented behavior. This table specifies the intended interface, including
 pending calls. The [plan](PLAN.md) assigns each state transition, publisher and
 release. Rust retains all unported bodies and remains the test oracle. Run
 `./check.sh` from this directory for evidence and `./check.sh bench` for
-the paired baseline. The lane environment supplies the compiler and caches.
+the paired baseline. Supply LASER (path to the pinned executable), LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE (Exact3 at the pin).
+Set LASER_PIN to identify a different compiler. The default is dc92ac9b.
+The check uses Python 3, Cargo offline, LLVM ar, clang, wasm-ld and Node.
+Use `./check.sh build` with only the compiler and output variables for the
+native library and Wasm without Rust sources. Look in
+`$CARGO_TARGET_DIR/ks-build/` for the archive, generated bindings and Wasm.
+The benchmark requires Darwin time with -l for RSS.
 
 ## Reading the interface
 
@@ -25,7 +32,7 @@ is ks_ plus the snake-case type name and _default. Conversion from each
 source type is ks_ plus the target name, _from_ and the source type.
 Generated accessors select the schema field by ID. For duplicate method
 names on different types in different modules, qualify the type with its
-file prefix after ks_. No diagnostic or adapter logic earns file credit.
+file prefix after ks_. No adapter logic earns file credit.
 
 | Source | Rust public items | K interface | State owner |
 |---|---|---|---|
@@ -430,10 +437,21 @@ file prefix after ks_. No diagnostic or adapter logic earns file credit.
 
 ## Current overlay
 
-K owns side validation, ordered attempt parsing, refusal, output length
-and CSS. K also parses and resolves authored aspect ratios. Rust lends output capacity, transports the immutable prefix
-and retains the unported modules. The fallback parser and CSS writer
-return a nonnegative length, -1 for invalid input or -2 minus the
-required bytes on short output. Only publish a successful prefix.
-The scratch harness has 179 Rust lines and the adapters have 129, excluded
-from coverage. See [evidence](evidence.json) and [research](research.md).
+K owns the ordered fallback grammar, block tactics, aspect ratios,
+viewport names and basis selection, viewport and pixel tokens, refusal,
+lengths and canonical CSS. Rust retains the other style rows and all
+unported modules. The caller lends output capacity and holds the
+published immutable prefix. Scoped scratch dies with the call.
+
+| Entry | Transport and refusal |
+|---|---|
+| ks_block_tactic_from_sides, ks_block_tactic_sides | One u32 with top in the low byte. All ones rejects invalid permutations. The Rust const accessor exposes the bytes already returned by K. |
+| ks_position_try_fallbacks_parse | One byte per attempt. Read pairs of bits starting at the low end. Zero terminates, 1 is block, 2 inline, 3 start. Empty means none. |
+| ks_position_try_fallbacks_css, ks_aspect_ratio_css | Return the UTF-8 byte count. Like the attempt parser, -1 means invalid, -2 minus the required size requests a retry. Discard the whole scratch prefix on failure. |
+| ks_aspect_ratio_parse, ks_aspect_ratio_preferred | Flags 1 for auto and 2 for a pair. No flags rejects syntax. Components are binary32 bits. A zero preferred result means absent. |
+| ks_viewport_parse, ks_viewport_unit_all, ks_viewport_unit_name | Wire ordinal minus 14. Invalid unit is all ones, name is little-endian ASCII padded with zeros. Rust keeps the declared enum, constant list and static string references. |
+| ks_viewport_unit_basis, ks_style_parse_pixel_length | Receive and return raw binary32 words. The pixel parser uses all ones for invalid input. |
+
+The harness has 311 Rust lines and the adapters have 200. The benchmark
+has 37 more. All scaffolding is excluded from coverage. See
+[evidence](evidence.json) and [research](research.md).
