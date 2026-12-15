@@ -509,3 +509,24 @@ functions with controlled plan callbacks. They cannot establish the
 cost of shipping a page. Keep Rust. For an integrated optimization pass,
 profile field copying, the repeated site lookup and the number of ABI
 calls before deciding whether to retain scratch across a whole page.
+
+### Mutation and runtime evidence on 335a4d45
+
+The old linked test could pass with both audited source files intact.
+The new instrumentation tags completed returns by operation and caller
+file. Its positive control recorded 3,962 calls in the assigned tests.
+Its stock-body control recorded none and still passed all 17 tests.
+The full web library reached even the numeric CSS output path. The
+runtime gate for the complete suite requires that operation too.
+
+Update 6 now asks for reuse of unchanged mutation samples. The driver
+keeps the per-file pins and hashes in oracle/kmutate/inputs.json.
+The two retested search updates and two site table updates which hung
+under Wasm were checked again against an explicit shrinking interval
+or a decreasing shift position. These checks use the edited arithmetic.
+A failed bound yields a different result on a small deterministic input.
+The unchanged controls pass. The remaining edits and measurements are
+in AUDIT-RESPONSE.md and audit.json. Earlier mutation tables above are
+historical. The aggregate command had started before the reuse update.
+I interrupted its old sweep driver and verified the updated audit as a
+separate step while the unfiltered suites continued.

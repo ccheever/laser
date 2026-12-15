@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-factories.lsrk	5	1	a.len<3 or e.len!=3	false	refused	2	if a.len<3 or e.len!=3: return -3
-factories.lsrk	6	1	==	!=	refused	2	if a[0]==0 or a[1]==0 or a[1]>4: return 0
-factories.lsrk	6	1	==	!=	refused	2	if a[0]==0 or a[1]==0 or a[1]>4: return 0
-factories.lsrk	6	1	or	and	refused	1	if a[0]==0 or a[1]==0 or a[1]>4: return 0
-factories.lsrk	6	1	or	and	refused	2	if a[0]==0 or a[1]==0 or a[1]>4: return 0
-factories.lsrk	10	1	a[i]==1	true	refused	3	if a[i]==1: reads=true
-factories.lsrk	11	1	not reads	true	refused	2	if not reads: return 0
-factories.lsrk	38	1	<	<=	refused	0	for i in first..<end:
-factories.lsrk	48	1	!=	==	refused	2	if a.len!=3 or e.len<2: return -3
-factories.lsrk	53	1	>	>=	SURVIVED	2	if arity>n:
-factories.lsrk	81	1	a.len!=5 or e.len!=2	true	refused	1	if a.len!=5 or e.len!=2: return -3
-factories.lsrk	91	1	a[3]!=0	true	refused	1	if a[3]!=0:
-factories.lsrk	104	1	a.len!=11 or as_u64(e.len)<2+as_u64(a[9])+as_u64(a[10])	false	refused	2	if a.len!=11 or as_u64(e.len)<2+as_u64(a[9])+as_u64(a[10]): return -3
-factories.lsrk	107	1	and	or	refused	2	let hoist=a[5]!=0 and a[6]!=0 and a[7]!=0
-factories.lsrk	131	1	a[3]!=0	true	refused	2	if a[3]!=0:
-factories.lsrk	135	1	!=	==	refused	2	if a[4]!=0:
-factories.lsrk	135	1	a[4]!=0	true	refused	2	if a[4]!=0:
-factories.lsrk	139	1	a[5]!=0	true	refused	2	if a[5]!=0:
-factories.lsrk	140	1	a[6]==0	true	refused	2	if a[6]==0:
-factories.lsrk	147	1	true	false	refused	2	web_shapes_names(edit p:, edit d:, e:, t:, start:, count:, comma: true)
-factories.lsrk	159	1	<	<=	refused	3	if a.len<6 or e.len!=1: return -3
-factories.lsrk	159	1	a.len<6 or e.len!=1	true	refused	2	if a.len<6 or e.len!=1: return -3
-factories.lsrk	160	1	false	true	refused	2	var slot=false
-factories.lsrk	162	1	a[i]==a[0]	false	refused	2	if a[i]==a[0]:
-factories.lsrk	173	1	!=	==	refused	2	web_shapes_bit(edit p:, edit d:, yes: a[4]!=0 or a[5]!=0)
-factories.lsrk	189	1	a[0]!=0 and a[1]>0 and a[1]<=4 and (a[1]!=2 or a[2]==0)	true	refused	2	if a[0]!=0 and a[1]>0 and a[1]<=4 and (a[1]!=2 or a[2]==0):
-factories.lsrk	207	1	and	or	refused	2	if a[0]!=0 and (name.len==0 or name[0]!=64):
-factories.lsrk	207	1	==	!=	refused	2	if a[0]!=0 and (name.len==0 or name[0]!=64):
-factories.lsrk	207	1	!=	==	refused	2	if a[0]!=0 and (name.len==0 or name[0]!=64):
-factories.lsrk	207	1	or	and	refused	2	if a[0]!=0 and (name.len==0 or name[0]!=64):
-factories.lsrk	208	1	==	!=	refused	2	if a[1]==0:
-factories.lsrk	243	1	a.len!=8 or e.len!=1 or a[0]>1	true	refused	2	if a.len!=8 or e.len!=1 or a[0]>1: return -3
-factories.lsrk	243	1	!=	==	refused	3	if a.len!=8 or e.len!=1 or a[0]>1: return -3
-factories.lsrk	250	1	a[2]==0	false	refused	7	if a[2]==0:
-factories.lsrk	253	1	a[1]!=0	false	refused	3	if a[1]!=0:
-factories.lsrk	253	1	!=	==	refused	2	if a[1]!=0:
-factories.lsrk	253	1	a[1]!=0	true	refused	2	if a[1]!=0:
-factories.lsrk	258	1	<	<=	refused	0	for i in 0..<a[4]:
-factories.lsrk	260	1	<	<=	SURVIVED	3	if p<0: return p
-factories.lsrk	261	1	a[5]!=0 and a[6]!=0	false	refused	3	if a[5]!=0 and a[6]!=0:
+factories.lsrk	5	1	<	<=	refused	3	if a.len<3 or e.len!=3: return -3
+factories.lsrk	5	1	a.len<3 or e.len!=3	true	refused	4	if a.len<3 or e.len!=3: return -3
+factories.lsrk	6	1	==	!=	refused	3	if a[0]==0 or a[1]==0 or a[1]>4: return 0
+factories.lsrk	6	1	==	!=	refused	3	if a[0]==0 or a[1]==0 or a[1]>4: return 0
+factories.lsrk	7	1	a[1]==2 and a[2]!=0	false	refused	2	if a[1]==2 and a[2]!=0: return 0
+factories.lsrk	11	1	not reads	false	refused	4	if not reads: return 0
+factories.lsrk	39	1	!=	==	refused	3	if i!=first:
+factories.lsrk	53	1	>	>=	SURVIVED	5	if arity>n:
+factories.lsrk	65	1	n>end	false	refused	3	if n>end: end=n
+factories.lsrk	89	1	a[2]!=0	false	refused	3	if a[2]!=0:
+factories.lsrk	91	1	a[3]!=0	false	refused	3	if a[3]!=0:
+factories.lsrk	91	1	!=	==	refused	2	if a[3]!=0:
+factories.lsrk	107	1	and	or	refused	3	let hoist=a[5]!=0 and a[6]!=0 and (a[7]&1)!=0
+factories.lsrk	107	1	and	or	refused	4	let hoist=a[5]!=0 and a[6]!=0 and (a[7]&1)!=0
+factories.lsrk	123	1	a[2]!=0	false	refused	3	if a[2]!=0:
+factories.lsrk	131	1	!=	==	refused	3	if a[3]!=0:
+factories.lsrk	139	1	a[5]!=0	false	refused	4	if a[5]!=0:
+factories.lsrk	143	1	hoist	false	refused	5	if hoist:
+factories.lsrk	160	1	false	true	refused	4	var slot=false
+factories.lsrk	162	1	a[i]==a[0]	false	refused	4	if a[i]==a[0]:
+factories.lsrk	173	1	!=	==	refused	4	web_shapes_bit(edit p:, edit d:, yes: a[4]!=0 or a[5]!=0)
+factories.lsrk	189	1	and	or	refused	3	if a[0]!=0 and a[1]>0 and a[1]<=4 and (a[1]!=2 or a[2]==0):
+factories.lsrk	189	1	or	and	refused	5	if a[0]!=0 and a[1]>0 and a[1]<=4 and (a[1]!=2 or a[2]==0):
+factories.lsrk	194	1	a[i]==1	true	refused	5	if a[i]==1:
+factories.lsrk	204	1	!=	==	refused	4	if a.len!=3 or (e.len!=3 and e.len!=4) or a[1]>1: return -3
+factories.lsrk	207	1	==	!=	refused	4	if a[0]!=0 and (name.len==0 or name[0]!=64):
+factories.lsrk	207	1	or	and	refused	5	if a[0]!=0 and (name.len==0 or name[0]!=64):
+factories.lsrk	207	1	and	or	refused	3	if a[0]!=0 and (name.len==0 or name[0]!=64):
+factories.lsrk	208	1	==	!=	refused	3	if a[1]==0:
+factories.lsrk	211	1	a[2]!=0	true	refused	4	if a[2]!=0:
+factories.lsrk	227	1	!=	==	refused	2	if a.len!=4 or e.len!=1 or a[0]>2: return -3
+factories.lsrk	246	1	!=	==	refused	4	if a.len!=8 or e.len!=1 or a[0]>1: return -3
+factories.lsrk	246	1	!=	==	refused	3	if a.len!=8 or e.len!=1 or a[0]>1: return -3
+factories.lsrk	246	1	a.len!=8 or e.len!=1 or a[0]>1	true	refused	3	if a.len!=8 or e.len!=1 or a[0]>1: return -3
+factories.lsrk	246	1	or	and	refused	3	if a.len!=8 or e.len!=1 or a[0]>1: return -3
+factories.lsrk	250	1	<	<=	refused	0	for i in 0..<a[1]:
+factories.lsrk	252	1	<	<=	SURVIVED	3	if p<0: return p
+factories.lsrk	263	1	<	<=	SURVIVED	3	if p<0: return p
+factories.lsrk	264	1	a[5]!=0 and a[6]!=0	false	refused	2	if a[5]!=0 and a[6]!=0:
+factories.lsrk	266	1	a[7]!=0	false	refused	4	if a[7]!=0:

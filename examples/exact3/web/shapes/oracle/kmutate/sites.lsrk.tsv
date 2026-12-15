@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	10	3	0	1	refused	6	var lo: u32=0
+sites.lsrk	12	1	<	<=	refused	6	while lo<hi:
+sites.lsrk	12	1	lo<hi	false	refused	7	while lo<hi:
+sites.lsrk	13	2	-	+	refused	7	let mid=lo+(hi-lo)/2
+sites.lsrk	13	2	+	-	refused	5	let mid=lo+(hi-lo)/2
+sites.lsrk	13	3	2	3	SURVIVED	9	let mid=lo+(hi-lo)/2
+sites.lsrk	13	3	2	1	refused	8	let mid=lo+(hi-lo)/2
+sites.lsrk	15	1	==	!=	refused	6	if old.id==row.id:
+sites.lsrk	15	1	old.id==row.id	false	refused	9	if old.id==row.id:
+sites.lsrk	15	1	old.id==row.id	true	refused	5	if old.id==row.id:
+sites.lsrk	17	1	true	false	refused	6	return true
+sites.lsrk	18	1	old.id<row.id	false	refused	6	if old.id<row.id:
+sites.lsrk	18	1	<	<=	SURVIVED	5	if old.id<row.id:
+sites.lsrk	18	1	old.id<row.id	true	refused	4	if old.id<row.id:
+sites.lsrk	19	2	+	-	refused	7	lo=mid+1
+sites.lsrk	19	3	1	2	refused	5	lo=mid+1
+sites.lsrk	19	3	1	0	timeout	180	lo=mid+1
+sites.lsrk	23	1	not sites.push(row)	true	refused	6	if not sites.push(row): return false
+sites.lsrk	23	1	not	(removed)	refused	11	if not sites.push(row): return false
+sites.lsrk	23	1	not sites.push(row)	false	refused	7	if not sites.push(row): return false
+sites.lsrk	23	1	false	true	SURVIVED	7	if not sites.push(row): return false
+sites.lsrk	24	1	i>lo	false	refused	5	while i>lo:
+sites.lsrk	24	1	>	>=	refused	7	while i>lo:
+sites.lsrk	25	2	-	+	refused	8	sites[i]=sites.at(i-1)
+sites.lsrk	25	3	1	0	refused	8	sites[i]=sites.at(i-1)
+sites.lsrk	25	3	1	2	refused	3	sites[i]=sites.at(i-1)
+sites.lsrk	26	3	1	0	timeout	180	i-=1
+sites.lsrk	26	3	1	2	refused	8	i-=1
+sites.lsrk	28	1	true	false	refused	5	return true
+sites.lsrk	33	1	<	<=	refused	1	for i in 0..<sites.len:

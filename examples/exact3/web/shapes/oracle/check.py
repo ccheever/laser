@@ -188,10 +188,5 @@ if mode=='check':
         log['audit']=json.loads(Path('audit.json').read_text())
         save()
     if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
-    if not check_link(focused) or not check_link(linked):sys.exit('Missing linked K operations.')
-    for i,count in enumerate([9,8]):
-        assert focused[str(i)]['exit']==0 and focused[str(i)]['passed']==count
-    if assigned['passed']!=17:
-        sys.exit('Assigned case missing or unsuccessful. See focused.json.')
-    if any(r['exit'] or not r.get('passed') for r in linked.values()):
-        sys.exit('Integration failed. See evidence.json and oracle/failures.')
+    from gates import require
+    require(log,focused,assigned)

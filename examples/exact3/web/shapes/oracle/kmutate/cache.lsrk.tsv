@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cache.lsrk	6	1	<	<=	SURVIVED	7	if y.len<limit: limit=y.len
+cache.lsrk	6	1	y.len<limit	true	refused	7	if y.len<limit: limit=y.len
+cache.lsrk	6	1	y.len<limit	false	refused	9	if y.len<limit: limit=y.len
+cache.lsrk	7	1	<	<=	refused	1	for i in 0..<limit:
+cache.lsrk	8	1	<	<=	SURVIVED	4	if x[i]!=y[i]: return x[i]<y[i]
+cache.lsrk	8	1	x[i]!=y[i]	false	refused	5	if x[i]!=y[i]: return x[i]<y[i]
+cache.lsrk	8	1	!=	==	refused	4	if x[i]!=y[i]: return x[i]<y[i]
+cache.lsrk	8	1	x[i]!=y[i]	true	refused	4	if x[i]!=y[i]: return x[i]<y[i]
+cache.lsrk	9	1	<	<=	refused	5	return x.len<y.len
+cache.lsrk	13	1	e.len<2	true	refused	7	if e.len<2: return -3
+cache.lsrk	13	1	e.len<2	false	refused	7	if e.len<2: return -3
+cache.lsrk	13	1	<	<=	refused	4	if e.len<2: return -3
+cache.lsrk	13	2	-	+	refused	1	if e.len<2: return -3
+cache.lsrk	13	3	2	1	refused	6	if e.len<2: return -3
+cache.lsrk	15	3	1	0	refused	5	var lo: u32=1
+cache.lsrk	15	3	1	2	refused	5	var lo: u32=1
+cache.lsrk	16	2	-	+	refused	15	var hi=e.len-1
+cache.lsrk	16	3	1	2	refused	5	var hi=e.len-1
+cache.lsrk	17	1	lo<hi	false	refused	9	while lo<hi:
+cache.lsrk	17	1	<	<=	refused	4	while lo<hi:
+cache.lsrk	18	2	-	+	timeout	180	let mid=lo+(hi-lo)/2
+cache.lsrk	18	2	+	-	refused	8	let mid=lo+(hi-lo)/2
+cache.lsrk	18	3	2	1	refused	5	let mid=lo+(hi-lo)/2
+cache.lsrk	18	3	2	3	SURVIVED	4	let mid=lo+(hi-lo)/2
+cache.lsrk	19	2	+	-	refused	6	let other=t.take(e[mid+1]).tail(e[mid])
+cache.lsrk	19	3	1	0	refused	6	let other=t.take(e[mid+1]).tail(e[mid])
+cache.lsrk	19	3	1	2	refused	5	let other=t.take(e[mid+1]).tail(e[mid])
+cache.lsrk	20	1	before(x: other,y: key)	true	refused	1	if before(x: other,y: key):
+cache.lsrk	20	1	before(x: other,y: key)	false	refused	0	if before(x: other,y: key):
+cache.lsrk	21	2	+	-	timeout	180	lo=mid+1
+cache.lsrk	25	1	lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key)	true	refused	5	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	1	==	!=	refused	5	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	1	<	<=	refused	6	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	1	and	or	refused	7	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	1	lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key)	false	refused	7	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	1	and	or	refused	4	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	2	+	-	refused	6	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	2	-	+	refused	16	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	25	2	-	+	refused	11	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+cache.lsrk	29	2	-	+	refused	8	web_shapes_num(edit p:, edit d:, n: lo-1)

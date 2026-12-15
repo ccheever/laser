@@ -75,3 +75,45 @@ passed all 4,449 checks. A first dispatch mutation removed the only
 specialization of the cache comparator and failed to compile. The
 revised mutation inserts the early return before the call. The Wasm
 control now executes op 63 and fails on its bytes.
+
+The unmodified linked cases recorded 3,955 completions in the library
+job and seven in the markup job. Ops 10 and 11 each ran 11 times,
+21 ran twice, 22 and 23 each ran 477 times and 25 ran 190 times.
+The two original files restored byte for byte passed all 17 Cargo
+cases with zero completions. The gate rejected them. See
+[the linked recording](dependencies.json) and stock_body_fault in
+[evidence.json](evidence.json).
+
+The focused gate now also requires op 25. The full web gate requires
+op 20 as well. All eleven operations completed in the full library job,
+including 25 numeric CSS outputs. The library target passed 455 tests
+with 117 ignored. The other web targets and the dependent determine
+the integration result.
+
+## Additional mutation sampling
+
+The coordinator revised Update 6 while the sweep ran. I stopped the
+all-file driver after the arm sample, with bake already in flight, and
+ran the remaining changed files separately. The original driver exit
+therefore reports an interrupted sweep. The checked results come from
+the completed samples and a separate `python3 -B oracle/audit.py` run.
+For the eight unchanged files I checked each source, operation vectors,
+refusals and sample against 3c82ac05f. Only the diagnostic assertion
+labels changed in the Wasm driver. The ledger records the compiler
+of each sample and fingerprints the files needed to reuse it.
+
+| Sample | Files | Edits |
+|---|---:|---:|
+| Fresh on 335a4d45 | 8 | 310 |
+| Retained on 91ed8193 | 8 | 320 |
+
+Of 630 edits, 595 failed replay, 15 failed the supplemental tests and
+20 were equivalent. See [the raw samples](oracle/kmutate/inputs.json),
+[the results](audit.json) and [the equivalences](mutation-survivors.tsv).
+There are no unexplained survivors. All 13 supplemental checks passed
+on unmodified code. Four binary-search and shift edits timed out in
+Wasm. They each failed an independent test on the edited loop with
+a progress assertion. The timeout itself earns no refusal. Other new
+tests cover denied and empty links, each incorrect HTTP prefix byte,
+the end of a search, arena capacity and the site budget on either
+side of the largest representable allocation.

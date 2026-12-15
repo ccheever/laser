@@ -26,7 +26,7 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 | `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
 | `./check.sh pages` | Nine pairs of identical library test processes for linked and stock web, including page publication and startup |
-| `./oracle/audit.sh *.lsrk` | Seed 41, two jobs, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
+| `python3 -B oracle/audit.py` | Validate recorded samples, sweep changed files with seed 41 and two jobs, and test survivors |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
 
 ## Interface and ownership
@@ -109,8 +109,11 @@ Generated test functions and ABI bindings stay in scratch. The adapter
 still supplies substantive Rust for the three partial source rows.
 
 Use `./check.sh focused` for the 17 assigned linked cases after a
-differential build. The default check runs the full suites and the
-mutation sample. For the latter, `python3 -B oracle/audit.py` also
+differential build. The default check runs the full suites and verifies the
+mutation sample. Per-file compiler pins and digests for the source,
+operation vectors, test driver and raw sample live in oracle/kmutate/inputs.json.
+A changed input reruns kmutate on that file. The explicit command
+`./oracle/audit.sh FILE.lsrk` runs a fresh sample in scratch. For the latter, `python3 -B oracle/audit.py` also
 compares survivors to mutation-survivors.tsv. It then rebuilds the
 remaining edits against oracle/survivors.lsrk. When a line contains two
 identical tokens, both placements must fail. See research.md for the

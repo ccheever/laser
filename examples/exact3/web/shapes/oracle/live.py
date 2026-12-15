@@ -1,7 +1,6 @@
 """Observe calls in the real linked tests separately from the Rust capture."""
 from collections import Counter
 from pathlib import Path
-import json
 import os
 import shutil
 
@@ -32,8 +31,12 @@ def observed(path):
                 missing=sorted(required-set(counts)))
 
 
-def check_link(results):
-    return results['0']['runtime']['missing']==[]
+def check_link(results,full=False):
+    runtime=results['0']['runtime']
+    # All eleven owners' operations run in the full suite. The focused
+    # apps reach the numeric-style predicate but no numeric CSS output.
+    return (not runtime['missing'] and runtime['completed']['25']>0
+            and (not full or runtime['completed']['20']>0))
 
 
 def control(work,run,suites):
