@@ -30,6 +30,10 @@ def tests():
     for i, (kind, *args) in enumerate(rows):
         name=f'pub fn test_bg_{kind}_{i}() -> bool:'
         result=args.pop()
+        if kind=='host':
+            from host import host_test
+            yield host_test(name,result,lit,wire)
+            continue
         if kind=='redirect':
             grants,urls=args
             tag,hop,url=result
@@ -39,7 +43,7 @@ def tests():
             yield f"{name}\n\treturn bg_redirect(g: {g}, urls: {u})=={(hop<<32)|tag}\n"
             continue
         locals_k=''
-        if kind in ('initial','ids','step'):
+        if kind in ('initial','ids','step','default'):
             result=wire(result)
             param=''
             if args:

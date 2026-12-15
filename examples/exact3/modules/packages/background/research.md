@@ -30,3 +30,13 @@ routines for integer, escape and UTF-8 operations. ReducerInput, ReducerState
 and ReducerEffect use the doubles wire layout. No doubles K existed in the
 checkout. The standalone reducer takes the environment as implicit because
 the reference never reads it.
+
+## Native schedules
+
+[observed] The default budget and seven multi-step traces brought replay to
+115 tests. The budget calculation uses the whole-item quotient except when
+the limit is u64::MAX, for which a saturated elapsed time always fits.
+Completion wins over expiration, which wins over a simultaneous budget stop.
+History is appended once after a successful wake. The host checks the size
+returned with each revision. This follows the reserve-before-publication
+discipline in directory and layout_graph with caller storage for wasm32.

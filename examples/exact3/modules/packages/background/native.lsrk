@@ -1,0 +1,263 @@
+// Opaque snapshot [session,generation,budget,destroyed,schedules,history,queued,resumed].
+// The caller retains the last revision until both output lengths are published.
+// Zero state length retains it. Neither buffer may alias the old revision.
+fn bg_pair(n, m: u32) -> u64:
+	if n==BG_FULL or m==BG_FULL: return 0xffffffffffffffff
+	return (as_u64(n)<<32)|as_u64(m)
+
+fn bg_arg(a: Slice[u8], i: u32) -> u32:
+	facets fuel
+	return bg_nth(s: a, at: 0, n: i)
+
+fn bg_arg_num(a: Slice[u8], i: u32) -> u64:
+	facets fuel
+	return bg_number(s: a, at: bg_arg(a:, i:), neg: false, fallback: 0)
+
+fn bg_arg_put(edit dst: Slice[u8], p: u32, a: Slice[u8], i: u32) -> u32:
+	facets fuel
+	return bg_copy(edit dst:, p:, s: a, at: bg_arg(a:, i:))
+
+fn bg_patch(s: Slice[u8], i: u32, v: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let at=bg_arg(a: s, i:)
+	let end=bg_end(s:, start: at)
+	var p=bg_put(edit dst:, p: 0, s: s.take(at))
+	p=bg_put(edit dst:, p:, s: v)
+	return bg_put(edit dst:, p:, s: s.tail(end))
+
+fn bg_dead(s: Slice[u8]) -> bool:
+	facets fuel
+	return bg_is(s:, at: bg_arg(a: s, i: 3), text: b"true")
+
+fn bg_destroy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let dead=bg_arg(a: s, i: 3)
+	let queued=bg_arg(a: s, i: 6)
+	var p=bg_put(edit dst:, p: 0, s: s.take(dead))
+	p=bg_put(edit dst:, p:, s: b"true,{},[],")
+	return bg_put(edit dst:, p:, s: s.tail(queued))
+
+@export_abi
+pub fn bg_default(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return bg_put(edit dst:, p: 0, s: b"[25000,64]")
+
+fn bg_new(a: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let start=bg_arg(a:, i: 1)
+	var p=bg_put(edit dst:, p: 0, s: b"[")
+	p=bg_put(edit dst:, p:, s: a.tail(start).take(a.len-start-1))
+	return bg_put(edit dst:, p:, s: b",false,{},[],{},[]]")
+
+fn bg_scoped(s,a: Slice[u8], edit reply: Slice[u8]) -> u32:
+	facets fuel
+	var p=bg_put(edit dst: reply, p: 0, s: b"\"exact.")
+	p=bg_arg_put(edit dst: reply, p:, a: s, i: 0)
+	p=bg_put(edit dst: reply, p:, s: b".")
+	p=bg_arg_put(edit dst: reply, p:, a: s, i: 1)
+	p=bg_put(edit dst: reply, p:, s: b".")
+	let at=bg_arg(a:, i: 1)
+	return bg_put(edit dst: reply, p:, s: a.tail(at+1).take(a.len-at-2))
+
+// A JSON escape for a control character is not itself whitespace. Compare
+// the decoded scalar so an escaped tab and a literal space agree with trim.
+fn bg_empty(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		var cp=base_scalar(s:, at: i)
+		if s[i]==92: cp=bg_unit(s:, i:)
+		if cp==0 or not base_whitespace(as_u32(cp)): return false
+		i=as_u32(cp>>32)
+	return true
+
+fn bg_error(edit reply: Slice[u8], p: u32, door: bool, msg: Slice[u8]) -> u32:
+	facets fuel
+	if door:
+		var w=bg_put(edit dst: reply, p:, s: b"{\"Err\":{\"Custom\":{\"code\":\"INVALID_CONSTRAINT\",\"message\":\"InvalidConstraint(\\\"")
+		w=bg_put(edit dst: reply, p: w, s: msg)
+		return bg_put(edit dst: reply, p: w, s: b"\\\")\"}}}")
+	var w=bg_put(edit dst: reply, p:, s: b"{\"Err\":{\"InvalidConstraint\":\"")
+	w=bg_put(edit dst: reply, p: w, s: msg)
+	return bg_put(edit dst: reply, p: w, s: b"\"}}")
+
+fn bg_destroyed(s: Slice[u8], door: bool, edit reply: Slice[u8], p: u32) -> u32:
+	facets fuel
+	if not door: return bg_put(edit dst: reply, p:, s: b"{\"Err\":\"Destroyed\"}")
+	var w=bg_put(edit dst: reply, p:, s: b"{\"Err\":{\"SessionDestroyed\":{\"session_id\":")
+	w=bg_arg_put(edit dst: reply, p: w, a: s, i: 0)
+	return bg_put(edit dst: reply, p: w, s: b"}}}")
+
+fn bg_row(a: Slice[u8], account,args: u32, ms: u64, door: bool, edit tmp: Slice[u8]) -> u32:
+	facets fuel
+	var n=bg_put(edit dst: tmp, p: 0, s: b"[")
+	n=bg_copy(edit dst: tmp, p: n, s: a, at: account)
+	n=bg_put(edit dst: tmp, p: n, s: b",")
+	n=bg_dec(edit dst: tmp, p: n, x: ms)
+	n=bg_put(edit dst: tmp, p: n, s: b",")
+	n=bg_bool(edit dst: tmp, p: n, yes: bg_true(s: a, at: args, key: b"unmetered"))
+	n=bg_put(edit dst: tmp, p: n, s: b",")
+	n=bg_bool(edit dst: tmp, p: n, yes: bg_true(s: a, at: args, key: b"charging"))
+	n=bg_put(edit dst: tmp, p: n, s: b",")
+	n=bg_bool(edit dst: tmp, p: n, yes: not door and bg_true(s: a, at: args, key: b"discretionary"))
+	return bg_put(edit dst: tmp, p: n, s: b"]")
+
+fn bg_schedule(s,a: Slice[u8], call: u32, door: bool, p: u32, edit tmp: Slice[u8], edit dst: Slice[u8], edit reply: Slice[u8]) -> u64:
+	facets fuel
+	if bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door:, edit reply:, p:))
+	let account=bg_nth(s: a, at: call, n: 0)
+	let op=bg_nth(s: a, at: call, n: 1)
+	let args=bg_nth(s: a, at: call, n: 2)
+	let reg=bg_is(s: a, at: op, text: b"\"registerSync\"")
+	if not reg and not bg_is(s: a, at: op, text: b"\"unregisterSync\""):
+		var q=bg_put(edit dst: reply, p:, s: b"{\"Err\":{\"Custom\":{\"code\":\"UnknownOperation\",\"message\":\"unsupported background operation \x60")
+		let stop=bg_end(s: a, start: op)
+		q=bg_put(edit dst: reply, p: q, s: a.tail(op+1).take(stop-op-2))
+		return bg_pair(n: 0, m: bg_put(edit dst: reply, p: q, s: b"\x60\"}}}"))
+	let task=bg_get(s: a, at: args, key: b"taskId")
+	var lo: u32=0
+	var hi: u32=0
+	if task<a.len and a[task]==34:
+		lo=task+1
+		hi=bg_end(s: a, start: task)-1
+	let id=a.tail(lo).take(hi-lo)
+	let schedules=bg_arg(a: s, i: 4)
+	let existed=bg_get(s:, at: schedules, key: id)<s.len
+	var count: u32=0
+	if reg:
+		let e=bg_end(s: a, start: account)
+		if bg_empty(a.tail(account+1).take(e-account-2)):
+			return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: b"account_id must be non-empty; bind each schedule to an account"))
+		if bg_empty(id): return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: b"task_id must be non-empty"))
+		let ms=bg_number(s: a, at: bg_get(s: a, at: args, key: b"minIntervalMs"), neg: false, fallback: BG_MIN)
+		var msg: FixedArray[u8, 96]=fixed_new()
+		let bad=bg_validate(task: id, ms:, edit dst: msg.as_mut_slice())
+		if bad!=0: return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: msg.as_slice().take(bad)))
+		count=bg_row(a:, account:, args:, ms:, door:, edit tmp:)
+	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+	let n=bg_replace_map(s:, i: 4, key: id, value: tmp.take(count), edit dst:)
+	var w=bg_put(edit dst: reply, p:, s: b"{\"Ok\":")
+	w=bg_bool(edit dst: reply, p: w, yes: reg or existed)
+	return bg_pair(n:, m: bg_put(edit dst: reply, p: w, s: b"}"))
+
+fn bg_replace_map(s: Slice[u8], i: u32, key,value: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let at=bg_arg(a: s, i:)
+	let end=bg_end(s:, start: at)
+	let p=bg_put(edit dst:, p: 0, s: s.take(at))
+	let n=bg_change(edit dst:, p:, s:, at:, key:, value:)
+	return bg_put(edit dst:, p: n, s: s.tail(end))
+
+fn bg_list(s,a: Slice[u8], cancel: bool, edit dst: Slice[u8], edit reply: Slice[u8]) -> u64:
+	facets fuel
+	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))
+	let account=bg_arg(a:, i: 1)
+	let name=a.tail(account).take(bg_end(s: a, start: account)-account)
+	let tasks=bg_arg(a: s, i: 4)
+	var n: u32=0
+	var m: u32=0
+	if cancel: n=bg_put(edit dst:, p: 0, s: s.take(tasks+1))
+	else: m=bg_put(edit dst: reply, p: 0, s: b"[")
+	var i=tasks+1
+	var removed: u64=0
+	var comma=false
+	while i<s.len and s[i]==34:
+		let val=bg_end(s:, start: i)+1
+		let e=bg_end(s:, start: val)
+		if cancel:
+			if bg_is(s:, at: val+1, text: name):
+				removed+=1
+			else:
+				if comma: n=bg_put(edit dst:, p: n, s: b",")
+				n=bg_put(edit dst:, p: n, s: s.tail(i).take(e-i))
+				comma=true
+		else:
+			if comma: m=bg_put(edit dst: reply, p: m, s: b",")
+			m=bg_copy(edit dst: reply, p: m, s:, at: i)
+			comma=true
+		i=bg_after(s:, at: val)
+	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))
+	n=bg_put(edit dst:, p: n, s: s.tail(bg_end(s:, start: tasks)-1))
+	m=bg_put(edit dst: reply, p: 0, s: b"{\"Ok\":")
+	m=bg_dec(edit dst: reply, p: m, x: removed)
+	return bg_pair(n:, m: bg_put(edit dst: reply, p: m, s: b"}"))
+
+// Put a pair at the tail. The suffix after the closing bracket is retained.
+fn bg_append_pair(s: Slice[u8], index: u32, first,second: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let at=bg_arg(a: s, i: index)
+	let last=bg_end(s:, start: at)-1
+	var n=bg_put(edit dst:, p: 0, s: s.take(last))
+	if last>at+1: n=bg_put(edit dst:, p: n, s: b",")
+	n=bg_put(edit dst:, p: n, s: b"[")
+	n=bg_put(edit dst:, p: n, s: first)
+	n=bg_put(edit dst:, p: n, s: b",")
+	n=bg_put(edit dst:, p: n, s: second)
+	n=bg_put(edit dst:, p: n, s: b"]")
+	return bg_put(edit dst:, p: n, s: s.tail(last))
+
+// A saturated sum never exceeds u64::MAX. For any smaller duration the
+// quotient is exactly the number of whole items that fit.
+fn bg_outcome(limit,items,pending,cost,expiry: u64, edit tmp: Slice[u8]) -> u32:
+	facets fuel
+	var count=items
+	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost
+	if pending<=expiry and pending<=count:
+		var p=bg_put(edit dst: tmp, p: 0, s: b"{\"Drained\":{\"drained_count\":")
+		p=bg_dec(edit dst: tmp, p:, x: pending)
+		return bg_put(edit dst: tmp, p:, s: b"}}")
+	var n: u32=0
+	if expiry<=count:
+		count=expiry
+		n=bg_put(edit dst: tmp, p: n, s: b"{\"Unknown\":{\"drained_before_stop\":")
+		n=bg_dec(edit dst: tmp, p: n, x: count)
+		n=bg_put(edit dst: tmp, p: n, s: b",\"interrupted_items\":")
+		n=bg_dec(edit dst: tmp, p: n, x: pending-count)
+		n=bg_put(edit dst: tmp, p: n, s: b",\"reason\":\"os-expiration\"")
+	else:
+		n=bg_put(edit dst: tmp, p: n, s: b"{\"BudgetExhausted\":{\"drained_count\":")
+		n=bg_dec(edit dst: tmp, p: n, x: count)
+		n=bg_put(edit dst: tmp, p: n, s: b",\"remaining_items\":")
+		n=bg_dec(edit dst: tmp, p: n, x: pending-count)
+	return bg_put(edit dst: tmp, p: n, s: b"}}")
+
+fn bg_wake(s,a: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit reply: Slice[u8]) -> u64:
+	facets fuel
+	if bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))
+	let key=bg_arg(a:, i: 1)
+	let task=a.tail(key).take(bg_end(s: a, start: key)-key)
+	let schedules=bg_arg(a: s, i: 4)
+	if bg_get(s:, at: schedules, key: task.tail(1).take(task.len-2))==s.len:
+		var err=bg_put(edit dst: reply, p: 0, s: b"{\"Err\":{\"UnknownTask\":")
+		err=bg_put(edit dst: reply, p: err, s: task)
+		return bg_pair(n: 0, m: bg_put(edit dst: reply, p: err, s: b"}}"))
+	let budget=s.tail(bg_arg(a: s, i: 2))
+	let expiry=bg_number(s: a, at: bg_arg(a:, i: 4), neg: false, fallback: 0xffffffffffffffff)
+	let r=bg_outcome(limit: bg_arg_num(a: budget, i: 0), items: bg_arg_num(a: budget, i: 1), pending: bg_arg_num(a:, i: 2), cost: bg_arg_num(a:, i: 3), expiry:, edit tmp:)
+	if r>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+	let outcome=tmp.take(r)
+	let n=bg_append_pair(s:, index: 5, first: task, second: outcome, edit dst:)
+	var m=bg_put(edit dst: reply, p: 0, s: b"{\"Ok\":")
+	m=bg_put(edit dst: reply, p: m, s: outcome)
+	return bg_pair(n:, m: bg_put(edit dst: reply, p: m, s: b"}"))
+
+@export_abi
+pub fn bg_native(s,a: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit reply: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe
+	let tag=bg_arg(a:, i: 0)
+	if bg_is(s: a, at: tag, text: b"\"new\""): return bg_pair(n: bg_new(a:, edit dst:), m: 0)
+	if bg_is(s: a, at: tag, text: b"\"session\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 0))
+	if bg_is(s: a, at: tag, text: b"\"generation\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 1))
+	if bg_is(s: a, at: tag, text: b"\"dead\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 3))
+	if bg_is(s: a, at: tag, text: b"\"scoped\""): return bg_pair(n: 0, m: bg_scoped(s:, a:, edit reply:))
+	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)
+	if bg_is(s: a, at: tag, text: b"\"cancelAccount\""): return bg_list(s:, a:, cancel: true, edit dst:, edit reply:)
+	if bg_is(s: a, at: tag, text: b"\"ids\""): return bg_list(s:, a:, cancel: false, edit dst:, edit reply:)
+	if bg_is(s: a, at: tag, text: b"\"wake\""): return bg_wake(s:, a:, edit tmp:, edit dst:, edit reply:)
+	if bg_is(s: a, at: tag, text: b"\"history\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 5))
+	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)
+	if bg_is(s: a, at: tag, text: b"\"resumed\""):
+		let m=bg_arg_put(edit dst: reply, p: 0, a: s, i: 7)
+		return bg_pair(n: bg_patch(s:, i: 7, v: b"[]", edit dst:), m:)
+	return 0xfffffffffffffffe

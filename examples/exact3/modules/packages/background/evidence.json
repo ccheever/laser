@@ -4,8 +4,8 @@
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rung1": {
     "command": "laser verify background.lsrk --lean",
-    "approved": 553,
-    "residual": 236
+    "approved": 768,
+    "residual": 292
   },
   "rung2": {
     "commands": [
@@ -13,7 +13,7 @@
       "laser test replay.lsrk",
       "laser test seed.lsrk"
     ],
-    "vectors": 107,
+    "vectors": 115,
     "seeds": 1
   }
 }
