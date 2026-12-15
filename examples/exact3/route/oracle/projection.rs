@@ -63,6 +63,9 @@ fn projection(t: &Table, q: &V) -> V {
             ])
         })
         .collect();
+    if q["op"] == "layout" {
+        assert_eq!(json!(visits), q["projected"]);
+    }
     let layout = active_split_layout(&r, &rows, &splits, g, ox, ow, rtl, q["placeholder"] == true);
     json!([
         visits,

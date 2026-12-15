@@ -63,7 +63,7 @@ def native(src, capacity=len(heap), limit=len(dst)):
 
 
 def compare():
-    requests = [json.dumps(q, ensure_ascii=False, separators=(",", ":")).encode() for q, _ in cases]
+    requests = [json.dumps(q, ensure_ascii=i>=5315, separators=(",", ":")).encode() for i,(q, _) in enumerate(cases)]
     answers = subprocess.run([S/"reference"], input=b"\n".join(requests)+b"\n",
                              capture_output=True, check=True).stdout.splitlines()
     assert len(answers) == len(cases)
@@ -148,4 +148,6 @@ if __name__ == "__main__":
             case(dict(op="run",table=messages,router=dict(r,next=n),steps=[step(verb,arg)]))
     from audit import audit
     audit(case)
+    from audit import boundaries
+    boundaries(case, S)
     compare()
