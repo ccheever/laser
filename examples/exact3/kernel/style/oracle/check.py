@@ -98,12 +98,14 @@ def replay(body, cases):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
         unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
-        if unit=="position_try":
+        if unit=="lib":
+            test_body = source(["types","vendor/num/utf8"])+changed
+        elif unit=="position_try":
             test_body = source(["types","words"])+changed
         else:
             test_body = body.replace(original,changed)
@@ -115,13 +117,25 @@ def replay(body, cases):
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
+def diagnostic_replay(env):
+    # Reuse the oracle to compare the adapter directly, outside the test suites.
+    # The pixel include is the unchanged oracle helper in both executables.
+    examples = work/"integrated/kernel/style/examples"
+    examples.mkdir(exist_ok=True)
+    for name in ["harvest.rs","pixel.inc"]:
+        shutil.copy(work/"stock/kernel/style/examples"/name,examples)
+    text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
+    assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
+    return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],broken_stream=1)
+
+
 def check():
     global stage
     for d in (abi,work/"stock",work/"integrated"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source(numeric+["types","words","position_try","ratio","style_viewport"])
+    body = source(numeric+["types","words","position_try","ratio","style_viewport","lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body)
@@ -171,6 +185,9 @@ def check():
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])
         assert stage["stock"]==stage["overlay"]
+        assert all(stage["parse_calls"]["exact-kernel-style"].values())
+        assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
+        stage["diagnostic_replay"] = diagnostic_replay(env)
         print("overlay",stage["overlay"])
 
 

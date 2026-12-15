@@ -30,3 +30,11 @@ length	px	pattern: b"px"	pattern: b"pt"
 length	doubleRound	num_css_f64(number)	num_css_f32(number)
 length	case	c+=32	c+=31
 length	suffix	if end-first<len:	if end-first<len+2:
+diagnostic	lock	op: 1, key: 0	op: 5, key: 0
+diagnostic	lineFeed	key: 10	key: 13
+diagnostic	short	pos+=written	pos=text.len
+diagnostic	dropped	completion>1	completion>2
+diagnostic	interrupt	if completion==1: return newline	if completion==1: return release
+diagnostic	failedFormat	if completion!=0: return release	if completion==0: return release
+diagnostic	unlock	op: 4, key: 0	op: 5, key: 0
+diagnostic	zeroWrite	written==0 or	written==10 or

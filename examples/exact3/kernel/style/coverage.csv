@@ -14,7 +14,7 @@ kernel/style/src/generated.rs,32,src,untouched,0,,Group 03 storage
 kernel/style/src/gradient.rs,1180,src,untouched,0,,Group 12 gradients
 kernel/style/src/gradient/placed.rs,146,src,untouched,0,,Group 12 gradients
 kernel/style/src/gradient/tests.rs,675,test,untouched,0,,Group 12 gradients
-kernel/style/src/lib.rs,67,src,untouched,0,,Group 19 integration
+kernel/style/src/lib.rs,67,src,partial,2,lib.lsrk,Diagnostic request lifecycle. Host provides formatting and stderr operations. Root exports await groups 02 to 18.
 kernel/style/src/mono_text.rs,537,src,untouched,0,,Group 14 text
 kernel/style/src/position_try.rs,118,src,complete,3,position_try.lsrk words.lsrk,Attempt order and side checks in K. Both Rust suites passed with this file replaced.
 kernel/style/src/props.rs,261,src,untouched,0,,Group 02 properties

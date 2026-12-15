@@ -8,6 +8,7 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "vectors": {
+      "diagnostic": 5,
       "basis": 160,
       "length": 197,
       "ratio": 136,
@@ -17,7 +18,7 @@
   },
   "rung1": {
     "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
-    "sha256": "a7e3ae8cae94bb502687c2a54d8e75ea82ace8d12f3969835962f676f78f7320",
+    "sha256": "07b9848b324b33d84cfb0b95cb3e73c76a59b1f22023263fdac53f988b442b96",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER check position_try.lsrk --json",
@@ -25,9 +26,9 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 352,
-      "residual": 181,
-      "functions": 79,
+      "approved": 354,
+      "residual": 183,
+      "functions": 80,
       "verified": 39
     },
     "native_imports": {
@@ -38,6 +39,7 @@
   },
   "rung2": {
     "vectors": {
+      "diagnostic": 5,
       "basis": 160,
       "length": 197,
       "ratio": 136,
@@ -77,14 +79,22 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/length_px.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/length_doubleRound.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/length_case.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/length_suffix.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/length_suffix.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_lock.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_lineFeed.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_short.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_dropped.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_interrupt.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_failedFormat.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_unlock.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_zeroWrite.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 7,
+    "passed": 9,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -117,7 +127,15 @@
       "length/px",
       "length/doubleRound",
       "length/case",
-      "length/suffix"
+      "length/suffix",
+      "diagnostic/lock",
+      "diagnostic/lineFeed",
+      "diagnostic/short",
+      "diagnostic/dropped",
+      "diagnostic/interrupt",
+      "diagnostic/failedFormat",
+      "diagnostic/unlock",
+      "diagnostic/zeroWrite"
     ]
   },
   "rung3": {
@@ -131,7 +149,8 @@
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example harvest"
     ],
     "stock": {
       "exact-kernel-style": 153,
@@ -154,6 +173,10 @@
     "overlay": {
       "exact-kernel-style": 153,
       "exact-svg-file": 30
+    },
+    "diagnostic_replay": {
+      "stderr_outputs": 5,
+      "broken_stream": 1
     }
   },
   "wasm32": {
@@ -164,14 +187,16 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 352,
-      "residual": 181,
-      "functions": 79,
+      "approved": 354,
+      "residual": 183,
+      "functions": 80,
       "verified": 39
     },
-    "style_bytes": 41580,
-    "replay_bytes": 82909,
+    "style_bytes": 42306,
+    "replay_bytes": 84891,
     "tests": [
+      "laser_test_ks_diagnostic",
+      "laser_test_ks_diagnostic_failures",
       "laser_test_ks_basis",
       "laser_test_ks_length",
       "laser_test_ks_ratio",

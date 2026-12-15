@@ -133,3 +133,34 @@ comparison and no recommendation to replace shipping Rust.
 path, spring and uikit. Copied all three unchanged. Compared every
 vendored file byte for byte against its provider. Base 002 remains
 the latest numbered snapshot in that tree.
+
+## Stderr requests
+
+[observed] lib.lsrk takes no host pointer. It requests a lock, the
+caller’s formatted chunks, writes, one line feed and release. A partial
+write advances the cursor. Interruption repeats the remaining request.
+Ordinary failure ends the chunk and skips the newline. Cancellation
+takes the same release path after lock acquisition. The adapter borrows
+the Rust std::fmt::Arguments at the boundary and calls its formatter on
+request. Rust still executes arbitrary caller Display implementations
+and system I/O. The pure K port consumes chunks without allocating an
+intermediate String. This is a partial lib.rs port. The remaining root
+exports depend on the unfinished style modules.
+
+[observed] Five child processes capture the unmodified diagnostic’s
+stderr, including an empty message, embedded newlines and multibyte
+text. A closed Unix stream checks that a broken writer cannot abort the
+process. K receives the same byte sequence and processes one-byte
+completions, including a split scalar. Synthetic failure, cancellation
+and interruption tests exercise request order. The latter traces do
+not prove that the OS will interrupt writes at those exact offsets.
+
+[observed] In the final diagnostic replay the integrated example
+matched the Rust corpus, including the five stderr captures, and
+survived the closed stream. All 1,314 inputs matched across the
+three arms. Nine replay tests passed again in Wasm. All 40 seeded
+changes produced mismatches. Native and Wasm Lean results each
+approved 354 sites and retained 183. The release library Wasm
+was 42,306 bytes. The K-only build also ran without either RUST_TREE
+or LANE_ROOT. Keep lib.rs at partial rung 2 because this diagnostic
+has a dedicated probe and the root module is still being assembled.

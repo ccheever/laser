@@ -6,6 +6,9 @@ from statistics import median
 
 def overlay(dest, trace):
     source = dest/"kernel/style/src"
+    lib = source/"lib.rs"
+    prefix = lib.read_text().split("// A terminal host")[0]
+    lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
     viewport = source/"style/viewport.rs"
     prefix = viewport.read_text().split("impl ViewportUnit {")[0]
     viewport.write_text(prefix+Path("oracle/adapter/viewport.rs").read_text())

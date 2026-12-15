@@ -205,7 +205,7 @@ file prefix after ks_. No adapter logic earns file credit.
 | style/roles | `role`, `role_of`, `is_known_reference`, `is_css_system`, `set_column` | `ks_style_roles_role`, `ks_style_roles_role_of`, `ks_style_roles_is_known_reference`, `ks_style_roles_is_css_system`, `ks_style_roles_set_column` | role session |
 | style/roles | `column`, `role_pair`, `role_fallback`, `reported`, `reported_generation` | `ks_style_roles_column`, `ks_style_roles_role_pair`, `ks_style_roles_role_fallback`, `ks_style_roles_reported`, `ks_style_roles_reported_generation` | role session |
 | style/roles | `follows_accent`, `web_accent`, `is_tint_role`, `set_reported`, `references` | `ks_style_roles_follows_accent`, `ks_style_roles_web_accent`, `ks_style_roles_is_tint_role`, `ks_style_roles_set_reported`, `ks_style_roles_references` | role session |
-| style/roles | `theme_css`, `SCHEME_COLOR`, `scheme_classes`, `theme_property`, `live_properties` | `ks_style_roles_theme_css`, `ks_style_roles_scheme_color`, `ks_style_roles_scheme_classes`, `ks_style_roles_theme_property`, `ks_style_roles_live_properties` | role session |
+| style/roles | `theme_css`, `SCHEME_COLOR`, `scheme_classes`, `theme_property`, `live_properties` | `ks_style_roles_theme_css`, `KS_STYLE_ROLES_SCHEME_COLOR`, `ks_style_roles_scheme_classes`, `ks_style_roles_theme_property`, `ks_style_roles_live_properties` | role session |
 | style/roles | `scheme_color`, `overridden_canvas_text`, `tint`, `authored_accent`, `scoped_accent` | `ks_style_roles_scheme_color`, `ks_style_roles_overridden_canvas_text`, `ks_style_roles_tint`, `ks_style_roles_authored_accent`, `ks_style_roles_scoped_accent` | role session |
 | style/roles | `accented`, `painted_accent`, `painted_override`, `accent`, `overridden` | `ks_style_roles_accented`, `ks_style_roles_painted_accent`, `ks_style_roles_painted_override`, `ks_style_roles_accent`, `ks_style_roles_overridden` | role session |
 | style/roles | `platform`, `native_name_ok`, `intern_literals`, `parse_platform`, `reference_css` | `ks_style_roles_platform`, `ks_style_roles_native_name_ok`, `ks_style_roles_intern_literals`, `ks_style_roles_parse_platform`, `ks_style_roles_reference_css` | role session |
@@ -451,7 +451,13 @@ published immutable prefix. Scoped scratch dies with the call.
 | ks_aspect_ratio_parse, ks_aspect_ratio_preferred | Flags 1 for auto and 2 for a pair. No flags rejects syntax. Components are binary32 bits. A zero preferred result means absent. |
 | ks_viewport_parse, ks_viewport_unit_all, ks_viewport_unit_name | Wire ordinal minus 14. Invalid unit is all ones, name is little-endian ASCII padded with zeros. Rust keeps the declared enum, constant list and static string references. |
 | ks_viewport_unit_basis, ks_style_parse_pixel_length | Receive and return raw binary32 words. The pixel parser uses all ones for invalid input. |
+| ks_lib_diagnostic | KsRequest selects lock, chunk source, byte range, newline, completion and release. Rust supplies the caller’s formatting callbacks, lock and writes. |
 
-The harness has 311 Rust lines and the adapters have 200. The benchmark
+Coverage uses the brief’s line counts (newline count plus one for
+each file). For a partial file the count is its full Rust size. Only
+the behavior in its notes is claimed. No full-file credit follows
+from passing a suite while another body remains in Rust.
+
+The harness has 344 Rust lines and the adapters have 257. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).

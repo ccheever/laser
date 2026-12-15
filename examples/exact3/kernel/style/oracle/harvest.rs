@@ -17,6 +17,11 @@ fn tactic(input: [u8; 4]) {
 }
 
 fn main() {
+    if let Some(text) = std::env::args().nth(1) {
+        exact_kernel_style::diagnostic(format_args!("{text}"));
+        return;
+    }
+    diagnostic_cases();
     viewports();
     ratios();
     fallback_cases();
@@ -307,5 +312,33 @@ fn viewports() {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
         let unit = ViewportUnit::ALL[state as usize % 10].name();
         viewport_text(&format!("{}e-{}{}", state, state % 60, unit));
+    }
+}
+// Exercise the real locked stderr path in child processes. The parent
+// owns the receiving end and can force a broken stream without a race.
+use std::process::{Command, Stdio};
+
+fn diagnostic_cases() {
+    let exe = std::env::current_exe().unwrap();
+    for text in ["", "plain", "two\nlines", "界é\n", "the last slot 0x000f"] {
+        let output = Command::new(&exe).arg(text).output().unwrap();
+        assert!(output.status.success() && output.stdout.is_empty());
+        let mut data = (text.len() as u32).to_le_bytes().to_vec();
+        data.extend((output.stderr.len() as u32).to_le_bytes());
+        data.extend(text.as_bytes());
+        data.extend(&output.stderr);
+        emit("diagnostic", &data);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::{fd::OwnedFd, unix::net::UnixStream};
+        let (receiver, writer) = UnixStream::pair().unwrap();
+        drop(receiver);
+        let output = Command::new(exe)
+            .arg("dropped")
+            .stderr(Stdio::from(OwnedFd::from(writer)))
+            .output()
+            .unwrap();
+        assert!(output.status.success() && output.stdout.is_empty());
     }
 }
