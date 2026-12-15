@@ -208,6 +208,7 @@ def prepare(work):
     shutil.copyfile(here/'math_cases.rs',work/'math_cases.rs')
     shutil.copyfile(here/'adapter/fold_graph.rs',work/'fold_graph.rs')
     shutil.copyfile(here/'fold_cases.rs',work/'fold_cases.rs')
+    shutil.copyfile(here/'reference_roots.rs',work/'reference_roots.rs')
     shutil.copyfile(rust.parent/'tests/support/fold_cases.rs',work/'family_inputs.rs')
     shutil.copyfile(here/'budget_cases.rs',work/'budget_cases.rs')
     shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')

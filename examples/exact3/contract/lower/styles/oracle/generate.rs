@@ -134,17 +134,24 @@ fn compare_indices(rng: &mut Rng, value: &str) {
     let mut roots = HashMap::new();
     let mut names = Vec::new();
     let mut graph = Vec::new();
+    let mut computed = Vec::new();
+    let mut other = vec![0u64; 9];
     let mut slots = vec![0u64; 9];
     for (i, &name) in keys.iter().enumerate() {
         let start = names.len() as u32;
         names.extend(name.as_bytes());
         graph.push(6);
+        computed.push(7);
         let call = graph.len() as u32;
         graph.extend(u32::MAX.to_le_bytes());
+        computed.extend(u32::MAX.to_le_bytes());
         if i == 2 {
             let mut next = vec![u64::MAX; 17];
             assert!(k::cl_styles_fold_grow(&names, &slots, &mut next).unwrap());
             slots = next;
+            let mut next = vec![u64::MAX; 17];
+            assert!(k::cl_styles_fold_grow(&names, &other, &mut next).unwrap());
+            other = next;
         }
         let expected = roots
             .get(name)
@@ -152,10 +159,14 @@ fn compare_indices(rng: &mut Rng, value: &str) {
             .map_or(0, |id: u32| 1u64 << 32 | u64::from(id));
         let code = k::cl_styles_fold_link(&graph, &names, start, call, &mut slots).unwrap();
         assert_eq!(code, expected, "{keys:?} {name:?}");
+        let code = k::cl_styles_computed_link(&computed, &names, start, call, &mut other).unwrap();
+        assert_eq!(code, expected, "{keys:?} {name:?}");
+        assert_eq!(slots, other);
         let target = *roots
             .entry(name)
             .or_insert_with(|| rng.pick(&[0, u32::MAX, rng.0 as u32]));
         graph[call as usize..].copy_from_slice(&target.to_le_bytes());
+        computed[call as usize..].copy_from_slice(&target.to_le_bytes());
         assert_eq!(slots[0] as usize, roots.len());
     }
 }
@@ -333,6 +344,10 @@ fn main() {
             );
             assert_eq!(
                 k::cl_styles_fold_link(&[6, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
+                3 << 32
+            );
+            assert_eq!(
+                k::cl_styles_computed_link(&[7, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
                 3 << 32
             );
             invalid += 1;

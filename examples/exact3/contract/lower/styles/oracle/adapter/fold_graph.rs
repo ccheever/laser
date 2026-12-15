@@ -15,7 +15,7 @@ impl FoldGraph {
     ) -> Self {
         let mut g = Self::default();
         assert_eq!(g.node(value), 0);
-        let mut seen = Roots::default();
+        let mut seen = Roots::<false>::default();
         while let Some((at, name)) = g.calls.pop() {
             let root = seen.previous(&g.data, at, &name).unwrap_or_else(|| {
                 let Some((decl, body)) = lookup(&name) else { return u32::MAX };

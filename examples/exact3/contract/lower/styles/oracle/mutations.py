@@ -933,7 +933,7 @@ seeds += [
     ('fold','if code!=0x200000000: return false', 'if code==0x200000000: return false'),
     ('fold','next[0]+=1','next[0]+=2'),
     ('fold','return next[0]==old[0]','return next[0]<=old[0]'),
-    ('fold','graph[call-1]!=6', 'graph[call-1]==6'),
+    ('fold','graph[call-1]!=kind', 'graph[call-1]==kind'),
     ('fold','if not cl_text(names.tail(start)):', 'if cl_text(names.tail(start)):'),
     ('fold','let size=names.len-start','let size=names.len'),
     ('fold','return 0x100000000|as_u64(graph.read_u32_le(first))','return 0x100000000|as_u64(graph.read_u32_le(call))'),
@@ -956,4 +956,11 @@ seeds += [
     ('class_store','index[slot]=begin\n  index[slot+1]=handle','index[slot]=0\n  index[slot+1]=handle'),
     ('class_store','index[slot+2]=action-1\n  index[0]=handle','index[slot+2]=0\n  index[0]=handle'),
     ('class_store','index[2]+=action-1\n  return handle','index[2]+=0\n  return handle'),
+]
+seeds += [
+    ('computed','cl_graph_link(kind: 7,','cl_graph_link(kind: 6,'),
+    ('fold','cl_graph_link(kind: 6,','cl_graph_link(kind: 7,'),
+    ('fold','graph[first-1]!=kind','graph[first-1]==kind'),
+    ('fold','if added!=0x200000000:','if false:'),
+    ('fold','or start>names.len:', 'or start>=names.len:'),
 ]

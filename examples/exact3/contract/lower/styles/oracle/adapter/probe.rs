@@ -299,6 +299,16 @@ fn lower_adapter_limits_probe() {
     let missing = contract_syntax::parse("fn missed() -> string = m() + m()\n").unwrap();
     assert_eq!(crate::keyframes::computed_string(&missing.fns[0].body, &lookup), None);
     assert_eq!(&*seen.borrow(), &["m"]);
+    let body = |name: &str| lookup(name).map(|(_, expr)| expr);
+    for (expr, expected) in [
+        (&file.fns[5].body, vec!["a", "e", "d", "c", "b"]),
+        (&file.fns[6].body, vec!["cycle"]),
+        (&missing.fns[0].body, vec!["m"]),
+    ] {
+        seen.borrow_mut().clear();
+        crate::shorthands::computed_list("padding", expr, &body).unwrap();
+        assert_eq!(&*seen.borrow(), &expected);
+    }
     for (limit, label) in [
         (Limit::Visits, "visits"),
         (Limit::Depth, "depth"),

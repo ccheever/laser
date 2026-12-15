@@ -252,7 +252,7 @@ assert checks["style_values"] and {"style_values","component","component_error",
 checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
 assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
-assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow"} <= set(checks["limits"]["tag_traces"])
+assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
 assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
 layout_inputs=adapter.parents[1]/"warnings_layout/oracle/vectors.tsv"

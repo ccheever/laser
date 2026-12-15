@@ -81,3 +81,14 @@ pub fn test_cl_styles_fold_stale_names() -> bool:
   map[4]=0x100000000
   if cl_styles_fold_link(graph:, names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x300000000: return false
   return cl_styles_fold_link(graph:, names: b"x", start: 0, call: 1, edit index: map.as_mut_slice())==0x300000000
+
+pub fn test_cl_styles_computed_names() -> bool:
+  facets no_gc, fuel
+  var map: FixedArray[u64,9]=fixed_new()
+  let graph=b"\x07\x23\x01\x00\x00\x07\xff\xff\xff\xff\x06\x00\x00\x00\x00"
+  if cl_styles_computed_link(graph:, names: b"A", start: 0, call: 11, edit index: map.as_mut_slice())!=0x300000000: return false
+  if cl_styles_computed_link(graph:, names: b"A", start: 0, call: 1, edit index: map.as_mut_slice())!=0: return false
+  if cl_styles_computed_link(graph:, names: b"Aa", start: 1, call: 6, edit index: map.as_mut_slice())!=0: return false
+  if cl_styles_computed_link(graph:, names: b"AaA", start: 2, call: 6, edit index: map.as_mut_slice())!=0x100000123: return false
+  if cl_styles_computed_link(graph:, names: b"Aaa", start: 2, call: 1, edit index: map.as_mut_slice())!=0x1ffffffff: return false
+  return map[0]==2

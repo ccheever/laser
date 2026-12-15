@@ -272,7 +272,10 @@ The [name index](fold_link.lsrk) uses the base byte map. Each graph
 has one append-only name buffer and a zeroed u64 slice holding a
 count followed by key and metadata pairs. Only K writes the index.
 Pass the name at the end of the buffer and the byte offset of the
-call's target word to cl_styles_fold_link. Zero reserves the first
+call's target word to cl_styles_fold_link for keyframes (call tag
+6) or cl_styles_computed_link for shorthands (call tag 7). The
+keyframe target is a byte offset and the shorthand target is a node
+number. A new graph needs a fresh index. Zero reserves the first
 use. Patch that word with the body row or CL_NONE before the next
 lookup. A high word of one reuses the low word as the target and
 allows discarding the duplicate name. Two requests a larger slice.
