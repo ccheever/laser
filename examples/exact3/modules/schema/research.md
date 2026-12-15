@@ -734,3 +734,18 @@ could then consult an exponent or decimal point outside the supplied
 atom range. The new test_ms_limit_toml checks both signs with that
 prefix inside and outside the span. The unmodified helper passed and
 the altered helper failed. The first archive is a failed gate.
+
+### Dependency revisions after integration
+
+The merge of f871cbfb9 did not change the compiler pin, base snapshot,
+or schema sources. The vendored Contract and Plan files are byte
+copies from aa1a78cb3, recorded in each REVISION file. All Contract
+files other than cursor/parser.lsrk and cursor/names.lsrk match the
+new integration branch as well. Those two upstream files expose more
+entry points. Removing the added export annotations for comparison
+leaves the identical old implementations followed by new functions.
+The schema uses the existing lexer and name routines. Keeping the
+earlier public surface avoids exporting unrelated cursor operations
+from the schema library. The Plan change affects route hold slots.
+Its package extension selector is unchanged and still takes Arena
+parameters. All ten base files match published snapshot 006 exactly.
