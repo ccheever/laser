@@ -53,10 +53,10 @@ fn ah_nav_case(s: Slice[u8]) -> bool:
 		if f==0: return count==-2 and dst[0]==90
 		return count==as_i32(size/5) and ah_nav_same(words: dst.as_slice().take(size), expected: want)
 	if tag==3:
-		let result=ah_entries_delta_mark_back_incoming(edit rows: rows.as_mut_slice().take_mut(n), popped: popped.as_slice().take(np), cols: cols.as_slice().take(nc), native: true, tabbed: f!=0, edit scene: dst.as_mut_slice().take_mut(n), edit before: before.as_mut_slice().take_mut(n/5), edit after: after.as_mut_slice().take_mut(n/5), edit parts: scratch.as_mut_slice().take_mut(n/5), edit effects: effects.as_mut_slice().take_mut(n/5))
+		let result=ah_entries_delta_mark_back_incoming(edit rows: rows.as_mut_slice().take_mut(n), popped: popped.as_slice().take(np), cols: cols.as_slice().take(nc), native: (f&128)==0, tabbed: (f&1)!=0, edit scene: dst.as_mut_slice().take_mut(n), edit before: before.as_mut_slice().take_mut(n/5), edit after: after.as_mut_slice().take_mut(n/5), edit parts: scratch.as_mut_slice().take_mut(n/5), edit effects: effects.as_mut_slice().take_mut(n/5))
 		return result==0 and ah_nav_same(words: rows.as_slice().take(n), expected: want)
 	if tag==4:
-		let count=ah_entries_delta_extract_entries_with(raw: rows.as_slice().take(n), cols: cols.as_slice().take(nc), native: true, ranged: (f&1)!=0, first: s.read_u32_le(8), end: s.read_u32_le(12), has_top: (f&2)!=0, top: scene_wide(b: s, i: 16), edit order: before.as_mut_slice().take_mut(n/5), edit dst: dst.as_mut_slice().take_mut(n))
+		let count=ah_entries_delta_extract_entries_with(raw: rows.as_slice().take(n), cols: cols.as_slice().take(nc), native: (f&128)==0, ranged: (f&1)!=0, first: s.read_u32_le(8), end: s.read_u32_le(12), has_top: (f&2)!=0, top: scene_wide(b: s, i: 16), edit order: before.as_mut_slice().take_mut(n/5), edit dst: dst.as_mut_slice().take_mut(n))
 		return count==as_i32(n/5) and ah_nav_same(words: dst.as_slice().take(n), expected: want)
 	if tag==5:
 		let _=ah_nav_load(data: want, edit dst: dst.as_mut_slice().take_mut(output_size/8))
@@ -71,3 +71,67 @@ pub fn test_ah_nav_vectors() -> bool:
 		if not ah_nav_case(AH_NAV_DATA.tail(pos+4).take(length)): return false
 		pos+=length+4
 	return pos==AH_NAV_DATA.len and pos!=0
+
+// These are K-only loan failures. Rust cannot supply part of a typed row.
+pub fn test_ah_nav_partial_row() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	var buf: FixedArray[u8, 48]=fixed_new()
+	words[4]=0x90000
+	buf[0]=87
+	if ah_entries_delta_encode_entries_tail(rows: words.as_slice(), edit dst: buf.as_mut_slice())!=-2 or buf[0]!=87: return false
+	if ah_entries_delta_predictive_back_enabled(words.as_slice()): return false
+	return ah_entries_delta_predictive_back_enabled(words.as_slice().take(5))
+
+fn ah_nav_bad_loan(which: u32) -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var pops: FixedArray[u64, 1]=fixed_new()
+	var cols: FixedArray[u32, 5]=fixed_new()
+	var scene: FixedArray[u64, 6]=fixed_new()
+	var before: FixedArray[u32, 1]=fixed_new()
+	var after: FixedArray[u32, 1]=fixed_new()
+	var parts: FixedArray[u64, 1]=fixed_new()
+	var effects: FixedArray[u32, 1]=fixed_new()
+	var lens: FixedArray[u32, 5]=fixed_new()
+	rows[4]=0x190000
+	for i in 0..<5:
+		lens[i]=1
+	var n: u32=5
+	var nc: u32=4
+	var want: i32=-1
+	if which<5: lens[which]=0
+	if which==5:
+		n=6
+		want=-2
+	if which==6:
+		nc=5
+		want=-2
+	let cap=4+lens[0]
+	let result=ah_entries_delta_mark_back_incoming(edit rows: rows.as_mut_slice().take_mut(n), popped: pops.as_slice(), cols: cols.as_slice().take(nc), native: true, tabbed: true, edit scene: scene.as_mut_slice().take_mut(cap), edit before: before.as_mut_slice().take_mut(lens[1]), edit after: after.as_mut_slice().take_mut(lens[2]), edit parts: parts.as_mut_slice().take_mut(lens[3]), edit effects: effects.as_mut_slice().take_mut(lens[4]))
+	if result!=want or rows[4]!=0x190000: return false
+	if which>=2 and which<5: return true
+	scene[0]=123
+	let extract=ah_entries_delta_extract_entries_with(raw: rows.as_slice().take(n), cols: cols.as_slice().take(nc), native: true, ranged: false, first: 0, end: 0, has_top: false, top: 0, edit order: before.as_mut_slice().take_mut(lens[1]), edit dst: scene.as_mut_slice().take_mut(cap))
+	return extract==want and scene[0]==123
+
+pub fn test_ah_nav_capacity() -> bool:
+	for i in 0..<7:
+		if not ah_nav_bad_loan(i): return false
+	return true
+
+// Scene admission rejects columns above 3 and presentations above 4.
+// The lower-level conversion boundary must still implement u8::try_from.
+pub fn test_ah_nav_narrowing() -> bool:
+	var raw: FixedArray[u64, 10]=fixed_new()
+	var dst: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var cols: FixedArray[u32, 4]=fixed_new()
+	raw[0]=1
+	raw[1]=7
+	raw[2]=as_u64(255)<<32
+	raw[3]=as_u64(255)<<32
+	raw[5]=2
+	raw[6]=11
+	raw[7]=as_u64(256)<<32
+	raw[8]=as_u64(512)<<32
+	let n=ah_entries_delta_extract_entries_with(raw: raw.as_slice(), cols: cols.as_slice(), native: true, ranged: false, first: 0, end: 0, has_top: false, top: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==2 and dst[4]==0x1ffff and dst[9]==0x10000

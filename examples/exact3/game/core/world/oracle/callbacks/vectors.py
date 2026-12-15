@@ -13,7 +13,7 @@ for line in Path('callbacks/callbacks.txt').read_text().splitlines():
         if event[0] == 0:
             rows.extend(pending)
             pending.clear()
-assert not pending and len(rows) == 189
+assert not pending and len(rows) == 193
 Path('callbacks.bin').write_bytes(b''.join(struct.pack('<IIIIQ', *row) for row in rows))
 here = Path(__file__).resolve().parent
 source = (here.parents[1]/'scratch.lsrk').read_text() + (here/'replay.lsrk').read_text()

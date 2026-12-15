@@ -1,1 +1,35 @@
-cancelled	ending==1	ending==2
+cancel	answer_0	aa_answer	ending==1	ending==2
+empty	answer_3	aa_answer	callback.len==0	callback.len==1
+publish	answer_4	aa_answer	dst[i]=callback[i]	dst[i]=0
+capacity	page_3	aa_sheet	n>dst.len	n>=dst.len
+null	page_6	aa_sheet	null_dst or n>dst.len	n>dst.len
+invalid_utf8	page_7	aa_sheet	not gr_utf8(callback)	false
+different	page_10	aa_fields	not gr_eq(a: tmp.take(size),b: callback)	false
+duplicate	page_75	aa_fields	found or sep==n	sep==n
+query_key	page_4	aa_fields	b"redirect_uri"	b"redirect_urj"
+url	page_3	aa_sheet	b"https"	b"httpss"
+missing	key_23	aa_read	status==AA_MISSING	status==AA_DUP
+invalid_data	key_103	aa_read	return 28	return 22
+locked	key_0	aa_refusal	return 23	return 25
+entitlement	key_4	aa_refusal	return 24	return 25
+diagnostic	key_0	aa_text	OSStatus	OSstatus
+app	key_192	aa_namespace	app[0]==46	app[0]==47
+namespace	key_116	aa_text	%.lease	%.leasE
+flight	key_117	aa_text	%.flight-	%.flight.
+update	key_248	aa_record_step	phase==5 and status==AA_MISSING	phase==4 and status==AA_MISSING
+retry	key_273	aa_record_step	status==AA_DUP	status==AA_MISSING
+delete	key_369	aa_record_step	phase==4 and status==AA_MISSING	phase==3 and status==AA_MISSING
+permit	key_451	aa_record_step	return 21	return 20
+stale	record_fences	aa_record_step	if phase>=8:	if phase>8:
+identity	replaced	aa_same	ino==expected_ino	ino==ino
+reopen	replaced	aa_hold	state[0]==4	state[0]==3
+denied	lease_failure	aa_hold	return 104	return 103
+mark	probe_mark	aa_hold	result_code==6	result_code==5
+probe	probe_mark	aa_probe	return 7	return 5
+wait	lock_wait	aa_deadline	2000000000	2000000001
+sleep	lock_wait	aa_hold	state[3]=ns	state[3]=1
+private	private_modes	aa_hold	state[7]=384	state[7]=385
+class	private_modes	aa_protection	return 4	return 5
+query	query	aa_security	\x04\x07	\x04\x08
+change	query	aa_security	s: b"\x05\x06"	s: b"\x05\x05"
+success	query	aa_sec_success	status==0	status==1

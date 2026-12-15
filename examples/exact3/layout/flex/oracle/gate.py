@@ -6,7 +6,6 @@ import lzma
 import os
 import platform
 import sys
-import shutil
 from pathlib import Path
 from workspace import FLEX, HERE, LASER, OUT, RUST, harvest, run, rust_flags, suite
 
@@ -97,9 +96,17 @@ def verify():
         build = json.loads(run(LASER, "build", *args, "--release", *flags,
                                log=target + "-build.json").stdout)
         assert build["ok"]
-    shutil.copyfile("shared.lsrk", OUT / "shared.lsrk")
-    # Keep the no_alloc proof in the same module as the math body.
+    # A mutable row slice requires its element record in this module.
+    # Partition the frozen declarations without creating a second type.
+    # schema.probe separately imports every record including FxTarget.
+    schema = Path("shared.lsrk").read_text()
+    start = schema.index("pub record FxTarget:")
+    end = schema.index("\n\n", start)
+    (OUT / "shared.lsrk").write_text(schema[:start] + schema[end:])
     dist = Path("core/distribution.lsrk").read_text()
+    imports, body = dist.split("\n", 1)
+    assert imports.count("FxTarget, ") == 1
+    dist = imports.replace("FxTarget, ", "") + "\n\n" + schema[start:end] + "\n" + body
     (OUT / "distribution.lsrk").write_text(dist + "\n" + Path(SOURCES[0]).read_text())
     native = json.loads(run(LASER, "build", "distribution.lsrk", "--release", "--lean",
                             "--emit-abi", "imports", "--json", log="imports.json").stdout)

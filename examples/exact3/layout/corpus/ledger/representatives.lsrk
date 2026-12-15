@@ -1,0 +1,47 @@
+// Exactly eight fields. Values are byte ranges in the borrowed row.
+@export_abi
+pub fn lc_representatives_fields(line: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if offsets.len<16: return -1
+	if base_validate(line)!=as_u64(line.len): return -2
+	var field: u32=0
+	var start: u32=0
+	for i in 0..<line.len:
+		if line[i]==9:
+			if field==7: break
+			offsets[2*field]=start
+			offsets[2*field+1]=i
+			start=i+1
+			field+=1
+	if field==7:
+		var valid=true
+		for i in start..<line.len:
+			if line[i]==9: valid=false
+		if valid:
+			offsets[14]=start
+			offsets[15]=line.len
+			return 0
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"a cluster row has the wrong fields: ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: line, edit dst:, edit pos: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_representatives_verify(engine, frames, difference, text: Slice[u8], found: bool, key, recomputed: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not found or base_compare(a: engine, b: frames)!=0 or base_compare(a: difference, b: text)!=0:
+		let _=lcl_add(s: b"now ", edit dst:, edit pos: pos.as_mut_slice())
+		if found:
+			let _=lcl_add(s: text, edit dst:, edit pos: pos.as_mut_slice())
+		else:
+			let _=lcl_add(s: b"matches", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b" with engine frames ", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: frames, edit dst:, edit pos: pos.as_mut_slice())
+	else:
+		if base_compare(a: key, b: recomputed)!=0:
+			let _=lcl_add(s: b"the cluster key is now ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: recomputed, edit dst:, edit pos: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])

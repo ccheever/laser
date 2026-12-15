@@ -72,13 +72,27 @@ fn ah_nav_hidden(rows, popped: Slice[u64], cols: Slice[u32], row: AhEntryDeltaRo
 			if cols[4*i]==as_u32(row.column) and cols[4*i+3]==0: return true
 	return f32_from_bits(row.col_w)<=0.0 and ah_nav_split(rows:, popped:, outlet: row.outlet)
 
+// The index keeps the last row for each visit. Store membership in
+// order before reusing the three scratch arrays for scene coverage.
+fn ah_nav_visits(rows: Slice[u64], edit parts: Slice[u64], edit effects: Slice[u32], edit order: Slice[u32]) -> unit:
+	facets fuel
+	for i in 0..<parts.len:
+		parts[i]=rows[i*5]
+	let _=scene_positions(visits: parts, edit slots: effects)
+	for i in 0..<parts.len:
+		let slot=scene_position(visits: parts, slots: effects, visit: parts[i])
+		order[i]=effects[slot]
+
 // Materialize exactly the non-placeholder visits left after this pop.
 // The scene provider indexes effects by row, but coverage is a set of
 // node ids. Put the covered ids in the reusable order loan.
 fn ah_nav_covered(rows, popped: Slice[u64], native, tabbed: bool, edit scene: Slice[u64], edit order: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32]) -> u32:
 	facets fuel
+	let count_in=rows.len/5
+	let _=ah_nav_visits(rows:, edit parts: parts.take_mut(count_in), edit effects: effects.take_mut(count_in), edit order:)
 	var n: u32=0
 	for i in 0..<rows.len/5:
+		if order[i]!=i+1: continue
 		let r=ah_nav_row(rows:, i: 5*i)
 		if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
 		scene[5*n]=r.visit

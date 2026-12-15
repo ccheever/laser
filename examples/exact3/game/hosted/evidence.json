@@ -1,8 +1,23 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "base": {
+    "command": "python3 -B ../../base/refresh.py vendor/base",
+    "snapshot": "006",
+    "files": [
+      "codec.lsrk",
+      "fields.lsrk",
+      "ignore.lsrk",
+      "json.lsrk",
+      "number.lsrk",
+      "order.lsrk",
+      "pull.lsrk",
+      "radix.lsrk",
+      "text.lsrk"
+    ]
+  },
   "rung1": {
     "commands": [
       "$LASER verify hosted.lsrk --lean --json",
@@ -10,14 +25,14 @@
     ],
     "mode": "lean4",
     "ok": true,
-    "approved": 1158,
-    "total": 2100,
-    "residual": 942
+    "approved": 1201,
+    "total": 2187,
+    "residual": 986
   },
   "rung2": {
     "parity": {
       "command": "$LASER test suite.lsrk",
-      "passed": 236,
+      "passed": 253,
       "arms": [
         "-O3",
         "ASan/UBSan",
@@ -31,7 +46,7 @@
       },
       "answers": {
         "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example answers",
-        "rows": 101
+        "rows": 104
       },
       "plain": {
         "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example plain",
@@ -56,10 +71,8 @@
       "observer.lsrk": {
         "command": "kmutate observer.lsrk --root . --run ./oracle/fault.sh observer.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/observer.tsv",
         "seeded": 40,
-        "refused": 39,
-        "equivalent": [
-          "The binary-search arm starts only on a strictly stale tick and changes at only to another strictly stale tick. Equality cannot occur at this last comparison."
-        ]
+        "refused": 40,
+        "equivalent": []
       },
       "plain.lsrk": {
         "command": "kmutate plain.lsrk --root . --run ./oracle/fault.sh plain.lsrk --max 40 --jobs 2 --seed 731 --timeout 60 --out $WORK/plain.tsv",
@@ -90,6 +103,76 @@
     },
     "targeted_command": "./oracle/fault.sh --file $WORK/<case>/focused.lsrk",
     "targeted": {
+      "M02": [
+        "w[HW_HAPTICS]=0",
+        "w[HW_HAPTICS]=w[HW_HAPTICS]",
+        "test_hw_restore_haptics"
+      ],
+      "M10": [
+        "if c<32: n+=6",
+        "if c<31: n+=6",
+        "test_hw_control_limit"
+      ],
+      "hw_less": [
+        "order<0 or",
+        "order<=0 or",
+        "test_hw_duplicate_field_order"
+      ],
+      "hw_lookup": [
+        "if lo>=hi: break",
+        "if lo>hi: break",
+        "test_hw_json_99"
+      ],
+      "hw_object": [
+        "n>=HW_LIMIT: return HW_BAD",
+        "n>HW_LIMIT: return HW_BAD",
+        "test_hw_full_object"
+      ],
+      "hw_plain": [
+        "if n>=dst.len: return HW_BAD",
+        "if n>dst.len: return HW_BAD",
+        "test_hw_plain_key_capacity"
+      ],
+      "hw_declare": [
+        "if cost<as_u64(HW_LIMIT):",
+        "if true:",
+        "test_hw_member_cost"
+      ],
+      "withdraw": [
+        "if prior!=0:",
+        "if true:",
+        "test_hw_absent_withdrawal"
+      ],
+      "hw_change": [
+        "if event==0: return 0",
+        "if false: return 0",
+        "test_hw_publication_events"
+      ],
+      "retry": [
+        "let retry=state[0]<old",
+        "let retry=state[0]<=old",
+        "test_hw_publication_events"
+      ],
+      "empty-key": [
+        "if length<0: return false",
+        "if length<=0: return false",
+        "test_hw_empty_member_name"
+      ],
+      "opening": [
+        "if at==src.len or src[at]!=123:",
+        "if false:",
+        "test_hw_snapshot_open"
+      ],
+      "M12": [
+        "if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):",
+        "if n!=prior:",
+        "test_hw_equal_size_update"
+      ],
+      "hw_unhex": [
+        "if text[j]==43: return 2",
+        "if false: return 2",
+        "test_hw_hex_83"
+      ],
       "hw_timing": [
         "log[0]>=HW_MAX_TIMING_SAMPLES",
         "log[0]>HW_MAX_TIMING_SAMPLES",
@@ -105,6 +188,11 @@
         "named[at]<=tick:",
         "test_hw_names"
       ],
+      "termination": [
+        "if size<=1: break",
+        "if size<1: break",
+        "test_hw_names"
+      ],
       "hw_tape": [
         "if ok: return 4",
         "if ok: return 8",
@@ -118,7 +206,7 @@
       "hw_write": [
         "pos: 17, n: 8",
         "pos: 18, n: 8",
-        "test_hw_save_87"
+        "test_hw_save_90"
       ],
       "hw_capture": [
         "if done<6:",
@@ -128,7 +216,7 @@
       "hw_load": [
         "if step==3: return 10",
         "if step==3: return 4",
-        "test_hw_save_85"
+        "test_hw_save_88"
       ],
       "hw_pressure": [
         "ceiling: 120",
@@ -138,17 +226,22 @@
       "hw_push": [
         "n>=GH_MAX_PENDING_HAPTICS",
         "n+1>=GH_MAX_PENDING_HAPTICS",
-        "test_hw_haptic_93"
+        "test_hw_haptic_96"
       ],
       "hw_custom": [
         "length>65536:",
         "length>=65536:",
-        "test_hw_custom_99"
+        "test_hw_custom_102"
       ],
       "hw_reply": [
         "if skipped: w[HW_SKIPPED]=1",
         "if skipped: w[HW_SKIPPED]=0",
-        "test_hw_draw_order"
+        "test_hw_reply_sample"
+      ],
+      "telemetry": [
+        "if skipped: w[HW_SKIPPED]=1",
+        "if true: w[HW_SKIPPED]=1",
+        "test_hw_reply_sample"
       ],
       "hw_state": [
         "effects=effects|4",
@@ -283,8 +376,8 @@
     },
     "skip_controls": {
       "command": "cargo test --offline --locked -p exact-game-hosted --features dev-observer --tests -- --test-threads=1",
-      "observed": 51,
-      "refused": 51,
+      "observed": 52,
+      "refused": 52,
       "negative": "HOSTED_SKIP=<entry> <test binary> --exact <case> --nocapture",
       "cases": {
         "hw_admit": "hosted_drift_matches_window_drift_after_keyboard_and_pointer_inputs",
@@ -305,6 +398,7 @@
         "hw_formed": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
         "hw_frame": "absence_pressure_and_skipped_present",
         "hw_health": "absence_pressure_and_skipped_present",
+        "hw_index": "a_shrink_makes_room_for_a_growth_in_the_same_poll",
         "hw_init": "absence_pressure_and_skipped_present",
         "hw_install": "seeded_swapped_shader_key_table_with_intact_manifest_is_refused_by_bundle_pin",
         "hw_lifecycle": "absence_pressure_and_skipped_present",
@@ -343,6 +437,21 @@
     "parser_comparisons": {
       "command": "cargo run --offline --locked --release --quiet -p exact-game-hosted --example grammar",
       "generated": {
+        "audit_edges": {
+          "seed": "729427207985",
+          "compared": 9,
+          "refused": 2
+        },
+        "trim_scalars": {
+          "seed": "729427207985",
+          "compared": 1112064,
+          "refused": 1112039
+        },
+        "reverse_fields": {
+          "seed": "729427207985",
+          "compared": 6000,
+          "refused": 0
+        },
         "snapshot": {
           "seed": "729427207985",
           "compared": 1000000,

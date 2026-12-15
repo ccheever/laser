@@ -1,18 +1,18 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "2eb678a9d187f98c31a7251315905686db46b1db5f6beda1dc881a576d1b7703",
+  "library_sha256": "3df5eb4a4cc8169a783aa0be82b0af4ec7449d8dde81d83a3216bc9ca4aa40a5",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 449,
-        "residual": 348
+        "approved": 481,
+        "residual": 372
       },
       "wasm32": {
-        "approved": 449,
-        "residual": 348
+        "approved": 481,
+        "residual": 372
       },
       "commands": [
         "laser verify frames.lsrk --lean --target=native64 --json",
@@ -23,9 +23,10 @@
       ]
     },
     "2": {
-      "tests": 137,
-      "main": 74,
+      "tests": 151,
+      "main": 78,
       "additional": 50,
+      "warm": 10,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$work/target/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
@@ -38,13 +39,21 @@
         "./order",
         "laser test tests.lsrk",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
-        "node oracle/wasm.mjs 74",
+        "node oracle/wasm.mjs 78",
         "(cd extra && laser test tests.lsrk)",
         "(cd extra && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
         "(cd extra && node oracle/wasm.mjs 50)",
+        "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --lib present::instance_edit_tests:: -- --nocapture --test-threads=1",
+        "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --test present_cost -- --nocapture --test-threads=1",
+        "(cd warm && rustc --edition=2021 -O -Coverflow-checks=yes -Lnative=$work -lstatic=frames oracle/warm.rs -o native)",
+        "(cd warm && ./native)",
+        "(cd warm && laser test tests.lsrk)",
+        "(cd warm && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd warm && node oracle/wasm.mjs 10)",
+        "(cd warm && python3 -B oracle/mutate.py warm)",
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
-        "laser test mutant<N>.lsrk for each row in oracle/faults.tsv and oracle/extra.tsv"
+        "laser test mutant<N>.lsrk for each row in oracle/faults.tsv, oracle/extra.tsv and oracle/warm.tsv"
       ],
       "vectors": {
         "order": 30,
@@ -55,6 +64,7 @@
         "turns": 200,
         "headless": 12,
         "edits": 28,
+        "warm": 8,
         "settle": 6,
         "scratch": 4,
         "sparse": 3
@@ -70,9 +80,10 @@
         "Pilot",
         "wasm32"
       ],
-      "replay_sha256": "9cd56bb4e4b236350be12e41b007da04bb8874b79d81e181179af78da356b302",
-      "extra_sha256": "5ed38fc1192ce9760a55d58d0fefc366a48f52ef06b8aa281c30652152ccb37d",
-      "mutations_refused": 49,
+      "replay_sha256": "d052d37d4ec26f1425cf0c638fabb540719ccebf2b6a1a8bc95a617cde3e8722",
+      "extra_sha256": "0efe7ebf32cfec6df994744fd8d25fbe3d72dfcfd73f309d051ffa399072089b",
+      "warm_sha256": "5cb2e4ff54ef99c4352d178c2ffa4fa1bfc3180541ca31f9714341027b7c0ec3",
+      "mutations_refused": 63,
       "witnesses": [
         {
           "file": "targets.lsrk",
@@ -334,6 +345,69 @@
           "witness": "test_gc_frames_refusal_precedence"
         },
         {
+          "file": "publish.lsrk",
+          "line": 29,
+          "was": "action>7",
+          "became": "action>8",
+          "witness": "test_gc_frames_delta_limits"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 55,
+          "was": "cross or whole or member or force",
+          "became": "false",
+          "witness": "test_gc_frames_sparse_overrides"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 55,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_sparse_overrides"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 55,
+          "was": "false",
+          "became": "true",
+          "witness": "test_gc_frames_sparse_overrides"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 82,
+          "was": "count==GC_FRAMES_WORLD",
+          "became": "false",
+          "witness": "test_gc_frames_first_miss"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 38,
+          "was": "count>breaks.len",
+          "became": "false",
+          "witness": "test_gc_frames_break_limits"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 59,
+          "was": "live",
+          "became": "true",
+          "witness": "test_gc_frames_retired_member"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 140,
+          "was": "key.instance",
+          "became": "true",
+          "witness": "test_gc_frames_existing_owner"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 70,
+          "was": "or p.entries",
+          "became": "and p.entries",
+          "witness": "test_gc_frames_retired_member"
+        },
+        {
           "file": "keys.lsrk",
           "line": 6,
           "was": "end>=4294967295 or end>as_u64(capacity)",
@@ -398,6 +472,41 @@
         },
         {
           "file": "publish.lsrk",
+          "line": 63,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_delta_2"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 26,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_hint_validation"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 35,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_hint_validation"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 65,
+          "was": "plan.changed",
+          "became": "0",
+          "witness": "test_gc_frames_warm_rollback"
+        },
+        {
+          "file": "warm.lsrk",
+          "line": 71,
+          "was": "candidate",
+          "became": "looks",
+          "witness": "test_gc_frames_warm_rollback"
+        },
+        {
+          "file": "publish.lsrk",
           "line": 71,
           "witness": "test_gc_frames_settle_0"
         },
@@ -448,6 +557,56 @@
           "initially_refused": 37,
           "refused_on_replay": 0,
           "equivalent": 3
+        },
+        "keys.lsrk": {
+          "sampled": 24,
+          "initially_refused": 23,
+          "refused_on_replay": 0,
+          "equivalent": 1
+        }
+      },
+      "seed13_samples": {
+        "targets.lsrk": {
+          "sampled": 40,
+          "initially_refused": 36,
+          "refused_on_replay": 4,
+          "equivalent": 0
+        },
+        "driver.lsrk": {
+          "sampled": 40,
+          "initially_refused": 39,
+          "refused_on_replay": 0,
+          "equivalent": 1
+        },
+        "scopes.lsrk": {
+          "sampled": 40,
+          "initially_refused": 39,
+          "refused_on_replay": 1,
+          "equivalent": 0
+        },
+        "present.lsrk": {
+          "sampled": 40,
+          "initially_refused": 38,
+          "refused_on_replay": 2,
+          "equivalent": 0
+        },
+        "publish.lsrk": {
+          "sampled": 40,
+          "initially_refused": 39,
+          "refused_on_replay": 1,
+          "equivalent": 0
+        },
+        "shared.lsrk": {
+          "sampled": 40,
+          "initially_refused": 37,
+          "refused_on_replay": 0,
+          "equivalent": 3
+        },
+        "warm.lsrk": {
+          "sampled": 40,
+          "initially_refused": 40,
+          "refused_on_replay": 0,
+          "equivalent": 0
         },
         "keys.lsrk": {
           "sampled": 24,
@@ -580,6 +739,14 @@
         "first 927 Some(\"first\") 5",
         "nested 18",
         "outer reentrant init cached 18"
+      ],
+      "retained_dependency": [
+        "0 true 1 0 0 1",
+        "1 true 0 0 1 1",
+        "2 true 0 0 0 0",
+        "3 true 0 0 0 0",
+        "4 false 0 1 0 1",
+        "5 false 0 0 0 0"
       ]
     }
   },
@@ -600,10 +767,16 @@
     "laser test scratch_mutant.lsrk",
     "laser test pages_mutant.lsrk",
     "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o stock",
-    "./stock",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o stock_typed",
+    "./stock_typed",
     "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o adapted",
-    "./adapted"
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o adapted_typed",
+    "./adapted_typed",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/retained.rs -o stock_retained",
+    "./stock_retained",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/retained.rs -o adapted_retained",
+    "./adapted_retained"
   ]
 }

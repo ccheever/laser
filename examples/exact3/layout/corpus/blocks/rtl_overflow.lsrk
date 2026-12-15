@@ -1,0 +1,24 @@
+// rtl_overflow.rs, overflowing. Fastest axis last.
+@export_abi
+pub fn lc_blocks_overflowing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=300 or row.len<5: return false
+	row[0]=as_i32((index/60))
+	row[1]=as_i32((index/30)%2)
+	row[2]=as_i32((index/15)%2)
+	row[3]=as_i32((index/5)%3)
+	row[4]=as_i32(index%5)
+	return true
+
+// rtl_overflow.rs, nested. Fastest axis last.
+@export_abi
+pub fn lc_blocks_nested(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=5 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// rtl_overflow.rs, middle. Fastest axis last.
+@export_abi
+pub fn lc_blocks_middle(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true

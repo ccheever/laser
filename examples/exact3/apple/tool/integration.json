@@ -1,10 +1,17 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "invocation": "./check.sh integrate",
+  "invocation": "python3 -B oracle/check.py integrate",
+  "inventory": {
+    "files": 274,
+    "lines": 117666,
+    "groups": 34,
+    "lead": 17,
+    "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+  },
   "rung1": {
     "library": {
       "command": "laser build apple_tool.lsrk --release --lean --static-lib libat.a --emit-abi abi",
@@ -20,17 +27,28 @@
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
       "approved": 501,
       "residual": 14
+    },
+    "plan_wasm": {
+      "command": "laser build plan_portable.lsrk --release --lean --target=wasm32 -o plan_portable.wasm",
+      "approved": 1082,
+      "residual": 59
     }
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -p exact-apple-tool --example at_reference",
       "cmp actual.jsonl oracle/vectors.jsonl",
+      "node oracle/wasm.js plan_portable.wasm 127",
       "node oracle/wasm.js portable.wasm 240",
       "laser test mutant.lsrk (one per explicit seed)",
       "./oracle/mutants.sh"
     ],
     "vectors": 240,
+    "generated": {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK -l static=at",
+      "individual": 1000000,
+      "plans": 1000000
+    },
     "native": {
       "command": "laser test replay.lsrk",
       "passed": 240
@@ -40,6 +58,7 @@
       "passed": 127
     },
     "wasm_passed": 240,
+    "plan_wasm_passed": 127,
     "explicit_failures": {
       "event": 6,
       "order": 16,
@@ -76,6 +95,18 @@
   },
   "rung3": {
     "claimed": false,
+    "adapter_probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_adapter --message-format=json",
+      "observed_calls": {
+        "gesture_bridge_c_header": 2,
+        "is_gesture_commit": 92,
+        "plan_uses_gesture_commits": 127,
+        "emit_pan": 4,
+        "emit_textarea_type": 4,
+        "emit_control_hooks": 32
+      },
+      "bypasses_refused": 6
+    },
     "adapter_build": "oracle/adapter/overlay.py install()",
     "results": [
       {
@@ -122,6 +153,16 @@
         "filtered": 0
       },
       {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0
+      },
+      {
         "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
         "exit": 101,
         "suites": 1,
@@ -133,18 +174,61 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ]
-      },
-      {
-        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
-        "exit": 0,
-        "suites": 14,
-        "passed": 128,
-        "failed": 0,
-        "ignored": 77,
-        "measured": 0,
-        "filtered": 0
       }
     ],
-    "scope": "The full exact-macos run was executed separately with the same adapter. Outer libtest totals exclude two nested one-test fixture builds."
+    "earlier_attempts": [
+      {
+        "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=1",
+        "exit": 101,
+        "suites": 1,
+        "passed": 43,
+        "failed": 2,
+        "ignored": 38,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [
+          "test exchange_tests::a_late_reply_does_not_answer_the_next_request ... FAILED",
+          "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 422,
+        "failed": 2,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "failures": [
+          "test build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic ... FAILED",
+          "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=1",
+        "exit": 101,
+        "suites": 1,
+        "passed": 44,
+        "failed": 1,
+        "ignored": 38,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [
+          "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
+        ]
+      }
+    ],
+    "preflight_after_rebuild": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
+      "exit": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467
+    },
+    "rerun": "Repeated the full Apple tool and iOS library commands after refreshing exact-engine-carrier and using the lane scratch root for iOS sockets. Earlier attempts remain separate."
   }
 }

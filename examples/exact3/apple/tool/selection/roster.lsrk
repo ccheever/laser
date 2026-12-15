@@ -1,0 +1,58 @@
+// Decode the worker's JSON Vec<(String, usize)> in wire order. The Apple
+// worker has 64-bit usize even when a portable replay runs under Wasm.
+// A pair uses three words: begin, exclusive end and unsigned arity.
+// Only a nonnegative row count publishes either output loan.
+@export_abi
+pub fn at_selection_drawer_roster(s: Slice[u8], edit names: Slice[u8], edit pairs: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var i=base_space(s:, start: 0)
+	if i==s.len or s[i]!=91: return -2
+	i=base_space(s:, start: i+1)
+	if i<s.len and s[i]==93:
+		if base_space(s:, start: i+1)!=s.len: return -2
+		return 0
+	var n: u32=0
+	for row in 0..<s.len:
+		if i==s.len or s[i]!=91: return -2
+		i=base_space(s:, start: i+1)
+		if i==s.len or s[i]!=34: return -2
+		i+=1
+		let lo=n
+		for step in i..<s.len:
+			if step<i: continue
+			let item=base_unit(s:, at: step)
+			if item==0: return -2
+			i=as_u32(item>>32)
+			let code=as_u32(item)
+			if code==0: break
+			let end=base_encode_scalar(x: code-1, at: n, edit dst: names)
+			if end<0: return -1
+			n=as_u32(end)
+		i=base_space(s:, start: i)
+		if i==s.len or s[i]!=44: return -2
+		i=base_space(s:, start: i+1)
+		if i==s.len or s[i]<48 or s[i]>57: return -2
+		var arity: u64=0
+		let first=i
+		for at in first..<s.len:
+			let c=as_u32(s[at])
+			if c<48 or c>57: break
+			if at!=first and arity==0: return -2
+			let digit=as_u64(c-48)
+			if arity>1844674407370955161 or (arity==1844674407370955161 and digit>5): return -2
+			arity=arity*10+digit
+			i=at+1
+		i=base_space(s:, start: i)
+		if i==s.len or s[i]!=93: return -2
+		if row>=pairs.len/3: return -1
+		pairs[row*3]=as_u64(lo)
+		pairs[row*3+1]=as_u64(n)
+		pairs[row*3+2]=arity
+		i=base_space(s:, start: i+1)
+		if i==s.len: return -2
+		if s[i]==93:
+			if base_space(s:, start: i+1)!=s.len: return -2
+			return as_i64(row+1)
+		if s[i]!=44: return -2
+		i=base_space(s:, start: i+1)
+	return -2

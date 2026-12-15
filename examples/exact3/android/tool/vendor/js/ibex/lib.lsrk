@@ -1,0 +1,123 @@
+// Called after header validation. Offsets are widened before each
+// multiplication. Zero means that no section end could be determined.
+@export_abi
+pub fn ibx_ibc_end(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let size=as_u64(data.len)
+	if size<68: return 0
+	let n=as_u64(data.read_u32_le(8))
+	let flags=as_u32(data.read_u16_le(6))
+	var end=as_u64(data.read_u32_le(48))+n*12
+	if end+4>size: return 0
+	let overflow=as_u64(data.read_u32_le(as_u32(end)))
+	end+=4+overflow*28
+	if (flags&8)!=0: end+=n*4
+	if (flags&1)!=0:
+		if end+8>size: return 0
+		let stream=data.read_u32_le(as_u32(end+4))
+		let length=as_u64(stream&0x7fffffff)
+		end+=8
+		if length>0:
+			var stride: u64=2
+			if (stream&0x80000000)!=0: stride=4
+			end+=(n+1)*stride
+		if (flags&2)!=0: end+=n*4
+		end+=length
+	if (flags&4)!=0:
+		if end+8>size: return 0
+		let count=data.read_u32_le(as_u32(end+4))
+		end+=8
+		for i in 0..<count:
+			for j in 0..<2:
+				if end+4>size: return 0
+				let bytes=as_u64(data.read_u32_le(as_u32(end)))
+				end+=4+bytes
+	return end
+
+@export_abi
+pub fn ibx_turn_fuel(timeout: u64) -> u64:
+	if timeout==0: return 50000000
+	return 18446744073709551615
+
+@export_abi
+pub fn ibx_frames(stack: u64) -> u32:
+	let n=stack/256
+	if n<8: return 8
+	if n>4096: return 4096
+	return as_u32(n)
+
+@export_abi
+pub fn ibx_exc(timed, oom: bool) -> u32:
+	if timed: return 1
+	if oom: return 2
+	return 0
+
+// A VM message gets escape_default. Reply errors use escape_debug,
+// including the shorter escape for a zero byte.
+fn ibx_escape(c: u32, reply: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	dst[0]=92
+	if c==9 or c==10 or c==13 or (reply and c==0):
+		dst[1]=48
+		if c==9: dst[1]=116
+		if c==10: dst[1]=110
+		if c==13: dst[1]=114
+		return 2
+	dst[1]=117
+	dst[2]=123
+	let digits=b"0123456789abcdef"
+	var n: u32=1
+	if c>=16: n=2
+	if c>=256: n=3
+	if c>=4096: n=4
+	for i in 0..<n:
+		dst[3+i]=digits[(c>>((n-1-i)*4))&15]
+	dst[3+n]=125
+	return 4+n
+
+@export_abi
+pub fn ibx_message(text: Slice[u8], reply: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var pos: u32=0
+	var size: u64=0
+	var buf: FixedArray[u8, 8]=fixed_new()
+	while pos<text.len:
+		let next=base_scalar(s: text, at: pos)
+		let c=as_u32(next)
+		if c==0xffffffff: return 18446744073709551615
+		let end=as_u32(next>>32)
+		if c<32 or (c>=127 and c<160) or (not reply and (c==8232 or c==8233)):
+			let count=ibx_escape(c:, reply:, edit dst: buf.as_mut_slice())
+			if size+as_u64(count)<=as_u64(dst.len):
+				for i in 0..<count:
+					dst[as_u32(size)+i]=buf[i]
+			size+=as_u64(count)
+		else:
+			if size+as_u64(end-pos)<=as_u64(dst.len):
+				for i in pos..<end:
+					dst[as_u32(size)+(i-pos)]=text[i]
+			size+=as_u64(end-pos)
+		pos=end
+	return size
+
+// Classify the init probe after draining successful modules. Containment
+// outranks nondeterminism. A plain throw can fall back only after effects.
+// 1 capture, 2 evaluate afresh, 3 propagate the fault.
+@export_abi
+pub fn ibx_cache(failed, thrown, contained, micro: bool, draws, reads, calls: u64) -> u32:
+	if contained: return 3
+	let observed=draws!=0 or reads!=0 or calls!=0
+	if failed:
+		if thrown and observed: return 2
+		return 3
+	if micro or observed: return 2
+	return 1
+
+@export_abi
+pub fn ibx_promise(promise: bool, state, fulfilled, rejected: u32) -> u32:
+	if not promise: return 0
+	if state==fulfilled: return 1
+	if state==rejected: return 2
+	return 3

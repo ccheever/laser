@@ -1,0 +1,83 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "2093a244f0bf15269688a00a87741e3d870ab274cfbae83c745f6c859d834f96",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/session-web --static-lib $CARGO_TARGET_DIR/session-web/libsw.a"
+    ],
+    "approved": 5,
+    "residual": 2
+  },
+  "bench": {
+    "artifact_source": "reusing release paths from earlier cargo build --offline --locked --release --message-format=json -p exact-session-web",
+    "commands": [
+      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/90ddff7150c53c98/out/libserde_json-90ddff7150c53c98.rlib $CARGO_TARGET_DIR/session-web/bench.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/benchmark",
+      "$CARGO_TARGET_DIR/session-web/benchmark"
+    ],
+    "workload": "100000 owned receipt results",
+    "string_capacity_bytes": [
+      [
+        64,
+        64,
+        69,
+        69
+      ],
+      [
+        64,
+        64,
+        69,
+        69
+      ]
+    ],
+    "rust_k_ns": [
+      [
+        3754416,
+        3402708
+      ],
+      [
+        3537959,
+        3119250
+      ],
+      [
+        3536125,
+        3042792
+      ],
+      [
+        3537417,
+        2977375
+      ],
+      [
+        3538958,
+        2977750
+      ],
+      [
+        3543625,
+        2987542
+      ],
+      [
+        3535708,
+        2978041
+      ],
+      [
+        3506542,
+        2987458
+      ],
+      [
+        3490667,
+        3102458
+      ],
+      [
+        3511416,
+        3088292
+      ],
+      [
+        3522917,
+        3079750
+      ]
+    ]
+  }
+}

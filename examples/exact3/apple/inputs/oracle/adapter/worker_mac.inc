@@ -3,7 +3,49 @@ crate::k::ai_key(&mut self.words, false, request).unwrap()
 // @finish
 crate::k::ai_key(&mut self.words, true, request).unwrap()
 // @resume
-*self = [Self::Ready, Self::Whole, Self::Waiting][crate::k::ai_recovery(0,0,0).unwrap() as usize];
+*self = [Self::Ready, Self::Whole, Self::Waiting].into_iter().nth(crate::k::ai_recovery(0,0,0).unwrap() as usize).unwrap();
 // @refused
 let tag = match self { Self::Ready=>0, Self::Whole=>1, Self::Waiting=>2 };
-*self = [Self::Ready, Self::Whole, Self::Waiting][crate::k::ai_recovery(tag,2,verdict as u32).unwrap() as usize];
+*self = [Self::Ready, Self::Whole, Self::Waiting].into_iter().nth(crate::k::ai_recovery(tag,2,verdict as u32).unwrap() as usize).unwrap();
+// @project_identifiers
+let held=visible.and_then(|frame|frame.rows.as_ref());
+let empty=IdentifierRows::default();
+let old=held.map_or(&empty,Arc::as_ref);
+let mut fresh=IdentifierRows::default();
+self.stamp=engine.test_identifiers(None, |slot,id,name| {
+    fresh.text.push_str(name);
+    fresh.entries.push((slot,id,fresh.text.len()));
+});
+let packet=|r:&IdentifierRows|r.entries.iter().flat_map(|&(s,id,end)|[s,id,u32::try_from(end).unwrap()]).collect::<Vec<_>>();
+let matched=crate::k::ai_prefix(&packet(old),&packet(&fresh),old.text.as_bytes(),fresh.text.as_bytes()).unwrap();
+let previous=visible.and_then(|frame|frame.stamp);
+let same=self.stamp.map(|s|s.0)==previous.map(|s|s.0);
+self.rows=match crate::k::ai_projection(fresh.entries.len() as u32,old.entries.len() as u32,matched,same).unwrap(){
+    0=>None,
+    1=>Some(Arc::new(fresh)),
+    2=>Some(Arc::new(old.prefix(matched as usize))),
+    3=>{self.stamp=previous;held.cloned()}
+    4=>held.cloned(),
+    _=>unreachable!()
+};
+// @lookup
+let doc=self.documents.get(&target.node)?;
+crate::k::ai_reader(session,self.session,target.revision,doc.since,self.revision,
+                    target.generation,doc.generation).unwrap().then_some(doc)
+// @exact_worker_draft_ready
+let s=&*raw.cast::<WorkerSession>();
+let err=!s.error.is_empty();
+let replies=!s.pending_replies.is_empty();
+let settled=s.worker.as_ref().is_some_and(|w|w.is_settled());
+if !crate::k::ai_ready(err,replies,settled,true,false,false,false,false,false).unwrap(){return false}
+let meta=s.meta.0.lock().unwrap();
+#[allow(unused_mut)]
+let (mut modules,mut calls,mut updates)=(true,false,false);
+#[cfg(exact_mac_modules)]
+{modules=meta.appkit.modules.settled()}
+#[cfg(exact_mac_calls)]
+{calls=!meta.appkit.calls.is_empty()}
+#[cfg(exact_native)]
+{updates=!meta.appkit.updates.is_empty()}
+crate::k::ai_ready(err,replies,settled,modules,calls,updates,meta.closed,meta.error.is_some(),
+                   meta.appkit.pending.is_some()).unwrap()

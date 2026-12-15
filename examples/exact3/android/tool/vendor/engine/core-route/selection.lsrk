@@ -1,0 +1,99 @@
+// Declared selection stops on malformed tabs, whereas back skips them.
+// h[13] is the selected tab index, h[14] the number of prior visits,
+// h[15] the number of route reads to charge after successful transport.
+fn cr_selected(v: u32, declared: bool, edit h: Slice[u32]) -> u32:
+  if not cr_is(v:, n: 3, h:): return 0
+  let name=cr_get(v:, i: 0, h:)
+  let tabs=cr_get(v:, i: 1, h:)
+  if h[name]!=RT_TEXT or h[tabs]!=RT_LIST: return 0
+  if declared:
+    let count=rtCount(t: h[8], h:)
+    var found=false
+    for i in 0..<count:
+      h[15]=i+1
+      let row=rtRow(t: h[8], i:, h:)
+      if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: name, h:):
+        found=true
+        break
+    if not found: return 0
+  let n=rtLen(a: tabs, h:)
+  for i in 0..<n:
+    let row=rtAt(a: tabs, i:, h:)
+    let tab=cr_get(v: row, i: 0, h:)
+    let stack=cr_get(v: row, i: 1, h:)
+    if not cr_is(v: row, n: 2, h:) or h[tab]!=RT_TEXT or h[stack]!=RT_LIST:
+      if declared: return 0
+      continue
+    if rtEq(a: tab, b: name, h:):
+      h[13]=i
+      return stack
+    h[14]=h[14]+rtLen(a: stack, h:)
+  return 0
+
+fn cr_return(stack: u32, rooted: bool, edit h: Slice[u32]) -> u32:
+  if rooted or rtLen(a: stack, h:)!=1: return 0
+  let e=rtAt(a: stack, i: 0, h:)
+  let name=cr_get(v: e, i: 1, h:)
+  let tab=cr_get(v: e, i: 3, h:)
+  if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
+  let count=rtCount(t: h[8], h:)
+  for i in 0..<count:
+    let row=rtRow(t: h[8], i:, h:)
+    if rtFlag(a: row, key: b"tab", h:):
+      if rtEq(a: rtName(row:, h:), b: tab, h:): return 0
+      h[13]=i
+      return cr_id(v: e, h:)
+  return 0
+
+fn cr_suffix(stack, start: u32, edit h: Slice[u32]) -> u32:
+  let ids=rtNew(kind: RT_LIST, edit h:)
+  let n=rtLen(a: stack, h:)
+  for i in start..<n:
+    let id=cr_id(v: rtAt(a: stack, i:, h:), h:)
+    if id!=0:
+      let _=rtAdd(a: ids, v: id, edit h:)
+  return ids
+
+fn cr_over(stack, before: u32, order: u64, edit h: Slice[u32]) -> u32:
+  if order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:)): return 0
+  return cr_suffix(stack:, start: as_u32(order)-before+1, edit h:)
+
+fn cr_back(stack: u32, group: bool, root: u64, edit h: Slice[u32]) -> u32:
+  let n=rtLen(a: stack, h:)
+  if n<=1: return 0
+  if not group: return cr_suffix(stack:, start: n-1, edit h:)
+  for i in 1..<n:
+    let id=cr_id(v: rtAt(a: stack, i: n-i, h:), h:)
+    if id!=0 and rtU(a: id, h:)==root: return cr_suffix(stack:, start: n-i, edit h:)
+  return 0
+
+@export_abi
+pub fn cr_run(op, v, arg: u32, id: u64, edit h: Slice[u32]) -> u32:
+  if op==0: return cr_entry_value(e: v, edit h:)
+  if op==1: return cr_value(r: v, edit h:)
+  if op==2: return cr_entry(v:, edit h:)
+  if op==3: return cr_router(v:, rooted: arg!=0, edit h:)
+  if op==6: return cr_over(stack: v, before: arg, order: id, edit h:)
+  let stack=cr_selected(v:, declared: op<=5, edit h:)
+  if op==4: return stack
+  if op==5: return cr_return(stack:, rooted: arg!=0, edit h:)
+  return cr_back(stack:, group: arg!=0, root: id, edit h:)
+
+// A slot owns a router offset (including a cached refusal at zero)
+// and spelling validity. The host pins the key, region and optional text.
+// Look up, publish a read, request a spelling, then commit it only if
+// the same allocation is still current after the callback.
+@export_abi
+pub fn cr_cache(tag, same, action, router: u32, edit slot: Slice[u32]) -> u32:
+  if tag==0: return 0
+  if action==1:
+    slot[0]=1
+    slot[1]=router
+    slot[2]=0
+    return 2
+  if same==0 or slot[0]==0: return 0
+  if action==0: return 1
+  if slot[1]==0: return 0
+  if action==2 and slot[2]==0: return 0
+  if action==3: slot[2]=1
+  return 1

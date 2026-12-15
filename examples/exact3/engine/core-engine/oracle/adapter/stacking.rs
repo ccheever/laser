@@ -39,22 +39,7 @@ impl Inputs {
         k::ce_stack_effect(self.0).unwrap()
     }
     pub fn read(core: &Reader<'_>, row: &TextNode, site: Site, button: bool) -> Self {
-        let (kind, mode, display, parent, z, opacity, image, semantic, material) =
-            facts(core, row, site, button);
-        Self(
-            k::ce_stack_read(
-                kind,
-                mode,
-                display,
-                parent,
-                z,
-                opacity,
-                image.as_bytes(),
-                semantic.as_bytes(),
-                material.as_bytes(),
-            )
-            .unwrap(),
-        )
+        Self(stack_input(core, row, site, button))
     }
 }
 

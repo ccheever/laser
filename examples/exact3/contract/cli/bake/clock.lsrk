@@ -1,0 +1,103 @@
+// A branch controls all PCs below its join. For a forward scan the
+// greatest live end suffices, even for nested or overlapping intervals.
+fn cli_clock_join(code: Slice[u8], at, target: u32) -> u32:
+	facets fuel
+	var pc=at
+	var prev=at
+	while pc<target and pc<code.len:
+		prev=pc
+		pc=cli_dep_step(code:, pc:)
+		if pc==0: return target
+	if pc<code.len and code[prev]==29 and pc-prev>=5:
+		let to=code.read_u32_le(prev+1)
+		if to>target: return to
+	return target
+
+fn cli_clock_writes(s: Slice[u8], code: Slice[u8], edit marks: Arena[u8]) -> bool:
+	facets fuel
+	var changed=false
+	var statement=false
+	var local=false
+	var until: u32=0
+	var pc: u32=0
+	while pc<code.len:
+		let next=cli_dep_step(code:, pc:)
+		if next==0: break
+		let op=code[pc]
+		var x: u32=0
+		if next-pc>=5: x=code.read_u32_le(pc+1)
+		if op==38:
+			statement=statement or local
+		else if op==30 or op==31:
+			if statement:
+				let end=cli_clock_join(code:, at: pc, target: x)
+				if end>until: until=end
+		else if op==37:
+			local=local or statement or pc<until
+			statement=false
+		else if op==34:
+			if (statement or pc<until) and x<pa_count(s:, t: 0) and marks.at(x)==0:
+				marks[x]=1
+				changed=true
+			statement=false
+		else if op==41 or op==35 or op==42 or op==54 or op==55 or op==36:
+			statement=false
+		else:
+			statement=statement or cli_dep_reads(s:, op:, id: x, marks:, mode: 0)
+		pc=next
+	return changed
+
+fn cli_bake_flow(s: Slice[u8], mode: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_dep_valid(s): return -2
+	let slots=pa_count(s:, t: 0)
+	let derives=pa_count(s:, t: 1)
+	let n=pa_count(s:, t: 2)
+	if n>d.len: return -1
+	let flags=s.tail(cli_dep_row(s:, t: 7, i: 0)).take(pa_count(s:, t: 7))
+	let pool=cli_dep_row(s:, t: 7, i: flags.len)
+	let start=slots+derives
+	let size=start+n
+	var marks: Arena[u8]=arena_new(size)
+	for i in 0..<size:
+		if not marks.push(0): return -1
+	for i in 0..<n:
+		if mode==0:
+			let r=cli_dep_row(s:, t: 2, i:)
+			let name=cli_dep_row(s:, t: 6, i: s.read_u32_le(r+16))
+			if s.read_u32_le(r+20)==9 and s.eq_at(name,b"exactTime"): marks[start+i]=1
+		else if i<flags.len and ((flags[i]!=0)==(mode==1)):
+			marks[start+i]=1
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<derives:
+			if marks.at(slots+i)==0 and cli_dep_expr(s:, r: cli_dep_row(s:, t: 1, i:), marks:, mode:):
+				marks[slots+i]=1
+				changed=true
+		if mode!=0: continue
+		for i in 0..<n:
+			if marks.at(start+i)==0 and cli_dep_row_reads(s:, i:, marks:, mode:):
+				marks[start+i]=1
+				changed=true
+		for i in 0..<slots:
+			if marks.at(i)==0 and cli_dep_expr(s:, r: cli_dep_row(s:, t: 0, i:), marks:, mode:):
+				marks[i]=1
+				changed=true
+		let actions=pa_count(s:, t: 3)
+		for i in 0..<actions:
+			let a=cli_dep_row(s:, t: 3, i:)
+			let code=s.tail(pool+s.read_u32_le(a)).take(s.read_u32_le(a+4))
+			if cli_clock_writes(s:, code:, edit marks:): changed=true
+	for i in 0..<n:
+		var result=cli_dep_row_reads(s:, i:, marks:, mode:)
+		if mode==0 and i<flags.len and flags[i]!=0: result=false
+		if mode==2: result=not result
+		d[i]=0
+		if result: d[i]=1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_resources_reading_clock(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	return cli_bake_flow(s:, mode: 0, edit d:)

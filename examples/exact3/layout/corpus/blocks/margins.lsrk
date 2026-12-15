@@ -1,0 +1,55 @@
+// margins.rs, scroll. Fastest axis last.
+@export_abi
+pub fn lc_blocks_scroll(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=60 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=as_i32((index/4)%3)
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)*9
+	return true
+
+// At zero the predecessor and the height both coincide with the floor.
+// The other two heights have five distinct candidates in sorted order.
+@export_abi
+pub fn lc_blocks_minimum(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=78 or row.len<4: return false
+	let pair=index/6
+	var height: i32=0
+	var minimum: i32=0
+	if pair<3:
+		if pair==1: minimum=1
+		if pair==2: minimum=210*64
+	else:
+		height=31*64+1
+		if pair>=8: height=173*64+33
+		let step=(pair-3)%5
+		if step>=1: minimum=height+as_i32(step)-2
+		if step==4: minimum=height+210*64
+	row[0]=height
+	row[1]=minimum
+	row[2]=-80
+	if (index/2)%3==1: row[2]=17
+	if (index/2)%3==2: row[2]=113
+	row[3]=3*as_i32(index%2)
+	return true
+
+@export_abi
+pub fn lc_blocks_margin_tree(index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var params: FixedArray[i32, 4]=fixed_new()
+	if not lc_blocks_minimum(index:, edit row: params.as_mut_slice()): return -2
+	var arena: FixedArray[i32, 128]=fixed_new()
+	arena[0]=16
+	let root=lcg_node(edit w: arena.as_mut_slice())
+	let parent=lcg_node(edit w: arena.as_mut_slice())
+	let child=lcg_node(edit w: arena.as_mut_slice())
+	let sibling=lcg_node(edit w: arena.as_mut_slice())
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: parent, key: 8, t: 2, a: params[1])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: parent, key: 21, t: 0, a: params[3])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 6, t: 2, a: params[0])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: child, key: 13, t: 1, a: params[2])
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: sibling, key: 6, t: 1, a: 5)
+	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: parent)
+	let _=lcg_attach(edit w: arena.as_mut_slice(), parent:, child:)
+	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: sibling)
+	return lcg_publish(w: arena.as_slice(), root:, edit dst:)

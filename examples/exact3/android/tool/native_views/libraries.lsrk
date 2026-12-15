@@ -1,0 +1,6 @@
+// 1 inserts the first pin. 0 reuses its provenance. 2 reports both chains.
+@export_abi
+pub fn at_merge_pin(known: bool, version, digest, candidate, hash: Slice[u8]) -> u32:
+	if not known: return 1
+	if not at_eq(a: version,b: candidate) or not at_eq(a: digest,b: hash): return 2
+	return 0

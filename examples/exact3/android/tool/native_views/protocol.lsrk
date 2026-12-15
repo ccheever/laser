@@ -1,0 +1,23 @@
+// JSON escaping precedes Kotlin interpolation escaping. Shift backward so no
+// partial expansion can overwrite a byte that still has to be read.
+@export_abi
+pub fn at_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=base_quote(s:,edit dst:)
+	if n<0: return n
+	var dollars: u32=0
+	for i in 0..<s.len:
+		if s[i]==36: dollars+=1
+	if dollars>dst.len-as_u32(n): return -1
+	let size=as_u32(n)+dollars
+	var i=as_u32(n)
+	var j=size
+	while i>0:
+		i-=1
+		j-=1
+		let c=dst[i]
+		dst[j]=c
+		if c==36:
+			j-=1
+			dst[j]=92
+	return as_i64(size)

@@ -1,0 +1,67 @@
+// An erased slot becomes the next vacant tail. No host event is dropped
+// until the owner consumes its ticket. Logical order survives growth.
+fn aim_enqueue(edit slots: Arena[u32], edit head: u32, edit count: u32) -> u32:
+	facets fuel
+	let cap=slots.len
+	if count==cap:
+		if not slots.push(cap): return 4294967295
+		if head!=0:
+			var j=cap
+			while j>head:
+				slots[j]=slots.at(j-1)
+				j-=1
+			slots[head]=cap
+			head+=1
+	var at=as_u64(head)+as_u64(count)
+	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+	count+=1
+	return slots.at(as_u32(at))
+
+fn aim_slot(slots: Arena[u32], head, count, index: u32) -> u32:
+	if index>=count: return 4294967295
+	let at=as_u64(head)+as_u64(index)
+	return slots.at(as_u32(at%as_u64(slots.len)))
+
+fn aim_consume(slots: Arena[u32], edit head: u32, edit count: u32) -> u32:
+	if count==0: return 4294967295
+	let id=slots.at(head)
+	head+=1
+	if head==slots.len: head=0
+	count-=1
+	return id
+
+fn aim_find(rows: Arena[AimDimension], node: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		if row.node<node:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn aim_size_map(edit rows: Arena[AimDimension], node: u32, dims: u64, clear: bool) -> bool:
+	facets fuel
+	let index=aim_find(rows:,node:)
+	let value=AimDimension(node:,dims:)
+	let end=rows.len
+	if index<end:
+		let row=rows.at(index)
+		if row.node==node:
+			if clear:
+				for j in index+1..<end: rows[j-1]=rows.at(j)
+				rows.pop()
+			else:
+				rows[index]=value
+			return true
+	if clear: return true
+	if not rows.push(value): return false
+	var i=end
+	while i>index:
+		rows[i]=rows.at(i-1)
+		i-=1
+	rows[index]=value
+	return true

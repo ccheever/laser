@@ -13,7 +13,7 @@ from join import library
 base = here.parents[3]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     target = Path(tmp)/'request.lsrk'
-    for name in ['theme','builder','plan','steps','types','format']:
+    for name in ['theme','builder','account','paging','steps','types','format']:
         unit = (here/(name+'.lsrk')).read_text()
         symbol = re.search(r'return (\w+)\(',unit)[1]
         pattern = re.compile(r'(?m)^(?:pub )?fn '+symbol+r'\(')

@@ -1,6 +1,6 @@
 """Count successful ABI returns in the copy linked by the differential driver."""
 from pathlib import Path
-import os, json, re, shutil, subprocess, sys
+import os, json, shutil, subprocess, sys
 
 d = Path(os.environ['JV_OUT'])
 # Keep the expected set independent of the adapter source. Removing a call

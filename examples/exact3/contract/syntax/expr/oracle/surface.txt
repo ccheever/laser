@@ -72,3 +72,9 @@
 120 with style() {
 119 @when:
 119 @if:
+110 (if: T)
+110 (when: T)
+110 (@if: T)
+110 (x: T, if: U)
+110 (x: T, @when)
+110 (x: T, item: U)
