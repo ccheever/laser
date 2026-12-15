@@ -31,7 +31,7 @@ engine/core-plan/src/rows.rs,131,src,untouched,0,,catalogue
 engine/core-plan/src/shadows.rs,45,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,813,src,untouched,0,,sites
 engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
-engine/core-plan/src/state/actions.rs,119,src,untouched,0,,session
+engine/core-plan/src/state/actions.rs,119,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and single operand numeric root actions. General evaluation and hooks remain Rust."
 engine/core-plan/src/state/append.rs,129,src,untouched,0,,rows
 engine/core-plan/src/state/boot.rs,170,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
 engine/core-plan/src/state/budget_tests.rs,483,test,untouched,0,,session_cases
@@ -42,7 +42,7 @@ engine/core-plan/src/state/data_work_tests.rs,307,test,untouched,0,,session_case
 engine/core-plan/src/state/delivered.rs,467,src,untouched,0,,data
 engine/core-plan/src/state/door_tests.rs,409,test,untouched,0,,session_cases
 engine/core-plan/src/state/guards.rs,397,src,untouched,0,,data
-engine/core-plan/src/state/hooks.rs,1170,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,Modal order and journal append and geometry flags. Host hooks and direct writes remain Rust.
+engine/core-plan/src/state/hooks.rs,1170,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Modal order, log appends, geometry flags and direct numeric writes. Host hooks and settings remain Rust."
 engine/core-plan/src/state/landed_tests.rs,1391,test,untouched,0,,session_cases
 engine/core-plan/src/state/list.rs,1380,src,untouched,0,,windows
 engine/core-plan/src/state/list/feedback.rs,1056,src,untouched,0,,windows
@@ -68,11 +68,11 @@ engine/core-plan/src/state/rows/runs.rs,202,src,untouched,0,,rows
 engine/core-plan/src/state/scheduled.rs,119,src,untouched,0,,data
 engine/core-plan/src/state/selection.rs,64,src,untouched,0,,admission
 engine/core-plan/src/state/settings_tests.rs,91,test,untouched,0,,session_cases
-engine/core-plan/src/state/settlement.rs,970,src,untouched,0,,session
+engine/core-plan/src/state/settlement.rs,970,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold and changed ids. Core turn, readers, effects, replies and layout remain Rust."
 engine/core-plan/src/state/splits.rs,537,src,untouched,0,,styles
 engine/core-plan/src/state/terminal_reload.rs,347,src,untouched,0,,data
 engine/core-plan/src/state/timers.rs,516,src,untouched,0,,clocks
-engine/core-plan/src/state/turns.rs,604,src,untouched,0,,session
+engine/core-plan/src/state/turns.rs,604,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
 engine/core-plan/src/state_work_tests.rs,1380,test,untouched,0,,session_cases
 engine/core-plan/src/style_selection.rs,842,src,untouched,0,,display
 engine/core-plan/src/support.rs,139,src,untouched,0,,catalogue

@@ -5,7 +5,8 @@ owner CpSession:
 	journal: Arena[u64]=arena_new(0)
 	commands: Arena[u64]=arena_new(0)
 	drained: Arena[u64]=arena_new(0)
+	roots: Arena[CpSessionNumber]=arena_new(0)
 
 	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 		facets no_gc, fuel
-		return cp_session_send(edit s:, edit anchors:, edit modals:, edit journal:, edit commands:, edit drained:, op:, key:, args:, edit msg:)
+		return cp_session_send(edit s:, edit anchors:, edit modals:, edit journal:, edit commands:, edit drained:, edit roots:, op:, key:, args:, edit msg:)

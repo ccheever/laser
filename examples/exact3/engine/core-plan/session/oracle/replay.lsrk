@@ -1,11 +1,6 @@
 fn cp_session_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var s=cp_session_empty()
-	var anchors: Arena[CpSessionAnchor]=arena_new(0)
-	var modals: Arena[u64]=arena_new(0)
-	var journal: Arena[u64]=arena_new(0)
-	var commands: Arena[u64]=arena_new(0)
-	var drained: Arena[u64]=arena_new(0)
+	// owner fields
 	var pos: u32=0
 	var step: u32=0
 	while pos<data.len:
@@ -27,7 +22,7 @@ fn cp_session_replay(data: Slice[u8]) -> u32:
 		for i in 0..<a:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
-		let answer=cp_session_send(edit s:, edit anchors:, edit modals:, edit journal:, edit commands:, edit drained:, op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
+		let answer=OWNER_SEND()
 		if answer!=status: return step*100+80+answer
 		for i in 0..<m:
 			if msg[i]!=data.read_u64_le(pos): return step*100+i+1

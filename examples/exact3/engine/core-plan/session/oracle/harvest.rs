@@ -126,7 +126,9 @@ fn anchors(trace: &str, s: &mut Session) {
     }
 }
 include!("queues.rs");
+include!("turns.rs");
 fn main() {
+    scalar_turns();
     sample_turns();
     let empty = contract::compile(include_str!(concat!(
         env!("RUST_TREE"),
@@ -138,6 +140,7 @@ fn main() {
         "/state.contract"
     )))
     .unwrap();
+    modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();
         for n in include!("deltas.rs") {
@@ -182,6 +185,7 @@ fn sample_turns() {
     )))
     .unwrap();
     let trace = "sample";
+    modal_bounds("bounds", &plan);
     let mut s = launch(trace, &plan, 10., true).unwrap();
     let current = s.route().unwrap().1.clone();
     for (now, good) in [

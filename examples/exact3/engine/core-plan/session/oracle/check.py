@@ -11,13 +11,14 @@ import tempfile
 
 from inputs import harvest
 from mutations import EDITS
-from source import implementation, tests
+from source import implementation, tests, portable
 sys.path.insert(0, str(Path("../oracle").resolve()))
 from pins import pins
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
 TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+TARGET.mkdir(parents=True, exist_ok=True)
 WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_session_"))
 os.environ.update(TMPDIR=str(WORK), CP_FIXTURES=str(WORK))
 LASER = os.environ["LASER"]
@@ -64,6 +65,11 @@ def main():
     (WORK / "trace.lsrk").write_text(source + suite)
     run(1, LASER, "verify", "trace.lsrk", "--lean")
     run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()))
+    wasm, vectors = portable(data)
+    (WORK / "portable.lsrk").write_text(wasm)
+    shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
+    run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
+    run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
     for seed, (original, mutated) in EDITS.items():
         if source.count(original) != 1:
             raise ValueError(seed)

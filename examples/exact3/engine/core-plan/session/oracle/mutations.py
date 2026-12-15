@@ -30,3 +30,22 @@ EDITS.update({
     "sample_backwards": ("now>=f64_from_bits(s.clock)", "now<=f64_from_bits(s.clock)"),
     "sample_limit": ("and now<=9007199254740991.0:\n\t\t\ts.sample", "and now<9007199254740991.0:\n\t\t\ts.sample"),
 })
+
+EDITS.update({
+    "unknown": ("if action>=total:", "if action>total:"),
+    "arity": ("if actual!=expected:", "if actual>expected:"),
+    "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
+    "declared": ("if not declared:", "if false:"),
+    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(next)"),
+    "literal": ("if op==0: value=arg", "if op==0: value=0"),
+    "direct": ("slot.pending=value", "slot.pending=0"),
+    "clear": ("slot.has_pending=false", "slot.has_pending=true"),
+    "signed_zero": ("f64_from_bits(slot.candidate)!=f64_from_bits(slot.value)", "slot.candidate!=slot.value"),
+    "validate_write": ("if not cp_session_finite(value):\n\t\t\t\tmsg[0]=as_u64(id)", "if false:\n\t\t\t\tmsg[0]=as_u64(id)"),
+    "reserve": ("if msg[0]==0: return 7", "if msg[0]==0: return 6"),
+    "bound_limit": ("rounded>=1.0", "rounded>1.0"),
+    "bound_height": ("if w==0 or h==0:", "if w==0:"),
+    "bound_noop": ("or next==msg[6]", "or next==0"),
+    "bound_group": ("if group==0 or msg[1]==0:", "if msg[1]==0:"),
+    "bound_reserve": ("if msg[5]==0: return 7", "if msg[5]==0: return 6"),
+})

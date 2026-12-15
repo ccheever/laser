@@ -42,3 +42,35 @@ End it with op 17 and an acceptance flag in word 1. Word 0 receives
 the resulting public time. Nested samples and concurrent advances are
 invalid. The integrated adapter keeps the Rust graph's clock copies
 in step with the result of each K call.
+
+## Root numbers and bounds
+
+For op 18 pass the modal group, router presence, bounds presence, width
+and height as f32 bits, outcome credit and the previous packed extent.
+Zero represents an absent extent. The high and low halves hold width
+and height in 1/64 points. The result is a change flag and, on change,
+the proposed pair. The style writer keeps the current pair and handles
+projection and publication. Status 5 refuses invalid dimensions. Status
+7 means the operation would consume unavailable outcome credit.
+
+Ops 20–24 require a mounted graph. This slice handles a dense numeric
+root table. It does not support row locals, string or compound values.
+
+| Op | Input | Result |
+|---|---|---|
+| 20 | Initial finite f64 bit patterns in args | Create the root table once |
+| 21 | Alternating slot ids and f64 bits in args | Direct writes become visible immediately and survive a refusal |
+| 22 | Same pairs and outcome credit in msg[0] | Fold pending then explicit writes and commit together. Return count and up to nine changed ids in ascending order |
+| 23 | Slot id | Current bits and last action write site. All ones means absent |
+| 24 | Raw action code in key. Action id, action count, expected and actual arity in msg. Number arguments followed by declared write ids in args | Evaluate against one snapshot and publish at Return. The write site packs action id and byte offset |
+
+A charge is possible when credit is positive. The caller owns the core
+turn and supplies the credit available before attempting it. A larger
+write report returns 6 without publishing. Other errors are 9 for
+unknown action, 10 for a nonfinite input, 11 for wrong arity, 12 for
+unsupported code and 13 for an undeclared write. Use validated
+Format 7 plan data. The caller supplies the matching action metadata.
+Only Number, LoadSlot, LoadParam, StoreSlot and Return with at most one
+live operand are supported here.
+
+Run `./check.sh bench` here for paired open and close measurements.

@@ -43,3 +43,62 @@ the old time visible, including to the next call. The oracle now supplies
 24/24 source mutations failed and Lean retained 93 checks after certifying
 133. Sampling owns its tentative value across two messages. The adapter
 passes the outcome of the unported graph turn back to K.
+
+## Modal benchmark design
+
+Measure 100,000 opens and closes across 53 UTF-8 dialog ids, including
+reopens and misses. Compare each arm's close results and final ordered
+UTF-8 rows with a rolling checksum. Allocate and initialize both owners
+before the timed interval. Include per-operation allocation and the
+final readback in the interval. Extract the unchanged Rust modal methods
+from the pin into a minimal mounted receiver. The omitted graph and core
+are outside this benchmark. K uses the generated native owner through
+its message ABI. Compile both at optimization level 3. Drop a warmup
+pair, alternate first arm and record nine pairs, median paired ratio
+and whole-process peak RSS. This comparison cannot establish parity for
+a complete session.
+
+## Root transactions and modal turns
+
+The session owner now stores pending direct values, committed roots,
+private candidates and last-write program counters. The numeric action
+subset decodes the plan bytes with ce_instruction and CE_WIDTH from the
+vendored core-eval wire module. The join selects that routine and its
+constants without modifying them. K owns the dispatch loop for the
+supported root-number operations. The full evaluator, argument types,
+derived graph, hooks, core turn, reservations, account work, route
+checks and style installation remain outside this slice.
+
+The first synthetic contract failed compilation with
+`analyze-read-after-assign` because it read a after assigning a.
+The working contract copies a into b before assigning a. The test
+combines it with a pending host value. Direct writes survive a failed
+finite check and a refused core turn. The successful retry must fold
+the last write for each slot. Crossing from negative zero to positive
+zero changes raw bits while leaving the report of changed values empty.
+The oracle checks the public last_write_pc values after each invocation.
+
+tests/routes.rs supplies the routed plan for modal tests. A repeated
+request can return true twice. The split writer removes unprojected
+groups in apply_column_styles, so the previous pair is zero on that
+fixture. A private case tests the equal nonzero pair and the actual
+packed output. Constraints::from_points has no matching K function in
+the vendored core yet. The four-line cp_session_length conversion is
+the local stand-in. It widens f32, adds half a grid unit and rejects
+nonpositive or overflowing dimensions before narrowing.
+
+[baseline.json](baseline.json) records the nine pairs. Every digest
+was 1181512714897096723. The median paired K/Rust ratio was 2.20.
+Both peak RSS medians were 3840 KiB. Elapsed time ranged from roughly
+24 to 82 ms in Rust and 57 to 118 ms in K on the busy shared host.
+The ratio includes message dispatch, UTF-8 validation and repacking.
+The process measurements include the input vector and runtime and
+cannot resolve differences in queue allocation. Keep shipping Rust.
+
+The 573 operations in 23 traces and two private tests passed on three
+arms, and 61 launch and bounds operations passed under wasm32 in Node.
+The 40 source mutations were refused. The two private cases force
+reservation failure, check retry and probe invalid action or bounds
+requests. A further protocol test checks failed launch, missing
+capacity, empty clock loan, invalid UTF-8 and nested sampling. No
+claim for the other graph or renderer cases follows from these tests.

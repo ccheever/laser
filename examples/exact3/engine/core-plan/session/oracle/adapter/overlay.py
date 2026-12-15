@@ -67,3 +67,38 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
+    replace(directory / "actions.rs", "        let row = plan\n            .actions", "        for (id, value)", """        let maybe = plan.actions.get(id.0 as usize);
+        let expected = maybe.map_or(0, |r| r.params.len as usize);
+        match port::native::ffi::cp_session_preflight(
+            id.0.into(), plan.actions.len() as u64, expected as u64, params.len() as u64
+        ).unwrap() {
+            0 => (),
+            9 => return Err(ActionError::UnknownAction(id)),
+            11 => return Err(ActionError::Arity {
+                action: plan.str(maybe.unwrap().name).into(),
+                expected,
+                actual: params.len(),
+            }),
+            code => panic!("action status {code}"),
+        }
+        let row = maybe.unwrap();
+""")
+    replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
+        let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
+        let (w, h) = bounds.unwrap_or_default();
+        let mut msg = [
+            modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
+            w.to_bits() as u64, h.to_bits() as u64, 1,
+            prior.map_or(0, |(w,h)| (w as u64) << 32 | h as u64),
+        ];
+        match super::port::native::ffi::cp_session_bounds(state.is_some(), &mut msg).unwrap() {
+            0 if msg[0] == 0 => return Ok(false),
+            0 => (),
+            5 => return Err(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            )),
+            code => panic!("modal status {code}"),
+        }
+        let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
+        let state = state.unwrap();
+""")

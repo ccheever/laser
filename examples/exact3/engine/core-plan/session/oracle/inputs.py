@@ -18,6 +18,7 @@ def fixtures(rust, work):
     (work / "route.contract").write_text(json.loads(route[1]))
     shutil.copy("oracle/harvest.rs", work)
     shutil.copy("oracle/queues.rs", work)
+    shutil.copy("oracle/turns.rs", work)
 
 
 def harvest(run, rust, work):

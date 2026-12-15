@@ -66,6 +66,10 @@ def sources(group):
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
+    if "session" in landed:
+        sys.path.insert(0, str(ROOT))
+        from session.oracle.source import instruction
+        fragments.append(("vendor/engine/core-eval/wire.lsrk", instruction()))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     imports = []
     for group in landed:

@@ -18,8 +18,8 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead index group has three partial files at rung 2. The remaining
-112 paths belong to other writers. Both the stock and adapted plan
+The lead owns index and session. All ten source paths in these two
+groups are partial at rung 2. The other 105 paths remain unclaimed here. Both the stock and adapted plan
 suites fail the pinned census check. See [the report](REPORT.md) for
 counts, [evidence](evidence.json) for the recorded commands and
 [blockers](BLOCKERS.md) for reproductions.
@@ -49,6 +49,18 @@ source copies and runs stock and adapted tests in separate trees. The default re
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
 evidence.json. Failures retain logs under the printed build directory.
+
+## Running session interface
+
+See [session/README.md](session/README.md) for the CpSession protocol,
+numeric root action subset and staged turn operations. Run
+`session/check.sh` for fresh Rust session vectors, three-arm replay,
+the native owner, the wasm32 scalar projection and manual mutations.
+Use `session/check.sh bench` for the paired modal workload. The
+[session evidence](session/evidence.json) is generated separately so
+the combined run leaves group files alone. The root default also
+installs selected session calls beside the index adapter. The rest of
+the scene graph and action evaluator run in Rust in that overlay.
 
 ## Running index interface
 
@@ -100,12 +112,11 @@ test-only counters per thread. Fingerprints format K projections in Rust.
 It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
-Scaffolding outside the port includes 1,261 lines in the oracle excluding
-the vector data and adapter. Of those, 691 lines are Rust harvesting,
-58 are Rust benchmarking, 96 are K replay and private checks, 407 are
-Python and 9 are JavaScript. The thin Rust adapter adds 357 lines.
-The check launcher adds 4 lines and the K build launcher adds 18.
-Generated bindings stay in the build tree.
+Scaffolding counts exclude TSV vectors and generated bindings. The
+root oracle has 1,607 lines and the index Rust adapter has 357. The
+session oracle has 1,069 lines and its adapter has 40 lines of Rust
+and 104 lines of Python. Shell launchers are separate. These counts
+earn no source coverage.
 
 ## Public interface by defining file
 
