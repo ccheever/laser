@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 1,186 lines of oracle code include the Rust observers, K replay driver,
+Its 1,415 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -75,3 +75,17 @@ gc_world_hook_result. A refusal immediately restores the caller's mode
 and releases the list. No hooks remain when the next index is u32 max
 and taken is false. The fixture executes the Probe and Dropper behavior.
 Arbitrary capability code needs a separate specialization.
+
+## Lending a Copy column
+
+Give gc_world_for_each_with a stable, exclusive column of live rows in
+entity order. Each row holds an index, generation and raw value word.
+The cursor allows one current writer at a time. gc_lending_get returns
+a live copy by complete entity handle. gc_lending_other indexes peers
+in entity order, skipping the writer. Status 1 means stale or absent,
+2 an attempt to copy the current writer and 3 an expired loan. Call
+gc_lending_write with the current handle to publish immediately and
+gc_lending_end before advancing. The column owner supplies a unique
+writable page before starting, then records marks on touched rows.
+This specialization leaves page detachment, watch delivery and generic
+query scheduling to store.

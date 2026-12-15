@@ -20,6 +20,10 @@ def digest(name):
     return hashlib.sha256(Path(name).read_bytes()).hexdigest()
 
 
+lending = json.loads(Path('lending.json').read_text())
+assert len(lending) == 4 and '4 passed; 0 failed' in Path('lending.log').read_text()
+lend_tests = re.search(r'(\d+)/(\d+) passed', Path('lend-tests.log').read_text())
+assert lend_tests and lend_tests[1] == lend_tests[2]
 resources = json.loads(Path('resources.json').read_text())
 assert len(resources) == 5 and '5 passed; 0 failed' in Path('hooks.log').read_text()
 res_tests = re.search(r'(\d+)/(\d+) passed', Path('res-tests.log').read_text())
@@ -37,6 +41,10 @@ res_mutations = [line.split()[1] for line in Path('res-mutants.log').read_text()
                  if line.startswith('rejected ')]
 assert len(set(mutations)) == len(mutations) >= 43
 assert len(set(res_mutations)) == len(res_mutations) >= 34
+lend_mutations = [line.split()[1] for line in Path('lend-mutants.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(lend_mutations)) == len(lend_mutations) >= 12
+mutations += [f'lending_{name}' for name in lend_mutations]
 mutations += [f'resource_{name}' for name in res_mutations]
 tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
 assert tests and tests[1] == tests[2]
@@ -52,26 +60,30 @@ evidence = {
               'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
                            'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
                            'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
-        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs'],
-              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock and capability boundaries',
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs'],
+              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries and Value lending',
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs'],
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
-              'events_per_arm': sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
-              'staging_cases': len(traces)-1, 'boundary_cases': 3, 'seeded_worlds': traces['seeded']['0'],
+              'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
+              'events_per_arm': sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': int(tests[1]) + int(res_tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
               'commands': ['bash oracle/record.sh $out', 'bash oracle/scratch/record.sh $out',
                            'python3 oracle/scratch/vectors.py', 'bash oracle/resources/record.sh $out',
                            'python3 oracle/resources/assemble.py', 'laser test res_tests.lsrk --target=native64',
-                           'python3 oracle/resources/mutate.py', 'python3 oracle/assemble.py',
+                           'python3 oracle/resources/mutate.py', 'bash oracle/lending/record.sh $out',
+                           'python3 oracle/lending/assemble.py', 'laser test lend_tests.lsrk --target=native64',
+                           'python3 oracle/lending/mutate.py', 'python3 oracle/assemble.py',
                            'laser test tests.lsrk --target=native64', 'python3 oracle/mutate.py',
                            'laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm',
                            'laser build res_driver.lsrk --lean --release --target=wasm32 -o res_driver.wasm',
+                           'laser build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm',
                            'node oracle/wasm.mjs']},
     },
 }

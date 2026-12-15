@@ -21,6 +21,9 @@ pin() {
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
 cmp staging.txt "$here/oracle/staging.txt"
+bash "$here/oracle/lending/record.sh" "$out"
+cmp lending.txt "$here/oracle/lending/lending.txt"
+python3 "$here/oracle/lending/assemble.py"
 bash "$here/oracle/resources/record.sh" "$out"
 cmp boundary.txt "$here/oracle/resources/boundary.txt"
 python3 "$here/oracle/resources/assemble.py"
@@ -29,6 +32,8 @@ python3 "$here/oracle/scratch/vectors.py"
 python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" test res_tests.lsrk --target=native64 | tee res-tests.log
+"$LASER" test lend_tests.lsrk --target=native64 | tee lend-tests.log
+python3 "$here/oracle/lending/mutate.py" | tee lend-mutants.log
 python3 "$here/oracle/resources/mutate.py" | tee res-mutants.log
 python3 "$here/oracle/mutate.py" | tee mutations.log
 for target in native64 wasm32; do
@@ -38,6 +43,7 @@ done
 "$LASER" build library.lsrk --lean --release --target=wasm32 -o library.wasm
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 "$LASER" build res_driver.lsrk --lean --release --target=wasm32 -o res_driver.wasm
+"$LASER" build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm
 node "$here/oracle/wasm.mjs"
 cmp compiler-pin <(pin)
 python3 "$here/oracle/evidence.py"

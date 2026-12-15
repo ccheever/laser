@@ -76,3 +76,20 @@ resource mutations failed tests. The first manual Wasm comparison
 used the staging-only driver with no scratch export and returned
 `TypeError: run is not a function`. Rebuilding with the matching
 drivers passed all three traces. check.sh builds both from source.
+
+## Lending
+
+[observed] Tracing the original three callbacks captured their initial
+and final Value columns. Another 36 traversals used sparse indices,
+reused generations and seeded signed values. The checks cover reading
+an earlier write, nearest distance over current values and a write held
+across a peer read. Both native tests passed on all three builds and
+Wasm agreed. All 12 lending edits failed tests. The K implementation
+of the needed game/store OtherRows behavior is local to lending.lsrk.
+Only Copy columns of one word participate in this port.
+
+[observed] Across the separate group runs, 4,206 transitions and
+traversals matched each arm, with 14 native tests and 89 refused
+edits. The full World library approved 249/476 Lean sites per target.
+The remaining 227 checks stay enabled. The next root check repeats
+the whole group from one scratch directory.

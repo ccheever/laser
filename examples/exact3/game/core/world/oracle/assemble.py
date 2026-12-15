@@ -7,7 +7,7 @@ pieces = [g / 'types.lsrk'] + [w / line for line in (w / 'join').read_text().spl
 source = '\n'.join(p.read_text() for p in [g/'vendor/game/data/text.lsrk',
                                            g/'vendor/game/data/digest.lsrk', *pieces])
 Path('library.lsrk').write_text(source)
-first = [p for p in pieces if p.name not in ('resources.lsrk', 'boundary.lsrk')]
+first = [p for p in pieces if p.name not in ('resources.lsrk', 'boundary.lsrk', 'lending.lsrk')]
 driver = '\n'.join(p.read_text() for p in first) + '\n'.join((g / p).read_text() for p in [
     'world/oracle/vendor/types.lsrk', 'vendor/game/data/text.lsrk',
     'world/oracle/vendor/codec.lsrk', 'world/oracle/replay.lsrk', 'world/oracle/scratch/replay.lsrk'])
