@@ -557,6 +557,8 @@
         "shared/pages_tests.lsrk": "332ae89921676a4ab4c4fac2a3567f15d6838e38186fd995bee07f93c00e21d7",
         "shared/patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
         "shared/patches_tests.lsrk": "d5fb91745ec0eab861ac7966fa752cf106328c1dda15fa56c0bc7f0734c53faa",
+        "shared/receipts.lsrk": "dc49403432e54277728fddee3d043b004cadfa43a77b489e230a04c7dbc79357",
+        "shared/receipts_tests.lsrk": "d2130857046cc261e8b18d58f78e08115d99f4cdc417f9b6a247105a954069ca",
         "shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
         "shared/solvers_tests.lsrk": "f01191c98064add4e51cbfcfe0096e7cff6056e747c41bad869c9812a92b64e3",
         "shared/styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
@@ -582,6 +584,8 @@
         "test_la_patch_transfer",
         "test_la_patch_allocation_refusal",
         "test_la_patch_snapshot_full",
+        "test_la_diff_roots",
+        "test_la_diff_image",
         "test_la_solver_offer",
         "test_la_solver_steps",
         "test_la_style_restore",
@@ -599,7 +603,8 @@
         "test_la_shared_job_frames",
         "test_la_shared_factory",
         "test_la_solver_stack",
-        "test_la_shared_styles"
+        "test_la_shared_styles",
+        "test_la_shared_receipt"
       ],
       "arms": [
         "native-o3",
@@ -607,14 +612,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 1843,
-        "total": 2950,
-        "residual": 1107
+        "approved": 1928,
+        "total": 3116,
+        "residual": 1188
       },
       "wasm32": {
-        "approved": 1843,
-        "total": 2950,
-        "residual": 1107
+        "approved": 1928,
+        "total": 3116,
+        "residual": 1188
       },
       "stock_pages": 822,
       "stock_tree": 23,
@@ -625,6 +630,7 @@
         "replace_frame",
         "replace_factory",
         "replace_step",
+        "skip_retain",
         "replace_style",
         "replace_memo",
         "skip_counter",
@@ -657,7 +663,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "782bb8c77add23bcd985ef79e9bb43949352e02e",
+  "source_revision": "f933c99939d392450bdda05eb5c7ace518dfcfb9",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
