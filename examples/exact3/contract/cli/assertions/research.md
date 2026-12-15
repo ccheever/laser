@@ -12,7 +12,7 @@ checks the diagnostic ID for each of those sources. The segment answer
 comes from the original private validator, included verbatim at build
 time in the oracle alone. The extra vectors cover byte-class boundaries,
 UTF-8 refusal, precedence, URL dot forms and a deterministic LCG stream.
-The segment cases precede the separate page publication tests.
+The segment cases run independently of the page publication tests.
 
 The validator borrows bytes and returns a scalar status. Base snapshot
 006 supplies base_validate. A preliminary separator scan with a deferred
@@ -24,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-median wall times were 38.53 ms in Rust and 18.93 ms in K. Observed
-ranges were 26.41–44.01 ms and 17.63–26.27 ms. Peak process RSS was
+median wall times were 27.75 ms in Rust and 14.15 ms in K. Observed
+ranges were 18.51–33.69 ms and 8.89–18.56 ms. Peak process RSS was
 9,216 KiB for all Rust runs and 9,216–9,984 KiB for K, including
 startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
@@ -209,8 +209,7 @@ reference checks. The group remains partial on rung 2.
 
 ## Compiler update 4 audit
 
-The integration branch and environment then selected 9d7587d8. The
-silent findings inventory for contract/cli lists three unchecked
+The update 4 silent findings inventory for contract/cli lists three unchecked
 invariants and 110 false alarms. No such invariant occurs in this
 group's joined source. The duplicate scan is clean and the join has
 no signed i64 slice, arena export, large Wasm frame or arithmetic on
@@ -395,10 +394,11 @@ gate. The additional fixtures increase the corpus by 61 rows.
   original private collector and compares the resulting names and order.
   Rust walks syntax and passes tagged events. It still finds callers
   and builds the JSON result.
-* Six field selections cover absent, pure, external, repeated and
+* Six synthetic field selections cover absent, pure, external, repeated and
   multi-row fields. The lowerer's selector keeps only the first
   `pages` attribute of a row and drops that row when the field is
-  external. The inputs come from Rust field projections. The selected
+  external. A Rust set tracks the first `pages` field per row in these
+  vectors. The adapted Cargo tests compare real checked-file cases. The selected
   ordinals determine whether to request compiled code and which source
   loans to use. The lowerer's public Rust API still accepts the entire
   checked file, so it repeats selection while compiling the plan.
@@ -409,3 +409,20 @@ No compiler limit prevented these changes. The remaining production
 interfaces are described in [the probes](repro/README.md). The group
 requires no modification of the shared K schema. No coverage row takes
 credit for Rust serde, evaluator execution or an unvisited driver test.
+
+
+## Runtime observations
+
+All 21 bindings reached in the full adapted suite were also observed
+in passing tests. The initial six focused tests reached 20. The seventh
+case, the static data workspace policy and provenance test, reaches the
+derive cache. All seven passed in isolation and each binding omission
+made a passing test fail. The check now rejects any observed binding
+without a focused omission. The other 13 exports are tested through
+the differential driver. Some run inside K without crossing a second
+Rust FFI boundary. No direct Cargo call is claimed for them.
+
+The only changed first line among the 116 panic reports was the
+elapsed time for the worst-case write budget. Both exceeded the budget,
+with 12.142509 ms on stock and 10.144601 ms on the adapted run.
+The adapted build reported an unused icu_casemap dependency.

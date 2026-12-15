@@ -18,8 +18,9 @@ owner on a collision with a different route.
 I replayed the expanded route tests with the final-byte comparison
 removed. The seeded edit passed 191 of 192 checks and failed
 `test_cli_page_claims`. Restoring the comparison passed all 192.
-The full check retains this as `mutant_claim_last_byte`. Canonical
-paths here begin with a slash, so `mutant_claim_first_byte` has a
+The final run, including the first-byte test, passed 192/193 under
+`mutant_claim_last_byte` and 193/193 on the unchanged module.
+Canonical paths begin with a slash, so `mutant_claim_first_byte` has a
 separate private-state test with a corrupted stored first byte.
 [The generator](oracle/generated.rs) also chooses equal-length pairs
 by bucket and compares six successive claims with Rust canonicalization,
@@ -70,3 +71,30 @@ table. Scenario wrappers still require Rust analysis, compilation and
 recomputation. A directly invoked syntax formatter and other driver
 tests prevent complete K replay of the test file. See the [provider
 probes](repro/README.md) for the interface checks.
+
+## Results on 91ed8193
+
+Rust 1.100.1 reproduced all 917 vectors with the reference at
+fa6a2bcc. Native optimized, ASan/UBSan and Pilot agreed on 924/924
+checks. Wasm matched 917/917. The Rust-free K phase also passed.
+Lean approved 1,349 of 1,950 sites in verification, 1,816 of 2,783 in
+the native release build and 1,816 of 2,783 in Wasm.
+
+The generated comparison matched 1,000,000 rounds, including 32,259
+short writes. The check caught all 34 differential binding skips and
+39 targeted mutations. Across 12 K implementations, kmutate caught
+477/480 edits with zero timeouts. [Three survivors](mutation-survivors.tsv)
+are equivalent at those branches. The repository gate passed.
+
+The full adapted Cargo run recorded successful returns from 21 K
+bindings. Seven passing tests covered all 21. Omitting each binding
+in turn caused its test to fail. The remaining 13 exports have
+differential controls only.
+
+**The full check still fails.** Both Cargo runs exited 101 with 2,275
+Contract passes, 116 failures and four ignored. All failure names and
+panic locations matched. Both passed all ten assigned cases, the
+inline transaction test, ProductPicker and all 19 exact-agent-mcp
+tests. The first observed stock panic reported a `regions.container`
+table refusal in `alert_parts.rs` at line 38. The observations do
+not establish a common cause for all failures.
