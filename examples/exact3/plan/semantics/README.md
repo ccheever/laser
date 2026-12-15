@@ -24,7 +24,7 @@ The lead owns types.lsrk. Join order follows PLAN.md.
 | Plan::validate_semantics, validate_mutation_slot | plan_validate_semantics, plan_validate_mutation_slot | read-only validation, private DFS stacks and colors |
 | Plan::is_component_region, component_action_prop, def_frame, use_frame, component_prop | plan_is_component_region, plan_component_action_prop, plan_def_frame, plan_use_frame, plan_component_prop | read-only, row indices and packed (def low, index high) |
 | Plan::validate_components | plan_validate_components | K owns region indices, edges, walks, visit state and first error |
-| Plan::redecode | plan_redecode | codec stages bytes and new plan |
+| Plan::redecode | plan_semantics_terminal for surface selection | pending K codec, Rust still stages bytes and new plan |
 | Plan::without_compiled_values, clear_account_initials | plan_without_compiled_values, plan_clear_account_initials | new data and reference map in candidate |
 | Plan::hatch_platform_bit, add_hatch, handles_hatch | plan_hatch_platform_bit, plan_add_hatch, plan_handles_hatch | immutable masks, candidate owns inserted strings and rows |
 | Plan::package_extensions, view_event_name, view_named, fetch_named, fetch_parts, module_named | plan_package_extensions, plan_view_event_name, plan_view_named, plan_fetch_named, plan_fetch_parts, plan_module_named | borrowed plan, caller owns result indices |
@@ -44,6 +44,33 @@ portable asset path workload. Compare alternating optimized calls on the
 same corpus, including a repeat Rust control, paired median and quartiles.
 Retain shipping Rust on a loss or unresolved comparison.
 
-The first slice uses ../vendor/base/text.lsrk (snapshot 002).
-Scaffolding initially comprises 21 Rust oracle lines, 104 Python driver
-lines and a separate benchmark. No adapter yet.
+## Integration boundary
+
+Run ./check.sh build for a Rust-free production build. Use snapshot 002
+text from ../vendor/base once. The schema group's K-generated accessors
+are frozen under oracle/typed.lsrk for that build. See NOTES.md for the
+production order and error mapping. Both a standalone join and the lead
+record import experiment run. The Wasm subset covers source predicates,
+paths and CSS names.
+
+The runtime adapter replaces the component module and redirects the
+public semantic validator, table queries, string predicates, resource
+classification, data compaction, design edits and package helpers in
+a scratch copy. The original test files are unchanged. All component
+logic is in K. The lib.rs row is partial. Rust supplies the codec's
+structure images and value mask, runs encode/decode for redecode, owns
+the Rust Plan and Cow carriers and materializes publication from K
+results. The Rust-facing type declarations, icon conversion, debug and
+error traits, CodeError attachment and constants remain in Rust there.
+Their shared K counterparts use the lead layouts. Uncalled original
+private validators in the overlay carry no coverage. The semantic
+adapter assumes structurally admitted input, just like its caller.
+
+## Scaffolding
+
+The 1,171 production K lines exclude 1,458 generated schema lines,
+659 Rust oracle, probe and benchmark lines, 776 adapter lines (Rust,
+Python and K), 22 private-state K test lines, 28 Wasm runner lines,
+a 240-line Python driver and the 11-line launcher. Generated bindings,
+fixture vectors and the adapter's mechanical row packer output are
+scratch. The evidence file records counts, digests and commands.

@@ -1456,4 +1456,3 @@ fn plan_resource_pages_replace(edit t: PlanTable, edit cells: Arena[u64], data: 
 	facets no_gc, fuel
 	let r=plan_schema_resource_pages_pack(value)
 	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_RESOURCE_PAGES, id:, row: r.as_slice(), limit:)
-

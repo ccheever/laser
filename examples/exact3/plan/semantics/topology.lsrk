@@ -191,4 +191,3 @@ fn plan_semantics_regions(tables: Arena[PlanTable], cells: Arena[u64], data: Sli
 		let e=plan_validate_mutation_slot(tables:, cells:, data:, mutation: i)
 		if e.tag!=0: return e
 	return plan_semantics_ok()
-

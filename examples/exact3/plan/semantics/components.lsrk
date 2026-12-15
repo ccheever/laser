@@ -236,4 +236,3 @@ fn plan_validate_components(tables: Arena[PlanTable], cells: Arena[u64], data: S
 	let e=plan_semantics_dag(edit vertices:, edges:)
 	if e.tag!=PLAN_OK: return e
 	return plan_semantics_frames(tables:, cells:, data:, edit index:)
-

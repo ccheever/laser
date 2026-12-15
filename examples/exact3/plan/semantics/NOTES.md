@@ -13,3 +13,15 @@ For plan_validate_semantics also pass header, string spans into one UTF-8
 text loan, value bytes, code and the four u32 slices required by the code
 group (five words per derive, slot owner, five words per resource, two
 words per argument). The codec must complete structural validation first.
+
+In the production join put paths, sources, components and topology
+after schema and before the code/value groups. Add base, validate,
+lookups, edits and design after code, values and texts. The check
+driver lists the exact prerequisite subset. No shared-type edits.
+The staged design API consumes both structure images and the old
+mask. Connect plan_semantics_terminal to encode and decode when
+codec lands. Until then the lib.rs row stays partial.
+
+PlanSemanticsRegion, Vertex, Edge and TypeStep are local scratch.
+All code uses snapshot 002 text from the lead once. Do not include
+any of oracle/ in the production join.

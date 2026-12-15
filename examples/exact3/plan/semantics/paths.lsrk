@@ -17,4 +17,3 @@ pub fn plan_is_portable_asset_path(source: Slice[u8]) -> bool:
 			if not plan_semantics_segment(source: source.tail(start).take(i-start)): return false
 			start=i+1
 	return plan_semantics_segment(source.tail(start))
-

@@ -1,12 +1,14 @@
 use exact_plan::is_portable_asset_path;
 fn main() {
     let mut inputs = vec![include!("fixtures.rs")].concat();
-    inputs.extend([".", "..", "...", "x/", "x/.", ".x", "x/..", "a\0", "a\x7f", "字/é"]);
+    inputs.extend([
+        ".", "..", "...", "x/", "x/.", ".x", "x/..", "a\0", "a\x7f", "字/é",
+    ]);
     let mut seed = 23u32;
     let mut random = Vec::new();
     for _ in 0..60 {
         let mut s = String::new();
-        for _ in 0..seed%12 {
+        for _ in 0..seed % 12 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             s.push(((seed >> 24) & 127) as u8 as char);
         }

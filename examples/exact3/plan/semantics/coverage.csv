@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/src/components.rs,244,src,complete,3,components.lsrk,typed row helpers and framed DAG validation
-plan/src/lib.rs,1499,src,partial,3,paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk,semantic validation and predicates. Edits pending
+plan/src/lib.rs,1499,src,partial,3,paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk,semantic checks and edits via K. Rust codec and publication carriers and traits remain
