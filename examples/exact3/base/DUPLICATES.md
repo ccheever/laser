@@ -29,7 +29,7 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | 3 | [SplitMix](#family-21) | 3 |
 | 2 | [Base64](#family-22) | 5 |
 | 2 | [CRC-32 variants](#family-23) | 6 |
-| 2 | [FxHash](#family-24) | 4 |
+| 1 | [FxHash](#family-24) | 2 |
 | 1 | [LZ hash](#family-25) | 1 |
 | 1 | [Modified MD5 for DXBC](#family-26) | 1 |
 | 1 | [Multiply then xor](#family-27) | 1 |
@@ -447,11 +447,10 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | store/web | [A/crc.lsrk:7 `sw_crc_update`](../store/web/A/crc.lsrk#L7), [A/crc.lsrk:17 `sw_crc32`](../store/web/A/crc.lsrk#L17), [A/crc.lsrk:23 `sw_checksum`](../store/web/A/crc.lsrk#L23) |
 
 <a id="family-24"></a>
-## FxHash (2)
+## FxHash (1)
 
 | Crate | File, line and function |
 | --- | --- |
-| gpu/manifest | [metal.lsrk:51 `gm_insert`](../gpu/manifest/metal.lsrk#L51), [metal.lsrk:51 `gm_insert`](../gpu/manifest/metal.lsrk#L51) |
 | kernel/schema | [enums.lsrk:9 `sc_hash_word`](../kernel/schema/enums.lsrk#L9), [enums.lsrk:13 `sc_hash_bytes`](../kernel/schema/enums.lsrk#L13) |
 
 <a id="family-25"></a>
@@ -539,7 +538,7 @@ All 73 crate directories are included. Counts exclude the test and vendor paths 
 | game/spatial | 88 | 2 |
 | game/store | 1 | 0 |
 | gpu/device | 109 | 6 |
-| gpu/manifest | 77 | 10 |
+| gpu/manifest | 77 | 9 |
 | gpu/painter | 38 | 0 |
 | grants | 142 | 11 |
 | js/admit | 73 | 4 |
