@@ -481,3 +481,12 @@ pub fn test_cc_typed_fields() -> bool:
 	if cc_kind_field(d: d.as_slice(), i: 0, edit dst: b.as_mut_slice())!=EC_SHORT: return false
 	d[6]=62
 	return cc_kind_field(d: d.as_slice(), i: 0, edit dst: b.as_mut_slice())==0
+
+pub fn test_cc_window_visibility() -> bool:
+	facets fuel
+	if ((cc_row(n: 4, i: 21)>>24)&255)!=1: return false
+	if ((cc_row(n: 4, i: 22)>>24)&255)!=0: return false
+	if ((cc_row(n: 1, i: 23)>>24)&255)!=1: return false
+	var d: FixedArray[u8, 128]=fixed_new()
+	if cc_body(n: 1, op: 5, at: 2, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	return cc_body(n: 1, op: 5, at: 1, edit dst: d.as_mut_slice())!=EC_SHORT
