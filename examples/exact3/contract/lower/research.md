@@ -567,3 +567,11 @@ Require those calls in the stock lower suite. A direct longhand
 projection is still covered by differential cases only. See the
 [style study](styles/research.md) for what the projection retains
 in Rust and which checkpoints have complete mutation runs.
+
+The 195-input selection checkpoint also passed 177 default origin
+tests. Both suites reached class_find and class_absolute. The
+dependent did not call class_select. The style suite at this
+checkpoint passed 1,231 cases on all three engines and 1,231 on
+Wasm against 18,876 Rust answers. The next 196-input build with
+paired class rows approved 10,654 of 17,961 sites. The calls to
+class_pairs still need integration evidence on that revision.
