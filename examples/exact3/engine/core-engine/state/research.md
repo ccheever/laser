@@ -71,3 +71,21 @@ status check is included in K. A separate run under GNU time measured
 2,204 KiB peak RSS for the combined binary, including the harness.
 See [paired measurements](oracle/baseline.txt) and [memory run](oracle/memory.txt).
 Neither the call timings nor process RSS measure a complete engine.
+
+## Misses and reruns
+
+Seeded changes exposed gaps in the capacity tests. For example, a short
+row array and short text output could both fail in the same call. That
+observation could not tell whether the row check ran. Passing an invalid
+value with insufficient row storage discriminates the two outcomes.
+Likewise a stale epoch now competes with a short carrier, and a named
+action prefix distinguishes propagating the trap's error from adding
+its sentinel to a nonzero prefix length. The arity test exhausts space
+immediately before the actual count. Individual reruns used the same
+seed after adding those checks.
+
+The stock group assembler first lacked six vendor names. The diagnostic
+join uses definitions already in the landed groups. Its first version
+mixed tabs and two spaces. Normalizing leading whitespace before joining
+cleared that parsing failure. The lead still needs the group dependency
+lists. Missing vendor symbols and the stale Rust fixture are independent.

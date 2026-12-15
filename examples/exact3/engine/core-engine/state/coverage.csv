@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/clock_arm.rs,614,src,partial,1,clock_arm.lsrk,K queue and timing plans. Rust retains event payloads and drives scheduling
-engine/core-engine/src/journal.rs,54,src,partial,1,journal.lsrk,K name and value batch and turn rows. Rust projects the session and owns ABI vectors
-engine/core-engine/src/refusal.rs,145,src,partial,1,refusal.lsrk,K classification and messages. External Debug payloads and string storage still Rust
-engine/core-engine/src/state.rs,621,src,partial,1,state.lsrk,K log and window and projection decisions. Host and publisher still own live tables
+engine/core-engine/src/clock_arm.rs,614,src,partial,2,clock_arm.lsrk,K queue and timing plans. Rust retains event payloads and drives scheduling
+engine/core-engine/src/journal.rs,54,src,complete,2,journal.lsrk,K name and value batch and turn rows. Rust projects the session and owns ABI vectors
+engine/core-engine/src/refusal.rs,145,src,partial,2,refusal.lsrk,K classification and messages. External Debug payloads and string storage still Rust
+engine/core-engine/src/state.rs,621,src,partial,2,state.lsrk,K log and window and projection decisions. Host and publisher still own live tables
