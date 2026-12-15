@@ -738,3 +738,22 @@ charge before the adapter constructs the new design. Source groups
 are linked backwards by name so settlement emits entries in the
 original order without a scan per token. Derived sources are reported
 and excluded from the count.
+
+## Compiler update 6
+
+The identifier benchmark under 335a4d45 checks 1,466,368 names in
+each process. Across nine paired rounds the medians were 14.699 ms
+in K, 24.657 ms in stock Rust and 23.093 ms in the Rust control.
+The median of the paired ratios to stock was 0.551 in K and 0.968
+in the control. All three had median peak resident size 2,162,688
+bytes and checksum 3011914679949512704. The core benchmark library
+has 517 approved sites and 422 residual checks in 86 functions.
+These are shared-machine samples of one predicate.
+
+The root record check already constructs every published record and
+passes each by value to a reader in another file. The byte and word
+arrays at the host boundary encode variable-length data and offsets
+within borrowed packets. A host-callable export still uses those
+loans. The private K call graph owns the table contents and the
+decisions about their publication. The const constructor issue in
+tokens.rs concerns Rust constant evaluation across the ABI.

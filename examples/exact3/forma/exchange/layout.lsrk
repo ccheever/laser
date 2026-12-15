@@ -76,16 +76,22 @@ fn forma_lreplace(s: Slice[u8],id,i,row: u32,edit buf: Slice[u32]) -> bool:
 			link=forma_lbranch(edit buf:,row: w,from: 0,j:,link:)
 			if link==FORMA_SHORT: return false
 	var prev=id
-	while buf[prev]!=0:
+	// A branch has four words. Every step removes one link or
+	// follows it, so the used prefix bounds the whole traversal.
+	let slots=buf[0]/4
+	for step in 0..<slots:
 		let p=buf[prev]
+		if p==0: break
 		if forma_xkept(s:,w: buf[p],row:,both: false): prev=p+3
 		else: buf[prev]=buf[p+3]
 	let n=forma_count(s:,field: row+28)
 	for j in 0..<n:
 		let w=forma_entry(s:,field: row+28,i: j)
 		var link=id
-		while buf[link]!=0:
+		let occupied=buf[0]/4
+		for step in 0..<occupied:
 			let p=buf[link]
+			if p==0: break
 			if forma_xinclude(s:,a: buf[p]+20,b: w+20): break
 			link=p+3
 		if buf[link]==0:
@@ -129,7 +135,9 @@ pub fn forma_import_lay(s: Slice[u8],tab: Slice[u32],mode: u32,edit buf: Slice[u
 		p=forma_write(edit dst:,pos: p,v: 0)
 		var w=buf[id]
 		var count: u32=0
-		while w!=0:
+		let occupied=buf[0]/4
+		for step in 0..<occupied:
+			if w==0: break
 			p=forma_write(edit dst:,pos: p,v: buf[w+1])
 			p=forma_write(edit dst:,pos: p,v: buf[w+2])
 			count+=1

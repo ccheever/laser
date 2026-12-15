@@ -264,6 +264,11 @@ pub fn test_forma_exchange_dial_reuse() -> bool:
 	if tab[15]!=1 or tab[16]!=0: return false
 	if forma_import_orphan(s: s.as_slice(),selected: FORMA_SHORT,edit tab: tab.as_mut_slice())!=2: return false
 	if tab[15]!=2 or tab[16]!=1: return false
+	// The complete word ab must not mention either a or b.
+	s[205]=98
+	s[206]=32
+	if forma_import_orphan(s: s.as_slice(),selected: 0,edit tab: tab.as_mut_slice())!=0: return false
+	if tab[15]!=0 or tab[16]!=0: return false
 	// In an empty map, an unknown word must leave the last bucket
 	// and the following bit set unchanged.
 	for i in 0..<17: tab[i]=0

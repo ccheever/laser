@@ -362,8 +362,8 @@ above count new source under transactions only.
 | Exchange scaffolding | Handwritten lines |
 |---|---:|
 | Rust boundary and callback adapter | 652 |
-| Input packets, Rust examples and stress tests | 855 |
-| K replay | 1437 |
+| Input packets, Rust examples and stress tests | 857 |
+| K replay | 1442 |
 | Python setup, call comparison and binding checks | 226 |
 | Shell launcher | 14 |
 
