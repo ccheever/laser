@@ -73,3 +73,56 @@ pub(crate) fn check(decl:&SourceDecl,params:&[Ty])->Result<Fetch,Vec<LowerError>
         params:decl.params.iter().map(|p|p.name.clone()).collect(),headers,body:["","json","graphql"][row[1] as usize],document:part(4),pointer:part(6),paging,
         secret:(row[12]!=u32::MAX).then(||part(12))})
 }
+
+impl crate::Lowerer<'_>{
+    pub(crate) fn declared_sources(&mut self,file:&contract_syntax::File,sources:&mut Signatures)->Result<BTreeMap<String,Fetch>,Vec<LowerError>>{
+        let mut errors=vec![];
+        let mut published=BTreeMap::new();
+        for decl in &file.sources{
+            let name=&decl.name;
+            let resolve=|t:&contract_syntax::TypeExpr|self.types.shapes.resolve(t).map_err(|e|fail(e.id,e.message,e.span));
+            let parsed=decl.params.iter().map(|p|resolve(p.ty.as_ref().unwrap())).collect::<Result<Vec<_>,_>>();
+            let (params,shape)=match (parsed,resolve(&decl.shape)){
+                (Ok(p),Ok(t))=>(p,t),(Err(e),_)|(_,Err(e))=>{errors.push(e);continue}
+            };
+            let mut attach=[0];
+            let native=file.modules.iter().any(|m|&m.name==name);
+            let owner=cl_ffi::cl_declared_sources(name.as_bytes(),native,false,false,false,u32::MAX,0,0,&[],false,&mut attach).unwrap();
+            if owner!=4 {
+                let whose=["","the account host's","the runner's own","a native module's"][owner as usize];
+                errors.push(fail("source-declared-taken",format!("`{name}` is {whose} source; a declared source takes a name of its own"),decl.span));
+                continue
+            }
+            let mut fetch=match check(decl,&params){Ok(f)=>f,Err(es)=>{errors.extend(es);continue}};
+            let Some((used,answers))=sources.get(name) else{continue};
+            let mut sites=Vec::new();
+            if fetch.paging.is_some(){
+                for r in file.components.iter().flat_map(|c|&c.resources){
+                    sites.push((&r.source,r.span));
+                    if let Some(p)=&r.placeholder{sites.push((&p.source,p.span))}
+                }
+                for a in file.components.iter().flat_map(|c|&c.actions){
+                    if let Some(span)=send_using(&a.body,name,false){sites.push((name,span))}
+                }
+            }
+            let single=sites.iter().position(|(s,_)|*s==name);
+            let mut pairs=Vec::new();
+            for (a,b) in used.iter().zip(&params) {
+                pairs.extend([crate::pack::ty(a),crate::pack::ty(b),(a.unify(b).as_ref()==Some(b)) as u32]);
+            }
+            let serves=self.origin.as_ref().is_some_and(|o|o.serves(name));
+            let status=cl_ffi::cl_declared_sources(name.as_bytes(),native,true,fetch.paging.is_some(),serves,single.map_or(u32::MAX,|i|i as u32),used.len() as u32,params.len() as u32,&pairs,answers==&shape,&mut attach).unwrap();
+            if attach[0]!=0 {self.origin.as_mut().unwrap().set_paging(fetch.paging.take().unwrap());}
+            match status {
+                5=>errors.push(fail("lower-source-paged-resource",format!("use `{name}` through its served collection or remove `next` for a single reply"),single.map_or(decl.span,|i|sites[i].1))),
+                6=>{
+                    let list=|ts:&[Ty]|ts.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+                    errors.push(fail("type-source-declared",format!("`{name}` is declared `({}) as shape {shape}`, and called as `({}) as shape {answers}`: a call passes the declared parameters and declares the same shape",list(&params),list(used)),decl.span))
+                },
+                0=>{sources.insert(name.clone(),(params,shape));published.insert(name.clone(),fetch);}
+                _=>unreachable!()
+            }
+        }
+        if errors.is_empty(){Ok(published)}else{Err(errors)}
+    }
+}

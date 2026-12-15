@@ -1,3 +1,13 @@
+fn cl_sources_names_text(data: Slice[u8], params: Slice[u32], start: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=start
+  let count=params.len/5
+  for j in 0..<count:
+    if j!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(params[j*5]).take(params[j*5+1]))
+    n=cl_put(edit dst:, pos: n, part: b"`")
+  return n
 
 // Render only a descriptor from cl_sources_check, with the same borrowed
 // generation. Error IDs are stable enum ordinals at the caller boundary.
@@ -14,6 +24,16 @@ pub fn cl_sources_request_message(data: Slice[u8], lines, params: Slice[u32], na
     p=line*16
   if (code==27 or code==38) and issue[3]>origin.len: return CL_NONE
   if code>=3 and code<=6 and not cl_sources_valid(data:, start: issue[2], size: issue[3]): return CL_NONE
+  if code<=6: return cl_sources_request_part_0(data:, lines:, params:, name:, origin:, issue:, p:, edit dst:)
+  if code<=17: return cl_sources_request_part_1(data:, lines:, params:, name:, origin:, issue:, p:, edit dst:)
+  if code<=28: return cl_sources_request_part_2(data:, lines:, params:, name:, origin:, issue:, p:, edit dst:)
+  if code<=38: return cl_sources_request_part_3(data:, lines:, params:, name:, origin:, issue:, p:, edit dst:)
+  return CL_NONE
+
+fn cl_sources_request_part_0(data: Slice[u8], lines, params: Slice[u32], name, origin: Slice[u8], issue: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let code=issue[0]
+  let line=issue[1]
   var n: u32=0
   if code==1:
     n=cl_put(edit dst:, pos: n, part: b"a `{` opens an expression that never closes")
@@ -47,14 +67,16 @@ pub fn cl_sources_request_message(data: Slice[u8], lines, params: Slice[u32], na
     n=cl_put(edit dst:, pos: n, part: name)
     n=cl_put(edit dst:, pos: n, part: b"` (")
     if params.len==0: n=cl_put(edit dst:, pos: n, part: b"it has none")
-    let count=params.len/5
-    for j in 0..<count:
-      if j!=0: n=cl_put(edit dst:, pos: n, part: b", ")
-      n=cl_put(edit dst:, pos: n, part: b"`")
-      n=cl_put(edit dst:, pos: n, part: data.tail(params[j*5]).take(params[j*5+1]))
-      n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_sources_names_text(data:, params:, start: n, edit dst:)
     n=cl_put(edit dst:, pos: n, part: b")")
     return n
+  return CL_NONE
+
+fn cl_sources_request_part_1(data: Slice[u8], lines, params: Slice[u32], name, origin: Slice[u8], issue: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let code=issue[0]
+  let line=issue[1]
+  var n: u32=0
   if code==7:
     if line==CL_NONE: return CL_NONE
     n=cl_put(edit dst:, pos: n, part: b"`")
@@ -109,6 +131,13 @@ pub fn cl_sources_request_message(data: Slice[u8], lines, params: Slice[u32], na
   if code==17:
     n=cl_put(edit dst:, pos: n, part: b"`header` takes a name and a value, each in quotes: `header \x22Authorization\x22 \x22Bearer {secret:api.token}\x22`")
     return n
+  return CL_NONE
+
+fn cl_sources_request_part_2(data: Slice[u8], lines, params: Slice[u32], name, origin: Slice[u8], issue: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let code=issue[0]
+  let line=issue[1]
+  var n: u32=0
   if code==18:
     n=cl_put(edit dst:, pos: n, part: b"`body json` sends the parameters as one JSON object; it is the only body a declared source sends")
     return n
@@ -162,6 +191,13 @@ pub fn cl_sources_request_message(data: Slice[u8], lines, params: Slice[u32], na
     n=cl_put(edit dst:, pos: n, part: name)
     n=cl_put(edit dst:, pos: n, part: b" as remote X3RS` streams binary X3RS frames and takes no `graphql` or `pointer` line")
     return n
+  return CL_NONE
+
+fn cl_sources_request_part_3(data: Slice[u8], lines, params: Slice[u32], name, origin: Slice[u8], issue: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let code=issue[0]
+  let line=issue[1]
+  var n: u32=0
   if code==29:
     n=cl_put(edit dst:, pos: n, part: b"declare `next` before setting `max-pages`")
     return n

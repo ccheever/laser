@@ -21,7 +21,7 @@ for f in here.glob('*.rs'):
         s=original.read_text()
         code=(s[:s.index("/// Fetch's forbidden")]+s[s.index('/// A declaration, checked'):s.index("/// The parameters")]+
               s[s.index('type Signatures'):s.index('/// Where an action')]+
-              s[s.index('impl crate::Lowerer'):s.index('/// RFC 6901')]+code)
+              code)
     if original.exists() and '#[cfg(test)]' in original.read_text():
         s=original.read_text()
         code+='\n'+s[s.index('#[cfg(test)]'):]
