@@ -203,3 +203,11 @@ selects complete declarations at fixed source boundaries for both builds.
 The local scene catalogue mapping in selection/native.lsrk is temporary.
 No kind_of_schema or Kind::named body is available in the scene port at
 this revision. See the group study for the case and ordinal comparisons.
+
+The 39-source graph adds required-link decisions over borrowed code
+units. The exact-plan layout and width rules remain the upstream K
+implementation. The current probe observed 106 successful scanner
+returns over 82 cases and rejected 35 adapter bypasses across selection.
+In the same archive, the original Rust suite passed 125 filtered Apple
+tool tests and 13 macOS library tests. The full sweep in check.sh is
+independent of this targeted join.

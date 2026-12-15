@@ -25,20 +25,22 @@ at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
 ## Checks
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 38-file joined archive had 1,455
-  approved and 351 residual Lean sites. In one scratch overlay, 125
+  on three native arms and Wasm. The 39-file joined archive had 1,504
+  approved and 378 residual Lean sites. In one scratch overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 268 differential vectors and four private rejections
-  on each native arm and Wasm. Lean approved 288 with 218 residual in the
-  library and 17,251 with 673 residual in the Wasm tests. Individual
+* Selection passed 350 differential vectors and four private rejections
+  on each native arm and Wasm. Lean approved 337 with 245 residual in the
+  library and 18,309 with 1,792 residual in the Wasm tests. Individual
   sweeps rejected 753 of 757 seeded faults across ten files. The four
   equivalent changes affect unused capacity or decimal formatting
-  options, as recorded in selection/mutation-survivors.tsv. All 34 adapter
-  bypasses were rejected. The generated comparison passed one million
+  options, as recorded in selection/mutation-survivors.tsv. All 35 adapter
+  bypasses were rejected. The required-links sweep is running. The generated comparison passed one million
   typed plans. The combined refresh is still in progress. The corrected
   generator also checked one million symbol lists and one million
-  Canvas manifest and colour queries.
+  Canvas manifest and colour queries. A separate million generated
+  link scans matched every output and 864,472 account consultations.
+  These targeted results extend the last committed combined evidence.
 * The 240 oracle vectors passed all three native arms and Wasm. A further
   127 plan cases passed on all native arms with both borrowed and
   materialized storage. One million generated individual events and one

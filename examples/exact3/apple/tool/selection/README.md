@@ -100,3 +100,25 @@ and nodes, followed by the string boundaries in the combined UTF-8 and
 code pool. Each node has three words for type, skip and binding count
 and four words per binding for kind, ID, start and end. Skip is unused
 here. The projection retains duplicate and overlapping binding spans.
+
+## Required links
+
+The caller lends the plan projection and every code range, including
+the additional declaration arguments of a collection. Use pairs of
+u32 offsets and lengths into pool. Sources and resources are string
+indices. Slots are persist and optional owner pairs, with 0xffffffff
+for no owner. Meta is the following twelve u32 values in order.
+
+1. Format and router presence bits.
+2. Counts of sequences, fetches, mutations and keyframes.
+3. Counts of component definitions, route parameters, redirects, route
+   guards, route splits and route windows.
+
+Call at_selection_scan_required_links with account 0. Status 1 requests
+account classification from the plan owner. Resume with the same
+columns and 1 for false or 2 for true. A destination shorter than
+eleven words receives status 2. Neither status writes any words.
+On status 0 read the first eleven words in AtRequiredLinks field order.
+Zero means absent. A present row is 1, raised to 2 for a requests row
+that classifies accounts or a lists row with seek enabled. K makes
+every decision, including whether to ask for classification.

@@ -138,3 +138,25 @@ select predicate and the display helpers are vendored verbatim. The
 original switch and hello cases pass. A direct select binding followed
 by a dynamic type still enables Select. An alias resolving to select
 does not count as the direct literal. All 18 widget mutations failed.
+
+## Link scan
+
+The scanner uses the pinned plan layout and operand widths and resolves
+derive aliases through plan_read_code. The original skips unrelated
+operands without validating their foreign keys. A bad tag or truncated
+operand stops that unit while later units still count. A call to
+FormatTime cannot turn on formatting by itself. Reorder bindings
+can be on different nodes. An origin does not request exactTime and
+does not install the ordinary settings entries.
+
+The unmodified scan_required_links body produced 82 cases, including
+two real collections, the list fixture and its seek and reply variants.
+It called the classification callback in 24 cases. The oracle checks
+the callback separately from the eleven output words. Both arms of the
+resume protocol test that suspended outputs remain unwritten. A C
+canary also checks the word after the result and all short outputs.
+One million additional generated plans varied all tag bytes, operands,
+aliases, units, slots, sources, resources, nodes and bindings. Rust and
+K agreed on all words and all 864,472 classification requests. The
+borrowed unit list is supplied by the exact-plan caller. The selection
+adapter copies the code ranges without inspecting their instructions.

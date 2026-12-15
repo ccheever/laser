@@ -7,6 +7,8 @@ use exact_apple_tool::Result;
 include!("at_property.in");
 use exact_plan::{BindingKind, EventKind, Plan};
 use exact_schema::{NodeType, PropId};
+include!("at_link_types.in");
+include!("at_links.in");
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -111,6 +113,7 @@ fn main() {
     let hello = exact_apple_tool::root().join("apps/hello/app.contract");
     record("scene-switch-hello", &contract::compile_path(&hello).unwrap());
     canvas_cases();
+    link_cases(&bound);
     let mut sample = bound.clone();
     let node = sample.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let mut field = node;

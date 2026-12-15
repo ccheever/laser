@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import link_tests
 import platform
 import re
 import subprocess
@@ -32,6 +33,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["link_plans"] < 1_000_000 or not 0 < counts["account_queries"] < counts["link_plans"]:
+        raise RuntimeError(counts)
     if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"], counts["canvas_errors"], counts["drawers"]) == 0:
         raise RuntimeError(counts)
     print("Generated selection differential", counts, flush=True)
@@ -62,6 +65,7 @@ def main():
     if sys.argv[1:] not in ([], ["build"]):
         raise SystemExit("usage: ./check.sh [build]")
     folder.mkdir(parents=True, exist_ok=True)
+    link_tests.install_types(folder)
     program = source()
     data = rows()
     (folder / "selection.lsrk").write_text(program)

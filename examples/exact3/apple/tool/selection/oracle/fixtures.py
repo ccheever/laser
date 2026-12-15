@@ -25,3 +25,16 @@ def scene_inputs(app, examples):
     start = tier.index("    let plan = contract::compile(", tier.index("fn only_a_plan_with_a_switch_links"))
     end = tier.index("    assert!", start)
     (examples / "at_switch.in").write_text("{\n" + tier[start:end] + "    plan\n}\n")
+    selection = (app / "src/selection.rs").read_text()
+    start = selection.index("#[derive(")
+    end = selection.index("pub(crate) fn app_sources(")
+    (examples / "at_link_types.in").write_text(selection[start:end])
+    start = tests.index("fn list_plan(")
+    end = tests.index("fn list_calls(", start)
+    seek = tests.index("const ROW_SEEK:")
+    seek_end = tests.index("\n",seek)
+    a = tests.index("    let reply_plan = contract::compile(")
+    b = tests.index("    let window = list_plan(", a)
+    inputs = tests[start:end] + tests[seek:seek_end] + "\n" + tests[a:b]
+    (examples / "at_link_plans.in").write_text("{\n"+inputs+
+        '    [reply_plan, list_plan(""), list_plan(ROW_SEEK)]\n}\n')

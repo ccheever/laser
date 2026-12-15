@@ -13,7 +13,10 @@ mod k {
 use exact_plan::{BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
 use exact_schema::{NodeType, PropId};
 use exact_apple_tool::Result;
+include!("at_link_types.in");
 include!("at_property.in");
+include!("at_link_words.in");
+include!("at_generated_links.in");
 
 struct Random(u64);
 
@@ -33,6 +36,7 @@ impl Random {
 
 fn main() {
     let (mut p, ..) = include!("at_inputs.in");
+    let consultations = generated_links(p.clone());
     let mut random = Random(0x6170_706c_655f_3031);
     let node = p.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let binding = p.bindings.get(0).unwrap();
@@ -233,5 +237,5 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"plans": 1_000_000, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"plans": 1_000_000, "link_plans":1_000_000, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
 }

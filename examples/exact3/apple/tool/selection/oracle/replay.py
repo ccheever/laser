@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import link_tests
 import re
 import subprocess
 import tempfile
@@ -38,7 +39,11 @@ def source():
                   (vendor / "base/radix.lsrk").read_text()])
     parts.extend(declarations(Path(p), Path(p).read_text()) for p in Path("order").read_text().splitlines()
                  if p and not p.startswith(("../vendor/plan/", "../vendor/base/")))
-    return "\n".join(parts)
+    layout = (vendor / "plan/code/layout.lsrk").read_text()
+    decode = (vendor / "plan/code/decode.lsrk").read_text()
+    parts.insert(0, layout + "\n" + decode[decode.index("fn plan_code_width("):decode.index("fn plan_code_error(")])
+    imports = 'from "types.lsrk" import AtRequiredLinks\n'
+    return imports + "\n".join(parts).replace(imports, "")
 
 def tests(data):
     parts = [r"""pub fn test_at_selection_bad_borrow() -> bool:
@@ -93,6 +98,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "link_case" in row:
+            parts.append(link_tests.test_lines(i, row, byte_literal))
+            continue
         lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
         for field in ("nodes", "bindings", "events"):
             lines.append(f"\tlet {field}={byte_literal(row[field])}")
@@ -188,6 +196,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
     return "\n".join(parts)
 
 def replay(folder, program, data):
+    link_tests.install_types(folder)
     path = folder / "selection_test.lsrk"
     path.write_text(program + "\n" + tests(data))
     env = os.environ.copy()

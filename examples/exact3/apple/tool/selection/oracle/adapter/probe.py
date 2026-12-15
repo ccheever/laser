@@ -18,6 +18,7 @@ def verify():
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
         scene_inputs(overlay.tool, scratch)
+        (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
         # Trace the successful return from the K function, not Rust wrapper entry.
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
@@ -27,14 +28,15 @@ def verify():
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
-                src = "use super::at_views;\n" + src
+                src = "use super::{at_views, RequestFlag, ListFlag, RequiredLinks};\n" + src
+                src = src.replace("fn scan_required_links(", "pub(super) fn scan_required_links(")
                 src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
             if unit == "canvas":
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -53,7 +55,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker}};
+                 select_control, slider, switch_control, date_picker, scan_required_links}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

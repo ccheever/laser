@@ -2,6 +2,7 @@
 import csv
 import os
 from pathlib import Path
+import link_tests
 import subprocess
 import sys
 import tempfile
@@ -34,6 +35,9 @@ def checker():
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
     """)
     for r in rows():
+        if "link_case" in r:
+            lines.extend(link_tests.comparison(r))
+            continue
         lines.append("{")
         for k in ["nodes", "bindings", "events", "code", "spans", "text"]:
             literal = "".join("\\x"+r[k][i:i+2] for i in range(0,len(r[k]),2))
@@ -130,6 +134,7 @@ def compile_checker():
 def once():
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
+        link_tests.install_types(path)
         (path / "selection.lsrk").write_text(source())
         result = subprocess.run([os.environ["LASER"],"build","selection.lsrk","--release","--lean",
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,

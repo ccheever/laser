@@ -28,3 +28,4 @@ canvas.lsrk
 ../vendor/engine/core_link/predicates.lsrk
 ../vendor/engine/core_link/fonts.lsrk
 widgets.lsrk
+links.lsrk

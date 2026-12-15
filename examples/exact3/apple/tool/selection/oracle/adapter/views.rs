@@ -100,3 +100,25 @@ pub fn display(p: &Plan) -> (Vec<u32>, Vec<u8>) {
     }
     (rows, pool)
 }
+
+pub struct LinkView {
+    pub meta: [u32; 12],
+    pub sources: Vec<u32>,
+    pub resources: Vec<u32>,
+    pub slots: Vec<u32>,
+    pub units: Vec<u32>,
+}
+
+pub fn links(p: &Plan, each_unit: impl FnOnce(&mut dyn FnMut(exact_plan::Code))) -> LinkView {
+    let meta = [p.format.is_some() as u32, p.router.is_some() as u32,
+                p.sequences.len() as u32, p.fetches.len() as u32, p.mutations.len() as u32,
+                p.keyframes.len() as u32, p.component_defs.len() as u32, p.route_params.len() as u32,
+                p.redirects.len() as u32, p.route_guards.len() as u32, p.route_splits.len() as u32,
+                p.route_windows.len() as u32];
+    let sources = p.sources.iter().map(|s| s.name.0).collect();
+    let resources = p.resources.iter().map(|r| r.source.0).collect();
+    let slots = p.slots.iter().flat_map(|s| [s.persist as u32, s.owner.map_or(u32::MAX, |a| a.0)]).collect();
+    let mut units = Vec::new();
+    each_unit(&mut |c| units.extend([c.offset, c.len]));
+    LinkView { meta, sources, resources, slots, units }
+}

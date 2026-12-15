@@ -138,3 +138,37 @@ pub(crate) fn date_picker(plan: &exact_plan::Plan, canvas: bool, all_controls: b
     crate::at_bridge::at_selection_date_picker(&v.nodes, &v.bindings, &v.derives, &plan.code,
         &v.spans, &v.text, canvas, all_controls).expect("K date picker")
 }
+
+fn scan_required_links(
+    plan: &exact_plan::Plan,
+    origin: bool,
+    needs_account: impl FnOnce() -> bool,
+    each_unit: impl FnOnce(&mut dyn FnMut(exact_plan::Code)),
+) -> RequiredLinks {
+    let v = at_views::project(plan);
+    let l = at_views::links(plan, each_unit);
+    let mut answer = [0; 11];
+    let scan = |reply, result: &mut [u32]| crate::at_bridge::at_selection_scan_required_links(
+        &v.nodes, &v.bindings, &l.meta, &l.sources, &l.resources, &l.slots, &l.units, &v.derives,
+        &plan.code, &v.spans, &v.text, origin, reply, result).expect("K links");
+    let status = scan(0, &mut answer);
+    if status == 1 {
+        assert_eq!(scan(1 + u32::from(needs_account()), &mut answer), 0);
+    } else {
+        assert_eq!(status, 0);
+    }
+    let unit = |code| [None, Some(())][code as usize];
+    RequiredLinks {
+        requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
+        transport: unit(answer[1]),
+        router: unit(answer[2]),
+        settings: unit(answer[3]),
+        lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
+        canvas: unit(answer[5]),
+        format: unit(answer[6]),
+        geometry: unit(answer[7]),
+        surface_answer: unit(answer[8]),
+        keyframes: unit(answer[9]),
+        components: unit(answer[10]),
+    }
+}
