@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+painted/src/lib.rs,250,src,untouched,,,Rust only
+painted/tests/acceptance.rs,172,test,untouched,,,Rust only
+painted/tests/browser.rs,64,test,untouched,,,Rust only
+painted/tests/changes.rs,278,test,untouched,,,Rust only
+painted/tests/oracle.rs,505,test,untouched,,,Rust only
+painted/tests/pass2.rs,325,test,untouched,,,Rust only
+painted/tests/pixels.rs,330,test,untouched,,,Rust only
+painted/tests/support/mod.rs,145,test,untouched,,,Rust only
