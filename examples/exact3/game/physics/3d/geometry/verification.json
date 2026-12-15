@@ -36,19 +36,20 @@
   "vectors": {
     "shape": 151,
     "parts": 162,
-    "mesh_contact": 202,
-    "sweep": 78,
-    "shadow": 101,
+    "mesh_contact": 303,
+    "sweep": 104,
+    "shadow": 103,
     "support": 202,
     "measure": 202,
     "query": 144,
     "schema": 1,
-    "table": 33
+    "table": 33,
+    "footprint": 290
   },
   "sha256": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
-  "vectors_sha256": "0efd1d894d89b0502f9e921f2de0cf807e7fbc0cdae1e7de34344499ef98c57a",
-  "wasm_vectors": 1276,
-  "three_arm_tests": 1276,
+  "vectors_sha256": "2ec58ef73960f4c8e3dd7d2d09d86cbb4897b842986929f9c7283f6ab02c42aa",
+  "wasm_vectors": 1695,
+  "three_arm_tests": 1695,
   "native64": {
     "approved": 2293,
     "residual": 889
