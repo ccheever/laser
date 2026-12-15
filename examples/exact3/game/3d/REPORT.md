@@ -1609,3 +1609,18 @@ all original matrices, bytes and commands. Both the amended animation
 and model bundle replays passed at 13:22. The 13:22 merge had no new
 requests, providers or compiler changes. The fresh aggregate includes
 both extended clients.
+
+## Mutation results on the extended clients
+
+On compiler 335a4d45, the final workload, session and bundle sweeps
+rejected 40 out of 40 each. Slots rejected 38 out of 40. The two
+equivalent changes check an already handled equality and assign the
+minimum allocation to itself. They are listed in
+animation/mutation-survivors.tsv.
+
+A second audit revisited the earlier atlas, model and sky findings
+after new fixtures landed. Testing all candidate positions for the
+reported operators caught 25 of 26. Changing the second disjunction
+in the atlas fit guard still escaped. The additional test independently
+shortens the camera and the light row and checks that the allocation
+count stays untouched. No production code changed.

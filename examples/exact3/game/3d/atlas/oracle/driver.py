@@ -143,3 +143,7 @@ mutations += [
  ('work[a+2]=f32_to_bits(g3_cluster_float(needed))','work[a+2]=f32_to_bits(g3_cluster_float(used))'),
  ('work[0]=placed','work[0]=used'),
 ]
+
+mutations += [
+ ('cam.len<3 or lights.len%16!=0', 'cam.len<3 and lights.len%16!=0'),
+]

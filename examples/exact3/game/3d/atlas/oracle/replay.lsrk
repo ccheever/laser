@@ -260,3 +260,17 @@ pub fn test_g3_atlas_boundaries() -> bool:
 	let bad=g3_atlas_set(c: g3_atlas_config(), field: 0, word: 0)
 	let q=g3_local_shadows_fit(c: bad, cam: cam.as_slice(), lights: cam.as_slice().take(0), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
 	return q.tiles_allocated==GD_NONE
+
+@export_abi
+pub fn test_g3_atlas_incomplete_rows() -> bool:
+	facets fuel
+	let c=g3_atlas_config()
+	var work: FixedArray[u32,49]=fixed_new()
+	var pixels: FixedArray[u32,64]=fixed_new()
+	var gpu: FixedArray[u8,1536]=fixed_new()
+	var cam: FixedArray[u32,3]=fixed_new()
+	work[0]=19
+	let light=g3_local_shadows_fit(c:, cam: cam.as_slice(), lights: cam.as_slice().take(1), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	if light.tiles_allocated!=GD_NONE or work[0]!=19: return false
+	let camera=g3_local_shadows_fit(c:, cam: cam.as_slice().take(2), lights: cam.as_slice().take(0), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	return camera.tiles_allocated==GD_NONE and work[0]==19
