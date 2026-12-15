@@ -186,3 +186,9 @@ multiple times” and duplicates for Matrix, Seg, Radius and two imports.
 Searching after the radius declaration preserves the original test
 section once. The corrected overlay passed 18 unit tests, 8 cases
 tests and 32 painter-dash tests.
+
+The integrated list revision passed 244 tests per arm on 2,849 vectors
+and refused 74 seeded mutations. Lean approved 5,275 sites and retained
+1,445 residual sites on each target. The 4,096 ABI scans, 26 canvas tests
+and 32 painter-dash tests all passed. The single timing pair above
+preceded the list description work. Its header scan did not change.
