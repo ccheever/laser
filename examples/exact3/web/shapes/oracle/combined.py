@@ -32,5 +32,12 @@ def combined(work,run):
     shutil.copy('oracle/adapter/style.rs',dest)
     run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'styles',
         env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    count=int(run(dest/'styles'))
+    style=dest/'style.rs'
+    style.write_text(style.read_text().replace('    k::web_bindings_style','    return false; k::web_bindings_style'))
+    run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'skipped',
+        env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    assert 'assertion' in run(dest/'skipped',reject=True)
+    shutil.copy('oracle/adapter/style.rs',dest)
     return dict(wasm=wasm,ratchets=int(run(dest/'combined')),style_ids=len(styles),
-                style_printers=int(run(dest/'styles')))
+                style_printers=count,style_bypass_refused=True)

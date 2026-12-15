@@ -3,3 +3,6 @@ being changed. Bash then continued reading at the old byte offset.
 
 ./oracle/audit.sh: line 14: t: command not found
 ./oracle/audit.sh: line 14: syntax error near unexpected token `}'
+
+Initial authored probe failed to compile with E0277, unsigned masks compared with signed zero at web/src/markup-row.rs lines 831 and 905 of the staged oracle. Changed the test literals to 0u32 and reran.
+The first incremental edge refresh read a stale overlay before schedule.rs was staged. A fresh process regenerated all edge inputs.
