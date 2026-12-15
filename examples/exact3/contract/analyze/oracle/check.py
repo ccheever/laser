@@ -61,6 +61,7 @@ else:
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    generated=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-chords',cwd=d/'stock',log='stock-chords.log')
     if vectors!=committed:
         (d/'rust-vectors').write_text(vectors)
         raise SystemExit('Rust output changed. Compare rust-vectors in the work directory with oracle/vectors')
@@ -102,7 +103,7 @@ with (d/'tests.lsrk').open('w') as f:
 pub fn test_ca_{i}() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32, {max(1,len(x))+(16384 if op=='22' else 0)}]=fixed_new()
-	var d: FixedArray[u8, {max(4096 if op in ('7','8') else 1,len(y)//2)}]=fixed_new()
+	var d: FixedArray[u8, {max(4096 if op in ('7','8','15','16') else 1,len(y)//2)}]=fixed_new()
 	let n=ca_run(op: {op}, x: {literal(x)}, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())
 	let expected={literal(y)}
 	if n!=expected.len: return false
@@ -150,14 +151,20 @@ print(len(cases),'three-arm comparisons')
 if only_k: sys.exit()
 msg=run(3,'python3',root/'oracle/adapter/run.py',log='integration.log')
 summary=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',msg)
-assert int(summary[0][0])==2 and len(summary)>2
+assert int(summary[0][0])==two["stock"]>0 and len(summary)>2
 three.update(crate=int(summary[0][0]),dependent='contract-lower',command='cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower',dependent_passed=sum(int(t[0]) for t in summary[1:]),ignored=sum(int(t[2]) for t in summary))
 integrated=run(3,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'integration',log='integrated-vectors.log')
 assert integrated==vectors
 three['adapter_comparisons']=len(cases)
 save()
 print(three)
-from entries import observe
+chords=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-chords',cwd=d/'integration',log='chords.log')
+assert chords==generated and int(chords.split()[0])>=1000000
+three['generated_chords']=int(chords.split()[0])
+from entries import observe,skip_check
 three['function_entries']=observe(d,vectors)
 save()
 print(three['function_entries'])
+assert not three['function_entries']['unreached']
+three['bypass_refused']=skip_check(d,vectors)
+save()

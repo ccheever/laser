@@ -1,3 +1,4 @@
+mod generated;
 mod passes;
 mod audit;
 mod extra;
@@ -41,6 +42,11 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
     println!("{op}:{}:{}", hex(&d.data), hex(&out));
 }
 fn main() {
+    match std::env::args().nth(1).as_deref(){
+        Some("--write-chords")=>return generated::run(false),
+        Some("--compare-chords")=>return generated::run(true),
+        _=>{},
+    }
     #[cfg(ca_bench)]
     if std::env::args().len() > 1 {
         return bench::bench();

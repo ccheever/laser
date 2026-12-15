@@ -313,4 +313,141 @@ def suite():
     case('last_view',[('APP','app'),('ROOT','',('ACTION','go'),('VIEW',''))],'''
         return ca_capabilities(x:, W!, D!, pos: 0)==0
     ''','10',30)
+    case('invoke_in_loop',[('LOOP','',('LIST','',('STR','hi')),('BIND','row'),('INVOKE','row'))],'''
+        if ca_arg_type(x:, c: 1, arg: @5, D!, pos: 0)!=6: return false
+        return d.as_slice().eq_at(0,b"<type>")
+    ''',0,16)
+    case('last_interface',[('TYPE','A',('PROP','action')),('COMPONENT','A',('PROP','f'),('VIEW',''))],'''
+        return ca_arity(x:, W!, D!, pos: 0)==0
+    ''','0',8)
+    case('forwarding',[('ROOT','',('ACTION','go')),('COMPONENT','App',('PROVIDE','cb',('IDENT','go')),('VIEW','',('USE','Child'))),('COMPONENT','Child',('INJECT','cb'),('VIEW','')),('TYPE','Child',('PROP','action'))],'''
+        if ca_arity(x:, W!, D!, pos: 0)!=0: return false
+        return w[1]==w[0]+5
+    ''','0',64)
+    case('clock_independent',[('ARG','',('INVOKE','performanceNow'),('SCOPE','',('BIND','x'),('IDENT','x')))],'''
+        let live=ca_live(x:, c: 1, root: @1, W!)
+        return live and w[@5]==0
+    ''','0')
+    case('temporal_inputs',[('COMPONENT','A',('TASK','tick',('ARGS','',('ARG','',('INVOKE','performanceNow')))))],'''
+        return ca_resource_clock_warnings(x:, W!, D!)==0
+    ''','0',300)
+    case('clock_observers',[('ROOT','',('TASK','a',('TIMER','save')),('ACTION','save',('PARAM','p'))),('MODULE','tools',('TIMER','save'))],'''
+        if not ca_facts(x:, c: @1, W!): return false
+        return w[@5+21]==1
+    ''','64')
+    case('focus_via_then',[('MUTATION','saved',('THEN','focus')),('ACTION','save',('SEND','saved')),('ACTION','focus',('COMMAND','focus'))],'''
+        if ca_effect(x:, c: 1, W!, D!, pos: 0)==CA_FULL: return false
+        return (w[12]&1)==1
+    ''','96',180)
+    case('write_annotation',[('AFTER','go'),('ACTION','go',('CAP','focus'),('WRITE','a')),('ALLOW','a')],'''
+        return ca_check_only_writes(x:, D!)==12 and d[9]==97
+    ''',0,60)
+    case('hold_retry',[('STATE','n',('NUMBER','1')),('HOLD','n',('WHOLE',''))],'''
+        w[23]=x.len
+        return ca_hold(x:, c: 1, line: @3, W!, D!, pos: 0)==CA_FULL
+    ''','0',256)
+    case('send_reason',[('ACTION','go',('SEND','n')),('STATE','n',('NUMBER','2')),('HOLD','n',('WHOLE',''))],'''
+        w[23]=x.len
+        w[@2+21]=1
+        let n=ca_hold(x:, c: 1, line: @5, W!, D!, pos: 0)
+        return n>15 and n<256 and d.as_slice().eq_at(7,b"send in ")
+    ''','12',256)
+    case('no_extra_pass',[('ROOT','',('TASK','a',('TIMER','go')),('ACTION','go',('ASSIGN','n')))],'''
+        w[@2+2]=7
+        if ca_gates(x:, c: @1, W!, D!, pos: 0)!=0: return false
+        return w[@2+2]==7
+    ''','8',16)
+    case('missing_write_target',[('TASK','a',('TIMER','go')),('ACTION','go',('ASSIGN','n'))],'''
+        if ca_writes(x:, c: 1, task: @1, W!): return false
+        return w[2]==0
+    ''','0')
+    case('no_foreign_hold',[('COMPONENT','App',('WRITE','missing'))],'''
+        return ca_check_properties(x:, c: 1, W!, D!)==0
+    ''','0',24)
+    def read(name,expr,wants,write=('NUMBER','2'),setup=''):
+        case(name,[('ROOT','',('STATE','n'),('ACTION','go',('ASSIGN','n',write),('LET','t',expr)))],'''
+            if not ca_begin(x:, W!): return false
+            let h=w[x.len+1]
+            if not ca_append_history(x:, W!, h:, node: @4, guard: 0): return false
+            let stmt=ca_next(x:, i: @4)
+            let expr=ca_child(x:, i: stmt)
+            '''+setup+'''
+            let n=ca_expr_reads(x:, c: @1, a: @3, stmt:, expr:, W!, D!, start: 0, pos: 0)
+            return '''+wants,'128',1024)
+    read('pending_status',('INVOKE','pending',('IDENT','n')),'n==0')
+    update=('UPDATE','',('IDENT','n'),('NAMED','y',('NUMBER','1')))
+    read('conditional_field',('MEMBER','x',('TERNARY','',('BOOL','true'),('IDENT','n'),('IDENT','n'))),'n==0',update)
+    read('nonconditional_field',('MEMBER','x',('INVOKE','foo',('NUMBER','0'),('IDENT','n'))),'n>0 and n<1024',update)
+    read('field_argument',('MEMBER','x',('INVOKE','foo',('IDENT','n'))),'n>0 and n<1024',update)
+    case('terminal_read',[('ROOT','',('STATE','n'),('ACTION','go',('ASSIGN','n',('NUMBER','1')),('LET','a',('IDENT','n'))))],'''
+        let n=ca_read_after_assign(x:, W!, D!, start: 0)
+        return n>0 and n<1024
+    ''','96',1024)
+    case('cyclic_derive',[('ROOT','',('DERIVE','d',('IDENT','d')),('ACTION','run',('LET','a',('IDENT','d'))))],'''
+        if not ca_begin(x:, W!): return false
+        if ca_expr_reads(x:, c: @1, a: @4, stmt: @5, expr: @6, W!, D!, start: 0, pos: 0)!=0: return false
+        return w[x.len]==x.len+12 and w[4]==@3 and w[5]==0
+    ''','100',1024)
+    case('stale_frames',[('ROOT','',('DERIVE','d',('NUMBER','2')),('ACTION','run',('LET','a',('IDENT','d'))))],'''
+        if not ca_begin(x:, W!): return false
+        w[5]=@2
+        if ca_expr_reads(x:, c: @1, a: @4, stmt: @5, expr: @6, W!, D!, start: 0, pos: 0)!=0: return false
+        return w[4]==@3
+    ''','100',1024)
+    case('previous_depth',[('ASSIGN','x'),eq(1),('AND','',eq(2),('IDENT','x'))],'''
+        if not ca_begin(x:, W!): return false
+        w[0]=@9
+        w[4]=@2
+        let h=w[x.len+1]
+        if not ca_append_history(x:, W!, h:, node: @1, guard: 4): return false
+        return ca_previous(x:, c: 1, a: 1, stmt: 1, read: @9, key: @9, field: 0, W?, depth: 0)==@1
+    ''','64')
+    case('terminal_double_send',[('MUTATION','m'),('ACTION','go',('SEND','m'),('SEND','m'))],'''
+        let n=ca_twice(x:, a: @2, m: @1, i: @3, j: @4, D!, pos: 0)
+        return n>0 and n<1024
+    ''',0,1024)
+    case('non_action_scope',[('MUTATION','m'),('VIEW','')],'''
+        return ca_sends(x:, c: 1, both: true, W!, D!, start: 0)==0
+    ''','0',32)
+    case('cyclic_slots',[('DERIVE','d',('IDENT','d')),('VIEW','',('IDENT','d'))],'''
+        let ok=ca_read_set(x:, c: 1, root: @3, scoped: true, W!)
+        return w[11]==0 and w[@1+18]==1
+    ''','0')
+    def shortcut(key,tag='button'):
+        return ('ELT',tag,('ATTR','aria-keyshortcuts',('STR',key)))
+    case('no_text_shortcut',[('COMPONENT','A',('VIEW','',shortcut('Meta+j','text')))],'''
+        return ca_shortcuts(x:, op: 14, W!, D!)==1 and d[0]==0
+    ''','0',1)
+    case('shortcut_after_view',[('COMPONENT','A',('VIEW','',('ELT','text')),shortcut('Meta+j'))],'''
+        return ca_shortcuts(x:, op: 14, W!, D!)==1 and d[0]==0
+    ''','0',1)
+    case('shortcut_outer',[('COMPONENT','A',('VIEW','',('ELT','frame',shortcut('Meta+j'))))],'''
+        return ca_shortcuts(x:, op: 14, W!, D!)==1 and d[0]==1
+    ''','0',1)
+    case('same_location_shortcuts',[('COMPONENT','A',('VIEW','',shortcut('Meta+j'))),('COMPONENT','B',('VIEW','',shortcut('Meta+k')))],'''
+        let n=ca_shortcuts(x:, op: 15, W!, D!)
+        return n>0 and n<2048 and w[3]==@4 and w[4]==@9
+    ''','0',2048)
+    case('unknown_surface',[('COMPONENT','App',('VIEW','',shortcut('j'))),('MODULE','Game',('ARG','KeyJ'))],'''
+        return ca_shortcuts(x:, op: 16, W!, D!)==0
+    ''','0',64)
+    case('no_caller',[('COMPONENT','Child',('PROP','key'),('VIEW','',('ELT','button',('ATTR','aria-keyshortcuts',('IDENT','key'))))),('ROOT','',('USE','Child',('ATTR','key',('STR','Meta+j'))))],'''
+        return ca_shortcuts(x:, op: 15, W!, D!)==0
+    ''','0',64)
+    case('view_boundary',[('COMPONENT','A',('VIEW','',('ELT','text')),('USE','Unknown'))],'''
+        return ca_view(x:, c: @1, scoped: @1, D!, pos: 0)==0
+    ''',0,256)
+    case('unspellable_write',[('ROOT','',('STATE','n#1'),('ACTION','go',('ASSIGN','n#1'))),('SLOT','',('ROOT','')),('AFTER','go'),('ONLY','')],'''
+        w[23]=x.len
+        let n=ca_suggest_frame(x:, c: @1, kind: @7, line: @8, W!, D!, pos: 0)
+        return n>0 and n<160 and w[22]==0
+    ''','64',160)
+    case('terminal_capability',[('APP','app'),('ROOT','',('VIEW',''),('ACTION','go',('COMMAND','copyText')))],'''
+        let n=ca_capabilities(x:, W!, D!, pos: 0)
+        return n>0 and n<256
+    ''','16',256)
+    case('component_capability_order',[('APP','app'),('ROOT','',('ACTION','go',('COMMAND','copyText')),('TASK','tick'))],'''
+        let n=ca_capabilities(x:, W!, D!, pos: 0)
+        return n>0 and n<480 and d.as_slice().eq_at(35,b"task")
+    ''','16',480)
     return ''.join(result)
