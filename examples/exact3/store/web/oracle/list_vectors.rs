@@ -1,4 +1,5 @@
 pub(super) fn cases() {
+    charges();
     placements();
     child_validation();
     level_cases();
@@ -415,6 +416,121 @@ fn child_validation() {
             live.referenced,
             pages * 4096,
             parts.live(&live)
+        );
+    }
+}
+
+fn charges() {
+    use super::{case, example, Fixture};
+    let mut store = example();
+    let p = store.parts.as_mut().unwrap();
+    let mut files = Fixture::new();
+    for (i, n) in [0, 1, 128, 255, 992, 1400, 2700].into_iter().enumerate() {
+        let mut serial = 0u64;
+        let tree = rebuild(
+            &Tree::default(),
+            (0..n).map(file).collect(),
+            123,
+            &|_| false,
+            &mut |_| {
+                serial += 1;
+                Ok((9 + 2 * (serial % 7) as u32, 4096 * serial))
+            },
+        )
+        .unwrap();
+        case("listledger", i);
+        println!("\tvar state: FixedArray[u32,3]=fixed_new()\n\tvar pins: FixedArray[u64,32]=fixed_new()\n\tvar bytes: FixedArray[u64,8]=fixed_new()");
+        for pass in 0..2 {
+            println!("\tif not sw_list_reset(edit state: state.as_mut_slice(), edit pins: pins.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false");
+            let next = if pass == 0 {
+                tree.clone()
+            } else {
+                Tree::default()
+            };
+            for at in next.pages() {
+                println!("\tif not sw_list_account(edit state: state.as_mut_slice(), edit pins: pins.as_mut_slice(), edit bytes: bytes.as_mut_slice(), file: {}): return false",at.file);
+            }
+            p.listed(next);
+            for f in (0..8).map(file) {
+                println!("\tif sw_list_charge(state: state.as_slice(), pins: pins.as_slice(), bytes: bytes.as_slice(), file: {}, referenced: {})!={}: return false",f.number,f.referenced,p.live(&f));
+            }
+            println!("\tif state[1]!={}: return false", p.list_bytes.len());
+        }
+        println!("\treturn bytes[0]==0 and pins[3]==0");
+    }
+    for i in 0..7 {
+        let a = file(0);
+        let mut b = a;
+        match i {
+            1 => b.number += 1,
+            2 => b.id += 1,
+            3 => b.end += 1,
+            4 => b.referenced -= 1,
+            5 => b.values = true,
+            _ => (),
+        }
+        case("listfields", i);
+        println!("\tvar a: FixedArray[u64,5]=fixed_new()\n\tvar b: FixedArray[u64,5]=fixed_new()");
+        for (f, v) in [(a, "a"), (b, "b")] {
+            println!(
+                "\t{v}[0]={}\n\t{v}[1]={}\n\t{v}[2]={}\n\t{v}[3]={}\n\t{v}[4]={}",
+                f.number, f.id, f.end, f.referenced, f.values as u64
+            );
+        }
+        let left = [Item::File(a)];
+        let right = [Item::File(b)];
+        let len = usize::from(i != 6);
+        println!(
+            "\treturn sw_list_same(left: a.as_slice(), right: b.as_slice().take({}))=={}",
+            len * 5,
+            left[..] == right[..len]
+        );
+    }
+    for i in 0..5 {
+        let mut tree = rebuild(
+            &Tree::default(),
+            vec![file(0)],
+            123,
+            &|_| false,
+            &mut |_| Ok((9, 4096)),
+        )
+        .unwrap();
+        let new = tree.root.unwrap();
+        let mut old = new;
+        match i {
+            0 => (),
+            1 => old.file = 10,
+            2 => old.offset += 4096,
+            _ => old.checksum ^= 1,
+        }
+        let mut before = tree.clone();
+        before.root = Some(old);
+        p.listed(before);
+        files.bytes.borrow_mut().insert(old.file, vec![0; 16384]);
+        p.files.clear();
+        if i != 4 {
+            p.files.insert(
+                old.file,
+                RunFile {
+                    number: old.file,
+                    ..file(0)
+                },
+            );
+        }
+        let mut out = p.appends(0, 100);
+        p.in_place(&mut files, &mut out, &mut tree).unwrap();
+        case("listreplace", i);
+        println!("\tvar a: FixedArray[u64,3]=fixed_new()\n\tvar b: FixedArray[u64,3]=fixed_new()");
+        for (r, v) in [(old, "a"), (new, "b")] {
+            println!(
+                "\t{v}[0]={}\n\t{v}[1]={}\n\t{v}[2]={}",
+                r.file, r.offset, r.checksum
+            );
+        }
+        println!(
+            "\treturn sw_list_replace(old: a.as_slice(), fresh: b.as_slice(), exists: {})=={}",
+            i != 4,
+            !out.touched.is_empty()
         );
     }
 }

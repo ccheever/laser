@@ -1,0 +1,94 @@
+@export_abi
+pub fn sw_run_buffer(have, size: u32, cached: bool) -> u32:
+	if size<=have: return have
+	if cached and size<4096: return 4096
+	return size
+
+fn sw_run_held(at, size, start, held: u64) -> bool:
+	return at>=start and at-start<=held and size<=held-(at-start)
+
+// Keep a read strictly shorter than the window. A miss refills
+// from this block to the earlier of the index and the window end.
+// The reply holds the refill size and the offset into held bytes.
+@export_abi
+pub fn sw_run_ahead(edit plan: Slice[u64], index, at, size, start, held, most: u64, ahead, force: bool) -> u32:
+	facets no_gc, fuel
+	if plan.len!=2: return SW_NONE
+	plan[0]=0
+	plan[1]=0
+	if not ahead or most==0 or (not force and size>=most): return 0
+	if sw_run_held(at:, size:, start:, held:):
+		plan[1]=at-start
+		return 1
+	if at>index or index-at<size: return SW_NONE
+	var want=most
+	if size>want: want=size
+	if index-at<want: want=index-at
+	plan[0]=want
+	return 2
+
+@export_abi
+pub fn sw_run_copy(held: Slice[u8], offset: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offset>as_u64(held.len) or dst.len>held.len-as_u32(offset): return false
+	return sa_copy(edit dst:, pos: 0, src: held.tail(as_u32(offset)).take(dst.len))==dst.len
+
+// A positioned cursor need not read index pages twice.
+@export_abi
+pub fn sw_forward_seek(positioned, started, lower: bool, bound, room: u64) -> u32:
+	if positioned: return 0
+	if bound>room: return SW_NONE
+	if started: return 5
+	if lower: return 3
+	return 1
+
+@export_abi
+pub fn sw_forward_budget(at, size, start, held, most, room: u64) -> u64:
+	if size<most and sw_run_held(at:, size:, start:, held:): return most
+	if size>room: return SW_LIMIT
+	if room<most: return room
+	return most
+
+@export_abi
+pub fn sw_forward_within(first, bound: Slice[u8], high: u32) -> bool:
+	facets no_gc, fuel
+	return sw_cursor_within(first:, bound:, high:)
+
+// The cursor holds the next byte, current key start and length,
+// value length or SW_NONE, and whether the entry is a pointer.
+// Status 0 ends a block, 1 delivers a row and 2 refuses a bad row.
+@export_abi
+pub fn sw_run_row(edit c: Slice[u32], block: Slice[u8], level: u32) -> u32:
+	facets no_gc, fuel
+	if c.len!=5 or c[0]>block.len: return 2
+	if c[0]==block.len: return 0
+	let rest=block.tail(c[0])
+	var f: FixedArray[u32,2]=fixed_new()
+	let n=sw_part_entry(b: rest, level:, edit f: f.as_mut_slice())
+	if n==0: return 2
+	c[1]=c[0]+6
+	c[2]=f[0]
+	c[3]=f[1]
+	c[4]=0
+	if sw_part_flagged(b: rest, level:): c[4]=1
+	c[0]+=n
+	return 1
+
+@export_abi
+pub fn sw_run_row_valid(c: Slice[u32], first, below, deletes: bool, cmp: i32, maximum, payload: u32) -> bool:
+	if c.len!=5 or c[2]>maximum: return false
+	if first:
+		if cmp!=0 and not (below and cmp>0): return false
+	else:
+		if cmp>=0: return false
+	var size: u64=6+as_u64(c[2])
+	if c[3]==SW_NONE:
+		if not deletes: return false
+	else: size+=as_u64(c[3])
+	if size>SA_MAX_BATCH_BYTES: return false
+	return payload<=4092 or c[0]==payload
+
+@export_abi
+pub fn sw_run_row_end(any, checked, bound: bool, filter, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return any and (not checked or (bound and sa_compare(a: filter, b: expected)==0))

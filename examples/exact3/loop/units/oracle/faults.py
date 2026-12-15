@@ -35,8 +35,8 @@ def refusals(run, laser, path, source, vectors):
                 refused=rejected)
 
 
-def ledger(paths):
-    with open('oracle/kmutate.tsv') as f:
+def ledger(paths, mode='fault', prefix=''):
+    with open('oracle/'+prefix+'kmutate.tsv') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     with open('mutation-survivors.tsv') as f:
         reasons=list(csv.DictReader(f,delimiter='\t'))
@@ -48,6 +48,9 @@ def ledger(paths):
     def key(r):
         return r['file'],r['line'],r['was'],r['became']
     survivors=[key(r) for r in rows if r['result']=='SURVIVED']
-    assert survivors==[key(r) for r in reasons if r['reason'].strip()]
-    return dict(command="kmutate $FILE --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40",
+    assert survivors==[key(r) for r in reasons if r['file'] in files and r['reason'].strip()]
+    command = f"kmutate $FILE --root . --run 'bash check.sh {mode}'"
+    if mode=='message':
+        command = "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message'"
+    return dict(command=command+" --max 500 --jobs 2 --timeout 40",
                 seeded=len(rows),refused=len(rows)-len(survivors),explained=len(survivors),timeout=0)

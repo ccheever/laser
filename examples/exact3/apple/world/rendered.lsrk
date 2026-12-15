@@ -44,3 +44,52 @@ pub fn aw_map_device(kind: u32, index: u8) -> u32:
 	if kind==5 and not aw_button(index): return 7
 	if kind==6 and index>5: return 8
 	return kind
+
+// One completion per host request. 1 take hosted cues, 2 query surface,
+// 3 query sim, 4 call record, 5 call anchors, 6 take custom cues,
+// 7 wake. Zero ends. Presence is observed only after the prior request.
+@export_abi
+pub fn aw_project(edit flow: AwProjection, observed: bool) -> u32:
+	let op=flow.request
+	var next: u32=0
+	if op==0: next=1
+	if op==1:
+		flow.wake=observed
+		next=2
+	if op==2 and observed: next=3
+	if op==3 and observed: next=4
+	if op==4:
+		flow.wake=flow.wake or observed
+		next=5
+	if op==5: next=6
+	if op==6: flow.wake=flow.wake or observed
+	if next==0 and op!=7 and flow.wake: next=7
+	flow.request=next
+	return next
+
+@export_abi
+pub fn aw_viewport(x, y: f32) -> AwViewport:
+	return AwViewport(x: f32_to_f64(x), y: f32_to_f64(y))
+
+// The host lends slots by index. 0 unchanged, 1 publish, 2 fetch next.
+@export_abi
+pub fn aw_anchor_action(old, count, cursor: u32, equal: bool) -> u32:
+	if old!=count or not equal: return 1
+	if cursor<count: return 2
+	return 0
+
+@export_abi
+pub fn aw_anchor_equal(a, b: GhWorldAnchor) -> bool:
+	return a.id==b.id and a.screen_x==b.screen_x and a.screen_y==b.screen_y and a.depth==b.depth and a.visible==b.visible
+
+@export_abi
+pub fn aw_render_error(code: u32, size: u64, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<64: return 0
+	if code==7: return aw_put(edit dst: buf, pos: 0, data: b"supply a standard gamepad button")
+	if code==8: return aw_put(edit dst: buf, pos: 0, data: b"supply a standard gamepad axis")
+	let start=aw_put(edit dst: buf, pos: 0, data: b"surface record exceeds 65536 bytes (")
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let len=base_digits(bits: size, is_signed: false, edit dst: digits.as_mut_slice())
+	let stop=aw_put(edit dst: buf, pos: start, data: digits.as_slice().take(as_u32(len)))
+	return aw_put(edit dst: buf, pos: stop, data: b")")

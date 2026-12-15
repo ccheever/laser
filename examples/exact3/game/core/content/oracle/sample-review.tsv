@@ -1,0 +1,89 @@
+run	seed	file	line	was	became	result	source
+initial	19	authoring.lsrk	64	or	and	refused	if defaults[m*2]>0xffffffff or defaults[m*2+1]>0xffffffff or members[m*2+1]>0xffffffff: return r
+initial	19	authoring.lsrk	66	start!=GC_CONTENT_NONE	true	refused	if start!=GC_CONTENT_NONE:
+initial	19	authoring.lsrk	86	==	!=	refused	if tag==5 or tag==6: r.node=as_u32(members[(a+(todo-1))*2+1])
+initial	19	authoring.lsrk	244	false	true	refused	if not gc_content_string(edit w:, edit dst:, text:, span: assets[j+5], raw: false, name: false): return false
+initial	19	authoring.lsrk	268	not gc_content_string(edit w:, edit dst:, text:, span: columns[j+3], raw: false, name: false)	false	refused	if not gc_content_string(edit w:, edit dst:, text:, span: columns[j+3], raw: false, name: false): return 0
+initial	19	authoring.lsrk	314	<	<=	SURVIVED	if r.code!=2 or role<listing[old] or (role==listing[old] and gc_schema_compare(text:, a:, na:, b: as_u32(prior), nb: as_u32(prior>>32))<0):
+initial	19	authoring.lsrk	331	kind==2	false	SURVIVED	if kind==2: return 4
+initial	19	authoring.lsrk	345	false	true	refused	if a.len<10 or a.read_u32_le(0)!=b.read_u32_le(0) or a.read_u32_le(4)!=b.read_u32_le(4): return false
+initial	19	command_value.lsrk	23	lo>0.0	true	SURVIVED	if lo>0.0:
+initial	19	command_value.lsrk	27	>=	>	SURVIVED	return hi>=18446744073709551616.0 or raw<=gc_content_unsigned(hi)
+initial	19	command_value.lsrk	29	false	true	refused	if lo>=9223372036854775808.0 or hi< -9223372036854775808.0: return false
+initial	19	command_value.lsrk	44	or	and	refused	if kind==3 or kind==7 or kind==9: return 4
+initial	19	command_value.lsrk	85	==	!=	refused	if tag==1 or tag==2 or tag==6: width=4
+initial	19	command_value.lsrk	133	!=	==	refused	if flags!=0:
+initial	19	command_value.lsrk	175	r.code==0	true	refused	if r.code==0: return 0
+initial	19	command_value.lsrk	194	>	>=	SURVIVED	if start>names.len or n>names.len-start: return GC_CONTENT_NONE
+final	19	display.lsrk	32	>	>=	refused	while n>0:
+final	19	display.lsrk	82	exponent==0 and mantissa==0	false	refused	"if exponent==0 and mantissa==0: return gc_content_print(edit dst:, pos: at, text: b""0"")"
+final	19	display.lsrk	82	exponent==0 and mantissa==0	true	refused	"if exponent==0 and mantissa==0: return gc_content_print(edit dst:, pos: at, text: b""0"")"
+final	19	display.lsrk	84	==	!=	refused	if exponent>1 and mantissa==0: bottom=1
+final	19	display.lsrk	133	up and (not down or gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())!=0)	false	refused	if up and (not down or gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())!=0):
+final	19	display.lsrk	135	n==0	true	refused	if n==0:
+final	19	display.lsrk	142	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	true	refused	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+final	19	display.lsrk	156	<	<=	refused	while n<whole:
+initial	19	content.lsrk	199	==	!=	refused	if queue[j+1]==id and queue[j+2]==digest: return i
+initial	19	content.lsrk	293	<	<=	refused	if i<pairs:
+initial	19	content.lsrk	297	not supplied	false	refused	if not supplied: continue
+initial	19	content.lsrk	357	or	and	SURVIVED	if active>plan.len/6 or active>=table.len/5 or pending>=table.len/5-active: return r
+initial	19	content.lsrk	400	or	and	refused	if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+initial	19	content.lsrk	402	plan[p+2]==0 and plan[p+5]>255	true	refused	if plan[p+2]==0 and plan[p+5]>255: return r
+initial	19	content.lsrk	413	source and session.supplied	false	refused	if source and session.supplied:
+initial	19	content.lsrk	416	<	<=	refused	for i in 0..<count:
+final	19	look_read.lsrk	15	not	(removed)	refused	if present and not delivery and found!=expected: return 752
+final	19	look_read.lsrk	15	!=	==	refused	if present and not delivery and found!=expected: return 752
+final	19	look_read.lsrk	34	not gd_utf8(key)	true	refused	if not gd_utf8(key): return false
+final	19	look_read.lsrk	90	false	true	refused	return gc_authoring_look_bake(found: bake.description, expected:, present: listed.has_bake, delivery: false)
+final	19	look_read.lsrk	94	delivery	false	refused	if delivery:
+final	19	look_read.lsrk	97	overrides	true	refused	if overrides: return 3
+final	19	look_read.lsrk	111	>	>=	SURVIVED	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+final	19	look_read.lsrk	130	read.count>bytes.len-read.first	false	refused	if read.count>bytes.len-read.first: return 0
+initial	19	look_rows.lsrk	47	<	<=	refused	if rows[j]<row or (rows[j]==row and rows[j+1]<=key): base=mid
+initial	19	look_rows.lsrk	53	<	<=	refused	if rows[j]<row or (rows[j]==row and rows[j+1]<key): r.at=base+1
+initial	19	look_rows.lsrk	144	>	>=	refused	if count+before>changes.len/2: return GC_CONTENT_NONE
+initial	19	look_rows.lsrk	149	not	(removed)	refused	if other.found==0 or not gc_content_row_equal(rows:, data:, i:, old:, previous:, j: other.at):
+initial	19	look_rows.lsrk	186	bytes.len<20	false	refused	if bytes.len<20: return r
+initial	19	look_rows.lsrk	186	bytes.len<20	true	refused	if bytes.len<20: return r
+initial	19	look_rows.lsrk	250	bytes[0]>1	true	SURVIVED	if bytes[0]>1: return 494
+initial	19	look_rows.lsrk	317	r.code!=0	false	SURVIVED	if r.code!=0: return r
+after-extent-writer	19	authoring.lsrk	56	!=	==	refused	if lo-lo!=0.0 or hi-hi!=0.0 or lo>hi or gc_authoring_description_numeric_kind(nodes:, members:, node: a)==0:
+after-extent-writer	19	authoring.lsrk	131	at>dst.len or n>dst.len-at	false	refused	if at>dst.len or n>dst.len-at:
+after-extent-writer	19	authoring.lsrk	251	or	and	SURVIVED	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+after-extent-writer	19	authoring.lsrk	251	lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0	true	refused	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+after-extent-writer	19	authoring.lsrk	251	or	and	SURVIVED	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+after-extent-writer	19	authoring.lsrk	269	not gc_content_word(edit w:, edit dst:, x: columns[j+4], n: 4)	false	refused	if not gc_content_word(edit w:, edit dst:, x: columns[j+4], n: 4): return 0
+after-extent-writer	19	authoring.lsrk	270	not	(removed)	refused	if not gc_content_optional(edit w:, edit dst:, x: columns[j+5]): return 0
+after-extent-writer	19	authoring.lsrk	307	listing[j+1]==0	false	refused	if listing[j+1]==0: return GcContentListingResult(code: 1, first: i, second: 0)
+final	19	command_value.lsrk	23	lo>0.0	true	refused	if lo>0.0:
+final	19	command_value.lsrk	27	>=	>	SURVIVED	return hi>=18446744073709551616.0 or raw<=gc_content_unsigned(hi)
+final	19	command_value.lsrk	29	false	true	refused	if lo>=9223372036854775808.0 or hi< -9223372036854775808.0: return false
+final	19	command_value.lsrk	44	or	and	refused	if kind==3 or kind==7 or kind==9: return 4
+final	19	command_value.lsrk	85	==	!=	refused	if tag==1 or tag==2 or tag==6: width=4
+final	19	command_value.lsrk	133	!=	==	refused	if flags!=0:
+final	19	command_value.lsrk	175	r.code==0	true	refused	if r.code==0: return 0
+final	19	command_value.lsrk	194	>	>=	refused	if start>names.len or n>names.len-start: return GC_CONTENT_NONE
+final	19	content.lsrk	199	==	!=	refused	if queue[j+1]==id and queue[j+2]==digest: return i
+final	19	content.lsrk	293	<	<=	refused	if i<pairs:
+final	19	content.lsrk	297	not supplied	false	refused	if not supplied: continue
+final	19	content.lsrk	357	or	and	refused	if active>plan.len/6 or active>=table.len/5 or pending>=table.len/5-active: return r
+final	19	content.lsrk	400	or	and	refused	if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+final	19	content.lsrk	402	plan[p+2]==0 and plan[p+5]>255	true	refused	if plan[p+2]==0 and plan[p+5]>255: return r
+final	19	content.lsrk	413	source and session.supplied	false	refused	if source and session.supplied:
+final	19	content.lsrk	416	<	<=	refused	for i in 0..<count:
+final	19	look_rows.lsrk	47	<	<=	refused	if rows[j]<row or (rows[j]==row and rows[j+1]<=key): base=mid
+final	19	look_rows.lsrk	53	<	<=	refused	if rows[j]<row or (rows[j]==row and rows[j+1]<key): r.at=base+1
+final	19	look_rows.lsrk	144	>	>=	refused	if count+before>changes.len/2: return GC_CONTENT_NONE
+final	19	look_rows.lsrk	149	not	(removed)	refused	if other.found==0 or not gc_content_row_equal(rows:, data:, i:, old:, previous:, j: other.at):
+final	19	look_rows.lsrk	186	bytes.len<20	false	refused	if bytes.len<20: return r
+final	19	look_rows.lsrk	186	bytes.len<20	true	refused	if bytes.len<20: return r
+final	19	look_rows.lsrk	250	bytes[0]>1	true	refused	if bytes[0]>1: return 494
+final	19	look_rows.lsrk	317	r.code!=0	false	refused	if r.code!=0: return r
+final	19	authoring.lsrk	56	!=	==	refused	if lo-lo!=0.0 or hi-hi!=0.0 or lo>hi or gc_authoring_description_numeric_kind(nodes:, members:, node: a)==0:
+final	19	authoring.lsrk	131	at>dst.len or n>dst.len-at	false	refused	if at>dst.len or n>dst.len-at:
+final	19	authoring.lsrk	251	or	and	refused	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+final	19	authoring.lsrk	251	lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0	true	refused	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+final	19	authoring.lsrk	251	or	and	refused	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+final	19	authoring.lsrk	269	not gc_content_word(edit w:, edit dst:, x: columns[j+4], n: 4)	false	refused	if not gc_content_word(edit w:, edit dst:, x: columns[j+4], n: 4): return 0
+final	19	authoring.lsrk	270	not	(removed)	refused	if not gc_content_optional(edit w:, edit dst:, x: columns[j+5]): return 0
+final	19	authoring.lsrk	307	listing[j+1]==0	false	refused	if listing[j+1]==0: return GcContentListingResult(code: 1, first: i, second: 0)

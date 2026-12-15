@@ -147,6 +147,7 @@ fn main() {
     let mut lifecycle = Lifecycle::with_publisher(engine, Publisher(called.clone()));
     lifecycle.open("/").unwrap();
     let h = lifecycle.take_publication().unwrap().unwrap().header;
+    probe_requests(Acknowledgement::new(h.session, h.revision, h.generation));
     count_reads::<false>(Acknowledgement::new(h.session, h.revision, h.generation));
     count_reads::<true>(Acknowledgement::new(h.session, h.revision, h.generation));
     let Ok(Answered::Node(Some(btn))) = lifecycle.sync(Question::Find {
@@ -443,7 +444,7 @@ impl<const S: bool> Probe<S> {
 
 impl<const S: bool> Engine for Probe<S> {
     type Capability = ();
-    fn info(_: &()) -> CapabilityInfo { unreachable!() }
+    fn info(_: &()) -> CapabilityInfo { CapabilityInfo { ticket: 42, session: 1, generation: 1, owner: 3, kind: Kind::OneShot } }
     fn post(&mut self, _: Event) -> Verdict { unreachable!() }
     fn run(&mut self) -> Verdict {
         self.effect(2);
@@ -454,10 +455,10 @@ impl<const S: bool> Engine for Probe<S> {
             Verdict::Accepted
         }
     }
-    fn sync(&mut self, _: Question) -> Result<Answered, Verdict> { unreachable!() }
-    fn deliver(&mut self, _: &(), _: Reply) -> Verdict { unreachable!() }
-    fn take_work(&mut self) -> Vec<Work<()>> { unreachable!() }
-    fn take_cancelled(&mut self) -> Vec<Ticket> { unreachable!() }
+    fn sync(&mut self, _: Question) -> Result<Answered, Verdict> { self.effect(4); Err(Verdict::AppRefused) }
+    fn deliver(&mut self, _: &(), _: Reply) -> Verdict { self.effect(5); Verdict::Accepted }
+    fn take_work(&mut self) -> Vec<Work<()>> { self.effect(5); Vec::new() }
+    fn take_cancelled(&mut self) -> Vec<Ticket> { self.effect(6); Vec::new() }
     fn resize(&mut self, _: Viewport) -> Verdict {
         self.effect(4);
         Verdict::Accepted
@@ -465,7 +466,7 @@ impl<const S: bool> Engine for Probe<S> {
     fn acknowledge(&mut self, _: Acknowledgement) -> Verdict { Verdict::Accepted }
     fn refuse(&mut self, _: Acknowledgement) -> Verdict { unreachable!() }
     fn take_revision(&mut self) -> Result<Option<Revision>, String> { unreachable!() }
-    fn open(&mut self, _: &str) -> Result<String, Refusal> { unreachable!() }
+    fn open(&mut self, _: &str) -> Result<String, Refusal> { self.effect(5); Ok("/".to_owned()) }
     fn url(&self) -> String { unreachable!() }
     fn turns(&self, _: u64) -> Vec<Turn> { unreachable!() }
     fn next_turn_index(&self) -> u64 { 0 }
@@ -518,6 +519,99 @@ fn count_reads<const S: bool>(ack: Acknowledgement) {
             let v = if mask & 8 == 0 { l.run() } else { l.resize(viewport) };
             let flags = mask + if S { 16 } else { 0 };
             println!("{}", json!(["reads", flags, pending, verdict(v), l.engine().trace.get()]));
+        }
+    }
+}
+
+impl<const S: bool> InsetViewport for Probe<S> {
+    fn resize_with_insets(&mut self, v: Viewport, _: SafeAreaInsets) -> Verdict {
+        self.resize(v)
+    }
+}
+
+impl<const S: bool> EnvViewport for Probe<S> {
+    fn resize_with_sample(&mut self, sample: ViewportSample) -> Verdict {
+        self.resize(sample.viewport())
+    }
+}
+
+impl<const S: bool> Calls for Probe<S> {
+    fn take_calls(&mut self) -> Vec<Call<()>> {
+        self.effect(5);
+        Vec::new()
+    }
+}
+
+impl<const S: bool> Deadlines for Probe<S> {
+    fn live_clock(&mut self, _: Box<dyn FnMut() -> f64>) -> Verdict {
+        self.effect(5);
+        Verdict::Accepted
+    }
+    fn deadline(&self) -> Option<Deadline> { self.effect(6); None }
+    fn armed_deadline(&mut self) -> Option<ArmedDeadline> { self.effect(5); None }
+    fn post_deadline(&mut self, _: ArmedDeadline, _: f64) -> Verdict {
+        self.effect(5);
+        Verdict::Queued
+    }
+}
+
+fn probe_requests(ack: Acknowledgement) {
+    for suspended in [false, true] {
+        for op in 0..16 {
+            let probe = Probe::<true> { pending: 1, stalled: false, trace: Cell::new(0) };
+            let mut l = Lifecycle::with_publisher(probe, ReadPublisher);
+            assert_eq!(l.acknowledge(ack), Verdict::Accepted);
+            if suspended {
+                assert_eq!(l.post_session_activity(SessionActivity::Suspended), Verdict::Accepted);
+            }
+            let v = Viewport { width: 320., height: 240., font: 16. };
+            let before = l.session_records().len();
+            let status = match op {
+                0 => verdict(l.run()),
+                1 => verdict(l.sync(Question::Find { test_id: "x".into() }).err().unwrap()),
+                2 => verdict(l.resize(v)),
+                3 => verdict(l.resize_recorded(v, None).0),
+                4 => verdict(l.resize_with_insets(v, SafeAreaInsets::default())),
+                5 => verdict(l.resize_with_sample(ViewportSample::from_viewport(v))),
+                6 => match l.open("/") {
+                    Ok(url) => { assert_eq!(url, "/"); 0 }
+                    Err(e) => {
+                        assert_eq!(e.reason, exact_location::Reason::Table);
+                        assert_eq!(e.detail, "Suspended");
+                        assert_eq!(e.fix, Verdict::Suspended.fix());
+                        2
+                    }
+                },
+                7 => { assert!(l.take_work().is_empty()); 0 }
+                8 => { assert!(l.take_calls().is_empty()); 0 }
+                9 => verdict(l.live_clock(Box::new(|| 2.))),
+                10 => { assert!(l.armed_deadline().is_none()); 0 }
+                11 => verdict(l.deliver(&(), Reply::Response { status: 200, headers: vec![], body: vec![] })),
+                12 => {
+                    let mut epoch = reply_authority::ReplyEpoch::default();
+                    let stamp = epoch.issue_for_owner(1, 1, 3).1;
+                    let arm = ArmedDeadline {
+                        time: Deadline { at_ms: 41.5, now_ms: 19., tolerance_ms: 2.25 },
+                        owner: 3,
+                        construction: Construction { session: 1, generation: 1, stamp },
+                    };
+                    verdict(l.post_deadline(arm, 1.))
+                }
+                13 => u32::from(l.completions_held()),
+                14 => { assert!(l.take_cancelled().is_empty()); 0 }
+                15 => { assert!(l.deadline().is_none()); 0 }
+                _ => unreachable!(),
+            };
+            let rows = &l.session_records()[before..];
+            if let Some(record) = rows.first() {
+                assert_eq!(record.verdict, Verdict::Suspended);
+                match record.input {
+                    SessionInput::Reply(42) if op == 11 => (),
+                    SessionInput::Wake { arm, .. } if op == 12 && arm.owner == 3 => (),
+                    _ => panic!("unexpected refusal"),
+                }
+            }
+            println!("{}", json!(["request", suspended, op, status, l.engine().trace.get(), rows.len()]));
         }
     }
 }

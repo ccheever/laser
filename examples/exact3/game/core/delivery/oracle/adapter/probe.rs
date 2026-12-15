@@ -9,10 +9,6 @@ type O16<T> = O4<O4<O4<O4<T>>>>;
 type O64<T> = O16<O16<O16<O16<T>>>>;
 type O65<T> = Option<O64<T>>;
 
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
-
-static MATCHED: AtomicUsize = AtomicUsize::new(0);
-
 fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     let want = data::decode::<T>(payload);
     let msg = Message {
@@ -31,13 +27,13 @@ fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     };
     assert_eq!(msg.value::<T>(), want);
     assert_eq!(cue.value::<T>(), want);
-    MATCHED.fetch_add(2, Relaxed);
+    println!("matched message and cue");
 }
 
 fn main() {
     const NAME: CueKind = CueKind::named("鐘\0🎵");
     assert_eq!(CueKind::named(black_box(NAME.name)), NAME);
-    MATCHED.fetch_add(1, Relaxed);
+    println!("matched runtime name");
     compare::<[bool; 3]>(&[2]);
     compare::<Vec<u8>>(&[2, 0, 0, 0, 1]);
     compare::<Vec<u32>>(&[1, 0, 0, 0, 42]);
@@ -60,7 +56,6 @@ fn main() {
     compare::<O65<u8>>(&[&[1u8; 65][..], &[42]].concat());
     compare::<O65<u8>>(&[1; 65]);
     compare::<O65<u8>>(&[&[1u8; 64][..], &[2]].concat());
-    println!("{} public runtime comparisons passed", MATCHED.load(Relaxed));
 }
 
 fn nested_empty() {

@@ -1,0 +1,124 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+fn web_draw_set32(edit buf: Arena[u8], at,n: u32) -> bool:
+	for i in 0..<4: buf[at+i]=as_u8(n>>(8*i))
+	return true
+
+fn web_draw_string(s: Slice[u8],state: Slice[u32],edit buf: Arena[u8]) -> bool:
+	var tmp: Arena[u8]=arena_new(0)
+	for i in state[3]..<state[4]:
+		if not tmp.push(0): return false
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start: state[3],edit next: next.as_mut_slice(),edit dst: tmp.as_mut_slice())
+	if n<0: return false
+	let at=buf.len
+	let data=tmp.as_slice()
+	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+	if not web_draw_set32(edit buf:,at:,n: as_u32(n)): return false
+	if not web_draw_put(edit buf:, s: data.take(as_u32(n))): return false
+	return true
+
+fn web_draw_key(s: Slice[u8],state: Slice[u32],name: Slice[u8]) -> bool:
+	let start=state[3]+1
+	let n=state[4]-start-1
+	if n==name.len and s.eq_at(start,name): return true
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let length=base_unquote(s:,start: state[3],edit next: next.as_mut_slice(),edit dst: tmp.as_mut_slice())
+	return length==as_i64(name.len) and tmp.as_slice().eq_at(0,name)
+
+fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
+	let tag=base_pull(s:,edit state:)
+	if tag==6:
+		if web_draw_key(s:,state:,name: b"Number"): return buf.push(0)
+		if web_draw_key(s:,state:,name: b"Text"): return buf.push(1)
+		if web_draw_key(s:,state:,name: b"Boolean"): return buf.push(3)
+		return false
+	if tag!=3 or base_pull(s:,edit state:)!=5: return false
+	if not web_draw_key(s:,state:,name: b"Enum"): return false
+	if base_pull(s:,edit state:)!=1: return false
+	if not buf.push(2): return false
+	let at=buf.len
+	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+	var n: u32=0
+	while true:
+		let word=base_pull(s:,edit state:)
+		if word==2: break
+		if word!=6 or not web_draw_string(s:,state:,edit buf:): return false
+		n+=1
+	return web_draw_set32(edit buf:,at:,n:) and base_pull(s:,edit state:)==4
+
+fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
+	let depth=state[1]
+	while true:
+		let tag=base_pull(s:,edit state:)
+		if tag==0 or tag>=16: return false
+		if state[1]==depth: return true
+	return false
+
+fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
+	if web_draw_key(s:,state:,name: b"Scalar"):
+		return web_draw_read_scalar(s:,edit state:,edit buf:) and base_pull(s:,edit state:)==4
+	if not web_draw_key(s:,state:,name: b"Record"): return false
+	if base_pull(s:,edit state:)!=1: return false
+	if not buf.push(7): return false
+	let at=buf.len
+	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+	var n: u32=0
+	while true:
+		let pair=base_pull(s:,edit state:)
+		if pair==2: break
+		if pair!=1 or base_pull(s:,edit state:)!=6: return false
+		if not web_draw_string(s:,state:,edit buf:): return false
+		if not web_draw_read_scalar(s:,edit state:,edit buf:): return false
+		if base_pull(s:,edit state:)!=2: return false
+		n+=1
+	return web_draw_set32(edit buf:,at:,n:) and base_pull(s:,edit state:)==4
+
+fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
+	if base_pull(s:,edit state:)!=1: return false
+	while true:
+		let object=base_pull(s:,edit state:)
+		if object==2: return true
+		if object!=3 or base_pull(s:,edit state:)!=5: return false
+		if web_draw_key(s:,state:,name: b"List"):
+			if not buf.push(6): return false
+			var open=base_pull(s:,edit state:)
+			let tuple=open==1
+			if tuple: open=base_pull(s:,edit state:)
+			if open!=3 or base_pull(s:,edit state:)!=5: return false
+			if not web_draw_read_item(s:,edit state:,edit buf:): return false
+			if tuple:
+				if not web_draw_skip(s:,edit state:) or base_pull(s:,edit state:)!=2: return false
+			if base_pull(s:,edit state:)!=4: return false
+		else:
+			if not web_draw_read_item(s:,edit state:,edit buf:): return false
+	return false
+
+fn web_draw_decode(s: Slice[u8],edit buf: Arena[u8],edit version: u32) -> bool:
+	var parser: FixedArray[u32,135]=fixed_new()
+	let state=parser.as_mut_slice()
+	let top=base_pull(s:,edit state:)
+	if top==1:
+		if base_pull(s:,edit state:)!=9 or state[6]!=0: return false
+		version=state[5]
+		if not web_draw_read_args(s:,edit state:,edit buf:): return false
+		return base_pull(s:,edit state:)==2 and base_pull(s:,edit state:)==0
+	if top!=3: return false
+	var seen=false
+	var args=false
+	while true:
+		let key=base_pull(s:,edit state:)
+		if key==4: break
+		if key!=5: return false
+		if web_draw_key(s:,state:,name: b"version"):
+			if seen or base_pull(s:,edit state:)!=9 or state[6]!=0: return false
+			version=state[5]
+			seen=true
+		else if web_draw_key(s:,state:,name: b"args"):
+			if args or not web_draw_read_args(s:,edit state:,edit buf:): return false
+			args=true
+		else:
+			if not web_draw_skip(s:,edit state:): return false
+	return seen and args and base_pull(s:,edit state:)==0

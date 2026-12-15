@@ -59,12 +59,17 @@ def apply(src):
         path.write_text(patch(path.read_text()))
 
 def rendered(s):
+    s=change(s,'view_points: [f64; 2],','viewport: crate::k::AwViewport,')
+    s=change(s,'view_points: [0.0, 0.0],','viewport: Default::default(),')
+    s=change(s,'self.view_points = [f64::from(facts.points[0]), f64::from(facts.points[1])];',
+             'self.viewport=crate::k::aw_viewport(facts.points[0],facts.points[1]).unwrap();')
     s=change(s,'    pending_record_error: Option<Refusal>,\n    record_seq: u64,','    publication: crate::k::AwPublication,')
     s=change(s,'                pending_record_error: None,\n                record_seq: 0,','                publication: Default::default(),')
     s=region(s,'            if inner\n','            let mut rendered =', '''            let bound=inner.session().device_bindings().is_some_and(|b| b.wants_gamepad(Player(0)));
-            let audio=inner.audio_output();
-            let flags=crate::k::aw_rendered(bound,audio.is_some()).unwrap();
+            let flags=crate::k::aw_rendered(bound,false).unwrap();
             if flags&1!=0 { sides.status.wants_gamepad.store(true, Ordering::SeqCst); }
+            let audio=inner.audio_output();
+            let flags=crate::k::aw_rendered(false,audio.is_some()).unwrap();
             if flags&2!=0 { *sides.audio.lock().unwrap_or_else(|e| e.into_inner())=audio; }
             if flags&4!=0 { (sides.wake)(); }
 ''')
@@ -76,7 +81,7 @@ def rendered(s):
                 out.push_str(&self.pending_record.take().unwrap());
                 Ok(RecordAnswer {sequence:Some(self.publication.sequence),refused:Vec::new()})
             }
-            2=>Err(Refusal(format!("surface record exceeds {MAX_RECORD_BYTES} bytes ({})",self.publication.size))),
+            2=>Err(aw_refusal(2,self.publication.size)),
             3=>self.inner.record(out),
             _=>unreachable!(),
         }''')
@@ -91,15 +96,14 @@ def rendered(s):
                     AppleDeviceEvent::Step(_)=>(0,0),
                 };
                 let route=crate::k::aw_map_device(kind,index).unwrap();
-                if route==7 { return Err(Refusal("supply a standard gamepad button".into())); }
-                if route==8 { return Err(Refusal("supply a standard gamepad axis".into())); }
+                if matches!(route,7|8) { return Err(aw_refusal(route,0)); }
                 if route==0 { return Ok(()); }
                 assert_eq!(route,kind);
                 let mapped = match event {''')
     s=change(s,'AppleDeviceEvent::Step(_) => return Ok(()),','AppleDeviceEvent::Step(_) => unreachable!(),')
     for ty,key in [('Button','button'),('Axis','axis')]:
         s=region(s,'let '+key+' = Gamepad'+ty+'::ALL',';\n',f'let {key} = &Gamepad{ty}::ALL[usize::from({key})]')
-    return s
+    return s+Path('oracle/adapter/anchors.inc').read_text()
 
 def host(s):
     s=change(s,'use std::collections::VecDeque;','')
@@ -125,14 +129,12 @@ def host(s):
             self.refuse(why);
         }
         if cmd.wake {wake();}''')
-    s=change(s,'if frame.picture().is_some() {','if crate::k::aw_submit(frame.picture().is_some()).unwrap()==2 {')
     s=change(s,'!pixels.contains(&0)','crate::k::aw_sized(pixels[0],pixels[1]).unwrap()')
-    s=change(s,'1_000_000_000u64.div_ceil(u64::from(hz.get()))','crate::k::aw_period(hz.get()).unwrap()')
     s=body(s,'wait','''            let start=self.now();
             loop {
                 let interrupted=wake.interrupted();
-                let w=crate::k::aw_wait(start,self.now(),self.minimum,bound_ns,
-                    deadline.unwrap_or_default(),deadline.is_some(),self.asking,interrupted).unwrap();
+                let w=crate::k::aw_wait(start,if interrupted {start} else {self.now()},self.pace.minimum,bound_ns,
+                    deadline.unwrap_or_default(),deadline.is_some(),self.pace.asking,interrupted).unwrap();
                 match w.action {
                     0=>std::thread::park(),
                     1=>return Ok(Wait::Wake),
@@ -143,7 +145,8 @@ def host(s):
                     _=>unreachable!(),
                 }
             }''')
-    return s
+    from host_driver import apply_host
+    return apply_host(s,body,change,region)
 
 def hosted(s):
     s=region(s,"fn take_section<'a>",'impl Envelope {','')
@@ -294,7 +297,8 @@ def scene(s):
                     let body=&text[projection.body as usize..];
 ''')
     s=change(s,'self.record_seq.saturating_add(1)','crate::k::aw_advance(self.record_seq).unwrap()')
-    return s
+    from fixture_driver import install
+    return install(s,body,change,region)
 
 def launch(s):
     s=change(s,'fn run<D, H, M>(',Path('oracle/adapter/effects.inc').read_text()+'fn run<D, H, M>(')
@@ -376,9 +380,20 @@ def guards(s):
         if crate::k::aw_window(true,true,marker.is_some()).unwrap()==2 {""",2)
     s=change(s,'        // SAFETY: `WorldView.swift` passes','        let main=marker.unwrap();\n        // SAFETY: `WorldView.swift` passes')
     s=change(s,'        if layer.set_pixel_size(pixels, main).is_err() {','        let main=marker.unwrap();\n        if layer.set_pixel_size(pixels, main).is_err() {')
-    return s
+    from ffi_driver import install
+    return install(s,change,region)
 
 def controls(s):
+    s=body(s,'open',Path('oracle/adapter/kept.inc').read_text(),'impl Kept {')
+    s=change(s,'!k::aw_open(surface_name.as_bytes()).unwrap()','!aw_name(&surface_name)')
+    s=change(s,'"world surface name must not be empty".into()','aw_session_message(1,0)')
+    s=region(s,'                    "this build has no headless host;', '\n                );','                    aw_session_message(2,0),')
+    s=region(s,'                let why = payload','                aw_terminal(&ending.0', '                let msg=aw_panicked(payload);\n')
+    s=change(s,'format!("exact-world-{surface_name}")','aw_session_message(6,0)+&surface_name')
+    s=change(s,'format!("failed to spawn world thread: {e}")','aw_session_message(7,0)+&e.to_string()')
+    s=change(s,'"exact-world-close".into()','aw_session_message(8,0)')
+    s=region(s,'            return Err(format!(\n                "postMessage exceeds','\n        }','            return Err(aw_session_message(9,text.len() as u64));')
+    s=change(s,'if suspended {\n            h.stop','if k::aw_suspend(suspended).unwrap()==1 {\n            h.stop')
     s=change(s,'view_state: Mutex<([u32; 2], f32, [f32; 4])>', 'view_state: Mutex<k::AwView>')
     s=change(s,'stashed_record: Mutex<Option<String>>','stashed_record: Mutex<(k::AwInbox,Option<String>)>')
     s=change(s,'stashed_record: Mutex::new(None)','stashed_record: Mutex::default()')

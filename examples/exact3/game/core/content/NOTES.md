@@ -54,9 +54,9 @@ Tree now checks the overflow bit and reads the count field. The 140-source
 aggregate passed ../check.sh build on both targets with compiler 2f0700f0.
 The previous Tree/Pose build issue is resolved.
 
-## Receipt for the lead
+## Receipt at 9a723f226
 
-The current content receipt uses 2f0700f0. The independent ledger run
+The content receipt at that merge used 2f0700f0. The independent ledger run
 `python3 ../oracle/ledger.py --groups` at 9a723f226 stopped on Delivery's
 378c10b8 receipt before reaching Content. The aggregate production build
 succeeds. The content paths, source line counts, runtime trace, vector
@@ -101,3 +101,34 @@ History now implements `gc_checkpoint_open` on GcSim and a pin table.
 The Rust game in tests/content.rs lines 245–252 still opens its typed
 roots through Rust without entering a Content binding. See
 repro/checkpoint.py. No shared type changes requested.
+
+## Independent review at 2cd2451f3
+
+The combined content join at this merge had 70 files. The two additional exports
+are gc_content_command_tool and gc_content_extent_text. They borrow the
+tool role list or the extent traversal and write the diagnostics to
+caller storage. The former returns the all-ones sentinel when exhausted.
+The latter returns the all-ones sentinel if it needs more capacity. A
+failed writer may have written a prefix. Retry with a fresh buffer.
+No shared record changes are needed. The checkpoint limitation is
+unchanged. The release Rust probe covers the bake adapter, with K
+presentation scopes tested separately. The look_read.rs row stays
+partial for the missing whole-game release integration.
+
+## Integration at 3b5476346
+
+The two new provider files bring the group join to 72 files. The
+group and the aggregate use the same declarations, with no private
+vendor copies. The receipt for 9d7587d8 covers the updated join.
+
+The 186-source aggregate passed both targets without RUST_TREE.
+Lean approved 6,389 of 11,543 sites per target. The adapted Rust
+core library also passed the release Wasm type check. Running the
+complete typed game on Wasm still requires shared buffer linkage.
+
+The combined ledger failed on the first group. With 9d7587d8 active,
+`python3 ../oracle/ledger.py --groups --newlines` reported
+`AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')`
+before reading Content. Please renew the Delivery receipt or account
+for the Update 3 to Update 4 transition in the group summary. Content
+matches the active pin and all nine paths in GROUPS.tsv.

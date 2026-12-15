@@ -10,3 +10,8 @@ core, release, cohort, toolchain. Keep this tree separate from api/ itself.
 
 The grants order file and its transitive text module now both use
 snapshot 006 at the path published by grants.
+
+The release verifier uses crypto/sha512.lsrk byte for byte from
+../data/crypto at 3b5476346. oracle/source.py joins it with the
+unchanged trust/field and trust/ed25519 in that order as trust_verify.
+The group and aggregate evidence include the hash of that module.

@@ -8,6 +8,45 @@ struct Lease {
     presented: Option<View>,
     points: view_index::Index<change::Point>,
 }
+fn demand_words(d: &Demand) -> [u64; 5] {
+    [
+        d.collection as u64,
+        d.before as u64,
+        d.after as u64,
+        match d.anchor {
+            Anchor::Start => 0,
+            Anchor::End => 1,
+            Anchor::At(_) => 2,
+        },
+        d.velocity_rows_per_second.to_bits(),
+    ]
+}
+fn same_identity(a: &Identity, b: &Identity) -> bool {
+    k::col_reader_anchor(
+        a.collection,
+        b.collection,
+        change::equal(&a.key, &b.key),
+        true,
+    )
+    .unwrap()
+}
+fn same_location(a: &Located, b: &Located) -> bool {
+    same_identity(&a.identity, &b.identity)
+        && change::equal(&a.position.order, &b.position.order)
+        && change::equal(&a.position.key, &b.position.key)
+}
+fn same_demand(a: &Demand, b: &Demand) -> bool {
+    k::col_lease_equal(
+        &demand_words(a),
+        &demand_words(b),
+        change::equal(&a.prefix, &b.prefix),
+        match (&a.anchor, &b.anchor) {
+            (Anchor::At(x), Anchor::At(y)) => same_location(x, y),
+            _ => false,
+        },
+    )
+    .unwrap()
+}
 impl<S: Store> Engine<'_, S> {
     pub(crate) fn read_at_head(&self, demand: &Demand, head: u64) -> Result<View, Refusal> {
         let reader = Reader::new(self, demand)?;
@@ -61,7 +100,9 @@ impl<S: Store> Engine<'_, S> {
                 let key = crate::storage::primary_key(reader.collection, &at.identity.key)?;
                 let point = prior.points.get(&key).and_then(|p| p.position.as_ref());
                 let old = match &prior.demand.anchor {
-                    Anchor::At(old) if old.identity == at.identity => Some(&old.position),
+                    Anchor::At(old) if same_identity(&old.identity, &at.identity) => {
+                        Some(&old.position)
+                    }
                     _ => None,
                 };
                 let held = prior
@@ -84,14 +125,15 @@ impl<S: Store> Engine<'_, S> {
                 }
             }
         }
-        let code = k::col_lease_move(&prior.h, prior.demand == demand).unwrap();
+        let code = k::col_lease_move(&prior.h, same_demand(&prior.demand, &demand)).unwrap();
         match code {
             0 => Err(Refusal::Exhausted),
             1 => self.take_receipt(lease),
             2 => {
                 let active = self.window.active_mut();
                 let reuse = same && active.view.reuse(&demand).is_some();
-                let forward = demand.velocity_rows_per_second >= 0.;
+                let forward =
+                    k::col_run_forward(demand.velocity_rows_per_second.to_bits()).unwrap();
                 for (edge, direction) in
                     [(&mut active.view.low, false), (&mut active.view.high, true)]
                 {
@@ -185,35 +227,47 @@ impl<S: Store> Engine<'_, S> {
         )
         .unwrap();
         let prior = lease.filter(|_| plan & 1 != 0);
-        if plan & 2 != 0 {
-            if let Some(mut view) = prior.unwrap().view.reuse(demand) {
-                if plan & 4 != 0 {
-                    view.head = prior.unwrap().h[11]
+        let mut head = prior.map_or(0, |l| l.h[11]);
+        let mut reused = None;
+        let mut done = 0;
+        loop {
+            done = k::col_refresh(plan, done, reused.is_some()).unwrap();
+            match done {
+                1 => reused = prior.unwrap().view.reuse(demand),
+                2 => head = self.head(reader.source)?,
+                3 => {
+                    return self
+                        .fence(run::read(&reader, demand, prior, stationary, head))
+                        .map(|v| (v, selection))
                 }
-                return Ok((view, selection));
+                4 => return Ok((reused.unwrap(), selection)),
+                5 => {
+                    let mut v = reused.unwrap();
+                    v.head = head;
+                    return Ok((v, selection));
+                }
+                _ => unreachable!(),
             }
         }
-        let head = if plan & 8 != 0 {
-            self.head(reader.source)?
-        } else {
-            prior.unwrap().h[11]
-        };
-        let view = self.fence(run::read(&reader, demand, prior, stationary, head))?;
-        Ok((view, selection))
     }
     fn lease(&self, id: u64) -> Result<&Lease, Refusal> {
         if !k::col_lease_live(&self.window.session, id, self.uncertain.get()).unwrap() {
             return Err(Refusal::LostAuthority);
         }
-        Ok((self.window.lease.as_deref().unwrap() as &dyn Any)
-            .downcast_ref::<Lease>()
-            .unwrap())
+        Ok(self.window.lease.as_deref().unwrap())
     }
 }
 impl Lease {
     fn remember(&mut self) {
         if let (Anchor::At(at), Some(anchor)) = (&mut self.demand.anchor, &self.view.anchor) {
-            if k::col_lease_anchor(anchor.identity == at.identity, true, false, false).unwrap() == 1
+            if k::col_lease_anchor(
+                same_identity(&anchor.identity, &at.identity),
+                true,
+                false,
+                false,
+            )
+            .unwrap()
+                == 1
             {
                 at.position.clone_from(&anchor.position)
             }
@@ -226,8 +280,18 @@ impl Lease {
         explicit: bool,
     ) -> Result<bool, Refusal> {
         let same = self.presented.as_ref().is_some_and(|v| v.same(&view));
-        let code =
-            k::col_lease_settle(&mut self.h, explicit, same, self.selection == selection).unwrap();
+        let selected = k::col_lease_prepare(
+            &self.h,
+            self.selection.0,
+            selection.0,
+            &self.selection.1,
+            &selection.1,
+            false,
+        )
+        .unwrap()
+            & 1
+            != 0;
+        let code = k::col_lease_settle(&mut self.h, explicit, same, selected).unwrap();
         if code == 0 {
             return Err(Refusal::Exhausted);
         }

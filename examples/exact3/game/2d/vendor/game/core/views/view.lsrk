@@ -176,6 +176,13 @@ fn gc_view_with_anchor(edit view: GcView, edit issuer: GcViewsIssuer, edit table
 	view.anchor=issuer.last
 	return 0
 
+// The caller bounds first and the full needle before comparing.
+fn gc_views_match(bytes: Slice[u8], first: u32, needle: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<needle.len:
+		if bytes[first+i]!=needle[i]: return false
+	return true
+
 @export_abi
 pub fn gc_views_anchor_find(table: Slice[u32], names: Slice[u8], count, used: u32, name: Slice[u8]) -> u32:
 	facets fuel
@@ -184,7 +191,7 @@ pub fn gc_views_anchor_find(table: Slice[u32], names: Slice[u8], count, used: u3
 		let at=i*6
 		let first=table[at]
 		if first>used or name.len>used-first: continue
-		if table[at+1]==name.len and names.eq_at(first,name): return at
+		if table[at+1]==name.len and gc_views_match(bytes: names, first:, needle: name): return at
 	return 4294967295
 
 fn gc_view_tick_anchor(view: GcView, table: Slice[u32], names, name: Slice[u8]) -> GcViewsAnchor:

@@ -1,0 +1,117 @@
+fn plan_builder_run_fits(t: PlanTable, start, grow: u32) -> bool:
+	facets no_gc
+	if t.width==0 or grow>(PLAN_NONE-start)/t.width: return false
+	return true
+
+// Allocate independent, geometrically growing runs. When a table moves,
+// other descriptors and every published row ID stay valid.
+fn plan_builder_append(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, row: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if id>=tables.len or capacity.len!=tables.len: return PLAN_NONE
+	var t=tables.at(id)
+	let cap=capacity.at(id)
+	if t.lent or row.len!=t.width or t.width==0 or t.rows>cap: return PLAN_NONE
+	if t.first>cells.len or cap>(cells.len-t.first)/t.width: return PLAN_NONE
+	if t.rows==cap:
+		let start=cells.len
+		if cap>PLAN_NONE/2: return PLAN_NONE
+		var grow=cap*2
+		if grow==0: grow=1
+		if not plan_builder_run_fits(t:, start:, grow:): return PLAN_NONE
+		let count=cap*t.width
+		for i in 0..<count:
+			let saved=cells.at(t.first+i)
+			if not cells.push(saved): return PLAN_NONE
+		while cells.len<start+grow*t.width:
+			if not cells.push(0): return PLAN_NONE
+		t.first=start
+		capacity[id]=grow
+	let index=t.rows
+	let at=t.first+index*t.width
+	for j in 0..<row.len:
+		cells[at+j]=row[j]
+	t.rows+=1
+	tables[id]=t
+	return index
+
+fn plan_builder_set(tables: Arena[PlanTable], edit cells: Arena[u64], id, row, field: u32, value: u64) -> bool:
+	facets no_gc
+	if id>=tables.len: return false
+	let t=tables.at(id)
+	if t.lent or row>=t.rows or field>=t.width: return false
+	cells[t.first+row*t.width+field]=value
+	return true
+
+fn plan_builder_pair(first, second: u32) -> u64:
+	facets no_gc
+	return as_u64(first)|(as_u64(second)<<32)
+
+fn plan_builder_single(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var row: FixedArray[u64,1]=fixed_new()
+	row[0]=value
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id:, row: row.as_slice())
+
+// Members are packed (kind,family) pairs. A missing family is PLAN_NONE.
+fn plan_builder_font_stack(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], members: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let start=tables.at(PLAN_TABLE_STACK_MEMBERS).rows
+	for i in 0..<members.len:
+		let kind=PlanStackMemberKind(wire: as_u8(members[i]))
+		let row=plan_schema_stack_members_pack(PlanStackMembersRow(kind:, family: as_u32(members[i]>>32)))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_STACK_MEMBERS, row: row.as_slice())==PLAN_NONE: return PLAN_NONE
+	return plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_STACKS, value: plan_builder_pair(first: start, second: members.len))
+
+fn plan_builder_empty() -> PlanBuilder:
+	facets no_gc
+	return PlanBuilder(types_indexed: 0, delayed: 0, finished: false)
+
+fn plan_builder_default(edit b: PlanBuilder, edit header: PlanHeader, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if tables.len!=0 or cells.len!=0 or capacity.len!=0: return false
+	b=plan_builder_empty()
+	var h=plan_codec_empty_header()
+	let empty=PlanText(offset: 0, len: 0, lent: false)
+	h.app_id=empty
+	h.snapshot_entry=empty
+	h.surface=empty
+	for id in 0..<PLAN_TABLE_COUNT:
+		let fields=plan_codec_fields(id)
+		var width: u32=0
+		for j in 0..<fields.len:
+			width+=plan_schema_width(as_u32(PLAN_CODEC_LAYOUT[fields.start+j*2]))
+		let blank=PlanBytes(offset: 0, len: 0)
+		let t=PlanTable(first: 0, rows: 0, width: fields.len, lent: false, source: blank, wire_size: width)
+		if not tables.push(t) or not capacity.push(0): return false
+	header=h
+	return true
+
+fn plan_builder_new(edit b: PlanBuilder, edit header: PlanHeader, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], kernel_schema_digest, compiler_identity: u64) -> bool:
+	facets no_gc, fuel
+	if not plan_builder_default(edit b:, edit header:, edit tables:, edit cells:, edit capacity:): return false
+	var h=header
+	h.kernel_schema_digest=kernel_schema_digest
+	h.compiler_identity=compiler_identity
+	var member: FixedArray[u64,1]=fixed_new()
+	for i in 0..<8:
+		member[0]=plan_builder_pair(first: i+1, second: PLAN_NONE)
+		if plan_builder_font_stack(edit tables:, edit cells:, edit capacity:, members: member.as_slice())!=i: return false
+	header=h
+	return true
+
+fn plan_builder_from_plan(edit b: PlanBuilder, tables: Arena[PlanTable], cells: Arena[u64], edit capacity: Arena[u32], pool: PlanStrings, spans: Arena[PlanText], text: Arena[u8], edit index: Arena[u32], bodies: Arena[PlanText], links: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if capacity.len!=0 or index.len!=0 or bodies.len!=0 or links.len!=0: return false
+	if pool.count!=spans.len or pool.id==0 or tables.len!=PLAN_TABLE_COUNT: return false
+	for i in 0..<tables.len:
+		let t=tables.at(i)
+		if t.lent or t.width==0 or t.first>cells.len or t.rows>(cells.len-t.first)/t.width: return false
+		if not capacity.push(t.rows): return false
+	b=plan_builder_empty()
+	return plan_builder_reserve(edit index:, spans:, owned: text)
+
+fn plan_builder_query_param(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if id==PLAN_NONE: return false
+	return plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_QUERY_PARAMS, value: as_u64(id))!=PLAN_NONE

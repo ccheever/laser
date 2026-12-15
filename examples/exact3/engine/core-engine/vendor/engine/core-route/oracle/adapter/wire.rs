@@ -22,6 +22,9 @@ impl Wire {
     // relocated row section so existing plan string offsets remain valid.
     pub fn current(&self, table: &exact_route::Table) -> Result<Self, &'static str> {
         let mut a = self.clone();
+        // Keep the declaration bounds when relocating public rows.
+        a.0[42] = self.0[35];
+        a.0[43] = self.0[36];
         let start = a.0.len();
         a.0[35] = width(start)?;
         width(start + table.routes.len() * 9)?;

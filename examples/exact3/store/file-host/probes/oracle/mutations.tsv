@@ -1,0 +1,27 @@
+delete	state==9	state==8
+end	symbol==256:	symbol==255:
+word	state==8:	state==7:
+dash	symbol==45	symbol==44
+colon	symbol==58	symbol==59
+plus	symbol==43	symbol==42
+low	symbol<48	symbol<=48
+high	symbol>57	symbol>=57
+digit	symbol-48	symbol-47
+key	limit=4294967295	limit=4294967294
+length	limit=8192	limit=8191
+maximum	18446744073709551615	18446744073709551614
+field	state<6	state<=6
+key_state	state<3	state<=3
+prefix	value>(limit	value>=(limit
+accumulator	value*10+digit	value*9+digit
+promise	prefix>=promised	prefix>promised
+matched	if matched and	if matched or
+epoch	epoch<recorded	epoch<=recorded
+missing	not matched	matched
+destroy	prefix<destroyed	prefix<=destroyed
+strict	prefix<strict	prefix<=strict
+fallback	flags==0	flags!=0
+host	not host	host
+damage	not damage	damage
+reader	not reader	reader
+equal	and equal	and not equal
