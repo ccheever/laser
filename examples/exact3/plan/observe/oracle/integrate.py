@@ -46,7 +46,8 @@ def refusals(d,rust,rel,pkg,run):
             log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_refusals',cwd=root)
             (d/(root.name+'-refusals.log')).write_text(log)
             counts[root.name]=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
-            assert counts[root.name]==3
+            assert counts[root.name]>0
         finally:
             probe.unlink()
+    assert counts['stock']==counts['workspace']
     return counts

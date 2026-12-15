@@ -176,7 +176,13 @@ fn more() {
             };
             let (mut rows, mut text) = (vec![], vec![]);
             if let Some(v) = v {
-                wire::pack(&v, &mut rows, &mut text).unwrap()
+                wire::pack(&v, &mut rows, &mut text).unwrap();
+                for r in rows.chunks_exact_mut(3) {
+                    if r[0] == 0 && f64::from_bits((r[2] as u64) << 32 | r[1] as u64).is_nan() {
+                        r[1] = 0;
+                        r[2] = 0x7ff80000;
+                    }
+                }
             }
             println!(
                 "read {} {obs} {} {at} {} {}",
