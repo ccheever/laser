@@ -254,3 +254,14 @@ function that called an absent base_validate. The test then failed with
 a Pilot binary operand type mismatch and both native results false.
 After prepending snapshot 002 text the test passed on all three arms.
 See BLOCKERS.md for the two-function reproducer.
+
+## Keeping coverage attached to the right merge
+
+The 4c2a6677 run took longer than a merge interval. The five individual
+checks passed and the adapted suites passed 164, 32 and three tests.
+The final aggregate failed when it saw build/check_code.rs at rung 3
+in the next merge and rung 2 in the running check. The captured
+manifests and receipts verified all 41 paths when paired. Subsequent
+cycles take a git archive of the plan directory from the checkout
+root before running the full check. This leaves every coverage claim
+attached to the sources that the check saw.
