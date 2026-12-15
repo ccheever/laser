@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+options.lsrk	51	1	and	or	refused	3	if schemes and tape.len<s.len: return -3
+options.lsrk	76	1	<	<=	refused	0	for j in 0..<4: dst[n+j]=as_u8(len>>(j*8))
+options.lsrk	84	1	s[pos]==102	true	refused	3	if s[pos]==102: return 0
+options.lsrk	105	1	nums[6]==2	false	refused	4	if nums[6]==2: return 4
+options.lsrk	111	1	!=	==	refused	3	if not base_jdigit(s[pos]) and s[pos]!=45: continue
+options.lsrk	116	1	and	or	refused	3	else if tag==9 and (bits>>63)!=0:
+options.lsrk	135	1	tag==0 or tag>=16	false	SURVIVED	3	if tag==0 or tag>=16: return false
+options.lsrk	142	1	false	true	refused	4	if n>=6: return false

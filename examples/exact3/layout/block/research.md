@@ -974,3 +974,108 @@ for the second and 132,090 for the clamped layout. Heights were
 poll took 226.54 ms in stock Rust and 245.53 ms in the adapter run. The
 test compares each with its own unclamped passes. Timing does not enter
 the cross-build equality check. See controls/million.json.
+
+A second run after separating the table capacity result preserved those
+poll counts and heights. The slowest clamped polls took 193.91 ms and
+191.79 ms respectively. The group gate includes the ignored case.
+
+The initial removal test checked the count after removing the same key
+twice. Moving the decrement to a missing key passed that test. Checking
+the count immediately after the first removal caught it. The independent
+mutation pass tried 40 edits per production file. There were 28 survivors
+and one timeout across the five files. The expanded probes reject each
+of these edits individually. They include relative inset labels,
+baseline and column exclusions, all initial clamp pass choices, a read
+at the growth threshold, an equal-sized table rebuild and duplicate
+keys. Testing the capacity response separately exercises overflow
+without requiring a 16 GiB slice.
+
+The final table passed another 40 independently seeded edits. Controls
+recorded 47,660 calls and 47,498 distinct pairs in the 192 ordinary
+cases and four probes. All 529 replay tests passed on each of three
+arms. Both Wasm builds matched every pair, with 621 Lean approvals and
+483 residual checks. All 46 named mutations and five bypasses failed
+as intended. Native integration passed 192 block and 161 parity tests.
+
+## Product composition and release linkage
+
+The first adapter printed the same values as the six Rust examples.
+It nevertheless linked 172 text symbols, 49 text table symbols and two
+lookahead symbols into the registration without inline formatting.
+The text-only example linked both lookahead symbols too. A shared
+factory constructed function pointers behind branches driven by a
+runtime result. The native linker had to retain the targets. The frame
+bridge now specializes the available callback slots when it is compiled.
+It still asks K for each registration, and an unavailable callback
+request fails. The text-free executable dropped all three sets of
+symbols. The text-only one dropped lookahead and kept both text crates.
+
+The ignored Rust test drives Cargo again from its test executable.
+The check supplies that build with a Cargo path that also passes the
+offline and locked flags. The unmodified test cannot use the Apple
+linker. Its first link fails with `ld: unknown options: -Map=...`.
+The separate Mach-O comparison sums sizes for live object symbols in
+__text, __const and __cstring. The read-only sections have different
+boundaries from the GNU map. No GNU section counts are inferred from
+the Mach-O sizes. A map can contain binary string bytes, so the reader
+uses a byte-preserving encoding for the ASCII headings and addresses.
+
+The recorder ran 199 cases including six instrumented originals and
+one boundary generator. The 12 assigned ordinary tests all have stock
+packets and native K calls. These and the seven added cases emitted
+3,606 observations, 3,076 distinct. Decimal probes include both signed
+extremes, exact integers, 1/64 increments and 2,560 seeded pairs. The
+K formatter emits a signed decimal and the UTF-8 multiplication sign.
+All 36 tests passed in each of the three modes. All 31 named changes
+and 80 independent mutations failed. Both Wasm comparisons matched.
+The four native bypasses cover the two named refusals, a grid track
+cap and a non-stretched wrapping item.
+
+After the release callback fix, the full extra corpus again returned
+320 passed, 2 failed and 130 ignored for stock and integrated builds.
+Both failure blocks matched byte for byte. The controls paragraph
+line-edge and kept-space-prefix-level files were left unchanged.
+
+## Checkpoint order and cost calibration
+
+The bounded-runs group consists of test files. The counters, test
+construction, thresholds and verdict fixtures stay in the pinned Rust
+workspace. In the recorded copy, each sample set from the fixture
+constructor or verdict carries the retired instructions, system time
+and largest allocation for each reading. The original methods give the
+expected masks, quiet quorum, cheapest undisturbed reading, most expensive
+adjusted reading, selected allowance and raw resolution. Time in the
+kernel that occurs on every pass belongs to the call. Only the excess
+can reduce its own instruction count. K checks for overflow in the
+allowance product, including the exact last representable multiplier.
+
+A separate observer captures one trace of each tree. It preserves
+session and generation, shape ticket and run index, the box passed to
+each solver and the distinction between a yield and an accepted poll.
+The two readouts are compared in order, including the transaction after
+the second layout, cancellation, retirement and destruction. Costs are
+excluded from this equality. Measurements use a fresh workspace without
+observers or the band logging used to count calls.
+
+Of 40 independently seeded edits, two only stored the current minimum
+again on a tie. See bounds/mutation-survivors.tsv. A third changed the
+adjusted threshold for a raw crossing. The probe now gives the second
+sample 1,000,909 instructions and one more unit of kernel time than
+the first. It has raw excess, adjusted cost exactly 1,000,000, and
+one unread crossing. The distinction disappears if only raw equality
+or only adjusted values strictly below the bound are exercised.
+
+The recorder passed 193 tests, including the added cost generator.
+Across the ten assigned ordinary cases and generator, 8,679 observations
+gave 8,631 distinct pairs. All 97 tests passed in each of the three
+K modes. Both Wasm builds matched all 8,631 pairs, with 973 approvals
+and 1,311 residual checks. The 27 named mutations failed. The third
+independent survivor failed when presented with the exact equality
+probe. The native audit made 5,773 cost checks. The ordinary block
+and parity suites passed 192 and 161 tests, and disabling metrics, frame
+or cost computation was detected in all three probes.
+
+The 15 release sequences matched byte for byte across 11,599,245 calls,
+including 132,059 shaping replies, 3,398 single releases, 33,062
+retirement steps, one cancellation, 21 rollback steps and 15 commits.
+See bounds/evidence.json for per-tree digests and event counts.

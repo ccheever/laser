@@ -1,0 +1,49 @@
+// Last-release table shared by HTTP and app calls. The first two slots
+// hold the published row count and the previous ticket. A growth request
+// (3) writes the required backing lengths in the last two slots.
+// 0 malformed loan, 1 appended, 2 replaced. Ticket zero is a value.
+@export_abi
+pub fn vfy_history(edit meta: Slice[u64], edit names: Slice[u8], edit ends: Slice[u32], edit tickets: Slice[u64], name: Slice[u8], ticket: u64) -> u32:
+  facets fuel
+  if meta.len<4: return 0
+  let count=meta[0]
+  if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
+  let rows=as_u32(count)
+  var start: u32=0
+  for i in 0..<rows:
+    let end=ends[i]
+    if end<start or end>names.len: return 0
+    if vfy_same(a: names.take(end).tail(start),b: name):
+      meta[1]=tickets[i]
+      tickets[i]=ticket
+      return 2
+    start=end
+  let need=as_u64(start)+as_u64(name.len)
+  if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
+    meta[2]=need
+    meta[3]=count+1
+    return 3
+  for i in 0..<name.len: names[start+i]=name[i]
+  ends[rows]=as_u32(need)
+  tickets[rows]=ticket
+  meta[0]=count+1
+  return 1
+
+// Public maps contain pending and retired releases. Only live work
+// contributes to the key. The consumer lends raw method, URL, target,
+// body and metadata separately. Header and carrier policy fields never
+// enter this comparison.
+@export_abi
+pub fn vfy_pending(live: bool, method, url, target, body: Slice[u8], edit cuts: Slice[u32], edit bytes: Slice[u8]) -> u64:
+  if not live: return 0
+  let total=as_u64(method.len)+as_u64(url.len)+as_u64(target.len)+as_u64(body.len)
+  if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
+  var p=vfy_append(edit dst: bytes,at: 0,data: method)
+  cuts[0]=as_u32(p)
+  p=vfy_append(edit dst: bytes,at: p,data: url)
+  cuts[1]=as_u32(p)
+  p=vfy_append(edit dst: bytes,at: p,data: target)
+  cuts[2]=as_u32(p)
+  p=vfy_append(edit dst: bytes,at: p,data: body)
+  cuts[3]=as_u32(p)
+  return 1

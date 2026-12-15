@@ -15,6 +15,11 @@ fn starts(order: &[Value], prefix: &[Value]) -> bool {
     k::col_notice_position(&input.meta, &input.bytes, &mut h).unwrap()
 }
 pub(super) fn equal(order: &[Value], prefix: &[Value]) -> bool {
+    let mut meta = [0; 32];
+    let mut bytes = [0; 1024];
+    if let Some((m, b)) = RecordLoan::pair(order, prefix, &mut meta, &mut bytes) {
+        return k::col_values_equal(m, b, &mut [0; 320]).unwrap();
+    }
     let mut input = RecordLoan::default();
     input.values(order);
     input.values(prefix);

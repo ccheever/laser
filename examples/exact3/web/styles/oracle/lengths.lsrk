@@ -1,0 +1,41 @@
+fn web_styles_scan_case(text, expected: Slice[u8], mask, flags: u32) -> bool:
+	facets fuel
+	var facts: FixedArray[u32, 2]=fixed_new()
+	var name: FixedArray[u8, 1024]=fixed_new()
+	var stack: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=expected.len
+	let size=web_styles_reads(id: 0, s: text, edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n), edit facts: facts.as_mut_slice())
+	if size!=as_i64(n) or not dst.as_slice().eq_at(0,expected): return false
+	if facts[0]!=mask or facts[1]!=flags: return false
+	if web_styles_root(id: 1, percent: false, reads: facts[1])!=((flags&1)!=0): return false
+	if n==0: return true
+	return web_styles_reads(id: 0, s: text, edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1), edit facts: facts.as_mut_slice())== -1
+
+pub fn test_web_styles_scan_refusals() -> bool:
+	facets fuel
+	var facts: FixedArray[u32, 2]=fixed_new()
+	var name: FixedArray[u8, 3]=fixed_new()
+	var stack: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if web_styles_reads(id: 256, s: b"0", edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!= -3: return false
+	if web_styles_reads(id: 255, s: b"\xff", edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!= -2: return false
+	if web_styles_reads(id: 0, s: b"0", edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!= -1: return false
+	if web_styles_reads(id: 0, s: b"0", edit blocks: stack.as_mut_slice().take_mut(0), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!= -1: return false
+	if web_styles_reads(id: 0, s: b"0", edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice().take_mut(1))!= -1: return false
+	if web_styles_reads(id: 255, s: b"0", edit blocks: stack.as_mut_slice(), edit name: name.as_mut_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!=1: return false
+	return web_styles_root(id: 5, percent: true, reads: 0) and not web_styles_root(id: 0, percent: true, reads: 0)
+
+pub fn test_web_styles_token_cursors() -> bool:
+	facets fuel
+	var name: FixedArray[u8, 64]=fixed_new()
+	let escaped=web_styles_ident(s: b"\\61", at: 0, edit name: name.as_mut_slice())
+	if escaped.start!=3 or escaped.count!=1 or name[0]!=97: return false
+	let crlf=web_styles_ident(s: b"\\61\r\nb", at: 0, edit name: name.as_mut_slice())
+	if crlf.start!=6 or crlf.count!=2 or name[1]!=98: return false
+	let invalid=web_styles_ident(s: b"\\dfff", at: 0, edit name: name.as_mut_slice())
+	if invalid.count!=3 or not name.as_slice().eq_at(0,b"\xef\xbf\xbd"): return false
+	if web_styles_decimal(s: b".75", at: 0)!=3: return false
+	if web_styles_decimal(s: b"1E-12cqw", at: 0)!=5: return false
+	if web_styles_decimal(s: b"1e+15cqw", at: 0)!=5: return false
+	return web_styles_decimal(s: b"1x2", at: 0)==1

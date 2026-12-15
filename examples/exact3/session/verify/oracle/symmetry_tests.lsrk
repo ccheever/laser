@@ -1,0 +1,70 @@
+@export_abi
+pub fn test_vfy_empty_scan() -> bool:
+  return not vfy_eligible(entities: 0,reasons: 0) and vfy_eligible(entities: 1,reasons: 0) and not vfy_eligible(entities: 1,reasons: 1)
+
+@export_abi
+pub fn test_vfy_scan_branches() -> bool:
+  for i in 0..<10:
+    var a: u32=0
+    var b: u32=0
+    var c: u32=0
+    if i<=7: a=i+1
+    if i==1: b=1
+    if i==2 or i==3 or i==4: b=2
+    if i==5: b=3
+    if i==1 or i==2: c=1
+    if i==3 or i==4: c=2
+    if i==5: c=6
+    if i==6 or i==7: c=13
+    if i==8: c=17
+    if vfy_sym_visit(family: 0,tag: i)!=a: return false
+    if vfy_sym_visit(family: 1,tag: i)!=b: return false
+    if vfy_sym_visit(family: 2,tag: i)!=c: return false
+    if vfy_sym_visit(family: 3,tag: i)!=0: return false
+  return not vfy_eligible(entities: 0,reasons: 1)
+
+fn vfy_event_case(edit job: Slice[u64], event: u32, name, value: Slice[u8], i, kind: u32) -> u32:
+  return vfy_sym_event(edit job:,event:,name:,value:,ordinal: i,string: kind==1,number: kind==2)
+
+@export_abi
+pub fn test_vfy_scan_literals() -> bool:
+  var job: FixedArray[u64,7]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  if vfy_event_case(edit job: job.as_mut_slice().take_mut(6),event: 0,name: b"",value: b"",i: 0,kind: 1)!=0: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 7,name: b"",value: b"",i: 0,kind: 1)!=0: return false
+  if vfy_reason(job: job.as_slice(),i: 6,edit dst: dst.as_mut_slice())!=0: return false
+  if vfy_reason(job: job.as_slice().take(1),i: 1,edit dst: dst.as_mut_slice())!=0: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 1,name: b"/notes",value: b"",i: 0,kind: 0)
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 6,name: b"url",value: b"",i: 0,kind: 0)
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 5,name: b"go",value: b"a/b",i: 1,kind: 1)
+  if job[1]!=0 or job[3]!=0 or job[6]!=0: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 1,name: b":",value: b"",i: 0,kind: 0)
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 6,name: b"urls",value: b"",i: 0,kind: 0)
+  if job[3]!=0: return false
+  for j in 0..<3:
+    for k in 0..<3:
+      let _=vfy_event_case(edit job: job.as_mut_slice(),event: 5,name: b"go",value: b"//aa///bb",i: j,kind: k)
+      let _=vfy_event_case(edit job: job.as_mut_slice(),event: 5,name: b"go",value: b"/aa//",i: j,kind: k)
+      let _=vfy_event_case(edit job: job.as_mut_slice(),event: 5,name: b"path",value: b"",i: j,kind: k)
+  if job[1]!=5: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 2,name: b"COLLECTION",value: b"",i: 0,kind: 0)
+  if job[5]!=0: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 2,name: b"readCollection",value: b"",i: 0,kind: 0)
+  if job[5]!=1: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 0,name: b"",value: b"",i: 0,kind: 1)
+  for k in 0..<7:
+    if job[k]!=0: return false
+  let _=vfy_event_case(edit job: job.as_mut_slice(),event: 2,name: b"collection",value: b"",i: 0,kind: 0)
+  if job[5]!=1: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"x",value: b"",i: 0,kind: 0)!=1: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"go",value: b"",i: 0,kind: 0)!=2: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"path",value: b"",i: 0,kind: 0)!=2: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"replace",value: b"",i: 0,kind: 0)!=2: return false
+  if vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"push",value: b"",i: 0,kind: 0)!=2: return false
+  return vfy_event_case(edit job: job.as_mut_slice(),event: 4,name: b"open",value: b"",i: 0,kind: 0)==2
+
+@export_abi
+pub fn test_vfy_relative_route() -> bool:
+  if not vfy_param_path(path: b"items/1"): return false
+  if vfy_param_path(path: b"items"): return false
+  return not vfy_param_path(path: b"/")

@@ -152,6 +152,12 @@ pub fn test_gc_archives_sparse() -> bool:
 pub fn test_gc_archives_spans() -> bool:
 	var raw: FixedArray[u8, 24]=fixed_new()
 	let outside=gc_archives_read_span(blob: b"", offset: 1, size: 0, hash: 0, edit raw: raw.as_mut_slice())
+	let at_end=gc_archives_read_span(blob: b"x", offset: 1, size: 0, hash: 0, edit raw: raw.as_mut_slice())
+	if at_end.at!=2: return false
+	var sticky=gd_reader()
+	sticky.code=2
+	var shape_nodes: FixedArray[u64, 8]=fixed_new()
+	if gc_archives_shape(edit r: sticky, src: b"\x00", edit nodes: shape_nodes.as_mut_slice()): return false
 	let missing=gc_archives_read_span(blob: b"", offset: 0, size: 1, hash: 0, edit raw: raw.as_mut_slice())
 	let short_record=gc_archives_read_span(blob: b"abcd", offset: 0, size: 4, hash: 0, edit raw: raw.as_mut_slice())
 	let size=gc_archives_read_span(blob: b"abcde", offset: 0, size: 5, hash: 0, edit raw: raw.as_mut_slice())
@@ -165,7 +171,8 @@ pub fn test_gc_archives_spans() -> bool:
 	let b=gc_archives_tally(edit live: live.as_mut_slice(), count: a, key: 3, size: 8)
 	let c=gc_archives_tally(edit live: live.as_mut_slice(), count: b, key: 3, size: 10)
 	let d=gc_archives_tally(edit live: live.as_mut_slice(), count: c, key: 7, size: 0)
-	return a==2 and b==4 and c==4 and d==GD_NONE and live[0]==3 and live[1]==18 and live[2]==5 and live[3]==9
+	let totals=gc_archives_totals(edit live: live.as_mut_slice(), words: c)
+	return totals==2 and a==2 and b==4 and c==4 and d==GD_NONE and live[0]==3 and live[1]==18 and live[2]==5 and live[3]==9
 
 // Rebuild the first committed "ovf" store from its captured page payloads.
 // Both output blobs must match, including reference order and LZ choices.
@@ -634,7 +641,18 @@ pub fn test_gc_archives_min_columns() -> bool:
 	if r.code!=0 or exact!=67: return false
 	r.pos=0
 	let short=gc_archives_count(edit r:, src: root.as_slice().tail(101).take(874), least: 13)
-	return short==0 and r.code==2
+	if short!=0 or r.code!=2: return false
+	var res: FixedArray[u8, 702]=fixed_new()
+	let rn=gd_copy(edit dst: res.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	res[77]=64
+	res[105]=54
+	for i in 0..<54:
+		res[109+10*i]=as_u8(i+1)
+		res[109+10*i+8]=1
+	res[649]=24
+	if not gc_archives_seal(edit dst: res.as_mut_slice(), end: 702): return false
+	let rres=gc_archives_decode(src: res.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	return rres==0 and index[2]==54 and index[3]==649
 
 pub fn test_gc_archives_radix() -> bool:
 	var dst: FixedArray[u8, 321]=fixed_new()
@@ -653,3 +671,59 @@ pub fn test_gc_archives_radix() -> bool:
 		for j in 5..<33:
 			if dst[i*32+j]!=as_u8(33*as_u32(order[i])+j): return false
 	return dst[1]==1 and dst[34]==1 and dst[66]==1 and dst[99]==1 and dst[132]==1
+
+pub fn test_gc_archives_attempt_order() -> bool:
+	var live: FixedArray[u64, 18]=fixed_new()
+	let max: u64=18446744073709551615
+	let keys=b"\x05\x01\x02\x01\x03\x04\x00\x02\x05"
+	if gc_archives_totals(edit live: live.as_mut_slice(), words: 0)!=0: return false
+	live[0]=42
+	live[1]=7
+	if gc_archives_totals(edit live: live.as_mut_slice(), words: 2)!=1 or live[0]!=42 or live[1]!=7: return false
+	for i in 0..<9:
+		live[i*2]=as_u64(keys[i])
+		live[i*2+1]=as_u64(i+1)
+	live[0]=max
+	live[16]=max
+	live[7]=4294967295
+	let n=gc_archives_totals(edit live: live.as_mut_slice(), words: 18)
+	if n!=6 or live[10]!=max or live[11]!=10: return false
+	for i in 0..<5:
+		if live[2*i]!=as_u64(i): return false
+	return live[1]==7 and live[3]==4294967297 and live[5]==11 and live[7]==5 and live[9]==6
+
+pub fn test_gc_archives_page_edges() -> bool:
+	var index: FixedArray[u32, 24]=fixed_new()
+	index[1]=1
+	index[2]=1
+	index[16]=32
+	index[20]=40
+	let root=GC_AR_TEST_ROOT
+	if gc_archives_previous(root:, index: index.as_slice(), group: 0, id: 0)!=8: return false
+	if gc_archives_previous(root:, index: index.as_slice(), group: 1, id: 0)!=12: return false
+	if gc_archives_previous(root:, index: index.as_slice(), group: 3, id: 1)!=20: return false
+	let t=gc_autosave_tracker_new()
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let cursor=GcArchivesWriter(root: 0, blob: 0)
+	var entries: FixedArray[u64, 8]=fixed_new()
+	entries[4]=1
+	var pages: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var blob: FixedArray[u8, 16]=fixed_new()
+	for i in 0..<3:
+		pages[0]=67108863+i
+		pages[3]=1
+		if i==2: pages[3]=0
+		let r=gc_archives_pages(d:, attempt: 2, prior: b"", index: index.as_slice(), old: GD_NONE, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+		if i==2:
+			if r.root!=4 or dst[0]!=0 or r.blob!=0: return false
+		else:
+			if r.root!=36 or dst[0]!=1 or r.blob!=5: return false
+			if i==0 and dst[4]!=192: return false
+			if i==1 and dst[4]!=255: return false
+	// An ordered pair already fills this loan. Erasing an unrelated
+	// page must leave both records intact without requesting scratch.
+	for i in 0..<64: dst[i]=0
+	dst[32]=64
+	let n=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: 64, first: 128, rows: 64, attempt: 1, offset: 0, end: 0, hash: 0)
+	return n==64 and dst[0]==0 and dst[32]==64

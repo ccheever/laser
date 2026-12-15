@@ -1,0 +1,3 @@
+place_space.lsrk
+static_alignment.lsrk
+static_position.lsrk

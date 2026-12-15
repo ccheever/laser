@@ -1,0 +1,26 @@
+// Optional journal. Selection and I/O policy are independent of the
+// file handle. No open until parsing succeeds. A missing journal is
+// empty. Ignore an unreadable prior record, then try append + create.
+// Write failures lose the name of a later panic but never abort a walk.
+// Codes 1 env, 2 read UTF-8, 3 parse file, 4 parse empty, 5 append +
+// create, 6 publish, 7 refuse, 8 append line, 9 discard completion.
+@export_abi
+pub fn vfy_journal_io(step: u32, ok: bool) -> u32:
+  if step==0: return 1
+  if step==1:
+    if ok: return 2
+    return 6
+  if step==2:
+    if ok: return 3
+    return 4
+  if step==3 or step==4:
+    if ok: return 5
+    return 7
+  if step==5:
+    if ok: return 6
+    return 7
+  if step==6:
+    if ok: return 8
+    return 9
+  if step==8: return 9
+  return 0

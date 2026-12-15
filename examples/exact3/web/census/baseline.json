@@ -1,0 +1,70 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/webcensus.lsrk --target=native64 --lean --json",
+      "$LASER verify $WORK/webcensus.lsrk --target=wasm32 --lean --json",
+      "$LASER build $WORK/webcensus.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libwebcensus.a",
+      "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
+    ],
+    "sha256": "a523c61e6779dac1b13e676e25e65ed13fcde1d6cb663a0c829fd071d3ccfb1a",
+    "native64": {
+      "approved": 3,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 3,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc -O --edition=2021 oracle/bench.rs -L $WORK -lstatic=webcensus -o $WORK/bench",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
+      "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k"
+    ]
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "one_handler",
+  "calls": 1000000,
+  "samples": [
+    {
+      "arm": "rust",
+      "ns": 6197116,
+      "peak_kib": 2164
+    },
+    {
+      "arm": "k",
+      "ns": 15914584,
+      "peak_kib": 2340
+    },
+    {
+      "arm": "k",
+      "ns": 15876572,
+      "peak_kib": 2164
+    },
+    {
+      "arm": "rust",
+      "ns": 8358181,
+      "peak_kib": 2164
+    },
+    {
+      "arm": "rust",
+      "ns": 6048617,
+      "peak_kib": 2148
+    },
+    {
+      "arm": "k",
+      "ns": 16905097,
+      "peak_kib": 2164
+    }
+  ]
+}

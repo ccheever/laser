@@ -18,6 +18,7 @@ Rust owns directory enumeration, descriptor and lease lifetimes,
 inventory storage, speculative creation, file requests, retry loops,
 callbacks, filesystem effects, error payloads and native dispatch.
 The complete disk surface depends on the volume implementation.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust

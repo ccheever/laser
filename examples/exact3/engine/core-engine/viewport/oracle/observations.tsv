@@ -1,0 +1,58 @@
+poll	0	0	0	2
+poll	0	0	0	2
+poll	0	1	0	2
+poll	0	1	0	2
+poll	0	2	0	2
+poll	0	2	0	2
+poll	0	3	0	2
+poll	0	3	0	2
+poll	1	0	1	0
+poll	1	0	1	0
+poll	1	1	1	1
+poll	1	1	1	1
+poll	1	2	1	0
+poll	1	2	1	0
+poll	1	3	1	1
+poll	1	3	1	1
+poll	2	0	2	0
+poll	2	0	2	0
+poll	2	1	2	0
+poll	2	1	2	0
+poll	2	2	2	1
+poll	2	2	2	1
+poll	2	3	2	1
+poll	2	3	2	1
+poll	3	0	1	0
+poll	3	0	1	0
+poll	3	1	12	0
+poll	3	1	12	0
+poll	3	2	1	0
+poll	3	2	1	0
+poll	3	3	12	1
+poll	3	3	12	1
+policy	resizes-content	0	0
+policy	resizes-visual	1	0
+policy	overlays-content	2	0
+policy	resizes-visuaL	3	0
+policy	on-drag	3	1
+policy	interactive	3	2
+policy	on-drag-with-accessory	3	3
+policy	interactive-with-accessory	3	4
+policy	on-drAg	3	0
+policy		3	0
+white	false	0	0
+white	false	1	1
+white	false	2	2
+white	false	3	3
+white	false	4	4
+white	true	0	1
+white	true	1	1
+white	true	2	1
+white	true	3	1
+white	true	4	4
+hyphen	0	1
+hyphen	1	0
+hyphen	2	1
+hyphen	3	2
+hyphen	4	1
+hyphen	255	1

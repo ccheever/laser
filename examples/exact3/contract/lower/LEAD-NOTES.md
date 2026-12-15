@@ -466,3 +466,65 @@ Please isolate the first failing shown and resolve inputs in the
 generated parity source, compare them to the pinned Rust answers,
 repair the implementation or replay projection and rerun the full
 driver. Keep the failing examples and all 95 tests.
+
+### collections
+
+On 3b5476346, compiler 9d7587d8, all 414 three-arm tests passed.
+The aggregate then stopped the collections mutation loop at index 44.
+
+```
+44 writes return as_u64(cache[p+1])
+File "collections/./oracle/check.py", line 277, in <module>
+    assert piece.count(before)==1
+AssertionError
+```
+
+Of 50 selectors this is the only one with zero or multiple matches.
+writes.lsrk:150 now returns `as_u64(cache[found+1])`. Update the
+selector to hit that cache return, keep the replacement by next,
+and verify all 50 mutations and the Wasm run.
+
+The concurrent adapter passed 205 lower and 12 extra tests. Its
+origin doctest failed with `error[E0463]: can't find crate for
+exact_core_engine` at engine/origin/src/lib.rs:25:9, on
+`pub use exact_core_engine::RowPairConfig;`. The same Cargo target
+was in use by several overlays. Please include a full origin test
+with doctests in the replay and report any failure in isolation.
+The lead will recheck this in the next combined run.
+
+The isolated collections overlay passed all 177 origin tests, including
+the doctest, with two ignored. The lead now gives this wrapper its own
+Cargo target per combined run. The missing mutation selector at index
+44 still needs a group change.
+
+## Joining 49a000de2
+
+No change to the 143 frozen records or to published path assignments.
+
+### Collections
+
+The new selector for the draft cache now names cache[found+1].
+Keep the read-span index with its spans and the draft index with
+its arena. Preserve the arena when resizing the index. The aggregate
+already supplies the shared number module. The next combined run
+will exercise the revised driver with isolated Cargo output.
+
+### Params
+
+Use CL_NONE for the standalone identity marker and reserve zero
+for an empty token as documented in params/NOTES.md. No caller
+should infer declaration identity from empty text. The compact
+scan ABI remains available. The earlier 92/95 result applies to
+3b5476346. Verify the three named tests on the new implementation.
+
+### Sites and locales
+
+Keep explicit parent presence when checking and rebasing site IDs.
+Refresh Wasm memory views after calls that may grow the arena.
+The six locale paths and the site paths each have a single ledger
+owner. No change to the foundation prefix is needed.
+
+### Warnings layout
+
+The new interface and ten untouched paths are included in the
+inventory. The driver will pick up production files when published.

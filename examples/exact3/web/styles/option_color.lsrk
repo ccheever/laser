@@ -1,0 +1,110 @@
+// Plan bytecode has only forward edges in a provable body. Visit the
+// instructions once backwards, merging the two possible demands at each PC.
+// A missing predecessor must still fail even for an unreachable Return.
+record WebStylesOp:
+	pc: u32
+	arg: u32
+	op: u8
+	need: u8
+	incoming: u8
+	target: u32
+
+fn web_styles_target(ops: Arena[WebStylesOp], pc: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=ops.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=ops.at(mid)
+		if row.pc<pc: lo=mid+1
+		else: hi=mid
+	if lo<ops.len:
+		let row=ops.at(lo)
+		if row.pc==pc: return lo
+	return ops.len
+
+fn web_styles_prove(code: Slice[u8], init: bool, slot, budget: u32, edit payload: i64) -> bool:
+	facets fuel
+	var ops: Arena[WebStylesOp]=arena_new(budget)
+	var reader=plan_reader_new()
+	var any=false
+	var fall: u8=0
+	while reader.pos<code.len:
+		let ins=plan_bytecode_instructions(edit r: reader, data: code)
+		if plan_sticky_failed(reader): return false
+		let op=ins.op
+		var need: u8=0
+		if (init and op==40) or (not init and op==34 and ins.arg0==as_u64(slot)):
+			need=1
+			any=true
+		if not ops.push(WebStylesOp(pc: ins.pc, arg: as_u32(ins.arg0), op:, need:, incoming: fall, target: 0)): return false
+		fall=1
+		if op==29 or op==40: fall=0
+	if not any: return true
+	for i in 0..<ops.len:
+		var row=ops.at(i)
+		let op=row.op
+		if (op>=29 and op<=31) or op==48 or op==49:
+			let dest=web_styles_target(ops:, pc: row.arg)
+			if dest<=i or dest==ops.len: return false
+			var target=ops.at(dest)
+			target.incoming=1
+			ops[dest]=target
+			row.target=dest
+			ops[i]=row
+	var i=ops.len
+	while i>0:
+		i-=1
+		var row=ops.at(i)
+		let op=row.op
+		var after: u8=0
+		if row.target!=0:
+			let target=ops.at(row.target)
+			after=target.need
+		if op!=29 and op!=40 and i+1<ops.len:
+			let next=ops.at(i+1)
+			after=after|next.need
+		if after!=0:
+			if op==29 or op==39:
+				row.need=row.need|after
+			else if op==5 and after==1:
+				row.need=row.need|2
+			else if op==2 and after==2:
+				if payload>=0 and payload!=as_i64(row.arg): return false
+				payload=as_i64(row.arg)
+			else if op!=3 or after!=1: return false
+		if row.need!=0 and row.incoming==0: return false
+		ops[i]=row
+	return true
+
+// Slot fields are count, kind, element kind (255 absent), owner, late,
+// persisted. Body zero is the initializer. Subsequent bodies are actions.
+@export_abi
+pub fn web_styles_payload(id: u32, slot, mutations, restored, ends: Slice[u32], code: Slice[u8]) -> i64:
+	facets fuel
+	if slot.len!=6 or id>=slot[0]: return -1
+	if slot[1]!=4 or slot[2]!=2 or slot[3]!=0 or slot[4]!=0 or slot[5]!=0: return -1
+	for i in 0..<mutations.len:
+		if mutations[i]==id: return -1
+	var payload: i64= -1
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>code.len: return -1
+		if not web_styles_prove(code: code.tail(start).take(end-start), init: i==0, slot: id, budget: 0, edit payload:): return -1
+		start=end
+	if start!=code.len: return -1
+	if payload>=0:
+		var lo: u32=0
+		var hi=restored.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if restored[mid]==id: return -2
+			if restored[mid]<id: lo=mid+1
+			else: hi=mid
+	return payload
+
+@export_abi
+pub fn web_styles_option_error(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_styles_put(edit dst:, pos: 0, s: b"root background option can be restored by a browser visit; use explicit literal color alternatives")

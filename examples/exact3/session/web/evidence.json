@@ -3,30 +3,75 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "c8dbb51c62515d2edfc5869e642b6dcd70c6f243212c3c8c980246b4df702703",
   "rung1": {
     "commands": [
+      "python3 -B ../../base/refresh.py vendor/base",
       "$LASER verify $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/session-web --static-lib $CARGO_TARGET_DIR/session-web/libsw.a"
     ],
-    "approved": 422,
-    "residual": 174
+    "vendor_base": {
+      "fields.lsrk": "003,004,005,006",
+      "json.lsrk": "006",
+      "number.lsrk": "006",
+      "pull.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "005,006"
+    },
+    "source_scan": {
+      "declarations": 144,
+      "duplicate_names": 0,
+      "dynamic_needles": [
+        "needle",
+        "hash.as_slice()",
+        "b"
+      ],
+      "f32_occurrences": 0,
+      "signed_wide_slices": 1,
+      "largest_local_array_sum_bytes": 608
+    },
+    "approved": 713,
+    "residual": 362
   },
+  "source_sha256": "6776856839ca534b3056d0de9013a69ad1629c83ca6d27442aaa42da901f1be6",
   "rung2": {
-    "artifact_source": "reusing release paths from earlier cargo build --offline --locked --release --message-format=json -p exact-session-web",
     "commands": [
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib $CARGO_TARGET_DIR/session-web/fuzz.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/fuzz",
+      "cargo test --offline --locked --release --no-run -p exact-session-web -p exact-studio --message-format=json",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib $CARGO_TARGET_DIR/session-web/fuzz.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/fuzz",
       "$CARGO_TARGET_DIR/session-web/fuzz",
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib $CARGO_TARGET_DIR/session-web/keys.rs -o $CARGO_TARGET_DIR/session-web/reference",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib $CARGO_TARGET_DIR/session-web/keys.rs -o $CARGO_TARGET_DIR/session-web/reference",
       "$CARGO_TARGET_DIR/session-web/reference",
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b43f19cc1c306add/out/libexact_session-b43f19cc1c306add.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/94214a5dfdd7bdc1/out/libexact_diag-94214a5dfdd7bdc1.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/02f44a1488bbe477/out/libexact_static_web-02f44a1488bbe477.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/3ed9b919728bccbd/out/libsha2-3ed9b919728bccbd.rlib $CARGO_TARGET_DIR/session-web/stock_main.rs -o $CARGO_TARGET_DIR/session-web/stock",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib $CARGO_TARGET_DIR/session-web/stock_main.rs -o $CARGO_TARGET_DIR/session-web/stock",
       "$CARGO_TARGET_DIR/session-web/stock",
       "rustc --crate-name sw_abi --crate-type=rlib --edition=2021 -O $CARGO_TARGET_DIR/session-web/overlay/abi.rs -L $CARGO_TARGET_DIR/session-web -o $CARGO_TARGET_DIR/session-web/libsw_abi.rlib",
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b43f19cc1c306add/out/libexact_session-b43f19cc1c306add.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/94214a5dfdd7bdc1/out/libexact_diag-94214a5dfdd7bdc1.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/02f44a1488bbe477/out/libexact_static_web-02f44a1488bbe477.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/3ed9b919728bccbd/out/libsha2-3ed9b919728bccbd.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib $CARGO_TARGET_DIR/session-web/overlay/trace.rs -o $CARGO_TARGET_DIR/session-web/trace",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib $CARGO_TARGET_DIR/session-web/overlay/trace.rs -o $CARGO_TARGET_DIR/session-web/trace",
       "$CARGO_TARGET_DIR/session-web/trace",
+      "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib $CARGO_TARGET_DIR/session-web/skip_trace/trace.rs -o $CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
       "$LASER test $CARGO_TARGET_DIR/session-web/cases.lsrk --json",
-      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_ranges --wasm-export laser_test_sw_steps --wasm-export laser_test_sw_lookup --wasm-export laser_test_sw_journal --wasm-export laser_test_sw_splices --wasm-export laser_test_sw_transitions --wasm-export laser_test_sw_session --wasm-export laser_test_sw_capacity --wasm-export laser_test_sw_records --wasm-export laser_test_sw_admission --wasm-export laser_test_sw_controls --wasm-export laser_test_sw_publication -o $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_ranges --wasm-export laser_test_sw_steps --wasm-export laser_test_sw_lookup --wasm-export laser_test_sw_journal --wasm-export laser_test_sw_splices --wasm-export laser_test_sw_transitions --wasm-export laser_test_sw_session --wasm-export laser_test_sw_commands --wasm-export laser_test_sw_adopt --wasm-export laser_test_sw_receive --wasm-export laser_test_sw_restart --wasm-export laser_test_sw_shifts --wasm-export laser_test_sw_capacity --wasm-export laser_test_sw_records --wasm-export laser_test_sw_admission --wasm-export laser_test_sw_controls --wasm-export laser_test_sw_publication --wasm-export laser_test_sw_exhaustion --wasm-export laser_test_sw_bad_reply --wasm-export laser_test_sw_nested_capture --wasm-export laser_test_sw_key_not_value --wasm-export laser_test_sw_source_needles --wasm-export laser_test_sw_signed_delta --wasm-export laser_test_sw_overlay_slots --wasm-export laser_test_sw_splice_refusal_keeps_range --wasm-export laser_test_sw_binary_source_change --wasm-export laser_test_sw_repro_lib --wasm-export laser_test_sw_repro_undo -o $CARGO_TARGET_DIR/session-web/test.wasm",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
@@ -45,12 +90,153 @@
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json"
     ],
+    "each_command_reopen_resource_revision_source_listener": 1000000,
+    "each_reply_fields_source_name_chunk_splice_changed_shift": 1000000,
     "generated_each_receipt_id_manifest": 1000000,
-    "adapter_rows": 159,
-    "vectors": 231,
+    "invalid_replies": 402088,
+    "refused_splices": 254465,
+    "valid_replies": 597912,
+    "valid_splices": 745535,
+    "adapter_rows": 247,
+    "elision_differing_rows": {
+      "receipt": {
+        "differing_rows": [
+          93,
+          95,
+          97,
+          98,
+          99,
+          126,
+          128,
+          130,
+          132,
+          134,
+          136,
+          138,
+          140,
+          142,
+          158
+        ],
+        "exit": 0
+      },
+      "changed": {
+        "differing_rows": [
+          134,
+          136,
+          138,
+          140,
+          142,
+          158
+        ],
+        "exit": 0
+      },
+      "launched": {
+        "differing_rows": [
+          93,
+          95,
+          97,
+          98
+        ],
+        "exit": 101
+      },
+      "edited": {
+        "differing_rows": [
+          134,
+          136,
+          138,
+          140,
+          142,
+          158
+        ],
+        "exit": 0
+      },
+      "reused": {
+        "differing_rows": [
+          95,
+          97,
+          98
+        ],
+        "exit": 0
+      },
+      "relaunched": {
+        "differing_rows": [
+          126,
+          128,
+          130,
+          132
+        ],
+        "exit": 0
+      },
+      "capture": {
+        "differing_rows": [
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          114,
+          115,
+          116,
+          118,
+          119
+        ],
+        "exit": 0
+      },
+      "journal": {
+        "differing_rows": [
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          111,
+          113,
+          114,
+          115,
+          120
+        ],
+        "exit": 0
+      },
+      "undo_reason": {
+        "differing_rows": [
+          153,
+          154,
+          155,
+          156
+        ],
+        "exit": 0
+      },
+      "build_name": {
+        "differing_rows": [
+          93,
+          95,
+          97,
+          98,
+          99,
+          126,
+          128,
+          130,
+          132,
+          134,
+          136,
+          138,
+          140,
+          142,
+          158
+        ],
+        "exit": 0
+      }
+    },
+    "vectors": 345,
     "result": {
       "ok": true,
-      "passed": 13,
+      "passed": 29,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -60,10 +246,23 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 1359.715
+      "elapsed_ms": 4531.246
     },
-    "wasm_passed": 13,
+    "wasm_passed": 29,
     "mutations_refused": [
+      "binary source digest",
+      "overlay substitution",
+      "source path equality",
+      "source uniqueness",
+      "signed source shift",
+      "restart reap",
+      "held claim",
+      "missing capture",
+      "empty reply",
+      "rebase",
+      "orphan offer",
+      "optional reload URL",
+      "decimal offer",
       "receipt length",
       "launch rotation",
       "page status",
@@ -81,7 +280,92 @@
       "stale completion",
       "replay discard",
       "failed spawn"
-    ]
+    ],
+    "kmutate_logs": {
+      "adopt.lsrk": {
+        "sha256": "74a897e8f37c895d9bf6af541e923bfe935378c5d033bb9d2e23b70e1b6379a5",
+        "refused": 40,
+        "survived": 0
+      },
+      "build.lsrk": {
+        "sha256": "f34ca9ad3d439ffb59b5b3f9317b04c445bda674ddd61dedb71d874dee16a814",
+        "refused": 40,
+        "survived": 0
+      },
+      "carrier.lsrk": {
+        "sha256": "105d1fdb2a1ab951d6833ac3d1d57a361ab069b7b7e385dd0972df7f7aa7e214",
+        "refused": 39,
+        "survived": 1
+      },
+      "lookup.lsrk": {
+        "sha256": "c62f10f0321da7e27b78c5df107989e08346ea3f7d6dc91eb905dd5774abac00",
+        "refused": 40,
+        "survived": 0
+      },
+      "receive.lsrk": {
+        "sha256": "af20dbb6c36bb5a2e40022991e95e7e2a80dae4e90cf597b3cb1a4c470547661",
+        "refused": 40,
+        "survived": 0
+      },
+      "restart.lsrk": {
+        "sha256": "05ee431899126d4bca76313ff3543c17db6ca7a63a25b56626c9e342fe3bd80d",
+        "refused": 38,
+        "survived": 2
+      },
+      "session.lsrk": {
+        "sha256": "8ce4c56d25d01b4e7188393ef38ccfaa933198dbefa3def2de99c879142e4ebb",
+        "refused": 40,
+        "survived": 0
+      },
+      "undo.lsrk": {
+        "sha256": "496e4ae9e29f5cd1e1e5b68b299eaa0a739fa67774d856e9beb7e0b12ab4dc77",
+        "refused": 40,
+        "survived": 0
+      },
+      "wire.lsrk": {
+        "sha256": "9bd90180e894ef6459e233cb33a3e7194aa4e16b40e35b8f097c5778c655c2a8",
+        "refused": 40,
+        "survived": 0
+      }
+    }
   },
-  "native_test_linker": "Apple ld"
+  "native_test_linker": "Apple ld",
+  "integration_attempt": {
+    "commands": [
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name exact_session_web --crate-type=rlib $CARGO_TARGET_DIR/session-web/overlay/lib.rs -o $CARGO_TARGET_DIR/session-web/libexact_session_web.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib",
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name web_units --test $CARGO_TARGET_DIR/session-web/overlay/lib.rs -o $CARGO_TARGET_DIR/session-web/web_units --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern exact_session_host_engine=$CARGO_TARGET_DIR/release/build/exact-session-host-engine/9239ec7e9681f726/out/libexact_session_host_engine-9239ec7e9681f726.rlib --extern exact_session_host_conformance=$CARGO_TARGET_DIR/release/build/exact-session-host-conformance/4c5f5c3b09b27705/out/libexact_session_host_conformance-4c5f5c3b09b27705.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/4658f8f0049978cb/out/libtempfile-4658f8f0049978cb.rlib",
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name conformance --test $RUST_TREE/session/web/tests/conformance.rs -o $CARGO_TARGET_DIR/session-web/web_conformance --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern exact_session_web=$CARGO_TARGET_DIR/session-web/libexact_session_web.rlib --extern exact_session_host_engine=$CARGO_TARGET_DIR/release/build/exact-session-host-engine/9239ec7e9681f726/out/libexact_session_host_engine-9239ec7e9681f726.rlib --extern exact_session_host_conformance=$CARGO_TARGET_DIR/release/build/exact-session-host-conformance/4c5f5c3b09b27705/out/libexact_session_host_conformance-4c5f5c3b09b27705.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/4658f8f0049978cb/out/libtempfile-4658f8f0049978cb.rlib",
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name cli --test $RUST_TREE/session/web/tests/cli.rs -o $CARGO_TARGET_DIR/session-web/web_cli --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern exact_session_web=$CARGO_TARGET_DIR/session-web/libexact_session_web.rlib --extern exact_session_host_engine=$CARGO_TARGET_DIR/release/build/exact-session-host-engine/9239ec7e9681f726/out/libexact_session_host_engine-9239ec7e9681f726.rlib --extern exact_session_host_conformance=$CARGO_TARGET_DIR/release/build/exact-session-host-conformance/4c5f5c3b09b27705/out/libexact_session_host_conformance-4c5f5c3b09b27705.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/4658f8f0049978cb/out/libtempfile-4658f8f0049978cb.rlib",
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name exact_studio --test $RUST_TREE/studio/src/lib.rs -o $CARGO_TARGET_DIR/session-web/board --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/release/build/exact-engine-api/1b694b327ff71f38/out/libexact_engine_api-1b694b327ff71f38.rlib --extern exact_studio_api=$CARGO_TARGET_DIR/release/build/exact-studio-api/c4a7de61ed44b558/out/libexact_studio_api-c4a7de61ed44b558.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_session_host_engine=$CARGO_TARGET_DIR/release/build/exact-session-host-engine/9239ec7e9681f726/out/libexact_session_host_engine-9239ec7e9681f726.rlib --extern exact_session_web=$CARGO_TARGET_DIR/session-web/libexact_session_web.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib",
+      "$CARGO_TARGET_DIR/session-web/web_units --list",
+      "$CARGO_TARGET_DIR/session-web/web_conformance --list",
+      "$CARGO_TARGET_DIR/session-web/web_cli --list",
+      "$CARGO_TARGET_DIR/session-web/board --list",
+      "$CARGO_TARGET_DIR/session-web/web_units --test-threads=1 build::tests:: lookup_tests:: inspection_development_bytes_and_printed_positions mounted_frame_work_is_bounded_and_refuses_excess_reads",
+      "rustc --edition=2021 -C opt-level=0 -L <cargo-artifact-dirs> --crate-name web_skip --test $CARGO_TARGET_DIR/session-web/elided/lib.rs -o $CARGO_TARGET_DIR/session-web/web_skip --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern exact_session_host_engine=$CARGO_TARGET_DIR/release/build/exact-session-host-engine/9239ec7e9681f726/out/libexact_session_host_engine-9239ec7e9681f726.rlib --extern exact_session_host_conformance=$CARGO_TARGET_DIR/release/build/exact-session-host-conformance/4c5f5c3b09b27705/out/libexact_session_host_conformance-4c5f5c3b09b27705.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/4658f8f0049978cb/out/libtempfile-4658f8f0049978cb.rlib",
+      "$CARGO_TARGET_DIR/session-web/web_skip --test-threads=1 build::tests::seeded_wrong_input lookup_tests::"
+    ],
+    "elision_failures": 3,
+    "elided": [
+      "build::tests::seeded_wrong_input_is_refused_by_the_build_acceptance",
+      "lookup_tests::contributor_lookup_uses_the_real_checkout_helper",
+      "lookup_tests::installed_lookup_refuses_missing_and_unpinned_helpers"
+    ],
+    "compiled": {
+      "web_units": 68,
+      "web_conformance": 3,
+      "web_cli": 10,
+      "board": 9
+    },
+    "passed": [
+      "build::tests::changed_ranges_cover_replacements_insertions_deletions_and_unicode",
+      "build::tests::seeded_wrong_input_is_refused_by_the_build_acceptance",
+      "lookup_tests::contributor_lookup_uses_the_real_checkout_helper",
+      "lookup_tests::installed_lookup_refuses_missing_and_unpinned_helpers",
+      "tests::inspection::inspection_development_bytes_and_printed_positions",
+      "tests::inspection::mounted_frame_work_is_bounded_and_refuses_excess_reads"
+    ],
+    "full_suite": false,
+    "reason": "hardcoded /tmp paths and browser TCP listeners"
+  }
 }

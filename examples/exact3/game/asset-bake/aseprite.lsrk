@@ -1,0 +1,252 @@
+// Export order is significant for frames and their deduplicated pixels.
+// Frame words are name node, duration, size, pivot, atlas rectangle,
+// relative pivot, hitbox and lift. Key lanes hold tape positions.
+// Tag words are name, inclusive endpoints and direction.
+fn ab_word_is(t: Slice[u32], text: Slice[u8], node: u32, word: Slice[u8]) -> bool:
+	return t[node]==4 and t[node+5]-t[node+4]==word.len and text.eq_at(t[node+4],word)
+
+fn ab_name_lt(t: Slice[u32], text: Slice[u8], a,b: u32) -> bool:
+	let x=t[a+4]
+	let y=t[b+4]
+	return ab_before(a:text.tail(x).take(t[a+5]-x), b:text.tail(y).take(t[b+5]-y))
+
+fn ab_unique(t: Slice[u32], text: Slice[u8], node: u32, edit slots: Slice[u32]) -> bool:
+	let start=t[node+4]
+	let size=t[node+5]-start
+	if size==0: return false
+	let word=text.tail(start).take(size)
+	var at=as_u32(gd_fnv1a(word))%slots.len
+	for attempt in 0..<slots.len:
+		let old=slots[at]
+		if old==0:
+			slots[at]=node
+			return true
+		if ab_word_is(t:, text:, node:old, word:): return false
+		at+=1
+		if at==slots.len: at=0
+	return false
+
+fn ab_screen_size(t: Slice[u32], text: Slice[u8], node: u32, edit r: Slice[u32]) -> u32:
+	let w=ab_field(t:, text:, node:, name:b"w")
+	if w<0: return 4
+	let h=ab_field(t:, text:, node:, name:b"h")
+	if h<0: return 5
+	r[0]=as_u32(w)
+	r[1]=as_u32(h)
+	return 0
+
+fn ab_rectangle(t: Slice[u32], text: Slice[u8], node,w,h: u32, edit r: Slice[u32], edit state: Slice[u32]) -> u32:
+	let code=ab_screen_size(t:, text:, node:, edit r:r.tail_mut(2))
+	if code!=0: return code
+	let x=ab_field(t:, text:, node:, name:b"x")
+	if x<0: return 6
+	let y=ab_field(t:, text:, node:, name:b"y")
+	if y<0: return 7
+	r[0]=as_u32(x)
+	r[1]=as_u32(y)
+	if r[2]==0 or r[3]==0 or r[0]>w or r[1]>h or r[2]>w-r[0] or r[3]>h-r[1]:
+		for j in 0..<4: state[8+j]=r[j]
+		state[12]=w
+		state[13]=h
+		return 8
+	return 0
+
+fn ab_signed(t: Slice[u32], node: u32) -> i64:
+	if t[node]!=3: return 2147483648
+	let v=f64_from_bits(as_u64(t[node+4])|(as_u64(t[node+5])<<32))
+	let i=f64_to_i32_sat(v)
+	if i32_to_f64(i)!=v: return 2147483648
+	return as_i64(i)
+
+fn ab_point(t: Slice[u32], text: Slice[u8], node: u32, edit pt: Slice[i64]) -> bool:
+	pt[0]=ab_signed(t:, node:ab_get(t:, text:, node:, key:b"x"))
+	pt[1]=ab_signed(t:, node:ab_get(t:, text:, node:, key:b"y"))
+	return pt[0]<=2147483647 and pt[1]<=2147483647
+
+fn ab_pixel(v: i64, edit r: Slice[u32], i: u32) -> bool:
+	if v< -2147483648 or v>2147483647: return false
+	r[i]=as_u32(v)
+	return true
+
+fn ab_sprite_points(t: Slice[u32], text: Slice[u8], keys,trim: Slice[u32], edit f: Slice[u32]) -> u32:
+	var a: FixedArray[i64,2]=fixed_new()
+	var b: FixedArray[i64,2]=fixed_new()
+	if keys[0]==0:
+		a[0]=as_i64(f[2]/2)
+		a[1]=as_i64(f[3])
+	else:
+		if not ab_point(t:, text:, node:ab_get(t:, text:, node:keys[0], key:b"bounds"), edit pt:a.as_mut_slice()): return 9
+		if not ab_point(t:, text:, node:ab_get(t:, text:, node:keys[0], key:b"pivot"), edit pt:b.as_mut_slice()): return 9
+		a[0]+=b[0]
+		a[1]+=b[1]
+	for i in 0..<2:
+		if not ab_pixel(v:a[i], edit r:f, i:i+4): return 10
+		if not ab_pixel(v:a[i]-as_i64(trim[i]), edit r:f, i:i+10): return 10
+	if keys[1]!=0:
+		let bounds=ab_get(t:, text:, node:keys[1], key:b"bounds")
+		if not ab_point(t:, text:, node:bounds, edit pt:b.as_mut_slice()): return 9
+		let code=ab_screen_size(t:, text:, node:bounds, edit r:f.tail_mut(14))
+		if code!=0: return code
+		for i in 0..<2:
+			if not ab_pixel(v:b[i]-a[i], edit r:f, i:i+12): return 10
+			if f[i+14]>2147483647: return 10
+	if keys[2]!=0:
+		if not ab_point(t:, text:, node:ab_get(t:, text:, node:keys[2], key:b"bounds"), edit pt:b.as_mut_slice()): return 9
+		if not ab_pixel(v:a[1]-b[1], edit r:f, i:16): return 10
+	return 0
+
+fn ab_sprite_frame(t: Slice[u32], text: Slice[u8], node,w,h: u32, keys: Slice[u32], edit f: Slice[u32], edit state: Slice[u32]) -> u32:
+	let rotated=ab_get(t:, text:, node:, key:b"rotated")
+	if t[rotated]>2: return 11
+	if t[rotated]==2: return 12
+	let duration=ab_field(t:, text:, node:, name:b"duration")
+	if duration<0: return 13
+	if duration==0: return 14
+	f[1]=as_u32(duration)
+	let code=ab_screen_size(t:, text:, node:ab_get(t:, text:, node:, key:b"sourceSize"), edit r:f.tail_mut(2))
+	if code!=0: return code
+	var trim: FixedArray[u32,4]=fixed_new()
+	let err=ab_rectangle(t:, text:, node:ab_get(t:, text:, node:, key:b"spriteSourceSize"), w:f[2], h:f[3], edit r:trim.as_mut_slice(), edit state:)
+	if err!=0: return err
+	let bad=ab_rectangle(t:, text:, node:ab_get(t:, text:, node:, key:b"frame"), w:, h:, edit r:f.tail_mut(6), edit state:)
+	if bad!=0: return bad
+	if trim[2]!=f[8] or trim[3]!=f[9]: return 15
+	return ab_sprite_points(t:, text:, keys:, trim:trim.as_slice(), edit f:)
+
+fn ab_track_number(t: Slice[u32], text: Slice[u8], name: u32) -> u32:
+	if ab_word_is(t:, text:, node:name, word:b"pivot"): return 0
+	if ab_word_is(t:, text:, node:name, word:b"hitbox"): return 1
+	if ab_word_is(t:, text:, node:name, word:b"lift"): return 2
+	return 3
+
+fn ab_tracks(t: Slice[u32], text: Slice[u8], meta: u32, edit state: Slice[u32], edit keys: Slice[u32]) -> u32:
+	let list=ab_get(t:, text:, node:meta, key:b"slices")
+	if t[list]==0: return 0
+	if t[list]!=5: return 1
+	var row=list+6
+	let n=t[list+4]
+	for i in 0..<n:
+		let name=ab_get(t:, text:, node:row, key:b"name")
+		if t[name]!=4: return 16
+		let track=ab_track_number(t:, text:, name:)
+		let raw=ab_get(t:, text:, node:row, key:b"keys")
+		row=t[row+1]
+		if track==3: continue
+		state[4]=name
+		if t[raw]!=5: return 1
+		let m=t[raw+4]
+		var node=raw+6
+		let flag=as_u32(1)<<track
+		let duplicate=(state[2]&flag)!=0
+		if duplicate:
+			let frames=state[0]
+			for j in 0..<frames: keys[3*j+track]=0
+		for j in 0..<m:
+			let index=ab_field(t:, text:, node:, name:b"frame")
+			if index<0: return 17
+			let frame=as_u32(index)
+			state[5]=frame
+			if frame>=state[0] or keys[3*frame+track]!=0: return 18
+			keys[3*frame+track]=node
+			node=t[node+1]
+		if duplicate: return 19
+		state[2]=state[2]|flag
+	return 0
+
+fn ab_direction(t: Slice[u32], text: Slice[u8], node: u32) -> u32:
+	if ab_word_is(t:, text:, node:, word:b"forward"): return 0
+	if ab_word_is(t:, text:, node:, word:b"reverse"): return 1
+	if ab_word_is(t:, text:, node:, word:b"pingpong"): return 2
+	if ab_word_is(t:, text:, node:, word:b"pingpong_reverse"): return 3
+	return 4
+
+fn ab_sprite_tags(t: Slice[u32], text: Slice[u8], list: u32, edit state: Slice[u32], edit tags: Slice[u32], edit slots: Slice[u32]) -> u32:
+	if t[list]==0: return 0
+	if t[list]!=5: return 1
+	var node=list+6
+	let n=t[list+4]
+	state[1]=n
+	if n>tags.len/4 or n>slots.len/2: return 252
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<n:
+		let name=ab_get(t:, text:, node:, key:b"name")
+		if t[name]!=4: return 16
+		state[4]=name
+		let a=ab_field(t:, text:, node:, name:b"from")
+		if a<0: return 22
+		let b=ab_field(t:, text:, node:, name:b"to")
+		if b<0: return 23
+		state[5]=as_u32(a)
+		state[6]=as_u32(b)
+		if a>b or as_u32(b)>=state[0] or not ab_unique(t:, text:, node:name, edit slots:): return 24
+		let start=t[name+4]
+		let end=t[name+5]
+		for j in start..<end:
+			if text[j]==47: return 24
+		let word=ab_get(t:, text:, node:, key:b"direction")
+		if t[word]!=4: return 25
+		let dir=ab_direction(t:, text:, node:word)
+		if dir==4: return 26
+		var pos=i
+		for j in 0..<i:
+			let k=4*(pos-1)
+			if not ab_name_lt(t:, text:, a:name, b:tags[k]): break
+			for q in 0..<4: tags[k+q+4]=tags[k+q]
+			pos-=1
+		tags[4*pos]=name
+		tags[4*pos+1]=as_u32(a)
+		tags[4*pos+2]=as_u32(b)
+		tags[4*pos+3]=dir
+		node=t[node+1]
+	return 0
+
+fn ab_frames(t: Slice[u32], text: Slice[u8], list,w,h: u32, edit state: Slice[u32], edit frames: Slice[u32], keys: Slice[u32], edit slots: Slice[u32]) -> u32:
+	let n=state[0]
+	var node=list+6
+	var active: FixedArray[u32,3]=fixed_new()
+	for i in 0..<n:
+		state[3]=i
+		let name=ab_get(t:, text:, node:, key:b"filename")
+		if t[name]!=4: return 20
+		state[4]=name
+		if not ab_unique(t:, text:, node:name, edit slots:): return 21
+		for j in 0..<3:
+			let key=keys[3*i+j]
+			if key!=0: active[j]=key
+		frames[17*i]=name
+		state[7]=1
+		let code=ab_sprite_frame(t:, text:, node:, w:, h:, keys:active.as_slice(), edit f:frames.tail_mut(17*i), edit state:)
+		if code!=0: return code
+		state[7]=0
+		node=t[node+1]
+	return 0
+
+// Probe before asking the PNG reader to validate dimensions. Loans are
+// sized from the parsed document, never from the number of source bytes.
+@export_abi
+pub fn ab_sheet_read(t: Slice[u32], text: Slice[u8], w,h: u32, probe: bool, edit state: Slice[u32], edit frames: Slice[u32], edit tags: Slice[u32], edit keys: Slice[u32], edit slots: Slice[u32]) -> u32:
+	if state.len<14: return 255
+	let list=ab_get(t:, text:, node:6, key:b"frames")
+	if t[list]!=5: return 1
+	let n=t[list+4]
+	if n==0 or n>16777216: return 2
+	let meta=ab_get(t:, text:, node:6, key:b"meta")
+	let raw=ab_get(t:, text:, node:meta, key:b"frameTags")
+	state[0]=n
+	state[1]=0
+	if t[raw]==5: state[1]=t[raw+4]
+	if probe: return 250
+	if frames.len/17<n or keys.len/3<n or slots.len/2<n: return 251
+	for i in 2..<14: state[i]=0
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<3*n: keys[i]=0
+	for i in 0..<17*n: frames[i]=0
+	var size: FixedArray[u32,2]=fixed_new()
+	let code=ab_screen_size(t:, text:, node:ab_get(t:, text:, node:meta, key:b"size"), edit r:size.as_mut_slice())
+	if code!=0: return code
+	if size[0]!=w or size[1]!=h: return 3
+	let fault=ab_tracks(t:, text:, meta:, edit state:, edit keys:)
+	if fault!=0: return fault
+	let bad=ab_frames(t:, text:, list:, w:, h:, edit state:, edit frames:, keys:, edit slots:)
+	if bad!=0: return bad
+	return ab_sprite_tags(t:, text:, list:raw, edit state:, edit tags:, edit slots:)
