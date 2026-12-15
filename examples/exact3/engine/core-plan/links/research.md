@@ -338,3 +338,34 @@ from that same snapshot. I compared all five generated inputs (the
 full build and the four mutation groups) with the running audit.
 Every byte matched. The common graph still needs the two providers
 named in NOTES.md for display.
+
+The adjusted common build used the unchanged lead builder against
+those source choices in scratch. The type probe had 181 approvals and
+zero residuals and the three-arm import test passed 1/1. The joined
+library had 4,266 approvals and 4,269 residuals. Both owners and the
+whole-archive native link succeeded. This diagnostic tests the proposed
+selection only. The unmodified parent still rejects SC_NONE.
+
+## Current measurements
+
+All 877 committed rows matched a fresh harvest. Native release, forced
+sanitizer checks and Pilot agreed on 147/147 tests, as did Wasm32 in
+Node. The production library had 284 Lean approvals and 137 residuals.
+The suite had 4,002 approvals and 151 residuals. Standalone native
+imports had 64 approvals and 17 residuals for links, 284 and 182 for
+columns. A separate build and complete replay without RUST_TREE passed.
+
+The generator compared 1,048,576 cases per entry. Of the view boxes
+305,305 parsed successfully, and 385,437 keys were removed. Refusals
+included 1,048,576 truncated sets and 1,032,192 reserved kind tags.
+All 1,112,064 scalar whitespace classifications matched Rust. All
+50 targeted changes were refused. The independent kmutate sample
+refused 40/40 for regions, 40/40 for links, 38/40 for columns and
+39/40 for catalogue with no timeouts. The three equivalences in
+mutation-survivors.tsv cover an empty property suffix, an inert
+has_rule term and a zero deferred count.
+
+Each of nine paired processes agreed on checksum 101753344 over
+2,097,152 carried_kind queries. Median K and Rust times were
+3,033,917 ns and 15,855,458 ns, with median process peaks of 2,032
+KiB each. The median paired time ratio was 0.191 on this shared host.

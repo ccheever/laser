@@ -40,3 +40,9 @@ cp_carried_kind, cp_column and cp_publish. cp_links_scan borrows a
 two-word cursor initialized to zero. cp_links_admission requests the
 authored-only scan and ordered panel changes. Its return packs
 the request in the low word and the count in the high word.
+
+I checked these adjustments with the 9a723f226 lead builder in scratch.
+With the two schema duplicates omitted and the radix and layout
+providers restored, all seven steps passed. The joined source had
+4,266 approvals and 4,269 residuals. CpSizeIndex, CpSession and
+the full native link succeeded. The unmodified parent still fails.
