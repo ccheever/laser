@@ -30,6 +30,7 @@ pub fn test_web_chunks_invalid_modules() -> bool:
 	var ends: FixedArray[u32,2]=fixed_new()
 	if web_close_templates(store: b"", rows: rows.as_slice().take(1), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
 	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0))!=-1: return false
+	if web_missing_session_helpers(store: b"", length: 0, required: rows.as_slice().take(1), edit dst: dst.as_mut_slice())!=-3: return false
 	rows[1]=1
 	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
 	if web_missing_session_helpers(store: b"", length: 1, required: rows.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
@@ -73,6 +74,8 @@ pub fn test_web_chunks_close_capacity() -> bool:
 		if not names.push(WebChunksName(start: 2+2*i, count: 1, live:, used: 1)): return false
 		if not points.push(WebChunksPoint(start: 2+2*i, name: i, shorthand: 1)): return false
 	var dst: FixedArray[u8,100]=fixed_new()
+	var written: u32=0
+	if web_chunks_names(store:, names:, mode: 0, edit dst: dst.as_mut_slice().take_mut(1), edit pos: written): return false
 	let module=b"export default $c=>{const{a,z}=$c;return ({a,b:$c.b,z})}"
 	let context=b"{a,get b(){return b},set b($v){b=$v},z}"
 	for k in 0..<module.len+1:

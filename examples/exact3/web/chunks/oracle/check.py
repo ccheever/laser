@@ -73,8 +73,8 @@ def build(d, src):
     wasm = json.loads(run(*command,"--target=wasm32",*exports,"-o",d/"chunks.wasm"))
     assert native["ok"] and wasm["ok"]
     return dict(command="laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-                approved=native["lean_approved"], residual=native["portable_k"]["residual_sites"],
-                wasm32_bytes=wasm["wasm_bytes"])
+                approved=native["lean_approved"], residual=native["lean_total"]-native["lean_approved"],
+                wasm32_bytes=(d/"chunks.wasm").stat().st_size)
 
 def joined(d):
     script = """import json, sys

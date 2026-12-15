@@ -94,3 +94,40 @@ Wasm linker expects the generated laser_ prefix. The test arms differ on
 nontermination. A lexer fault caused native binaries to spin even though
 Pilot has fuel. The per-site campaign now limits process CPU time and
 counts that rejection separately from ordinary failing assertions.
+
+A [repeat with sibling imports](oracle/import-bench.csv) under concurrent
+load measured medians of 27,666,620 ns in Rust and 33,361,278 ns in K.
+K took about 21% longer on this run. Checksums and input sizes were
+unchanged. Both implementations varied substantially between runs.
+
+## Faults
+
+The five implementation files received 226 kmutate seeds in total,
+counting each campaign's final sample once. The last API campaign refused
+65/66 and policy refused 40/40. Document tests refused 36/40 initially.
+Additional malformed row and flag tests caught three more on individual
+replay. Lexer tests refused 38/40 including one by CPU limit. Closure
+tests refused 33/40 initially. Testing each output capacity, odd helper
+tables and malformed error names caught all seven on individual replay.
+The four [equivalences](mutation-survivors.tsv) remain documented. The
+campaign sampled only 40 sites in each file except chunk_api. The
+separate fast check injects eleven changes together and requires failures
+in the affected test families. Eight adapter bypasses are also probed.
+
+The web suite and its controls used the same production K bodies assembled
+in one file with the shared definitions. The standalone build and replay now
+import those definitions from unmodified siblings. This changed build JSON.
+The check uses lean_total minus lean_approved to count residuals. The
+recorded checks were run in stages. The entire integrated suite has not
+been repeated with the new assembly.
+
+## Differential results
+
+The final sibling build approved 621 sites and retained 320 residual
+checks. All 310 replay and private checks passed under optimized native,
+native ASan/UBSan, Pilot and wasm32. The 299 Rust rows include the
+constant tuple. The comparison generators checked one million cases per
+entry on seven policy and three closure paths in native code. The seeded
+bundle failed 91 comparisons and the probes detected all eight bypasses.
+See [evidence.json](evidence.json) for the recorded pins, results and
+separate integration controls.

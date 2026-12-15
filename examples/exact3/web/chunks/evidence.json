@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 568,
-    "residual": 396,
-    "wasm32_bytes": 87204
+    "approved": 621,
+    "residual": 320,
+    "wasm32_bytes": 87373
   },
   "rung2": {
     "ok": true,
-    "passed": 306,
+    "passed": 310,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,11 +21,11 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 11509.562,
+    "elapsed_ms": 16514.5,
     "command": "laser test replay.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
     "vectors": 299,
-    "wasm32_passed": 306,
+    "wasm32_passed": 310,
     "mutations": {
       "command": "laser test seeded.lsrk --json",
       "changed": 11,
@@ -33,7 +33,85 @@
     },
     "adapter_bypasses_refused": 8,
     "generated_per_policy_entry": 1000000,
-    "generated_per_closure_entry": 1000000
+    "generated_per_closure_entry": 1000000,
+    "kmutate": {
+      "command": "./check.sh mutate",
+      "files": {
+        "chunk_api.lsrk": {
+          "seeded": 66,
+          "first_pass_refused": 65,
+          "individually_rechecked_and_refused": 0,
+          "refused": 65,
+          "equivalent": 1
+        },
+        "chunk_policy.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 40,
+          "individually_rechecked_and_refused": 0,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "chunk_documents.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 36,
+          "individually_rechecked_and_refused": 3,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "chunk_js.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 38,
+          "individually_rechecked_and_refused": 0,
+          "refused": 38,
+          "equivalent": 2
+        },
+        "chunk_closure.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 33,
+          "individually_rechecked_and_refused": 7,
+          "refused": 40,
+          "equivalent": 0
+        }
+      },
+      "note": "Run in stages on the implementation files. API, policy and lexer counts use the last campaign for each file. Document and closure survivors were rechecked individually after adding boundary tests. One lexer fault hit the CPU limit. See mutation-survivors.tsv."
+    }
+  },
+  "joined": {
+    "sources": [
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "chunks/imports.lsrk",
+      "chunks/chunk_api.lsrk",
+      "chunks/chunk_policy.lsrk",
+      "chunks/chunk_documents.lsrk",
+      "chunks/chunk_js.lsrk",
+      "chunks/chunk_closure.lsrk"
+    ],
+    "sha256": {
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "55ca731366b8a3dc6c5ecc4ab542bdfe70ceda985f8948387ce01e4e8767711f"
+    },
+    "native64": {
+      "approved": 1086,
+      "residual": 680
+    },
+    "wasm32": {
+      "approved": 1086,
+      "residual": 680
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 201554
+    },
+    "command": "./check.sh joined"
   },
   "rung3": {
     "exact-web-routes-check": {
@@ -309,6 +387,6 @@
       "chunk_api.rs",
       "chunk_policy.rs"
     ],
-    "note": "Original Rust closure module retained. Separate code 101 on the full web run. Rustdoc passed after passing the binding to rustdoc explicitly."
+    "note": "Original Rust closure module retained. Separate code 101 on the full web run. Rustdoc passed after passing the binding to rustdoc explicitly. Integration used the prior single-source assembly of the same K functions. Differential rerun uses the new sibling imports."
   }
 }

@@ -65,7 +65,7 @@ trees go under the scratch Cargo target. Run from this group directory.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
 Scaffolding outside coverage includes 901 Rust lines for probes, oracle,
-generators and benchmark, 502 Python lines for harnesses, 146 K fixture
+generators and benchmark, 502 Python lines for harnesses, 149 K fixture
 lines, 14 JavaScript lines for Wasm, and an adapter of 179 Rust and eight
 Python lines. Counts exclude generated bindings, vector data and the
 shell launcher.
