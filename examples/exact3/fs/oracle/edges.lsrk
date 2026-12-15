@@ -189,6 +189,7 @@ pub fn test_efs_private_digest_boundary() -> bool:
 	// Supply a smaller loan to exercise the exact capacity boundary.
 	state[2]=3
 	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"abc",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
 	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
 	return gr_eq(a: dst.as_slice().take(state[2]),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 
