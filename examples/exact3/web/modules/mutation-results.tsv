@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-bridge.lsrk	77	1	name[end]==92 or name[end]==0	false	refused	5	if name[end]==92 or name[end]==0: return false
-bundle.lsrk	27	1	true	false	refused	3	return true
-common.lsrk	22	1	end<start or end>data.len	true	refused	3	if end<start or end>data.len: return false
-grants.lsrk	77	1	==	!=	refused	4	if c==92: c=47
-local.lsrk	68	1	not web_modules_quote(edit dst:, edit pos:, s: name)	true	refused	4	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
-message.lsrk	263	1	==	!=	refused	8	if policy==2:
-modules.lsrk	171	1	not	(removed)	refused	5	if not web_modules_put(edit dst:, edit pos:, s: props): return -1
-preview.lsrk	28	1	c>=65 and c<=90	true	refused	4	if c>=65 and c<=90: return c+32
-runtime.lsrk	27	1	not	(removed)	refused	6	if not web_modules_script(edit dst:, edit pos:, s: configs): return -1
-scripts.lsrk	5	1	metrics	true	refused	3	if metrics:
-shapes.lsrk	157	1	not	(removed)	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""})(""): return -1"
-world.lsrk	135	1	not web_modules_put(edit dst:, edit pos:, s: children)	false	refused	4	if not web_modules_put(edit dst:, edit pos:, s: children): return -1
+bridge.lsrk	77	1	name[end]==92 or name[end]==0	false	refused	6	if name[end]==92 or name[end]==0: return false
+bundle.lsrk	142	1	at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0	true	refused	6	if at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0:
+common.lsrk	22	1	end<start or end>data.len	true	refused	4	if end<start or end>data.len: return false
+grants.lsrk	77	1	==	!=	refused	5	if c==92: c=47
+local.lsrk	68	1	not web_modules_quote(edit dst:, edit pos:, s: name)	true	refused	7	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+message.lsrk	263	1	==	!=	refused	6	if policy==2:
+modules.lsrk	171	1	not	(removed)	refused	7	if not web_modules_put(edit dst:, edit pos:, s: props): return -1
+preview.lsrk	28	1	c>=65 and c<=90	true	refused	5	if c>=65 and c<=90: return c+32
+runtime.lsrk	27	1	not	(removed)	refused	5	if not web_modules_script(edit dst:, edit pos:, s: configs): return -1
+scripts.lsrk	5	1	metrics	true	refused	6	if metrics:
+shapes.lsrk	157	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""})(""): return -1"
+world.lsrk	91	1	kind==0	true	refused	6	if kind==0: return 0

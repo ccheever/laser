@@ -123,7 +123,7 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
 
 Keep the oracle and adapter outside the production join. Scaffolding
-consists of 981 handwritten Rust lines in oracle/adapter and 1,502 lines
+consists of 981 handwritten Rust lines in oracle/adapter and 1,513 lines
 across check.sh, the Python drivers, Rust harnesses, Wasm runner and
 private K checks. Generated Rust bindings, replay source, logs and vector
 data are excluded. The 1,984 top-level K lines include the script bytes.

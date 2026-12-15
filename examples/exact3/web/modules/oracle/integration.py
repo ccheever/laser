@@ -131,9 +131,19 @@ def diagnostics(text,key,work,root):
     path.write_text('\n'.join(l.rstrip() for l in detail.splitlines()).rstrip()+'\n')
     return str(path)
 
+def stock_tree(work,root):
+    # Two route tests use the workspace-relative target directory even when
+    # CARGO_TARGET_DIR is elsewhere. Keep their output out of the reference.
+    stock=work/'stock-tree'
+    if not stock.exists():
+        shutil.copytree(root,stock,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (stock/'target').mkdir(exist_ok=True)
+    return stock
+
 def integrate(work,full):
     root=Path(os.environ['RUST_TREE'])
     tree=install(work,root)
+    (tree/'target').mkdir(exist_ok=True)
     env=dict(os.environ,MODULES_LIB=str(work),BINDINGS=str(work/'webmodules.rs'),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     cmd=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_modules_adapter',
@@ -149,6 +159,7 @@ def integrate(work,full):
             report['targets'][key]=previous['targets'][key]
         suites=suites[2:]
     for key,base,package in suites:
+        if key=='stock-dependent': base=stock_tree(work,root)
         trace=work/(key+'.tsv')
         trace.write_text('')
         env['MODULES_TRACE']=str(trace)

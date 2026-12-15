@@ -13,53 +13,62 @@
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-    "node oracle/wasm.mjs $TMPDIR/replay.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 180",
     "$LASER test $TMPDIR/fault.lsrk --json",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152"
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 180",
+    "python3 -B oracle/mutate.py 1"
   ],
   "rung1": {
     "native": {
-      "approved": 1836,
-      "residual": 1143
+      "approved": 1876,
+      "residual": 1194
     },
     "wasm32": {
-      "approved": 1836,
-      "residual": 1143
+      "approved": 1876,
+      "residual": 1194
     }
   },
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 152,
+      "passed": 180,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -69,16 +78,32 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 12050.083
+      "elapsed_ms": 17423.477
     },
     "wasm32": {
-      "passed": 152,
+      "passed": 180,
       "failures": []
     },
     "refused": [
       "omit All in destroy"
     ],
     "directed": [
+      {
+        "edit": "canonical policy",
+        "rejections": 6
+      },
+      {
+        "edit": "bound origins",
+        "rejections": 12
+      },
+      {
+        "edit": "merge duplicate world",
+        "rejections": 1
+      },
+      {
+        "edit": "dynamic scale",
+        "rejections": 1
+      },
       {
         "edit": "payload depth",
         "rejections": 1
@@ -140,8 +165,8 @@
         "rejections": 1
       }
     ],
-    "vectors": 140,
-    "private": 12,
+    "vectors": 164,
+    "private": 16,
     "kmutate": {
       "files": 12,
       "sampled": 12,
@@ -150,6 +175,6 @@
     }
   },
   "rung3": {},
-  "sha256": "0425eb56b58d8db64f7bffccca154ff1cba5f96b6e1fba079b6bca4bb7b27aa5",
+  "sha256": "549a74f46c33c9cd9ecdfac73145409c566654440e7c8e419e49b36bc46e4d2a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
