@@ -1,2 +1,7 @@
+vendor/base/006/digest.lsrk
 vendor/plan/code/bytecode.lsrk
 expr_calls.lsrk
+expr_analysis.lsrk
+witness.lsrk
+expr_alternatives.lsrk
+expr_helpers.lsrk

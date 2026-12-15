@@ -28,13 +28,8 @@ def run(*args, reject=False, **kwargs):
 
 
 def build():
-    shutil.copy('../types.lsrk',work)
-    paths = Path('order').read_text().splitlines()
-    for file in paths:
-        if file.startswith('vendor/'):
-            assert Path(file).read_bytes() == Path('../../',file[7:]).read_bytes()
-    src = work/'weblower.lsrk'
-    src.write_text('\n'.join(Path(p).read_text() for p in paths))
+    from stage import stage_k
+    src=stage_k(work,Path("order").read_text().splitlines())
     for target in ['native64','wasm32']:
         args = ['--emit-abi',work,'--static-lib',work/'libweblower.a'] if target=='native64' else ['--target=wasm32','-o',work/'weblower.wasm']
         log = run(laser,'build',src,'--release','--lean',*args)
@@ -82,7 +77,8 @@ def tests():
 
 def replay(source):
     path=work/'replay.lsrk'
-    cases=tests()
+    from replay import replay_vectors
+    cases=(tests()+"\n"+replay_vectors()+"\n"+Path("oracle/private.lsrk").read_text()).expandtabs(2)
     path.write_text(source+'\n'+cases)
     result=json.loads(run(laser,'test',path,'--json'))
     assert result['ok'] and result['passed']==cases.count('pub fn test_')
@@ -103,6 +99,9 @@ try:
     source=build()
     stage=evidence['rung2']=dict(commands=[])
     if mode!='k': roster()
+    if mode in ("check","harvest"):
+        from verify import verify
+        verify(work,rust,stage,run,mode)
     if mode!='bench': replay(source)
 except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))

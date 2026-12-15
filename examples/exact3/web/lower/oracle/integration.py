@@ -1,0 +1,92 @@
+"""Use only a scratch tree. Keep the original unit and integration tests."""
+from pathlib import Path
+import os, sys, shutil, re, subprocess, json
+from collections import Counter
+
+adapter=Path('oracle/adapter')
+
+
+def patch(tree,rust):
+    src=tree/'web/src'
+    def read(name):
+        return (rust/'web/src'/name).read_text()
+    c=read('expr_calls.rs')
+    (src/'expr_calls.rs').write_text(c[:c.index('pub(crate) const fn check')]+
+        (adapter/'calls.rs').read_text()+c[c.index('#[cfg(test)]'):])
+    h=read('expr_helpers.rs')
+    (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
+        h[h.index('#[derive'):h.index('impl Helper')]+
+        'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
+        (adapter/'helpers.rs').read_text())
+    w=read('witness.rs')
+    (src/'witness.rs').write_text(w[:w.index('/// Deterministic')]+w[w.index('#[derive'):w.index('fn sha256_hex')]+
+        (adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
+    a=read('expr_analysis.rs')
+    a=a[:a.index('    derive.unsettled')]+'''    lower_abi::web_lower_capture_thunk(derive.unsettled, crate::active::numeric(plan,derive.ty),
+        plan.str(derive.name).as_bytes()).unwrap()
+'''+a[a.index('}\n\n/// Each region'):]
+    a=a[:a.index('    let (mut depth')]+'''    let rows:Vec<u32>=ops.iter().flat_map(|i| [i.pc as u32,i.op as u32,i.args[0] as u32]).collect();
+    lower_abi::web_lower_reused(&rows,id as u32).unwrap()
+}
+
+'''+a[a.index('pub(crate) fn constant'):]
+    (src/'expr_analysis.rs').write_text(a)
+    a=read('expr_alternatives.rs')
+    a=a[:a.index('    if bounded')]+'''    let (condition,yes,no)=&choice;
+    let pack=|v:Evidence| v.leaves as u32 | ((v.literal as u32)<<8);
+    let bits=lower_abi::web_lower_choice(pack(printed.credential),pack(yes.credential),pack(no.credential),
+        condition.taken.map_or(0,|x|1+x as u32), bounded).unwrap();
+    printed.credential=Evidence{leaves:bits as u8,literal:bits&256!=0};
+'''+a[a.index('    if !printed.credential.exceeded()'):]
+    (src/'expr_alternatives.rs').write_text(a)
+
+
+def integrate(work,rust,stage,clean):
+    tree=work/'linked'
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    patch(tree,rust)
+    args=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','lower_abi',
+          '-L',f'native={work}','-l','static=weblower',str(work/'weblower.rs'),'-o',str(work/'liblower_abi.rlib')]
+    stage['commands'].append(clean(' '.join(args)))
+    subprocess.run(args,check=True)
+    env=dict(os.environ,LOWER_LIB=str(work),RUSTC_WRAPPER=str((adapter/'wrapper.py').resolve()),
+             RUSTDOCFLAGS='-L dependency='+str(work)+' --extern lower_abi='+str(work/'liblower_abi.rlib'),
+             NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"',
+             RUST_TEST_THREADS='2')
+    runner=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())] if sys.platform=='linux' else []
+    failed=[]
+    for tag,cmd in [('web',['-p','exact-static-web']),('dependent',['-p','exact-web-routes-check']),
+                    ('hourly',['-p','exact-static-web','--test','finite_values','--','--ignored'])]:
+        args=runner+['cargo','test','--offline','--locked','--no-fail-fast']+cmd
+        stage['commands'].append(clean(' '.join(args)))
+        log=work/(tag+'.log')
+        with log.open('w') as f:
+            p=subprocess.run(args,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+        output=log.read_text()
+        counts=Counter()
+        for part in re.split(r'(?m)^\s*(?:Running [^\n]+\.rs \(|Doc-tests )',output)[1:]:
+            results=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
+            if results:
+                passed,bad,ignored=map(int,results[-1])
+                counts.update(passed=passed,failed=bad,ignored=ignored)
+        stage[tag]=dict(counts,exit=p.returncode)
+        print(tag,stage[tag],flush=True)
+        if p.returncode or not counts['passed']:
+            failed.append(tag)
+            dest=Path('oracle')/('failure-'+tag+'.txt')
+            detail=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
+            dest.write_text(clean(detail))
+            stage[tag]['output']=str(dest)
+    stage['complete']=not failed
+    return failed
+
+
+if __name__=='__main__':
+    work=Path(os.environ['TMPDIR'])
+    stage={'commands':[]}
+    def clean(s):
+        return s.replace(str(work),'$TMPDIR').replace(str(Path.cwd().parent),'$WEB').replace(os.environ['HOME'],'$HOME')
+    failed=integrate(work,Path(os.environ['RUST_TREE']),stage,clean)
+    Path('oracle/integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
+    sys.exit(bool(failed))

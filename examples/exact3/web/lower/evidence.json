@@ -9,12 +9,12 @@
       "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
     ],
     "native64": {
-      "approved": 9,
-      "residual": 0
+      "approved": 341,
+      "residual": 121
     },
     "wasm32": {
-      "approved": 9,
-      "residual": 0
+      "approved": 341,
+      "residual": 121
     }
   },
   "rung2": {
@@ -23,13 +23,15 @@
       "cargo build --offline --locked -p exact-plan --release --message-format=json --target-dir $CARGO_TARGET_DIR/roster",
       "rustc --edition=2021 -O -Cpanic=abort $TMPDIR/roster.rs -o $TMPDIR/roster --extern exact_plan=$CARGO_TARGET_DIR/roster/release/libexact_plan.rlib -L $CARGO_TARGET_DIR/roster/release -L $CARGO_TARGET_DIR/roster/release/build/arcstr/82028859d7d42e07/out -L $CARGO_TARGET_DIR/roster/release/build/block-buffer/5f31f383e62714b7/out -L $CARGO_TARGET_DIR/roster/release/build/cfg-if/0ec0214b33ad56ae/out -L $CARGO_TARGET_DIR/roster/release/build/cpufeatures/c7c8e347c62fbbc6/out -L $CARGO_TARGET_DIR/roster/release/build/crypto-common/3e808061153672bc/out -L $CARGO_TARGET_DIR/roster/release/build/digest/149639c8384022b1/out -L $CARGO_TARGET_DIR/roster/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/roster/release/build/form_urlencoded/8f98e4920846665c/out -L $CARGO_TARGET_DIR/roster/release/build/generic-array/d9aa64a177a340e6/out -L $CARGO_TARGET_DIR/roster/release/build/itoa/7f898d42a9e6e4da/out -L $CARGO_TARGET_DIR/roster/release/build/memchr/ab56b39818ac68b6/out -L $CARGO_TARGET_DIR/roster/release/build/percent-encoding/fb9eadb2e68770e0/out -L $CARGO_TARGET_DIR/roster/release/build/proc-macro2/633ed8aa4201256f/out -L $CARGO_TARGET_DIR/roster/release/build/quote/6111edd72d7a5f32/out -L $CARGO_TARGET_DIR/roster/release/build/serde/c776992adf349118/out -L $CARGO_TARGET_DIR/roster/release/build/serde_core/5e1dc1dd18aaa30b/out -L $CARGO_TARGET_DIR/roster/release/build/serde_json/790b96c0bdb3ef7c/out -L $CARGO_TARGET_DIR/roster/release/build/sha2/131ce983bdf77fa8/out -L $CARGO_TARGET_DIR/roster/release/build/syn/784c7b9fbdd2da20/out -L $CARGO_TARGET_DIR/roster/release/build/triomphe/87c6757f9f410f9a/out -L $CARGO_TARGET_DIR/roster/release/build/typenum/ba47803d355b4883/out -L $CARGO_TARGET_DIR/roster/release/build/unicode-ident/b1990406b7255420/out -L $CARGO_TARGET_DIR/roster/release/build/version_check/2842dc2337f832e9/out -L $CARGO_TARGET_DIR/roster/release/build/zmij/16d9e580b58434bb/out",
       "$TMPDIR/roster",
+      "cargo test --offline --locked -p exact-static-web --lib lower_vectors",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
     ],
     "roster": 63,
-    "passed": 64,
+    "web_vectors": 234,
+    "passed": 329,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

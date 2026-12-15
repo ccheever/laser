@@ -1,0 +1,131 @@
+from "text.lsrk" import base_validate
+
+@export_abi
+pub fn web_lower_helper_count() -> u32:
+	return 17
+
+@export_abi
+pub fn web_function_helper(f: u8) -> u32:
+	if f==36: return 1
+	if f==45: return 2
+	if f==49: return 4
+	if f==57: return 5
+	if f==1: return 7
+	if f==55: return 8
+	if f==62: return 9
+	return 17
+
+@export_abi
+pub fn web_lower_with(mask, helper: u32) -> u32:
+	if helper>=17: return mask
+	return mask|(as_u32(1)<<helper)
+
+@export_abi
+pub fn web_lower_has(mask, helper: u32) -> bool:
+	return helper<17 and ((mask>>helper)&1)!=0
+
+@export_abi
+pub fn web_lower_union(mask, other: u32) -> u32:
+	return mask|other
+
+pub fn web_lower_require(mask, helper: u32) -> u32:
+	return web_lower_with(mask:, helper:)
+
+pub fn web_lower_needed(mask, helper: u32) -> bool:
+	return web_lower_has(mask:, helper:)
+
+fn web_lower_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	if pos>as_i64(dst.len) or s.len>dst.len-as_u32(pos): return -1
+	for i in 0..<s.len: dst[as_u32(pos)+i]=s[i]
+	return pos+as_i64(s.len)
+
+fn web_lower_concat_js(a, b: Slice[u8], checked: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	var pos: i64=0
+	if checked: pos=web_lower_put(edit dst:, pos:, s: b"$concat(")
+	else: pos=web_lower_put(edit dst:, pos:, s: b"$fits(")
+	pos=web_lower_put(edit dst:, pos:, s: a)
+	pos=web_lower_put(edit dst:, pos:, s: b",")
+	pos=web_lower_put(edit dst:, pos:, s: b)
+	return web_lower_put(edit dst:, pos:, s: b",67108864)")
+
+@export_abi
+pub fn web_concat_fits(a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_lower_concat_js(a:, b:, checked: false, edit dst:)
+
+@export_abi
+pub fn web_checked_concat(a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_lower_concat_js(a:, b:, checked: true, edit dst:)
+const WEB_LOWER_JS_0: Slice[u8]=b"const equal=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equal(v,b[i])));"
+const WEB_LOWER_JS_1: Slice[u8]=b"const $slice=(v,a,b)=>typeof v=='string'?v.slice(a,b).toWellFormed():v.slice(a,b);"
+const WEB_LOWER_JS_2: Slice[u8]=b"const $num=s=>{s=s.trim();if(!/^[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?$/.test(s))return null;const n=+s;return isFinite(n)&&(n||!/[1-9]/.test(s.split(/e/i)[0]))?n:null};"
+const WEB_LOWER_JS_3: Slice[u8]=b"const $numbers=new WeakMap();\nfunction $parsed(row,index){const input=row[index],values=$numbers.get(row),old=values?.get(index);if(old&&old[0]===input)return old[1];const value=$num(input),next=values||new Map();next.set(index,[input,value]);$numbers.set(row,next);return value;}\n"
+const WEB_LOWER_JS_4: Slice[u8]=b"const $fixed=(n,d)=>isFinite(n)?n.toFixed(d):'';"
+const WEB_LOWER_JS_5: Slice[u8]=b"const $range=n=>{if(!(n>=0&&n%1===0))throw Error('RangeCount');return Array.from({length:n},(_,i)=>i)};"
+const WEB_LOWER_JS_6: Slice[u8]=b"const $range=n=>{if(!(n>=0&&n%1===0))throw Error('RangeCount');if(n>$rangeLimit)throw Error('IterationLimit');return Array.from({length:n},(_,i)=>i)};"
+const WEB_LOWER_JS_7: Slice[u8]=b"const $time=(t,o,s)=>{const w=Math.trunc(t)+o*6e4;if(!isFinite(w)||Math.abs(o)>1080||w<-621355968e5||w>2534023007999.99e2)return'';const m=Math.floor((w%864e5+864e5)%864e5/6e4),h=m/60|0,d=h%12||12;return(s=='2-digit'&&d<10?'0':'')+d+':'+String(m%60).padStart(2,'0')+(h<12?' AM':' PM')};"
+const WEB_LOWER_JS_8: Slice[u8]=b"const $sort=(a,k,d)=>{const c=(x,y)=>(x=x!==x?0:x,y=y!==y?0:y,x<y?-1:x>y?1:0);return a.map((_,i)=>i).sort((i,j)=>d?c(k[j],k[i]):c(k[i],k[j])).map(i=>a[i])};"
+const WEB_LOWER_JS_9: Slice[u8]=b"const $entities={'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'};const $escapeHtml=s=>{if(s.length*6>$htmlLimit){let bytes=0;for(const c of s){const n=c.codePointAt(0);bytes+=$entities[c]?.length??(n<128?1:n<2048?2:n<65536?3:4);if(bytes>$htmlLimit)throw Error('StringTooLong')}}return s.replace(/[&<>\"']/g,c=>$entities[c])};"
+const WEB_LOWER_JS_10: Slice[u8]=b"const $fits=(a,b,limit)=>{const length=a.length+b.length;if(length*3<=limit)return true;if(length>limit)return false;let bytes=0;for(const s of [a,b])for(const c of s){const n=c.codePointAt(0);bytes+=n<128?1:n<2048?2:n<65536?3:4;if(bytes>limit)return false}return true};"
+const WEB_LOWER_JS_11: Slice[u8]=b"const $concat=(a,b,limit)=>{if(!$fits(a,b,limit))throw Error('StringTooLong');return a+b};"
+const WEB_LOWER_JS_12: Slice[u8]=b"const $checkedText=(v,limit)=>{if(!$fits(v,'',limit))throw Error('StringTooLong');return v};"
+const WEB_LOWER_JS_13: Slice[u8]=b"function $checkedJoin(items,sep,limit){if(!items.length)return '';const gaps=items.length-1,size=s=>{let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4}return n};let n=gaps*sep.length;for(const s of items)n+=String(s).length;if(n*3>limit){if(n>limit)throw Error('StringTooLong');n=gaps*size(sep);for(const s of items){n+=size(String(s));if(n>limit)throw Error('StringTooLong')}}return items.join(sep)};"
+const WEB_LOWER_JS_14: Slice[u8]=b"function $checkedList(value,maxBytes,maxNodes,maxDepth){let bytes=0,nodes=0;function measure(v,depth){if(depth>maxDepth)throw Error('ValueTooDeep');if(++nodes>maxNodes)throw Error('ValueTooLarge');if(Array.isArray(v)){for(const part of v)measure(part,depth+1);return}if(typeof v!=='string')return;if(bytes+v.length>maxBytes)throw Error('ValueTooLarge');if(/^[\\x00-\\x7f]*$/.test(v))bytes+=v.length;else for(const c of v){const n=c.codePointAt(0);bytes+=n<128?1:n<2048?2:n<65536?3:4;if(bytes>maxBytes)throw Error('ValueTooLarge')}}measure(value,0);return value};"
+const WEB_LOWER_JS_15: Slice[u8]=b"function finite(value,name){if(typeof value==='number'&&!Number.isFinite(value))throw Error('NonFiniteValue { name: '+JSON.stringify(name)+' }');return value;}\n"
+const WEB_LOWER_JS_16: Slice[u8]=b"function $dataValue(name,v){if(v===null)return null;if(typeof v==='string'&&!v.includes('\\0')||typeof v==='number'||typeof v==='boolean')return String(v);throw Error(name+' needs text, a number or a boolean without NUL');}\nfunction $dataObject(attrs){\n  const pairs=Object.entries(attrs);\n  // Match NativeProps JSON before the publisher adds the data- prefix.\n  let bytes=2,extra=0,comma=0;\n  for(const [name,text] of pairs)if(text!==null){\n    const keyBytes=name.length-5;\n    bytes+=comma+keyBytes+5+text.length;\n    comma=1;\n    extra+=5*text.length;\n  }\n  if(bytes+extra<=$dataLimit)return attrs;\n  for(const [,text] of pairs)if(text!==null){\n    for(let i=0;i<text.length&&bytes<=$dataLimit;i++){\n      const c=text.charCodeAt(i);\n      if(c<32)bytes+=c===9||c===10||c===13?1:5;\n      else if(c===34||c===92||c>=128&&c<2048)bytes++;\n      else if(c>=2048){\n        bytes+=2;\n        if(c>=0xd800&&c<0xdc00&&i+1<text.length){\n          const low=text.charCodeAt(i+1);\n          if(low>=0xdc00&&low<0xe000)i++;\n        }\n      }\n    }\n  }\n  if(bytes>$dataLimit)throw Error('Authored data attributes exceed the aggregate byte limit');\n  return attrs;\n}\n"
+const WEB_LOWER_JS_17: Slice[u8]=b"function measure(v,depth){if(depth>maxDepth)throw Error('ValueTooDeep');if(++nodes>maxNodes)throw Error('ValueTooLarge');if(Array.isArray(v)){for(const part of v)measure(part,depth+1);return}if(typeof v!=='string')return;if(bytes+v.length>maxBytes)throw Error('ValueTooLarge');if(/^[\\x00-\\x7f]*$/.test(v))bytes+=v.length;else for(const c of v){const n=c.codePointAt(0);bytes+=n<128?1:n<2048?2:n<65536?3:4;if(bytes>maxBytes)throw Error('ValueTooLarge')}}"
+
+fn web_lower_source(helper: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if helper==0: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_0)
+	if helper==1: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_1)
+	if helper==2: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_2)
+	if helper==3: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_3)
+	if helper==4: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_4)
+	if helper==5: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_5)
+	if helper==6: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_6)
+	if helper==7: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_7)
+	if helper==8: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_8)
+	if helper==9: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_9)
+	if helper==10: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_10)
+	if helper==11: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_11)
+	if helper==12: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_12)
+	if helper==13: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_13)
+	if helper==14: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_14)
+	if helper==15: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_15)
+	if helper==16: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_16)
+	if helper==17: return web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_17)
+	return -3
+
+@export_abi
+pub fn web_lower_helper_source(helper: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_lower_source(helper:, pos: 0, edit dst:)
+
+@export_abi
+pub fn web_lower_definitions(mask: u32, development, equality: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var selected=mask
+	if web_lower_has(mask:, helper: 3): selected=web_lower_with(mask: selected, helper: 2)
+	if (selected&6144)!=0: selected=web_lower_with(mask: selected, helper: 10)
+	var pos: i64=0
+	for i in 0..<17:
+		if not web_lower_has(mask: selected, helper: i): continue
+		if i==6 or (i==0 and equality): continue
+		if i==16: pos=web_lower_put(edit dst:, pos:, s: b"const $dataLimit=67108864;")
+		if i==9: pos=web_lower_put(edit dst:, pos:, s: b"const $htmlLimit=67108864;")
+		if i==5 and web_lower_has(mask: selected, helper: 6):
+			pos=web_lower_put(edit dst:, pos:, s: b"const $rangeLimit=65536;")
+			pos=web_lower_source(helper: 6, pos:, edit dst:)
+		else if i==2 and development:
+			pos=web_lower_put(edit dst:, pos:, s: b"const $num=s=>{$work.parses++;")
+			pos=web_lower_put(edit dst:, pos:, s: WEB_LOWER_JS_2.tail(15))
+		else:
+			pos=web_lower_source(helper: i, pos:, edit dst:)
+		if pos<0: return pos
+	return pos

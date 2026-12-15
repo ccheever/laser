@@ -18,3 +18,19 @@ overhead and gives no reason to replace shipping Rust on speed.
 The Linux Clang driver requests a versioned wasm-ld. The check supplies
 an executable of that name under scratch forwarding to the available
 linker from the pinned Rust toolchain.
+
+## Expressions and files
+
+An extra test module in a scratch copy can reach private functions while
+retaining the exact Rust implementations. The second replay compares
+source bytes and ordered definitions, callback reads, correlated leaf
+enumeration and file framing. The original unit tests supply the standard
+call roster and expansion widths 2, 6 and 18. Repeated conditions use
+one path entry. The 65th leaf fails before publication. Rust still folds
+values, walks the active plan, owns the caller's map and builds the
+witness body list. The K digest feeds base 006 compression one block at a
+time. The adapter copies the input map into a byte store, so the integrated
+path has an extra allocation relative to Rust. Base validation and plan
+predicates come from unchanged vendors. The definitions writer uses local
+constant prefixes for the dataset limit and the development number hook
+until the expressions and timers groups publish those routines.

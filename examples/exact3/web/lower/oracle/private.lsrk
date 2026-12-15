@@ -1,0 +1,38 @@
+pub fn test_web_lower_masks() -> bool:
+	facets fuel
+	if web_lower_helper_count()!=17: return false
+	for i in 0..<17:
+		let m=web_lower_with(mask: 0, helper: i)
+		if m!=(as_u32(1)<<i) or not web_lower_has(mask: m, helper: i): return false
+		if web_lower_has(mask: 0, helper: i): return false
+		if web_lower_require(mask: 1, helper: i)!=web_lower_union(mask: m, other: 1): return false
+		if not web_lower_needed(mask: m, helper: i): return false
+	return web_lower_with(mask: 9, helper: 17)==9 and not web_lower_has(mask: 0xffffffff, helper: 17)
+
+pub fn test_web_lower_bad_bytes() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	if web_lower_helper_source(helper: 18, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_concat_fits(a: b"\xff", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_checked_concat(a: b"", b: b"\xc0", edit dst: dst.as_mut_slice())!=-2: return false
+	var spans: FixedArray[u32,8]=fixed_new()
+	if web_canonical_artifact_digest(store: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	spans[1]=1
+	if web_canonical_artifact_digest(store: b"\xff", spans: spans.as_slice().take(4), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_canonical_artifact_bytes(store: b"", spans: spans.as_slice().take(4), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_canonical_artifact_bytes(store: b"", spans: spans.as_slice().take(3), edit dst: dst.as_mut_slice())!=-3: return false
+	spans[0]=2
+	return web_canonical_artifact_bytes(store: b"x", spans: spans.as_slice().take(4), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_lower_evidence() -> bool:
+	facets fuel
+	for i in 0..<66:
+		let yes=i|256
+		if web_lower_choice(printed: 7, yes:, no: 3, taken: 0, bounded: false)!=7: return false
+		if web_lower_choice(printed: 7, yes:, no: 3, taken: 1, bounded: true)!=3: return false
+		if web_lower_choice(printed: 7, yes:, no: 3, taken: 2, bounded: true)!=yes: return false
+		var want=i+3
+		if i==0: want=4
+		if i>61: want=65
+		if web_lower_choice(printed: 7, yes:, no: 3, taken: 0, bounded: true)!=(want|256): return false
+	return true
