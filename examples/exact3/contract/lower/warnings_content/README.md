@@ -77,6 +77,7 @@ from the corpus. Within a call, repeats and order matter.
 | `./check.sh` | Reharvest, compare with both committed TSV files, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
 | `./check.sh mutate` | Sample one kmutate fault per production file with seed 813, compare reachable visitors to committed answers |
+| `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 
 The implementation uses base snapshot 006. The remaining vendored
@@ -85,6 +86,6 @@ dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
 The adapter directory contains 620 lines. Other harness sources directly
-in oracle contain 1,245 lines, including the installer, constructed
+in oracle contain 1,295 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.

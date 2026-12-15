@@ -148,3 +148,11 @@ implementation file. SVG shapes below a button, compatible template
 suffixes of differing lengths and truncated style keys caught the
 three sampled survivors on rerun. All 14 were refused. The sample
 leaves the rest of the fault space unmeasured.
+
+[observed] The additional `./check.sh styles` probe compiled the
+original TextStyles alias and actual adapter against the same pinned
+contract-syntax. Seed 813 generated 955 distinct span, instance and tag
+keys. All 5,000 entry modifications or insertions, 10,000 point lookups
+and 5,000 complete range comparisons matched. The workload exercises
+unknown values, native flags and empty layouts. Attribute lifetime
+remains the caller's responsibility.

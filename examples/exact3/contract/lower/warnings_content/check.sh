@@ -8,4 +8,7 @@ if [ "${1:-}" = mutate ]; then
     shift
     exec bash oracle/sample.sh "$@"
 fi
+if [ "${1:-}" = styles ]; then
+    exec python3 -B oracle/style_stress.py
+fi
 exec python3 -B oracle/check.py "$@"
