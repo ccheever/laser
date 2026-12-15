@@ -16,3 +16,16 @@ buffer.rs	redo	None
 buffer.rs	set_search	()
 lib.rs	build_frame	Value::str("")
 lib.rs	process_key	()
+buffer.rs	from_text	Self{lines:vec![String::new()],path:None,dirty:false,register:Register::default(),search_query:String::new(),search_hits:vec![],m:vec![0;2576],d:vec![255],h:vec![],hits:vec![],search_prefix_bytes:0}
+buffer.rs	line	""
+buffer.rs	text	String::new()
+buffer.rs	clamp_pos	(0,0)
+buffer.rs	refresh_search	()
+buffer.rs	next_search_hit	None
+lib.rs	new	Err("early".into())
+lib.rs	with_module	Err("early".into())
+lib.rs	open_file	Err("early".into())
+lib.rs	call	Err("early".into())
+lib.rs	cursor_override	None
+lib.rs	on_resize	()
+lib.rs	should_quit	true

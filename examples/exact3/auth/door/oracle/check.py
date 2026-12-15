@@ -1,0 +1,203 @@
+import json, os, platform, shutil, subprocess, sys, re, hashlib
+from pathlib import Path
+
+env = os.environ
+root = Path.cwd()
+if 'CARGO_TARGET_DIR' not in env:
+    import tempfile
+    env['CARGO_TARGET_DIR']=tempfile.mkdtemp(prefix='auth-door-')
+env.setdefault('LASER_CACHE_DIR',str(Path(env['CARGO_TARGET_DIR'])/'laser-cache'))
+work = Path(env['CARGO_TARGET_DIR']).resolve() / 'auth_door'
+work.mkdir(exist_ok=True, parents=True)
+env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
+laser = env['LASER']
+mode = sys.argv[1:]
+assert mode in ([],['build'],['bench'],['record'],['integrate'],['generate'],['replay'],['mutate'])
+if mode==['mutate']:
+    from audit import audit
+    audit(work)
+    sys.exit()
+if not env.get('RUST_TREE') and env.get('LANE_ROOT'):
+    env['RUST_TREE']=str(Path(env['LANE_ROOT'])/'rust')
+if not env.get('RUST_TREE') and env.get('EXACT3_BASE'):
+    env['RUST_TREE']=env['EXACT3_BASE']
+tree = work / 'tree'
+door = tree / 'auth/door'
+evidence = dict(compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
+                rustc=subprocess.check_output(['rustc','--version'], text=True).strip(), commands=[])
+
+def save():
+    if not mode:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+def run(*args, cwd=work, reject=False):
+    args = list(map(str,args))
+    label = ' '.join(args).replace(str(work.parent/'debug/examples'),'$CARGO_TARGET_DIR/debug/examples').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'.')
+    print(label, flush=True)
+    ctx = dict(env)
+    if sys.platform=='darwin' and args[0]==laser:
+        ctx['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    p = subprocess.run(args,cwd=cwd,env=ctx,text=True,capture_output=True)
+    log = p.stdout+p.stderr
+    (work/'latest.log').write_text(log)
+    evidence['commands'].append(dict(command=label,exit=p.returncode))
+    if (p.returncode!=0) != reject:
+        evidence['failure']=log[-2000:].replace(str(work),'$WORK')
+        save()
+        sys.exit(log[-2500:] or 'mutation survived')
+    return p.stdout
+
+def overlay():
+    src=Path(env['RUST_TREE']).resolve()
+    assert evidence['rustc'].split()[1] in (src/'rust-toolchain.toml').read_text()
+    # Keep the engine parent private before replacing origin-start. Older
+    # overlays exposed this directory through a read-only source link.
+    if (tree/'engine').is_symlink(): (tree/'engine').unlink()
+    for rel, special in [('.', 'auth'), ('auth','door'), ('engine','origin-start')]:
+        dst=tree/rel
+        dst.mkdir(parents=True,exist_ok=True)
+        for p in (src/rel).iterdir():
+            if p.name in {special,'.git','target'} or rel=='.' and p.name=='engine': continue
+            link=dst/p.name
+            if link.is_symlink() or p.name=='Cargo.lock' and link.exists(): link.unlink()
+            link.symlink_to(p)
+    start=tree/'engine/origin-start'
+    assert start.parent.resolve()==tree.resolve()/'engine'
+    if start.is_symlink(): start.unlink()
+    if start.exists(): shutil.rmtree(start)
+    shutil.copytree(src/'engine/origin-start',start)
+    if door.exists(): shutil.rmtree(door)
+    shutil.copytree(src/'auth/door',door)
+    (door/'examples').mkdir(exist_ok=True)
+    from decisions import original
+    original(door)
+    (door/'examples/workflow').mkdir()
+    shutil.copy('oracle/workflow.rs',door/'examples/workflow/mod.rs')
+    (door/'examples/store').mkdir()
+    shutil.copy('oracle/store.rs',door/'examples/store/mod.rs')
+    shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
+
+from replay import replay
+from join import join
+source=join()
+(work/'door.lsrk').write_text(source)
+abi=work/'abi'
+if abi.exists(): shutil.rmtree(abi)
+b=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libdoor.a','--json'))
+assert b['verification_mode']=='lean4' and b['ok']
+evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
+evidence['rung1']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+if mode==['build']: sys.exit()
+overlay()
+if mode==['bench']:
+    env['AD_ABI']=str(abi)
+    shutil.copy('oracle/bench.rs',door/'examples/door_bench.rs')
+    run('cargo','rustc','--offline','--locked','--config','profile.dev.package.exact-auth-door.opt-level=3','-p','exact-auth-door','--example','door_bench','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    exe=work.parent/'debug/examples/door_bench'
+    run('time','-l' if sys.platform=='darwin' else '-v',exe)
+    print((work/'latest.log').read_text())
+    sys.exit()
+def integrate():
+    import re
+    from adapter.install import install
+    def test_sources():
+        return {p.relative_to(door):p.read_bytes() for p in (door/'tests').rglob('*.rs')}
+    originals=test_sources()
+    install(door,abi)
+    evidence['origin_start']='vendored K and upstream Unix adapter in the same archive'
+    assert originals==test_sources()
+    results={}
+    for pkg in ('exact-auth-door','exact-apple-account-origin'):
+        trace=work/(pkg+'-calls')
+        if trace.exists(): shutil.rmtree(trace)
+        trace.mkdir()
+        env['AD_TRACE']=str(trace)
+        log=run('cargo','test','--offline','--locked','--no-fail-fast','-p',pkg,cwd=tree)
+        (work/(pkg+'.log')).write_text(log)
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        assert counts and all(int(c[1])==0 for c in counts)
+        calls=sorted(p.name.split('--') for p in trace.iterdir())
+        assert calls
+        names=set(re.findall(r'^test (.+) \.\.\. ok$',log,re.M))
+        reached=names.intersection(t for t,_ in calls)
+        if pkg=='exact-auth-door':
+            links=(door/'tests/links.rs').read_text()
+            manifest=set(re.findall(r'#\[test\]\s+fn (\w+)',links))
+            assert names-reached==manifest,(names-reached,manifest)
+        else:
+            tracked=Path('oracle/'+pkg+'.tsv').read_text().splitlines()[1:]
+            required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
+            assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
+        invoked={f for _,f in calls}
+        required={'ad_opener','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        assert required<=invoked, required-invoked
+        if not mode:
+            rows=['test\tcompleted_K_calls']
+            for test in sorted(names):
+                rows.append(test+'\t'+(' '.join(f for t,f in calls if t==test) or '-'))
+            (root/'oracle'/(pkg+'.tsv')).write_text('\n'.join(rows)+'\n')
+        (work/(pkg+'.tsv')).write_text(''.join(t+'\t'+f+'\n' for t,f in calls))
+        results[pkg]=dict(named_tests_with_k_calls=len(reached),passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
+        print(results[pkg])
+        evidence['integration']=results
+        save()
+    trace=work/'vector-calls'
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir()
+    env['AD_TRACE']=str(trace)
+    linked=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
+    assert linked==Path('oracle/vectors.tsv').read_text(), 'mixed results differ from stock'
+    del env['AD_TRACE']
+    reached={p.name.split('--')[-1] for p in trace.iterdir()}
+    covered=reached.union(*(r['functions'] for r in results.values()))
+    exports=set(re.findall(r'@export_abi\s+pub fn (ad_\w+)',source))
+    assert exports==covered, (exports-covered,covered-exports)
+    evidence['linked_exports']=len(covered)
+    evidence['linked_vector_functions']=sorted(reached)
+    evidence['linked_vectors']=len(linked.splitlines())
+    from skip import reject_skips
+    evidence['skips_refused']=reject_skips(run,tree,work,exports,reached)
+    save()
+def generated():
+    env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
+    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    counts=json.loads(run(work.parent/'debug/examples/door_generate'))
+    assert len(counts)==6 and min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path'],counts))
+    save()
+if mode==['generate']:
+    generated()
+    sys.exit()
+if mode==['integrate']:
+    integrate()
+    sys.exit()
+vectors=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
+gold=Path('oracle/vectors.tsv')
+if mode==['record']:
+    (work/'candidate.tsv').write_text(vectors)
+    sys.exit()
+assert vectors==gold.read_text()
+suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
+(work/'replay.lsrk').write_text(suite)
+t=json.loads(run(laser,'test','replay.lsrk','--json'))
+assert t['ok'] and len(t['arms'])==3 and t['passed']>0
+assert t['passed']==suite.count('pub fn test_')
+faults=Path('oracle/faults.tsv').read_text().splitlines()
+for i,line in enumerate(faults):
+    path,old,new=line.split('\t')
+    unit=Path(path).read_text()
+    assert unit.count(old)==1 and source.count(unit)==1,(path,old)
+    mutant=f'fault_{i}.lsrk'
+    (work/mutant).write_text(source.replace(unit,unit.replace(old,new,1),1)+suite[len(source):])
+    m=json.loads(run(laser,'test',mutant,'--json',reject=True))
+    assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
+evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
+save()
+run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))
+assert evidence['wasm']==t['passed']
+save()
+if not mode:
+    generated()
+    integrate()

@@ -147,6 +147,9 @@ for s in Path('harvest.bin').read_bytes().split(b'\0'):
         inputs.add(s.decode())
 inputs.add(component("action a:\n  /- requires ok\n  /- write items.add(x)\n  x = 1"))
 inputs.add(component("props:\n  /- gone: list<string>\n  value: option<T>"))
+# The required key keyword follows both flat and indented authority headers.
+for suffix in [' id origin', ':\n  id', ' key', ':', ' key (a,b', ' key (a,)', ' key x', ' key id origin', ':\n  key id']:
+    inputs.add('collection items: Thing'+suffix+'\n')
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)

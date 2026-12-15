@@ -28,7 +28,10 @@ fn output(op: u32, s: Shot) {
 }
 fn save(op: u32, words: &[u32]) {
     FILE.with_borrow_mut(|file| {
-        for x in [op, words.len() as u32].iter().chain(words) {
+        for x in [op, u32::try_from(words.len()).unwrap()]
+            .iter()
+            .chain(words)
+        {
             file.write_all(&x.to_le_bytes()).unwrap()
         }
     })
@@ -88,12 +91,10 @@ impl<T: Rig + Clone> Rig for Observe<T> {
     fn reframe(&self, w: &Read, t: &RigTick) -> Option<Camera> {
         input(2, t);
         let c = self.0.reframe(w, t);
-        save(
-            11,
-            c.map(|c| pack::shot(Shot::new(c, false, false)))
-                .as_ref()
-                .map_or(&[][..], |s| s.as_slice()),
-        );
+        match c {
+            Some(camera) => output(11, Shot::new(camera, false, false)),
+            None => save(11, &[]),
+        }
         c
     }
     fn reframe_shot(&self, w: &Read, t: &RigTick, previous: Shot) -> Shot {
@@ -216,7 +217,7 @@ impl Frame {
     }
     pub fn outside_count(&self) -> usize {
         let n = self.0.outside_count();
-        save(45, &[n as u32]);
+        save(45, &[u32::try_from(n).unwrap()]);
         n
     }
     pub fn targets_read(&self) -> u64 {
@@ -270,7 +271,7 @@ impl Blend {
 impl Director {
     seeded!();
     pub fn new(r: Vec<Box<dyn Rig>>, f: fn(&Read) -> usize) -> Self {
-        save(70, &[r.len() as u32]);
+        save(70, &[u32::try_from(r.len()).unwrap()]);
         Self(subject::Director::new(r, f))
     }
     pub fn blend(self, d: u32, c: Curve) -> Self {

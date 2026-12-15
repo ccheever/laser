@@ -1,0 +1,48 @@
+// Each flag is one borrow of the same depth attachment (1 load,
+// 2 clear). Other attachments and colour-only passes are zero.
+// Result bits: 1 has depth, 2 load, 4 store. 8 is an invalid index.
+@export_abi
+pub fn rc_depth_ops(flags: Slice[u8], at: u32, named,seeded: bool) -> u32:
+	facets no_gc, fuel
+	if at>=flags.len: return 8
+	if flags[at]==0: return 0
+	var action: u32=1
+	if flags[at]==1:
+		var load=seeded
+		for i in 0..<at:
+			if flags[i]!=0: load=true
+		if load: action+=2
+	if named or seeded: return action+4
+	for j in at+1..<flags.len:
+		if flags[j]==1: return action+4
+		if flags[j]!=0: return action
+	return action
+
+// A writer replaces any prior generation. A clearing borrower
+// invalidates it. Only a still-live writer can be shared.
+@export_abi
+pub fn rc_depth_live(history: Slice[u8], colour,clear,equal_size: bool) -> bool:
+	facets no_gc, fuel
+	if colour or clear or not equal_size: return false
+	var live=false
+	for i in 0..<history.len:
+		if history[i]==1: live=true
+		if history[i]==2: live=false
+	return live
+
+@export_abi
+pub fn rc_plan_emits(count: u32, spans: bool) -> bool:
+	return count>=3 and spans
+
+@export_abi
+pub fn rc_plan_read(depth,own,colour,same_depth,bound: bool) -> u32:
+	if (not depth and own) or (not colour and same_depth): return 1
+	if not bound: return 2
+	return 0
+
+@export_abi
+pub fn rc_plan_target(depth_role,depth_target,positive,prior,identical,alias: bool) -> u32:
+	if depth_role!=depth_target: return 1
+	if not positive: return 2
+	if prior and not identical and not alias: return 3
+	return 0

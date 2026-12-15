@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native_typed.lsrk	99	1	or	and	refused	18	if t==12 or (d.len>=7 and d.eq_at(0,b"handle<")): return true
+native_typed.lsrk	100	1	cl_tx_optional(d)	true	refused	17	if cl_tx_optional(d):
+native_typed.lsrk	271	1	n==CL_NONE	false	SURVIVED	15	if n==CL_NONE: return false
+native_typed.lsrk	278	1	and	or	SURVIVED	24	return n!=CL_NONE and n>=6 and data.eq_at(id+4,b"local/")

@@ -9,3 +9,250 @@ pub fn col_probe_token(cursor: u64,edit dst: Slice[u8]) -> u32:
 	if cursor==0 or dst.len<8: return 0
 	let ok=col_be64(edit dst:,at: 0,value: cursor)
 	return 8
+
+// Argument requests are 100 plus an argv index, in validation order.
+// State holds backend, shape, layout, session, rows, mode, edit,
+// width, milliseconds, replies and the outstanding request.
+@export_abi
+pub fn col_probe_args(edit h: Slice[u64],argc: u32,word: Slice[u8]) -> u32:
+	if h.len<11: return 1
+	let phase=h[10]
+	if base_validate(s: word)!=as_u64(word.len): return 1
+	if phase==0:
+		if argc<7: return 1
+		for i in 0..<10: h[i]=0
+		h[10]=104
+	else if phase==104:
+		let layout=col_probe_parse(group: 0,word:)
+		if layout==CA_NONE: return 2
+		h[2]=as_u64(layout)
+		h[10]=102
+	else if phase==102:
+		let backend=col_probe_parse(group: 3,word:)
+		if backend==CA_NONE: return 3
+		h[0]=as_u64(backend)
+		h[10]=103
+	else if phase==103:
+		let shape=col_probe_parse(group: 1,word:)
+		if shape==CA_NONE: return 4
+		h[1]=as_u64(shape)
+		h[10]=105
+	else if phase==105:
+		if base_integer(s: word,is_signed: false,edit dst: h.tail_mut(3))!=0: return 5
+		h[10]=106
+	else if phase==106:
+		if col_eq(a: word,b: b"3000"):
+			h[4]=3000
+		else if col_eq(a: word,b: b"24000"):
+			h[4]=24000
+		else:
+			return 6
+		h[10]=101
+	else if phase==101:
+		if argc==7 and col_eq(a: word,b: b"read"):
+			h[5]=1
+			return 0
+		if argc==7 and col_eq(a: word,b: b"sync"):
+			h[5]=2
+			h[6]=4
+			return 0
+		if not col_eq(a: word,b: b"pace") or argc<10 or argc>11: return 7
+		h[10]=107
+	else if phase==107:
+		let kind=col_probe_parse(group: 2,word:)
+		if kind==CA_NONE: return 8
+		h[6]=as_u64(kind)
+		h[10]=108
+	else if phase==108:
+		if col_eq(a: word,b: b"100"):
+			h[7]=100
+		else if h[6]==0 and col_eq(a: word,b: b"1"):
+			h[7]=1
+		else if h[6]==0 and col_eq(a: word,b: b"10"):
+			h[7]=10
+		else:
+			return 9
+		h[10]=109
+	else if phase==109:
+		if col_eq(a: word,b: b"200"):
+			h[8]=200
+		else if col_eq(a: word,b: b"100"):
+			h[8]=100
+		else if col_eq(a: word,b: b"50"):
+			h[8]=50
+		else if not col_eq(a: word,b: b"0"):
+			return 10
+		if argc==10:
+			h[9]=200
+			if h[8]==0: h[9]=300
+			return 0
+		h[10]=110
+	else if phase==110:
+		if base_integer(s: word,is_signed: false,edit dst: h.tail_mut(9))!=0 or h[9]<1 or h[9]>300: return 11
+		return 0
+	else:
+		return 1
+	return as_u32(h[10])
+
+@export_abi
+pub fn col_probe_launch(argc: u32,arg: Slice[u8]) -> bool:
+	return argc!=1 or not col_eq(a: arg,b: b"--help")
+
+// Sequence, first, end, strict and chunk ordinal.
+// 1 initializes full coverage, 2 fills points, 3 replaces a page.
+@export_abi
+pub fn col_probe_fill(edit h: Slice[u64],rows: u32,shape: u32,pages: bool) -> u32:
+	if h.len<5: return 0
+	if not pages and h[0]==0:
+		h[0]=1
+		h[3]=1
+		return 1
+	if h[2]>=as_u64(rows): return 0
+	h[0]+=1
+	h[1]=h[2]
+	h[2]+=as_u64(col_probe_chunk(shape:,pages:))
+	if h[2]>as_u64(rows): h[2]=as_u64(rows)
+	h[4]+=1
+	h[3]=as_u64(h[4]%10==0)
+	if pages: return 3
+	return 2
+
+@export_abi
+pub fn col_probe_age(i: u32,edit state: Slice[u32]) -> bool:
+	if i>=2300 or state.len<3: return false
+	state[0]=1
+	state[1]=i
+	state[2]=1
+	if i>=2200:
+		state[0]=100
+		state[1]=i-2200
+	else if i>=200:
+		state[1]=i-200
+		state[2]=0
+	return true
+
+// Version slots are three words per row. A new edit batch reserves its
+// sequence once and then applies changes in the selected order.
+@export_abi
+pub fn col_probe_history(rows: u32,edit versions: Slice[u64]) -> bool:
+	if as_u64(rows)*3+1!=as_u64(versions.len): return false
+	for i in 0..<versions.len: versions[i]=0
+	return true
+
+@export_abi
+pub fn col_probe_version(edit versions: Slice[u64],index,width,i,kind: u32,edit value: Slice[u64]) -> u32:
+	if versions.len<4 or value.len<3: return CA_NONE
+	let rows=(versions.len-1)/3
+	var id=i
+	if kind<4:
+		if i==0:
+			if versions[0]==18446744073709551615: return CA_NONE
+			versions[0]+=1
+		id=as_u32(col_probe_id(index: as_u64(index),width: as_u64(width),i: as_u64(i),rows: as_u64(rows)))
+	if id>=rows: return CA_NONE
+	let at=id*3+1
+	if kind<4 and not col_probe_edit(edit state: versions.tail_mut(at),kind:,id: as_u64(id)): return CA_NONE
+	for j in 0..<3: value[j]=versions[at+j]
+	return id
+
+@export_abi
+pub fn col_probe_check(kind,expected,edited,identical: u32,seq,actual: u64) -> bool:
+	if seq!=actual: return false
+	if kind==3: return edited==0 and identical==expected
+	return edited==expected and identical==0
+
+@export_abi
+pub fn col_probe_rest(count: u64,more: bool) -> u32:
+	if not more: return 0
+	if count>=1000000: return 2
+	return 1
+
+// 1 strict barrier, 2 settle store, 3 reattach, 4 age, 5 maintain,
+// 6 reset meters. Finish after the last maintenance completion.
+@export_abi
+pub fn col_probe_prepare(step: u32,more: bool) -> u32:
+	if step<5: return step+1
+	if step==5:
+		if more: return 5
+		return 6
+	return 0
+
+@export_abi
+pub fn col_probe_wait(index,period,now: u64,more: bool,edit ns: Slice[u64]) -> u32:
+	if ns.len==0: return 0
+	if period==0:
+		ns[0]=now
+		return 1
+	// A checked u64 product needs __multi3 on wasm32. Multiply halves.
+	let ah=index>>32
+	let al=index&4294967295
+	let bh=period>>32
+	let bl=period&4294967295
+	if ah!=0 and bh!=0: return 0
+	let cross=ah*%bl+%al*%bh
+	if cross>4294967295: return 0
+	let high=cross<<32
+	let arrival=high+%(al*%bl)
+	if arrival<high: return 0
+	ns[0]=arrival
+	if index==0: return 1
+	if now<arrival and more: return 2
+	return 3
+
+@export_abi
+pub fn col_probe_elapsed(arrival,ended: u64) -> u64:
+	if ended<arrival: return 0
+	return ended-arrival
+
+@export_abi
+pub fn col_probe_read(rows,step: u32,edit h: Slice[u32]) -> u32:
+	if rows<2 or h.len<4: return 0
+	let first=rows/2-1
+	h[0]=first
+	h[1]=1
+	if step>=3: h[1]=100
+	h[2]=step%3
+	h[3]=rows
+	if rows-first>1000: h[3]=first+1000
+	if step==6: return 4
+	if step>6: return 0
+	if h[2]==0: return 1
+	if step<3: return 2
+	return 3
+
+@export_abi
+pub fn col_probe_visible(edit state: Slice[u32],same: bool,width: u32) -> u32:
+	if state.len==0 or state[0]>=width: return 0
+	if state[0]==0 and not same: return 1
+	state[0]+=1
+	return 2
+
+@export_abi
+pub fn col_probe_reopen(head,pages: u64,rows: u32,tokens: Slice[u8],edit keys: Slice[u32]) -> bool:
+	if rows==0 or keys.len<3 or head!=pages or tokens.len!=8: return false
+	if col_u64(src: tokens,at: 0)!=as_u64(rows): return false
+	keys[0]=0
+	keys[1]=rows/2
+	keys[2]=rows-1
+	return true
+
+@export_abi
+pub fn col_probe_capture(seq,captured: u64) -> bool:
+	return seq!=0 and seq-1==captured
+
+@export_abi
+pub fn col_probe_strict(seq: u64) -> bool:
+	return seq%10==0
+
+@export_abi
+pub fn col_probe_current(versions: Slice[u64],id: u32,edit value: Slice[u64]) -> bool:
+	if as_u64(id)*3+4>as_u64(versions.len) or value.len<3: return false
+	for i in 0..<3: value[i]=versions[3*id+1+i]
+	return true
+
+@export_abi
+pub fn col_probe_drain(edit h: Slice[u64],elapsed: u64) -> bool:
+	if h.len<2 or elapsed>18446744073709551615-h[1]: return false
+	h[0]+=1
+	h[1]+=elapsed
+	return true

@@ -58,6 +58,8 @@ pub fn cases() {
         vec!["app.plan"],
         vec!["--has-images", "absent.plan"],
         vec!["--has-images", "corrupt.plan"],
+        vec!["--has-", "app.plan"],
+        vec!["--has-clipboard-writer=", "app.plan"],
         vec!["--has-unknown", "app.plan"],
         vec!["--has-images", "--bad", "app.plan"],
         vec!["--has-clipboard-writer=app.json", "copy.plan"],

@@ -1,12 +1,14 @@
 """Quick native ABI comparison for kmutate. Read parameter passing from the emitted header."""
 import ctypes as c
 import struct,re
-from replay import signature
+from replay import signature,result_types,equal_result
 
 class Slice(c.Structure):
     _fields_=[('ptr',c.POINTER(c.c_uint32)),('len',c.c_uint32)]
 
-def compare(code,rows,directory):
+def compare(code,rows,directory,bypass=False):
+    outputs=result_types(code)
+    rejected=set()
     header=(directory/'abi/p2.h').read_text()
     library=c.CDLL(str(directory/'audit.so'))
     types={k:signature(','.join(v.strip().splitlines()).replace('\t',''))
@@ -45,12 +47,18 @@ def compare(code,rows,directory):
             return pack(t)
         values=[value(k,t) for k,t in params]
         assert len(decl)==len(values)+1 and not list(inputs)
-        status=fn(*[c.byref(v) if '*' in d else v for v,d in zip(values,decl)],c.byref(out))
+        status=0 if bypass else fn(*[c.byref(v) if '*' in d else v for v,d in zip(values,decl)],c.byref(out))
         actual=list(unpack(result,out if result in types else out.value))
         if name=='schedule':
             actual=[actual]+[values[k].ptr[:len(expected)] for k,expected in zip([6,11,12],want[1:])]
-        if status or actual!=want:
+        if status or not equal_result(outputs,name,actual,want):
+            if bypass:
+                rejected.add(name)
+                continue
             print(i,name,status,args,want,actual)
             failures+=1
+    if bypass:
+        assert rejected==set(api),('bypassed entries accepted',set(api)-rejected)
+        return sorted(rejected)
     print('Compared',len(rows),'mismatches',failures)
     if failures:raise SystemExit(1)

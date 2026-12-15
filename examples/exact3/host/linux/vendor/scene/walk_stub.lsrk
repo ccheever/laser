@@ -116,3 +116,8 @@ fn test_scene_invalid_role_diagnostic() -> bool:
 	var dst: FixedArray[u8, 100]=fixed_new()
 	dst[0]=42
 	return scene_role_error(value: b"\xff", edit dst: dst.as_mut_slice())==-2 and dst[0]==42
+
+@export_abi
+fn test_scene_uppercase_boundary() -> bool:
+	facets no_gc, fuel
+	return scene_equal_word(value: b"AZ", start: 0, stop: 2, words: b"az", left: 0, right: 2)

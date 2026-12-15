@@ -8,7 +8,7 @@ laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 commands = []
 
-def run(args, log, diagnostic=False, **kw):
+def run(args, log, diagnostic=False, allowed=(0,), **kw):
     # The deliberate Vulkan timeout writes stderr during concurrent libtest results.
     p = subprocess.run(args, text=True, capture_output=True, **kw)
     if p.stderr:
@@ -18,6 +18,8 @@ def run(args, log, diagnostic=False, **kw):
     (S/log).write_text(p.stdout)
     cmd = " ".join(map(str,args)).replace(str(S),"$S").replace(laser, "$LASER")
     cmd=cmd.replace(os.environ.get("RUST_TREE","<unset>"),"$RUST_TREE")
+    if "GV_BYPASS" in kw.get("env",{}):
+        cmd="GV_BYPASS="+kw["env"]["GV_BYPASS"]+" "+cmd
     commands.append(dict(command=cmd, exit=p.returncode))
     if diagnostic:
         # Report known upstream cross-target failures independently of the portable suite.
@@ -27,7 +29,7 @@ def run(args, log, diagnostic=False, **kw):
             return errors
         if not p.returncode:
             return []
-    if p.returncode:
+    if p.returncode not in allowed:
         print(p.stdout[-2500:], file=sys.stderr)
         raise SystemExit(p.returncode)
     return p.stdout
@@ -168,7 +170,7 @@ def build():
     table=Path("vendor/device/table.lsrk").read_text()
     start=table.index("pub fn gd_has(")
     shutil.copyfile("shared.lsrk",S/"shared.lsrk")
-    prefix=Path("vendor/base/005/radix.lsrk").read_text()+table[start:table.index("\n\n",start)]+"\n\n"
+    prefix=Path("vendor/base/006/radix.lsrk").read_text()+table[start:table.index("\n\n",start)]+"\n\n"
     (S/"providers.lsrk").write_text(prefix)
     src='from "shared.lsrk" import GvTiming, GvResult, GvSlot\n'+prefix+"\n".join(Path("core",p).read_text() for p in Path("core/join.txt").read_text().splitlines())
     (S/"gv.lsrk").write_text(src+"\n")

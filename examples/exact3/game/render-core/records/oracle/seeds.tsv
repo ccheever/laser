@@ -1,0 +1,28 @@
+finite	gm_finite(f32_from_bits(r.x))	gm_finite(f32_from_bits(r.y))
+size	width>=0.0	width>0.0
+limit	return 65	return 64
+slot	as_u64(i+1)	as_u64(i)
+owner	id.owner!=owner	id.owner==owner
+renderer	id.renderer!=renderer	id.renderer==renderer
+generation	table[p+1]=id.generation+1	table[p+1]=id.generation
+busy	if referenced or id.generation	if referenced and id.generation
+ref	table[384]=table[384]+1	table[384]=table[384]+2
+round	gm_round(point*scale)	gm_floor(point*scale)
+clamp	x>=4294967296.0	x>=3000000000.0
+origin	point: x+f32_from_bits(table[p+4])	point: x+f32_from_bits(table[p+5])
+start	key: as_u64(start),mode: 1	key: as_u64(start),mode: 0
+end	nodes[p]<as_u64(end)	nodes[p]<=as_u64(end)
+counter	t.comparisons+=1	t.comparisons+=2
+product	product>0xffffffff	product>=0xffffffff
+empty	if vertices==0	if vertices!=0
+linear	if linear: mid=lo	if not linear: mid=lo
+probe	cost+=2	cost+=1
+encode	words[4]=clip	words[4]=pose
+absent	if present: words[1]=payload	if not present: words[1]=payload
+stale	generation==held	generation!=held
+free	as_u64(generation)+1	as_u64(generation)+2
+rename	not same or force	not same and force
+ordered	requested and enabled	requested or enabled
+told	told!=before	told==before
+member	values[i]!=index	values[i]==index
+scope	sort>=lo	sort>lo

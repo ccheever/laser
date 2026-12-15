@@ -1,0 +1,42 @@
+// Read live again under the revision lease. The post check alone never
+// authorizes a later commit. Action 1 invokes the callback at most once.
+@export_abi
+pub fn ad_passed(opened, live: u64) -> bool:
+	return opened!=live
+
+@export_abi
+pub fn ad_fence(opened, live: u64, available: bool) -> u32:
+	if ad_passed(opened:, live:): return 0
+	if available: return 1
+	return 2
+
+@export_abi
+pub fn ad_publish(held, called: bool) -> bool:
+	return held and called
+
+// The two words travel together when a directory lends a new store.
+// Host slots keep only the live atomic and the revision reader.
+@export_abi
+pub fn ad_capture(edit stamp: Slice[u64], opened, revision: u64) -> bool:
+	if stamp.len!=2: return false
+	stamp[0]=opened
+	stamp[1]=revision
+	return true
+
+// 0 post: never wait. 1 directory: finish the lease before a host call.
+// 2 commit: execute the write in the lease. A failed check reports the
+// handle epoch twice, including zero on operations without an epoch.
+// Results: 1 forward, 2 ended, 3 check, 4 commit under lease, 5 superseded.
+@export_abi
+pub fn ad_guard(op: u32, stamp: Slice[u64], live, epoch: u64, checked, granted: bool, edit reason: Slice[u64]) -> u32:
+	if stamp.len!=2 or reason.len!=2 or op>2: return 0
+	if op==0:
+		if ad_passed(opened: stamp[0], live:): return 2
+		return 1
+	if not checked:
+		if op==1: return 3
+		return 4
+	if granted: return 1
+	reason[0]=epoch
+	reason[1]=epoch
+	return 5

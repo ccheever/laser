@@ -31,7 +31,7 @@ def observations(code):
         }
 ''')
     splice('        let minimum = look.', '    }\n\n    fn budget', '''        let minimum=look.at_least_points.map_or_else(||text!(11),|m|text!(12,m[0],m[1]));
-        (verdict(passed as usize,1),text!(13,look.target,look.view,view[2],view[3],look.inside_view,
+        (verdict(passed as usize,1),text!(13,look.target,look.view,view_width,view_height,look.inside_view,
             safe[0],safe[1],safe[2],safe[3],look.inside_safe_area,minimum,left,top,right,bottom,
             size[0],size[1],values[10]!=0,values[11]!=0))
 ''')

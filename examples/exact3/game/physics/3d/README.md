@@ -3,7 +3,7 @@
 Experimental K port. [PLAN](PLAN.md) specifies publication, refusal and
 release. [GROUPS](GROUPS.tsv) names the single writer for each Rust path.
 The table below specifies the intended public surface. Only rows in
-[coverage](coverage.csv) or a group's own coverage with matching evidence
+[rotation coverage](rotation/coverage.csv) or a group's own coverage with matching evidence
 are implemented. Rust still executes every other body.
 
 ## Interface

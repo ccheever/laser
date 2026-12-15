@@ -155,3 +155,37 @@ faults.extend([
     (['gc_content_pending'],'return 495','return 496',434),
     (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
 ])
+faults.append(([init],'if source and session.supplied:', 'if false:',436))
+faults.extend([
+    (['gc_content_word'],'at>dst.len','at>=dst.len',437),
+    (['gc_content_strings'],'first>names.len or count','first>names.len and count',437),
+    (['gc_content_node_equal'],'if step!=0:', 'if false:',437),
+    ([extents],'a>members.len/2 or b>', 'a>members.len/2 and b>',438),
+])
+faults.extend([
+    (['gc_content_row_fits'],'rows[j+4]>0xffffffff','rows[j+4]>=0xffffffff',439),
+    ([command],'nodes[p+2]>0xffffffff','false',440),
+    (['gc_content_word'],'(x>>(n*%8))!=0','false',441),
+])
+faults.extend([
+    ([command],'tag!=5 or flags==0','tag!=5 and flags==0',442),
+    ([command],'flags==0 or b!=1','flags==0 and b!=1',442),
+])
+
+faults.extend([
+    ([init],'plan.len%6!=0 or starts.len%2!=0','plan.len%6!=0 and starts.len%2!=0',443),
+    ([init],'starts.len%2!=0 or restored.len%3!=0','starts.len%2!=0 and restored.len%3!=0',443),
+    ([init],'plan[p+5]>255','false',443),
+])
+for word in (1, 3, 5):
+    faults.append(([init],f'plan[p+{word}]>0xffffffff',f'plan[p+{word}]>=0xffffffff',443))
+for word in ('defaults[m*2]', 'defaults[m*2+1]', 'members[m*2+1]'):
+    faults.append(([extents],word+'>0xffffffff',word+'>=0xffffffff',444))
+faults.extend([
+    (['gc_content_resolve_edit'],'held.first>storage.len','held.first>=storage.len',445),
+    (['gc_content_resolve_edit'],'held.count>storage.len-held.first','held.count>=storage.len-held.first',445),
+    ([queue],'table[j+3]>0xffffffff or table[j+4]', 'table[j+3]>0xffffffff and table[j+4]',446),
+    (['gc_content_declared'],'not gd_utf8(key)','false',447),
+    (['gc_content_provider'],'if listing:', 'if true:',447),
+])
+faults.append((['gc_authoring_description_commands'],'roles[i]==6','roles[i]==5',448))

@@ -1,0 +1,70 @@
+"""Instrument a scratch copy of the ABI wrappers, never the Rust tests."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+def observe(abi, crate, work):
+    src = crate / "src/lib.rs"
+    assert '"/port.rs"' in src.read_text()
+    src.write_text(src.read_text().replace('"/port.rs"', '"/observed.rs"'))
+    bindings = (abi/"port.rs").read_text()
+    def probe(m):
+        name = m[1]
+        return '''    if std::env::var("SESSION_SKIP_K").as_deref() == Ok("NAME") {
+        std::fs::write(std::env::var_os("SESSION_SKIPPED").unwrap(), "NAME").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+'''.replace("NAME", name) + m[0] + '''
+    if st == 0 {
+        if let Some(dir) = std::env::var_os("SESSION_HITS") {
+            std::fs::write(std::path::Path::new(&dir).join("NAME"), b"").unwrap();
+        }
+    }'''.replace("NAME", name)
+    code,n = re.subn(r"(?m)^    let st = unsafe \{ laser_(s[ae]_\w+)\(.*$", probe, bindings)
+    assert n > 0
+    (abi/"observed.rs").write_text(code)
+    os.environ.pop("SESSION_SKIP_K", None)
+    root = work/"calls"
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir()
+    return root
+
+def track(root, label):
+    path = root / label
+    path.mkdir()
+    os.environ["SESSION_HITS"] = str(path)
+
+def negative(root, section, commands, workspace):
+    os.environ.pop("SESSION_HITS", None)
+    hits = {label: sorted(p.name for p in (root/label).iterdir()) for label in commands}
+    section["runtime_calls"] = hits
+    seen = set().union(*hits.values())
+    required = set(Path("oracle/required.txt").read_text().split())
+    print("K calls", hits, flush=True)
+    assert required and required <= seen, ("K binding skipped", sorted(required-seen))
+    # Prefer the smallest exercising command. A missing runtime hit also
+    # fails the check when a Rust fallback returns the same output.
+    failures = {}
+    marker = root/"skipped"
+    for name in sorted(seen):
+        label = next(k for k in commands if name in hits[k])
+        marker.unlink(missing_ok=True)
+        args = commands[label]
+        if label=="probe" and (root.parent/"probe").exists():
+            shutil.rmtree(root.parent/"probe")
+        env = dict(os.environ, SESSION_SKIP_K=name, SESSION_SKIPPED=str(marker))
+        p = subprocess.run(args, cwd=workspace, env=env, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        (root/(name+".log")).write_text(p.stdout)
+        assert marker.is_file() and marker.read_text() == name, (name,p.stdout[-1200:])
+        if p.returncode == 0:
+            assert label=="vectors" and (p.stdout+Path("oracle/private.lsrk").read_text()
+                   != (root.parent/"vectors.lsrk").read_text()), ("installed check accepted skipped K",name,label)
+        elif label not in ("vectors","probe"):
+            assert "test result: FAILED" in p.stdout, (name,p.stdout[-1200:])
+        failures[name] = label
+        print("Rejected skip", name, label, flush=True)
+    section["skip_rejected"] = failures

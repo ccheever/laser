@@ -271,3 +271,32 @@ stack check. Clang reported `stack frame size (135232) exceeds limit
 fit the frame. The build and audit now request 524288. The unchanged
 module then passed 18 Wasm tests and 19,589 reference comparisons.
 The K-only check also passed without RUST_TREE on both targets.
+
+## Per-file mutation audit
+
+[observed] The first seed-1 sample used one mutation for each of the
+20 implementation files with candidates. types.lsrk declares records
+only. Seven changes survived. The following lines identify the changed
+expression and replacement in the initial kmutate output.
+
+```
+boundary.lsrk	16	d==0	true	SURVIVED
+descriptor.lsrk	74	h[v]==0 and h[f+2]!=0	true	SURVIVED
+records.lsrk	702	true	false	SURVIVED
+remedy.lsrk	17	tag==22	true	SURVIVED
+source.lsrk	144	!=	==	SURVIVED
+store.lsrk	10	code==SAPI_SUPERSEDED-1	false	SURVIVED
+validate.lsrk	77	!=	==	SURVIVED
+```
+
+[observed] The audit command bypassed the exported adapter entry for
+record status. It also missed a private null key, the nested edit
+writer's success flag and retired remedy tags. The added K-only checks
+exercise those interfaces. The Rust harvester now records valid and
+invalid served windows, a same-collection and a foreign deletion, and
+six store refusals in oracle/witness.lsrk. The ordinary check compares
+those 11 fresh answers and the compressed corpus byte for byte with the
+checked-in versions before replay. The 35-test private and supplemental
+suite passed under laser test. Per-file audit refusals can include
+invalid K produced by the tool. They are reported separately from the
+handwritten mutants that must reach a failed assertion.

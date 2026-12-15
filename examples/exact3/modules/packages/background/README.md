@@ -1,6 +1,7 @@
 # exact-pkg-background
 
-The port targets the package at Exact3 fa6a2bcc. See coverage.csv for the current evidence.
+The port targets Exact3 fa6a2bcc. See [coverage](coverage.csv) and the
+[audit response](AUDIT-RESPONSE.md) for current results.
 The Rust edge lends compact UTF-8 buffers and projects typed values. K decides
 what to store, discard, publish or return to the caller. Every edit builds an
 unpublished successor. On capacity refusal the caller can retry from the same
@@ -38,9 +39,11 @@ the backing storage after the last borrow.
 | destroy | bg_destroy | K clears schedules and history |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. The lane supplies KPORT for the compiler-pin and
-exact3-pin files. Without it, use a compiler in its Git checkout and a
-Rust tree with Git metadata. `./check.sh bench` compares registration
+CARGO_TARGET_DIR and RUST_TREE set. EXACT3_BASE supplies the reference
+when RUST_TREE is unset. Set K_PIN (or LASER_PIN) and EXACT3_PIN to the
+commits of those inputs. A missing pin falls back to Git metadata in
+the corresponding checkout. The report also hashes the actual compiler
+and Lean checker and records the running Rust toolchain. `./check.sh bench` compares registration
 validation on identical ASCII, Unicode, blank and out-of-range inputs.
 Alternate optimized Rust and K after warmup, compare every result and report
 raw nanoseconds and memory. This baseline cannot establish shipping parity.
@@ -51,8 +54,9 @@ Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
 and adapter builds use separate phases of a scratch workspace. Run
 `./check.sh build` with RUST_TREE unset to verify and compile only K.
 [The join](oracle/module.py) reads `order` and the committed providers.
-It needs no Rust source. The production K files total 1,080 lines excluding
-vendor. The original implementation totals 910 physical lines.
+It needs no Rust source. The production K files total 1,105 lines excluding
+vendor, including the generated debug table. The linked providers come
+from base snapshot 004 and grants/text. The original implementation totals 910 physical lines.
 
 The check keeps all outputs under CARGO_TARGET_DIR. The regular run compares
 the reference output to both committed fixtures and writes its fresh report
@@ -87,12 +91,21 @@ bindings and the redirect packer check sizes before conversion.
 
 After the release integration run, the check recompiles a separate copy
 of the emitted C with entry logging. The adapter must reproduce every
-Rust vector and call each package function. This instrumentation never
-enters the static library used for integration or measurement.
+Rust vector and call each package function. Separate runs make each ABI
+entry return zero before its body. A skipped entry must change the output
+or cause a failure. Integration and measurement use the original library.
+
+The full check regenerates [the Unicode runs](debug_table.lsrk) from Rust
+string Debug and compares the committed bytes. [The generator](oracle/generated.rs)
+also checks the release K library against the original Rust package for
+every Unicode scalar. It exercises all seven byte-input entries with seed
+0xc0ffee, including control characters, nested values and redirect refusals.
+It checks single-byte URL tails and malformed UTF-8 separately. The three
+remaining exports take only an output buffer.
 
 The adapter in `oracle/adapter` is 433 lines including its build script.
-The oracle and benchmark use 905 Rust lines. The drivers use 555 Python
-and 61 JavaScript lines. The 147 private K test lines, generated bindings,
+The oracle and benchmark use 1,286 Rust lines. The drivers use 598 Python
+and 62 JavaScript lines. The 169 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
@@ -105,9 +118,9 @@ separate automatic sample, use the same environment as above with TMPDIR
 in scratch. Run this in the package directory with kmutate on PATH.
 
 ```sh
-for file in *.lsrk
+for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk
 do
-  kmutate "$file" --root . --seed 1 --jobs 3 --timeout 150 \
+  kmutate "$file" --root . --seed 1 --jobs 2 --timeout 160 \
     --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
 done
 ```
@@ -115,7 +128,12 @@ done
 The automatic runner uses only scratch copies, building checked wasm32 at -O0 and checking
 the committed Rust vectors and private K tests. It can also reject a change
 at compile time. The runner stops a nonterminating Node replay after
-15 seconds. [The automatic sample](oracle/automatic.tsv) separates
+15 seconds. [The earlier sample](oracle/automatic.tsv) separates
 the original result from the disposition after adding witnesses. A row
 marked `regression test` failed on the new test. See [equivalent changes](mutation-survivors.tsv) for the
 accepted edits. The sample covers up to forty faults per file.
+
+[The current sample](oracle/audit-automatic.tsv) records the independent
+audit follow-up. The targeted and automatic sets overlap. The generated
+debug table has no function bodies. The full check regenerates and compares
+it, then tests its behavior on every Unicode scalar.

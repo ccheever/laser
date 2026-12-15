@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/audit_regressions.rs,617,test,untouched,0,,corpus_cases
+contract/cli/tests/it/corpus.rs,1498,test,untouched,0,,corpus_cases
+contract/cli/tests/llp1245_wave2.rs,601,test,untouched,0,,corpus_cases
+contract/cli/tests/llp1248_wave1.rs,160,test,untouched,0,,corpus_cases
+contract/cli/tests/llp1249_record_updates.rs,471,test,untouched,0,,corpus_cases

@@ -1,0 +1,241 @@
+// Root indexes hold byte offsets into immutable wire data. No pointer crosses
+// a host call. The same index drives assembly, adoption and incremental edits.
+// 0 tick offset, 1 columns, 2 resources, 3 args, 4 input, 5 refs, 6 attempts.
+// Entries start at 8. Two allocator entries precede columns and resources.
+// Entry = id offset, end of shape/digest, first reference, reference count.
+// Reference offsets point to attempt, offset, length, hash (24 bytes).
+const GC_AR_BAD: u32=3
+
+@export_abi
+pub fn gc_archives_hash(data: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data:, rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+fn gc_archives_shape(edit r: GDReader, src: Slice[u8], edit nodes: Slice[u64]) -> bool:
+	if r.code!=0: return false
+	let tail=src.tail(r.pos)
+	let s=gd_shape_decode(src: tail, edit nodes:)
+	if s.code!=0:
+		let at=r.pos+s.at
+		return gd_error(edit r:, code: s.code, at:, why: s.why)
+	r.pos+=s.pos
+	return true
+
+fn gc_archives_count(edit r: GDReader, src: Slice[u8], least: u32) -> u32:
+	let at=r.pos
+	let n=gd_length(edit r:, src:, count: true)
+	if n>(src.len-r.pos)/least:
+		let bad=gd_error(edit r:, code: 2, at:, why: 9)
+		return 0
+	return n
+
+fn gc_archives_tail(edit r: GDReader, src: Slice[u8], unique: bool) -> bool:
+	for i in 0..<3:
+		let n=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return false
+	if not gd_take(edit r:, limit: src.len, size: 8): return false
+	var minimum: u32=8
+	if unique: minimum=1
+	let count=gc_archives_count(edit r:, src:, least: minimum)
+	if r.code!=0: return false
+	let first=r.pos
+	for i in 0..<count:
+		let name=gd_blob(edit r:, src:, text: true)
+		if r.code!=0: return false
+		if unique:
+			var prior=first
+			let rest=src.tail(r.pos-name)
+			let key=rest.take(name)
+			for j in 0..<i:
+				let n=src.read_u32_le(prior)
+				if n==name and src.eq_at(prior+4, key):
+					let at=r.pos-name
+					return gd_error(edit r:, code: 2, at:, why: 10)
+				prior+=4+n
+				prior+=4+src.read_u32_le(prior)
+		let size=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return false
+	return gd_end(edit r:, limit: src.len)
+
+// Deduplicate in attempt order. Pair each key with its live byte total.
+fn gc_archives_tally(edit live: Slice[u64], count: u32, key, size: u64) -> u32:
+	var at: u32=0
+	while at<count:
+		if live[at]>=key: break
+		at+=2
+	if at<count and live[at]==key:
+		live[at+1]+=size
+		return count
+	if live.len-count<2: return GD_NONE
+	var i=count
+	while i>at:
+		live[i]=live[i-2]
+		live[i+1]=live[i-1]
+		i-=2
+	live[at]=key
+	live[at+1]=size
+	return count+2
+
+@export_abi
+pub fn gc_archives_decode(src: Slice[u8], edit index: Slice[u32], edit refs: Slice[u32], edit live: Slice[u64], edit nodes: Slice[u64]) -> u32:
+	if src.len<60 or not src.eq_at(0, b"E3RT"): return GC_AR_BAD
+	if src.read_u32_le(4)!=1 or src.read_u64_le(52)!=GC_CHANCE_ID: return GC_AR_BAD
+	if src.read_u64_le(8)!=gc_archives_hash(src.tail(16)): return GC_AR_BAD
+	var r=gd_reader()
+	r.pos=60
+	if not gc_archives_shape(edit r:, src:, edit nodes:):
+		if r.code==8: return GC_AR_FULL
+		return GC_AR_BAD
+	if src.len-r.pos<32: return GC_AR_BAD
+	let rows=src.read_u32_le(r.pos+16)
+	if rows!=64 and rows!=512: return GC_AR_BAD
+	if index.len<16: return GC_AR_FULL
+	index[0]=r.pos
+	r.pos+=32
+	var p: u32=8
+	var used: u32=0
+	var words: u32=0
+	for group in 0..<3:
+		var n: u32=2
+		if group!=0:
+			var least: u32=13
+			if group==2: least=10
+			n=gc_archives_count(edit r:, src:, least:)
+			if r.code!=0: return GC_AR_BAD
+			index[group]=n
+		if n>(index.len-p)/4: return GC_AR_FULL
+		for i in 0..<n:
+			index[p]=r.pos
+			var tag: u8=1
+			if group!=0:
+				if not gd_take(edit r:, limit: src.len, size: 8): return GC_AR_BAD
+				if group==2:
+					tag=as_u8(gd_read(edit r:, src:, kind: 1))
+					if r.code!=0 or tag>2: return GC_AR_BAD
+				if tag==0:
+					if not gd_take(edit r:, limit: src.len, size: 8): return GC_AR_BAD
+				else:
+					if not gc_archives_shape(edit r:, src:, edit nodes:):
+						if r.code==8: return GC_AR_FULL
+						return GC_AR_BAD
+			index[p+1]=r.pos
+			index[p+2]=used
+			var count: u32=0
+			if group<2:
+				count=gc_archives_count(edit r:, src:, least: 32)
+				if r.code!=0: return GC_AR_BAD
+			else if tag==2:
+				if src.len-r.pos<24: return GC_AR_BAD
+				count=1
+			if count>refs.len-used: return GC_AR_FULL
+			index[p+3]=count
+			for j in 0..<count:
+				if group<2: r.pos+=8
+				refs[used]=r.pos
+				used+=1
+				words=gc_archives_tally(edit live:, count: words, key: src.read_u64_le(r.pos), size: as_u64(src.read_u32_le(r.pos+12)))
+				if words==GD_NONE: return GC_AR_FULL
+				r.pos+=24
+			p+=4
+	index[3]=r.pos
+	let args=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return GC_AR_BAD
+	let content=gd_read(edit r:, src:, kind: 0)
+	if r.code!=0: return GC_AR_BAD
+	if content==1:
+		let ca=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return GC_AR_BAD
+	index[4]=r.pos
+	if not gc_archives_tail(edit r:, src:, unique: false): return GC_AR_BAD
+	index[5]=used
+	index[6]=words/2
+	return 0
+
+@export_abi
+pub fn gc_archives_header(blob: Slice[u8], attempt: u64) -> bool:
+	if blob.len<16: return false
+	return blob.eq_at(0, b"E3DL") and blob.read_u32_le(4)==1 and blob.read_u64_le(8)==attempt
+
+@export_abi
+pub fn gc_archives_read_span(blob: Slice[u8], offset, size: u32, hash: u64, edit raw: Slice[u8]) -> GcBlockResult:
+	if offset>blob.len or size>blob.len-offset: return gc_lz_invalid(1)
+	if size<5: return gc_lz_invalid(2)
+	if blob.read_u32_le(offset+1)!=size-5: return gc_lz_invalid(3)
+	let rest=blob.tail(offset+5)
+	let data=rest.take(size-5)
+	var n=data.len
+	if blob[offset]==0:
+		if n>raw.len: return gc_lz_full()
+		let end=gd_copy(edit dst: raw, at: 0, src: data)
+	else if blob[offset]==1:
+		let result=gc_lz_decompress(src: data, edit dst: raw)
+		if result.status==GC_BLOCK_FULL: return result
+		if result.status!=GC_BLOCK_OK: return GcBlockResult(status: 4, at: result.at, length: 0)
+		n=result.length
+	else: return gc_lz_invalid(4)
+	let got=gc_archives_hash(raw.take(n))
+	if hash!=got: return gc_lz_invalid(5)
+	return gc_lz_success(n)
+
+@export_abi
+pub fn gc_archives_delta(edit dst: Slice[u8], attempt: u64) -> u32:
+	if dst.len<16: return 0
+	let p=gd_copy(edit dst:, at: 0, src: b"E3DL")
+	let q=gd_put(edit dst:, at: p, kind: 3, bits: 1)
+	return gd_put(edit dst:, at: q, kind: 4, bits: attempt)
+
+// Reuse the same encoder for ordinary sections and for delta records.
+// Storage is 0 or 2 in a save and 0 or 1 in a delta.
+fn gc_archives_pack(raw: Slice[u8], edit dst: Slice[u8], pos, tag: u32, delta: bool) -> u32:
+	if pos>dst.len or dst.len-pos<4 or tag>=dst.len: return GD_NONE
+	let start=pos+4
+	var end: u32=0
+	let packed=gc_section_append(src: raw, edit store: dst, used: start, decode: false)
+	if packed.status==GC_BLOCK_FULL: return GD_NONE
+	if packed.status==GC_BLOCK_OK:
+		end=packed.length
+		dst[tag]=2
+		if delta: dst[tag]=1
+	else:
+		end=gd_copy(edit dst:, at: start, src: raw)
+		dst[tag]=0
+	if not gd_close(edit dst:, marker: pos, end:): return GD_NONE
+	return end
+
+@export_abi
+pub fn gc_archives_push(raw: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	if pos>=dst.len: return GD_NONE
+	return gc_archives_pack(raw:, edit dst:, pos: pos+1, tag: pos, delta: true)
+
+fn gc_archives_expand_one(src: Slice[u8], at: u32, blob: Slice[u8], edit tape: Slice[u8], pos: u32) -> GcBlockResult:
+	let raw=tape.tail_mut(pos)
+	return gc_archives_read_span(blob:, offset: src.read_u32_le(at+8), size: src.read_u32_le(at+12), hash: src.read_u64_le(at+16), edit raw:)
+
+// Host fills concatenated delta loans in the requested (sorted) order.
+// A malformed reference invalidates this slot. A short loan is retryable.
+@export_abi
+pub fn gc_archives_expand(src: Slice[u8], refs: Slice[u32], live: Slice[u64], ends: Slice[u32], blobs: Slice[u8], edit tape: Slice[u8]) -> GcBlockResult:
+	var end: u32=0
+	for i in 0..<refs.len:
+		let at=refs[i]
+		let key=src.read_u64_le(at)
+		var lo: u32=0
+		var hi=ends.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if live[mid*2]<key: lo=mid+1
+			else: hi=mid
+		if lo>=ends.len or live[lo*2]!=key: return gc_lz_invalid(6)
+		var start: u32=0
+		if lo!=0: start=ends[lo-1]
+		if ends[lo]<start or ends[lo]>blobs.len: return gc_lz_invalid(6)
+		let rest=blobs.tail(start)
+		let blob=rest.take(ends[lo]-start)
+		let pos=gd_open(edit dst: tape, at: end)
+		if pos==GD_NONE: return gc_lz_full()
+		let result=gc_archives_expand_one(src:, at:, blob:, edit tape:, pos:)
+		if result.status!=0: return result
+		let next=pos+result.length
+		let done=gd_close(edit dst: tape, marker: end, end: next)
+		end=next
+	return gc_lz_success(end)

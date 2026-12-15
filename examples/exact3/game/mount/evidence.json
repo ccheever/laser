@@ -1,0 +1,144 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "binary_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "rung1": {
+    "command": "laser build api.lsrk --release --lean --emit-abi abi --static-lib libmount.a",
+    "approved": 548,
+    "total": 1291,
+    "residual": 743,
+    "source_sha256": "3a6975cb4ca2cb823ff85e70444c066297e3afd7234e9718044ce592d991b90b"
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release --message-format=json -p exact-game-mount",
+      "rustc --edition=2021 -O oracle/{forecast,endpoints,ledger}.rs with Cargo artifacts",
+      "laser verify suite.lsrk --lean --json",
+      "laser test suite.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean with test exports, node oracle/run.mjs",
+      "kmutate FILE.lsrk --root . --max 1 --seed 1 --run 'python3 -B oracle/seeds.py MODULE'"
+    ],
+    "stock_vectors": {
+      "forecast": 55,
+      "endpoints": 12,
+      "ledger": 17
+    },
+    "native_three_arm": 85,
+    "wasm_passed": 85,
+    "wasm_lean": {
+      "approved": 1126,
+      "residual": 758
+    },
+    "native_lean": {
+      "approved": 1126,
+      "residual": 758
+    },
+    "seeded": 10,
+    "refused": [
+      {
+        "file": "forecast.lsrk",
+        "line": "55",
+        "was": "op==8",
+        "became": "false"
+      },
+      {
+        "file": "record.lsrk",
+        "line": "7",
+        "was": "op==1",
+        "became": "true"
+      },
+      {
+        "file": "channel.lsrk",
+        "line": "44",
+        "was": "==",
+        "became": "!="
+      },
+      {
+        "file": "windows.lsrk",
+        "line": "70",
+        "was": "w[j+3]==0",
+        "became": "true"
+      },
+      {
+        "file": "ledger.lsrk",
+        "line": "69",
+        "was": ">",
+        "became": ">="
+      },
+      {
+        "file": "host.lsrk",
+        "line": "198",
+        "was": "s[GM_ASKING_F]==enabled",
+        "became": "true"
+      },
+      {
+        "file": "mount.lsrk",
+        "line": "240",
+        "was": "pc==71",
+        "became": "true"
+      },
+      {
+        "file": "lifecycle.lsrk",
+        "line": "205",
+        "was": "pc==178",
+        "became": "true"
+      },
+      {
+        "file": "replies.lsrk",
+        "line": "209",
+        "was": "pc==320",
+        "became": "true"
+      },
+      {
+        "file": "step.lsrk",
+        "line": "21",
+        "was": "==",
+        "became": "!="
+      }
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-mount",
+      "cargo test --offline --locked -p exact-game-hosted",
+      "cargo test --offline --locked -p exact-game-mount --test mutations the_holder_returns -- --ignored",
+      "rustc --test drive.rs with instrumented script (separate driver)",
+      "rustc --cfg exact_game_two_contacts --test drive.rs with matching library",
+      "rustc --test drive.rs with gm_step bypassed"
+    ],
+    "stock_and_adapter": {
+      "mount": {
+        "ok": 123,
+        "ignored": 2
+      },
+      "rust_mutation_targets": {
+        "seeds": 62,
+        "passing_cases": 55
+      },
+      "hosted": {
+        "ok": 37,
+        "ignored": 0
+      },
+      "holder": {
+        "ok": 1,
+        "ignored": 0
+      },
+      "capture": {
+        "ok": 116,
+        "ignored": 0
+      },
+      "contacts": {
+        "ok": 118,
+        "ignored": 0
+      },
+      "callbacks": 31536,
+      "traced_tests": 106,
+      "sha256": "bed45ae625e423ac89b4269b5cebedd8803e17ba8ff96a811e1a7d8dad21b1c5"
+    },
+    "bypass_refused": 1,
+    "fixture": "Greybox without native-window or Apple exports in both workspaces",
+    "excluded": "ignored production_mutations_are_refused rewrites stock Rust bodies"
+  }
+}

@@ -235,3 +235,85 @@ to form a checked statement. cs_p_if_row folds checked conditional
 children. The integration fixtures in oracle/assembly.lsrk exercise
 both production paths including retry. Standalone group commands
 retain their original dependencies.
+
+## Tenth merge at 9a723f226
+
+No additional group requests landed. The joined graph used 80 sources,
+11 imported records and 352 resolved helper names. The aggregate
+approved 4,008/6,471 checks in both module arrangements. Its three
+assembly tests passed and all six assembly mutations were caught.
+
+### members
+
+The explicit ParamValue sample fixed the fixture. The ninth clean
+snapshot passed the whole group check on compiler 2f0700f0. The group
+is done. Its 2,017 vectors covered 91 layouts and 47 step kinds.
+Both targets passed 567 checks. All 84 sampled mutations were refused
+with no timeouts. The scratch adapter passed 167 syntax tests and
+one validation regression, plus the expected panic checks.
+
+## Eleventh merge at aa1a78cb3
+
+The combined manifest found 105 sources, 517 resolved names and 11
+imported records. No shared type changes were requested. The lead
+inventory uses the 93 original paths and counts including the final
+empty split. Root coverage still contains only the ten lead rows.
+The group reports for walk and expr are at 2f0700f0. Both groups
+are marked done. The new combined rerun is in progress.
+
+### walk
+
+The aggregate reader now expects the group report in the fresh
+target directory printed by the group check. Use ordered edges
+for lists and maps and ordinary rows for tuples and map entries.
+
+### expr
+
+Use cs_ex_expand with the original EOF count. A shared document
+will receive resolved constructor fields through cs_ex_commit.
+The private expression IDs remain local to the parser.
+
+### decl
+
+Keep src/routes.rs with decl. Each pending child needs a saved
+cursor and destination slot. Resolve completed children to common
+row IDs at the builder boundary in PLAN.md. Keep private declaration
+handles local to their loan. No additional schema fields are needed.
+
+### view
+
+Keep one frame for each outstanding request. On failure abandon
+its frame. Retain the progress guard before requesting a literal
+line in an indented body. The 18 nonreturning Rust cases belong
+in the separate diagnostic check only.
+
+### Expression effects
+
+The new expr log uses 2 for method calls, 4 for free calls and 5
+for match binders. The cursor map uses 2 for binders, 4 for source
+names and 5 for extents. Keep these loans disjoint and maintain a
+separate count for each. PLAN.md lists the conversion. No owner
+needs to renumber tags in existing code.
+
+## Twelfth merge at aa1a78cb3
+
+The fetch was unchanged. No additional requests for shared records
+arrived. The joined and imported builds both approved 6,465 of
+10,295 sites and reproduced 115 statement traces on the two targets.
+
+The combined cursor now consults cs_p_at_write for collection writes
+and cs_p_record_extent for assignments. Pass expression storage and
+the document's cursor maps as distinct loans. cs_p_action_begin
+also captures a named send target before a missing equals sign.
+For completed non-control statements use cs_p_value_statement or
+cs_p_invocation. Sibling drivers can keep the live parser and tree
+across those calls. cs_p_action_line starts a separate generation.
+Only use its returned row IDs within that generation.
+
+## Thirteenth merge at aa1a78cb3
+
+The fetch was unchanged. All six group notes were reviewed. The
+members ledger request remains satisfied and there is no new shared
+declaration request. Cursor consumers can use cs_p_name_policy for
+non-consuming dotted and platform lookahead, and cs_p_read_key to
+commit the name and position after a successful lookahead.

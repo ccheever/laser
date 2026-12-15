@@ -1,3 +1,13 @@
+mod box_rows;
+mod boxes;
+mod dimensions;
+mod dimension_rows;
+mod terminal;
+mod configure;
+mod more;
+mod targets;
+mod manifest;
+mod queries;
 use exact_core_link as link;
 use exact_plan::Plan;
 use std::{env, fs, path::Path};
@@ -18,6 +28,8 @@ fn image(label: &str, p: &Plan) {
 }
 
 fn main() {
+    dimensions::cases();
+    boxes::cases();
     let root = env::var("RUST_TREE").unwrap();
     let root = Path::new(&root);
     let test =
@@ -34,6 +46,13 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    configure::cases();
+    terminal::cases();
+    more::cases();
+    manifest::cases();
+    targets::cases();
+    queries::cases();
+    queries::surfaces();
     bodies::cases();
     nodes::cases(root);
     cli::cases();

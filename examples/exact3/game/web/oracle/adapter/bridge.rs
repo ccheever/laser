@@ -159,18 +159,38 @@ impl Bridge {
     }
     /// Omits a manifest name without a plain form before any publication is taken.
     pub fn omit(&mut self, s: &mut Session) -> u32 {
-        let done = data::decode::<String>(&s.bytes)
-            .map_err(|error| crate::refusal::bad_input(crate::refusal::decode_error(error)))
-            .and_then(|name| {
-                let at = width(self.omitted.len())?;
-                let capacity = u32::try_from(k::gw_room(1, at, width(name.len())?).unwrap())
-                    .map_err(|_| crate::refusal::alloc_failed())?;
-                self.omitted.resize(capacity as usize, 0);
-                let n = k::gw_held(&mut self.omitted, at, name.as_bytes(), 0, 1).unwrap();
-                assert_ne!(n, u32::MAX);
-                self.omitted.truncate(n as usize);
-                Ok(())
-            });
+        use data::DecodeError::{End, Invalid};
+        let done = (|| {
+            let code = k::gw_omit(&s.bytes).map_err(|_| crate::refusal::alloc_failed())?;
+            if code != 0 {
+                let at = (code >> 32) as usize;
+                let error = match code & 0xffff_ffff {
+                    1 => End { at },
+                    2 => Invalid {
+                        at,
+                        what: "a length within the bytes",
+                    },
+                    3 => Invalid { at, what: "UTF-8" },
+                    4 => Invalid {
+                        at,
+                        what: "the end of the value",
+                    },
+                    _ => unreachable!(),
+                };
+                return Err(crate::refusal::bad_input(crate::refusal::decode_error(
+                    error,
+                )));
+            }
+            let name = &s.bytes[4..];
+            let at = width(self.omitted.len())?;
+            let capacity = u32::try_from(k::gw_room(1, at, width(name.len())?).unwrap())
+                .map_err(|_| crate::refusal::alloc_failed())?;
+            self.omitted.resize(capacity as usize, 0);
+            let n = k::gw_held(&mut self.omitted, at, name, 0, 1).unwrap();
+            assert_ne!(n, u32::MAX);
+            self.omitted.truncate(n as usize);
+            Ok(())
+        })();
         s.done(done)
     }
 

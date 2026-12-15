@@ -1,0 +1,198 @@
+// Compressed binary radix tree. Paths test strictly decreasing bits, so
+// even sparse generations and descending overlay insertions take <=64 hops.
+// The header stores root, free list, high-water word and live leaf count.
+// Each branch has mask, representative prefix, left and right. A leaf
+// has mask zero, the exact key and a payload. Zero links are empty.
+fn la_obs_side(key, mask: u64) -> u32:
+	if (key&mask)==0: return 2
+	return 3
+
+fn la_obs_branch(t: Slice[u64], key: u64) -> u32:
+	facets fuel
+	if t.len<4: return 0
+	var p=as_u32(t[0])
+	while p!=0:
+		let mask=t[p]
+		if mask==0: break
+		p=as_u32(t[p+la_obs_side(key:, mask:)])
+	return p
+
+@export_abi
+pub fn la_obs_find(t: Slice[u64], key: u64) -> u64:
+	facets fuel
+	let p=la_obs_branch(t:, key:)
+	if p==0 or t[p+1]!=key: return 0
+	return t[p+2]
+
+fn la_obs_allocate(edit t: Slice[u64]) -> u32:
+	if t[1]!=0:
+		let p=as_u32(t[1])
+		t[1]=t[p]
+		return p
+	let p=as_u32(t[2])
+	t[2]=t[2]+4
+	return p
+
+// The caller lends eight spare words for two new nodes, or reuses the
+// pair freed by removal. Payloads are one-based. Zero means absent.
+@export_abi
+pub fn la_obs_put(edit t: Slice[u64], key, value: u64) -> u32:
+	facets fuel
+	if t.len<8 or value==0: return 0
+	let leaf=la_obs_branch(t:, key:)
+	if leaf!=0 and t[leaf+1]==key:
+		t[leaf+2]=value
+		return 2
+	if leaf==0:
+		t[0]=4
+		t[1]=0
+		t[2]=8
+		t[3]=1
+		t[4]=0
+		t[5]=key
+		t[6]=value
+		return 1
+	if t[1]==0 and t[2]+8>as_u64(t.len): return 0
+	let diff=key^t[leaf+1]
+	var mask: u64=9223372036854775808
+	while (mask&diff)==0: mask=mask>>1
+	var link: u32=0
+	var p=as_u32(t[link])
+	while t[p]>mask:
+		link=p+la_obs_side(key:, mask: t[p])
+		p=as_u32(t[link])
+	let child=la_obs_allocate(edit t:)
+	let fork=la_obs_allocate(edit t:)
+	t[child]=0
+	t[child+1]=key
+	t[child+2]=value
+	t[fork]=mask
+	t[fork+1]=key
+	let side=la_obs_side(key:, mask:)
+	t[fork+side]=as_u64(child)
+	t[fork+5-side]=as_u64(p)
+	t[link]=as_u64(fork)
+	t[3]=t[3]+1
+	return 1
+
+@export_abi
+pub fn la_obs_erase(edit t: Slice[u64], key: u64) -> u64:
+	facets fuel
+	if t.len<8 or t[0]==0: return 0
+	var link: u32=0
+	var parent: u32=0
+	var sibling: u32=0
+	var p=as_u32(t[0])
+	while t[p]!=0:
+		parent=link
+		let side=la_obs_side(key:, mask: t[p])
+		sibling=p+5-side
+		link=p+side
+		p=as_u32(t[link])
+	if t[p+1]!=key: return 0
+	let result=t[p+2]
+	if link==0:
+		t[0]=0
+		t[1]=0
+		t[2]=4
+	else:
+		let fork=as_u32(t[parent])
+		t[parent]=t[sibling]
+		t[p]=t[1]
+		t[fork]=as_u64(p)
+		t[1]=as_u64(fork)
+	t[3]=t[3]-1
+	return result
+
+// Return the leaf address of the first overlay >= key. At a skipped
+// prefix the whole subtree lies on the same side of the search key.
+@export_abi
+pub fn la_obs_lower_leaf(t: Slice[u64], key: u64) -> u32:
+	facets fuel
+	if t.len<8 or t[0]==0: return 0
+	var p=as_u32(t[0])
+	var next: u32=0
+	while t[p]!=0:
+		let mask=t[p]
+		let sample=t[p+1]
+		if ((sample^key)>>1)>=mask:
+			if sample>key: next=p
+			p=0
+			break
+		if (key&mask)==0:
+			next=as_u32(t[p+3])
+			p=as_u32(t[p+2])
+		else:
+			p=as_u32(t[p+3])
+	if p!=0 and t[p+1]>=key: return p
+	while next!=0 and t[next]!=0: next=as_u32(t[next+2])
+	return next
+
+// Host indices and endpoints have their own full-width representation.
+// They are data, independent of the storage offset of a trie node.
+const LA_OBS_MAX: u64=18446744073709551615
+
+@export_abi
+pub fn la_obs_range(edit r: Slice[u64], start, stop: u64) -> bool:
+	if r.len<2: return false
+	if start<r[0]: r[0]=start
+	if stop>r[1]: r[1]=stop
+	return true
+
+@export_abi
+pub fn la_obs_child_range(present: bool, index: u64, edit r: Slice[u64]) -> bool:
+	if not present or index==LA_OBS_MAX or r.len<2: return false
+	r[0]=index
+	r[1]=index+1
+	return true
+
+fn la_obs_chunk(i: u64) -> u64:
+	let chunk=i/32
+	return chunk
+
+@export_abi
+pub fn la_obs_begin(edit c: Slice[u64], accepted, run: u64, fragment: u32, serial: u64, space, asked: u32, first, end, len, old: u64) -> bool:
+	if c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX: return false
+	c[0]=first
+	if first>len: c[0]=len
+	c[1]=end
+	if end>len: c[1]=len
+	c[2]=old
+	c[3]=c[1]
+	if len!=old:
+		if c[0]<old: c[2]=c[0]
+		c[3]=len
+	c[4]=len
+	c[5]=0
+	c[6]=256
+	c[7]=LA_OBS_MAX
+	c[8]=0
+	return true
+
+// c[3] is the suffix start clamped to the most recent poll's next.
+// On a yield restart BOTH ranges. A consumed index is c[5]-1.
+@export_abi
+pub fn la_obs_poll(edit c: Slice[u64], t: Slice[u64]) -> u32:
+	facets fuel
+	if c.len<9: return 3
+	var at=la_obs_lower_leaf(t:, key: c[5])
+	if c[8]==0 and (at==0 or t[at+1]>=c[0]):
+		c[8]=1
+		at=la_obs_lower_leaf(t:, key: c[3])
+	if at==0 or t[at+1]>=c[4]: return 0
+	let i=t[at+1]
+	if c[6]==0:
+		c[5]=i
+		if i>c[3]: c[3]=i
+		c[6]=256
+		c[7]=LA_OBS_MAX
+		c[8]=0
+		return 1
+	let chunk=la_obs_chunk(i)
+	var cost: u64=1
+	if chunk!=c[7]: cost=5
+	c[7]=chunk
+	if cost>c[6]: c[6]=0
+	else: c[6]=c[6]-cost
+	c[5]=i+1
+	return 2

@@ -7,6 +7,27 @@ def install():
     body(f,'fn pending(', 'ps::ps_ground(false,false).unwrap()')
     body(f,'fn depth(', 'ps::ps_depth(false,depth).unwrap()')
     body(f,'fn persistent(', 'ps::ps_persistent(false).unwrap()')
+    for signature in ('wake','discover'):
+        body(f,'fn '+signature+'(', 'match ps::ps_empty(8,0).unwrap(){0=>Ok(()),_=>unreachable!()}')
+    for signature in ('reopened','reserve_roots','paths','name','retire'):
+        body(f,'fn '+signature+'(', 'assert_eq!(ps::ps_empty(8,0).unwrap(),0)')
+    for name,tag in [('swept',2),('retry',3),('invalid',4),('merge',10),('discontinuous',11)]:
+        body(f,'fn '+name+'(', f'ps::ps_empty({tag},0).unwrap()!=0')
+    for name,tag in [('surface_end',5),('root',12),('select',13)]:
+        body(f,'fn '+name+'(', f'match ps::ps_empty({tag},0).unwrap(){{0=>None,_=>unreachable!()}}')
+    body(f,'fn parts<', 'match ps::ps_empty(7,0).unwrap(){1=>ordinary,_=>unreachable!()}')
+    body(f,'fn map_rows(', 'Ok(ps::ps_empty(1,manifolds).unwrap())')
+    body(f,'fn scratch(', 'ps::ps_empty(0,0).unwrap()')
+    body(f,'fn logical(', '''let subs=ps::ps_empty(6,((k.low_subshape as u64)<<32)|k.high_subshape as u64).unwrap();
+        ManifoldKey{low_subshape:(subs>>32) as u32,high_subshape:subs as u32,..k}''')
+    body(f,'fn resolve<', 'match ps::ps_empty(9,1).unwrap(){1=>(ends,k),_=>unreachable!()}')
+    body(f,'fn base<', 'match ps::ps_empty(9,1).unwrap(){1=>d.body(k),_=>unreachable!()}')
+    body(f,'fn shapes<','''let ids=[k.low,k.high];
+        let low=ps::ps_ends(0).unwrap();
+        let a=self.base(d,ids[low as usize-1]).unwrap();
+        let high=ps::ps_ends(low).unwrap();
+        let b=self.base(d,ids[high as usize-1]).unwrap();
+        match ps::ps_ends(high).unwrap(){3=>self.resolve([a,b],k),_=>unreachable!()}''')
     f='contact_world.rs'
     replace(f,'use super::*;', '''use super::*;
 use exact_game_physics_sources::k as ps;
@@ -63,7 +84,7 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
                     ''')
     span(f,'let slot = if i == 0 {','self.scratch.add(1, 256)?;', '''let n=if i==0{0}else{*next.get_or_insert_with(||r.names.after_patches(&r.kept.slots))};
                         let slot=ps::ps_region(i==0,patch_slot,n).unwrap();
-                        if slot==u32::MAX{return Err(Refusal::PatchSlots{owner});}
+                        if slot==u32::MAX{return Err(Refusal::local(4,owner,None,""));}
                         if i!=0{next=Some(slot+1);}
                         ''')
     f='prescribed.rs'
@@ -78,3 +99,62 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
                                 if action&1!=0''')
     replace(f,'if volume && primary < second {','if action&2!=0 {')
+    # Preserve both entities when transporting an embedding refusal.
+    import re
+    from overlay import crate
+    for name in ['prescribed.rs','candidates.rs']:
+        p=crate/'src'/name
+        s,n=re.subn(r'Refusal::Embedded \{\s*owner(?:: ([^,]+))?,\s*body: (.*?),\s*\}',
+            lambda m:'Refusal::local(5,'+(m[1] or 'owner')+',Some('+m[2]+'),"")',p.read_text(),flags=re.S)
+        assert n==(2 if name=='prescribed.rs' else 1)
+        p.write_text(s)
+    from overlay import root
+    f='contact_world.rs'
+    replace(f,'fn moving(m:',(root/'adapter/pairs.rs').read_text()+'\nfn moving(m:')
+    replace(f,'entries.partition_point(|v| v.pair < pair)', 'pair_row(entries,pair,|v|v.pair)')
+    body(f,'fn reopened(','''let n=required.len();
+        required.resize(n+frontier.len()-before,0);
+        ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
+    f='candidates.rs'
+    body(f,'fn pair(&self,','self.pairs.get(pair_row(&self.pairs,p,|r|r.pair))')
+    body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
+        let r=ps::ps_retry(&mut grew).unwrap();
+        self.grew=grew[0]!=0;
+        r''')
+    body(f,'fn root(','''let ids:Vec<_>=self.bases.iter().map(|p|p.body.id.index).collect();
+        self.bases.get(ps::ps_first(&ids,id).unwrap() as usize)''')
+    body(f,'fn base(','''let keys:Vec<_>=self.bases.iter().map(|p|encoded(p.id)).collect();
+        self.bases.get(ps::ps_lookup(&keys,encoded(id)).unwrap() as usize)''')
+    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
+    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);')
+    replace(f,'candidate.keys.sort_unstable();','order_rows(&mut candidate.keys,|&(a,b)|[a as u64,b as u64]);')
+    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let r=p.regions.get(ps::ps_first(&ids,slot).unwrap() as usize)?;
+        ''')
+    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        p.regions.get(i)?;''')
+    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        if i==ids.len(){''')
+    f='prescribed.rs'
+    body(f,'fn pair(&self,','self.0.get(pair_row(&self.0,p,|r|r.pair))')
+    body(f,'pub fn publish(','''order_rows(&mut self.0,|m|pair_keys(m.pair));
+        for m in &self.0{
+            let ids=m.parts[0].ends.each_ref().map(|p|p.body.id.index);
+            let mut row=[0;2];
+            let n=ps::ps_supports(m.parts.len() as u64,ids[0],ids[1],&mut row).unwrap();
+            tested.push(m.pair);
+            required.extend_from_slice(&row[..n as usize]);
+        }''')
+    span(f,'let n =\n            u32::try_from(self.parts.len())','let mut subshapes=', '''let low=a.id==self.pair.low;
+        let mut order=[0;3];
+        if !ps::ps_polygon(self.parts.len() as u64,low,&mut order).unwrap(){
+            return Err(StepError::Overflow("source polygons").into());
+        }
+        let n=order[0];
+        let ends=[a,b];
+        ''')
+    span(f,'ends: if low {','subshapes,','ends:[ends[order[1] as usize].clone(),ends[order[2] as usize].clone()],')
+    replace(f,'if !meeting.parts.is_empty() {','if ps::ps_supports(meeting.parts.len() as u64,0,0,&mut [0;2]).unwrap()!=0 {')

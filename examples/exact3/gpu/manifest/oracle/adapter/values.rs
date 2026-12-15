@@ -8,6 +8,13 @@ use exact_gpu_device::*;
 
 pub(crate) trait Value: Sized {
     const ID: u32;
+    // Count only host slots and borrowed bytes, independently of wire sizes.
+    fn extra(&self) -> u128 {
+        0
+    }
+    fn list_bytes(v: &[Self]) -> u128 {
+        8 * v.len() as u128 + v.iter().map(Self::extra).sum::<u128>()
+    }
     fn put_value(&self, a: &mut Vec<u8>) -> u64;
     fn get_value(a: &[u8], x: u64) -> Self;
     fn list(values: &[Self], a: &mut Vec<u8>) -> u64 {
@@ -45,6 +52,9 @@ pub(crate) fn arena<T: Value>(v: &T) -> Vec<u8> {
     a
 }
 impl Value for u8 {
+    fn list_bytes(v: &[Self]) -> u128 {
+        v.len() as u128
+    }
     const ID: u32 = 1;
     fn put_value(&self, _: &mut Vec<u8>) -> u64 {
         *self as u64
@@ -78,6 +88,9 @@ macro_rules! scalar {
 scalar!(u32, 2);
 scalar!(u64, 3);
 impl Value for [u8; 32] {
+    fn extra(&self) -> u128 {
+        32
+    }
     const ID: u32 = 5;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         let p = a.len();
@@ -89,6 +102,9 @@ impl Value for [u8; 32] {
     }
 }
 impl Value for ShaderKey {
+    fn extra(&self) -> u128 {
+        32
+    }
     const ID: u32 = 5;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         self.0.put_value(a)
@@ -98,6 +114,9 @@ impl Value for ShaderKey {
     }
 }
 impl Value for String {
+    fn extra(&self) -> u128 {
+        self.len() as u128
+    }
     const ID: u32 = 6;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         u8::list(self.as_bytes(), a)
@@ -107,6 +126,9 @@ impl Value for String {
     }
 }
 impl<T: Value> Value for Vec<T> {
+    fn extra(&self) -> u128 {
+        T::list_bytes(self)
+    }
     const ID: u32 = 64 + T::ID;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         T::list(self, a)
@@ -116,6 +138,9 @@ impl<T: Value> Value for Vec<T> {
     }
 }
 impl<T: Value> Value for Option<T> {
+    fn extra(&self) -> u128 {
+        self.as_ref().map_or(0, T::extra)
+    }
     const ID: u32 = match T::ID {
         1 => 7,
         2 => 8,
@@ -186,8 +211,9 @@ choices!(
 choices!(ScalarKind, Float, Sint, Uint);
 
 macro_rules! object {
-    ($id:expr,$t:ty,$($field:tt),+) => {impl Value for $t {
+    ($id:expr,$t:ty,$($field:tt),+) => {lend_object!($t,$($field),+); impl Value for $t {
         const ID:u32=$id;
+        fn extra(&self)->u128{0 $(+8+self.$field.extra())+}
         fn put_value(&self,a:&mut Vec<u8>)->u64{
             let base=reserve(a,[$(stringify!($field)),+].len());
             let mut cells=(base..).step_by(8);
@@ -295,6 +321,9 @@ object!(24, StageInterface, inputs, outputs);
 object!(25, Varying, location, kind, components);
 
 impl Value for [u32; 3] {
+    fn extra(&self) -> u128 {
+        24
+    }
     const ID: u32 = 22;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         u32::list(self, a) as u32 as u64
@@ -304,6 +333,9 @@ impl Value for [u32; 3] {
     }
 }
 impl Value for (u8, u8) {
+    fn extra(&self) -> u128 {
+        16
+    }
     const ID: u32 = 23;
     fn put_value(&self, a: &mut Vec<u8>) -> u64 {
         let base = reserve(a, 2);

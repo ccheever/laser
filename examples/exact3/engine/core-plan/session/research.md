@@ -407,3 +407,71 @@ and 12 private tests passed 44/44 on all arms. The first fixed-page
 version certified 804/1,341 sites. Adding the full output loan and
 private test raised this to 812/1,352. The release owner built.
 Mounted replay of this slice remains separate.
+
+## Inherited change time
+
+The mounted two-plan probe matched all 1,108 Rust operations, including
+316 name lookups, five active timers on the first plan and six on the
+second. The next stock trace opens and closes one numeric-keyed timer
+six times. A 0 ms change timer uses the inherited arrival time, even
+for negative zero, a later time or infinity. The armed view excludes
+infinity. Clearing the time reverts to the session clock.
+
+The first verification reported LSR0106 because the op 34 call still
+had three arguments after adding the numeric-key flag. The corrected
+dispatcher passed 45/45, then 46/46 with a private test of the read
+path, malformed flags, key bits, unmounted writes and odd inputs.
+Lean certified 843/1,387 sites. The release owner built.
+
+The adapter now routes reads, writes and restores of the inherited
+change time through the same mounted handle. It matched 1,127/1,127
+stock operations. All fourteen timer snapshots went through K.
+
+## Last action write positions
+
+The Rust oracle decodes the stores in straight-line mixed boolean and
+numeric actions with exact_core_eval::instruction. The first action
+writes the same slot twice at offsets 9 and 30. The second writes
+another slot. An invalid action id leaves the previous sites intact.
+The final clear removes them. Dense numeric reads also check op 41.
+
+The 34 traces cover 1,174 calls. The initial result was 47/47. With a
+private compaction, maximum-bit and independent-clear test, the result
+was 48/48 on all arms and 892/1,448 sites certified. The release
+owner built. The sparse row shares the dense candidate field for a
+host position. The new presence bit fits beside the two existing
+flags without changing the one-row allocation test.
+
+## Committed effects
+
+The first synthetic alertdialog lacked an action. The Contract compiler
+rejected it with lower-alertdialog. Adding the command button matched
+the web-fixture dialog. The missing target then produced the actual
+Core(Refused(Fault(InvalidPlan))) instead of the initially assumed
+Core(InvalidPlan(InvalidPlan)). The harness matches the former exactly.
+
+The observer reads each commit while another session defers the first
+read over a missing dialog and a later successful replacement. With
+the same two-tab plan the initial reset produces visits 2 and 3 from
+an old next counter of 2. A rejected action leaves the previous bit
+set until the first read. A new accepted action replaces it. The
+initial 49 tests passed. Additional malformed inputs, prefix commands
+and retained old visit checks passed 50/50 with Lean approving 926 of
+1,495 sites. The release owner built.
+
+## Restored and committed commands
+
+The new trace restores two multi-command batches and an empty batch.
+An action then appends close(). The seven rows exercise duplicates,
+prefixes, an empty key, a multibyte key and caller predicate order.
+The oracle matches the original positions by the distinct full rows.
+Both retained and drained sequences are compared after each step.
+
+My first negative test used take(1) on an editable slice and got
+LSR0105 and LSR1003. A one-word writable array models the actual
+short output. The 36 traces and 16 private checks then passed 52/52,
+including malformed UTF-8 splits and refused growth before publication.
+Lean approved 972/1,557 sites and the release owner built. The first
+adapter patch looked for the original showModal condition after the
+modal overlay had already replaced it. Matching the install loop
+header alone restored the unique marker.

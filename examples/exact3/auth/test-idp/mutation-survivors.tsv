@@ -7,4 +7,9 @@ fields.lsrk	44	<	<=	At a == s.len the scanner returns a. The empty-pair branch i
 store.lsrk	96	kept>0	true	With no expired rows the copy writes every byte to itself and subtracts zero. This costs time but publishes identical storage and inspection counts.
 store.lsrk	96	>	>=	kept is unsigned. At zero this only performs the same self-copy with no change to the arena length.
 wire.lsrk	102	>=	>	After trimming trailing spaces and tabs a seven-byte value cannot be exactly the seven-byte prefix ending in space. Neither version publishes a bearer span at this length.
-protocol.lsrk	265	>	>=	The only additional assignment writes the existing high-water mark back to its own word.
+protocol.lsrk	270	>	>=	The only additional assignment writes the existing high-water mark back to its own word.
+protocol.lsrk	44	>	>=	When lifetime equals u64::MAX minus now the sum is exactly u64::MAX. The early return produces that same value.
+wire.lsrk	117	i<3	true	The cursor belongs to id_read and the input only grows by appending. The previous scan already ruled out a terminator before the saved position. Rescanning from byte 3 returns the same spans and cursor on every valid prefix.
+store.lsrk	29	<	<=	The comparison is reached only for unequal kinds. Strict and inclusive ordering then agree.
+store.lsrk	38	kind<=2	true	For kinds 3 and above id_earlier returns false at every row. Scanning to the end therefore selects the same append offset as skipping the loop.
+redirect.lsrk	304	<	<=	For the first comparison only, port+1<end already implies port<end within the 16 KiB bound. The second comparison is necessary and the empty port case checks it.

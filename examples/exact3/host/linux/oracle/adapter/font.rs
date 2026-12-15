@@ -18,7 +18,9 @@ pub fn glyph(c: char) -> (u32, &'static [u16]) {
     static ROWS: std::sync::OnceLock<Vec<[u16; 18]>> = std::sync::OnceLock::new();
     let rows = ROWS.get_or_init(|| {
         (32..=126)
-            .map(|ch| std::array::from_fn(|i| k::lx_glyph(ch, i as u32).unwrap() as u16))
+            .map(|ch| {
+                std::array::from_fn(|i| k::lx_glyph(ch, u32::try_from(i).unwrap()).unwrap() as u16)
+            })
             .collect()
     });
     (
@@ -35,8 +37,13 @@ fn mode(ws: WhiteSpace) -> u32 {
         _ => 0,
     }
 }
+fn workspace(n: u32) -> Vec<u8> {
+    let size =
+        u32::try_from(k::lx_wrap_room(n).unwrap()).expect("line buffer exceeds portable size");
+    vec![0; size as usize]
+}
 pub fn wrap(s: &str, limit: Option<u32>, space: WhiteSpace) -> Vec<String> {
-    let mut bytes = vec![0; k::lx_wrap_room(s.len().try_into().unwrap()).unwrap() as usize];
+    let mut bytes = workspace(s.len().try_into().unwrap());
     let n = k::lx_wrap(
         s.as_bytes(),
         limit.unwrap_or(u32::MAX),
@@ -49,7 +56,7 @@ pub fn wrap(s: &str, limit: Option<u32>, space: WhiteSpace) -> Vec<String> {
     let mut lines = Vec::new();
     let mut start = 0;
     while start < published.len() {
-        let end = k::lx_line_end(published, start as u32).unwrap() as usize;
+        let end = k::lx_line_end(published, start.try_into().unwrap()).unwrap() as usize;
         lines.push(
             std::str::from_utf8(&published[start..end])
                 .unwrap()
@@ -62,7 +69,14 @@ pub fn wrap(s: &str, limit: Option<u32>, space: WhiteSpace) -> Vec<String> {
 pub struct Measurer;
 impl StyledPlatform for Measurer {
     fn measure(&self, request: &Measurement<'_>) -> Metrics {
-        let mut text = vec![0; request.runs.iter().map(|r| r.text.len()).sum()];
+        let total = request
+            .runs
+            .iter()
+            .try_fold(0u32, |n, r| {
+                n.checked_add(u32::try_from(r.text.len()).ok()?)
+            })
+            .expect("run buffer exceeds portable size");
+        let mut text = vec![0; total as usize];
         let mut cursor = u64::from(SIZE.to_bits()) << 32;
         for (i, run) in request.runs.iter().enumerate() {
             cursor = k::lx_run(
@@ -81,7 +95,7 @@ impl StyledPlatform for Measurer {
             AxisOffer::MinContent => (1, 0),
             AxisOffer::MaxContent => (2, 0),
         };
-        let mut work = vec![0; k::lx_wrap_room(cursor as u32).unwrap() as usize];
+        let mut work = workspace(cursor as u32);
         let mut m = [0; 3];
         assert!(k::lx_measure(
             &text[..cursor as u32 as usize],

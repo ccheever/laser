@@ -5,7 +5,7 @@ pub(crate) fn name(domain: u32, tag: u32) -> &'static str {
         let mut bytes = vec![0; 64];
         let n = pt::pt_name(domain, tag, &mut bytes).unwrap();
         assert_ne!(n, 0);
-        bytes.truncate(n as usize);
+        bytes.truncate(usize::try_from(n).unwrap());
         String::from_utf8(bytes).unwrap()
     })
 }

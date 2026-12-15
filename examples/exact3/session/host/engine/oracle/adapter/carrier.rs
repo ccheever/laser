@@ -1,7 +1,7 @@
 mod k {
     include!(concat!(env!("K_ABI"), "/port.rs"));
 }
-use exact_diag::{ids, Applicability, Fix, Id};
+use exact_diag::{Applicability, Fix, Id, ids};
 use exact_engine_api::{Acknowledgement, Answered as Asked, Event, Question};
 use exact_scene::Snapshot;
 use exact_session::{
@@ -9,9 +9,9 @@ use exact_session::{
     client::Client,
 };
 use exact_session_host::{
-    About, Answer, Answered, Applied, CandidateStyle, CapabilityInfo, Diagnostic, Host,
+    About, Answer, Answered, Applied, CandidateStyle, CapabilityInfo, Diagnostic, ENGINE, Host,
     JournalDisposition, JournalReceipt, Record, Revisions, StagedStyle, StyleAccepted, Through,
-    Verdict, Work, ENGINE,
+    Verdict, Work,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -137,7 +137,7 @@ impl Interim {
                         original: None,
                         manifest,
                         id,
-                    })
+                    });
                 }
                 12 => return Err(note(4, &dir.display().to_string(), "")),
                 _ => unreachable!(),
@@ -288,7 +288,10 @@ impl Host for Interim {
         )
         .unwrap();
         if action & 1 != 0 {
-            self.journal.push((r, v))
+            if let Err(e) = self.journal.try_push((r, v)) {
+                self.state[0] -= 1;
+                result = Err(e);
+            }
         }
         if action & 2 != 0 {
             self.journal.clear();

@@ -5,6 +5,7 @@ fn jc_trie(b: Slice[u8], edit r: JcReader, collation: bool) -> JcTrie:
 	let limit=as_u32(jc_var(b:, edit r:, wide: false))
 	for i in 0..<4:
 		let field=jc_var(b:, edit r:, wide: false)
+		if i<2 and field>65535: r.error=6
 	let kind=jc_var(b:, edit r:, wide: false)
 	let small=kind==1
 	let index=jc_bytes(b:, edit r:, text: false)
@@ -107,21 +108,6 @@ fn jc_blocks(b: Slice[u8], t: JcTrie) -> bool:
 		if jc_u16(b:, s: index, i:)+64>data.len/4: return false
 	return true
 
-fn jc_valid(b: Slice[u8], d: JcData) -> bool:
-	facets no_gc, fuel
-	if not jc_blocks(b:, t: d.root) or not jc_blocks(b:, t: d.nfd): return false
-	if (d.flags&8)!=0 and not jc_blocks(b:, t: d.tailoring): return false
-	let root=d.root
-	let data=root.data
-	let nfd=d.nfd
-	let decomp=nfd.data
-	let weights=d.diacritics
-	let perm=d.perm
-	if (d.flags&32)!=0 and perm.len!=256: return false
-	if d.numeric==0: return false
-	if (d.flags&16)==0 and weights.len!=158: return false
-	return data.len>=512 and decomp.len>=512 and weights.len>0
-
 fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 	if cp<768: return 0
 	let v=jc_lookup(b:, t:, cp:)
@@ -207,3 +193,24 @@ fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]
 		chars[j]=scalar
 		i+=1
 	return n
+
+// Validate each marker in request order. Keep the failed marker's identity
+// even when several independent provider records are damaged.
+fn jc_payload(b: Slice[u8], table: Slice[u32], id, k: u32) -> bool:
+	facets no_gc, fuel
+	var r=jc_reader(b:, table:, id:)
+	if k==1 or k==2 or k==3:
+		let trie=jc_trie(b:, edit r:, collation: k!=3)
+		return jc_blocks(b:, t: trie)
+	if k==0 or k==7:
+		let value=jc_var(b:, edit r:, wide: false)
+		if k==7: return r.error==0
+	let first=jc_bytes(b:, edit r:, text: false)
+	if k!=0 and first.len%2!=0: return false
+	if k==5 and first.len%4!=0: return false
+	if k==0 or k==6:
+		let second=jc_bytes(b:, edit r:, text: false)
+		if k==0 and second.len%4!=0: return false
+		if k==6 and second.len%3!=0: return false
+	if k==8 and (first.len<8 or r.pos>=r.end): return false
+	return r.error==0

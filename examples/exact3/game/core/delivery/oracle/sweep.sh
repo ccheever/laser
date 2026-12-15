@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 here=$PWD/delivery/oracle
 full=$#
 if [[ $# == 0 ]]; then
-    set -- delivery/{kinds,state,counts,drain,values,policy}.lsrk base/{chance,lz,lz_decode,sections,roll_at}.lsrk
+    set -- delivery/{kinds,state,counts,drain,values,policy,loan}.lsrk base/{chance,world_chance,lz,lz_decode,sections,roll_at}.lsrk
 fi
 # Copy only the actual inputs. A full core checkout includes unrelated
 # group fixtures and their size grows with each integration merge.
@@ -26,7 +26,7 @@ cd "$root"
 for path in "$@"; do
     case "$path" in
         base/roll_at.lsrk) kind=garden ;;
-        base/*) kind=base ;;
+        base/*|delivery/loan.lsrk) kind=base ;;
         delivery/*) kind=delivery ;;
         *) exit 2 ;;
     esac

@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	105	1	or	and	refused	26	if number>=s.len or n>dst.len: return SA_FAIL

@@ -1,194 +1,24 @@
-# Base snapshot 005
+# Base snapshot 006
 
-Compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`. Rust core 1.100.1.
-The 73 base functions preserve all 51 signatures from 004. The math
-and TOML subdirectories add 76 and three functions respectively.
-Use [the adoption guide](../../ADOPT.md), [storage contracts](../../README.md)
-and [JSON instructions](../../JSON.md) before substituting a local operation.
+Compiler `2f0700f0c59dbe568fb89bcc0548a577065dcede`. Rust core 1.100.1.
+154 functions in 32 K files. Every signature from 001 through 005 survives.
+Read [the migration notes](../../ADOPT.md), [storage contracts](../../README.md),
+[JSON instructions](../../JSON.md) and [audit response](../../AUDIT-RESPONSE.md).
 
 ## Files to copy
 
 * Keep fields.lsrk beside number, vector, cursor and json.
 * Pull needs text and radix. Ignore and ascii each need radix.
-* JSON needs fields, number, pull, text and radix.
-* Compile sizes alone with an explicit target. The other base files
-  import normally. Arena vectors require hosted execution.
+* JSON needs fields, number, pull, text and radix. Move all JSON readers
+  and radix together to preserve strict Unicode escape syntax.
+* Compile sizes with an explicit target. Arena vectors require hosted execution.
 * For libm join all 12 files in lexical order. Keep libm-LICENSE.txt.
   See [scalar contracts](../../libm/README.md) and [rerun](libm/evidence.json).
-* For TOML place position and reader beside fields, number and text from 005.
-  Use [the TOML event format](../../toml/README.md) with these updated dependencies.
-  See [original rerun](toml/evidence.json) and [005 replay](toml/replay.json).
+* Place the TOML position and reader files beside fields, number and text from 006.
+  See [the event format](../../toml/README.md) and [006 checks](toml/evidence.json).
+  The snapshot reader uses the event words to index keys during construction.
 
-The following SHA-256 hashes cover the exact K sources.
-
-## text.lsrk
-
-SHA-256 `dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866`
-
-```text
-pub fn base_compare(a, b: Slice[u8]) -> i32:
-pub fn base_find(s, needle: Slice[u8], start: u32) -> i64:
-pub fn base_split(s: Slice[u8], sep: u8, edit ends: Slice[u32]) -> i64:
-pub fn base_ascii(edit s: Slice[u8], upper: bool) -> u32:
-pub fn base_scalar(s: Slice[u8], at: u32) -> u64:
-pub fn base_validate(s: Slice[u8]) -> u64:
-pub fn base_case(s: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
-pub fn base_encode_scalar(x, at: u32, edit dst: Slice[u8]) -> i64:
-pub fn base_alphabetic(x: u32) -> bool:
-pub fn base_numeric(x: u32) -> bool:
-pub fn base_alphanumeric(x: u32) -> bool:
-pub fn base_whitespace(x: u32) -> bool:
-pub fn base_control(x: u32) -> bool:
-pub fn base_uppercase(x: u32) -> bool:
-pub fn base_lowercase(x: u32) -> bool:
-pub fn base_char_case(x: u32, upper: bool, edit dst: Slice[u32]) -> i64:
-```
-
-## vector.lsrk
-
-SHA-256 `c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523`
-
-```text
-from "fields.lsrk" import BasePair
-pub fn base_bytes(src: Slice[u8], ops: Slice[u64], edit dst: Slice[u8], edit trace: Slice[u64]) -> i64:
-pub fn base_records(src: Slice[u64], ops: Slice[u64], edit dst: Slice[u64], edit trace: Slice[u64]) -> i64:
-```
-
-## number.lsrk
-
-SHA-256 `bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074`
-
-```text
-from "fields.lsrk" import base_Decimal, base_Width
-pub fn base_float(s: Slice[u8], single: bool, edit dst: Slice[u64]) -> u32:
-pub fn base_integer(s: Slice[u8], is_signed: bool, edit dst: Slice[u64]) -> u32:
-pub fn base_digits(bits: u64, is_signed: bool, edit dst: Slice[u8]) -> i64:
-pub fn base_display(bits: u64, single, json: bool, edit dst: Slice[u8]) -> i64:
-```
-
-## order.lsrk
-
-SHA-256 `e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155`
-
-```text
-pub fn base_sort32(keys: Slice[u32], edit p: Slice[u32]) -> bool:
-pub fn base_lower32(keys: Slice[u32], p: Slice[u32], key: u32) -> i64:
-pub fn base_sort64(keys: Slice[u64], edit p: Slice[u32]) -> bool:
-pub fn base_lower64(keys: Slice[u64], p: Slice[u32], key: u64) -> i64:
-pub fn base_sort_signed(keys: Slice[u64], edit p: Slice[u32]) -> bool:
-pub fn base_lower_signed(keys: Slice[u64], p: Slice[u32], key: i64) -> i64:
-```
-
-## table.lsrk
-
-SHA-256 `59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa`
-
-```text
-pub fn base_map64(edit slots: Slice[u64], key: u64, op, value: u32) -> u64:
-pub fn base_map_bytes(edit slots: Slice[u64], data: Slice[u8], at, n, op, value: u32) -> u64:
-pub fn base_bit(edit words: Slice[u64], id, op: u32) -> u32:
-```
-
-## codec.lsrk
-
-SHA-256 `6ee1dfc4ef0bfb280d0450f7986aea5e3e9d4f16520041bb215b471e0755e96f`
-
-```text
-pub fn base_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
-pub fn base_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
-pub fn base_encode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
-pub fn base_decode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
-```
-
-## json.lsrk
-
-SHA-256 `1cdad7801f96e7e20d440570ff66ab8e7babac65ee701c3767fb6f7d66044730`
-
-```text
-from "fields.lsrk" import BaseJsonStep
-from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
-from "radix.lsrk" import base_hex4
-from "number.lsrk" import base_display
-from "pull.lsrk" import base_read_number, base_pull
-pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
-pub fn base_accept(s: Slice[u8]) -> bool:
-pub fn base_json(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
-pub fn base_json_pretty(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
-pub fn base_unquote(s: Slice[u8], start: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
-```
-
-## digest.lsrk
-
-SHA-256 `cd918dac09720eb44aa3b1908ff9f7ed2fc095d8a64ea2445b3819802812bfb8`
-
-```text
-pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
-pub fn base_sha256(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-pub fn base_sha384(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-pub fn base_sha512(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-```
-
-## radix.lsrk
-
-SHA-256 `d1193e86af5c48dc55f7fa4576c3ce52613eba2e3ed18fd2210115e3f79273d4`
-
-```text
-pub fn base_nibble(c: u32) -> u32:
-pub fn base_hex_digit(n: u32, upper: bool) -> u8:
-pub fn base_hex4(s: Slice[u8], at: u32) -> u32:
-pub fn base_padded(x: u64, hex, upper: bool, width, at: u32, edit dst: Slice[u8]) -> i64:
-```
-
-## cursor.lsrk
-
-SHA-256 `c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2`
-
-```text
-from "fields.lsrk" import BaseCursor
-pub fn base_reserve(edit state: Slice[u32], limit, n: u32) -> i64:
-pub fn base_read_le(s: Slice[u8], edit state: Slice[u32], n: u32) -> u64:
-pub fn base_write_le(edit dst: Slice[u8], edit state: Slice[u32], x: u64, n: u32) -> bool:
-pub fn base_append(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
-```
-
-## checksum.lsrk
-
-SHA-256 `74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1`
-
-```text
-pub fn base_fnv64(prior: u64, s: Slice[u8]) -> u64:
-pub fn base_crc32(prior: u32, s: Slice[u8], castagnoli: bool) -> u32:
-```
-
-## pull.lsrk
-
-SHA-256 `6d08792197af6500f63fb64651ecef451917f33e2292b40236879c1ee4d7c049`
-
-```text
-from "text.lsrk" import base_scalar
-from "radix.lsrk" import base_hex4
-pub fn base_read_number(s: Slice[u8], start: u32, edit state: Slice[u32]) -> u32:
-pub fn base_pull(s: Slice[u8], edit state: Slice[u32]) -> u32:
-```
-
-## ignore.lsrk
-
-SHA-256 `15e84762643dbc569e186334d8a90a72925142ae123790d683b381355207e74b`
-
-```text
-from "radix.lsrk" import base_hex4
-pub fn base_ignore(s: Slice[u8], start: u32, edit stack: Slice[u8]) -> i64:
-pub fn base_skip_field(s: Slice[u8], edit state: Slice[u32], edit stack: Slice[u8]) -> i64:
-```
-
-## merge.lsrk
-
-SHA-256 `bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d`
-
-```text
-pub fn base_merge(keys: Slice[u64], order: u32, edit p: Slice[u32], edit work: Slice[u32]) -> bool:
-pub fn base_binary_search(keys: Slice[u64], p: Slice[u32], key: u64, order: u32) -> i64:
-```
+SHA-256 hashes below cover the complete K sources.
 
 ## ascii.lsrk
 
@@ -203,26 +33,47 @@ pub fn base_percent(s: Slice[u8], set: u32, edit dst: Slice[u8]) -> i64:
 pub fn base_percent_decode(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 ```
 
-## narrow.lsrk
+## checksum.lsrk
 
-SHA-256 `ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82`
+SHA-256 `74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1`
 
 ```text
-pub fn base_to_u32(n: u64) -> i64:
-pub fn base_to_u16(n: u64) -> i64:
-pub fn base_to_u8(n: u64) -> i64:
-pub fn base_signed_u32(n: i64) -> i64:
-pub fn base_to_i32(n: i64) -> i64:
-pub fn base_extent(count: u64, stride, prefix: u32) -> i64:
+pub fn base_fnv64(prior: u64, s: Slice[u8]) -> u64:
+pub fn base_crc32(prior: u32, s: Slice[u8], castagnoli: bool) -> u32:
 ```
 
-## sizes.lsrk
+## codec.lsrk
 
-SHA-256 `108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92`
+SHA-256 `db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f`
 
 ```text
-pub fn base_usize_u32(n: usize) -> i64:
-pub fn base_fits_usize(n: u64) -> bool:
+pub fn base_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn base_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn base_encode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn base_decode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+```
+
+## cursor.lsrk
+
+SHA-256 `c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2`
+
+```text
+from "fields.lsrk" import BaseCursor
+pub fn base_reserve(edit state: Slice[u32], limit, n: u32) -> i64:
+pub fn base_read_le(s: Slice[u8], edit state: Slice[u32], n: u32) -> u64:
+pub fn base_write_le(edit dst: Slice[u8], edit state: Slice[u32], x: u64, n: u32) -> bool:
+pub fn base_append(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
+```
+
+## digest.lsrk
+
+SHA-256 `686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa`
+
+```text
+pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+pub fn base_sha256(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn base_sha384(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn base_sha512(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 ```
 
 ## fields.lsrk
@@ -258,6 +109,155 @@ pub record BasePair:
 pub record BaseCursor:
 	pos: u32
 	err: u32
+```
+
+## ignore.lsrk
+
+SHA-256 `12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba`
+
+```text
+from "radix.lsrk" import base_hex4_strict
+pub fn base_ignore(s: Slice[u8], start: u32, edit stack: Slice[u8]) -> i64:
+pub fn base_skip_field(s: Slice[u8], edit state: Slice[u32], edit stack: Slice[u8]) -> i64:
+```
+
+## json.lsrk
+
+SHA-256 `9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2`
+
+```text
+from "fields.lsrk" import BaseJsonStep
+from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
+from "radix.lsrk" import base_hex4_strict
+from "number.lsrk" import base_display
+from "pull.lsrk" import base_read_number, base_pull
+pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn base_accept(s: Slice[u8]) -> bool:
+pub fn base_json(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn base_json_pretty(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn base_unquote(s: Slice[u8], start: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
+```
+
+## merge.lsrk
+
+SHA-256 `bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d`
+
+```text
+pub fn base_merge(keys: Slice[u64], order: u32, edit p: Slice[u32], edit work: Slice[u32]) -> bool:
+pub fn base_binary_search(keys: Slice[u64], p: Slice[u32], key: u64, order: u32) -> i64:
+```
+
+## narrow.lsrk
+
+SHA-256 `ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82`
+
+```text
+pub fn base_to_u32(n: u64) -> i64:
+pub fn base_to_u16(n: u64) -> i64:
+pub fn base_to_u8(n: u64) -> i64:
+pub fn base_signed_u32(n: i64) -> i64:
+pub fn base_to_i32(n: i64) -> i64:
+pub fn base_extent(count: u64, stride, prefix: u32) -> i64:
+```
+
+## number.lsrk
+
+SHA-256 `19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee`
+
+```text
+from "fields.lsrk" import base_Decimal, base_Width
+pub fn base_float(s: Slice[u8], single: bool, edit dst: Slice[u64]) -> u32:
+pub fn base_integer(s: Slice[u8], is_signed: bool, edit dst: Slice[u64]) -> u32:
+pub fn base_digits(bits: u64, is_signed: bool, edit dst: Slice[u8]) -> i64:
+pub fn base_display(bits: u64, single, json: bool, edit dst: Slice[u8]) -> i64:
+```
+
+## order.lsrk
+
+SHA-256 `e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155`
+
+```text
+pub fn base_sort32(keys: Slice[u32], edit p: Slice[u32]) -> bool:
+pub fn base_lower32(keys: Slice[u32], p: Slice[u32], key: u32) -> i64:
+pub fn base_sort64(keys: Slice[u64], edit p: Slice[u32]) -> bool:
+pub fn base_lower64(keys: Slice[u64], p: Slice[u32], key: u64) -> i64:
+pub fn base_sort_signed(keys: Slice[u64], edit p: Slice[u32]) -> bool:
+pub fn base_lower_signed(keys: Slice[u64], p: Slice[u32], key: i64) -> i64:
+```
+
+## pull.lsrk
+
+SHA-256 `cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595`
+
+```text
+from "text.lsrk" import base_scalar
+from "radix.lsrk" import base_hex4_strict
+pub fn base_read_number(s: Slice[u8], start: u32, edit state: Slice[u32]) -> u32:
+pub fn base_pull(s: Slice[u8], edit state: Slice[u32]) -> u32:
+```
+
+## radix.lsrk
+
+SHA-256 `51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a`
+
+```text
+pub fn base_nibble(c: u32) -> u32:
+pub fn base_hex_digit(n: u32, upper: bool) -> u8:
+pub fn base_hex4(s: Slice[u8], at: u32) -> u32:
+pub fn base_hex4_strict(s: Slice[u8], at: u32) -> u32:
+pub fn base_padded(x: u64, hex, upper: bool, width, at: u32, edit dst: Slice[u8]) -> i64:
+```
+
+## sizes.lsrk
+
+SHA-256 `108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92`
+
+```text
+pub fn base_usize_u32(n: usize) -> i64:
+pub fn base_fits_usize(n: u64) -> bool:
+```
+
+## table.lsrk
+
+SHA-256 `59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa`
+
+```text
+pub fn base_map64(edit slots: Slice[u64], key: u64, op, value: u32) -> u64:
+pub fn base_map_bytes(edit slots: Slice[u64], data: Slice[u8], at, n, op, value: u32) -> u64:
+pub fn base_bit(edit words: Slice[u64], id, op: u32) -> u32:
+```
+
+## text.lsrk
+
+SHA-256 `dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866`
+
+```text
+pub fn base_compare(a, b: Slice[u8]) -> i32:
+pub fn base_find(s, needle: Slice[u8], start: u32) -> i64:
+pub fn base_split(s: Slice[u8], sep: u8, edit ends: Slice[u32]) -> i64:
+pub fn base_ascii(edit s: Slice[u8], upper: bool) -> u32:
+pub fn base_scalar(s: Slice[u8], at: u32) -> u64:
+pub fn base_validate(s: Slice[u8]) -> u64:
+pub fn base_case(s: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+pub fn base_encode_scalar(x, at: u32, edit dst: Slice[u8]) -> i64:
+pub fn base_alphabetic(x: u32) -> bool:
+pub fn base_numeric(x: u32) -> bool:
+pub fn base_alphanumeric(x: u32) -> bool:
+pub fn base_whitespace(x: u32) -> bool:
+pub fn base_control(x: u32) -> bool:
+pub fn base_uppercase(x: u32) -> bool:
+pub fn base_lowercase(x: u32) -> bool:
+pub fn base_char_case(x: u32, upper: bool, edit dst: Slice[u32]) -> i64:
+```
+
+## vector.lsrk
+
+SHA-256 `c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523`
+
+```text
+from "fields.lsrk" import BasePair
+pub fn base_bytes(src: Slice[u8], ops: Slice[u64], edit dst: Slice[u8], edit trace: Slice[u64]) -> i64:
+pub fn base_records(src: Slice[u64], ops: Slice[u64], edit dst: Slice[u64], edit trace: Slice[u64]) -> i64:
 ```
 
 ## libm/binary.lsrk
@@ -419,11 +419,12 @@ pub fn base_toml_position(s: Slice[u8], index: u32) -> u64:
 
 ## toml/reader.lsrk
 
-SHA-256 `533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702`
+SHA-256 `da237e78292719feff2f074816126f174a03efb14f1c4a0cdac336a51bbddfb4`
 
 ```text
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_compare
 from "number.lsrk" import base_float
 pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
 pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+pub fn base_toml_sorted(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
 ```

@@ -1,10 +1,11 @@
 python3 -B "$g/oracle/adapter/codec.py"
 python3 -B "$g/oracle/adapter/install.py"
-source "$g/oracle/bind.sh"
+source "$g/oracle/generated.sh"
 (
   cd work
-  export RUSTFLAGS="-L dependency=$here --extern syntax_ffi=$here/libsyntax_ffi.rlib"
-  export RUSTDOCFLAGS="$RUSTFLAGS"
+  sep=$'\x1f'
+  export CARGO_ENCODED_RUSTFLAGS="-L${sep}dependency=$here${sep}--extern${sep}syntax_ffi=$here/libsyntax_ffi.rlib"
+  export CARGO_ENCODED_RUSTDOCFLAGS="$CARGO_ENCODED_RUSTFLAGS"
   export RUST_TEST_THREADS=2
   cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate
 ) >integrated.log 2>&1 || { tail -60 integrated.log | cut -c1-245; exit 1; }

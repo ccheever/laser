@@ -1,6 +1,7 @@
 @export_abi
 pub fn test_wm_trace() -> u32:
 	facets no_gc, fuel
+	var edges: FixedArray[f64,2048]=fixed_new()
 	let data=WM_TRACE
 	var s: FixedArray[u64, 16384]=fixed_new()
 	var a: FixedArray[u64, 192]=fixed_new()
@@ -19,11 +20,11 @@ pub fn test_wm_trace() -> u32:
 		for i in 0..<n:
 			a[i]=data.read_u64_le(pos)
 			pos+=8
-		let got=wm_call(edit s: s.as_mut_slice(),a: a.as_slice().take(n),text: txt,edit b: b.as_mut_slice())
+		let got=wm_call(edit s: s.as_mut_slice(),a: a.as_slice().take(n),text: txt,edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 		if a[0]==0: s[1]=serial
 		serial=s[1]
 		if got!=m: return row
 		for j in 0..<m:
-			if b[j]!=data.read_u64_le(pos): return row
+			if not wm_test_equal(x: b[j],y: data.read_u64_le(pos),number: wm_test_float(op: a[0],i: j)): return row
 			pos+=8
 	return 0

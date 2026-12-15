@@ -158,14 +158,14 @@ def exercise(folder):
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
-               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", *length_math]
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", "vendor/base/005/libm/remainder.lsrk", *length_math]
     sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
                 ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
     for part in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs","txn"):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -175,7 +175,7 @@ def combined(check_groups=False):
     for manifest in ("join.txt","native.txt"):
         sources += [str(flow/name.strip()) for name in (flow/manifest).read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
-    for group in ("bidi","itemize","prepare"):
+    for group in ("bidi","itemize","prepare","selection","paint","walk","edit"):
         folder = Path("vendor/text/engine")/group
         sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]

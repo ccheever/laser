@@ -30,13 +30,19 @@ pub(super) fn project(root: &Component) -> (Vec<u32>, Vec<Span>) {
                     out.extend([3, 0]);
                 }
                 Stmt::Call { body, span, .. } => {
-                    out.extend([4, spans.len() as u32]);
+                    out.extend([
+                        4,
+                        u32::try_from(spans.len()).expect("projection exceeds u32"),
+                    ]);
                     spans.push(*span);
                     emit(body, out, spans);
                     out.extend([5, 0]);
                 }
                 Stmt::Command { span, .. } => {
-                    out.extend([6, spans.len() as u32]);
+                    out.extend([
+                        6,
+                        u32::try_from(spans.len()).expect("projection exceeds u32"),
+                    ]);
                     spans.push(*span);
                 }
                 _ => {}

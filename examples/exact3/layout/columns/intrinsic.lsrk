@@ -37,8 +37,11 @@ fn lc_intrinsic_finish(lower,upper,edges,minimum,maximum,size: i32, fixed,grows:
 	let small=lc_max(x: 0,y: lu_sub(a: lower,b: edges))
 	let large=lc_max(x: 0,y: lu_sub(a: upper,b: edges))
 	var least=lu_narrow(as_i64(small)*%count+as_i64(gaps))
-	if preferred: least=lc_min(x: small,y: width)
-	let most=lu_narrow(as_i64(lc_max(x: large,y: width))*%count+as_i64(gaps))
+	var widest=large
+	if preferred:
+		least=lc_min(x: small,y: width)
+		widest=lc_max(x: large,y: width)
+	let most=lu_narrow(as_i64(widest)*%count+as_i64(gaps))
 	let lo=lc_used(content: least,edges:,minimum:,maximum:,size:,fixed:,grows:)
 	result[0]=lo
 	result[1]=lo

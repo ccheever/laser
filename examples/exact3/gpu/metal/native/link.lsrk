@@ -1,0 +1,4 @@
+from "native_limits.lsrk" import gm_native_inline, gm_native_color
+
+pub fn gm_native_link() -> bool:
+	return gm_native_inline(4096) and not gm_native_color(8)

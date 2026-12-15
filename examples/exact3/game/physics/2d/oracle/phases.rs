@@ -14,6 +14,7 @@ fn scale_for(reach:f32)->f32{
     scale
 }
 fn probes(){
+    probe_path();
     let p=V::new;
     for (inverse,angular,centre) in [(0.,0.,V::ZERO),(-1.,2.,V::Y),(1.,-1.,V::X),
         (f32::INFINITY,2.,V::Y),(1.,f32::NAN,V::X),(1.,2.,p(f32::INFINITY,1.)),(1.,2.,V::ONE)] {
@@ -149,5 +150,58 @@ fn probes(){
         let j=impulse.dot(normal).max(0.);
         let t=clamp_ordered(impulse.dot(tangent_2d(normal)),-mu*j,mu*j);
         case!("seed",[old,2f32,1.5f32,normal,mu],[true,j,t]);
+    }
+}
+fn probe_path(){
+    let base=Pose{translation:Vec3::new(2.,3.,-1.),rotation:Quat::from_axis_angle(Vec3::Z,0.32),..Pose::IDENTITY};
+    for p in [Pose::IDENTITY,Pose{translation:Vec3::X,rotation:Quat::from_axis_angle(Vec3::Z,-0.25),..Pose::IDENTITY},
+        Pose{translation:Vec3::new(-0.,1.,0.),rotation:Quat{w:-1.,..Quat::IDENTITY},..Pose::IDENTITY},
+        Pose{scale:Vec3::ZERO,..Pose::IDENTITY},Pose{translation:Vec3::new(f32::INFINITY,0.,0.),..Pose::IDENTITY},
+        Pose{rotation:Quat{x:f32::NAN,..Quat::IDENTITY},..Pose::IDENTITY}] {
+        for up in [true,false] {
+            for (prior,rigid,parent) in [(0u32,false,true),(3,false,true),(0,true,true),(3,true,true),(0,false,false),(2,false,false)] {
+                let (action,status,pose)=if up && rigid {(0u32,prior,base)}
+                    else if rigid || up && !parent {(2,0,Pose::IDENTITY)}
+                    else if prior!=0 {(1,prior,base)}
+                    else {match planar(p) {
+                        Ok(q)=>(1,0,if up {q.compose(base)} else {base.compose(q)}),
+                        Err(StepError::Invalid("nonfinite scalar"))=>(1,1,Pose::IDENTITY),
+                        Err(StepError::Invalid("quaternion"))=>(1,2,Pose::IDENTITY),
+                        Err(StepError::Invalid("rigid pose"))=>(1,3,Pose::IDENTITY),
+                        _=>unreachable!(),
+                    }};
+                case!("path",[1u32,prior,base,p,up,rigid,parent],[action,status,pose]);
+            }
+        }
+    }
+    for local in [base,Pose::IDENTITY] {
+        for offset in [V::ZERO,V::X,V::new(2.,-3.)] {
+            let centre=V::new(-0.5,2.);
+            let answer=xy(local.translation)+rotate(basis(local.rotation),offset+centre);
+            case!("centroid",[local,offset,centre],[answer]);
+        }
+    }
+    for keys in [vec![],vec![0],vec![1],vec![3,2,0,1],vec![0,1,2,3],vec![1,0,2],vec![3,1,2,0,4]]{
+        for variant in 0..3 {
+            let mut solids:Vec<_>=keys.iter().map(|&key|{
+                let x=[1e9,1.,-1e9,1.25,-0.5][key as usize];
+                let area=if variant==1{0.}else{1.};
+                let centre=if variant==2{V::new(f32::INFINITY,0.)}else{V::new(x,-2.)};
+                (key,assembly::Moment{area,centre,inertia:2.})
+            }).collect();
+            let src:Vec<u32>=solids.iter().flat_map(|(k,m)|[*k,m.area.to_bits(),m.centre.x.to_bits(),m.centre.y.to_bits(),m.inertia.to_bits()]).collect();
+            let (status,m)=if !solids.iter().any(|s|s.0!=0){(3u32,MassProps2D::default())}
+                else {
+                    sort_by_key(&mut solids,|s|s.0);
+                    match compound(&solids) {
+                        Ok(Some(m))=>(0,m),
+                        Err(StepError::Invalid("compound area and inertia"))=>(2,Default::default()),
+                        Err(StepError::Invalid("nonfinite scalar"))=>(1,Default::default()),
+                        _=>unreachable!()
+                    }
+                };
+            let n=src.len();
+            println!(r#"["compound",[0,{src:?},{n},{n}],{:?}]"#,words!(status,vec2(m.local_centre),m.inv_mass,m.inv_inertia));
+        }
     }
 }

@@ -14,3 +14,19 @@ pub fn test_gc_looks_track_words() -> bool:
 	if gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: 2147483648, goal: 0, request: stop)!=0: return false
 	if gc_looks_retarget_check(ticks: 1, finite: false, fault: 3)!=0: return false
 	return gc_looks_retarget_check(ticks: 0, finite: false, fault: 3)==1
+
+pub fn test_gc_looks_curve_ease() -> bool:
+	let half: f32=0.5
+	let quarter: f32=0.25
+	return gc_curve_ease(curve: GcCurve.Linear, t: half)==half and gc_curve_ease(curve: GcCurve.EaseIn, t: half)==quarter
+
+pub fn test_gc_looks_request_endpoints() -> bool:
+	let zero: f32=0.0
+	let first=gc_looks_sample_request(start: 7, tick: 7, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let middle=gc_looks_sample_request(start: 7, tick: 8, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let last=gc_looks_sample_request(start: 7, tick: 9, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	if first.action!=0 or first.weight!=0 or last.action!=1 or last.weight!=0: return false
+	if middle.action!=2 or middle.weight!=1056964608: return false
+	// An endpoint ignores the inactive interpolation payload.
+	let direct=GcLooksSample(action: 0, weight: 1065353216)
+	return gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: 1, goal: 2, request: direct)==1

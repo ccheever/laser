@@ -1,0 +1,151 @@
+use crate::rc_native as k;
+pub(crate) struct ClipTable {
+    state: [u32; 385],
+    users: Vec<Users>,
+}
+impl Default for ClipTable {
+    fn default() -> Self {
+        Self {
+            state: [0; 385],
+            users: Vec::new(),
+        }
+    }
+}
+fn raw([x, y, width, height]: [f32; 4]) -> k::RcTile {
+    k::RcTile {
+        x: x.to_bits(),
+        y: y.to_bits(),
+        width: width.to_bits(),
+        height: height.to_bits(),
+    }
+}
+impl ClipId {
+    fn raw(self) -> k::RcClipId {
+        k::RcClipId {
+            slot: self.slot.into(),
+            owner: self.owner,
+            renderer: self.renderer,
+            generation: self.generation,
+        }
+    }
+}
+impl ClipTable {
+    pub(crate) fn has_active_refs(&self) -> bool {
+        self.state[384] != 0
+    }
+    pub(crate) fn alloc(
+        &mut self,
+        rect: [f32; 4],
+        producer: &'static str,
+        owner: u32,
+        renderer: u64,
+    ) -> ClipId {
+        let value = k::rc_clip_alloc(&mut self.state, raw(rect)).unwrap();
+        let slot = value as u32;
+        if slot == 0 {
+            crate::refusal::clip_invalid(producer)
+        }
+        if slot == 65 {
+            crate::refusal::clip_limit(producer, MAX_CLIPS)
+        }
+        if slot as usize > self.users.len() {
+            self.users.push(Users::new())
+        }
+        ClipId {
+            slot: slot as u16,
+            generation: (value >> 32) as u32,
+            owner,
+            renderer,
+        }
+    }
+    pub(crate) fn validate(&self, id: ClipId, producer: &'static str, owner: u32, renderer: u64) {
+        if !k::rc_clip_valid(&self.state, &id.raw(), owner, renderer).unwrap() {
+            crate::refusal::clip_invalid(producer)
+        }
+    }
+    pub(crate) fn update(
+        &mut self,
+        id: ClipId,
+        rect: [f32; 4],
+        producer: &'static str,
+        owner: u32,
+        renderer: u64,
+        shared: &mut KeySet<ScopeKey>,
+    ) {
+        if !k::rc_clip_change(
+            &mut self.state,
+            &id.raw(),
+            owner,
+            renderer,
+            false,
+            false,
+            raw(rect),
+        )
+        .unwrap()
+        {
+            crate::refusal::clip_invalid(producer)
+        }
+        shared.extend(self.users[id.slot as usize - 1].keys());
+    }
+    pub(crate) fn free(&mut self, id: ClipId, producer: &'static str, owner: u32, renderer: u64) {
+        self.validate(id, producer, owner, renderer);
+        let users = &mut self.users[id.slot as usize - 1];
+        if !k::rc_clip_change(
+            &mut self.state,
+            &id.raw(),
+            owner,
+            renderer,
+            true,
+            users.values().any(|n| *n != 0),
+            raw([0.; 4]),
+        )
+        .unwrap()
+        {
+            crate::refusal::clip_invalid(producer)
+        }
+        *users = Users::new();
+    }
+    fn ref_change(&mut self, scope: Scope, old: u32, new: u32) {
+        let sk = ScopeKey(scope);
+        let held = |i: u32| {
+            self.users
+                .get(i.wrapping_sub(1) as usize)
+                .and_then(|u| u.get(sk))
+                .copied()
+                .unwrap_or(0)
+        };
+        let (a, b) = (held(old), held(new));
+        let counts = k::rc_clip_refs(&mut self.state, old, new, a, b).unwrap();
+        for (i, before, next) in [(old, a, (counts >> 32) as u32), (new, b, counts as u32)] {
+            if before == next {
+                continue;
+            }
+            let map = &mut self.users[i as usize - 1];
+            if next == 0 {
+                map.erase(sk);
+            } else {
+                map.set(sk, next);
+            }
+        }
+    }
+    fn scissor(&self, clip: u16, [x, y, width, height]: [u32; 4], scale: f32) -> Option<Rect> {
+        let r = k::rc_scissor(
+            &self.state,
+            clip.into(),
+            k::RcTile {
+                x,
+                y,
+                width,
+                height,
+            },
+            scale.to_bits(),
+        )
+        .unwrap();
+        (r.width != 0).then_some(Rect {
+            x: r.x,
+            y: r.y,
+            width: r.width,
+            height: r.height,
+        })
+    }
+}
