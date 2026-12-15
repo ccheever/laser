@@ -317,4 +317,41 @@ fn edges() {
     for depth in [79,80,81,85,100] {
         let _=validate(&format!("[[piece]]\npath='x'\nceiling=3\nmeta = {}0{}", "[".repeat(depth),"]".repeat(depth)));
     }
+
+    audit_three();
+}
+
+fn audit_three() {
+    let before = "[[piece]]\npath = \"a\"\nceiling = 1\n";
+    let after = "[[piece]]\npath = \"a\"\nceiling = 2\n";
+    for (n, token) in ["99999999999999999999", "0x", "0o", "0b"].iter().enumerate() {
+        let bad = format!("z = {token}\n[[piece]]\npath = \"first\"\nceiling = {token}\n");
+        let _ = validate(&bad);
+        if n <= 1 {
+            let _ = ceilings(&bad);
+            let _ = transition("", &bad);
+            for retired in ["", "absent\0"] {
+                let answer = if retired.is_empty() {
+                    rust::revision_transition("", &bad, "")
+                } else {
+                    rust::revision_transition_retiring("", &bad, "", &["absent"].into_iter().collect())
+                };
+                emit(4, "", &bad, "", retired, "", answer.map(|_| String::new()));
+            }
+        }
+    }
+    for reason in ["\r", "\r\n", "\u{200a}", "\u{200b}", "\u{2009}", "\u{e}", "\u{8}", "\t", "\u{c}", "\rwhy", "why"] {
+        let message = format!("Ceiling-Reason:{reason}");
+        let answer = rust::revision_transition(before, after, &message).map(|r| {
+            let mut result = String::new();
+            for error in r.failures { result += &format!("{}\0", escape(&error)); }
+            result.push('\x01');
+            for (path, limit) in r.checked_ceilings { result += &format!("{}\0{limit}\0", escape(&path)); }
+            result.push('\x01');
+            result
+        });
+        emit(4,before,after,&message,"","",answer);
+        let escaped = reason.replace('\r',"\\r").replace('\n',"\\n").replace('\u{e}',"\\u000E").replace('\u{8}',"\\b").replace('\u{c}',"\\f");
+        let _=validate(&format!("{before}grow = [[1, \"{escaped}\"]]\n"));
+    }
 }

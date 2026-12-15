@@ -479,4 +479,9 @@ fn reviewer() {
             rust::catalog::show_files(files).as_bytes(),
         );
     }
+
+    for bytes in [b"\r\n".as_slice(), b"\r", b"\n", b"a\r\n", b"\r\nb", b"\r\r\n"] {
+        let files = &[FixtureFile {path:"p",bytes}];
+        send(17,&pack(files),b"",rust::catalog::show_files(files).as_bytes());
+    }
 }
