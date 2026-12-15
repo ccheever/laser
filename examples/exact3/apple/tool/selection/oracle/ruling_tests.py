@@ -1,10 +1,29 @@
 """Replay classification requests, upstream replies and ordered product failures."""
+import json
+from pathlib import Path
 from roster_tests import c_bytes
 
 COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics","names","catalogue")
 TABLES=("jobs","handles","rulings","sites","bc","theme_rows")
 
+def diagnostic_columns(row):
+    # The diagnostics group captured the provider answers before the
+    # theme, catalogue and bytecode inputs were added. Require one full
+    # Rust row with the same input AND answer in every original column.
+    expected = (set(COLUMNS) | set(TABLES) | {"tier","canvas","refused"}) - {
+        "names","catalogue","bc","theme_rows"}
+    if set(row) != expected:
+        raise ValueError("incomplete label fixture")
+    path = Path(__file__).with_name("vectors.jsonl")
+    with path.open() as source:
+        match, = (v for v in map(json.loads,source)
+                  if "rulings" in v and all(v[k] == x for k,x in row.items()))
+    return match
+
+
 def test_lines(i,r,literal):
+    if "bc" not in r:
+        r = diagnostic_columns(r)
     n=len(r["jobs"])
     size=len(r["rulings"])
     assert n//3==len(r["answers"])//2 and size==2*len(r["refused"])
@@ -146,3 +165,64 @@ def comparison(r):
         lines.append(call(cap=size-1))
     lines.extend([call(size),f"if(out[{size}]!=71||memcmp(out,rulings,{size}*4))return 1;","}"])
     return lines
+
+def boundaries():
+    # Supply stamp replies explicitly so redundant positive decisions in
+    # the production catalogue cannot hide a fault in the later policy.
+    return r"""
+{
+    /* A zero-length role can start beyond the first 24 address
+       bits. Reading length from the preceding byte changes zero. */
+    static uint8_t far_text[16777217];
+    far_text[0]='x';far_text[1]='5';
+    uint32_t index[]={0,1,1,1,16777216,0},row[]={0,1,2,2,0};
+    uint8_t words[3];
+    LaserSliceU8 strings={(const uint8_t*)index,24},values={far_text,16777217};
+    LaserSliceU32 rows={row,5};
+    LaserMutSliceU8 destination={words,3};
+    if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0]!=1)return 1;
+    row[3]=6;
+    if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0])return 1;
+    row[3]=0;
+    const char *malformed[]={"wrong-dark(#000000,#ffffff)","light-dark(#000000,#ffffff!"};
+    for(int i=0;i<2;i++){
+        index[3]=(uint32_t)strlen(malformed[i]);
+        memcpy(far_text+1,malformed[i],index[3]);
+        if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0])return 1;
+    }
+}
+{
+    uint8_t nodes[33*32]={0},scope[32]={0},pan[32]={0},binding[12]={1,174,0,0,0,0,0,6};
+    uint8_t code[6]={2,0,0,0,0,40},spans[8]={0,0,0,0,4},reply[1]={0};
+    LaserSliceU8 body={code,6},refs={spans,8},text={(const uint8_t*)"text",4};
+    LaserSliceU8 b={binding,12},sites={nodes,66},mask={scope,2},flags={pan,2},answer={reply,1};
+    uint32_t req[3]={1,0,0},handles[6]={8,75,15,76,91,75},out[8];
+    LaserSliceU32 jobs={req,3},none={handles,0};
+    LaserMutSliceU32 dst={out,2};
+    nodes[33+17]=1;
+    /* Put a refused row first. Even a cursor that fails to advance
+       hits the bounded destination, before it sees any carried rows. */
+    if(laser_at_selection_style_rows(sites,b,body,refs,text,mask,flags,answer,jobs,none,0,0,dst,&id)
+       || id!=2 || out[0]!=1 || out[1]!=174)return 1;
+    reply[0]=1;
+    if(laser_at_selection_style_rows(sites,b,body,refs,text,mask,flags,answer,jobs,none,0,1,dst,&id)
+       || id!=2 || out[0]!=1 || out[1]!=174)return 1;
+    reply[0]=0;binding[1]=60;pan[1]=1;
+    if(laser_at_selection_style_rows(sites,b,body,refs,text,mask,flags,answer,jobs,none,0,0,dst,&id)||id)return 1;
+    binding[1]=87;pan[1]=0;nodes[33]=5;
+    if(laser_at_selection_style_rows(sites,b,body,refs,text,mask,flags,answer,jobs,none,0,0,dst,&id)||id)return 1;
+    none.len=4;dst.len=4;
+    if(laser_at_selection_style_rows(sites,b,body,refs,text,mask,flags,answer,jobs,none,0,0,dst,&id)
+       ||id!=4||out[0]!=8||out[1]!=65611||out[2]!=15||out[3]!=65612)return 1;
+    uint32_t seen[3]={99,99,99};
+    if(laser_at_selection_style_requests((LaserSliceU8){nodes,sizeof(nodes)},b,
+        (LaserSliceU8){scope,32},(LaserSliceU8){pan,32},(LaserMutSliceU32){seen,3},&id)
+        ||id!=3||seen[0]!=1||seen[1]||seen[2])return 1;
+    /* A property with the same numeric ID as a gradient is inert.
+       An active background in the second binding still counts. */
+    uint8_t pair[24]={0,141,0,0,0,0,0,6,0,0,0,0,1,141,0,0,0,0,0,6};
+    LaserSliceU8 no={pair,0};
+    if(laser_at_selection_native_hints(no,(LaserSliceU8){pair,12},body,refs,text,no,0,0,&got)||got)return 1;
+    if(laser_at_selection_native_hints(no,(LaserSliceU8){pair,24},body,refs,text,no,0,0,&got)||!got)return 1;
+}
+"""

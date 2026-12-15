@@ -1,0 +1,62 @@
+// Local equivalent of base snapshot 006's decimal scaling helper.
+// Keep the quotient for both the group count and the remaining digits.
+// Compiler 91ed8193 refuses the original remainder in the next loop.
+fn base_scale10(edit a: FixedArray[u32,120], used,exponent: u32) -> u32:
+	var size=used
+	let groups=exponent/9
+	for i in 0..<groups:
+		size=base_multiply(edit a:, used:size, factor:1000000000, digit:0)
+	var power: u32=1
+	let rem=exponent-groups*9
+	for i in 0..<rem: power=power*10
+	if power==1: return size
+	return base_multiply(edit a:, used:size, factor:power, digit:0)
+
+// The indexed sampler is private to the arm digest in this port.
+// Keep the cursor and interpolation algorithms in the clips crate.
+// Read each group of four floats in a separate function.
+fn ab_four(keys: Slice[u8], off: u32, edit values: Slice[f32], at: u32) -> bool:
+	for i in 0..<4: values[at+i]=f32_from_bits(keys.read_u32_le(off+i*4))
+	return true
+
+fn gci_curve(dir, keys: Slice[u8], row: u32, pos: u64, weight: f32, edit vals: Slice[f32], at: u32, edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	work[1]+=1
+	let node=row/3
+	let track=row-node*3
+	var ends: FixedArray[u32,2]=fixed_new()
+	if not ga_curve(b:dir, node:, track:, bytes:keys.len, edit ends:ends.as_mut_slice()): return 3
+	let count=(ends[1]-ends[0])/56
+	if count==0: return 0
+	var w=gcx_first(count)
+	var v: FixedArray[f32,16]=fixed_new()
+	var start: u32=0
+	var interp: u32=0
+	var end: u32=0
+	while w.action<3:
+		let off=ends[0]+w.index*56
+		let tick=keys.read_u32_le(off)
+		let tag=keys.read_u32_le(off+4)
+		work[2]+=1
+		if w.action==1:
+			start=tick
+			interp=tag
+			let _=ab_four(keys:, off:off+8, edit values:v.as_mut_slice(), at:0)
+			let _=ab_four(keys:, off:off+24, edit values:v.as_mut_slice(), at:8)
+			let _=ab_four(keys:, off:off+40, edit values:v.as_mut_slice(), at:12)
+		if w.action==2:
+			end=tick
+			let _=ab_four(keys:, off:off+8, edit values:v.as_mut_slice(), at:4)
+		w=gcx_next(window:w, n:count, pos:, tick:, interp:tag)
+	var value=gcx_value(q:gcx_quat(v:v.as_slice(), i:0), steps:interp==0)
+	if w.action==4:
+		value=gcx_interpolate(kind:gci_kind(track), interp:, start:, end:, pos:, v:v.as_slice(), ignore_tangents:false)
+	if not value.ok: return 2
+	vals[at]=value.x
+	vals[at+1]=value.y
+	vals[at+2]=value.z
+	vals[at+3]=value.w
+	vals[at+4]=weight
+	vals[at+5]=0.0
+	if value.steps: vals[at+5]=1.0
+	return 1

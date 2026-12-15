@@ -14,16 +14,24 @@ fn cp_session_children(edit walk: Arena[u64], base: u32, depth: u64, children: S
 		walk[at+1]=children[children.len-1-i]
 	return true
 
-fn cp_session_scene(edit walk: Arena[u64], op: u32, text: Slice[u8], children: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_scene(edit walk: Arena[u64], bottom, op: u32, text: Slice[u8], children: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if msg.len<4: return 8
+	if msg.len<4 or bottom>walk.len: return 8
 	if op==61:
-		if not cp_session_children(edit walk:, base: 0, depth: 0, children:): return 6
+		if not cp_session_children(edit walk:, base: bottom, depth: 0, children:): return 6
 		msg[0]=0
 		msg[2]=0
+	else if op==69:
+		// Read-only preorder for canvas evaluation and design updates.
+		let size=walk.len
+		if size-bottom<2 or walk.at(size-1)!=msg[0]: return 8
+		let level=walk.at(size-2)
+		if not cp_session_children(edit walk:, base: size-2, depth: level+1, children:): return 6
+		msg[0]=0
+		msg[2]=level
 	else:
 		let n=walk.len
-		if n<2 or msg[0]!=walk.at(n-1) or msg[1]>0x100000000 or msg[3]>1: return 8
+		if n-bottom<2 or msg[0]!=walk.at(n-1) or msg[1]>0x100000000 or msg[3]>1: return 8
 		let depth=walk.at(n-2)
 		let skip=msg[2]
 		let peek=msg[3]!=0
@@ -43,7 +51,7 @@ fn cp_session_scene(edit walk: Arena[u64], op: u32, text: Slice[u8], children: S
 		if not peek: msg[0]=2
 		msg[2]=cursor
 	msg[1]=0
-	if walk.len!=0:
+	if walk.len!=bottom:
 		msg[0]+=1
 		msg[1]=walk.at(walk.len-1)
 	return 0

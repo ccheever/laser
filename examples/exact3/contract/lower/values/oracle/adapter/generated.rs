@@ -9,7 +9,7 @@ mod metrics;
 mod overflow;
 mod reference;
 
-fn atom<'a>(seed: &mut u64, words: &'a [&str]) -> &'a str {
+fn atom<'a>(seed: &mut u64, words: &[&'a str]) -> &'a str {
     *seed = seed
         .wrapping_mul(6364136223846793005)
         .wrapping_add(1442695040888963407);
@@ -100,7 +100,49 @@ fn cross_check() {
                 assert_eq!($l, $r, "case {i}, seed {seed:x}, input {s:?}")
             };
         }
-        same!(reference::flex_longhands(&v), super::flex_longhands(&v));
+        let mut extra_seed = seed;
+        let token = atom(
+            &mut extra_seed,
+            &["true", "false", "TRUE", "False", "mixed", "", "\0", a, b],
+        );
+        let literal = lit(token);
+        same!(
+            reference::aria_bool_literal(&literal),
+            super::aria_bool_literal(&literal)
+        );
+        let words = [token, atom(&mut extra_seed, &["false", "true", b]), a];
+        same!(
+            reference::aria_takes_bool(&words),
+            super::aria_takes_bool(&words)
+        );
+        let template = Expr::Template(
+            vec![
+                TemplatePart::Text(a.into()),
+                TemplatePart::Expr(if i % 3 == 0 {
+                    Expr::None(at)
+                } else {
+                    v.clone()
+                }),
+                TemplatePart::Text(b.into()),
+            ],
+            at,
+        );
+        same!(
+            reference::constant_text(&template),
+            super::constant_text(&template)
+        );
+        let bits = |n: f64| {
+            if n.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                n.to_bits()
+            }
+        };
+        let factors = |(x, y, basis): (f64, f64, String)| (bits(x), bits(y), basis);
+        same!(
+            reference::flex_longhands(&v).map(factors),
+            super::flex_longhands(&v).map(factors)
+        );
         same!(reference::flex_bounds(&v), super::flex_bounds(&v));
         same!(
             reference::flex_basis_bounds(&s),
@@ -358,6 +400,9 @@ fn cross_check() {
         }
     }
     for name in [
+        "aria_bool_literal",
+        "aria_takes_bool",
+        "constant_text",
         "flex_longhands",
         "flex_bounds",
         "flex_basis_bounds",

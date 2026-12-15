@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+watch.lsrk	30	1	r[2]!=0 and p!=154 and p!=156 and p!=157	false	refused	12	if r[2]!=0 and p!=154 and p!=156 and p!=157:
+watch.lsrk	30	1	!=	==	refused	12	if r[2]!=0 and p!=154 and p!=156 and p!=157:
+watch.lsrk	30	1	r[2]!=0 and p!=154 and p!=156 and p!=157	true	refused	13	if r[2]!=0 and p!=154 and p!=156 and p!=157:
+watch.lsrk	30	1	!=	==	refused	12	if r[2]!=0 and p!=154 and p!=156 and p!=157:
+watch.lsrk	34	1	==	!=	refused	12	if p==150: return lo_process_request(edit s:, op: 38, stage: 151, slot: 1)
+watch.lsrk	36	1	p==152	true	refused	11	if p==152:
+watch.lsrk	47	1	!=	==	refused	13	if s[20]!=0: return lo_process_request(edit s:, op: 18, stage: 156, slot: 0)
+watch.lsrk	73	1	<	<=	refused	12	if p==165 and r[1]<5000000000: return lo_process_request(edit s:, op: 15, stage: 166, slot: 3)

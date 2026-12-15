@@ -1,0 +1,47 @@
+// Sort path diagnostics by raw UTF-8 bytes. Keep input order for ties.
+// The first n cells publish the permutation. The other n are scratch.
+@export_abi
+pub fn lo_units_warning_order(keys: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=keys.len
+	let size=2*as_u64(n)
+	if size>as_u64(cells.len): return size
+	for i in 0..<n:
+		cells[i]=as_u64(i)
+	var width: u32=1
+	var src: u32=0
+	var dst=n
+	for level in 0..<32:
+		if width>=n: break
+		var lo: u32=0
+		for span in 0..<n:
+			if lo>=n: break
+			var mid=lo+width
+			var hi=mid+width
+			if mid>n: mid=n
+			if hi>n: hi=n
+			var a=lo
+			var b=mid
+			let stop=hi
+			for i in lo..<stop:
+				var take=b==hi
+				if a<mid and b<hi:
+					let left=keys[as_u32(cells[src+a])]
+					let right=keys[as_u32(cells[src+b])]
+					take=lo_units_span_cmp(text:, a: left, b: right)!=2
+				if take:
+					cells[dst+i]=cells[src+a]
+					a+=1
+				else:
+					cells[dst+i]=cells[src+b]
+					b+=1
+			lo=hi
+		let swap=src
+		src=dst
+		dst=swap
+		width=width*2
+	if src!=0:
+		for i in 0..<n:
+			cells[i]=cells[src+i]
+	return size

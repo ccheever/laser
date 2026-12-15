@@ -4,7 +4,7 @@ use contract_syntax::{Attr, Expr, state::state_of};
 pub(crate) fn inputs(a: &Attr) -> (u32, bool, Vec<u8>) {
     let name = state_of(&a.name).map_or(a.name.as_str(), |(_, row)| row);
     let (kind, four) = match tags::attr_valued(name, &a.value) {
-        Some(AttrTarget::Styles(rows)) => (0, crate::values::four_sided(rows)),
+        Some(AttrTarget::Styles(rows)) => (0, four_sided(rows)),
         Some(AttrTarget::Flex) => (4, false),
         Some(AttrTarget::Shorthand) => (5, false),
         _ => (u32::MAX, false),
@@ -99,4 +99,11 @@ pub(crate) fn longhands(a: &Attr) -> Option<Vec<Attr>> {
             _ => panic!("invalid class projection"),
         };
     }
+}
+
+fn four_sided(rows: &[exact_kernel_style::StyleId]) -> bool {
+    let ids: Vec<_> = rows.iter().map(|r| *r as u8).collect();
+    let result = cl_ffi::cl_values_four_sided(&ids).unwrap();
+    crate::tags::record("four_sided");
+    result
 }

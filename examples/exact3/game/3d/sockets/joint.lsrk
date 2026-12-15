@@ -1,0 +1,52 @@
+from "types.lsrk" import G3AtJoint
+
+// Entity index occupies the high word. Slot zero is the identity pose.
+@export_abi
+pub fn g3_at_joint_new(index, generation, first, count: u32) -> G3AtJoint:
+	return G3AtJoint(host: (as_u64(index)<<32)|as_u64(generation), name_first: first, name_count: count, overlay: 0, view: 0, offset_pose: 0)
+
+@export_abi
+pub fn g3_at_joint_offset(joint: G3AtJoint, pose: u32) -> G3AtJoint:
+	var row=joint
+	row.offset_pose=pose
+	return row
+
+@export_abi
+pub fn g3_at_joint_in_view(joint: G3AtJoint, view: u32) -> G3AtJoint:
+	var row=joint
+	row.overlay=1
+	row.view=view
+	return row
+
+@export_abi
+pub fn g3_socket_words(word: u32, attached: bool) -> u32:
+	if attached: return word|0x20000000
+	return word&0xdfffffff
+
+// Empty input hides a retained socket. Resetting a slot clears all
+// sixteen words, so a later rigid occupant does not inherit that flag.
+@export_abi
+pub fn g3_socket_encode(words: Slice[u32], reset: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<64: return 0
+	if not reset and words.len!=0 and words.len!=12: return 0
+	for i in 0..<64: dst[i]=0
+	if reset: return 64
+	dst[50]=128
+	dst[51]=191
+	if words.len==12:
+		let _=g3_palette_encode(words:, edit dst: dst)
+		dst[51]=63
+	return 64
+
+@export_abi
+pub fn g3_socket_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::sockets")
+	if slot==1: return gd_fnv1a(b"AtJoint")
+	return 0
+
+@export_abi
+pub fn g3_socket_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::sockets", edit dst:)
+	if slot==1: return g3_values_name(name: b"AtJoint", edit dst:)
+	return 0
