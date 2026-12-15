@@ -49,6 +49,10 @@ def prepare(root,rust,work):
     pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
     (src/'predicates.rs').write_text(pred)
     paint=(base/'paint_values.rs').read_text()
+    paint=body(paint,'foreground_blur_radius',"""
+    let first=match filters.0.first(){Some(FilterFn::Blur(n))=>Some(n.to_bits()),_=>None};
+    let result=crate::bridge::ffi::cl_blur(crate::bridge::size(filters.0.len()),first.is_some(),first.unwrap_or(0)).unwrap();
+    u32::try_from(result).ok().map(f32::from_bits)""")
     for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
         paint=body(paint,'plan_uses_'+suffix,f'crate::bridge::paints(p).0 & {1<<bit} != 0')
     paint=body(paint,'press_feedback_bindings','crate::bridge::presses(p).into_iter()')
@@ -91,6 +95,7 @@ def prepare(root,rust,work):
     box=body((base/'box_values.rs').read_text(),'units',"""
     let v=crate::bridge::ffi::cl_units(n.to_bits(),scale as u32).unwrap();
     u32::try_from(v).ok().map(|r|r as i32)""")
+    box=body(box,'supports','crate::bridge::ffi::cl_box_supports(p.0.into()).unwrap()')
     (src/'box_values.rs').write_text(box)
     style=body((base/'style.rs').read_text(),'pack_grid_placement',"""
     let p=exact_kernel_style::style::grid::GridPlacement::parse(text)?;
@@ -98,7 +103,8 @@ def prepare(root,rust,work):
     let (e,b)=crate::bridge::line(&p.end);
     let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
     (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
-    (src/'style.rs').write_text(style)
+    style=body(style,'returns','crate::bridge::ffi::cl_returns(code,crate::bridge::size(at)).unwrap()')
+    (src/'style.rs').write_text(style.replace('fn returns(code: &[u8], mut at:', 'fn returns(code: &[u8], at:'))
     grid=body((base/'grid.rs').read_text(),'tracks',"""
     let parsed=exact_kernel_style::style::GridTracks::parse(text)?;
     crate::bridge::tracks(parsed.css())""")

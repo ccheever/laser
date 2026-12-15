@@ -1,3 +1,4 @@
+mod more;
 mod targets;
 mod manifest;
 mod queries;
@@ -37,6 +38,7 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    more::cases();
     manifest::cases();
     targets::cases();
     queries::cases();

@@ -199,7 +199,7 @@ fn commands(mut r: Random) {
     let mut text = String::new();
     let mut ends = vec![0];
     let base = p.strings.len();
-    p.actions[0].body.offset=p.code.len() as u32;
+    p.actions[0].body.offset = p.code.len() as u32;
     for word in [
         "focus",
         "blur",
@@ -246,6 +246,36 @@ fn commands(mut r: Random) {
     }
     println!("commands={count}");
 }
+fn returns(mut r: Random) {
+    let mut n = 0;
+    let mut positive = 0;
+    for i in 0..N {
+        let start = r.num(8);
+        let mut code = vec![255; start];
+        for _ in 0..r.num(12) {
+            match r.num(5) {
+                0 => {
+                    code.push(29);
+                    code.extend_from_slice(&(r.num(36) as u32).to_le_bytes())
+                }
+                1 => {
+                    code.push(29);
+                    code.extend_from_slice(&((code.len() + 4) as u32).to_le_bytes())
+                }
+                2 => code.push(i as u8),
+                _ => code.push(39),
+            }
+        }
+        if i % 2 == 0 {
+            code.push(40)
+        }
+        let got = ffi::cl_returns(&code, start as u32).unwrap();
+        assert_eq!(got, probes::returns(&code, start), "{code:?} {start}");
+        n += 1;
+        positive += usize::from(got);
+    }
+    println!("returns={n} positive={positive}");
+}
 fn main() {
     let only = std::env::args().nth(1);
     for (name, f) in [
@@ -253,6 +283,7 @@ fn main() {
         ("bodies", bodies),
         ("tracks", tracks),
         ("commands", commands),
+        ("returns", returns),
     ] {
         if only.as_ref().is_none_or(|s| s == name) {
             f(Random(0x34d01bdacba52));
