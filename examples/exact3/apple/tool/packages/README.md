@@ -108,7 +108,7 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 604 adapter lines and 1,900 other lines of check scripts, Rust
+The 604 adapter lines and 1,928 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 
@@ -125,3 +125,8 @@ The build uses a private HOME. Use `./check.sh extended appkit` for
 the linked four cases, `./check.sh extended stock all` for the
 same cases in an isolated Rust reference tree and target directory,
 and `./check.sh extended stock` for just the reference PDF check.
+
+Use compiler 3214567e or a compatible version with version 2 test
+reports. The checker matches the path and test names to each generated
+file, requires a complete entry, and credits a deliberate fault only
+for a failed named case. An invalidated entry gets one retry.
