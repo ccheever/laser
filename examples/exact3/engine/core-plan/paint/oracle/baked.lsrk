@@ -114,3 +114,11 @@ pub fn test_cp_paint_baked_fallback() -> bool:
 	if cp_baked_finish(declaration: 1, value: 9, clears: false)!=CP_PAINT_MISSING: return false
 	if cp_baked_mount_operands(styles: false, stateful: true, paint: true, regional: true, typed: true, dynamic: true)!=0: return false
 	return cp_baked_mount_operands(styles: true, stateful: true, paint: false, regional: true, typed: true, dynamic: true)==6
+
+@export_abi
+pub fn test_cp_paint_distinct_strings() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,20]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=12: return false
+	return cp_paint_text(edit pool: pool.as_mut_slice(), word: b"wOrd", insert: false)==CP_PAINT_MISSING

@@ -71,36 +71,44 @@ def integrated(work, rust, report):
     shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns(".git","target","node_modules"))
     install(dest,work/"abi")
     results={}
-    failures=[]
-    for mode,cwd in [("stock",rust),("adapted",dest)]:
-        env=os.environ.copy()
-        env["PAINT_ABI"]=str(work/"paint_abi")
-        if mode=="adapted":
-            # Make libcppaint.a available to the host linker as well.
-            env["LIBRARY_PATH"]=os.pathsep.join(filter(None,[env["PAINT_ABI"],env.get("LIBRARY_PATH")]))
-        census=work/(mode+".tsv")
-        env["EXACT_CORE_PLAN_CENSUS_OUTPUT"]=str(census)
-        for package in ["exact-core-plan","exact-core-cost"]:
-            cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2"]
-            log=work/f"{mode}-{package}.log"
-            print(mode,package,flush=True)
-            with log.open("w") as stream:
-                proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
-            output=log.read_text()
-            counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",output,re.M)
-            passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]
-            named=Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)",output,re.M))
-            row=dict(command=" ".join(cmd),tree=mode,exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
-                     failures=[name for name,verdict in named if verdict=="FAILED"])
-            if package=="exact-core-plan" and census.exists():
-                row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
-            if mode=="stock":
-                results[package]=(named,row.get("census_sha256"))
-            else:
-                row["matches_stock"]=(named,row.get("census_sha256"))==results[package]
-            if proc.returncode or not passed or failed or not row.get("matches_stock",True):
-                row["diagnostics"]=[line for line in output.splitlines() if line.startswith(("error","census differs"))][:10]
-                failures.append((mode,package))
-            report.append(row)
-            print(row,flush=True)
+    suites(work, "stock", rust, report, results)
+    suites(work, "adapted", dest, report, results)
+    conclude(report)
+
+def conclude(report):
+    failures=[(r["tree"],r["command"].split("-p ")[1].split()[0]) for r in report
+              if r["exit"] or not r["passed"] or r["failed"] or not r.get("matches_stock",True)]
     if failures: raise RuntimeError(f"Integration failures {failures}")
+
+def suites(work, mode, cwd, report, results):
+    env=os.environ.copy()
+    env["PAINT_ABI"]=str(work/"paint_abi")
+    if mode=="adapted":
+        # Make libcppaint.a available to the host linker as well.
+        env["LIBRARY_PATH"]=os.pathsep.join(filter(None,[env["PAINT_ABI"],env.get("LIBRARY_PATH")]))
+    census=work/(mode+".tsv")
+    env["EXACT_CORE_PLAN_CENSUS_OUTPUT"]=str(census)
+    for package in ["exact-core-plan","exact-core-cost"]:
+        cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2"]
+        log=work/f"{mode}-{package}.log"
+        print(mode,package,flush=True)
+        with log.open("w") as stream:
+            proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        output=log.read_text()
+        counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",output,re.M)
+        passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]
+        named=Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)",output,re.M))
+        row=dict(command=" ".join(cmd),tree=mode,exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
+                 failures=[name for name,verdict in named if verdict=="FAILED"])
+        if package=="exact-core-plan" and census.exists():
+            row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
+        if mode=="adapted":
+            prior=results[package]
+            row["matches_stock"]=(sorted(named.items()),row.get("census_sha256"))==(prior[0],prior[1])
+        else:
+            results[package]=(sorted(named.items()),row.get("census_sha256"))
+        if proc.returncode or not passed or failed or not row.get("matches_stock",True):
+            row["diagnostics"]=[line for line in output.splitlines() if line.startswith(("error","census differs"))][:10]
+
+        report.append(row)
+        print(row,flush=True)

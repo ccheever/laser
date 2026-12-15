@@ -358,3 +358,14 @@ pub fn test_cp_paint_gradient() -> bool:
 	op[1]=CP_PAINT_MISSING
 	if not cp_paint_apply_op(op: op.as_slice(), owned: true, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice()): return false
 	return dst[24]==0
+
+@export_abi
+pub fn test_cp_paint_distinct_payloads() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,11]=fixed_new()
+	var data: FixedArray[u8,24]=fixed_new()
+	var id: FixedArray[u32,1]=fixed_new()
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 0)!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgi\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	return h[1]==24 and h[2]==2 and id[0]==1 and data[19]==105

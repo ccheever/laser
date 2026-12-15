@@ -16,11 +16,11 @@ def commit(tree):
     return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 
 report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or commit(os.environ["RUST_TREE"]),
-              laser_pin=pin.read_text().strip() if pin.exists() else os.getenv("LASER_PIN") or commit(Path(laser).resolve().parent),
+              laser_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN") or (pin.read_text().strip() if pin.exists() else commit(Path(laser).resolve().parent)),
               laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
               rungs={"1":[],"2":[],"3":[]})
-rust = Path(os.environ.get("RUST_TREE",".")).resolve()
+rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resolve()
 
 def run(rung,*cmd,cwd=work,refuse=False,**info):
     args=list(map(str,cmd))

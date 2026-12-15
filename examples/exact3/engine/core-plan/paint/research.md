@@ -150,3 +150,16 @@ failures. The final evidence combines the two phases after checking
 the host, pins, compiler binary hash and common verification records.
 The joined K source used to build the overlay was byte-identical to
 the final production join.
+
+## Steering audit
+
+The integration source on 2f0700f0 has no duplicate declarations or
+unresolved calls. The largest test local is 1,024 bytes. Production
+contains no signed 64-bit slices, arena ABI or oversized stack locals.
+Press predicates and pivot math keep typed binary32 locals. Percentage
+corner multiplication uses binary64 deliberately, matching Rust. Both
+variable eq_at calls guard the window first and the pinned compiler
+supports these needles. The new equal-length negative controls detect
+a zero-length comparison for both payload and text interning. The
+silent-findings inventory lists seven false alarms and no affected
+core-plan sites. The reduced nested-loop case is in repro/failure.lsrk.
