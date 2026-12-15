@@ -129,3 +129,4 @@ beside each source shows exact call labels and imports.
 | `settle::MutationClock` | [walk_rows](shared/walk_rows.lsrk) | `DtMutationClock` | `dt_clock_row_` | add, find, set | Resume the device clock at the last request count using the full counter width. |
 | `leanrun::Digest` | [semantic_rows](shared/semantic_rows.lsrk) | `DtDigest` | `dt_digest_row_` | add, find, set | Hold both digest lanes between calls to the existing digest operations. |
 | `gen::Ctx` | [generator](shared/generator.lsrk) | `DtGenContext` | `dt_gen_context_` | add, find, set | Keep all four view scopes, including the more restricted head scope and enclosing indices. |
+| `Oracle.signatures` | [oracles](shared/oracles.lsrk) | `DtSignature` | `dt_oracle_signature_` | add, find, set | Resolve an ordered source signature to parameter and result types by name. |

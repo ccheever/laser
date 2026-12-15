@@ -81,6 +81,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, replace `observe::ObserveError` with `DtObserveError` via `shared/runner.lsrk`. Use `dt_observe_error_` with add, find, set. Keep the 16 observation error variants and their original payload order.
 * For `observe.rs`, replace `observe::Stepped` with `DtStepped` via `shared/runner.lsrk`. Use `dt_stepped_row_` with add, find, set. Retain receipt count, optional error and pending-apply flag.
 * For `oracle.rs`, replace `Oracle.facts` with `DtHostFact` via `shared/oracles.lsrk`. Use `dt_host_fact_` with add, find, set. Keep ordered source names and typed boot answers separate from stored values.
+* For `oracle.rs`, replace `Oracle.signatures` with `DtSignature` via `shared/oracles.lsrk`. Use `dt_oracle_signature_` with add, find, set. Resolve an ordered source signature to parameter and result types by name.
 
 ### scripts
 
