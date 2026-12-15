@@ -338,3 +338,13 @@ ratios was 6.75×. Peak RSS reached 2,048 KiB each. Both modes returned
 14,000,000 every time. This was measured on the shared machine during
 the two store sweeps. It is evidence of scalar call overhead and is
 too noisy for a comparison between compiler versions.
+
+I reran `./check.sh audit` from a fresh Git archive of eaf1eef0d with
+RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The harness joined each
+mutated copy with the committed vectors. All nine 40-change samples
+completed. Of the 360 changes, 357 were rejected. The other three match
+[mutation-survivors.tsv](mutation-survivors.tsv) exactly. No sample timed
+out. The generated totals match [oracle/mutations.tsv](oracle/mutations.tsv).
+All 49,068 regular files in this archive had the same hashes before and
+afterward. The benchmark, audit and integration built identical native
+archives on the new pin.
