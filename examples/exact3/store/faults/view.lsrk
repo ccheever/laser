@@ -1,0 +1,57 @@
+// A newly opened image is usually queried many times before an edit.
+// Borrow its bytes directly until a command needs the mutable disk.
+// Any trace of reads, injection, or noncanonical stream uses sf_step.
+fn sf_view(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<17: return SF_NONE
+	let last=input.len-17
+	let op=input[last]
+	if op!=1 and op!=2 and op!=17: return SF_NONE
+	let file=input.read_u32_le(last+1)
+	var p: u32=0
+	var previous: u32=0
+	var data: u32=0
+	var size: u32=0
+	var queries=false
+	while p<last:
+		if last-p<17: return SF_NONE
+		let tag=input[p]
+		let id=input.read_u32_le(p+1)
+		let n=input.read_u32_le(p+13)
+		if tag==9:
+			if queries or (p!=0 and id<=previous): return SF_NONE
+			previous=id
+			p+=17
+			if n>last-p: return SF_NONE
+			if file==id:
+				data=p
+				size=n
+			p+=n
+		else:
+			queries=true
+			if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE
+			p+=17
+	if op==17:
+		if output.len>=13:
+			for j in 0..<13: output[j]=0
+		return 13
+	if data==0:
+		if output.len>0: output[0]=1
+		return 1
+	if op==1:
+		if output.len>=9:
+			output[0]=0
+			for j in 0..<8:
+				output[j+1]=as_u8((as_u64(size)>>as_u64(j*8))&255)
+		return 9
+	let at=input.read_u32_le(last+5)
+	let n=input.read_u32_le(last+13)
+	if input.read_u32_le(last+9)!=0 or at>size or n>size-at:
+		if output.len>0: output[0]=2
+		return 1
+	if n<output.len:
+		output[0]=0
+		let start=data+at
+		for j in 0..<n:
+			output[j+1]=input[start+j]
+	return n+1

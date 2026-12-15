@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/keyboard/src/lib.rs,291,src,partial,2,lib.lsrk schema.lsrk,Initial slice and immutable schema bytes
+modules/packages/keyboard/src/native.rs,304,src,untouched,0,,Rust reference
+modules/packages/keyboard/src/tests.rs,424,test,untouched,0,,Rust reference

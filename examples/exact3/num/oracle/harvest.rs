@@ -92,6 +92,46 @@ fn main() {
     piece_tests::run();
     js_tests::run();
     diagnostics();
+    for sign in ["1E1-8", "", "1e2e3"] {
+        vector(format!(
+            "return num_is_css_number({})=={}",
+            literal(sign),
+            pin::is_css_number(sign)
+        ));
+    }
+    css("9010%");
+    template_edges();
+    // At 2^64 the lower rounding interval is half as wide as the upper.
+    // 1e23 is exactly the upper midpoint of its nearest binary64 value.
+    for v in [18446744073709551616.0f64, 1e23] {
+        let expected = pin::Shortest(v).to_string();
+        vector(format!(
+            "return num_check_text(bits: {}, mode: 0, frac: 0, expected: {})",
+            v.to_bits(),
+            literal(&expected)
+        ));
+    }
+    let v = 1.0f64 / 3.0;
+    let expected = pin::Fixed(v, 24).to_string();
+    vector(format!(
+        "return num_check_text(bits: {}, mode: 3, frac: 24, expected: {})",
+        v.to_bits(),
+        literal(&expected)
+    ));
+    for (bits, mode, result) in [
+        (0, 3, pin::Fixed(0., 0).to_string()),
+        (0, 4, format!("{:?}", pin::ShortestDebug(0.))),
+        (
+            u32::MAX as u64,
+            1,
+            pin::Shortest32(f32::from_bits(u32::MAX)).to_string(),
+        ),
+    ] {
+        vector(format!(
+            "return num_check_text(bits: {bits}, mode: {mode}, frac: 0, expected: {})",
+            literal(&result)
+        ));
+    }
     EXTRA.lock().unwrap().take().unwrap().flush().unwrap();
     for v in [
         f64::MAX,
@@ -174,6 +214,7 @@ fn diagnostic(text: &str, bits: u32) -> pin::ParseFloatError {
     }
     if text.is_empty() {
         for (width, fill, expected) in [
+            (39, '\u{80}', format!("{err:\u{80}^39}")),
             (41, ' ', format!("{err:^41}")),
             (300, '߿', format!("{err:߿^300}")),
             (39, 'ࠀ', format!("{err:ࠀ^39}")),
@@ -191,7 +232,25 @@ fn diagnostic(text: &str, bits: u32) -> pin::ParseFloatError {
 }
 
 fn diagnostics() {
-    for s in ["zinfinity", "infinit", "infinitY!", "+infi", "-infinitY"] {
+    let mut parsing = vec![
+        "zinfinity",
+        "infinit",
+        "infinitY!",
+        "+infi",
+        "-infinitY",
+        "nanxnanx",
+        "xyz",
+        "+",
+        "-",
+        "1e2000",
+        "9007199254741474e-4",
+    ];
+    // A 19-digit mantissa forces both widths through the reciprocal window.
+    let window: Vec<_> = (1..=27)
+        .map(|j| format!("1234567890123456789e-{j}"))
+        .collect();
+    parsing.extend(window.iter().map(String::as_str));
+    for s in parsing {
         let a = pin::parse_f64(s);
         let b = pin::parse_f32(s);
         assert_eq!(a.is_ok(), b.is_ok());
@@ -204,7 +263,7 @@ fn diagnostics() {
         ));
     }
     let edge = 1e16f32.to_bits();
-    for bits in [0xd87e1781, edge - 1, edge, edge + 1] {
+    for bits in [0xd87e1781, edge - 1, edge, edge + 1, 0, 0.0001f32.to_bits()] {
         let s = format!("{:?}", pin::Shortest32(f32::from_bits(bits)));
         vector(format!("var buf: FixedArray[u8, 64]=fixed_new()\n\tlet w=num_debug(edit dst: buf.as_mut_slice(), bits: {bits}, mode: 1, frac: 0, pretty: false)\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",literal(&s)));
     }
@@ -221,7 +280,7 @@ fn diagnostics() {
         let (y, m, d) = pin::date::civil(day);
         vector(format!("let date=num_civil({day})\n\treturn date.year=={y} and date.month=={m} and date.day=={d}"));
     }
-    for x in [-1.25f32, 0.0, 1.0 / 3.0, f32::INFINITY] {
+    for x in [-1.25f32, 0.0, 1.0 / 3.0, f32::INFINITY, 1.25] {
         let result = pin::roundtrip_basis_points(x);
         vector(format!(
             "let p=num_roundtrip_basis_points({})\n\treturn p.present=={} and p.value=={}",
@@ -290,3 +349,11 @@ macro_rules! record_push {
 }
 mod js_tests;
 mod piece_tests;
+
+fn template_edges() {
+    record_text!("{x}", 7u8);
+    record_text!("{}");
+    record_text!("{}{}", "a", "");
+    record_text!("{}", '\u{10ffff}');
+    record_text!("{}", '\u{e000}');
+}

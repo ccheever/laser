@@ -40,3 +40,15 @@ def trace(rows):
         assert len(values)==int(n)+int(m)
         v.extend(struct.pack('<'+'Q'*len(values),*values))
     return 'const WM_TRACE: Slice[u8]=b"'+''.join(chr(92)+'x%02x'%x for x in v)+'"\n'+Path('oracle/replay.lsrk').read_text()
+
+def abi_test(rows):
+    import struct,json
+    data=bytearray()
+    for line in rows:
+        t,words,ret,reply=json.loads(line)
+        text=bytes.fromhex(t)
+        data.extend(struct.pack('<IIQ',len(text),len(words)-17,int(ret,16)%(1<<64)))
+        for x in words: data.extend(struct.pack('<Q',int(x,16)))
+        data.extend(text)
+        for x in reply: data.extend(struct.pack('<Q',int(x,16)))
+    return 'const WM_ABI: Slice[u8]=b"'+''.join(chr(92)+'x%02x'%x for x in data)+'"\n'+Path('oracle/abi.lsrk').read_text()

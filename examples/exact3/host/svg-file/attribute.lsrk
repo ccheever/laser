@@ -1,0 +1,190 @@
+fn svg_lookup(s,names,table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=table.len/12
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let k=mid*12
+		let key=names.tail(table.read_u32_le(k)).take(table.read_u32_le(k+4))
+		let cmp=base_compare(a: s,b: key)
+		if cmp==0: return table.read_u32_le(k+8)
+		if cmp<0: hi=mid
+		else: lo=mid+1
+	return 0
+
+fn svg_rename(tag,key: Slice[u8]) -> u32:
+	if svg_eq(s: tag,t: b"text") or svg_eq(s: tag,t: b"tspan"):
+		if svg_eq(s: key,t: b"x"): return 143
+		if svg_eq(s: key,t: b"y"): return 144
+		if svg_eq(s: key,t: b"dx"): return 145
+		if svg_eq(s: key,t: b"dy"): return 146
+	if svg_at(s: tag,p: 0,t: b"fe"):
+		if svg_eq(s: key,t: b"dx"): return 163
+		if svg_eq(s: key,t: b"dy"): return 164
+		if svg_eq(s: key,t: b"scale"): return 183
+		if svg_eq(s: key,t: b"radius"): return 173
+		if svg_eq(s: key,t: b"order"): return 186
+		if tag.len>=5 and svg_at(s: tag,p: tag.len-5,t: b"Light"):
+			if svg_eq(s: key,t: b"x"): return 199
+			if svg_eq(s: key,t: b"y"): return 200
+			if svg_eq(s: key,t: b"z"): return 201
+	return 0
+
+fn svg_ignore(s: Slice[u8]) -> bool:
+	if svg_eq(s:,t: b"requiredExtensions") or svg_eq(s:,t: b"requiredFeatures") or svg_eq(s:,t: b"systemLanguage"): return true
+	if svg_eq(s:,t: b"version") or svg_eq(s:,t: b"baseProfile") or svg_eq(s:,t: b"xml:space") or svg_eq(s:,t: b"lang"): return true
+	if svg_eq(s:,t: b"tabindex") or svg_eq(s:,t: b"role") or svg_eq(s:,t: b"focusable"): return true
+	if svg_eq(s:,t: b"aria-hidden") or svg_eq(s:,t: b"aria-label") or svg_eq(s:,t: b"data-name"): return true
+	return svg_eq(s:,t: b"externalResourcesRequired") or svg_eq(s:,t: b"class")
+
+fn svg_geometry(s: Slice[u8]) -> bool:
+	if svg_eq(s:,t: b"x") or svg_eq(s:,t: b"y") or svg_eq(s:,t: b"rx") or svg_eq(s:,t: b"ry"): return true
+	if svg_eq(s:,t: b"cx") or svg_eq(s:,t: b"cy") or svg_eq(s:,t: b"r"): return true
+	return svg_eq(s:,t: b"width") or svg_eq(s:,t: b"height")
+
+fn svg_style(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if svg_eq(s: key,t: b"color"): return 327755
+	if svg_eq(s: key,t: b"mask"): return 327811
+	if key.len>128: return 0
+	var buf: FixedArray[u8,128]=fixed_new()
+	for i in 0..<key.len:
+		buf[i]=key[i]
+		if key[i]==45: buf[i]=95
+	return svg_lookup(s: buf.as_slice().take(key.len),names: SVG_STYLES_NAMES,table: SVG_STYLES_TABLE)
+
+// Return the typed row request. payload holds the wire id, raw numeric
+// payload, numeric retry flag and relative-weight property respectively.
+@export_abi
+pub fn svg_attribute(tag,key,value: Slice[u8],edit payload: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if payload.len<4: return 12
+	payload[1]=0
+	payload[2]=0
+	payload[3]=0
+	if svg_ignore(key): return 0
+	if svg_eq(s: key,t: b"href"):
+		if value.len==0: return 0
+		if value[0]!=35: return 10
+	if svg_eq(s: key,t: b"font-family"):
+		if value.len>0 and not svg_ci(s: value,t: b"initial") and not svg_ci(s: value,t: b"unset") and not svg_ci(s: value,t: b"inherit"):
+			payload[0]=67
+			return 8
+	let special=svg_rename(tag:,key:)
+	if special!=0:
+		payload[0]=as_u64(special)
+		return 1
+	let prop=svg_lookup(s: key,names: SVG_PROPS_NAMES,table: SVG_PROPS_TABLE)
+	if prop!=0:
+		payload[0]=as_u64(prop&65535)
+		let kind=prop>>16
+		if kind==2:
+			if svg_eq(s: value,t: b"true"): payload[1]=1
+		if kind==3:
+			var bits: FixedArray[u64,1]=fixed_new()
+			if base_integer(s: value,is_signed: true,edit dst: bits.as_mut_slice())!=0: return 9
+			payload[1]=bits[0]
+		if kind==4:
+			let num=num_parse_f64(value)
+			if num.status!=0 or (num.bits&0x7fffffffffffffff)>=0x7ff0000000000000: return 9
+			payload[1]=num.bits
+		return kind
+	let row=svg_style(key)
+	if row==0: return 9
+	payload[0]=as_u64(row&65535)
+	let number=num_parse_f64(value)
+	let geometry=svg_geometry(key)
+	if number.status==0 and (number.bits&0x7fffffffffffffff)<0x7ff0000000000000:
+		payload[1]=number.bits
+		if geometry: return 6
+		payload[2]=1
+	if geometry and value.len!=0 and value[value.len-1]==37:
+		let end=svg_end(s: value.take(value.len-1),i: 0)
+		let percent=num_parse_f64(value.take(end))
+		if percent.status==0:
+			payload[1]=percent.bits
+			return 7
+	return 5
+
+@export_abi
+pub fn svg_relative(key,raw: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not svg_eq(s: key,t: b"font-weight"): return 0
+	let a=svg_trim(s: raw,i: 0)
+	let b=svg_end(s: raw,i: a)
+	let word=raw.tail(a).take(b-a)
+	if svg_ci(s: word,t: b"bolder"): return num_bytes(edit dst:,pos: 0,s: b"bolder")
+	if svg_ci(s: word,t: b"lighter"): return num_bytes(edit dst:,pos: 0,s: b"lighter")
+	return 0
+
+@export_abi
+pub fn svg_fixed(tag: Slice[u8],edit bits: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if bits.len<4 or dst.len<6: return SVG_NONE
+	bits[0]=0
+	bits[3]=0
+	if svg_eq(s: tag,t: b"svg") or svg_eq(s: tag,t: b"symbol") or svg_eq(s: tag,t: b"marker"):
+		bits[0]=2
+		bits[1]=33
+		bits[2]=34
+		return as_u32(num_bytes(edit dst:,pos: 0,s: b"hidden"))
+	if svg_at(s: tag,p: 0,t: b"fe"): bits[3]=158
+	return 0
+
+@export_abi
+pub fn svg_inherit(parent: u32,weights: Slice[u32]) -> u32:
+	if parent==0: return 400
+	return weights[parent]
+
+// A family key is length delimited. This distinguishes quoted generics
+// from installed names and embedded commas from family separators.
+@export_abi
+pub fn svg_font_id(text: Slice[u8],rows: Slice[u32],edit storage: Slice[u8],edit slots: Slice[u64],edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let at=state[0]
+	var n=as_u64(at)
+	let count=rows.len/3
+	for i in 0..<count:
+		let a=rows[i*3+1]
+		let b=rows[i*3+2]
+		n=num_byte(edit dst: storage,pos: n,c: rows[i*3])
+		for j in 0..<4:
+			n=num_byte(edit dst: storage,pos: n,c: ((b-a)>>(8*j))&255)
+		n=num_bytes(edit dst: storage,pos: n,s: text.tail(a).take(b-a))
+	if n>as_u64(storage.len): return SVG_NONE
+	let size=as_u32(n)-at
+	let old=base_map_bytes(edit slots:,data: storage,at:,n: size,op: 0,value: 0)
+	if (old>>32)==1: return as_u32(old)
+	let index=state[1]+8
+	let rc=base_map_bytes(edit slots:,data: storage,at:,n: size,op: 1,value: index)
+	if (rc>>32)!=2: return SVG_NONE
+	state[0]=as_u32(n)
+	state[1]+=1
+	return index
+
+// A fresh patch starts with five zero words. The first four encode
+// fixed requests, the last records whether to publish a SetStyle.
+// The dependency owns its typed patch and answers each request.
+@export_abi
+pub fn svg_patch_reply(kind: u32,numeric,success: bool,edit state: Slice[u32]) -> u32:
+	if success or kind==8:
+		state[4]=1
+		return 1
+	if kind==5 and numeric: return 2
+	return 3
+
+@export_abi
+pub fn svg_publish(id,parent,value: u32,written: bool,state: Slice[u32],edit weights: Slice[u32]) -> bool:
+	weights[id]=parent
+	if written: weights[id]=value
+	return state[0]!=0 or state[4]!=0
+
+@export_abi
+pub fn svg_limits(edit sheet: Slice[u32],edit info: Slice[u32]) -> bool:
+	if sheet.len<10 or info.len<4: return false
+	sheet[6]=1048576
+	sheet[7]=10000
+	sheet[8]=50000
+	sheet[9]=64
+	info[0]=1000000
+	info[1]=67108864
+	return true

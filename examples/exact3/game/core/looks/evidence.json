@@ -1,0 +1,124 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "library_sha256": "16cb03f40fd5fb6faf99b7d05aa9a26f7ca7ffc25f7025fb9a718c07d1f35472",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify looks.lsrk --lean --target=native64 --json",
+        "laser build looks.lsrk --lean --target=native64 --release --static-lib liblooks.a --emit-abi abi",
+        "laser verify looks.lsrk --lean --target=wasm32 --json",
+        "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
+      ],
+      "native64": {
+        "approved": 348,
+        "total": 599,
+        "residual": 251
+      },
+      "wasm32": {
+        "approved": 348,
+        "total": 599,
+        "residual": 251
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core",
+        "rustc oracle/record.rs (see oracle/check.py)",
+        "./record",
+        "laser test testlooks.lsrk"
+      ],
+      "tests": 35,
+      "vectors": 678,
+      "mutations": {
+        "restarts": [
+          [
+            "s[5]<tick",
+            "s[5]>tick"
+          ],
+          [
+            "arg<s[3]",
+            "arg<=s[3]"
+          ],
+          [
+            "s[at]<=arg",
+            "s[at]<arg"
+          ],
+          [
+            "s[4]==2",
+            "s[4]==9"
+          ],
+          [
+            "s[3]=s[1]",
+            "s[3]=s[2]"
+          ],
+          [
+            "if op!=3: return 0",
+            "if op==7: return 0"
+          ]
+        ],
+        "name_work": [
+          [
+            "if cmp<=0: base=mid",
+            "if cmp<0: base=mid"
+          ],
+          [
+            "s[at+2]=value",
+            "s[at+2]=value+1"
+          ],
+          [
+            "s[3]=s[3]+charge",
+            "s[3]=s[3]+charge+1"
+          ],
+          [
+            "if s[4]==1:",
+            "if s[4]==8:"
+          ],
+          [
+            "charge=charge+as_u64(remaining)",
+            "charge=charge+0"
+          ],
+          [
+            "or not gd_utf8(name)",
+            "or false"
+          ],
+          [
+            "s[2]=s[2]+h.cost",
+            "s[2]=s[2]+0"
+          ],
+          [
+            "if h.cost>18446744073709551615-s[2]: return 4",
+            "if h.cost>18446744073709551615-s[2]: return 1"
+          ]
+        ],
+        "limit": [
+          [
+            "magnitude>9007199254740991",
+            "magnitude>=9007199254740991"
+          ],
+          [
+            "cap=4096",
+            "cap=4097"
+          ],
+          [
+            "cap=256",
+            "cap=255"
+          ],
+          [
+            "bytes[pos]>1: return 2",
+            "bytes[pos]>2: return 2"
+          ],
+          [
+            "r.node=node",
+            "r.node=0"
+          ],
+          [
+            "if pos!=bytes.len: r.unit_code=2",
+            "if pos!=bytes.len: r.unit_code=4"
+          ]
+        ]
+      }
+    }
+  }
+}

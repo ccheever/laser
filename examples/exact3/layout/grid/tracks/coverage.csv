@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/tracks.rs,680,src,complete,1,tracks/math.lsrk tracks/stages.lsrk tracks/lengths.lsrk tracks/breadth.lsrk tracks/table.lsrk tracks/planned.lsrk tracks/spread.lsrk tracks/owner.lsrk,Native K owns the entire file. Consolidated differential and integration under test.

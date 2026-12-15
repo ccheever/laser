@@ -1,0 +1,17 @@
+use exact_game_web::Session;
+fn main() {
+    let mut s = Session::new(1, 0);
+    let mut seed = 0x71d32a9bu64;
+    let times = [28., -10., 12., 25., 80., 5., 20., 21., 22., 72., 105., 106., 107.,
+                 1., 2., 3., 0., -0., f64::MAX, f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+    for (i, t) in times.into_iter().chain((0..32).map(|_| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        f64::from_bits(seed)
+    })).enumerate() {
+        s.stamp(10.);
+        s.stamp(t);
+        let got = s.take_stamp().unwrap_or(f64::NAN);
+        assert!(s.take_stamp().is_none());
+        println!("pub fn test_stamp_{i}() -> bool:\n\treturn gw_stamp({})=={}", t.to_bits(), got.to_bits());
+    }
+}

@@ -1,0 +1,11 @@
+// The Rust allocator cannot be made to deterministically refuse one
+// byte. Refuse the storage request privately and check no copy escaped.
+@export_abi
+pub fn test_ibx_unavailable_tail() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	state[0]=3
+	state[2]=1
+	let code=ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 1, chunk: b"x", edit tail: buf.as_mut_slice())
+	return code==8 and state[1]==0 and buf[0]==0

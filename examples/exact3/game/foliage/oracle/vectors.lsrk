@@ -1,0 +1,18 @@
+pub fn test_fl_count0() -> bool:
+	return fl_count(0)==false
+pub fn test_fl_count1() -> bool:
+	return fl_count(1)==true
+pub fn test_fl_count1000() -> bool:
+	return fl_count(1000)==true
+pub fn test_fl_count10000() -> bool:
+	return fl_count(10000)==true
+pub fn test_fl_count40000() -> bool:
+	return fl_count(40000)==true
+pub fn test_fl_count100000() -> bool:
+	return fl_count(100000)==true
+pub fn test_fl_count160000() -> bool:
+	return fl_count(160000)==true
+pub fn test_fl_count160001() -> bool:
+	return fl_count(160001)==false
+pub fn test_fl_count4294967295() -> bool:
+	return fl_count(4294967295)==false

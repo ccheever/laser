@@ -1,0 +1,299 @@
+// Schema comparison walks saved nodes in preorder. A mapping is only
+// published after every child has a matching declaration. The retired
+// list is a flat sequence of (type,tag) pairs.
+fn gd_retired(retired: Slice[u64], ty: u64, tag: u32) -> bool:
+	let n=retired.len/2
+	for i in 0..<n:
+		if retired[2*i]==ty and retired[2*i+1]==as_u64(tag): return true
+	return false
+
+@export_abi
+pub fn gd_evolved(old, now, retired: Slice[u64], edit mapping: Slice[u32], ty: u64) -> GDReader:
+	var r=gd_reader()
+	let n=as_u32(old[4])/8
+	if mapping.len<n:
+		r.code=8
+		return r
+	for i in 0..<n:
+		let p=8*i
+		let tag=as_u32(old[p+3])
+		var q: u32=0
+		var owner=ty
+		if p!=0:
+			let parent=as_u32(old[p+6])
+			let target=mapping[parent/8]
+			if target==GD_NONE:
+				mapping[i]=GD_NONE
+				continue
+			q=target+8
+			if old[parent]>=15:
+				owner=gd_record_id(nodes: old, p: parent)
+				q=gd_find_field(nodes: now, p: target, tag:)
+				if q==GD_NONE:
+					var code: u32=3
+					if old[parent]==16:
+						code=5
+					else:
+						if gd_retired(retired:, ty: owner, tag:):
+							mapping[i]=GD_NONE
+							continue
+					let bad=gd_schema_error(edit r:, code:, ty: owner, tag:)
+					return r
+		if old[p]!=now[q] or old[p+1]!=now[q+1] or (old[p]==13 and old[p+2]!=now[q+2]):
+			let bad=gd_schema_error(edit r:, code: 7, ty: owner, tag: 0)
+			return r
+		mapping[i]=q
+	return r
+
+fn gd_plan_needed(old, now: Slice[u64], p, q: u32) -> bool:
+	if old[p+2]!=now[q+2]: return true
+	let count=as_u32(old[p+2])
+	var a=p+8
+	var b=q+8
+	for i in 0..<count:
+		if old[a+3]!=now[b+3]: return true
+		a=as_u32(old[a+4])
+		b=as_u32(now[b+4])
+	return false
+
+fn gd_seek(edit r: GDReader, ty: u64, tag, offset: u32, required: bool) -> bool:
+	if offset==GD_NONE:
+		if required and r.fault!=4: return gd_schema_error(edit r:, code: 4, ty:, tag:)
+		return false
+	if r.fault!=3: r.pos=offset
+	return true
+
+fn gd_cursor_finish(edit r: GDReader, end: u32) -> bool:
+	if r.fault!=2 and end!=GD_NONE: r.pos=end
+	return true
+
+fn gd_default(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], index: u32, ty: u64, tag: u32) -> bool:
+	var at: u32=0
+	let stop=index+1
+	for i in 0..<stop:
+		if at>defaults.len: break
+		if defaults.len-at<4: break
+		let n=defaults.read_u32_le(at)
+		at+=4
+		if n==GD_NONE: continue
+		if n>defaults.len-at: break
+		if i==index:
+			let tail=defaults.tail(at)
+			let next=gd_copy(edit dst:, at: r.written, src: tail.take(n))
+			if next==GD_NONE:
+				r.code=8
+				return false
+			r.written=next
+			return true
+		at+=n
+	return gd_schema_error(edit r:, code: 4, ty:, tag:)
+
+fn gd_append_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: u32) -> bool:
+	let tail=src.tail(start)
+	let next=gd_copy(edit dst:, at: r.written, src: tail.take(r.pos-start))
+	if next==GD_NONE:
+		r.code=8
+		return false
+	r.written=next
+	return true
+
+// One stack frame is a pair of node offsets, phase, iterator, saved
+// end and output checkpoint. Planning discovers all saved offsets before
+// the shell visits a field. A recursive decode-to-skip discards its bytes.
+fn gd_frame(edit stack: Slice[u32], sp, p, q: u32) -> u32:
+	stack[sp]=p
+	stack[sp+1]=q
+	stack[sp+2]=0
+	stack[sp+3]=0
+	stack[sp+4]=GD_NONE
+	stack[sp+5]=0
+	return sp+6
+
+@export_abi
+pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GDReader:
+	facets no_gc, fuel
+	certify no_alloc
+	var r=gd_reader()
+	r.fault=fault
+	if offsets.len<as_u32(old[4])/8:
+		r.code=8
+		return r
+	var frames: FixedArray[u32, 792]=fixed_new()
+	var sp=gd_frame(edit stack: frames.as_mut_slice(), sp: 0, p: 0, q: 0)
+	while sp>0:
+		let f=sp-6
+		let p=frames.at(f)
+		let q=frames.at(f+1)
+		let stage=frames.at(f+2)
+		let at=frames.at(f+3)
+		let kind=as_u32(old[p])
+		if stage==0:
+			if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+				let bad=gd_schema_error(edit r:, code: 7, ty: 0, tag: 0)
+				return r
+			let start=r.pos
+			if kind<12:
+				if kind==1 and r.reads>=read_limit:
+					r.reads=r.reads+1
+					let bad=gd_error(edit r:, code: 2, at: start, why: 9)
+					return r
+				if not gd_leaf(edit r:, src:, kind:): return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				sp=f
+				continue
+			if kind==16:
+				let v=gd_variant(edit r:, src:, nodes: old, p:)
+				if r.code!=0: return r
+				let tag=as_u32(old[v+3])
+				let w=gd_find_field(nodes: now, p: q, tag:)
+				if w==GD_NONE:
+					let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
+					return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				sp=gd_frame(edit stack: frames.as_mut_slice(), sp: f, p: v, q: w)
+				continue
+			if kind<15:
+				var n=as_u32(old[p+2])
+				if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
+				if kind==12:
+					let cap=as_u32(now[q+7])
+					if cap==GD_NONE:
+						n=gd_length(edit r:, src:, count: true)
+					else:
+						n=gd_seq_length(edit r:, src:, cap:)
+				if r.code!=0: return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				frames[f+2]=1
+				frames[f+3]=n
+				continue
+			if gd_plan_needed(old:, now:, p:, q:):
+				frames[f+2]=2
+				frames[f+3]=p+8
+				frames[f+5]=r.written
+			else:
+				frames[f+2]=3
+				frames[f+3]=q+8
+			continue
+		if stage==1:
+			if at==0:
+				sp=f
+				continue
+			frames[f+3]=at-1
+			sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: p+8, q: q+8)
+			continue
+		if stage==2:
+			r.written=frames.at(f+5)
+			if at>=as_u32(old[p+4]):
+				frames[f+2]=3
+				frames[f+3]=q+8
+				frames[f+4]=r.pos
+				continue
+			let tag=as_u32(old[at+3])
+			let field=gd_find_field(nodes: now, p: q, tag:)
+			if field==GD_NONE:
+				let bad=gd_schema_error(edit r:, code: 3, ty: gd_record_id(nodes: old, p:), tag:)
+				return r
+			offsets[at/8]=r.pos
+			frames[f+3]=as_u32(old[at+4])
+			if fault==1:
+				sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: at, q: field)
+			else:
+				if not gd_skip(edit r:, src:, nodes: old, root: at): return r
+			continue
+		let end=frames.at(f+4)
+		if at>=as_u32(now[q+4]):
+			let finished=gd_cursor_finish(edit r:, end:)
+			sp=f
+			continue
+		frames[f+3]=as_u32(now[at+4])
+		let tag=as_u32(now[at+3])
+		let saved=gd_find_field(nodes: old, p:, tag:)
+		if saved==GD_NONE:
+			if not gd_default(edit r:, edit dst:, defaults:, index: at/8, ty: gd_record_id(nodes: now, p: q), tag:): return r
+			continue
+		if end!=GD_NONE:
+			let found=gd_seek(edit r:, ty: gd_record_id(nodes: now, p: q), tag:, offset: offsets[saved/8], required: true)
+			if r.code!=0: return r
+		sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: saved, q: at)
+	return r
+
+// The caller presents a declaration as (tag | has_default<<32) words
+// and wire fields as (tag | is_retired<<32). A successful event returns
+// a callback index in reads and a request in written. A zero request
+// finishes planning. No callback runs after a failed completion.
+fn gd_select(rows: Slice[u64], tag: u32, active: bool) -> u32:
+	for i in 0..<rows.len:
+		if as_u32(rows[i])!=tag: continue
+		if active and (rows[i]>>32)!=0: continue
+		return i
+	return GD_NONE
+
+@export_abi
+pub fn gd_slot_next(ty: u64, saved, declared: Slice[u64], edit offsets: Slice[u32], index, pos: u32) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	if index<saved.len:
+		let item=saved[index]
+		if (item>>32)!=0:
+			r.written=2
+			r.reads=index
+			return r
+		let tag=as_u32(item)
+		let slot=gd_select(rows: declared, tag:, active: false)
+		if slot==GD_NONE:
+			let bad=gd_schema_error(edit r:, code: 3, ty:, tag:)
+			return r
+		if offsets.len!=0:
+			if slot>=offsets.len:
+				r.code=8
+				return r
+			offsets[slot]=pos
+		r.reads=slot
+		r.written=1
+		return r
+	for i in 0..<declared.len:
+		if (declared[i]>>32)!=0: continue
+		let tag=as_u32(declared[i])
+		if gd_select(rows: saved, tag:, active: true)==GD_NONE:
+			let bad=gd_schema_error(edit r:, code: 4, ty:, tag:)
+			return r
+	return r
+
+// 1 read, 2 decode canonical default, 3 use raw default. The caller
+// supplies a view of the same input at the returned absolute position.
+@export_abi
+pub fn gd_cursor_read(ty: u64, tag, offset, pos, fault: u32, required: bool) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	r.fault=fault
+	let found=gd_seek(edit r:, ty:, tag:, offset:, required:)
+	if r.code!=0: return r
+	r.written=1
+	if not found and not required:
+		r.written=2
+		if fault==5: r.written=3
+	return r
+
+@export_abi
+pub fn gd_cursor_end(pos, end, fault: u32) -> u32:
+	var r=gd_reader()
+	r.pos=pos
+	r.fault=fault
+	let finished=gd_cursor_finish(edit r:, end:)
+	return r.pos
+
+@export_abi
+pub fn gd_alt(ty: u64, tag: u32, variants: Slice[u64]) -> GDReader:
+	var r=gd_reader()
+	r.reads=gd_select(rows: variants, tag:, active: false)
+	if r.reads==GD_NONE:
+		let bad=gd_schema_error(edit r:, code: 5, ty:, tag:)
+	return r
+
+// Repeat a user-supplied step or request its decode for the debug fault.
+// The same iterator projects fields and alternatives in declaration order.
+@export_abi
+pub fn gd_repeat(index, count, fault: u32) -> u32:
+	if index>=count: return 0
+	if fault==1: return 2
+	return 1

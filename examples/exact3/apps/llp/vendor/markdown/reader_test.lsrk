@@ -1,29 +1,58 @@
 pub fn test_md_selection_scope() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32,8192]=fixed_new()
-	let status=md_init(s: b"**one**\n\n**two**\n\n**three**", arg: b"", edit w: w.as_mut_slice())
+	var buffer: FixedArray[u8,32768]=fixed_new()
+	return md_test_selection_scope(edit w: buffer.as_mut_slice())
+
+fn md_test_selection_scope(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let status=md_init(s: b"**one**\n\n**two**\n\n**three**", arg: b"", edit w: w)
 	if status!=0: return false
-	if md_blocks(edit w: w.as_mut_slice())!=3: return false
-	let n=md_style(a: MD_TEXT+12, b: MD_TEXT+12, reveal: false, scope: true, edit w: w.as_mut_slice())
-	let p=w[MD_CON]
-	return n==1 and w[p+1]==MD_TEXT+11 and w[p+2]==MD_TEXT+14
+	if md_blocks(edit w: w)!=3: return false
+	let n=md_style(a: MD_TEXT+12, b: MD_TEXT+12, reveal: false, scope: true, edit w: w)
+	let p=w.read_u32_le(4*MD_CON)
+	return n==1 and w.read_u32_le(4*(p+1))==MD_TEXT+11 and w.read_u32_le(4*(p+2))==MD_TEXT+14
 
 pub fn test_md_refusal_retry() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32,8192]=fixed_new()
-	if md_init(s: b"\xff", arg: b"", edit w: w.as_mut_slice())!=2: return false
-	if md_init(s: b"01234567890123456789012345678901234567890123456789", arg: b"", edit w: w.as_mut_slice())!=1: return false
-	if md_init(s: b"a\xf0\x9f\x90\x9a", arg: b"", edit w: w.as_mut_slice())!=0: return false
-	return md_to8(u: 2, w: w.as_slice())==MD_TEXT+5 and md_to8(u: 1, w: w.as_slice())==MD_TEXT+1
+	var buffer: FixedArray[u8,32768]=fixed_new()
+	return md_test_refusal_retry(edit w: buffer.as_mut_slice())
+
+fn md_test_refusal_retry(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"\xff", arg: b"", edit w: w)!=2: return false
+	if md_init(s: b"01234567890123456789012345678901234567890123456789", arg: b"", edit w: w)!=1: return false
+	if md_init(s: b"a\xf0\x9f\x90\x9a", arg: b"", edit w: w)!=0: return false
+	return md_to8(u: 2, w: w)==MD_TEXT+5 and md_to8(u: 1, w: w)==MD_TEXT+1
 
 pub fn test_md_short_result_retry() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32,8192]=fixed_new()
-	let init=md_init(s: b"abc", arg: b"", edit w: w.as_mut_slice())
+	var buffer: FixedArray[u8,32768]=fixed_new()
+	return md_test_short_result_retry(edit w: buffer.as_mut_slice())
+
+fn md_test_short_result_retry(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let init=md_init(s: b"abc", arg: b"", edit w: w)
 	if init!=0: return false
-	w[MD_TOP]=w.len-1
-	let _=md_lit(s: b"XY", edit w: w.as_mut_slice())
-	if w[MD_ERR]!=1 or w[MD_TOP]!=w.len: return false
-	let status=md_request(op: 3, a: 0, b: 3, s: b"abc", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: w.as_mut_slice())
-	if status!=0 or w[MD_TOP]-w[MD_RESULT]!=3: return false
-	return w[w[MD_RESULT]]==97 and w[w[MD_RESULT]+2]==99
+	let _=md_store(i: MD_TOP, x: (w.len/4)-1, edit w:)
+	let _=md_lit(s: b"XY", edit w: w)
+	if w.read_u32_le(4*MD_ERR)!=1 or w.read_u32_le(4*MD_TOP)!=(w.len/4): return false
+	let status=md_request(op: 3, a: 0, b: 3, s: b"abc", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: w)
+	if status!=0 or w.read_u32_le(4*MD_TOP)-w.read_u32_le(4*MD_RESULT)!=3: return false
+	return w.read_u32_le(4*(w.read_u32_le(4*MD_RESULT)))==97 and w.read_u32_le(4*(w.read_u32_le(4*MD_RESULT)+2))==99
+
+pub fn test_md_bad_fields() -> bool:
+	facets no_gc, fuel
+	var buffer: FixedArray[u8,32768]=fixed_new()
+	if md_request(op: 43, a: 0, b: 0, s: b"", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 39, a: 0, b: 0, s: b"", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 39, a: 5, b: 0, s: b"", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 9, a: 0, b: 0, s: b"", arg: b"4294967296:", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 9, a: 0, b: 0, s: b"", arg: b"1:\xc3\xa9", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 19, a: 0, b: 0, s: b"abc", arg: b"1:2:0:0:1:0:", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 20, a: 0, b: 0, s: b"", arg: b"4:x", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 26, a: 0, b: 0, s: b"", arg: b"x", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 26, a: 0, b: 0, s: b"", arg: b"1234", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 26, a: 0, b: 0, s: b"", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=3: return false
+	if md_request(op: 12, a: 0, b: 0, s: b"", arg: b"", kinds: b"\xff", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())!=2: return false
+	if md_request(op: 12, a: 0, b: 0, s: b"", arg: b"", kinds: b"", faces: b"\xff", spoken: 0, edit w: buffer.as_mut_slice())!=2: return false
+	return md_request(op: 9, a: 0, b: 0, s: b"", arg: b"\xff", kinds: b"", faces: b"", spoken: 0, edit w: buffer.as_mut_slice())==2

@@ -1,0 +1,271 @@
+const LA_LANE_CHECKPOINT_STRIDE: u32=32
+const LA_LANE_CHUNK_SIZE: u32=64
+const LA_LANE_WORDS: u32=129
+
+record LaLaneRead:
+	ok: bool
+	value: LaLaneItemRecord
+
+fn la_lane_chunks(count: u32) -> u32:
+	if count==0: return 0
+	return 1+(count-1)/LA_LANE_CHUNK_SIZE
+
+fn la_lane_item_list_with_capacity(edit a: Slice[u64], cap: u32) -> LaLaneItemList:
+	facets fuel
+	let n=la_lane_chunks(cap)
+	if n==0: return LaLaneItemList(directory: 0, count: 0)
+	let p=la_lists_alloc(edit a:, base: 2, words: n+1)
+	if p==0: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+	a[p]=as_u64(n)
+	return LaLaneItemList(directory: p, count: 0)
+
+fn la_lane_item_list_len(list: LaLaneItemList) -> u32:
+	return list.count
+
+fn la_lane_item_list_is_empty(list: LaLaneItemList) -> bool:
+	return list.count==0
+
+fn la_lane_item_list_get(a: Slice[u64], list: LaLaneItemList, index: u32) -> LaLaneRead:
+	if index>=list.count:
+		return LaLaneRead(ok: false, value: LaLaneItemRecord(start_lane: 0, span: 0, stack_start: 0, outer_stack: 0))
+	let chunk=as_u32(a[list.directory+1+index/64])
+	let p=chunk+1+(index%64)*2
+	let item=LaLaneItemRecord(start_lane: as_u32(a[p])&65535, span: as_u32(a[p]>>16), stack_start: as_i32(a[p+1]), outer_stack: as_i32(a[p+1]>>32))
+	return LaLaneRead(ok: true, value: item)
+
+fn la_lane_item_list_clone(edit a: Slice[u64], list: LaLaneItemList) -> LaLaneItemList:
+	facets fuel
+	let n=la_lane_chunks(list.count)
+	for i in 0..<n:
+		let p=as_u32(a[list.directory+1+i])
+		if a[p]>=0xffffffff: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+	var other=la_lane_item_list_with_capacity(edit a:, cap: list.count)
+	if other.directory==LA_LISTS_NONE: return other
+	for i in 0..<n:
+		let p=as_u32(a[list.directory+1+i])
+		a[p]=a[p]+1
+		a[other.directory+1+i]=as_u64(p)
+	other.count=list.count
+	return other
+
+fn la_lane_unref(edit a: Slice[u64], chunk: u32) -> void:
+	facets fuel
+	a[chunk]=a[chunk]-1
+	if a[chunk]==0:
+		let _=la_lists_free(edit a:, slot: chunk)
+
+fn la_lane_detach(edit a: Slice[u64], link: u32) -> u32:
+	facets fuel
+	let old=as_u32(a[link])
+	if a[old]==1: return old
+	let p=la_lists_alloc(edit a:, base: 2, words: LA_LANE_WORDS)
+	if p==0: return 0
+	let _=la_lists_copy(edit a:, dst: p+1, src: old+1, count: 128)
+	a[old]=a[old]-1
+	a[p]=1
+	a[link]=as_u64(p)
+	return p
+
+fn la_lane_store(edit a: Slice[u64], chunk, index: u32, item: LaLaneItemRecord) -> void:
+	let p=chunk+1+(index%64)*2
+	a[p]=as_u64(item.start_lane)|(as_u64(item.span)<<16)
+	a[p+1]=as_u64(as_u32(item.stack_start))|(as_u64(as_u32(item.outer_stack))<<32)
+
+// Reserve both allocations before replacing the old directory.
+fn la_lane_item_list_push(edit a: Slice[u64], edit list: LaLaneItemList, item: LaLaneItemRecord) -> bool:
+	facets fuel
+	if item.start_lane>65535 or item.span>65535 or list.count==0xffffffff: return false
+	let index=list.count
+	let n=index/64
+	var p: u32=0
+	if index%64==0:
+		p=la_lists_alloc(edit a:, base: 2, words: LA_LANE_WORDS)
+		if p==0: return false
+		let old=list.directory
+		if old==0 or a[old]<=as_u64(n):
+			let cap=1+n*2
+			let dir=la_lists_alloc(edit a:, base: 2, words: cap+1)
+			if dir==0:
+				let _=la_lists_free(edit a:, slot: p)
+				return false
+			a[dir]=as_u64(cap)
+			if old!=0:
+				let _=la_lists_copy(edit a:, dst: dir+1, src: old+1, count: n)
+				let _=la_lists_free(edit a:, slot: old)
+			list.directory=dir
+		a[list.directory+1+n]=as_u64(p)
+		a[p]=1
+	else:
+		p=la_lane_detach(edit a:, link: list.directory+1+n)
+		if p==0: return false
+	let _=la_lane_store(edit a:, chunk: p, index:, item:)
+	list.count=index+1
+	return true
+
+fn la_lane_item_list_set(edit a: Slice[u64], list: LaLaneItemList, index: u32, item: LaLaneItemRecord) -> bool:
+	facets fuel
+	if index/64>=la_lane_chunks(list.count): return true
+	if index>=list.count or item.start_lane>65535 or item.span>65535: return false
+	let prior=la_lane_item_list_get(a:, list:, index:)
+	let v=prior.value
+	if v.start_lane==item.start_lane and v.span==item.span and v.stack_start==item.stack_start and v.outer_stack==item.outer_stack: return true
+	let p=la_lane_detach(edit a:, link: list.directory+1+index/64)
+	if p==0: return false
+	let _=la_lane_store(edit a:, chunk: p, index:, item:)
+	return true
+
+fn la_lane_item_list_truncate(edit a: Slice[u64], edit list: LaLaneItemList, count: u32) -> bool:
+	facets fuel
+	if count>=list.count: return true
+	let n=la_lane_chunks(count)
+	if count%64!=0:
+		if la_lane_detach(edit a:, link: list.directory+n)==0: return false
+	let end=la_lane_chunks(list.count)
+	for i in n..<end:
+		let p=as_u32(a[list.directory+1+i])
+		let _=la_lane_unref(edit a:, chunk: p)
+	list.count=count
+	return true
+
+fn la_lane_item_list_drop(edit a: Slice[u64], edit list: LaLaneItemList) -> void:
+	facets fuel
+	if list.directory!=0:
+		let _=la_lane_item_list_truncate(edit a:, edit list:, count: 0)
+		let p=list.directory
+		let _=la_lists_free(edit a:, slot: p)
+		list.directory=0
+
+// A snapshot is an immutable block. Spans are relative to its first
+// payload word. It holds no fragment or space reference. Retain the block
+// before replacing the table entry so a borrowed snapshot can survive it.
+// Slots 0..27 hold scalars, 28..32 packed spans, 33..34 the item handle.
+// The five spans describe starts, sizes, checkpoints, tail and item data.
+fn la_lanes_span(bits: u64) -> LaSpan:
+	return LaSpan(start: as_u32(bits), count: as_u32(bits>>32))
+
+fn la_lanes_sides(a: Slice[u64], p: u32) -> LaLayoutSides:
+	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+
+fn la_lanes_record(a: Slice[u64], slot: u32) -> LaLanesRecord:
+	let p=slot+4
+	let content_start=LaLayoutPoint(x: as_i32(a[p+10]), y: as_i32(a[p+11]))
+	let padding=la_lanes_sides(a:, p: p+12)
+	let border=la_lanes_sides(a:, p: p+16)
+	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+	let items=LaLaneItemList(directory: as_u32(a[p+33]), count: as_u32(a[p+34]))
+	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+
+fn la_lane_checkpoint(a: Slice[u64], slot, index: u32) -> LaLaneCheckpoint:
+	let base=slot+4
+	let span=la_lanes_span(a[base+30])
+	let p=base+span.start+index*4
+	return LaLaneCheckpoint(item_idx: as_u32(a[p]), cursor: as_u32(a[p+1]), running_pos: la_lanes_span(a[p+2]), has_item: a[p+3])
+
+fn la_lanes_fits(n: u32, span: LaSpan, stride: u32) -> bool:
+	return span.start<=n and span.count<=(n-span.start)/stride
+
+fn la_lanes_valid(row: Slice[u64]) -> bool:
+	facets fuel
+	if row.len<35 or row.len>0xfffffffb or row[3]>255: return false
+	for i in 28..<33:
+		let span=la_lanes_span(row[i])
+		var stride: u32=1
+		if i==30: stride=4
+		if not la_lanes_fits(n: row.len, span:, stride:): return false
+	let checks=la_lanes_span(row[30])
+	let n=checks.count
+	for j in 0..<n:
+		let positions=la_lanes_span(row[checks.start+j*4+2])
+		if not la_lanes_fits(n: row.len, span: positions, stride: 1): return false
+	return true
+
+fn la_lanes_key(node: LaNodeKey) -> u64:
+	return (as_u64(node.generation)<<32)|as_u64(node.index)
+
+fn la_lanes_link(a: Slice[u64], node: LaNodeKey) -> u32:
+	facets fuel
+	let key=la_lanes_key(node)
+	var link: u32=2
+	while a[link]!=0:
+		let p=as_u32(a[link])
+		if a[p+1]==key: break
+		link=p
+	return link
+
+fn la_fragment_arena_lanes_record(a: Slice[u64], node: LaNodeKey) -> u32:
+	facets fuel
+	if a.len<3: return 0
+	let link=la_lanes_link(a:, node:)
+	return as_u32(a[link])
+
+fn la_lanes_retain(edit a: Slice[u64], slot: u32) -> bool:
+	if slot==0 or a[slot+2]>=0xffffffff: return false
+	a[slot+2]=a[slot+2]+1
+	return true
+
+fn la_lanes_release(edit a: Slice[u64], slot: u32) -> void:
+	facets fuel
+	a[slot+2]=a[slot+2]-1
+	if a[slot+2]==0:
+		let _=la_lists_free(edit a:, slot: slot)
+
+// Empty row removes. Zero means absent, LA_LISTS_NONE means refusal.
+fn la_fragment_arena_set_lanes_record(edit a: Slice[u64], node: LaNodeKey, row: Slice[u64]) -> u32:
+	facets fuel
+	if a.len<3:
+		if row.len==0: return 0
+		return LA_LISTS_NONE
+	let link=la_lanes_link(a:, node:)
+	let old=as_u32(a[link])
+	var next: u64=0
+	if old!=0: next=a[old]
+	var p: u32=0
+	if row.len!=0:
+		if not la_lanes_valid(row): return LA_LISTS_NONE
+		p=la_lists_alloc(edit a:, base: 3, words: row.len+4)
+		if p==0: return LA_LISTS_NONE
+		a[p]=next
+		a[p+1]=la_lanes_key(node)
+		a[p+2]=1
+		a[p+3]=as_u64(row.len)
+		for i in 0..<row.len: a[p+4+i]=row[i]
+		next=as_u64(p)
+	a[link]=next
+	if old!=0:
+		let _=la_lanes_release(edit a:, slot: old)
+	return p
+
+fn la_lanes_container(a: Slice[u64], slot: u32) -> LaNodeKey:
+	return LaNodeKey(index: as_u32(a[slot+1]), generation: as_u32(a[slot+1]>>32))
+
+fn la_lanes_pop_one(edit a: Slice[u64]) -> bool:
+	facets fuel
+	if a.len<3 or a[2]==0: return false
+	let p=as_u32(a[2])
+	a[2]=a[p]
+	let _=la_lanes_release(edit a:, slot: p)
+	return true
+
+fn la_fragment_arena_evict_lanes_records(edit a: Slice[u64], gone: Slice[u64]) -> void:
+	facets fuel
+	for i in 0..<gone.len:
+		let key=LaNodeKey(index: as_u32(gone[i]), generation: as_u32(gone[i]>>32))
+		let _=la_fragment_arena_set_lanes_record(edit a:, node: key, row: gone.take(0))
+
+fn la_lanes_snapshot_item(a: Slice[u64], slot, index: u32) -> LaLaneRead:
+	let pos=slot+4
+	let items=la_lanes_span(a[pos+32])
+	let data=a.tail(pos+items.start)
+	let v=la_lanes_record(a:, slot:)
+	return la_lane_item_list_get(a: data.take(items.count), list: v.items, index:)
+
+fn la_lane_item_list_partial_eq(a: Slice[u64], left: LaLaneItemList, b: Slice[u64], right: LaLaneItemList) -> bool:
+	facets fuel
+	if left.count!=right.count: return false
+	let n=left.count
+	for i in 0..<n:
+		let x=la_lane_item_list_get(a:, list: left, index: i)
+		let y=la_lane_item_list_get(a: b, list: right, index: i)
+		if x.value.start_lane!=y.value.start_lane or x.value.span!=y.value.span: return false
+		if x.value.stack_start!=y.value.stack_start or x.value.outer_stack!=y.value.outer_stack: return false
+	return true

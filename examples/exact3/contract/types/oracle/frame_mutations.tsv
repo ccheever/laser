@@ -11,3 +11,7 @@ frames	member	if tag!=10:	if tag!=3:
 frame	duplicates	if id==prior: return true	if false: return true
 frame	input_shape	if region>1 or entries.len%4!=0: return 3	if region>2 or entries.len%4!=0: return 3
 frame	text	if n>rest.len: return false	if n>rest.len: return true
+frame	maximum	if count>536870912: return 0	if count>=536870912: return 0
+frame	invalid_query	if w.len<5 or base_validate(query)!=as_u64(query.len):	if w.len<5:
+frame	bad_slot	if v>count: return CT_INVALID	if v>count: return CT_ABSENT
+frames	offset	if p>fields.len or fields.len-p<5: return 0xfffffffffffffffe	if p>fields.len or fields.len-p<5: return 0xffffffffffffffff

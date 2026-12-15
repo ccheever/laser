@@ -200,3 +200,15 @@ pub fn kin_slide(state: KinSlide, plane, answer: GMV3, distance, room, least, co
 	s.stage=1
 	s.action=1
 	return s
+
+// Sort only the indices. The host copies opaque (Entity, Vec3) records
+// in the returned order, retaining the same buffers across walks.
+@export_abi
+pub fn kin_walk_each(keys: Slice[u64], edit order: Slice[u32], given: bool) -> bool:
+	facets no_gc, fuel
+	if given:
+		if order.len<keys.len: return false
+		for i in 0..<keys.len:
+			order[i]=i
+		return true
+	return base_sort64(keys:, edit p: order)

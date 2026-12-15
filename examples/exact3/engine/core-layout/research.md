@@ -1,0 +1,42 @@
+# Core layout port study
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Plan
+
+Compare 100,000 resolutions of the two generated columns at 16 points per
+round, 17 alternating pairs after warmup, plus a second Rust observation
+each round. Include encoding, allocation, ABI and materialization of both
+typed results. Report medians and paired quartiles. Keep Rust unless
+every primary workload shows parity or better with uncertainty, including
+the integrated driver. This small workload alone cannot justify adoption.
+
+## Grid templates
+
+[observed] At compiler dc92ac9b, 34 vectors and a refusal test passed all
+three arms and wasm32. Seventeen edits failed. The recipe comes directly
+from tests/generated/mod.rs. The oracle adds an access function to a
+scratch copy of the private Rust module and leaves its implementation
+intact. The K core makes two passes, validates before writing and needs no
+heap. It owns the partition and breadth resolution, including the first
+repeat's position and mode. Driver installation, lookup, allocation and
+typed result materialization remain Rust. ABI words for authored percents
+use the original basis points. Frozen layout/api tags are joined unchanged.
+
+[observed] oracle/bench.csv gives 18.62 ns Rust and 42.98 ns K per call.
+The paired median overhead was 130.94% with middle half 115.13–132.00%.
+Rust against itself gave −2.92% with middle half −16.48–−1.93%.
+The K adapter allocates another 40 bytes of input and 68 of output per
+call beyond typed storage. These are payload sizes, excluding allocator
+rounding and stack. Neither a driver workload nor allocation parity was
+measured.
+
+[inferred] Try retaining the encoded plan in the driver and borrowing
+scratch before changing K. Joining shared.lsrk avoids duplicating tags.
+Native record imports cannot represent its nested and floating fields or
+serve the Wasm build. No new language change proposed. The lane forbids
+reviewers, so Astra, Fable and Neon seats remain open.

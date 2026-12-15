@@ -1,0 +1,7 @@
+// Immutable mesh WGSL supplied to non-baked registrars.
+@export_abi
+pub fn gmsh_shader(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let source=b"struct MeshMaterial {\n    translation: vec3f,\n    tint: u32,\n    rotation: vec4f,\n    scale: vec3f,\n    unused: u32,\n}\n@group(1) @binding(0) var<storage, read> mesh_materials: array<MeshMaterial>;\n\nstruct MeshOut {\n    @builtin(position) position: vec4f,\n    @location(0) colour: vec4f,\n}\n\n@vertex\nfn mesh_vertex(@location(0) at: vec3f, @location(1) colour: vec4f,\n    @builtin(instance_index) instance: u32) -> MeshOut {\n    let record = exact_record(instance);\n    let material = mesh_materials[record.payload];\n    var part: ExactPose;\n    part.translation = material.translation;\n    part.rotation = material.rotation;\n    part.scale = material.scale;\n    var out: MeshOut;\n    out.position = exact_clip(exact_world(exact_pose(record.pose), exact_world(part, at)));\n    out.colour = colour * unpack4x8unorm(material.tint) * unpack4x8unorm(record.word0);\n    return out;\n}\n\n@fragment\nfn mesh_fragment(in: MeshOut) -> @location(0) vec4f {\n    return in.colour;\n}\n"
+	if source.len>dst.len: return source.len
+	return gd_copy(edit dst:, at: 0, src: source)

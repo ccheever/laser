@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/harness/build.rs,18,build,untouched,0,,pending
-apps/harness/src/keys.rs,160,src,partial,2,keys.lsrk,provider lookup only
-apps/harness/src/lib.rs,853,src,untouched,0,,pending
-apps/harness/src/main.rs,37,src,untouched,0,,pending
-apps/harness/tests/harness.rs,487,test,untouched,0,,pending
+apps/harness/build.rs,18,build,untouched,0,,Cargo and Contract link generation
+apps/harness/src/keys.rs,160,src,partial,2,keys.lsrk text.lsrk wire.lsrk,K ordered map and masking and rewrite. Host sequences filesystem and environment operations
+apps/harness/src/lib.rs,853,src,partial,2,session.lsrk lib.lsrk blocks.lsrk png.lsrk,K transcript and actions and PNG. Host synchronizes clones and marshals Markdown
+apps/harness/src/main.rs,37,src,untouched,0,,Terminal boot host
+apps/harness/tests/harness.rs,487,test,replayed,2,session.lsrk lib.lsrk keys.lsrk,8 integrated cases. No dependent

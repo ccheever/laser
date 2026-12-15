@@ -1,0 +1,13 @@
+record GDTree:
+	root: u32
+	free: u32
+	used: u32
+	len: u32
+	limit: u32
+	comparisons: u64
+	moves: u64
+	visited: u64
+	code: u32
+	old: u64
+	found: bool
+

@@ -1,0 +1,91 @@
+fn ca_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn ca_white(n: u32) -> bool:
+	return (n>=9 and n<=13) or n==32 or n==133 or n==160 or n==5760 or (n>=8192 and n<=8202) or n==8232 or n==8233 or n==8239 or n==8287 or n==12288
+
+fn ca_eq_ascii(x: Slice[u8], a,n: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n!=s.len: return false
+	for j in 0..<s.len:
+		if ca_lower(x[a+j])!=ca_lower(s[j]): return false
+	return true
+
+fn ca_scheme(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let end=ca_start(x:, i:)
+	var j=i+25
+	while j<end and x[j]!=123:
+		if end-j>=3 and x[j]==58 and x[j+1]==47 and x[j+2]==47: return j
+		j+=1
+	return 0
+
+// Positive offsets are absolute, errors 1..6 cannot name a text byte.
+fn ca_http(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let colon=ca_scheme(x:, i:)
+	if colon==0: return 1
+	let start=i+25
+	let secure=ca_eq_ascii(x:, a: start, n: colon-start, s: b"https")
+	if not secure and not ca_eq_ascii(x:, a: start, n: colon-start, s: b"http"): return 2
+	let host=colon+3
+	let end=ca_start(x:, i:)
+	var j=host
+	var user=false
+	var bad=false
+	let url=x.take(end)
+	while j<end:
+		let b=x[j]
+		if b==47 or b==63 or b==35: break
+		if b==123: return 3
+		if b==64: user=true
+		let scalar=base_scalar(s: url, at: j)
+		if b==92 or ca_white(as_u32(scalar)): bad=true
+		j=as_u32(scalar>>32)
+	if j==host: return 4
+	if user: return 5
+	if bad: return 6
+	if secure and j-host>=4 and ca_eq_ascii(x:, a: j-4, n: 4, s: b":443"): return j-4
+	if not secure and j-host>=3 and ca_eq_ascii(x:, a: j-3, n: 3, s: b":80"): return j-3
+	return j
+
+fn ca_normal(x: Slice[u8], i,size: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if size==1:
+		p=ca_text(edit d:, p:, s: b"the URL is absolute: `https://host/path`")
+	else if size==2:
+		p=ca_text(edit d:, p:, s: b"the URL's scheme is `https` or `http`, not `")
+		let end=ca_scheme(x:, i:)
+		let start=i+25
+		for j in start..<end:
+			p=ca_byte(edit d:, p:, v: ca_lower(x[j]))
+		p=ca_text(edit d:, p:, s: b"`")
+	else if size==3:
+		p=ca_text(edit d:, p:, s: b"the URL's origin is written out, before any `{\xe2\x80\xa6}`: `https://host/{id}`, not `https://{host}/\xe2\x80\xa6`")
+	else if size==4:
+		p=ca_text(edit d:, p:, s: b"the URL names no host")
+	else if size==5:
+		p=ca_text(edit d:, p:, s: b"the URL has no user or password")
+	else if size==6:
+		p=ca_text(edit d:, p:, s: b"the URL's host has a space or `\\`")
+	else:
+		let start=i+25
+		for j in start..<size:
+			p=ca_byte(edit d:, p:, v: ca_lower(x[j]))
+	return p
+
+fn ca_permitted(x: Slice[u8], app,url,end: u32) -> bool:
+	facets no_gc, fuel
+	var cap=ca_child(x:, i: app)
+	while cap!=0:
+		if ca_tag(x:, i: cap)==CA_HTTP:
+			let n=ca_http(x:, i: cap)
+			if n>6 and n-cap==end-url:
+				let rest=x.tail(cap+25)
+				let allowed=rest.take(n-cap-25)
+				if ca_eq_ascii(x:, a: url+25, n: end-url-25, s: allowed): return true
+		cap=ca_next(x:, i: cap)
+	return false
+

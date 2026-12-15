@@ -33,6 +33,7 @@ fn capture_scope(r:&Revision)->Vec<u32>{
 pub fn harvest() {
     std::fs::write("tiers.bin",[]).unwrap();
     run();
+    swift_cases();
     let mut seed=764;
     for _ in 0..24 {
         let mut r=Revision::default();
@@ -42,5 +43,22 @@ pub fn harvest() {
         r.paints.push(Paint{node:random(&mut seed),..Default::default()});
         r.stacking.push(PaintOrder{node:random(&mut seed),..Default::default()});
         capture_scope(&r);
+    }
+}
+
+fn swift_cases() {
+    let mut f=log();
+    let prefix="var raising: [UInt32]";
+    let upsert="stacking.map { $0.node }";
+    let remove="SceneTable.paintorder.rawValue";
+    let raise="if t.rawValue < SceneTier.view.rawValue && has(.paintorder)";
+    let minimal=format!("{prefix} {upsert} {remove}\n{raise}");
+    for s in [SWIFT.to_owned(),minimal.clone(),minimal.replace(prefix,""),
+              minimal.replace(upsert,""),minimal.replace(remove,""),
+              minimal.replace(raise,""),minimal.replace(remove,&format!("\n{remove}"))] {
+        let line=s.split_once(prefix).and_then(|(_,rest)|rest.lines().next()).unwrap_or_default();
+        word(&mut f,2);
+        super::bytes(&mut f,s.as_bytes());
+        word(&mut f,(line.contains(upsert)&&line.contains(remove)&&s.contains(raise)) as u32);
     }
 }

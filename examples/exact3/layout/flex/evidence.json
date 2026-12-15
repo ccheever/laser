@@ -1,31 +1,40 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "ok": true,
   "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
   "source": {
     "paths": [
-      "core/alignment.lsrk"
+      "shared.lsrk",
+      "core/alignment.lsrk",
+      "core/distribution.lsrk"
     ],
-    "sha256": "dc0bd0678d2e3005643431b09e71c1ccaa0961fdc949939aaf903b7f7d84ab5f"
+    "sha256": "e132b63dd351b3bb3ee6ac1b807cba936f757d27dbdeee7fe8d4326f900c3a46"
   },
   "rung1": {
     "commands": [
+      "laser build distribution.lsrk --release --lean --emit-abi imports --json",
       "laser verify flex.lsrk --target=<target> --lean --json",
       "laser build flex.lsrk --target=<target> --release --lean --json"
     ],
     "targets": {
       "native64": {
-        "approved": 15,
-        "residual": 7,
-        "total": 22
+        "approved": 43,
+        "residual": 9,
+        "total": 52
       },
       "wasm32": {
-        "approved": 15,
-        "residual": 7,
-        "total": 22
+        "approved": 43,
+        "residual": 9,
+        "total": 52
+      },
+      "native_imports": {
+        "approved": 28,
+        "total": 30,
+        "residual": 2
       }
     }
   },
@@ -40,8 +49,8 @@
     "passed": 67,
     "ignored": 0,
     "failed": 0,
-    "inputs": 6713,
-    "per_test_unique": 7131,
+    "inputs": 79623,
+    "per_test_unique": 80235,
     "tests": [
       "a_border_box_basis_inside_its_padding_has_a_zero_content_base",
       "a_half_unit_share_follows_the_binary64_ratio",
@@ -53,9 +62,12 @@
       "centered_absolute_child_exports_the_margin_box_origin",
       "cold_inline_preserves_custom_block_solver_and_unlinked_refusals",
       "definite_width_ratio_seed_refuses_losing_the_content_floor",
+      "distribution::tests::non_finite_factors_are_held_alike_in_both_writings",
+      "distribution::tests::resumable_rounds_match_the_batch_rule",
       "edge_shares_are_the_measured_sizes_on_this_target",
       "equality_refuses_dropped_maximum_and_indefinite_stretch",
       "every_slice_matches_uninterrupted_layout",
+      "exits_identify_the_owning_css_property",
       "fast_path_equal_600_trees",
       "flex_distributes_alignment_remainders_in_logical_order",
       "flex_patcher_rejects_container_gap_and_align_items_edits_with_child_edit",
@@ -104,39 +116,248 @@
       "cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
       "rustc --edition=2021 -Clto=thin -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/answers.rs with Cargo artifacts",
       "./answers",
-      "laser test replay.lsrk --target=native64 --json",
+      "laser test <axes|weights|lines>.lsrk --target=native64 --json",
+      "clang -O3 -std=c11 -ffp-contract=off -c flex.c -o batch.o",
+      "rustc with Cargo artifacts and batch.o oracle/batch.rs && ./batch",
+      "laser build offer.lsrk --target=wasm32 --release --lean and node oracle/offers.mjs",
+      "rebuild each distribution mutation with --target=wasm32 --release --lean and replay",
       "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
-      "laser test axis_seed_N.lsrk --target=native64 --json"
+      "laser test axis_seed_N.lsrk --target=native64 --json",
+      "rebuild two weakened alignment contracts and eight direct guards for oracle/offers.mjs"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 67,
+    "tests": 569,
     "vectors": {
-      "axes": 8569
+      "axes": 8569,
+      "weights": 70476,
+      "lines": 2607
     },
-    "sha256": "0c15b6fc643e0828c4c642814d1fcccdc0338657d5cea625a0b7438d9e792db2",
-    "refused": [
-      "if reverse: return free-%fx_prefix",
-      "remainder>=half",
-      "whole!=0 and remainder<half",
-      "keyword==2 or (keyword==3",
-      "keyword==3 or keyword==11",
-      "keyword==3 or keyword==8",
-      "if reverse: return free-%half",
-      "if count<=1: return 0",
-      "if reverse and rule!=FX_BETWEEN",
-      "buckets=buckets+1",
-      "if reverse: logical=count-1-index",
-      "if end!=flex_reverse",
-      "return fx_before(pack:, index: 0"
-    ]
+    "sha256": {
+      "axes": "0c15b6fc643e0828c4c642814d1fcccdc0338657d5cea625a0b7438d9e792db2",
+      "weights": "a6e2f85a1b8cb7488f01118b83be906d72eabd05cdf7fbba01de6f14ad55146d",
+      "lines": "7a9eda37b26f2855ba4b4bd147a9ecead9616a40fe120f15d2706f90f257e44a"
+    },
+    "batch": {
+      "lines": 2607,
+      "credits": 319937,
+      "splits": 32405,
+      "misuse_and_retry": 6
+    },
+    "refused": {
+      "alignment": [
+        "if reverse: return free-%fx_prefix",
+        "remainder>=half",
+        "whole!=0 and remainder<half",
+        "keyword==2 or (keyword==3",
+        "keyword==3 or keyword==11",
+        "keyword==3 or keyword==8",
+        "if reverse: return free-%half",
+        "if count<=1: return 0",
+        "if reverse and rule!=FX_BETWEEN",
+        "buckets=buckets+1",
+        "if reverse: logical=count-1-index",
+        "if end!=flex_reverse",
+        "return fx_before(pack:, index: 0",
+        "requires index<count",
+        "requires count>0 and index<=count"
+      ],
+      "distribution": [
+        [
+          "if not (n>0.0)",
+          "if not (n>1.0)"
+        ],
+        [
+          "if n>limit: return limit",
+          "if n>limit: return n"
+        ],
+        [
+          "f64_round(i64_to_f64(remaining)*ratio)",
+          "i64_to_f64(remaining)*ratio"
+        ],
+        [
+          "shares.remaining=shares.remaining-n",
+          "shares.remaining=shares.remaining"
+        ],
+        [
+          "if n<as_i64(low)",
+          "if n>as_i64(low)"
+        ],
+        [
+          "if n>as_i64(high)",
+          "if n<as_i64(high)"
+        ],
+        [
+          "if n<0: return 0",
+          "if n<0: return 1"
+        ],
+        [
+          "s.index=count-1",
+          "s.index=0"
+        ],
+        [
+          "s.active==0 or count==0",
+          "s.active==1 or count==0"
+        ],
+        [
+          "f64_from_bits(s.factors)<1.0",
+          "f64_from_bits(s.factors)<0.0"
+        ],
+        [
+          "s.violations==0",
+          "s.violations!=0"
+        ],
+        [
+          "s.phase=FX_FREEZE",
+          "s.phase=FX_DONE"
+        ],
+        [
+          "v>0 and s.violations>0",
+          "v<0 and s.violations>0"
+        ],
+        [
+          "v<0 and s.violations<0",
+          "v>0 and s.violations<0"
+        ],
+        [
+          "if t.base<=0",
+          "if t.base<=1000000"
+        ],
+        [
+          "if f==0.0 or",
+          "if f==1.0 or"
+        ],
+        [
+          "growing!=0 and t.base>hyp",
+          "growing!=0 and t.base>=hyp"
+        ],
+        [
+          "growing==0 and t.base<hyp",
+          "growing==0 and t.base<=hyp"
+        ],
+        [
+          "t.through=s.weights",
+          "t.through=s.factors"
+        ],
+        [
+          "raw=as_i64(t.base)+%share",
+          "raw=as_i64(t.base)-%share"
+        ],
+        [
+          "s.initial=next_free",
+          "s.initial=s.initial"
+        ],
+        [
+          "if s.growing!=0: value=t.grow",
+          "if s.growing==0: value=t.grow"
+        ],
+        [
+          "progress.paid=i+1",
+          "progress.paid=i"
+        ],
+        [
+          "progress.paid=0",
+          "progress.paid=1"
+        ],
+        [
+          "rows[next]=row",
+          "rows[next]=rows[next]"
+        ],
+        [
+          "s.phase==FX_DONE and s.index==0",
+          "s.phase==FX_DONE and s.index!=0"
+        ],
+        [
+          "if s.phase>FX_FREEZE: return 0",
+          "if s.phase>FX_FREEZE: return 2"
+        ],
+        [
+          "if s.index>count or s.active>count or s.growing>1",
+          "if s.index>count or s.active>count"
+        ],
+        [
+          "if s.index>count or s.active>count or s.growing>1",
+          "if s.index>count or s.growing>1"
+        ],
+        [
+          "if s.index>count or s.active>count or s.growing>1",
+          "if s.active>count or s.growing>1"
+        ],
+        [
+          "if s.active>=count: return 0",
+          "if s.active>count: return 0"
+        ],
+        [
+          "if fx_bad_sub(left: s.initial, right: as_i64(size), result: next_free): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_sub(left: s.free, right: as_i64(t.size), result: next_free): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_sub(left: s.free, right: as_i64(t.base), result: next_free): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_add(left: as_i64(t.base), right: share, result: raw): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_sub(left: as_i64(size), right: raw, result: diff): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_add(left: s.violations, right: diff, result: total): return 3",
+          "if false: return 3"
+        ],
+        [
+          "if fx_bad_sub(left: s.remaining, right: share, result: remaining): return 3",
+          "if false: return 3"
+        ],
+        [
+          "s.index!=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.phase>FX_FREEZE or s.growing>1 or s.active>count"
+        ],
+        [
+          "s.index!=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index!=count or s.growing>1 or s.active>count"
+        ],
+        [
+          "s.index!=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index!=count or s.phase>FX_FREEZE or s.active>count"
+        ],
+        [
+          "s.index!=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index!=count or s.phase>FX_FREEZE or s.growing>1"
+        ],
+        [
+          "s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.phase>FX_FREEZE or s.growing>1 or s.active>count"
+        ],
+        [
+          "s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index>=count or s.growing>1 or s.active>count"
+        ],
+        [
+          "s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index>=count or s.phase>FX_FREEZE or s.active>count"
+        ],
+        [
+          "s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
+          "s.index>=count or s.phase>FX_FREEZE or s.growing>1"
+        ]
+      ]
+    }
   },
   "rung3": {
     "scope": [
-      "core/alignment.lsrk"
+      "shared.lsrk",
+      "core/alignment.lsrk",
+      "core/distribution.lsrk"
     ],
     "suites": [
       {
@@ -146,11 +367,18 @@
         "failed": 0
       },
       {
+        "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+        "passed": 68,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
         "command": "cargo test --offline --locked -p exact-layout-block --release",
         "passed": 155,
         "ignored": 20,
         "failed": 0
       }
-    ]
+    ],
+    "adapter": "oracle/adapter/integrate.py using clang -O3 -ffp-contract=off and llvm-ar for native and wasm32"
   }
 }

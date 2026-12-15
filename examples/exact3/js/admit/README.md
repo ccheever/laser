@@ -26,17 +26,36 @@ test scaffolding only.
 
 ## Reproduce
 
-Run from the lane on macOS with its pinned compiler and Rust toolchain.
-The check uses Cargo offline with the lockfile. It writes temporary
-files in the lane scratch directory and regenerates [evidence.json](evidence.json).
-Run the commands sequentially since they share that scratch directory.
+Set `LASER` and `LASER_LEAN_CHECK` to the pinned executables and
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable build directories.
+Run these commands in this directory or invoke the script by path.
+The K-only build requires no Rust tree. The full check and benchmark use
+`RUST_TREE` pointing at the Exact3 root. The check uses Bash, Python 3.9+,
+Node, Clang, rustc 1.100.1 and Cargo with the locked registry packages
+cached locally. The benchmark uses macOS time for peak RSS.
 
 ```bash
-source /Users/ccheever/k-port/lanes/js-admit/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/js/admit"
+./check.sh k
 ./check.sh
 ./check.sh bench
 ```
+
+The output directory printed at startup holds the run's artifacts.
+A successful full run writes `$CARGO_TARGET_DIR/js-admit-check/evidence.json`.
+The [committed evidence](evidence.json) is a snapshot from a successful run. A run never
+rewrites tracked files. [prepare.py](oracle/prepare.py) creates an isolated
+manifest with the original Rust packages as path dependencies. Its
+[lockfile](oracle/Cargo.lock) keeps their dependency closure at the pin.
+Every Cargo command uses `--offline --locked`. The wider workspace's
+unrelated git dependencies are outside the build.
+
+The full check verifies the four Rust files by digest. It checks the
+provisioned compiler and checker binaries against SHA-256 digests for
+`dc92ac9bdf9c69cb80b57c2959c232341494323a`. This compiler emits
+`git unknown`. For a different build of the same revision, provide
+independently trusted `LASER_SHA256` and `LASER_LEAN_CHECK_SHA256` values
+for the executables that differ. If set, `K_PIN` and `EXACT3_PIN` must
+also match. The full check gates both targets on the Lean counts.
 
 [The join script](oracle/join.sh) fixes the module order. All shared
 records live in [records.lsrk](records.lsrk). The K library has no external
@@ -46,16 +65,25 @@ scope, measured costs and limitations.
 ## Calling the library
 
 Both functions take `s: Slice[u8]`, `origin: u32`, `grants: u32`,
-then three nonoverlapping edit loans. For n source bytes, provide at least
-18n + 36 u32 words in `t`, n bytes in `buf`, and 28 bytes or more in
-`dst`. Two tokens per source byte cover empty template chunks. Four
-additional slots cover lookahead. A slot holds six token words and
-three independent stack cells, reused between lexing and analysis.
-The cooked UTF-8 text fits the source size. The output size varies.
+then three mutually disjoint edit loans that cannot overlap the source.
+For n source bytes, start with `18 * min(n, 4096) + 36` u32 words in
+`t`, n bytes in `buf` and at least 28 bytes in `dst`. A token row has
+six token fields and three reusable stack cells. Four extra rows support
+lookahead. The initial token loan covers two tokens per byte through
+4,096 bytes. Longer sources pay for additional rows as needed.
+On status 3, ensure the cooked buffer has n bytes and grow the token
+loan. On 4, grow the destination. Retry from the start.
+
+The portable ABI can address 4,294,967,294 source bytes and the same
+number of output bytes, including the report and rewrite together.
+A u32 word count allows 477,218,584 tokens plus four lookahead rows.
+These are representation limits. The adapter panics on an unrepresentable
+request, exhausted capacity or a trap because the Rust API has no such
+error channel. No run tested these absolute maxima.
 
 | Returned u32 | Meaning |
 |---|---|
-| 1 | Invalid origin, mask or length. Source limit 238,609,292 bytes. Maximum output capacity 4,294,967,294 bytes. |
+| 1 | Origin above 1, grants above 7, or source or destination length equal to 0xffffffff. |
 | 2 | Invalid UTF-8 at the input boundary. |
 | 3 | Scratch too small. |
 | 4 | Destination too small. Grow it and retry. |
@@ -81,22 +109,24 @@ matrix unchanged. Each call records the input, arguments, full report
 and any rewrite from the stock crate. It preserves each list's order
 and merges lists by source position. The replay generator verifies
 [the packet digest](oracle/vectors.sha256) before emitting byte comparisons
-for all three arms. The previously ported [matrix](matrix.lsrk) remains
-under the transition rule in STEER.md. The larger differential also
-checks each disposition list independently. The Wasm run consumes the
+for all three arms. The check compares the recovered packets with
+[committed replay tests](oracle/vectors.lsrk). It retains the earlier
+[matrix checks](matrix.lsrk) as additional assertions. The test file
+counts as replayed. The larger differential also checks each disposition list independently. The Wasm run consumes the
 exact bytes verified against Rust in that differential.
 
 The [adapter](oracle/adapter/lib.rs) borrows the emitted C ABI via generated
 Rust bindings, provides backing buffers and reconstructs public Rust
 values. It imports only the public data declarations from the original
 crate. A table generated from K's own reason literals preserves the Rust
-static string lifetime without leaking strings. The adapter treats an
-unrepresentable input, exhausted output domain or unexpected trap as a
-fatal integration error. The Rust interface has no capacity error channel.
+static string lifetime without leaking strings. The adapter doubles token
+or output storage on demand.
 The original matrix and exact-js-prelude's seeded tests link to that
 adapter. There are no other tests in those two crates at the pin.
 
-Scaffolding is excluded from coverage. The oracle directory has 913 lines
-outside the adapter, including the digest and drivers. The adapter is
-115 Rust lines plus 41 build and integration script lines. The top-level
-check script is 11 lines. Generated ABI files are build output.
+[The audit response](AUDIT-RESPONSE.md) maps each finding to its checks.
+Scaffolding is excluded from coverage. The oracle directory outside the
+adapter has 2,361 lines, including 835 generated replay lines and 306
+lockfile lines. The adapter has 124 Rust implementation lines, 19 test
+lines and 46 script lines. The top-level check has 34 lines. Generated
+ABI files stay in build output.

@@ -1,8 +1,5 @@
 mod events {
-    include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/events.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/events.rs"));
 }
 use exact_session_host::*;
 use sha2::{Digest, Sha256};
@@ -22,6 +19,14 @@ fn case(name: &str, body: &str) {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("timing") {
         return events::child();
+    }
+    if std::env::args().nth(1).as_deref() == Some("fail-time") {
+        edit_timing::finish(
+            Some(std::time::Instant::now()),
+            "blocked",
+            serde_json::Value::Null,
+        );
+        return;
     }
     events::events();
     events::launches();
