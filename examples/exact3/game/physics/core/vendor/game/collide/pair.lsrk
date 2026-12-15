@@ -73,7 +73,8 @@ fn co_unpack(row: Slice[u64]) -> CoPlaced:
 // 0 miss, 1 exact, 2 exhausted, 3 seeded exact exhaustion, 318 unsupported.
 @export_abi
 pub fn co_pair(a,b,m: Slice[u64],seeds,steps,op: u32,edit dst: MutSlice[u64]) -> u32:
-	if a.len!=17 or b.len!=17 or m.len!=3 or dst.len!=8: return 319
+	if a.len!=17 or b.len!=17 or dst.len!=8: return 319
+	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319
 	if a[0]==3 and b[0]==3: return 318
 	let x=co_unpack(a)
 	let y=co_unpack(b)
@@ -81,8 +82,16 @@ pub fn co_pair(a,b,m: Slice[u64],seeds,steps,op: u32,edit dst: MutSlice[u64]) ->
 		let n=co_near(a: x.core,b: y.core,seeds:)
 		if n.d<=x.radius+y.radius: return 1
 		return 0
-	let h=co_search(a: x,b: y,m: co_read(v: m,at: 0),steps:,seeds:)
+	var motion=co_read(v: m,at: 0)
+	if op==2: motion=co_mul(v: motion,k: f64_from_bits(m[3]))
+	var h=co_search(a: x,b: y,m: motion,steps:,seeds:)
 	if h.state==0: return 0
+	if op==2:
+		h.deep=0.0
+		if h.t==0.0 and co_near(a: x.core,b: y.core,seeds:).d<=x.radius+y.radius:
+			h.point=x.core.p
+			h.normal=co_zero()
+			h.state=1
 	dst[0]=f64_to_bits(h.t)
 	dst[1]=f64_to_bits(h.deep)
 	let point=co_write(edit dst:,at: 2,v: h.point)
@@ -92,7 +101,35 @@ pub fn co_pair(a,b,m: Slice[u64],seeds,steps,op: u32,edit dst: MutSlice[u64]) ->
 @export_abi
 pub fn co_ray_direction(edit xyz: MutSlice[u64]) -> bool:
 	if xyz.len!=3: return false
+	for i in 0..<3:
+		if (xyz[i]&0x7ff0000000000000)==0x7ff0000000000000: return false
 	let v=CoW(x: f64_from_bits(xyz[0]),y: f64_from_bits(xyz[1]),z: f64_from_bits(xyz[2]))
 	let n=co_unit(v)
 	if co_most(n)==0.0: return false
 	return co_write(edit dst: xyz,at: 0,v: n)
+
+@export_abi
+pub fn co_swept_bounds(row,m: Slice[u64],edit dst: MutSlice[u64]) -> bool:
+	if row.len!=17 or m.len!=3 or dst.len!=6: return false
+	let shape=co_unpack(row)
+	let a=co_bounds(shape)
+	let b=co_bounds(CoPlaced(core: co_shift(c: shape.core,v: co_read(v: m,at: 0)),radius: shape.radius))
+	let low=co_write(edit dst:,at: 0,v: co_low(a: a.a,b: b.a))
+	return co_write(edit dst:,at: 3,v: co_high(a: a.b,b: b.b))
+
+@export_abi
+pub fn co_touch(hit: Slice[u64],edit dst: MutSlice[u32]) -> bool:
+	if hit.len!=8 or dst.len!=8: return false
+	dst[0]=co_outward(bits: hit[0],up: false)
+	dst[1]=co_outward(bits: f64_to_bits(co_max(a: f64_from_bits(hit[1]),b: 0.0)),up: false)
+	for i in 2..<8: dst[i]=f32_to_bits(f64_to_f32(f64_from_bits(hit[i])))
+	return true
+
+@export_abi
+pub fn co_motion(x,y,z: u32) -> u32:
+	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306
+	return 0
+
+@export_abi
+pub fn co_pair_seeds(left,right: u32) -> u32:
+	return left|right

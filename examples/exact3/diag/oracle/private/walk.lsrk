@@ -1,0 +1,37 @@
+fn dg_refusal(op: u32, s, aux: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,16384]=fixed_new()
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var dst: FixedArray[u8,98304]=fixed_new()
+	return dg_run(op:, s:, aux:, edit t: nodes.as_mut_slice(), edit b: pool.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967296
+
+pub fn test_dg_walk_replies() -> bool:
+	facets no_gc, fuel
+	if not dg_refusal(op: 25, s: b"", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x01x", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x02", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x00\x03\x01\x00\x00\x00x", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x00\x01\x01\x00\x00\x00\xff", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x00\x01\x00\x00\x00\x00", aux: b""): return false
+	if not dg_refusal(op: 25, s: b"\x00\x01", aux: b""): return false
+	if not dg_replay(op: 25, s: b"\x01", aux: b"", want: b""): return false
+	if not dg_replay(op: 25, s: b"\x00\x02\x01\x00\x00\x00a", aux: b"", want: b"\x02\x01\x00\x00\x00a"): return false
+	return dg_replay(op: 25, s: b"\x00\x01\x01\x00\x00\x00b", aux: b"a", want: b"\x01\x03\x00\x00\x00a/b")
+
+pub fn test_dg_walk_short() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	t[19]=32
+	t[39]=dg_span(lo: 0, hi: 3)
+	for i in 0..<64:
+		var w=dg_writer()
+		if i<6:
+			w.pos=64-i
+			if dg_walk(s: b"\x00\x01\x01\x00\x00\x00x", prefix: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+			if not w.full: return false
+		w=dg_writer()
+		w.pos=64-i
+		let ok=dg_schedule(t: t.as_slice(), b: b"a.b", list: 16, edit w:, edit dst: dst.as_mut_slice())
+		if ok!=(i>=58) or w.full==ok: return false
+	return true

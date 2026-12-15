@@ -18,6 +18,28 @@ fn reason(tag: u32) -> LayoutRefusal {
     LayoutRefusal::UnsupportedFragmentation(messages::REASONS[(tag - 100) as usize])
 }
 
+fn protocol(code: u32) {
+    match code {
+        0 => (),
+        900 => panic!("expected the content's intrinsic sizes"),
+        901 => unreachable!(),
+        902 | 905 => panic!("called `Option::unwrap()` on a `None` value"),
+        903 => panic!("a column record dropped before the layout that reads it is finished"),
+        904 => panic!("column ordinal overflow"),
+        906 => panic!("attempt to add with overflow"),
+        _ => unreachable!(),
+    }
+}
+fn check_reply(c: &StepContext<'_>, action: u32, valid: bool) {
+    let reply = match c.child {
+        Some(Ok(FrameAnswer::Intrinsic(_))) => 1,
+        Some(Ok(FrameAnswer::Layout(_))) => 2,
+        Some(Err(_)) => 3,
+        _ => 0,
+    };
+    protocol(k::lc_host_check(action, reply, valid).unwrap())
+}
+
 struct Gap(CalcExpression, U);
 impl Gap {
     fn new(
@@ -70,7 +92,7 @@ impl Gap {
             _ => Err(LayoutRefusal::InvalidLength(UnitDiagnostic::NanInput)),
         }
     }
-    fn sum(&self, count: i64) -> i64 {
+    fn sum(&self, count: i64) -> i32 {
         let (whole, part) = self.0.percent.sum_against(self.1, count);
         k::lc_gap_sum(
             self.0.px,
@@ -82,7 +104,6 @@ impl Gap {
             part,
         )
         .unwrap()
-        .into()
     }
 }
 pub fn register_columns(r: &mut SolverRegistry) {
@@ -140,9 +161,13 @@ struct Probe(IntrinsicInput, [u32; 4]);
 impl SolverFrame for Probe {
     fn step(&mut self, c: &mut StepContext<'_>, b: &mut Budget) -> FrameStep {
         let nodes = c.tree.children(c.node);
+        let n = match snapshot::count(nodes.len()) {
+            Ok(n) => n,
+            Err(e) => return FrameStep::Refuse(e),
+        };
         let i = self.0;
         loop {
-            let flags = k::lc_inspect(&self.1, nodes.len() as u32, b.remaining)
+            let flags = k::lc_inspect(&self.1, n, b.remaining)
                 .unwrap()
                 .then(|| nodes[self.1[0] as usize])
                 .as_ref()
@@ -157,7 +182,7 @@ impl SolverFrame for Probe {
                 });
             self.1[2] = b.remaining;
             self.1[3] = b.spent;
-            let response = k::lc_intrinsic_step(&mut self.1, nodes.len() as u32, flags).unwrap();
+            let response = k::lc_intrinsic_step(&mut self.1, n, flags).unwrap();
             b.remaining = self.1[2];
             b.spent = self.1[3];
             match response {
@@ -179,13 +204,14 @@ impl SolverFrame for Probe {
                 _ => break,
             }
         }
+        check_reply(c, 20, true);
         match c.child.take() {
             Some(Ok(FrameAnswer::Intrinsic(answer))) => match self.finish(c, answer) {
                 Ok(s) => FrameStep::Finish(FrameAnswer::Intrinsic(s)),
                 Err(e) => FrameStep::Refuse(e),
             },
             Some(Err(e)) => FrameStep::Refuse(e),
-            _ => panic!("expected the content's intrinsic sizes"),
+            _ => unreachable!(),
         }
     }
 }
@@ -213,24 +239,25 @@ impl Probe {
         let gaps = Gap::new(cols.gap, c.tree.text_style(c.node).font.size, ZERO, calc)?
             .sum(i64::from(n) - 1);
         let mut d = [0; 2];
-        assert!(
-            k::lc_intrinsic_finish(
-                answer.min_content.raw(),
-                answer.max_content.raw(),
-                m.edges[0].raw(),
-                m.min[0].raw(),
-                m.clamp(0, U::MAX).raw(),
-                m.size[0].unwrap_or_default().raw(),
-                m.size[0].is_some(),
-                m.grows[0],
-                cols.width.unwrap_or_default().raw(),
-                cols.width.is_some(),
-                n,
-                gaps as i32,
-                &mut d
-            )
-            .unwrap()
-        );
+        if !k::lc_intrinsic_finish(
+            answer.min_content.raw(),
+            answer.max_content.raw(),
+            m.edges[0].raw(),
+            m.min[0].raw(),
+            m.clamp(0, U::MAX).raw(),
+            m.size[0].unwrap_or_default().raw(),
+            m.size[0].is_some(),
+            m.grows[0],
+            cols.width.unwrap_or_default().raw(),
+            cols.width.is_some(),
+            n,
+            gaps,
+            &mut d,
+        )
+        .unwrap()
+        {
+            return Err(LayoutRefusal::UnsupportedSpace);
+        }
         Ok(MinMaxSizes {
             min_content: U::from_raw(d[0]),
             max_content: U::from_raw(d[1]),
@@ -299,7 +326,7 @@ impl Bridge {
         let gap = Gap::new(cols.gap, c.tree.text_style(c.node).font.size, w, calc)?;
         let count = k::lc_count(
             w.raw(),
-            gap.sum(1) as i32,
+            gap.sum(1),
             cols.width.unwrap_or_default().raw(),
             cols.width.is_some(),
             cols.count.map_or(0, |c| c.get().into()),
@@ -310,19 +337,13 @@ impl Bridge {
         }
         let mut tracks = [0; 3];
         let n = i64::from(count);
-        assert!(
-            k::lc_tracks(
-                w.raw(),
-                gap.sum(n - 1) as i32,
-                gap.sum(n) as i32,
-                count,
-                &mut tracks
-            )
-            .unwrap()
-        );
-        self.width = U::from_raw(tracks[0] as i32);
+        if !k::lc_tracks(w.raw(), gap.sum(n - 1), gap.sum(n), count, &mut tracks).unwrap() {
+            return Err(LayoutRefusal::UnsupportedSpace);
+        }
+        self.width =
+            U::from_raw(i32::try_from(tracks[0]).map_err(|_| LayoutRefusal::UnsupportedSpace)?);
         self.metrics = m;
-        self.initialize(c, tracks);
+        self.initialize(c, tracks)?;
         let basis = self.metrics.inner(1);
         let use_basis = k::lc_content_basis(self.metrics.definite[1], basis.is_some()).unwrap();
         let space = ConstraintSpace {
@@ -341,11 +362,16 @@ impl Bridge {
 
     fn advance(&mut self, c: &StepContext<'_>, b: &mut Budget) -> Result<FrameStep, LayoutRefusal> {
         let mut reply = [0; 5];
-        match self
+        let action = self
             .session
             .request(0, matches!(c.child, Some(Ok(FrameAnswer::Intrinsic(_)))))
-            .unwrap()
-        {
+            .unwrap();
+        check_reply(
+            c,
+            action,
+            matches!(self.space.available[0], Available::Definite(_)),
+        );
+        match action {
             2 => {
                 let Some(Ok(FrameAnswer::Intrinsic(v))) = c.child else {
                     unreachable!()
@@ -383,7 +409,7 @@ impl Bridge {
                 };
                 self.content = id;
                 self.arena = Some(c.arena.clone());
-                self.snapshot(c);
+                self.snapshot(c)?;
                 c.arena.retain(id);
             }
             15 => {
@@ -397,7 +423,7 @@ impl Bridge {
                     c.tree.calc_table(),
                 )?;
                 reply = [
-                    self.project(c, id) as i32,
+                    self.project(c, id)?.cast_signed(),
                     m.left.raw(),
                     m.top.raw(),
                     m.right.raw(),
@@ -421,7 +447,7 @@ impl Bridge {
                     PositionedStep::Place(id, offset) => {
                         self.position = None;
                         reply = [
-                            self.project(c, id) as i32,
+                            self.project(c, id)?.cast_signed(),
                             offset.x.raw(),
                             offset.y.raw(),
                             0,
@@ -459,7 +485,7 @@ impl Bridge {
                     ));
                 }
                 2 => {
-                    self.publish(c, &d);
+                    self.publish(c, &d)?;
                     return Ok(FrameStep::Continue);
                 }
                 3 => {
@@ -479,6 +505,10 @@ impl Bridge {
                     let solver = block::solver(c.tree.style(e.node));
                     self.position =
                         Some(PositionedBox::new(e, solver, cb, self.space.env, c.tree)?);
+                }
+                900..=906 => {
+                    protocol(code);
+                    unreachable!()
                 }
                 999 => return Err(LayoutRefusal::UnsupportedSpace),
                 tag => return Err(reason(tag)),

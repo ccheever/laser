@@ -38,13 +38,6 @@ fn plan_env_match(s: Slice[u8], pos: u32, text: Slice[u8]) -> bool:
 		if s[pos+i]!=text[i]: return false
 	return true
 
-fn plan_env_is(s: Slice[u8], pos: u32, text: Slice[u8]) -> bool:
-	facets no_gc
-	if pos>=s.len or s[pos]!=34: return false
-	if not plan_env_match(s:, pos: pos+1, text:): return false
-	let end=pos+1+text.len
-	return end<s.len and s[end]==34
-
 fn plan_env_value(s: Slice[u8], key: u32) -> u32:
 	facets no_gc, fuel
 	let colon=base_space(s:, start: plan_env_string_end(s:, pos: key))
@@ -69,7 +62,7 @@ fn plan_env_find(s: Slice[u8], pos: u32, key: Slice[u8]) -> u32:
 	var k=plan_env_first(s:, pos:, kind: 123)
 	while k<s.len:
 		let val=plan_env_value(s:, key: k)
-		if plan_env_is(s:, pos: k, text: key): return val
+		if plan_schema_is(s:, p: k, text: key): return val
 		k=plan_env_next(s:, pos: val)
 	return s.len
 

@@ -1,3 +1,4 @@
 vendor/base/002/order.lsrk
+vendor/base/002/text.lsrk vendor/base/002/number.lsrk vendor/game/data/text.lsrk
 types.lsrk hitstop.lsrk moment.lsrk
 carry.lsrk lib.lsrk

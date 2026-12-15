@@ -1,0 +1,106 @@
+// File observation receives borrowed Unix leaf and parent bytes. Only
+// ASCII names can belong to one of the seven specific classes.
+fn fh_core_incarnation(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len!=32: return false
+	for i in 0..<32:
+		let c=s[i]
+		if (c<48 or c>57) and (c<97 or c>102): return false
+	return true
+
+fn fh_core_decimal(s: Slice[u8], canonical: bool) -> bool:
+	facets fuel
+	if s.len==0: return false
+	var start: u32=0
+	if canonical and s.len>1 and s[0]==48: return false
+	if not canonical and s[0]==43: start=1
+	if s.len==start: return false
+	var value: u64=0
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return false
+		value=value*10+as_u64(s[i]-48)
+		if value>4294967295: return false
+	return true
+
+@export_abi
+pub fn fh_name_class(leaf, parent: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if leaf.len==0: return 0
+	if leaf.len==7 and leaf.eq_at(0, b"urandom"): return 7
+	if leaf.len==8 and leaf.eq_at(0, b"selector"): return 1
+	if leaf.len==1 and leaf[0]==48 and fh_core_incarnation(parent): return 2
+	if leaf[0]==109 and fh_core_decimal(s: leaf.tail(1), canonical: false): return 3
+	if (leaf[0]==108 or leaf[0]==114) and fh_core_decimal(s: leaf.tail(1), canonical: true):
+		if leaf[0]==108: return 4
+		return 5
+	if fh_core_incarnation(leaf): return 6
+	return 0
+
+@export_abi
+pub fn fh_tally(edit c: FhCount, op: u32, bytes: u64) -> bool:
+	if op==0:
+		c.opens=c.opens+%1
+		return true
+	if op==1:
+		c.reads=c.reads+%1
+		c.read_bytes=c.read_bytes+%bytes
+		return true
+	if op==2:
+		c.lengths=c.lengths+%1
+		return true
+	if op==3:
+		c.listings=c.listings+%1
+		return true
+	if op==4:
+		c.creates=c.creates+%1
+		return true
+	if op==5:
+		c.unlinks=c.unlinks+%1
+		return true
+	return false
+
+// Each seeded draw consumes two successive words. The caller publishes
+// the new cursor only if its compare-exchange claims the original word.
+@export_abi
+pub fn fh_draw_word(edit state: FhNames) -> u64:
+	let x=state.draws+%11400714819323198485
+	state.draws=x
+	let a=(x^(x>>30))*%13787848793156543929
+	let b=(a^(a>>27))*%10723151780598845931
+	return b^(b>>31)
+
+@export_abi
+pub fn fh_draw_valid(lo, hi: u64) -> bool:
+	return lo!=0 and hi!=0
+
+// Begin, arm, fail, latch, optional operation and stopped queries.
+// A failed visible operation also installs a sticky stop until reopen.
+// Status values are normalized file errors. Flag bits in the return
+// identify which text payloads the caller has to retain.
+@export_abi
+pub fn fh_names_state(edit s: FhNames, op, error: u32, exhausted: bool) -> u32:
+	if op==0:
+		if s.stopped!=0: return 4
+		s.failed=0
+		s.armed=0
+		s.made=0
+		return 0
+	if op==1:
+		s.armed=1
+		return 0
+	if op==4 or op==5:
+		if s.stopped!=0: return 4
+		return 0
+	if op!=2 and op!=3: return 8
+	if op==3 and s.stopped!=0: return 4
+	if error==0: return 0
+	if op==3 and s.at_limit!=0 and exhausted: return 0
+	var changed: u32=0
+	if s.armed!=0 and s.stopped==0:
+		s.stopped=4
+		if error==5: s.stopped=5
+		changed=2
+	if s.failed==0:
+		s.failed=error
+		changed+=1
+	return changed

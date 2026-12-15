@@ -1,0 +1,224 @@
+fn mcp_description(s: Slice[u8], item: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let params=mcp_get(s:, p: item, key: b"params")
+	if params==0: return mcp_copy(edit dst:, at:, s:, p: item)
+	let types=mcp_get(s:, p: item, key: b"types")
+	let codes=mcp_get(s:, p: item, key: b"codes")
+	let effect=mcp_get(s:, p: item, key: b"effect")
+	let route=mcp_get(s:, p: item, key: b"route")
+	let reads=mcp_get(s:, p: item, key: b"reads")
+	let writes=mcp_get(s:, p: item, key: b"writes")
+	let name=mcp_get(s:, p: item, key: b"name")
+	let desc=mcp_get(s:, p: item, key: b"description")
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"{\"description\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: desc)
+	if effect!=0:
+		n=mcp_put(edit dst:, at: n, text: b",\"effect\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: effect)
+		n=mcp_put(edit dst:, at: n, text: b",\"handoff_route\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: route)
+	n=mcp_put(edit dst:, at: n, text: b",\"input_schema\":{\"additionalProperties\":false,\"properties\":{")
+	var prev: u32=0
+	let total=mcp_count(s:, p: params)
+	for i in 0..<total:
+		var key=mcp_begin(s:, p: params)
+		var t=mcp_begin(s:, p: types)
+		var best: u32=0
+		var ty: u64=0
+		while key!=0:
+			if prev==0 or mcp_cmp(s:, a: prev, b: key)<0:
+				if best==0 or mcp_cmp(s:, a: key, b: best)<0:
+					best=key
+					ty=mcp_uint(s:, p: t)
+			key=mcp_next(s:, p: key)
+			t=mcp_next(s:, p: t)
+		prev=best
+		if i!=0:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: best)
+		n=mcp_put(edit dst:, at: n, text: b":{\"type\":\"")
+		if ty==1:
+			n=mcp_put(edit dst:, at: n, text: b"string")
+		if ty==2:
+			n=mcp_put(edit dst:, at: n, text: b"integer")
+		if ty==3:
+			n=mcp_put(edit dst:, at: n, text: b"boolean")
+		n=mcp_put(edit dst:, at: n, text: b"\"}")
+	n=mcp_put(edit dst:, at: n, text: b"},\"required\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: params)
+	n=mcp_put(edit dst:, at: n, text: b",\"type\":\"object\"},\"name\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"read_collections\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: reads)
+	if effect!=0:
+		n=mcp_put(edit dst:, at: n, text: b",\"refusal_codes\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: codes)
+		n=mcp_put(edit dst:, at: n, text: b",\"write_collections\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: writes)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_names(s: Slice[u8], catalog: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	var p=mcp_begin(s:, p: catalog)
+	while p!=0:
+		if p!=mcp_begin(s:, p: catalog):
+			n=mcp_put(edit dst:, at: n, text: b",")
+		let name=mcp_get(s:, p:, key: b"name")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		p=mcp_next(s:, p:)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+fn mcp_overview(s: Slice[u8], c: McpCall, st: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let m=mcp_get(s:, p: c.cfg, key: b"m")
+	let app=mcp_get(s:, p: m, key: b"app_id")
+	let digest=mcp_get(s:, p: m, key: b"manifest_digest")
+	let ops=mcp_get(s:, p: c.cfg, key: b"o")
+	let queries=mcp_get(s:, p: c.cfg, key: b"q")
+	let routes=mcp_get(s:, p: m, key: b"routes")
+	let shapes=mcp_get(s:, p: m, key: b"shapes")
+	let tools=mcp_get(s:, p: m, key: b"tools")
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"{\"app_id\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: app)
+	n=mcp_put(edit dst:, at: n, text: b",\"commit_epoch\":")
+	n=mcp_num(edit dst:, at: n, v: c.epoch)
+	n=mcp_put(edit dst:, at: n, text: b",\"manifest_digest\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: digest)
+	n=mcp_put(edit dst:, at: n, text: b",\"operation_names\":")
+	n=mcp_names(s:, catalog: ops, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"operations\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(mcp_count(s:, p: ops)))
+	n=mcp_put(edit dst:, at: n, text: b",\"queries\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(mcp_count(s:, p: queries)))
+	n=mcp_put(edit dst:, at: n, text: b",\"query_names\":")
+	n=mcp_names(s:, catalog: queries, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"resources\":[\"exact://manifest\",\"exact://routes\",\"exact://context\"],\"routes\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(mcp_count(s:, p: routes)))
+	n=mcp_put(edit dst:, at: n, text: b",\"scope\":\"overview\",\"session_budget\":{")
+	let calls=mcp_remaining(limit: st[0], used: st[4]+1)
+	let commits=mcp_remaining(limit: st[1], used: st[5])
+	let rows=mcp_remaining(limit: st[2], used: st[6])
+	let fields=mcp_remaining(limit: st[3], used: st[7])
+	n=mcp_put(edit dst:, at: n, text: b"\"remaining_calls\":")
+	n=mcp_num(edit dst:, at: n, v: calls)
+	n=mcp_put(edit dst:, at: n, text: b",\"remaining_changed_fields\":")
+	n=mcp_num(edit dst:, at: n, v: fields)
+	n=mcp_put(edit dst:, at: n, text: b",\"remaining_changed_rows\":")
+	n=mcp_num(edit dst:, at: n, v: rows)
+	n=mcp_put(edit dst:, at: n, text: b",\"remaining_commits\":")
+	n=mcp_num(edit dst:, at: n, v: commits)
+	n=mcp_put(edit dst:, at: n, text: b"},\"shapes\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(mcp_count(s:, p: shapes)))
+	n=mcp_put(edit dst:, at: n, text: b",\"tools\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(mcp_count(s:, p: tools)))
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return mcp_done(tag: 2, n:)
+
+fn mcp_page_tail(s: Slice[u8], scope, start, total, returned: u32, edit dst: Slice[u8], at: u32) -> u32:
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"],\"next_offset\":")
+	let more=start+returned<total
+	if more:
+		n=mcp_num(edit dst:, at: n, v: as_u64(start+returned))
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"null")
+	n=mcp_put(edit dst:, at: n, text: b",\"offset\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(start))
+	n=mcp_put(edit dst:, at: n, text: b",\"returned\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(returned))
+	n=mcp_put(edit dst:, at: n, text: b",\"scope\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: scope)
+	n=mcp_put(edit dst:, at: n, text: b",\"total\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(total))
+	n=mcp_put(edit dst:, at: n, text: b",\"truncated\":")
+	n=mcp_bool(edit dst:, at: n, value: more)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_describe(s: Slice[u8], c: McpCall, st: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let a=c.args
+	let key=mcp_extra(s:, obj: a, keys: b"scope name offset max_bytes")
+	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)
+	let scope=mcp_get(s:, p: a, key: b"scope")
+	if mcp_tag(s:, p: scope)!=34: return mcp_bad(edit dst:, text: b"describe requires string `scope`")
+	let name=mcp_get(s:, p: a, key: b"name")
+	if mcp_present(s:, p: name) and mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b"describe `name` must be a string")
+	let off=mcp_get(s:, p: a, key: b"offset")
+	if off!=0 and not mcp_unsigned(s:, p: off): return mcp_bad(edit dst:, text: b"describe `offset` must be a non-negative integer")
+	let limit=mcp_page_limit(s:, args: a)
+	if limit==0: return mcp_bad(edit dst:, text: b"describe `max_bytes` must be a non-negative integer")
+	if mcp_is(s:, p: scope, word: b"overview"): return mcp_overview(s:, c:, st:, edit dst:)
+	let singular=mcp_is(s:, p: scope, word: b"operation")
+	if singular and not mcp_present(s:, p: name): return mcp_bad(edit dst:, text: b"describe scope `operation` requires `name`")
+	let m=mcp_get(s:, p: c.cfg, key: b"m")
+	var items: u32=0
+	if mcp_is(s:, p: scope, word: b"routes"): items=mcp_get(s:, p: m, key: b"routes")
+	if mcp_is(s:, p: scope, word: b"shapes"): items=mcp_get(s:, p: m, key: b"shapes")
+	if mcp_is(s:, p: scope, word: b"queries"): items=mcp_get(s:, p: c.cfg, key: b"q")
+	if singular or mcp_is(s:, p: scope, word: b"operations"): items=mcp_get(s:, p: c.cfg, key: b"o")
+	var n: u32=0
+	if items==0:
+		n=mcp_put(edit dst:, at: n, text: b"unknown describe scope `")
+		n=mcp_inner(edit dst:, at: n, s:, p: scope)
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		return mcp_done(tag: 6, n:)
+	if mcp_present(s:, p: name):
+		let item=mcp_lookup(s:, p: items, name:)
+		if item==0:
+			n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"unknown_")
+			if mcp_is(s:, p: scope, word: b"routes"):
+				n=mcp_put(edit dst:, at: n, text: b"route")
+			if mcp_is(s:, p: scope, word: b"shapes"):
+				n=mcp_put(edit dst:, at: n, text: b"shape")
+			if mcp_is(s:, p: scope, word: b"queries"):
+				n=mcp_put(edit dst:, at: n, text: b"query")
+			if singular or mcp_is(s:, p: scope, word: b"operations"):
+				n=mcp_put(edit dst:, at: n, text: b"operation")
+			n=mcp_put(edit dst:, at: n, text: b"\",\"name\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: name)
+			n=mcp_put(edit dst:, at: n, text: b",\"ok\":false}")
+			return mcp_done(tag: 3, n:)
+		if singular:
+			n=mcp_put(edit dst:, at: n, text: b"{\"operation\":")
+		else:
+			n=mcp_put(edit dst:, at: n, text: b"{\"item\":")
+		n=mcp_description(s:, item:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",\"scope\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: scope)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_done(tag: 2, n:)
+	let total=mcp_count(s:, p: items)
+	var start=total
+	if mcp_uint(s:, p: off)<as_u64(total): start=as_u32(mcp_uint(s:, p: off))
+	var p=mcp_item(s:, p: items, index: start)
+	var returned: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"{\"items\":[")
+	while p!=0:
+		let saved=n
+		if returned!=0:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_description(s:, item: p, edit dst:, at: n)
+		let size=mcp_page_tail(s:, scope:, start:, total:, returned: returned+1, edit dst:, at: n)
+		if size>limit:
+			if returned==0:
+				n=0
+				n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"item_too_large\",\"max_bytes\":")
+				n=mcp_num(edit dst:, at: n, v: as_u64(limit))
+				n=mcp_put(edit dst:, at: n, text: b",\"offset\":")
+				n=mcp_num(edit dst:, at: n, v: as_u64(start))
+				n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"scope\":")
+				n=mcp_copy(edit dst:, at: n, s:, p: scope)
+				n=mcp_put(edit dst:, at: n, text: b"}")
+				return mcp_done(tag: 3, n:)
+			n=saved
+			break
+		returned+=1
+		p=mcp_next(s:, p:)
+	n=mcp_page_tail(s:, scope:, start:, total:, returned:, edit dst:, at: n)
+	return mcp_done(tag: 2, n:)

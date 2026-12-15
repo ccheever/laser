@@ -1,0 +1,4 @@
+pub fn plan_record_len(n: u32) -> u32:
+	return n+34
+
+const PLAN_TEXTS_LEN: u32=plan_record_len(4)

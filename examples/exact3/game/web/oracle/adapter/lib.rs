@@ -1,11 +1,14 @@
 //! The browser's shell over one session (LLP 1183 D10, D11): bytes in and out,
 //! refusal codes, the wasm panic receipt and the one session an instance admits.
 //! The world, its renderer, its views and its clock are the session's.
+#![deny(unsafe_code)]
 #[allow(unsafe_code)]
 mod bindings {
     include!(env!("WEB_ABI"));
 }
-use bindings::ffi as k;
+#[doc(hidden)]
+pub use bindings::ffi as k;
+extern crate self as exact_game_web;
 mod bridge;
 #[doc(hidden)]
 pub mod devices;
@@ -66,7 +69,7 @@ pub struct Session {
     inspect: fn(&Sim) -> String,
     arena: u32,
     staged: bool,
-    pending_stamp: Option<f64>,
+    pending_stamp: [u64; 1],
     queued: Vec<Queued>,
     clamped: u64,
 }
@@ -94,7 +97,7 @@ impl Session {
             inspect: |_| "{}".into(),
             arena: 0,
             staged: false,
-            pending_stamp: None,
+            pending_stamp: [f64::NAN.to_bits()],
             queued: vec![],
             clamped: 0,
         }
@@ -107,8 +110,7 @@ impl Session {
 
     #[inline]
     pub fn stamp(&mut self, at: f64) {
-        let stamp = f64::from_bits(k::gw_stamp(at.to_bits()).unwrap());
-        self.pending_stamp = (!stamp.is_nan()).then_some(stamp);
+        self.pending_stamp[0] = k::gw_stamp(at.to_bits()).unwrap();
     }
 
     #[inline]
@@ -118,7 +120,8 @@ impl Session {
 
     #[doc(hidden)]
     pub fn take_stamp(&mut self) -> Option<f64> {
-        self.pending_stamp.take()
+        let value = f64::from_bits(k::gw_consume(&mut self.pending_stamp).unwrap());
+        (!value.is_nan()).then_some(value)
     }
 
     #[doc(hidden)]
@@ -198,7 +201,7 @@ impl Session {
     fn reset_queue(&mut self, op: u32, ok: bool) {
         let mask = k::gw_reset(op, ok).unwrap();
         if mask & 1 != 0 {
-            self.pending_stamp = None;
+            self.take_stamp();
         }
         if mask & 2 != 0 {
             self.queued.clear();
@@ -369,7 +372,7 @@ impl Session {
 
     #[inline]
     pub fn input(&mut self) -> u32 {
-        let stamp = self.pending_stamp.take();
+        let stamp = self.take_stamp();
         let event = self.session.healthy().and_then(|()| {
             let event = data::decode::<InputEvent>(&self.bytes);
             event.map_err(|e| refusal::bad_input(refusal::decode_error(e)))
@@ -491,20 +494,48 @@ impl Session {
             .commands
             .iter()
             .map(|cmd| match cmd {
-                CreateBuffer(..) => 0,
-                CreateTexture(..) => 1,
-                CreateTextureView(..) => 2,
-                CreateSampler(..) => 3,
-                CreateShaderModule(..) => 4,
-                CreateBindGroupLayout(..) => 5,
+                CreateBuffer { .. } => 0,
+                CreateTexture { .. } => 1,
+                CreateTextureView { .. } => 2,
+                CreateSampler { .. } => 3,
+                CreateShaderModule { .. } => 4,
+                CreateBindGroupLayout { .. } => 5,
                 CreateBindGroup { .. } => 6,
-                CreatePipelineLayout(..) => 7,
-                CreateRenderPipeline(..) => 8,
-                CreateMipTexture(..) => 26,
-                CreateComputePipeline(..) => 31,
+                CreatePipelineLayout { .. } => 7,
+                CreateRenderPipeline { .. } => 8,
+                Destroy { .. } => 9,
+                WriteBuffer { .. } => 10,
+                WriteTexture { .. } => 11,
+                BeginRenderPass { .. } => 12,
+                SetPipeline { .. } => 13,
+                SetBindGroup { .. } => 14,
+                SetVertexBuffer { .. } => 15,
+                SetIndexBuffer { .. } => 16,
+                SetViewport { .. } => 17,
+                SetScissor { .. } => 18,
+                Draw { .. } => 19,
+                DrawIndexed { .. } => 20,
+                DrawIndirect { .. } => 21,
+                DrawIndexedIndirect { .. } => 22,
+                EndRenderPass { .. } => 23,
+                ReadTexture { .. } => 24,
+                Present { .. } => 25,
+                CreateMipTexture { .. } => 26,
+                WriteTextureMip { .. } => 27,
+                #[cfg(not(target_arch = "wasm32"))]
+                CreateBakedShaderModule { .. } => 28,
+                SetBlendConstant { .. } => 29,
+                CopyTexture { .. } => 30,
+                CreateComputePipeline { .. } => 31,
+                BeginComputePass { .. } => 32,
+                SetComputePipeline { .. } => 33,
+                SetComputeBindGroup { .. } => 34,
+                DispatchWorkgroups { .. } => 35,
+                DispatchWorkgroupsIndirect { .. } => 36,
+                EndComputePass { .. } => 37,
+                ReadBuffer { .. } => 38,
                 CreateTextureViewMip { .. } => 39,
-                CreateAnisotropicSampler(..) => 40,
-                _ => 255,
+                CreateAnisotropicSampler { .. } => 40,
             })
             .collect();
         self.staged = k::gw_stage(&tags).unwrap();

@@ -8,3 +8,31 @@ in the environment. Keep generated files in scratch. Give production
 sources in dependency order in sources.txt, one path relative to your
 group per line. If absent, the lead will infer order from sibling
 imports and calls. Keep fixtures, mutations and tests under oracle/.
+
+## 01:16 Pacific
+
+The scheduled local merge was already current at a4758abd. No incoming
+NOTES.md or group sources. The lead's sink and surface implementations
+are in f82a55c5. The diagnostic sink accepts a counted word loan and
+two UTF-8 ranges per error, documented in README.md. The two consumer
+test confirmed every shared layout. Keep using named imports for native
+modules with scalar and slice calls. Native and Wasm joined builds of
+the lead including literals pass.
+
+## 01:31 Pacific
+
+Merged e1c90be60. There are still no landed group checks, production
+files or requests. The compiler is 378c10b8. No shared layout change.
+The three base files are byte-identical to snapshot 004. The Plan
+message scanner is staged from unchanged files under vendor/plan.
+The new PORTING.md requires Rust 1.100.1 and kmutate on each K
+implementation file. Keep a reason for every equivalent survivor.
+
+## 01:49 Pacific
+
+Merged ff3c572c6. No other type group or shared-type request landed.
+The route owners supplied corrections to the previously unchecked
+invariants. Synced their files and the new stdlib Unicode data
+unchanged. The 378c10b8 compiler and 1.100.1 Rust pins are current.
+The additional PORTING.md libm comparison does not affect these
+providers. No lead call uses the platform math library.

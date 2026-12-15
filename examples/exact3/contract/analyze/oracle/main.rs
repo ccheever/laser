@@ -1,3 +1,4 @@
+mod extra;
 mod footprints;
 mod suggestions;
 use ca::{ActionFootprint, EffectFootprint, ProgramFootprints};
@@ -30,7 +31,7 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
                 .iter()
                 .position(|&s| s == span)
                 .expect("missing span");
-            out.extend((index as u32).to_le_bytes());
+            out.extend(u32::try_from(index).unwrap().to_le_bytes());
             out.extend(msg.as_bytes());
             out.push(0);
         }
@@ -42,6 +43,10 @@ fn main() {
     if std::env::args().len() > 1 {
         return bench::bench();
     }
+    extra::cases();
+    extra::boundaries();
+    extra::diagnostics();
+    extra::malformed();
     footprints::cases();
     {
         use contract_syntax::Span;
@@ -126,8 +131,8 @@ fn main() {
             )
         }
     }
-    let dir = std::path::PathBuf::from(std::env::var("LANE_ROOT").unwrap())
-        .join("rust/contract/cli/tests/fixtures/read-after-write");
+    let dir = std::path::PathBuf::from(std::env::var("RUST_TREE").unwrap())
+        .join("contract/cli/tests/fixtures/read-after-write");
     let mut paths: Vec<_> = dir.read_dir().unwrap().map(|x| x.unwrap().path()).collect();
     paths.sort();
     for path in paths {
@@ -278,11 +283,11 @@ fn main() {
     .chain((32u8..=126).flat_map(|c| [format!("{}", c as char), format!("Shift+{}", c as char)]))
     {
         let (mods, codes) = ca::chord_codes(&chord);
-        let mut bytes = (mods.len() as u32).to_le_bytes().to_vec();
+        let mut bytes = u32::try_from(mods.len()).unwrap().to_le_bytes().to_vec();
         for m in mods {
-            let a = (m.as_ptr() as usize - chord.as_ptr() as usize) as u32;
+            let a = u32::try_from(m.as_ptr() as usize - chord.as_ptr() as usize).unwrap();
             bytes.extend(a.to_le_bytes());
-            bytes.extend((a + m.len() as u32).to_le_bytes())
+            bytes.extend((a.checked_add(u32::try_from(m.len()).unwrap()).unwrap()).to_le_bytes())
         }
         for code in codes {
             bytes.extend(code.as_bytes());
@@ -293,12 +298,12 @@ fn main() {
     for src in [
         "component App\n  view\n    text \"none\"\n",
         "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+j Alt+Tab Control+Escape Control+Alt+Delete Meta++\" action=\"fire\"\n",
-        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j\"\n",
+        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j Control+8\"\n",
         "component App\n  view\n    Widget(keys=\"Meta+J\")\ncomponent Widget\n  props\n    keys: string\n  view\n    button \"go\" aria-keyshortcuts=keys\n",
     ]{
         use std::collections::BTreeMap;
         let f=contract_syntax::parse(src).unwrap();
-        let m=BTreeMap::from([("Game".into(),BTreeMap::from([("KeyJ".into(),vec!["fire".into(),"move".into()]),("NumpadAdd".into(),vec!["add".into()]),("Digit8".into(),vec!["go".into()])]))]);
+        let m=BTreeMap::from([("Game".into(),BTreeMap::from([("KeyJ".into(),vec!["fire".into(),"move".into()]),("NumpadAdd".into(),vec!["add".into()]),("Digit8".into(),vec!["go".into()]),("Numpad8".into(),vec!["eight".into()])]))]);
         println!("14:{}:{:02x}",hex(&Doc::file(&f).data),ca::declares_shortcuts(&f) as u8);
         emit(15,&Doc::file(&f),ca::check_windows_shortcuts(&f));
         emit(16,&Doc::world(&f,&m),ca::check_shortcut_keys(&f,&m))

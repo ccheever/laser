@@ -87,8 +87,8 @@ fn gp_edges(pts: Arena[gp_P],cs: Arena[gp_Contour],edit edges: Arena[gp_Edge]) -
 	return true
 
 fn gp_ramp(a,b: f32,pixel: u32) -> f32:
-	let scalar_one=gp_one
-	let scalar_half=gp_half
+	let scalar_one: f32=gp_one
+	let scalar_half: f32=gp_half
 	let lo=gp_lo(a:, b:)-gp_float(pixel)
 	let hi=gp_hi(a:, b:)-gp_float(pixel)
 	if lo>=scalar_one: return scalar_one
@@ -96,7 +96,14 @@ fn gp_ramp(a,b: f32,pixel: u32) -> f32:
 	if lo>=gp_zero and hi<=scalar_one: return (lo+hi)*scalar_half
 	let l=gp_hi(a: lo, b: gp_zero)
 	let r=gp_lo(a: hi, b: scalar_one)
-	return ((r-l)*(r+l)*scalar_half+gp_hi(a: hi-scalar_one, b: gp_zero))/(hi-lo)
+	let area: f32=(r-l)*(r+l)*scalar_half
+	let total: f32=area+gp_hi(a: hi-scalar_one, b: gp_zero)
+	return total/(hi-lo)
+
+fn gp_partial(sign,u,v: f32,x: u32) -> f32:
+	let one: f32=gp_one
+	let rest: f32=one-gp_ramp(a: u,b: v,pixel: x)
+	return sign*rest
 
 fn gp_cut(edit cuts: Arena[f32],v: f32) -> bool:
 	facets no_gc, fuel
@@ -140,8 +147,7 @@ fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],
 
 fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events: Arena[gp_Event]) -> bool:
 	facets no_gc, fuel
-	let scalar_one=gp_one
-	let scalar_half=gp_half
+	let scalar_half: f32=gp_half
 	var sweep: Arena[gp_Edge]=arena_new(0)
 	for i in 1..<cuts.len:
 		let a=cuts.at(i-1)
@@ -170,7 +176,7 @@ fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events:
 			var end=gp_min(a: gp_uint(high), b: width)
 			if end<width and gp_float(end)<high: end+=1
 			for x in start..<end:
-				if not events.push(gp_Event(x:, delta: gp_zero, partial: sign*(scalar_one-gp_ramp(a: u, b: v, pixel: x)))): return false
+				if not events.push(gp_Event(x:, delta: gp_zero, partial: gp_partial(sign:,u:,v:,x:))): return false
 			if not events.push(gp_Event(x: end, delta: sign, partial: gp_zero)): return false
 	return true
 
@@ -212,7 +218,7 @@ fn gp_quant(a: f32) -> u8:
 
 fn gp_row(strip: Arena[gp_Edge],dy,y,left,width,rule: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
 	facets no_gc, fuel
-	let scalar_one=gp_one
+	let scalar_one: f32=gp_one
 	var edges: Arena[gp_Edge]=arena_new(0)
 	var cuts: Arena[f32]=arena_new(0)
 	var events: Arena[gp_Event]=arena_new(0)

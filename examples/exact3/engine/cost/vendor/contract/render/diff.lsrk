@@ -1,0 +1,236 @@
+from "shared.lsrk" import CliChange, CliWriter
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_digits
+
+// Word offsets in the scratch loan. Only cli_unified constructs this layout.
+record CliDiffIndex:
+	a_count: u32
+	b_count: u32
+	after: u32
+	heads: u32
+	links: u32
+	changes: u32
+
+fn cli_line_count(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<s.len:
+		if s[i]==10: n+=1
+	if s.len!=0 and s[s.len-1]!=10: n+=1
+	return n
+
+fn cli_index_lines(s: Slice[u8], edit words: Slice[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	words[pos]=0
+	for i in 0..<s.len:
+		if s[i]==10:
+			pos+=1
+			words[pos]=i+1
+	if words[pos]!=s.len:
+		pos+=1
+		words[pos]=s.len
+	return pos
+
+fn cli_diff_equal(a, b: Slice[u8], x, y, n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if a[x+i]!=b[y+i]: return false
+	return true
+
+fn cli_lines_equal(a, b: Slice[u8], words: Slice[u32], x, y, lines: u32) -> bool:
+	facets no_gc, fuel
+	let lo=words[x]
+	let other=words[y]
+	let n=words[x+lines]-lo
+	if n!=words[y+lines]-other: return false
+	return cli_diff_equal(a:, b:, x: lo, y: other, n:)
+
+fn cli_anchor(s: Slice[u8], lo, hi, count: u32) -> u32:
+	facets no_gc, fuel
+	var hash: u32=2166136261
+	for i in lo..<hi:
+		hash=(hash^as_u32(s[i]))*%16777619
+	return hash%count
+
+// Insert backward so the earliest eligible occurrence wins even for
+// repeated paragraphs. Bucket collisions require full byte equality.
+fn cli_anchors(b: Slice[u8], edit words: Slice[u32], idx: CliDiffIndex, prefix, end: u32) -> bool:
+	facets no_gc, fuel
+	let count=idx.b_count
+	for i in 0..<count:
+		words[idx.heads+i]=count
+	if end-prefix<3: return true
+	let limit=end-2
+	for i in prefix..<limit:
+		let y=prefix+(limit-1-i)
+		let pos=idx.after+y
+		let bucket=idx.heads+cli_anchor(s: b, lo: words[pos], hi: words[pos+3], count:)
+		let prev=words[bucket]
+		words[idx.links+y]=prev
+		words[bucket]=y
+	return true
+
+fn cli_changes(a, b: Slice[u8], edit words: Slice[u32], idx: CliDiffIndex) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	while first<idx.a_count and first<idx.b_count:
+		if not cli_lines_equal(a:, b:, words:, x: first, y: idx.after+first, lines: 1): break
+		first+=1
+	var ae=idx.a_count
+	var be=idx.b_count
+	while ae>first and be>first:
+		if not cli_lines_equal(a:, b:, words:, x: ae-1, y: idx.after+be-1, lines: 1): break
+		ae-=1
+		be-=1
+	let ready=cli_anchors(b:, edit words:, idx:, prefix: first, end: be)
+	var x=first
+	var y=first
+	var count: u32=0
+	while x<ae or y<be:
+		if x<ae and y<be and cli_lines_equal(a:, b:, words:, x:, y: idx.after+y, lines: 1):
+			x+=1
+			y+=1
+			continue
+		let p=idx.changes+count*4
+		words[p]=x
+		words[p+2]=y
+		var found=false
+		while ae-x>=3 and be-y>=3:
+			let bucket=idx.heads+cli_anchor(s: a, lo: words[x], hi: words[x+3], count: idx.b_count)
+			var at=words[bucket]
+			while at<y:
+				at=words[idx.links+at]
+			words[bucket]=at
+			while at<be:
+				if cli_lines_equal(a:, b:, words:, x:, y: idx.after+at, lines: 3):
+					y=at
+					found=true
+					break
+				at=words[idx.links+at]
+			if found: break
+			x+=1
+		if not found:
+			x=ae
+			y=be
+		words[p+1]=x
+		words[p+3]=y
+		count+=1
+	return count
+
+fn cli_change(words: Slice[u32], idx: CliDiffIndex, i: u32) -> CliChange:
+	let p=idx.changes+i*4
+	return CliChange(a_start: words[p], a_end: words[p+1], b_start: words[p+2], b_end: words[p+3])
+
+// Count the entire output on short storage. The caller only publishes a
+// complete prefix after success and can request the exact required size.
+fn cli_diff_put(edit w: CliWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let pos=w.written
+	w.written=pos+as_u64(s.len)
+	if w.written>as_u64(w.capacity): return false
+	let at=as_u32(pos)
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return true
+
+fn cli_diff_number(edit w: CliWriter, edit dst: Slice[u8], x: u32) -> bool:
+	facets no_gc, fuel
+	var num: FixedArray[u8, 10]=fixed_new()
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: num.as_mut_slice())
+	return cli_diff_put(edit w:, edit dst:, s: num.as_slice().take(as_u32(n)))
+
+fn cli_diff_range(edit w: CliWriter, edit dst: Slice[u8], start, count: u32) -> bool:
+	facets no_gc, fuel
+	var line=start
+	if count!=0: line+=1
+	let a=cli_diff_number(edit w:, edit dst:, x: line)
+	let b=cli_diff_put(edit w:, edit dst:, s: b",")
+	return cli_diff_number(edit w:, edit dst:, x: count)
+
+fn cli_emit_lines(edit w: CliWriter, edit dst: Slice[u8], sign, s: Slice[u8], words: Slice[u32], lo, hi: u32) -> bool:
+	facets no_gc, fuel
+	for i in lo..<hi:
+		let start=words[i]
+		let end=words[i+1]
+		let a=cli_diff_put(edit w:, edit dst:, s: sign)
+		let b=cli_diff_put(edit w:, edit dst:, s: s.tail(start).take(end-start))
+		if s[end-1]!=10:
+			let c=cli_diff_put(edit w:, edit dst:, s: b"\n\\ No newline at end of file\n")
+	return true
+
+fn cli_emit_diff(edit dst: Slice[u8], path, a, b: Slice[u8], words: Slice[u32], idx: CliDiffIndex, count: u32) -> u64:
+	facets no_gc, fuel
+	var w=CliWriter(written: 0, capacity: dst.len)
+	let a1=cli_diff_put(edit w:, edit dst:, s: b"--- a/")
+	let a2=cli_diff_put(edit w:, edit dst:, s: path)
+	let b1=cli_diff_put(edit w:, edit dst:, s: b"\n+++ b/")
+	let b2=cli_diff_put(edit w:, edit dst:, s: path)
+	let nl=cli_diff_put(edit w:, edit dst:, s: b"\n")
+	var first: u32=0
+	while first<count:
+		let start=cli_change(words:, idx:, i: first)
+		var end=start
+		var limit=first+1
+		while limit<count:
+			let next=cli_change(words:, idx:, i: limit)
+			if next.a_start-end.a_end>6: break
+			end=next
+			limit+=1
+		var lead=start.a_start
+		if lead>3: lead=3
+		var tail=idx.a_count-end.a_end
+		if tail>3: tail=3
+		let left=start.a_start-lead
+		let right=start.b_start-lead
+		let stop=end.a_end+tail
+		let h1=cli_diff_put(edit w:, edit dst:, s: b"@@ -")
+		let h2=cli_diff_range(edit w:, edit dst:, start: left, count: stop-left)
+		let h3=cli_diff_put(edit w:, edit dst:, s: b" +")
+		let h4=cli_diff_range(edit w:, edit dst:, start: right, count: end.b_end+tail-right)
+		let h5=cli_diff_put(edit w:, edit dst:, s: b" @@\n")
+		var cursor=left
+		let until=limit
+		for i in first..<until:
+			let change=cli_change(words:, idx:, i:)
+			let context=cli_emit_lines(edit w:, edit dst:, sign: b" ", s: a, words:, lo: cursor, hi: change.a_start)
+			let del=cli_emit_lines(edit w:, edit dst:, sign: b"-", s: a, words:, lo: change.a_start, hi: change.a_end)
+			let add=cli_emit_lines(edit w:, edit dst:, sign: b"+", s: b, words:, lo: idx.after+change.b_start, hi: idx.after+change.b_end)
+			cursor=change.a_end
+		let rest=cli_emit_lines(edit w:, edit dst:, sign: b" ", s: a, words:, lo: cursor, hi: stop)
+		first=limit
+	return w.written
+
+// Both loans have u32 lengths. Keep the requested amount even when
+// it cannot fit in a K slice. The caller must only retry a short loan.
+pub fn cli_diff_size(n: u64, capacity: u32) -> i64:
+	if n>4294967295: return -3
+	if n>as_u64(capacity): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_unified(path, a, b: Slice[u8], edit words: Slice[u32], edit dst: Slice[u8], edit need: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if need.len<2: return -1
+	need[0]=0
+	need[1]=0
+	if base_validate(path)!=as_u64(path.len): return -2
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	if a.len==b.len and cli_diff_equal(a:, b:, x: 0, y: 0, n: a.len): return 0
+	let na=cli_line_count(a)
+	let nb=cli_line_count(b)
+	var shorter=na
+	if nb<shorter: shorter=nb
+	// Two line directories, two anchor arrays and at most one more
+	// change than there are disjoint three-line anchors.
+	let size=as_u64(na)+as_u64(nb)*3+6+as_u64(shorter/3)*4
+	need[0]=size
+	let storage=cli_diff_size(n: size, capacity: words.len)
+	if storage<0: return storage
+	let second=cli_index_lines(s: a, edit words:, start: 0)+1
+	let heads=cli_index_lines(s: b, edit words:, start: second)+1
+	let idx=CliDiffIndex(a_count: na, b_count: nb, after: second, heads:, links: heads+nb, changes: heads+nb*2)
+	let n=cli_changes(a:, b:, edit words:, idx:)
+	let bytes=cli_emit_diff(edit dst:, path:, a:, b:, words:, idx:, count: n)
+	need[1]=bytes
+	return cli_diff_size(n: bytes, capacity: dst.len)

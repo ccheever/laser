@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/value/src/declared.rs,96,src,complete,3,index.lsrk declared.lsrk project.lsrk native.lsrk diagnostic.lsrk unicode.lsrk tree.lsrk,K owns projection and error rendering. Rust marshals borrowed references
-js/value/src/decode.rs,507,src,complete,1,decode.lsrk rows.lsrk session.lsrk transfer.lsrk,K decodes via temporary tree and preserves row identity by handle. Native ABI mirrors returned values
-js/value/src/json.rs,619,src,complete,1,store.lsrk number.lsrk json.lsrk encode.lsrk tree.lsrk transfer.lsrk objects.lsrk,K controls sorting and edits. Native handles mirror the selected slots
-js/value/src/lib.rs,449,src,complete,2,plan.lsrk shapes.lsrk decode.lsrk,K resumes the height memo and publishes DAG handles. Rust mirrors Arc handles
-js/value/src/parse.rs,648,src,complete,1,parse.lsrk vendor/base/003/number.lsrk store.lsrk,Iterative parser with full error locations
-js/value/src/slab.rs,714,src,complete,2,layout.lsrk slab.lsrk writer.lsrk boundary.lsrk,IBSL v1 via canonical plan bytes with staged output
-js/value/tests/it/decode.rs,424,test,replayed,2,oracle/replay.lsrk,Full native vector replay
-js/value/tests/it/json.rs,562,test,replayed,1,oracle/access.lsrk oracle/replay.lsrk,Full native vector replay. Two wide objects lack Pilot results
-js/value/tests/it/main.rs,7,test,replayed,1,oracle/replay.lsrk,Four groups joined for native replay
-js/value/tests/it/rows.rs,354,test,replayed,1,rows.lsrk oracle/replay.lsrk,Full native cache sequences. Pilot covers a small retry trace
-js/value/tests/it/slab.rs,381,test,replayed,2,oracle/wire.lsrk,Native fixtures including 4096 rows and cell accessors
+js/value/src/decode.rs,507,src,complete,3,decode.lsrk rows.lsrk session.lsrk transfer.lsrk,K owns generation and handle selection. Full random trace native. Pilot checks bounded reuse and every distinct row
+js/value/src/json.rs,619,src,complete,3,store.lsrk number.lsrk json.lsrk encode.lsrk tree.lsrk transfer.lsrk objects.lsrk,K owns sorting and slot actions. Rust mirrors selected handles. Whole 50k objects native and 250-key chunks on Pilot
+js/value/src/lib.rs,449,src,complete,3,plan.lsrk shapes.lsrk decode.lsrk,K publishes DAG handles and memo state. Rust mirrors the selected Arc handles
+js/value/src/parse.rs,648,src,complete,3,parse.lsrk vendor/base/003/number.lsrk store.lsrk,K owns error codes and locations. All 20 diagnostics covered. Whole 50k objects native
+js/value/src/slab.rs,714,src,complete,3,layout.lsrk slab.lsrk writer.lsrk boundary.lsrk,IBSL v1 with staged output. Ibex UTF8 and UTF16 parity test passed
+js/value/tests/it/decode.rs,424,test,replayed,3,oracle/replay.lsrk,Original tests against adapter and complete three-arm vector replay
+js/value/tests/it/json.rs,562,test,replayed,3,oracle/access.lsrk oracle/replay.lsrk,Full native replay and unchanged tests over K. Two wide objects chunked for Pilot
+js/value/tests/it/main.rs,7,test,replayed,3,oracle/replay.lsrk,All four groups in unchanged integration suite. Pilot limits in json and rows
+js/value/tests/it/rows.rs,354,test,replayed,3,rows.lsrk oracle/replay.lsrk,Full native sequences and unchanged pointer checks. Pilot covers 26 cache calls plus widest retry and 2949 distinct rows
+js/value/tests/it/slab.rs,381,test,replayed,3,oracle/wire.lsrk,Complete three-arm replay with 4096 rows and cell accessors

@@ -1,0 +1,5 @@
+from "fields.lsrk" import Row
+owner Example:
+	row: Row=Row(value: 0)
+	fn get() -> u32:
+		return row.value

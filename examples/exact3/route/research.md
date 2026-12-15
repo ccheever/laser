@@ -206,7 +206,7 @@ Reviewing WORKAROUNDS.md found no duplicate declarations, unresolved
 helper calls, dynamic eq_at, float arithmetic or large local arrays in
 either joined library. The largest local array in production is 128 words.
 
-## Rung 3 result
+## Historical rung 3 result on dc92ac9b
 
 The full check returned zero. All 6,337 planned Pilot calls passed,
 accounting for 5,311 unchanged inputs, 1,024 pieces from two deep inputs,
@@ -222,3 +222,56 @@ under the revised replay instructions. It does not establish monolithic
 Pilot execution of the two deep requests or the original long payload.
 The one earlier timing run remains the baseline for the initial word
 implementation, predating the base 002 validator. No new timing run.
+
+
+## Independent audit and rerun on 378c10b8
+
+The old differential generator assumed that validating a table exercised
+its behavior on malformed declarations. Several public Rust methods read
+unvalidated tables. The ten audit inputs failed in three separate branches
+before the fixes. A further projection test exposed a last-write versus
+first-write difference for duplicate route names. The response document
+lists the new checks. Python still selects and transcribes inputs. Rust
+executes the unmodified crate and supplies the expected values.
+
+The compiler now checks the three previously skipped invariants. Testing
+the depth bound requires reaching the back edge after pushing container
+128. The encoder finishes that case and refuses a 129th container. The
+ordinary build has 1,694 of 1,971 sites approved by Lean and 277 residual.
+The packed variant has 1,881 of 3,027 approved with 1,146 residual.
+Residual checks remain enabled.
+
+Validation now allocates one generation mark per row. When a previously
+validated parent supplies its keys, its own successful walk already proves
+the remaining ancestors acyclic and their keys included. A literal-only
+table uses an open-addressed set of canonical segment sequences. A hash
+collision still requires full equality. Tables containing captures retain
+the domain-aware shadow algorithm. The region remains monotonic within a
+call, and indexed lookups still copy the live published prefix.
+
+The adapter test uses a root named r000000 and six-digit names r000001
+onward. Each row has its predecessor as parent, and each nonroot path is
+a slash followed by its name. The check used 67,108,593 words at 218,303
+rows. Adding one row exhausted the 67,108,864-word loan. The direct ABI
+returned zero and the integrated check and checked publication returned
+the same K capacity error. This threshold applies only to that workload.
+The Rust oracle was not run at that size. Its parent walks make a full
+reference comparison impractical there.
+
+### Pinned benchmark rerun
+
+The audit changed the Rust toolchain and compiler, so I repeated the single
+corpus-navigation run with rustc 1.100.1 and Laser 378c10b8. The workload and
+warmup are the same as above. Python wait4 records peak resident bytes.
+Each K run used 352,304 live region bytes and emitted 5,474,600 output bytes
+over 200 traces. Both programs consumed the same 2,048-byte request per trace.
+
+| Pair | First | Rust ns | K ns | Rust RSS bytes | K RSS bytes |
+|---|---|---:|---:|---:|---:|
+| 1 | Rust | 48,589,917 | 47,905,167 | 4,685,824 | 3,997,696 |
+| 2 | K | 45,885,000 | 49,774,750 | 4,603,904 | 4,030,464 |
+| 3 | Rust | 46,450,250 | 47,255,167 | 4,653,056 | 4,030,464 |
+
+The median was 46.45 ms for Rust and 47.91 ms for K. The K minus Rust
+difference changed sign between pairs. The machine was shared and mutation
+testing was in progress, so these samples support no general speed claim.

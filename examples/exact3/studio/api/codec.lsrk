@@ -70,6 +70,7 @@ fn st_label(edit dst: Slice[u8], at: u32, key: Slice[u8]) -> u32:
 // Negative results refuse publication. -1 is capacity and -2 is invalid input.
 pub fn st_codec(root: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	if root==0 or (root>4 and root<10) or (root>17 and root<30) or root>37: return -2
 	if not base_accept(s): return -2
 	var stack: FixedArray[u32, 96]=fixed_new()
 	var key: FixedArray[u8, 32]=fixed_new()

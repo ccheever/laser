@@ -10,7 +10,8 @@ import sys
 
 root = Path.cwd()
 env = os.environ.copy()
-tree = Path(env['RUST_TREE']).resolve()
+portable = sys.argv[1:] == ['k']
+tree = Path(env['RUST_TREE']).resolve() if not portable else root / 'no_rust'
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 laser = env['LASER']
 package, subdir, deps = Path('oracle/package').read_text().splitlines()
@@ -44,7 +45,8 @@ def run(*args, cwd=work, quiet=False, refusal=False):
 
 def cargo():
     log = run('cargo','test','--offline','--locked','-p',package,
-              *(['--no-run'] if bench or 'record' in sys.argv else []),
+              *(['--config',f'profile.dev.package."{package}".opt-level=3'] if bench else []),
+              *(['--no-run'] if bench else []),
               '--message-format=json',cwd=tree,quiet=True)
     links = work / 'deps'
     links.mkdir(exist_ok=True)
@@ -63,7 +65,7 @@ def cargo():
                     if not link.is_symlink(): link.symlink_to(path)
                 if path.endswith('.rlib'): libs[msg['target']['name']]=path
     data['rust_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-    assert data['rust_tests'] or bench or 'record' in sys.argv
+    assert data['rust_tests'] or bench
     return libs
 
 def rust(name, source, extra=(), link=False):
@@ -90,7 +92,7 @@ def replay(tests):
     out=run(laser,'test','replay.lsrk')
     n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
     assert n and n==combined.count('pub fn test_')
-    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','-o','app.wasm')
+    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z,stack-size=1048576','-o','app.wasm')
     count=int(run('node',root/'oracle/wasm.js',quiet=True))
     assert count==n,(count,n)
     data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
@@ -101,10 +103,23 @@ def replay(tests):
         data['rung2']['refused'].append(old)
         print('refused',old,flush=True)
 
-libs=cargo()
+if not portable: libs=cargo()
 source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
 (work/'app.lsrk').write_text(source)
 native()
-exec(Path('oracle/cases.py').read_text())
+if portable:
+    run(laser,'build','app.lsrk','--release','--lean','--target=wasm32','-o','library.wasm')
+    sys.exit()
+# The Rust const is the one permissible build-time projection of K.
+env['ADAPTER_SOURCE']=str(work/'adapter.contract')
+rust('extract',root/'oracle/extract.rs',link=True)
+run('./extract',quiet=True)
+if bench:
+    rust('memory',root/'oracle/bench.rs',['--cfg','meter'],link=True)
+    print(run('./memory',quiet=True),end='')
+    rust('bench',root/'oracle/bench.rs',link=True)
+    print(run('./bench',quiet=True),end='')
+else:
+    exec(Path('oracle/cases.py').read_text())
 if not bench:
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

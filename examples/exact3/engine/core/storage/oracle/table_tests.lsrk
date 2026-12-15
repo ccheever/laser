@@ -150,3 +150,27 @@ pub fn core_replay_table(data: Slice[u8]) -> bool:
 		p=core_test_table_rows(data:, n:, pos: p, seed:)
 		if p==0: return false
 	return p==data.len
+
+pub fn test_core_table_budget() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var rows: Arena[u8]=arena_new(7)
+	var free: Arena[u32]=arena_new(1)
+	var delta: Arena[u8]=arena_new(6)
+	let desc=CoreTableDesc(tag: 513, key_size: 1, row_size: 3, row_align: 4)
+	var table=core_byte_table_new(desc:, seed: 1, debug: true)
+	if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"a", bytes: b"one")!=0: return false
+	if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"b", bytes: b"two")!=CORE_ALLOCATION_REFUSED: return false
+	if rows.len!=4 or keys.len!=1: return false
+	if core_byte_table_erase(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"a")!=CORE_ALLOCATION_REFUSED: return false
+	let still=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key: b"a")
+	if not still.present or rows.at(0)!=111: return false
+	if not delta.push(9): return false
+	let refused=core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"a", edit dst: delta)
+	if refused!=CORE_ALLOCATION_REFUSED or delta.len!=1 or delta.at(0)!=9: return false
+	let ok=core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"b", edit dst: delta)
+	return ok==0 and delta.len==5 and delta.at(1)==1 and delta.at(2)==2 and delta.at(3)==0 and delta.at(4)==98

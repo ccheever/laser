@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/clock_arm.rs,614,src,partial,1,clock_arm.lsrk,Clock and carrier checks
+engine/core-engine/src/journal.rs,54,src,partial,1,journal.lsrk,Awaiting differential checks
+engine/core-engine/src/refusal.rs,145,src,partial,1,refusal.lsrk,Awaiting differential checks
+engine/core-engine/src/state.rs,621,src,partial,1,state.lsrk,Descriptor and log checks

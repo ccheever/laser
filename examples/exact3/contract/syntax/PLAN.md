@@ -190,6 +190,32 @@ if disabled or no raw token follows. Finish returns false only on
 insufficient event capacity. Cancel the enclosing unpublished branch
 on capacity failure. The event count resides in p.cst.
 
+For an indented body loan a fresh five-word frame to cs_p_block_open.
+On success call cs_p_block_next repeatedly. CS_P_ITEM runs one child
+production and CS_P_DISCARD first calls cs_p_discard_begin, then runs
+the same production on temporary side tables. Always pass the saved p
+and child CsResult to cs_p_block_resume, including on error. Use the
+unmodified parent snapshot as saved for CS_P_ITEM. On CS_P_DONE call
+cs_p_block_close. If it succeeds, publish that many item IDs. Drop the
+frame on error. Event and item buffers are separate. See cursor/blocks.lsrk
+for argument order.
+
+An ungrouped use goes through cs_p_use_decl. A CS_P_GROUPED result
+hands the opening brace and head token to the grouped names production.
+It writes name/alias token pairs starting at word three. Resume at
+cs_p_use_tail for the path and terminator. Leave diagnostic messages
+attached to their row IDs. Merge lexical and parser refusals using
+cs_p_merge_refusals with the lexical prefix length, triples of line,
+column and retirement flag, and a disjoint order buffer.
+
+Top-level productions receive a CS_D_* request from cs_p_declaration
+with the cursor on their keyword. Return a CsResult and leave the
+cursor on the first unconsumed token. Only the declaration driver
+consumes separators and slashdash prefixes at file scope. The enum
+production selects Slate or vocabulary syntax after dispatch checks
+for `=` two tokens ahead. For the saved state and error publication
+rules see [the cursor interface](cursor/README.md#declaration-loop).
+
 ### expr (2,703 lines)
 
 Needs cursor. The parser owns this work. Return expression, pattern, optional-chain, Slate and vNext node IDs from cs_p_expr, cs_p_parse_match_pattern and peer productions. Maintain interpolation extents and depth. Link calls to block productions at assembly.
