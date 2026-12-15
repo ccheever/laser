@@ -101,3 +101,6 @@ lib	if contained: return 3	if contained: return 2
 lib	thrown and observed	thrown or observed
 lib	micro or observed	micro and observed
 lib	state==rejected	state!=rejected
+web_events	if aborted: return 0	if not aborted: return 0
+web_events	if done==5: return 6	if done==5: return 7
+web_events	if done==6: return 7	if done==6: return 8

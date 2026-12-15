@@ -37,3 +37,9 @@ pub fn test_ibx_listener_2() -> bool:
 @export_abi
 pub fn test_ibx_storage() -> bool:
 	return ibx_stored(length: 1, backing: 1)==1
+@export_abi
+pub fn test_ibx_signal_0() -> bool:
+	return (ibx_abort(done: 1, aborted: false, supplied: true)==2)==true
+@export_abi
+pub fn test_ibx_signal_1() -> bool:
+	return (ibx_abort(done: 1, aborted: true, supplied: true)==2)==false

@@ -244,6 +244,7 @@ def dispatch():
         ('if !n.is_finite() || !(0.0..=21.0).contains(&n) {',
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
         ('Ok(Some(n as u8))','Ok(Some(digits as u8))')])
+    replace_bodies('web_events')
     change('web_events',[
         ('array_len(vm, arr_ptr).min(backing)',
          'crate::k::ibx_stored(array_len(vm, arr_ptr) as u32,backing as u32).unwrap() as usize'),
