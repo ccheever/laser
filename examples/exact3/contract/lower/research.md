@@ -1251,3 +1251,31 @@ million declaration sizes and byte streams. All 23 binding bypasses
 and 23 registry mutations were detected. The previous direct JSON
 writer also caught all 25 selected mutations. The adapter checks now
 require calls to both sizing and packing in the two atom probes.
+
+### Atom paint keys and declaration order
+
+The qualified paint keys live in a K byte arena. A second arena keeps
+packed key and row offsets in byte order. Binary search finds equal
+keys, including the collision between a literal name ending in :hover
+and a hover state, so the latest rows replace the earlier value.
+All 84 focused native tests, 84 Wasm tests and 11 paint mutations
+passed. The generated BTreeMap comparison used seed 0x11212033.
+
+cl_styles_atom_declare now owns form and role selection across the
+attribute list. The Rust adapter projects fields, calls the requested
+style service and supplies the span selected by K. It lends the output
+to the packer and applies the map reply after insertion. With the
+original Rust declare_atoms body and a recording style service, 730
+new vectors check requests in order, normalization, role replacement,
+missing forms, diagnostics and the failing ordinal. All 140 focused
+native and 140 Wasm tests passed, including the older 332 single-step
+form cases. With seed 0x11212034 the same Rust body matched a million
+generated K calls through the declaration protocol. The driver refused
+all 25 individual bypasses. This does not cover live color validation
+or prove that the entire file is integrated.
+
+The standalone mutation driver omitted fold_link and class_store from
+its file map. Both the main replay and the driver now check the same
+map. All 69 files and 88 fixture families are present. Removing one
+file or one family from that check was refused. This validates the
+selection of tests. Independent source mutation results are separate.

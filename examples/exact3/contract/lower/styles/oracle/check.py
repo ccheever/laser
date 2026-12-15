@@ -10,6 +10,7 @@ from replay import lit
 from tool_identity import identity, require_unchanged
 from bypass import instrument,refusals
 from capture import compile_driver,prepare,tree,target
+from mutation_families import audit_families
 
 
 def prefix_code():
@@ -132,6 +133,8 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_declare':
+            test=f'cl_styles_test_atom_declare(name: {lit(key)}, fields: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_form':
             test=f'cl_styles_test_atom_form(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_faces':
@@ -247,6 +250,7 @@ if __name__=='__main__':
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'
     cases=tests(raw)
+    audit_families(sources(src),cases)
     prefix=prefix_code()
     body=body_code()
     source=prefix+body

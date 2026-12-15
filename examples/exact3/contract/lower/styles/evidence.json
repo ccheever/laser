@@ -7918,5 +7918,72 @@
         }
       ]
     }
+  },
+  "decl335": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json (release dependencies reused from pack335)",
+      "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass",
+      "laser build portable.lsrk --target=wasm32 --release --lean with each test exported, node styles/oracle/wasm.js 140"
+    ],
+    "source_sha256": "bb3cab8531371a5488a8159a3551e862b68c1ce53e1f29640c3be98c9c8f7fed",
+    "vectors_sha256": "861f79c011a75669df6d90ebf2755dca64373dd7c1a19cce883c2686a1f1bea5",
+    "approved": 5371,
+    "residual": 3132,
+    "tests": 140,
+    "vectors": {
+      "atom_declare": 730,
+      "atom_form": 332
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "atom_projection_sha256": "e657890cb93bb8dfd0a43d93e4480eda120a5f18a4cc6bdfbaa2c44333d36fc7",
+    "generated": 1000000,
+    "invalid_utf8": 499968,
+    "skipped_entries_refused": [
+      "cl_styles_absolute",
+      "cl_styles_atom_capacity",
+      "cl_styles_atom_declare",
+      "cl_styles_atom_json",
+      "cl_styles_atom_pack",
+      "cl_styles_atom_paint",
+      "cl_styles_bundled_faces",
+      "cl_styles_class_index",
+      "cl_styles_class_publish",
+      "cl_styles_class_read",
+      "cl_styles_class_store",
+      "cl_styles_component",
+      "cl_styles_computed_link",
+      "cl_styles_decor_json",
+      "cl_styles_fold_grow",
+      "cl_styles_fold_link",
+      "cl_styles_line_width",
+      "cl_styles_px",
+      "cl_styles_px_or_em",
+      "cl_styles_state_choose",
+      "cl_styles_state_finish",
+      "cl_styles_state_place",
+      "cl_styles_state_slots",
+      "cl_styles_type_longhands",
+      "cl_styles_words"
+    ],
+    "declaration_seed": "0x11212034",
+    "paint_seed": "0x11212033",
+    "pack_seed": "0x11212032",
+    "json_seed": "0x11212031",
+    "placement_seed": "0x11212030",
+    "choice_seed": "0x11212029",
+    "state_seed": "0x11212028",
+    "components_seed": "0x11212027",
+    "indices_seed": "0x11212026",
+    "atom_form_cases.rs_sha256": "a9300a368646425ce0398e767a8aa1aae490ad7f25640805065950e36b5467d7",
+    "atom_form_body.rs_sha256": "7daef55628e83412d2758e8de2c0e4af61898acd2783b34b3b1c08abc164c06b",
+    "wasm_tests": 140,
+    "portable_approved": 7780,
+    "portable_residual": 3902
   }
 }

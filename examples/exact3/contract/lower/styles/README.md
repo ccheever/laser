@@ -19,7 +19,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_declare, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 See [coverage](coverage.csv) for the tested scope of each file and
 [sources](sources.txt) for the order of the K declarations.
@@ -682,9 +682,23 @@ bytes written to the caller's buffer. Discard output on u64 maximum.
 | 3 or 4, new or replaced map entry | Finish (7) or reject the duplicate after insertion. |
 
 Action 8 carries a diagnostic ID, NUL and detail. Use the attribute span
-during phase 0 and the declaration span afterward. The adapter retains
-the maps, style service and final rows and releases scratch bytes after
-each call.
+during phase 0 and the declaration span afterward.
+
+cl_styles_atom_declare walks all attributes up to the next style request
+or refusal. Encode each attribute as a counted key, a one-byte string
+literal flag and counted text. Use little-endian u32 lengths. Start
+with six zero words. The cursor holds the next input byte and attribute
+ordinal, the chosen form and normalized byte length, then the offset
+and length of the last valid role in the input. Preserve both the field
+bytes and the normalized output across calls. Allow the input length,
+the name length and 256 further bytes for the output and diagnostics.
+
+On action 4 the low word is the ordinal of the style request. Resume
+only if the style check succeeds. On action 5 the output prefix holds
+the form for packing. On action 8 the diagnostic follows that prefix.
+The cursor ordinal selects the failing attribute, or the declaration
+when it equals the attribute count. Call phase 3 or 4 after insertion.
+The maximum u64 rejects a malformed projection or inadequate storage.
 
 ### Atom face bindings
 

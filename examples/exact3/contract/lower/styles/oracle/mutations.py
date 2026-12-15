@@ -1078,3 +1078,19 @@ seeds += [
     ('atom_paint','plan[last]=previous','plan[last]=entry'),
     ('atom_paint','plan[low]=entry','plan[0]=entry'),
 ]
+
+seeds += [
+    ('atom_declare','literal: literal==1, prior: state[2], phase: 0','literal: literal!=1, prior: state[2], phase: 0'),
+    ('atom_declare','prior: state[2], phase: 0','prior: 0, phase: 0'),
+    ('atom_declare','if op==1 or op==2:\n      state[2]=op','if op==1:\n      state[2]=op'),
+    ('atom_declare','state[2]=op\n      state[3]=as_u32(result)','state[2]=1\n      state[3]=as_u32(result)'),
+    ('atom_declare','state[3]=as_u32(result)\n    if op==3:', 'state[3]=0\n    if op==3:'),
+    ('atom_declare','if op==3:\n      state[4]=p','if op==3 and state[5]==0:\n      state[4]=p'),
+    ('atom_declare','state[4]=p\n      state[5]=length','state[4]=0\n      state[5]=length'),
+    ('atom_declare','state[5]=length\n    p+=length','state[5]=0\n    p+=length'),
+    ('atom_declare','state[1]=ordinal+1\n    if op==4:', 'state[1]=ordinal+2\n    if op==4:'),
+    ('atom_declare','if op==4: return cl_tags_failure(p: 4, size: ordinal)','if op==3: return cl_tags_failure(p: 4, size: ordinal)'),
+    ('atom_declare','p: 4, size: ordinal)','p: 4, size: ordinal+1)'),
+    ('atom_declare','prior: state[2], phase: 1','prior: 1, phase: 1'),
+    ('atom_declare','phase: 0, edit dst: dst.tail_mut(state[3])','phase: 0, edit dst: dst.tail_mut(0)'),
+]

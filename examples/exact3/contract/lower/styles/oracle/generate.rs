@@ -595,7 +595,61 @@ mod packed_atoms {
     }
 }
 
+mod declarations {
+    use contract_syntax::{Attr, Expr};
+    include!("atom_form_cases.rs");
+
+    fn emit(_: &str, _: &str, _: &[u8], _: u64, _: &[u8]) {
+        unreachable!("only the standalone capture executable emits vectors")
+    }
+
+    pub fn compare(rng: &mut Rng, text: &str) {
+        let options = [
+            ("link", Some("Https:")),
+            ("link", Some("relative")),
+            ("link", Some(text)),
+            ("prefix", Some("🔥")),
+            ("prefix", Some(text)),
+            ("role", Some("link")),
+            ("role", Some("button")),
+            ("role", None),
+            ("color", Some(text)),
+            ("hover", None),
+        ];
+        let name = rng.pick(&["", "x", "étoile", text]);
+        let attrs: Vec<_> = (0..rng.next() % 9).map(|_| rng.pick(&options)).collect();
+        let (fields, status, expected) = declaration(name, &attrs);
+        let mut state = [0; 6];
+        let mut dst = vec![0; fields.len() + name.len() + 256];
+        let calls = expected[0] as usize;
+        for i in 0..=calls {
+            let result = k::cl_styles_atom_declare(name.as_bytes(), &fields, &mut state, &mut dst).unwrap();
+            let at = expected[1 + i] as usize;
+            if i < calls {
+                assert_eq!(result, (4 << 32) | at as u64);
+                assert_eq!(state[1] as usize, at + 1);
+                continue;
+            }
+            assert_eq!(result >> 32, status, "{name:?} {attrs:?}");
+            assert_eq!(state[1] as usize, at);
+            let want = &expected[i + 2..];
+            let written = state[3] as usize;
+            if status == 8 {
+                assert_eq!(&dst[written..written + result as u32 as usize], want);
+            } else {
+                assert_eq!(state[0] as usize, fields.len());
+                assert_eq!(state[2], u32::from(want[0]));
+                assert_eq!(state[3], u32::from_le_bytes(want[1..5].try_into().unwrap()));
+                assert_eq!(&dst[..written], &want[5..5 + written]);
+                let role = state[4] as usize;
+                assert_eq!(&fields[role..role + state[5] as usize], &want[5 + written..]);
+            }
+        }
+    }
+}
+
 fn main() {
+    let mut decl_rng = Rng(0x1121_2034);
     let mut paint_rng = Rng(0x1121_2033);
     let mut pack_rng = Rng(0x1121_2032);
     let mut json_rng = Rng(0x1121_2031);
@@ -746,6 +800,7 @@ fn main() {
         json_output::compare(&mut json_rng, &value);
         packed_atoms::compare(&mut pack_rng, &value);
         packed_atoms::paint(&mut paint_rng, &value);
+        declarations::compare(&mut decl_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
