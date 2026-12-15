@@ -198,3 +198,52 @@ pub fn sh_render(op,rc: u32,skeleton,slots: u64,edit words: Slice[u64],edit b: S
 		let _=sw_text(edit b:,edit c:,t: SH_QUARANTINE)
 	words[2]=as_u64(c.p)
 	return c.err
+
+// Widget chart traversal. Each node is parent, attribute count, then
+// (tag, key, payload) triples. The cursor pauses before each evaluation
+// and each lowering so a later expression cannot mask an earlier error.
+// Job words: node, tape offset, attrs left, visible, mark, series, fmt,
+// current attribute index, request node. Tags 1 and 2 request host work.
+pub fn sh_walk(done,rc: u32,graph,visible: bool,t: Slice[u32],edit flags: Slice[u8],edit j: Slice[u32]) -> u32:
+	if not graph: return 4
+	if done==1:
+		if rc!=0: return rc+16
+		j[3]=0
+		if visible: j[3]=1
+	if done==2 and rc!=0: return rc+16
+	while j[0]<flags.len:
+		let i=j[0]
+		if j[2]==0 and j[7]==0:
+			let p=j[1]
+			let parent=sh_parent(remote: false,idx: i,parent: t[p],flags:)
+			j[2]=t[p+1]
+			j[1]=p+2
+			j[3]=1
+			j[4]=256
+			j[6]=0
+			if not parent:
+				j[1]+=3*j[2]
+				j[2]=0
+				j[3]=0
+		while j[2]>0:
+			let p=j[1]
+			j[1]+=3
+			j[2]-=1
+			j[7]+=1
+			if t[p]==1:
+				j[8]=i
+				return 1
+			if t[p]==2:
+				j[4]=t[p+1]
+				j[5]=t[p+2]
+			if t[p]==3: j[6]=t[p+1]
+		j[0]+=1
+		j[7]=0
+		flags[i]=4
+		if j[3]!=0:
+			flags[i]=3
+			if j[4]!=256:
+				if sh_mark(j[4])==255: return 4
+				j[8]=i
+				return 2
+	return 0

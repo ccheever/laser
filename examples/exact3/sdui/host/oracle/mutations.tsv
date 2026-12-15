@@ -19,3 +19,4 @@ if b[p+17]!=0: t[4*i+3]=1	if b[p+17]!=0: t[4*i+3]=0	test_sh_ledger
 if ok and size>=9 and size<=18441: return 2	if ok and size>9 and size<=18441: return 2	test_sh_storage
 if i>live: return 0	if i>=live: return 0	test_sh_publication
 if j>0 and sh_match(a: s,b: t[p],data:): continue	if j>=0 and sh_match(a: s,b: t[p],data:): continue	test_sh_project_guards
+if done==2 and rc!=0: return rc+16	if done==2 and rc!=0: return rc+17	test_sh_chart_order

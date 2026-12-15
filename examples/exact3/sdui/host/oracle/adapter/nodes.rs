@@ -78,6 +78,3 @@ pub fn build_widget_nodes(nodes:&[WireNode],graph:&WidgetCellGraph,styles:&Style
 pub fn build_remote_nodes(nodes:&[WireNode],components:&BTreeSet<String>,slots:&BTreeMap<u16,ScalarValue>,styles:&StylePresetTable)->Vec<ProjectedNode>{
     build(nodes,None,components,slots,styles,false).unwrap()
 }
-pub(crate) fn charts(nodes:&[WireNode],graph:&WidgetCellGraph,styles:&StylePresetTable)->Result<Vec<ProjectedNode>,WireError>{
-    build(nodes,Some(graph),&BTreeSet::new(),&BTreeMap::new(),styles,true)
-}

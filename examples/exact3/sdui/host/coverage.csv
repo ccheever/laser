@@ -6,7 +6,7 @@ sdui/host/src/jni.rs,916,src,untouched,0,,JVM ABI and Android exports. Two macOS
 sdui/host/src/leaf_scene.rs,349,src,complete,3,leaf_scene.lsrk shapes.lsrk types.lsrk,All SDV1 and lowering operations replaced. Binding lends scratch and materializes results.
 sdui/host/src/lib.rs,36,src,partial,3,order types.lsrk,Joined exports. Rust declarations reexport the mixed surface and JNI.
 sdui/host/src/remote_runtime.rs,1008,src,partial,3,remote_runtime.lsrk,K handles frame staging cursors canonical value equality duplicate slots island and child selection. Rust owns public maps snapshots and staged allocations.
-sdui/host/src/runtime.rs,782,src,partial,3,runtime.lsrk,K requests file operations and owns names render state errors and widget transitions. Rust retains typed graph snapshots core handles path objects and chart iteration.
+sdui/host/src/runtime.rs,782,src,partial,3,runtime.lsrk,K requests file operations and owns names render state chart traversal errors and widget transitions. Rust retains typed graph snapshots core handles and path objects.
 sdui/host/src/scene_project.rs,1138,src,complete,3,scene_project.lsrk prj1.lsrk json.lsrk,K owns projections codecs ID text and ordered slot requests. Binding converts typed arguments and drives core turns.
 sdui/host/tests/hardening_1222.rs,1289,test,replayed,3,oracle/vectors.lsrk oracle/replay.lsrk,All seven cases exercised through K including 10000 edits and 100 push deltas.
 sdui/host/tests/scene_projection.rs,1420,test,replayed,3,oracle/vectors.lsrk oracle/replay.lsrk,Eight cases. Direct core turn inputs and refusals replay on a local K stand-in. Integration uses real Rust core after K host initialization.

@@ -605,3 +605,34 @@ pub fn test_sh_publication() -> bool:
 	if sh_history(done: 0,has: true)!=1 or sh_history(done: 0,has: false)!=2: return false
 	if sh_history(done: 1,has: true)!=2 or sh_history(done: 2,has: false)!=3 or sh_history(done: 3,has: true)!=0: return false
 	return sh_select(idx: 0,widgets: 1,remotes: 2)==1 and sh_select(idx: 1,widgets: 1,remotes: 2)==2 and sh_select(idx: 2,widgets: 1,remotes: 2)==0
+
+pub fn test_sh_chart_order() -> bool:
+	var t: FixedArray[u32,18]=fixed_new()
+	t[0]=65535
+	t[1]=2
+	t[2]=2
+	t[3]=3
+	t[4]=19
+	t[5]=3
+	t[6]=4
+	t[8]=0
+	t[9]=2
+	t[10]=1
+	t[13]=2
+	t[14]=255
+	t[16]=1
+	var flags: FixedArray[u8,3]=fixed_new()
+	var j: FixedArray[u32,9]=fixed_new()
+	if sh_walk(done: 0,rc: 0,graph: false,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=4: return false
+	if sh_walk(done: 0,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=2: return false
+	if j[4]!=3 or j[5]!=19 or j[6]!=4 or j[8]!=0 or flags[0]!=3: return false
+	if sh_walk(done: 2,rc: 5,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=21: return false
+	if sh_walk(done: 2,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
+	if j[8]!=1 or j[7]!=1: return false
+	if sh_walk(done: 1,rc: 3,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=19: return false
+	if sh_walk(done: 1,rc: 0,graph: true,visible: false,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=0: return false
+	if flags[1]!=4 or flags[2]!=4: return false
+	j[0]=1
+	j[1]=8
+	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
+	return sh_walk(done: 1,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())==4

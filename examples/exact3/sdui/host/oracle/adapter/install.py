@@ -172,14 +172,7 @@ transform('ffi','        if h.remotes.contains_key','        if let Some(existin
 ''','fn exact_sdui_mount_x3wd_widget(')
 transform(project,'fn project_action(','pub fn commit_projected_scene(', (adapter/'nodes.rs').read_text())
 replace(project,'commit_projected_scene',(adapter/'commit.rs').read_text())
-replace('runtime','lower_charts','''
-    let graph=self.graph.as_ref().ok_or(WireError::InvalidTag)?;
-    crate::scene_project::charts(&self.nodes,graph,&self.style_presets)?.into_iter().filter_map(|n|n.chart)
-        .map(|c|lower_chart(ChartMark::from_u8(c.mark).ok_or(WireError::InvalidTag)?,c.series_idx,
-              graph.series_name(c.series_idx).unwrap_or("series"),
-              graph.series_points(c.series_idx).ok_or(WireError::InvalidTag)?,c.fmt,viewport_w,viewport_h)
-              .map_err(|_|WireError::BudgetExceeded)).collect()
-''')
+replace('runtime','lower_charts',(adapter/'charts.rs').read_text())
 with open(src/'runtime.rs','a') as f:
     f.write('\n'+(adapter/'widget.rs').read_text())
 replace('runtime','mount_skeleton_frame','self.install(host,self.message_id,self.widget_hash,frame_bytes,quota,None).map(Result::unwrap)')
