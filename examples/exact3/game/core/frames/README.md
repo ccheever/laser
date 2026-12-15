@@ -21,7 +21,7 @@ in the first column are Rust items in game/core/src/present.
 | Scopes, Wake, wake_due | GcFramesScopes, gc_frames_due | Published world clocks and dependency tables survive failed attempts. |
 | Run::new, set, instance, ordered_instance | gc_frames_prepare, gc_frames_stage, gc_out_instance, gc_frames_ordered | Scratch remains private until preparation succeeds. |
 | Scopes::work, reset, inject, seed, since, each_staged | gc_frames_work, gc_frames_reset, gc_frames_inject, gc_sim_seed_present, gc_frames_since, gc_frames_changed | Development counters and staged rows belong to the frame. |
-| driver::present, judge_publish, cleanup | gc_frames_begin, gc_frames_publish, gc_frames_retire | Commit rows, reads, deadlines and breaks together. Advance retirement before releasing a value. |
+| driver::present, judge_publish, cleanup | gc_frames_begin, gc_frames_publish, gc_frames_cleanup and gc_frames_retire | Commit rows, reads, deadlines and breaks together. Advance retirement before releasing a value. |
 
 ## Implemented boundary
 
@@ -55,7 +55,7 @@ reproduce the sparse index costs or allocation guarantees.
 The scratch adapter calls the exported K selectors in each of the six
 Rust implementation files and replaces the whole shared-fold body, dependency
 edit planning in both judge_publish and judge_publish_retained, target
-ordering and deduplication.
+ordering, deduplication and selection of the next cleanup action.
 The Rust driver still runs the game and manages its heterogeneous values.
 The separate vector replay drives the K transaction through publication.
 A six-frame release game requires an observed K completion on the
@@ -83,6 +83,27 @@ The four execution paths use tiles of at most 32 descriptors. A native
 ABI check also plans each complete input in one call, up to 64,000
 rows, and checks every change descriptor.
 
+## Typed game replays
+
+Five additional K modules use the fixed game types of the source tests.
+The [preparation game](copies.lsrk) owns copies, retirement and retry
+after failure. The [machine game](machine.lsrk) owns the comparison
+and copy lifetimes for its four routes. It shares the linked
+[cleanup scheduler](cleanup.lsrk). The [instance game](instances.lsrk)
+owns paired Changed and Kept rows, a spare owner index, batched
+arrivals and publication writes, including the private fault settings.
+[Reader lookup](readers.lsrk) visits a sorted resource range.
+[Declaration lookup](declarations.lsrk) keeps first declaration order
+and switches from backward search to an open-addressed index once
+84 rows are live.
+
+The games import records from their defining modules and pass borrowed
+arenas within an invocation. Their scalar test entry points build as
+separate programs. Only the cleanup scheduler is also in the core join.
+Their observations establish replay for the stated game inputs.
+General registered Look operations, persistent mixed-owner maps and a
+pinned World mark cursor remain outside these implementations.
+
 ## Running checks
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
@@ -100,8 +121,8 @@ reference checkout for the second command.
 ./check.sh
 ```
 
-The first command verifies and builds the release library for native64
-and wasm32 using only committed sources. The full command also rebuilds
+The first command verifies and builds the release library and the six
+separate K programs for native64 and wasm32 using committed sources. The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
 a scratch overlay. It prints a fresh directory on the first line and
 the completed receipt path on success. CARGO_TARGET_DIR and
@@ -109,14 +130,18 @@ LASER_CACHE_DIR are optional. Without them the check uses temporary
 storage. Compare the receipt to [the recorded run](evidence.json).
 The wrapper leaves the checkout unchanged, including that file.
 After merging providers, run `./check.sh inputs` to check the pin and
-recompute the library, main, extra, warm and adapter digests without Rust.
+recompute the library, main, extra, warm, game and adapter digests
+without Rust. This command checks the compiler and checker hashes too.
 If they changed, run the full check and review its scratch receipt
 before replacing the recorded file.
 
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
-for the fold tests. Use `./check.sh warm` for the retained rows. The full command also runs the private storage
-fixtures and all three replay programs on release wasm32. The adapter
+for the fold tests. Use `./check.sh warm` for the retained rows.
+For the individual typed games, pass `copies`, `cleanup`, `machine`,
+`readers`, `instances` or `declarations` to `./check.sh`.
+The full command also runs the private storage fixtures and all
+replay programs on release wasm32. The adapter
 records successful K returns for each binding and fails if a probe
 accepts an injected early return. A separate release game compares
 typed cache behavior with stock Rust, including callback failure and
@@ -128,8 +153,10 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The port contains 772 production K lines. Separate scaffolding comprises
-400 lines of Rust harvesters, 1,325 lines of K tests and private providers,
-696 lines of Python, 18 lines of JavaScript and a 45-line shell entry.
-The adapter directory adds 517 lines of Rust, Python and shell. Counts
-exclude generated bindings, vectors and upstream fixtures.
+The core join includes 804 lines of Frames K. The five additional
+game modules contain 411 lines of K. Separate scaffolding comprises
+824 lines of Rust harvesters, 1,927 lines of K tests and private
+providers, 1,005 lines of Python, 19 lines of JavaScript and a
+45-line shell entry. The adapter directory adds 552 lines of Rust,
+Python and shell. Counts exclude generated bindings, vectors and
+upstream fixtures.

@@ -620,3 +620,49 @@ The [eight ordering pairs](bench.csv) on Update 6 gave median times of
 135.37 ms in Rust and 57.34 ms in K per 2,000 overlapping orders.
 The combined child peaked at 20,736 KiB. These measurements cover the
 ordering kernel only and include contention from the shared host.
+
+## Mutation evidence on 335a4d45
+
+Each [Update 6 sample](oracle/mutations/update6/) uses the compiler
+in its pin file. To regenerate a sample from the Frames directory,
+set TMPDIR to a scratch directory and run this loop.
+
+```sh
+for subject in copies cleanup machine readers instances declarations; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+The check returns nonzero on survivors. The sample preserves the first
+six columns from the sweep of the current production source. New tests
+addressed the behavioral survivors. The full command runs these edits
+again, requiring a named failing K test. Each remaining survivor has
+an argument in [mutation-survivors.tsv](mutation-survivors.tsv).
+The receipt counts individual sampled positions. An equality change
+in instances occurs twice on one line and shares one explanation.
+
+| Source | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 39 | 1 | 0 |
+| cleanup | 40 | 39 | 0 | 1 |
+| machine | 40 | 38 | 0 | 2 |
+| readers | 40 | 37 | 3 | 0 |
+| instances | 40 | 29 | 8 | 3 |
+| declarations | 40 | 36 | 0 | 4 |
+| Total | 240 | 218 | 12 | 10 |
+
+The earlier machine revision left six changes alive. The revised
+interface exposes the staged state. A first declaration sweep left
+seven changes alive, including the doubling guard. Testing a separate
+size function at 2,147,483,647 and its successors now covers that
+guard without a multi-gigabyte allocation. The four remaining edits
+affect full-table handling. A table with twice as many slots as
+input rows always has a vacant slot for the wrapping search.
+
+The older suites retain their saved samples. The main and additional
+tests now also link cleanup, and a pending-break seed adds one test
+to the additional suite. The original implementation files are
+unchanged. The full check still runs their live fault witnesses.
+No variable floating-point inputs enter the new games. Timed uses
+the original fixed positive-zero Track and integer deadlines.

@@ -5,12 +5,31 @@ and tags that exceed the current native plain field import format.
 
 ## For the lead
 
-No changes to frozen types requested. The root ledger now contains
-no duplicate Frames claims. The 16 group paths total 5,661 lines
-by wc -l. On the compiler transition the merged ledger tool rejected
-Delivery's older pin. The independent path check across all group
-ledgers still passed. Include Update 3 in the transitional set while
-moving to the next pin.
+The 16 Frames paths total 5,661 lines by wc -l. The combined
+ledger with --groups --newlines accepts them. No frozen type change
+is needed for the closed games.
+
+The core import probe at b6a8643bd7 emitted GcProgress without
+GcStatus and stopped with LSR0101 and LSR0203. Include the defining
+declarations of nested records and import their dependencies directly.
+A sum field still needs its own handling. Building the unmodified
+201-source join directly passed on both targets with 6,815 approved
+of 12,411 sites.
+
+The remaining integrated paths need these shared interfaces.
+
+* World and Reads should lend a read-only generation across the game
+  call with revision-specific column pages, row mark probes, generation
+  checks and the charged visit counts. The current flattened mark
+  input already visits unrelated rows before the first member probe.
+* Looks should expose the registered producer per Look id, including
+  comparison, clone, deadline, projection and resumable release by
+  copy id. The immutable token contract below remains usable.
+* Looks and Store should expose prepare, commit and settle on a spare
+  owner and reader index that accepts the complete owner and type key.
+  The private games use their fixed owner projections until then.
+
+## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
 Use gc_frames_new and gc_looks_default with fresh zeroed session loans.
@@ -76,14 +95,11 @@ all scratch output on refusal. On a successful plan use only the first
 `changed` ten-word edit descriptors. The publish helper copies the
 Looks header and installs it after the entire batch succeeds.
 
-### Update 6
+## Staged cleanup
 
-At b6a8643bd7 the core import probe writes GcProgress without GcStatus
-and stops with LSR0101. Please include the defining declarations of
-nested records and import their dependencies directly. A sum field
-still needs its own handling. Both targets built from the unmodified
-200-file joined.lsrk directly, with 6,815 approved of 12,410 sites.
-The aggregate newline ledger passed. Please provide the shared World
-read loan and positioned mark cursor, typed Look list dispatch and
-prepared owner and reader index when available. Frames keeps its own
-closed game providers until these contracts land.
+Pass action and index zero for a fresh scope. Keep the scope active
+until gc_frames_cleanup returns action 6. Actions 1 and 2 release the
+current value and spare respectively. Action 3 clears the local drop
+flag, 4 contracts the bank and 5 releases a dead scope. Take each
+value out of its slot before calling a destructor. On interruption
+restart at the top active scope. Action 7 reports an invalid cursor.
