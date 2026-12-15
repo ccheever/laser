@@ -46,3 +46,13 @@ pub fn g2_lantern(entry, value: u32, edit request: Slice[u32]) -> bool:
 	if entry==0: request[1]=0
 	request[2]=0
 	return true
+
+@export_abi
+pub fn g2_layered(hostile: bool, bound: u32, edit request: Slice[u32]) -> bool:
+	if request.len<2: return false
+	request[0]=5
+	request[1]=bound
+	if hostile:
+		request[0]=6
+		request[1]=0
+	return true

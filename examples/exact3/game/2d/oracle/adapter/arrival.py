@@ -45,7 +45,7 @@ fn hash_export() {
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
             assert {'g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
-            assert {'g2_packet_size','g2_frame_packet','g2_lantern'} <= set(visited)
+            assert {'g2_packet_size','g2_frame_packet','g2_lantern','g2_layered'} <= set(visited)
             results[name]=visited
     finally:
         probe.unlink()

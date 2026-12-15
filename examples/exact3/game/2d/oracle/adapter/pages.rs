@@ -56,3 +56,27 @@ fn lantern_page() {
     lantern_measure(&mut r, 1);
     assert_eq!(lantern_report(41), lantern::report_digest(41, false));
 }
+
+#[path = "../tests/layered/mod.rs"]
+mod layered;
+fn layer_packet(hostile: bool, bound: u32) -> &'static [u8] {
+    let mut r = [0; 2];
+    assert!(k::g2_layered(hostile, bound, &mut r).unwrap());
+    let body = match r {
+        [5, n] => layered::encoded(layered::frames(n)),
+        [6, _] => layered::encoded(layered::hostile().into_iter().map(|h| h.0)),
+        _ => unreachable!(),
+    };
+    packet(r[0], body)
+}
+pub extern "C" fn layered_frames(bound: u32) -> u32 {
+    layer_packet(false, bound).as_ptr() as usize as u32
+}
+pub extern "C" fn layered_hostile() -> u32 {
+    layer_packet(true, 0).as_ptr() as usize as u32
+}
+#[test]
+fn layered_page() {
+    compare(layer_packet(false, layered::BOUND), layered::encoded(layered::frames(layered::BOUND)));
+    compare(layer_packet(true, 0), layered::encoded(layered::hostile().into_iter().map(|h| h.0)));
+}

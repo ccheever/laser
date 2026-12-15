@@ -40,3 +40,12 @@ pub fn test_g2_page_sizes() -> bool:
 		else:
 			if n!=0: return false
 	return g2_packet_size(op: 1, body: 0xfffffffb)==0xffffffff and g2_packet_size(op: 1, body: 0xfffffffc)==0
+
+@export_abi
+pub fn test_g2_layered_requests() -> bool:
+	var r: FixedArray[u32, 2]=fixed_new()
+	if g2_layered(hostile: true, bound: 0, edit request: r.as_mut_slice().take_mut(1)): return false
+	if not g2_layered(hostile: false, bound: 2048, edit request: r.as_mut_slice()): return false
+	if r[0]!=5 or r[1]!=2048: return false
+	if not g2_layered(hostile: true, bound: 2048, edit request: r.as_mut_slice()): return false
+	return r[0]==6 and r[1]==0
