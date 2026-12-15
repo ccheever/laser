@@ -26,3 +26,10 @@ Use the emitted laser_ symbol and check both status and result in Node.
 55 three-arm replays, 55 Wasm replays, four mask mutations refused.
 Lean approved 418 of 553 sites, leaving 135 runtime checks. The retry
 of stock exact-apple-stamp passed including its three template icon cases.
+
+[Raw baseline](baseline.csv) covers 10,000 calls per sample. Initial
+medians were 5.65 ms Rust and 6.78 ms K. The Rust allocator counted
+1,860,000 bytes requested in the Rust arm and zero through that allocator
+in K. The K reader uses a one-byte scratch array for the unwanted name.
+This excludes native stack and compiler memory. Rust additionally folds
+its public iterator back to a bit mask. No optimization attempted.

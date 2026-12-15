@@ -54,6 +54,13 @@ def check():
     info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
     approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())
     evidence['lean']=dict(approved=approved,total=total,residual=residual)
+    if sys.argv[1:]==["bench"]:
+        os.environ["KH_ABI"]=str(work/"abi/kh.rs")
+        run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
+        result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
+        print(result)
+        Path("baseline.csv").write_text(result)
+        return
     suite=src+'\n'+replay(rows)
     (work/"suite.lsrk").write_text(suite)
     result=run(laser,"test","suite.lsrk")
@@ -72,4 +79,4 @@ try:
     check()
     evidence['pass']=True
 finally:
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
