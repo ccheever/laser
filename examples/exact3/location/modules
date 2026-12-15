@@ -4,6 +4,7 @@ store
 url
 maps
 model
+index
 values
 codec
 prefix
@@ -17,6 +18,7 @@ declared
 table
 identity
 owners
+study
 api
 cases
 tests

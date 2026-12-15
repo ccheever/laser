@@ -60,6 +60,8 @@ fn main(){
     declarations(&mut v);
     typed_cases(&mut v);
     alternatives(&mut v);
+    regressions(&mut v);
+    indexes(&mut v);
     v.file.flush().unwrap();
     println!("{} vectors harvested",v.n);
 }

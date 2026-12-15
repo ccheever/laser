@@ -20,3 +20,6 @@ p=(src/'lib.rs').read_text().split('#[cfg(test)]')[0]
 # The added module only accesses the private fixture codecs and generators.
 (s/'harvest.rs').write_text(p+'\nmod cases; mod owners; mod grouped; mod nested; mod prefix;\n'+
     'include!(concat!(env!("LOC_ORACLE"),"/harvest.rs"));\n')
+# Test-only generators stay at the pin, including the assertions in scaled.
+p=(src/'trial/tie.rs').read_text()
+(s/'tie_inputs.rs').write_text(p[p.index('fn shared_key'):p.index('pub fn measurements')]+p[p.index('fn scaled'):p.index('#[test]')])

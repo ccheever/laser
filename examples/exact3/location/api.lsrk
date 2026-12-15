@@ -22,7 +22,14 @@ pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], conf
   if op==8 or op==9: return loc_decode(edit a: a, s: s, plus: op==9, mode: 2)
   if op==10: return loc_search(edit a: a, s: s, name: name)
   if op==12: return loc_web_entry_query(edit a: a, s: s, declared: loc_csv(edit a: a, s: name))
+  if op==49:
+    if base_validate(config)!=as_u64(config.len): return loc_invalid(edit a: a)
+    return loc_display(edit a: a, name: s, detail: name, fix: loc_lit(edit a: a, b: config))
+  if op==47: a[24]=1
   if loc_table(edit a: a, config: config)==0: return 0
+  if op==45: return loc_visits(edit a: a, s: s, t: name)
+  if op==46: return loc_catalogue(edit a: a)
+  if op==47 or op==48: return loc_path_visits(edit a: a, s: s)
   if op==43: return loc_measure(edit a: a, nodes: loc_open(edit a: a, s: s, frag: true), retained: 0)
   if op==44: return loc_measure(edit a: a, nodes: loc_open(edit a: a, s: s, frag: true), retained: loc_open(edit a: a, s: name, frag: true))
   if op==31 or (op>=33 and op<=36):
