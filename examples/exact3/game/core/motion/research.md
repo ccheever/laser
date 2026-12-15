@@ -233,3 +233,13 @@ same fresh archive. Its medians were 20.92 ms Rust and 29.42 ms K, with
 a median paired ratio of 1.39. Peak process RSS was 10,752 KiB for each
 arm. All ten checksums matched. As before, individual times varied under
 load and this microbenchmark includes the cost of the ABI boundary.
+
+[observed] The complete 01a52eee4 archive run exited successfully with
+the same pin and binary digest throughout. The archive's motion files
+matched their starting hashes. All 556 tests passed on three arms.
+The 55 hand-seeded mutations failed runtime tests. The 65 Wasm frames,
+6,411 binary key outputs and 28,404 samples matched. The unmodified
+tests passed 887 in core and 99 in clips, with 19 and 4 ignored. All
+36 assigned cases ran. The separate comparison through the linked
+adapter reproduced all 672 Rust results, including the panic flags.
+The final receipt covers only the six motion rows.

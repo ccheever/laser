@@ -11,7 +11,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
     "node": "v24.13.1",
-    "bun": null
+    "bun": "1.4.5"
   },
   "rungs": {
     "1": {
@@ -106,6 +106,39 @@
         "sampling": 22,
         "deadlines": 33
       }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/test.sh",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-clips"
+      ],
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      },
+      "dependent": "exact-game-clips",
+      "adapter_refusal_cases": 672,
+      "dependent_tests": {
+        "passed": 99,
+        "ignored": 4,
+        "failed": 0
+      },
+      "assigned_tests": {
+        "sampling": 14,
+        "track_deadline": 2,
+        "deadlines": 5,
+        "track_phase": 15
+      },
+      "scope": [
+        "game/core/src/deadlines.rs",
+        "game/core/src/sampling.rs",
+        "game/core/tests/deadlines.rs",
+        "game/core/tests/sampling.rs",
+        "game/core/tests/track_deadline.rs",
+        "game/core/tests/track_phase.rs"
+      ]
     }
   }
 }
