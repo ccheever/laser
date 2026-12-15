@@ -1,7 +1,7 @@
 """Time the actual typed projections on the model test's two orderings."""
 import json,os,random,statistics,sys
 
-def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse'),output='bench.json'):
+def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse','schedule','apply','dry'),output='bench.json'):
     previous=os.getcwd()
     os.chdir(w)
     rng=random.Random(20261215)
@@ -9,6 +9,7 @@ def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse'),output
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
         files=task in ('rename','rehearse')
+        drive=task in ('schedule','apply','dry')
         samples=[]
         for i in range(15):
             sample={}
@@ -17,18 +18,19 @@ def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse'),output
             for variant in order:
                 program=str(w/('typed' if variant=='adapter' else 'harvest'))
                 if files:program=str(w/('kfiles' if variant=='adapter' else 'stockfiles'))
+                if drive:program=str(w/('kdrive' if variant=='adapter' else 'stockdrive'))
                 with (w/'time').open('w') as f:
                     child=os.posix_spawn(program,[program,task],os.environ,
                         file_actions=[(os.POSIX_SPAWN_DUP2,f.fileno(),1)])
                     _,rc,usage=os.wait4(child,0)
                 assert rc==0
                 ns,count=map(int,(w/'time').read_text().split())
-                assert count==(16 if files else 4007)
+                assert count==(16 if files else 48 if task=='schedule' else 4 if drive else 4007)
                 sample[variant]=dict(ns=ns,rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
             samples.append(sample)
             print(task,json.dumps(sample),flush=True)
         results[task]=dict(samples=samples)
-        results[task]['files' if files else 'lists']=count
+        results[task]['files' if files else 'forests' if drive else 'lists']=count
         for variant in order:
             ratios=[100*(s[variant]['ns']/s['rust']['ns']-1) for s in samples]
             boot=sorted(median(rng.choices(ratios,k=len(samples))) for _ in range(10000))

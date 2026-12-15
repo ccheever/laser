@@ -29,9 +29,10 @@ def builder(oracle,work,module="joined"):
 
 def install_model(fix,target):
     original=target.read_text()
-    # Keep the Rust types, field constructor and original test declaration.
+    # Keep the Rust types and original test declaration. K assigns all item fields.
     body=original[:original.index('impl Outcome {')]
-    body+=original[original.index('/// An edit of a record'):original.index('/// The items grouped')]
+    body+=original[original.index('/// An edit of a record'):original.index("impl<'a> Item<'a> {")]
+    body+=original[original.index('/// The items of one file'):original.index('/// The items grouped')]
     body+=original[original.index('/// How many items'):original.index('pub fn counts(')]
     tests=original[original.index('#[cfg(test)]'):]
     shutil.copy(fix/'loan.rs',target.parent)
@@ -81,6 +82,16 @@ def install(oracle, work, dest):
     install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
     for part in ['file.rs','edit.rs']:
         shutil.copy(oracle.parent/'fix/oracle/adapter'/part,src/'ops/fix')
+    controller=src/'ops/fix.rs'
+    original=controller.read_text()
+    prefix=original[:original.index('/// What a path names:')]
+    suffix=original[original.index('pub fn run('):]
+    start=suffix.index('    let records: Vec<&Diagnostic>')
+    end=suffix.index('    Envelope {',start)
+    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule(&records, &request.cwd);
+    let items = decide(asked, &loan, dry_run);
+"""+suffix[end:]
+    controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
     replacement=src/'ops/fix/replace.rs'
     original=replacement.read_text()
     tests=original[original.index('#[cfg(test)]'):]
@@ -160,7 +171,7 @@ def integration(oracle, work, tree):
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/ops/explain.rs', 'cli/src/ops/fix/file.rs',
+                               'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/version.rs',

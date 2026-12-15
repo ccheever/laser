@@ -392,3 +392,14 @@ the operation listing despite lower peak RSS. Keep Rust. The explanation
 still reconstructs the diagnostic graph in each fresh process. Profile
 that work alongside process startup and projection before changing the
 format of the frozen frames.
+
+## Edit scheduling and host effects
+
+[observed] The [fix comparisons](fix/research.md) now cover the
+replacement primitive, the file controller and ordered file decisions.
+Thirty replacement traces, 48 file traces and 50 order and path cases
+passed on all three arms. The operation traversal uses the three
+unchanged modules in fix/vendor/op. The local base_emit forwards the
+private name to the same snapshot's exported base_encode_scalar.
+The adapter still reads and validates records and serializes the typed
+forest. The combined file benchmarks establish no parity.

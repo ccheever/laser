@@ -327,4 +327,97 @@ for(const missing of [0,1]){
         if(cap===expected.length)assert.equal(memory.subarray(address(1),address(1)+cap).toString(),expected)
     }
 }
+
+// The forest is serialized only at the typed boundary. Record numbers
+// and ordinals are from the original Rust references in the HARVEST.
+const [forests,identities]=JSON.parse(fs.readFileSync(new URL('schedule.json',import.meta.url)))
+function word32(value){
+    const part=Buffer.alloc(4)
+    part.writeUInt32LE(value)
+    return part
+}
+function textField(s){const t=Buffer.from(s);return Buffer.concat([word32(t.length),t])}
+function loan(i,bytes){
+    Buffer.from(bytes).copy(memory,address(i))
+    return slice(i,bytes.length)
+}
+function verify(call,expected,cap=0,slot=7){
+    memory.fill(0xcd,address(slot),address(slot)+cap+1)
+    assert.equal(call(),0)
+    calls++
+    const n=Number(memory.readBigInt64LE(base+80))
+    assert.equal(memory[address(slot)+cap],0xcd)
+    if(typeof expected==='number'){assert.equal(n,expected);return}
+    assert.equal(n,expected.length)
+    assert.deepEqual(memory.subarray(address(slot),address(slot)+n),expected)
+}
+for(const [cwd,written,path,missing] of identities){
+    function trial(reply,expected,work=256){
+        const resolved=Buffer.from([47,97,255])
+        function run(cap,target){
+            verify(()=>k.laser_xcli_fix_identity(loan(0,Buffer.from(cwd)),loan(1,Buffer.from(written)),
+                loan(2,resolved),reply,slice(3,work),slice(7,cap),base+80),target,cap)
+        }
+        if(typeof expected==='number'){run(256,expected);return}
+        const bytes=Buffer.from(expected)
+        if(bytes.length)run(bytes.length-1,-1)
+        run(bytes.length,bytes)
+    }
+    trial(0,path)
+    trial(0,-1,Buffer.byteLength(path)-1)
+    trial(1,[47,97,255])
+    trial(2,missing)
+    trial(3,-2)
+}
+function schedule(s,answer,capacity=256){
+    const buf=Buffer.from(s)
+    const n=buf.length
+    const words=(n+1)*4
+    assert.ok(words*4<=65536)
+    function test(dst,want,b=n,t=words,o=capacity){
+        verify(()=>k.laser_xcli_fix_schedule(loan(0,buf),slice(1,b),slice(2,t),slice(3,o),slice(7,dst),base+80),want,dst)
+    }
+    if(typeof answer==='number'){test(1024,answer);return}
+    const size=answer.length
+    test(size,-1,n-1)
+    test(size,-1,n,words-1)
+    if(capacity)test(size,-1,n,words,capacity-1)
+    test(size-1,-1)
+    test(size,answer)
+}
+function grouping(g,work,answer){
+    function test(dst,want,w=work){
+        verify(()=>k.laser_xcli_fix_groups(loan(0,g),slice(1,w),slice(7,dst),base+80),want,dst)
+    }
+    if(typeof answer==='number'){test(1024,answer);return}
+    if(work)test(answer.length,-1,work-1)
+    test(answer.length-1,-1)
+    test(answer.length,answer)
+}
+for(const [roots,dry,links,names,outcomes] of forests){
+    const answer=[links.length,...links.flat(),names.length,...names.flatMap(x=>x.slice(0,4))]
+    schedule(JSON.stringify(roots),Buffer.concat(answer.map(word32)),links.length*3)
+    const loanData=[word32(names.length)]
+    const groups=new Map()
+    names.forEach(([, , ,level,,path],i)=>{
+        loanData.push(word32(level),textField(path))
+        if(level===0){
+            if(!groups.has(path))groups.set(path,[])
+            groups.get(path).push(i)
+        }
+    })
+    const data=Buffer.concat(loanData)
+    const lists=[word32(groups.size)]
+    for(const indices of groups.values())lists.push(...[indices.length,...indices].map(word32))
+    lists.push(word32(names.length))
+    names.forEach(([, , ,level,,path],i)=>{
+        if(level)lists.push(word32(0),textField(outcomes[i][4]))
+        else lists.push(word32([...groups.keys()].indexOf(path)+1))
+    })
+    grouping(data,names.length*6,Buffer.concat(lists))
+    grouping(data.subarray(0,-1),names.length*6,-2)
+    grouping(Buffer.concat([data,word32(0)]),names.length*6,-2)
+}
+for(const s of ['[','{}','[{}]','[{"fixes":[{}]}]','[{"fixes":[{"action":{"kind":"edit"}}]}]'])schedule(s,-2)
+grouping(Buffer.concat([word32(1),word32(3),word32(0)]),6,-2)
 console.log(calls)

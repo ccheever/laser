@@ -144,3 +144,40 @@ replay also checks every truncated prefix of a replacement's two
 for replacement text. It rejected two more. At line 26 the subsequent
 append checks the same sticky error and returns zero before allocating
 a node. The initial sample and rerun are both in the oracle directory.
+
+## Scheduling the edits
+
+[observed] On 91ed8193 the two implementations agreed on 20 complete
+schedules and 40 separate path cases. The oracle resolves real aliases,
+checks the record and edit pointers, captures outcomes for application
+and rehearsal and reads both files back. Only the absolute scratch
+root is normalized. The 50 distinct order and path cases also passed
+on native, sanitized native and Pilot. The expanded Wasm suite passed
+5,299 calls. The [twelve faults](schedule-faults.json) each had a
+separate copy of the controller and test. Every assertion had to fail.
+
+[observed] The [integrated measurements](oracle/integrated.json)
+again use 15 alternating triples and 10,000 paired resamples. Each
+forest contains five records, twelve edits, a symlink and two missing
+identities. Scheduling includes projection, traversal, and real path
+resolution. Apply and dry run include scheduling, grouping, both file
+decisions, replacements and missing paths. Fixtures, endpoint checks
+and final envelope projections are outside the clock.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 48 schedules | 49.395 / 50.726 | +11.94 [+5.48, +14.67] | +12.46 [+8.62, +24.04] | 3,162,112 / 3,588,096 / 3,145,728 |
+| 4 applications | 239.153 / 196.844 | +10.97 [−24.71, +39.69] | +5.50 [−26.14, +44.43] | 3,063,808 / 3,407,872 / 3,063,808 |
+| 4 rehearsals | 174.530 / 198.500 | +6.36 [−9.28, +21.63] | −5.35 [−39.56, +27.52] | 3,063,808 / 3,440,640 / 3,047,424 |
+
+[inferred] The scheduling regression coincided with a similar change
+in the Rust control. Neither file comparison establishes parity.
+Retain Rust. The typed forest currently requires a second JSON encoding
+and K allocates four token words per possible input byte. Reuse the
+validated input when the decoder lands. Measure time and memory again
+before treating projection or storage as the dominant cost.
+
+The three unchanged files from cli/op are in vendor/op. Its JSON
+writer refers to a private function in its joined copy of base/text.
+The local base_emit forwards to base_encode_scalar from the same
+snapshot and translates its short-loan status to the original cursor.

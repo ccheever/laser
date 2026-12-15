@@ -2,3 +2,7 @@ model.lsrk
 findings.lsrk
 replace.lsrk
 file.lsrk
+vendor/op/json.lsrk
+vendor/op/diag.lsrk
+vendor/op/records.lsrk
+schedule.lsrk

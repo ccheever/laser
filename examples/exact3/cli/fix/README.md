@@ -83,3 +83,27 @@ handle and performs the effects. Keep the plan through completion.
 When the controller returns −1, grow the work loans, retain state and
 resubmit the current reply. No request has been issued. A terminal zero
 publishes a revision or a diagnostic detail and consumes the invocation.
+
+## Ordered decisions
+
+The schedule input is a typed diagnostic forest. K walks the unchanged
+operation crate's consequence links, then enumerates every edit in fix
+and file order. The output contains a parent and child index for each
+record followed by record, fix, file and applicability for each item.
+The caller holds all original records until publication. It can borrow
+the referenced fields without storing pointer identities in K.
+
+xcli_fix_identity first supplies the path for canonicalization. Feed back
+the returned OS bytes or a failed lookup. The latter drops redundant
+separator and dot components but retains parent parts. The current
+adapter uses Unix path bytes. xcli_fix_groups then owns a list per
+identity in first machine-applicable order. Each completion maps to
+every member of that list. A reader-only edit receives its own reason.
+K supplies both the group numbers and skipped details. The host carries
+out the ordered file calls and translates indices back to native fields.
+
+The adapter still reads and decodes the initial input and encodes typed
+Diagnostic trees for the operation interface. The JSON input boundary
+and the final conversion of a K result to serde_json::Value remain
+partial. Run ./fix/check.sh bench at the CLI root for file and order
+measurements in addition to the projections.
