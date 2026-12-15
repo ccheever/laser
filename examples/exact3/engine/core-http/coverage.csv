@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-http/examples/http_decoder_size.rs,52,example,partial,1,http_decoder_size.lsrk lib.lsrk,K directs the five host requests. Rust owns process and core boot
+engine/core-http/examples/http_decoder_size.rs,52,example,complete,1,http_decoder_size.lsrk lib.lsrk,K owns probe requests and terminal status. Process and core services via host
 engine/core-http/src/json.rs,396,src,partial,2,json.lsrk,vectors for chunks and numbers and nested skip. Rust retains iterator and callback transport
 engine/core-http/src/lib.rs,275,src,partial,2,lib.lsrk,127 row traces. Host holds typed edits and callbacks
 engine/core-http/src/matching.rs,193,src,partial,2,matching.lsrk index.lsrk,K owns cursor decisions and index. Core rows and order cursor borrowed via Rust

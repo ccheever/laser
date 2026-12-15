@@ -97,6 +97,10 @@ if 'bench' in sys.argv:
     sys.exit()
 compile_rs('main')
 vectors=run(d/'main')
+# The original example exposes only the process exit code. A successful
+# run is the oracle for the same five successful service completions.
+run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','http_decoder_size',cwd=rust)
+vectors+='probe 0\n'
 Path('oracle/vectors.txt').write_text(vectors)
 if "harvest" in sys.argv: sys.exit()
 tests='\n'.join(replay.replay(vectors.splitlines()))

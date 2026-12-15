@@ -38,7 +38,9 @@ pub fn test_http_probe_stop() -> bool:
 		for i in 0..<stop:
 			if http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=10+i: return false
 		if http_probe(reply: 0, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=2: return false
-	return true
+		if http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=2: return false
+	state[0]=4
+	return http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice().take_mut(21))==2
 
 fn http_look(s: Slice[u8], at: u32) -> u32:
 	if at==s.len: return HTTP_EOF

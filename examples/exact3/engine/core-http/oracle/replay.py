@@ -25,3 +25,16 @@ def replay(lines):
             yield f"""pub fn test_http_skip_{i}() -> bool:
 	return http_skip_trial(s: {lit(s)}, base: {base}, status: {status}, next: {nxt})
 """
+        elif op=='probe':
+            yield f"""pub fn test_http_example_{i}() -> bool:
+	var state: FixedArray[u32,13]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	for j in 0..<5:
+		if http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=10+j: return false
+	let status=http_probe(reply: 1, edit state: state.as_mut_slice(), edit text: text.as_mut_slice())
+	if status!={args[0]}+1: return false
+	if state[1]!=1 or state[2]!=0 or state[3]!=1 or state[4]!=1 or state[5]!=0: return false
+	if state[6]!=5 or state[7]!=64 or state[8]!=0 or state[9]!=0: return false
+	if state[10]!=4 or state[11]!=22 or state[12]!=64: return false
+	return text.as_slice().eq_at(0,b"name[{{\\"name\\":\\"hello\\"}}]")
+"""
