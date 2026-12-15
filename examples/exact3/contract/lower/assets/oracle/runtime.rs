@@ -30,7 +30,26 @@ fn main() {
         }
         fs::write(assets.join(format!("{name}.wav")), bytes).unwrap();
     }
-    for file in ["a.svg", "broken.svg", "gone.svg", "a|b.svg"] {
+    let mut padded = fs::read(assets.join("a.svg")).unwrap();
+    padded.resize(65536, b' ');
+    fs::write(assets.join("limit.svg"), &padded).unwrap();
+    padded.push(b' ');
+    fs::write(assets.join("past.svg"), &padded).unwrap();
+    let package = icons::Home {
+        root: Some(&root),
+        package: Some("test"),
+    };
+    for path in ["assets/a.svg", "assets/gone.svg", "app.json"] {
+        println!("confined {path} {}", package.leaves(&root.join(path)));
+    }
+    for file in [
+        "a.svg",
+        "broken.svg",
+        "gone.svg",
+        "a|b.svg",
+        "limit.svg",
+        "past.svg",
+    ] {
         let icon = exact_forma::Icon {
             name: "icon.test".into(),
             sf: Some("star".into()),

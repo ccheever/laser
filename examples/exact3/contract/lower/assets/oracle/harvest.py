@@ -37,7 +37,8 @@ def runtime(tree,work,oracle,run,log):
     (d/'assets/good.wav').write_bytes(bytes.fromhex(fixture['hex']))
     run('rustc','--edition=2024',oracle/'runtime.rs',*deps,'-Lnative=.', '-o',log,log=log+'_compile')
     out=run('./'+log,log=log)
-    assert out.count('lower ')==13 and out.count('icon ')==4 and 'Ok([' in out and 'Err([' in out
+    assert out.count('lower ')==13 and out.count('icon ')==6 and 'Ok([' in out and 'Err([' in out
+    assert out.count('confined ')==3 and 'confined app.json true' in out
     assert 'is 10.0 s' in out and 'is 11.0 s' in out and out.count('Ok([')==5
     return out
 

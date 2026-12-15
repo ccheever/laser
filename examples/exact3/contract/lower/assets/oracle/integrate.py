@@ -53,6 +53,8 @@ def stage(tree,work,oracle):
         prefix,marker,tests=path.read_text().partition('#[cfg(test)]\nmod tests')
         prefix=re.sub(r'(buf|keys|values|doc\.warnings)\.len\(\) as u32',
             r'u32::try_from(\1.len()).expect("SVG offset exceeds u32")',prefix)
+        prefix=re.sub(r'\b(rel|len) as u32\b',
+            r'u32::try_from(\1).expect("SVG output exceeds u32")',prefix)
         path.write_text(prefix+marker+tests)
     (svg/'build.rs').unlink()
     with (svg/'Cargo.toml').open('a') as f:
@@ -104,7 +106,7 @@ def integrate(tree,work,oracle,run):
     seen=set(entries+results['contract-lower']['entries'])
     assert {'cl_assets_sources','cl_assets_visit','cl_declare_color_profiles',
             'cl_font_axes_read','cl_declare_fonts','cl_icon_svg_read','cl_icons_draws',
-            'cl_icons_read_confined','cl_images_hint','cl_assets_sound_step'} <= seen, seen
+            'cl_icons_home_leaves','cl_assets_home_action','cl_icons_read_confined','cl_images_hint','cl_assets_sound_step'} <= seen, seen
     results['supplement']=dict(command='rustc --edition=2024 runtime.rs with each Cargo artifact set',
         observations=len(stock.splitlines()),entries=entries)
     print(len(stock.splitlines()),'matching runtime observations,',len(seen),'distinct adapter calls',flush=True)

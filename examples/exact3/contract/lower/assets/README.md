@@ -32,20 +32,27 @@ No pointer crosses a suspension. Test-only Rust observers stay with their tests.
 
 The pin variables are `EXACT3_PIN` and `K_PIN`. Supply `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `RUST_TREE`
-and the pinned `RUSTUP_TOOLCHAIN`. The lane environment supplies these
-and defaults the Rust tree to the lane copy. Use a separate target per
-checkout. No Rust tree is required by `python3 -B oracle/join.py`.
+and `RUSTUP_TOOLCHAIN=1.100.1`. Use a separate target per checkout.
+The standalone join reads the shared files beside this group.
+`./check.sh k-only` verifies and builds the production K with no Rust tree.
 
 * `./check.sh` rebuilds the Rust probes offline, compares the complete TSV,
   verifies the joined K, builds an optimized archive, runs all three
   native arms and Node Wasm, refuses seeded faults and runs the two
-  Cargo suites in a scratch workspace. A successful run replaces
-  [evidence.json](evidence.json). Logs are under `$CARGO_TARGET_DIR/lower-assets`.
+  Cargo suites in a scratch workspace. The generated wrappers record
+  which entry points each suite reached. A supplemental public API driver
+  compares plan bytes, diagnostics and target decisions on stock and adapted
+  builds. Logs and fresh `evidence.json` go to `$CARGO_TARGET_DIR/lower-assets`.
+  The [reviewed snapshot](evidence.json) stays unchanged. When the lead
+  stages a separate directory without evidence, the check creates it there.
 * `./check.sh replay` tests the committed vectors without harvesting.
-  `./check.sh harvest` deliberately refreshes them from the pinned reference.
+  `./check.sh harvest` writes fresh `vectors.tsv` in the same scratch area.
+  To update either snapshot, compare the output before copying it back.
 * `./check.sh mutate` is the separate sampled `kmutate` sweep. It defaults to
-  two seed-1 trials per implementation file. `ASSET_MUTATIONS` changes the
-  sample size. It rejects timeouts and unexplained survivors. The default
+  six seed-1 trials per implementation file. `ASSET_MUTATIONS` changes the
+  sample size. `ASSET_JOBS` defaults to one. The copy contains the whole
+  changed file, all replays that call it and their transitive dependencies.
+  Each unchanged copy must pass. Timeouts and unexplained survivors fail. The default
   check uses the reproducible edits in [faults.py](oracle/faults.py).
 * `./check.sh bench` emits alternating pairs of elapsed nanoseconds and
   process memory from the platform time utility. The columns always read
@@ -90,8 +97,8 @@ after a failed call. A trap discards the job with unknown charge.
   declaration scope. Image hints retain the test observer for work counts.
 
 The Rust scaffolding adapts existing job, builder, filesystem and AST
-interfaces. `oracle/adapter` has 1,619 Rust lines. Harness sources directly
-in `oracle` have 1,238 lines excluding vectors, measurements and logs.
+interfaces. `oracle/adapter` has 1,689 Rust lines. Harness sources directly
+in `oracle` have 1,697 lines excluding vectors, measurements and logs.
 The SVG provider contributes another 790 bridge lines and 28 staging
 lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
 None of these lines count toward coverage.
