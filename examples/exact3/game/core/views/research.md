@@ -263,3 +263,12 @@ The shared ledger check at 3b5476346 stopped at Delivery's compiler
 pin after update 4. A separate inventory scan confirmed all 14
 physical line counts and no overlap with other group tables.
 The shared join succeeded independently of this receipt check.
+
+The final clean archive at 7b5ffab69 ran the entire check with the
+four additional private tests. All 104 regular checks and 57 named
+faults passed on each of the four targets. The two Cargo packages,
+bypass and render results were unchanged. The production library,
+generated binding, joined K and wasm matched the build run without
+RUST_TREE byte for byte. The Views checkout hashes again matched
+before and after the full command. The committed evidence comes from
+this final run.

@@ -45,8 +45,8 @@
       "rollback": 2
     },
     "vector_sha256": "2db54d0832c44e217b5494d894c835210422735888c3c3d3cec2c75d51b52f5a",
-    "native_sanitized_pilot": 157,
-    "wasm32": 157,
+    "native_sanitized_pilot": 161,
+    "wasm32": 161,
     "mutations_refused": 57,
     "generated_per_entry": {
       "anchor_store": 1000000,
@@ -55,7 +55,7 @@
       "ordered_instance": 1000000,
       "look_name": 1000000
     },
-    "regular_tests": 100
+    "regular_tests": 104
   },
   "rung3": {
     "core": {
