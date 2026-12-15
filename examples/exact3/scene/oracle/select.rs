@@ -55,7 +55,7 @@ fn packet(table:&Value,mode:u32,flavor:u32)->(Vec<u32>,Vec<u32>) {
 }
 
 fn main(){
-    let mut table:Value=serde_json::from_slice(&std::fs::read(concat!(env!("LANE_ROOT"),"/rust/scene/tables/scene.json")).unwrap()).unwrap();
+    let mut table:Value=serde_json::from_slice(&std::fs::read(concat!(env!("RUST_TREE"),"/scene/tables/scene.json")).unwrap()).unwrap();
     let mut file=File::create("catalogue.bin").unwrap();
     let mut seed=764u32;
     for round in 0..3 {

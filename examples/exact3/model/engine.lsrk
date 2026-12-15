@@ -123,10 +123,9 @@ fn model_blocked(m: Slice[u64], op: u64, e: u32) -> bool:
 fn model_issue(edit m: Slice[u64], r: u32, op: u64, e: u32) -> u32:
 	facets no_gc, fuel
 	let ticket=m[MODEL_NEXT_TICKET]
-	if ticket==MODEL_MAX: return model_error(edit m:, code: 49)
 	let p=model_row(edit m:, head: MODEL_CAPS, n: 8)
 	if p==0: return 0
-	m[MODEL_NEXT_TICKET]+=1
+	m[MODEL_NEXT_TICKET]=ticket+%1
 	m[p+1]=ticket
 	m[p+2]=m[MODEL_SESSION]
 	m[p+3]=m[MODEL_GEN]
@@ -156,10 +155,9 @@ fn model_ready(edit m: Slice[u64], r: u32) -> u32:
 fn model_accept(edit m: Slice[u64], r: u32, e: u32) -> u32:
 	facets no_gc, fuel
 	let op=m[MODEL_NEXT_OP]
-	if op==MODEL_MAX: return model_error(edit m:, code: 49)
 	let q=model_row(edit m:, head: MODEL_REQUESTS, n: 10)
 	if q==0: return 0
-	m[MODEL_NEXT_OP]+=1
+	m[MODEL_NEXT_OP]=op+%1
 	m[q+1]=op
 	m[q+2]=m[MODEL_TURN]
 	for i in 0..<3:

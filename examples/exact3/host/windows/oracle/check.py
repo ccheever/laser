@@ -21,7 +21,9 @@ def cargo(*args):
 
 if not tree.exists():
     shutil.copytree(rust,tree,symlinks=True)
-shutil.copytree(rust/"host/windows",window,dirs_exist_ok=True)
+shutil.rmtree(window)
+shutil.copytree(rust/"host/windows",window)
+(window/"src/lib.rs").touch()
 source=(window/"tests/window.rs").read_text()
 harvest = window/"tests/harvest.rs"
 harvest.write_text(Path("oracle/harvest.rs").read_text()+source.replace("{dispatch, ","{"))
@@ -35,7 +37,8 @@ def tests():
     for i,vector in enumerate(vectors):
         args=", ".join(k+": "+v for k,v in zip("event a b w h stale visible shows result_code x y".split(),vector.split(),strict=True))
         yield f"@export_abi\npub fn test_win_{i}() -> bool:\n\treturn win_case({args})\n"
-code=Path("dispatch.lsrk").read_text()
+code=Path("dispatch.lsrk").read_text()+Path("main.lsrk").read_text()
+(d/"win.lsrk").write_text(code)
 replay=Path("oracle/replay.lsrk").read_text()+"\n".join(tests())
 def check(source, reject=False):
     file=d/"cases.lsrk"
@@ -44,11 +47,30 @@ def check(source, reject=False):
     assert r["failed"]>0 if reject else r["ok"] and r["passed"]>=len(vectors)
     return r
 results["rung2"]=check(code)
-build=json.loads(run(laser,"build","dispatch.lsrk","--release","--lean","--emit-abi",d,"--json"))
+build=json.loads(run(laser,"build",d/"win.lsrk","--static-lib",d/"libwin.a","--release","--lean","--emit-abi",d,"--json"))
 results["rung1"]={"approved":build["lean_approved"],"residual":build["lean_total"]-build["lean_approved"]}
-seeds=[("return 11","return 10"),("flags&2","flags&4"),("return 12","return 10"),("return 18","return 10"),("a!=0","a==0"),("i32_to_f64(value)","i32_to_f64(0)")]
+run(laser,"build",d/"cases.lsrk","--release","--lean","--target=wasm32","-o",d/"win.wasm")
+results["wasm"]=int(run("node","oracle/wasm.js",d/"win.wasm"))
+seeds=[("return 16","return 10"),("if not windows","if windows"),("prev==6 and leave","prev==5 and leave"),("return 11","return 10"),("flags&2","flags&4"),("return 12","return 10"),("return 18","return 10"),("a!=0","a==0"),("i32_to_f64(value)","i32_to_f64(0)")]
 for a,b in seeds:
     assert a in code
     check(code.replace(a,b),True)
 results["mutations"]=len(seeds)
+src=window/"src"
+original=(src/"lib.rs").read_text()
+(src/"lib.rs").write_text(original[original.index("pub enum"):original.index("pub fn dispatch")]+Path("oracle/adapter/lib.rs").read_text())
+shutil.copy("oracle/adapter/build.rs",window)
+shutil.copy("oracle/adapter/main.rs",src)
+shutil.copy(d/"win.rs",src/"bindings.rs")
+log=cargo()
+results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+assert results["integration"]==4
 Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+if "bench" in sys.argv:
+    (window/"tests/bench.rs").write_text(source[:source.index("#[test]")]+"mod stock {\n"+original[original.index("pub use"):]+"\n}\n"+Path("oracle/bench.rs").read_text())
+    log=cargo("--config",'profile.test.package.exact-windows.opt-level=3',"--test","bench","--","--nocapture")
+    samples=re.findall("SAMPLE (.*)",log)
+    assert len(samples)==17
+    print("\n".join(samples))
+    Path("oracle/bench.txt").write_text("\n".join(samples)+"\n")
+    (window/"tests/bench.rs").unlink()

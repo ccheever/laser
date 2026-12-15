@@ -21,7 +21,16 @@ fn vector(name: &str, fields: &[&[u8]]) {
     }
     println!();
 }
+#[allow(dead_code)]
+mod private {
+    include!("private.inc");
+}
+mod jobs {include!("job.inc");}
+mod coverage {pub(crate) use super::private::split_version;}
 fn main() {
+    jobs::cases();
+    space_cases();
+    private::harvest();
     intervals();
     let mut ids = BTreeSet::from([0, 1, 255, 256, 65535, 65536, 0x80000000, u32::MAX]);
     for schema in [
@@ -182,6 +191,7 @@ fn start(prior: Option<cp::Checkpoint>, next: &mut cp::Checkpoint, ack: bool) ->
     result
 }
 
+#[derive(Clone)]
 struct SpanKeys {
     prefix: Vec<u8>,
     lo: Vec<u8>,
@@ -232,5 +242,92 @@ fn intervals() {
             span.lo.len() as u8,
         ];
         vector("span", &[&answer, &span.prefix, &span.lo, &span.hi]);
+    }
+}
+
+mod storage {
+    pub use exact_collection::storage::collection_prefix;
+}
+use exact_collection_api::store_refusal;
+#[allow(dead_code)]
+#[path = "../src/served_page/space.rs"]
+mod space;
+fn space_cases() {
+    use exact_store_api::{Bound, Range, Store};
+    let id = 7;
+    let own = |family: u8| [collection_prefix(id).as_slice(), &[family]].concat();
+    let keys = [
+        None,
+        Some(collection_prefix(id).to_vec()),
+        Some(own(1)),
+        Some(own(6)),
+        Some(own(7)),
+        Some(own(11)),
+        Some(vec![0xff]),
+    ];
+    for g in [0, 1, 2] {
+        let log = reload::Log::new(reload::Order::Served, reload::Seed::None);
+        let view = space::Spaces::new(log, id);
+        view.show(g);
+        for a in &keys {
+            for b in &keys {
+                let range = Range {
+                    lo: a.as_deref().map_or(Bound::Unbounded, Bound::Included),
+                    hi: b.as_deref().map_or(Bound::Unbounded, Bound::Excluded),
+                    reverse: false,
+                    limit: 10,
+                };
+                if a.is_some() && b.is_some() && a > b {
+                    continue;
+                }
+                let ok = view.range(range, &mut |_, _| true).is_ok();
+                let lo = a.as_deref().unwrap_or_default();
+                let hi = b.as_deref().unwrap_or_default();
+                vector("bounds", &[&[g as u8, ok as u8, lo.len() as u8], lo, hi]);
+            }
+        }
+        vector(
+            "space",
+            &[
+                &[g as u8],
+                &space::job_key(id, g),
+                &space::receipt_key(id, g, 123),
+                &space::physical(id, g, own(1)),
+            ],
+        );
+    }
+    for g in [0u32, 2] {
+        for n in [0u32, 1, 2, 300, 1001] {
+            let mut entries = reload::Entries::new();
+            entries.insert(space::job_key(id, g), vec![]);
+            for i in 0..n {
+                let mut key = own(1);
+                key.extend(i.to_be_bytes());
+                entries.insert(space::physical(id, g, key), vec![]);
+            }
+            let log = reload::Log::from_entries(reload::Order::Served, reload::Seed::None, entries);
+            for limit in [1, 44, 45, 54, 55, 4096, 65535] {
+                for delete_only in [false, true] {
+                    let mut row = vec![g as u8, delete_only as u8];
+                    row.extend(n.to_be_bytes());
+                    row.extend((limit as u32).to_be_bytes());
+                    let (code, count, part, actual) =
+                        match space::slice(&log, id, [1, 1], limit, delete_only) {
+                            Ok(Some((batch, part))) => {
+                                let count = batch.entries().count() - 1;
+                                let code = if count < n as usize { 2 } else { 1 };
+                                (code, count, part.map_or(0, |p| p.entries().count()), 0)
+                            }
+                            Err(Refusal::OversizeBatch(s)) => (3, 0, 0, s.actual),
+                            result => panic!("{result:?}"),
+                        };
+                    row.push(code);
+                    for v in [count as u32, part as u32, actual as u32] {
+                        row.extend(v.to_be_bytes());
+                    }
+                    vector("slice", &[&row]);
+                }
+            }
+        }
     }
 }

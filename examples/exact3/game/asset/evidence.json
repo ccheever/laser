@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "ddfe5c0acb9604b74ae3f24a0d37027aaaa8e427f386c38e3431e5ea8d1906b4",
+  "source_sha256": "77468bf49dacf85acc2e1e250d89b5a5dcbd6546c3d0e113fce9f8b7ac883a82",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,14 +10,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 354,
-      "residual": 396,
-      "functions": 91
+      "approved": 591,
+      "residual": 720,
+      "functions": 124
     },
     "wasm32": {
-      "approved": 354,
-      "residual": 396,
-      "functions": 91
+      "approved": 591,
+      "residual": 720,
+      "functions": 124
     }
   },
   "2": {
@@ -34,11 +34,16 @@
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "model": 398,
+      "motion": 22,
       "chain": 268
     },
-    "parity_tests": 8,
-    "wasm": "wasm32 8 passed",
+    "parity_tests": 34,
+    "wasm": "wasm32 34 passed",
     "mutations": [
+      "refused model",
+      "refused motion",
+      "refused ranges",
       "refused wire",
       "refused lookup",
       "refused pcm",

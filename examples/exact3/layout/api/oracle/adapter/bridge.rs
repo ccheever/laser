@@ -378,3 +378,8 @@ pub fn root(
         }
     }
 }
+
+pub fn page_slot(kind: u32, index: u32, generation: u32, scene: u32) -> u128 {
+    let dst = call(&[22, kind, index, generation, scene]);
+    u128::from(wide(&dst)) | (u128::from(wide(&dst[2..])) << 64)
+}

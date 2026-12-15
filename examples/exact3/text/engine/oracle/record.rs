@@ -1,4 +1,5 @@
 //! Harvest Unicode fixtures, boundary cases, and the browser corpus from the pin.
+mod breaks;
 use exact_text::grapheme::{boundaries, GraphemeState};
 use std::{env, fs, path::PathBuf};
 
@@ -124,4 +125,5 @@ fn main() {
     }
     fs::write("corpus.bin", &data).unwrap();
     println!("corpus {}", texts.len());
+    breaks::harvest(&texts);
 }

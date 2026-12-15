@@ -1,0 +1,186 @@
+// Slot offsets 1..4 target, 5..8 shown, 9 serial, 10 pair, 11 running,
+// 12 start, 13 settle duration, 14..16 config, 17..24 initial state,
+// 25..30 playback, 31..35 declaration, 36..84 tracker, 86 gesture,
+// 87..90 sampled speed. Descriptor equality uses the saved copy at 91.
+fn wm_tick(edit s: Slice[u64], q: u32, now: f64) -> bool:
+	if s[q+11]==0: return false
+	let elapsed=now-wm_f(s:,i: q+12)
+	let done=elapsed>=wm_f(s:,i: q+13)
+	for c in 0..<4:
+		if done:
+			s[q+5+c]=s[q+1+c]
+			s[q+87+c]=0
+		else if elapsed<0.0:
+			s[q+5+c]=s[q+17+c]
+			s[q+87+c]=s[q+21+c]
+		else:
+			let pair=wm_curve(s:,q:,c:,t: elapsed)
+			s[q+5+c]=f64_to_bits(wm_f(s:,i: q+1+c)+pair.x)
+			s[q+87+c]=f64_to_bits(pair.y)
+	if done: s[q+11]=0
+	return done
+
+fn wm_seek(edit s: Slice[u64], now: f64, strict: bool) -> u64:
+	let old=f64_from_bits(s[2])
+	var t=now
+	if not strict and (t!=t or t<old): t=old
+	if not motion_finite(t): return 3
+	if t<old: return 2
+	s[2]=f64_to_bits(t)
+	let count=as_u32(s[0])
+	for i in 0..<count:
+		for p in 0..<5:
+			let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
+			let done=wm_tick(edit s:,q:,now: t)
+	return 1
+
+fn wm_start(edit s: Slice[u64], q: u32, fallback: bool) -> bool:
+	s[q+11]=0
+	var different=false
+	for c in 0..<4:
+		s[q+17+c]=s[q+5+c]
+		if wm_f(s:,i: q+17+c)!=wm_f(s:,i: q+1+c) or wm_f(s:,i: q+21+c)!=0.0: different=true
+	if s[3]==0 and different and (s[q+31]==2 or (fallback and s[q+31]!=3)):
+		s[q+11]=1
+		s[q+12]=s[2]
+		if s[q+31]==2:
+			s[q+12]=f64_to_bits(wm_f(s:,i: 2)+wm_f(s:,i: q+35))
+			for j in 0..<3:
+				s[q+14+j]=s[q+32+j]
+		else:
+			s[q+14]=f64_to_bits(100.0)
+			s[q+15]=f64_to_bits(10.0)
+			s[q+16]=f64_to_bits(1.0)
+		let duration=wm_duration(s:,q:)
+		s[q+13]=f64_to_bits(duration)
+		let now=wm_f(s:,i: 2)
+		let done=wm_tick(edit s:,q:,now:)
+		return not done
+	for c in 0..<4:
+		s[q+5+c]=s[q+1+c]
+	return false
+
+fn wm_observe(edit s: Slice[u64], node: u32, a: Slice[u64]) -> u64:
+	let result=wm_seek(edit s:,now: f64_from_bits(a[2]),strict: false)
+	if result!=1: return result
+	let enabled=s[node+2]!=0
+	var first=0
+	var last=4
+	if a[0]==3:
+		first=4
+		last=5
+	else: s[node+2]=0
+	for p in first..<last:
+		let q=wm_slot(node:,p:)
+		var values: FixedArray[u64, 4]=fixed_new()
+		if p==0:
+			for c in 0..<4:
+				values[c]=a[4+c]
+		else if p==4: values[0]=a[4]
+		else: values[0]=a[7+p]
+		var same=true
+		for c in 0..<4:
+			let x=f64_from_bits(values[c])
+			if not motion_finite(x): return 3
+			if x!=f64_from_bits(s[q+1+c]): same=false
+		let supplied=p==0 and a[11]!=0 and (enabled or not same)
+		var released=false
+		if supplied:
+			for c in 0..<4:
+				let v=f64_from_bits(a[12+c])
+				if not motion_finite(v): return 3
+				if v!=0.0 and s[q+31]==2 and s[3]==0: released=true
+		let environment=p!=4 and a[16]==1 and s[3]==0
+		if s[q]!=0 and same:
+			if environment or s[q+9]!=0: continue
+			if s[q+11]!=0 and s[q+31]!=1: continue
+			if s[q+11]==0 and not released: continue
+		for c in 0..<4:
+			s[q+1+c]=values[c]
+		if s[q+9]!=0: continue
+		if s[q]==0 or environment:
+			s[q]=1
+			s[q+11]=0
+			for c in 0..<4:
+				s[q+5+c]=values[c]
+			continue
+		for c in 0..<4:
+			s[q+21+c]=0
+			if supplied: s[q+21+c]=a[12+c]
+			else if s[q+11]!=0: s[q+21+c]=s[q+87+c]
+		let started=wm_start(edit s:,q:,fallback: false)
+	return 1
+
+fn wm_settle(s: Slice[u64]) -> f64:
+	var end= -1.0
+	let n=as_u32(s[0])
+	for i in 0..<n:
+		for p in 0..<5:
+			let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
+			if s[q+11]!=0:
+				let t=wm_f(s:,i: q+12)+wm_f(s:,i: q+13)
+				if t>end: end=t
+	return end
+
+fn wm_cached(s: Slice[u64],q: u32) -> bool:
+	if s[q+25]==0: return false
+	for i in 0..<4:
+		if wm_f(s:,i: q+27+i)!=wm_f(s:,i: q+1+i): return false
+	for i in 0..<13:
+		if wm_f(s:,i: q+91+i)!=wm_f(s:,i: q+12+i): return false
+	return true
+
+fn wm_lower(edit s: Slice[u64], now: f64, edit b: Slice[u64]) -> u32:
+	let result=wm_seek(edit s:,now:,strict: false)
+	b[0]=result
+	if result!=1: return 1
+	let time=wm_f(s:,i: 2)
+	let n=as_u32(s[0])
+	var pos=1
+	for i in 0..<n:
+		let node=WM_HEADER+i*WM_ROW
+		for p in 0..<5:
+			let q=wm_slot(node:,p:)
+			if s[q+9]!=0:
+				s[q+25]=0
+				continue
+			if s[q+11]==0:
+				if s[q+25]!=0:
+					s[q+25]=0
+					var cancel=time<wm_f(s:,i: q+26)
+					for c in 0..<4:
+						if wm_f(s:,i: q+5+c)!=wm_f(s:,i: q+27+c): cancel=true
+					if cancel:
+						b[pos]=wm_number(2)
+						b[pos+1]=f64_to_bits(wm_unsigned(s[node]))
+						b[pos+2]=wm_number(p)
+						pos+=3
+				continue
+			if wm_cached(s:,q:): continue
+			let start=wm_f(s:,i: q+12)
+			let end=start+wm_f(s:,i: q+13)
+			let duration=end-start
+			let count=as_u32(f64_to_i64_sat(duration*240.0+0.5))
+			s[q+25]=1
+			s[q+26]=f64_to_bits(start+duration)
+			for j in 0..<13:
+				s[q+91+j]=s[q+12+j]
+			b[pos]=wm_number(1)
+			b[pos+1]=f64_to_bits(wm_unsigned(s[node]))
+			b[pos+2]=wm_number(p)
+			b[pos+3]=s[2]
+			b[pos+4]=f64_to_bits(color_larger(a: start-time,b: 0.0))
+			b[pos+5]=f64_to_bits(duration)
+			b[pos+6]=wm_number(count+1)
+			pos+=7
+			for j in 0..<count:
+				let t=u32_to_f64(j)/240.0
+				for c in 0..<4:
+					let pair=wm_curve(s:,q:,c:,t:)
+					b[pos]=f64_to_bits(wm_f(s:,i: q+1+c)+pair.x)
+					pos+=1
+			for c in 0..<4:
+				s[q+27+c]=s[q+1+c]
+				b[pos]=s[q+1+c]
+				pos+=1
+	return pos

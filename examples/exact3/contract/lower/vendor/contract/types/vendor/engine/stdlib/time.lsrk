@@ -1,0 +1,85 @@
+@export_abi
+fn stdlib_iso_date(s: Slice[u8]) -> StdlibDate:
+	let bad=StdlibDate(year: 0, month: 0, day: 0)
+	if s.len!=10 or s[4]!=45 or s[7]!=45: return bad
+	var packed: i64=0
+	for i in 0..<10:
+		if i==4 or i==7: continue
+		if s[i]<48 or s[i]>57: return bad
+		packed=packed*10+as_i64(s[i])-48
+	let year=packed/10000
+	let month=(packed/100)%100
+	let day=packed%100
+	var days: i64=31
+	if month==4 or month==6 or month==9 or month==11: days=30
+	if month==2:
+		days=28
+		if year%4==0 and (year%100!=0 or year%400==0): days=29
+	if month<1 or month>12 or day<1 or day>days: return bad
+	return StdlibDate(year:, month:, day:)
+
+const STDLIB_INVALID: i64=-2147483648
+
+@export_abi
+fn stdlib_iso_day(s: Slice[u8]) -> i64:
+	let d=stdlib_iso_date(s)
+	if d.year==0: return STDLIB_INVALID
+	var y=d.year
+	var m=d.month-3
+	if d.month<=2:
+		y-=1
+		m+=12
+	let era=y/400
+	let a=y%400
+	return era*146097+a*365+a/4-a/100+(153*m+2)/5+d.day-719469
+
+@export_abi
+fn stdlib_calendar_diff(a,b: Slice[u8], months: bool) -> i64:
+	let x=stdlib_iso_date(a)
+	let y=stdlib_iso_date(b)
+	if x.day==0 or y.day==0: return STDLIB_INVALID
+	var delta=y.year-x.year
+	var rest=(y.month-x.month)*32+y.day-x.day
+	if months:
+		delta=delta*12+y.month-x.month
+		rest=y.day-x.day
+	if delta>0 and rest<0: return delta-1
+	if delta<0 and rest>0: return delta+1
+	return delta
+
+@export_abi
+fn stdlib_wall_ms(epoch,offset: u64) -> u64:
+	if (epoch&~STDLIB_SIGN)>=STDLIB_INF or (offset&~STDLIB_SIGN)>=STDLIB_INF: return STDLIB_NAN
+	let minutes=f64_from_bits(offset)
+	if minutes< -1080.0 or minutes>1080.0: return STDLIB_NAN
+	let wall=f64_from_bits(stdlib_trunc(epoch))+minutes*60000.0
+	if wall< -62135596800000.0 or wall>253402300799999.0: return STDLIB_NAN
+	return f64_to_bits(wall)
+
+@export_abi
+fn stdlib_format_time(epoch,offset: u64, two: bool, edit dst: Slice[u8]) -> u32:
+	let bits=stdlib_wall_ms(epoch:, offset:)
+	if bits==STDLIB_NAN: return 0
+	let wall=f64_from_bits(bits)
+	// The whole-day product fits exactly in binary64 throughout the domain.
+	let days=f64_to_i64_sat(wall)/86400000
+	var rem=wall-i64_to_f64(days*86400000)
+	if rem<0.0: rem=rem+86400000.0
+	if rem>=86400000.0: rem=0.0
+	let total=as_u32(f64_to_i64_sat(rem/60000.0))
+	let hour=total/60
+	let minute=total%60
+	let h=(hour+11)%12+1
+	var p: u32=0
+	if two or h>=10: p=1
+	if dst.len<7+p: return 9
+	if p==1: dst[0]=as_u8(48+h/10)
+	dst[p]=as_u8(48+h%10)
+	dst[p+1]=58
+	dst[p+2]=as_u8(48+minute/10)
+	dst[p+3]=as_u8(48+minute%10)
+	dst[p+4]=32
+	dst[p+5]=65
+	if hour>=12: dst[p+5]=80
+	dst[p+6]=77
+	return p+7

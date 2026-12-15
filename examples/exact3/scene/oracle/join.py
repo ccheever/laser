@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 src=Path(__file__).resolve().parents[1]
 modules="vendor/base/text vendor/base/codec types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index bytes exgl record_layout codegen_layout sides read snapshot shadow motion row_pairs native_build tier vector_build text".split()
-vectors="keys payload roles styles trace frames tabs exgl layouts apply wire pairs traits tiers catalogue measure".split()
+vectors="keys payload roles styles trace frames tabs exgl layouts apply wire pairs traits tiers catalogue measure positions".split()
 
 def assemble(replay=True):
     with open("scene.lsrk","w") as joined:
@@ -11,6 +11,7 @@ def assemble(replay=True):
     if not replay: return
     with open("replay.lsrk","w") as joined:
         print(Path("scene.lsrk").read_text(),file=joined)
+        print((src/"oracle/base_tests.lsrk").read_text(),file=joined)
         print((src/"oracle/replay.lsrk").read_text(),file=joined)
         for name in vectors:
             data=Path(f"{name}.bin").read_bytes()

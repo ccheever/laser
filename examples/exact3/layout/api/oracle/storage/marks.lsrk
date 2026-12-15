@@ -1,0 +1,63 @@
+// The first two backing words persist the marks header across ABI calls.
+// A zero-length loan also represents an empty table.
+fn la_read_marks(buf: Slice[u64]) -> LaNodeMarks:
+	facets no_gc
+	if buf.len<2: return la_node_marks_default()
+	return LaNodeMarks(entries: as_u32(buf[0]), count: as_u32(buf[1]))
+
+@export_abi
+fn la_mark_query(buf: Slice[u64], op, index, generation: u32) -> u32:
+	facets no_gc, fuel
+	let marks=la_read_marks(buf)
+	if op==12: return la_node_marks_len(marks)
+	if op==13: return la_bit(la_node_marks_is_empty(marks))
+	if buf.len<2: return 0
+	return la_bit(la_node_marks_contains(marks:, nodes: buf.tail(2), key: LaNodeKey(index:, generation:)))
+
+@export_abi
+fn la_mark_change(edit buf: Slice[u64], op, index, generation: u32) -> u64:
+	facets no_gc, fuel
+	var marks=la_read_marks(buf)
+	if buf.len<2:
+		if op==10: return 770<<32
+		return 0
+	var answer: u64=0
+	if op==10:
+		let key=LaNodeKey(index:, generation:)
+		let code=la_node_marks_insert(edit marks:, edit nodes: buf.tail_mut(2), key:)
+		if code==LA_MARK_GROW:
+			if buf.len>0xfffffcff: return as_u64(LA_MARK_LIMIT)
+			return as_u64(buf.len+768)<<32
+		answer=as_u64(code)
+	else:
+		if op==15:
+			answer=as_u64(la_node_marks_reclaim(edit marks:))
+		else:
+			let _=la_node_marks_clear(edit marks:)
+		if buf.len<=6146 and buf.len>=770: answer=answer|(as_u64(770)<<32)
+	buf[0]=as_u64(marks.entries)
+	buf[1]=as_u64(marks.count)
+	return answer
+
+@export_abi
+fn la_mark_replay(edit buf: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if buf.len<2 or data.len%20!=0: return 1
+	buf[0]=0
+	buf[1]=0
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		let op=data.read_u32_le(p)
+		let index=data.read_u32_le(p+4)
+		let generation=data.read_u32_le(p+8)
+		var actual: u32=0
+		if op==10 or op==14 or op==15:
+			let changed=la_mark_change(edit buf:, op:, index:, generation:)
+			if op==10:
+				if changed>1: return i+1
+				actual=as_u32(changed)
+		else:
+			actual=la_mark_query(buf:, op:, index:, generation:)
+		if actual!=data.read_u32_le(p+12) or buf[1]!=as_u64(data.read_u32_le(p+16)): return i+1
+	return 0

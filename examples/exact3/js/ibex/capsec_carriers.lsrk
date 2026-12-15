@@ -1,0 +1,44 @@
+@export_abi
+pub fn ibx_redirect(status: u32) -> bool:
+	return (status>=301 and status<=303) or status==307 or status==308
+
+fn ibx_equal_ci(name, literal: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len!=literal.len: return false
+	for j in 0..<name.len:
+		var b=name[j]
+		if b>=65 and b<=90: b+=32
+		if b!=literal[j]: return false
+	return true
+
+@export_abi
+pub fn ibx_sensitive(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if ibx_equal_ci(name:, literal: b"authorization"): return true
+	if ibx_equal_ci(name:, literal: b"proxy-authorization"): return true
+	return ibx_equal_ci(name:, literal: b"cookie")
+
+@export_abi
+pub fn ibx_ipv4(ip: u32) -> bool:
+	let a=ip>>24
+	let b=(ip>>16)&255
+	let prefix=ip>>8
+	if a==0 or a==10 or a==127 or a>=224: return false
+	if a==100 and b>=64 and b<=127: return false
+	if a==169 and b==254: return false
+	if a==172 and b>=16 and b<=31: return false
+	if a==192 and b==168: return false
+	if a==198 and (b==18 or b==19): return false
+	if prefix==0xc00000 or prefix==0xc00002 or prefix==0xc05863: return false
+	if prefix==0xc63364 or prefix==0xcb0071: return false
+	return true
+
+@export_abi
+pub fn ibx_ipv6(hi, lo: u64) -> bool:
+	if (hi==0 and (lo>>32)==65535) or (hi==0x0064ff9b00000000 and (lo>>32)==0):
+		return ibx_ipv4(as_u32(lo))
+	let a=as_u32(hi>>48)
+	let b=as_u32((hi>>32)&65535)
+	if a==0x2001 and (b==0xdb8 or b<32): return false
+	if a==0x2002 or (a==0x3fff and b<4096): return false
+	return (a&0xe000)==0x2000

@@ -2,7 +2,7 @@
 Only intercept their typed inputs and outputs, in a scratch harness."""
 import os,re
 from pathlib import Path
-work=Path(os.environ["TMPDIR"])/"vector"
+work=Path(os.environ["work"])
 s=Path("vector/tests/convergence_boundaries.rs").read_text()
 s=s[s.index('use std'):].replace("#[test]","")
 for fn in ["gpu_leaf","root_isolation","root_painter_allowlist"]:

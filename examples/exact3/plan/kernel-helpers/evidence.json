@@ -32,26 +32,171 @@
       "exit": 1
     },
     {
-      "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_kh_grant_0 --wasm-export laser_test_kh_grant_1 --wasm-export laser_test_kh_grant_2 --wasm-export laser_test_kh_grant_3 --wasm-export laser_test_kh_grant_4 --wasm-export laser_test_kh_grant_5 --wasm-export laser_test_kh_grant_6 --wasm-export laser_test_kh_grant_7 --wasm-export laser_test_kh_grant_8 --wasm-export laser_test_kh_grant_9 --wasm-export laser_test_kh_grant_10 --wasm-export laser_test_kh_grant_11 --wasm-export laser_test_kh_grant_12 --wasm-export laser_test_kh_grant_13 --wasm-export laser_test_kh_grant_14 --wasm-export laser_test_kh_grant_15 --wasm-export laser_test_kh_grant_16 --wasm-export laser_test_kh_grant_17 --wasm-export laser_test_kh_grant_18 --wasm-export laser_test_kh_grant_19 --wasm-export laser_test_kh_grant_20 --wasm-export laser_test_kh_grant_21 --wasm-export laser_test_kh_grant_22 --wasm-export laser_test_kh_grant_23 --wasm-export laser_test_kh_grant_24 --wasm-export laser_test_kh_grant_25 --wasm-export laser_test_kh_grant_26 --wasm-export laser_test_kh_grant_27 --wasm-export laser_test_kh_grant_28 --wasm-export laser_test_kh_grant_29 --wasm-export laser_test_kh_grant_30 --wasm-export laser_test_kh_grant_31 --wasm-export laser_test_kh_grant_32 --wasm-export laser_test_kh_grant_33 --wasm-export laser_test_kh_grant_34 --wasm-export laser_test_kh_grant_35 --wasm-export laser_test_kh_grant_36 --wasm-export laser_test_kh_grant_37 --wasm-export laser_test_kh_grant_38 --wasm-export laser_test_kh_grant_39 --wasm-export laser_test_kh_grant_40 --wasm-export laser_test_kh_grant_41 --wasm-export laser_test_kh_grant_42 --wasm-export laser_test_kh_grant_43 --wasm-export laser_test_kh_grant_44 --wasm-export laser_test_kh_grant_45 --wasm-export laser_test_kh_grant_46 --wasm-export laser_test_kh_grant_47 --wasm-export laser_test_kh_grant_48 --wasm-export laser_test_kh_grant_49 --wasm-export laser_test_kh_grant_50 --wasm-export laser_test_kh_grant_51 --wasm-export laser_test_kh_grant_52 --wasm-export laser_test_kh_grant_53 --wasm-export laser_test_kh_grant_54",
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_kh_grant_0 --wasm-export laser_test_kh_grant_1 --wasm-export laser_test_kh_grant_2 --wasm-export laser_test_kh_grant_3 --wasm-export laser_test_kh_grant_4 --wasm-export laser_test_kh_grant_5 --wasm-export laser_test_kh_grant_6 --wasm-export laser_test_kh_grant_7 --wasm-export laser_test_kh_grant_8 --wasm-export laser_test_kh_grant_9 --wasm-export laser_test_kh_grant_10 --wasm-export laser_test_kh_grant_11 --wasm-export laser_test_kh_grant_12 --wasm-export laser_test_kh_grant_13 --wasm-export laser_test_kh_grant_14 --wasm-export laser_test_kh_grant_15 --wasm-export laser_test_kh_grant_16 --wasm-export laser_test_kh_grant_17 --wasm-export laser_test_kh_grant_18 --wasm-export laser_test_kh_grant_19 --wasm-export laser_test_kh_grant_20 --wasm-export laser_test_kh_grant_21 --wasm-export laser_test_kh_grant_22 --wasm-export laser_test_kh_grant_23 --wasm-export laser_test_kh_grant_24 --wasm-export laser_test_kh_grant_25 --wasm-export laser_test_kh_grant_26 --wasm-export laser_test_kh_grant_27 --wasm-export laser_test_kh_grant_28 --wasm-export laser_test_kh_grant_29 --wasm-export laser_test_kh_grant_30 --wasm-export laser_test_kh_grant_31 --wasm-export laser_test_kh_grant_32 --wasm-export laser_test_kh_grant_33 --wasm-export laser_test_kh_grant_34 --wasm-export laser_test_kh_grant_35 --wasm-export laser_test_kh_grant_36 --wasm-export laser_test_kh_grant_37 --wasm-export laser_test_kh_grant_38 --wasm-export laser_test_kh_grant_39 --wasm-export laser_test_kh_grant_40 --wasm-export laser_test_kh_grant_41 --wasm-export laser_test_kh_grant_42 --wasm-export laser_test_kh_grant_43 --wasm-export laser_test_kh_grant_44 --wasm-export laser_test_kh_grant_45 --wasm-export laser_test_kh_grant_46 --wasm-export laser_test_kh_grant_47 --wasm-export laser_test_kh_grant_48 --wasm-export laser_test_kh_grant_49 --wasm-export laser_test_kh_grant_50 --wasm-export laser_test_kh_grant_51 --wasm-export laser_test_kh_grant_52 --wasm-export laser_test_kh_grant_53 --wasm-export laser_test_kh_grant_54 --wasm-export laser_test_kh_panel_55 --wasm-export laser_test_kh_panel_56 --wasm-export laser_test_kh_panel_57 --wasm-export laser_test_kh_panel_58 --wasm-export laser_test_kh_panel_59 --wasm-export laser_test_kh_panel_60 --wasm-export laser_test_kh_panel_61 --wasm-export laser_test_kh_panel_62 --wasm-export laser_test_kh_panel_63 --wasm-export laser_test_kh_panel_64 --wasm-export laser_test_kh_panel_65 --wasm-export laser_test_kh_panel_66 --wasm-export laser_test_kh_panel_67 --wasm-export laser_test_kh_panel_68 --wasm-export laser_test_kh_panel_69 --wasm-export laser_test_kh_panel_70 --wasm-export laser_test_kh_panel_71 --wasm-export laser_test_kh_panel_72 --wasm-export laser_test_kh_panel_73 --wasm-export laser_test_kh_scan_74 --wasm-export laser_test_kh_scan_75 --wasm-export laser_test_kh_scan_76 --wasm-export laser_test_kh_scan_77 --wasm-export laser_test_kh_scan_78 --wasm-export laser_test_kh_scan_79 --wasm-export laser_test_kh_scan_80 --wasm-export laser_test_kh_scan_81 --wasm-export laser_test_kh_scan_82 --wasm-export laser_test_kh_scan_83 --wasm-export laser_test_kh_scan_84 --wasm-export laser_test_kh_scan_85 --wasm-export laser_test_kh_scan_86 --wasm-export laser_test_kh_scan_87 --wasm-export laser_test_kh_scan_88 --wasm-export laser_test_kh_scan_89 --wasm-export laser_test_kh_scan_90 --wasm-export laser_test_kh_scan_91 --wasm-export laser_test_kh_scan_92 --wasm-export laser_test_kh_scan_93 --wasm-export laser_test_kh_scan_94 --wasm-export laser_test_kh_scan_95 --wasm-export laser_test_kh_scan_96 --wasm-export laser_test_kh_scan_97 --wasm-export laser_test_kh_scan_98 --wasm-export laser_test_kh_scan_99 --wasm-export laser_test_kh_scan_100 --wasm-export laser_test_kh_scan_101 --wasm-export laser_test_kh_scan_102 --wasm-export laser_test_kh_scan_103 --wasm-export laser_test_kh_scan_104 --wasm-export laser_test_kh_scan_105 --wasm-export laser_test_kh_scan_106 --wasm-export laser_test_kh_scan_107 --wasm-export laser_test_kh_scan_108 --wasm-export laser_test_kh_scan_109 --wasm-export laser_test_kh_scan_110 --wasm-export laser_test_kh_scan_111 --wasm-export laser_test_kh_scan_112 --wasm-export laser_test_kh_scan_113 --wasm-export laser_test_kh_scan_114 --wasm-export laser_test_kh_scan_115 --wasm-export laser_test_kh_scan_116 --wasm-export laser_test_kh_scan_117 --wasm-export laser_test_kh_scan_118 --wasm-export laser_test_kh_scan_119 --wasm-export laser_test_kh_scan_120 --wasm-export laser_test_kh_scan_121 --wasm-export laser_test_kh_scan_122 --wasm-export laser_test_kh_scan_123 --wasm-export laser_test_kh_scan_124 --wasm-export laser_test_kh_scan_125 --wasm-export laser_test_kh_scan_126 --wasm-export laser_test_kh_scan_127 --wasm-export laser_test_kh_scan_128 --wasm-export laser_test_kh_scan_129 --wasm-export laser_test_kh_scan_130 --wasm-export laser_test_kh_scan_131 --wasm-export laser_test_kh_scan_132 --wasm-export laser_test_kh_scan_133 --wasm-export laser_test_kh_scan_134 --wasm-export laser_test_kh_scan_135 --wasm-export laser_test_kh_scan_136 --wasm-export laser_test_kh_scan_137 --wasm-export laser_test_kh_scan_138 --wasm-export laser_test_kh_scan_139 --wasm-export laser_test_kh_scan_140 --wasm-export laser_test_kh_scan_141 --wasm-export laser_test_kh_scan_142 --wasm-export laser_test_kh_scan_143 --wasm-export laser_test_kh_scan_144 --wasm-export laser_test_kh_scan_145 --wasm-export laser_test_kh_scan_146 --wasm-export laser_test_kh_scan_147 --wasm-export laser_test_kh_scan_148 --wasm-export laser_test_kh_scan_149 --wasm-export laser_test_kh_scan_150 --wasm-export laser_test_kh_scan_151 --wasm-export laser_test_kh_scan_152 --wasm-export laser_test_kh_scan_153 --wasm-export laser_test_kh_scan_154 --wasm-export laser_test_kh_scan_155 --wasm-export laser_test_kh_scan_156 --wasm-export laser_test_kh_scan_157 --wasm-export laser_test_kh_scan_158 --wasm-export laser_test_kh_scan_159 --wasm-export laser_test_kh_scan_160 --wasm-export laser_test_kh_scan_161 --wasm-export laser_test_kh_scan_162 --wasm-export laser_test_kh_scan_163 --wasm-export laser_test_kh_scan_164 --wasm-export laser_test_kh_scan_165 --wasm-export laser_test_kh_scan_166 --wasm-export laser_test_kh_scan_167 --wasm-export laser_test_kh_scan_168 --wasm-export laser_test_kh_scan_169 --wasm-export laser_test_kh_scan_170 --wasm-export laser_test_kh_scan_171 --wasm-export laser_test_kh_scan_172 --wasm-export laser_test_kh_scan_173 --wasm-export laser_test_kh_scan_174 --wasm-export laser_test_kh_scan_175 --wasm-export laser_test_kh_scan_176 --wasm-export laser_test_kh_scan_177 --wasm-export laser_test_kh_scan_178 --wasm-export laser_test_kh_scan_179 --wasm-export laser_test_kh_scan_180 --wasm-export laser_test_kh_scan_181 --wasm-export laser_test_kh_scan_182 --wasm-export laser_test_kh_scan_183 --wasm-export laser_test_kh_scan_184 --wasm-export laser_test_kh_scan_185 --wasm-export laser_test_kh_scan_186 --wasm-export laser_test_kh_scan_187 --wasm-export laser_test_kh_scan_188 --wasm-export laser_test_kh_scan_189 --wasm-export laser_test_kh_scan_190 --wasm-export laser_test_kh_scan_191 --wasm-export laser_test_kh_scan_192 --wasm-export laser_test_kh_scan_193 --wasm-export laser_test_kh_scan_194 --wasm-export laser_test_kh_scan_195 --wasm-export laser_test_kh_scan_196 --wasm-export laser_test_kh_scan_197 --wasm-export laser_test_kh_scan_198 --wasm-export laser_test_kh_scan_199 --wasm-export laser_test_kh_scan_200 --wasm-export laser_test_kh_scan_201 --wasm-export laser_test_kh_scan_202 --wasm-export laser_test_kh_scan_203 --wasm-export laser_test_kh_scan_204 --wasm-export laser_test_kh_scan_205 --wasm-export laser_test_kh_scan_206 --wasm-export laser_test_kh_scan_207 --wasm-export laser_test_kh_scan_208 --wasm-export laser_test_kh_scan_209 --wasm-export laser_test_kh_scan_210 --wasm-export laser_test_kh_scan_211 --wasm-export laser_test_kh_scan_212 --wasm-export laser_test_kh_scan_213 --wasm-export laser_test_kh_scan_214 --wasm-export laser_test_kh_scan_215 --wasm-export laser_test_kh_cap_216 --wasm-export laser_test_kh_cap_217 --wasm-export laser_test_kh_cap_218 --wasm-export laser_test_kh_cap_219 --wasm-export laser_test_kh_cap_220 --wasm-export laser_test_kh_cap_221 --wasm-export laser_test_kh_cap_222 --wasm-export laser_test_kh_cap_223 --wasm-export laser_test_kh_cap_224 --wasm-export laser_test_kh_cap_225 --wasm-export laser_test_kh_cap_226 --wasm-export laser_test_kh_cap_227 --wasm-export laser_test_kh_cap_228 --wasm-export laser_test_kh_cap_229 --wasm-export laser_test_kh_cap_230 --wasm-export laser_test_kh_cap_231 --wasm-export laser_test_kh_cap_232 --wasm-export laser_test_kh_cap_233 --wasm-export laser_test_kh_cap_234 --wasm-export laser_test_kh_cap_235 --wasm-export laser_test_kh_cap_236 --wasm-export laser_test_kh_cap_237 --wasm-export laser_test_kh_cap_238 --wasm-export laser_test_kh_cap_239 --wasm-export laser_test_kh_cap_240 --wasm-export laser_test_kh_cap_241 --wasm-export laser_test_kh_cap_242 --wasm-export laser_test_kh_cap_243 --wasm-export laser_test_kh_cap_244 --wasm-export laser_test_kh_cap_245 --wasm-export laser_test_kh_cap_246 --wasm-export laser_test_kh_cap_247 --wasm-export laser_test_kh_cap_248 --wasm-export laser_test_kh_cap_249 --wasm-export laser_test_kh_cap_250 --wasm-export laser_test_kh_cap_251 --wasm-export laser_test_kh_cap_252 --wasm-export laser_test_kh_display_253 --wasm-export laser_test_kh_beyond_254 --wasm-export laser_test_kh_units_255 --wasm-export laser_test_kh_unknown_256 --wasm-export laser_test_kh_unknown_257 --wasm-export laser_test_kh_unknown_258 --wasm-export laser_test_kh_unknown_259 --wasm-export laser_test_kh_color_260 --wasm-export laser_test_kh_color_261 --wasm-export laser_test_kh_color_262 --wasm-export laser_test_kh_color_263 --wasm-export laser_test_kh_color_264 --wasm-export laser_test_kh_color_265 --wasm-export laser_test_kh_color_266 --wasm-export laser_test_kh_color_267 --wasm-export laser_test_kh_color_268 --wasm-export laser_test_kh_color_269 --wasm-export laser_test_kh_color_270 --wasm-export laser_test_kh_color_271 --wasm-export laser_test_kh_color_272 --wasm-export laser_test_kh_color_273 --wasm-export laser_test_kh_color_274 --wasm-export laser_test_kh_color_275 --wasm-export laser_test_kh_color_276 --wasm-export laser_test_kh_color_277 --wasm-export laser_test_kh_color_278 --wasm-export laser_test_kh_color_279 --wasm-export laser_test_kh_color_280 --wasm-export laser_test_kh_color_281 --wasm-export laser_test_kh_color_282 --wasm-export laser_test_kh_color_283 --wasm-export laser_test_kh_color_284 --wasm-export laser_test_kh_color_285 --wasm-export laser_test_kh_color_286 --wasm-export laser_test_kh_styles_287 --wasm-export laser_test_kh_styles_288 --wasm-export laser_test_kh_styles_289 --wasm-export laser_test_kh_styles_290 --wasm-export laser_test_kh_styles_291 --wasm-export laser_test_kh_styles_292 --wasm-export laser_test_kh_styles_293 --wasm-export laser_test_kh_value_294 --wasm-export laser_test_kh_value_295 --wasm-export laser_test_kh_value_296 --wasm-export laser_test_kh_value_297 --wasm-export laser_test_kh_value_298 --wasm-export laser_test_kh_value_299 --wasm-export laser_test_kh_value_300 --wasm-export laser_test_kh_value_301 --wasm-export laser_test_kh_value_302 --wasm-export laser_test_kh_faces_303 --wasm-export laser_test_kh_faces_304 --wasm-export laser_test_kh_faces_305 --wasm-export laser_test_kh_faces_306 --wasm-export laser_test_kh_encode_307 --wasm-export laser_test_kh_decode_308 --wasm-export laser_test_kh_encode_309 --wasm-export laser_test_kh_decode_310 --wasm-export laser_test_kh_decode_311 --wasm-export laser_test_kh_decode_312 --wasm-export laser_test_kh_decode_313 --wasm-export laser_test_kh_decode_314 --wasm-export laser_test_kh_decode_315 --wasm-export laser_test_kh_decode_316 --wasm-export laser_test_kh_decode_317 --wasm-export laser_test_kh_decode_318 --wasm-export laser_test_kh_encode_319 --wasm-export laser_test_kh_decode_320 --wasm-export laser_test_kh_scan_321",
       "exit": 0
     },
     {
-      "command": "node /home/ccheever/k-port/lanes/plan-kernel-helpers/laser/examples/exact3/plan/kernel-helpers/oracle/wasm.js 55",
+      "command": "node /home/ccheever/k-port/lanes/plan-kernel-helpers/laser/examples/exact3/plan/kernel-helpers/oracle/wasm.js 322",
       "exit": 0
     }
   ],
   "lean": {
-    "approved": 418,
-    "total": 553,
-    "residual": 135
+    "approved": 1237,
+    "total": 1998,
+    "residual": 761
   },
-  "three_arm": 55,
+  "three_arm": 322,
   "refused": [
-    "<<23",
-    "<<36",
-    "<<29",
-    "<<26"
+    "mask=mask|(as_u64(1)<<23)",
+    "mask=mask|(as_u64(1)<<36)",
+    "mask=mask|(as_u64(1)<<29)",
+    "mask=mask|(as_u64(1)<<26)",
+    "arm=kh_get(p:,t:5,i:r*2+1)",
+    "p.read_u32_le(next+8)==0",
+    "b\"tabpanel\"",
+    "prop:KH_PropId_Wakelock",
+    "id:KH_PropId_NavigationBack",
+    "return bits|(as_u64(1)<<cap)",
+    "if kh_has(bits:,cap:i): return i",
+    "bits&(~linked)",
+    "kh_units(p:,t:13)",
+    "i:i*3+2)!=0: bits=bits|KH_Io",
+    "b\"exactViewport,exactDelivery\"",
+    "j[doors]!=2",
+    "b\"web\"",
+    "b\"markdown\"",
+    "j[value+3]!=0: return 3",
+    "index>=256",
+    "return slot",
+    "exponent<1023",
+    "exponent>=1055: return KH_NO",
+    "key:b\"spans\"",
+    "return 0x500000000",
+    "return 0x600000000",
+    "kh_bad_float(start) or kh_bad_float(end)",
+    "if not kh_record(p:,a:,n:2): return 0x100000000",
+    "s:b\"{\\\"end\\\":\"",
+    "b\"source,label,icon,title,color,backgroundColor,direction,ariaLabel\"",
+    "dst[1]=as_u32(b)",
+    "dst[0]=as_u32(fixed)",
+    "dst[0]=role"
   ],
-  "wasm": 55,
+  "wasm": 322,
   "pass": true
 }

@@ -13,3 +13,19 @@ record PaMember:
 	start: u32
 	size: u32
 	count: u32
+
+record PaReader:
+	at: u32
+	used: u32
+	text: u32
+	error: u32
+	key: u32
+
+record PaReads:
+	entries: u32
+	derives: u32
+	returns: u32
+	actions: u32
+	args: u32
+	base: u32
+	pos: u32
