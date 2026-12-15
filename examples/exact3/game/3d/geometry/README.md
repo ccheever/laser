@@ -47,3 +47,16 @@ the requested coordinates and index. A rejected sample stops the
 build. After the final acceptance g3_shape_height_finish computes
 finite differences with the requested minimum span, normals and triangle indices.
 The sample callback stays with the caller.
+
+### Architecture
+
+Use g3_shape_arch_plan with kind 0 through 3 for beveled cuboid, wedge,
+gable roof and arch. The four dimension words follow the public method
+order. The last argument is the segment count for arches. For lathe and
+extrusion g3_shape_profile_plan takes the flat coordinate words. Pass
+the turn count for a lathe or half-height bits for extrusion. An extrusion
+also borrows one scratch word per point for the active polygon order.
+It stores the maximum outputs in the plan. Only the returned spans are
+published, since short sides and stalled ears need fewer vertices.
+Counts above the available u32 word range get a storage error. A single
+vertex loan can hold at most 613,566,756 complete vertices.

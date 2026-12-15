@@ -18,7 +18,13 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'height.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'height.rs','-o','height')
     run('./height')
-    for name in ['vertex','shapes','heights','height_errors']:
+    closed=t.split('let closed = ',1)[1].split(';\n    for (name, shape)',1)[0]
+    record=(base/'shapes.rs').read_text().split('fn main()',1)[0].split('fn digest',1)[1]
+    (work/'arch_ref.rs').write_text('fn closed() -> [(&\'static str,Shape);6]{'+closed+'}\nfn digest'+record)
+    shutil.copy(base/'arch.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'arch.rs','-o','arch')
+    run('./arch')
+    for name in ['vertex','shapes','heights','height_errors','arch']:
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+64].hex()+'\n' for i in range(0,len(data),64)))
@@ -39,7 +45,15 @@ def cases(info,literal):
     code+=literal('G3_HEIGHTS',bytes.fromhex((base/'heights.hex').read_text()))
     code+=literal('G3_HEIGHT_ERRORS',bytes.fromhex((base/'height_errors.hex').read_text()))
     info['vectors'].update(heightfields=6,height_samples=1519,height_errors=12)
-    return code+'\n'+(base/'height.lsrk').read_text()+'\n'
+    code+='\n'+(base/'height.lsrk').read_text()+'\n'
+    arch=bytes.fromhex((base/'arch.hex').read_text())
+    assert len(arch)==18*128
+    info['vectors']['architecture']=18
+    code+=literal('G3_ARCH',arch)+(base/'arch.lsrk').read_text()+'\n'
+    for i in range(6):
+        code+='\n@export_abi\npub fn test_g3_arch_'+str(i)+'() -> bool:\n\tfacets fuel\n'
+        code+='\treturn g3_test_arch('+str(i)+')\n'
+    return code
 
 mutations=[]
 mutations += [
@@ -71,7 +85,7 @@ mutations += [
  ('let a=(i+1)%3','let a=(i+2)%3'),
  ('face: 2*i+1, center: gm_v3_scale(a: normal, k: -extent)','face: 2*i+1, center: gm_v3_scale(a: normal, k: extent)'),
  ('w=gm_v3_scale(a: g3_shape_axis(0), k: f32_from_bits(x))','w=gm_v3_scale(a: g3_shape_axis(2), k: f32_from_bits(x))'),
- ('0x40490fdb','0x40490fda'),
+ ('let pi=f32_from_bits(0x40490fdb)','let pi=f32_from_bits(0x40490fda)'),
  ('if q==2: return GMTurn','if q==3: return GMTurn'),
  ('a: base, b: s+1, c: s','a: base, b: s, c: s+1'),
  ('if r>bands/2:', 'if r>=bands/2:'),
@@ -108,4 +122,43 @@ mutations += [
  ('let dx=gm_max(a: g3_shape_float(i1-i0)*f32_from_bits(s[2]), b: floor_span)', 'let dx=gm_max(a: g3_shape_float(i1-i0)*f32_from_bits(s[2]), b: 0.0)'),
  ('GMV3(x: -sx, y: 1.0, z: -sz)','GMV3(x: sx, y: 1.0, z: -sz)'),
  ('a: a+1, b: a+nx, c: a+nx+1','a: a+1, b: a+nx+1, c: a+nx'),
+]
+
+mutations += [
+ ('gm_v3_dot(a: face, b: n)<0.0', 'gm_v3_dot(a: face, b: n)>0.0'),
+ ('second=c', 'second=b'),
+ ('a: base, b: k, c: j, edit ix:', 'a: base, b: j, c: k, edit ix:'),
+ ('if w>=x or w>=y or w>=z', 'if w>=x or w>y or w>=z'),
+ ('if kind==2 and not g3_values_nonnegative(w)', 'if kind==2 and g3_values_nonnegative(w)'),
+ ('if n<4 or n>128', 'if n<4 or n>=128'),
+ ('if rise<0.0: return g3_shape_fail(5)', 'if rise<=0.0: return g3_shape_fail(5)'),
+ ('if rise>0.0001: faces=faces+8', 'if rise>0.0: faces=faces+8'),
+ ('if bit==0: return -1.0', 'if bit==1: return -1.0'),
+ ('if i==1: return half.y', 'if i==1: return half.z'),
+ ('z: half.z-bevel', 'z: half.z+bevel'),
+ ('let sa=g3_arch_sign(edge/2)', 'let sa=g3_arch_sign(edge%2)'),
+ ('let sy=g3_arch_sign((corner/2)%2)', 'let sy=g3_arch_sign(corner%2)'),
+ ('GMV3(x: 0.0, y: hz, z: hy)', 'GMV3(x: 0.0, y: hy, z: hz)'),
+ ('let width=f32_from_bits(x)+f32_from_bits(w)', 'let width=f32_from_bits(x)'),
+ ('1.0-g3_shape_float(i)/g3_shape_float(n)', '1.0-g3_shape_float(i)/g3_shape_float(n+1)'),
+ ('h+t.sine*r', 'h-t.sine*r'),
+ ('if pier==1:', 'if pier==0:'),
+ ('normal: gm_v3_neg(mid)', 'normal: mid'),
+ ('if param<3 or param>128', 'if param<=3 or param>128'),
+ ('if f32_from_bits(x)<0.0: return g3_shape_fail(5)', 'if f32_from_bits(x)<=0.0: return g3_shape_fail(5)'),
+ ('if indices==0: return g3_shape_fail(6)', 'if indices==0: return g3_shape_fail(5)'),
+ ('if area<0.0: plan.detail=1', 'if area>0.0: plan.detail=1'),
+ ('(b.z-a.z)*(c.x-a.x)', '(b.x-a.x)*(c.x-a.x)'),
+ ('if k==a or k==b or k==c: continue', 'if k==a or k==b: continue'),
+ ('if reverse==1: return count-1-i', 'if reverse==1: return i'),
+ ('if left==3:', 'if left==2:'),
+ ('order[at+j]=order[at+j+1]', 'order[at+j]=order[at+j]'),
+ ('x: b.z-a.z, y: 0.0, z: -(b.x-a.x)', 'x: b.z-a.z, y: 0.0, z: b.x-a.x'),
+ ('if gm_v3_dot(a: normal, b: normal)<0.5:', 'if gm_v3_dot(a: normal, b: normal)>0.5:'),
+ ('g3_shape_float(i%n)/g3_shape_float(n)', 'g3_shape_float(i)/g3_shape_float(n)'),
+ ('if p.x<=0.00001: return mesh', 'if p.x>=0.0: return mesh'),
+ ('let ny= -(b.x-a.x)/length', 'let ny=(b.x-a.x)/length'),
+ ('let nr=(b.z-a.z)/length', 'let nr=(a.z-b.z)/length'),
+ ('a: q+2, b: q+1, c: q+3', 'a: q+2, b: q+3, c: q+1'),
+ ('let top=g3_arch_tri(mesh:', 'let top=g3_arch_tri(mesh: g3_shape_empty()'),
 ]

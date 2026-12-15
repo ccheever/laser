@@ -1,4 +1,5 @@
 fn check_geometry() {
+    check_architecture();
     check_height();
     assert_eq!(k::g3_vertex_layout(2).unwrap(), 0x10401);
     let v = k::g3_vertex_new(0, 0, 0, 0, 0, 0).unwrap();
@@ -105,4 +106,56 @@ fn check_height() {
         6
     );
     assert_eq!(ix, [0, 2, 1, 1, 2, 3]);
+}
+
+fn check_architecture() {
+    let x = 1f32.to_bits();
+    let w = 0.25f32.to_bits();
+    let mut v = [0; 2072];
+    let mut ix = [0; 444];
+    assert_eq!(
+        k::g3_shape_arch_plan(0, x, x, x, w, 0).unwrap().completed,
+        96
+    );
+    assert_eq!(
+        k::g3_shape_beveled_cuboid(x, x, x, w, &mut v, &mut ix)
+            .unwrap()
+            .vertex_count,
+        96
+    );
+    assert_eq!(
+        k::g3_shape_wedge(x, x, x, &mut v, &mut ix)
+            .unwrap()
+            .vertex_count,
+        18
+    );
+    assert_eq!(
+        k::g3_shape_gable_roof(x, x, x, w, &mut v, &mut ix)
+            .unwrap()
+            .index_count,
+        24
+    );
+    assert_eq!(
+        k::g3_shape_arch(x, x, x, w, 4, &mut v, &mut ix)
+            .unwrap()
+            .vertex_count,
+        104
+    );
+    let p = [0, 0, x, 0, 0, x];
+    assert_eq!(
+        k::g3_shape_profile_plan(false, x, &p).unwrap().completed,
+        18
+    );
+    assert_eq!(
+        k::g3_shape_extrude_polygon(&p, x, &mut [0; 3], &mut v, &mut ix)
+            .unwrap()
+            .index_count,
+        24
+    );
+    assert_eq!(
+        k::g3_shape_lathe(&p, 8, &mut v, &mut ix)
+            .unwrap()
+            .index_count,
+        48
+    );
 }

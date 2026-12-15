@@ -340,3 +340,17 @@ runs the original seam and winding checks. Exact quarter turns retain
 the axis-aligned zeros. The general path uses the unchanged game-math
 sin_cos implementation. The original negative cap normals distinguish
 a negated axis with negative zero components from a literal down vector.
+
+### Architectural geometry
+
+The K builders use the unchanged math provider for normalization,
+cross products, square roots and sine and cosine. Architectural rings
+run through the raw turn routine even at quadrant boundaries. The
+ordinary sphere and cylinder deliberately snap to axis values there.
+These two paths gave matching ordered words for the 18 architectural
+and 56 primitive meshes. Polygon scratch holds indices in the effective
+winding order, so reversing a polygon never changes the caller's input.
+The triangulator keeps the reference scan position and squared iteration
+budget. A stalled scan returns the faces built so far and the side walls.
+The adapter unpacks the published prefix and formats the selected
+failure. It never triangulates a polygon or samples a profile.

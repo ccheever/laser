@@ -9,9 +9,9 @@ One effects case still needs the joined geometry adapter.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 100 | 27,850 | 27 sources, 66 tests and seven examples |
+| Awaiting evidence | 99 | 27,372 | 26 sources, 66 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 3 | 1,000 | Primitive shapes, heightfields in the arch module and standalone cluster slack calculations |
+| 2 only | 4 | 1,478 | Primitive and architectural shapes, the shared arch module and standalone cluster slack calculations |
 | 3, integrated | 39 | 8,523 | Twelve sources (3,541), 26 test files (4,943) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -423,3 +423,17 @@ The initial heightfield sweep missed four edits. The new probes test
 each non-finite endpoint, the exact 1,048,576 vertex boundary, damaged
 dimensions and an extra completion after the final sample. The repeat
 refused all 40 edits with no timeouts.
+
+## Architectural meshes
+
+The stock observer reproduced all six closed meshes in the original
+heightfield suite plus twelve probes including reversed and repeated
+points, open and closed profile ends and the springline boundary.
+All twenty batches matched on the three native arms and Wasm. Native64
+and wasm32 each had 723 approvals and 245 residual checks. An initial
+mutation run stopped with `AssertionError: ('0x40490fdb', 3)` because
+three angle calculations now use the same constant. Naming the
+primitive binding in that mutation restored a unique target. All
+98 edits were refused. The separate joined ABI probe rejected 192
+early returns. The placement sweep now refuses 38 of 40. Its two
+remaining equivalent changes are in effects/mutation-survivors.tsv.

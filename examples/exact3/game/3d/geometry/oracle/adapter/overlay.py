@@ -21,7 +21,8 @@ def install(src,entries):
     t=t[:t.index('#[derive(Clone, Copy, Debug)]\nenum HeightfieldError')]
     t=t.replace('MAX_HEIGHTFIELD_VERTICES: usize = 1_048_576;',f'MAX_HEIGHTFIELD_VERTICES: usize = {limit};')
     file.write_text(t+(here/'height.rs').read_text())
-    return ['shapes.rs','arch/mod.rs']
+    (src/'arch/architectural.rs').write_text((here/'architectural.rs').read_text())
+    return ['shapes.rs','arch/mod.rs','arch/architectural.rs']
 
 def scenes(run,work,game):
     trace=work/'geometry-entries.tsv'
@@ -38,6 +39,11 @@ def scenes(run,work,game):
         test,entry=line.split('\t')
         entries[test].add(entry)
     assert all(es for name,es in entries.items() if name.startswith('shapes::')),entries
+    assert all(entries.values()),entries
+    active=entries['arch_heightfield::architectural_and_organic_shapes_validate_and_have_outward_winding']
+    assert {'g3_shape_'+name for name in ('beveled_cuboid','wedge','gable_roof','arch','lathe','extrude_polygon')}<=active
+    for test,fn in [('oversized_bevel','arch'),('arch_shorter_than_radius','arch'),('degenerate_polygon','profile')]:
+        assert 'g3_shape_'+fn+'_plan' in entries['arch_heightfield::seeded_'+test+'_is_refused']
     assert any({'g3_shape_heightfield','g3_shape_height_next','g3_shape_height_accept',
                 'g3_shape_height_finish'}<=es for es in entries.values())
     assert any('g3_shape_try_heightfield_bounds' in es for es in entries.values())
