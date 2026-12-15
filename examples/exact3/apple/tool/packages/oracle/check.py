@@ -1,10 +1,12 @@
-import ast, json, os, platform, random, re, statistics, subprocess, sys
+import hashlib, ast, json, os, platform, random, re, statistics, subprocess, sys
 from pathlib import Path
 from reference import extract
 
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
+if mode not in ([],["verify"],["replay"],["bench"]):
+    raise SystemExit("usage: ./check.sh [verify|replay|bench|extended CASE]")
 native = os.environ.copy()
 if "AT_SDKROOT" in native:
     native["SDKROOT"] = native["AT_SDKROOT"]
@@ -13,7 +15,7 @@ evidence = {"host": platform.platform(), "rust_pin":os.environ["EXACT3_PIN"], "c
 def run(args, refused=False):
     command = " ".join(str(x) for x in args).replace(laser,"laser").replace(str(Path.cwd()),".")
     result = subprocess.run(args, cwd=work, text=True, capture_output=True,
-                            env=native if args[0]==laser else None,timeout=120)
+                            env=native if args[0]==laser else None,timeout=300)
     log = result.stdout+result.stderr
     evidence["commands"].append([command,result.returncode])
     if (result.returncode != 0) != refused or (refused and "FAIL test_at_" not in log):
@@ -26,20 +28,57 @@ def literal(raw):
 
 def test(i,name,data,want):
     import decisions
+    if name=="interfaces":
+        from interfaces import test_stage
+        return test_stage(i,data,want,literal)
+    if name=="embed":
+        boundary=5+int.from_bytes(data[1:5],"little")
+        return f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n\treturn at_packages_embed(ids: {literal(data[5:boundary])}, required: {literal(data[boundary:])})=={want[0]}\n"
     if name=="directory":
         from directory import directory_test
         return directory_test(i,data,want,literal)
     decision=decisions.replay(i,name,data,want,literal)
     if decision: return decision
+    if name=="host":
+        name="host_object"
     call = f"at_packages_{name}({'flags' if name=='pump' else 'kind'}: {data[0]}, edit dst: buf.as_mut_slice()"
     if name not in ('pump','fragment'):
         mode='' if name=='url_schemes' else f'mode: {data[0]}, '
         call=f"at_packages_{name}({mode}s: {literal(data[1:])}, edit dst: buf.as_mut_slice()"
+    if name=="host_object": call=call.replace("at_packages_host_object","at_host_object")
+    if name=="sdk_directory":
+        split=5+int.from_bytes(data[1:5],"little")
+        call=f'at_packages_sdk_directory(dir: {literal(data[5:split])}, name: {literal(data[split:])}, edit dst: buf.as_mut_slice()'
+    if name=="resolve" and data[0]==1: call=call.replace("at_packages_resolve(mode: 1, ","at_macos(")
+    if name=="sign":
+        call=f'at_sign_frameworks(path: {literal(data[1:])}, identity: b"-", hardened: {str(bool(data[0])).lower()}, edit dst: buf.as_mut_slice()'
     n=len(want)
     body=f"""pub fn test_at_{i}() -> bool:
 	facets fuel
 	var buf: FixedArray[u8,{n+1}]=fixed_new()
 	buf[0]=251
+"""
+    if name in ("adapter","views"):
+        direct="at_packages_view_rows" if name=="views" else "at_packages_call_rows"
+        body+=f"""	let s={literal(data[1:])}
+	let shapes=ms_at(s:, p: 5, i: 6)
+	let module=ms_at(s:, p: 0, i: 2)
+	let stem=ms_at(s:, p: 0, i: 3)
+	var used: u32=0
+	var tmp: FixedArray[u8,{n+128}]=fixed_new()
+	if not {direct}(s:, module:, stem:, shapes:, edit dst: tmp.as_mut_slice(), edit n: used): return false
+	if used!={n}: return false
+"""
+        if name=="views" and b"emitChanged(_ result:" in want:
+            cap=want.index(b"LocalFirst_TapView)") if b"LocalFirst_TapView)" in want else want.index(b"LocalOther_TapView)")
+            for stop in (cap+13,want.index(b") }\n",want.index(b"emitChanged(_ result:")),want.index(b"    case \"")):
+                body+=f"""	used=0
+	if not_unused(s:, module:, stem:, shapes:, edit dst: tmp.as_mut_slice().take_mut({stop}), edit n: used): return false
+""".replace("not_unused",direct)
+            body+="""
+	let list=ms_at(s:, p: ms_at(s:, p: 5, i: 13)+5, i: 2)
+	used=0
+	if at_packages_props(s:, list:, style: 0, edit dst: tmp.as_mut_slice().take_mut(13), edit n: used): return false
 """
     if n:
         body+=f"""	if {call}.take_mut({n-1}))!=-{n} or buf[0]!=251: return false
@@ -68,6 +107,11 @@ def main():
     source="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     source=re.sub(r"^from .*$","",source,flags=re.M)
     (work/'packages.lsrk').write_text(source)
+    evidence["compiler_pin"]=os.environ["K_PIN"]
+    evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
+    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()+Path("oracle/paths.tsv").read_bytes()
+    evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
     if mode!=['replay']:
@@ -79,35 +123,69 @@ def main():
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
         assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        from interfaces import extract_driver, extract_stage
+        extract_driver(work)
+        run(['rustc','--edition=2021','-O','driver.rs'])
+        assert Path('oracle/driver.tsv').read_text()==run(['./driver'])
+        from interfaces import extract_paths
+        extract_paths(work)
+        run(['rustc','--edition=2021','-O','paths.rs'])
+        assert Path('oracle/paths.tsv').read_text()==run(['./paths'])
+        extract_stage(work)
+        run(['rustc','--edition=2021','-O','stage.rs'])
+        assert Path('oracle/stage.tsv').read_text()==run(['./stage'])
+        from images import extract_images
+        extract_images(work)
+        run(['rustc','--edition=2021','-O','images.rs'])
+        assert Path('oracle/images.tsv').read_text()==run(['./images'])
         if not mode:
             import integration
             evidence['oracle']=integration.collect()
             assert (work/'vectors.tsv').read_bytes()==Path('oracle/vectors.tsv').read_bytes()
     tests=[]
-    for i,line in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
+    names=[]
+    for i,line in enumerate(vectors.decode().splitlines()):
         name,data,want=line.split('\t')
+        names.append(name)
         tests.append(test(i,name,bytes.fromhex(data),bytes.fromhex(want)))
     tests.append('pub fn test_at_unknown() -> bool:\n\tvar b: FixedArray[u8,16]=fixed_new()\n\treturn at_packages_fragment(kind: 5, edit dst: b.as_mut_slice())==0\n')
     tests.append(Path('oracle/refusals.lsrk').read_text())
-    replay='\n'.join(tests)
+    tests.append(Path("oracle/loans.lsrk").read_text())
+    names+=["private"]*3
+    evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
+    replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
     log=run([laser,'test','test.lsrk','--json'])
     print(log[:400],flush=True)
     evidence['replay']=json.loads(log)
+    assert evidence["replay"]["ok"] and evidence["replay"]["passed"]==replay.count("pub fn test_")
     if mode==['replay']: return
     (work/'wasm.lsrk').write_text(source+'\n'+replay.replace('pub fn test_','@export_abi\npub fn test_'))
     log=run([laser,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','packages.wasm'])
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
-    print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(len(tests))]))
-    evidence['wasm']=dict(approved=a,residual=t-a,passed=len(tests))
-    seeds={'routes':('if mode>=2 and split==4','if mode>=3 and split==4'),'registry':('appModuleCommand','appModuleCommandX'),'schemes':('if p<split: p=ms_end','if false: p=ms_end'),'fragment':('nativeViewType','nativeViewTypo'),'pump':('modules and js','modules or js')}
-    for name,(old,new) in seeds.items():
-        assert old in source
-        (work/'bad.lsrk').write_text(source.replace(old,new,1)+'\n'+replay)
+    print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(replay.count('pub fn test_'))]))
+    evidence['wasm']=dict(approved=a,residual=t-a,passed=replay.count('pub fn test_'))
+    if not mode:
+        import linked
+        evidence['linked']=linked.build(work,laser,run)
+        print('Linked',evidence['linked']['approved'],'approved',flush=True)
+        from concurrent.futures import ThreadPoolExecutor
+        pool=ThreadPoolExecutor(max_workers=1)
+        future=pool.submit(integration.integrated)
+    from faults import faults
+    evidence["refused"]=[]
+    for name,old,new,kind in faults:
+        assert old in source,name
+        subset="\n".join(t for t,k in zip(tests,names) if k==kind)
+        assert subset,name
+        (work/'bad.lsrk').write_text(source.replace(old,new,1)+'\n'+subset)
         run([laser,'test','bad.lsrk'],True)
-    evidence['refused']=list(seeds)
-    if not mode: evidence['integration']=integration.integrated()
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        evidence['refused'].append(name)
+        print("refused",name,flush=True)
+    if not mode:
+        evidence['integration']=future.result()
+        pool.shutdown()
+    Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
 

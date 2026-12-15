@@ -32,7 +32,7 @@ impl Driver {
             }
             43 | 48 => r[1] = SystemTime::now().duration_since(UNIX_EPOCH)
                 .map_err(io::Error::other)?.as_secs(),
-            44 => self.temp = Some(tempfile::NamedTempFile::new_in(holder.parent().unwrap())?),
+            44 => self.temp = Some(tempfile::NamedTempFile::new_in(OsStr::from_bytes(arg()))?),
             45 => self.temp.as_mut().unwrap().write_all(&self.bytes[..s[8] as usize])?,
             46 => self.temp.as_mut().unwrap().flush()?,
             47 => { self.temp.take().unwrap().persist(holder).map_err(io::Error::other)?; }
@@ -60,13 +60,13 @@ impl Driver {
 
     fn drive(&mut self, action: u32) -> Result<(), String> {
         let mut op = lo_process_step(action, 4, &self.input, &mut self.state, &mut self.bytes, &[]).unwrap();
-        let mut errors = Vec::new();
+        let mut error=None;
         while op != 0 {
             let s = &self.state;
             let mut reply = [s[1], 0, 0, s[2], s[3], 0];
             if let Err(e) = self.perform(&mut reply) {
-                reply[2] = if e.kind() == io::ErrorKind::NotFound { 2 } else { 100 + errors.len() as u64 };
-                errors.push(e.to_string());
+                reply[2] = if e.kind() == io::ErrorKind::NotFound { 2 } else { 100 };
+                if self.state[15]==0 && self.state[4]!=42 {error=Some(e.to_string());}
             }
             op = lo_process_step(1, 4, &self.input, &mut self.state, &mut self.bytes, &reply).unwrap();
         }
@@ -77,20 +77,31 @@ impl Driver {
             0 if self.state[11] != 3 => Ok(()),
             40 | 48 => Err(crate::process::lo_failure(self.state[15])),
             42 => Err(String::from_utf8(self.bytes[..self.state[12] as usize].to_vec()).unwrap()),
-            54 => {
+            code @ (54|55) => {
+                use crate::process::k::ffi::{lo_process_holder_error,lo_process_lease_failure};
                 let s=&self.state;
-                let path=Path::new(OsStr::from_bytes(&self.bytes[192..][..s[27] as usize]));
-                let data=&self.bytes[192+s[27] as usize..][..s[31] as usize];
-                let mut msg=[0;256];
-                let n=crate::process::k::ffi::lo_process_holder_error(data,s[29],s[30],s[32],&mut msg).unwrap();
-                Err(format!("{}: {}",path.display(),std::str::from_utf8(&msg[..n as usize]).unwrap()))
+                let path=&self.bytes[192..][..s[27] as usize];
+                let cause=if code==54 {
+                    let data=&self.bytes[192+s[27] as usize..][..s[31] as usize];
+                    let mut msg=vec![0;256];
+                    let mut n=lo_process_holder_error(data,s[29],s[30],s[32],&mut msg).unwrap();
+                    if n==0 {
+                        msg.resize(256+data.len()*6,0);
+                        n=lo_process_holder_error(data,s[29],s[30],s[32],&mut msg).unwrap();
+                    }
+                    msg.truncate(n as usize);
+                    msg
+                } else {error.unwrap_or_default().into_bytes()};
+                let mut text=vec![0;path.len()*3+cause.len()+32];
+                let n=lo_process_lease_failure(code,path,&cause,&mut text).unwrap();
+                text.truncate(n as usize);
+                Err(String::from_utf8(text).unwrap())
             }
-            55 if !errors.is_empty() => {
-                let path=Path::new(OsStr::from_bytes(&self.bytes[192..][..self.state[27] as usize]));
-                Err(format!("{}: {}",path.display(),errors.pop().unwrap()))
-            }
-            n if n>=100 => Err(errors[(n-100) as usize].clone()),
-            _ => Err(errors.pop().unwrap_or_else(|| "holder storage exhausted".into())),
+            _ => Err(error.unwrap_or_else(|| {
+                let mut dst=[0;32];
+                let n=crate::process::k::ffi::lo_process_lease_failure(55,&[],&[],&mut dst).unwrap();
+                String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+            })),
         }
     }
 }

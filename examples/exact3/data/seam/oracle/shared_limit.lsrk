@@ -1,0 +1,22 @@
+from "data.lsrk" import SeamStore, SeamDataBytes, SeamDataSource, SeamAnswer, seam_data_source, seam_data_store, seam_data_bind, seam_data_dispatch, seam_data_complete, seam_data_cancel, seam_data_refresh
+
+// The harness lowers the byte ceiling to 8 in a separate copy. Each
+// failure must leave the original answer and live ticket untouched.
+fn try_limit(payload,reason,placeholder: Slice[u8],used: u32) -> bool:
+	facets fuel
+	var pool: Arena[u8]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	var store=seam_data_store()
+	let data=seam_data_source(driver: 1,ready: true,query_only: false)
+	let id=seam_data_bind(edit answers:,edit pool:,source: b"s",args: b"a",reader: false)
+	if not seam_data_refresh(store:,edit answers:,edit pool:,id:,value: b"ok"): return false
+	let ticket=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 4,code: 1,warning: false,has_placeholder: true,payload:,reason:,placeholder:): return false
+	if pool.len!=used or answers[id].kind!=1 or answers[id].value.size!=2 or pool[3]!=107: return false
+	return seam_data_cancel(edit store:,ticket:)
+
+pub fn test_capacity() -> bool:
+	facets fuel
+	if not try_limit(payload: b"12345",reason: b"",placeholder: b"",used: 4): return false
+	if not try_limit(payload: b"1234",reason: b"x",placeholder: b"",used: 8): return false
+	return try_limit(payload: b"123",reason: b"x",placeholder: b"y",used: 8)

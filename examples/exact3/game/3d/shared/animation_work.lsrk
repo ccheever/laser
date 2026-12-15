@@ -1,0 +1,54 @@
+from "types.lsrk" import G3AnimationWork
+
+// The two live sizes survive a counter reset. The pending gauge belongs
+// to the readout and is replaced at sync, including on an empty sync.
+pub record G3MotionBook:
+	counts: G3AnimationWork
+	hosts: u32
+	moving: u32
+
+pub fn g3_motion_new() -> G3MotionBook:
+	let counts=G3AnimationWork(composed: 0, nodes: 0, written: 0, bytes: 0, socket_composed: 0, socket_candidates: 0, socket_pending: 0, socket_visited: 0, socket_resolved: 0, socket_written: 0)
+	return G3MotionBook(counts:, hosts: 0, moving: 0)
+
+@export_abi
+pub fn g3_motion_clear(edit book: G3MotionBook, fresh: bool) -> bool:
+	let empty=g3_motion_new()
+	book.counts=empty.counts
+	if fresh:
+		book.hosts=empty.hosts
+		book.moving=empty.moving
+	return true
+
+// 0 composed joints and nodes, 1 uploaded matrices and bytes,
+// 2 candidates, 3 visited owners, 4 resolved and composed, 5 writes.
+@export_abi
+pub fn g3_motion_note(edit book: G3MotionBook, event: u32, first, second: u64) -> bool:
+	requires event<=5
+	var c=book.counts
+	if event==0:
+		c.composed=c.composed+first
+		c.nodes=c.nodes+second
+	else if event==1:
+		c.written=c.written+first
+		c.bytes=c.bytes+second
+	else if event==2:
+		c.socket_candidates=c.socket_candidates+first
+	else if event==3:
+		c.socket_visited=c.socket_visited+first
+	else if event==4:
+		c.socket_resolved=c.socket_resolved+first
+		c.socket_composed=c.socket_composed+second
+	else:
+		c.socket_written=c.socket_written+first
+	book.counts=c
+	return true
+
+@export_abi
+pub fn g3_motion_retained(edit book: G3MotionBook, hosts, moving, pending: u32) -> bool:
+	var c=book.counts
+	c.socket_pending=as_u64(pending)
+	book.counts=c
+	book.hosts=hosts
+	book.moving=moving
+	return true

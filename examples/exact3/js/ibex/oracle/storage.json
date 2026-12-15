@@ -1,0 +1,38 @@
+{
+  "actor": [
+    "actor",
+    "let mut a = IbexActorRuntime::new(EngineConfig::default(),1,ExecutionMode::DrivenVerify,Vec::new()).unwrap();",
+    "a.schedule_timer(0,None,\"job\").unwrap(); a.advance_clock_ms(0).remove(0).label",
+    "\"job\"", "\"Xob\""
+  ],
+  "meter": [
+    "lib",
+    "let module=exact_js_ibex_compile::compile_module(\"meter.js\",\"export function run() {return 3;}\").unwrap();",
+    "let mut engine=IbexEngine::new(EngineConfig{runaway_timeout_ms:0,..Default::default()}).unwrap(); engine.call_stateless(&module,\"run\",&[],None).unwrap(); engine.last_fuel_spent()==12345678",
+    "false", "true"
+  ],
+  "lookup": [
+    "lib",
+    "let mut m=ibx_names::Names::default(); m.insert(\"z\".into(), 7).unwrap(); m.insert(\"a\".into(),9).unwrap();",
+    "*m.get(\"a\").unwrap()",
+    "9", "7"
+  ],
+  "local": [
+    "carrier/local", "", "ibx_request_key(\"pkg\",\"call\")",
+    "\"pkg#call\"", "\"Xkg#call\""
+  ],
+  "diagnostic": [
+    "turn_host", "", "ibx_diagnostic(7,\"foo\",\"end\")",
+    "\"foo: return shape: end\"", "\"Xoo: return shape: end\""
+  ],
+  "host": [
+    "host", "", "ibx_prelude_name(0,false)",
+    "\"log\"", "\"Xog\""
+  ],
+  "intl": [
+    "intl",
+    "let probe=IntlMode::Probe(Default::default());",
+    "ibx_intl_entry(&probe,0).0",
+    "\"NumberFormat\"", "\"XumberFormat\""
+  ]
+}

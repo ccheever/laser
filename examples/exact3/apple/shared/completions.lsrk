@@ -1,0 +1,48 @@
+// Captured data for Dispatch::bind. A detached row represents the
+// one Request::Complete that may be sent, even if sending fails.
+pub record AppleNestedCompletion:
+	worker: u64
+	ticket: u64
+	id: u64
+	kind: u32
+	payload: u64
+
+sum AppleFinish:
+	Cancel
+	Success
+	Failure
+
+fn apple_finish_result(kind: u32) -> bool:
+	return kind==2 or kind==3
+
+fn apple_finish_select(kind: u32, accept: fn(u32) -> bool) -> AppleFinish:
+	if accept(kind):
+		if kind==2: return AppleFinish.Success
+		return AppleFinish.Failure
+	return AppleFinish.Cancel
+
+pub fn apple_shared_nested_bind(worker, ticket, id: u64) -> AppleNestedCompletion:
+	var kind: u32=1
+	if worker==0: kind=0
+	return AppleNestedCompletion(worker:, ticket:, id:, kind:, payload: 0)
+
+// 0 = drop (None), 2 = Ok(bytes), 3 = Err(message). A result handle
+// may name an empty body. Never accept a second result or a stale ID.
+pub fn apple_shared_nested_finish(edit slot: AppleNestedCompletion, ticket, id: u64, kind: u32, payload: u64, edit send: AppleNestedCompletion) -> bool:
+	if slot.kind!=1 or slot.worker==0 or slot.ticket!=ticket or slot.id!=id: return false
+	if kind==1 or kind>3: return false
+	let action=apple_finish_select(kind:, accept: apple_finish_result)
+	send=slot
+	slot.worker=0
+	slot.kind=0
+	match action:
+		AppleFinish.Cancel:
+			send.kind=0
+			send.payload=0
+		AppleFinish.Success:
+			send.kind=2
+			send.payload=payload
+		AppleFinish.Failure:
+			send.kind=3
+			send.payload=payload
+	return true

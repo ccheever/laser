@@ -154,3 +154,67 @@ fn design_reference_vectors() {
         }
     }
 }
+
+#[test]
+fn design_package_messages() {
+    use self::packages::merge;
+    for (pkg, title, tag, word, body) in [
+        ("@ex/p", "wrong", 6, "wrong", "theme\n  p.x = #111111"),
+        (
+            "p",
+            "p",
+            0,
+            "tone",
+            "axes\n  tone = hot | cold\n\ntheme\n  p.a = #222222",
+        ),
+        (
+            "p",
+            "p",
+            1,
+            "pad",
+            "dials\n  pad: length = 8px  in 0px..32px\n\ntheme\n  p.a = #222222",
+        ),
+        (
+            "p",
+            "p",
+            2,
+            "Card.size",
+            "theme\n  p.a = #222222\n\nparams\n  Card.size = 3px",
+        ),
+        (
+            "p",
+            "p",
+            3,
+            "p.a",
+            "theme\n  p.a = #222222\n\nexports\n  p.a",
+        ),
+        ("@ex/p", "p", 4, "ink", "theme\n  ink = #222222"),
+        ("p", "p", 4, "label", "theme\n  label = #222222"),
+        ("p", "p", 4, "space.md", "theme\n  space.md = 5px"),
+        (
+            "p",
+            "p",
+            5,
+            "icon.star",
+            "theme\n  p.a = #222222\n\nicons\n  icon.star = icon(sf \"star\")",
+        ),
+    ] {
+        let source = contract_syntax::DesignSource {
+            path: "p.forma".into(),
+            home: "p.forma".into(),
+            text: format!("forma {title}\n\n{body}\n"),
+            source_id: 31,
+            bindable: false,
+            package: Some(pkg.to_string()),
+            root: None,
+        };
+        let parsed = forma::parse(&source.text).unwrap();
+        assert_eq!(parsed.name, title);
+        let (_, errors) = merge(None, &[source]);
+        assert_eq!(errors.len(), 1, "{pkg} {body}");
+        println!(
+            "DESIGN {}",
+            serde_json::json!(["pkgerr", tag, pkg, word, errors[0].id, errors[0].message])
+        );
+    }
+}

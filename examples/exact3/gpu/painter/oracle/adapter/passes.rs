@@ -1,11 +1,8 @@
-fn issue(
-    state: &mut EncodeState<'_>,
-    replay: &Replay,
-    steps: &[Step],
-    tiles: &[(BlurTile, Option<u32>)],
-) {
-    let src = step_words(steps, tiles);
-    let mut dst = vec![0; 4 * (38 + steps.len() * 9)];
+fn issue(state: &mut EncodeState<'_>, replay: &Replay, steps: &StepLoan, tiles: &TileLoan) {
+    let rows = &steps.slab[..13 * steps.count as usize];
+    let mut src = vec![0; 11 * steps.count as usize];
+    assert!(gp_engine::gp_compile_steps(rows, &tiles.rows, &mut src).unwrap());
+    let mut dst = vec![0; 4 * (38 + steps.count as usize * 9)];
     let mut mask = [*state.pipelines];
     let requests = loop {
         let n = gp_engine::gp_passes(&src, state.slot, &mut mask, &mut dst).unwrap();
@@ -30,19 +27,29 @@ fn issue(
             pass: 0,
         })
     };
-    let tex = |source| match source {
+    let tex = |source: u32| match [
+        HaloSource::Canvas,
+        HaloSource::RowHalo,
+        HaloSource::ColHalo,
+        HaloSource::StripeHalo,
+    ][source as usize]
+    {
         HaloSource::Canvas => replay.canvas,
         HaloSource::RowHalo => r.h(BLUR_ROW_HALO),
         HaloSource::ColHalo => r.h(BLUR_COL_HALO),
         HaloSource::StripeHalo => r.h(BLUR_STRIPE_HALO),
     };
     for p in requests.chunks_exact(4) {
-        let s = &steps[p[1] as usize];
-        let (a, b) = (p[2], p[3]);
-        let tile = || {
-            let Step::Blur(i) = s else { unreachable!() };
-            &tiles[*i].0
+        let mut s = gp_engine::gp_Draw::default();
+        assert!(gp_engine::gp_view(rows, p[1], &mut s).unwrap());
+        let rect = d::Rect {
+            x: s.x,
+            y: s.y,
+            width: s.width,
+            height: s.height,
         };
+        let (a, b) = (p[2], p[3]);
+        let region = || tiles.region(s.tile, p[0], a);
         let cmd = match p[0] {
             1 => {
                 r.create_pipeline(f, a, state.target_format);
@@ -60,54 +67,31 @@ fn issue(
             }
             3 => Command::SetBindGroup(a, r.h(b)),
             4 => Command::EndRenderPass,
-            5 => {
-                let Step::Copy(rect) = s else { unreachable!() };
-                Command::CopyTexture {
-                    source: replay.canvas,
-                    region: rect.clone(),
-                    target: r.h(SCRATCH_TEXTURE),
-                    x: a,
-                    y: b,
-                }
-            }
+            5 => Command::CopyTexture {
+                source: replay.canvas,
+                region: rect,
+                target: r.h(SCRATCH_TEXTURE),
+                x: a,
+                y: b,
+            },
             6 => {
-                let c = &tile().assemble[a as usize];
+                let (texture, region, x, y) = region();
                 Command::CopyTexture {
-                    source: tex(c.source),
-                    region: c.src_rect.clone(),
+                    source: tex(texture),
+                    region,
                     target: r.h(BLUR_TEX_A),
-                    x: c.dst_x,
-                    y: c.dst_y,
+                    x,
+                    y,
                 }
             }
             7 => pass(r.h(BLUR_VIEW_B), vec![r.h(BLUR_TEX_A)]),
             8 => pass(replay.view, vec![r.h(BLUR_TEX_B), r.h(BLUR_TEX_A), r.h(0)]),
-            9 => Command::SetScissor(match a {
-                0 => {
-                    let Step::Draw(_, rect, ..) = s else {
-                        unreachable!()
-                    };
-                    rect.clone()
-                }
-                1 => {
-                    let [width, height] = tile().halo_size;
-                    d::Rect {
-                        x: 0,
-                        y: 0,
-                        width,
-                        height,
-                    }
-                }
-                2 => tile().scissor.clone(),
-                _ => unreachable!(),
-            }),
+            9 => Command::SetScissor(if a == 0 { rect } else { region().1 }),
             10 => Command::SetPipeline(r.h(a)),
             11 => Command::Draw(d::Span { start: 0, end: a }, d::Span { start: 0, end: b }),
             12 => Command::SetVertexBuffer(0, r.h(0), a.into(), b.into()),
             13 => {
-                let Step::Draw(_, _, Some(k), ..) = s else {
-                    unreachable!()
-                };
+                let k = [s.red, s.green, s.blue, s.alpha].map(f32::from_bits);
                 let [red, green, blue, alpha] = k.map(d::Scalar::new);
                 Command::SetBlendConstant(d::BlendConstant {
                     red,
@@ -117,13 +101,13 @@ fn issue(
                 })
             }
             14 => {
-                let c = &tile().saves[a as usize];
+                let (texture, region, x, y) = region();
                 Command::CopyTexture {
                     source: r.h(BLUR_TEX_A),
-                    region: c.src_rect.clone(),
-                    target: tex(c.target),
-                    x: c.dst_x,
-                    y: c.dst_y,
+                    region,
+                    target: tex(texture),
+                    x,
+                    y,
                 }
             }
             _ => unreachable!(),

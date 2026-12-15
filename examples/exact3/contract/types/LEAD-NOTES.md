@@ -372,3 +372,127 @@ b6a8643bd. Rechecked COMPILER.md and found the same compiler and
 base snapshot. Started the full root check from 631bb77b0.
 No group lane arrived. Components, facts and events are done, so
 the lead takes holes. Driver stays open until holes is done.
+
+## 13:51 Pacific
+
+Merged the local origin at b32c27e98. It was current at b6a8643bd.
+Read COMPILER.md again. Pin 335a4d45 and base 006 are unchanged.
+The lead still owns holes and the driver directory has not arrived.
+The twelve-group joined Wasm replay passed 49,604 observations.
+
+## 13:54 Pacific
+
+Holes reached rung 3 at 8fbe11457. The merge was current at
+b6a8643bd. Read COMPILER.md again. Pin 335a4d45 and base 006
+remain current. Started the full root run from that commit.
+No driver directory arrived. All dependencies are done. The lead
+takes the final group, driver, including both unchanged test files.
+
+## 14:02 Pacific, shared storage review
+
+At fcaa915f5 the local merge was current at b6a8643bd. Read Update
+6 at 335a4d45. The twelve group directories and the lead have 67
+distinct Rust paths. The crate has one BLOCKERS.md and there are no
+group NOTES.md files. The only preexisting partial row was lib.rs.
+scope_tests.rs and tests/pages.rs are awaiting replay. Neither test
+declares a shared owner.
+
+[observed] The previous lead checks proved ordered operations over
+loans. Three Rust fields still hold live state between operations.
+Frame.names contains the values that callers read and retype.
+SurfaceArguments.payloads retains the original arguments separately
+from the K index. Sink.errors and Sink.holes carry state across
+passes. I am reopening those three ownership claims while retaining
+their recorded integration results. The previous checks did not
+establish sole K ownership of those stores. Other groups only borrow
+those stores. Replacing the stores belongs here.
+
+[SEAMS.tsv](SEAMS.tsv) counts pinned Rust lines once per waiting
+file within a seam. Counts overlap across seams. A type handle in
+a borrowed argument alone does not add another waiting file.
+Shapes includes the declaration sets, route metadata, shadow map,
+depths and observation handles. Its separate map rows have ordered
+field, variant and signature payloads. The driver also needs the
+component slot store, source signatures, expression memo, checker
+state and success publication. Syntax owns the input and expansion.
+
+## Update 6 type payloads
+
+### lead
+
+Stage [type_rows.lsrk](shared/type_rows.lsrk) beside
+[the surface module](lead/surface_arguments.lsrk). Replace
+`SurfaceArguments.payloads` with `ct_surface_types`, which selects
+the only accepted encoding and calls `ct_type_decode`. A borrowed
+Rust result may be materialized from those rows after lookup. Never
+save an input vector. This addresses `surface_arguments.rs` (30).
+For `frame.rs` (50), replace the payload index into `Frame.names`
+with the K byte range and decode it for readers. Send retyping
+through the same store and invalidate the returned view on edit.
+The frame also needs the original reference kind and slot preserved
+through the first-name index.
+
+### driver
+
+Import `CtTypeRow`, `ct_type_create`, `ct_type_find`, `ct_type_edit`
+and `ct_type_decode` from [type_rows.lsrk](shared/type_rows.lsrk).
+Use offsets into the K projection for the payloads of scope bindings,
+source signatures, component slots and the inference memo. The API
+returns a forest, including enum members in declaration order, so
+no Rust-side type traversal is needed for lookups. This removes one
+dependency of `lib.rs` (1,497). It does not complete that file.
+See [NEEDS.md](NEEDS.md) for the remaining foreign inputs.
+
+### contract/lower
+
+Vendor `shared/inferred.lsrk`. Use `ct_ty_intern` and `ct_ty_find`
+in place of retaining inferred `Ty` values for atoms, collection,
+decorations, expr, origin, shorthands, states and type_tokens. Use
+`ct_ty_coercion` at the ID conversion boundary. The eight rows have
+5,790 lines together. They also need the checked lexical scope.
+[EXPORTS.md](EXPORTS.md) fixes the meaning of all statuses.
+
+### contract/lower scope
+
+Vendor `shared/lexical.lsrk` beside `inferred.lsrk`. Create the
+component frame, then use `ct_scope_child` and `ct_scope_edit` for
+locals, regions and calls. Replace Rust `Scope::lookup` and its
+rebasing loop with `ct_scope_resolve`. This covers the same eight
+rows listed under contract/lower above. The two totals overlap.
+
+### contract/cli
+
+Vendor `shared/checked.lsrk`. Borrow the sealed file with
+`ct_checked_find` and use `ct_checked_lookup` and
+`ct_checked_expression` for occurrence, purity, external tag and
+typed expansion. Report `ct_checked_refusal` in slot order. The
+waiting rows are assert_scenarios, lean, route_pages and vnext
+(4,342 lines). The checker must supply the facts on that lease
+before the consumer can remove its Rust path.
+
+### contract/lower checked file
+
+Vendor `shared/checked.lsrk` and `shared/checked_shapes.lsrk` together.
+Use `ct_checked_find` to recover the authored file and expansion
+without retaining a Rust Checked. Resolve expressions by occurrence
+and scope, then read their kind and index. Use `ct_shape_find`,
+`ct_shape_field` and `ct_shape_lookup` for the checked shape map.
+The waiting rows are expr, origin and var_tokens (3,146 lines).
+
+### contract/lower ternaries
+
+Vendor `shared/ternaries.lsrk` for `expr.rs` (1,352 lines). In
+`compile_ternary` replace the address-keyed `ternary_types` with
+a slot from the outer walk. Pass the syntax occurrence and active
+scope when recording. Read `ct_ternary_at`, then `ct_ty_find` and
+`ct_ty_coercion` for the arm boundary. Keep failures in the memo
+until the outer call ends. A failed visit must never trigger a new
+outer inference.
+
+### driver shared reads
+
+The lexical, checked and ternary modules expose the storage and
+publication operations needed by `lib.rs`. The existing driver
+still needs to populate them from inference. The checked-file lease
+must be closed before releasing the syntax and type generations.
+Publication alone changes no coverage status.

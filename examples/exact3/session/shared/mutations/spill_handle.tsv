@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/spill_handle.lsrk	16	1	false	true	refused	3	if h.directory!=0 or name.len==0: return false
+shared/spill_handle.lsrk	16	1	h.directory!=0 or name.len==0	true	refused	3	if h.directory!=0 or name.len==0: return false
+shared/spill_handle.lsrk	18	1	not ses_path_store(edit row: path,edit pool:,name:)	false	refused	0	if not ses_path_store(edit row: path,edit pool:,name:): return false
+shared/spill_handle.lsrk	18	1	not	(removed)	refused	3	if not ses_path_store(edit row: path,edit pool:,name:): return false
+shared/spill_handle.lsrk	28	1	op!=15	false	refused	3	if op!=15: return 0
+shared/spill_handle.lsrk	28	1	!=	==	refused	3	if op!=15: return 0
+shared/spill_handle.lsrk	28	1	op!=15	true	refused	3	if op!=15: return 0
+shared/spill_handle.lsrk	30	1	token!=0	false	refused	3	if token!=0: h=ses_spill_empty()

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+shared/origins.lsrk	11	1	<=	<	refused	requires at+4<=dst.len
+shared/origins.lsrk	24	1	<=	<	refused	requires book.start+4+4*book.used<=data.len
+shared/origins.lsrk	25	1	>=	>	refused	if i>=book.used: return 0
+shared/origins.lsrk	25	1	i>=book.used	false	refused	if i>=book.used: return 0
+shared/origins.lsrk	31	1	>	>=	SURVIVED	if at>s.len or s.len-at<4: return 0
+shared/origins.lsrk	31	1	or	and	refused	if at>s.len or s.len-at<4: return 0
+shared/origins.lsrk	31	1	at>s.len or s.len-at<4	true	refused	if at>s.len or s.len-at<4: return 0
+shared/origins.lsrk	33	1	n>s.len-at-4	true	refused	if n>s.len-at-4: return 0
+shared/origins.lsrk	33	1	n>s.len-at-4	false	refused	if n>s.len-at-4: return 0
+shared/origins.lsrk	40	1	p==0	false	refused	if p==0: return 0
+shared/origins.lsrk	41	1	<	<=	SURVIVED	if s.len-p<4: return 0
+shared/origins.lsrk	41	1	s.len-p<4	true	refused	if s.len-p<4: return 0
+shared/origins.lsrk	41	1	s.len-p<4	false	refused	if s.len-p<4: return 0
+shared/origins.lsrk	45	1	has==1	false	refused	if has==1:
+shared/origins.lsrk	47	1	==	!=	refused	if p==0: return 0
+shared/origins.lsrk	47	1	p==0	true	refused	if p==0: return 0
+shared/origins.lsrk	52	1	s.len<4	false	refused	if s.len<4: return 0
+shared/origins.lsrk	52	1	s.len<4	true	refused	if s.len<4: return 0
+shared/origins.lsrk	55	1	<	<=	refused	for i in 0..<n:
+shared/origins.lsrk	57	1	<	<=	refused	if p==0 or s.len-p<4: return 0
+shared/origins.lsrk	57	1	==	!=	refused	if p==0 or s.len-p<4: return 0
+shared/origins.lsrk	57	1	or	and	refused	if p==0 or s.len-p<4: return 0
+shared/origins.lsrk	62	1	==	!=	refused	if p==0: return 0
+shared/origins.lsrk	62	1	p==0	false	refused	if p==0: return 0
+shared/origins.lsrk	70	1	<=	<	refused	requires book.start+4+4*book.limit<=book.end and book.end<=dst.len
+shared/origins.lsrk	70	1	<=	<	refused	requires book.start+4+4*book.limit<=book.end and book.end<=dst.len
+shared/origins.lsrk	73	1	==	!=	refused	if a==0 or s.len-a<4: return 0
+shared/origins.lsrk	73	1	or	and	refused	if a==0 or s.len-a<4: return 0
+shared/origins.lsrk	73	1	<	<=	refused	if a==0 or s.len-a<4: return 0
+shared/origins.lsrk	76	1	<	<=	SURVIVED	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+shared/origins.lsrk	76	1	>	>=	SURVIVED	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+shared/origins.lsrk	76	1	or	and	refused	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+shared/origins.lsrk	76	1	dst.len-row<12 or n>(dst.len-row-12)/4	true	refused	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+shared/origins.lsrk	76	1	dst.len-row<12 or n>(dst.len-row-12)/4	false	refused	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+shared/origins.lsrk	78	1	a-at>dst.len-name	false	refused	if a-at>dst.len-name: return 0
+shared/origins.lsrk	78	1	a-at>dst.len-name	true	refused	if a-at>dst.len-name: return 0
+shared/origins.lsrk	78	1	>	>=	refused	if a-at>dst.len-name: return 0
+shared/origins.lsrk	83	1	<	<=	refused	for i in at..<a:
+shared/origins.lsrk	89	1	next==0 or next-pos>dst.len-p	true	refused	if next==0 or next-pos>dst.len-p: return 0
+shared/origins.lsrk	91	1	<	<=	refused	for j in pos..<next:

@@ -1,5 +1,4 @@
-use super::{selection_sites::LineStarts, SourceMap};
-use serde_json::{json, Value};
+use super::{SourceMap, selection_sites::SelectionLoan};
 
 impl SourceMap {
     #[doc(hidden)]
@@ -13,9 +12,7 @@ impl SourceMap {
         cli_k::cli_source_map_omitted_style_record_count(&counts).unwrap() as usize
     }
 
-    pub(super) fn omitted_sites(&self, lines: &mut LineStarts) -> Result<Value, String> {
-        let mut records = serde_json::Map::new();
-        let mut data = vec![];
+    pub(super) fn omitted_sites(&self, loan: &mut SelectionLoan) -> Result<(), String> {
         let mut tokens = vec![];
         let mut dials = vec![];
         let mut aliases = vec![];
@@ -25,74 +22,57 @@ impl SourceMap {
             .app_design_source
             .map_or(u32::MAX, |i| i as u32);
         for (id, text) in self.sources.texts.iter().enumerate() {
-            if id as u32 != app && !self.sources.home(id).is_some_and(|s| s.ends_with(".forma")) {
-                continue;
+            let design = super::LocDesign::parse(self.sources.home(id), text, id as u32 == app)?;
+            let base = loan.bytes.len() as u32;
+            if !design.fields.is_empty() {
+                loan.bytes.extend_from_slice(&design.data)
             }
-            let design = exact_forma::parse(text).map_err(|e| format!("{e:?}"))?;
-            let mut pack = |dst: &mut Vec<u32>, name: &str, value: &str, flag: bool| {
-                dst.push(id as u32);
-                for s in [name, value] {
-                    dst.extend([data.len() as u32, s.len() as u32]);
-                    data.extend_from_slice(s.as_bytes());
-                }
-                dst.push(flag as u32);
-            };
-            for t in design.tokens {
-                pack(
-                    &mut tokens,
-                    &t.name.value,
-                    &t.value.value,
-                    !t.whens.is_empty(),
-                );
-                aliases.push((id, t.name.line, t.name.col));
-            }
-            for d in design.dials {
-                pack(
-                    &mut dials,
-                    &d.name.value,
-                    &d.value.value,
-                    d.kind.name() == "color",
-                );
-                decls.push(d.name);
-            }
-        }
-        for (node, site) in self.sites.nodes.iter().enumerate() {
-            let emitted = site.rows.iter().map(|r| r.0 as u32).collect::<Vec<_>>();
-            for (row, applying, name) in &site.omitted {
-                let mut result = [0; 2];
-                let status = cli_k::cli_omitted_site(
-                    *row as u32,
-                    app,
-                    name.as_bytes(),
-                    &data,
-                    &emitted,
-                    &tokens,
-                    &dials,
-                    &mut result,
-                )
-                .unwrap();
-                let record = match status {
-                    1 => continue,
-                    0 => {
-                        let (id, l, c) = aliases[result[0] as usize];
-                        let d = &decls[result[1] as usize];
-                        let applying = self.selection_range(*applying, lines)?;
-                        let alias = self.declaration_range(id, l, c, lines)?;
-                        let declaration = self.declaration_range(id, d.line, d.col, lines)?;
-                        json!({"token":name,"applying":applying,"alias":alias,"dial":d.value,"declaration":declaration,"kind":"color","value":"inherit"})
-                    }
-                    2 | 3 => {
-                        let kind = if status == 2 { "chain" } else { "when" };
-                        json!({"refused":format!("dial-provenance.{kind}: omitted \x60{name}\x60 needs supported provenance; use one unconditional alias to an inherited dial and rebuild development sites")})
-                    }
-                    4 => {
-                        json!({"refused":format!("dial-provenance.kind: omitted \x60{name}\x60 is not a colour; query an omitted colour, or rebuild after length provenance is supported")})
-                    }
-                    _ => panic!("invalid omitted site input {status}"),
+            for r in design.fields.chunks_exact(8) {
+                let (defs, coords) = match r[6] {
+                    4 => (&mut tokens, &mut aliases),
+                    3 => (&mut dials, &mut decls),
+                    _ => continue,
                 };
-                records.insert((((node as u64) << 32) | *row as u64).to_string(), record);
+                defs.extend([id as u32, base + r[0], r[1], base + r[2], r[3], r[7]]);
+                coords.extend_from_slice(&r[4..6]);
             }
         }
-        Ok(Value::Object(records))
+        let mut emitted = vec![];
+        let mut requests = vec![];
+        for (node, site) in self.sites.nodes.iter().enumerate() {
+            let start = emitted.len() as u32;
+            emitted.extend(site.rows.iter().map(|r| r.0 as u32));
+            for (row, s, name) in &site.omitted {
+                let end = self.sites.extents.get(s).unwrap_or(s);
+                requests.extend([node as u32, *row as u32, start, site.rows.len() as u32]);
+                requests.extend(loan.put(name));
+                requests.extend([s.source_id, s.line, s.col, end.line, end.end_col]);
+            }
+        }
+        let base = loan.raw.len();
+        let i = loan.index.len();
+        loan.raw.resize(base + 20 * (requests.len() / 11), 0);
+        loan.index.resize(i + 4 * (requests.len() / 11), 0);
+        let n = cli_k::cli_loc_omitted_rows(
+            app,
+            base as u32,
+            &loan.bytes,
+            &emitted,
+            &requests,
+            &tokens,
+            &dials,
+            &aliases,
+            &decls,
+            &mut loan.raw[base..],
+            &mut loan.index[i..],
+        )
+        .unwrap();
+        if n < 0 {
+            return Err(super::loc_error(n));
+        }
+        loan.index.truncate(i + 4 * n as usize);
+        loan.raw
+            .truncate(loan.index.last().copied().unwrap_or_default() as usize);
+        Ok(())
     }
 }

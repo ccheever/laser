@@ -13,12 +13,20 @@ def probe(label,link):
             assert code.count("fn "+name+"(")==1
             i=code.index("{",code.index("fn "+name+"("))+1
             code=code[:i]+f'if FLOW_DISABLED.with(|slot|slot.get()=="{route}"){{return {reply};}}'+code[i:]
+        assert "static ALIGNMENT" not in code and "struct Alignment" not in code
+        needle="lb_native::lb_flow_dispatch(tag,&row).unwrap()"
+        assert code.count(needle)==1
+        code=code.replace(needle, '''
+            if FLOW_DISABLED.with(|s|s.get()=="dispatch"){return 0;}
+            let result=lb_native::lb_flow_dispatch(tag,&row).unwrap();
+            if FLOW_DISABLED.with(|s|s.get()=="replace"){return 0;}
+            result''')
     src.write_text(code+test)
     stats,data=suite(label,"block",link,["--lib","flow::flow_faults"])
     answers={}
     for route,flag,value in re.findall(rb"flow-bypass (\w+) (\w+) (-?\d+)",data):
         answers.setdefault(route.decode(),{})[flag.decode()]=int(value)
-    assert stats["passed"] and answers.keys()=={"align","child","relative"}
+    assert stats["passed"] and answers.keys()=={"align","child","relative","dispatch","replace"}
     return answers
 
 def skipped(link):
@@ -31,7 +39,7 @@ def skipped(link):
 def feature_cases(link):
     src=tmp/"parity/layout/block/src/flow.rs"
     code=src.read_text()
-    for name in ("align_wire","call","flow_relative"):
+    for name in ("align_wire","dispatch_wire","call","flow_relative"):
         i=code.index("{",code.index("fn "+name+"("))+1
         code=code[:i]+f'eprintln!("lb-flow {name}");'+code[i:]
     src.write_text(code)
@@ -45,4 +53,5 @@ def feature_cases(link):
             found[name.decode()]=dict(calls)
         assert stats["passed"]==len(found)>0
         cases.update(found)
+    assert any(c.get("dispatch_wire",0)>0 for c in cases.values())
     return cases

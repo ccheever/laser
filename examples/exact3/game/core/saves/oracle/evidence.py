@@ -51,9 +51,9 @@ generated={}
 for line in Path('generated.log').read_text().splitlines():
     name,total,ok,err=line.split()
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
-    assert int(ok)>0 and (name=='write' or int(err)>0)
+    assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description'}
 seeded=int(Path('seeded').read_text())
 names=Path('seed-names').read_text().splitlines()
 assert seeded==len(names)==len(set(names)) and seeded>0
@@ -76,7 +76,7 @@ evidence = dict(
                          'rustc generated.rs as in check.sh and ./generated',
                          'laser test replay.lsrk','node oracle/wasm.mjs','python3 oracle/seeds.py $LASER'],
                fixtures=results(Path('fixtures.log').read_text()), generated=generated,
-               generator_sha256=digest('generated.rs'),display_sha256=digest('display.rs'),
+               generator_sha256=digest('generated.rs'),loans_sha256=digest('loans.rs'),declaration_sha256=digest('declaration.rs'),display_sha256=digest('display.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
                passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded,mutation_names=names))
@@ -112,7 +112,9 @@ assert head_results['rows']==len(lines('heads')) and all(head_results['changed']
 assert digest(integration/'wide_stock.tsv')==digest(integration/'wide_integrated.tsv')
 wide=(integration/'wide_stock.tsv').read_text().splitlines()
 assert wide
-evidence['rung3']=dict(release_checked=release[-1]['success'],head_results=head_results,
+result_faults=json.loads((integration/'result-faults.json').read_text())
+assert result_faults and set(result_faults)<=set(bypass)
+evidence['rung3']=dict(result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
                wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),
                commands=['cargo check --offline --locked --release -p exact-game-core']+['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',

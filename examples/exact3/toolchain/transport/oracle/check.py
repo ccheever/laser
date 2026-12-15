@@ -49,7 +49,7 @@ def harvest():
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem']
+    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
@@ -88,6 +88,14 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/commit/check.sh'])
+        report['commit_sha256']=sha((root/'shared/commit/evidence.json').read_bytes())
+        run(2,[root/'shared/deadline/check.sh'])
+        report['deadline_sha256']=sha((root/'shared/deadline/evidence.json').read_bytes())
+        run(2,[root/'shared/origin/check.sh'])
+        report['origin_sha256']=sha((root/'shared/origin/evidence.json').read_bytes())
+        run(2,[root/'shared/archive/check.sh'])
+        report['archive_sha256']=sha((root/'shared/archive/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

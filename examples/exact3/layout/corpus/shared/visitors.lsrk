@@ -1,0 +1,49 @@
+from "shared.lsrk" import LcNode
+
+fn lcsv_empty(children, text: u32) -> bool:
+	return children==0 and text==0
+
+fn lcsv_text(children, text: u32) -> bool:
+	return text!=0
+
+fn lcsv_visit(edit rows: Arena[LcNode], accept: fn(children: u32, text: u32) -> bool) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let n=rows.at(i)
+		if accept(children: n.child_count, text: n.text_count): return i
+	return rows.len
+
+pub fn lc_node_first_empty(edit rows: Arena[LcNode]) -> u32:
+	facets fuel
+	return lcsv_visit(edit rows:, accept: lcsv_empty)
+
+pub fn lc_node_first_text(edit rows: Arena[LcNode]) -> u32:
+	facets fuel
+	return lcsv_visit(edit rows:, accept: lcsv_text)
+
+sum LcVisitEdit:
+	Text
+	Children
+	Properties
+
+fn lcsv_clear(edit n: LcNode, what: LcVisitEdit) -> bool:
+	match what:
+		LcVisitEdit.Text:
+			n.text_count=0
+			return true
+		LcVisitEdit.Children:
+			n.child_count=0
+			return true
+		LcVisitEdit.Properties:
+			n.property_count=0
+			return true
+
+pub fn lc_node_clear(edit rows: Arena[LcNode], index, kind: u32) -> bool:
+	if index>=rows.len or kind>2: return false
+	var n=rows.at(index)
+	var action=LcVisitEdit.Text
+	if kind==1: action=LcVisitEdit.Children
+	if kind==2: action=LcVisitEdit.Properties
+	let ok=lcsv_clear(edit n:, what: action)
+	rows[index]=n
+	return ok

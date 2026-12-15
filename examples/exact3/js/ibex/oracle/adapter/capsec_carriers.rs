@@ -13,9 +13,16 @@ fn strip_cross_origin_credentials() {
 }
 fn fetch() {
     let mut current_url = url.to_owned();
-    let mut current_method = HttpMethod::parse(method_str).ok_or_else(|| {
-        CarrierError::InvalidInput(format!("unsupported HTTP method `{method_str}`"))
-    })?;
+    let code = u32::try_from(method_str.len())
+        .ok()
+        .map_or(0, |_| crate::k::ibx_method(method_str.as_bytes()).unwrap());
+    let mut current_method = code
+        .checked_sub(1)
+        .and_then(|i| HttpMethod::ALL.get(i as usize))
+        .copied()
+        .ok_or_else(|| {
+            CarrierError::InvalidInput(format!("unsupported HTTP method `{method_str}`"))
+        })?;
     let (mut current_headers, mut current_body) = (headers, body);
     let mut previous = None;
     let epoch = self.session.session_epoch();

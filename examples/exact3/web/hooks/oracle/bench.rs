@@ -77,9 +77,9 @@ fn writers() {
     let expected = reference();
     for round in 0..6 {
         for lang in if round % 2 == 0 {
-            ["K", "Rust", "repeat"]
+            ["K", "Rust", "batch", "repeat"]
         } else {
-            ["Rust", "K", "repeat"]
+            ["Rust", "K", "repeat", "batch"]
         } {
             let t = std::time::Instant::now();
             for _ in 0..1000 {
@@ -94,6 +94,23 @@ fn writers() {
                         .unwrap();
                         String::from_utf8(d[..n as usize].to_vec()).unwrap()
                     })
+                } else if lang == "batch" {
+                    let mask = black_box(MASK);
+                    let mut spans = [0; 13];
+                    let mut got: [String; 10] = std::array::from_fn(|_| String::new());
+                    for (i, mode) in [1, 3].into_iter().enumerate() {
+                        let n = web_control_emit(8 + i as u32, mask, mode, &[], &[], &[], &mut d)
+                            .unwrap();
+                        got[i] = String::from_utf8(d[..n as usize].to_vec()).unwrap();
+                    }
+                    let n = web_hooks_row_batch(mask, 5, 1, b"end;", &mut spans, &mut d).unwrap();
+                    assert_eq!(n, i64::from(spans[8]));
+                    for i in 0..8 {
+                        got[i + 2] =
+                            String::from_utf8(d[spans[i] as usize..spans[i + 1] as usize].to_vec())
+                                .unwrap();
+                    }
+                    got
                 } else {
                     reference()
                 };

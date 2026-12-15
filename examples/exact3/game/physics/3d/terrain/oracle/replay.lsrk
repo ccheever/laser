@@ -297,11 +297,49 @@ fn p3_tt_discover(d: Slice[u8], low: bool) -> u32:
 			at=at+2
 	return 0
 
+fn p3_tt_ordinary(d: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 192]=fixed_new()
+	let grid=p3_tt_grid(edit store: store.as_mut_slice())
+	if grid.tag!=4: return 60
+	var left=grid
+	var right=grid
+	left.tag=p3_tt_word(d:, i: 1)
+	right.tag=p3_tt_word(d:, i: 2)
+	let enabled=p3_tt_word(d:, i: 3)!=0
+	let policy=p3_walk_plan(fields: false, changed: true, indexed: true, active: enabled, selected: 0)
+	if policy.load_grids or policy.record_paths: return 69
+	let active=policy.full_product
+	var na: u32=0
+	var nb: u32=0
+	if left.tag==4: na=192
+	if right.tag==4: nb=192
+	let sa=store.as_slice().take(na)
+	let sb=store.as_slice().take(nb)
+	let placed=p3_walk_placed(key: 7, frame: left, store: sa)
+	if placed.key!=7 or placed.ordinal!=0: return 70
+	var cursor=p3_ordinary_walk(left:, right:, a: sa, b: sb, active:)
+	let n=p3_tt_word(d:, i: 8)
+	if n>16 or cursor.end!=as_u64(n): return 61
+	for index in 0..<n:
+		let item=p3_walk_next(edit cursor:)
+		if not item.present: return 62
+		if item.i!=as_u64(p3_tt_word(d:, i: 9+2*index)) or item.j!=as_u64(p3_tt_word(d:, i: 10+2*index)): return 63
+	let k=9+2*n
+	if p3_walk_next(edit cursor:).present: return 64
+	if p3_walk_next(edit cursor:).present!=(p3_tt_word(d:, i: k)==0): return 65
+	let item=p3_walk_cold(i: d.read_u64_le(16), j: d.read_u64_le(24))
+	if item.present!=(p3_tt_word(d:, i: k+1)!=0): return 66
+	if item.i!=d.read_u64_le(4*(k+2)) or item.j!=d.read_u64_le(4*(k+4)): return 67
+	if p3_walk_rediscovered()!=p3_tt_word(d:, i: k+6): return 68
+	return 0
+
 @export_abi
 pub fn p3_probe_terrain(d: Slice[u8]) -> u32:
 	facets fuel
 	let tag=p3_tt_word(d:, i: 0)
 	let size=p3_tt_word(d:, i: 1)
+	if tag==6: return p3_tt_ordinary(d)
 	if tag==5: return p3_tt_discover(d:, low: size!=0)
 	if tag==4: return p3_tt_contact(d:, size:)
 	if tag==2: return p3_tt_paths(d:, n: size)

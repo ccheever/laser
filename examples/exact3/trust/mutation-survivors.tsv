@@ -39,3 +39,13 @@ parse.lsrk	206	end-p>=21 and s.eq_at(p,b"qualification_sha256 ")	end+p, >=20	As 
 parse.lsrk	218	trust_find(s:,start: 0,...)	start: 1	If byte 0 is a line feed the original refuses (end 0) and the mutant compares the header against a text that starts with a line feed, which also refuses (code 11).
 parse.lsrk	231	var err: u32=0	var err: u32=1	Every branch assigns err before it is read.
 parse.lsrk	241	for i in 26..<32: m[i]=0	26..<31	Nothing in parse.lsrk writes m[31]; the doc replay checks that a caller's word 31 reads 0 after a parse.
+threshold.lsrk	5	r[0]=as_u64(code)	r[1]=as_u64(code)	trust_fail's r[0] is a dead store: trust_fail returns the code, trust_publish writes r[0]=status before any reply word is copied, and the next line overwrites r[1].
+threshold.lsrk	38	if p>answers.len or ...	if p>=answers.len or ...	p==answers.len returns 98 two lines above, so p>=answers.len and p>answers.len agree wherever this line runs.
+threshold.lsrk	38	answers.len-p<97+msg.len	answers.len+p<97+msg.len	Only lets through records shorter than 97+msg.len bytes; the three trust_equal calls after it check their ranges and return false on such a record, so the answer is 99 either way (the transcript tests with one byte missing pass under both).
+threshold.lsrk	38	answers.len-p<97+msg.len	answers.len-p<96+msg.len	As above: a record one byte short fails the message trust_equal's range check, 99 either way.
+threshold.lsrk	56	if active>=16: return false	if active>16 / if false / return true / >=17	Unreachable condition: an envelope holds at most 16 entries and each active key holds an entry with its own label (line 54 keeps one index per label), so with 16 keys active no entry is left for another key. The reachable bound, 16 to 15, is refused by verify_4690 (16 caller keys).
+threshold.lsrk	96	if active>16: return 99	if false / >17 / return 98 / return 100	trust_queues returns at most 16 (line 56 and the 16-entry cap), so this defensive check never fires.
+threshold.lsrk	97	var depth: u32=0	var depth: u32=1	With no active key the round loop has no key to visit; with any active key depth is at least 1 already.
+threshold.lsrk	99	if lengths[i]>depth	if lengths[i]>=depth	Same maximum.
+threshold.lsrk	114	if verdict>1: return verdict	if verdict>2: return verdict	trust_candidate returns 0, 1, 98 or 99, never 2.
+threshold.lsrk	116	lengths[j]=0	lengths[j]=1	Clearing a verified key's queue skips it in later rounds; a length of 1 does the same, because every later round is at least 1.

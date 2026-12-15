@@ -1,0 +1,30 @@
+pub record TuiReloadSocketBuffersRow:
+	owner: u64
+	token: u64
+	read: u32
+	write: u32
+	head: u64
+	offset: u64
+	closed: u32
+
+pub fn tui_reload_socket_buffers_create(edit rows: Arena[TuiReloadSocketBuffersRow],item: TuiReloadSocketBuffersRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_reload_socket_buffers_find(rows: Arena[TuiReloadSocketBuffersRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_reload_socket_buffers_edit(edit rows: Arena[TuiReloadSocketBuffersRow],slot: u32,item: TuiReloadSocketBuffersRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

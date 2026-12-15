@@ -2,26 +2,37 @@
 
 ## Results
 
-Lean approved 3,355 of 5,370 check sites on both the single-file join
-and the two-module graph. Runtime checks remain at 2,015 sites.
-All 21,326 returning raw inputs in the fixed corpus matched, including
-447 CST comparisons. Three-arm parity passed 4,111 tests. Each Wasm
-build passed 224 suffixes and 3,886 parser calls. The adapter replaced
-the nine modules for all 167 syntax tests and the dependent validate test.
-Eighteen other inputs have no reference answer and are listed separately
-below.
+Compiler `335a4d45` (update 6) and Rust `1.100.1`, Linux x86-64. Lean
+approved 3,837 of 6,026 check sites on both the single-file join and the
+two-module graph, leaving 2,189 runtime checks. All 502 seeded cases (raw
+parser and CST), 13,142 harvested inputs and 8,644 prefix and substitution
+answers matched Rust. Three-arm parity passed 7,481 tests, including 2,882
+replays of steps K refused for short scratch. Each Wasm build passed 224
+suffixes and 4,348 parser calls. The adapter replaced the nine modules for
+all 167 syntax tests and the dependent validate test. Nineteen other inputs
+stall stock Rust and have no reference answer; they are listed below.
 See [evidence.json](evidence.json) for the recorded pins, commands, counts
-and output hashes.
+and output hashes, and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for what
+changed after the independent audit.
 
-The full Linux x86-64 check ran on a `git archive` of `fd862fe6a`.
-All 30,202 extracted files retained their SHA-256 digests. Native and
-Wasm builds also passed without `RUST_TREE`. macOS arm64 was not run.
 The generator compared one million documents reaching all 30 operations
 and another million mixed raw inputs. Rust returned errors on 466,955
-and 773,253 respectively. Both parsers also agreed on one million mixed
+and 787,626 respectively. Both parsers also agreed on one million mixed
 CST results, one million lookahead and extent tuples and one million byte
 checks, including 677,851 invalid UTF-8 inputs. All 34 skipped calls
-changed a result. The separate mutation pass rejected all 50 faults.
+changed a result.
+
+Every check refuses a seeded fault set: 30 operation mutations, one extent
+mutation, the auditor's two (M4 and M5), the 54 faults a 760-fault
+`kmutate` sweep once accepted, and one sampled `kmutate` fault per
+implementation file. Seven accepted faults leave the program unchanged and
+are listed with reasons in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The size vector (`oracle/scale.rs`) parses five documents with K and
+stock Rust in one process. K took 12.3 ms for 5,000 flat
+nodes (Rust 3.74 ms) and a 6.72 MB live heap peak for a 1 MiB string at
+depth 250 (Rust the same). The audit had measured 18 s
+for 5,000 flat nodes and 2.15 GB at depth 250.
 
 ## Scope and ownership
 
@@ -82,8 +93,8 @@ and reduces these to 224 distinct token-kind suffixes. It tests where the
 backward search stops. The complete file comparisons check the publication
 sites and keys.
 
-The harness adds 447 examples and seeded variations, comparing both raw
-parser and CST output, plus 7,755 prefix and substitution cases. It
+The harness adds 502 examples and seeded variations, comparing both raw
+parser and CST output, plus 8,663 prefix and substitution cases. It
 compares entire Debug renderings in order, including diagnostic IDs,
 messages, locations, name tables and partial files. It does not normalize
 positions or sort lists. The Span Debug projection omits its internal
@@ -92,27 +103,29 @@ formatting and is not a stable file serialization.
 
 For private observations a second scratch crate logs production exits
 without altering the Rust bodies or answers. Its public output must also
-match stock. The 1,430 direct comparisons check the opening position,
+match stock. The 1,594 direct comparisons check the opening position,
 final position, success or diagnostic ID and message within the same raw
 or CST invocation. An element may hand off to the finalizer and then fail
 the heading check. The exit comparison follows that handoff. A failed
 child can also terminate its enclosing call before K resumes.
 
-The 3,886 K transactions preserve the inbound child data and outbound
+The 4,348 K transactions preserve the inbound child data and outbound
 frame, progress, rows, output bytes and intervals. These are frozen K
 regression vectors backed by independent Rust results at the boundaries.
 Rust has no equivalent private phase numbering. The full raw corpus is
 compared natively. Three-arm replay and Wasm cover every captured
-transaction in the focused cases plus the extent projection. The harness
+transaction in the focused cases plus the extent projection, and every
+step K refused for short scratch on the way (2,882, `oracle/refusals.zlib`)
+with the lengths it was given. The harness
 also tests invalid UTF-8, insufficient capacity, retry, the depth boundary,
 lookahead and missing progress. `oracle/focus.py` retains reachable
 definitions from the production join for the parity builds.
 
 ## Audit method
 
-The group has 1,985 physical lines in the 19 production sources listed in
-`sources.txt`. The adapter has 1,642 lines including tracing, installation
-and audit controls. Other harness code and private tests total 1,543 lines.
+The group has 2,013 physical lines in the 19 production sources listed in
+`sources.txt`. The adapter has 1,705 lines including tracing, installation
+and audit controls. Other harness code and private tests total 2,113 lines.
 These are `wc -l` counts excluding raw data, shared code and generated
 outputs. Each of the nine coverage rows corresponds to a source file.
 The parse_cases group owns the Rust tests.
@@ -156,12 +169,12 @@ tests passed with the original limit.
 
 ## Findings and limits
 
-Of the 7,755 additional cases, 7,737 have Rust answers. On the other 18,
+Of the 8,663 additional cases, 8,644 have Rust answers. On the other 19,
 the cursor repeatedly offers an unexpected closing brace to the same
 literal parser. The first unbounded trial was stopped after exceeding
 13 GiB RSS. A bounded rerun on `decoration X` followed by an indented
 closing brace in front of `="x"` failed with `memory allocation of
-100663296 bytes failed` under a 96 MiB address-space limit. Seventeen
+100663296 bytes failed` under a 96 MiB address-space limit. Eighteen
 style cases exceeded the wall limit. Their inputs are frozen in
 `oracle/nonprogress.json`. The checker subjects those inputs to separate
 limits on each run. K returns `syntax-expected-newline` before issuing
@@ -182,14 +195,26 @@ fixture always supplied sufficient rows. The focused corpus lacked an
 indented element attribute. The mutation subset conflated two API merges
 with different local overrides. The fixes pass the exact extent slice,
 test refusal and retry, add attribute continuations and preserve endpoint
-context in the mutation subset. No survivor is waived.
+context in the mutation subset.
 
-`kmutate` uses seed 1139 and one sampled fault per production file. The
+After the audit, `kmutate` ran at its default of 40 faults on each of the
+19 K files (760 faults, seed 2026, `oracle/trial.py` as the command), and
+55 survived. Building each survivor natively and comparing it with stock
+Rust on every corpus sorted them: 16 differed on a fixed case the trial's
+one-frame-per-transition selection had dropped; 17 differed only on a
+harvested, edge or generated input; the rest needed a crafted case, a
+K guard test on a branch Rust's caller never reaches, a replay of a
+refused short loan, or were equivalent. Seventeen of the 55 were a child
+call's failure check rewritten to `false` (see BLOCKERS.md, Friction).
+`oracle/survivors.py` re-seeds all 54 non-equivalent faults in every check
+after confirming that the trial passes on each unchanged file.
+
+The per-check `kmutate` pass uses seed 1139 and one sampled fault per file. The
 separate operation sweep chooses one branch per operation, using the
 reserved final scratch word to enable just that fault for each request.
 The comparison masks that selector by restoring zero before testing the
 output. A standalone extent mutation accepts a newline as a real token.
-These are sampled checks. No exhaustive mutation or arbitrary-input
+Apart from the sweep these are sampled checks. No exhaustive mutation or arbitrary-input
 equivalence claim follows. The tests exercise valid parser loans, plus
 specific misuse cases. They do not validate arbitrary forged handles.
 
@@ -211,6 +236,29 @@ medians of 1.87 ms K and 1.36 ms Rust. Python's portable child resource
 measurement reported 10,752 KiB peak RSS. The pre-exec process may
 contribute to this high-water mark, so it cannot be compared directly
 with the earlier Linux process measurements.
-The adapter also reserves fresh scratch per outstanding production and
-rechecks text on resume. Reusing these buffers and validating immutable
-text once under the future document owner would merit measurement.
+### Whole parser by size
+
+The audit found that every loan received rows, events and output bytes
+sized for the whole document and that K rechecked the whole text as UTF-8
+on every step: 5,000 flat nodes took 18 s against Rust's 16 ms, and a
+1 MiB string at depth 250 needed 2.15 GB. Loans now start empty and grow
+when K names the next length; the owner validates the packed text once.
+`oracle/scale.rs` runs in every check (best of seven rounds, a counting
+allocator, K and Rust alternating in one process):
+
+| Workload | Bytes | K ms | Rust ms | K/Rust | K peak MB | Rust peak MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| flat500 | 9,913 | 1.21 | 0.40 | 3.0 | 0.65 | 0.57 |
+| flat5000 | 103,913 | 12.32 | 3.74 | 3.3 | 8.21 | 7.48 |
+| literal1 | 1,048,626 | 7.51 | 2.67 | 2.8 | 6.30 | 6.30 |
+| literal250 | 1,114,611 | 8.32 | 3.00 | 2.8 | 6.72 | 6.72 |
+| siblings250 | 1,106,413 | 6.51 | 2.59 | 2.5 | 6.66 | 6.66 |
+
+The rule, named before measuring: K's allocation and peak may grow at
+most fifteenfold for ten times the nodes and threefold from depth 1 to
+250, and K's slowdown against Rust may grow at most fourfold. Both audited
+defects, rebuilt into the adapter on every run, fail it. K is slower than
+Rust on every workload here, so Rust stays the shipping parser. The
+remaining cost has not been separated into boundary, copying of child
+results through the adapter and K's own grammar work; that is the next
+measurement for an optimization pass.

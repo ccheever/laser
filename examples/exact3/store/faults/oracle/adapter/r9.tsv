@@ -1,0 +1,8 @@
+Files (create, write, len, crash, ...)	pub fn sf_driver(	if input.len<4294967295: return 4294967295
+Crash states, resolve, flipped	pub fn sf_snapshot(	if mode<4294967295: return 0
+masks	pub fn sf_masks(	if sectors<18446744073709551615: return 0
+NativeCut	pub fn sf_cut(	if input.len<4294967295: return 0
+generated	pub fn sf_generated(	if seed<18446744073709551615: return 0
+explore	pub fn sf_advance(	if answer.len<4294967295: return 0
+Finding Display	pub fn sf_finding(	if rule<4294967295: return 0
+replay	pub fn sf_replay(	if line.len<4294967295: return false

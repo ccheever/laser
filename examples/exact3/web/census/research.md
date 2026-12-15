@@ -98,8 +98,7 @@ order. K deduplicates during settlement. Diagnostic inserts use the K
 refusal index, then retain the Rust payloads at the returned ordinals.
 This rebuilds the table on each insert, which may be costly in a
 refusal-heavy publication. Editor state uses the lead's WebRequest,
-WebCompletion and WebProgress. The only effect responses it accepts
-are synchronous updates to an existing session handle. A failed root
+WebCompletion and WebProgress. The state machine accepts synchronous replies for the current session handle. A failed root
 canonicalization requests the original app path. A compiler refusal
 never requests preparation. The two [reproductions](repro) distinguish
 the missing external effects and the required outputs.
@@ -133,8 +132,8 @@ matter at this scale. This result measures only one small method.
 1,989 possible changes. All 317 census and 20 common edits ran,
 plus 16 sampled edits for each of nine other files. The first run
 rejected 470. Ten survivors are equivalent, including a less-than
-comparison reached only after an equality return. One fault escaped:
-returning true when the private arena rejected an insertion. The
+comparison reached only after an equality return. One fault escaped. A changed return value reported success when the
+private arena rejected an insertion. The
 [recheck](oracle/entry-recheck.json) uses a one-byte arena, an exact
 16-byte arena and a duplicate that must fit at capacity. All 274
 cases passed on all four targets. The unchanged set of 16 entries
@@ -157,41 +156,75 @@ started with the compiler and Lean checker named by the environment.
 
 ## Integrated experiment
 
-[Observed] Cargo ran the original library, all 86 test targets and
-documentation tests on a scratch overlay. It ran the three assigned
-integration targets once, with the library. Of the remaining 83 targets,
-the first 52 ran in groups of four to limit disk use. Once free space
-increased, the last 31 shared one invocation. The one doc test passed.
-Totals are 1,033 passed, 51 failed and 250 ignored. The 51 failures
-include the four missing TypeScript tools cases and the development
-popover receipt. The Rust test bodies are unchanged. The lead's Linux
-runner disables Internet sockets. [Raw output](oracle/failures/exact-static-web.txt)
-includes messages from nested test processes. Count the enclosing Cargo
-targets once. Comparing panic names, all stock names appeared, plus
-every_browser_fixture_script_parses_without_a_browser, which requires
-the unavailable rolldown/parseAst module. Matching names alone cannot
-rule out additional defects.
+[Observed] With the 335a4d45 archive, the scratch overlay ran the original
+library, all 86 Cargo integration targets and documentation. The library
+and three assigned targets ran together, then the dependent, then the
+remaining 83 package targets in seven batches of at most 12, then the
+doc test. Separating the links limited disk use. The package passed
+1,032, failed 52 and ignored 250. The [package log](oracle/failures/exact-static-web.txt)
+includes nested test output. Totals count each enclosing Cargo target
+once. The [dependent](oracle/failures/exact-web-routes-check.txt)
+passed 85, failed six and ignored 21. An earlier [run](oracle/failures/routes-before-output-directory.txt)
+also failed two file writes. Creating the scratch workspace target
+directory fixed those two cases. The lead's Linux runner denied Internet
+sockets, including loopback. Four library cases lacked bin/esbuild.
+Other failures include versioned output names and byte limits.
 
-[Observed] The dependent exact-web-routes-check first passed 83, failed
-eight and ignored 21. Two tests wrote files into the workspace target
-directory. Using CARGO_TARGET_DIR outside the tree left that directory
-absent. Creating it and rerunning the unchanged test executable passed
-85, failed six and ignored 21. The six panic names match the lead's stock
-failures. Both the [first run](oracle/failures/routes-before-output-directory.txt)
-and [repeat](oracle/failures/exact-web-routes-check.txt) are preserved.
-The driver now creates the directory before running the tests.
+[Observed] All 50 package failures in the [lead's stock results](../stock.json)
+matched by name and panic site. All six dependent failures matched by
+name and five by site. The [local controls](oracle/local-controls.json)
+reran the three differences on both the original and the adapter under
+the same settings. Both builds passed the drawing regression that had
+taken 1.111 seconds against a one-second limit. Both failed the browser
+fixture parser and declared split byte record at the same locations with
+missing rolldown/parseAst. This leaves the full runs failing. Matching
+a panic site cannot establish that all earlier values were identical.
 
-[Observed] The test-thread trace saw 25 distinct K bindings in the
-package and 15 in the dependent. A trace row records the first successful
-binding call with that name per thread. It is not a call-volume measure.
-The package run used the 9d7587d8 archive linked before the separate
-full-index, refusal, site, claims and emission consumer modules were
-added. The fresh 91ed8193 checks cover both targets, replay, the generated
-native comparison and benchmark. The older integration failures and
-mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
+[Observed] Trace records after the binding returned successfully show 35
+distinct K calls in the package and 20 in the dependent. All required
+names were present. Each test thread records a name once. This measures
+presence only. Some assigned tests have no direct calls on their own
+threads. For example, the transitive resource test still exercises Rust
+traversal. In the editor probe, passing a double reference to the Rust
+overlay setter initially prevented compilation. Destructuring the extra
+reference fixed the probe. All 12 observations then matched on the two
+trees, with the path prefix normalized. The six buffers cover the saved
+feed, a valid edit, missing name, unclosed string, empty source and a
+return to the saved feed. Each used both a fresh and a reused session.
+This checks real diagnostics, including error ranges, on those paths.
+The state machine is also tested with synthetic cancelled and stale
+replies. The Rust probe does not force those replies.
 
-[Observed] The repository gate exceeded its 60-second wall budget. Its
-four parts passed separately on the merged tree, including 22 caps tests
-and the check of 2,169 references across 49,093 files. See the
-[combined timeout output](oracle/failures/repository.txt) and
-[separate results](oracle/failures/repository-parts.txt).
+[Observed] The assigned files account for 26 ordinary passes, one failure
+and six opt-in cases. All ten matrix tests passed, including the 2,701
+publications. Both package cases, four author cases and five ordinary
+census cases passed. Five Duo Lab cases passed and the development
+popover reached 36,009 raw and 10,228 Brotli bytes against limits of
+35,717 and 10,086. The lead's [stock output](../oracle/failures/stock-exact-static-web.txt)
+shows the identical overrun. All three extra census cases passed separately.
+The first Duo Lab preparation wrote two censuses, but the
+[census](oracle/failures/extra-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/extra-duo_lab_publication_matches_its_awaited_refusals.txt)
+checks both reported a missing exact-web-bake. Building that workspace
+package offline and passing the Cargo artifact via EXACT_WEB_BAKE
+allows the same staged executable to use the pinned evaluator.
+
+[Observed] A second attempt inherited CARGO_PROFILE_RELEASE_LTO=false
+from the harness. The [census](oracle/failures/bake-no-lto-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/bake-no-lto-duo_lab_publication_matches_its_awaited_refusals.txt)
+reported exhausted WebAssembly fuel at the document source. Removing
+that override for the Duo Lab processes restored the evaluator's own
+fat LTO setting. All three cases then passed with the original fuel and
+byte limits. Preparation and live publication each reached 18 bindings
+including settlement. The saved census comparison reads the resulting
+JSON in Rust. The [reruns](evidence.json) preserve both attempts. Across
+the assigned ordinary and opt-in cases the final count is 32 passes
+and one failure. Full K ownership of the providers is still missing.
+Both source rows remain partial at rung 2 and all test rows at rung 0.
+
+[Observed] The [first repository check](oracle/failures/repository.txt)
+exceeded the 60-second wall budget. All [four parts](oracle/failures/repository-parts.txt)
+passed separately. The [repeat](oracle/failures/repository-repeat.txt)
+passed the budget checks, 22 caps tests and issue formatting before
+timing out during reference validation. Running the latter on its own
+checked 2,169 references across 49,102 files with zero errors.

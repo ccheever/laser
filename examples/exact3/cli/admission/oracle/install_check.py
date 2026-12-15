@@ -26,15 +26,11 @@ def install(oracle,target,with_sites=False):
     if not with_sites: return
     admit=target.with_name('check_admit.rs')
     text=admit.read_text()
-    text=replace(text,'        let hint = if key ==','        findings.push(host_finding(','''        let (hint,msg)=advice(ctx.host, key, count, !ranges.is_empty(),
-                              admission_sites.contains_key(key), &guidance_for);
-''')
-    text=replace(text,'pub(super) fn host_finding(\n    ctx: &AdmissionContext', 'pub(super) fn refusal_ranges(', '')
-    text=replace(text,'fn host_style(key: &str) ->','fn ranges_for_key(', '')
-    text=replace(text,'/// A target may supply','/// Emit ranged', (adapter/'admit.rs').read_text()+'\n')
-    a=text.index('fn style_id_by_key(')
+    a=text.index('/// A target may supply')
     b=text.index('\n}',text.index('fn prop_id_by_key(',a))+2
-    admit.write_text(text[:a]+(adapter/'paths.rs').read_text()+text[b:])
+    projection=(oracle.parent/'vendor/bytecode/tables.rs').read_text()
+    bodies='\n'.join((adapter/(name+'.rs')).read_text() for name in ['admit','context','paths'])
+    admit.write_text(text[:a]+'mod cli_projection {\nextern crate alloc;\n'+projection+'}\n'+bodies+text[b:])
     install_report(oracle,target)
 
 def install_report(oracle,target):

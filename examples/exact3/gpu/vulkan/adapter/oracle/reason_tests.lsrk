@@ -1,0 +1,20 @@
+fn gv_render_matches(kind: u32, code: i32, a, b: u32, text: Slice[u8], expected: u64, bytes: Slice[u8]) -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 514]=fixed_new()
+	let got=gv_native_render(kind:, native: code, a:, b:, detail: text, edit dst: buffer.as_mut_slice())
+	if got!=expected: return false
+	for i in 0..<bytes.len:
+		if buffer[i]!=bytes[i]: return false
+	return buffer[bytes.len]==0
+
+@export_abi
+pub fn test_gv_result_bad_inputs() -> bool:
+	facets fuel
+	var small: FixedArray[u8, 1]=fixed_new()
+	var full: FixedArray[u8, 384]=fixed_new()
+	if gv_native_render(kind: 2, native: -4, a: 0, b: 0, detail: b"", edit dst: small.as_mut_slice())!=0: return false
+	if gv_native_render(kind: 3, native: 0, a: 0, b: 0, detail: b"xy", edit dst: small.as_mut_slice())!=0: return false
+	if gv_native_render(kind: 3, native: 0, a: 0, b: 0, detail: b"x", edit dst: small.as_mut_slice())!=8589934593: return false
+	if gv_native_render(kind: 7, native: 0, a: 40, b: 0, detail: b"", edit dst: full.as_mut_slice())!=0: return false
+	if gv_native_render(kind: 8, native: 0, a: 0, b: 0, detail: b"", edit dst: full.as_mut_slice())!=0: return false
+	return gv_native_render(kind: 7, native: 0, a: 39, b: 0, detail: b"", edit dst: full.as_mut_slice())==8589934596

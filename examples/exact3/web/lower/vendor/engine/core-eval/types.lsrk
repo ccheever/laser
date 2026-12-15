@@ -1,0 +1,71 @@
+record CeWriter:
+	pos: u32
+	pending: u32
+	limit: u64
+	err: u32
+
+record CeCursor:
+	at: u32
+	low: u32
+
+record CeDigits:
+	point: i64
+	n: u32
+
+record ce_dec_Decimal:
+	bits: u64
+	status: u32
+
+record ce_dec_Width:
+	p: u32
+	min_e: i64
+	max_e: i64
+	min_k: i64
+	max_k: i64
+	sign: u64
+	inf: u64
+	nan: u64
+	limit: u64
+	power: i64
+
+record CeSpan:
+	a: u32
+	z: u32
+
+record CeDate:
+	y: u32
+	m: u32
+	d: u32
+	weekday: u32
+	days: i64
+	minutes: u32
+
+record CeSize:
+	nodes: u64
+	bytes: u64
+	depth: u32
+	err: u32
+
+record CeFrame:
+	cut: u32
+	skip_mark: bool
+	resolved: bool
+	track: bool
+	aliases: u32
+	once: u32
+	head: u64
+	operand: u64
+	pc: u64
+	wide: bool
+	checked_wire: bool
+	op: u32
+	next: u32
+	end: u32
+	sp: u32
+	base: u32
+	lp: u32
+	cp: u32
+	fuel: u64
+	depth: u64
+	detail: u32
+	limit: u32

@@ -194,37 +194,50 @@ struct Totals {
     panics: usize,
 }
 
+struct Simple {
+    input: Vec<(u64, i128, i32, i32, bool)>,
+    gap: i32,
+    basis: Option<i32>,
+    lo: i32,
+    hi: i32,
+    align: ContentAlign,
+}
+
+fn simple_input(rng: &mut Rng, id: usize) -> Simple {
+    let mut input = Vec::with_capacity(8);
+    let len = 1 + rng.below(8);
+    for i in 0..len {
+        let mut w = rng.weight();
+        if i == 0 && w <= 0 {
+            w = i128::MAX;
+        }
+        // Kinds 3..6 are flexible; most rows keep the saturated search busy.
+        let kind = if rng.below(4) == 0 { rng.next() } else { 3 + rng.below(4) * 105 };
+        input.push((kind, w, rng.unit(), rng.unit(), rng.next() & 1 != 0));
+    }
+    let gap = if id % 2 == 0 { 0 } else { rng.unit() };
+    let basis = match id % 6 {
+        0 => Some(rng.unit()),
+        1 => None,
+        _ => Some((1 + rng.below(10000)) as i32),
+    };
+    let (lo, hi) = if id % 5 == 0 { (rng.unit(), rng.unit()) } else { (0, i32::MAX) };
+    let align = ALIGN[rng.below(7) as usize];
+    Simple { input, gap, basis, lo, hi, align }
+}
+
 fn simple_sweep(seed: u64, count: usize) -> Totals {
     let mut rng = Rng(seed);
     let mut n = Totals::default();
-    let mut input = Vec::with_capacity(8);
     for id in 0..count {
-        input.clear();
-        let len = 1 + rng.below(8);
-        for i in 0..len {
-            let mut w = rng.weight();
-            if i == 0 && w <= 0 {
-                w = i128::MAX;
-            }
-            n.max_weights += usize::from(w == i128::MAX);
-            n.min_weights += usize::from(w == i128::MIN);
-            // Kinds 3..6 are flexible; most rows keep the saturated search busy.
-            let kind = if rng.below(4) == 0 { rng.next() } else { 3 + rng.below(4) * 105 };
-            input.push((kind, w, rng.unit(), rng.unit(), rng.next() & 1 != 0));
-        }
-        let gap = if id % 2 == 0 { 0 } else { rng.unit() };
-        let basis = match id % 6 {
-            0 => Some(rng.unit()),
-            1 => None,
-            _ => Some((1 + rng.below(10000)) as i32),
-        };
-        let (lo, hi) = if id % 5 == 0 { (rng.unit(), rng.unit()) } else { (0, i32::MAX) };
-        let align = ALIGN[rng.below(7) as usize];
+        let Simple { input, gap, basis, lo, hi, align } = simple_input(&mut rng, id);
+        n.max_weights += input.iter().filter(|r| r.1 == i128::MAX).count();
+        n.min_weights += input.iter().filter(|r| r.1 == i128::MIN).count();
         let r: SimpleResult = simple_case!(sizing, &input, gap, basis, lo, hi, align);
         let k: SimpleResult = simple_case!(candidate, &input, gap, basis, lo, hi, align);
         if r != k {
             fail(format!(
-                "finalize case {id}, {input:?}, gap {gap}, basis {basis:?}, limits {lo} {hi}, align {}\nRust {r:?}\nK    {k:?}",
+                "Rust {r:?}\nK    {k:?}\nfinalize case {id}, {input:?}, gap {gap}, basis {basis:?}, limits {lo} {hi}, align {}",
                 align as u32
             ));
         }
@@ -281,6 +294,12 @@ fn axis_input(rng: &mut Rng, id: usize) -> Axis {
     let fit = match rng.below(6) {
         0 => Some(first..first + count),
         1 => Some(first + 1..first + count),
+        2 => {
+            // Any sub-range, including empty, reversed and past the axis.
+            let a = rng.below(count as u64 + 1) as i64;
+            let b = rng.below(count as u64 + 2) as i64;
+            Some(first + a..first + b)
+        }
         _ => None,
     };
     let mut coverage = BTreeMap::new();
@@ -510,7 +529,7 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
         axis_case!(candidate, &a, &mut k, &mut other);
         if r != k {
             fail(format!(
-                "axis case {id}: first {} count {} columns {:?} implicit {:?} gap {} basis {:?} limits {:?} min {} align {} ratio {} fit {:?} coverage {:?} items {}\nRust {r:?}\nK    {k:?}",
+                "Rust {r:?}\nK    {k:?}\naxis case {id}: first {} count {} columns {:?} implicit {:?} gap {} basis {:?} limits {:?} min {} align {} ratio {} fit {:?} coverage {:?} items {}",
                 a.first, a.count, a.columns, a.implicit, a.gap, a.basis, a.limits, a.min, a.align as u32,
                 a.ratio, a.fit, a.coverage, a.items
             ));
@@ -524,7 +543,200 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
     (tally, saturated)
 }
 
+// Selected cases become owner-level vectors: the stock Rust answers of
+// each call, in the words the adapter exchanges with the K session.
+// oracle/cases.rs replays them against the K owner without Rust sizing.
+fn breadth_words(b: Breadth) -> [u64; 4] {
+    match b {
+        Breadth::Fixed(x) => [0, x.raw() as u64, 0, 0],
+        Breadth::Auto => [1, 0, 0, 0],
+        Breadth::MinContent => [2, 0, 0, 0],
+        Breadth::MaxContent => [3, 0, 0, 0],
+        Breadth::Fit(x) => [4, x.raw() as u64, 0, 0],
+        Breadth::Flex(w) => [5, 0, w as u64, (w >> 64) as u64],
+    }
+}
+
+fn track_words(t: &Track) -> [i64; 14] {
+    let [a, b, c, d] = breadth_words(t.min);
+    let [e, f, g, h] = breadth_words(t.max);
+    [a, b, c, d, e, f, g, h, t.base.raw() as u64, t.limit.is_some() as u64,
+     t.limit.unwrap_or_default().raw() as u64, t.start as u64, t.collapsed as u64, t.fr_frozen as u64]
+        .map(|w| w as i64)
+}
+
+fn contribution_words(c: &Contribution) -> [i64; 13] {
+    let (last, [a, b]) = c.baseline.unwrap_or_default();
+    [c.baseline.is_some() as i64, last as i64, a.raw().into(), b.raw().into(), c.specified_size as i64,
+     c.cap_automatic_minimum as i64, c.minimum.raw().into(), c.authored_minimum.raw().into(),
+     c.explicit_minimum.raw().into(), c.min_content.raw().into(), c.max_content.raw().into(),
+     c.fixed_max.is_some() as i64, c.fixed_max.unwrap_or_default().raw().into()]
+}
+
+fn export_simple(c: &Simple) -> Vec<i64> {
+    let mut ts = simple_tracks(&c.input);
+    let mut out = vec![];
+    for t in &ts {
+        out.push(9);
+        out.extend(track_words(t));
+    }
+    let raw = LayoutUnit::from_raw;
+    let inner = sizing::finalize_simple_tracks(&mut ts, raw(c.gap), c.basis.map(raw), raw(c.lo), raw(c.hi), c.align);
+    out.extend([10, c.gap.into(), c.basis.is_some() as i64, c.basis.unwrap_or_default().into(),
+                c.lo.into(), c.hi.into(), c.align as i64, inner.raw().into()]);
+    for (i, t) in ts.iter().enumerate() {
+        out.extend([11, i as i64, t.base.raw().into(), t.start, t.fr_frozen as i64]);
+    }
+    out.push(8);
+    out
+}
+
+fn export_axis(a: &Axis) -> Vec<i64> {
+    let mut tree = SimpleTree::default();
+    let mut container = GridContainerStyle::default();
+    container.auto_tracks[0] = a.implicit.clone();
+    let node = tree.insert(
+        None,
+        BoxStyle {
+            display: Display::Grid,
+            grid: GridStyle { columns: a.columns.clone(), rows: vec![] },
+            grid_container: container,
+            ..Default::default()
+        },
+    );
+    let arena = FragmentArena::default();
+    let ctx = StepContext {
+        prior: None, tree: &tree, arena: &arena, node, key: None, child: None,
+        child_proof: None, provisional: None, shaping: &[], inline_cache: None,
+    };
+    let unit = LayoutUnit::from_raw;
+    let repeat = RepeatPlan::default();
+    let basis = a.basis.map(unit);
+    let fit = a.fit.clone().unwrap_or_default();
+    let mut out = vec![0, a.first, a.first + a.count, a.gap.into(), a.basis.is_some() as i64,
+        a.basis.unwrap_or_default().into(), a.limits[0].into(), a.limits[1].into(), a.min as i64,
+        a.align as i64, a.ratio as i64, a.fit.is_some() as i64, fit.start, fit.end, a.items as i64];
+    let mut s = sizing::AxisSizing::new(a.first..a.first + a.count, unit(a.gap), basis, a.limits.map(unit), a.min, a.align);
+    s.ratio_minimum = a.ratio;
+    s.fit_range = a.fit.clone();
+    let style = tree.style(node);
+    let fixed = &style.grid.columns;
+    let n = a.count as usize;
+    let mut collects = 0;
+    let mut covered = 0;
+    for step in 0.. {
+        assert!(step < STEP_LIMIT);
+        out.push(1);
+        if step < n {
+            let line = a.first + step as i64;
+            let delta = a.coverage.get(&line).copied().unwrap_or_default();
+            covered += delta;
+            let _ = covered;
+            let explicit = repeat.track(line, fixed, None);
+            out.extend([1, line]);
+            match Track::new(line, (repeat.count(fixed.len()), explicit), &a.implicit, basis, tree.calc_table()) {
+                Ok((t, cyclic)) => {
+                    out.extend(track_words(&t));
+                    out.extend([delta, cyclic as i64, 0]);
+                }
+                Err(_) => {
+                    out.extend([0; 14]);
+                    out.extend([delta, 0, 1]);
+                }
+            }
+        } else {
+            out.push(0);
+        }
+        let progress = s.step(&ctx, 0, a.items, &repeat, Some(&a.coverage), #[cfg(debug_assertions)] &mut Budget::new(1));
+        let (tag, payload) = match progress {
+            sizing::Progress::Refused(_) => (0, 0),
+            sizing::Progress::Continue => (1, 0),
+            sizing::Progress::Collect(i) => (2, i as i64),
+            sizing::Progress::Done => (3, 0),
+        };
+        out.extend([tag, payload, s.inner.raw().into(), s.cyclic_percentages as i64]);
+        match progress {
+            sizing::Progress::Refused(_) => {
+                out.push(8);
+                return out;
+            }
+            sizing::Progress::Done => break,
+            sizing::Progress::Continue => {}
+            sizing::Progress::Collect(_) => {
+                let (x, y, force, c) = a.offers[collects % a.offers.len()];
+                collects += 1;
+                let start = (x % n as u64) as usize;
+                let span = match y % 64 {
+                    0 => start..start,
+                    1 => start..n + 1,
+                    2 => start + 1..start,
+                    _ => start..start + 1 + (y % (n - start) as u64) as usize,
+                };
+                let probe = catch_unwind(AssertUnwindSafe(|| (s.contribution_need(&span) as i64, s.intrinsic_or_flexible(&span) as i64)));
+                let Ok((need, intrinsic)) = probe else {
+                    out.extend([2, span.start as i64, span.end as i64, -1, -1, 8]);
+                    return out;
+                };
+                out.extend([2, span.start as i64, span.end as i64, need, intrinsic]);
+                if (need != 0 || force) && span.start < span.end {
+                    out.extend([3, span.start as i64, span.end as i64]);
+                    out.extend(contribution_words(&c));
+                    s.contribution(span, c);
+                }
+            }
+        }
+    }
+    let span = s.track_span();
+    out.extend([4, s.needs_definite_pass() as i64, 5, span.is_some() as i64]);
+    out.extend(span.unwrap_or_default());
+    for i in 0..n {
+        for span in [i..i + 1, i..n] {
+            let (start, size) = s.area(span.clone());
+            out.extend([6, span.start as i64, span.end as i64, start, size.raw().into()]);
+        }
+    }
+    let lines = (a.first - 2..=a.first + a.count + 2).chain([i64::MIN, i64::MAX]);
+    for line in lines {
+        for start in [false, true] {
+            let v = s.positioned_edge(line, start);
+            out.extend([7, line, start as i64, v.is_some() as i64, v.map_or(0, |v| v.raw().into())]);
+        }
+    }
+    out.push(8);
+    out
+}
+
+fn export(cases: &[String]) {
+    let seed = 0x6a09e667f3bcc909;
+    for case in cases {
+        let (kind, id) = case.split_once(':').unwrap();
+        let id: usize = id.parse().unwrap();
+        let words = if kind == "finalize" {
+            let mut rng = Rng(seed);
+            let mut c = simple_input(&mut rng, 0);
+            for i in 1..=id {
+                c = simple_input(&mut rng, i);
+            }
+            export_simple(&c)
+        } else {
+            assert_eq!(kind, "axis");
+            let mut rng = Rng(seed ^ 0xbb67ae8584caa73b);
+            let mut a = axis_input(&mut rng, 0);
+            for i in 1..=id {
+                a = axis_input(&mut rng, i);
+            }
+            export_axis(&a)
+        };
+        let text: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        println!("{case}\t{}", text.join(" "));
+    }
+}
+
 pub fn run() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("export") {
+        return export(&args[1..]);
+    }
     std::panic::set_hook(Box::new(|_| {}));
     let seed = 0x6a09e667f3bcc909;
     // `axes` skips the finalizer sweep, so a changed K answer reaches the axes.

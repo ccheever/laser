@@ -1,0 +1,5 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+env.lsrk	40	40	0	0	0	0
+cells.lsrk	40	39	0	1	0	1
+comparison.lsrk	40	31	0	9	0	9
+units.lsrk	23	23	0	0	0	0
