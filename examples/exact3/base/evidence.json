@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "nan_comparison": "class",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
@@ -294,18 +294,11 @@
       "wasm_commands": [
         "$LASER verify $WORK/vector/vector.lsrk --target=wasm32 --lean --json",
         "$LASER build $WORK/vector/vector.lsrk --target=wasm32 --lean --release -o $WORK/vector/test.wasm",
-        "BASE_CLANG=\"${LASER_WASM_CC:-$(command -v clang)}\" BASE_ARENA_HEADER=\"$WORK/vector/arena.h\" LASER_WASM_CC=./oracle/arena_cc.py $LASER build $WORK/vector/vector.lsrk --target=wasm32 --lean --release -o $WORK/vector/test.wasm",
-        "node oracle/wasm.js $WORK/vector/test.wasm --heap"
+        "node oracle/wasm.js $WORK/vector/test.wasm"
       ],
       "wasm32": {
         "approved": 245,
         "residual": 14,
-        "stock_error": "<stdin>:1413:5: error: use of undeclared identifier 'LaserArena'",
-        "test_runtime": {
-          "runtime_sha256": "a45a2e5659dfaf9570c470565f64ff5a0da7b1272f307f26790c314b81acbec2",
-          "heap_sha256": "f58213e0b535ff02f870148f5822d9961b5766431e508608a7c6b0e31aeca377",
-          "allocator": "one live 64 KiB block for vector tests only"
-        },
         "passed": 7
       },
       "rung": 2
@@ -411,8 +404,8 @@
           "$LASER build $WORK/number/number.lsrk --target=native64 --lean --release --emit-abi $WORK/number --static-lib $WORK/number/libbase.a"
         ],
         "native64": {
-          "approved": 1134,
-          "residual": 138
+          "approved": 1132,
+          "residual": 140
         }
       },
       "source_sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -430,8 +423,8 @@
         "node oracle/wasm.js $WORK/number/test.wasm"
       ],
       "wasm32": {
-        "approved": 1134,
-        "residual": 138,
+        "approved": 1132,
+        "residual": 140,
         "passed": 43
       },
       "rung": 2
@@ -591,8 +584,8 @@
           "$LASER build $WORK/table/table.lsrk --target=native64 --lean --release --emit-abi $WORK/table --static-lib $WORK/table/libbase.a"
         ],
         "native64": {
-          "approved": 87,
-          "residual": 16
+          "approved": 88,
+          "residual": 15
         }
       },
       "source_sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
@@ -609,8 +602,8 @@
         "node oracle/wasm.js $WORK/table/test.wasm"
       ],
       "wasm32": {
-        "approved": 87,
-        "residual": 16,
+        "approved": 88,
+        "residual": 15,
         "passed": 5
       },
       "rung": 2
@@ -1904,11 +1897,14 @@
   },
   "serde_json": "1.0.157",
   "upstream": {
-    "debug": 9,
-    "map": 3,
-    "regression": 11,
-    "stream": 11,
-    "test": 78
+    "skipped": [
+      "debug",
+      "map",
+      "regression",
+      "stream",
+      "test"
+    ],
+    "reason": "serde_json upstream offline registry lacks automod 1.0.17"
   },
   "derive": "60 derive acceptance assertions",
   "case_tables_verified": 4,
