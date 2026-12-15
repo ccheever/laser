@@ -3308,5 +3308,67 @@
       "19 cursor/statements.lsrk 131 1 ['test_cs_cursor_statement_window']",
       "20 cursor/statements.lsrk 132 1 ['test_cs_cursor_statement_window']"
     ]
+  },
+  "pending_calls": {
+    "revision": "d93169cd3",
+    "commands": [
+      "./check.sh build",
+      "node oracle/actions.js actions.bin",
+      "native actions.rs with graph ABI",
+      "laser test assembled.lsrk",
+      "targeted oracle/assembly.py"
+    ],
+    "graph": {
+      "approved": 6997,
+      "sites": 11036,
+      "residual": 4039,
+      "imports": [
+        "CsRange",
+        "CsSpan",
+        "CsDocument",
+        "CsResult",
+        "CsRawToken",
+        "CsRawResult",
+        "CsLexResult",
+        "CsEscape",
+        "CsCstToken",
+        "CsBinds",
+        "CsWalk"
+      ],
+      "sha256": {
+        "graph.lsrk": "4602a19c7c363b1b9e69adb42d2215295c995fc0a577014e9297a2fff3171f5b",
+        "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
+      },
+      "commands": [
+        "laser verify graph.lsrk --lean --target=native64",
+        "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
+        "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
+      ]
+    },
+    "standalone_sha256": "2647b18d143d859db83ec390bc922034f130a5f72d7bd08409e55e545a8ffe83",
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
+    "actions": [
+      "44 Wasm statement rows, 69 refusals, 2 control requests",
+      "115 native statement traces matched"
+    ],
+    "test_sha256": "efb0b0fe3c659030e2e561e49a23f04fe0c659aa3f1dcdffdcaa6af9f5355679",
+    "tests": 18,
+    "selectors": 59,
+    "mutations": [
+      "collect_link rejected",
+      "collect_free rejected",
+      "collect_block rejected",
+      "collect_name rejected",
+      "collect_offset rejected",
+      "collect_empty rejected",
+      "collect_tag rejected",
+      "collect_list rejected",
+      "collect_short rejected",
+      "collect_short_text rejected",
+      "collect_range rejected",
+      "collect_method rejected",
+      "collect_bit rejected",
+      "collect_busy rejected"
+    ]
   }
 }

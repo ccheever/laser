@@ -918,3 +918,9 @@ The [separate cursor report](cursor/evidence.json) is at e03ed7bd3
 with 81 tests, 396 rejected mutations and 168 integrations. The
 21st joined build at a8f5b5be5 passed 16 tests and 45 mutations.
 See lead-evidence.json for the distinction between the runs.
+
+At d93169cd3, cs_p_collect_calls turns the expression log into
+the two call sections needed for resolution. The 18 joined tests
+passed, and all 14 new targeted mutations were rejected. Both
+native and Wasm builds matched the 115 action traces. The Rust
+adapter still supplies its own call lists during integration.
