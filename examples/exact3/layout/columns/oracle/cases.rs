@@ -112,3 +112,44 @@ fn cut_paragraph() {
         }
     }
 }
+
+#[test]
+fn an_unchanged_positioned_child_survives_reuse() {
+    let mut tree = SimpleTree::default();
+    let root = tree.insert(None, container(4, Some(20.), ColumnFill::Auto));
+    let mut relative = block(Some(20.));
+    relative.position = Position::Relative;
+    let parent = tree.insert(Some(root), relative);
+    let mut abs = block(Some(4.));
+    abs.position = Position::Absolute;
+    abs.inset[0] = LengthValue::Px(2.);
+    abs.inset[3] = LengthValue::Px(3.);
+    abs.size[0] = LengthValue::Px(5.);
+    tree.insert(Some(parent), abs);
+    tree.insert(Some(root), block(Some(20.)));
+    tree.insert(Some(root), block(Some(20.)));
+    let last = tree.insert(Some(root), block(Some(20.)));
+    let mut job = LayoutReleases::default().into_job(1, 1, tree, registry());
+    run(&mut job, root).0.unwrap();
+    job.write(move |t| {
+        let mut s = t.style(last).clone();
+        s.size[0] = LengthValue::Px(3.);
+        t.set_style(last, s);
+    });
+    run(&mut job, root).0.unwrap();
+}
+
+#[test]
+fn a_cut_at_the_depth_boundary() {
+    for depth in [62, 63, 64, 65] {
+        let mut tree = SimpleTree::default();
+        let root = tree.insert(None, container(2, Some(100.), ColumnFill::Auto));
+        let mut parent = root;
+        for _ in 0..depth {
+            parent = tree.insert(Some(parent), block(None));
+        }
+        tree.insert(Some(parent), block(Some(10.)));
+        let mut job = LayoutReleases::default().into_job(1, 1, tree, registry());
+        let _ = run(&mut job, root);
+    }
+}

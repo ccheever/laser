@@ -63,3 +63,19 @@ crate stays unchanged. Exact-layout's percentage is opaque in Rust.
 The shim supplies its whole amount and remainder. The joined K percentage
 service also supplies the answer at both ends of each count sweep.
 The newer layout snapshot supplies overflow clipping and anonymous keys.
+
+Repeated positioning and retained parents warranted another test. In the
+initial comparison, the Rust frame trace was 12,828 bytes and the adapter
+trace 13,484. The mismatch began at the length of the first frame. The
+adapter allocated an unnecessary replacement and the old record lacked
+a loan of the retained parent's children. K now compares ordered identities
+and offsets before replacement. The revised trace including these loans
+is identical at 13,156 bytes. Depth fixtures from 62 through 65 also agree.
+
+The new private refusal suite initially reported
+`FAIL test_lc_refuse_149: pilot=Ok(118)` with both native results 118.
+This test reports one plus the unexpected tag. The input's default scroll
+height caused the earlier refusal 117. The corrected input represents
+absent scroll data and a saturated band start. The check still requires
+149. The expanded tests include the defensive spanner check after row
+completion, although ordinary admission already filters those displays.

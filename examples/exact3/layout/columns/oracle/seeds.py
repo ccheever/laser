@@ -17,3 +17,11 @@ SEEDS = {
     'credit': ('credit[1]=budget.spent','credit[1]=budget.spent+1'),
     'publication': ('frame.phase=7\n\treturn 2','frame.phase=7\n\treturn 1'),
 }
+SEEDS.update({
+    'identical': ('if not lc_same_children(boxes:,pieces:,original:,parent:) or r.x',
+                  'if parent.kind==4 or r.x'),
+    'stack': ('if stack.len>=LC_DEPTH: return 110', 'if stack.len>=LC_DEPTH: return 111'),
+    'spanner': ('if c.spans and not lc_beside(c)', 'if c.spans and lc_beside(c)'),
+    'line': ('let pos=lu_add(a: top,b: l.y)', 'let pos=lu_add(a: top,b: l.y)+1'),
+    'startup': ('if state==0 and intrinsic: return 2', 'if state==0 and intrinsic: return 1'),
+})

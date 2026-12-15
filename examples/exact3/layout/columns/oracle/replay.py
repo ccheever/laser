@@ -12,7 +12,7 @@ def tests(directory):
             offset += 4
             frame = data[offset:offset+size]
             offset += size
-            if size > 16000:
+            if size > 16000 and path.name != 'a_cut_at_the_depth_boundary':
                 continue
             literal = ''.join(f'\\x{b:02x}' for b in frame)
             name = f'test_lc_frame_{len(source)}'

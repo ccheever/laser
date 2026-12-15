@@ -5,72 +5,72 @@
   "samples": [
     {
       "rust": {
-        "ns": 55896378,
-        "peak_rss_kib": 2788
+        "ns": 34538512,
+        "peak_rss_kib": 2704
       },
       "k": {
-        "ns": 77449716,
-        "peak_rss_kib": 2668
-      }
-    },
-    {
-      "k": {
-        "ns": 74956376,
-        "peak_rss_kib": 2700
-      },
-      "rust": {
-        "ns": 57224641,
-        "peak_rss_kib": 2708
-      }
-    },
-    {
-      "rust": {
-        "ns": 57946428,
-        "peak_rss_kib": 2700
-      },
-      "k": {
-        "ns": 75825231,
-        "peak_rss_kib": 2688
-      }
-    },
-    {
-      "k": {
-        "ns": 71993508,
-        "peak_rss_kib": 2672
-      },
-      "rust": {
-        "ns": 36097159,
-        "peak_rss_kib": 2828
-      }
-    },
-    {
-      "rust": {
-        "ns": 37301419,
-        "peak_rss_kib": 2784
-      },
-      "k": {
-        "ns": 46015273,
-        "peak_rss_kib": 2684
-      }
-    },
-    {
-      "k": {
-        "ns": 74350630,
+        "ns": 48186639,
         "peak_rss_kib": 2692
+      }
+    },
+    {
+      "k": {
+        "ns": 48531562,
+        "peak_rss_kib": 2668
       },
       "rust": {
-        "ns": 55166025,
-        "peak_rss_kib": 2672
+        "ns": 38759209,
+        "peak_rss_kib": 2700
       }
     },
     {
       "rust": {
-        "ns": 56127094,
-        "peak_rss_kib": 2816
+        "ns": 34394239,
+        "peak_rss_kib": 2764
       },
       "k": {
-        "ns": 71125415,
-        "peak_rss_kib": 2756
+        "ns": 47483288,
+        "peak_rss_kib": 2700
+      }
+    },
+    {
+      "k": {
+        "ns": 48961075,
+        "peak_rss_kib": 2636
+      },
+      "rust": {
+        "ns": 49141306,
+        "peak_rss_kib": 2700
+      }
+    },
+    {
+      "rust": {
+        "ns": 34321351,
+        "peak_rss_kib": 2800
+      },
+      "k": {
+        "ns": 47475033,
+        "peak_rss_kib": 2716
+      }
+    },
+    {
+      "k": {
+        "ns": 47740836,
+        "peak_rss_kib": 2672
+      },
+      "rust": {
+        "ns": 34651405,
+        "peak_rss_kib": 2788
+      }
+    },
+    {
+      "rust": {
+        "ns": 34579439,
+        "peak_rss_kib": 2748
+      },
+      "k": {
+        "ns": 48246573,
+        "peak_rss_kib": 2668
       }
     }
   ]

@@ -19,7 +19,7 @@ s = Path(os.environ['TMPDIR']).resolve()
 laser = os.environ['LASER']
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
 pin = 'dc92ac9bdf9c69cb80b57c2959c232341494323a'
-if 'KPORT' in os.environ:
+if 'KPORT' in os.environ and (Path(os.environ['KPORT'])/'compiler-pin').exists():
     pin = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
 e = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
          host=platform.platform(), rung1={}, rung2={}, rung3={})
@@ -27,7 +27,7 @@ portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
             'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
             'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
             'tracks', 'types', 'lib', 'intrinsic']
-modules = portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
+modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
                       'cut', 'balance', 'positioned_flow', 'frame']
 
 
@@ -45,17 +45,20 @@ def run(r, *args, cwd=s, fail=False, **kw):
 
 
 def joined(files):
-    return '\n'.join(Path(x+'.lsrk').read_text() for x in files)
+    text = '\n'.join(Path(x+'.lsrk').read_text() for x in files)
+    if 'vendor/base/fields' in files:
+        text = text.replace('from "fields.lsrk" import BaseCursor', '')
+    return text
 
 
 def build():
     body = joined(modules)
-    (s/'columns.lsrk').write_text(body)
+    (s/'columns.lsrk').write_text(body+'\n'+joined(['owner']))
     v = json.loads(run(1, laser, 'verify', 'columns.lsrk', '--lean', '--json'))
     assert v['ok'] and v['lean_certify_ok']
     approved = v['lean_approved_sites']
     e['rung1'].update(approved=approved, residual=v['lean_total_sites']-approved)
-    (s/'columns.lsrk').write_text(body+'\n'+joined(['owner']))
+    e['rung1']['owner_source_sha256'] = hashlib.sha256((s/'columns.lsrk').read_bytes()).hexdigest()
     msg = run(1, laser, 'build', 'columns.lsrk', '--lean', '--release',
               '--owner', 'LcSolver', '--emit-abi', '.', '--static-lib', 'libcolumns.a')
     print(msg.splitlines()[0])
@@ -110,6 +113,11 @@ def differential(body):
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))
     print(result)
     assert result['ok'] and result['passed'] == len(names)+3 and len(result['arms']) == 3
+    from refusals import check_exits
+    exits = check_exits(run, s, laser, body)
+    print('diagnostic substitutions', exits)
+    e['rung2']['layout_refusals'] = exits
+    e['rung2']['all_three_builds'] = result['passed'] + gap['passed'] + exits['tested']
     e['rung2'].update({k:result[k] for k in ['passed', 'failed', 'arms']})
     rejected = {}
     e['rung2']['mutation_failures'] = rejected
@@ -134,12 +142,19 @@ def main():
         raise SystemExit('usage: ./check.sh [build|bench]')
     try:
         stock = differential(body)
+        e['rung3']['overlay_target'] = '$TMPDIR/bridge-target'
         work = install(s, rust)
         actual = harvest(run, s, work, 'actual')
         e['rung2']['native_owner'] = actual
         assert stock == actual
         for name in ['exact-layout-columns', 'exact-layout-block']:
             e['rung3'][name] = suite(run, s, work, name, name == 'exact-layout-columns')
+        extra = run(3, 'cargo', 'test', '--offline', '--locked', '-p', 'exact-layout-block',
+                    '--test', 'end_to_end_reuse_and_receipts', '--', '--ignored',
+                    '--test-threads=1', cwd=work)
+        assert 'test result: ok. 2 passed; 0 failed' in extra
+        e['rung3']['additional_block_hourly'] = 2
+        print('additional block hourly', 2)
     except Exception as err:
         e['failure'] = str(err)
         raise

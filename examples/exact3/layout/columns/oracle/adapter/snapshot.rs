@@ -390,8 +390,18 @@ impl Bridge {
                 .unwrap();
             for col in &record.columns {
                 let base = self.boxes;
+                // Keep the roots contiguous for reuse, followed by their
+                // children. K compares those ids before replacing a parent.
+                let mut first = base + col.pieces.len() as u32;
                 for &p in &col.pieces {
-                    self.row(c, p, old, 0, ZERO, ZERO, true);
+                    let n = c.arena.get(p.fragment).children.len() as u32;
+                    self.row(c, p, old, if n == 0 { 0 } else { first }, ZERO, ZERO, true);
+                    first += n;
+                }
+                for (i, p) in col.pieces.iter().enumerate() {
+                    for &child in c.arena.get(p.fragment).children.iter() {
+                        self.row(c, child, base + i as u32, 0, ZERO, ZERO, true);
+                    }
                 }
                 assert!(
                     self.session
