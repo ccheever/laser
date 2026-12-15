@@ -238,8 +238,8 @@ impl<'a> Elaborator<'a> {
                             name.map_or("?", String::as_str),
                             iface.name
                         ),
-                        hint: Some(match (ty, &iface.native_slots) {
-                            (Ty::Record(id) | Ty::Arena(id), Some(slots)) if slots.contains_key(&id) => {
+                        hint: Some(match (ty.k_record_dependency(), &iface.native_slots) {
+                            (Some(id), Some(slots)) if slots.contains_key(&id) => {
                                 let r = &slots[&id];
                                 format!("Import {} directly from {}.lsrk in both modules.", r.name, r.defining_mod)
                             }
@@ -318,7 +318,7 @@ impl<'a> Elaborator<'a> {
                     let ret_ty = remap(f.ret_ty);
                     let mut requires = f.requires.clone();
                     if iface.native_slots.is_some() && f.params.iter().map(|p| p.2)
-                        .chain([f.ret_ty]).any(|t| matches!(t, Ty::Record(_) | Ty::Arena(_)))
+                        .chain([f.ret_ty]).any(|t| t.k_record_dependency().is_some())
                     {
                         for req in &mut requires {
                             crate::k_program::signatures::translate(req, &mut remap);

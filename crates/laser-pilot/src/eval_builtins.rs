@@ -9,7 +9,7 @@ use crate::{ExecOutcome, Flow, PilotState, PilotTrap, Val, ViewAliasMap};
 
 // @ref LLP 0043.017#revised-comparison — every occurrence carries a
 // module-local tag, even two identical children of a single value.
-fn cross_record(
+pub(super) fn cross_record(
     value: &mut Val,
     from: &IrModule,
     from_ty: Ty,
@@ -23,6 +23,21 @@ fn cross_record(
     // @ref LLP 0043.021#separate-decisions — translate only the private
     // argument copy, including every element retained on a false return.
     match (from_ty, to_ty) {
+        // @ref LLP 0043.025.003#across-a-call — an edit carries all
+        // initialized rows, including the suffix untouched by the callee.
+        (Ty::RowEdit(a), Ty::RowEdit(b)) => {
+            // A shared input may never become editable. RowEdit is the
+            // original exclusive parameter, never a window or derived view.
+            let Val::Slice(items) = value else { return Err(invalid()) };
+            check_row(from, a, to, b)?;
+            for item in items {
+                cross_record(item, from, Ty::Record(a), to, Ty::Record(b))?;
+            }
+            return Ok(());
+        }
+        (Ty::SlabView(_) | Ty::RowEdit(_), _) | (_, Ty::SlabView(_) | Ty::RowEdit(_)) => {
+            return Err(invalid());
+        }
         (Ty::Arena(a), Ty::Arena(b)) => {
             let Val::Arena { items, elem_bytes, .. } = value else { return Err(invalid()) };
             let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
@@ -79,6 +94,20 @@ fn cross_record(
         }
         *tag = b;
         next = todo.pop();
+    }
+    Ok(())
+}
+
+// Check the descriptor even for empty loans. The type checker has
+// compared the declaration graph. Each accessed value checks its tags.
+fn check_row(from: &IrModule, a: RecordId, to: &IrModule, b: RecordId) -> Result<(), PilotTrap> {
+    let invalid = || PilotTrap::Unsupported("inconsistent imported row".into());
+    let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+    let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+    if x.origin(&from.name) != y.origin(&to.name)
+        || x.name != y.name || x.size != y.size || x.align != y.align
+    {
+        return Err(invalid());
     }
     Ok(())
 }
@@ -335,13 +364,15 @@ impl<'a> PilotState<'a> {
             for (i, (_, a)) in args.iter().enumerate() {
                 let mut v = self.eval_pure(a, f, env, None)?;
                 let parameter = &target_fn.locals[target_fn.params[i].0 as usize];
-                cross_record(
-                    &mut v,
-                    self.module,
-                    imp.params[i].2,
-                    target_mod,
-                    parameter.ty,
-                )?;
+                let ty = imp.params[i].2;
+                if let (Ty::SlabView(src), Ty::SlabView(dst)) = (ty, parameter.ty)
+                    && self.module.closed_calls && target_mod.closed_calls
+                {
+                    check_row(self.module, src, target_mod, dst)?;
+                    v.forward_rows(src, || mods.iter().position(|m| m.name == self.module.name))?;
+                } else {
+                    cross_record(&mut v, self.module, ty, target_mod, parameter.ty)?;
+                }
                 cvals.push(v);
             }
             let mut outcome = self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals);

@@ -365,12 +365,13 @@ pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterf
         .filter(|def| def.is_pub)
         .map(|def| (def.name.as_str(), def))
         .collect();
+    let numeric = crate::row_loans::eligible(module);
     iface.functions.retain(|name, f| {
         let Some(def) = public.get(name.as_str()) else {
             return false;
         };
         excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
-            || iface.native_slots.as_ref().is_some_and(|slots| signatures::admit(f, def, slots))
+            || iface.native_slots.as_ref().is_some_and(|slots| signatures::admit(f, def, slots, &numeric))
     });
     iface
 }
@@ -399,7 +400,7 @@ pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> 
         if native_records {
             let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
             let ready = crate::shared_records::admitted(module);
-            let shared = |ty| matches!(ty, Ty::Record(id) if ready.contains(&id));
+            let shared = |ty: Ty| ty.k_record_dependency().is_some_and(|id| ready.contains(&id));
             if shared(f.ret_ty) || params().any(|p| shared(p.ty) || matches!(p.ty, Ty::Arena(_) | Ty::ArenaScalar(_))) {
                 return Some("shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only".into());
             }

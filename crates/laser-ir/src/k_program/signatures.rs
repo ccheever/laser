@@ -7,7 +7,12 @@ use std::collections::BTreeMap;
 
 type Slots = BTreeMap<RecordId, ExportedRecord>;
 
-pub(super) fn admit(f: &mut ExportedFn, def: &IrFunction, slots: &Slots) -> bool {
+pub(super) fn admit(
+    f: &mut ExportedFn,
+    def: &IrFunction,
+    slots: &Slots,
+    numeric: &impl Fn(RecordId) -> bool,
+) -> bool {
     let value = |ty| match ty {
         Ty::Record(r) => slots.contains_key(&r),
         Ty::Scalar(_) => true,
@@ -22,6 +27,13 @@ pub(super) fn admit(f: &mut ExportedFn, def: &IrFunction, slots: &Slots) -> bool
                 && matches!(mode, ParamMode::In | ParamMode::InOut)
                 && match ty {
                     Ty::Slice { writable, .. } => *writable == (*mode == ParamMode::InOut),
+                    // @ref LLP 0043.025.003#across-a-call — a public
+                    // record with a bool field is not an ordinary numeric row.
+                    Ty::SlabView(r) | Ty::RowEdit(r) => {
+                        matches!(ty, Ty::RowEdit(_)) == (*mode == ParamMode::InOut)
+                            && slots.contains_key(r)
+                            && numeric(*r)
+                    }
                     Ty::ArenaScalar(_) => true,
                     Ty::Arena(r) => slots.contains_key(r),
                     _ => value(*ty),
@@ -60,7 +72,7 @@ fn normalize(
             }
         }
         PureExpr::SliceLen { slice, .. } => {
-            if !matches!(formal(slice)?, Ty::Slice { .. }) {
+            if !matches!(formal(slice)?, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                 return None;
             }
         }

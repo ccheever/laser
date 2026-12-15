@@ -20,7 +20,7 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
                 .map(|id| f.locals[id.0 as usize].ty)
                 .chain([f.ret_ty])
             {
-                if let Ty::Record(id) | Ty::Arena(id) = ty {
+                if let Some(id) = ty.k_record_dependency() {
                     exposed.insert(id);
                 }
             }
@@ -709,11 +709,16 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
 // identified by its defining sibling and the exported name.
 pub(crate) fn public_type(module: &IrModule, ty: Ty, out: &mut String) {
     // @ref LLP 0043.021#borrow-across-a-call — arena-only dependencies also carry an origin.
-    if let Ty::Record(id) | Ty::Arena(id) = ty {
+    if let Some(id) = ty.k_record_dependency() {
         let r = module.record(id);
         if module.closed_calls && (r.is_pub || r.defining_mod.is_some()) {
-            if matches!(ty, Ty::Arena(_)) {
-                out.push_str("arena-of-");
+            // @ref LLP 0043.025.002#imported-declarations — the same
+            // nominal element can be passed by value, read or edited.
+            match ty {
+                Ty::Arena(_) => out.push_str("arena-of-"),
+                Ty::SlabView(_) => out.push_str("rows-of-"),
+                Ty::RowEdit(_) => out.push_str("edit-rows-of-"),
+                _ => {}
             }
             let _ = write!(out, "record({:?},{:?})", r.origin(&module.name), r.name);
             return;
