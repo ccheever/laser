@@ -168,3 +168,11 @@ at 0xcbf29ce484222325. For bit, op 0 tests, 1 sets and 2 clears. Return
 the previous bit or 2 on invalid input. The JSON token reader starts at
 the opening quote, returns byte count or a negative error and can leave
 scratch bytes on failure. Use separate storage for the source and result.
+
+## Snapshot 004 interface plan
+
+| File | Rust reference | K operation and storage |
+| --- | --- | --- |
+| pull.lsrk | serde_json::from_slice of Value on the default feature set | base_pull advances one event. The caller keeps the immutable byte slice and 135 zeroed u32 words for progress, event range, number bits, error and bounded stack. base_read_number scans one number at an offset using the same state layout. |
+| json.lsrk | serde_json::to_vec and to_vec_pretty of Value | base_json and base_json_pretty accept source JSON. The caller supplies one u32 tape slot per source byte and disjoint output. base_unquote decodes a token. |
+| digest.lsrk | sha2::Digest | base_sha256, base_sha384 and base_sha512 publish raw bytes to caller storage. crypto_digest also accepts the bit width. |
