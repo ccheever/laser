@@ -1,0 +1,71 @@
+fn lo_units_ancestor(rows, units, declarations: Slice[u64], text: Slice[u8], file, name: u64, entering, checked: bool, edit cells: Slice[u64], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	cells[0]+=1
+	let m=declarations.len/5
+	if m==0: return 0
+	let base=2+2*(rows.len/5)
+	let hash=lo_units_copy_hash(text:, a: file, b: name, c: 0xffffffffffffffff)
+	var cursor=cells[base+hash%m]
+	for step in 0..<m:
+		if cursor==0: break
+		let j=as_u32(cursor)-1
+		cursor=cells[base+m+j]
+		if lo_units_span_cmp(text:, a: file, b: declarations[5*j])==1 and lo_units_span_cmp(text:, a: name, b: declarations[5*j+1])==1:
+			let status=lo_units_readers(rows:, units:, text:, signature: declarations.tail(5*j+2), entering:, checked:, edit cells:, edit state:)
+			if status!=0: return status
+	return 0
+
+// First the full suffix, then each prefix at a dot and finally the
+// empty suffix for nonempty names. Keep duplicate visits to the root.
+fn lo_units_ancestors(rows, units, declarations: Slice[u64], text: Slice[u8], file: u64, start, n: u32, entering, checked: bool, edit cells: Slice[u64], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let base=as_u64(start)<<32
+	let status=lo_units_ancestor(rows:, units:, declarations:, text:, file:, name: base|as_u64(n), entering:, checked:, edit cells:, edit state:)
+	if status!=0 or n==0: return status
+	for i in 0..<n:
+		if text[start+i]==46:
+			let result=lo_units_ancestor(rows:, units:, declarations:, text:, file:, name: base|as_u64(i), entering:, checked:, edit cells:, edit state:)
+			if result!=0: return result
+	return lo_units_ancestor(rows:, units:, declarations:, text:, file:, name: base, entering:, checked:, edit cells:, edit state:)
+
+// Unit row words are id, source, package and gate with whole-table bit 4.
+// Declaration words are file, suffix, check, package and preparation.
+// Cells hold work, visit count, maps and consecutive (row, sum) pairs.
+@export_abi
+pub fn lo_units_copies(rows, units, declarations: Slice[u64], text: Slice[u8], checked: bool, edit cells: Slice[u64], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=rows.len/5
+	let m=declarations.len/5
+	if units.len/4!=n: return 1
+	if 2+4*as_u64(n)+2*as_u64(m)>as_u64(cells.len): return 1
+	if lo_units_price_start(rows:, text:, edit cells: state)>as_u64(state.len): return 1
+	cells[0]=as_u64(n)+as_u64(m)
+	cells[1]=0
+	lo_units_copy_maps(rows:, units:, declarations:, text:, edit cells:)
+	for i in 0..<n:
+		let flags=units[4*i+3]
+		if lo_units_gate(setting: as_u32(flags&3)):
+			cells[0]+=1
+			if (flags&4)!=0:
+				let status=lo_units_price_event(rows:, position: 0, index: i, entering: true, checked:, edit cells: state)
+				if status!=0: return status
+				cells[0]+=1
+	let base=2+2*n+2*m
+	for i in 0..<n:
+		let key=units[4*i]
+		let id=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_prefix(text: id, word: b"copied/"):
+			let file=units[4*i+1]
+			if as_u32(file)>=id.len: return 4
+			let start=as_u32(key>>32)+as_u32(file)+1
+			let len=id.len-as_u32(file)-1
+			for turn in 0..<2:
+				let status=lo_units_ancestors(rows:, units:, declarations:, text:, file:, start:, n: len, entering: turn==0, checked:, edit cells:, edit state:)
+				if status!=0: return status
+				if turn==0:
+					let at=base+as_u32(cells[1])*2
+					cells[at]=as_u64(i)
+					cells[at+1]=state[0]
+					cells[1]+=1
+	return 0

@@ -6,3 +6,12 @@ pub fn test_ibx_actor_gap() -> bool:
 	var k: FixedArray[u8,80]=fixed_new()
 	let n=ibx_origin(raw: b"https://e\xcc\x81xample.com",edit host: h.as_mut_slice(),edit key: k.as_mut_slice())
 	return gr_eq(a: k.as_slice().take(n),b: b"https://xn--xample-9ua.com:443")
+
+// The epoch allows a turn. Only actual execution supplies entropy_draws.
+@export_abi
+pub fn test_ibx_actor_turn_gap() -> bool:
+	facets no_gc, fuel
+	var clock: FixedArray[u64,6]=fixed_new()
+	if ibx_open_actor(edit state: clock.as_mut_slice(),mode: 3,epoch: 5)!=1: return false
+	if ibx_can_turn(clock.as_slice(),5)!=0: return false
+	return ibx_actor_result(clock.as_slice(),0) and not ibx_actor_result(clock.as_slice(),1)

@@ -26,7 +26,9 @@ where
                 rows.extend(c.clip.values());
             }
         }
-        k::lx_hit(x, y, &rows).unwrap()
+        let v = k::lx_hit(x, y, &rows).unwrap();
+        assert!(v >> 33 == 0, "rectangle edge overflow");
+        v
     }
     fn scroller(&self, x: f32, y: f32, dy: f32, fallback: bool) -> u64 {
         let mut rows = Vec::new();
@@ -37,7 +39,9 @@ where
                 rows.push(self.room(c.node, dy) as i32);
             }
         }
-        k::lx_scroller(x, y, &rows, fallback).unwrap()
+        let v = k::lx_scroller(x, y, &rows, fallback).unwrap();
+        assert!(v >> 33 == 0, "rectangle edge overflow");
+        v
     }
     fn pointer(&mut self, event: u32, id: i32, x: f32, y: f32, hit: u64) -> Result<(), String> {
         let mut request = [0; 2];

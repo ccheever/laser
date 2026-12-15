@@ -16,7 +16,12 @@ fn overflow_cases(buf: &mut String) {
         let mut cases = Vec::new();
         for &(x, y) in &result.0 {
             for item in [x, y] {
-                cases.extend(item.map_or(u32::MAX, |s| s.len() as u32).to_le_bytes());
+                cases.extend(
+                    item.map_or(u32::MAX, |s| {
+                        u32::try_from(s.len()).expect("projection exceeds the K u32 limit")
+                    })
+                    .to_le_bytes(),
+                );
                 if let Some(word) = item {
                     cases.extend(word.as_bytes());
                 }

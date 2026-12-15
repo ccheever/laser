@@ -101,9 +101,8 @@ fn lo_process_lease_start(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8
 		s[6]=as_u64(input.len)+224
 		return 0
 	let path=input.tail(24)
-	var end=path.len
-	while end>0 and path[end-1]==47: end-=1
-	if end==0:
+	let end=lo_process_path_end(s: path, limit: path.len)
+	if end==0 or (end==1 and path[0]==47):
 		lo_process_error(edit s:, code: 40)
 		return lo_process_done(edit s:)
 	var parent=end
@@ -112,13 +111,24 @@ fn lo_process_lease_start(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8
 		parent-=1
 		if path[parent]==46 and stem==end: stem=parent
 	if stem==parent: stem=end
-	let n=lo_process_put(edit dst: b, at: 192, src: path.take(stem))
-	s[27]=as_u64(lo_process_put(edit dst: b, at: n, src: b".holder.json")-192)
+	// Path::with_extension keeps a final . or .. with no file name.
+	// At the pin a component such as ..b has stem ".". When it ends
+	// the raw path Rust truncates it to ".." without appending text.
+	let dot=path[parent]==46
+	let width=end-parent
+	if dot and (width==1 or (width==2 and path[parent+1]==46)):
+		s[27]=as_u64(lo_process_put(edit dst: b, at: 192, src: path)-192)
+	else:
+		if dot and stem==parent+1 and end==path.len:
+			s[27]=as_u64(lo_process_put(edit dst: b, at: 192, src: path.take(stem+1))-192)
+		else:
+			let n=lo_process_put(edit dst: b, at: 192, src: path.take(stem))
+			s[27]=as_u64(lo_process_put(edit dst: b, at: n, src: b".holder.json")-192)
 	s[20]=input.read_u64_le(0)
 	s[21]=input.read_u64_le(16)
 	let op=lo_process_request(edit s:, op: 18, stage: 40, slot: 0)
 	s[7]=24
-	s[8]=as_u64(parent)
+	s[8]=as_u64(lo_process_path_end(s: path, limit: parent))
 	return op
 
 fn lo_process_release(edit s: Slice[u64]) -> u32:

@@ -1,8 +1,8 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
+  "compiler_sha256": "e901a43708d40f899e6e955cca060350909b8dbbf65eb864543729b06f11bdf9",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "base": {
@@ -26,38 +26,38 @@
     ],
     "loader": {
       "native64": {
-        "approved": 1261,
-        "residual": 1385,
+        "approved": 1262,
+        "residual": 1384,
         "source_sha256": "82912ee9600b4f8b5321ac56f6b0ae5f85804c143617e3bf43e87654c3d7ef89"
       },
       "wasm32": {
-        "approved": 1261,
-        "residual": 1385,
+        "approved": 1262,
+        "residual": 1384,
         "source_sha256": "82912ee9600b4f8b5321ac56f6b0ae5f85804c143617e3bf43e87654c3d7ef89"
       }
     },
     "launch": {
       "native64": {
-        "approved": 3929,
-        "residual": 824,
-        "source_sha256": "ddd7bf0f20e77bbbd9a346de66b23baa35aaca665fff7eaa25109e67fc7cfa1a"
+        "approved": 3950,
+        "residual": 823,
+        "source_sha256": "d42837f789b2cfb8ac8ab92b3349fbd75914429e59fa1e9a4e8970d0685c96c6"
       },
       "wasm32": {
-        "approved": 3929,
-        "residual": 824,
-        "source_sha256": "ddd7bf0f20e77bbbd9a346de66b23baa35aaca665fff7eaa25109e67fc7cfa1a"
+        "approved": 3950,
+        "residual": 823,
+        "source_sha256": "d42837f789b2cfb8ac8ab92b3349fbd75914429e59fa1e9a4e8970d0685c96c6"
       }
     },
     "plan_decoder": {
       "native64": {
-        "approved": 1162,
-        "residual": 540,
-        "source_sha256": "144670a7d29fb59ffa1f185ab0c6b0311658ffd88d592be2c2bc5c49c5114c27"
+        "approved": 1164,
+        "residual": 538,
+        "source_sha256": "9f07644afeb3cae28bc1124ed8120083ed556c55b1f95878998d8558080f3c33"
       },
       "wasm32": {
-        "approved": 1162,
-        "residual": 540,
-        "source_sha256": "144670a7d29fb59ffa1f185ab0c6b0311658ffd88d592be2c2bc5c49c5114c27"
+        "approved": 1164,
+        "residual": 538,
+        "source_sha256": "9f07644afeb3cae28bc1124ed8120083ed556c55b1f95878998d8558080f3c33"
       }
     },
     "plan_wasm32": {
@@ -112,9 +112,9 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 291,
-      "generated": 291,
-      "vectors_sha256": "1c9726defaad2d6166e3cdddbd496c1d88b25e84a04c7d7dcfba83e9c660a496",
+      "tests": 294,
+      "generated": 294,
+      "vectors_sha256": "ee1ea09650b830a1be3a41417ea859b07e00d9cf7e12ab201b9ea171453b976c",
       "refused": [
         [
           "pat: b\"mutation\"",
@@ -212,6 +212,30 @@
       ]
     },
     "audit_mutations": {
+      "A": [
+        "cache",
+        "if d[1]==0 and not validator:",
+        "if d[1]==0:",
+        "zero_age_validator"
+      ],
+      "B": [
+        "cache",
+        "loader_add(a: at, b: stale)",
+        "at+stale",
+        "stale_deadline"
+      ],
+      "F": [
+        "headers",
+        "which!=0 and (seen&which)==0",
+        "which!=0",
+        "first_validator"
+      ],
+      "G": [
+        "headers",
+        "for i in 0..<9:",
+        "for i in 0..<8:",
+        "first_validator"
+      ],
       "M4": [
         "core",
         "if closed: return loader_copy",
@@ -240,7 +264,7 @@
     "focused_wasm": {
       "command": "python3 oracle/audit.py bounds --record",
       "per_file": {
-        "cache.lsrk": 7,
+        "cache.lsrk": 9,
         "common.lsrk": 2,
         "core.lsrk": 17,
         "debug.lsrk": 3,
@@ -248,7 +272,7 @@
         "digest.lsrk": 1,
         "exls.lsrk": 207,
         "faults.lsrk": 7,
-        "headers.lsrk": 6,
+        "headers.lsrk": 7,
         "launch.lsrk": 16,
         "loaded.lsrk": 9,
         "payload.lsrk": 4,
@@ -259,7 +283,7 @@
         "types.lsrk": 2,
         "url.lsrk": 2
       },
-      "invocations": 309
+      "invocations": 312
     },
     "plan_inputs": {
       "command": "python3 oracle/plan_inputs.py",
@@ -841,8 +865,8 @@
       }
     },
     "refusals": {
-      "count": 37,
-      "sha256": "fdfaadd9d12a4a56737defab7833e5a78e87bce67250b116e6ff947c7bd5e25c"
+      "count": 44,
+      "sha256": "7a895c30dbef856335b5809211c2c635df0bd2617381bfbed0403c2a928e5132"
     },
     "rejected_bypasses": [
       "cache.borrow.loader_unpack.1",

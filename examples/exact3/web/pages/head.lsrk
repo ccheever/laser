@@ -122,3 +122,31 @@ pub fn web_pages_statuses(table, redirect, present: bool, status: u32) -> i32:
 	if not table: return -2
 	if redirect or not present: return -1
 	return as_i32(status)
+
+// The final offset and the new bytes are uncommitted storage. Return the
+// old prefix untouched on duplicate, invalid input, capacity or ceiling.
+@export_abi
+pub fn web_pages_admit(url: Slice[u8], edit bytes: Slice[u8], edit ends: Slice[u32], edit state: Slice[u64]) -> i32:
+	facets fuel
+	if state.len!=2 or ends.len<2: return -3
+	let last=ends.len-1
+	let used=ends[last-1]
+	if used>bytes.len: return -3
+	let r=web_pages_entry(s: bytes.take(used), offsets: ends.take(last), url:, count: state[0], limit: state[1])
+	if r!=1: return r
+	if url.len>bytes.len-used: return -4
+	var n=used
+	if not web_pages_write(edit dst: bytes, edit n:, s: url): return -4
+	ends[last]=n
+	state[0]+=1
+	return 1
+
+@export_abi
+pub fn web_pages_overflow(limit: u64, edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"Cold document URL closure exceeds "): return -1
+	let digits=base_digits(bits: limit, is_signed: false, edit dst: dst.tail_mut(n))
+	if digits<0: return -1
+	n+=as_u32(digits)
+	if not web_pages_write(edit dst:, edit n:, s: b" URLs; reduce its build-time closure"): return -1
+	return as_i64(n)

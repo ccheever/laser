@@ -20,3 +20,6 @@ vendor/forma/folding/json.lsrk
 vendor/forma/folding/ir.lsrk
 vendor/forma/types.lsrk
 vendor/session/types.lsrk
+vendor/session/editing/stage.lsrk
+vendor/session/editing/lines.lsrk
+vendor/session/editing/calls.lsrk

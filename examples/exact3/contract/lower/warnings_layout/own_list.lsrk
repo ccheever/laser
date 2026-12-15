@@ -129,6 +129,7 @@ fn cl_wl_site(d: Slice[u8], i: u32, own: bool) -> bool:
 
 fn cl_warnings_own_list(d: Slice[u8], edit o: Slice[u8], start: u32) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   var p=start
   var memo: Arena[u32]=arena_new(0)
   let n=cl_wl_end(d:, i: 0)
@@ -144,7 +145,9 @@ fn cl_warnings_own_list(d: Slice[u8], edit o: Slice[u8], start: u32) -> u32:
     var j=i+1
     while j<cl_wl_end(d:, i: i):
       if cl_wl_receiver(d:, i:, arg:, depth: 4, memo:) and cl_wl_in_rows(d:, i:, path: j):
-        if cl_wl_seen(d:, i:, code: 9, o:, p:): break
+        let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 9, edit seen:)
+        if duplicate==CL_NONE: return CL_NONE
+        if duplicate!=0: break
         let at=p
         p=cl_wl_begin(d:, i:, code: 9, edit o:, p:)
         p=cl_wl_put(edit o:, p:, s: b"each row of `")

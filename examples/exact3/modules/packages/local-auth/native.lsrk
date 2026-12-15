@@ -47,3 +47,32 @@ pub fn la_scenario(step: u32) -> u32:
 	if step==0: return 11
 	if step==1: return 12
 	return 14
+
+// A request describes the complete admission, including the argument key.
+// Cell 0 selects the operation. Cells 1 and 2 carry gesture and foreground,
+// and cell 3 names the optional argument. No host policy is inferred.
+@export_abi
+pub fn la_admit(auth, active, foreground: bool, edit req: Slice[u32]) -> u32:
+	if req.len<4: return 0
+	req[0]=17
+	req[1]=0
+	req[2]=1
+	req[3]=0
+	if auth:
+		req[0]=18
+		req[3]=15
+		if active: req[1]=1
+		if not foreground: req[2]=0
+	return req[0]
+
+// A prompt completion maps to a delivery or an error. Delivery takes
+// priority over any pending response, including an invalid argument.
+@export_abi
+pub fn la_delivered(pending: u32, failed: bool) -> u32:
+	if failed: return 30
+	return pending
+
+@export_abi
+pub fn la_biometry(strength: u32) -> u32:
+	if strength>2: return 0
+	return strength+9

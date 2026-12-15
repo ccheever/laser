@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/viewport_list.rs,346,src,partial,2,list.lsrk common.lsrk plan.lsrk,Rust supplies ancestry and pitch for K window selection plus bindings inputs and census interning
+web/src/viewport_list.rs,346,src,partial,2,list.lsrk common.lsrk plan.lsrk,Live scope and census still supply ordered binding replies and interned names. Window ancestry and pitch packed in Rust
 web/src/viewport_pointer.rs,515,src,partial,2,pointer.lsrk plan.lsrk vendor/eval,Style patch bridge and plan updates and choice storage in Rust
-web/src/viewport_rows.rs,794,src,partial,2,rows.lsrk wire.lsrk plan.lsrk vendor/analysis,Clock and expression inputs and plan specialization in Rust
-web/src/viewport_topology.rs,311,src,partial,2,viewport_fields.lsrk topology.lsrk vendor/analysis,Rust packs painted reads and chooses comparison and media inputs
+web/src/viewport_rows.rs,794,src,partial,2,rows.lsrk wire.lsrk plan.lsrk vendor/analysis,K snapshot and resumption plus timers K. Rust supplies live gate and value expressions and invokes specialization
+web/src/viewport_topology.rs,311,src,complete,2,viewport_fields.lsrk topology.lsrk common.lsrk api.lsrk vendor/analysis,K selects paint source and analysis requests and owns watch sets and writing. Rust marshals external painted reads
 web/tests/support/repeated.rs,117,test,replayed,2,oracle/repeated.rs oracle/repeated.jsonl,Six ordered calls and both pages compared plus five Rust engine frames but browser blocked
 web/tests/viewport.rs,921,test,replayed,2,oracle/vectors.jsonl oracle/control.rs,All 13 run including explicit control and stock byte failure
 web/tests/viewport_copies.rs,373,test,replayed,2,oracle/vectors.jsonl,All 194 publications run through native K

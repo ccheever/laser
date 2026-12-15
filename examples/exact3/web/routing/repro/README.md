@@ -3,10 +3,9 @@
 These files are excluded from the production join. From the routing
 directory, with the lane environment loaded and TMPDIR in scratch, run
 `python3 -B repro/check.py`. The two negative builds request operations
-named in the [mutation](../../mutation/README.md) and
-[routespec](../../routespec/README.md) interface tables. The harness
-uses the production files currently present. When none exist it stages
-only the shared declarations. The diagnostics demonstrate the missing
+named in the [mutation interface](../../mutation/README.md). The harness
+joins the production files of each provider and stages its imported
+declarations and dependencies. The diagnostics demonstrate the missing
 exports. The proposed arguments do not define either provider's ABI.
 
 [counted.lsrk](counted.lsrk) is the earlier reduced Lean cutpoint case.
