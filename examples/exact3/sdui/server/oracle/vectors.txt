@@ -1,0 +1,178 @@
+pub fn test_ss_url_0() -> bool:
+	return ss_validate_first_party_url(url: b"https://app.example/screens/feed", dev: false)==0
+pub fn test_ss_url_1() -> bool:
+	return ss_validate_first_party_url(url: b"wss://app.example/stream", dev: false)==0
+pub fn test_ss_url_2() -> bool:
+	return ss_validate_first_party_url(url: b"http://app.example/screens/feed", dev: false)==2
+pub fn test_ss_url_3() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.1:8080/feed", dev: false)==2
+pub fn test_ss_url_4() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.1:8080/feed", dev: true)==0
+pub fn test_ss_url_5() -> bool:
+	return ss_validate_first_party_url(url: b"http://[::1]:8080/feed", dev: true)==0
+pub fn test_ss_url_6() -> bool:
+	return ss_validate_first_party_url(url: b"ws://localhost:3000/stream", dev: true)==0
+pub fn test_ss_url_7() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.1.evil.example/feed", dev: true)==2
+pub fn test_ss_url_8() -> bool:
+	return ss_validate_first_party_url(url: b"http://localhost.evil.example/feed", dev: true)==2
+pub fn test_ss_url_9() -> bool:
+	return ss_validate_first_party_url(url: b"http://localhost@evil.example/feed", dev: true)==3
+pub fn test_ss_url_10() -> bool:
+	return ss_validate_first_party_url(url: b"https://user@good.example/feed", dev: false)==3
+pub fn test_ss_url_11() -> bool:
+	return ss_validate_first_party_url(url: b"https://good.example\x0d\x0aX-Inj: 1", dev: false)==1
+pub fn test_ss_url_12() -> bool:
+	return ss_validate_first_party_url(url: b"https://good.example/feed?a=1\x0a", dev: false)==1
+pub fn test_ss_url_13() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.1\x5c@evil.example/feed", dev: true)==1
+pub fn test_ss_url_14() -> bool:
+	return ss_validate_first_party_url(url: b"", dev: true)==2
+pub fn test_ss_url_15() -> bool:
+	return ss_validate_first_party_url(url: b"ftp", dev: true)==2
+pub fn test_ss_url_16() -> bool:
+	return ss_validate_first_party_url(url: b"ws://", dev: true)==3
+pub fn test_ss_url_17() -> bool:
+	return ss_validate_first_party_url(url: b"WS://localhost", dev: true)==2
+pub fn test_ss_url_18() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:+0", dev: true)==0
+pub fn test_ss_url_19() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:65536", dev: true)==3
+pub fn test_ss_url_20() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:65535", dev: true)==0
+pub fn test_ss_url_21() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.01.1", dev: true)==2
+pub fn test_ss_url_22() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.255", dev: true)==0
+pub fn test_ss_url_23() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.0.256", dev: true)==2
+pub fn test_ss_url_24() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[0:0:0:0:0:0:0:1]", dev: true)==0
+pub fn test_ss_url_25() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[0::0001]", dev: true)==0
+pub fn test_ss_url_26() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[::0.0.0.1]", dev: true)==0
+pub fn test_ss_url_27() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[:::1]", dev: true)==2
+pub fn test_ss_url_28() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[::]", dev: true)==2
+pub fn test_ss_url_29() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[1::1]", dev: true)==2
+pub fn test_ss_url_30() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[::1]:", dev: true)==3
+pub fn test_ss_url_31() -> bool:
+	return ss_validate_first_party_url(url: b"ws://[::1]x", dev: true)==3
+pub fn test_ss_url_32() -> bool:
+	return ss_validate_first_party_url(url: b"https://[]", dev: true)==3
+pub fn test_ss_url_33() -> bool:
+	return ss_validate_first_party_url(url: b"https://[xyz]", dev: true)==0
+pub fn test_ss_url_34() -> bool:
+	return ss_validate_first_party_url(url: b"https://\xc3\xa9/?\xe3\x81\x82", dev: true)==0
+pub fn test_ss_url_35() -> bool:
+	return ss_validate_first_party_url(url: b"https://a\xe2\x80\x80b", dev: true)==1
+pub fn test_ss_url_36() -> bool:
+	return ss_validate_first_party_url(url: b"ws://LocalHost#x", dev: true)==0
+pub fn test_ss_url_37() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:00", dev: true)==0
+pub fn test_ss_url_38() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:+", dev: true)==3
+pub fn test_ss_url_39() -> bool:
+	return ss_validate_first_party_url(url: b"https://a]b", dev: true)==3
+pub fn test_ss_url_40() -> bool:
+	return ss_validate_first_party_url(url: b"https://x:9:0", dev: true)==3
+pub fn test_ss_url_41() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.74.146.176:53706", dev: true)==0
+pub fn test_ss_url_42() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.33.221.241:24625", dev: true)==0
+pub fn test_ss_url_43() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.12.84.59:11260", dev: true)==0
+pub fn test_ss_url_44() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.251.255.82:23163", dev: true)==0
+pub fn test_ss_url_45() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.30.245.206:67166", dev: true)==3
+pub fn test_ss_url_46() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.229.89.161:69829", dev: true)==3
+pub fn test_ss_url_47() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.0.194.22:15856", dev: true)==0
+pub fn test_ss_url_48() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.95.205.146:45391", dev: true)==0
+pub fn test_ss_url_49() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.50.59.158:30562", dev: true)==0
+pub fn test_ss_url_50() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.233.224.143:51465", dev: true)==0
+pub fn test_ss_url_51() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.52.53.11:26676", dev: true)==0
+pub fn test_ss_url_52() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.3.95.87:36915", dev: true)==0
+pub fn test_ss_url_53() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.134.248.180:60342", dev: true)==0
+pub fn test_ss_url_54() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.45.246.106:69197", dev: true)==3
+pub fn test_ss_url_55() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.168.97.272:34952", dev: true)==2
+pub fn test_ss_url_56() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.231.216.44:38311", dev: true)==0
+pub fn test_ss_url_57() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.26.1.201:39898", dev: true)==0
+pub fn test_ss_url_58() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.177.93.214:40289", dev: true)==0
+pub fn test_ss_url_59() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.92.59.183:56764", dev: true)==0
+pub fn test_ss_url_60() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.11.159.183:44763", dev: true)==0
+pub fn test_ss_url_61() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.238.104.51:41118", dev: true)==0
+pub fn test_ss_url_62() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.117.27.72:46821", dev: true)==0
+pub fn test_ss_url_63() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.80.246.77:26768", dev: true)==0
+pub fn test_ss_url_64() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.111.85.224:23775", dev: true)==0
+pub fn test_ss_url_65() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.2.132.244:18658", dev: true)==0
+pub fn test_ss_url_66() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.121.115.44:45385", dev: true)==0
+pub fn test_ss_url_67() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.132.6.236:68164", dev: true)==3
+pub fn test_ss_url_68() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.19.224.143:63011", dev: true)==0
+pub fn test_ss_url_69() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.86.230.167:50438", dev: true)==0
+pub fn test_ss_url_70() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.189.233.201:30573", dev: true)==0
+pub fn test_ss_url_71() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.248.31.94:5208", dev: true)==0
+pub fn test_ss_url_72() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.247.98.123:29543", dev: true)==0
+pub fn test_ss_url_73() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.234.99.240:22138", dev: true)==0
+pub fn test_ss_url_74() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.65.66.221:20497", dev: true)==0
+pub fn test_ss_url_75() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.172.54.26:17772", dev: true)==0
+pub fn test_ss_url_76() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.27.66.80:40603", dev: true)==0
+pub fn test_ss_url_77() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.190.16.188:11214", dev: true)==0
+pub fn test_ss_url_78() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.5.129.101:4965", dev: true)==0
+pub fn test_ss_url_79() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.160.126.115:22496", dev: true)==0
+pub fn test_ss_url_80() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.127.33.0:32655", dev: true)==0
+pub fn test_ss_url_81() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.210.64.168:8082", dev: true)==0
+pub fn test_ss_url_82() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.9.234.143:25801", dev: true)==0
+pub fn test_ss_url_83() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.212.107.126:13940", dev: true)==0
+pub fn test_ss_url_84() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.35.229.100:24979", dev: true)==0
+pub fn test_ss_url_85() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.38.136.37:45526", dev: true)==0
+pub fn test_ss_url_86() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.77.1.172:8685", dev: true)==0
+pub fn test_ss_url_87() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.72.178.108:58008", dev: true)==0
+pub fn test_ss_url_88() -> bool:
+	return ss_validate_first_party_url(url: b"http://127.7.177.36:50375", dev: true)==0

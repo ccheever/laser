@@ -225,3 +225,7 @@ Each public module maps to its section. DiagramKind carries Flowchart, Sequence 
 
 Source the lane environment and run `./check.sh` here. Use `./check.sh bench` for paired release timings of the first_party.rs URL set. Alternate order and compare results before reporting any times.
 
+The URL entry returns 0 for success, 1 for invalid characters, 2 for
+the production scheme error and 3 for a bad authority. It borrows the
+input and allocates no heap. The first checkpoint has 140 Rust oracle
+lines including timing, 106 runner lines and zero adapter lines.

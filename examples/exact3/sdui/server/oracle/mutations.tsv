@@ -1,0 +1,5 @@
+sdk	n>65535	n>65534
+sdk	fields<8	fields<1
+sdk	n>255	n>254
+sdk	x==92	x==93
+sdk	dev and loopback	loopback

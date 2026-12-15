@@ -9,7 +9,7 @@ sdui/server/src/jsonl.rs,1417,src,untouched,0,,Rust reference
 sdui/server/src/lib.rs,39,src,untouched,0,,Rust reference
 sdui/server/src/math.rs,471,src,untouched,0,,Rust reference
 sdui/server/src/push.rs,460,src,untouched,0,,Rust reference
-sdui/server/src/sdk.rs,641,src,untouched,0,,Rust reference
+sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk,URL validation only. Manifest and builder remain Rust
 sdui/server/src/template.rs,1095,src,untouched,0,,Rust reference
 sdui/server/tests/agent_eval.rs,794,test,untouched,0,,Rust reference
 sdui/server/tests/charts.rs,151,test,untouched,0,,Rust reference
