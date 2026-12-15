@@ -479,3 +479,20 @@ one admission request. The function signature and the tests are
 unchanged. In a direct rustc preflight, the scene macro reported
 `error: environment variable CARGO_PKG_NAME not defined at compile time`.
 With Cargo's package name supplied, all eight examples type checked.
+
+## Final repository check
+
+The final npm run check passed budgets, all 22 caps tests and issue
+format. It failed during the last step.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+Running python3 ref-check separately returned exit 0.
+
+```text
+ref-check: ok — 328 LLP docs, 2169 refs in 49129 files, 0 errors, 0 unchecked
+```

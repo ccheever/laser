@@ -410,3 +410,33 @@ do not establish a single compiler revision for every trial. Gates
 and pointer finished on 335a4d45. Only the three-way replay and the
 check's own 43 seeded runs are used as current differential evidence
 for every group. The 222 new kmutate trials are sampled, not exhaustive.
+
+## Integration outcome on Update 6
+
+The full run reached Cargo with 417 linked comparisons matching the
+corpus. The first native build failed on the FnOnce admission handle
+in the Wharf example. See BLOCKERS.md for the compiler output. Sound
+and guide passed in that run. After fixing the forwarding code I used
+the integrate entry of the same driver. It reverified the source,
+compiler binary, Rust version, pins and proof against the recorded
+differential run. It rebuilt both targets, repeated the linked and
+bypass comparisons and ran all three packages. The temporary overlay
+used the earlier private workspace path to reuse Cargo compilation.
+The original and faulty cursor programs also ran again. No test or
+K implementation was weakened or skipped for this retry.
+
+The successful run has 223 thread rows and 22 isolated case runs.
+In the native suite 68 different generated bindings recorded a call.
+With the launchers there were 70, including the 69 required entries.
+Guide entered gn_capture in guide_game_runs_end_to_end. All 99 test
+functions in the ten credited files have a direct or isolated trace.
+No credit was assigned to a file with only some cases observed.
+
+The ordinary and Metal Drift hashes both read 205bdf0c579be3a0 and
+the corresponding Wharf hashes both read ee25497b02135c42. This is
+a one-tick held simulation without a screenshot. The Vulkan wrappers
+executed the platform refusal on this machine. Two directories in
+place of files reached the bundle error emitter. An empty shader key
+table with unrelated manifest bytes reached the Wharf pin refusal.
+The editor stopped at its missing file. These checks do not qualify
+a display, physical GPU, successful shader bake or interactive editor.
