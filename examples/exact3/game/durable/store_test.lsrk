@@ -1,121 +1,198 @@
-const GD_OLD: Slice[u8]=b"the previous whole blob"
-const GD_NEW: Slice[u8]=b"a completely different replacement"
+const GDUR_OLD: Slice[u8]=b"the previous whole blob"
+const GDUR_NEW: Slice[u8]=b"a completely different replacement"
 
-pub fn test_gd_refusals_state_the_fix() -> bool:
+pub fn test_gdur_refusals_state_the_fix() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 128]=fixed_new()
-	let a=gd_display(edit dst: dst.as_mut_slice(), status: GD_UNAVAILABLE, size: 0)
+	let a=gdur_display(edit dst: dst.as_mut_slice(), status: GDUR_UNAVAILABLE, size: 0)
 	if a==0 or not dst.as_slice().eq_at(0,b"E0741: storage is unavailable; fix:"): return false
-	let b=gd_display(edit dst: dst.as_mut_slice(), status: GD_QUOTA, size: 8193)
+	let b=gdur_display(edit dst: dst.as_mut_slice(), status: GDUR_QUOTA, size: 8193)
 	return b>0 and dst.as_slice().eq_at(0,b"E0742: storage quota refused a 8193-byte blob; fix:")
 
-pub fn test_gd_store_codes_do_not_use_scenes_block() -> bool:
+pub fn test_gdur_store_codes_do_not_use_scenes_block() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 5]=fixed_new()
 	for i in 1..<5:
-		if gd_code(edit dst: dst.as_mut_slice(), status: i)!=5: return false
+		if gdur_code(edit dst: dst.as_mut_slice(), status: i)!=5: return false
 		if not dst.as_slice().eq_at(0,b"E074") or dst.at(4)!=as_u8(47+i): return false
 	return true
 
-fn gd_trial(step, seed: u32, page: bool, expected, image: u32) -> bool:
+fn gdur_trial(step, seed: u32, page: bool, expected, image: u32) -> bool:
 	facets no_gc, fuel
 	var data: FixedArray[u8, 96]=fixed_new()
 	var restored: FixedArray[u8, 96]=fixed_new()
 	var dst: FixedArray[u8, 64]=fixed_new()
-	var s=gd_store()
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_OLD)!=0: return false
-	s=gd_stopping(s:, step:)
-	s=gd_seeded(s:, seed:)
+	var s=gdur_store()
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GDUR_OLD)!=0: return false
+	s=gdur_stopping(s:, step:)
+	s=gdur_seeded(s:, seed:)
 	var status: u32=0
 	if page:
-		status=gd_put_page(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_NEW)
+		status=gdur_put_page(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GDUR_NEW)
 	else:
-		status=gd_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_NEW)
+		status=gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GDUR_NEW)
 	if status!=expected: return false
-	var r=gd_store()
-	if not gd_reopen(s:, data: data.as_slice(), edit dst: restored.as_mut_slice(), edit result: r): return false
-	let read=gd_get(s: r, data: restored.as_slice(), name: b"save", edit dst: dst.as_mut_slice())
+	var r=gdur_store()
+	if not gdur_reopen(s:, data: data.as_slice(), edit dst: restored.as_mut_slice(), edit result: r): return false
+	let read=gdur_get(s: r, data: restored.as_slice(), name: b"save", edit dst: dst.as_mut_slice())
 	if read.status!=0 or not read.found: return false
 	let actual=dst.as_slice()
-	let old=gd_compare(a: actual.take(read.n), b: GD_OLD)==0
-	let fresh=gd_compare(a: actual.take(read.n), b: GD_NEW)==0
+	let old=gdur_compare(a: actual.take(read.n), b: GDUR_OLD)==0
+	let fresh=gdur_compare(a: actual.take(read.n), b: GDUR_NEW)==0
 	if image==0: return old
 	if image==1: return fresh
 	if image==2: return old or fresh
 	return not old and not fresh
 
-pub fn test_gd_native_replacement() -> bool:
+pub fn test_gdur_native_replacement() -> bool:
 	facets no_gc, fuel
 	for step in 2..<6:
-		if not gd_trial(step:, seed: 0, page: false, expected: GD_FAULT, image: 2): return false
-	return gd_trial(step: 0, seed: 0, page: false, expected: 0, image: 1)
+		if not gdur_trial(step:, seed: 0, page: false, expected: GDUR_FAULT, image: 2): return false
+	return gdur_trial(step: 0, seed: 0, page: false, expected: 0, image: 1)
 
-pub fn test_gd_page_completion() -> bool:
+pub fn test_gdur_page_completion() -> bool:
 	facets no_gc, fuel
-	if not gd_trial(step: 6, seed: 0, page: true, expected: 4, image: 0): return false
-	return gd_trial(step: 0, seed: 0, page: true, expected: 0, image: 1)
+	if not gdur_trial(step: 6, seed: 0, page: true, expected: 4, image: 0): return false
+	return gdur_trial(step: 0, seed: 0, page: true, expected: 0, image: 1)
 
-pub fn test_gd_done_means_directory_flush() -> bool:
+pub fn test_gdur_done_means_directory_flush() -> bool:
 	facets no_gc, fuel
-	return gd_trial(step: 5, seed: 0, page: false, expected: 4, image: 0)
+	return gdur_trial(step: 5, seed: 0, page: false, expected: 4, image: 0)
 
-pub fn test_gd_seeded_in_place() -> bool:
+pub fn test_gdur_seeded_in_place() -> bool:
 	facets no_gc, fuel
-	return gd_trial(step: 3, seed: 1, page: false, expected: 4, image: 3)
+	return gdur_trial(step: 3, seed: 1, page: false, expected: 4, image: 3)
 
-pub fn test_gd_seeded_done_at_write() -> bool:
+pub fn test_gdur_seeded_done_at_write() -> bool:
 	facets no_gc, fuel
-	return gd_trial(step: 3, seed: 2, page: false, expected: 0, image: 0)
+	return gdur_trial(step: 3, seed: 2, page: false, expected: 0, image: 0)
 
-pub fn test_gd_commit_but_error() -> bool:
+pub fn test_gdur_commit_but_error() -> bool:
 	facets no_gc, fuel
-	return gd_trial(step: 5, seed: 3, page: false, expected: 4, image: 1)
+	return gdur_trial(step: 5, seed: 3, page: false, expected: 4, image: 1)
 
-pub fn test_gd_listing_drop() -> bool:
+pub fn test_gdur_listing_drop() -> bool:
 	facets no_gc, fuel
 	var data: FixedArray[u8, 16]=fixed_new()
 	var dst: FixedArray[u8, 16]=fixed_new()
-	var s=gd_store()
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"z", bytes: b"z")!=0: return false
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"a")!=0: return false
-	let rows=gd_names(s:, data: data.as_slice(), edit dst: dst.as_mut_slice())
+	var s=gdur_store()
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"z", bytes: b"z")!=0: return false
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"a")!=0: return false
+	let rows=gdur_names(s:, data: data.as_slice(), edit dst: dst.as_mut_slice())
 	if rows.status!=0 or rows.n!=4 or not dst.as_slice().eq_at(0,b"\x01a\x01z"): return false
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"b", bytes: b"")!=GD_QUOTA: return false
-	if gd_drop(edit s:, edit data: data.as_mut_slice(), name: b"a")!=0: return false
-	let read=gd_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"b", bytes: b"")!=GDUR_QUOTA: return false
+	if gdur_drop(edit s:, edit data: data.as_mut_slice(), name: b"a")!=0: return false
+	let read=gdur_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
 	if read.status!=0 or read.found: return false
-	return gd_drop(edit s:, edit data: data.as_mut_slice(), name: b"../a")==GD_NAME
+	return gdur_drop(edit s:, edit data: data.as_mut_slice(), name: b"../a")==GDUR_NAME
 
-pub fn test_gd_targeted_seeds() -> bool:
+pub fn test_gdur_targeted_seeds() -> bool:
 	facets no_gc, fuel
 	var data: FixedArray[u8, 32]=fixed_new()
-	var s=gd_seeded(s: gd_store(), seed: GD_COMMIT_BUT_ERROR)
-	s=gd_stopping_on_call(s:, step: GD_DIRECTORY_FLUSH, index: 1)
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"one")!=0: return false
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"two")!=GD_FAULT: return false
+	var s=gdur_seeded(s: gdur_store(), seed: GDUR_COMMIT_BUT_ERROR)
+	s=gdur_stopping_on_call(s:, step: GDUR_DIRECTORY_FLUSH, index: 1)
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"one")!=0: return false
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"two")!=GDUR_FAULT: return false
 	if not data.as_slice().eq_at(7,b"two"): return false
-	return gd_trial(step: 0, seed: GD_DONE_AT_WRITE, page: true, expected: 0, image: 1)
+	return gdur_trial(step: 0, seed: GDUR_DONE_AT_WRITE, page: true, expected: 0, image: 1)
 
-pub fn test_gd_max_quota() -> bool:
+pub fn test_gdur_max_quota() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 128]=fixed_new()
-	let n=gd_display(edit dst: dst.as_mut_slice(), status: GD_QUOTA, size: 18446744073709551615)
+	let n=gdur_display(edit dst: dst.as_mut_slice(), status: GDUR_QUOTA, size: 18446744073709551615)
 	return n>0 and dst.as_slice().eq_at(0,b"E0742: storage quota refused a 18446744073709551615-byte blob")
 
-pub fn test_gd_capacity_edges() -> bool:
+pub fn test_gdur_capacity_edges() -> bool:
 	facets no_gc, fuel
 	var meta: FixedArray[u64, 6]=fixed_new()
 	var sizes: FixedArray[u32, 3]=fixed_new()
 	meta[0]=4294967287
-	if gd_plan(meta: meta.as_slice(), op: 1, x: 1, y: 1, edit sizes: sizes.as_mut_slice())!=0: return false
+	if gdur_plan(meta: meta.as_slice(), op: 1, x: 1, y: 1, edit sizes: sizes.as_mut_slice())!=0: return false
 	if sizes.at(0)!=4294967295: return false
-	if gd_plan(meta: meta.as_slice(), op: 2, x: 1, y: 2, edit sizes: sizes.as_mut_slice())!=GD_QUOTA: return false
-	if gd_plan(meta: meta.as_slice(), op: 1, x: 65, y: 0, edit sizes: sizes.as_mut_slice())!=GD_NAME: return false
+	if gdur_plan(meta: meta.as_slice(), op: 2, x: 1, y: 2, edit sizes: sizes.as_mut_slice())!=GDUR_QUOTA: return false
+	if gdur_plan(meta: meta.as_slice(), op: 1, x: 65, y: 0, edit sizes: sizes.as_mut_slice())!=GDUR_NAME: return false
 	var data: FixedArray[u8, 12]=fixed_new()
 	var dst: FixedArray[u8, 2]=fixed_new()
-	var s=gd_store()
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"12345")!=0: return false
-	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"abcdef")!=GD_QUOTA: return false
+	var s=gdur_store()
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"12345")!=0: return false
+	if gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"abcdef")!=GDUR_QUOTA: return false
 	if s.calls!=2 or s.used!=12 or not data.as_slice().eq_at(7,b"12345"): return false
-	let r=gd_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
-	return r.status==GD_QUOTA and r.n==5
+	let r=gdur_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
+	return r.status==GDUR_QUOTA and r.n==5
+
+pub fn test_gdur_borrowed_outputs() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	if gdur_plan(meta: meta.as_slice(), op: 0, x: 0, y: 4294967295, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=0: return false
+	if gdur_plan(meta: meta.as_slice(), op: 0, x: 0, y: 4294967296, edit sizes: sizes.as_mut_slice())!=GDUR_QUOTA: return false
+	var data: FixedArray[u8, 16]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	var s=gdur_store()
+	if s.targeted or gdur_put(edit s:, edit data: data.as_mut_slice(), name: b"Z", bytes: b"01")!=0: return false
+	let read=gdur_get(s:, data: data.as_slice(), name: b"Z", edit dst: dst.as_mut_slice())
+	if read.status!=0 or not read.found or read.n!=2 or not dst.as_slice().eq_at(0,b"01"): return false
+	let short=gdur_get(s:, data: data.as_slice(), name: b"Z", edit dst: small.as_mut_slice())
+	if short.status!=GDUR_QUOTA or not short.found or short.n!=2: return false
+	small[0]=123
+	let err=gdur_names(s:, data: data.as_slice(), edit dst: small.as_mut_slice())
+	if err.status!=GDUR_QUOTA or err.found or err.n!=2 or small.at(0)!=123: return false
+	let list=gdur_names(s:, data: data.as_slice(), edit dst: dst.as_mut_slice())
+	if list.status!=0 or not list.found or list.n!=2 or not dst.as_slice().eq_at(0,b"\x01Z"): return false
+	var copy=gdur_store()
+	return not gdur_clone(s:, data: data.as_slice(), edit dst: dst.as_mut_slice(), edit result: copy)
+
+pub fn test_gdur_adapter() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var data: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 5, step: 2, index: 0, name: b"", value: b"")!=0: return false
+	if meta.at(1)!=2 or meta.at(2)!=1 or meta.at(5)!=0: return false
+	let active=gdur_unpack(meta.as_slice())
+	if not active.targeted: return false
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 1, step: 0, index: 0, name: b"Z", value: b"x")!=GDUR_FAULT: return false
+	if meta.at(4)!=1 or meta.at(0)!=0: return false
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 2, step: 0, index: 0, name: b"Z", value: b"x")!=0: return false
+	if meta.at(0)!=8 or meta.at(4)!=2: return false
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 6, step: 1, index: 0, name: b"", value: b"")!=0: return false
+	if meta.at(5)!=1: return false
+	if not gdur_check_copy(meta: meta.as_slice(), data: data.as_slice(), reopen: true): return false
+	if not gdur_check_copy(meta: meta.as_slice(), data: data.as_slice(), reopen: false): return false
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 4, step: 1, index: 0, name: b"", value: b"")!=0: return false
+	if meta.at(1)!=1 or meta.at(2)!=0: return false
+	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 3, step: 0, index: 0, name: b"Z", value: b"")!=0 or meta.at(0)!=0: return false
+	if gdur_fetch(meta: meta.as_slice(), data: data.as_slice(), name: b"Z", edit dst: dst.as_mut_slice(), list: false)!=0: return false
+	if gdur_code_index(1)!=0 or gdur_code_index(2)!=1: return false
+	if gdur_code_index(3)!=2 or gdur_code_index(4)!=3: return false
+	return gdur_code_index(0)==4 and gdur_code_index(5)==4
+
+pub fn test_gdur_encoding() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 7]=fixed_new()
+	let n=gdur_replace(edit data: data.as_mut_slice(), used: 0, key: b"x", bytes: b"", deleted: true)
+	let row=gdur_entry(data: data.as_slice(), pos: 0)
+	if n!=7 or not row.deleted or row.next!=7 or row.value!=7: return false
+	var text: FixedArray[u8, 128]=fixed_new()
+	var short: FixedArray[u8, 4]=fixed_new()
+	if gdur_code(edit dst: short.as_mut_slice(), status: 1)!=0: return false
+	if gdur_display(edit dst: text.as_mut_slice(), status: 5, size: 0)!=0: return false
+	return gdur_display(edit dst: data.as_mut_slice(), status: 1, size: 0)==0
+
+fn gdur_check_copy(meta: Slice[u64], data: Slice[u8], reopen: bool) -> bool:
+	facets no_gc, fuel
+	var next: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	let read=gdur_fetch(meta: meta, data: data, name: b"Z", edit dst: dst.as_mut_slice(), list: reopen)
+	if not reopen and read!=1099511627777: return false
+	if reopen and read!=1099511627778: return false
+	if gdur_duplicate(meta: meta, data: data, edit next: next.as_mut_slice(), edit dst: tiny.as_mut_slice(), reopen: reopen): return false
+	if not gdur_duplicate(meta: meta, data: data, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice(), reopen: reopen): return false
+	if next.at(0)!=8 or next.at(5)!=1 or dst.at(7)!=120: return false
+	if not reopen and (next.at(2)!=1 or next.at(4)!=2): return false
+	if reopen and (next.at(2)!=0 or next.at(4)!=0 or next.at(1)!=0): return false
+	if gdur_format(status: GDUR_QUOTA, size: 1, edit dst: dst.as_mut_slice(), table: reopen)==0: return false
+	if dst.as_slice().eq_at(31,b"{size}")!=(reopen): return false
+	return true

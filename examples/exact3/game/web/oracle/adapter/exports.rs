@@ -16,9 +16,16 @@ macro_rules! export_pipeline_warmup {
     ($producer:literal, $first:literal) => {
         $crate::calls! {
             pipeline_hints(s) -> u32 = {
-                let hints = s.shared().pipeline_hints($producer, $first);
-                let done = hints.map(|frame| s.encode(frame, false));
-                s.done(done)
+                let (mut step,mut frame,mut done)=(0,None,Ok(()));
+                loop {
+                    step=$crate::k::gw_warmup(step,done.is_err()).unwrap();
+                    match step {
+                        1=>done=s.shared().pipeline_hints($producer,$first).map(|f|frame=Some(f)),
+                        2=>done=s.encode_checked(frame.take().unwrap(),false),
+                        3|4=>break s.done(done),
+                        _=>unreachable!(),
+                    }
+                }
             };
         }
     };
@@ -67,9 +74,9 @@ macro_rules! export {
             next_tick(s) -> u64 = s.next_tick();
             panicked(s) -> bool = s.panicked();
             message(s) -> *const u8 = s.message_bytes().as_ptr();
-            message_len(s) -> u32 = s.message_bytes().len() as u32;
+            message_len(s) -> u32 = u32::try_from(s.message_bytes().len()).unwrap_or(0);
             output(s) -> *const u8 = $crate::visible(s,s.output.as_ptr() as u64) as *const u8;
-            output_len(s) -> u32 = $crate::visible(s,(s.output.len() as u32) as u64) as u32;
+            output_len(s) -> u32 = u32::try_from($crate::visible(s,s.output.len() as u64)).unwrap_or(0);
             output_arena_len(s) -> u32 = $crate::visible(s,(s.arena_len()) as u64) as u32;
             output_staged(s) -> u32 = $crate::visible(s,(s.staged()) as u64) as u32;
         }
@@ -94,9 +101,18 @@ macro_rules! export {
         /// Allocates an empty session; a second session in a wasm instance returns null.
         #[cfg_attr(target_arch = "wasm32", no_mangle)]
         pub extern "C" fn session_new(generation: u32, identity: u64) -> *mut WebSession {
-            #[cfg(target_arch = "wasm32")]
-            if !$crate::panic::claim() { return std::ptr::null_mut(); }
-            Box::into_raw(Box::new(WebSession::new(generation, identity)))
+            let mut step = 0;
+            let mut claimed = false;
+            loop {
+                step = $crate::k::gw_start(cfg!(target_arch = "wasm32"), step, claimed).unwrap();
+                match step {
+                    #[cfg(target_arch = "wasm32")]
+                    1 => claimed = $crate::panic::claim(),
+                    2 => return Box::into_raw(Box::new(WebSession::new(generation, identity))),
+                    3 => return std::ptr::null_mut(),
+                    _ => unreachable!(),
+                }
+            }
         }
         /// Releases a healthy session; poisoned worlds are leaked.
         /// # Safety

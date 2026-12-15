@@ -5,7 +5,7 @@ fn plan_inputs(p: &Plan) {
     let mut nodes = vec![];
     let mut children = vec![vec![]; p.nodes.len()];
     let mut roots = vec![];
-    for i in 0..p.nodes.len() as u32 {
+    for i in 0..u32::try_from(p.nodes.len()).expect("length exceeds u32") {
         let node = p.node(NodesId(i));
         nodes.extend([node.parent.map_or(u32::MAX, |p| p.0), node.order, u32::from(node.node_type)]);
         if let Some(parent) = node.parent {
@@ -35,11 +35,11 @@ fn plan_inputs(p: &Plan) {
             emit("constant",code,&answer);
         }
     }
-    let mut result = vec![roots.len() as u32];
+    let mut result = vec![u32::try_from(roots.len()).expect("length exceeds u32")];
     result.extend(roots);
     for mut group in children {
         group.sort();
-        result.push(group.len() as u32);
+        result.push(u32::try_from(group.len()).expect("length exceeds u32"));
         result.extend(group.into_iter().map(|(_,i)| i));
     }
     emit("plan",&words(&nodes),&words(&result));

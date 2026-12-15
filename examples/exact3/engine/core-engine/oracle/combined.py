@@ -7,8 +7,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import traceback
 import records
+import carrier
 
 
 def manifest():
@@ -24,11 +26,28 @@ def manifest():
     return groups
 
 
+def module_paths(root, names):
+    return [root / (part + '.lsrk') for part in names.split()]
+
+
 def inputs(root):
+    if (root / 'modules').exists():
+        return module_paths(root, (root / 'modules').read_text())
     listing = root / 'join.list'
     if listing.exists():
         return [root / line.strip() for line in listing.read_text().splitlines()
                 if line.strip() and not line.startswith('#')]
+    orders = {
+        'windows': 'vendor/base/text vendor/base/checksum wake registry digest snapshot bounds window',
+        'fields': ('vendor/base/004/digest vendor/base/004/text video sites publication_helpers '
+                   'carried controls effects projection markdown sides'),
+        'snapshot': 'index code helpers viewport builder harness snapshot',
+        'state': 'refusal journal state clock_arm',
+    }
+    if root.name in orders:
+        files = module_paths(root, orders[root.name])
+        # Include any production additions until the group supplies its own list.
+        return files + sorted(set(root.glob('*.lsrk')) - set(files))
     return sorted((p for p in root.glob('*.lsrk')
                    if not p.stem.endswith(('_test', '_tests')) and not p.stem.startswith('test_')),
                   key=lambda p: (p.name != 'types.lsrk', p.name))
@@ -54,7 +73,8 @@ def assemble(groups, order):
             raise ValueError(f'import cycle through {relative}')
         working.add(key)
         body = []
-        for line in data.decode().splitlines():
+        lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        for line in lines.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
                 file, names = match.groups()
@@ -65,6 +85,11 @@ def assemble(groups, order):
                 imports.extend((relative, x.strip()) for x in names.split(','))
             else:
                 body.append(line)
+        append(relative, body)
+        working.remove(key)
+        seen.add(key)
+
+    def append(relative, body):
         for line in body:
             match = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)', line)
             if match:
@@ -74,18 +99,31 @@ def assemble(groups, order):
                 symbols[name] = relative
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
-        working.remove(key)
-        seen.add(key)
-
-    for path in ('vendor/kernel/schema/types', 'vendor/base/002/text', 'vendor/kernel/schema/common',
-                 'vendor/base/002/number', 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
-                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order', 'types'):
+    for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
+                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number',
+                 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
+                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))
+    production = []
     for group in groups:
         root = Path(group['group'])
-        if root.is_dir():
-            for path in inputs(root):
+        if not root.is_dir():
+            continue
+        files = inputs(root)
+        if root.name in ('fields', 'snapshot'):
+            # Both groups include selected declarations from much larger crates.
+            # Use their exact production selection without duplicating base 004.
+            deps = subprocess.check_output(
+                [sys.executable, '-B', str(base / 'oracle/dependencies.py')], cwd=root, text=True)
+            append(f'{root.name}/oracle (selected dependencies)', deps.splitlines())
+        for path in files:
+            if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
+            elif path.resolve() != base / 'types.lsrk':
+                production.append(path)
+    add(Path('types.lsrk'))
+    for path in production:
+        add(path)
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
@@ -127,15 +165,17 @@ def group_checks(c, groups, result):
             info['error'] = log.read_text()[-2500:]
             print(info['error'], flush=True)
         result[name] = info
+        # Long group checks can span several coordinator merges.
+        (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
 
 
 def check(c, full):
     groups = manifest()
     result = c.report['combined'] = dict(order=[], groups={}, passed=False)
-    if full:
-        group_checks(c, groups, result['groups'])
     try:
         result['imports'] = records.probe(c.scratch / 'records')
+        if Path('state/oracle/ring.lsrk').exists():
+            result['carrier'] = carrier.probe(c)
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
@@ -143,8 +183,11 @@ def check(c, full):
         c.run(c.scratch / 'threshold')
         result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold',
                                    colours=16777216, equal=0)
-        result['passed'] = all(g['passed'] for g in result['groups'].values())
+        result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()[-2000:]
         print(result['error'], flush=True)
+    if full:
+        group_checks(c, groups, result['groups'])
+        result['passed'] &= all(g['passed'] for g in result['groups'].values())
     return result['passed']

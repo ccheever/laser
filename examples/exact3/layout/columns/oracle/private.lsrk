@@ -1050,6 +1050,12 @@ fn test_lc_gap_saturation() -> bool:
 	let neg: f64=-5316911983139663491615228241121378304.0
 	if lc_gap_sum(px: neg,fraction: 0.0,inner_width: 1,count: 1,high: -1,low: 18446744073709551615,part: 0.0)!=0: return false
 	if lc_gap_sum(px: neg,fraction: 0.0,inner_width: 1,count: 1,high: 9223372036854775807,low: 18446744073709551615,part: 0.0)!=0: return false
+	// Exact signed 128-bit endpoints, before and after the wide sum.
+	let sign: u64=9223372036854775808
+	let min_word=as_i64(sign)
+	let edge: f64=2658455991569831745807614120560689152.0
+	if lc_gap_sum(px: edge,fraction: 0.0,inner_width: 1,count: 1,high: min_word,low: 2,part: 0.0)!=1: return false
+	if lc_gap_sum(px: neg,fraction: 0.0,inner_width: 1,count: 1,high: min_word,low: 1,part: 0.0)!=0: return false
 	return true
 
 fn test_lc_margin_stops() -> bool:

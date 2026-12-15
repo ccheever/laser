@@ -1,0 +1,17 @@
+// A bounded writer fails while constructing the key. The same input
+// with space reaches comparison. Out-of-bounds code refuses separately.
+pub fn test_plan_page_capacity() -> bool:
+	var small: Arena[u8]=arena_new(1)
+	var dst: Arena[u8]=arena_new(0)
+	var res: FixedArray[u32,5]=fixed_new()
+	let z=res.as_slice().take(0)
+	let empty=PlanCode(offset: 0, len: 0)
+	var page=PlanResourcePagesRow(resource: 0, cursor_ty: 0, query_key_expr: empty, next_expr: empty, max_pages: 1)
+	let e=plan_semantics_query_buffer(edit dst: small, page:, i: 0, code: b"", derives: z, owners: z, resources: res.as_slice(), args: z)
+	if e.tag!=PLAN_CAPACITY: return false
+	let mismatch=plan_semantics_query_buffer(edit dst:, page:, i: 0, code: b"", derives: z, owners: z, resources: res.as_slice(), args: z)
+	if mismatch.tag!=PLAN_BAD_REFERENCE or mismatch.field!=2: return false
+	var valid: Arena[u8]=arena_new(0)
+	page.next_expr=PlanCode(offset: 0, len: 1)
+	let invalid=plan_semantics_query_buffer(edit dst: valid, page:, i: 0, code: b"", derives: z, owners: z, resources: res.as_slice(), args: z)
+	return invalid.tag==PLAN_INVALID

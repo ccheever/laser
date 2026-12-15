@@ -129,6 +129,15 @@ partial, including the distinct clone and slice accounting.
   Borrowed the whole array with `edit dst: dst.as_mut_slice()`, checked
   capacity and filled just the requested prefix.
 
+* The action projection originally used `project: bool` and
+  `var out: FixedArray[u64,6]=fixed_new()`. Both names are reserved.
+  The compiler gave `[LSR0002] expected parameter name` and
+  `[LSR0002] expected binding name`. Used `collect` and `stores`.
+  A mutable prefix of stores also yielded the LSR0105 and cascading
+  LSR1003 diagnostics above. A separate five-word array and a six-word
+  one exercise refusal and retry. A mutable prefix loan that ends
+  at the call would allow the same backing storage for both attempts.
+
 ### Cases still requiring a join at 378c10b8
 
 All examples below use this sibling `pair.lsrk`.

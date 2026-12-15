@@ -43,7 +43,13 @@ fn snapshot_types(p: &exact_plan::Plan) -> Vec<u8> {
     }
     table(&mut b, 2, p.types.iter().len());
     for t in p.types.iter() {
-        for word in [t.kind as u32, t.elem.map_or(!0, |x|x.0), t.fields.start, t.fields.len, t.name.0] {
+        for word in [
+            t.kind as u32,
+            t.elem.map_or(!0, |x| x.0),
+            t.fields.start,
+            t.fields.len,
+            t.name.0,
+        ] {
             b.extend(word.to_le_bytes());
         }
     }

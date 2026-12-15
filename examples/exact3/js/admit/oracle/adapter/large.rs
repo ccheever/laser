@@ -4,6 +4,10 @@ use exact_js_admit::*;
 fn beyond_old_limit() {
     let src = " ".repeat(238_609_293);
     let r = admit_source(&src, ModuleOrigin::AppAuthored, Default::default());
+    let (text, rewritten) =
+        admit_and_rewrite_traps(&src, ModuleOrigin::NodeModules, Default::default()).unwrap();
+    assert_eq!(text, src);
+    assert_eq!(rewritten, r);
     assert!(r.passed() && r.bridged_e14.is_empty() && r.guarded_probes.is_empty());
 }
 

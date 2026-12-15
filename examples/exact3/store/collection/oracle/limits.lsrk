@@ -1,0 +1,27 @@
+// These exercise K-only ABI failures and invalid follow-up calls.
+@export_abi
+pub fn test_col_limits() -> bool:
+	var none: FixedArray[u64,1]=fixed_new()
+	if col_delivery(head: 0,seq: 1,needs_strict: true,strict: true,edit number: none.as_mut_slice().take_mut(0))!=0: return false
+	var index: FixedArray[u32,2]=fixed_new()
+	if col_segment(src: b"\x01",at: 0,field: 0,edit index: index.as_mut_slice())!=0: return false
+	if col_origin_reason(failure: 9)!=408 or col_origin_reason(failure: 12)!=408: return false
+	var meta: FixedArray[u64,3]=fixed_new()
+	meta[0]=1
+	meta[1]=4
+	meta[2]=2
+	var heap: FixedArray[u64,32]=fixed_new()
+	if not ca_init(edit h: heap.as_mut_slice()): return false
+	if col_in_values(edit h: heap.as_mut_slice(),meta: meta.as_slice(),bytes: b"",edit cursor: index.as_mut_slice())!=0 or heap[1]!=3: return false
+	meta[1]=4294967295
+	if col_probe_edit(edit state: meta.as_mut_slice(),kind: 1,id: 0): return false
+	if col_probe_ask(edit asked: none.as_mut_slice().take_mut(0),gets: 1,ranges: 1,keys: 1): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if col_paged_encode(seq: 1,app: b"App",name: b"Feed",digest: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if col_order_prefix(id: 1,prefix: b"xy",generation: 1,edit dst: dst.as_mut_slice().take_mut(20))!=0: return false
+	if col_project_seen(edit count: none.as_mut_slice().take_mut(0)): return false
+	var spec: FixedArray[u32,2]=fixed_new()
+	if col_order_wire(spec: spec.as_slice(),tag: 0,meta: meta.as_slice(),bytes: b"",edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice())!=CA_COLLECTION: return false
+	var state: FixedArray[u64,5]=fixed_new()
+	state[3]=1
+	return not col_space_take(edit state: state.as_mut_slice(),size: 1,limit: 4096,delete_only: false)

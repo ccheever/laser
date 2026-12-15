@@ -13,7 +13,9 @@ for (const [name, run] of Object.entries(api)) {
 }
 if (count !== Number(process.argv[3])) throw Error("Unexpected test count " + count);
 console.log("Wasm32 passed", count);
-// Read f64 fields from linear memory before JavaScript can canonicalize them.
+// Compare the NaN class and retain every bit of other results.
+const comparable = bits => (bits & 0x7fffffffffffffffn) > 0x7ff0000000000000n
+    ? 0x7ff8000000000000n : bits;
 const vectors = fs.readFileSync(process.argv[4]);
 const result = new DataView(api.memory.buffer, ptr, 24);
 let raw = 0;
@@ -27,9 +29,24 @@ for (let i = 0; i < vectors.length; ) {
     if (status) throw Error("raw ABI call failed " + status);
     for (let j = 0; j < 3; ++j) {
         const bits = result.getBigUint64(j * 8, true);
-        if (bits !== word(j + 3)) throw Error(`raw ABI mismatch ${raw} field ${j}: ${bits.toString(16)} != ${word(j + 3).toString(16)}`);
+        if (comparable(bits) !== comparable(word(j + 3))) throw Error(`raw ABI mismatch ${raw} field ${j}: ${bits.toString(16)} != ${word(j + 3).toString(16)}`);
     }
     ++raw;
 }
 if (raw !== 29) throw Error("Unexpected raw row count " + raw);
 console.log("Matched raw ABI triples", raw);
+// Exercise the exported K contracts themselves, including the first
+// invalid space. Input and output storage must not overlap.
+const out = ptr + 128;
+for (const tag of [17, 18, 19, 0xffffffff]) {
+    const expected = tag < 18 ? 0 : 4;
+    for (const convert of [api.laser_color_to_linear_srgb, api.laser_color_from_linear_srgb]) {
+        if (convert(tag, ptr, out) !== expected) throw Error("bad space guard " + tag);
+    }
+    if (api.laser_color_new(tag, ptr, 1, out) !== expected) throw Error("bad constructor guard");
+}
+for (const method of [3, 4]) {
+    if (api.laser_color_hue(0, 1, method, 1, out) !== (method === 3 ? 0 : 4))
+        throw Error("bad hue guard");
+}
+console.log("Matched 14 ABI boundary calls");

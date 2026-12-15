@@ -1,0 +1,2 @@
+file	line	change	reason
+carried.lsrk	59	< to <=	end is positive. pos starts at zero and advances only to plus+1 when plus is strictly below end-1. The loop can never enter with pos equal to end.

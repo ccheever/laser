@@ -47,7 +47,63 @@ pub fn test_ce_state_named_invalid_trap() -> bool:
 pub fn test_ce_state_refusal_short_text() -> bool:
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var trap: FixedArray[u32, 4]=fixed_new()
+	var prefix: FixedArray[u8, 42]=fixed_new()
+	if ce_action_refusal_message(kind: 4, retry: false, named: false, detailed: false, action: b"", field: b"a", names: b"", trap: trap.as_slice(), x: 1, y: 2, edit dst: prefix.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 8, retry: false, named: false, detailed: false, action: b"", field: b"k", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 1, retry: false, named: false, detailed: false, action: b"", field: b"bad payload", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	if ce_action_refusal_message(kind: 1, retry: false, named: true, detailed: false, action: b"\xff", field: b"x", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_BAD: return false
 	return ce_action_refusal_message(kind: 1, retry: false, named: false, detailed: false, action: b"", field: b"\xff", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_BAD
+
+fn ce_state_error_bound(kind: u32, x, y: u64, field: Slice[u8], t: Slice[u32], size: u32) -> u32:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return ce_action_refusal_message(kind:, retry: false, named: false, detailed: false, action: b"", field:, names: b"", trap: t, x:, y:, edit dst: dst.as_mut_slice().take_mut(size))
+
+@export_abi
+pub fn test_ce_state_fault_tags() -> bool:
+	var t: FixedArray[u32, 4]=fixed_new()
+	if ce_state_error_bound(kind: 1, x: 1, y: 92, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 1, x: 4, y: 0, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 1, x: 3, y: 0, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 3, x: 0, y: 5, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 3, x: 2, y: 21, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 3, x: 3, y: 3604, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	if ce_state_error_bound(kind: 3, x: 4, y: 0, field: b"", t: t.as_slice(), size: 128)!=CE_BAD: return false
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=ce_action_refusal_message(kind: 3, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: t.as_slice(), x: 0, y: 4, edit dst: buf.as_mut_slice())
+	if n!=25 or not buf.as_slice().eq_at(0,b"Core(Door(WrongSequence))"): return false
+	let k=ce_action_refusal_message(kind: 3, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: t.as_slice(), x: 1, y: 0, edit dst: buf.as_mut_slice())
+	return k==23 and buf.as_slice().eq_at(0,b"Core(ResourceExhausted)")
+
+@export_abi
+pub fn test_ce_state_format_capacity() -> bool:
+	var t: FixedArray[u32, 4]=fixed_new()
+	t[0]=20
+	for i in 0..<14:
+		let kind=i
+		var x: u64=3
+		if i==3: x=2
+		if i==2: continue
+		let size=ce_state_error_bound(kind:, x:, y: 5, field: b"\x00\t\n\r\x01\x5c\x22x", t: t.as_slice(), size: 128)
+		if size>128: return false
+		for j in 0..<size:
+			if ce_state_error_bound(kind:, x:, y: 5, field: b"\x00\t\n\r\x01\x5c\x22x", t: t.as_slice(), size: j)!=CE_SPACE: return false
+	return true
+
+@export_abi
+pub fn test_ce_state_nested_status() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 4]=fixed_new()
+	var bad: FixedArray[u32, 8]=fixed_new()
+	var a=ce_writer(4)
+	if ce_state_debug(s: b"\x01", edit dst: buf.as_mut_slice(), edit w: a) or a.err!=CE_LONG: return false
+	var b=ce_writer(9)
+	if ce_state_core(x: 0, y: 2, edit dst: buf.as_mut_slice(), edit w: b) or b.err!=CE_LONG: return false
+	var c=ce_writer(35)
+	if ce_state_event(x: 0, y: 12, field: b"", chain: t.as_slice(), edit dst: buf.as_mut_slice(), edit w: c) or c.err!=CE_LONG or c.pos!=35: return false
+	t[0]=24
+	var d=ce_writer(128)
+	if not ce_state_event(x: 3, y: 0, field: b"", chain: t.as_slice(), edit dst: buf.as_mut_slice(), edit w: d): return false
+	bad[0]=24
+	bad[4]=11
+	var e=ce_writer(128)
+	return not ce_state_event(x: 3, y: 0, field: b"", chain: bad.as_slice(), edit dst: buf.as_mut_slice(), edit w: e) and e.pos==0

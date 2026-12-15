@@ -26,7 +26,7 @@ K uses byte comparisons and explicit UTF-8 escaping instead of a generic charact
 
 ## Audit rerun
 
-All 416 primary cases matched on native64 and wasm32. The three-arm suite passed 431 tests, including 15 private tests. All 25 named mutations were refused. The first artifact-only host at vector 336 detects a one-off error in the host boundary. Lean approved 1,157 of 1,701 sites on each target, leaving 544 checked at run time.
+All 418 primary cases matched on native64 and wasm32. The three-arm suite passed 433 tests, including 15 private tests. All 26 named mutations were refused. The first artifact-only host exposes independent boundary errors in platform planning at vector 336 and in accepts at vector 417. The latter changes the error from an unknown host to a target mismatch. Lean approved 1,157 of 1,701 sites on each target, leaving 544 checked at run time.
 
 The integration adapter now calls K for both tag methods, both string methods, the native OTA decision and both refusal constructors. It interns the spelling after each K call to preserve the static borrow. Four methods lose const qualification in the disposable test build. No shipping API changed. Eight API tests and 97 dependent tests passed. The [audit response](AUDIT-RESPONSE.md) gives mutation results and remaining wire and platform limits.
 

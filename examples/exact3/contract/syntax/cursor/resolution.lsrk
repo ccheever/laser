@@ -75,3 +75,12 @@ fn cs_p_shadow_message(name: Slice[u8], plan: u32, edit dst: Slice[u8]) -> u32:
   n=cs_bytes(edit dst:, pos: n, src: b"\x60 is the built-in method, as in TypeScript, where a function named \x60")
   n=cs_bytes(edit dst:, pos: n, src: name)
   return cs_bytes(edit dst:, pos: n, src: b"\x60 never replaces it")
+
+// Every property in a file with a component carries the same diagnostic.
+// Its original keyword span remains attached to the property row.
+@export_abi
+pub fn cs_p_property_errors(components, properties: u32, edit message: Slice[u8]) -> CsResult:
+  if components==0 or properties==0: return CsResult(status: CS_OK, value: 0)
+  let n=cs_bytes(edit dst: message, pos: 0, src: b"a property lives in the test file beside the app")
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  return CsResult(status: CS_OK, value: n)

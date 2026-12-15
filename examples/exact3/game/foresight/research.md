@@ -50,9 +50,9 @@ K writes the four carry errors including unpadded hexadecimal schema tags, full-
 
 ## Checkout audit
 
-The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution.
+The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution. A separate native run with entry counters added to a scratch copy of the generated C reached all 39 package implementation functions through the vector and private test suite. Entry counts show reachability only.
 
-The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 4 implementation files. Of 160 changes, the initial replay refused 142. Follow-up cases caught 13 more, including 3 with a runtime refusal or trap in the changed program. The other 5 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Extracted comparisons were tested in their new helpers. The fixed mutation suite runs independently in the ordinary check.
+The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 4 implementation files. Of 160 changes, the initial replay refused 142. Follow-up cases caught 13 more, including 3 with a runtime refusal or trap in the changed program. The other 5 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Each of the 13 changes was also rejected individually by the full Wasm replay in a fresh package copy. The fixed mutation suite runs independently in the ordinary check.
 
 ## Final measurements
 

@@ -56,3 +56,11 @@ pub fn test_ee_dispatch_after_end() -> bool:
 	let a=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 17, host: false)
 	let b=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: false)
 	return a==32 and b==33
+
+pub fn test_ee_bad_text_key_loan() -> bool:
+	var b: FixedArray[u8, 3]=fixed_new()
+	b[0]=99
+	if ee_state_key(inputs: b"", edit dst: b.as_mut_slice())!=0: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0,b"a\nb")

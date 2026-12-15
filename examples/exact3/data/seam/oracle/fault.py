@@ -42,7 +42,7 @@ def focus(key):
     guards=[n+"()" for n in sorted(hits) if n.startswith("seam_guard_")]
     needed=close(names("\n".join(cases+guards))|roots)
     code="\n".join(v for n,v in decls.items() if n in needed)
-    return code+render(cases+guards),len(cases),len(guards)
+    return code+render(guards+cases),len(cases),len(guards)
 
 if __name__=="__main__":
     source,count,private=focus(sys.argv[1])

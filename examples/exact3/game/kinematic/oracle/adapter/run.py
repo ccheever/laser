@@ -103,12 +103,15 @@ run(*cmd,cwd=game)
 suffix='dylib' if sys.platform=='darwin' else 'so'
 module=ctypes.CDLL(str(Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples'/('libkinematic_digest_wasm.'+suffix)))
 module.kinematic_digest.restype=ctypes.c_uint64
-assert module.kinematic_digest()==expected
-results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_export=expected)
+observed=module.kinematic_digest()
+assert observed==expected
+results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_export=observed)
 cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_bench']
 bench=run(*cmd,cwd=game)
 assert re.findall(r'^(raycast|sweep|walk) +[0-9.]+ µs',bench,re.M)==['raycast','sweep','walk']
 for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
     assert f'K_BODY[{fn}]' in bench
-results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=9000)
+queries=list(map(int,re.search(r'^K_QUERIES (\d+) (\d+) (\d+)$',bench,re.M).groups()))
+assert queries==[3000,3000,3000],queries
+results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=sum(queries),by_query=queries)
 print(json.dumps(results))

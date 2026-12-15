@@ -1,17 +1,17 @@
 // All rows of tests/names.txt, with its escaped newline decoded.
-pub fn test_gd_names_fixture() -> bool:
+pub fn test_gdur_names_fixture() -> bool:
 	facets no_gc, fuel
-	if gd_valid_name(b"save")!=0 or gd_valid_name(b"player.settings")!=0: return false
-	if gd_valid_name(b"slot-1")!=0 or gd_valid_name(b"A_9")!=0: return false
-	if gd_valid_name(b"")!=GD_NAME or gd_valid_name(b".")!=GD_NAME: return false
-	if gd_valid_name(b"..")!=GD_NAME or gd_valid_name(b".hidden")!=GD_NAME: return false
-	if gd_valid_name(b"a/b")!=GD_NAME or gd_valid_name(b"save tmp")!=GD_NAME: return false
-	if gd_valid_name(b"save\n")!=GD_NAME: return false
-	return gd_valid_name(b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==GD_NAME
+	if gdur_valid_name(b"save")!=0 or gdur_valid_name(b"player.settings")!=0: return false
+	if gdur_valid_name(b"slot-1")!=0 or gdur_valid_name(b"A_9")!=0: return false
+	if gdur_valid_name(b"")!=GDUR_NAME or gdur_valid_name(b".")!=GDUR_NAME: return false
+	if gdur_valid_name(b"..")!=GDUR_NAME or gdur_valid_name(b".hidden")!=GDUR_NAME: return false
+	if gdur_valid_name(b"a/b")!=GDUR_NAME or gdur_valid_name(b"save tmp")!=GDUR_NAME: return false
+	if gdur_valid_name(b"save\n")!=GDUR_NAME: return false
+	return gdur_valid_name(b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==GDUR_NAME
 
-pub fn test_gd_name_edges() -> bool:
+pub fn test_gdur_name_edges() -> bool:
 	facets no_gc, fuel
-	if gd_valid_name(b"\x60")!=GD_NAME or gd_valid_name(b":")!=GD_NAME: return false
-	if gd_valid_name(b"@")!=GD_NAME or gd_valid_name(b"[")!=GD_NAME: return false
-	if gd_valid_name(b"{")!=GD_NAME or gd_valid_name(b"/")!=GD_NAME: return false
-	return gd_valid_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")==0
+	if gdur_valid_name(b"\x60")!=GDUR_NAME or gdur_valid_name(b":")!=GDUR_NAME: return false
+	if gdur_valid_name(b"@")!=GDUR_NAME or gdur_valid_name(b"[")!=GDUR_NAME: return false
+	if gdur_valid_name(b"{")!=GDUR_NAME or gdur_valid_name(b"/")!=GDUR_NAME: return false
+	return gdur_valid_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")==0

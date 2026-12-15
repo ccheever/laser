@@ -52,10 +52,8 @@ fn confirm_content(&mut self, through: Tick, seed: bool) -> Result<(), Error> {
                 .keep(candidates[q.index as usize].take().unwrap()),
             5 => self.sim.release_inputs(through),
             6 => {
-                self.frames
-                    .retain(|tick, _| gr_history_retain(tick, q.through).unwrap());
-                self.checkpoints
-                    .retain(|tick, _| gr_history_retain(tick, q.through).unwrap());
+                self.frames.retire(q.through, 4);
+                self.checkpoints.retire(q.through, 4);
             }
             7 => self
                 .checkpoints

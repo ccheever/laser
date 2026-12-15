@@ -26,6 +26,11 @@ def suite(data):
             previews.append((int(op),key,ends,args,int(status),results))
             steps+=1
             continue
+        if op in ("40", "41"):
+            assert len(results)==(5 if op=="40" else 9) and not ends and int(status)==0
+            ends=[len(key)]
+            key+=struct.pack(f"<{len(results)}Q",*results)
+            results=[]
         traces[name].extend([int(op),len(key),len(ends),len(args),int(status),len(results)])
         traces[name].extend(key)
         traces[name].extend(struct.pack('<%dI%dQ'%(len(ends),len(args)+len(results)),*ends,*args,*results))

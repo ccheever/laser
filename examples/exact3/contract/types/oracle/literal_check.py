@@ -31,7 +31,7 @@ def check(ctx):
 
 def bench(ctx):
     harvest(ctx)
-    args=["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
+    args=["--extern",ctx.external("contract_syntax"),
           "--extern",f"ct_ffi={ctx.work}/libct_ffi.rlib"]
     ctx.compile_rust("literal_bench",*args)
     ctx.summarize("literals-8",ctx.run("./literal_bench"),512)

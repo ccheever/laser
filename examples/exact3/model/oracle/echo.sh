@@ -1,5 +1,5 @@
 source "$(dirname "$0")/env.sh"
-rustc --edition=2024 -O oracle/echo.rs --extern exact_model="$CARGO_TARGET_DIR/release/libexact_model.rlib" -L "$CARGO_TARGET_DIR/release/deps" -o "$S/echo-oracle"
+python3 oracle/link.py "$S/ref-artifacts" oracle/echo.rs "$S/echo-oracle"
 export S="$S/echo"
 bash oracle/join.sh oracle/echo.lsrk
 "$S/../echo-oracle" > "$S/echo.cases"

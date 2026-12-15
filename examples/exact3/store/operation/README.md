@@ -30,8 +30,10 @@ Set LASER and LASER_LEAN_CHECK to the compiler and checker, with
 writable LASER_CACHE_DIR and CARGO_TARGET_DIR. Use absolute environment
 values so they keep their meaning across directory changes. The full
 gate also takes RUST_TREE pointing at the pinned Exact3 workspace.
-K_PIN and EXACT3_PIN identify the revisions in evidence.json and
-default to the audited pins. Supply Clang, ar, Bash, Python 3, Node,
+Set EXACT3_PIN and K_PIN (or LASER_PIN) to the selected revisions.
+Both K pin variables must agree when present. The gate also checks
+the deployment pin when available under KPORT. It records the hashes
+of both executables and the version of rustc selected in that workspace. Supply Clang, ar, Bash, Python 3, Node,
 rustup, the pinned toolchain and offline Cargo registry via the environment.
 On macOS the runner selects native Clang with xcrun and honors SDKROOT.
 
@@ -47,9 +49,11 @@ the optional paired rename samples.
 
 The gate builds the reference with Cargo offline and locked. It generates
 both the K constants and the adapter enums from tables/operation.json,
-then compares generated K with constants.lsrk. All intermediate files
-and vectors are under CARGO_TARGET_DIR/operation-check. Keep several GiB free. The
-three test workers partition 980,504 calls across 115 modules to fit
+then compares generated K with constants.lsrk. The check compares the focused
+Rust answers and generated schema tests byte for byte with the committed
+K vectors. Intermediate files and the full binary streams live under
+CARGO_TARGET_DIR/operation-check. Keep several GiB free. The
+three test workers partition 980,510 calls across 115 modules to fit
 Pilot fuel. The full stream compares decode results, ordered reads and
 changes, key errors, denials, counts and receipts. Rebuild also checks
 every decoded packet in the native differential.
@@ -57,12 +61,30 @@ every decoded packet in the native differential.
 The smaller focused suite exercises checked copies, builder retries,
 private state, callback order, footprints, probe capacity and SHA. It
 runs on native O3, ASan/UBSan, Pilot and wasm32. Only this suite runs
-on wasm32. The generator has separate positive and negative cases.
+on wasm32. The harness reserves one persistent 24,900-byte region in
+a separate wasm memory page and lends it to each generated test.
+The generator has separate positive and negative cases.
 Mutations run against frozen answers. Two audit controls and any focused
 survivor also face a native replay of the complete binary stream.
 The shim has separate integration controls for ID, effect, diff and copy. A compile error alone cannot
 kill a runtime mutant. The allocation mutation specifically requires
 the compiler to reject the inserted allocation.
+
+To reproduce the independent source sweep, run the following in a
+Bash shell with the same compiler environment. Each command first
+checks an unchanged copy. The native seed runner joins only K in
+that copy. It compares generated constants to the schema fixture
+and runs the appropriate frozen tests. The default seed selects up
+to 40 edits per file. An exit of 1 can indicate a surviving edit.
+See mutation-survivors.tsv for equivalent changes.
+
+```bash
+. ./env.sh
+for file in *.lsrk vendor/base/*.lsrk; do
+    OP_FILE="$file" kmutate "$file" --root "$PWD" --run 'python3 oracle/seed.py' \
+        --out "$S/$(basename "$file").tsv"
+done
+```
 
 ## Ownership and ABI
 

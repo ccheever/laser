@@ -1,3 +1,4 @@
+include!("bounds.rs");
 mod k {
     include!(env!("BINDINGS"));
 }
@@ -6,6 +7,13 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    let limit = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(wire_capacity(1, limit - 65537), Some(limit));
+    assert_eq!(wire_capacity(1, limit - 65536), None);
+    assert_eq!(wire_capacity(usize::MAX, 1), None);
+    assert_eq!(larger_capacity(limit / 2), Some(limit - 1));
+    assert_eq!(larger_capacity(limit / 2 + 1), None);
+    assert_eq!(larger_capacity(usize::MAX), None);
     codec();
     let mut x = 4921u32;
     let mut bytes = vec![];
@@ -27,7 +35,9 @@ fn codec() {
         let want = serde_json::from_str::<reference::Diagnostic>(s)
             .map(|d| serde_json::to_vec(&d).unwrap())
             .unwrap_or_default();
-        let n = k::dg_codec(s.as_bytes(), &mut t, &mut b, &mut dst).unwrap() as usize;
+        let n = k::dg_codec(s.as_bytes(), &mut t, &mut b, &mut dst).unwrap();
+        assert_ne!(n, u32::MAX);
+        let n = usize::try_from(n).unwrap();
         assert_eq!(
             String::from_utf8_lossy(&dst[..n]),
             String::from_utf8_lossy(&want),

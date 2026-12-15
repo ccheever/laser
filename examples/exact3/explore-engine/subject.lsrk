@@ -303,3 +303,79 @@ pub fn ee_turn(old, writes: Slice[u64], verdict: u32, edit fresh: Slice[u64]) ->
 		for j in 0..<count:
 			n=ee_store(edit rows: fresh, count: n, key: writes[j*2], value: writes[j*2+1])
 	return n*2
+
+// Pending work uses one-based provider slots. Header words are FIFO
+// head, tail, free list, slots issued, live count. The same link field
+// serves a live or a free slot, never both.
+@export_abi
+pub fn ee_pending(edit q: Slice[u32], op: u32) -> u32:
+	if q.len<5: return 0
+	if op==0:
+		for i in 0..<5:
+			q[i]=0
+		return 1
+	if op==1:
+		var slot=q[2]
+		if slot==0:
+			if q[3]>=q.len-5: return 0
+			q[3]+=1
+			slot=q[3]
+		else:
+			q[2]=q[4+slot]
+		q[4+slot]=0
+		let last=q[1]
+		if last==0: q[0]=slot
+		else: q[4+last]=slot
+		q[1]=slot
+		q[4]+=1
+		return slot
+	if op!=2 or q[0]==0: return 0
+	let slot=q[0]
+	q[0]=q[4+slot]
+	if q[0]==0: q[1]=0
+	q[4+slot]=q[2]
+	q[2]=slot
+	q[4]-=1
+	return slot
+
+// The sorted directory maps a model ticket to a stable one-based
+// capability index. Session labels follow the index, not sort order.
+@export_abi
+pub fn ee_capability(rows: Slice[u64], ticket: u64) -> u32:
+	facets no_gc, fuel
+	if rows.len==0 or rows[0]>as_u64((rows.len-1)/2): return 0
+	let n=as_u32(rows[0])
+	let i=ee_locate(rows: rows.tail(1), count: n, key: ticket)
+	if i==n or rows[1+2*i]!=ticket: return 0
+	return as_u32(rows[2+2*i])
+
+@export_abi
+pub fn ee_bind(edit rows: Slice[u64], edit sessions: Slice[u64], ticket, session: u64) -> u32:
+	facets no_gc, fuel
+	if rows.len==0 or rows[0]>as_u64((rows.len-1)/2): return 0
+	let n=as_u32(rows[0])
+	var slot=ee_capability(rows:, ticket:)
+	if slot==0: slot=n+1
+	if slot>sessions.len: return 0
+	let size=ee_store(edit rows: rows.tail_mut(1), count: n, key: ticket, value: as_u64(slot))
+	if size==4294967295: return 0
+	rows[0]=as_u64(size)
+	sessions[slot-1]=session
+	return slot
+
+@export_abi
+pub fn ee_end(edit rows: Slice[u64], policy: u32) -> bool:
+	if policy!=0: return false
+	rows[0]=0
+	return true
+
+@export_abi
+pub fn ee_missing(sorted: Slice[u64], ticket: u64) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=sorted.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if sorted[mid]<ticket: lo=mid+1
+		else: hi=mid
+	return lo<sorted.len and sorted[lo]==ticket

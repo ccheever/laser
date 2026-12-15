@@ -7,7 +7,7 @@ strings	arity	argc!=1	argc==0
 strings	enum	rows[3]!=0	rows[3]!=3
 strings	unknown	kind: 10, at: 2	kind: 10, at: 0
 strings	ambiguous	if found!=0: return 0	if found!=0: return found
-strings	transpose	p+1>=a.len	p+1>=p
+strings	transpose	return a[skip]==b[skip+1]	return a[skip]!=b[skip+1]
 strings	duplicate	given twice	given again
 strings	typed	at: at+1, name: x	at: at, name: x
 strings	wanted	used[i]=1	used[i]=0

@@ -1,12 +1,11 @@
-#!/bin/bash
-# A sourced lane provides defaults. A standalone checkout supplies all five
-# environment variables directly and can run "build" without the Rust tree.
-if [[ -n ${LANE_ROOT:-} && -r "$LANE_ROOT/lane-env.sh" ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
+#!/usr/bin/env bash
+# The calling environment supplies tools, build roots and (for Rust runs) RUST_TREE.
 set -euo pipefail
 cd "$(dirname "$0")"
+case "${1:-}" in
+    ""|all|sweep|build|bench) ;;
+    *) echo "usage: check.sh [all|sweep|build|bench]" >&2; exit 2 ;;
+esac
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"

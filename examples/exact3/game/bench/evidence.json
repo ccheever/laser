@@ -7,16 +7,16 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "998b658be8d533bc273b029a00801f5db216be2fd193d679e33638a1e3bb5079",
+  "source_sha256": "cfe8d44bfce2279d79f2ff0437569bbb1b8d511e2c82ec6622a45872cca0b0aa",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 81,
-        "residual": 63
+        "approved": 84,
+        "residual": 60
       },
       "wasm32": {
-        "approved": 81,
-        "residual": 63
+        "approved": 84,
+        "residual": 60
       }
     },
     "2": {
@@ -31,11 +31,12 @@
         "query": 32,
         "timer": 5,
         "verdict": 24,
-        "forests": 28
+        "forests": 28,
+        "refusals": 67
       },
-      "sha256": "413d1f25f2c001ca02c8a407564d2f76373738cdb6ab296eb4223d2a668a6051",
-      "three_arm": 11,
-      "wasm": 11,
+      "sha256": "2a5c51f27c5852720e2aa559631a1cfadcc4d7dfc8a8414953f2a0cb1b21ab71",
+      "three_arm": 12,
+      "wasm": 12,
       "mutations_rejected": [
         "mix",
         "percent",
@@ -58,7 +59,9 @@
         "mover",
         "attach",
         "move_y",
-        "idle_batch"
+        "idle_batch",
+        "read_short",
+        "write_short"
       ]
     },
     "3": {
@@ -80,7 +83,11 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcsD libgb.a native.o",
+      "command": "ar rcs libgb.a native.o",
+      "code": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
       "code": 0
     },
     {
@@ -116,7 +123,7 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict laser_test_gb_forests",
+      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict laser_test_gb_forests laser_test_gb_refusals",
       "code": 0
     },
     {
@@ -205,6 +212,14 @@
     },
     {
       "command": "laser test $OUT/idle_batch.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/read_short.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/write_short.lsrk --target=native64",
       "code": 1
     },
     {

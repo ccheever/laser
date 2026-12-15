@@ -1,6 +1,8 @@
 """Each change must compile and produce a failing K test, not a build error."""
 changes = {
     "reserve overflow": ("used>4294967166", "used>4294967167"),
+    "capacity exact": ("used>4294967166", "used>=4294967166"),
+    "tight cover": ("if rect.right<n.cover_r:", "if true:"),
     "last insert refusal": ("nodes.clear()\n\t\treturn false", "small.clear()\n\t\treturn false"),
     "terminal bottom": ("n.ends_here=1", "n.ends_here=0"),
     "sibling successor": ("other.min_bottom<best", "other.min_bottom>best"),

@@ -72,7 +72,7 @@ pub fn game_music_feed(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edi
 		if r.used>=capacity: break
 		let next=game_music_next(q: r, tags:, start: h.start, end: h.end)
 		if next>0xffffffff:
-			r.error=8
+			r.error=9
 			return r
 		let block=as_u32(next)
 		let span=game_music_block(h:, index: block, size: as_u64(blob.len))

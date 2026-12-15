@@ -73,11 +73,17 @@ Rec2100 conversion returns an absent value outside the HDR set.
 
 ## Reproduction
 
-Run from this directory with `LASER`, `LASER_LEAN_CHECK`,
-`LASER_CACHE_DIR` and `CARGO_TARGET_DIR` set to absolute paths.
-Provide a suitable Clang (tested with LLVM 22), Node and Python 3 on
+Run from this directory with `K_PIN` (or `LASER_PIN`) set to the K
+revision. Set `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to absolute paths.
+Provide Clang (Apple Clang 21 in this run), Node and Python 3 on
 PATH. The full run also needs `RUST_TREE` pointing to the pinned
-Exact3 checkout or source archive, Rust and its cached dependencies.
+Exact3 checkout or source archive, rustc and Cargo matching its
+rust-toolchain.toml and the cached dependencies. The recorded run used
+K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+The runner checks compiler-artifact messages for rlibs and dependency
+directories. The optional benchmark uses the same discovery step.
 
 ```bash
 ./check.sh k
@@ -92,22 +98,50 @@ original suites. Logs and intermediate code go into
 `$CARGO_TARGET_DIR/color-check`. The optional `./check.sh bench` runs
 the single workload described in [research.md](research.md).
 
-The [join list](join) orders the library files. The runner substitutes
-platform_x86_64.lsrk for platform.lsrk on x86-64. The corresponding
-vectors differ at 12 signed-zero bytes. The Wasm and Pilot comparisons
-use the same profile as the host reference. All color declarations
-are in [types.lsrk](types.lsrk). The seven vendor/num files are
-unchanged from the [recorded snapshot](vendor/num/SNAPSHOT).
+The [join list](join) orders the library. All executable K bodies are
+shared. The build host selects one data bit for equal operands of min
+and max. On x86-64, platform_x86_64.lsrk sets COLOR_RIGHT_TIE to true.
+On arm64, platform.lsrk sets it to false. The reference streams differ
+in twelve signed-zero bytes. **Wasm32 uses the build host's profile.**
+Its oracle is the host Rust build. There is no comparison with Rust
+built for wasm32. A Wasm module keeps that choice when moved.
+
+The differential compares **NaN results by class**. For every other
+floating result it compares all bits, including the sign of zero. Input
+rows with explicit payloads still carry those input bits. A NaN on only
+one side always fails. The native and Node drivers follow the same rule.
+
+All color declarations are in [types.lsrk](types.lsrk). The seven
+vendor/num files are unchanged from the [recorded snapshot](vendor/num/SNAPSHOT).
 
 [The pin manifest](oracle/pins.json) covers the original Cargo files,
-color, motion, num and the two tool binaries from this run. The runner
+rust-toolchain.toml, color, motion, num and the two tool binaries from this run. The runner
 checks the Git revision when present and all input digests even for
 an archive. It checks `$KPORT/compiler-pin` if available. A different
 compiler and checker build records its actual binary hashes separately
-from any supplied `LASER_PIN`. Set `LASER_SHA256` and
+from the declared revision. Set `LASER_SHA256` and
 `LASER_LEAN_CHECK_SHA256` to enforce independent expected digests
 on another build. The binding's Git banner identifies the build
 directory and cannot authenticate the compiler.
+
+## Mutation checks
+
+The full check runs the regression seeds under three-arm parity. The
+separate audit sweep used the default 40-fault sample (or all candidates
+if fewer) for each implementation file. Run it from the crate directory
+with the following command. Replace common.lsrk with the desired file.
+Use `python3 oracle/sweep.py --x86` for the x86-64 data on arm64.
+
+```bash
+kmutate common.lsrk --root . --run 'python3 oracle/sweep.py'
+```
+
+The sweep joins the copied K, compiles with Lean and forced checks and
+executes each exported test against the committed blocks. See the
+[per-file counts](oracle/mutation-counts.tsv), [equivalent changes](mutation-survivors.tsv)
+and [audit response](AUDIT-RESPONSE.md). The sample reflects the code
+before the added witnesses. Changes to the input file can change which
+lines the same seed chooses.
 
 ## Integration boundaries
 
@@ -131,14 +165,14 @@ Physical counts include blank lines and comments.
 
 | Area | Lines |
 |---|---:|
-| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 1,817 |
-| check.sh and the K storage test | 31 |
+| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 2,088 |
+| check.sh and the K-only tests | 187 |
 | oracle/adapter/ including the table generator | 255 |
 | Data in cases.txt and names.txt | 479 |
 | Generated Rust bindings with probes | 613 |
 | Generated Rust declarations and constants | 120 |
-| Generated K blocks per profile | 488 |
+| Generated K blocks per profile | 636 |
 
 The workspace generator counts once in the oracle row. The binary vectors,
-pin manifest and [Linux run log](oracle/linux-x86_64.json) are data. The
+pin manifest and mutation ledgers are data. The
 original test file remains Rust and its 949 lines count as replayed.

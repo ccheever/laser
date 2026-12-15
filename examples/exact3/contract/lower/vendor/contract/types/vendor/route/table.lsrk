@@ -167,8 +167,9 @@ fn rtShadow(t, row: u32, edit h: Slice[u32]) -> bool:
     let ignored142=rtAdd(a: digits, v: 0, edit h: h)
     if rtWild(part: rtAt(a: pat, i: j, h: h), h: h):
       let ignored144=rtSet(a: parts, i: j, v: rtAt(a: domain, i: 0, h: h), edit h: h)
-  while h[5]==0:
+  while true:
     invariant row>=0
+    if h[5]!=0: break
     if not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h): return false
     var carry=true
     let limit149=rtLen(a: pat, h: h)
@@ -223,11 +224,44 @@ fn rtError(code: Slice[u8], row, msg: u32, edit h: Slice[u32]) -> u32:
     let ignored193=rtPut(a: err, key: b"route", v: rtN(n: row, edit h: h), edit h: h)
   return rtPut(a: err, key: b"message", v: msg, edit h: h)
 
+// For all-literal tables, only an identical canonical pattern can
+// shadow a row. Probe a temporary set, comparing segments on collisions.
+fn rtLiteralSeen(t, row, slots, n: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let parts=rtPat(t: t, i: row, h: h)
+  let count=rtLen(a: parts, h: h)
+  var bucket: u32=0
+  for i in 0..<count:
+    let part=rtAt(a: parts, i: i, h: h)
+    let size=rtLen(a: part, h: h)
+    for j in 0..<size:
+      let byte=rtAt(a: part, i: j, h: h)
+      bucket=as_u32((as_u64(bucket)*257+as_u64(byte))%as_u64(n))
+  for j in 0..<n:
+    let slot=slots+(bucket+j)%n
+    let prior=h[slot]
+    if prior==0:
+      h[slot]=row+1
+      return false
+    if rtAccept(t: t, row: prior-1, parts: parts, symbolic: false, h: h): return true
+  return false
+
 fn rtCheck(t: u32, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let ignored197=rtTick(t: t, slot: 9, edit h: h)
   let n=rtCount(t: t, h: h)
   if n==0: return rtError(code: b"route-pattern", row: 0, msg: rtStr(s: b"a route table needs a root", edit h: h), edit h: h)
+  // One generation per walk. Clearing once also handles reused loans.
+  let marks=rtAlloc(n: n, edit h: h)
+  let literals=rtLen(a: rtAt(a: t, i: 2, h: h), h: h)==0
+  var slots: u32=0
+  if literals: slots=rtAlloc(n: n*2, edit h: h)
+  if h[5]!=0: return 0
+  for j in 0..<n:
+    h[marks+j]=0
+    if literals:
+      h[slots+j]=0
+      h[slots+n+j]=0
   for i in 0..<n:
     let row=rtRow(t: t, i: i, h: h)
     let name=rtName(row: row, h: h)
@@ -244,14 +278,19 @@ fn rtCheck(t: u32, edit h: Slice[u32]) -> u32:
     if fallback:
       if i!=rtAt(a: t, i: 7, h: h): return rtError(code: b"route-shadowed", row: i, msg: rtStr(s: b"an earlier notfound already absorbs unmatched locations", edit h: h), edit h: h)
     else:
-      if rtShadow(t: t, row: i, edit h: h): return rtError(code: b"route-shadowed", row: i, msg: rtMsg(prefix: b"an earlier pattern fully shadows ", name: name, edit h: h), edit h: h)
-    let seen=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: i, edit h: h)
+      var shadow=false
+      if literals:
+        shadow=rtLiteralSeen(t: t, row: i, slots: slots, n: n*2, edit h: h)
+      else:
+        shadow=rtShadow(t: t, row: i, edit h: h)
+      if shadow: return rtError(code: b"route-shadowed", row: i, msg: rtMsg(prefix: b"an earlier pattern fully shadows ", name: name, edit h: h), edit h: h)
+    h[marks+i]=i+1
     var p=rtParent(t: t, i: i, h: h)
     while p!=RT_NONE:
       invariant p>=0
-      if p>=n or rtFind(a: seen, pos: 0, c: p, h: h)<rtLen(a: seen, h: h) or h[5]!=0:
+      if p>=n or h[marks+p]==i+1 or h[5]!=0:
         return rtError(code: b"route-parent-param", row: i, msg: rtMsg(prefix: b"invalid or cyclic parent of ", name: name, edit h: h), edit h: h)
-      let ignored223=rtAdd(a: seen, v: p, edit h: h)
+      h[marks+p]=i+1
       var missing=rtFlag(a: rtRow(t: t, i: p, h: h), key: b"notfound", h: h)
       let keys=rtKeys(t: t, i: p, h: h)
       let limit226=rtLen(a: keys, h: h)
@@ -259,6 +298,9 @@ fn rtCheck(t: u32, edit h: Slice[u32]) -> u32:
         if not rtHas(a: rtKeys(t: t, i: i, h: h), v: rtAt(a: keys, i: j, h: h), h: h): missing=true
       if missing:
         return rtError(code: b"route-parent-param", row: i, msg: rtWrite(dst: rtCopy(a: name, edit h: h), s: b" cannot supply its parent's parameters", edit h: h), edit h: h)
+      // A previously accepted parent has already supplied all of its
+      // ancestors' parameters and proved the rest of this walk acyclic.
+      if p<i: break
       p=rtParent(t: t, i: p, h: h)
   let roots=rtAt(a: t, i: 1, h: h)
   let limit232=rtLen(a: roots, h: h)

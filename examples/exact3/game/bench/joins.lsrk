@@ -11,26 +11,32 @@ pub fn gb_join_law(entities, rows, one_in: u32) -> GbJoinLaw:
 	var previous: u32=4294967295
 	for i in 0..<entities:
 		if gb_matches(i:, one_in:):
+			if rows==0: return GbJoinLaw(status: 1, matched: 0, words: 0, pages: 0)
 			let page=i/rows
 			if page!=previous:
 				pages+=1
 				previous=page
 			matched+=1
-	return GbJoinLaw(matched:, words: pages*%3*%as_u64(rows/64), pages:)
+	return GbJoinLaw(status: 0, matched:, words: pages*%3*%as_u64(rows/64), pages:)
 
 @export_abi
-pub fn gb_read_packed(a, b, c: Slice[f32]) -> f32:
+pub fn gb_read_packed(a, b, c: Slice[f32]) -> GbPacked:
 	var total: f32=0.0
 	for i in 0..<a.len:
+		if i>=b.len: return GbPacked(total:, status: 1)
+		if i>=c.len: return GbPacked(total:, status: 2)
 		total=gb_accumulate(sum: total, x: a[i], y: b[i], z: c[i])
-	return total
+	return GbPacked(total:, status: 0)
 
 @export_abi
-pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> bool:
-	if b.len<a.len or c.len<a.len: return false
+pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> u32:
+	// Preserve writes before the first missing index. Rust evaluates the
+	// right-hand side (including B) before selecting the destination.
 	for i in 0..<a.len:
+		if i>=b.len: return 1
+		if i>=c.len: return 2
 		c[i]=gb_join_value(x: a[i], y: b[i])
-	return true
+	return 0
 
 @export_abi
 pub fn gb_rows(i: u32) -> GbRow:

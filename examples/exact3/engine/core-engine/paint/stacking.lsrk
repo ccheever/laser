@@ -52,7 +52,7 @@ fn ce_stack_read(kind, mode, display, parent: u32, z: i32, opacity: u32, image, 
 
 // Sorted key/value words follow the live count. Both the projection and
 // the retained input index use this store. Generation is part of the key.
-fn ce_lower(rows: Slice[u64], id: u64) -> u32:
+fn ce_stacking_lower(rows: Slice[u64], id: u64) -> u32:
 	facets no_gc, fuel
 	var lo: u32=0
 	var hi=as_u32(rows[0])
@@ -64,19 +64,19 @@ fn ce_lower(rows: Slice[u64], id: u64) -> u32:
 			hi=mid
 	return lo
 
-fn ce_valid(rows: Slice[u64]) -> bool:
+fn ce_stacking_valid(rows: Slice[u64]) -> bool:
 	return rows.len!=0 and rows[0]<=as_u64((rows.len-1)/2)
 
 @export_abi
 fn ce_stack_count(rows: Slice[u64]) -> u32:
-	if not ce_valid(rows): return SC_NONE
+	if not ce_stacking_valid(rows): return SC_NONE
 	return as_u32(rows[0])
 
 @export_abi
 fn ce_stack_get(rows: Slice[u64], id: u64) -> u64:
 	facets no_gc, fuel
-	if not ce_valid(rows): return 18446744073709551615
-	let p=ce_lower(rows:,id:)
+	if not ce_stacking_valid(rows): return 18446744073709551615
+	let p=ce_stacking_lower(rows:,id:)
 	if p==as_u32(rows[0]) or rows[1+2*p]!=id: return 18446744073709551615
 	return rows[2+2*p]
 
@@ -86,9 +86,9 @@ fn ce_stack_get(rows: Slice[u64], id: u64) -> u64:
 fn ce_stack_put(edit rows: Slice[u64], id, value: u64, erase: bool) -> u32:
 	facets no_gc, fuel
 	if rows.len==0: return 9
-	if not ce_valid(rows): return SC_NONE
+	if not ce_stacking_valid(rows): return SC_NONE
 	let n=as_u32(rows[0])
-	let p=ce_lower(rows:,id:)
+	let p=ce_stacking_lower(rows:,id:)
 	if p<n and rows[1+2*p]==id:
 		if erase:
 			for i in p..<n:
@@ -118,7 +118,7 @@ fn ce_stack_put(edit rows: Slice[u64], id, value: u64, erase: bool) -> u32:
 @export_abi
 fn ce_stack_clone(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if not ce_valid(rows): return SC_NONE
+	if not ce_stacking_valid(rows): return SC_NONE
 	let n=as_u32(rows[0])
 	let end=1+n*2
 	if dst.len<end: return SC_NONE
@@ -128,7 +128,7 @@ fn ce_stack_clone(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
 @export_abi
 fn ce_stack_equal(a,b: Slice[u64]) -> bool:
 	facets fuel
-	if not ce_valid(a) or not ce_valid(b) or a[0]!=b[0]: return false
+	if not ce_stacking_valid(a) or not ce_stacking_valid(b) or a[0]!=b[0]: return false
 	let end=1+2*as_u32(a[0])
 	for i in 1..<end:
 		if a[i]!=b[i]: return false
@@ -140,7 +140,7 @@ fn ce_stack_equal(a,b: Slice[u64]) -> bool:
 @export_abi
 fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit flags: Slice[u32], edit mask: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if not ce_valid(rows) or nodes.len%2!=0: return SC_NONE
+	if not ce_stacking_valid(rows) or nodes.len%2!=0: return SC_NONE
 	if flags.len<children.len or mask.len<children.len or dst.len/3<children.len: return SC_NONE
 	var end=children.len
 	var count: u32=0

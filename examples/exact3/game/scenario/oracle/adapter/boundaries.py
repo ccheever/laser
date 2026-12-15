@@ -42,7 +42,7 @@ def boundaries(src,body):
     code=body(code,'pub(crate) fn has(', """
         let mut data=Vec::new();
         for name in &self.actions {
-            data.extend((name.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(name.len()).expect("length exceeds field width")).to_le_bytes());
             data.extend(name.as_bytes());
         }
         scenario_k::sc_has_action(&data,action.as_bytes()).unwrap()""")

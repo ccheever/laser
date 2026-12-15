@@ -7,6 +7,8 @@ def run(*args):
 data=run('cargo','build','--release','--offline','--locked','-p','exact-agent-mcp','--lib','--message-format=json')
 d=w/'optdeps'
 d.mkdir(exist_ok=True)
+for link in d.iterdir():
+    if link.is_symlink(): link.unlink()
 for row in map(json.loads,data.splitlines()):
     for f in row.get('filenames',[]):
         if f.endswith(('.rlib','.so','.dylib')):
