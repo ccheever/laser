@@ -42,6 +42,11 @@ def run(dest,mode):
     assert result["passed"]==body.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(result["passed"],result["arms"],flush=True)
+    laser("build","consumer.lsrk","--release","--lean","--emit-abi",".","--static-lib","libconsumer.a")
+    shutil.copyfile("probe.rs",dest/"probe.rs")
+    subprocess.run(["rustc","--edition=2021","-O","probe.rs","-Lnative=.","-lstatic=consumer","-o","probe"],cwd=dest,check=True)
+    subprocess.run([dest/"probe"],check=True)
+    report["row_probes"]=["ses_probe_paths","ses_probe_rank","ses_probe_index_contract"]
     report["refused"]=[]
     for f in sorted((root/"negative").glob("*.lsrk")):
         shutil.copyfile(f,dest/f.name)
@@ -62,6 +67,7 @@ def run(dest,mode):
         report[target]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
     laser("build","consumer.lsrk","--lean","--release","--target=wasm32","-o","consumer.wasm")
     report["wasm"]=int(subprocess.check_output(["node","../checks/oracle/wasm.js",dest/"consumer.wasm"]))
+    subprocess.run(["node","probe.js",dest/"consumer.wasm"],check=True)
     assert report["wasm"]==report["passed"]
     print(report["wasm"],"wasm32")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

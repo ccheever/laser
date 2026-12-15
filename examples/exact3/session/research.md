@@ -538,3 +538,26 @@ only the operations used by production. The separate suite imports
 the full tested interface. Native O3, ASan/UBSan, Pilot and wasm32 passed
 964 cases. The added negative test also checks precondition trap 4 in
 both native builds and a Pilot contract violation.
+
+## Source index
+
+The numeric row module passes SesSourcePath ranges across files.
+The consumer gives the K index two initialized loans. Its path lookup
+uses Unix components so it treats an initial relative dot differently
+from a dot after an ordinary component. Path storage keeps the exact
+original spelling. The typed probe inserts at the head, middle and
+end, replaces with longer and shorter keys and tests an empty key at
+the end of the used bytes. A malformed index must return trap 4 before
+writing. The native harness compared 132,496 component pairs with
+Rust. The independent wrapper probe compared 10,000 inserts and
+replacements with Rust and checked both exact-capacity boundaries.
+
+The first component mutation could repeat the same root forever.
+I stopped its two native test processes after confirming the altered
+condition and added a forward-progress check. Additional cases now
+cover appending an empty path and violating the used-byte precondition.
+The final two samples rejected all 24 changes. The first independent
+source check required grouping the native imports before declarations.
+The combined entry already grouped them. The 549c1a092f joined check
+passed 968 cases on all four arms, including the updated archive and
+carrier cases. Native and wasm32 also ran the typed probes.

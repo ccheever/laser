@@ -308,3 +308,27 @@ snapshot. Import SesSourcePath, ses_path_new and ses_path_store from
 shared/source_path.lsrk. Keep the exact bytes with the resolved name
 index until a barrier. Record conversion and Forma roles are separate
 dependencies. No change to a previously published record is needed.
+
+## sources
+
+Use SesSourceIndex and ses_index_store from shared/source_index.lsrk
+with SesSourcePath rows. Replace the path vector insertion in authored.rs
+with a store at the rank returned by ses_sources_accept. The row count
+before and after that call determines replacement. Replace name_at's
+linear search over Rust PathBuf values with ses_index_find. It returns
+a one-based rank. A later store invalidates all borrowed path slices.
+
+## editing
+
+The source index can hold the path half of SourceFiles for edit.rs
+and edit_component.rs. Call ses_index_same on path bytes when normalizing
+dot components. Keep the Contract file handle at the same rank.
+
+## carriers
+
+At 549c1a092f the saved capability and source bytes have moved to
+ses_carrier_save and ses_carrier_take in channel.lsrk. Keep SesCapability
+as the sole published layout. Extract before reusing a freed slot and
+under the same mailbox lock. The transport key and journal ticket are
+independent. No layout change is needed. The opaque reply and shared
+start counter are separate from that saved map.

@@ -39,3 +39,20 @@ and the replacement occupies [after, end). Only ready 1 is published.
 Keep the image and pool together through the last comparison and
 cleanup. No source or path borrow from the original caller survives
 the store. Lease and permission handles belong to the platform host.
+
+## Source index
+
+Import `shared/source_index.lsrk` and the SesSourcePath row from
+`shared/source_path.lsrk`. SesSourceIndex(count, used) holds the two
+u32 live prefix lengths. Rows are in source-name order. A table must
+always travel with its byte loan and index.
+
+* `ses_index_new()` returns an empty index.
+* `ses_index_store(edit index, edit rows, edit bytes, rank, replace, key)`
+  inserts at the zero-based rank or overwrites that rank. It shifts
+  the suffix and adjusts every displaced offset. A short loan returns
+  false before any write. Preserve the initialized prefixes on growth.
+* `ses_index_find(index, rows, bytes, key)` returns the one-based first
+  match or zero. `ses_index_same(left, right)` compares Unix components.
+  An initial relative dot matters, a noninitial dot does not. Parent
+  components are literal. A comparison does no filesystem I/O.

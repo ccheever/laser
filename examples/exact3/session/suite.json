@@ -1,19 +1,20 @@
 {
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "cases": {
-    "shared": 3,
+    "shared": 4,
     "checks": 287,
-    "archive": 120,
+    "archive": 122,
     "sources": 250,
     "waits": 143,
-    "carriers": 24,
+    "carriers": 25,
     "jobs": 66,
     "editing": 71
   },
   "commands": [
     "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
     "$LASER build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
-    "node wasm.js suite.wasm"
+    "node wasm.js suite.wasm",
+    "node probe.js suite.wasm"
   ],
   "modules": {
     "checks": [
@@ -92,6 +93,8 @@
       "ses_archive_segment"
     ],
     "sources": [
+      "ses_sources_path_add",
+      "ses_sources_path_rank",
       "ses_shift_range",
       "ses_shift_new",
       "ses_shift_advance",
@@ -186,7 +189,9 @@
       "ses_carrier_cancel",
       "ses_carrier_heard",
       "ses_carrier_loss",
-      "ses_carrier_retire"
+      "ses_carrier_retire",
+      "ses_carrier_save",
+      "ses_carrier_take"
     ],
     "jobs": [
       "ses_paint_publish",
@@ -232,17 +237,18 @@
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "90f863cda43bd66c311e53835b42f2e4e350a461d5f2af14af5df5fc98a1193a",
-  "passed": 964,
+  "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
+  "passed": 968,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 964
+  "wasm": 968
 }

@@ -72,6 +72,8 @@ def replay(groups,full):
                 "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
             report["wasm"]=int(run("node","wasm.js","suite.wasm"))
             assert report["wasm"]==result["passed"]
+            shutil.copyfile("shared/probe.js",dest/"probe.js")
+            run("node","probe.js","suite.wasm")
             print("Passed",report["wasm"],"wasm32",flush=True)
             Path("suite.json").write_text(json.dumps(report,indent=2)+"\n")
         return report
