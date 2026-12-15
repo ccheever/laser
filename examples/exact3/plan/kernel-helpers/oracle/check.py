@@ -545,23 +545,9 @@ def build_k():
     evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     return src
 
-def check():
-    assert rust and evidence['exact3']
-    evidence["rustc"]=run("rustc","--version").strip()
-    run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
-    toggles=run(str(work/'unicode'))
-    frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
-    assert frozen==toggles,"Rust Debug table changed"
-    evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
-    rows=corpus()
-    src=build_k()
-    if sys.argv[1:]==["bench"]:
-        os.environ["KH_ABI"]=str(work/"abi/kh.rs")
-        run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
-        result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
-        print(result)
-        (work/"baseline.csv").write_text(result)
-        return
+def replay_k(rows,src):
+    # Everything that needs only the K and the committed Rust results:
+    # the three-arm suite, the refused mutations and the Wasm replay.
     private=Path("oracle/private.lsrk").read_text()
     for repro in sorted(Path('repro').glob('*.lsrk')):
         private+='\n'+repro.read_text()
@@ -589,6 +575,25 @@ def check():
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
     print(evidence['lean'],evidence['wasm'],flush=True)
+
+def check():
+    assert rust and evidence['exact3']
+    evidence["rustc"]=run("rustc","--version").strip()
+    run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
+    toggles=run(str(work/'unicode'))
+    frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
+    assert frozen==toggles,"Rust Debug table changed"
+    evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
+    rows=corpus()
+    src=build_k()
+    if sys.argv[1:]==["bench"]:
+        os.environ["KH_ABI"]=str(work/"abi/kh.rs")
+        run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
+        result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
+        print(result)
+        (work/"baseline.csv").write_text(result)
+        return
+    replay_k(rows,src)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
     print(evidence["integration"],flush=True)
@@ -598,7 +603,9 @@ def check():
     assert library()==src
 if __name__=="__main__":
     if sys.argv[1:]==["k-only"]:
-        build_k()
+        # The committed Rust results stand in for a Rust tree.
+        rows=[line.split("\t") for line in Path("oracle/vectors.tsv").read_text().splitlines()]
+        replay_k(rows,build_k())
         (work/'k-only.json').write_text(json.dumps(evidence,indent=2)+'\n')
     else:
         try:
