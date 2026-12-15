@@ -59,7 +59,8 @@ def overlay(src):
     code=code[:code.index('/// Replays `schedule`')]+code[code.index('pub fn shrink_schedule('):]
     p.write_text(body(code,'pub fn shrink_schedule(',(here/'shrink.rs').read_text()))
     p=src/'feedback.rs'
-    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','causes: Vec<Cause>, rows: Vec<u64>, used:u32,').replace('responses: BTreeMap::new(),','causes:Vec::new(),rows:Vec::new(),used:0,')
+    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','tree: Vec<u32>, buckets: Vec<(Cause,Vec<u64>)>,').replace('responses: BTreeMap::new(),','tree:vec![0;4], buckets:Vec::new(),')
+    code=code.replace('#[derive(Clone, Debug)]\npub struct FeedbackCoverage','#[derive(Clone)]\npub struct FeedbackCoverage')
     p.write_text(code[:code.index('    pub fn record_event_for')]+(here/'feedback.rs').read_text()+code[code.index('#[cfg(test)]'):])
     p=src/'why.rs'
     code=p.read_text()
@@ -168,6 +169,8 @@ def integrated(s,r,run,ev):
     print(counts,flush=True)
     from adapter.bypass import check
     check(s,dest,env,ev,bindings)
+    from adapter.feedback import compare_feedback
+    compare_feedback(s,dest,run,env,ev)
     from adapter.cli import cli
     cli(s,dest,run,env,ev)
     from adapter.wasm import wasm_example
