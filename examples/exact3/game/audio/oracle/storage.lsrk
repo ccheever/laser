@@ -65,6 +65,7 @@ pub fn test_ga_findings_storage() -> bool:
 
 @export_abi
 pub fn test_ga_modal_storage() -> bool:
+	if ga_mode_bank(1)!=259 or ga_mode_bank(4)!=1028 or ga_mode_bank(5)!=GD_NONE: return false
 	var mix: FixedArray[f32,160]=fixed_new()
 	var pcm: FixedArray[i32,159]=fixed_new()
 	pcm[0]=91
@@ -208,3 +209,12 @@ pub fn test_ga_query_storage() -> bool:
 	if ga_scan_row(edit s: s.as_mut_slice(), look: 2, listener: 2, exists: true, instance: false, entity: 5)!=0: return false
 	if ga_mark(edit s: s.as_mut_slice(), mode: 3, id: 0, named: false, present: false, voice: false, listener: false)!=0: return false
 	return ga_mark(edit s: s.as_mut_slice(), mode: 2, id: 0, named: false, present: false, voice: false, listener: false)==6
+
+@export_abi
+pub fn test_ga_track_before_start() -> bool:
+	// Exercise the complete sampling path with the scalar verifier input
+	// for core's private subtraction helper, then cross the high limb.
+	let t=GaTrack(value: 2.0, goal: 7.0, start: 68719476738, ticks: 2, curve: 0, phase: 0)
+	if ga_bits(ga_at(t:, tick: 4294967296, phase: 0.0))!=ga_bits(2.0): return false
+	if ga_bits(ga_at(t:, tick: 68719476739, phase: 0.0))!=ga_bits(4.5): return false
+	return ga_bits(ga_at(t:, tick: 73014444034, phase: 0.0))==ga_bits(7.0)

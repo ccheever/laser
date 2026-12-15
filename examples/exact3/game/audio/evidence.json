@@ -3,14 +3,13 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "source_sha256": "8484132f649f03e75198fda71d44b9510a7d423c786c43e17dfc14bfb7de79b0",
+  "source_sha256": "131a13dd91123e9f0e581f204e42dc937caa2e6aa47c5a5e011d50a4b14a4175",
   "coverage": {
     "rung": {
       "3": 24
     },
     "status": {
-      "complete": 4,
-      "partial": 10,
+      "complete": 14,
       "replayed": 10
     }
   },
@@ -19,16 +18,16 @@
       "commands": [
         "laser verify audio.lsrk --lean --json",
         "laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a",
-        "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm"
+        "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o suite.wasm"
       ],
-      "approved": 1931,
-      "total": 3401,
-      "residual": 1470,
+      "approved": 2177,
+      "total": 3680,
+      "residual": 1503,
       "ok": true,
-      "verified_fns": 239,
-      "total_fns": 409,
-      "diagnostics": 1891,
-      "counterexamples": 0
+      "verified_fns": 307,
+      "total_fns": 492,
+      "diagnostics": 1915,
+      "counterexamples": 1
     },
     "2": {
       "commands": [
@@ -40,7 +39,7 @@
         "laser test mutants.lsrk",
         "bash oracle/harvest.sh"
       ],
-      "vectors_sha256": "3a28097aba14ee5a787e26b499a2cc88145d482dbaf3e23564415b5ec8bcc7a9",
+      "vectors_sha256": "2ca2a305e3ac9ed794d30417386671ef83f981eade0888a22135f75ef44adcf3",
       "tests": [
         "test_ga_domains",
         "test_ga_math",
@@ -66,15 +65,28 @@
         "test_ga_ring_2",
         "test_ga_ring_3",
         "test_ga_ring_4",
-        "test_ga_ring_5"
+        "test_ga_ring_5",
+        "test_ga_precision",
+        "test_ga_ring_storage",
+        "test_ga_ledger_storage",
+        "test_ga_findings_storage",
+        "test_ga_modal_storage",
+        "test_ga_wire_storage",
+        "test_ga_bank_storage",
+        "test_ga_error_storage",
+        "test_ga_mixer_storage",
+        "test_ga_shot_storage",
+        "test_ga_command_storage",
+        "test_ga_query_storage",
+        "test_ga_track_before_start"
       ],
       "arms": {
-        "Native -O3": 25,
-        "ASan/UBSan": 25,
-        "Pilot": 25
+        "Native -O3": 38,
+        "ASan/UBSan": 38,
+        "Pilot": 38
       },
       "wasm": [
-        "wasm32 25 passed",
+        "wasm32 38 passed",
         "laser_ga_audio_digest 747643874a81c314",
         "laser_ga_audio_heard_digest 686a4f375328f7fb"
       ],
@@ -94,12 +106,17 @@
         "diagnostics",
         "digest",
         "drop",
+        "error_payload",
         "exponent",
         "filter",
+        "finding_spans",
         "history",
+        "ledger_loan",
         "linear",
         "message",
         "missing",
+        "modal_limit",
+        "mode_count",
         "name",
         "nested",
         "no_history",
@@ -109,29 +126,38 @@
         "order",
         "oscillator",
         "pcm",
+        "pcm_loan",
         "plain_bank",
+        "prestart_fraction",
+        "query_order",
         "queue",
         "ratio",
+        "render_publish",
         "render_size",
         "resonance",
         "retention",
+        "ring_storage",
         "rolloff",
+        "scan_lost",
         "seam",
         "sequence",
         "shift",
+        "shot_once",
         "slot_index",
         "snapshot",
         "stereo",
         "trailing",
         "truncated_cue",
         "undo",
+        "undo_extent",
         "version",
+        "wire_clear",
         "wrap",
         "zero_ceil",
         "zero_divisor",
         "zero_hz"
       ],
-      "refused": 51,
+      "refused": 65,
       "native_only": {
         "trace_counts": {
           "case": 114,

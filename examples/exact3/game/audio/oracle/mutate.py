@@ -8,6 +8,8 @@ import os, re, subprocess
 from pathlib import Path
 
 cases = [
+    ('mode_count','modal_storage','ga_mode_bank','(material<<8)|i','(material<<8)|4'),
+    ('prestart_fraction','track_before_start','gc_sampling_exact_track_fraction','return f64_to_f32(0.0)','return f64_to_f32(1.0)'),
     ('undo_extent','command_storage','ga_stream_room','(request[0]+as_u64(count))*2','request[0]*2'),
     ('query_order','query_storage','ga_query_next','s[1]==2','s[1]!=2'),
     ('scan_lost','query_storage','ga_mark','s[6]==s[10]','s[6]!=s[10]'),
