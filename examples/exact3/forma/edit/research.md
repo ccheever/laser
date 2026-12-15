@@ -1,47 +1,72 @@
 # Edit study
 
-The first slice compares role IDs with the declaration locations returned
-by the stock lookup for eleven case, prefix and missing-name probes.
-The packet holds one system flag per length-prefixed spelling. ASCII
-comparison avoids allocation of temporary lowercase strings. The first
-slice does not test ambiguous or duplicate declarations.
+## Ownership and cost
 
-The group uses the lead's joined grammar for the ABI and shared private
-helpers. The shared names in types.lsrk appear once. The port keeps
-byte offsets and row IDs at u32 and uses u64 for byte totals, following
-LLP 0041.004. No external serialization or floating-point math is needed
-to look up a role.
+The four files use the join from [PLAN.md](../PLAN.md). Source bytes
+stay borrowed. Each call creates a K arena of physical lines, a hash
+index for targets and a separate store for inserted or rewritten bytes.
+The linked list keeps original positions stable. A sibling link tracks
+the children of a declaration across insertions. Rust sorts batch
+targets bottom-up. K can process them in input order after it has
+decided whether additions may precede writes. A new first child can
+change the indentation of a later addition, so the mixed path checks
+that dependency. An overwritten dial is parsed before the next write.
 
-Five 600,000-lookup samples in baseline.json include the generated ABI
-and conversion back to an owned spelling on both sides. The K table
-and Rust role vector are prepared outside the loop. K took 7.51 to
-8.24 ms with 1.99 to 2.02 MB peak process RSS. This excludes packing
-and whole-document costs. The first benchmark build inherited the
-library's ban on generated unsafe bindings. The benchmark harness
-isolates that restriction to the stock library.
+Byte indices, line IDs and list lengths are u32. The result loan uses
+u64 words for progress and byte totals. The group uses the lead's
+vendored base 006 UTF-8, whitespace and decimal helpers. Local helpers
+replace Rust's hash maps, sets, ASCII comparison, condition membership
+and line splices. No other crate, JSON decoder or platform math is
+needed inside the four edit modules. The shared declarations appear
+once. Sibling record imports cannot remove the join for the private
+grammar helpers and the single ABI.
 
-The document arena preserves original physical indices and keeps a
-separate sibling link for conditional lines. A new row never moves an
-existing source offset. Restore generation compares whole physical
-lines from each end without crossing the common prefix. Duplicate
-condition keys and long axis lists use open addressing. Lean verified
-the helpers in isolation from the eventual entry. Differential and
-integrated evidence is still needed for those operations.
+K verifies field limits, controls the run length, chooses diagnostics
+and generates each Restore. Undo preserves the difference between an
+empty document and one empty line, even when both render identically.
+The operation loan is immutable. The caller can discard a speculative
+result, grow scratch and retry without changing the input. Rust retains
+ownership of the borrowed API representations, backing storage and
+calls to other groups. A rename requests both folding projections.
+The checker supplies its typed values. K compares the shape, ordered
+payloads and icons, with equal signed zeros and unequal NaNs.
 
-The batch index maps exact names to grammar rows. Each operation updates
-one linked line without changing any other row's ID. The Rust reference
-sorts targets bottom-up. Stable links let K visit the targets in input
-order after admitting additions. In both implementations a conditional
-rewrite preserves the original condition order. The mixed-run guard
-disallows reordering when a new first child can affect indentation.
-An overwritten dial is parsed before the next write.
+Each segment reparses the current text and validates the packet.
+Large homogeneous batches share a parse. Long runs of ineligible
+operations can repeatedly scan the same bytes. The harness also
+allocates fresh scratch for every segment. These costs warrant a
+separate integrated profile before a shipping decision.
 
-A first scratch integration passed all 279 exact-forma tests, with the
-four editor sources replaced and the original batch tests retained.
-The 205 contract-lower tests also passed. The independent role oracle
-does not exercise the final check. The additional Rust harness invokes
-47 test functions and records the edits and plans that cross the public
-boundary. Large sweeps remain native. Small packets compare exact text,
-raw Restore fields, refusal positions and messages on the three builds.
-The first mutation pass missed a kind delimiter. The added row has a
-written kind and a six-space first child. See oracle/harvest.rs.
+## Evidence and misses
+
+The [harvest](oracle/harvest.rs) calls the pinned API on copies of all
+20 edit, 8 parameter and 19 sweep cases. It adds field boundaries,
+CRLF, missing and duplicate targets, conflicting spellings, failed
+restores, written kinds and 32 operation sequences from seed 1773.
+The three-arm replay compares the 299 [binary packets](oracle/edit.txt)
+stored as hex. The [native transcript](oracle/native.txt) records 47
+case markers and 87 length and FNV-1a digest pairs for larger or
+cross-provider results, including whole plans and multi-step inverses.
+A digest is weaker than comparing every byte. The original Rust suites
+also assert the public results with their unchanged tests. Private
+role and metadata reference helpers are copied only for harvesting.
+The integrated editor has no stock implementations of those helpers.
+
+The first named mutation that changed the delimiter before an explicit
+kind survived. Adding a written kind and a six-space first child exposed
+it. The independent sample exposed a second issue in the tests. A
+single hash bucket exercises collisions but hides errors in bucket
+choice. The replay now repeats every declaration lookup at widths one
+and seven. Extra private probes cover malformed offsets, one-use
+condition matches, blank block gaps, retry, short loans and reversed
+publication. An identical schema name on system and non-system rows
+must share one key even though the selected row can differ.
+
+A large validator with several loops failed the Lean cutpoint check.
+Splitting the loops by variant allowed certification. Explicit edit
+annotations are required on each mutable slice. Selecting an immutable
+prefix after computing its length worked for a retry test that could
+not rebind a slice. The macOS linker rejected the SDK 27 TAPI files.
+The launcher selects the installed SDK 26 when no SDK is specified.
+Generated bindings compile in a separate rlib for the benchmark so the
+stock crate retains its unsafe-code restriction.
