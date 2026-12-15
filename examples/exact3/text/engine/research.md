@@ -512,3 +512,17 @@ integrated profile should separate setup, per-scalar calls and conversion
 of the typed Rust result, including the second pass over the side tables.
 Keep the strict validation, refusal, ownership and release checks while
 measuring each change. None of these measurements warrants adoption.
+
+### Native projection replay
+
+[observed] The [binding replay](flow/oracle/pages.rs) reads the same
+406 work traces and 25 view traces in pages of 1, 7, 128 and 257 rows.
+Each pass checks 43,491 cells, all edge pairs, 403 pauses, final work
+credit and the published counts. The view subset also checks source
+and style requirements, shape indices and atomic IDs. It uses the same
+session slot across destruction and recreation. These traces overlap
+the three-arm corpus and add no distinct inputs to the ledger.
+
+The first isolated run found an ambiguous string in a mutation selector.
+The reader and projection now have separate publication mutations. The
+exact diagnostics and results are in [the failure log](BLOCKERS.md).

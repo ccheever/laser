@@ -318,9 +318,9 @@ Each stateful owner builds in a separate closed unit. The full check records the
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-The two oracle directories have 1,369 lines of Rust recording and owner
+The two oracle directories have 1,462 lines of Rust recording and owner
 tests, 539 of Rust timing and allocation measurement, and 621 in the
-Rust adapter. There are 1,612 Python lines, 1,106 K replay and probe
+Rust adapter. There are 1,617 Python lines, 1,106 K replay and probe
 lines, 38 C header lines and 17 JavaScript lines. The two check scripts
 have 38 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.

@@ -331,3 +331,10 @@ The initial owner sample let `if result<0` become `if false` after
 finish. The check observed the repeated finish error but never queried
 the invalid session. Read, count, project and properties now all have
 to refuse after that call. The repeat sample rejected all five changes.
+
+The first fresh-cache check after adding the seven-word projection
+stopped in the mutation harness with `AssertionError: flow_publish`
+and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
+same publication guard. Selecting by the six-word or seven-word stride
+now checks each independently. The focused run refused the two changes
+with 17 and 5 failing tests respectively. No assertion was relaxed.

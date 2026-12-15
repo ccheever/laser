@@ -55,6 +55,7 @@ def cases(literal, short=False, views=False):
 
 def view_mutations():
     return [
+        ("view_publish", "j.phase!=10 or start>j.written or dst.len%7", "j.phase==10 or start>j.written or dst.len%7"),
         ("view_index", "bits=bits|16", "bits=bits|8"),
         ("view_shape", "v.tag==2 or v.tag==3", "v.tag==2 and v.tag==3"),
         ("view_bounds", "n>j.written-start: return false\n\tfor i in 0..<n:\n\t\tlet index=start+i", "n>=j.written-start: return false\n\tfor i in 0..<n:\n\t\tlet index=start+i"),
@@ -85,7 +86,7 @@ def mutations():
         ("flow_style", "v.mode!=space.mode", "v.mode==space.mode"),
         ("flow_supplementary", "if cp<65536", "if cp<0x110000"),
         ("flow_capacity", "rows.len>=limit", "rows.len>limit"),
-        ("flow_publish", "j.phase!=10 or start>j.written", "j.phase==10 or start>j.written"),
+        ("flow_publish", "j.phase!=10 or start>j.written or dst.len%6", "j.phase==10 or start>j.written or dst.len%6"),
     ]
 
 

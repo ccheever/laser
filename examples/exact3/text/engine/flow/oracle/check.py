@@ -132,6 +132,10 @@ def main():
         oracle / "owner.rs", "-o", "flow_owner")
     proof["cancellations"] = int(run("./flow_owner"))
     assert proof["cancellations"] == 11
+    run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
+        oracle / "pages.rs", "-o", "project_pages")
+    proof["page_replays"] = run("./project_pages").splitlines()
+    assert len(proof["page_replays"]) == 8
     wasm = 0
     for unit in ("flow_tests.lsrk","index_cases.lsrk"):
         run(laser, "build", unit, "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
