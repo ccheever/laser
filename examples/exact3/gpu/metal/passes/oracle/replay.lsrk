@@ -12,10 +12,13 @@ fn gm_test_event(edit s: Slice[u64], event, slot, id: u32, same: bool, offset, s
 	if event==1 and changed:
 		result=2
 		if gm_passes_event(edit state: s, event: 2, slot:, index: id, same:, offset:, size:)==same: return false
-	if event==0 and changed: result=1
+	if event==0 and s[0]!=as_u64(id)+1: return false
+	if event==1 and s[1]!=as_u64(slot)+1: return false
+	if event==3 and (s[6+slot*2]!=offset or s[7+slot*2]!=size): return false
+	if (event==0 or event==3) and changed: result=1
 	if event==4 and changed:
 		result=1
-		let reset=gm_passes_event(edit state: s, event: 7, slot:, index: id, same:, offset:, size:)
+		if not gm_passes_event(edit state: s, event: 7, slot:, index: id, same:, offset:, size:): return false
 	if (result|(s[3]<<2)|(s[4]<<3)|(s[5]<<11))!=expected: return false
 	for j in 0..<16:
 		let vertex=gm_passes_event(edit state: s, event: 6, slot: j, index: id, same:, offset:, size:)

@@ -63,6 +63,22 @@ fn main() {
                 change(1, 1, 4),
                 SetPipeline(h(u32::MAX)),
                 Flush,
+                SetPipeline(h(0)),
+                Flush,
+                change(1, 2, 4),
+                Flush,
+                change(1, 2, 4),
+                Flush,
+                change(1, 2, 5),
+                Flush,
+                SetGroup(slot, h(2)),
+                SetGroup((slot + 2) % 8, h(3)),
+                Flush,
+                change(1, 2, 5),
+                change(1, 5, 2),
+                Flush,
+                SetPipeline(h(1)),
+                Flush,
             ];
             let log = if compute {
                 traceCompute(&commands, &r)
@@ -99,6 +115,7 @@ fn main() {
         }
     }
     for (x, y, z, cap) in [
+        (2323823089, 3969050863, 2, u64::MAX - 1),
         (1, 1, 1, 0),
         (0, 4, 3, 100),
         (1, 1, 0, 5),

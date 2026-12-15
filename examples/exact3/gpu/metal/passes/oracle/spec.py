@@ -8,6 +8,7 @@ def source(root):
         pipeline=get(s,"if pipeline.is_some_and", "                let p = r.")
         group=get(s,"if last_group.replace(", "            Command::"+("DispatchWorkgroups" if kind else "SetVertexBuffer"))
         vertex=get(r,"let buf = &**r.buffer(h.index);","            Command::SetIndexBuffer")
+        vertex=vertex.replace("vertices[slot] = Some(next);", "applied=1; vertices[slot] = Some(next);")
         code+=("fn trace"+kind+"(commands:&[Command],r:&Resources)->Vec<u64>{"+
                "let mut count=Count(0);let mut log=vec![];let mut pipeline=None;let mut last_group=None;let mut groups:[Option<&[(u32,Bound)]>;8]=[None;8];"+
                "let mut vertices:[Option<(&u32,usize,u64)>;16]=[None;16];let mut pipeline_dirty=true;let mut dirty_groups=0u8;let mut dirty_vertices=0u16;"+
@@ -22,5 +23,5 @@ def source(root):
 faults=[("state[0]==key","state[0]!=key"),("state[1]==key and","state[1]==key or"),
         ("if same: return false","if same: return true"),("state[p]==offset","state[p]!=offset"),
         ("state[4]=0","state[4]=1"),("n<=limit","n<limit")]
-batch=16
+batch=32
 prelude=["\tvar cache: FixedArray[u64, 38]=fixed_new()", "\tcache[3]=1"]
