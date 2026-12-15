@@ -4,7 +4,7 @@ The frozen record file and all published file assignments remain unchanged.
 The lead took snapshot at 3cfe80602 and subsequently claimed text, calls,
 contracts, canvas, window and session in separate commits. The gestures
 directory arrived during the merge of 49a000de2 and stays with that lane.
-Its original inventory is retained byte for byte. The historical local
+Its ledger and implementation stay with that writer. The historical local
 comparison at 46a6f9f4b has no weight in the live ledger.
 
 ## All groups
@@ -47,9 +47,13 @@ packages outside the published 47 paths.
 
 ## Gestures
 
-The lead's visitor now imports AppleReorderRow from the frozen type file.
-The snapshot group captures all six callback rows from the foreign
-visitor fixture in snapshot_tests.rs. To close that test row we still
-need gesture synchronization, the covered list query and the pointer
-and spring sequence to run through the gesture implementation. Keep
-gesture coverage in the gestures directory.
+At 7ed7c602a I reviewed the request in gestures/NOTES.md. Keep
+AppleReorderRow and the other shared records unchanged. Operations
+310 through 315 fit the reserved gesture range. Keep the cursor local
+to the session and the row and ID loans synchronous. Preserve both
+zero and u32 maximum as node IDs and the u64 maximum display tick.
+
+The independent gesture run used the original snapshot producer for
+the two native visitor tests and the image consumer. The lead owns the
+additional check pairing the snapshot adapter with the gesture and
+motion libraries. Leave the gesture ledger with its current writer.
