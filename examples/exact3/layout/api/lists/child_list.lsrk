@@ -313,14 +313,20 @@ fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, en
 			return la_child_status(1)
 	if head!=0 or first<end:
 		let _=la_child_separate(edit a:, dir:)
+	// Rust hold_slow takes all first holds in list order before the
+	// first detach. Foreign copies have the same child IDs as their
+	// source, so their events can be written before installing them.
+	if bind:
+		for i in lo..<hi:
+			let p=as_u32(a[dir+4+i])
+			let foreign=a[p+1]!=0 and a[p+2]!=arena
+			if foreign or la_child_chunk_retain(edit a:, p:, arena:):
+				at=la_child_edges(a:, p: p+4, count: as_u32(a[p+3]), edit events:, at:, tag: 1)
 	for i in lo..<hi:
 		let link=dir+4+i
 		let p=as_u32(a[link])
 		let n=as_u32(a[p+3])
 		let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
-		if bind and not foreign:
-			if la_child_chunk_retain(edit a:, p:, arena:):
-				at=la_child_edges(a:, p: p+4, count: n, edit events:, at:, tag: 1)
 		if foreign or (i>=first and i<end and a[p]>1):
 			let copy=head
 			head=as_u32(a[copy+1])
@@ -328,7 +334,7 @@ fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, en
 			a[copy+2]=arena
 			a[copy+3]=as_u64(n)
 			let _=la_lists_copy(edit a:, dst: copy+4, src: p+4, count: n*2)
-			at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
+			if not foreign: at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
 			a[link]=as_u64(copy)
 			if not foreign and la_child_chunk_release(edit a:, p:):
 				at=la_child_emit(edit events:, at:, tag: 3, id: p)

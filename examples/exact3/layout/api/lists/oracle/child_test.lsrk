@@ -341,3 +341,27 @@ pub fn test_la_lists_child_limits() -> bool:
 	if exact.status!=0 or exact.events!=5: return false
 	if not la_child_list_give(edit a: a.as_mut_slice(), list: reader): return false
 	return not la_child_list_give(edit a: a.as_mut_slice(), list: reader)
+
+// A first hold precedes all detachments, including later first holds.
+pub fn test_la_lists_child_order() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 340]=fixed_new()
+	var events: FixedArray[u64, 68]=fixed_new()
+	var list=la_child_list_default()
+	for i in 0..<33:
+		let item=LaPlacedChild(offset: LaLayoutPoint(x: 0, y: 0), fragment: i)
+		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
+	var reader=la_child_list_clone(edit a: a.as_mut_slice(), list:)
+	let r=la_child_list_shift_y_from(edit a: a.as_mut_slice(), list:, arena: 42, start: 0, dy: 1, edit events: events.as_mut_slice())
+	if r.status!=0 or r.events!=68: return false
+	for i in 0..<33:
+		if events[i]!=4294967296+as_u64(i): return false
+	for i in 0..<32:
+		if events[i+33]!=events[i]: return false
+	if events[66]!=events[32]: return false
+	for i in 0..<2:
+		let pin=as_u32(a[reader.directory+4+i])
+		if events[65+i*2]!=12884901888+as_u64(pin): return false
+		let _=la_child_unref(edit a: a.as_mut_slice(), chunk: pin)
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list: reader)
+	return a[1]!=0
