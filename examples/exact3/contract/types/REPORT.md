@@ -1,16 +1,16 @@
 # Contract types integration
 
 **Algebra in progress.** The lead now owns the open groups one
-at a time. Ten lead files and two algebra files passed their respective
-rung 3 checks. Next are list maximum proofs and type operations.
+at a time. Ten lead files and three algebra files passed their respective
+rung 3 checks. Next are type operations and enum declarations.
 Full assembly and the remaining groups are pending. Keep shipping Rust.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 55 | 24,801 |
+| 0 | 54 | 24,602 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 12 | 1,922 |
+| 3 | 13 | 2,121 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 

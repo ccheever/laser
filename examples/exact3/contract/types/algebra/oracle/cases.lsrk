@@ -64,3 +64,72 @@ pub fn test_ct_ag_cycle() -> bool:
 	if ct_ag_measure(p: p.as_slice(), edit z: z.as_mut_slice())!=3: return false
 	if ct_ag_measure(p: p.as_slice(), edit z: z.as_mut_slice().take_mut(3))!=2: return false
 	return ct_ag_measure(p: p.as_slice().take(1), edit z: z.as_mut_slice())==3
+
+pub fn test_ct_ag_buffers() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if ct_ag_msg(code: 0, fmt: b"$d$b$c$a", a: b"a", b: b"b", c: b"c", d: b"d", edit dst: dst.as_mut_slice())!=4: return false
+	if not ct_ag_eq(a: dst.as_slice(), b: b"dbca"): return false
+	if ct_ag_put(edit dst: dst.as_mut_slice(), pos: 2, s: b"xyz")!=0xffffffff: return false
+	if ct_ag_put(edit dst: dst.as_mut_slice(), pos: 5, s: b"")!=0xffffffff: return false
+	if ct_ag_put(edit dst: dst.as_mut_slice(), pos: 4, s: b"")!=4: return false
+	var p: FixedArray[u32, 6]=fixed_new()
+	if ct_ag_hold(p: p.as_slice(), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[3]=9
+	if ct_ag_resolve(p: p.as_slice().take(4), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=1 or dst[0]!=9: return false
+	if ct_ag_resolve(p: p.as_slice().take(4), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+	p[3]=10
+	if ct_ag_resolve(p: p.as_slice().take(4), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_ag_depth(p: p.as_slice().take(3), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[0]=1
+	p[3]=7
+	p[4]=7
+	p[5]=8
+	if ct_ag_depth(p: p.as_slice(), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0: return false
+	p[5]=7
+	if ct_ag_depth(p: p.as_slice(), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x200000000: return false
+	var z: FixedArray[u32, 4]=fixed_new()
+	p[1]=3
+	p[2]=5
+	p[3]=0xfffffffe
+	p[4]=0xffffffff
+	if ct_ag_measure(p: p.as_slice().take(5), edit z: z.as_mut_slice())!=0 or z[0]!=0xffffffff: return false
+	p[3]=0xffffffff
+	return ct_ag_measure(p: p.as_slice().take(5), edit z: z.as_mut_slice())==3
+
+fn ct_ag_test_maximum(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	return ct_ag_maximum(p.as_slice().take(n))==(as_u64(code)<<32)+as_u64(expected.read_u32_le(0))
+
+fn ct_ag_test_length(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	var z: FixedArray[u64, 64]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	return ct_ag_length(p: p.as_slice().take(n), names: a, edit z: z.as_mut_slice())==(as_u64(code)<<32)+as_u64(expected.read_u32_le(0))
+
+pub fn test_ct_ag_request() -> bool:
+	var p: FixedArray[u32, 29]=fixed_new()
+	var z: FixedArray[u64, 12]=fixed_new()
+	p[5]=4
+	p[6]=1
+	p[7]=2
+	p[9]=6
+	p[13]=2
+	p[14]=3
+	p[19]=0xffffffff
+	p[21]=2
+	p[22]=3
+	p[27]=0xffffffff
+	if ct_ag_length(p: p.as_slice(), names: b"concat", edit z: z.as_mut_slice())!=0x200000001: return false
+	p[19]=9
+	if ct_ag_length(p: p.as_slice(), names: b"concat", edit z: z.as_mut_slice())!=0x200000002: return false
+	p[27]=9
+	if ct_ag_length(p: p.as_slice(), names: b"concat", edit z: z.as_mut_slice())!=1: return false
+	p[10]=1
+	if ct_ag_length(p: p.as_slice(), names: b"concat", edit z: z.as_mut_slice())!=0: return false
+	p[6]=0
+	return ct_ag_length(p: p.as_slice(), names: b"concat", edit z: z.as_mut_slice())==CT_AG_INVALID

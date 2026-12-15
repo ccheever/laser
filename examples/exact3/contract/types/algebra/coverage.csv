@@ -3,6 +3,6 @@ contract/types/src/bounds.rs,198,src,complete,3,algebra/bounds.lsrk algebra/supp
 contract/types/src/enums.rs,295,src,untouched,0,,Algebra pending replay.
 contract/types/src/held.rs,89,src,complete,3,algebra/held.lsrk algebra/support.lsrk,K selects action storage and comparison refusals plus root derive order.
 contract/types/src/ids.rs,270,src,untouched,0,,Algebra pending replay.
-contract/types/src/list_maximum.rs,199,src,untouched,0,,Algebra pending replay.
+contract/types/src/list_maximum.rs,199,src,complete,3,algebra/list_maximum.lsrk,K proves list limits and orders external inference requests.
 contract/types/src/lists.rs,654,src,untouched,0,,Algebra pending replay.
 contract/types/src/tagged_enums.rs,232,src,untouched,0,,Algebra pending replay.

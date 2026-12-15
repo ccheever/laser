@@ -12,7 +12,8 @@
     "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
     "support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
     "held.lsrk": "53e5781fb1e220dea460e3604eb1746f948ab2d7f716a975e05d09143736f21f",
-    "bounds.lsrk": "83ce5d7b1622dc8d7b1baa940bf5295031114dde1521d243f3ff969a5dbee322"
+    "bounds.lsrk": "83ce5d7b1622dc8d7b1baa940bf5295031114dde1521d243f3ff969a5dbee322",
+    "list_maximum.lsrk": "31ca2e2c95eb060eced95dd784e948ce6a132e8bf292ddb55c70c3dd5e00825d"
   },
   "reference": {
     "commands": [
@@ -36,10 +37,18 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 233,
-    "tests": 41,
+    "vectors": 367,
+    "tests": 66,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -56,9 +65,17 @@
       "depth",
       "nested",
       "graph",
-      "cycle"
+      "cycle",
+      "maximum",
+      "contains",
+      "literal",
+      "range",
+      "slice",
+      "writer",
+      "fits",
+      "request"
     ],
-    "sha256": "6248e29e675db6d21f2938049acfa615f96d7e3af434ecaa4f56b69ad28fbb64"
+    "sha256": "c677ffa0c14f6dc85c3e8d394b59b6dd080cc5773c2cc87b5a059823012a6c92"
   },
   "target": {
     "commands": [
@@ -68,9 +85,9 @@
     ]
   },
   "wasm": {
-    "approved": 572,
-    "residual": 251,
-    "passed": 41
+    "approved": 835,
+    "residual": 358,
+    "passed": 66
   },
   "rung1": {
     "commands": [
@@ -79,8 +96,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name algebra_ffi -O $WORK/abi/algebra.rs -Lnative=$WORK -lstatic=algebra -o $WORK/libalgebra_ffi.rlib)"
     ],
     "native": {
-      "approved": 298,
-      "residual": 233
+      "approved": 367,
+      "residual": 330
     }
   },
   "rung3": {
@@ -90,12 +107,14 @@
     ],
     "bypassed": [
       "bounds.rs",
-      "held.rs"
+      "held.rs",
+      "list_maximum.rs"
     ],
     "adapter": {
       "ag.rs": "fb072c8b13ab4686fba85c0edf1f457602d1ec82dc96532eee31947b31fa3ef1",
       "bounds.rs": "a4437225d50221a0407d039f8edae74d0ee5b0ec4f4245870e96ff282f116d72",
-      "held.rs": "189b627c329350ab7138910809c2e584d726b7a67590bdb8bf85e9ded729ef12"
+      "held.rs": "189b627c329350ab7138910809c2e584d726b7a67590bdb8bf85e9ded729ef12",
+      "list_maximum.rs": "d44de758eefd57bad1a31b554286d3a7e65f17808ffd11b590d57ebb0fd5695e"
     },
     "contract-types": 78,
     "contract-analyze": 2

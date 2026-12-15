@@ -17,3 +17,20 @@ position borrows its source through materialization of the Rust value.
 
 See coverage.csv for implementation status. Run check.sh after sourcing
 the lane environment. Keep the original Rust tree unchanged.
+
+The list proof borrows rows from the driver. Rust materializes arguments,
+forwards K's inference requests and handles retry storage. K computes
+lengths, minimum saturation, maximum overflow and writer admission.
+`Ty::list_maximum` and `Ty::contains_list_maximum` use `ct_ag_maximum`.
+`Shapes::depth` and `Shapes::bounded` use `ct_ag_depth`.
+`MAX_TYPE_DEPTH` is copied from the K literal in the scratch overlay.
+
+Run `./check.sh bench` for rotating optimized pairs and allocation
+counts. Run `./check.sh audit` for the independent seeded mutations.
+No floating-point results cross the interface. The literal classifier
+consumes raw bits, including both zero signs, and refuses all NaNs.
+The group uses the parent oracle's runner, Wasm launcher, checker
+benchmark and allocation meter. Local scaffolding is 454 Rust oracle
+lines, 338 Rust adapter lines, 146 Rust lines of shared input projection,
+58 Rust benchmark lines, 203 Python lines, 135 K test lines and 24 shell
+lines. Generated bindings and vectors are excluded.

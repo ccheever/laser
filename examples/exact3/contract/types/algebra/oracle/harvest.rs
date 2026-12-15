@@ -109,6 +109,7 @@ fn holds() {
 pub fn run() {
     holds();
     depths();
+    lengths();
 }
 fn depths() {
     let span = Span::point(2, 3);
@@ -290,5 +291,164 @@ pub(crate) fn tag(t: &Ty) -> u32 {
         Ty::Record(_) => 10,
         Ty::Action(_) => 11,
         Ty::Unknown => 12,
+    }
+}
+#[path = "length_input.rs"]
+mod input;
+fn lengths() {
+    use crate::{list_maximum as lm, Ref, Scope};
+    use contract_syntax::parse;
+    fn scalar(op: &str, p: &[u32], name: &str, value: Option<u32>) {
+        record(
+            op,
+            p,
+            name,
+            "",
+            "",
+            "",
+            value.is_none() as u32,
+            &value.unwrap_or(0).to_le_bytes(),
+        )
+    }
+    let ty = Ty::BoundedList(Box::new(Ty::Number), 4);
+    for t in [
+        ty.clone(),
+        Ty::Unknown,
+        Ty::Action(None),
+        Ty::Action(Some(vec![Ty::Number, Ty::List(Box::new(ty.clone()))])),
+        Ty::BoundedList(Box::new(ty.clone()), 0),
+        Ty::BoundedList(Box::new(Ty::Bool), u32::MAX),
+        Ty::Option(Box::new(ty.clone())),
+    ] {
+        let [tag, n] = input::pair(&t);
+        scalar("maximum", &[0, tag, n], "", t.list_maximum());
+        scalar(
+            "maximum",
+            &input::tree(&t),
+            "",
+            Some(t.contains_list_maximum() as u32),
+        );
+    }
+    for raw in [
+        "",
+        "type S = { x: number }\n",
+        "type S = { x: number[3] }\n",
+        "type S = { x: option<string[2]> }\n",
+    ] {
+        let f = parse(raw).unwrap();
+        scalar(
+            "maximum",
+            &input::file(&f),
+            "",
+            Some(lm::declared_in(&f) as u32),
+        );
+    }
+    let span = Span::point(1, 3);
+    let mut scope = Scope::default();
+    scope.push(vec![("a".into(), Ref::Slot(0), ty.clone())]);
+    let s = Shapes::default();
+    let ident = |name: &str| Expr::Ident(name.into(), span);
+    let a = || ident("a");
+    let n = |v| Expr::Number(v, span);
+    let call = |op: &str, args| Expr::Call(op.into(), args, span);
+    let list = |len| Expr::List(vec![n(0.0); len], span);
+    let length = || call("length", vec![a()]);
+    let range = |x| call("range", vec![x]);
+    let min = || call("min", vec![n(6.0), a(), n(3.0), n(5.0)]);
+    let sample = |mode: u32, bound: u32, writer: bool, have: &Ty, x: &Expr| {
+        let (mut p, names, nodes) = input::expression(mode, bound, writer, have, x, &s);
+        for (j, node) in nodes.iter().enumerate() {
+            if let Expr::Ident(..) = node {
+                let t = crate::infer(node, &scope, &s).unwrap_or(Ty::Unknown);
+                p[11 + 8 * j..13 + 8 * j].copy_from_slice(&input::pair(&t));
+            }
+        }
+        let value = match mode {
+            0 => Some(lm::fits(bound, x, have, &scope, &s, writer) as u32),
+            1 => lm::range_maximum(x, &scope, &s),
+            _ => {
+                let Expr::List(xs, _) = x else { panic!() };
+                lm::slice_maximum(xs)
+            }
+        };
+        scalar("length", &p, &names, value)
+    };
+    for v in [
+        -0.0,
+        0.0,
+        -1.,
+        1.,
+        0.5,
+        1.5,
+        2.0,
+        2147483648.,
+        4294967295.,
+        4294967295.5,
+        4294967296.,
+        f64::INFINITY,
+        f64::from_bits(0x7ff8000000000001),
+    ] {
+        sample(1, 0, false, &Ty::Unknown, &n(v))
+    }
+    for x in [
+        min(),
+        length(),
+        call("min", vec![]),
+        call("length", vec![]),
+        call("abc", vec![n(1.)]),
+        a(),
+    ] {
+        sample(1, 0, false, &Ty::Unknown, &x)
+    }
+    for xs in [
+        vec![],
+        vec![a(), n(2.)],
+        vec![a(), n(2.), n(4.)],
+        vec![a(), n(4.), n(2.)],
+        vec![a(), n(2.), n(2.)],
+        vec![a(), n(1.5), n(2.)],
+        vec![a(), n(0.), a()],
+    ] {
+        sample(2, 0, false, &Ty::Unknown, &Expr::List(xs, span))
+    }
+    for (x, limit) in [
+        (list(3), 3),
+        (a(), 4),
+        (ident("missing"), 1),
+        (range(n(3.)), 3),
+        (range(min()), 3),
+        (range(length()), 4),
+        (call("concat", vec![list(2), list(2)]), 4),
+        (call("map", vec![a(), a()]), 4),
+        (call("sortBy", vec![list(2), a()]), 2),
+        (call("filter", vec![list(2), a()]), 2),
+        (call("split", vec![]), 1),
+        (call("other", vec![a()]), 1),
+        (call("slice", vec![list(3), n(1.), n(8.)]), 2),
+        (call("slice", vec![list(3), n(1.), n(2.)]), 1),
+        (call("slice", vec![ident("no"), n(1.), n(6.)]), 5),
+        (call("slice", vec![a(), a()]), 4),
+        (
+            call("flat", vec![Expr::List(vec![list(1), list(2)], span)]),
+            3,
+        ),
+        (call("flat", vec![list(0)]), 1),
+        (call("flat", vec![a()]), 4),
+        (
+            call("concat", vec![range(n(4294967295.)), list(1)]),
+            u32::MAX,
+        ),
+        (call("concat", vec![a(), a()]), 8),
+    ] {
+        for maximum in [limit - 1, limit] {
+            for writer in [false, true] {
+                sample(0, maximum, writer, &Ty::Unknown, &x)
+            }
+        }
+    }
+    for x in [a(), call("flat", vec![a()]), n(3.)] {
+        for v in [3, 4] {
+            sample(0, v, false, &ty, &x)
+        }
     }
 }

@@ -31,3 +31,37 @@ shape indices is a candidate for the integrated performance pass.
 The current check covers the depth guard at 64 and 65. The initial
 mutation audit exposed unexercised exact-fit writes and two diagnostic
 placeholders. No timing conclusion until the group benchmark.
+
+## List bounds
+
+The K proof traverses the expression rows with a parent and cursor.
+Only requested inference calls run in the adapter. The scalar classifier
+uses IEEE bits, accepting negative zero and rejecting a missing fraction
+bit, infinity and NaN before conversion. The first fixture failed with
+`syntax-legacy-shape`. Rewriting the declaration in the pinned parser's
+`type S = { x: number }` grammar fixed the harvest. The first benchmark
+linked a source path under the wrong directory and failed with
+`couldn't find file`. The runner now passes an absolute scratch path
+to rustc. The first audit also accepted an invalid mode in the action
+query and missed boundaries on malformed wrapper tags, short slices,
+option position and overflow. Explicit transport tests cover those.
+
+[Raw samples](oracle/bench-length.txt) include 21 rotating triples
+after three warmups. Shipping Rust is the equivalent comparator and
+runs twice. The paired median change uses a 95% percentile interval
+from 10,000 bootstrap resamples. A separate allocator run counts calls
+and requested bytes, excluding stack, RSS and releases.
+
+| Workload | Rust repeat | Adapted change | 95% interval | Calls and bytes, Rust to adapted |
+|---|---:|---:|---:|---|
+| Four nested types | −0.04% | +1032.27% | +913.66% to +1097.21% | 0 / 0 to 42 / 5,172 |
+| Checker, 32 slots and 16 actions | −0.23% | +8.01% | +6.61% to +9.05% | 1,732 / 166,300 to 2,083 / 187,368 |
+
+Both comparisons regress. The checker measures the three algebra
+replacements together in the original surrounding driver. It exercises
+declarations and action types but does not stress nested concatenation.
+Serializing a tree repeatedly dominates short depth queries. The
+integrated pass should compare direct type indices and reuse of storage
+with the same oracle and refusal cases. The explicit frame form
+supports deep input, at the cost of separate storage for positions
+and results. No syntax change is necessary for these cases. Retain Rust.

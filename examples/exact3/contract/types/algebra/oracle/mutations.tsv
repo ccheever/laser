@@ -9,3 +9,11 @@ depth	depth<=CT_AG_LIMIT	depth<CT_AG_LIMIT
 nested	if p[i]==7 and i>4	if p[i]==8 and i>4
 graph	depth+=as_u64(z[held])	depth+=1
 cycle	if z[n+held]==1: return 4	if z[n+held]==1: return 3
+maximum	p[1]==9: return as_u64(p[2])	p[1]==8: return as_u64(p[2])
+contains	if tag==9 or (p[0]==2	if tag==8 or (p[0]==2
+literal	exp>1054	exp>=1054
+range	if value<upper: upper=value	if value>upper: upper=value
+slice	return n-low	return n
+writer	lo<=bound and op	lo<bound and op
+fits	if hi<=bound or	if hi<bound or
+request	if p[i+6]==0xffffffff	if p[i+6]==0xfffffffe
