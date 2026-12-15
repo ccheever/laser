@@ -5,5 +5,5 @@ web/src/mutation_host.rs,410,src,partial,2,assets.lsrk development.lsrk host.lsr
 web/src/mutation_template_tests.rs,248,test,partial,0,oracle/fixtures.json.gz,8 cases captured. Mount test stays with resource
 web/tests/collection.rs,27,test,replayed,2,oracle/fixtures.json.gz,1 refusal case entered the linked writers
 web/tests/saves.rs,539,test,partial,0,oracle/fixtures.json.gz,12 enabled cases captured plus linked hourly publication. Three pure Rust cases and the distinct-history census do not enter K
-web/tests/support/saves.rs,863,test,partial,0,oracle/fixtures.json.gz,Publication runs include hourly schedules. Engine-only paths remain Rust
+web/tests/support/saves.rs,863,test,partial,0,oracle/fixtures.json.gz oracle/saves/support.lsrk oracle/saves/fixtures.tsv,K checks blocking on every candidate and writes engine replies. Rust owns runner and frame extraction. Pending history replay
 web/tests/support/saves_product.rs,417,test,partial,0,oracle/fixtures.json.gz,Product feeds K-backed publications. Candidate history census runs in Rust only

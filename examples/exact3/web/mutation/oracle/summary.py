@@ -12,7 +12,7 @@ def sample(work):
     for entry in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t'):
         known.add(tuple(entry[k] for k in ('file','line','was','became')))
     totals={}
-    for p in map(Path,Path('order').read_text().splitlines()):
+    for p in map(Path,(Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()):
         if p.parts[0]=='vendor' or 'fn ' not in p.read_text(): continue
         rows=list(csv.DictReader((root/(p.stem+'.tsv')).open(),delimiter='\t'))
         assert len(rows)==5

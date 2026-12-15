@@ -5,7 +5,7 @@ work=Path(os.environ['TMPDIR'])
 if os.environ.get('KMUTATE_ROOT'):
     import re
     root=Path(os.environ['MUTATION_STAGE'])
-    unit='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    unit='\n'.join(Path(p).read_text() for p in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines())
     unit=re.sub(r'(?m)^from .* import .*\n','',unit)
     test=Path('fault.lsrk')
     test.write_text(unit+(root/'tests.inc').read_text())
@@ -18,7 +18,7 @@ def audit(source,cases,limit):
     sanitizer=source[source.index('\nfn web_sanitize_append'):]
     (root/'tests.inc').write_text(sanitizer+'\n'+cases)
     data={}
-    for path in map(Path,Path('order').read_text().splitlines()):
+    for path in map(Path,(Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()):
         if path.parts[0]=='vendor' or 'fn ' not in path.read_text(): continue
         if os.environ.get('AUDIT_ONLY') and path.stem not in os.environ['AUDIT_ONLY'].split(','): continue
         result=root/(path.stem+'.tsv')

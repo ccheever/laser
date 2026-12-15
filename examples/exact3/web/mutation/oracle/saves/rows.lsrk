@@ -1,0 +1,19 @@
+// Immutable inputs of the Rust engine witnesses. Case and mode stay
+// borrowed UTF-8 so the fixture names and their spelling are checked in K.
+pub record WebMutationScenario:
+	count: u32
+	sends: u32
+	trap: u32
+	reverse: u32
+	first: u32
+	second: u32
+	assign: u32
+	deferred: u32
+	gap: u32
+	refresh: u32
+	input: u32
+	hide: u32
+	bound: u32
+	separate: u32
+	continuation: u32
+	automatic: u32

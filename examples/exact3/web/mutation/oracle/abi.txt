@@ -1,5 +1,6 @@
 web_mutation_actions
 web_mutation_assemble
+web_mutation_blocking
 web_mutation_can_cycle
 web_mutation_checkpoint
 web_mutation_declare
@@ -24,6 +25,7 @@ web_mutation_restore
 web_mutation_route_hooks
 web_mutation_route_turn
 web_mutation_runtime
+web_mutation_saved_reply
 web_mutation_schedule
 web_mutation_schema
 web_mutation_sends

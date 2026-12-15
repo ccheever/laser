@@ -65,7 +65,7 @@ def stage():
         print(p.name,'matches snapshot',latest.name)
         shutil.copy(p,work)
     path = work/'webmutation.lsrk'
-    files=[Path(f) for f in Path('order').read_text().splitlines()]
+    files=[Path(f) for f in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()]
     for f in files:
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
     unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
@@ -95,7 +95,13 @@ def build(path):
     source=path.read_text()
     assert source.count(rows.read_text())==1
     path=directory/path.name
-    path.write_text(imports+source.replace(rows.read_text(),''))
+    source=source.replace(rows.read_text(),'')
+    saved=Path('oracle/saves/rows.lsrk')
+    shutil.copy(saved,directory)
+    source=source.replace(saved.read_text(),'')
+    names=re.findall(r'(?m)^pub record (\w+):',saved.read_text())
+    imports+='from "rows.lsrk" import '+', '.join(names)+'\n'
+    path.write_text(imports+source)
     for target in ['native64','wasm32']:
         args=['--emit-abi',work,'--static-lib',work/'libwebmutation.a'] if target=='native64' else ['--target=wasm32','-o',work/'webmutation.wasm']
         log=run(laser,'build',path,'--release','--lean',*args)
@@ -131,9 +137,10 @@ def successful(results):
 
 def main():
     import matrix,mutants,faults,summary,compare_suites
+    import scenarios
     path=stage()
     source=path.read_text()
-    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)
     cases=tests()+'\n'+extra
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
@@ -196,6 +203,8 @@ def main():
     report['linked_calls']=summary.calls(folder)
     import call_audit
     report['bypass']=call_audit.bypass(folder)
+    report['save_vectors']=scenarios.fixtures(work,run)
+    report['scenarios']=scenarios.audit(folder)
     if mode=='focused': return
     if mode=='check':
         mutants.audit(source,cases,5)
