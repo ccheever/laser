@@ -1,0 +1,62 @@
+@export_abi
+pub fn gb_moves(i, entities, percent: u32, clustered: bool) -> bool:
+	if clustered: return as_u64(i)<(as_u64(entities)*%as_u64(percent))/100
+	return gb_scramble(i)%100<percent
+
+@export_abi
+pub fn gb_cells() -> u32:
+	return 60
+
+@export_abi
+pub fn gb_param(cell, which: u32) -> u32:
+	if cell>=gb_cells(): return 4294967295
+	let group=(cell/6)%5
+	if which==0: return gb_size(cell/30)
+	if which==1:
+		if group==4: return 100
+		if group>=2: return 10
+		return 1
+	if which==2: return 1-(group%2)
+	if which==3:
+		if (cell/3)%2==0: return 512
+		return 64
+	return cell%3
+
+// Hashing charges only present rows. A capture must copy the full page.
+@export_abi
+pub fn gb_copy_law(entities, rows, percent: u32, clustered, capture: bool) -> GbCopyLaw:
+	facets fuel
+	var pages: u64=0
+	var hashed: u64=0
+	var at: u32=0
+	if rows==0: return GbCopyLaw(pages: 0, copied: 0, hashed: 0)
+	while at<entities:
+		var n=entities-at
+		if n>rows: n=rows
+		for j in 0..<n:
+			if gb_moves(i: at+j, entities:, percent:, clustered:):
+				pages+=1
+				hashed+=as_u64(n)*48
+				break
+		at+=n
+	var copied: u64=0
+	if capture: copied=pages*%as_u64(rows)*%48
+	return GbCopyLaw(pages:, copied:, hashed:)
+
+// 0 is already saved, 1 appends a row, 2 also schedules the whole page.
+// Refuse invalid storage before setting the first-write bit.
+@export_abi
+pub fn gb_note(index, rows: u32, edit saved: Slice[u64], edit count: Slice[u32]) -> u32:
+	if rows==0: return 3
+	let page=index/rows
+	let word=index/64
+	if page>=count.len or word>=saved.len: return 3
+	let bit=as_u64(1)<<(index%64)
+	if count[page]==4294967295 or (saved[word]&bit)!=0: return 0
+	saved[word]=saved[word]|bit
+	let n=count[page]+1
+	if as_u64(n)*4>=as_u64(rows):
+		count[page]=4294967295
+		return 2
+	count[page]=n
+	return 1
