@@ -30,3 +30,23 @@ def tests(literal):
         block.append('return true')
         blocks.append(f'pub fn test_web_data_entry_{i}() -> bool:\n\t'+'\n\t'.join(block))
     return '\n'.join(blocks)+'\n'
+
+
+def argument_tests(literal):
+    blocks=[]
+    for i,line in enumerate(Path('oracle/args.jsonl').read_text().splitlines()):
+        types,fields,names,ty,pages,depth,result=json.loads(line)
+        code=[]
+        a=array(code,'types',types)
+        b=array(code,'fields',fields)
+        array(code,'detail',[],1)
+        expected=result.get('Ok','')
+        array(code,'dst',[],max(len(expected.encode()),256),'u8')
+        code.append(f'let n=web_data_encode_arg(types: {a}, fields: {b}, names: {literal(names.encode().hex())}, ty: {ty}, value: b"item", depth: {depth}, pages: {str(pages).lower()}, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())')
+        if 'Ok' in result:
+            code.append(f'return n=={len(expected.encode())} and dst.as_slice().eq_at(0,{literal(expected.encode().hex())})')
+        else:
+            assert result['Err']=='JavaScript argument type nests deeper than 32'
+            code.append('return n==-3 and detail[0]==2')
+        blocks.append(f'pub fn test_web_data_arg_{i}() -> bool:\n\t'+'\n\t'.join(code))
+    return '\n'.join(blocks)+'\n'

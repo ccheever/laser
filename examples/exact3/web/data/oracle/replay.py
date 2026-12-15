@@ -1,3 +1,4 @@
+import esm
 import entry
 from pathlib import Path
 
@@ -15,4 +16,4 @@ def cases():
         else:
             call=f'web_data_count_run(unit: {k}, text: {literal(data)})'
         tests.append(f'pub fn test_web_data_count_{i}() -> bool:\n\treturn {call}=={want}')
-    return '\n'.join(tests)+'\n'+entry.tests(literal)+Path('oracle/private.lsrk').read_text()
+    return '\n'.join(tests)+'\n'+entry.tests(literal)+esm.tests(literal)+entry.argument_tests(literal)+Path('oracle/private.lsrk').read_text()

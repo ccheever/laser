@@ -10,7 +10,7 @@ rust=Path(env.get('RUST_TREE','.')).resolve()
 report=dict(compiler_pin=env["K_PIN"],rust_pin=env['EXACT3_PIN'],host=platform.platform(),failures=[])
 stage=report['rung1']=dict(commands=[])
 src=work/'webdata.lsrk'
-files=['count.lsrk','entry.lsrk','fold.lsrk','evaluate.lsrk','types_check.lsrk','protocol.lsrk']
+files=['count.lsrk','entry.lsrk','fold.lsrk','evaluate.lsrk','types_check.lsrk','protocol.lsrk','esm.lsrk','wire.lsrk','runtime.lsrk','arguments.lsrk']
 
 
 def clean(s):
@@ -32,11 +32,9 @@ def run(*args, reject=False, **kwargs):
 
 def join():
     run('python3','../../base/refresh.py','vendor/base')
-    body='\n'.join(Path(f).read_text() for f in files)
-    body=re.sub(r'^from .* import .*$', '',body,flags=re.M)
-    paths=['vendor/base/'+f+'.lsrk' for f in ['fields','text','radix','number','pull','json']]+['vendor/plan/'+f+'.lsrk' for f in ['types','reader','layout','decode','sources']]+['../types.lsrk']
-    joined='\n'.join(Path(p).read_text() for p in paths)+'\n'+body
-    src.write_text(re.sub(r'^from .* import .*$', '',joined,flags=re.M))
+    global src
+    import assemble
+    src=assemble.stage(work,stage)
 
 
 def build():
@@ -81,7 +79,7 @@ def count():
 
 def replay():
     tests=cases()
-    path=work/'replay.lsrk'
+    path=src.parent/'replay.lsrk'
     code=src.read_text()
     path.write_text(code+'\n'+tests)
     result=json.loads(run(laser,'test',path,'--json'))
@@ -89,6 +87,7 @@ def replay():
     assert result['passed']==tests.count('pub fn test_web_')
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result)
+    if mode=='k': return
     faults=[('canonical','src[at]==48','src[at]==49'),('max unit','unit>65535: return -1','unit>=65535: return -1'),
             ('unit visits','visits+=1\n\t\t\tlet pair','visits+=0\n\t\t\tlet pair'),
             ('query limit','length>16777216','length>=16777216')]

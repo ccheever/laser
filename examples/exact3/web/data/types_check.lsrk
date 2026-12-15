@@ -37,7 +37,8 @@ pub fn web_data_location(text: Slice[u8], line, column: u32, edit location: Slic
 	if column>0:
 		stop=text.len
 		if column-1<text.len-base: stop=base+column-1
-	var at=base
+	row=1
+	var at: u32=0
 	var col: u32=1
 	while at<stop:
 		let next=as_u32(base_scalar(s: text, at:)>>32)

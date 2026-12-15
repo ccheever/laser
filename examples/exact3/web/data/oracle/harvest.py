@@ -33,6 +33,9 @@ def harvest(work,rust):
     tree=prepare(work,rust)
     root=tree/'web/src'
     (root/'cases.txt').write_text('\n---\n'.join(cases(rust)))
+    with (root/'app_data_esm.rs').open('a') as f:
+        f.write('\n'+Path('oracle/esm.rs').read_text())
+        f.write('\n'+Path('oracle/extra.rs').read_text())
     with (root/'app_data_rust_plan.rs').open('a') as f:
         for p in ('adapter/rows.rs','harvest.rs'):
             f.write('\n'+Path('oracle',p).read_text())

@@ -25,6 +25,7 @@ def install(work,rust,run):
     p.write_text(p.read_text().replace('mod app_data;', 'extern crate web_data_adapter;\nmod app_data;'))
     p=web/'src/app_data.rs'
     s=p.read_text().replace('use exact_data_seam', 'use crate::web_data_adapter::ffi as k;\nuse exact_data_seam')
+    s=s.replace('crate::baked_arms::mark(', 'mark(')+'\n'+part('guards')
     s=replace(s,'impl Count {','pub(crate) fn specialize',part('count'))
     s=replace(s,'    !exact_plan::host_owned_source','fn reads_page','''    k::web_data_app_source(name.as_bytes(),plan.fetch_named(name).is_some(),plan.module_named(name).is_some()).unwrap()
 }
@@ -61,6 +62,8 @@ fn fixed_lifetime(row:&exact_plan::ResourcesRow)->bool{
                 assert_eq!(n,self.cache.len() as i64);
                 self.answers.push(value.clone());''')
     p.write_text(s)
+    import more
+    more.install(web,replace,part)
     return tree
 
 
