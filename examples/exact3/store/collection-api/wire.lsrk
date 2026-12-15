@@ -62,7 +62,7 @@ fn ca_write_blob(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -
 		w.error=CA_FULL
 		return false
 	for i in 0..<n:
-		dst[w.pos+i]=ca_byte(h:, p:, i:)
+		dst[w.pos+i]=as_u8(h[p+1+(i>>3)]>>((i&7)*8))
 	w.pos=w.pos+n
 	return true
 

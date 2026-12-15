@@ -41,9 +41,7 @@ fn ca_forward_case(x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[
 	var w=CaWriter(pos: 0, error: 0)
 	if not ca_write_rows(h:, edit dst:, edit w:, v: h[state+11]): return false
 	if w.pos+8!=y.len: return false
-	for i in 0..<w.pos:
-		if dst[i]!=y[8+i]: return false
-	return true
+	return dst.len>=w.pos and dst.eq_at(0, y.tail(8))
 
 pub fn test_ca_shared_bucket_keeps_distinct_second_fields() -> bool:
 	var heap: FixedArray[u64, 128]=fixed_new()
