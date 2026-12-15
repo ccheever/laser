@@ -10,6 +10,70 @@ pub fn gc_frames_release_writer(peak, used: u64) -> bool:
 	if bound==0: bound=1
 	return peak>4 and (peak-1)/4>=bound
 
+// Access to the typed PreparedMap is via indexed requests. Only
+// responses to requests 1..4 carry an equality bit. Codes 5 and 6
+// remove and insert respectively. Code 7 ends the batch.
+record GcFramesDelta:
+	action: u32
+	first: u32
+	left: u32
+	right: u32
+	i: u32
+	j: u32
+
+@export_abi
+pub fn gc_frames_delta(action, first, left, right, i, j: u32, same, trim: bool) -> GcFramesDelta:
+	var d=GcFramesDelta(action:, first:, left:, right:, i:, j:)
+	if action==0:
+		d.action=1
+		if not trim: d.action=3
+	if action==1:
+		if same: d.first+=1
+		else: d.action=2
+	if action==2:
+		if same:
+			d.left-=1
+			d.right-=1
+		else: d.action=3
+	if d.action==1:
+		if d.first<d.left and d.first<d.right:
+			d.i=d.first
+			d.j=d.first
+			return d
+		d.action=3
+	if d.action==2:
+		if d.first<d.left and d.first<d.right:
+			d.i=d.left-1
+			d.j=d.right-1
+			return d
+		d.action=3
+	if action<3:
+		d.i=d.first
+		d.j=d.first
+	if action==3 or action==5:
+		d.action=3
+		if same or action==5:
+			d.i+=1
+			d.j=d.first
+		else: d.j+=1
+	if d.action==3:
+		if d.i<d.left:
+			if not trim or d.j==d.right: d.action=5
+			return d
+		d.i=d.first
+		d.action=4
+		d.j=d.first
+	if action==4 or action==6:
+		d.action=4
+		if same or action==6:
+			d.j+=1
+			d.i=d.first
+		else: d.i+=1
+	if d.j<d.right:
+		if not trim or d.i==d.left: d.action=6
+	else: d.action=7
+	return d
+
 // Pool layout is (immutable value, claims, generation). Slot zero is
 // valid. A zero token denotes refusal. Never wrap a generation.
 fn gc_frames_intern(edit pool: Slice[u64], value: u64) -> u64:

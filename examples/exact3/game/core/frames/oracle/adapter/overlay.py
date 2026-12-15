@@ -83,6 +83,11 @@ change('present/publish','''prior.scope != run.scope
                         k::gc_frames_conflict(true, owner, instance, same).unwrap()
                     }''')
 
+section('present/publish', '                if delta {', '\n            }\n            self.report.removed',
+        Path(__file__).with_name('delta.rs').read_text().rstrip())
+change('present/publish','let mut before = old.reads.other.as_slice();','let before = old.reads.other.as_slice();')
+change('present/publish','let mut after = if run.live','let after = if run.live')
+
 t='present/targets'
 section(t,'if cross + whole == 0','&& w.world',"""if k::gc_frames_sparse(cross!=0,whole!=0,member==Some(slot),
                 old_rule || unrelated || self.scopes.seeded(PresentSeed::WalkEveryMark),
