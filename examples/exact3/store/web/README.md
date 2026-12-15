@@ -169,8 +169,8 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 7,004 lines and the benchmark has 32. The adapter
-has 4,510 lines including its overlay scripts. Python and JS runners
+The Rust harness has 7,274 lines and the benchmark has 32. The adapter
+has 4,610 lines including its overlay scripts. Python and JS runners
 add 458 lines. K replay helpers use 1,268 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
@@ -481,3 +481,19 @@ Seven test files supply fixtures or register modules and contain
 no independent test functions. Their evidence names consumers in
 the original suites. The offline drain instrument runs one
 64,000-row case with a 3,000-edit spell and ten deletes per commit.
+
+## Held writes, relocation and component merging
+
+K decides which consecutive values can share a buffer, when to
+reserve the entire slice, how many bytes a call takes and when
+the front write leaves the queue. It tracks outstanding, resident
+and cumulative bytes and locates held readback spans. Rust holds
+the buffers and drives the append and publication loop.
+
+K computes physical allocation, the two commit space bounds,
+the rest allowance and candidates for relocation. The cost cursor
+counts every rewritten part, including a part spanning multiple
+slices. K searches for overlap with older runs, chooses the least
+key with newest source winning ties and distinguishes a losing
+pointer from other duplicates. Rust retains the input chains,
+confirms the victim and issues the copies.

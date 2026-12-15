@@ -568,3 +568,23 @@ earlier runs. Together scratch/web/extended.log, extraV.log and
 extraZ.log cover all 100 distinct ignored web cases. This is a
 union of runs on successive overlays. The repeatable check now
 requires a single run of all 100 on the same overlay.
+
+## Write queue and movement
+
+[observed] The original 69 vectors passed with two surviving
+mutations. Omitting the completed part length from the next
+admission and granting the light allowance to a bulk commit
+were both missed. A 15-byte value followed by ten bytes of part
+and another ten-byte value crosses the 30-byte stop. A file of
+20 MiB referencing 1 MiB distinguishes the slack for the two
+commit classes. These cases brought the focused set to 72,
+passing all arms and Wasm and rejecting all 33 changes. See
+scratch/rprobe1.log, rprobe2.log, rmut1.log and rmut2.log.
+
+[observed] The integrated movement overlay passed 347, three and
+106 ordinary cases and ignored 141, including the scheduled host
+tests in a separate run. Native Lean approved 3,224 sites of
+5,254. The aggregate inventory at this step maps all 97 files,
+with eight complete sources, 28 partial sources and 61 test
+files including seven helper modules. This is coverage of
+paths through K. It does not show replacement of the crate.

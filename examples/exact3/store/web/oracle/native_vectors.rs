@@ -55,6 +55,9 @@ pub(crate) fn capture() {
     values::cases();
     list::cases();
     clean::cases();
+    hold::cases();
+    relocate::cases();
+    walk::cases();
     slice::cases();
     let mut store = example();
     let mut random = 0xf00dcafeu64;

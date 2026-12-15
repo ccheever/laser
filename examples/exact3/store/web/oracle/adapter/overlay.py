@@ -435,5 +435,7 @@ def install(lane,work):
     change_list(src,forward,replace)
     from adapter.reclaim import change_clean
     change_clean(src,forward,replace)
+    from adapter.movement import change_movement
+    change_movement(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

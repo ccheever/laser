@@ -701,3 +701,36 @@ reclaimslice	sliceLimit	return (seal/16)*3	return (seal/16)*2
 reclaimslice	sliceFrozen	return frozen==prior and start==a and end==b	return start==a and end==b
 reclaimslice	sliceFrom	return frozen==prior and start==a and end==b	return frozen==prior and end==b
 reclaimslice	sliceTo	return frozen==prior and start==a and end==b	return frozen==prior and start==a
+nativeworkqueue	holdCut	if value and length>room:	if not value and length>room:
+nativeworkqueue	holdValue	if not value or not previous	if not previous
+nativeworkqueue	holdPrior	if not value or not previous	if not value
+nativeworkqueue	holdCopy	or copied or file!=prior	or file!=prior
+nativeworkqueue	holdFile	or copied or file!=prior	or copied
+nativeworkqueue	holdAt	if at<start or at-start!=length:	if at<start:
+nativeworkqueue	holdSize	or size>524288-length	or size>=524288-length
+nativeworkqueue	holdCapacity	if capacity>262144 and	if capacity>=262144 and
+nativeworkqueue	holdBytes	s[0]+=bytes	s[0]+=memory
+nativeworkqueue	holdMemory	s[1]+=memory	s[1]+=bytes
+nativeworkqueue	holdPushed	s[2]+=memory	s[2]+=bytes
+nativeworkqueue	holdFront	s[0]-=take	s[0]-=0
+nativeworkqueue	holdDrop	if take==size: return 2	if take!=size: return 2
+nativeworkcover	holdCover	if copied or file!=prior or at<start	if copied or at<start
+nativeworkcover	holdEnd	or size>length-from	or size>=length-from
+nativeworkcover	holdStart	let from=at-start	let from=at
+nativeworkplan	moveSlice	if work[1]!=0 and	if work[1]==0 and
+nativeworkplan	moveLength	if work[3]!=0: work[0]+=length	if work[3]==0: work[0]+=length
+nativeworkplan	moveEnd	work[1]+=length	work[1]+=0
+nativeworkplan	moveReset	work[3]=0	work[3]=1
+nativeworkplan	moveTotal	work[2]+=1	work[2]+=2
+nativeworkmove	moveAlign	offset: used+4096	offset: used
+nativeworkmove	moveReserve	if known>aligned:	if known<aligned:
+nativeworkmove	moveSlack	var slack: u64=16777216	var slack: u64=33554432
+nativeworkmove	moveLight	times=3	times=1
+nativeworkmove	moveRest	if referenced/8<seal/8: return seal/8	if referenced/8<seal/8: return 0
+nativeworkmove	moveScale	if serving: return 2	if serving: return 4
+nativeworkmove	moveEligible	return used-referenced>(used-1)/scale	return used-referenced>used/scale
+nativeworkmove	moveBusy	if busy: return false	if busy: return true
+nativeworkmerge	mergeOrder	sa_compare(a: key, b: best)<0	sa_compare(a: key, b: best)<=0
+nativeworkmerge	mergeOlder	if pointer and not winner:	if pointer and winner:
+nativeworkmerge	mergeExact	if sa_compare(a: key, b: chosen)!=0	if sa_compare(a: key, b: chosen)==0
+nativeworkoverlap	mergeTouch	sa_compare(a: first, b: last)<=0	sa_compare(a: first, b: last)<0
