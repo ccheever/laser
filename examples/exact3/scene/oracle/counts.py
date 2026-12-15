@@ -2,8 +2,8 @@
 from collections import Counter
 
 def counts(name,data):
-    if name in ("keys","frames","trace","tabs"):
-        width={"keys":20,"frames":72,"trace":60,"tabs":81}[name]
+    if name in ("keys","frames","trace"):
+        width={"keys":20,"frames":72,"trace":60}[name]
         assert len(data)%width==0
         return {"cases":len(data)//width}
     cursor=0
@@ -39,6 +39,11 @@ def counts(name,data):
             else:
                 assert op==3
                 result["resets"]+=1
+            continue
+        if name=="tabs":
+            span()
+            advance(4)
+            advance(word()*40+1)
             continue
         if name=="positions":
             n=word()

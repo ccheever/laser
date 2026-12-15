@@ -14,6 +14,7 @@ sparse = [
     ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
 ]
 seeds = sparse+[
+    ("if effects[j]==1: return 1","if effects[j]==1: return 0"),
     ("if w.images: role=41","if w.images: role=40"),
     ("work.visits+=1","work.visits+=2"),
     ("if not exact and bare:", "if false:"),
@@ -82,6 +83,7 @@ for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
     group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old=="if effects[j]==1: return 1": group="tabs"
     if old.startswith("if w.images:"): group="image_pairs"
     if (old,new) in sparse: group="placements"
     if old=="role `": group="roles"
@@ -92,7 +94,7 @@ for index, (old, new) in enumerate(seeds):
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):

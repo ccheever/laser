@@ -1,6 +1,6 @@
-fn scene_header(b: Slice[u8], d: SceneDelta, held: Slice[u32]) -> u32:
+fn scene_header(b: Slice[u8], schema: u32, d: SceneDelta, held: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if b.read_u32_le(24)!=61: return 1
+	if b.read_u32_le(24)!=schema: return 1
 	let revision=scene_held_version(held)
 	if revision==0 and not d.whole: return 2
 	if revision!=0:
@@ -147,14 +147,13 @@ fn scene_validate_tree(b: Slice[u8], d: SceneDelta, held: Slice[u32], edit rows:
 
 // On success the two output spans become the new held pair. All failure
 // paths discard both staging spans. A short loan is retryable (25).
-@export_abi
-fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+fn scene_apply_catalogue(b: Slice[u8], schema: u32, held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if held.len<8 or held[5]>(held.len-8)/8 or rows.len<8: return 25
 	var d=SceneDelta(whole: false, roots: 0, nodes: 0, removals: 0, children: 0, texts: 0, arena: 0)
 	var err=scene_ranges(b:, edit d:)
 	if err!=0: return err
-	err=scene_header(b:, d:, held:)
+	err=scene_header(b:, schema:, d:, held:)
 	if err!=0: return err
 	err=scene_delta_rows(b:, d:)
 	if err!=0: return err
@@ -173,3 +172,8 @@ fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: S
 	rows[4]=b.read_u32_le(28)
 	rows[7]=d.roots
 	return 0
+
+@export_abi
+fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return scene_apply_catalogue(b:, schema: 61, held:, old_text:, edit rows:, edit dst:)

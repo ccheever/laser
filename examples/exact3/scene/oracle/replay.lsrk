@@ -127,13 +127,26 @@ fn scene_replay_tabs(b: Slice[u8]) -> bool:
 	var order: FixedArray[u32, 2]=fixed_new()
 	var parts: FixedArray[u64, 2]=fixed_new()
 	var effects: FixedArray[u32, 2]=fixed_new()
-	if b.len!=162: return false
+	var blank: FixedArray[u32, 8]=fixed_new()
+	var nodes: FixedArray[u32, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var i: u32=0
 	for t in 0..<2:
+		let size=b.read_u32_le(i)
+		let packet=b.tail(i+4)
+		if scene_apply_catalogue(b: packet.take(size), schema: 111, held: blank.as_slice(), old_text: b.take(0), edit rows: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		i+=size+4
+		let id=b.read_u32_le(i)
+		if b.read_u32_le(i+4)!=2: return false
+		i+=8
 		for j in 0..<10:
-			rows[j]=scene_wide(b:, i: 81*t+8*j)
+			rows[j]=scene_wide(b:, i:)
+			i+=8
 		if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return false
-		if effects[0]!=as_u32(b[t*81+80]): return false
-	return true
+		let value=scene_inert(nodes: nodes.as_slice(), entries: rows.as_slice(), effects: effects.as_slice(), id:)
+		if value!=as_u32(b[i]): return false
+		i+=1
+	return i==b.len
 
 fn scene_replay_exgl(b: Slice[u8]) -> bool:
 	facets no_gc, fuel
