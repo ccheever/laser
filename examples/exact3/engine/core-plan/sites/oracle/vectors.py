@@ -1,5 +1,5 @@
 from pathlib import Path
-import struct, gzip
+import struct
 
 def literal(b):
     return 'b"'+''.join('\\x%02x'%x for x in b)+'"'

@@ -67,6 +67,16 @@ def main():
     run(2,'node',root/'oracle/wasm.js','test.wasm',tests=3+len(traces))
     (work/'fault.lsrk').write_text(Path('clock.lsrk').read_text().replace('hours>=24','hours>24')+clock_suite())
     run(2,laser,'test','fault.lsrk',mutation=True,seed='midnight')
+    for label,old in (
+        ('component label','cp_sites_component(p:,r:)'),
+        ('unrelated label property','key<CP_SITES_STYLE and key!=0 and key!=3 and key!=11'),
+    ):
+        original='if '+old+': return false'
+        vis=Path('visibility.lsrk').read_text()
+        assert vis.count(original)==1
+        broken=src.replace(vis,vis.replace(original,'if false: return false'))
+        (work/'fault.lsrk').write_text(broken+Path('oracle/private.lsrk').read_text())
+        run(2,laser,'test','fault.lsrk',mutation=True,seed=label)
     if 'quick' in sys.argv: return
     if 'collect' not in sys.argv:
         if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
