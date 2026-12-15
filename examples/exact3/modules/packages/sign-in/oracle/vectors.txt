@@ -425,5 +425,8 @@ pub fn test_assertion_quote() -> bool:
 	let n=si_assertion(provider: 1, token: b"a\n", user: b"b\"", edit dst: dst.as_mut_slice())
 	if n>128: return false
 	let want=b"{\"identityToken\":\"a\\n\",\"provider\":\"google\",\"userId\":\"b\\\"\"}"
-	if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	if n!=want.len or base_compare(a: dst.as_slice().take(n), b: want)!=0: return false
 	return si_assertion(provider: 0, token: b"", user: b"", edit dst: dst.as_mut_slice().tail_mut(122))==4294967295
+
+pub fn test_empty_field() -> bool:
+	return si_field(s: b"{\"\":7}", start: 0, key: b"")==4
