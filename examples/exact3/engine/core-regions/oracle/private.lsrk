@@ -583,6 +583,30 @@ fn cr_argument_probe(tag, depth, offset, size: u32, s: Slice[u8], invalid: bool)
 	return op==3 and data[0]==0 and stack[0]==depth-1
 
 pub fn test_cr_mut_argument() -> bool:
+	if not cr_argument_probe(tag: 1, depth: 1, offset: 0, size: 0, s: b"+1", invalid: true): return false
+	var ty: FixedArray[u32, 8]=fixed_new()
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var field: FixedArray[u32, 3]=fixed_new()
+	var frame: FixedArray[u32, 9]=fixed_new()
+	var value: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 4]=fixed_new()
+	if cr_shapes(types: ty.as_slice(), fields: field.as_slice(), roots: roots.as_slice()): return false
+	ty[0]=4
+	if not cr_shapes(types: ty.as_slice(), fields: field.as_slice(), roots: roots.as_slice()): return false
+	ty[0]=7
+	ty[4]=4
+	field[0]=1
+	field[2]=1
+	for j in 0..<3:
+		ty[2]=j
+		frame[0]=1
+		let op=cr_argument(s: b"{}", types: ty.as_slice(), fields: field.as_slice(), names: b"x", edit stack: frame.as_mut_slice(), edit payload: value.as_mut_slice(), edit text: text.as_mut_slice())
+		if j<=1 and op!=8: return false
+		if j>1 and op!=0: return false
+	ty[2]=0
+	ty[3]=1
+	frame[0]=1
+	if cr_argument(s: b"{\"x\":null}", types: ty.as_slice(), fields: field.as_slice(), names: b"x", edit stack: frame.as_mut_slice(), edit payload: value.as_mut_slice(), edit text: text.as_mut_slice())!=4: return false
 	var stack: FixedArray[u32, 5]=fixed_new()
 	stack[0]=87
 	var tape: FixedArray[u32, 24]=fixed_new()
