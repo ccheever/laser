@@ -38,12 +38,6 @@ fn gc_roll_key_words(kind, value: u64) -> GcRollKey:
 	facets no_gc
 	return GcRollKey(kind:, value:)
 
-record GcDraw:
-	kind: u64
-	value: u64
-	draw: u64
-	status: u32
-
 // The selector chooses the constructor, separate from a custom key's kind.
 // Report malformed text as a value before hashing either string.
 @export_abi

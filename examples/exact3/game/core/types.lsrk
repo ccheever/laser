@@ -23,6 +23,12 @@ record GcRollKey:
 	kind: u64
 	value: u64
 
+record GcDraw:
+	kind: u64
+	value: u64
+	draw: u64
+	status: u32
+
 record GcSpan:
 	first: u32
 	count: u32
