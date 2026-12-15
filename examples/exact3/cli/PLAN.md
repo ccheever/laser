@@ -5,8 +5,9 @@ to one writer, including build and test support. The lead owns this
 directory's metadata, [shared.lsrk](shared.lsrk), manual/ and the joint
 driver. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
-governs/ alone. They are distinct crates. The lead removes pending rows
-from the root coverage sheet as group sheets land. Count each file once.
+governs/ alone. They are distinct crates. Each group keeps its own coverage sheet. The root sheet covers the lead
+groups and pending placeholders. Remove a placeholder when a group
+sheet lands. Aggregate by strongest evidence per original path.
 Request shared changes from the lead. Never make a private schema copy.
 
 ## Frozen v1
@@ -15,9 +16,13 @@ Use Xcli for types, xcli_ for functions, XCLI_ for constants and
 test_xcli_ for tests. Include the group in private names. This avoids
 the Contract CLI prefix. Stage the unchanged shared file beside each
 consumer in scratch. Import the flat numeric records by name. The
-compiler accepts these declarations and calls with the same explicit
-record declaration in both consumers. Use scalar and slice interfaces
-at the ABI. Shared sums use the numeric tags documented there, in Rust
+compiler accepts all 13 declarations in both consumers. The
+[record experiment](oracle/records.py) imports two functions per type.
+A provider returns a record and receives one as an argument. A second
+module checks every field in both directions, 67 fields in total.
+All 13 cases passed on all three arms at 9d7587d8. Import those records
+and public helpers directly instead of joining their declarations.
+Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
 Join files in dependency order only for private helpers, sums, arena
 parameters, owner methods and exports requiring a single ABI. Include
@@ -65,9 +70,12 @@ trial](../../../llp/0040.001.000-native-record-imports.rfc.md).
 
 ## Writers in dependency order
 
-The first eight groups can use borrowed fixtures immediately. A work
-dependency here means a required implementation for a group to start.
-Integration joins all producers before process. Host effects and
+All groups can start against the frozen interface. Dependencies name
+the order for integration. Catalog can borrow the packed table in
+oracle/grammar.bin and start with schema and version. Process can use
+typed exact-op fixtures for rendering, stream errors, invocation and
+receipt work while handlers are landing. Final integration joins all
+producers before process. Host effects and
 unavailable foreign bodies must stay explicit in each group's ledger.
 
 | Directory | Rust lines | K exports and publication lifetime |

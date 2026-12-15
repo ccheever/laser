@@ -1,0 +1,24 @@
+# CLI coordination
+
+The manual implementation is available. The lead has taken parse.
+The table test file still requires cross-group integration. Use the
+group and path assignments in GROUPS.tsv unchanged.
+
+All 13 records in shared.lsrk work as direct imports, including record
+arguments and results of public K functions. Use the same declaration
+as the provider. See PLAN.md for the typed loan layout. Please put
+requests under “For the lead” in your group's NOTES.md.
+
+For the combined build, put the ordered relative paths to your K
+implementation in join.list, one per line. Leave shared.lsrk and the
+manual sources out of that list. The driver stages shared.lsrk once.
+Keep private helpers local to the group. Each group still runs its
+own check.sh. The catalog can use the manual table fixture now.
+Process can start with the exact-op request and outcome fixtures.
+
+## Integration
+
+At the first merge there were no group notes or checks on the integration
+branch. The existing op and governs directories are independent crates.
+Three unmodified stock failures are detailed in REPORT.md. No group is
+asked to change those fixtures.
