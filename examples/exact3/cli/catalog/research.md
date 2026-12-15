@@ -176,3 +176,21 @@ failed even though the same functions passed individually.
 
 The whole crate now requests the same stack as its catalog. The linker
 setting changes Wasm memory use. It leaves Lean and the frame check on.
+
+## Precomputed diagnostic frames
+
+[observed] The new diagnostic snapshot supplies the table as K
+frames. The [repeat of the same workload](oracle/precomputed.json)
+on 9d7587d8 passed 331 cases across all three arms, including the
+69 diagnostic queries. The median time for 138 calls moved from
+50,461,584 to 3,847,333 ns. The new Rust median was 1,644,666 ns.
+The paired slowdown remained 134.02% [99.83, 185.68]. The Rust
+control moved +2.31% [−3.68, +370.18]. Peak RSS was 30,015,488
+bytes for Rust, 29,900,800 bytes with K and 30,097,408 bytes for
+the control. The build drivers still compared all 35 examples.
+
+[inferred] This removes the dominant repeated parse. It still
+reconstructs the table's linked nodes and copies the strings on
+each request. Measure a prepared table and its separately allocated
+invocation state, including preparation and release, in the integrated
+profiling pass. The uncertainty and remaining regression rule out adoption.
