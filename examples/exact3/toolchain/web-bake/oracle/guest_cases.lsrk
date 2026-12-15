@@ -1,0 +1,85 @@
+pub fn test_wb_guest_transfers() -> bool:
+	facets fuel
+	if wb_open(size: 16, align: 4)!=0x1000000004 or wb_open(size: 7, align: 3)!=0: return false
+	if wb_alloc(0)!=1 or wb_alloc(12)!=0xc00000001: return false
+	if wb_free(ptr: 1, len: 0)!=0 or wb_free(ptr: 8, len: 7)!=0x700000008: return false
+	if wb_give(ptr: 0xffffffff, len: 0xffffffff)!=0xffffffffffffffff: return false
+	if wb_answer(b"")!=0: return false
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x06\x00\x00\x00\x00")!=0x10000000a: return false
+	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x07\x00\x00\x00\x00")==0
+
+pub fn test_wb_guest_empty_name() -> bool:
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x00\x00\x00\x00")!=10: return false
+	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\xff\x06\x00\x00\x00\x00")==0
+
+fn wb_guest_trace(input: Slice[u8], obj, source, size: u32, high: u64) -> bool:
+	facets fuel
+	if wb_open(size: 0, align: 1)!=as_u64(obj): return false
+	if (wb_alloc(input.len)>>32)!=as_u64(input.len): return false
+	if wb_answer(input)!=((as_u64(source)<<32)+10): return false
+	if wb_give(ptr: 0, len: size)!=high: return false
+	return wb_free(ptr: 7, len: size)==(high+7)
+
+pub fn test_wb_guest_layout() -> bool:
+	if wb_open(size: 0, align: 0)!=0 or wb_open(size: 0, align: 128)!=128: return false
+	if wb_open(size: 0x80000000, align: 1)!=0 or wb_alloc(0x80000000)!=0: return false
+	if wb_open(size: 0x7fffffff, align: 1)!=0x7fffffff00000001: return false
+	if wb_alloc(0x7fffffff)!=0x7fffffff00000001: return false
+	return wb_free(ptr: 1, len: 1)==0x100000001
+
+pub fn test_wb_guest_nested() -> bool:
+	facets fuel
+	if not wb_arguments(b"\x06\x04\x00\x00\x00\x05\x03\x04\x01\x7f\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00A\x06\x00\x00\x00\x00"): return false
+	if wb_arguments(b"\x01") or wb_arguments(b"\x05") or wb_arguments(b"\x08"): return false
+	if wb_arguments(b"\x02\x01\x00\x00\x00\xff") or wb_arguments(b"\x02\x00\x00\x00"): return false
+	if wb_arguments(b"\x07\xff\xff\xff\xff") or wb_arguments(b"\x06\x02\x00\x00\x00\x04"): return false
+	if wb_arguments(b"\x03\x04") or wb_arguments(b""): return false
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x01\x00\x00\x00\x08")!=0: return false
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x02\x00\x00\x00\x06\x00\x00\x00\x00")!=0: return false
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03")!=0: return false
+	return not wb_arguments(b"\x06\x01\x00\x00\x00\x05")
+
+pub fn test_wb_guest_numbers() -> bool:
+	facets fuel
+	if not wb_arguments(b"\x00\x00\x00\x00\x00\x00\x00\xef\xff"): return false
+	if wb_arguments(b"\x00\x00\x00\x00\x00\x00\x00\xf0\xff"): return false
+	if wb_arguments(b"\x00\x00\x00\x00\x00\x00\x00\xf8\x7f"): return false
+	return not wb_arguments(b"\x00\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_wb_guest_depth() -> bool:
+	facets fuel
+	var input: FixedArray[u8,65]=fixed_new()
+	for i in 0..<64:
+		input[i]=5
+	input[64]=3
+	if wb_arguments(input.as_slice()): return false
+	let data=input.as_slice()
+	return wb_arguments(data.tail(1))
+
+pub fn test_wb_guest_short_string() -> bool:
+	facets fuel
+	return not wb_arguments(b"\x02\x02\x00\x00\x00x")
+
+fn wb_wire_case(kind: u32, payload: u64, text, expected: Slice[u8], children: u64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,24]=fixed_new()
+	for cap in 0..<expected.len:
+		if wb_wire(kind:, payload:, text:, edit dst: buf.as_mut_slice().take_mut(cap))!=0: return false
+	let r=wb_wire(kind:, payload:, text:, edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if r!=((children<<32)|as_u64(expected.len)): return false
+	return buf.as_slice().eq_at(0,expected)
+
+pub fn test_wb_wire_values() -> bool:
+	facets fuel
+	if not wb_wire_case(kind: 0, payload: 0, text: b"", expected: b"\x03", children: 0): return false
+	if not wb_wire_case(kind: 1, payload: 1, text: b"", expected: b"\x01\x01", children: 0): return false
+	if not wb_wire_case(kind: 1, payload: 0, text: b"", expected: b"\x01\x00", children: 0): return false
+	if not wb_wire_case(kind: 2, payload: 0, text: b"", expected: b"\x04", children: 0): return false
+	if not wb_wire_case(kind: 3, payload: 0, text: b"", expected: b"\x05", children: 1): return false
+	if not wb_wire_case(kind: 4, payload: 0xff00ee01dd02cc03, text: b"", expected: b"\x00\x03\xcc\x02\xdd\x01\xee\x00\xff", children: 0): return false
+	if not wb_wire_case(kind: 5, payload: 0, text: b"x\x00y", expected: b"\x02\x03\x00\x00\x00x\x00y", children: 0): return false
+	if not wb_wire_case(kind: 5, payload: 0, text: b"", expected: b"\x02\x00\x00\x00\x00", children: 0): return false
+	if not wb_wire_case(kind: 6, payload: 0x1020304, text: b"", expected: b"\x07\x04\x03\x02\x01", children: 0x1020304): return false
+	if not wb_wire_case(kind: 7, payload: 2, text: b"", expected: b"\x06\x02\x00\x00\x00", children: 2): return false
+	var buf: FixedArray[u8,9]=fixed_new()
+	return wb_wire(kind: 8, payload: 0, text: b"", edit dst: buf.as_mut_slice())==0

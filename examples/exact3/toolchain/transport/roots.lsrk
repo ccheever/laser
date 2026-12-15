@@ -1,0 +1,55 @@
+// Path presence is 0 absent, 1 empty, 2 nonempty. Query the macOS
+// setting even with an explicit path, but never override the latter.
+fn xtc_roots_choose(edit job: Slice[u64], env: u64) -> u32:
+	if job[3]!=0: job[4]=1
+	else if env!=0:
+		job[3]=env
+		job[4]=2
+	else: return xtc_http_done(edit job:,tag: 0)
+	if job[3]==1: return xtc_http_done(edit job:,tag: 2)
+	return xtc_http_request(edit job:,op: 2)
+
+// Word 4 selects the explicit file (1) or SSL_CERT_FILE (2).
+// Op 2 lends both its name and remedy to the deadline-bound reader.
+@export_abi
+pub fn xtc_roots_step(action, path: u32, url: Slice[u8], mac: bool, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<5: return 255
+	if action==0:
+		if job[1]!=0 or path>2: return 255
+		if url.len<8 or not url.eq_at(0,b"https://"): return xtc_http_done(edit job:,tag: 0)
+		job[3]=as_u64(path)
+		if mac: return xtc_http_request(edit job:,op: 1)
+		return xtc_roots_choose(edit job:,env: 0)
+	let op=job[0]
+	if op!=1 and op!=2: return 255
+	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if action!=1 or reply.len!=2 or reply[0]!=job[1] or reply[1]>2: return 255
+	if op==1: return xtc_roots_choose(edit job:,env: reply[1])
+	if reply[1]==1: return xtc_http_done(edit job:,tag: 3)
+	if reply[1]==2: return xtc_http_done(edit job:,tag: 4)
+	return xtc_http_done(edit job:,tag: 1)
+
+fn xtc_roots_variable(variable, p: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if variable==1: return xtc_wire_add(edit dst:,p:,s: b"EXACT_TOOLCHAIN_CA_BUNDLE or CURL_CA_BUNDLE")
+	return xtc_wire_add(edit dst:,p:,s: b"SSL_CERT_FILE")
+
+@export_abi
+pub fn xtc_roots_text(tag, variable: u64, label, path: Slice[u8], edit text: Slice[u8], edit fix: Slice[u8], edit sizes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if sizes.len<2 or variable<1 or variable>2 or tag>3: return false
+	var p=xtc_wire_add(edit dst: text,p: 0,s: label)
+	if tag==2:
+		p=xtc_wire_add(edit dst: text,p:,s: b": ")
+		p=xtc_roots_variable(variable:,p:,edit dst: text)
+		p=xtc_wire_add(edit dst: text,p:,s: b" is empty")
+	else:
+		p=xtc_wire_add(edit dst: text,p:,s: b": CA bundle ")
+		p=xtc_wire_add(edit dst: text,p:,s: path)
+		if tag==3: p=xtc_wire_add(edit dst: text,p:,s: b": not read within the fetch deadline")
+	sizes[0]=p
+	p=xtc_wire_add(edit dst: fix,p: 0,s: b"set ")
+	p=xtc_roots_variable(variable:,p:,edit dst: fix)
+	sizes[1]=xtc_wire_add(edit dst: fix,p:,s: b" to a readable PEM file of at most 4194304 bytes, or unset it")
+	return sizes[0]<=as_u64(text.len) and sizes[1]<=as_u64(fix.len)

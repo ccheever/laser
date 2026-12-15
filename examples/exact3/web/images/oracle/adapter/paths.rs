@@ -32,8 +32,3 @@ pub(crate) fn url_for<'a>(plan: &Plan, source: &'a str) -> std::borrow::Cow<'a, 
         String::from_utf8(buf).unwrap().into()
     }
 }
-fn digest_hex(bytes: &[u8]) -> String {
-    let mut hex = [0; 64];
-    assert_eq!(k::web_assets_digest(bytes, &mut hex).unwrap(), 64);
-    String::from_utf8(hex.into()).unwrap()
-}

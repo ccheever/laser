@@ -1,0 +1,38 @@
+# Original Rust functions, first loop line, coordinate types. A dash denotes a typed choice.
+plan={
+    'place_space':('controls product',[
+        ('simple', 62, '- - - -'),
+        ('groups', 209, '-'),
+        ('empty', 218, '-'),
+        ('product', 223, '- - - u16'),
+    ]),
+    'static_alignment':('in_spaces midpoints before_contents between wrapped positioned_wrappers sequences run_ends',[
+        ('space', 104, '- - -'),
+        ('own', 112, '- -'),
+        ('place', 114, '- bool'),
+        ('align', 130, '-'),
+        ('axis', 143, '-'),
+        ('size', 150, '-'),
+        ('justify', 151, '-'),
+        ('block', 174, '-'),
+        ('directions', 262, '- -'),
+        ('midpoint', 269, '- -'),
+        ('safe', 271, '- bool'),
+        ('cross', 284, '-'),
+        ('flex', 293, '-'),
+        ('both', 303, '- usize'),
+        ('contents', 367, '- - - -'),
+        ('between', 433, '- - - -'),
+        ('wrapped', 514, '- - -'),
+        ('wrapper', 608, '- - - - -'),
+        ('held', 619, '-'),
+        ('after', 648, '-'),
+        ('sequence', 710, '- - - - -'),
+        ('end', 794, '- - - - - - u16'),
+    ]),
+    'static_position':('static_positions',[
+        ('before', 84, '- - - -'),
+        ('text', 140, '- - - -'),
+        ('outer', 186, '- - - -'),
+    ]),
+}

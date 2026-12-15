@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -8,32 +8,36 @@
     "laser build local.lsrk --release --lean --emit-abi abi --static-lib liblocal.a",
     "cargo build --locked --offline -p exact-pkg-local-server --example harvest",
     "$CARGO_TARGET_DIR/debug/examples/harvest",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits",
+    "$CARGO_TARGET_DIR/debug/examples/limits",
     "laser test replay.lsrk",
     "laser build run.lsrk --target=wasm32 --release --lean -o run.wasm",
     "node ./oracle/wasm.cjs",
     "cargo rustc --offline --locked -p exact-pkg-local-server --example generate -- -C opt-level=3 -L $WORK -lstatic=local",
     "$CARGO_TARGET_DIR/debug/examples/generate",
-    "cargo test --offline --locked -p exact-pkg-local-server -- --test-threads=2 --show-output",
+    "cargo test --offline --locked -p exact-pkg-local-server -- --test-threads=1 --show-output",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left a_tcp_pair_wake_stops_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left idle_shutdown_returns_with_no_descriptor_left --exact --nocapture --test-threads=1",
-    "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=2 --show-output",
+    "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=1 --show-output",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits",
+    "$CARGO_TARGET_DIR/debug/examples/limits",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
     "xcrun --find swiftc",
     "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
     "laser test mutant.lsrk",
-    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
-    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
-    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
-    "kmutate ffi.lsrk --root . --seed 1 --max 40 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
-    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
-    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
-    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
-    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
-    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
-    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
-    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
-    "kmutate wake.lsrk --root . --seed 1 --max 40 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
-    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
+    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
+    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
+    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
+    "kmutate ffi.lsrk --root . --seed 1 --max 40 --timeout 300 --run ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
+    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
+    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
+    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
+    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
+    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
+    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
+    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
+    "kmutate wake.lsrk --root . --seed 1 --max 40 --timeout 300 --run ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
+    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
   ],
   "base": {
     "ascii.lsrk": "006",
@@ -42,38 +46,38 @@
     "text.lsrk": "006"
   },
   "rung1": {
-    "approved": 437,
+    "approved": 446,
     "residual": 390,
-    "sha256": "016ae963f42d41da71300c044357105bdb948cf96f8906c9bf0f032b39738163"
+    "sha256": "0a76ab974376545fbaba92fe948acd3eee0501f3c9992da405f6bdc704f9578e"
   },
-  "binary_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "binary_sha256": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
   "rung2": {
-    "vectors": 279,
-    "private": 20,
+    "vectors": 285,
+    "private": 23,
     "arms": [
       "O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 299,
+    "wasm": 308,
     "generated_iterations": 1000000,
     "reverse_query_pairs": 20000,
     "mutated_port_failures": 48,
     "mutations": {
       "address.lsrk": {
-        "program_sha256": "974e3587c883f1969e31b5562b9e1377c300189fbe66edca6651094e9c8018ec",
+        "program_sha256": "5ed124874e4e2021d53d26eade3cb142eac710f95def36f7c22d428fcdb1fccb",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "authority.lsrk": {
-        "program_sha256": "11f300df71fe509cf0b8badf48c2c82e796aa265400f70386e51740c4e352a82",
+        "program_sha256": "6fe34e7ccdadb24d42b5a155b471930c515210556492265fec24c5b1a30357e5",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "effects.lsrk": {
-        "program_sha256": "a32aca99141e69dceaf0b7699c47d925b55ad95f4d26111d89894d0ac42cedf9",
+        "program_sha256": "0312bd98fc816201e54c5448756cbb66e2d9d2fcdcd1da68f03b75ccb081a37c",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -85,19 +89,19 @@
         "refused": 40
       },
       "http.lsrk": {
-        "program_sha256": "11dc90a34334ec67d848ce9781e3b623dd1cd2998b3972b67256730dedb701bd",
+        "program_sha256": "d4a00e4ef88362c9bc140ca1232632bd3eecc95226bed1d9815ee33a9d1f00e4",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "query.lsrk": {
-        "program_sha256": "315aceef86a792df24a3590867ed2839341e069598128eb92762e8cc014eb9ca",
+        "program_sha256": "be18fe9a338b3d25266940cde444d3a9799c420e3f8c7782a66ebe03040f2ee0",
         "seeded": 5,
-        "equivalent": 1,
-        "refused": 4
+        "equivalent": 0,
+        "refused": 5
       },
       "response.lsrk": {
-        "program_sha256": "6d916aa49cd36c66a08f51b0e05e8c97e88e215e69a6f1ca9648559558b6d961",
+        "program_sha256": "5c844ffe6aabfec3a50197355c9343c40bdd68e108be00359557c94f100cc03d",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -109,19 +113,19 @@
         "refused": 2
       },
       "server.lsrk": {
-        "program_sha256": "c6c0bdb68ff746532bf5b03dcc4bc445b69d60cf64f56b30944b12d631ecc078",
+        "program_sha256": "55d7a5bd3eb2595e80b99e7d5c7a5fc83ed26ecf1545c462a3ff1c57180a1b50",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "session.lsrk": {
-        "program_sha256": "aa781d467625300e577c37ae139684a9891c6889378460d7c046f05206e9988a",
+        "program_sha256": "2bc79c6e40787c21564f1c06097bebfc815705f9c0e9ec2b5a3efd6dab7c3d15",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "transport.lsrk": {
-        "program_sha256": "94aa7d470f6158e5382da2cd1707c0622fa21cd746b5257726b6cb5d55b98a4e",
+        "program_sha256": "5b53e476a29dc871e4d51f8148c5d0470a426ada6db0a0a13f4cda11c3905a16",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -139,7 +143,7 @@
         "refused": 5
       }
     },
-    "scan_mode": "separate scan commands"
+    "scan_mode": "check.sh scan"
   },
   "rung3": {
     "exact-pkg-local-server": {
@@ -152,6 +156,78 @@
       "ignored": 1,
       "with_captured_calls": 3
     },
+    "bindings": {
+      "observed": [
+        "ls_accept",
+        "ls_admit",
+        "ls_authority",
+        "ls_await",
+        "ls_backend",
+        "ls_bind",
+        "ls_callback_text",
+        "ls_capacity",
+        "ls_capture",
+        "ls_close",
+        "ls_closed",
+        "ls_destroy",
+        "ls_evaluate",
+        "ls_execute",
+        "ls_family",
+        "ls_ffi",
+        "ls_field",
+        "ls_guard",
+        "ls_head",
+        "ls_host",
+        "ls_id_ok",
+        "ls_initial",
+        "ls_jni",
+        "ls_limits",
+        "ls_line",
+        "ls_lookup",
+        "ls_lossy",
+        "ls_mode",
+        "ls_native",
+        "ls_operation",
+        "ls_origin",
+        "ls_outcome",
+        "ls_packet",
+        "ls_pair",
+        "ls_path",
+        "ls_peer",
+        "ls_pipe",
+        "ls_poll",
+        "ls_preflight",
+        "ls_publish",
+        "ls_query",
+        "ls_read",
+        "ls_redirect",
+        "ls_reduce",
+        "ls_reply",
+        "ls_response",
+        "ls_resume",
+        "ls_scenario",
+        "ls_schema",
+        "ls_schema_size",
+        "ls_serve",
+        "ls_session",
+        "ls_signal",
+        "ls_stage",
+        "ls_status",
+        "ls_stop",
+        "ls_table",
+        "ls_unix",
+        "ls_wake_arg",
+        "ls_websocket",
+        "ls_worker",
+        "ls_write"
+      ],
+      "unobserved": [
+        "ls_header",
+        "ls_refusal",
+        "ls_unavailable"
+      ]
+    },
+    "reducer_limit_cases": 6,
     "skipped_call_refused": {
       "ls_authority": "callback_tests::the_host_header_must_name_this_loopback_listener",
       "ls_pipe": "tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused",

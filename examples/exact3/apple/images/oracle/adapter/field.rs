@@ -1,6 +1,18 @@
     fn field_edit_queued(&mut self, t: Target) -> bool {
         let current = self.images.producer.snapshot().header.session;
-        self.pending.iter().any(|pending| {
+        let count=self.pending.len().try_into().unwrap();
+        let mut index=0;
+        let mut found=false;
+        let mut iter=self.pending.iter();
+        loop {
+            match k::aim_field_search(found,index,count).unwrap() {
+                1=>return true,
+                2=>{},
+                3=>return self.base.field_edit_queued(t),
+                _=>unreachable!()
+            }
+            let pending=iter.next().unwrap();
+            index+=1;
             let (tag, node, generation, engine, known, session, kind, phase) = match pending {
                 Pending::Shown(_, shown, Event::Text { .. }, ..) => {
                     (1, shown.node, shown.generation, true, true, 0, 0, 0)
@@ -15,7 +27,7 @@
                     generation, input, ..
                 }) => {
                     let Event::Text { node, .. } = input.as_ref() else {
-                        return false;
+                        continue;
                     };
                     (3, *node, *generation, true, true, 0, 0, 0)
                 }
@@ -29,9 +41,9 @@
                     r.kind,
                     r.phase,
                 ),
-                _ => return false,
+                _ => continue,
             };
-            k::aim_edit_queued(
+            found=k::aim_edit_queued(
                 tag,
                 t.node,
                 t.generation,
@@ -44,6 +56,6 @@
                 kind,
                 phase,
             )
-            .unwrap()
-        }) || self.base.field_edit_queued(t)
+            .unwrap();
+        }
     }

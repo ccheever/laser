@@ -552,3 +552,14 @@ pub(crate) fn uses_box_transforms(plan: &exact_plan::Plan) -> bool {
         _ => panic!("insufficient transform scratch"),
     }
 }
+
+fn gesture_carried_style(id: u32) -> bool {
+    crate::at_bridge::at_selection_gesture_carried_style(id).expect("K carried style")
+}
+
+pub fn native_hints(plan: &exact_plan::Plan) -> bool {
+    let v=at_views::project(plan);
+    let tabs:Vec<_>=plan.routes.iter().map(|r|u8::from(r.tab)).collect();
+    crate::at_bridge::at_selection_native_hints(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
+        &tabs,exact_core_link::plan_uses_foreground_blur(plan),press_haptics(plan)).unwrap()
+}

@@ -55,3 +55,145 @@ pub fn sh_delta_gate(has: bool,current,expected,seq,last,count: u64) -> u32:
 	if count>64: return 5
 	if seq<=last: return 17
 	return 0
+
+// mode 0 standalone frame, 1 atomic finite stream, 2 persistent push.
+// Session words: has, skeleton, version, sequence, dirty, durable epoch,
+// connecting epoch, staged, cold id/version/sequence, rejected flag and
+// generation, local digest, applied count. The driver discards candidate
+// words on refusal except rejection and pending-cold cleanup.
+pub fn sh_frame(mode,op: u32,gen,id,arg,count: u64,edit s: Slice[u64]) -> u32:
+	let push=mode==2
+	let cold=push and s[7]!=0
+	if op==1:
+		if id!=s[13]:
+			s[11]=1
+			s[12]=gen
+			if push: s[7]=0
+			return 1
+		if mode==0 and s[12]<gen: s[11]=0
+		return 20
+	if op==2:
+		let same=not push or (s[6]!=0 and s[6]==s[5])
+		if same and s[0]!=0 and id==s[1] and arg<s[2]:
+			if push: s[7]=0
+			return 4
+		if push:
+			s[7]=1
+			s[8]=id
+			s[9]=arg
+			s[10]=0
+			return 22
+		s[0]=1
+		s[1]=id
+		s[2]=arg
+		s[3]=0
+		s[4]=1
+		return 21
+	if op==3:
+		var has=s[0]!=0
+		var current=s[1]
+		var last=s[3]
+		if cold:
+			has=true
+			current=s[8]
+			last=s[10]
+		let rc=sh_delta_gate(has:,current:,expected: id,seq: arg,last:,count:)
+		if rc==17: return 20
+		if rc!=0:
+			if cold: s[7]=0
+			return rc
+		if cold:
+			s[10]=arg
+			return 23
+		s[3]=arg
+		return 24
+	if op==4:
+		if cold:
+			s[7]=0
+			if s[8]!=id: return 4
+			s[0]=1
+			s[1]=id
+			s[2]=s[9]
+			s[3]=s[10]
+			return 26
+		if s[0]==0 or id!=s[1]: return 4
+		return 20
+	if op==5:
+		if mode==1 and s[12]<gen: s[11]=0
+		if s[4]!=0: return 27
+		return 28
+	return 1
+
+pub fn sh_advance(mode: u32,changed: bool,edit s: Slice[u64]) -> u32:
+	if mode==2:
+		if s[6]!=0: s[5]=s[6]
+		s[14]+=1
+	if changed: s[4]=1
+	if mode==1: return 20
+	if not changed: return 28
+	return 27
+
+// Last patch wins, including duplicate indices in one frame. The boolean
+// result remembers intermediate changes even if the final value reverted.
+// Input triples are slot, scalar tag and raw value or UTF-8 span. Old
+// and incoming rows occupy disjoint ranges. References are one-based.
+fn sh_scalar(t: Slice[u64],row: u32) -> SwValue:
+	let p=3*row
+	return SwValue(k: as_u32(t[p+1]),x: t[p+2])
+
+pub fn sh_patches(t: Slice[u64],old: u32,kinds,data: Slice[u8],edit index: Slice[u32]) -> u32:
+	let n=t.len/3
+	for i in old..<n:
+		let key=as_u32(t[i*3])
+		if key>=kinds.len or sh_patchable(as_u32(kinds[key]))!=0: return 4
+	var dirty: u32=0
+	for i in 0..<n:
+		let key=as_u32(t[i*3])
+		if key>=index.len: continue
+		let last=index[key]
+		if i>=old:
+			if last==0 or not sw_value_equal(mem: data,a: sh_scalar(t:,row: last-1),b: sh_scalar(t:,row: i)): dirty=1
+		index[key]=i+1
+	for i in 0..<index.len:
+		if index[i]<=old: index[i]=0
+		else: index[i]-=old
+	return dirty<<8
+
+pub fn sh_children(parent: u32,parents: Slice[u32],edit rows: Slice[u32]) -> u32:
+	var n: u32=0
+	for i in 0..<parents.len:
+		if parents[i]!=(parent&65535): continue
+		rows[n]=i
+		n+=1
+	return n
+
+// Keep only the committed skeleton, cursor and local identity. None of
+// the pending cold sync or uncommitted epoch participates in reconnect.
+pub fn sh_cursor(s: Slice[u64],edit cursor: Slice[u64]) -> unit:
+	cursor[0]=s[0]
+	cursor[1]=s[5]
+	cursor[2]=s[1]
+	cursor[3]=s[3]
+	cursor[4]=s[13]
+	return
+
+pub fn sh_child(kind: u32,slot: u64,labels: Slice[u64]) -> u64:
+	if sh_patchable(kind)==0 and slot!=SH_ABSENT: return slot
+	for i in 0..<labels.len/2:
+		if labels[2*i]<=1: return labels[2*i+1]
+	return SH_ABSENT
+
+pub fn sh_island(kind: u32,known,found: bool) -> u32:
+	if kind!=128: return 0
+	if not known: return 1
+	if found: return 2
+	return 3
+
+pub fn sh_snapshot(skeleton,expected: u64,edit s: Slice[u64]) -> u32:
+	if skeleton!=expected: return 4
+	s[0]=1
+	s[1]=skeleton
+	s[5]=0
+	s[6]=0
+	s[7]=0
+	return 0

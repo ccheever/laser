@@ -1,0 +1,52 @@
+from "types.lsrk" import WebSpan
+from "json.lsrk" import base_quote
+from "sanitize.lsrk" import web_escape_inline_script
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate, base_find
+
+fn web_regions_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn web_regions_put(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len-pos: return false
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	pos+=s.len
+	return true
+
+// Rust match_indices skips overlapping occurrences. Empty matches also
+// include the end of the string.
+fn web_regions_unique(s, needle: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let first=base_find(s:, needle:, start: 0)
+	if first<0: return -1
+	if needle.len==0 and s.len==0: return 0
+	if base_find(s:, needle:, start: as_u32(first)+needle.len)>=0: return -1
+	return first
+
+fn web_regions_range(store: Slice[u8], span: WebSpan) -> bool:
+	return span.start<=store.len and span.count<=store.len-span.start
+
+fn web_regions_num(edit dst: Slice[u8], edit pos: u32, x: u32) -> bool:
+	facets no_gc, fuel
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+// JSON before script escaping. Keep both loans scoped to this call.
+fn web_regions_quote(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var temp: Arena[u8]=arena_new(0)
+	let bound=as_u64(text.len)*6+2
+	var size=dst.len-pos
+	if as_u64(size)>bound: size=as_u32(bound)
+	for i in 0..<size:
+		if not temp.push(0): return false
+	let n=base_quote(s: text, edit dst: temp.as_mut_slice())
+	if n<0: return false
+	let k=web_escape_inline_script(raw: temp.as_slice().take(as_u32(n)), edit dst: dst.tail_mut(pos))
+	if k<0: return false
+	pos+=as_u32(k)
+	return true

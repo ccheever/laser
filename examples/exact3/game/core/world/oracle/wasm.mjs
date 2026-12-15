@@ -5,6 +5,7 @@ for (const [file, module, method] of [
   ['difference/differences.bin', 'difference/difference.wasm', 'laser_gc_resource_delta_replay'],
   ['entities/entities.bin', 'entities/entities.wasm', 'laser_gc_entities_replay'],
   ['capabilities/capabilities.bin', 'capabilities/capabilities.wasm', 'laser_gc_capabilities_replay'],
+  ['construct/construct.bin', 'construct/construct.wasm', 'laser_gc_construct_replay'],
   ['lending.bin', 'lend_driver.wasm', 'laser_gc_lending_replay'],
   ['staging.bin', 'driver.wasm', 'laser_gc_world_replay'],
   ['callbacks.bin', 'callbacks.wasm', 'laser_gc_callback_replay'],

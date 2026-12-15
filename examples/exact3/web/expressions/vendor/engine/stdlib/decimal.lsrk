@@ -1,0 +1,58 @@
+// Only long mantissas can outrun the reference parser's exponent cap.
+// Feed the exact place directly to its 800-digit, sticky-tail path.
+fn stdlib_long(s: Slice[u8]) -> NumDecimal:
+	let f=num_format_width(single: false)
+	var sign: u64=0
+	var at: u32=0
+	let first=as_u32(s[0])
+	if first==45: sign=f.sign
+	if first==45 or first==43: at=1
+	if at==s.len: return num_bad_decimal()
+	if (as_u32(s[at])|32)>=105: return num_special(s:, start: at, f:, sign:)
+	var digits: u32=0
+	var integer: u32=0
+	var dot=false
+	var start: u32=0
+	var end: u32=0
+	var lead: u32=0
+	var length: u32=0
+	for i in at..<s.len:
+		let c=as_u32(s[i])
+		if c==46 and not dot:
+			dot=true
+			at=i+1
+			continue
+		if c<48 or c>57: break
+		if not dot: integer=integer+1
+		if end==0 and c!=48:
+			start=i
+			lead=digits
+		digits=digits+1
+		if c!=48:
+			end=i+1
+			length=digits-lead
+		at=i+1
+	if digits==0: return num_bad_decimal()
+	var exp: i64=0
+	if at<s.len:
+		if (as_u32(s[at])|32)!=101: return num_bad_decimal()
+		at=at+1
+		if at==s.len: return num_bad_decimal()
+		let c=as_u32(s[at])
+		if c==43 or c==45: at=at+1
+		if at==s.len: return num_bad_decimal()
+		for j in at..<s.len:
+			let u=as_u32(s[j])
+			if u<48 or u>57: return num_bad_decimal()
+			if exp<1125899906842624: exp=exp*10+as_i64(u-48)
+		if c==45: exp=0-exp
+	let k=as_i64(integer)-as_i64(lead)+exp
+	if length!=0 and k<=f.min_k: return num_bad_decimal()
+	if length==0: return NumDecimal(bits: sign, status: 0)
+	if k>f.max_k: return NumDecimal(bits: sign|f.inf, status: 0)
+	let bits=num_decimal_slow(s:, start:, end:, k:, f:)
+	return NumDecimal(bits: sign|bits, status: 0)
+
+fn stdlib_decimal(s: Slice[u8]) -> NumDecimal:
+	if s.len>800: return stdlib_long(s)
+	return num_read_decimal(s:, single: false)

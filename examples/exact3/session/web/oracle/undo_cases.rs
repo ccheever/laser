@@ -67,6 +67,13 @@ fn inverses(web: &mut Web, app: &Path) {
         println!("{}", json!(["refused", file, record, answer]));
     }
     let before = std::fs::read_to_string(app.join("app.contract")).unwrap();
+    let malformed=SourceSplice {
+        file:"app.contract".into(),start:0,was:before.clone(),written:"}".into(),after_sha256:sha("}"),
+    };
+    assert_eq!(malformed.apply(&before).unwrap(),"}");
+    let refused=web.send_inverse(style.clone(),&malformed);
+    assert!(refused.result.is_err());
+    println!("{}",json!(["invalid_plan",malformed.written,refused]));
     let after = before.replace("opacity=1", "opacity=0.7");
     let splice = SourceSplice {
         file: "app.contract".into(),

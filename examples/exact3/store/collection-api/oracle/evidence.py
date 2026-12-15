@@ -1,4 +1,6 @@
 from index import rows,s
+from audit import RUN
+import shlex
 from suites import digest,suites,verify
 import os,json,re,platform,csv,subprocess
 from pathlib import Path
@@ -16,7 +18,12 @@ pinned={str(p.relative_to(root)):len(p.read_bytes().split(b'\n'))
         for p in (root/'store/collection-api').rglob('*.rs')}
 with open('coverage.csv') as table:
     coverage=list(csv.DictReader(table))
-assert len(coverage)==len(pinned)==22
+assert coverage and len(coverage)==len(pinned)
+assert all(r['rung']=='3' for r in coverage)
+for path in Path('../..').rglob('coverage.csv'):
+    if path.resolve()==Path('coverage.csv').resolve():continue
+    with path.open() as table:
+        assert not any(row.get('rust_path') in pinned for row in csv.DictReader(table)),path
 assert {r['rust_path']:int(r['rust_lines']) for r in coverage}==pinned
 assert all(Path(p).is_file() for r in coverage for p in r['k_paths'].split())
 assert all(len(p.read_bytes().splitlines())<=1500 for p in Path('.').rglob('*.lsrk'))
@@ -68,21 +75,52 @@ assert get('work.log').splitlines()==["linear 3 witnesses rejected","unsplit 2 w
 stock=sum(map(int,re.findall(r'(\d+) passed;',get("stock.log"))))
 assert stock==api
 other={key:one(r'(\d+) '+key,'build.log') for key in
-       ['rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
+       ['Unicode scalars','rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
+build=get('build.log')
+typed=[]
+for n,kind,success in re.findall(r'(\d+) typed inputs kind (\d+) accepted (\d+)',build):
+    typed.append(dict(kind=int(kind),inputs=int(n),accepted=int(success)))
+assert Counter(x['kind'] for x in typed)==Counter([*range(1,44),39])
+packets=[]
+for n,tag,a,b in re.findall(r'(\d+) generated packets tag (\d+) accepted (\d+) (\d+)',build):
+    packets.append(dict(tag=int(tag),inputs=int(n),structural=int(a),checked=int(b)))
+assert sorted(x['tag'] for x in packets)==list(range(1,11))
+for run in typed+packets:
+    assert run['inputs']>=1_000_000
+    for k in ('accepted','checked','structural'):
+        if k in run:assert 0<run[k]<run['inputs']
+layout=re.search(r'(\d+) layouts and fills accepted (\d+) paged (\d+) filled (\d+)',build)
+layouts=dict(zip(['inputs','readable','paged','filled'],map(int,layout.groups())))
+decimal=one(r'(\d+) generated decimal inputs per scalar','build.log')
+views=int(get('views.count'))
+assert min(views,layouts['inputs'],decimal)>=1_000_000
+assert all(0<layouts[k]<layouts['inputs'] for k in ['readable','paged','filled'])
+entries=json.loads(get('entries.json'))
+bypasses=json.loads(get('bypass.json'))
+assert entries==sorted(bypasses)==Path('oracle/adapter/entries.txt').read_text().splitlines()
+assert entries and set(bypasses.values())<={'mismatch','failed'}
+wasm_tests=list(map(int,re.findall(r'(\d+) Wasm tests',build)))
+assert len(wasm_tests)==2 and all(wasm_tests)
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
-commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
+commands=['rustc -O oracle/unicode.rs -o "$S/unicode"', '"$S/unicode" > "$S/unicode.table"',
+          'source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/preflight.py','python3 oracle/suites.py','python3 oracle/owner.py',
           *['laser test '+name+'.lsrk --target=native64 --pilot-fuel 200000000' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 audit=json.loads(get('audit/summary.json'))
-assert all(r['result']=='refused' for file in audit['results'].values() for r in file)
+assert set(audit['results'])=={p.name for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests')}
+audit['counts']=Counter(r['result'] for file in audit['results'].values() for r in file)
+assert set(audit['counts'])<={'refused','equivalent'}
 commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"',
-           'python3 oracle/audit.py', 'kmutate FILE --root . --run "python3 oracle/audit.py" --max 1 --seed 1 --jobs 1 --timeout 600']
+           'python3 oracle/audit.py', 'kmutate FILE --root . --run '+shlex.quote(RUN)+' --max 1 --seed 1 --jobs 1 --timeout 600']
 evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
     compiler_pin=os.environ["CA_PIN"],
     rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
-    host=platform.platform(),rungs={
+    host=platform.platform(),snapshots=json.loads(get('snapshots.json')),
+    coverage=dict(files=len(coverage),lines=sum(pinned.values()),by_status=Counter(r['status'] for r in coverage),
+                  by_rung=Counter(r['rung'] for r in coverage)),rungs={
     1:dict(commands=["source oracle/check.sh","laser verify --lean","laser build --release --lean","node oracle/wasm.js"],
-           lean=checks,wasm_tests=one(r'(\d+) Wasm tests','build.log'),module_sha256=digest(s/'collection.lsrk'),wide_module_sha256=digest(s/'wide.lsrk')),
+           lean=checks,wasm_tests=wasm_tests[0],wide_wasm_tests=wasm_tests[1],module_sha256=digest(s/'collection.lsrk'),wide_module_sha256=digest(s/'wide.lsrk')),
     2:dict(commands=commands,native_vectors=native,wasm_vectors=wasm,stock=stock,extra_native=other,
+           generated=dict(typed=typed,packets=packets,decimal_per_scalar=decimal,layouts=layouts),
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
            three_arm_tests=sum(r['tests'] for r in runs.values())+verify('owner'),
@@ -96,8 +134,8 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
              "Suite test counts include shared K tests in each compiled module."]),
     3:dict(commands=["source oracle/adapter/run.sh",
       "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"],
-      integrated=["digest_id","number::convert","Descriptor::validate_owners","DescriptorError::fmt",
-                  "Record::validate","shape_digest_by_field_number","validate_permanent_field_numbers",
-                  "field_key","origin::collection_id"],
+      integrated=entries,abi_bypasses=bypasses,probe_command='python3 oracle/adapter/bypass.py',
+      generated={name:views for name in ['Plan.convert','Plan.convert_flat','Vec<Option<Value>>::read','Option<Value>::read']},
+      dependent='exact-collection',
       api_passed=api,dependent_passed=dep,ignored=ignored)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

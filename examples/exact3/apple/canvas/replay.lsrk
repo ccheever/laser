@@ -1,0 +1,81 @@
+fn apple_canvas_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+// Status follows the original validation order. Code 7 is a malformed
+// record at the borrowed-slice boundary, before a Record can be built.
+@export_abi
+pub fn apple_canvas_validate(op: u32, args: Slice[u64]) -> u32:
+	facets fuel
+	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
+	if args.len!=as_u32(canvas_arity_table[op]): return 7
+	for i in 0..<args.len:
+		if not apple_canvas_finite(f64_from_bits(args[i])): return 2
+	if op==4:
+		let a=f64_from_bits(args[0])
+		let b=f64_from_bits(args[1])
+		let c=f64_from_bits(args[2])
+		let d=f64_from_bits(args[3])
+		let x=f64_from_bits(args[4])
+		let y=f64_from_bits(args[5])
+		let det=a*d-b*c
+		if det==0.0 or not apple_canvas_finite(det): return 3
+		if not apple_canvas_finite(d/det) or not apple_canvas_finite(b/det): return 3
+		if not apple_canvas_finite(c/det) or not apple_canvas_finite(a/det): return 3
+		if not apple_canvas_finite((c*y-d*x)/det) or not apple_canvas_finite((b*x-a*y)/det): return 3
+	if op==10 or op==12:
+		for i in 0..<3:
+			let channel=f64_from_bits(args[i])
+			if channel<0.0 or channel>255.0: return 4
+		let alpha=f64_from_bits(args[3])
+		if alpha<0.0 or alpha>1.0: return 4
+	if op==14 and f64_from_bits(args[0])<=0.0: return 5
+	if op==50:
+		let rule=f64_from_bits(args[0])
+		if rule!=0.0 and rule!=1.0: return 6
+	return 0
+
+@export_abi
+pub fn apple_canvas_backing(width: u64, height: u64, charged: u64, physical: u64) -> u32:
+	if width>65535 or height>65535: return 1
+	let area=width*height
+	if area>67108864: return 2
+	let budget=physical/4
+	if charged>budget or area*8>budget-charged: return 3
+	return 0
+
+fn apple_canvas_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==13
+
+// Inputs are complete UTF-8 line-break segments. Return byte start, byte
+// end, or the discretionary hyphen decision. A non-final forced break
+// removes LF before other space and prevents hyphen insertion.
+@export_abi
+pub fn apple_canvas_segment(s: Slice[u8], preserve: bool, forced: bool, more: bool, field: u32) -> u32:
+	facets fuel
+	var end=s.len
+	if forced:
+		while end>0 and s[end-1]==10: end-=1
+	if field==2:
+		if more and end==s.len and end>=2 and s.eq_at(end-2,b"\xc2\xad"): return 1
+		return 0
+	while end>0 and apple_canvas_space(s[end-1]): end-=1
+	var start: u32=0
+	if not preserve:
+		while start<end and apple_canvas_space(s[start]): start+=1
+	if field==0: return start
+	while end>start:
+		if end-start>=2 and s.eq_at(end-2,b"\xc2\xad"): end-=2
+		else if end-start>=3 and s.eq_at(end-3,b"\xe2\x80\x8b"): end-=3
+		else: break
+	return end
+
+// 0 records an error, 1 quietly ignores stale ownership, 2 queues.
+@export_abi
+pub fn apple_canvas_post(verdict: u32) -> u32:
+	if verdict==1: return 2
+	if verdict==2 or verdict==3: return 1
+	return 0
+
+@export_abi
+pub fn apple_canvas_wrap(mode: u32) -> bool:
+	return mode!=1 and mode!=2

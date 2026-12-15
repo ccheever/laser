@@ -1,0 +1,72 @@
+# Snapshot consumer
+
+A changed row can point to an unchanged child. The adapter lends the
+actual ordered revision columns, including node removals and generation
+keys, to the unmodified scene K consumer. The K stage constructs a
+candidate forest in separate storage. Geometry and modal flags follow
+node identity across slot changes. The published storage and order caches
+remain valid after a refusal. Node IDs include both zero and the maximum
+u32, so only a separate presence bit represents a missing parent.
+
+The stock oracle exercises six default test inputs, both presentation
+catalogues over 0 through 100, nested frame probes, negative extents,
+a refused delta, an order reversal and eighteen seeded trees. A four-turn
+trace changes one child while retaining its siblings and removing a
+modal role. The clipped observation case checks 91 sample pairs. The
+foreign visitor contributes its six rows directly from the Rust fixture. Each
+accepted candidate retains the scene's order for queries. Probe coordinates
+are compared as f32 words. The adapted trace also checks the JSON
+capacity contract, length and rolling digest of the serialized bytes
+through the original C entry point. Rust still performs serialization.
+
+The native adapter still allocates Vec storage. It lends typed sides,
+scene error details, inert values, title selection, entries and scene hit
+tests from Rust. JSON parsing and writing remain Rust. The local K
+admission list is a temporary projection of schema 61. Replace it when
+the scene provider exposes host-kind and host-role checks. The structure
+projection deliberately omits Text and other typed sides from its packet.
+Their validity remains the typed scene consumer's responsibility.
+
+The gestures-enabled Cargo suite includes the foreign visitor case,
+which exercises the gesture implementation directly. Running that Rust
+case alone gives no snapshot replay credit. The native run passed all eight cases in snapshot_tests.rs, the lazy
+title test and two session tests, both before and after the overlay.
+The measured scene path and the foreign gesture behavior still need
+independent coverage. Results are partial until those and the ownership
+gaps are closed.
+
+A stale Cargo build-script result linked the three lead archives into the
+snapshot-only example. The generated K calls were unresolved at link time.
+Cleaning only the Apple package in the scratch target before changing
+the adapter reproduced the correct archive selection. The original
+source tree and the tests are unchanged.
+
+
+## Mutation findings
+
+The first seed-1 sample tried twelve faults per implementation file.
+It exposed missing coverage for a 56-byte empty publication, candidate
+capacity, retained geometry, role removal, short child loans, one-axis
+extent overrides, mounted and absent reorder slots, clip samples and
+exact-fit observation output. Keep those cases in the replay. A bounded
+child search cannot reach rank n on an accepted n-node forest, since a
+parent cannot be its own child. That equivalent change is listed in
+mutation-survivors.tsv. The longer per-file check builds the mutated
+source for Wasm and runs it in Node. The ordinary check runs the clean
+source and the focused negative suite under all three laser test arms.
+
+The seed-1 reruns across the six implementation files refused 64 of
+65 mutations, with only the bounded search equivalent above. See
+[per-fault results](oracle/mutations.tsv). The row helper now takes
+the mounted projection once. Removing its redundant second role test
+reduced its candidate count from eleven to five, all five refused.
+
+## Integration evidence
+
+The default gestures build produced 246 matching stock and adapted
+observations and seven passing tests on each side. The replay compiled
+242 functions on native O3, ASan/UBSan, Pilot and Wasm. All thirteen
+focused faults were rejected. Suppressing each of eleven active K
+entry points separately changed a public vector in every case. The
+native and admission profile is an additional run, with the same eleven
+tests passed by stock and adapted implementations. These test sets overlap.

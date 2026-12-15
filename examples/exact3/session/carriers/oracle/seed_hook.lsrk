@@ -1,0 +1,6 @@
+// Linked only in the test overlay. This is the unmatched-answer seed
+// exercised by repeated_answers in carried_tests.rs.
+@export_abi
+pub fn ses_test_carrier_unmatched(edit h: Slice[u64], epoch: u64) -> u32:
+	if h[9]!=epoch or h[7]!=0: return 0
+	return ses_c_enqueue(edit h:, leaf: 0, tag: 0)

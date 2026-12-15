@@ -113,6 +113,14 @@ fn boundaries() {
     upper.seed = Some(Seed::SumOverflows);
     upper.due(0);
     upper.due(1u64 << 32);
+    // High-half product fits in u32, while adding the low-half product overflows u64.
+    let mut carry = Clock::live(u32::MAX, 18_446_744_073);
+    carry.due(0);
+    carry.due((1u64 << 32) + u32::MAX as u64);
+    let mut carry_seed = Clock::live(u32::MAX, 18_446_744_073);
+    carry_seed.seed = Some(Seed::SumOverflows);
+    carry_seed.due(0);
+    assert!(std::panic::catch_unwind(AssertUnwindSafe(|| carry_seed.due((1u64 << 32) + u32::MAX as u64))).is_err());
     let mut c = Clock::live(1, u64::MAX);
     c.due(0);
     c.due(1_000_000_000);

@@ -1,0 +1,62 @@
+from "json.lsrk" import base_quote
+
+fn dt_record_append(n: i64, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if n<0: return n
+	if n+as_i64(data.len)>as_i64(dst.len): return -1
+	for i in 0..<data.len: dst[as_u32(n)+i]=data[i]
+	return n+as_i64(data.len)
+
+fn dt_record_value(n: i64, text: Slice[u8], ends: Slice[u32], item: u32, edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if n<0: return n
+	var start: u32=0
+	if item!=0: start=ends[item-1]
+	let size=base_quote(s: text.tail(start).take(ends[item]-start), edit dst: quoted)
+	if size==-1: return -4
+	if size<0: return -2
+	return dt_record_append(n:, data: quoted.take(as_u32(size)), edit dst:)
+
+fn dt_record_array(at: i64, text: Slice[u8], ends: Slice[u32], start, stop: u32, edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n=at
+	for i in start..<stop:
+		if i!=start: n=dt_record_append(n:, data: b",", edit dst:)
+		n=dt_record_value(n:, text:, ends:, item: i, edit quoted:, edit dst:)
+		if n<0: return n
+	return n
+
+fn dt_record_shape(size: u32, ends, counts: Slice[u32]) -> bool:
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>size: return false
+		start=ends[i]
+	if start!=size: return false
+	var left=ends.len
+	for i in 0..<counts.len:
+		if left<2 or counts[i]>left-2: return false
+		left-=2+counts[i]
+	return left>=1
+
+// In each case pack the name, replay hash and its observed strings.
+// After all cases come the digest and the program paths. A negative
+// status discards the whole uncommitted record, including partial quotes.
+@export_abi
+pub fn dt_record(text: Slice[u8], ends, counts: Slice[u32], edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not dt_record_shape(size: text.len, ends:, counts:): return -3
+	var n=dt_record_append(n: 0, data: b"{\"cases\":[", edit dst:)
+	var first: u32=0
+	for i in 0..<counts.len:
+		if i!=0: n=dt_record_append(n:, data: b",", edit dst:)
+		n=dt_record_append(n:, data: b"{\"lean\":[", edit dst:)
+		let stop=first+2+counts[i]
+		n=dt_record_array(at: n, text:, ends:, start: first+2, stop:, edit quoted:, edit dst:)
+		n=dt_record_append(n:, data: b"],\"name\":", edit dst:)
+		n=dt_record_value(n:, text:, ends:, item: first, edit quoted:, edit dst:)
+		n=dt_record_append(n:, data: b",\"replay\":", edit dst:)
+		n=dt_record_value(n:, text:, ends:, item: first+1, edit quoted:, edit dst:)
+		n=dt_record_append(n:, data: b"}", edit dst:)
+		if n<0: return n
+		first=stop
+	n=dt_record_append(n:, data: b"],\"inputs\":", edit dst:)
+	n=dt_record_value(n:, text:, ends:, item: first, edit quoted:, edit dst:)
+	n=dt_record_append(n:, data: b",\"programs\":[", edit dst:)
+	n=dt_record_array(at: n, text:, ends:, start: first+1, stop: ends.len, edit quoted:, edit dst:)
+	return dt_record_append(n:, data: b"],\"version\":2}\n", edit dst:)

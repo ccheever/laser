@@ -4,6 +4,10 @@ fn main() {
     let mut k = host::Session::new(1).unwrap();
     k.create(0).unwrap();
     assert_eq!(k.select(0, 9, 0, false).unwrap(), 1);
+    assert_eq!(k.select(0, 10, 0, false).unwrap(), 5);
+    assert_eq!(k.select(0, 10, 0, false).unwrap(), 4);
+    assert_eq!(k.select(0, 10, 1, false).unwrap(), 6);
+    assert_eq!(k.select(0, 10, 1, true).unwrap(), 7);
     assert_eq!(k.select(0, 9, 1, false).unwrap(), 2);
     assert_eq!(k.select(0, 9, 1, true).unwrap(), 3);
     for line in include_str!(env!("LABI_SIMPLE")).lines() {
