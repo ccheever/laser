@@ -112,3 +112,20 @@ Of those, 87 are in shared helpers unreachable from Intl. The other 26
 have equivalent outcomes under the documented interface. The sweep
 samples sites. Its results do not imply that every possible change to
 the implementation is observable.
+
+## Clean export results
+
+On Linux x86-64 with compiler `2f0700f0`, all 194 groups passed on each
+of the four backends. The full check rejected 93 targeted K changes
+and 30 adapter bypasses. Four catalogue tests and one collator test
+passed unchanged. The two consumers agreed on 4,686 public results,
+8,400 calendar results and one million cases at each of the three
+parser entry points. All comparisons included errors. The sorted
+variant check measured 143 µs at 500 variants and 652 µs at 2,000
+for K, about 4.6 times the cost for four times the input. Rust measured
+58 µs and 384 µs in the same run.
+
+[Evidence](evidence.json) records the commands, pins and counts.
+[Research](research.md) gives the benchmark and limitations. The
+standalone native and Wasm builds also passed without a reference
+tree. macOS and the coordinator's independent re-audit remain unverified.
