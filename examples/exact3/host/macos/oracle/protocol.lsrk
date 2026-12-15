@@ -579,3 +579,16 @@ pub fn test_mac_resources_destinations() -> bool:
 	if mac_reserve(key:b"a",path:b"A",leaf:true,used:11,edit records:rows.as_mut_slice())!= -1: return false
 	if mac_reserve(key:b"b",path:b"b",leaf:true,used:11,edit records:rows.as_mut_slice())!=22: return false
 	return mac_reserve(key:b"b",path:b"b",leaf:false,used:22,edit records:rows.as_mut_slice())== -1
+
+pub fn test_mac_admit_sequence() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if mac_admit(previous:i,failed:false,origin:true,links:false,any_refusal:false)!=i+1: return false
+	for i in 1..<8:
+		if mac_admit(previous:i,failed:true,origin:false,links:true,any_refusal:false)!=11: return false
+	if mac_admit(previous:9,failed:false,origin:false,links:true,any_refusal:true)!=10: return false
+	if mac_admit(previous:9,failed:false,origin:true,links:true,any_refusal:true)!=12: return false
+	if mac_admit(previous:9,failed:false,origin:false,links:false,any_refusal:false)!=13: return false
+	if mac_admit(previous:10,failed:false,origin:false,links:true,any_refusal:true)!=12: return false
+	if mac_clipboard(required:false,origin:true)!=0 or mac_clipboard(required:true,origin:true)!=1: return false
+	return mac_clipboard(required:true,origin:false)==2

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/macos/src/admit.rs,200,src,partial,1,admit.lsrk,Refusal hint table and projected motion predicates. Rust owns extraction of guarded declarations and admission sites and whole-plan validation
+host/macos/src/admit.rs,200,src,partial,1,admit.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,"K drives ordered plan validation and presentation, clipboard and motion decisions. Rust retains guarded style parsing, provider calls, admission site extraction and link results"
 host/macos/src/admit_tests.rs,23,test,replayed,1,admit.lsrk providers.lsrk select.lsrk validate.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,1/1 named cases with recorded K calls. Provider validation reached K. Pull-to-refresh site extraction remains Rust
 host/macos/src/build.rs,1494,build,partial,1,build.lsrk launch.lsrk prebuilt.lsrk manifest.lsrk,"K handles Swift flag selection and cache ordering and hashing, plan digest, worlds and app-source queries. Rust owns tool execution, cache files, generations, compiler and staging"
 host/macos/src/build_tests.rs,143,test,untouched,0,,1/4 named cases with recorded K calls. Path aliasing relies on canonicalization. One Linux-only case and an ignored Swift cache probe

@@ -200,6 +200,16 @@ use crate::adapter::worker_font_weights;
             };
 ''')
 
+    p=src/'admit.rs'
+    link=p.read_text().split('    if check_links && !is_origin {',1)[1].split('\n    }\n    if refusals.is_empty()',1)[0]
+    replace(p,'    let validation = MacosAppConfig::load(app_dir)', '\n}',
+            open('oracle/adapter/admission.rs').read().replace('LINK_BODY',link))
+    replace(p,'    if !exact_core_plan::clipboard_writer_required(plan)', '        Err("copyText requires',
+        """    let action=crate::adapter::k::mac_clipboard(crate::adapter::core_plan::clipboard_writer_required(plan),is_origin).unwrap();
+    if action==0{return Ok(())}
+    let result=if action==1 {
+""")
+
 def publication(p,replace):
     replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',
             open('oracle/adapter/tree.rs').read()+'\n')
