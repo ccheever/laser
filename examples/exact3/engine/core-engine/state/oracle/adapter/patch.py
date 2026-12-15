@@ -60,7 +60,9 @@ def install(rust,tmp):
     copyif(tmp/'state_k.rs',dep/'lib.rs')
     (dep/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CE_STATE_ABI"));println!("cargo:rustc-link-lib=static=state_k");println!("cargo:rerun-if-changed={}/libstate_k.a",env!("CE_STATE_ABI"));}')
     m=package/'Cargo.toml'
-    m.write_text(m.read_text().replace('[dependencies]','[dependencies]\nstate-k={path="state-k"}',1))
+    # Project the dependency enums without using Rust Debug as a formatter.
+    manifest=m.read_text().replace('"dep:exact-core-eval", ', '').replace('exact-core-eval = { path = "../core-eval", optional = true }','exact-core-eval = { path = "../core-eval" }')
+    m.write_text(manifest.replace('[dependencies]','[dependencies]\nstate-k={path="state-k"}\nexact-core-regions={path="../core-regions"}',1))
     lock=root/'Cargo.lock'
     data=lock.read_text()
     at=data.index('dependencies = [',data.index('name = "exact-core-engine"'))+len('dependencies = [')
