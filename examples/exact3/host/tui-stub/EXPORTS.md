@@ -78,3 +78,4 @@ The VM or platform supplies the actual completion.
 | surface_js_context.lsrk | TuiSurfaceJsContextRow | tui_surface_js_context_create, tui_surface_js_context_find, tui_surface_js_context_edit | store, wake, listeners, methods, unsubscribe, generation, staging, registrations |
 | surface_listener.lsrk | TuiSurfaceListenerRow | tui_surface_listener_create, tui_surface_listener_find, tui_surface_listener_edit, tui_surface_listener_request | Caps, Change, Present |
 | vm_raster_kernel_override.lsrk | TuiVmRasterKernelOverrideRow | tui_vm_raster_kernel_override_create, tui_vm_raster_kernel_override_find, tui_vm_raster_kernel_override_edit | generation, tripped, pending, streak, metrics, wake, sender, thread |
+| dev_supervisor_opts.lsrk | TuiDevSupervisorOptsRow | tui_dev_supervisor_opts_create, tui_dev_supervisor_opts_find, tui_dev_supervisor_opts_edit | TuiSupervisor |
