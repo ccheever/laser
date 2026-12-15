@@ -142,6 +142,12 @@ survey exposed missing checks for an undersized iterator, unequal
 snapshot lengths and the independent byte and word limits of a scope.
 All have dedicated tests and deliberate fault substitutions.
 
+Lean verified 193 functions with 1,118 approved sites and 525 residual
+checks. All 73 deliberate faults failed tests. The automatic survey
+refused 372 of 375 edits with no timeout. The remaining three are
+equivalent. The raw survey exit is 1 because kmutate reports those
+three survivors. The ledger check passes.
+
 The three-arm fault pass uses the affected call graph and requires an
 actual failing test. The additional kmutate survey runs the committed
 tests in a copy, first unchanged and then with each mutation using its

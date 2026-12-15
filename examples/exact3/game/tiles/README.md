@@ -10,7 +10,7 @@ a code or required capacity. Discard unpublished work on trap.
 | Rust surface | K counterpart | State and responsibility |
 |---|---|---|
 | SOLID, ONE_WAY, FLIP_X, FLIP_Y, CHUNK, HALF_DEPTH | same names with constant prefix | immutable |
-| Cell {tile, flags}, EMPTY, Default | packed cell word, EMPTY | low 16 bits tile, high byte flags, low four bits accepted on write |
+| Cell {tile, flags}, EMPTY, Default | packed cell word, EMPTY | bits 0–15 tile, bits 16–23 flags, low four flag bits accepted on write |
 | Rect {min, max}, cells | rect, next | exclusive maximum, iterator owns cursor |
 | Layer, Default, Clone, PartialEq, seed_identity_equality | sorted chunk rows, equal, identity fault | snapshot retains initialized prefix, debug identity compares handles |
 | Layer::get, set, fill | get, prepare, set, next | K owns chunk search, growth request and mutation |
