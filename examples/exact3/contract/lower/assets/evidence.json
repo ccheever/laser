@@ -1,0 +1,46 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_sha256": "b83a8a0941381ad808ef513bd1c579b4d5478cf45dca8072bd7391f8499bb480",
+  "vectors_sha256": "3881ea56846cec90649cfdfac79d748c728fe951a956ddb729d884921db8d0e8",
+  "rung1": {
+    "commands": [
+      "laser verify assets.lsrk --lean",
+      "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
+    ],
+    "approved": 26,
+    "residual": 10
+  },
+  "rung2": {
+    "commands": [
+      "rustc -O --edition=2024 axes.rs && ./axes",
+      "laser test suite.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean with each test exported",
+      "node wasm.js 9",
+      "laser test mut.lsrk for each edit"
+    ],
+    "vectors": {
+      "axes": 60
+    },
+    "three_arm": 9,
+    "wasm": 9,
+    "refused": [
+      [
+        "low>high",
+        "low>=high"
+      ],
+      [
+        "if pairs.len<4",
+        "if pairs.len<3"
+      ],
+      [
+        "size<=s.len-start",
+        "size<s.len-start"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+fn cl_assets_axes(s: Slice[u8], m,a,b,c,d: u32) -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,4]=fixed_new()
+  let mask=cl_font_axes_read(s:, edit pairs: v.as_mut_slice())
+  return mask==m and v[0]==a and v[1]==b and v[2]==c and v[3]==d
+
+@export_abi
+pub fn test_cl_assets_short_axes() -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,3]=fixed_new()
+  v[0]=27
+  return cl_font_axes_read(s: b"", edit pairs: v.as_mut_slice())==4 and v[0]==27
