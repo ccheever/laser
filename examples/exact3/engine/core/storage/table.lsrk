@@ -33,7 +33,7 @@ fn core_byte_table_insert(edit table: CoreByteTable, edit store: CoreIndexStore,
 	if free.len>0:
 		offset=free.at(free.len-1)
 	else:
-		if stride>4294967295-mark: return CORE_ALLOCATION_REFUSED
+		if not core_storage_fits(mark:, size: stride): return CORE_ALLOCATION_REFUSED
 		for i in 0..<stride:
 			if not rows.push(0):
 				while rows.len>mark:
@@ -95,7 +95,7 @@ fn core_byte_table_encode_delta(edit table: CoreByteTable, nodes: Arena[CoreDirN
 	var n=3+key.len
 	if loc.present: n+=table.desc.row_size
 	let mark=dst.len
-	if n>4294967295-mark: return CORE_ALLOCATION_REFUSED
+	if not core_storage_fits(mark:, size: n): return CORE_ALLOCATION_REFUSED
 	for i in 0..<n:
 		if not dst.push(0):
 			while dst.len>mark:

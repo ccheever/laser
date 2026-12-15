@@ -104,9 +104,9 @@ pub fn test_core_index_budget() -> bool:
 // removal in the middle must keep the last key reachable.
 pub fn test_core_index_prefixes() -> bool:
 	facets no_gc, fuel
-	if not core_index_fits(mark: 4294967292, size: 3): return false
-	if core_index_fits(mark: 4294967292, size: 4): return false
-	if not core_index_fits(mark: 4294967295, size: 0): return false
+	if not core_storage_fits(mark: 4294967292, size: 3): return false
+	if core_storage_fits(mark: 4294967292, size: 4): return false
+	if not core_storage_fits(mark: 4294967295, size: 0): return false
 	var store=core_index_store()
 	var nodes: Arena[CoreDirNode]=arena_new(0)
 	var links: Arena[u32]=arena_new(0)
