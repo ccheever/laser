@@ -18,6 +18,12 @@ fn main() {
     let mut second = host.replay_copy(&dir.join("second")).unwrap().unwrap();
     assert_eq!(host.about().design, second.about().design);
     println!("copy {}", second.about().design);
+    let token = second.send(Record::SetToken {
+        name: "missing".into(),
+        value: "9".into(),
+        range: None,
+    });
+    println!("token accepted {}", token.result.is_ok());
     let receipt = second.send_journaled(Record::Close);
     receipt.answer.result.unwrap();
     println!("close {:?}", receipt.disposition);
