@@ -5986,6 +5986,84 @@
     "full_vectors": 35705,
     "wasm_tests": 2326,
     "wasm_approved": 42052,
-    "wasm_residual": 3773
+    "wasm_residual": 3773,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 14,
+      "seed_indices": [
+        787,
+        788,
+        789,
+        790,
+        791,
+        792,
+        793,
+        794,
+        795,
+        796,
+        797,
+        798,
+        799,
+        800
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_store_order",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_class_store_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_store_order",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_store_order",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_store_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_store_capacity",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }

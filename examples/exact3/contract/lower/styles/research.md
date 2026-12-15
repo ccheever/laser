@@ -1208,3 +1208,8 @@ focused cases and 2,326 full tests on native, sanitizer and Pilot.
 Both runs use the registry library and the same Rust answer file.
 All 2,326 tests also passed on Wasm with 42,052 of 45,825
 sites approved. There were 3,773 residual checks.
+
+The rerun refused all 14 registry mutations in one three-arm batch.
+The witness for the earlier survivor was test_cl_styles_seed1_store_order.
+See the order entry of evidence.json for the selected seed numbers,
+the source and vector digests, and each failing test name.
