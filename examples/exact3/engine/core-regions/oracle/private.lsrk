@@ -479,3 +479,32 @@ pub fn test_cr_mut_event() -> bool:
 	if cr_named_event(s: few, names: b"a", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())!=-1: return false
 	if cr_named_event(s: many, names: b"a", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())!=-1: return false
 	return spans[2]==73
+
+pub fn test_cr_enclosing_order() -> bool:
+	var links: FixedArray[u32, 6]=fixed_new()
+	links[0]=3
+	links[1]=CR_NONE
+	links[2]=7
+	links[3]=11
+	links[4]=3
+	links[5]=4
+	if cr_fill(links: links.as_slice(), def: 3)!=CR_NONE: return false
+	if cr_fill(links: links.as_slice(), def: 7)!=1: return false
+	if cr_fill(links: links.as_slice(), def: 9)!=CR_NONE: return false
+	if cr_fill(links: links.as_slice().take(5), def: 7)!=CR_NONE: return false
+	var kind: FixedArray[u8, 3]=fixed_new()
+	kind[0]=1
+	if cr_enclosing(lazy: kind.as_slice(), edit frames: links.as_mut_slice().take_mut(5)): return false
+	if links[0]!=3: return false
+	if not cr_enclosing(lazy: kind.as_slice(), edit frames: links.as_mut_slice()): return false
+	return links[0]==2 and links[1]==1 and links[2]==1 and links[3]==1 and links[4]==0 and links[5]==2
+
+pub fn test_cr_style_reads() -> bool:
+	var prior: FixedArray[u64, 2]=fixed_new()
+	var next: FixedArray[u64, 2]=fixed_new()
+	prior[1]=4294967296
+	if cr_check_style(was: prior.as_slice(), now: next.as_slice(), succeeded: true): return false
+	next[1]=4294967296
+	if cr_check_style(was: prior.as_slice(), now: next.as_slice().take(1), succeeded: true): return false
+	if cr_check_style(was: prior.as_slice(), now: next.as_slice(), succeeded: false): return false
+	return cr_check_style(was: prior.as_slice(), now: next.as_slice(), succeeded: true)

@@ -100,3 +100,36 @@ pub fn cr_binding(text, cached: bool, prior, size, offset, len: u32) -> u32:
 	if text: return 2
 	if cached and prior==offset and size==len: return 1
 	return 3
+
+// Call links arrive nearest first. A matching frame without a fill
+// shadows all earlier callers, including those of the same definition.
+@export_abi
+pub fn cr_fill(links: Slice[u32], def: u32) -> u32:
+	if links.len%2!=0: return CR_NONE
+	let count=links.len/2
+	for i in 0..<count:
+		if links[2*i]!=def: continue
+		if links[2*i+1]==CR_NONE: return CR_NONE
+		return i
+	return CR_NONE
+
+// The host holds borrowed context handles in chain order. Project a
+// replay table of (index, frame kind) in outermost-first order. Kind 1
+// requests an item and kind 2 requests a lazy component.
+@export_abi
+pub fn cr_enclosing(lazy: Slice[u8], edit frames: Slice[u32]) -> bool:
+	if frames.len/2<lazy.len: return false
+	for i in 0..<lazy.len:
+		let row=lazy.len-1-i
+		frames[2*i]=row
+		frames[2*i+1]=1+as_u32(lazy[row])
+	return true
+
+// A row style can be reused only after the same cells were read.
+// Request Value equivalence last, after restoring the suspended reads.
+@export_abi
+pub fn cr_check_style(was, now: Slice[u64], succeeded: bool) -> bool:
+	if not succeeded or was.len!=now.len: return false
+	for i in 0..<was.len:
+		if was[i]!=now[i]: return false
+	return true

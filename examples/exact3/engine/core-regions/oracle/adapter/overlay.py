@@ -163,3 +163,9 @@ def apply(src):
     for path in (gated,template):
         replace(path,"let reads = match (scope.reads(), earlier)", "result.map_err(|e| e.at(ReadSite::Region(region)))?",
             "let (reads,_) = crate::finish_reads(earlier,scope.reads(),result.is_ok());\n        ")
+    replace(template,"        let link = core::iter::successors(self.call", "/// Restores a caller", snippet("enclosing"))
+    replace(template,"        let same = *reads == self.reads;", "        same && value.is_ok_and", """
+        let latest = core::mem::replace(reads, earlier);
+        let same = regions_k::ffi::cr_check_style(&crate::cell_ids(&self.reads),
+            &crate::cell_ids(&latest),value.is_ok()).unwrap();
+""")
