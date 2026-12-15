@@ -52,7 +52,7 @@ u32-bounded. This trial does not establish allocator failure equivalence.
 
 The first positive-side noise mutation survived (11/11 passed). A 9.005
 candidate against 9 exercises the negative side of h - size. Adding 8.995
-refused the mutation. The initial paired prefix run in baseline.json used
+refused the mutation. The initial paired prefix run in baseline.initial.json used
 nine measured pairs after warmup. The median elapsed K/Rust ratio was
 1.73. Median process peak RSS was 4608 KiB for K and 5376 KiB for Rust.
 RSS includes the runner and allocator. The Rust allocation counters in
@@ -118,3 +118,35 @@ input word in the recorded reply and explicitly compare the count. The
 first compaction attempt also failed Lean certification. Splitting
 copy and relocation loops restored the checked result. Residual arithmetic
 and bounds checks remain live. See BLOCKERS.md for the diagnostics.
+
+
+## Current evidence
+
+The checked-in Rust oracle yields 54 scalar comparisons and 1,088
+commands in 13 traces including four seeded sequences. Of those commands,
+273 compare a logical read count as well as a result. The private K case
+exercises protocol misuse, impossible capacity and exhausted counters.
+The scalar test and all 14 stateful and private tests passed on native
+-O3, ASan/UBSan and Pilot. The scalar replay also passed in Node on wasm32.
+All 60 compiled source mutations lost at least one test. This is coverage
+of the behaviors listed here, without exhaustive failure injection.
+The stateful Lean check certified 334 of 746 sites and kept 412 residual
+checks. The scalar replay certified all 98 sites. The native --owner
+build passed --lean but its driver did not emit a site count.
+
+Running build.sh with RUST_TREE unset produced the same K source and
+generated Rust binding as the test build. The joined K source uses
+no original Rust values. The test overlay retains the original geometry
+test byte for byte. Its only source changes are the adapter in geometry,
+removal of sum_tree and work, and linker setup in build.rs. The Rc
+strong-count check alone is weak here because K copies key bytes. The
+order, position and rollback checks also inspect actual K state.
+
+After adding previews and projections, the second nine-pair run in
+[baseline.json](baseline.json) gave a median paired time ratio of 1.89
+with quartiles 1.65 and 2.11. Median elapsed time was 39.40 ms for K and
+22.18 ms for Rust. Every checksum was 15449189655762315116. Peak RSS
+medians remained 4608 and 5376 KiB respectively. Both runs were on the
+shared machine, the second during a Cargo build. This measures a
+particular lookup through an ABI. It cannot separate compiler, adapter
+and contention effects or establish a memory win.

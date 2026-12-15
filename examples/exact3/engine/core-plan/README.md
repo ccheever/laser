@@ -20,8 +20,12 @@ tagged requests. Rust remains the reference and owns all untouched rows.
 
 ## Reproduction
 
-Set RUST_TREE to the pinned workspace, LASER and LASER_LEAN_CHECK to the
-compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch.
+Set LASER and LASER_LEAN_CHECK to the compiler and verifier, and
+CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch. Use absolute environment
+paths. Run `./build.sh` for the native CpSizeIndex library, C header and
+bindings under `$CARGO_TARGET_DIR/core_plan_index/abi`. This build reads
+only the local K sources and the Python join. For differential checks
+and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
@@ -86,7 +90,8 @@ Scaffolding outside the port includes 1,261 lines in the oracle excluding
 the vector data and adapter. Of those, 691 lines are Rust harvesting,
 58 are Rust benchmarking, 96 are K replay and private checks, 407 are
 Python and 9 are JavaScript. The thin Rust adapter adds 357 lines.
-The shell launcher adds 4. Generated bindings stay in the build tree.
+The check launcher adds 4 lines and the K build launcher adds 18.
+Generated bindings stay in the build tree.
 
 ## Public interface by defining file
 
