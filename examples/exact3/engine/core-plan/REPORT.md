@@ -53,11 +53,11 @@ comparison and clock faults ran before the pin change.
 | Session owner | 283/283 native and wasm32 | 6,073 operations in 234 traces plus 49 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
 | Native session adapter | 6,073/6,073 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 88 on base 006 with the upstream static site archive |
+| Joined graph | 10/10 | Eleven groups through op 91 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 2,857/4,190 on the
-session trace and 5,910/11,602 on the joined helpers. Focused replay evidence is separate from the
+session trace and 5,954/11,675 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -490,3 +490,8 @@ dimension helper has been retired. The core provider matched one
 million comparisons against Constraints::from_points with 612,035
 refusals. The session passed 283 cases on both targets and the
 portable subset passed all 226 vectors.
+
+The 18:01 UTC synchronization was unchanged. All 440 K files and
+the two mounted regions sources matched. The op 91 join after the
+constraint conversion passed 10/10 steps with 5,954 of 11,675 sites
+certified, including the forced link of both owners and regions.
