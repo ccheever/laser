@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/support.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libsupport.a --json",
@@ -69,12 +69,12 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 1213,
-    "residual": 376,
+    "approved": 1215,
+    "residual": 374,
     "source_sha256": "8798534c73fddf35bb4ff0d93498a7c91a2ea069f8e9794933300be36b3b53b0",
     "holds": {
-      "approved": 6,
-      "residual": 12,
+      "approved": 8,
+      "residual": 10,
       "source_sha256": "ab7398689c1108a460fbac1d8663500eb7d984698a21256523657ddf4789faa3"
     }
   },

@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
@@ -188,9 +188,9 @@
       "frame/control.lsrk",
       "frame/slots.lsrk"
     ],
-    "approved": 3859,
-    "residual": 2114,
-    "sha256": "f82dc8ef30b9fd0380021058ee85f4f0cfb69c5bdc8e16b97304232108a81d03"
+    "approved": 3860,
+    "residual": 2112,
+    "sha256": "e8cbe347a22d40c613d6484eb31683ce627f0ecd860b21545788a6fab4cc27bd"
   },
   "providers": {
     "tracks": {
@@ -213,7 +213,7 @@
   "group_evidence": {
     "geometry": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 1203,
@@ -371,7 +371,7 @@
           "(cd $WORK/overlay && GD_SKIP=27 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)"
         ],
         "passed": true,
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "rung1": {
@@ -554,7 +554,7 @@
     },
     "tracks": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 581,
@@ -749,16 +749,16 @@
     },
     "place": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 16,
+        "approved": 15,
         "residual": 37,
-        "source_sha256": "bd0f4794c8a43ed9ff5acbd4a192049619072c66fe85ee7bf3142d18416acc17",
+        "source_sha256": "2b2676e55536473321e4e0242345e7ab0c5db2cd437df55f7b2e5acc89319dd8",
         "cells": {
-          "approved": 215,
+          "approved": 214,
           "residual": 116,
-          "source_sha256": "9d7f3807d23c5ef1511c79927f1c352cb9fbbad0b63e57a8791a79792cb76036"
+          "source_sha256": "16372b9d2231b0ec040c2829eb9a81c99eefc4154e1bc960eaa7e1e1a1394f4e"
         }
       },
       "rung2": {
@@ -974,7 +974,7 @@
       },
       "fixtures": {
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "host": "macOS-27.2.1-arm64-arm-64bit",
         "commands": [
           "rustc --version",
@@ -985,11 +985,16 @@
           "printenv K_PIN",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc $CARGO_TARGET_DIR/grid-place-87p2avdh/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+          "rustc $CARGO_TARGET_DIR/grid-place-a0ysb6gr/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
           "$WORK/boundaries",
           "$LASER test $WORK/stock.lsrk --json",
           "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-          "node oracle/stock/wasm.js $WORK/stock.wasm 570"
+          "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+          "$LASER test $WORK/audit.lsrk --json",
+          "$LASER test $WORK/audit.lsrk --json",
+          "$LASER test $WORK/audit.lsrk --json",
+          "$LASER test $WORK/audit.lsrk --json",
+          "$LASER test $WORK/audit.lsrk --json"
         ],
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "harvest": {
@@ -1004,10 +1009,11 @@
         },
         "steps": 31167,
         "sha256": "d73b93b347c8c9f967a132cc5a88615f0ee0c81afb7f6ba1d0dd7fa962447a07",
-        "repeat_boundaries": 11,
+        "repeat_boundaries": 14,
+        "extent_boundaries": 5,
         "stock": {
           "ok": true,
-          "passed": 98,
+          "passed": 106,
           "failed": 0,
           "pilot_fuel": 5000000,
           "fuel_exhausted": 0,
@@ -1017,9 +1023,27 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 9071.452
+          "elapsed_ms": 7119.632
         },
-        "wasm": 570
+        "wasm": 578,
+        "audit_controls": {
+          "A7": {
+            "domain": "K presence flag only",
+            "failed": 1
+          },
+          "A9": {
+            "domain": "private Rust geometry",
+            "failed": 1
+          },
+          "A10": {
+            "domain": "K host lengths",
+            "failed": 1
+          },
+          "A12-edge": {
+            "domain": "Rust extent_after",
+            "failed": 2
+          }
+        }
       },
       "adapter": {
         "cases": 59,
@@ -1049,13 +1073,19 @@
           "set",
           "scan"
         ],
+        "retirement_skips_refused": [
+          "retire",
+          "release"
+        ],
         "commands": [
           "rustc --version",
           "printenv K_PIN",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-87p2avdh/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-          "rustc $CARGO_TARGET_DIR/grid-place-87p2avdh/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-a0ysb6gr/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+          "rustc $CARGO_TARGET_DIR/grid-place-a0ysb6gr/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+          "$WORK/calls",
+          "$WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
@@ -1085,7 +1115,7 @@
       },
       "retirement": {
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "host": "macOS-27.2.1-arm64-arm-64bit",
         "commands": [
           "./check.sh owner",
@@ -1105,6 +1135,25 @@
           "dense=false, prefixes=225, mismatches=0, max=90",
           "dense=true, prefixes=215, mismatches=0, max=90"
         ],
+        "additional_prefixes": [
+          "dense=false, column=true, mask=3, children=36, refused=false, prefixes=225, mismatches=0, max=77",
+          "dense=true, column=true, mask=3, children=36, refused=false, prefixes=215, mismatches=0, max=77",
+          "dense=false, column=false, mask=1, children=36, refused=false, prefixes=225, mismatches=0, max=64",
+          "dense=true, column=false, mask=1, children=36, refused=false, prefixes=215, mismatches=0, max=64",
+          "dense=false, column=false, mask=2, children=36, refused=false, prefixes=225, mismatches=0, max=52",
+          "dense=true, column=false, mask=2, children=36, refused=false, prefixes=215, mismatches=0, max=52",
+          "dense=false, column=false, mask=0, children=36, refused=false, prefixes=225, mismatches=0, max=37",
+          "dense=true, column=false, mask=0, children=36, refused=false, prefixes=215, mismatches=0, max=37",
+          "dense=false, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+          "dense=true, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+          "dense=false, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+          "dense=true, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+          "dense=false, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+          "dense=true, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+          "dense=false, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97",
+          "dense=true, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97"
+        ],
+        "total_prefixes": 2924,
         "rejected": [
           "sizes[0]=heap.len\tsizes[0]=0\trefused",
           "sizes[1]=store.wide\tsizes[1]=0\trefused",
@@ -1122,7 +1171,7 @@
     },
     "sizing": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 377,
@@ -1413,7 +1462,7 @@
     },
     "position": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 1097,
@@ -1517,16 +1566,16 @@
     },
     "lanes": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 1290,
+        "approved": 1289,
         "residual": 539,
-        "source_sha256": "5e090a8aeeb63ae550d0a3c8dbdf987cdde428bf602e4067e9a299c8d01ecdfe",
+        "source_sha256": "d8b1822c53c8aa56d653247016e08f801d434c32dee76b2915c4a080d565cdb7",
         "waterfall": {
-          "approved": 1293,
+          "approved": 1292,
           "residual": 541,
-          "source_sha256": "adc571880cb2ce9b6690d4f0344a123df13b975bc1c85c947bcfd0a4627f9aec"
+          "source_sha256": "9a446e2f8f83b36a056e8a46f1f15a057a6ae545e49e0a278e0330c8330d5098"
         }
       },
       "rung2": {
@@ -1580,15 +1629,15 @@
     },
     "support": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 1213,
-        "residual": 376,
+        "approved": 1215,
+        "residual": 374,
         "source_sha256": "8798534c73fddf35bb4ff0d93498a7c91a2ea069f8e9794933300be36b3b53b0",
         "holds": {
-          "approved": 6,
-          "residual": 12,
+          "approved": 8,
+          "residual": 10,
           "source_sha256": "ab7398689c1108a460fbac1d8663500eb7d984698a21256523657ddf4789faa3"
         }
       },
@@ -1663,7 +1712,7 @@
     },
     "lane_updates": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 1319,
@@ -1760,7 +1809,7 @@
     },
     "patch": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 609,
@@ -1881,7 +1930,7 @@
     },
     "simple": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 270,
@@ -1990,7 +2039,7 @@
     },
     "frame": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 1290,
