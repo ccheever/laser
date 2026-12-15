@@ -9,6 +9,32 @@ in 49a000de2 and supplied the gesture and motion archives by 7ed7c602a.
 Each group keeps its own coverage rows. Shipping Rust
 stays in place. The interface below includes planned work.
 
+## Shared Apple state
+
+[SEAMS.tsv](SEAMS.tsv) lists ten published K modules by the number of
+original lines waiting on each. [The path map](shared/waiting.tsv) tracks
+overlap. The 34 distinct paths account for 13,021 Rust lines, including
+work outside these interfaces. Neither measure counts lines translated.
+See [the import recipe](PLAN.md), [instructions for each group](LEAD-NOTES.md)
+and [provider-owned types](NEEDS.md).
+
+A caller keeps its K arenas and must budget and release them together.
+Per-call loans end before the producer edits the storage. The new
+modules own session and revision rows, callback matching, wake and app
+holds, measurement and window buffers, label buckets, frame rows, reorder
+text, pending calls and exchange keys in the shared clients. Native
+session and window comparisons exercise four of the modules together.
+The other group adapters still need to adopt these interfaces.
+
+Run `python3 -B oracle/seams.py` with the lane environment for just the
+shared clients. Each runs in native O3, ASan/UBSan, Pilot and Wasm.
+The root build includes these tests. The full check also compares the
+turn, intent and wake traces with Rust. After editing a shared K module
+run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
+The check verifies saved sample inputs by SHA-256. Unchanged gesture
+samples retain their original compiler pin. All other gesture checks
+run from the group's isolated copy as before.
+
 ## Interface
 
 The tables include feature-gated items and macro expansions. In each row
@@ -196,10 +222,11 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,466 Python lines, 306 Rust vector lines,
-30 Rust catalogue comparison lines,
+The root harness comprises 1,638 Python lines, 306 Rust vector lines,
+30 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,
+379 shared K test lines and 46 K storage comparison lines,
 11 Node lines and nine shell lines. Each added group lists its own oracle
 and adapter counts. Generated bindings and scratch code earn no credit.
 

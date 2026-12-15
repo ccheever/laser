@@ -21,6 +21,22 @@ tests pass in the joined profile but send events directly to the engine.
 The lead owns 46 rows and the gesture lane owns one. Allocation policy
 now runs in K. The runtime still requires libc and the host ABI.
 
+## Shared interfaces
+
+All ten seams in [SEAMS.tsv](SEAMS.tsv) are published. Their [path
+map](shared/waiting.tsv) contains 34 distinct Rust files and 13,021
+original lines. Files can appear under several interfaces. These
+counts describe dependencies. They do not measure translated code.
+The five remaining unfinished files depend directly on Swift, platform
+resources or provider types. [NEEDS.md](NEEDS.md) lists provider
+ownership and [LEAD-NOTES.md](LEAD-NOTES.md) gives the group imports.
+
+Fourteen shared-client tests passed on each backend. All 120 new
+mutation trials refused the edit. The native comparison matched the
+original Rust methods on 6,561 turn histories, 25 window intent pairs
+and 132 wake lifetimes. The K modules are ready for group adoption.
+The existing coverage rows stay at their measured rungs.
+
 ## Reproduction
 
 Source the lane environment and run `./check.sh` from

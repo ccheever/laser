@@ -341,3 +341,60 @@ the target directory. Both runs produced identical native evidence.
 Each run checked one generated snapshot per profile, found the same
 seven source errors, passed the same 50 focused tests on both sides,
 compared 1,224 catalogue results and detected each skipped call.
+
+## Publishing the shared Apple state
+
+The 33 frozen declarations still come from types.lsrk. Four added rows
+combine these declarations in the module that owns each collection.
+The label cache uses eight slots per bucket and reserves up to 256
+bytes per slot. A hit does not affect eviction order. In the exchange
+map, rows stay in UTF-8 byte order while names stay in the byte slab.
+Updating a name returns its previous handle. The cancellation lookup
+therefore preserves the first matching label of the Rust BTreeMap.
+Live calls preserve ticket order and only commit a proposed sequence
+after an engine acceptance. A completion removes the row before calling
+the host. The [group notes](LEAD-NOTES.md) give the full import list.
+
+### Boundary tests
+
+The first label sample found two untested rollback paths. Limiting the
+byte arena and then the row arena exercised failures on opposite sides
+of reservation. Two intentionally broken loops failed to terminate.
+I stopped those two mutant processes, replaced the reserve and rollback
+loops with bounded ranges and repeated the samples. The window check
+also exposed a length overflow guard that required more than four
+gigabytes to exercise directly. The intent writer now accepts the
+caller's byte limit and checks the first component before subtraction.
+The tests use exact, one-short and shorter-than-URL budgets. The frame
+test now forces failure of the row append before publication.
+
+Each shared module has its own consumer. Native, sanitizer and Pilot
+replays use laser test. A separate release build runs the same tests
+in Node Wasm. The final sample covers 12 edits per shared implementation
+at seed 1. All 120 were refused. The [recorded results](oracle/shared)
+include the pin and hashes of each module, types, fixture and harness.
+The gesture input check covers the original join, sources, vectors,
+test tools and types. It rejected a changed vector in a scratch copy.
+Only the isolated mutation step reads the previous TSVs. The group
+runner still checks each refusal and rebuilds and compares live outputs.
+
+### Rust state comparison
+
+The [storage oracle](oracle/storage.py) extracts the three unmodified
+turn methods, WindowIntent, WindowIo, write_window_intent_out and WakeBox
+from the pinned source. A test struct supplies only the turns field.
+For each of the 6,561 sequences of eight keep, read and finish calls we
+compared every intermediate mode. Twenty-five intent cases compare the
+actual byte pairs and lengths, including absent, empty, non-ASCII and
+embedded-zero inputs. A guard byte follows each destination. Four
+callback configurations with zero through 32 Arc clones give 132 wake
+lifetimes. The K caller holds and releases corresponding references,
+checking callback counts against the original WakeBox and its Drop.
+The test serializes those events. Thread scheduling, CF resources and
+the engine remain outside this comparison. See [NEEDS.md](NEEDS.md).
+
+The path census excludes five files with no Apple-owned type to import.
+The ASCII and Swift source tests inspect other languages. The standalone
+preferences test uses the plan codec and CFPreferences. The Markdown
+binding needs the editor wire protocol. The no_std runtime needs libc
+and panic hooks. Published modules have no automatic coverage credit.
