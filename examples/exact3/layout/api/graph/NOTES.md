@@ -81,3 +81,8 @@ observation boundary remains identical to the reference.
 The calculation call in the reparent case now uses an independent
 LaCalcTable and a seven-word row, then la_tree_import_calc. The runtime
 fixture uses the same API. The expression and assertions were retained.
+
+At integration 3b5476346 the compiler crates match 9d7587d8. The
+lead-owned oracle/compiler-pin still names 2f0700f0. Please refresh
+that shared pin for the parent gate. The standalone graph check takes
+its pin from the tool environment.

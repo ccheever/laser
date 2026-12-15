@@ -109,3 +109,23 @@ the requested early return and fail or produce a different Rust answer.
 Both flex and grid run alongside layout and columns with ignored tests
 enabled. No adapter skip, fixture rerun or dependent test is counted as
 an extra assigned file.
+
+## Clean rerun
+
+The archive of 5bbaf27e5 passed on Linux x86-64 with compiler
+9d7587d8 and Rust 1.100.1. The source and test inputs are unchanged
+by the subsequent compiler merge. The full tree digest was identical
+before and after the check. The joined K source hash matched the final
+checkout. Both native and Wasm builds also passed without Rust sources
+configured.
+
+| Check | Result |
+|---|---|
+| Lean on each target | 4,145 of 7,354 approved, 3,209 residual |
+| Rust input rows and private tests | 407 rows and 43 private tests in 85 batches |
+| Native O3, ASan/UBSan, Pilot and Wasm | All 85 batches passed on each arm |
+| Selected K faults | 54 rejected |
+| Standalone binding bypasses and live adapter bypasses | 38 and 26 rejected respectively |
+| Rust suites including ignored cases | 115 layout, 22 columns, 68 flex, 65 grid |
+| Additional joined fixtures | 6 publication and 6 reuse |
+| Differential results | 58,376 trace events, 41 refusal and boundary results, 1,048,576 token offers matched |

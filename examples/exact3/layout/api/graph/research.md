@@ -355,3 +355,14 @@ For the alternating batch workload, stock wall times ranged from
 to 123.14 ms with median 115.44 ms. Median peak memory was 4,448 KiB
 for Rust and 9,292 KiB for the adapter. The port retains substantial
 time and memory overhead for publishing and retiring default fragments.
+
+SHA-256 over sorted paths, link destinations and file digests was
+identical before and after the clean run.
+
+```
+333b050836922cc9d149117387f44b37a29699ac89b7ca546d46e08b76376b9b
+```
+
+The [evidence](evidence.json) records the current K join and Cargo results.
+The compiler merge at 909bc245a left all graph and peer runtime inputs
+unchanged. The final joined source hash matched the archived build.
