@@ -165,7 +165,7 @@ fn gm_keeps(square: f32) -> bool:
 	return delta<=band and delta>=-band
 
 // Outside the table zero means "use the two rounded operations".
-fn gm_near_scale(square: f32) -> f32:
+pub fn gm_near_scale(square: f32) -> f32:
 	let i=f32_to_bits(square)-%0x3f7ffff8
 	if i<4: return f32_from_bits(0x3f800002)
 	if i<8: return f32_from_bits(0x3f800001)

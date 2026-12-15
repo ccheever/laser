@@ -69,3 +69,25 @@ byte directly (lane BLOCKERS.md). Splitting indentation into a helper
 resolved `wasm32 Lean certify gate failed (30/104 sites Lean-certified)`.
 The generated mix and pose functions and the doc example pass with
 byte-identical WGSL on the fixture run.
+
+[observed] The first adapter run caught an interface regression. Re-exporting
+GMV3 under an alias preserved its bits but changed the derived Debug text.
+The scratch Rust binding now uses the original nominal type names. The
+dependent checks were unchanged. Initial failure follows.
+
+```
+---- seeded_a_one_shot_carried_up_from_its_source_is_refused stdout ----
+refused: cue 3 was placed at GMV3 { x: 0.0, y: 0.0, z: 0.0 }, its source at GMV3 { x: 0.0009765625, y: 0.0, z: 0.0 } in the world
+
+thread 'seeded_a_one_shot_carried_up_from_its_source_is_refused' (1184792) panicked at audio/tests/audio.rs:656:5:
+refused, but not because "cue 3 was placed at Vec3 { x: 0.0": cue 3 was placed at GMV3 { x: 0.0, y: 0.0, z: 0.0 }, its source at GMV3 { x: 0.0009765625, y: 0.0, z: 0.0 } in the world
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seeded_a_one_shot_carried_up_from_its_source_is_refused
+
+test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p exact-game-audio --test audio`
+```

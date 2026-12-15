@@ -4,6 +4,7 @@ set -euo pipefail
 export O="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch/" PYTHONDONTWRITEBYTECODE=1
 here="$LANE_ROOT/laser/examples/exact3/game/math"
 source "$here/oracle/prepare.sh"
+source "$here/oracle/adapter/tokens.sh"
 source "$here/oracle/build.sh"
 python3 "$here/oracle/replay.py" | tee replay.log
 for target in native64 wasm32; do

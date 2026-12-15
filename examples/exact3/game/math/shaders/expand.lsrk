@@ -131,13 +131,19 @@ pub fn gm_shader_fns(s, defs: Slice[u8], edit stack: Slice[u32], edit dst: Slice
 				header=true
 				pos=gm_copy(edit dst:, pos:, s: b"pub fn gm_")
 				continue
-			if not header and next<s.len:
-				if s[next]==40 and not gm_matches(s: s, at: i, token: b"return ") and not gm_matches(s: s, at: i, token: b"if "):
+			let width=skip-%i
+			let branch=width==2 and gm_matches(s:, at: i, token: b"if")
+			let ret=width==6 and gm_matches(s:, at: i, token: b"return")
+			let bind=width==3 and gm_matches(s:, at: i, token: b"let")
+			let otherwise=width==4 and gm_matches(s:, at: i, token: b"else")
+			let keyword=branch or ret or bind or otherwise
+			if not header and not keyword and next<s.len:
+				if s[next]==40:
 					pending=gm_parameters(s:, start: i, end: skip, defs:)
 					if pending==0: return 0
 					pos=gm_copy(edit dst:, pos:, s: b"gm_")
 			pos=gm_token(edit dst:, pos:, s:, start: i, end: skip)
-			if gm_matches(s: s, at: i, token: b"let ") or gm_matches(s: s, at: i, token: b"let\n") or gm_matches(s: s, at: i, token: b"return ") or gm_matches(s: s, at: i, token: b"if ") or gm_matches(s: s, at: i, token: b"else "):
+			if keyword:
 				pos=gm_copy(edit dst:, pos:, s: b" ")
 			continue
 		if gm_matches(s: s, at: i, token: b"||") or gm_matches(s: s, at: i, token: b"&&"):
