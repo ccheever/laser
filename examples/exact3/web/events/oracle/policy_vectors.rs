@@ -16,6 +16,17 @@ fn policies(rows: &mut Vec<serde_json::Value>) {
             [0, flags, flags, 180, 65535, flags],
             page.html
         ]));
+        let state = [
+            flags & 1,
+            (flags >> 1) & 1,
+            flags,
+            (flags >> 2) & 1,
+            180,
+            65535,
+            flags,
+            (flags >> 3) & 1,
+        ];
+        rows.push(json!(["tooltip_part",[0,{"words":state}],page.html]));
         let rules = plan.facts.part_rules.borrow();
         for part in [1, 2] {
             let rule = rules
@@ -40,6 +51,20 @@ fn policies(rows: &mut Vec<serde_json::Value>) {
         )
         .unwrap();
         crate::shortcuts::publish(&policy, &mut page);
+        let (values, table) =
+            value_table(&json!({"in_editors":lists[0],"repeat":lists[1],"when_hidden":lists[2]}));
+        let mut state = [0; 8];
+        let mut i = 5;
+        while i < table.len() {
+            let key = &values[table[i + 2] as usize..table[i + 3] as usize];
+            let slot = ["in_editors", "repeat", "when_hidden"]
+                .iter()
+                .position(|k| *k == key)
+                .unwrap();
+            state[slot] = i;
+            i = table[i + 1] as usize;
+        }
+        rows.push(json!(["chords",[values,{"words":table},{"words":state}],page.html]));
         let mut data = String::new();
         let mut ends = Vec::new();
         for s in lists.iter().flatten() {

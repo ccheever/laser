@@ -84,6 +84,10 @@ def cases(rows):
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
+        if op=='chords':
+            tests+=f'\tvar scratch: FixedArray[u8, {len(args[0].encode())}]=fixed_new()\n'
+            tests+=f'\tvar ends: FixedArray[u32, {len(args[1]["words"])//5}]=fixed_new()\n'
+            actual+=['edit scratch: scratch.as_mut_slice()','edit ends: ends.as_mut_slice()']
         if op=='policy':
             tests+='\tvar state: FixedArray[u32, 8]=fixed_new()\n'
             actual.append('edit state: state.as_mut_slice()')

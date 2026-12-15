@@ -743,3 +743,31 @@ pub fn test_web_events_policy_buffers() -> bool:
 	rows[9]=1
 	if web_events_policy(tooltip: 0, data: b"\xff", rows: rows.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	return true
+
+pub fn test_web_events_chords() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 15]=fixed_new()
+	rows[0]=4
+	rows[1]=15
+	rows[5]=4
+	rows[6]=15
+	rows[10]=3
+	rows[11]=15
+	rows[14]=1
+	var state: FixedArray[u32, 8]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	state[0]=5
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"<script>{const policy={\x22in_editors\x22:[\x22a\x22],\x22repeat\x22:[]}"): return false
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(0), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice().take(7), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_chords(data: b"", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[10]=2
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	state[0]=10
+	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	state[0]=15
+	return web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
