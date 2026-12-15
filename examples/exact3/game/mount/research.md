@@ -68,3 +68,70 @@ instead of before it. For example the stock sequence ended with
 before REFUSE to release any pending binding, replacement and arrival.
 The generation changes only after shader registration succeeds.
 The unmodified default tests passed even with this defect.
+
+## What the checks establish
+
+The release library has 548 of 1,291 check sites approved, with 743
+residual checks. The 85 test functions passed on native optimized,
+ASan/UBSan with forced checks, Pilot and wasm under Node. Both suite
+verification runs report 1,126 approved and 758 residual. The forecast
+driver has 55 rows. The 12 endpoint observations are checked against
+Rust and expressed as cases in endpoints.lsrk. Sixteen ledger histories
+and one partial prefix supply 17 more rows. The portable drive replays
+the command-only upload order. Private probes also exercise invalid
+occupancy, mismatched generation, expiry and a receipt for another
+surface. The host callback stream for the full scheduling suite is a
+native comparison. Only the selected drive and probes run on every target.
+
+Cargo passes 123 mount tests with two ignored, plus 37 hosted tests on
+both sides. All 118 drive cases under exact_game_two_contacts are checked
+separately, including the 116 default cases. The single-thread instrumented
+run compares the uncompressed bytes, preserving callback order within each
+test. 106 of the 116 cases emit the instrumented operations. Removing the
+step call from a private copy must fail the normal forecast test with
+`assertion failed: matches!(mount.turn(Duration::from_secs(1)).unwrap(), Turn::Frame(_))`.
+
+The ignored holder timeout runs explicitly. The other ignored test calls
+mutations.py, which requires exact Rust substrings and launches a separate
+unlocked Cargo build. Its 62 Rust edits are inapplicable after removing the
+bodies. The harness checks all 55 distinct target case names against both
+successful runs. This cannot show rejection of those 62 faults in K.
+
+## Misses and limits
+
+Early sampling printed `SURVIVED forecast.lsrk:49` for equality changed to
+inequality, and `SURVIVED ledger.lsrk:69` for an inclusive move boundary.
+The forecast driver did not inspect routing. The ledger needed a waiting
+prefix on promotion. The new probes reject both. A separate bad test
+fixture returned `laser_test_gm_guard returned status 0 and value 0` and
+the mutation runner stopped with `the command does not pass on the
+unchanged copy` for two files. Supplying the command count fixed the
+fixture. Seed 1 samples one mutation per implementation file. Moving a
+line or adding a branch may change the sampled fault. This is limited
+evidence about the failure branches.
+
+The native Apple dependency failed with `cannot execute tool 'metal' due
+to missing Metal Toolchain`. The two overlays both use the simulation
+portion of Greybox. Desktop surfaces and real GPU timing remain untested.
+The contact run uses the optional configuration on the native target.
+Neither the clock driver nor the holder timeout covers all thread schedules.
+
+## Authoring and dependencies
+
+The local pieces replacing standard library behavior are the bounded
+timestamp FIFO, ring positions and credit, surface lookup, three-buffer
+ownership transfer, saturated time addition and duration conversion.
+No external Rust library body or temporary Exact3 substitute is linked
+into the K implementation. The public host and GPU dependencies retain
+their native implementations at the trait boundary. The vendor snapshots
+are unchanged. Only host/types and host/view enter the portable build.
+Plain record imports cannot express these f32 view fields across modules.
+The join also keeps the ABI, constants and continuation helpers together.
+
+The request protocol has a cost. It takes many short calls, repeated
+encoding of replies and 13,824 bytes of fixed frame storage before surface
+history, queues, payloads or driver objects. Mutex contention, callback
+overhead and worst-case stamp compaction merit measurements in a live
+host. The bench compares one already-due decision. Its 192-byte Rust
+Forecast includes public data and callback storage. The 40-byte K timing
+subset excludes those. Neither size measures total process memory.

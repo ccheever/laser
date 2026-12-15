@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/mount/src/channel.rs,509,src,partial,1,channel.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/forecast.rs,184,src,partial,1,forecast.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/host.rs,55,src,partial,1,host.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/ledger.rs,319,src,partial,1,ledger.lsrk replies.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/lib.rs,751,src,partial,1,mount.lsrk step.lsrk replies.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/lifecycle.rs,280,src,partial,1,lifecycle.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/record.rs,48,src,partial,1,record.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/src/windows.rs,215,src,partial,1,windows.lsrk,Native integration passed. Full mutation and dependent checks pending.
-game/mount/tests/drive.rs,263,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/forecast.rs,94,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/ledger/mod.rs,143,test,replayed,1,oracle/ledger.lsrk,Generated histories and partial admission
-game/mount/tests/mutations.rs,42,test,untouched,0,,Pending
-game/mount/tests/panic_teardown.rs,103,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/scheduling/confirmation.rs,1380,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/scheduling/generated.rs,169,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/scheduling/mod.rs,775,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/scheduling/review.rs,638,test,replayed,1,oracle/adapter,Unmodified native tests through K.
-game/mount/tests/script/mod.rs,516,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/src/channel.rs,509,src,complete,3,channel.lsrk,"K chooses reservation, refusal, coalescing and queue positions. Native lock and payload slots."
+game/mount/src/forecast.rs,184,src,complete,3,forecast.lsrk,"K chooses clock arithmetic, deadlines, outputs and recorder actions. Native clock, park and typed storage."
+game/mount/src/host.rs,55,src,complete,3,host.lsrk,K request and completion interface. Native trait and data declarations have no executable bodies.
+game/mount/src/ledger.rs,319,src,complete,3,ledger.lsrk replies.lsrk,"K bounds, FIFO attribution, settlement, counts and expiry. Test projection only in Rust."
+game/mount/src/lib.rs,751,src,complete,3,mount.lsrk step.lsrk replies.lsrk,"K open, wait, frame, run, drop, recovery and receipt dispatch. Native callback and payload transport."
+game/mount/src/lifecycle.rs,280,src,complete,3,lifecycle.lsrk,"K drains notices and stages visibility, saves, windows and teardown."
+game/mount/src/record.rs,48,src,complete,3,record.lsrk,K assigns buffer indices and dirty state. Native atomic exchange and string transfer.
+game/mount/src/windows.rs,215,src,complete,3,windows.lsrk,"K controls identity, ordering, sealing, completion and bounds. Native window and condition variable."
+game/mount/tests/drive.rs,263,test,replayed,3,oracle/adapter,116 default cases. 118 with two contacts enabled.
+game/mount/tests/forecast.rs,94,test,replayed,3,forecast.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/ledger/mod.rs,143,test,replayed,3,ledger.lsrk oracle/ledger.lsrk,Both private laws through K. Also replayed 16 recorded histories and one admission prefix.
+game/mount/tests/mutations.rs,42,test,partial,0,windows.lsrk oracle/native.py,Holder passed explicitly. Rust mutation script requires removed body text. All 55 target tests passed. No whole-file rung claimed.
+game/mount/tests/panic_teardown.rs,103,test,replayed,3,step.lsrk lifecycle.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/scheduling/confirmation.rs,1380,test,replayed,3,step.lsrk mount.lsrk lifecycle.lsrk replies.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/scheduling/generated.rs,169,test,replayed,3,step.lsrk mount.lsrk lifecycle.lsrk replies.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/scheduling/mod.rs,775,test,replayed,3,step.lsrk mount.lsrk lifecycle.lsrk replies.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/scheduling/review.rs,638,test,replayed,3,step.lsrk mount.lsrk lifecycle.lsrk replies.lsrk oracle/adapter,Unmodified native test suite through K.
+game/mount/tests/script/mod.rs,516,test,replayed,3,oracle/adapter,Unmodified in drive. Separate instrumented comparison matched 31536 callbacks.
