@@ -139,7 +139,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | animation/parse.rs | `is_easing` | `motion_animation_parse_is_easing` | rule holder |
 | animation/parse.rs | `MAX_AXES` | `MOTION_ANIMATION_PARSE_MAX_AXES` | static |
 | animation/schedule.rs | `Animation::next_change` | `motion_animation_next_change` | rule holder |
-| color.rs | `color` | `color.lsrk` | static |
+| color.rs | `color` | `paint/color.lsrk` | static |
 | color.rs | `parse` | `motion_color_parse` | value holder |
 | color.rs | `css` | `motion_color_css` | value holder |
 | color/css.rs | `css` | `motion_color_css` | static |
@@ -845,7 +845,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | parse.rs | `ParseError::Display::fmt` | `motion_parse_error_fmt` | declaration holder |
 | parse.rs | `Transitions::parse` | `motion_transitions_parse` | declaration holder |
 | parse.rs | `EASING_FUNCTIONS` | `MOTION_PARSE_EASING_FUNCTIONS` | static |
-| path.rs | `path` | `path.lsrk` | static |
+| path.rs | `path` | `paint/path.lsrk` | static |
 | path.rs | `PathCommand` | `MotionPathCommand` | path holder |
 | path.rs | `PathCommand.{verb, args}` | `MotionPathCommand.{verb, args}` | path holder |
 | path.rs | `arity` | `motion_path_arity` | path holder |
@@ -855,7 +855,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | path.rs | `PathValue::lerp` | `motion_path_value_lerp` | path holder |
 | path.rs | `PathValue::is_finite` | `motion_path_value_is_finite` | path holder |
 | path.rs | `PathValue::to_d` | `motion_path_value_to_d` | path holder |
-| property.rs | `property` | `property.lsrk` | static |
+| property.rs | `property` | `paint/property.lsrk` | static |
 | property.rs | `Property` | `MotionProperty` | value holder |
 | property.rs | `Property::Translate` | `MotionProperty.Translate` | value holder |
 | property.rs | `Property::Scale` | `MotionProperty.Scale` | value holder |

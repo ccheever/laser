@@ -1,10 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 motion/src/animation.rs,680,src,complete,3,animation.lsrk types.lsrk,"Timing, lists, validation, tracks and sampling"
-motion/src/animation/parse.rs,885,src,complete,3,animation_parse.lsrk parse.lsrk property.lsrk color.lsrk,"Rules, keyframe grammar, patches, name requests, CSS and errors. Host publishes the link bit"
+motion/src/animation/parse.rs,885,src,complete,3,animation_parse.lsrk parse.lsrk paint/property.lsrk paint/color.lsrk,"Rules, keyframe grammar, patches, name requests, CSS and errors. Host publishes the link bit"
 motion/src/animation/schedule.rs,96,src,complete,3,animation_schedule.lsrk animation.lsrk,Next step or iteration change including reversed steps
 motion/src/animation/tests.rs,506,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs,All 18 original cases including shorthand and keyframe grammar
-motion/src/color.rs,80,src,complete,3,color.lsrk property.lsrk vendor/color vendor/num,Unclipped animation colors and spelling
-motion/src/color/css.rs,259,src,complete,3,color_css.lsrk vendor/color vendor/num,Canvas and animation link steps. Host performs atomic access only
 motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
 motion/src/engine/animate.rs,485,src,complete,3,engine_animate.lsrk,"Playback changes, interruption and pending clocks"
 motion/src/engine/clock.rs,280,src,complete,3,engine_clock.lsrk vendor/base/libm,"Clock membership, phase, joining, seek and signed Euclidean remainder"
@@ -30,8 +28,6 @@ motion/src/gesture/script.rs,266,src,complete,3,gesture_script.lsrk gesture_type
 motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Presets, validation, permissions and swipe behavior. PlatformFeel and TouchAction const methods become runtime calls in the adapter"
 motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modules and 48 checked re-exports
 motion/src/parse.rs,705,src,complete,3,parse.lsrk foundation/word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
-motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
-motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
 motion/src/transition.rs,529,src,complete,3,transition.lsrk types.lsrk,Matching validation shortening running samples pending clocks and frame lowering
 motion/tests/bounded_motion_1209.rs,38,test,replayed,3,oracle/transition.rs oracle/property.rs,All eight selector inputs and the wire table. Original case integrated
 motion/tests/it/animation.rs,805,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,"All original cases integrated through K engine, playback and hold paths"
@@ -49,8 +45,6 @@ motion/tests/it/gesture/reorder/clipping.rs,147,test,replayed,3,oracle/gesture_r
 motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/main.rs,47,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs join,Original integration harness and shared keyframe fixture through K parsing and resolution
-motion/tests/it/paint.rs,412,test,replayed,3,oracle/color.rs oracle/property.rs oracle/animation_parse.rs oracle/players.rs,All original cases integrated through K playback and engine
-motion/tests/it/path.rs,142,test,replayed,3,oracle/path.rs oracle/tracks.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/played.rs,198,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/presence.rs,239,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
 motion/tests/it/schedule.rs,177,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine

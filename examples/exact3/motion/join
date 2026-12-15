@@ -42,10 +42,10 @@ foundation/easing.lsrk
 foundation/math.lsrk
 springs/spring.lsrk
 springs/uikit.lsrk
-property.lsrk
-color_css.lsrk
-color.lsrk
-path.lsrk
+paint/property.lsrk
+paint/color_css.lsrk
+paint/color.lsrk
+paint/path.lsrk
 transition.lsrk
 parse.lsrk
 animation.lsrk
