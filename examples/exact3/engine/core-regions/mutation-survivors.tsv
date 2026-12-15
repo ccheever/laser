@@ -13,3 +13,4 @@ template.lsrk	31	>=	>	At start equal to data.len the slash loop is empty and pos
 landing.lsrk	79	phase<5	false	Phases 1 through 4 now reach the phase<9 branch after bypassing the phase==5 block. Both paths return phase+1.
 gated.lsrk	30	false	true	cr_gated_render tests only whether cr_gate returns zero. Only Held yields zero, before consulting either call or sole. Changing either false argument preserves the traversal.
 walk.lsrk	53	>=	>	The second comparison can now admit branch equal to CR_NONE-start. Computing start+branch then returns the same CR_NONE. The independent count comparison is covered at equality.
+topology.lsrk	70	count==0	true	Choosing the last region instead of the first starts on another member of the same set of parent chains. Every common ancestor is on both chains in the same order. cr_ascend rejects cycles and invalid parents before the search.
