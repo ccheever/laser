@@ -1,5 +1,5 @@
 """Run kmutate against focused portions of the same differential suite."""
-import csv,os,re,shutil,subprocess,sys
+import hashlib,csv,os,re,shutil,subprocess,sys
 from pathlib import Path
 from collections import OrderedDict
 
@@ -22,7 +22,7 @@ def exercise(root,work,parts):
     os.environ['TMPDIR']=str(work)
     source=(work/'test.lsrk').read_text()
     groups={'tags':'tags|svg','hoist':'tree','ink':'ink|tint','tint':'tint','symbols':'symbols','advice':'symbols',
-            'coerce':'svg','placement':'svg','length':'svg'}
+            'coerce':'svg','placement':'svg','length':'svg','motion':'motion','frames':'frames','choices':'choices','compose':'compose'}
     results=[]
     for part in parts:
         stem=Path(part).stem
@@ -36,6 +36,14 @@ def exercise(root,work,parts):
         shutil.copyfile(root/'oracle/mutate.py',staging/'trial.py')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B trial.py '+part+' "'+groups[stem]+'" && "$LASER" test trial.lsrk --pilot-fuel 200000000'
         tsv=work/(stem+'.tsv')
+        cache=work/(stem+'.key')
+        key=hashlib.sha256((focused(source,groups[stem])+before+os.environ['K_PIN']+Path(__file__).read_text()).encode()).hexdigest()
+        if tsv.exists() and cache.exists() and cache.read_text()==key:
+            with tsv.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
+            if len(rows)==3:
+                results.extend(rows)
+                print(part,'verified cached trial',key[:12],flush=True)
+                continue
         tsv.unlink(missing_ok=True)
         p=subprocess.run(['kmutate',part,'--root','.', '--run',cmd,'--max','3','--seed','1254','--out',str(tsv)],cwd=staging,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/(stem+'.mutations')).write_text(p.stdout)
@@ -43,6 +51,7 @@ def exercise(root,work,parts):
         assert tsv.exists() and p.returncode in [0,1]
         with tsv.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
         assert len(rows)==3 and all(r['result'] in ['refused','SURVIVED'] for r in rows)
+        cache.write_text(key)
         results.extend(rows)
     return results
 

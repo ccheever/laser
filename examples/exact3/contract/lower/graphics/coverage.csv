@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/svg.rs,1490,src,partial,1,tags.lsrk hoist.lsrk placement.lsrk coerce.lsrk length.lsrk choices.lsrk motion.lsrk frames.lsrk,Composition pending
+contract/lower/src/svg.rs,1490,src,partial,1,tags.lsrk hoist.lsrk placement.lsrk coerce.lsrk length.lsrk choices.lsrk motion.lsrk frames.lsrk compose.lsrk,All bodies wired pending full replay
 contract/lower/src/svg/hoist.rs,173,src,complete,1,hoist.lsrk,Preorder distribution and deferred condition requests
 contract/lower/src/symbols.rs,258,src,complete,1,symbols.lsrk advice.lsrk ink.lsrk,Role and warning replay
 contract/lower/src/symbols/ink.rs,99,src,complete,1,ink.lsrk,Ordered ink and guards

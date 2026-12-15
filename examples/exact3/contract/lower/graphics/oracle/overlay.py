@@ -16,8 +16,21 @@ def stage(tree,work):
     shutil.copytree(tree/'contract/lower',lower)
     return stage,lower/'src'
 
-def harvest(tree,work,run):
-    workspace,lower=stage(tree,work)
+def harvest(tree,work,run,installed=None):
+    reference=work/'reference'
+    reference.mkdir(exist_ok=True)
+    workspace,lower=installed or stage(tree,reference)
+    if installed:
+        with (lower/'svg/hoist.rs').open('a') as f:
+            f.write("""
+#[cfg(test)]
+pub(super) fn graphics_plain(nodes:&[Node],owners:&BTreeSet<u32>)->bool{
+    let mut t=Tree::default();
+    for n in nodes {t.add(n)}
+    cl_ffi::cl_svg_plain(t.text.as_bytes(),&t.rows,&owners.iter().copied().collect::<Vec<_>>()).unwrap()
+}
+""")
+        with (lower/'svg.rs').open('a') as f:f.write('\n'+(here/'adapter/probes.rs').read_text())
     (lower/'graphics_tree.rs').write_text((here/'adapter/tree.rs').read_text())
     shutil.copyfile(here/'adapter/projection.rs',lower/'graphics_projection.rs')
     shutil.copyfile(here/'adapter/catalog.rs',lower/'graphics_catalog.rs')
@@ -29,8 +42,8 @@ def harvest(tree,work,run):
     with (lower/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod graphics_inputs;\n')
     (lower/'graphics_inputs.rs').write_text((here/'trees.rs').read_text()+'\nmod colors {\n'+(here/'colors.rs').read_text()+(here/'roles.rs').read_text()+'\n}'+'\nmod fixtures {\n'+raw+'\n}\n')
-    add_svg(lower)
-    log=run('capture','cargo','test','--offline','--locked','-p','contract-lower','--lib','graphics_inputs::','--','--nocapture','--test-threads=1',cwd=workspace)
+    add_svg(lower,installed)
+    log=run('adapter_capture' if installed else 'capture','cargo','test','--offline','--locked','-p','contract-lower','--lib','graphics_','--','--nocapture','--test-threads=1',cwd=workspace)
     return re.findall('VECTOR ([^\n]+)',log)
 
 def integrate(tree,work,run):
@@ -38,13 +51,25 @@ def integrate(tree,work,run):
     stage_dir,lower=stage(tree,work)
     install(lower)
     fold_service(lower)
+    path=lower/'svg.rs'
+    call='cl_ffi::cl_svg_in_svg(inside,parent_tag.unwrap_or("").as_bytes()).unwrap()'
+    assert path.read_text().count(call)==1
+    path.write_text(path.read_text().replace(call,'let answer='+call+''';
+    static SEEN:std::sync::Once=std::sync::Once::new();
+    SEEN.call_once(||{
+        if let Some(marker)=std::env::var_os("GRAPHICS_MARKER"){std::fs::write(marker,b"in_svg").unwrap();}
+    });
+    answer'''))
     ffi=work/'libcl_ffi.rlib'
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
         'abi/graphics.rs','-O','-L','.','-l','static=graphics','-o',ffi)
     flags=f'-L dependency={work} --extern cl_ffi={ffi}'
     os.environ.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
     results={}
-    for package in ('contract-lower','exact-core-eval'):
+    for package in ('contract-lower','exact-core-eval','exact-explore-engine'):
+        marker=work/(package+'.called')
+        marker.unlink(missing_ok=True)
+        os.environ['GRAPHICS_MARKER']=str(marker)
         log=run(package,'cargo','test','--offline','--locked','--no-fail-fast','-p',package,cwd=stage_dir)
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,x)) for x in zip(*counts)]
@@ -52,11 +77,18 @@ def integrate(tree,work,run):
         if package=='contract-lower':
             tests=re.findall(r'#\[test\]\s+fn (\w+)',(lower.parent/'tests/svg_conditions.rs').read_text())
             assert len(tests)==4 and all('test '+name+' ... ok' in log for name in tests)
-        results[package]=dict(passed=passed,failed=failed,ignored=ignored)
+        results[package]=dict(passed=passed,failed=failed,ignored=ignored,in_svg=marker.exists())
+        if package!='exact-core-eval': assert marker.exists(),package+' did not call in_svg'
         print(package,results[package],flush=True)
+    copied=harvest(tree,work,run,(stage_dir,lower))
+    expected=(here/'vectors.jsonl').read_text().splitlines()
+    for i,(r,k) in enumerate(zip(expected,copied)):
+        assert r==k,(i,r[:320],k[:320])
+    assert len(copied)==len(expected)
+    results['adapter_vectors']=len(copied)
     return results
 
-def add_svg(lower):
+def add_svg(lower,installed):
     adapter=(here/'adapter/lengths.rs').read_text()
     projection=adapter[adapter.index('fn project'):adapter.index('pub(crate) fn check_authored_names')]
     with (lower/'graphics_inputs.rs').open('a') as f:
@@ -70,6 +102,29 @@ pub(crate) fn graphics_attribute(tag:&str,inside:bool,a:&Attr,f:&dyn Fn(&Attr)->
     check_svg_attrs_with(tag,inside,std::slice::from_ref(a),f)
 }
 ''')
+
+    # Give the private methods a real lowering context, with separate
+    # output storage. Restore it before the fixture publishes anything.
+    path=lower/'lib.rs'
+    text=path.read_text().replace('    let lowered = lower_body(','''    #[cfg(test)] {
+        let saved=std::mem::replace(&mut l.b,PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, compiler_identity()));
+        svg::graphics_samples::live(&mut l);
+        l.b=saved;
+    }
+    let lowered = lower_body(''')
+    path.write_text(text)
+    choices=(here/'adapter/choices.rs').read_text().split('fn check_length(')[0]
+    samples=(here/'motion.rs').read_text()
+    if installed:
+        a=samples.index('            let r=match Keyframes::parse')
+        b=samples.index('            println!',a)
+        samples=samples[:a]+'''
+            let mut dst=vec![0;2048];
+            let code=cl_ffi::cl_svg_declare_keyframes(b"demo",css.as_bytes(),&mut vec![0.;160],&mut vec![0.;13056],&mut vec![0.;512],&mut dst).unwrap();
+            let r=json!([code>>32,std::str::from_utf8(&dst[..code as u32 as usize]).unwrap()]);
+'''+samples[b:]
+    with (lower/'svg.rs').open('a') as f:
+        f.write('\n#[cfg(test)] pub(crate) mod graphics_samples {use super::*;\n'+choices+samples+'\n}\n')
 
 def fold_service(lower):
     # Use styles' projection for the constant and condition dependency.

@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, random, re, shutil, subprocess, sys
+import csv,hashlib, json, os, platform, random, re, shutil, subprocess, sys
 from pathlib import Path
 env=os.environ
 env["CARGO_PROFILE_TEST_DEBUG"]="0"
@@ -9,7 +9,7 @@ env['TMPDIR']=str(work)
 laser=env['LASER']
 cmds=[]
 def run(label,*args,cwd=work,fail=False):
-    cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(root),'graphics')
+    cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(root),'graphics').replace(str(env.get('RUST_TREE','@unset')),'$RUST_TREE')
     print(label,cmd[:120],flush=True)
     cmds.append(cmd)
     r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -24,6 +24,15 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 parts=Path('sources.txt').read_text().split()
+snapshots=root.parents[2]/'base/snapshot'
+base={}
+for path in sorted(Path('vendor/base').rglob('*.lsrk')):
+    rel=path.relative_to('vendor/base')
+    matches=[v.name for v in sorted(snapshots.glob('[0-9][0-9][0-9]'))
+             if (v/rel).is_file() and (v/rel).read_bytes()==path.read_bytes()]
+    assert matches,'unpublished '+str(path)
+    base[str(path)]=matches[-1]
+    print('base',matches[-1],path,flush=True)
 sys.path.insert(0,str(root.parent/'oracle'))
 import join
 sys.path.pop(0)
@@ -36,7 +45,7 @@ log=run('build',laser,'build',native.name,'--release','--lean','--static-lib','l
 a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
 pin=re.search(r'git=([a-f0-9]{40})',run('version',laser,'--version')).group(1)
 assert pin==env['K_PIN']
-ev=dict(compiler=pin,compiler_sha256=sha(Path(shutil.which(laser))),
+ev=dict(compiler=pin,base=base,compiler_sha256=sha(Path(shutil.which(laser))),
         host=platform.platform(),rung1=dict(approved=a,residual=n-a,source=sha(native),commands=cmds[:]))
 if 'library' in sys.argv: sys.exit(0)
 cmds.clear()
@@ -78,6 +87,7 @@ if not {'portable','quick'}.intersection(sys.argv):
         fixture.write_text('\n'.join(captured)+'\n')
         rows=captured
     assert rows==captured, 'Rust vector drift'
+    assert len(rows)>2500 and sum(json.loads(r)[0]=='tree' for r in rows)>=347
 tests=replay.suite(rows,cases)
 def parity(prefix,body,fail=False):
     (work/'test.lsrk').write_text(body+tests)
@@ -89,16 +99,28 @@ def parity(prefix,body,fail=False):
 parity('test',source)
 if 'quick' in sys.argv: sys.exit()
 names=re.findall(r'pub fn (test_cl_\w+)',tests)
-wasm=['build','test.lsrk','--target=wasm32','--release','--lean']
+wasm=['build','test.lsrk','--target=wasm32','--wasm-ld-arg=-zstack-size=262144','--release','--lean']
 for name in names: wasm.extend(['--wasm-export','laser_'+name])
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',root/'oracle/wasm.js',str(len(names))))
 if 'portable' in sys.argv: sys.exit()
-edits=[('inside and cl_graphics_has','inside or cl_graphics_has'),('if arms>=32','if arms>=31')]
-for i,(before,after) in enumerate(edits):
+import mutate
+edits=[('tags','inside and cl_graphics_has','inside or cl_graphics_has'),('tree','if arms>=32','if arms>=31')]
+for i,(group,before,after) in enumerate(edits):
     assert before in source
-    parity('seed'+str(i),source.replace(before,after),True)
-ev['rung2']=dict(commands=cmds[:],vectors=len(cases)+len(rows),tests=len(names),wasm=len(names),rejected=len(edits))
+    (work/'seed.lsrk').write_text(mutate.focused(source.replace(before,after)+tests,group))
+    run('seed'+str(i),laser,'test','seed.lsrk','--pilot-fuel','200000000',fail=True)
+implementation=[p for p in parts if not p.startswith('vendor/')]
+cmds.append('python3 -B oracle/mutate.py '+' '.join(implementation))
+results=mutate.exercise(root,work,implementation)
+with Path('mutation-survivors.tsv').open() as f:
+    accepted={(r['file'],r['line'],r['mutation']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
+survivors={(r['file'],r['line'],r['was']+' -> '+r['became']) for r in results if r['result']=='SURVIVED'}
+assert survivors==accepted,(survivors,accepted)
+ev['rung2']=dict(commands=cmds[:],vectors=len(cases)+len(rows),tests=len(names),wasm=len(names),
+    vector_sha256=sha(fixture),test_sha256=sha(work/'test.lsrk'),seeded=len(edits)+len(results),
+    rejected=len(edits)+len(results)-len(survivors),equivalent=sorted(survivors),
+    kmutate=[{k:v for k,v in r.items() if k not in ('seconds','source')} for r in results])
 cmds.clear()
 ev['rung3']=overlay.integrate(tree,work,run)
 ev['rung3']['commands']=cmds[:]

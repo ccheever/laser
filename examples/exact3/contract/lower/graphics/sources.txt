@@ -44,3 +44,4 @@ length.lsrk
 motion.lsrk
 choices.lsrk
 frames.lsrk
+compose.lsrk

@@ -37,7 +37,7 @@ def suite(rows,cases):
     unique=list(map(json.loads,dict.fromkeys(rows)))
     for key,size in [('tree',3),('ink',10),('tint',6)]:
         result+=generate(key,[case(r) for r in unique if r[0]==key],size)
-    return result+symbol_tests(unique)+svg_tests(unique)
+    return result+symbol_tests(unique)+svg_tests(unique)+motion_tests(unique)
 
 def symbol_tests(unique):
     checks=[]
@@ -109,3 +109,58 @@ def svg_tests(unique):
             repair=re.search(r'is spelled `([^`]+)`',at[1])[1] if at else ''
             checks.append(expr('cl_graphics_coerce_case',tag=tag,inside=inside,text=text,rows=words,number=next(iter(nums),0),index=at[0] if at else 0,repair=repair,changed=int(result!=None),expected=expected,bytes=msg,value=value))
     return Path('oracle/svg.lsrk').read_text()+generate('svg',checks,8)
+
+def motion_tests(unique):
+    groups={k:[] for k in ['choices','motion','frames','compose']}
+    for r in unique:
+        op=r[0]
+        if op=='motion':
+            _,phase,tag,s,names,decls,err=r
+            code,msg=err or ('','')
+            status=['','lower-animation-name','lower-animation-target','lower-timeline-endless','lower-timeline-row','lower-exit-endless'].index(code)
+            groups['motion'].append(expr('cl_graphics_motion_case',phase=phase,tag=tag,s=s,names=names,decls=decls,status=status,message=msg))
+        if op=='grammar':
+            groups['motion'].append(expr('cl_graphics_motion_case',phase=3,tag='',s=r[1],names='',decls=[],status=0,message=r[2] or ''))
+        if op=='timeline':
+            _,name,v,bound=r
+            groups['motion'].append(expr('cl_svg_timeline_bound',name=name,literal=v!='?',value=v)+'=='+lit(bound))
+        if op=='choice':
+            _,length,t,a,texts,err=r
+            groups['choices'].append(expr('cl_graphics_choice_case',length=length,text=t,rows=a,expected=err or ''.join(s+'\0' for s in texts)))
+        if op=='frame':
+            _,k,v,err,mask=r
+            id,msg=err[0] if err else ('','')
+            groups['frames'].append(expr('cl_graphics_frame_case',text=k+v,width=len(k),known=v!='?',mask=2147483648 if mask==None else mask,kind=['','lower-keyframes','lower-keyframe-property'].index(id),message=msg))
+        if op=='rule':
+            _,css,(mask,msg)=r
+            groups['frames'].append(expr('cl_graphics_rule_case',css=css,mask=mask,message=msg,check=True))
+        if op=='compose':
+            _,spec,result=r
+            t=b''
+            rows=[]
+            for i,item in enumerate(spec.split(';') if spec else []):
+                k,v=item.split('=')
+                rows.extend([len(t),len(k)])
+                t+=k.encode()
+                kind={'?':0,'! ':2}.get(v,1)
+                raw=('3.25' if v=='#' else v if kind==1 else '').encode()
+                rows.extend([kind,len(t),len(raw),i%2])
+                t+=raw
+            code=first=rm=written=kept=0
+            expected=b''
+            if result and len(result)==2:
+                code=result[0]+2
+                expected=result[1]
+            elif result:
+                first,rm,written,parts,kept=result
+                first-=1
+                rm=(rm-1)&0xffffffff
+                written=int(written)
+                kept=sum(1<<(i-1) for i in kept)
+                if isinstance(parts,str):code,expected=1,parts
+                else:
+                    code=2
+                    for index,value in parts:
+                        expected+=bytes([index,255 if value==None else len(value)])+(value or '').encode()
+            groups['compose'].append(expr('cl_graphics_compose_case',text=t,rows=rows,status=code,first=first,rm=rm,written=written,kept=kept,expected=expected))
+    return Path('oracle/motion.lsrk').read_text()+''.join(generate(k,checks,3) for k,checks in groups.items())
