@@ -31,4 +31,4 @@ Run ./check.sh in the lane environment. The planned benchmark for
 same byte grid, alternating order and checking the returned ink. Record
 raw nanoseconds and memory per batch. No shipping decision follows.
 
-Scaffolding at the interface checkpoint totals zero harness and adapter lines.
+The harness has 97 lines and the adapter has zero at the first checkpoint.

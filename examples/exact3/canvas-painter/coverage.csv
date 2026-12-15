@@ -11,7 +11,7 @@ canvas-painter/src/path_budget_tests.rs,156,test,untouched,0,,
 canvas-painter/src/records.rs,82,src,untouched,0,,
 canvas-painter/src/shapes.rs,109,src,untouched,0,,
 canvas-painter/src/strokes.rs,66,src,untouched,0,,
-canvas-painter/src/translate.rs,1479,src,untouched,0,,
+canvas-painter/src/translate.rs,1479,src,partial,2,solid.lsrk,Only solid ink conversion
 canvas-painter/tests/hostile.rs,360,test,untouched,0,,
 canvas-painter/tests/solid_blend.rs,98,test,untouched,0,,
 canvas-painter/tests/support/generated.rs,101,test,untouched,0,,
