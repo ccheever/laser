@@ -168,7 +168,8 @@ disposable reference at the pin. CARGO_TARGET_DIR and LASER_CACHE_DIR
 were unset, so the script allocated its own targets. The seven tables,
 [diagnostics](oracle/messages.tsv), [adoption traces](oracle/adoption.tsv)
 and bindings were compared in scratch. The check leaves the result
-receipt there. A separate `env -u RUST_TREE -u EXACT3_BASE ./check.sh build`
+receipt there. The before and after inventories of 30,207 regular
+files matched by path and SHA-256. A separate `env -u RUST_TREE -u EXACT3_BASE ./check.sh build`
 produced identical joined source, Rust bindings and Wasm. I could
 inspect the macOS paths but had no arm64 macOS runner here.
 
@@ -330,7 +331,10 @@ profile keeps the complete report in the comparison. The main grammar
 oracle still uses release for delivery semantics. The original and integrated
 controllers agreed on all six candidate traces including hashes, reports,
 refusal reasons and saved identities on both sides of the registration
-and load gates. The earlier run compared twenty public diagnostic traces.
+and load gates. The earlier run compared twenty public diagnostic traces. All 25
+now match on both sides. All 26 three-arm diagnostic tests passed,
+including the combined invalid-input test. All 40 bypasses failed at
+the selected boundary, including the run-time label and count check.
 
 ## Integrated results
 

@@ -5,12 +5,12 @@
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "sha256": {
-    "saves.lsrk": "eb038677ca128951ccc7a15b6051dea502419c30f939ca984a70c43bc8a18cfe",
-    "libsaves.a": "e16633a39d273a7362ecb28d27920246818be7817d3d466faf421c7bc1d53e44",
-    "abi/saves.rs": "658da7bc0ae5e86602146db4ffdcd484eae81dd46db696542cac020c7d27050c",
+    "saves.lsrk": "f028f5277c6d463d95ac396355abcef124f1d146c9dfc314aa472dc3190b1459",
+    "libsaves.a": "25afc078cc7e829924fc4bcb9059796990fc0e62e231df6aab0017907a474959",
+    "abi/saves.rs": "9a6f08630e681f9abc1160e1ed541d21c80a1af4c75cf07ec53f54fe1081a14d",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "910a8607bda3640f17fb29752c9f01bc14edf2bbbdfd99f3f119333eb44ec03f",
-    "vectors.lsrk": "6cefe0c73658abc646abb272c93dcb929b0f8a2b117462ca1f2e33d64556ed15"
+    "saves.wasm": "afc6f41396844f2caaf120411a557ced0e621c394a40b7e42a8d659b6bcc7b5d",
+    "vectors.lsrk": "3eaad38dee2ec04ecd65d779936d9ed0c1088f822c949c8bfeed62b73c0ff489"
   },
   "rung1": {
     "commands": [
@@ -19,11 +19,11 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 1372,
+      "approved": 1381,
       "residual": 984
     },
     "wasm32": {
-      "approved": 1372,
+      "approved": 1381,
       "residual": 984
     }
   },
@@ -80,7 +80,7 @@
         "refused": 0
       }
     },
-    "generator_sha256": "ee26642871e35df8fb6f5ab7e3d61a45dabe424b0378cb7b4d09b5c21dc3f41c",
+    "generator_sha256": "b240d1a9c1113f376695cd8ad4927ed74f90838c811e9dcf7f216d216ab90625",
     "display_sha256": "9f838d384d250c7f975daaeab6f8dab27d9afaeb5214f9ee8b5f933988d80aec",
     "tables": {
       "heads": 70,
@@ -92,7 +92,7 @@
       "work": 10
     },
     "distinct_inspections": 56,
-    "passed": 198,
+    "passed": 213,
     "wasm": {
       "heads": 70,
       "cases": 92,
@@ -100,7 +100,7 @@
       "work": 10
     },
     "mutations_refused": 28,
-    "message_tests": 21
+    "message_tests": 26
   },
   "rung3": {
     "commands": [
@@ -120,9 +120,9 @@
       "passed": 16,
       "ignored": 0
     },
-    "message_rows": 20,
+    "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 39,
+    "bypasses_refused": 40,
     "bypass_cases": {
       "gc_events_hash_moves": [
         "probe_integrated",
@@ -172,6 +172,10 @@
         "saves_adoption",
         "main"
       ],
+      "gc_saves_fits": [
+        "messages_integrated",
+        "main"
+      ],
       "gc_saves_flatten": [
         "messages_integrated",
         "main"
@@ -193,7 +197,7 @@
         "main"
       ],
       "gc_saves_label": [
-        "labels",
+        "probe_integrated",
         "main"
       ],
       "gc_saves_message": [
