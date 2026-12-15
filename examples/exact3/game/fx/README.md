@@ -12,17 +12,17 @@ is the dependent for integration.
 | definition::TEXT, WGSL, LOCAL_WGSL, CheckedConstants | fx_shader and checked constants, immutable UTF-8. The adapter exposes constants and the compile-fail marker. |
 | minify::{compact,text} | fx_compact and fx_text validate bytes and publish only a successful prefix. Caller owns destination. |
 | Tick, Curve, Picture, Id | u64 tick, u32 curve tag, asset handle and u32 row index borrowed by value. |
-| Shape, Effect::{burst,rate,life_ticks,jitter,spread,gravity,drag,spin,stretch,size_curve,colour_curve,life,speed,size,colour,sphere,cone,box_shape,picture,frames,additive,world,definition} | fx_effect and field edits on a value. Shape kind and extents travel together. |
-| TrailEffect::{points,life,width,colour,curve,picture,additive,spacing,definition} | fx_trail_effect and edits to style, spacing, point count and repeat. |
+| Shape, Effect::{burst,rate,life_ticks,jitter,spread,gravity,drag,spin,stretch,size_curve,colour_curve,life,speed,size,colour,sphere,cone,box_shape,picture,frames,additive,world,definition} | fx_effect, fx_shape, fx_picture and fx_style_edit on a value. Shape kind and extents travel together. |
+| TrailEffect::{points,life,width,colour,curve,picture,additive,spacing,definition} | fx_trail_effect and fx_style_edit for changes to style, spacing, point count and repeat. |
 | Frame::{Cell,Rect,Picture}, FramedEffect::definition, REGION_VERTEX, REGION_PICTURE | Tagged frame run in caller content, immutable region shader bytes. |
 | Definition::{Particle,Trail,Framed}, Named::{new,checked}, effects! | Tagged named rows, fx_compile. The declaration site owns names, stable indices and frame references. |
 | Refusal | Status selects code, field and remedy. Caller supplies row name, declared and installation rates. |
 | Compiled::{reach,payload} | fx_reach, fx_payload. Compiled row owns q, m, slots, period, hz, longest and drawn rate. |
 | Build::default, Table::{build,build_with,rows,effect,trail,ring,trail_points} | fx_compile, fx_lookup and history constructors. Publish the ordered table only after every row succeeds. Restore depth belongs to the table. |
-| Table::pack_regions | fx_region, relative record offset and frame sequence. Renderer supplies resolved records. |
-| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_compile, fx_install and fx_payload. Validated rows and matching bytes transfer together. Constant declarations need Rust const evaluation. |
+| Table::pack_regions | fx_request, fx_region and fx_complete own the cursor and offsets. Renderer supplies one resolved record per request. |
+| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_stage, fx_compile, fx_install and fx_payload. Validated rows and matching bytes transfer together. Constant declarations need Rust const evaluation. |
 | Generation::{density_word,seed_word,payload,deadline} | fx_density, fx_seed, fx_look, fx_deadline. Owner address and ring locations are borrowed. |
-| Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit and edits on the current and optional earlier generation, fx_trail. Host registers the two look types with game/core. |
+| Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit, fx_generation_edit, fx_earlier, fx_trail_of and fx_trail. fx_component enumerates the two game/core types. |
 | Entry::payload, Restored::{Retained,Reset} | fx_entry and restore status. Each history controls validity, sample and break flags. |
 | Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | FxStore.create_history, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
 | TrailPoints::{new,with_depth,sample,points,payload,earliest_restore,base,restore,deadline} | FxStore.create_history, fx_append, fx_restore, fx_pack and views. One bounded queue owns visible and restorable points. |
@@ -37,7 +37,8 @@ words. A trap discards unpublished work. The boundary never retries a trap.
 
 Use the pinned compiler, Lean checker, Python 3, Node, Clang and ar.
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-RUST_TREE (the Exact3 checkout containing game). Cargo uses the pinned
+RUST_TREE (the Exact3 checkout containing game). Supply LASER_PIN or K_PIN
+with the compiler commit when running outside the pinned environment. Cargo uses the pinned
 toolchain and runs offline with the lockfile. Run from this directory.
 
 | Command | Result |
@@ -48,6 +49,8 @@ toolchain and runs offline with the lockfile. Run from this directory.
 | `./check.sh bench` | Ten paired samples per workload, elapsed nanoseconds and shared process peak KiB on Linux |
 | `./check.sh dev` | Differential checks without mutations or Cargo integration |
 | `./check.sh integration` | Both Cargo builds and comparison of all FX test verdicts |
+| `FX_JOBS=2 oracle/sweep.sh *.lsrk` | After the default build, join and test each kmutate copy using committed vectors |
+| `python3 oracle/recheck.py` | Reconstruct the surviving edits from oracle/sweeps, verify the source and rerun after adding probes |
 
 The full run takes several minutes. Its scratch directory is
 `$CARGO_TARGET_DIR/fx-work`. The two example hosts call the scalar ABI
@@ -76,17 +79,22 @@ four fragments produced by the vendored K shader expander.
   compilation, absence for a particle and reset for restore. A particle
   status of one publishes sixteen words. Status 99 denotes invalid storage.
   Short outputs and invalid setups fail before publication.
-* The host registers the two components, maps Refusal tags to static
-  strings, handles frame resolver calls and marshals typed references,
-  permutations, arrays and byte buffers. The component macro, value-field
-  setters and constant array traversal remain Rust. Rust cannot call
-  generated FFI from const evaluation. oracle/adapter/const.py translates
-  the actual K functions into Rust const expressions for those calls.
-  Compiled::reach and Compiled::payload use native K and therefore lose
-  const qualification in the adapter. See research.md for limitations.
+* The host binds the component tags from K to Rust types, maps Refusal
+  tags to static strings and calls the frame resolver requested by K.
+  Rust owns typed references, permutations returned to the caller, arrays
+  and byte buffers. K controls the sequence of frames and the cursor over
+  static content. Rust cannot call generated FFI during const evaluation.
+  oracle/adapter/const.py translates the K functions for those declaration
+  sites and for const-capable value builders. Compiled::reach and
+  Compiled::payload use native K and lose const qualification in the adapter.
+  The standalone minify inclusion uses K at runtime. The 2D producer
+  also needs the constant expression form.
+* Numeric vectors use exact words, including signed zeros. Invalid
+  nonfinite values are checked by refusal or transported as raw bits.
+  No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 1,361 source lines under oracle/ outside
-adapter (Rust, Python, K and JS). The adapter has 1,491 lines including
-1,411 Rust lines of declarations, macros, conversions, views and forwarding
-and 80 Python lines of const lowering. Counts exclude data, generated
+The differential harness has 1,890 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,558 lines including
+1,477 Rust lines of declarations, macros, conversions, views and forwarding
+and 81 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.
