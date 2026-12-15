@@ -79,7 +79,7 @@ pub(super) fn image(p: &Plan, structure: bool) -> (Vec<u8>, Vec<bool>) {
     };
     let mut dst = Vec::new();
     loop {
-        let n = ffi::plan_adapter_image(
+        let status = ffi::plan_adapter_image(
             &fields,
             &rows,
             &text,
@@ -90,7 +90,12 @@ pub(super) fn image(p: &Plan, structure: bool) -> (Vec<u8>, Vec<bool>) {
             &mut values,
             &mut dst,
         )
-        .unwrap() as usize;
+        .unwrap();
+        if status >> 32 != 0 {
+            let id = ((status >> 32) - 1) as u8;
+            panic!("table `{}` exceeds Format-7 24-bit row limit", table_id::name(id));
+        }
+        let n = status as usize;
         assert!(n > 0);
         if n <= dst.len() {
             assert_eq!(n, dst.len());

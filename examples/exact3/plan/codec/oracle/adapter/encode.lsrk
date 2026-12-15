@@ -64,7 +64,7 @@ fn plan_adapter_header(fields: Slice[u64], text: Slice[u8], edit h: PlanHeader, 
 	return true
 
 @export_abi
-pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
+pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if fields.len!=6: return 0
 	var tables: Arena[PlanTable]=arena_new(0)
@@ -77,7 +77,11 @@ pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: 
 	if structure:
 		if not plan_structure_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:, present:): return 0
 	else:
-		if not plan_encode_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, present:): return 0
+		if not plan_encode_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, present:):
+			// A refused row count identifies the first offending table.
+			for id in 0..<tables.len:
+				if tables.at(id).rows>PLAN_MAX_TABLE_ROWS: return as_u64(id+1)<<32
+			return 0
 	let n=image.len
 	if n<=dst.len and not plan_codec_loan(src: image, edit dst:): return 0
-	return n
+	return as_u64(n)

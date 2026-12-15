@@ -658,7 +658,7 @@ The Rust structure generator directly writes table counts while the
 regular encoder checks the 24-bit row bound. The K writer now applies
 that refusal only in the latter path. Oversize structures can include
 high count bits in a table ID, exactly as with the original operation.
-No over-limit table allocation has been tested here.
+The first small-input suite did not allocate an over-limit table.
 
 ## Codec mutation follow-up on 2f0700f0
 
@@ -707,3 +707,13 @@ rebuilds the indices on each independent replay. The pool comparison
 above checks repeated bodies without a reset. The seventeen tests
 per arm include twelve observations and the separate finish boundary.
 Changing a generic member or erasing an explicit maximum was detected.
+
+## The 24-bit table limit
+
+A native test allocated 16,777,215 list_maxima rows. Rust and K
+produced identical 67,109,041-byte images. With one additional row,
+both encoders refused and the two structure results still matched
+at 67,109,045 bytes. The first adapter lost the name of the table
+on refusal. Its assertion printed only "n > 0". The adapter now
+returns the offending table ID plus one in the high word on this
+failure. The rerun checks the panic payload in separate processes.

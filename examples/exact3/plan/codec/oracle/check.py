@@ -264,6 +264,7 @@ def integrated(original):
     run(3,'python3',adapter/'overlay.py')
     bypass=json.loads(run(3,'python3',adapter/'bypass.py'))
     assert len(bypass)==7 and all(bypass.values())
+    evidence['row_limits']=json.loads((work/'limits.json').read_text())
     flags=f'--extern plan_codec_k={work}/libplan_codec_k.rlib -L dependency={work}'
     env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
     evidence['adapter']=dict(bypassed=['write_table_ids','write_encode_and_structure','write_decode_and_validate'],binding_refusals=bypass,

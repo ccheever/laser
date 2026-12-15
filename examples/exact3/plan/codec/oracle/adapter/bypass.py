@@ -40,4 +40,20 @@ for skip in ['',*names]:
         codes[skip]=p.returncode
     else:
         assert p.returncode==0,p.stderr
+# Compare both sides of the actual Format-7 directory bound. Isolate
+# the aborting cases and compare the payload after the panic location.
+shutil.copyfile(here/'limit.rs',work/'limit.rs')
+subprocess.run([*flags,'limit.rs','--extern','plan_codec_k=libplan_codec_k.rlib',
+                '--extern','exact_plan='+str(release/'libexact_plan.rlib'),*deps,'-o','limit'],check=True)
+results={}
+for mode in ['fit','rust','k','structure']:
+    p=subprocess.run(['./limit',mode],capture_output=True,text=True)
+    if mode in ('rust','k'):
+        message='table `list_maxima` exceeds Format-7 24-bit row limit'
+        assert p.returncode and message in p.stderr.splitlines(),(mode,p.stderr)
+        results[mode]=message
+    else:
+        assert not p.returncode and 'bytes matched' in p.stdout,(mode,p.stderr)
+        results[mode]=p.stdout.strip()
+(work/'limits.json').write_text(json.dumps(results))
 print(json.dumps(codes))
