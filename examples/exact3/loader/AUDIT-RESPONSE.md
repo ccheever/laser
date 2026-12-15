@@ -153,3 +153,25 @@ published snapshots when available and verifies the 006 SHA-256 values
 even in an export containing just the loader. It prints matches and
 records the two hashes. The three active location and route files
 that had fallen behind their providers also match 3b5476346.
+
+## Verification on compiler update 4
+
+The clean archive at d1f4b4bfd used 9d7587d8 and Rust 1.100.1.
+All three libraries built with Lean on native64 and wasm32. The
+standalone export without a Rust tree produced identical joined K.
+The 306 K cases passed on all four builds. Both native integrations
+passed 89 loader tests and 34 default dependent tests. The extra
+ignored wake probe failed identically on both sides. research.md
+includes its diagnostic. The observer compared 19,751 events in
+89 files and 37 public outputs, reached all 142 tracked K bodies
+and rejected bypasses at all 85 adapter sites.
+
+A second complete per-file mutation sample on 9d7587d8 matched the
+ledger for every file and survivor. The focused wasm images for
+both changed decimal invariants still match the original byte for byte.
+
+The default check rejected all 20 three-arm edits and all four audit
+witnesses. It also passed 309 focused wasm invocations, including
+repeated suites. The ten generated comparisons covered one million
+inputs each. evidence.json records the actual pins, binary hash,
+commands, observed counts and the ignored test result.
