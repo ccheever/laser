@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+c_string.lsrk	7	1	n<buf.len and buf[n]!=0	false	refused	2	while n<buf.len and buf[n]!=0: n=n+1
+c_string.lsrk	7	1	and	or	refused	2	while n<buf.len and buf[n]!=0: n=n+1
+c_string.lsrk	7	1	!=	==	refused	3	while n<buf.len and buf[n]!=0: n=n+1
+c_string.lsrk	7	1	<	<=	refused	3	while n<buf.len and buf[n]!=0: n=n+1
+c_string.lsrk	7	2	+	-	refused	2	while n<buf.len and buf[n]!=0: n=n+1
+c_string.lsrk	8	1	and	or	refused	3	if n==buf.len and not path: return 0
+c_string.lsrk	8	1	==	!=	refused	3	if n==buf.len and not path: return 0
+c_string.lsrk	8	1	not	(removed)	refused	2	if n==buf.len and not path: return 0
+c_string.lsrk	8	1	n==buf.len and not path	true	refused	3	if n==buf.len and not path: return 0
+c_string.lsrk	8	1	n==buf.len and not path	false	refused	3	if n==buf.len and not path: return 0
+c_string.lsrk	12	1	<	<=	refused	2	while i<n:
+c_string.lsrk	12	1	i<n	false	refused	2	while i<n:
+c_string.lsrk	14	2	>>	<<	refused	12	let next=as_u32(cp>>32)
+c_string.lsrk	15	1	==	!=	refused	2	if as_u32(cp)==0xffffffff:
+c_string.lsrk	15	1	as_u32(cp)==0xffffffff	true	refused	2	if as_u32(cp)==0xffffffff:
+c_string.lsrk	15	1	as_u32(cp)==0xffffffff	false	refused	2	if as_u32(cp)==0xffffffff:
+c_string.lsrk	16	1	or	and	refused	3	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	16	1	path or dst.len-j<3	true	refused	2	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	16	1	<	<=	refused	2	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	16	1	path or dst.len-j<3	false	refused	2	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	16	2	-	+	refused	2	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	16	3	3	2	refused	2	if path or dst.len-j<3: return 0xffffffff
+c_string.lsrk	18	2	+	-	refused	2	dst[j+1]=191
+c_string.lsrk	18	3	191	190	refused	2	dst[j+1]=191
+c_string.lsrk	19	2	+	-	refused	2	dst[j+2]=189
+c_string.lsrk	19	3	2	1	refused	2	dst[j+2]=189
+c_string.lsrk	20	2	+	-	refused	2	j=j+3
+c_string.lsrk	21	1	next==0	false	refused	3	if next==0: break
+c_string.lsrk	21	1	next==0	true	refused	2	if next==0: break
+c_string.lsrk	21	1	==	!=	refused	2	if next==0: break
+c_string.lsrk	22	2	+	-	refused	2	i=i+next
+c_string.lsrk	24	1	dst.len-j<next-i	true	refused	4	if dst.len-j<next-i: return 0xffffffff
+c_string.lsrk	24	1	dst.len-j<next-i	false	refused	3	if dst.len-j<next-i: return 0xffffffff
+c_string.lsrk	24	1	<	<=	refused	2	if dst.len-j<next-i: return 0xffffffff
+c_string.lsrk	24	2	-	+	refused	2	if dst.len-j<next-i: return 0xffffffff
+c_string.lsrk	24	2	-	+	refused	2	if dst.len-j<next-i: return 0xffffffff
+c_string.lsrk	25	1	i<next	false	refused	12	while i<next:
+c_string.lsrk	25	1	<	<=	refused	2	while i<next:
+c_string.lsrk	27	2	+	-	refused	2	i=i+1
+c_string.lsrk	28	2	+	-	refused	2	j=j+1

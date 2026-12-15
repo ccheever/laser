@@ -23,19 +23,28 @@ rows with no runtime port.
 
 | Module | Running in K | Still in Rust or on the host |
 |---|---|---|
-| ffi and sys | `ct_fill`, `ct_byte`, `ct_unit`, `ct_cf_range` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |
+| ffi and sys | `ct_fill`, `ct_byte`, `ct_unit`, `ct_cf_range`, `ct_c_string` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |
 | certify and tables | AAT probes, table tags, acquisition, cancellation, publication, three parsers, cmap, proofs, cache queries and bounds updates | Retaining table handles, allocating initialized loans and extracting rectangles |
-| fonts | Weight and style selection, names, custom stack search, invalidation, generic plans, indexed slots, metrics, coverage, resource lookup and system refresh requests | Face and language payloads, typed family records, filesystem and framework calls |
-| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, CF token endpoint conversion and boundary ordering, session reset, option and tokenizer slots, cache routes | Shaper lifetime, option and tokenizer handles, selection of platform calls, physical window storage and glyph materialization |
-| word cache | Bounded word index, safety upgrade, eviction, missing words, cascade dialogue, batch and assembly plans, harvest cursor, visual partition, packed glyph payloads, rebasing and cut publication | Per-slot storage loans, typed run construction, host calls and window retention |
-| typesetter | Style admission, spans, spaces, breaks, tabs, fit, exclusions, hyphen requests, line box, source ends, glyph positions, omitted intervals, hanging edges and interval ordering | Engine Flow construction and following-item classification, styles, paragraph lifetime, CF calls, cell projection and final Rust records |
+| fonts | Weight and style selection, names, custom stack search, invalidation, generic plans, metrics and generic face caches, interned language keys, stack members, bundled sources, coverage, resource lookup and system refresh requests | CTFont, CFDictionary and CFString slots, temporary resolution buffers, filesystem and framework calls |
+| shaper | Request validity, cached matches, two-sided cut proofs, scalar templates and learned face maps, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, CF token endpoint conversion and boundary ordering, session reset, option and tokenizer slots, cache routes, typed window history with byte and glyph arenas | Shaper lifetime, option and tokenizer handles, CF calls, run projection and glyph materialization |
+| word cache | Bounded word index, safety upgrade, eviction, missing words, cascade dialogue, batch and assembly plans, harvest cursor, visual partition, packet allocation and replacement, rebasing and cut publication | Mutable directory loan, public run construction and CTRun calls |
+| typesetter | Style admission, spans, spaces, breaks, tabs, fit, exclusions, hyphen requests, line box, source ranges, RTL offset, glyph positions, omitted intervals, hanging edges and interval ordering | Engine Flow construction and following-item classification, styles, paragraph lifetime, CF calls, cell projection and final Rust records |
+
+The [session](session.lsrk) imports [numeric rows](state_rows.lsrk).
+The check builds that module directly and also builds the whole implementation
+with `--owner CtSession`. Rust keeps the generated session object. K owns
+each sorted key directory, its word arena, and the fallback history. The
+[adapter](oracle/adapter/bank.rs) marshals an entry or one selected run at a
+time. Its temporary buffers do not hold records between requests.
+The generated Rust binding for ordinary exports can take a typed slice
+such as `CtSource`. Persistent methods take flat slices on this compiler.
 
 A typical request is `ct_harvest`. The caller lends glyph rows and a zeroed
 nine-word cursor. A result of 2 requests the bounding rectangle of the glyph
 in slot 7. The caller records it through `ct_bounds_commit` and passes the
 same cursor to `ct_resume`. A result of 3 selects a cache entry for publication.
 The caller preserves already published entries on a later refusal. The K
-directory's one-based ordinals address K packets in host storage. The host discards
+directory's one-based ordinals address packets in the K owner. The host discards
 the job on an ABI trap. The protocol assumes private, initialized, disjoint
 loans and representable byte offsets.
 
@@ -119,8 +128,8 @@ resolve from the invoking directory.
   requires each of the ten reviewer edits to fail an ordinary vector test.
 * `kmutate tables.lsrk --root . --run 'bash oracle/sample.sh' --jobs 1`
   tests an isolated copy of the entire K implementation against the
-  ordinary tests and Rust-recorded vectors. Repeat for each top-level
-  `.lsrk` file. This sample needs a C compiler.
+  ordinary tests and Rust-recorded vectors. The [pin manifest](oracle/mutation/pins.tsv)
+  distinguishes retained and refreshed results. This sample needs a C compiler.
 
 The default scratch directory is `$CARGO_TARGET_DIR/coretext-k`. The optional
 `CT_SCRATCH` selects a separate overlay. Commands that share one overlay run
@@ -135,8 +144,9 @@ link tests offline and locked. The Rust library is Apple-only. The portable
 K suite and the Rust product test for excluding Core Text on Wasm answer
 different questions.
 
-Computed NaNs compare by class. All other floating results, including
-signed zeros, compare bit for bit. Packet storage round trips opaque
+The [float edge suite](oracle/floats.rs) compares bits, including signed
+zero and the generated NaN. Historical recorded pen and catalogue vectors
+compare computed NaNs by class and all other results by bits. Packet storage round trips opaque
 payloads without doing floating arithmetic. The native Rust checks link
 with matching ThinLTO using Cargo's reported artifact paths. No check
 searches for a profile-specific dependency directory.
