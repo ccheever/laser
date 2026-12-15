@@ -263,7 +263,7 @@ fn decisions() {
     );
     assert!(kv::gc_views_recover(true, false).unwrap());
     assert_eq!(kv::gc_tree_tick(0, 0, 4, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
-    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
+    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, false, 0).unwrap().op, 1);
 }
 
 #[cfg(not(reference))]

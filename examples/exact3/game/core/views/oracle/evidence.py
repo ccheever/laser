@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+from toolchain import verify
 
 root = Path(os.environ["VIEWS"])
 
@@ -20,10 +21,6 @@ def verified(target):
 
 
 def pin(name):
-    if name == "compiler":
-        supplied = os.getenv("K_PIN") or os.getenv("LASER_PIN")
-        if supplied:
-            return supplied
     p = Path(os.environ.get("KPORT", ".")) / (name + "-pin")
     if p.exists():
         return p.read_text().strip()
@@ -95,9 +92,8 @@ assert render and sorted(render) == sorted(passed)
 with (root / "coverage.csv").open() as f:
     files = list(csv.DictReader(f))
 data = dict(
-    compiler=pin("compiler"), rust=pin("exact3"), host=platform.platform(),
+    **verify(), rust=pin("exact3"), host=platform.platform(),
     rustc=rustc,
-    binary_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
     archive_sha256=hashlib.sha256(Path("libviews.a").read_bytes()).hexdigest(),
     joined_sha256=hashlib.sha256(Path("views.lsrk").read_bytes()).hexdigest(),
     rung1=dict(command="laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
