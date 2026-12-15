@@ -25,3 +25,23 @@ call, 512 shared input bytes. Combined peak RSS 2,949,120 bytes. K took
 roughly 17 times as long. Lean approved 8 of 10 sites on each target.
 The strict prefix mutation failed. Apple's ar rejected rcsD with
 `illegal option -- D`. The runner selects llvm-ar locally.
+
+## Results
+
+[observed] Columns list three-arm tests repeated on Wasm, rejected
+mutants, approved/total sites for native and Wasm, combined process
+peak RSS in bytes and time changes. Remaining sites retain checks.
+RSS includes both arms and oracle fixtures, so use the working storage
+notes for per-call comparisons. Each CSV preserves the pair and control.
+
+| Workload | Tests | Mutants | Lean | RSS | K vs Rust, range | Rust repeat |
+|---|---:|---:|---|---:|---|---|
+| [compare256](oracle/text.csv) | 2 | 7 | 55/85, 55/85 | 3588096 | +1717.5% [+1670.9, +1824.3] | -4.0% |
+
+### Text
+
+[observed] Both byte comparisons use scalar state and borrowed memory.
+Increasing the length guard to >= discharged both disputed access checks.
+Rust slice comparison is much faster. The scalar iterator encodes progress
+in the high word so imports need no record layout. Every scalar went through
+both case maps. This does not exhaust contextual sequences. No syntax change.

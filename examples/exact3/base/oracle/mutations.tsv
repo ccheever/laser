@@ -1,1 +1,7 @@
 text	a.len<b.len: return -1	a.len<b.len: return 1
+text	if same: return as_i64(i)	if same: return 0
+text	ends[n]=i	ends[n]=0
+text	x+32	x+31
+text	lead==237	lead==236
+text	(b&63)	(b&62)
+text	if upper: row+=9	if upper: row+=0

@@ -9,7 +9,7 @@ and measurements. There are no assigned Exact3 source files.
 
 | File | Rust counterpart | K interface and owner | Evidence |
 |---|---|---|---|
-| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | compare only, oracle/thin.txt |
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | planned |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | planned |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | planned |
@@ -20,3 +20,28 @@ and measurements. There are no assigned Exact3 source files.
 
 Each module will have a three-arm test, seeded differential and source mutation.
 See [research](research.md) for timing and verification scope. No adoption decision.
+
+Source the lane environment and run from this directory.
+
+```bash
+source /Users/ccheever/k-port/lanes/base/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/base"
+python3 oracle/run.py
+```
+
+Use a module stem as argument for one section. The runner writes to
+scratch, uses cargo rustc --offline --locked --release and checks a
+temporary mutant for each line of oracle/mutations.tsv. K test exports
+use the test_base_ prefix required for discovery.
+
+## Text
+
+compare returns -1, 0 or 1. find returns the byte offset from the start
+of the slice or -1. split writes exclusive ends including empty fields.
+ascii edits bytes in place. case converts UTF-8 with contextual final
+sigma and expansions. true selects uppercase. Writers return length or
+-1 for short storage, case returns -2 for invalid UTF-8. Publish the
+prefix only on success. validate returns the valid byte count in the low
+word and error length (zero for truncation) above. scalar returns a code
+point and next index, or low word 0xffffffff and error length above.
+The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
