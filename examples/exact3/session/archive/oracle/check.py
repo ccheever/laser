@@ -84,9 +84,10 @@ def bench(exe):
     (work/"bench.json").write_text(json.dumps(rows,indent=2)+"\n")
 
 raw=join()
+trace=Path("oracle/trace.lsrk").read_text()
 if mode==["replay"]:
     with tempfile.TemporaryDirectory(dir=work) as tmp:
-        replay(raw+Path("oracle/vectors.lsrk").read_text()+Path("oracle/private.lsrk").read_text(),Path(tmp)/"test.lsrk")
+        replay(raw+trace+Path("oracle/vectors.lsrk").read_text()+Path("oracle/private.lsrk").read_text(),Path(tmp)/"test.lsrk")
     sys.exit()
 build(raw)
 if mode==["build"]: sys.exit()
@@ -98,7 +99,7 @@ vp=Path("oracle/vectors.lsrk")
 (work/"vectors.lsrk").write_text(vectors)
 if mode==["harvest"]: sys.exit()
 assert vp.read_text()==vectors
-vectors+=Path("oracle/private.lsrk").read_text()
+vectors=trace+vectors+Path("oracle/private.lsrk").read_text()
 answer=replay(raw+vectors,work/"test.lsrk")
 section.update(tests=answer["passed"],arms=answer["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
 section["rejected"]=[]

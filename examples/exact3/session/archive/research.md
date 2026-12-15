@@ -23,3 +23,23 @@ Cargo 1.100.1 in this environment stores private artifacts under build
 subdirectories. A first standalone rustc link against debug/deps failed
 with E0463. A Cargo example in the scratch workspace resolves that
 layout and links the original session API.
+
+## Archive state
+
+K stores one-based slot numbers in a doubly linked FIFO and an intrusive
+newest-first chain per hash bucket. Moving an existing pair to the front
+of its chain preserves non-monotonic generation order. A cap of one
+forces every ticket into the same bucket. Lookup scans collisions. This
+changes worst-case costs relative to the reference tree per ticket.
+The 132 KiB filter bank is disjoint from the header and rows. The
+default archive requires 27,200 u64 words plus foreign payloads and
+temporary codec buffers.
+
+A completed write publishes the pair into that segment's filter. A
+failure requests truncation before descriptor release, disables later
+spills and retains separate lost evidence. The read double echoes
+chronological rows for complete segments. These vectors cover the
+small Rust cases and boundary capacities. They do not prove the wire
+format or OS interactions. Carry those checks separately through the
+integrated adapter. Cancelling via close while an operation is pending
+drains that admitted operation before releasing the directory.
