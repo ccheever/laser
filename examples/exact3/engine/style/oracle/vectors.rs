@@ -107,7 +107,17 @@ fn more() {
         "0e9999",
         "0.5e400",
         "-0.1e309",
+        r#""\ud800""#,
+        r#""\udc00x""#,
+        r#""\ud83d\ude00""#,
+        r#"{"\ud800":1}"#,
+        r#"{"\ud83d\ude00":1}"#,
     ]
+    .iter()
+    .map(|s| s.to_string())
+    .chain((125..128).map(|n| "[".repeat(n) + &"]".repeat(n)))
+    .chain((125..128).map(|n| r#"{"a":"#.repeat(n) + "1" + &"}".repeat(n)))
+    .collect::<Vec<_>>()
     .iter()
     .enumerate()
     {
@@ -133,7 +143,9 @@ fn more() {
                 ),
                 _ => (),
             }
-            println!("pub fn test_es_number_{i}_{j}() -> bool:\n\tvar b: FixedArray[u8, 64]=fixed_new()\n\tvar t: FixedArray[u32, 64]=fixed_new()\n\treturn (es_parse(s: {}, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)=={}",literal(input.as_bytes()),read.is_ok());
+            // Loans grow with the input so only the reader's rules can refuse.
+            let room = (input.len() + 64).max(320);
+            println!("pub fn test_es_number_{i}_{j}() -> bool:\n\tvar b: FixedArray[u8, {room}]=fixed_new()\n\tvar t: FixedArray[u32, {}]=fixed_new()\n\treturn (es_parse(s: {}, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)=={}",4 * room,literal(input.as_bytes()),read.is_ok());
         }
     }
     let mut cases = vec![

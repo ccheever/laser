@@ -625,3 +625,13 @@ pub fn test_es_program_error_absent() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	if es_parse(s: b"{\"rows\":{}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
 	return es_program_error(b: b.as_slice(), t: t.as_slice(), edit dst: dst.as_mut_slice())==STYLE_BAD
+
+// An unmapped or unknown source with a CSS owner, and an empty raw value.
+pub fn test_es_trace_css_default() -> bool:
+	if es_trace(source: 1, node: 2, sites: 0, known: false, mapped: true, platform: false)!=3: return false
+	if es_trace(source: 1, node: 1, sites: 0, known: true, mapped: false, platform: false)!=3: return false
+	if es_trace(source: 1, node: 1, sites: 0, known: true, mapped: false, platform: true)!=2: return false
+	var t: FixedArray[u32, 16]=fixed_new()
+	var b: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	return es_value(raw: b"", row: 0, points: false, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==STYLE_BAD

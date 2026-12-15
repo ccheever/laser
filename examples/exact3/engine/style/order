@@ -7,7 +7,6 @@ vendor/base/pull.lsrk
 vendor/base/json.lsrk
 vendor/base/digest.lsrk
 vendor/style_api/json.lsrk
-vendor/style_api/style.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
 vendor/plan/reader.lsrk

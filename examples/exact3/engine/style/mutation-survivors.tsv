@@ -12,3 +12,4 @@ omitted.lsrk	34	false	true	The loop exits without deciding only when both decode
 omitted.lsrk	184	>	>=	es_chain returns 0 to 9 or unknown+32 where unknown is a token index of at least a+4, so 32 is never a verdict code.
 table.lsrk	37	>=	>	base_read_number returns 9, 10 or 11 on success and 18, 19, 26, 27, 34 or 36 on failure. It never returns 16.
 selection.lsrk	80	<	<=	The cmp==0 case breaks out of the search on the line before, so cmp<=0 and cmp<0 select the same branch.
+trace.lsrk	59	<	<=	base_json writes at least one byte for every accepted value and returns a negative length on refusal. Zero is unreachable.
