@@ -56,8 +56,16 @@ def probe(root,rust,work,name,run,rustc):
         log=run(exe,'smoke',env=dict(env,SKIP_ENTRY=key),refuse=True)
         assert 'panicked at' in log,(key,log)
         refused.append(key)
+    panics={}
+    if not actor:
+        for case in ('end','restore','request'):
+            for side in ('stock','port'):
+                log=run(exe,case,side,env=env,cwd=sandbox,refuse=True)
+                reason='restored request' if case=='request' else 'no entry found for key'
+                assert 'panicked at' in log and reason in log,(case,side,log)
+            panics[case]=reason
     generated=json.loads(run(exe,'generate',env=env))
     assert generated and all(n>=1_000_000 for n in generated.values())
     print('generated',generated,'bypasses refused',refused,flush=True)
-    return dict(seed=731,inputs=generated,bypasses_refused=refused,
+    return dict(panic_pairs=panics,seed=731,inputs=generated,bypasses_refused=refused,
                 driver_sha256=hashlib.sha256(driver.read_text().replace(str(sandbox),"$PROBE").encode()).hexdigest())

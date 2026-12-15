@@ -25,6 +25,13 @@ fn err(s: String) -> (u32, String) {
     )
 }
 fn main() {
+    let stock = std::env::args().nth(2).as_deref() == Some("stock");
+    match std::env::args().nth(1).as_deref() {
+        Some("end") => return incomplete("end", stock),
+        Some("restore") => return incomplete("restore", stock),
+        Some("request") => return incomplete("request", stock),
+        _ => {}
+    }
     let app = Fixture::Overlap;
     let factory = |mode| Model::new(app, 100, mode);
     let mut model = app.model();
@@ -42,6 +49,12 @@ fn main() {
         format!("{:?}", port::replay(&factory, &bad)),
         format!("{:?}", exact_explore::replay(&factory, &bad))
     );
+    let mut deletions = bad.clone();
+    deletions.commands = vec![Command::Delay, Command::Drain];
+    let left = exact_explore::replay(&factory, &deletions).unwrap();
+    let right = port::replay(&factory, &deletions).unwrap();
+    assert_eq!(format!("{:?}", exact_explore::shrink(&factory, left)),
+               format!("{:?}", port::shrink(&factory, right)));
     let mut m = vec![0; 512];
     let mut q = [0; 14];
     assert_eq!(call(&mut m, &mut q, b"model\0").0, 1);
@@ -274,9 +287,45 @@ fn codec(m: &mut [u64], scratch: &mut [u64], trace: bool, text: &str) {
         ),
         Err(e) if trace => {
             let mut msg = [0; 256];
-            let n = port::explore_detail(&mut msg, m[8] as u32).unwrap() as usize;
+            let n = port::explore_detail(&mut msg, u32::try_from(m[8]).unwrap()).unwrap() as usize;
             assert_eq!((request, &msg[..n]), (0, e.as_bytes()), "{text:?}");
         }
         Err(_) => assert_eq!((request, m[8]), (0, 1246), "{text:?}"),
+    }
+}
+
+// A custom subject can return an incomplete observation even when its
+// underlying model accepts the command. Rust deliberately panics here.
+struct Incomplete(Model<Fixture>, &'static str);
+impl DoorSubject for Incomplete {
+    fn observe(&self) -> Observation {
+        let mut o = self.0.observe();
+        if self.1 == "request" {
+            o.requests.clear();
+        } else {
+            o.state.remove(&2);
+        }
+        o
+    }
+    fn records(&self) -> Vec<Record> { self.0.records() }
+    fn state_key(&self) -> Vec<u8> { self.0.state_key() }
+    fn step(&mut self, c: Command) -> Response { self.0.step(c) }
+}
+fn incomplete(case: &'static str, stock: bool) {
+    let app = Fixture::Durable;
+    let factory = |mode| {
+        let mut m = Model::new(app, 100, mode);
+        for c in app.setup() { m.step(c); }
+        if case != "end" { m.step(Command::End); }
+        Incomplete(m, case)
+    };
+    let schedule = Schedule {
+        scenario: app as u16, seed: 0,
+        commands: vec![if case == "end" { Command::End } else { Command::Restore }],
+    };
+    if stock {
+        eprintln!("{:?}", exact_explore::replay(&factory, &schedule));
+    } else {
+        eprintln!("{:?}", port::replay(&factory, &schedule));
     }
 }
