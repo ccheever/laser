@@ -1,0 +1,191 @@
+// The repeat provider enforces a 4096 track limit before collection.
+fn gd_lane_choose(tracks: Arena[GdLaneTrack], s: GdLaneState, it: GdLaneItem) -> GdLanePick:
+	facets fuel
+	var depths: FixedArray[i64,4096]=fixed_new()
+	var bits: FixedArray[u8,4096]=fixed_new()
+	for i in 0..<tracks.len:
+		let t=tracks.at(i)
+		depths[i]=t.depth
+		if t.used: bits[i]=1
+	return gd_pick_lane(depths: depths.as_slice().take(s.count),occupied: bits.as_slice().take(s.count),cursor: s.cursor,code: it.code,span: it.span,gap: as_i64(s.stack_gap),tolerance: s.tolerance,infinite: s.infinite)
+
+fn gd_lane_stack(s: GdLaneState, tracks: Arena[GdLaneTrack]) -> i32:
+	facets fuel
+	if s.has_basis: return s.stack_basis
+	var high=tracks.at(0).depth
+	for i in 1..<tracks.len:
+		let d=tracks.at(i).depth
+		if d>high: high=d
+	var size=lu_narrow(high)
+	if size<s.stack_min: size=s.stack_min
+	if size>s.stack_max: size=s.stack_max
+	return size
+
+fn gd_lane_content(s: GdLaneState, tracks: Arena[GdLaneTrack]) -> LaUnitPair:
+	facets fuel
+	let stack=gd_lane_stack(s:,tracks:)
+	if s.axis==1: return LaUnitPair(first: stack,second: s.inner)
+	return LaUnitPair(first: s.inner,second: stack)
+
+fn gd_lane_emit_rect(rect: LaLayoutRect, edit dst: Slice[u64]) -> void:
+	dst[2]=as_u64(as_i64(rect.x))
+	dst[3]=as_u64(as_i64(rect.y))
+	dst[4]=as_u64(as_i64(rect.width))
+	dst[5]=as_u64(as_i64(rect.height))
+
+fn gd_lane_publish(edit s: GdLaneState, tracks: Arena[GdLaneTrack], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	s.phase=GD_LANE_DONE
+	if s.intrinsic:
+		let high=lu_add(a: s.inner,b: s.edges.first)
+		let low=lu_add(a: s.minimum,b: s.edges.first)
+		dst[0]=as_u64(as_i64(low))
+		if low>high: dst[0]=as_u64(as_i64(high))
+		dst[1]=as_u64(as_i64(high))
+		return GD_LANE_PUBLISH
+	let inner=gd_lane_content(s:,tracks:)
+	let logical=LaUnitPair(first: lu_add(a: inner.first,b: s.edges.first),second: lu_add(a: inner.second,b: s.edges.second))
+	let size=gd_physical_size(writing: s.writing,size: logical)
+	let overflow=gd_union(a: gd_border_box(size),b: s.overflow,offset: LaLayoutPoint(x: 0,y: 0))
+	dst[0]=as_u64(as_i64(size.width))
+	dst[1]=as_u64(as_i64(size.height))
+	let _=gd_lane_emit_rect(rect: overflow,edit dst:)
+	dst[6]=as_u64(as_i64(LA_HEIGHT_PROOF_UNPROVED))
+	if s.proved: dst[6]=as_u64(as_i64(LA_HEIGHT_PROOF_MEASURED))
+	if s.definite: dst[6]=as_u64(as_i64(LA_HEIGHT_PROOF_DEFINITE))
+	dst[7]=0
+	if s.baseline: dst[7]=1
+	dst[8]=as_u64(as_i64(s.first))
+	dst[9]=as_u64(as_i64(s.last))
+	dst[10]=0
+	if s.equal: dst[10]=1
+	dst[11]=0
+	if s.contained: dst[11]=1
+	dst[12]=as_u64(as_i64(s.gap))
+	dst[13]=as_u64(as_i64(s.stack_gap))
+	dst[14]=as_u64(s.tolerance)
+	dst[15]=0
+	if s.infinite: dst[15]=1
+	return GD_LANE_FRAGMENT
+
+fn gd_lane_dispatch(edit s: GdLaneState, items: Arena[GdLaneItem], order: Arena[u32], tracks: Arena[GdLaneTrack], oof: Arena[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if s.pending!=0: return GD_LANE_FAIL
+	if s.phase<=GD_LANE_COLLECT: return s.phase
+	if s.phase==GD_LANE_PUBLISH: return gd_lane_publish(edit s:,tracks:,edit dst:)
+	if s.phase==GD_LANE_POSITIONED:
+		if s.index==oof.len:
+			s.phase=GD_LANE_PUBLISH
+			return 0
+		let inner=gd_lane_content(s:,tracks:)
+		dst[0]=as_u64(as_i64(oof.at(s.index)))
+		dst[1]=as_u64(as_i64(lu_add(a: lu_add(a: inner.first,b: s.padding.left),b: s.padding.right)))
+		dst[2]=as_u64(as_i64(lu_add(a: lu_add(a: inner.second,b: s.padding.top),b: s.padding.bottom)))
+		s.index=s.index+1
+		s.pending=GD_LANE_POSITIONED
+		return s.pending
+	if s.phase!=GD_LANE_LAYOUT and s.phase!=GD_LANE_PROBE: return GD_LANE_FAIL
+	if s.index==order.len:
+		s.index=0
+		if s.phase==GD_LANE_PROBE:
+			s.phase=GD_LANE_DRAFT
+			dst[0]=as_u64(as_i64(s.count))
+			dst[1]=as_u64(as_i64(s.gap))
+			return s.phase
+		s.phase=GD_LANE_PUBLISH
+		if oof.len!=0: s.phase=GD_LANE_POSITIONED
+		return 0
+	let it=items.at(order.at(s.index))
+	dst[0]=as_u64(as_i64(it.node))
+	s.pending=s.phase
+	if s.phase==GD_LANE_LAYOUT:
+		let pick=gd_lane_choose(tracks:,s:,it:)
+		s.pick=pick
+		let first=tracks.at(pick.start)
+		let last=tracks.at(pick.start+pick.span-1)
+		dst[1]=as_u64(first.start)
+		dst[2]=as_u64(as_i64(gd_span_extent(first: first.start,last: last.start,width: last.base)))
+		dst[3]=as_u64(pick.position)
+		dst[4]=0
+		if s.bookmark and s.index%32==0: dst[4]=1
+		dst[5]=as_u64(as_i64(s.index))
+	s.index=s.index+1
+	return s.pending
+
+fn gd_lane_contained(s: GdLaneState, rect: LaLayoutRect, size: LaLayoutSize, offset: LaLayoutPoint, before,after: i64, relative: bool) -> bool:
+	if not s.contained or before<0 or after<0 or relative: return false
+	if rect.x<0 or rect.y<0 or offset.x<0 or offset.y<0: return false
+	if lu_add(a: rect.x,b: rect.width)>size.width: return false
+	if lu_add(a: rect.y,b: rect.height)>size.height: return false
+	return lu_add(a: offset.x,b: size.width)<=lu_add(a: s.inner,b: s.edges.first)
+
+// v contains overflow, fragment size, logical margins, grid offset,
+// relative delta, baseline options and proof observations.
+fn gd_lane_accept(edit s: GdLaneState, edit tracks: Arena[GdLaneTrack], v: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if v.len!=19: return GD_LANE_FAIL
+	let rect=LaLayoutRect(x: as_i32(v[0]),y: as_i32(v[1]),width: as_i32(v[2]),height: as_i32(v[3]))
+	let size=LaLayoutSize(width: as_i32(v[4]),height: as_i32(v[5]))
+	let logical=gd_logical_size(writing: s.writing,size:)
+	let p=s.pick
+	var extent=logical.second
+	if s.axis==1: extent=logical.first
+	let outer=as_i64(v[6])+as_i64(extent)+as_i64(v[7])
+	let depth=p.position+outer
+	for i in p.start..<p.start+p.span:
+		var t=tracks.at(i)
+		t.depth=depth
+		t.used=true
+		tracks[i]=t
+	s.mask=gd_set_item_bit(mask: s.mask,start: p.start,span: p.span)
+	s.cursor=gd_advance_cursor(cursor: s.cursor,explicit: as_u32(p.explicit),start: p.start,span: p.span,k: s.count)
+	let stack=as_i64(s.stack_start)+p.position+as_i64(v[6])
+	var x=lu_narrow(as_i64(v[8]))
+	var y=lu_narrow(stack)
+	if s.axis==1:
+		x=lu_narrow(stack)
+		y=lu_narrow(as_i64(v[8]))
+	let offset=LaLayoutPoint(x: lu_add(a: x,b: as_i32(v[9])),y: lu_add(a: y,b: as_i32(v[10])))
+	var first=size.height
+	if as_i64(v[12])!=0: first=as_i32(v[13])
+	if not s.baseline:
+		s.baseline=true
+		s.first=lu_add(a: y,b: first)
+	var last=first
+	if as_i64(v[14])!=0: last=as_i32(v[15])
+	s.last=lu_add(a: y,b: last)
+	var proof=as_i64(v[17])
+	if as_i64(v[16])>=0: proof=as_i64(v[16])
+	if proof==as_i64(LA_HEIGHT_PROOF_UNPROVED): s.proved=false
+	if as_i64(v[18])==0: s.bookmark=false
+	s.contained=gd_lane_contained(s:,rect:,size:,offset:,before: as_i64(v[6]),after: as_i64(v[7]),relative: as_i64(v[11])!=0)
+	s.overflow=gd_union(a: s.overflow,b: rect,offset:)
+	dst[0]=as_u64(as_i64(offset.x))
+	dst[1]=as_u64(as_i64(offset.y))
+	dst[2]=as_u64(as_i64(p.start))
+	dst[3]=as_u64(as_i64(p.span))
+	dst[4]=as_u64(as_i64(lu_narrow(p.position)))
+	dst[5]=as_u64(as_i64(lu_narrow(outer)))
+	return 0
+
+fn gd_lane_absolute(edit s: GdLaneState, v: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if v.len!=6: return GD_LANE_FAIL
+	let rect=LaLayoutRect(x: as_i32(v[0]),y: as_i32(v[1]),width: as_i32(v[2]),height: as_i32(v[3]))
+	let offset=LaLayoutPoint(x: lu_add(a: s.border.x,b: as_i32(v[4])),y: lu_add(a: s.border.y,b: as_i32(v[5])))
+	s.overflow=gd_union(a: s.overflow,b: rect,offset:)
+	dst[0]=as_u64(as_i64(offset.x))
+	dst[1]=as_u64(as_i64(offset.y))
+	return 0
+
+fn gd_lane_snapshot(s: GdLaneState, tracks: Arena[GdLaneTrack], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if not s.bookmark or dst.len<4+3*tracks.len: return GD_LANE_FAIL
+	dst[0]=as_u64(as_i64(s.cursor))
+	dst[1]=as_u64(as_i64(s.mask))
+	dst[2]=as_u64(as_i64(tracks.len))
+	for i in 0..<tracks.len:
+		let t=tracks.at(i)
+		dst[4+i*3]=as_u64(t.depth)
+		dst[5+i*3]=as_u64(t.start)
+		dst[6+i*3]=as_u64(as_i64(t.base))
+	return 0

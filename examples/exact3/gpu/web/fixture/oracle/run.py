@@ -13,7 +13,24 @@ work = target / ("kport-" + name)
 work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
-raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()) + "\n"
+# Full checkouts use the published snapshot checker. Standalone copies
+# (including kmutate) carry the same byte hashes for snapshot 006.
+def check_base():
+    local = Path("vendor/base")
+    expected = {line.split()[1]:line.split()[0] for line in Path("oracle/base.sha256").read_text().splitlines()}
+    actual = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in local.iterdir()}
+    if actual != expected:
+        sys.exit("vendor/base differs from published snapshot 006")
+    checker = next((p/"base/refresh.py" for p in Path.cwd().parents if p.name=="exact3"), None)
+    if checker and checker.is_file():
+        subprocess.run([sys.executable,checker,local],check=True)
+    else:
+        for filename in sorted(actual):
+            print("vendor/base/"+filename, "006", flush=True)
+    return "006"
+
+snapshot = check_base()
+raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()).replace("pub record ", "record ") + "\n"
               for f in Path("order").read_text().splitlines())
 frozen = Path("oracle/vectors.lsrk").read_text()
 private = Path("oracle/private.lsrk").read_text()
@@ -50,7 +67,7 @@ shutil.copytree(original, workspace, symlinks=True,
                 ignore=shutil.ignore_patterns(".git", "target"))
 crate = workspace / (path.relative_to("gpu") if name == "gpu" else path)
 os.environ.update(K_ABI=str(abi), K_WORK=str(work), K_REFERENCE=str(reference))
-report = dict(host=platform.platform(), package=package)
+report = dict(base_snapshot=snapshot, host=platform.platform(), package=package)
 section = report["tools"] = {}
 cargo = ["--manifest-path", crate/"Cargo.toml", "--offline", "--locked"]
 def run(*args, reject=False):
@@ -204,16 +221,19 @@ def integrate():
     install(Path("oracle/adapter/replies.rs"),crate/"src/bin/replies.rs")
     for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
         (crate.parent/f).unlink(missing_ok=True)
+    verified=[]
     run("cargo","run",*cargo,"--bin","replies")
     for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
         assert (crate.parent/f).read_bytes()==(reference.parent/f).read_bytes()
-    section["byte_identical_files"]=2
+        verified.append(f)
+    section["byte_identical_files"]=len(verified)
     os.environ["GPU_WEB_RECORD"]=str(work)
     os.environ["XDG_RUNTIME_DIR"]=str(work)
     os.environ["MESA_SHADER_CACHE_DIR"]=str(work/"mesa")
     install(Path("oracle/adapter/client.rs"),crate/"examples/fixture_client.rs")
-    run("cargo","run",*cargo,"--example","fixture_client")
-    section["client_cases"]=12
+    client=run("cargo","run",*cargo,"--example","fixture_client")
+    section["client_cases"]=client.splitlines().count("case passed")
+    assert section["client_cases"]>0
     rust_tests(package)
     section["recordings"]={f:sha((work/f).read_bytes().hex()) for f in ("scene.bin","draw.bin","wrong-clear.bin")}
     try:
@@ -235,5 +255,32 @@ def integrate():
         assert unavailable(baseline)==failed
         section["exact-gpu-wgpu"]={"status":"unavailable","reason":"no adapter",
                                     "failed_on_both":failed}
+
+    # Seed early returns only in the temporary adapter. The same clients that
+    # passed above must observe a missing result for each public entry.
+    lib=crate/"src/lib.rs"
+    writer=crate/"src/bin/replies.rs"
+    originals=[f.read_text() for f in (lib,writer)]
+    rejected=[]
+    try:
+        under_test=originals[0]
+        for entry in ("scene","scene_at","case"):
+            at=under_test.index("{",under_test.index("pub fn "+entry+"("))+1
+            under_test=under_test[:at]+f'\n    if std::env::var("SKIP_FRAME").as_deref()==Ok("{entry}") {{ return frame(|_| Ok(0)); }}'+under_test[at:]
+        lib.write_text(under_test)
+        writer.write_text(originals[1].replace("ffi::wf_file(i as u32, &mut buf).unwrap()", "0u32"))
+        run("cargo","build",*cargo,"--example","fixture_client","--bin","replies")
+        for entry in ("scene","scene_at","case"):
+            os.environ["SKIP_FRAME"]=entry
+            result=run(target/"debug/examples/fixture_client",reject=True)
+            assert "unknown acceptance case" in result,result
+            rejected.append(entry)
+        result=run(target/"debug/replies",reject=True)
+        assert "assertion" in result and "left != right" in result,result
+        rejected.append("wf_file")
+        section["bypass_rejected"]=rejected
+    finally:
+        os.environ.pop("SKIP_FRAME",None)
+        for path,old in zip((lib,writer),originals): path.write_text(old)
 
 main()

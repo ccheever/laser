@@ -216,6 +216,12 @@ if sys.argv[1:] == ['difference']:
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'
     edits = {
+        'label': ('b"the capability `"', 'b"the resource `"'),
+        'reason': ('is not registered;', 'is unregistered;'),
+        'hint': ("game's registration", "game's setup"),
+        'empty_room': ('dst.len<70', 'dst.len<=70'),
+        'name_room': ('name.len>dst.len-70', 'name.len>=dst.len-70'),
+        'name': ('at: first, src: name)', 'at: first, src: name.take(0))'),
         'empty': ('if count!=0: action=1', 'if count==0: action=1'),
         'first': ('slot: 0, action:', 'slot: 1, action:'),
         'mode': ('search.write=true', 'search.write=false'),
@@ -342,6 +348,12 @@ if sys.argv[1:] == ['emission']:
 if sys.argv[1:] == ['diagnostics']:
     suite = 'message_tests'
     edits = {
+        'busy_room': ('if dst.len<57', 'if dst.len<=57'),
+        'busy_name': ('name.len>dst.len-57', 'name.len>=dst.len-57'),
+        'busy_copy': ('at: start, src: name)', 'at: start, src: name.take(0))'),
+        'busy_label': ('src: b"scratch `"', 'src: b"Scratch `"'),
+        'busy_reason': ('src: b"` is already in use', 'src: b"` is already in use!'),
+        'busy_hint': ('src: b"` is already in use; use a distinct', 'src: b"` is already in use; use a second'),
         'empty': ('if count!=0:', 'if count==0:'),
         'label': ('changes the hash at tick', 'changes the hash by tick'),
         'recovery': ('overwrite it before reading', 'overwrite it before writing'),

@@ -15,7 +15,15 @@ def totals(text):
 
 
 def names(text):
-    return sorted(set(re.findall(r'(?m)^test (.+?) \.\.\. FAILED$',text)))
+    # Take each outer harness final list. Captured browser stderr includes
+    # nested std_site test summaries.
+    result=[]
+    for part in re.split(r'(?m)^ +(?:Running .*\.rs \(|Doc-tests )',text):
+        body,sep,summary=part.rpartition('\ntest result: ')
+        if sep and summary.startswith('FAILED.'):
+            failures=body.rpartition('\nfailures:\n')[2].strip().splitlines()
+            result.extend(name.strip() for name in failures if name.strip())
+    return sorted(result)
 
 
 def compare(w,stock,linked):

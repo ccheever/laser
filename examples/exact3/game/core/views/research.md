@@ -45,12 +45,16 @@ post-retry rows and the report, not arbitrary mid-comparison visibility.
 ## Build and provider boundaries
 
 On compiler 9d7587d8 the standalone library verified on native64 and
-wasm32 with 433 of 749 sites approved and 316 residual checks on each.
-These include the provider closure. The 170 overflow, 145 bounds and
+wasm32 with 440 of 767 sites approved and 327 residual checks on each.
+These include the provider closure. The 170 overflow, 156 bounds and
 one slice-tail check remain at run time. The new overlay sites include
 the edit loan offset, indices in both halves of the merge buffer and
-the mapping back to published slots. The 186-source assembly
-passed laser check with zero diagnostics. The standalone prelude selects
+the mapping back to published slots. The eleven extra bounds checks are on input
+words when unpacking the live reframe key. The earlier 186-source
+assembly passed laser check with zero diagnostics. At 74a884c05 the
+lead join encountered duplicate gc_twin_present declarations. The
+Views adapter excludes the standalone World dense twin programs.
+See [NOTES.md](NOTES.md) for both source paths. The standalone prelude selects
 the frame record and decision from History's control.lsrk, the same
 source the root includes. I removed the preliminary local copy of that
 predicate. No new external vendoring was necessary. The shared join
@@ -88,8 +92,11 @@ this evidence.
 ## How to read the evidence
 
 One vector can hold an entire ordered trace. The rig helpers in the
-original tests run under both TAPED constants. The variants share a K
-scheduler because a no-op hook always continues. Other traces refuse
+original tests run under both TAPED constants. In standalone replay they share a K
+scheduler because a no-op hook always continues. In the Rust adapter
+the taped path enters advance_around and the untaped path retains
+the original advance_views and advance_body. Both use the K view
+decisions. Other traces refuse
 before or after a tick. The projection checks compare exact x bits and
 motion, the visible predecessor and failure code. They do not compare
 every pose component at every tick. The edited-world fixture skips the
@@ -138,8 +145,13 @@ apply under the original guard. The original host effects cannot be
 fully replaced until Frames owns a live transaction and games supply
 typed rig and look storage. See the two small probes in repro/.
 The integrated transfer lends chunks of 65,536 bytes to K and checks
-the unmatched tail. The anchor table and name storage each still need
-to fit a single u32 loan.
+the unmatched tail. Anchor pages hold up to 256 rows and 65,536
+bytes. A longer name is split at UTF-8 scalar boundaries. The query
+is advanced over the same cuts and must finish at the final page.
+This avoids narrowing the total input length and preserves insertion
+order for duplicate names. A simulation using 513 ordinary rows,
+duplicates and multi-page names checks the same exact locations in
+both builds. A physical 4 GiB allocation was not tested.
 
 The column recorder carries page rows, live rows, allocated pages and
 row width as low and high words. The previous projection could alias
@@ -155,12 +167,16 @@ the two shift fields. The sidecar traces simultaneously supply a
 different view, a foreign source history and a future checkpoint.
 Transfer also tests a stale configuration with unequal save bytes.
 The Rust recorder now matches the complete public refusal messages.
-The uncalled debug accessor gc_sim_presented remains at rung 1. Its
-caller in the integrated Rust code still uses Scopes::since.
+The debug accessor gc_sim_presented now uses gc_frames_since on
+a raw revision and a stale flag. The adapter probe requires a nonzero
+revision and replay checks both stale states. Reframe equality borrows
+thirteen words for each key. The only borrowed identity decision is
+Arc equality. Geometry, settings and revision comparisons run in K.
 
-The benchmark in bench.csv on this pin gives median 2.978 ms for
-Rust and 6.729 ms for the generated K call, each with median 12,288
-KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
+The original baseline on this pin gave 2.978 ms in Rust and 6.729 ms
+through the binding with equal 12,288 KiB median peak RSS. The latest
+seven pairs in bench.csv gave 4.030 ms in Rust and 14.405 ms through
+the binding, each with median 11,520 KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
 performance inference follows from a single conversion loop.
 
 ## Failures found and addressed
@@ -170,8 +186,8 @@ performance inference follows from a single conversion loop.
   uses Cargo's dependency directories and sets the package environment.
 * Two initial Cargo runs ended with `558 passed; 1 failed; 17 ignored`
   in suite. The registration check reported `Bun 1.3.14 is older than
-  the pinned Bun 1.4.5`. The harness now takes bun from PATH
-  or the BUN environment variable. No registration check or test was removed.
+  the pinned Bun 1.4.5`. The harness now checks BUN, the documented
+  versioned installation and PATH in order, then validates the pin. No registration check or test was removed.
 * The first full wasm replay build gave `wasm32 Lean certify gate
   failed (1294/1866 sites Lean-certified)` in overlay, resize and proof.
   Explicit loop counters passed the gate. Multi-parameter edit modes
@@ -225,6 +241,14 @@ The overlay tests exercise out-of-order declarations and exact and short
 loans. A refusal must preserve the order, serial and report. Passing the
 original loans again must succeed.
 
+The repeated sample found two more rig changes. Replacing the
+shift disjunction by a conjunction missed a lone changed axis.
+The comparison test now changes each shift independently, both
+together and neither. Negating a decoded Boolean on both sides
+preserved key equality. The live key test now observes all five
+decoded settings directly. Six additional named faults check these
+comparisons on all four execution paths.
+
 The final samples refused 435 of 439 changes without timeouts.
 All 149 advance mutations and all 40 each in audit, lens, policy,
 presentation, rig and view were refused. The four equivalent changes
@@ -248,27 +272,42 @@ the workspace leaves unused workspace dependency warnings. The two
 root manifests and the Cargo test sources remain byte-identical.
 The archive's Views file hashes matched before and after the run.
 
-The full check harvests 821 Rust vectors including 425 lens cases, 85
-audit rows, 26 rig traces and 10 safe-extent cases. A separate generated
-suite runs one million inputs for each of five byte operations. The
-integrated native archive verified 2,132 of 3,727 sites, leaving 1,595
-runtime checks. All 23 Views entries and both Tree dispatchers were
-observed through game operations. Each skip caused a behavioral
-failure with recording disabled. Core passed 887 cases with 19 ignored
-and Camera passed all 147. Every one of the 15 render cases had a
-successful native call. The host was Linux x86-64. macOS arm64 has
-not been run here.
+A previous archive at 7b5ffab69 ran 104 regular checks and 57 named
+faults. The shared ledger at 3b5476346 stopped at Delivery's compiler
+pin after update 4. At 74a884c05 the ledger passed with individual
+receipts. The lead join stopped separately on the World declaration
+collision described above.
 
-The shared ledger check at 3b5476346 stopped at Delivery's compiler
-pin after update 4. A separate inventory scan confirmed all 14
-physical line counts and no overlap with other group tables.
-The shared join succeeded independently of this receipt check.
+The latest recording has 829 Rust vectors, including 425 lens cases,
+85 audit rows, five overflow cases, 26 rig traces and 13 safe extents.
+The release workspace checks multiplication overflow. At the two
+overflowing products the original Store and copy_audit produced
+`attempt to multiply with overflow`. The control product at u64::MAX
+returned normally. So did both cases where copy_audit skipped occupancy.
+The three extent additions isolate the left-to-right f32 rounding order.
+A separate generated suite compares one million inputs per byte
+operation and checks stored anchor coordinates by NaN class or exact
+bits as appropriate.
 
-The final clean archive at 7b5ffab69 ran the entire check with the
-four additional private tests. All 104 regular checks and 57 named
-faults passed on each of the four targets. The two Cargo packages,
-bypass and render results were unchanged. The production library,
-generated binding, joined K and wasm matched the build run without
-RUST_TREE byte for byte. The Views checkout hashes again matched
-before and after the full command. The committed evidence comes from
-this final run.
+At f9a68d96a the isolated Core run passed 887 cases with 19 ignored
+and Camera passed all 147. The registration check used the versioned
+Bun installation with no override. The subsequent render driver
+stopped with `KeyError: 'filenames'` on a Cargo compiler-message
+for the unused Rust Scopes::since. Both library readers now select
+compiler-artifact messages. Reusing the exact message stream and
+libraries from the failed run produced 15 distinct render traces.
+The final check starts from a fresh archive with the fix.
+
+The complete check at dc32b499e passed with BUN, LANE and LANE_ROOT
+unset and a fresh Cargo target. All 108 ordinary checks and 64 named
+faults passed on native, sanitized native, Pilot and wasm32. The
+combined archive approved 1,965 of 3,431 sites with 1,466 remaining
+runtime checks. The baseline recorded all 30 native locations.
+All 27 whole-entry skips and five individual skips failed by behavior.
+The original Rust tests passed 887 Core cases with 19 ignored and
+147 Camera cases with none ignored. All 15 render cases returned
+from K, three through Tree alone. The Views checkout hashes matched
+before and after the check. The K-only joined source, library,
+binding and wasm each matched the clean build byte for byte.
+[evidence.json](evidence.json) comes from that run on Linux x86-64.
+macOS arm64 was unavailable.

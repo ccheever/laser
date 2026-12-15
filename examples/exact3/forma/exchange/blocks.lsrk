@@ -1,0 +1,155 @@
+// Diagnostic lists indexed by the original prelude offset. Only repeated
+// copy-budget refusals can share an offset and those are identical.
+fn forma_css_deep(edit deep: Slice[u32],at,end,why: u32) -> bool:
+	let p=deep[0]
+	if p>deep.len or deep.len-p<3: return false
+	deep[p]=deep[at+1]
+	deep[p+1]=end
+	deep[p+2]=why
+	deep[at+1]=p
+	deep[0]=p+3
+	return true
+
+fn forma_css_reason(why: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if why==2: return forma_string(edit dst:,pos:,s: b"nested past 64 rules")
+	if why==3: return forma_string(edit dst:,pos:,s: b"its prelude past 4 KiB")
+	if why==4: return forma_string(edit dst:,pos:,s: b"a custom property's value past 4 KiB")
+	if why==5: return forma_string(edit dst:,pos:,s: b"a custom property's value nested past 32 functions")
+	if why==6: return forma_string(edit dst:,pos:,s: b"a custom property's name past 256 bytes")
+	return forma_string(edit dst:,pos:,s: b"its enclosing rules copy past 8 MiB")
+
+fn forma_css_reports(s: Slice[u8],lines,deep: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	for at in 0..<s.len:
+		var row=deep[at+1]
+		while row!=0:
+			let end=forma_xlimit(s:,start: at,end: deep[row+1],n: 80)
+			p=forma_write(edit dst:,pos: p,v: 2)
+			p=forma_write(edit dst:,pos: p,v: lines[at])
+			p=forma_string(edit dst:,pos: p,s: s.tail(at).take(end-at))
+			p=forma_css_reason(why: deep[row+2],edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+			row=deep[row]
+	return p
+
+fn forma_css_decl(s: Slice[u8],start,end,n: u32,edit decl: Slice[u32],edit deep: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let cut=forma_find(s: s.take(end),start:,byte: 58)
+	if cut==end: return n
+	let a=forma_skip(s:,start:,stop: cut)
+	let b=forma_trim(s:,start: a,end: cut)
+	if b-a<=2 or not s.eq_at(a,b"--"): return n
+	let c=forma_skip(s:,start: cut+1,stop: end)
+	let d=forma_trim(s:,start: c,end:)
+	if b-a>256 or d-c>FORMA_VALUE_BYTES:
+		var why: u32=6
+		if d-c>FORMA_VALUE_BYTES: why=4
+		else if forma_vdepth(s: s.tail(c).take(d-c))>FORMA_VALUE_DEPTH: why=5
+		if not forma_css_deep(edit deep:,at: a,end: b,why:): return FORMA_SHORT
+		return n
+	if decl.len-n<4: return FORMA_SHORT
+	decl[n]=a
+	decl[n+1]=b
+	decl[n+2]=c
+	decl[n+3]=d
+	return n+4
+
+// Context frames have five fields. The final three are the closing
+// position, prior published byte position, and cumulative context size.
+fn forma_css_emit(s: Slice[u8],stack,decl: Slice[u32],frame,n: u32,edit deep: Slice[u32],edit dst: Slice[u8],state: u64) -> u64:
+	facets no_gc, fuel
+	let copied=state>>32
+	var p=as_u32(state)
+	let cost=as_u64(stack[frame+4])*(1+as_u64(n/2))
+	if copied+cost>8388608:
+		if not forma_css_deep(edit deep:,at: stack[frame],end: stack[frame+1],why: 7): return as_u64(FORMA_SHORT)
+		return state
+	p=forma_write(edit dst:,pos: p,v: 1)
+	p=forma_write(edit dst:,pos: p,v: frame/5)
+	var k: u32=5
+	while k<=frame:
+		let lo=stack[k]
+		p=forma_string(edit dst:,pos: p,s: s.tail(lo).take(stack[k+1]-lo))
+		k+=5
+	p=forma_write(edit dst:,pos: p,v: n/4)
+	k=0
+	while k<n:
+		let lo=decl[k]
+		p=forma_string(edit dst:,pos: p,s: s.tail(lo).take(decl[k+1]-lo))
+		k+=2
+	return ((copied+cost)<<32)|as_u64(p)
+
+fn forma_css_body(s: Slice[u8],marks: Slice[u32],edit decl: Slice[u32],edit deep: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,325]=fixed_new()
+	stack[2]=s.len
+	var f: u32=0
+	var i: u32=0
+	var start: u32=0
+	var n: u32=0
+	var state: u64=0
+	while true:
+		let hi=stack[f+2]
+		while i<hi and marks[i]==0: i+=1
+		if i==hi or s[i]==59:
+			n=forma_css_decl(s:,start:,end: i,n:,edit decl:,edit deep:)
+			if n==FORMA_SHORT: return n
+			if i!=hi:
+				i+=1
+				start=i
+				continue
+		else if s[i]==125:
+			i+=1
+			start=i
+			continue
+		let a=forma_skip(s:,start:,stop: i)
+		let b=forma_trim(s:,start: a,end: i)
+		let pre=s.tail(a).take(b-a)
+		if i!=hi and forma_xprefix(s: pre,w: b"--") and forma_xcontains(s: pre,c: 58):
+			if marks[i]<hi: i=marks[i]
+			i+=1
+			continue
+		if n!=0 and f!=0:
+			state=forma_css_emit(s:,stack: stack.as_slice(),decl:,frame: f,n:,edit deep:,edit dst:,state:)
+			if as_u32(state)==FORMA_SHORT: return FORMA_SHORT
+		n=0
+		if i==hi:
+			if f==0: break
+			let lo=stack[f]
+			if stack[f+3]==as_u32(state) and forma_xprefix(s: s.tail(lo).take(stack[f+1]-lo),w: b"@theme"):
+				state=forma_css_emit(s:,stack: stack.as_slice(),decl:,frame: f,n: 0,edit deep:,edit dst:,state:)
+				if as_u32(state)==FORMA_SHORT: return FORMA_SHORT
+			f-=5
+			if i<stack[f+2]: i+=1
+		else:
+			var close=marks[i]
+			if close>hi: close=hi
+			if f>=320 or b-a>FORMA_VALUE_BYTES:
+				var why: u32=3
+				if f>=320: why=2
+				if not forma_css_deep(edit deep:,at: a,end: b,why:): return FORMA_SHORT
+				i=close
+				if i<hi: i+=1
+			else:
+				f+=5
+				stack[f]=a
+				stack[f+1]=b
+				stack[f+2]=close
+				stack[f+3]=as_u32(state)
+				stack[f+4]=stack[f-1]+(b-a)+1
+				i+=1
+		start=i
+	return as_u32(state)
+
+@export_abi
+pub fn forma_css_read(s: Slice[u8],lines: Slice[u32],edit marks: Slice[u32],edit decl: Slice[u32],edit deep: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if marks.len<s.len or lines.len<=s.len or deep.len<2 or deep.len-2<s.len: return FORMA_SHORT
+	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+	for i in 1..<s.len+2: deep[i]=0
+	deep[0]=s.len+2
+	let n=forma_css_marks(s:,edit marks:)
+	let p=forma_css_body(s: s.take(n),marks:,edit decl:,edit deep:,edit dst:)
+	if p==FORMA_SHORT: return p
+	return forma_css_reports(s:,lines:,deep:,edit dst:,pos: p)

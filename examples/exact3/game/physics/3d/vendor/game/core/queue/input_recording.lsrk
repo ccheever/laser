@@ -66,3 +66,8 @@ pub fn gc_sim_record_capsule_inputs(pending: Slice[u8], active: bool, spent: u64
 	var lease=gc_sim_record_inputs(active:, spent:)
 	if lease.action==GC_QUEUE_RESUME: lease.capsule=true
 	return lease
+
+// A typed pending loan supplies one message prefix at a time.
+@export_abi
+pub fn gc_queue_capsule_topic(topic: Slice[u8]) -> u32:
+	return gc_development_capsule_input(tag: 5, topic:, delivery: false)

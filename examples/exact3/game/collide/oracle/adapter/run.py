@@ -24,7 +24,9 @@ exec(Path('oracle/adapter/install.py').read_text(),context)
 dependent=context['dependent']
 def invoke(*args):
     subprocess.run(args,cwd=game,env=env,check=True)
-invoke('llvm-ar','rcs',s/'libport.a',s/'port.o')
+from witness import check_overlay, instrument, report
+entries, omissions = check_overlay(game/name, root/'game'/name)
+instrument(s, entries, invoke)
 invoke('rustc','--edition=2021','--crate-name','port_ffi','--crate-type','rlib','-O',s/'abi/port.rs','-L',f'native={s}','-l','static=port','-o',s/'libport_ffi.rlib')
 env['CARGO_TARGET_DIR']=str(s/'target')
 env['RUSTFLAGS']=env['RUSTDOCFLAGS']=f'-Ldependency={s} --extern port_ffi={s}/libport_ffi.rlib'
@@ -57,6 +59,9 @@ try:
     stats['skip_k']=dict(command=' '.join(cmd),entry=entry,calls_removed=count,failed=failures,exit=result.returncode)
 finally:
     path.write_text(original)
+# Exclude the reference and the deliberately failing control from coverage.
+(s/'entries.log').write_text('')
+env['PORT_ENTRY_LOG']=str(s/'entries.log')
 for package in ['exact-game-'+name,dependent]:
     cmd=['cargo','test','--offline','--locked','-p',package]
     result=subprocess.run(cmd,cwd=game,env=env,capture_output=True,text=True)
@@ -73,4 +78,22 @@ actual=stats['exact-game-'+name]
 for key in ('passed','ignored'):
     assert actual[key]==stats['reference'][key],(key,actual,stats['reference'])
 invoke('diff','-r',root/'game'/name/'tests',game/name/'tests')
+# Facet is crate-private. Compile a separate probe only after both original
+# test suites have completed. Restore the reviewed source even on failure.
+lib=src/'lib.rs'
+saved=lib.read_text()
+cmd=['cargo','test','--offline','--locked','-p','exact-game-collide',
+     '--lib','--','--exact','port_marker_probe','--nocapture']
+try:
+    lib.write_text(saved+'\n'+Path('oracle/marker.rs').read_text()+
+                   '\n#[test] fn port_marker_probe(){println!("PORT_MARKER={}",marker_and_wire());}\n')
+    result=subprocess.run(cmd,cwd=game,env=env,capture_output=True,text=True)
+    (s/'marker.log').write_text(result.stdout+result.stderr)
+    assert result.returncode==0,result.stderr[-1600:]
+    expected=(s/'consumer.txt').read_text().strip()
+    assert expected and 'PORT_MARKER='+expected in result.stdout.splitlines(),result.stdout[-1000:]
+    stats['marker']=dict(command=' '.join(cmd),**totals(result.stdout))
+finally:
+    lib.write_text(saved)
+stats['bindings']=report(s,entries,omissions)
 print(json.dumps(stats))

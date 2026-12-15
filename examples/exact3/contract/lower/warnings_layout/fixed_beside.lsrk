@@ -82,17 +82,9 @@ fn cl_wl_fixed_node(d: Slice[u8], i: u32, states: Arena[ClWlFixed]) -> ClWlFixed
   if not hidden and not cl_wl_dynamic(d:, i: pos) and not cl_wl_dynamic(d:, i: display) and not cl_wl_is(d:, i: i, s: b"header") and cl_wl_raw(d:, i: i, s: b"navigationSplit")==0 and f.only==1: f.fixed=i
   return f
 
-fn cl_wl_prior(d: Slice[u8], i: u32) -> bool:
-  facets no_gc, fuel
-  let s=d.tail(i*48+20)
-  var j: u32=1
-  while j<cl_wl_end(d:, i: 0):
-    if cl_wl_kind(d:, i: j)==17 and cl_wl_is(d:, i: j, s: b"lower-list-beside-fixed") and d.eq_at(j*48+20,s.take(16)): return true
-    j=cl_wl_end(d:, i: j)
-  return false
-
 fn cl_warnings_fixed_beside(d: Slice[u8], edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   let n=cl_wl_end(d:, i: 0)
   if n<2 or cl_wl_kind(d:, i: 1)!=16: return CL_NONE-1
   if cl_wl_across(d:, i: 1): return 0
@@ -105,6 +97,11 @@ fn cl_warnings_fixed_beside(d: Slice[u8], edit o: Slice[u8]) -> u32:
     index-=1
     let next=cl_wl_fixed_node(d:, i: index, states: state)
     state[index]=next
+  var prior: u32=1
+  while prior<n:
+    if cl_wl_kind(d:, i: prior)==17 and cl_wl_is(d:, i: prior, s: b"lower-list-beside-fixed"):
+      if cl_wl_mark(d:, i: prior, name: 0, code: 5, edit seen:)==CL_NONE: return CL_NONE
+    prior=cl_wl_end(d:, i: prior)
   active[1]=1
   var p: u32=0
   for i in 2..<n:
@@ -121,23 +118,27 @@ fn cl_warnings_fixed_beside(d: Slice[u8], edit o: Slice[u8]) -> u32:
         if cl_wl_kind(d:, i: j)==1 and not cl_wl_is(d:, i: j, s: b"header"): return 0
         initial=false
       let span=item.fixed
-      if j!=chosen and span!=0 and not cl_wl_prior(d:, i: span) and not cl_wl_seen(d:, i: span, code: 5, o:, p:):
-        let at=p
-        p=cl_wl_begin(d:, i: span, code: 5, edit o:, p:)
-        p=cl_wl_put(edit o:, p:, s: b"this box stays put ")
-        if j>chosen:
-          p=cl_wl_put(edit o:, p:, s: b"below")
-        else:
-          p=cl_wl_put(edit o:, p:, s: b"above")
-        p=cl_wl_put(edit o:, p:, s: b" the list that scrolls this route, and holds more than controls (a text, an image or a fill), so on iOS the rows stop at it in a hard line where a hand-built screen's list scrolls under what is pinned over it, blurred by the scroll edge effect. Put what it says in the list (a section's `header` or `footer`, or the first row), or keep only buttons, fields and a tablist in it, unfilled: those the list runs under, faded and blurred where it passes as iOS does under a hand-built composer, so a field's text over it stays legible (docs/recipes/list-rows.md)")
-        p=cl_wl_finish(edit o:, at:, p:)
-        if p==CL_NONE: return p
+      if j!=chosen and span!=0:
+        let duplicate=cl_wl_mark(d:, i: span, name: 0, code: 5, edit seen:)
+        if duplicate==CL_NONE: return CL_NONE
+        if duplicate==0:
+          let at=p
+          p=cl_wl_begin(d:, i: span, code: 5, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"this box stays put ")
+          if j>chosen:
+            p=cl_wl_put(edit o:, p:, s: b"below")
+          else:
+            p=cl_wl_put(edit o:, p:, s: b"above")
+          p=cl_wl_put(edit o:, p:, s: b" the list that scrolls this route, and holds more than controls (a text, an image or a fill), so on iOS the rows stop at it in a hard line where a hand-built screen's list scrolls under what is pinned over it, blurred by the scroll edge effect. Put what it says in the list (a section's `header` or `footer`, or the first row), or keep only buttons, fields and a tablist in it, unfilled: those the list runs under, faded and blurred where it passes as iOS does under a hand-built composer, so a field's text over it stays legible (docs/recipes/list-rows.md)")
+          p=cl_wl_finish(edit o:, at:, p:)
+          if p==CL_NONE: return p
       j=cl_wl_end(d:, i: j)
     if cl_wl_kind(d:, i: chosen)==1:
       if not cl_wl_box(d:, i: chosen) or cl_wl_is(d:, i: chosen, s: b"header"): continue
       if cl_wl_across(d:, i: chosen):
         let kids=cl_wl_sub(d:, i: chosen, kind: 14)
         if state.at(kids).peer:
+          if cl_wl_mark(d:, i: chosen, name: 0, code: 5, edit seen:)==CL_NONE: return CL_NONE
           let at=p
           p=cl_wl_begin(d:, i: chosen, code: 5, edit o:, p:)
           p=cl_wl_put(edit o:, p:, s: b"the list that scrolls this route sits in a row beside another box, so on iOS it is not the route's own: its large title never collapses, and its rows stop above the bottom bar (a search field there) where a hand-built screen's list collapses the title and runs under the bar. Make the list the route's child after its `header`, and leave what stands beside it to the platform: a list whose sections are each headed by one letter has UIKit's A\xe2\x80\x93Z index, and sections above the letters (Favorites) are left out of it")

@@ -13,3 +13,13 @@ clock1	if s[1]!=0 and s[i]==0	if s[i]==0
 clock0	if s[3]!=0: return 1	if s[3]!=0: return 0
 change	b"network-change"	b"net-change"
 events	op==1: published[1]+=1	op==1: published[1]+=0
+suspended	if not ready: return 0	if ready: return 0
+limits	if n==0: return 1	if true: return 1
+limits	if v<0.0: return 0.0	if v<=0.0: return 0.0
+limits	if op==4: return s[3]	if false: return s[3]
+limits	if op==5 or op==6:	if true:
+single_slot	if q.len<4 or q[0]>q[1]	if q.len<=4 or q[0]>q[1]
+single_slot	if op==1:	if false:
+empty_field	if end>=i+2 and	if end>i+2 and
+wait_capacity	if step==2: return 26	if step!=2: return 26
+wait_capacity	if result==4: return 11	if false: return 11

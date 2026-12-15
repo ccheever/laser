@@ -1,0 +1,93 @@
+// One commit. State is pending action, remaining inline slices,
+// waited, pressure count and flush-only. A failed reserve is retryable.
+// A failed writer check or append is sticky. A forced maintenance
+// failure reporting no space turns into a separate sticky refusal.
+// Actions 1 check writer, 2 reserve, 3 forced slice, 4 reserve again,
+// 5 append. Terminal results 10 success, 11 busy, 12 full,
+// 13 forward error, 14 stop with error, 15 stop after lost space,
+// 16 replay stopped error. Replies 0 success, 1 error, 2 lost space,
+// 3 waiting, 4 slice full.
+@export_abi
+pub fn sw_commit(edit s: Slice[u64], reply: u32, stopped, flush_only, flushed, over, retry: bool) -> u32:
+	if s.len!=5: return SW_NONE
+	let phase=s[0]
+	if phase==0:
+		if stopped: return 16
+		if flush_only: s[4]=1
+		s[0]=1
+		return 1
+	if phase==1:
+		if reply!=0: return 14
+		if s[4]!=0 and flushed and over: return 10
+		s[0]=2
+		return 2
+	if phase==3:
+		if reply==3: return 11
+		if reply==4: return 12
+		if reply==2: return 15
+		if reply!=0: return 13
+		s[2]=1
+		s[0]=4
+		return 4
+	if phase==5:
+		if retry:
+			if reply!=0: return 13
+			return 10
+		if reply!=0: return 14
+		if s[2]!=0: s[3]=sw_space_sat(x: s[3], y: 1)
+		return 10
+	if phase!=2 and phase!=4: return SW_NONE
+	if reply!=0: return 13
+	if s[4]==0 and over:
+		if s[1]==0: return 11
+		s[1]-=1
+		s[0]=3
+		return 3
+	s[0]=5
+	return 5
+
+// The byte budget can be unlimited. Shift and add with saturation
+// gives the same answer on targets without widening multiplication.
+fn sw_share(entries, budget, limit: u64) -> u64:
+	facets no_gc, fuel
+	var left=entries
+	var amount=budget
+	var sum: u64=0
+	for i in 0..<64:
+		if left==0: break
+		if (left&1)!=0: sum=sw_space_sat(x: sum, y: amount)
+		left=left>>1
+		amount=sw_space_sat(x: amount, y: amount)
+	if limit==0: return sum
+	return sum/limit
+
+// Private candidate: end, measured bytes, sequence, through,
+// previous checksum, charged writes and shared replay budget.
+// 1 writes, 2 syncs, 3 publishes. A failed host action discards
+// the whole candidate. All Full errors precede the first write.
+@export_abi
+pub fn sw_append(edit s: Slice[u64], phase: u32, length, record, checksum, entries, budget, limit: u64, strict, early: bool) -> u32:
+	if s.len!=7: return SW_NONE
+	if phase==1:
+		if strict and not early: return 2
+		return 3
+	if phase==2: return 3
+	if phase!=0: return SW_NONE
+	if s[2]==SW_LIMIT or length>SW_LIMIT-s[0]: return 0
+	var end=s[0]+length
+	if strict:
+		end=sw_boundary(offset: end)
+		if end==SW_LIMIT: return 0
+		s[3]=s[2]+1
+	s[5]+=end-s[0]
+	s[0]=end
+	s[1]+=record
+	s[2]+=1
+	s[4]=checksum
+	s[6]=sw_space_sat(x: s[6], y: sw_share(entries:, budget:, limit:))
+	return 1
+
+@export_abi
+pub fn sw_next_commit(previous: u64) -> u64:
+	if previous==SW_LIMIT: return 0
+	return previous+1

@@ -34,11 +34,33 @@ pub fn sa_receive(line: Slice[u8]) -> i64:
 	if not base_accept(line): return -2
 	return 1
 
+// Serialization can produce a deeper document than a Value reader can
+// deserialize. Use the unpublished output loan as one byte per open
+// container. base_ignore checks structure. Check strings and numbers too,
+// since IgnoredAny alone does not require UTF-8 or finite numbers.
+fn sa_output_json(s: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let end=base_ignore(s:, start: 0, edit stack: scratch)
+	if end<0 or base_space(s:, start: as_u32(end))!=s.len: return false
+	var state: FixedArray[u32, 8]=fixed_new()
+	var pos: u32=0
+	while pos<s.len:
+		let c=s[pos]
+		if c==34:
+			if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false
+			pos=state[0]
+		else if c==45 or (c>=48 and c<=57):
+			if base_read_number(s:, start: pos, edit state: state.as_mut_slice())>=16: return false
+			pos=state[0]
+		else:
+			pos+=1
+	return true
+
 @export_abi
 pub fn sa_send(value: Slice[u8], edit line: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if value.len>=line.len: return -1
-	if not base_accept(value): return -2
+	if not base_accept(value) and not sa_output_json(s: value, edit scratch: line): return -2
 	for i in 0..<value.len:
 		if value[i]==10: return -2
 		line[i]=value[i]

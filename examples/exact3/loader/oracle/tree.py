@@ -28,3 +28,11 @@ def overlay(name):
         shutil.rmtree(crate)
     shutil.copytree(source/"loader", crate)
     return source, work
+
+def stub(examples):
+    # Both the traffic vectors and the public cache probes use the pinned Stub.
+    tests=(Path(os.environ["RUST_TREE"])/"loader/src/tests.rs").read_text()
+    start=tests.index("#[derive(Default)]\npub(super) struct Stub")
+    end=tests.index("#[derive(Default)]\nstruct Wire",start)
+    (examples/"helpers").mkdir(exist_ok=True)
+    (examples/"helpers/stub.rs").write_text(tests[start:end])

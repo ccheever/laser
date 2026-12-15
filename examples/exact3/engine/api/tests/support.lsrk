@@ -1,0 +1,18 @@
+pub fn test_ea_seed_effects() -> bool:
+	facets no_gc
+	var info=EaCapabilityInfo(ticket: 2, session: 12, generation: 56, owner: 20, kind: EA_DURABLE, recovery: EA_UNKNOWN)
+	if ea_alter(field: 3, edit info:)!=EA_APP_REFUSED: return false
+	if info.session!=12 or info.generation!=56 or info.owner!=20: return false
+	if not ea_fixture_ok(expected: 5, actual: 5, changed: false, published: false, effects: false): return false
+	if ea_fixture_ok(expected: 5, actual: 6, changed: false, published: false, effects: false): return false
+	if ea_fixture_ok(expected: 5, actual: 5, changed: true, published: false, effects: false): return false
+	if ea_fixture_ok(expected: 5, actual: 5, changed: false, published: true, effects: false): return false
+	return not ea_fixture_ok(expected: 5, actual: 5, changed: false, published: false, effects: true)
+
+pub fn test_ea_response_loans() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,13]=fixed_new()
+	for i in 0..<13:
+		if ea_response_body(value: 255, number: false, edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	if ea_response_body(value: 255, number: true, edit dst: d.as_mut_slice().take_mut(2))!= -1: return false
+	return ea_response_body(value: 255, number: true, edit dst: d.as_mut_slice().take_mut(3))==3

@@ -15,6 +15,9 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/layout-api"
 export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
+if [[ -z ${BASE_SNAPSHOTS:-} && -d ../../base/snapshot ]]; then
+    export BASE_SNAPSHOTS="$(cd ../../base/snapshot && pwd)"
+fi
 mkdir -p "$TMPDIR"
 ulimit -c 0
 if [[ -z ${LA_WASM_CLANG:-} ]]; then

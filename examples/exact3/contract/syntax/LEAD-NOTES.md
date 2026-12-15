@@ -420,3 +420,37 @@ the hint and the replacement against the expression text pool.
 cs_p_decl_loan preserves number spellings for typed list bounds.
 Keep the existing token format. The joined test exercises the
 maximum, overflow, decimal, zero and short-buffer cases.
+
+## Twenty-fourth merge at 74a884c05
+
+### view
+
+The scratch workspace passed your new stage.py check with all four
+base files matching 006. The original source tree and scratch copy
+both resolve the same base snapshot. Keep the closing brace progress
+guard and separate nonreturning inputs. No record changes requested.
+
+### walk
+
+The ten survivors in the supplied 1,208 mutation rows match the ten
+documented cases by file, line, source and replacement. The coverage
+and source counts remain unchanged. The updated tests are in the
+next combined check. No record changes requested.
+
+## Twenty-sixth merge at 0b618a2e6
+
+### expr
+
+Accepted the suffix argument and shorthand continuation changes.
+No caller of cs_ex_suffix outside expr was found in the crate.
+PLAN.md records the number flag and the rule for word 1 of the
+element argument frame. The four vendor files still match 006.
+The request needs no shared field or layout change.
+
+## Cursor geometry after the twenty-ninth merge
+
+cs_measure_edit_geometry now takes the builder's raw five-word token
+rows before the nine-word preorder node rows. Its source, wrapped
+text, slip flag and result layout are unchanged. Only the cursor
+adapter and replays use this entry in the landed groups. No shared
+record changes. See case 1246 in research.md.

@@ -49,7 +49,7 @@ def instrument(src, work, mode):
     (work/'abi/audited.rs').write_text(watched)
 
 READERS=['cp_clock_minutes','cp_sites_word','cp_visibility_selected',
-         'cp_sites_may_emit_none','cp_sites_diagnostic','cp_sites_query']
+         'cp_sites_may_emit_none','cp_sites_diagnostic','cp_sites_query','table_part','form_control']
 
 
 def function(text,name):
@@ -66,5 +66,6 @@ def generated(src, original):
     code+=function(observer,'word')+function(visibility,'selected')
     code+=function(sites,'clock_minutes')+function(sites,'may_emit_none')
     code+=function(sites,'literal_prop')+function(sites,'progress')
+    code+=function(sites,'table_part')+function(sites,'form_control')
     (src/'sites_generated.rs').write_text(code)
     with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod sites_generated;\n')

@@ -1,0 +1,125 @@
+// Compressed binary trie for numbered files. A branch splits on
+// the highest bit that distinguishes its children. The left subtree
+// therefore precedes every file on the right, and a search visits
+// at most 32 branches. Zero is a null link. All other links are one
+// plus a word offset into the node loan. A leaf holds 0, file, value.
+// Metadata contains root, words allocated, free list and leaf count.
+fn sw_map_alloc(edit m: Slice[u32], nodes: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if m[2]!=0:
+		let at=m[2]-1
+		m[2]=as_u32(nodes[at])
+		return at+1
+	let next=m[1]
+	m[1]+=3
+	return next+1
+
+fn sw_map_release(edit m: Slice[u32], edit nodes: Slice[u64], link: u32) -> bool:
+	facets no_gc, fuel
+	if link==0: return false
+	nodes[link-1]=as_u64(m[2])
+	m[2]=link
+	return true
+
+fn sw_map_edge(nodes: Slice[u64], link, file: u32) -> u32:
+	if (as_u32(nodes[link-1])&file)==0: return link
+	return link+1
+
+// Return the required node count before changing the map. A zero
+// result means the new length or reclaimable flag is installed.
+@export_abi
+pub fn sw_map_put(edit m: Slice[u32], edit nodes: Slice[u64], file: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	if m.len!=4 or m[1]>nodes.len: return SW_NONE
+	var link=m[0]
+	var mask: u32=0
+	if link!=0:
+		while nodes[link-1]!=0:
+			let edge=sw_map_edge(nodes:, link:, file:)
+			link=as_u32(nodes[edge])
+		let diff=as_u32(nodes[link])^file
+		if diff==0:
+			nodes[link+1]=value
+			return 0
+		mask=1
+		while mask<=diff/2:
+			mask=mask<<1
+	let need=m[3]*2+1
+	if need>nodes.len/3: return need
+	let leaf=sw_map_alloc(edit m:, nodes:)
+	nodes[leaf-1]=0
+	nodes[leaf]=as_u64(file)
+	nodes[leaf+1]=value
+	m[3]+=1
+	if mask==0:
+		m[0]=leaf
+		return 0
+	let branch=sw_map_alloc(edit m:, nodes:)
+	var edge: u32=0
+	link=m[0]
+	while nodes[link-1]>as_u64(mask):
+		edge=sw_map_edge(nodes:, link:, file:)
+		link=as_u32(nodes[edge])
+	nodes[branch-1]=as_u64(mask)
+	if (file&mask)==0:
+		nodes[branch]=as_u64(leaf)
+		nodes[branch+1]=as_u64(link)
+	else:
+		nodes[branch]=as_u64(link)
+		nodes[branch+1]=as_u64(leaf)
+	if edge==0:
+		m[0]=branch
+	else:
+		nodes[edge]=as_u64(branch)
+	return 0
+
+@export_abi
+pub fn sw_map_remove(edit m: Slice[u32], edit nodes: Slice[u64], file: u32, edit removed: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m.len!=4 or m[0]==0 or removed.len!=1: return false
+	var link=m[0]
+	var parent: u32=0
+	var edge: u32=0
+	var old: u32=0
+	while nodes[link-1]!=0:
+		parent=link
+		old=edge
+		edge=sw_map_edge(nodes:, link:, file:)
+		link=as_u32(nodes[edge])
+	if nodes[link]!=as_u64(file): return false
+	removed[0]=nodes[link+1]
+	m[3]-=1
+	var sibling: u32=0
+	if parent!=0:
+		var other=parent
+		if edge==parent: other+=1
+		sibling=as_u32(nodes[other])
+		if not sw_map_release(edit m:, edit nodes:, link: parent): return false
+	if old==0:
+		m[0]=sibling
+	else:
+		nodes[old]=as_u64(sibling)
+	return sw_map_release(edit m:, edit nodes:, link:)
+
+// A sorted enumeration pushes only deferred right children. The
+// cursor stores stack height plus one, current file, value and stack.
+@export_abi
+pub fn sw_map_next(m: Slice[u32], nodes: Slice[u64], edit c: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m.len!=4 or c.len!=35: return false
+	var link=m[0]
+	if c[0]==0:
+		c[0]=1
+	else:
+		if c[0]==1: return false
+		c[0]-=1
+		link=as_u32(c[as_u32(c[0])+2])
+	if link==0: return false
+	while nodes[link-1]!=0:
+		if c[0]>32: return false
+		c[as_u32(c[0])+2]=nodes[link+1]
+		c[0]+=1
+		link=as_u32(nodes[link])
+	c[1]=nodes[link]
+	c[2]=nodes[link+1]
+	return true

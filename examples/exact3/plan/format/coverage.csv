@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/tests/format.rs,1497,test,untouched,0,,Shared observations available. Per-case replay pending.
-plan/tests/query.rs,242,test,untouched,0,,Shared observations available. Per-case replay pending.
-plan/tests/list_maxima.rs,104,test,untouched,0,,List and link checks pending.
+plan/tests/format.rs,1497,test,replayed,2,oracle/fixtures.py oracle/rows.lsrk oracle/format.rs oracle/extras.py,Every observation from all 32 tests is replayed on three arms. That is 199 values and 3073 value reads plus the counts and jump. It also covers the digest and conformance and 3 code checks. Codec and builder replay the decoder and finish calls. Three Rust-oracle arity vectors back the record-width edit. Twelve seeded edits refused.
+plan/tests/query.rs,242,test,replayed,2,oracle/fixtures.py oracle/rows.lsrk oracle/query.rs,All 5 tests replayed on three arms. The cleared query table is checked in owned and lent plans and the invalid name with every error word. Codec replays the decoder calls.
+plan/tests/list_maxima.rs,104,test,replayed,2,oracle/fixtures.py oracle/rows.lsrk oracle/list_maxima.rs symbols.lsrk,Both active tests replay their 3 maxima and 3 shapes and 4 SHA-256 digests on three arms. The ignored link test is replayed through symbols.lsrk.
 plan/tests/support/collection_symbols.rs,14,test,replayed,2,symbols.lsrk,Full unstripped Rust nm output from both link assertions. All three builds and Wasm. Six seeded edits refused.

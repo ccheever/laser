@@ -42,7 +42,7 @@ def repository(repo, s, env, build, evidence):
     evidence["commands"].append(dict(cmd="$WORK_DIR/repository",build=build,exit=0))
     with path.open() as stream:
         counts=collections.Counter(line.split(" ",1)[0] for line in stream)
-    return dict(rows=dict(counts),sha256=hashlib.file_digest(path.open("rb"),"sha256").hexdigest())
+    return dict(rows=dict(counts),sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 def integrated(s, rust, evidence):
     repo = s/"repo"

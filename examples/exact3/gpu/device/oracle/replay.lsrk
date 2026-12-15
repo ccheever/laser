@@ -50,3 +50,35 @@ pub fn gd_replay(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u3
 		count+=1
 		if p>data.len: return count
 	return 0
+
+// The Rust Wire example sets (native commands, native replies, browser
+// replies), each example encoded alone, equal what gd_example builds.
+// Returns 0, or the 1-based position of the first difference.
+pub fn gd_example_sets(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var seen: u32=0
+	for set in 0..<3:
+		if p>data.len or 4>data.len-p: return seen+1
+		let n=data.read_u32_le(p)
+		p+=4
+		var mode: u32=2
+		var t=gd_Reply
+		if set==0:
+			mode=0
+			t=gd_Command
+		let web=set==2
+		if n!=gd_examples(t: t, web: web): return seen+1
+		for i in 0..<n:
+			seen+=1
+			if p>data.len or 4>data.len-p: return seen
+			let len=data.read_u32_le(p)
+			p+=4
+			if len>data.len-p or len>buf.len: return seen
+			if gd_example(edit w: w, ordinal: i, mode: mode, web: web)!=0: return seen
+			if gd_encode(edit w: w, edit dst: buf, mode: mode, web: web)!=0 or w[2]!=len: return seen
+			for j in 0..<len:
+				if buf[j]!=data[p+j]: return seen
+			p+=len
+	if p!=data.len: return seen+1
+	return 0

@@ -132,6 +132,17 @@ fn main() {
             .map(|(s, _)| s.len() + 1)
             .sum::<usize>();
         assert_eq!(n, shared as i64, "path {i} {a:?} {b:?}");
+        let id = format!(
+            "{text}{}",
+            char::from_u32(i as u32 % 0x110000).unwrap_or('\u{301}')
+        );
+        let n = k::web_focus_error(b"focus", id.as_bytes(), &mut dst).unwrap();
+        let error=format!("browser Command focus target {id:?} is ambiguous; use an id unique to the mount or call focus from its keyed row");
+        assert_eq!(
+            &dst[..n as usize],
+            error.as_bytes(),
+            "focus diagnostic {i} {id:?}"
+        );
         let quoted = serde_json::to_string(&text)
             .unwrap()
             .replace('<', "\\u003c")

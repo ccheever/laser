@@ -1,0 +1,89 @@
+// The caller lends generation pairs in bottom-to-top order.
+fn ah_dg_find(pairs: Slice[u32],target: u32) -> u32:
+	for i in 0..<pairs.len/2:
+		if pairs[2*i]==target: return 2*i
+	return pairs.len
+
+@export_abi
+pub fn ah_dialogs_is_open(pairs: Slice[u32],target: u32) -> bool:
+	return ah_dg_find(pairs:,target:)!=pairs.len
+
+@export_abi
+pub fn ah_dialogs_open_ids(pairs: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if dst.len<pairs.len/2: return AH_DG_SHORT
+	for i in 0..<pairs.len/2: dst[i]=pairs[2*i]
+	return pairs.len/2
+
+@export_abi
+pub fn ah_dg_pending(pairs,queue: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<queue.len/2:
+		let command=queue[2*i+1]
+		if command==1 or command==4: return true
+		if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
+	return false
+
+@export_abi
+pub fn ah_dialogs_is_commanded_dialog(commanded: u32) -> bool:
+	return commanded!=0
+
+@export_abi
+pub fn ah_dialogs_classify_press(part,owner,commanded,kind,target,invoked,command: u32,edit dst: Slice[u32]) -> u32:
+	if dst.len<2: return AH_DG_SHORT
+	if part==4 and commanded!=0 and (kind==0 or kind==2):
+		dst[0]=owner
+		return 1
+	if invoked!=0:
+		dst[0]=target
+		dst[1]=command
+		return 2
+	return 0
+
+@export_abi
+pub fn ah_dialogs_open_dialog(pairs: Slice[u32],target,present,generation,commanded,inert: u32,edit dst: Slice[u32]) -> u32:
+	if commanded==0 or inert!=0 or present==0: return 0
+	let pos=ah_dg_find(pairs:,target:)
+	if pos!=pairs.len and pairs[pos+1]==generation: return 0
+	var n=pairs.len
+	if pos==pairs.len: n+=2
+	if dst.len<n: return AH_DG_SHORT
+	var j: u32=0
+	for i in 0..<pairs.len/2:
+		if 2*i==pos: continue
+		dst[j]=pairs[2*i]
+		dst[j+1]=pairs[2*i+1]
+		j+=2
+	dst[j]=target
+	dst[j+1]=generation
+	return n
+
+// A positive result is the number of retired words. The prefix of
+// the draft holds the survivors. The suffix holds close events.
+@export_abi
+pub fn ah_dialogs_close_dialog(pairs: Slice[u32],target: u32,edit dst: Slice[u32]) -> u32:
+	let pos=ah_dg_find(pairs:,target:)
+	if pos==pairs.len: return 0
+	if dst.len<pairs.len: return AH_DG_SHORT
+	for i in 0..<pos: dst[i]=pairs[i]
+	for i in 0..<(pairs.len-pos)/2:
+		let j=pairs.len-2*i-2
+		dst[pos+2*i]=pairs[j]
+		dst[pos+2*i+1]=pairs[j+1]
+	return pairs.len-pos
+
+@export_abi
+pub fn ah_dialogs_reconcile(pairs,live: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if dst.len<pairs.len or live.len/4<pairs.len/2: return AH_DG_SHORT
+	var front: u32=0
+	var back=pairs.len
+	for i in 0..<pairs.len/2:
+		let at=4*i
+		var j=front
+		if live[at]==0 or live[at+1]!=pairs[2*i+1] or live[at+2]==0 or live[at+3]!=0:
+			back-=2
+			j=back
+		else:
+			front+=2
+		dst[j]=pairs[2*i]
+		dst[j+1]=pairs[2*i+1]
+	return pairs.len-back

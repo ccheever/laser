@@ -1,0 +1,62 @@
+fn sw_log_extent(end: u64) -> u64:
+	if end<=4096: return 0
+	return end-4096
+
+@export_abi
+pub fn sw_freeze_due(end, records, entries, limit, count, extent, pressure, runs: u64, mode: u32) -> bool:
+	let n=sw_log_extent(end:)
+	if mode==3: return n!=0
+	if mode==4: return (records>limit and records>runs/8) or n>extent
+	if mode==1:
+		if n>limit: return true
+	else:
+		if records>limit: return true
+	if entries>count: return true
+	if mode==2: return n>pressure
+	return n>extent
+
+@export_abi
+pub fn sw_uncompacted(live, frozen: u64) -> u64:
+	return sw_space_sat(x: sw_log_extent(end: live), y: sw_log_extent(end: frozen))
+
+@export_abi
+pub fn sw_replay_totals(records, held, entries, frozen: u64, edit totals: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if totals.len!=2: return false
+	totals[0]=records+held
+	totals[1]=entries+frozen
+	return true
+
+@export_abi
+pub fn sw_replay_over(held, count, bytes, entries, limit, most: u64, extent: bool) -> bool:
+	return not extent and held!=0 and (held+bytes>limit or count+entries>most)
+
+@export_abi
+pub fn sw_owes_work(rewrite, merge, retired, freeze, pressed, due: bool, end: u64, runs: u32) -> bool:
+	return rewrite or merge or retired or freeze or (pressed and (end>4096 or runs>1)) or due
+
+@export_abi
+pub fn sw_upcoming(ahead: u32, edit files: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if files.len<2 or ahead>4294967293: return 0
+	files[0]=ahead
+	files[1]=ahead+1
+	return 2
+
+@export_abi
+pub fn sw_share_cache(budget, checksum: u64, runs: Slice[u64], whole: bool, edit limits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=runs.len/6
+	if limits.len<n or checksum>budget: return false
+	var total: u64=0
+	for i in 0..<n:
+		let at=i*6
+		total+=runs[at]
+	if total==0: total=1
+	for i in 0..<n:
+		let at=i*6
+		var den=total
+		if whole: den=runs[at]
+		if den==0: return false
+		limits[i]=(budget-checksum)*%runs[at]/den
+	return true

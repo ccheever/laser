@@ -62,3 +62,24 @@ before allocating. Zero refuses the request. The wider gc_queue_frame_size
 returns the mathematical byte count even when the writer cannot represent
 it. The writer reserves the all-ones word for failure. Handle tables
 return a separate status so they can publish a full u32 count.
+
+## Typed provider loans after the independent audit
+
+The byte APIs remain available with their existing signatures. For
+typed admission use gc_queue_request and supply only the first ten
+topic bytes. Check pending message prefixes with gc_queue_capsule_topic
+before beginning a capsule lease. Use gc_queue_stamp for typed message
+and argument constructors. The live queue needs no contiguous byte loan.
+
+Use gc_queue_search on the ordered table length. While lo differs from
+hi, lend the tick at probe to gc_queue_reply. Insert at lo after the
+last reply. Repeat on the decoded table only for argument events. The
+first probe is the last row, making an append a single reply. Query
+gc_queue_effects for tracing and pause refresh. A typed page pairs a
+gc_queue_trace header with the pinned event. Pass an empty byte body
+for that header and give gc_queue_pinned_charge the canonical size on
+a usage query. All declarations remain local to the group.
+
+At e648adcf3 the aggregate joined 189 sources and checked with zero
+diagnostics on 9d7587d8. The archive ran the standalone native64 and
+wasm32 builds with RUST_TREE unset. No shared change is requested.

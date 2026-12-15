@@ -21,3 +21,61 @@ absence of integrated measurements preclude a speed claim.
 The import of WebSpan from the frozen declaration file avoids copying
 the type. Explicit labels make byte writer chains long, but keeping
 negative results through each append gives one publication point.
+
+## Leaf updates
+
+All 127 leaf cases match the original writers in an isolated plan
+fixture. They include every combination of the six flags, exact output
+bytes and the exact error for each missing or duplicate work and DOM
+hook. The K test repeats each successful write with one byte too little.
+The three-arm run with runtime tests took 570 seconds on the shared host.
+The 4 KiB helper scratch holds only a fixed template with finite edits.
+Neither the supplied code nor its resource indices need to fit there.
+Shared base text snapshot 006 provides UTF-8 validation. The constant
+hooks in bindings and shapes are local until those groups land.
+
+Node and arm triples replace parent references. The caller supplies facts
+from projection, active and bindings. K walks ancestry and removes slots
+on any incompatible use. These functions have build evidence only.
+
+## Visit writes
+
+[observed] Moving callback and branch joins into web_derives_join cleared
+the earlier cutpoint failure. K owns vertex, edge, worklist, branch,
+callback and local arenas for one call. Inputs are decoded instructions
+and site facts. The adapter still resolves the original plan and maps
+sink identities. It cannot yet transfer a whole generation by handle.
+
+[observed] The initial arity fixture, like the K array, counted only
+declared parameters. The generator in plan/build.rs adds the implicit
+locale. The new replay includes every function and all nonempty
+functions with one argument missing, in both graph modes. The graph
+fixture uses the Rust stack walker and closure verbatim. A separate
+native check compares one million deterministic text mixtures.
+The six mutations now each run an affected case. The first attempt
+at a scope mutation ran only the unscoped, unjournaled fast path,
+so that mutation escaped until the selector was corrected.
+
+## Derive decisions and validators
+
+[observed] The writer separates owner resolution and body lowering
+from byte publication. K checks the immediate opcode suffix for fields,
+keeps an input once by byte order, traces mutation continuations, checks
+range writers by action and emits the validator map in settlement order.
+The projected inputs also exercise top-of-navigation reads. The
+declaration and invocation writers share flag values for a joined scope.
+The private Rust writer fixture passes lowered syntax, slot facts and
+scope frames. Tests in the linked scratch tree cover actual Contract plans.
+
+[observed] The projection does not supply the full active walk, lexical
+scope or generation caches. Rust still owns their orchestration. In the
+first comparison with the real dependent, the same five routes tests
+failed on the adapter and a separate stock checkout. The byte records and
+the keyboard seed are not updated. See the two failure transcripts.
+
+[inferred] Eagerly materializing active facts for the scalar boundary
+can cost more than the original short circuit. Repeated traversal and
+memory use by those temporary tables are unresolved. The remaining
+scope and address providers belong to other web groups. Keep the
+caller and shipping implementation in place. There is no proposed
+language change from this section.

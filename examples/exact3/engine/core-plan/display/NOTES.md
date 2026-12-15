@@ -28,3 +28,14 @@ adapter ran 457 passing plan tests and reproduced the stock census
 failure. The dependent passed 177 including the compile-fail doc test,
 with two ignored. Neither doc-test command reported E0463 here.
 The sample still rejects the blocks.lsrk line 47 mutation.
+
+At 74a884c05 the joined archive passed all ten checks on macOS with
+Update 4. Display still supplies layout and radix in the existing
+order. Both standalone base files match 006. The adapter's private
+Inputs now remembers component mode. Discard the cached projection
+and readiness words together if the same scope changes modes. There
+are no changes to shared records, operation numbers or the manifest.
+
+The group runner now reports an additional integration mismatch with
+exit 2. A stock-only census discrepancy remains exit 1. Read the
+integration message and the three rung 3 rows in evidence.json.

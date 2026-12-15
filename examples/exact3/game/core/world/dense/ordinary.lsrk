@@ -56,7 +56,7 @@ fn gc_twin_ordinary(edit rows: Slice[u32], edit a: GsAllocator, layout: GcTwinLa
 // Three retained words per entity hold presence, generation and Shown.
 // Return the number of five-word publications. A replacement has no
 // previous look, even if its predecessor occupied the same slot.
-fn gc_twin_present(rows: Slice[u32], high: u32, edit prior, edit published: Slice[u32]) -> u32:
+fn gc_twin_publish_shown(rows: Slice[u32], high: u32, edit prior, edit published: Slice[u32]) -> u32:
 	if high>rows.len/9 or high>prior.len/3 or high>published.len/5: return GS_NONE
 	var count: u32=0
 	for i in 0..<high:

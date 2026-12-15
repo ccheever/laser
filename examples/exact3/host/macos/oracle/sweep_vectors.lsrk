@@ -52,3 +52,33 @@ pub fn test_mac_options_refusals() -> bool:
 	if nums[0]!=f64_to_bits(3.0) or nums[1]!=f64_to_bits(-1.0) or nums[2]!=f64_to_bits(320.0): return false
 	let list=b"[[],[],\"r\",null,\"f\",\"t\",[]]"
 	return not mac_workspace_slots(s:list,tape:tape.as_slice(),pos:0,edit values:p.as_mut_slice())
+
+pub fn test_mac_manifest_object_stop() -> bool:
+	facets fuel
+	// Closing delimiters have no key links. Poison their unused slot
+	// with a sibling key so crossing the close produces an observable hit.
+	let s=b"{\"o\":{},\"x\":0}"
+	var tape: FixedArray[u32,14]=fixed_new()
+	if not base_index(s:,edit tape:tape.as_mut_slice()): return false
+	tape[6]=8
+	if mac_get(s:,tape:tape.as_slice(),obj:5,key:b"x")!=s.len: return false
+	return mac_get(s:,tape:tape.as_slice(),obj:0,key:b"x")==12
+
+pub fn test_mac_prebuilt_record_bytes() -> bool:
+	facets fuel
+	let digest=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	let expected=b"{\"format\":1,\"builder\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"recipe\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"archive\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}"
+	var buf: FixedArray[u8,256]=fixed_new()
+	if mac_pack_record(builder:digest.take(63),recipe:digest,archive:digest,edit dst:buf.as_mut_slice())!=0xffffffffffffffff: return false
+	if mac_pack_record(builder:digest,recipe:digest.take(63),archive:digest,edit dst:buf.as_mut_slice())!=0xffffffffffffffff: return false
+	if mac_pack_record(builder:digest,recipe:digest,archive:digest.take(63),edit dst:buf.as_mut_slice())!=0xffffffffffffffff: return false
+	let n=mac_pack_record(builder:digest,recipe:digest,archive:digest,edit dst:buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_mac_prebuilt_record_offsets() -> bool:
+	facets fuel
+	if mac_pack_equal(data:b"abc",at:4,size:0,value:b""): return false
+	if not mac_pack_equal(data:b"abc",at:3,size:0,value:b""): return false
+	if mac_pack_equal(data:b"abc",at:2,size:2,value:b"c"): return false
+	if mac_pack_equal(data:b"abc",at:1,size:2,value:b"b"): return false
+	return mac_pack_equal(data:b"abc",at:1,size:2,value:b"bc")

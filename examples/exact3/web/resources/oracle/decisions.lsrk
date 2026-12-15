@@ -1,0 +1,32 @@
+pub fn test_web_resources_decisions() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_resource_failure(code: 6, edit dst: dst.as_mut_slice())!=28: return false
+	if not dst.as_slice().eq_at(0,b"Heading level must be 1 to 6"): return false
+	if web_resource_failure(code: 9, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_resource_failure(code: 10, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_route_local(index: 421, delayed: 1, value: b"null", edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"routeLocal(421,k,()=>null)"): return false
+	if web_resource_route_local(index: 42, delayed: 0, value: b"", edit dst: dst.as_mut_slice().take_mut(15))!=-1: return false
+	if web_resource_route_local(index: 42, delayed: 2, value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_route_local(index: 42, delayed: 0, value: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_resource_arm_action(baked: 1, dead_length: 1, selected: 1, literal: 0, empty: 0)!=1: return false
+	if web_resource_arm_action(baked: 1, dead_length: 0, selected: 1, literal: 1, empty: 1)!=0: return false
+	if web_resource_arm_action(baked: 1, dead_length: 0, selected: 1, literal: 0, empty: 1)!=2: return false
+	return web_resource_omit(id: 21, value: b"\"progressbar\"", pressable: 0, editable_button: 0, written: 1, control: 1, omitted: 0, controlled: 0)
+
+pub fn test_web_resources_queries() -> bool:
+	facets no_gc, fuel
+	if web_resource_probe(which: 0, known: 31, facts: 0)!=7: return false
+	if web_resource_probe(which: 0, known: 63, facts: 32)!=8: return false
+	if web_resource_probe(which: 0, known: 127, facts: 32)!=1: return false
+	if web_resource_probe(which: 0, known: 63, facts: 0)!=9: return false
+	if web_resource_probe(which: 2, known: 63, facts: 32)!=8: return false
+	if web_resource_probe(which: 1, known: 63, facts: 32)!=1: return false
+	if web_resource_probe(which: 2, known: 127, facts: 96)!=0: return false
+	if web_resource_turn_query(known: 2047, answers: 0)!=13: return false
+	if web_resource_turn_query(known: 4095, answers: 2048)!=14: return false
+	if web_resource_turn_query(known: 4095, answers: 0)!=18: return false
+	if web_resource_turn_query(known: 16383, answers: 10240)!=17: return false
+	if web_resource_turn_query(known: 33554431, answers: 0)!=0: return false
+	return web_resource_turn_query(known: 33554431, answers: 16777216)==1

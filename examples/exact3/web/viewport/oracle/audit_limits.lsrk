@@ -1,0 +1,104 @@
+// Check the empty search before interior misses. An inclusive upper
+// bound should fail immediately, before it can loop on a missing key.
+pub fn test_web_viewport_empty_membership() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,1]=fixed_new()
+	return not web_viewport_membership(rows: keys.as_slice().take(0),key: 0)
+
+pub fn test_web_viewport_row_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var m: FixedArray[u32,9]=fixed_new()
+	// A wall clock request bypasses viewport-specific placeholder checks.
+	if web_viewport_row(op: 15,flags: 16,id: 2,source: b"",extra: b"",meta: m.as_slice().take(5),edit dst: dst.as_mut_slice())!=0: return false
+	m[0]=1
+	m[5]=2
+	m[6]=2
+	let motion=b"prefersReducedMotion"
+	m[8]=motion.len
+	let diagnostic=b"declare viewport.prefersReducedMotion as bool"
+	let a=web_viewport_row(op: 15,flags: 0,id: 0,source: motion,extra: b"",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if a!=web_viewport_error(as_i64(diagnostic.len)) or not dst.as_slice().eq_at(0,diagnostic): return false
+	m[5]=11
+	m[8]=1
+	let unknown=b"viewport.x is not provided on the web yet; use width, height or pointer"
+	let b=web_viewport_row(op: 16,flags: 0,id: 0,source: b"x",extra: b"",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if b!=web_viewport_error(as_i64(unknown.len)) or not dst.as_slice().eq_at(0,unknown): return false
+	m[5]=0
+	m[6]=4
+	m[8]=16
+	let n=web_viewport_row(op: 16,flags: 0,id: 0,source: b"devicePixelRatio",extra: b"",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	if web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"i===0?n===null||(Number.isFinite(n)&&n>0):",start: 0)<0: return false
+	// A whole read in another declaration cannot leak into this key.
+	return web_viewport_keys(edit dst: dst.as_mut_slice(),start: 0,local: 0,whole: 1,fields: m.as_slice().tail(5),comparisons: m.as_slice().take(0),text: b"")==0
+
+pub fn test_web_viewport_common_edges() -> bool:
+	facets fuel
+	if web_viewport_error(0)!=-4 or web_viewport_error(-1)!=-1: return false
+	if web_viewport_find(s: b"x",anchor: b"",start: 0)!=-1: return false
+	if web_viewport_find(s: b"x",anchor: b"xy",start: 0)!=-1: return false
+	if not web_viewport_span_ok(s: b"x",span: WebSpan(start: 1,count: 0)): return false
+	var dst: FixedArray[u8,3]=fixed_new()
+	if web_viewport_hook(edit dst: dst.as_mut_slice(),p: 0,anchor: b"a",replacement: b"")!=-1: return false
+	dst[0]=97
+	dst[1]=98
+	if web_viewport_hook(edit dst: dst.as_mut_slice(),p: 2,anchor: b"a",replacement: b"xy")!=3: return false
+	return dst.as_slice().eq_at(0,b"xyb")
+
+pub fn test_web_viewport_table_edges() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	if web_viewport_intern(name: b"",text: b"",ends: ends.as_slice())!=0: return false
+	var keys: FixedArray[u64,2]=fixed_new()
+	if web_viewport_insert(edit rows: keys.as_mut_slice(),count: 0,key: 9)!=1: return false
+	if web_viewport_insert(edit rows: keys.as_mut_slice(),count: 1,key: 1)!=2: return false
+	return keys[0]==1 and keys[1]==9
+
+pub fn test_web_viewport_startup_and_window() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=web_viewport_adopt(flags: 3,edit dst: dst.as_mut_slice())
+	if n<=0 or web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"hostAdoptionAgrees=false;",start: 0)<0: return false
+	let m=web_viewport_adopt(flags: 2,edit dst: dst.as_mut_slice())
+	if m<=0 or web_viewport_find(s: dst.as_slice().take(as_u32(m)),anchor: b"if(children.length!==rows.length)return;",start: 0)<0: return false
+	let p=web_viewport_list_emit(op: 4,flags: 8,id: 0,source: WEB_VIEWPORT_STABLE_CURSOR,extra: b"",edit dst: dst.as_mut_slice())
+	if p<=0: return false
+	return web_viewport_find(s: dst.as_slice().take(as_u32(p)),anchor: b"old.delete(key);}}let cursor=parent.firstElementChild,focus;",start: 0)>=0
+
+pub fn test_web_viewport_clock_lifetime() -> bool:
+	facets fuel
+	let source=b"resources:resources.map(r=>({...r}));if(hidden)return 'OwnerGone';if(entry.status!==0){}function gates(){}putBack(saved);forced.clear();!"
+	var m: FixedArray[u32,2]=fixed_new()
+	m[0]=1
+	m[1]=2
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=web_viewport_wire(op: 17,flags: 162,id: 0,source:,extra: b"WE",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	let value=dst.as_slice().take(as_u32(n))
+	if web_viewport_find(s: value,anchor: b"bindingCache.clear();regionCache.clear();",start: 0)<0: return false
+	if web_viewport_find(s: value,anchor: b"[...wallFacts()]",start: 0)<0: return false
+	if web_viewport_find(s: value,anchor: b"wallStop();",start: 0)<0: return false
+	// After a helper refusal the cursor cannot back up over the final
+	// byte of the transaction. Check the unpublished prefix too.
+	var short: FixedArray[u8,512]=fixed_new()
+	if web_viewport_wire(op: 17,flags: 162,id: 0,source:,extra: b"WE",meta: m.as_slice(),edit dst: short.as_mut_slice())!=-1: return false
+	return web_viewport_find(s: short.as_slice(),anchor: b"forced.clear();!",start: 0)>=0
+
+pub fn test_web_viewport_pointer_edges() -> bool:
+	facets fuel
+	var owners: FixedArray[u32,2]=fixed_new()
+	if web_viewport_declared(flags: 3,fields: owners.as_slice(),evaluate: true)!=-1: return false
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var regions: FixedArray[u32,6]=fixed_new()
+	var hidden: FixedArray[u32,1]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	nodes[0]=2
+	regions[3]=2
+	regions[4]=2
+	regions[5]=7
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	if mount[0]!=2 or hidden[0]!=7: return false
+	nodes[2]=1
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	return mount[0]==0 and hidden[0]==0

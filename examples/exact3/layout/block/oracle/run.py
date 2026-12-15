@@ -96,6 +96,27 @@ def modules():
     return {k: r[k] for k in ("modules","lean_approved","lean_total","checks_emitted")}
 
 
+def portable_owner(library, execute):
+    # The arena implementation is identical to the native owner. Only
+    # the byte-slice entry in the replay harness needs an exported ABI.
+    replay = Path("oracle/replay.lsrk").read_text()
+    assert replay.count("fn lb_batch(")==1
+    src = tmp/"portable-owner.lsrk"
+    src.write_text(library + replay.replace("fn lb_batch(", "@export_abi\nfn lb_batch("))
+    result = {"sha256":hashlib.sha256(src.read_bytes()).hexdigest()}
+    for mode in ("release", "forced"):
+        args = ["--force-all-checks"] if mode=="forced" else []
+        path = tmp/("owner-"+mode+".wasm")
+        r = json.loads(run(laser, "build", src, "--target=wasm32", "--release", "--lean",
+                           *args, "-o", path, "--json"))
+        assert r["ok"]
+        result[mode] = {k:r[k] for k in ("lean_approved","lean_total","checks_emitted","wasm_bytes")}
+        if execute:
+            run("node","oracle/wasm_owner.mjs",path,tmp/"extra.bin",tmp/"stock.bin")
+            result[mode]["matched"] = ["fixture and extended","block suite","invalid tag after each batch"]
+    return result
+
+
 def portable(library, execute):
     result = {}
     src = tmp / "portable.lsrk"

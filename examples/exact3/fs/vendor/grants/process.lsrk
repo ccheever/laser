@@ -1,0 +1,149 @@
+const gr_SPAWN: Slice[u8]=b"process.spawn"
+const gr_LOGIN: Slice[u8]=b"login:"
+const gr_HOLD: Slice[u8]=b"secret.hold"
+const gr_PRESENCE_PREFIX: Slice[u8]=b"exact.presence."
+
+pub fn gr_spawn(s: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_starts(s:,p: b"path:"):
+		let name=s.tail(5)
+		if name.len==0 or gr_eq(a: name,b: b".") or gr_eq(a: name,b: b"..") or gr_control(name) or gr_find(s: name,c: 47)<name.len or gr_find(s: name,c: 92)<name.len: return 2
+		return 0
+	if gr_starts(s:,p: b"doc:/"): return 3
+	if tmp.len<s.len: return gr_NONE
+	let n=gr_path(s:,edit dst: tmp)
+	if n==gr_NONE: return 4
+	if n>1 and n==gr_root(s) and gr_drive(s)==0: return 5
+	return 0
+
+pub fn gr_admits(s,program: Slice[u8],edit tmp: Slice[u8],edit request: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(s) or not gr_utf8(program) or gr_spawn(s:,edit tmp:)!=0: return false
+	if gr_starts(s:,p: b"path:"): return gr_eq(a: s,b: program)
+	let n=gr_path(s:,edit dst: tmp)
+	let m=gr_path(s: program,edit dst: request)
+	return n!=gr_NONE and m!=gr_NONE and gr_covers(a: tmp.take(n),b: request.take(m))
+
+pub fn gr_variable(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	for i in 0..<s.len:
+		if not gr_alpha(s[i]) and s[i]!=95 and (i==0 or not gr_digit(s[i])): return false
+	return true
+
+
+fn gr_words(s: Slice[u8]) -> gr_Words:
+	facets no_gc, fuel
+	let a=gr_skip(s:,i: 0)
+	let b=gr_end(s:,i: a)
+	let c=gr_skip(s:,i: b)
+	let d=gr_end(s:,i: c)
+	return gr_Words(a:,b:,c:,d:,e: gr_skip(s:,i: d))
+
+pub fn gr_process_line(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(s): return false
+	let w=gr_words(s)
+	let cap=s.tail(w.a).take(w.b-w.a)
+	return gr_eq(a: cap,b: gr_SPAWN) or gr_eq(a: cap,b: gr_HOLD) or (gr_eq(a: cap,b: b"env.read") and gr_starts(s: s.tail(w.c),p: gr_LOGIN))
+
+pub fn gr_validate(s: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return gr_NONE
+	let w=gr_words(s)
+	if w.c==w.d or w.e<s.len: return 1
+	let cap=s.tail(w.a).take(w.b-w.a)
+	let t=s.tail(w.c).take(w.d-w.c)
+	if gr_eq(a: cap,b: gr_SPAWN): return gr_spawn(s: t,edit tmp:)
+	if gr_eq(a: cap,b: gr_HOLD):
+		if gr_starts(s: t,p: gr_PRESENCE_PREFIX): return 6
+		if not gr_valid_name(t): return 7
+		return 0
+	if not gr_starts(s: t,p: gr_LOGIN) or not gr_variable(t.tail(6)): return 8
+	return 0
+
+fn gr_kept(s,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		let n=gr_find(s: s.tail(p),c: 10)
+		let line=s.tail(p).take(n)
+		let w=gr_words(line)
+		if gr_eq(a: line.tail(w.a).take(w.b-w.a),b: b"secret.keep") and gr_eq(a: line.tail(w.c).take(w.d-w.c),b: name): return true
+		p+=n
+		p=gr_after_separator(at: p,end: s.len)
+	return false
+
+// Select an ordered view. 0 admitting, 1 spawns, 2 login, 3 held, 4 conflict.
+// Return (offset,length) packed high/low. Zero is absent, all ones refusal.
+pub fn gr_process(s,program: Slice[u8],mode,index: u32,edit tmp: Slice[u8],edit request: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s) or not gr_utf8(program) or tmp.len<s.len or request.len<program.len or mode>4: return 18446744073709551615
+	var p: u32=0
+	var seen: u32=0
+	var last: u32=0
+	var size: u32=0
+	while p<s.len:
+		let start=p
+		let n=gr_find(s: s.tail(p),c: 10)
+		p+=n
+		p=gr_after_separator(at: p,end: s.len)
+		let line=s.tail(start).take(n)
+		if not gr_process_line(line) or gr_validate(s: line,edit tmp:)!=0: continue
+		let w=gr_words(line)
+		let cap=line.tail(w.a).take(w.b-w.a)
+		let target=line.tail(w.c).take(w.d-w.c)
+		var off=start+w.c
+		var len=target.len
+		if mode<=1:
+			if not gr_eq(a: cap,b: gr_SPAWN): continue
+			if mode==0 and not gr_admits(s: target,program:,edit tmp:,edit request:): continue
+			off=start+w.a
+			len=w.d-w.a
+		else:
+			if mode==2:
+				if not gr_eq(a: cap,b: b"env.read"): continue
+				off+=6
+				len-=6
+				if gr_eq(a: s.tail(last).take(size),b: target.tail(6)): continue
+				last=off
+				size=len
+			else:
+				if not gr_eq(a: cap,b: gr_HOLD): continue
+				if mode==4 and not gr_kept(s:,name: target): continue
+		if seen==index: return (as_u64(off)<<32)|as_u64(len)
+		seen+=1
+	return 0
+
+pub fn gr_process_message(s: Slice[u8],code: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return gr_NONE
+	var n=gr_put(edit dst:,p: 0,s: b"`")
+	n=gr_put(edit dst:,p: n,s:)
+	if code==1: return gr_put(edit dst:,p: n,s: b"`: one capability and one target")
+	if code==2: return gr_put(edit dst:,p: n,s: b"`: `path:` takes a program's name alone")
+	if code==3: return gr_put(edit dst:,p: n,s: b"`: a chosen document is not a program")
+	if code==4: return gr_put(edit dst:,p: n,s: b"` is `path:<name>`, a `bundle:`, `home:` or `app:` path, or an absolute one")
+	if code==5: return gr_put(edit dst:,p: n,s: b"`: a line names a program or a directory of them, not a whole namespace")
+	if code==6: return gr_put(edit dst:,p: n,s: b"`: `exact.presence.` names are the runner's own")
+	if code==7: return gr_put(edit dst:,p: n,s: b"` is not a secret name ([a-z0-9._-]{1,64})")
+	if code==8: return gr_put(edit dst:,p: n,s: b"`: `login:` takes one variable's name")
+	if code==9:
+		n=gr_put(edit dst:,p: 0,s: b"secret-name-twice: `")
+		n=gr_put(edit dst:,p: n,s:)
+		return gr_put(edit dst:,p: n,s: b"` is both `secret.keep` and `secret.hold`; a name is kept or held")
+	return gr_NONE
+
+// Direct enum construction bypasses the line grammar, as in Rust.
+pub fn gr_target_admits(is_name: bool,target,program: Slice[u8],edit request: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(target) or not gr_utf8(program): return false
+	if is_name: return gr_starts(s: program,p: b"path:") and gr_eq(a: target,b: program.tail(5))
+	let n=gr_path(s: program,edit dst: request)
+	return n!=gr_NONE and gr_covers(a: target,b: request.take(n))
+
+// A final field needs no delimiter step, even at the largest byte index.
+fn gr_after_separator(at,end: u32) -> u32:
+	facets no_gc
+	if at<end: return at+1
+	return at

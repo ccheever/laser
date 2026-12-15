@@ -67,7 +67,7 @@ The manifest supplies layout and radix in the new graph. The lead
 supplies base text and the common schema once.
 
 [Observed] The release library has 719 Lean-approved and 666 residual
-sites. The replay and wasm32 build each have 868 approved and 718 residual
+sites. The replay and wasm32 build each have 872 approved and 720 residual
 sites. Residual checks stay enabled. The Rust differential covers 671
 distinct answers from the public harness and 206 scope traces. An observer
 renames the reference scope entry in a disposable copy and records its
@@ -89,7 +89,7 @@ operation. There are no assigned Rust test files.
 
 [Observed] A git archive of display and the shared schema built from
 an empty cache, with no Rust tree or lane variables. The three Laser
-arms and Node ran 121 test functions over 877 Rust answers and 456 private
+arms and Node ran 122 test functions over 877 Rust answers and 479 private
 cases. Three explicit faults changed a carried ID, the TextInput branch
 and a diagnostic string. Each failed its Laser test subset. The
 per-file sample now uses the default kmutate maximum, seed 1 and
@@ -130,10 +130,10 @@ The ledger checks output equivalence, with no timing claim.
 [Limit] The direct dependent is exact-engine-origin. Other candidates
 failed on the stock tree as detailed in [BLOCKERS.md](BLOCKERS.md).
 The failure of the pinned census prevents a passing integrated result.
-The lead uses inventory.tsv for sizes. The links providers now
-supply base_read_decimal. The join at 2cd2451f3 checks the schema
-projections against the common source before omitting repeats. Runtime integration of the entire
-K session remains outside this evidence.
+The lead uses inventory.tsv for sizes. The parent now provides
+base_read_decimal from snapshot 006. The join checks the schema
+projections against the common source before omitting repeats.
+Runtime integration of the entire K session remains outside this evidence.
 
 [Limit] The predicate benchmark includes FFI, measures combined process
 RSS and says nothing about peak memory of the integrated projection.
@@ -198,3 +198,49 @@ and 65,709 ns for K including FFI. The median paired difference was
 32,208 ns. The largest K time was 1,213,333 ns. The shared process
 peaked at 2,031,616 bytes RSS. This scan measures carried-style lookup
 only. It does not measure the increased capacity of the promotion buffer.
+
+## Second audit and Update 4
+
+[Observed] The [mixed-mode reproduction](oracle/audit.rs) disagreed
+with the reference in both orders. Two separate single-mode checks did
+not expose this. A query packet contains the caller table as well as
+the mode bit. Changing just the bit could leave readiness words from
+a different graph. The adapter invalidates both loans together on a
+switch. The new packet still passes through K even when Rust would
+short-circuit. Same-mode repeats continue to use the cached operation.
+
+[Observed] The [entry tests](oracle/entries.rs) compare each adapter
+with its reference in a new process. Calls to one use of operation 33
+cannot satisfy the other use. The guard payload test resets the counter
+before each combination of fill table, depth and instruction. The
+injected bypass must run and the comparison must fail. The diagnostic
+comparison also runs once per plan in [generated.rs](oracle/generated.rs),
+including plans with empty promotion lists.
+
+[Observed] The A10 mutation changes an externally visible decision in
+the projection. A caller-only input becomes a late prop, which a settled
+reader cannot use. Dropping the conversion makes that reader available.
+The [packet](oracle/private.py) checks both the decision and the three
+readiness words on cold and cached paths. This exercises a component
+argument that random plans without component definitions cannot reach.
+
+[Observed] The Update 4 release library retained 719 Lean approvals and
+666 residual checks. The test suite added four approvals and two residual
+checks relative to the first response. Its new test-only path initializes
+a parent-cache cell from a packet and lends a one-element slice. The
+standalone probe gained three approvals and two residual checks. The
+production K source and storage protocol are unchanged. Native and
+wasm32 both passed the [replay](replay.lsrk) with that path enabled.
+
+[Limit] The integration classifier uses the stock census run for
+the reference failure, the observed plan suite for host-specific totals,
+and the adapter run for results with the dependent. The small synthetic
+tests exercise its classification. Only the actual Cargo phases count
+towards integration. The scope trace was collected from the original
+test suite. The new mixed-mode input is a separate adapter comparison.
+
+[Observed] With the [Update 4 benchmark](baseline.update4.txt) each
+implementation found six hits per scan of 65,536 IDs. The median of
+11 paired differences was 33,291 ns. The separate medians were
+34,500 ns for Rust and 67,792 ns for K including FFI. Combined peak
+RSS was 2,031,616 bytes. This does not measure scope mode changes.

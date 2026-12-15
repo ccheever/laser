@@ -6,7 +6,7 @@ def prepare(work, rust):
     tree=work/'linked'
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    for path in ['web/build.rs','web/src/lib.rs']+['web/src/'+p.name for p in (rust/'web/src').glob('app_data*.rs')]:
+    for path in ['web/Cargo.toml','web/build.rs','web/src/lib.rs']+['web/src/'+p.name for p in (rust/'web/src').glob('app_data*.rs')]:
         if (rust/path).read_bytes()!=(tree/path).read_bytes():
             shutil.copyfile(rust/path,tree/path)
     return tree

@@ -17,11 +17,11 @@ borrow ends before the next Rust call. Site installation, glyph
 candidates, expression evaluation, theme lookup, support tables, style
 links and turn publication have separate writers. The adapter supplies
 those completions and transfers the resulting typed rows. It retains
-a projected buffer for an inspection's promotion set. Rust still owns
+the original provider ID set for an inspection's promotion cache. Rust still owns
 the Plan, provider implementations and physical backing for ABI loans.
 
 The standalone build selects base_scalar and base_validate from the
-unaltered base/004 text file, CE_WIDTH from the core-eval wire table
+unaltered base/006 text file, CE_WIDTH from the core-eval wire table
 and sc_node and sc_computed with their prerequisites from kernel/schema.
 The lead join supplies its UTF-8 functions and wire table. Sites now
 supplies the shared schema helpers. Both use a single frozen CpSite. The native import works
@@ -33,9 +33,9 @@ bits and use exact casts and multiplication by 64.
 ## What the tests measure
 
 The observation build adds a recorder at validated plan admission in a
-scratch copy. It leaves all four Rust modules and existing tests intact.
-A seeded PlanBuilder case adds navigation, timing, overflow, visibility
-and tag combinations. The recorder writes the ordered answers of the
+scratch copy. It appends wrappers for private functions without changing
+their bodies or the original tests. PlanBuilder cases add navigation,
+timing, overflow, visibility, dynamic tags and paragraph combinations. The recorder writes the ordered answers of the
 original bodies. It stores the fixed-width inputs, requests, replies and
 bytecode in a little-endian stream per distinct encoded plan. The
 committed digest sorts hashes of the streams. Schedule and directory
@@ -43,13 +43,14 @@ order cannot affect the comparison. A second corpus of mixed clock
 strings includes 96 pseudorandom inputs. The clock driver compiles the
 function text from sites.rs verbatim.
 
-The quick K suite includes 16 complete streams, 2,346 ordered replies
-and 113 clocks. The full check picks 49 additional streams with 6,500
+The quick K suite includes 21 complete streams, 3,650 ordered replies
+and 113 clocks. The full check picks 80 additional streams with 14,051
 replies. For each eligible plan it considers the operation, selected
 arguments and answer shape. The greedy selection chooses the plan
 covering the most remaining features. A plan must have at most nine
 nodes, 480 words of projection and a 14,000 byte stream to bound each
-Pilot run. All 70 tests passed on native, ASan/UBSan, Pilot and wasm32. The sample includes visibility, overflow and description
+Pilot run. The quick suite has 11 private tests plus the
+streams and one clock test. The sample includes visibility, overflow and description
 fixtures as well as generated plans. Membership in the full Rust corpus
 is checked by content. Private tests exercise evidence unavailable from
 accepted plans, including invalid ids and spans, short output, duplicate
@@ -62,14 +63,23 @@ The same Rust marshalling code is used for some of the input fields in
 both builds. A shared error there could escape the isolated replay.
 The adapter run retains the original Rust assertions as another check.
 
-The first sample missed two visibility mutations, the short-stack
-guard, an unknown style in a horizontal port, a truncated operand and
-a component frame with no use. Adding the corresponding negative
-cases killed those faults. The two visibility faults also run explicitly
-because changing the key representation moved the sampler. A rejected
-mutation may include a compiler refusal. For example changing the
-exclusive range in the message copy loop produced invalid syntax.
-Sampling does not establish that every possible edit is detected.
+An independent audit found 10 accepted edits of 24 and 25 more in
+a wider sample of sites, tags and overflow. A wasm32 sweep across the
+eight files exposed 15 more in facts, visibility, panels and query.
+See AUDIT-RESPONSE.md for the cases added. The full gate now samples
+24 edits per file. A kmutate refusal can include a compiler rejection
+such as an invalid loop range. The 24 named edits in the separate
+audit stage must yield a test result. The combined library must
+compile and fail with the four expected differing operations. Sampling
+does not establish that every possible edit is detected.
+
+The first expanded run still let two changes through in the
+foreground_text allowlist. Testing style 5 and 6 alone only covered
+the first interval. The test now compares the foreground decision on
+all 256 style bits against the 30 allowed IDs obtained from the Rust
+match and schema. An exact-size Site::default reply also distinguishes
+a new query mutation. The three older query edits remain explicit
+because changing the diagnostic source changed the sampler.
 
 ## Adapter and generated comparisons
 
@@ -84,9 +94,9 @@ entire set. It rejects missing and extra names and requires a failing
 exit status.
 
 Both a standalone optimized preflight and the adapter unit test used
-the same generated input sequence. The adapter run completed 6,891,456
+the same generated input sequence. The adapter run completed 9,188,608
 comparisons. The results below distinguish negative outcomes from
-mismatches. All six rows had zero mismatches.
+mismatches. All eight rows had zero mismatches.
 
 | Entry | Inputs | Negative result | Count |
 |---|---:|---|---:|
@@ -96,6 +106,17 @@ mismatches. All six rows had zero mismatches.
 | cp_sites_diagnostic | 1,148,576 | No publication | 752,182 |
 | cp_sites_may_emit_none | 1,148,576 | Possible None | 654,477 |
 | cp_sites_query, progress | 1,148,576 | No fixed kind | 654,477 |
+| table_part | 1,148,576 | No table kind | 1,144,441 |
+| form_control | 1,148,576 | No control kind | 1,011 |
+
+The word row compares two representations of the projection's
+vocabulary. No function in core-plan returns this ordinal. The last
+two rows compare layout decisions with the pinned Rust
+implementations on the same strings. Rust receives actual pool entries.
+K computes the corresponding ordinals from bytes. For a malformed input
+the raw test checks invalid UTF-8 before the two layout tests use the
+same lossy Unicode conversion on both sides. The diagnostic row checks
+an observer formatter against K. Callback parity is checked separately.
 
 Clock generation starts with 00:00 through 99:99. The remaining
 cases mix substitutions, insertions, deletions and a product of 16
@@ -122,8 +143,8 @@ boundaries independently of content.
 ## Cost
 
 The rotating clock-mixed run on the shared machine has median times of
-2,037,470 ns for Rust, 7,288,176 ns for K including the generated ABI,
-and 3,331,122 ns for the repeated Rust control. Each arm ran 452,000
+1,938,049 ns for Rust, 3,666,314 ns for K including the generated ABI,
+and 1,977,028 ns for the repeated Rust control. Each arm ran 452,000
 calls per round. All 27 checksums agree. The joint process peak was
 2,268 KiB. See baseline.tsv. Even the two identical Rust paths differ
 substantially in these samples. This run cannot establish a speed ratio.
@@ -132,10 +153,13 @@ The full corpus includes an 8,194-node plan. Projecting the whole plan
 for each independent node predicate would copy unrelated bindings
 thousands of times. The integration adapter uses local views for those
 predicates. The local declaration id maps back to the requested global
-id. Neighbour records preserve parent and arm presence. A K tag iterator
-requests the full view when inherited styles may be needed. Global
-queries still rebuild the projection and validate every row on every
-call. This is a material integration cost. A persistent plan owner
+id. Neighbour records preserve parent and arm presence. For ordinary trees the adapter supplies only
+the parent chain to predicates requiring inherited facts. A K tag
+iterator selects when an inherited view is needed. A promotion on a
+different branch is represented by an unreachable marked node. This
+preserves the empty-set distinction for nonliteral wrapping styles.
+Queries across arms and global scans still rebuild the full projection
+and validate every row. This is a material integration cost. A persistent plan owner
 could share the checked immutable view for its lifetime.
 
 ## Earlier check failures
@@ -160,25 +184,31 @@ Resolving the local integration module first removed the collision.
 A fresh check starts both the Cargo comparisons and the independent
 mutation worker from their inputs.
 
+A subsequent full run rejected all sampled edits but exhausted shared
+disk space during adapter linking. Rust reported
+`rustc-LLVM ERROR: IO failure on output stream: No space left on device`
+for nan_bits and a linker bus error for traps. The collector could
+not find adapter.entries because the tests had not run. The retry
+sets CARGO_PROFILE_TEST_DEBUG=0 uniformly to omit debug symbols while
+retaining test assertions. It records that setting in evidence.json.
+
 ## Verification
 
-The standalone library has 446 Lean-approved sites and 497 residuals.
-The quick replay has 830 approved and 534 residuals. The extended replay
-has 500 approved and 518 residuals. Residuals retain runtime checks.
-The complete cold run visited 2,585 plans and returned 1,452,997 replies.
-The three plans seen solely at compile time account for 547 replies.
-All 2,582 shared traces were identical between cold and warm runs.
-The test-only digest covers 1,452,450 replies. The observer adds two
-tests for boundary plans and the reference entry calls. The adapter
-adds entry and reader tests. The original-suite counts exclude both
-pairs. The raw Cargo counts in evidence.json include them.
+The standalone library has 448 Lean-approved sites and 497 residuals.
+The quick replay has 1,183 approved and 543 residuals. Residuals
+retain runtime checks. The test-only digest covers 2,014,449 replies
+from 2,587 plans. All 36 operation IDs occur in the full harvest and
+the committed sample. The observer adds two tests for boundary plans
+and the reference entry calls. The adapter adds three tests for the
+entry calls, generated readers and committed traces. The original-suite
+counts exclude those additions. The raw Cargo counts include them.
 
-The original observer and the adapter shared the projection. During
-the warm run I factored the serializer for isolated row views and moved
-the domain fold to a K call in the adapter. The observer keeps the
-corresponding reference fold. Both updated modules type-checked. The final observer reproduced the original 2,582-plan digest
-after the separate compilation step. All statuses, including the
-boundary test and the failing census, agreed with the earlier observer.
+The observer and adapter share part of the projection. The adapter uses
+K for the domain fold while the observer keeps the reference fold.
+The direct comparison of foreground, paragraph, height, layout,
+direction, tag and placeholder answers supplements indirect assertions
+through the public entry points. The contracts and limitations of each
+projection are described in the audit response.
 
 ## Integration result
 
@@ -186,7 +216,8 @@ The stock, observer and adapter candidates have SHA-256
 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
 The original corpus assertion fails at line 1 in every build.
 The stock and adapter passed the same 482 tests, failed the same
-one and ignored the same six. The failing census took 4.49 seconds
-in stock Rust and 156.02 seconds with the adapter. Both were debug
-Cargo runs on a shared machine. Repeated graph projection and eager
-provider calls are likely contributors. I did not isolate their costs.
+one and ignored the same six. The census took 4.29 seconds in
+stock Rust and 146.55 seconds with the adapter. Both used the
+unoptimized Cargo test profile on a shared machine.
+Repeated graph projection and eager provider calls still have costs
+that are not isolated by those tests.
