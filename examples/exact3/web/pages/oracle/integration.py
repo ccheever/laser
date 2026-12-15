@@ -68,7 +68,7 @@ def observe():
             s=hook(s,fn,log)
         (src/(name+'.rs')).write_text(s)
 
-def suite(label,args,observe=False,extra=(),fault=''):
+def suite(label,args,observe=False,extra=(),fault='',workspace=tree):
     log=work/(label+'.log')
     trace=work/(label+'.trace')
     trace.write_text('')
@@ -76,7 +76,7 @@ def suite(label,args,observe=False,extra=(),fault=''):
     print('running',label,*args,flush=True)
     command=args+['--','--test-threads=2',*extra]
     with log.open('w') as out:
-        rc=subprocess.run(command,cwd=tree,
+        rc=subprocess.run(command,cwd=workspace,
             env=dict(env,PAGES_BYPASS=fault,**{key:str(trace)}),stdout=out,stderr=subprocess.STDOUT).returncode
     s=log.read_text()
     rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',s)

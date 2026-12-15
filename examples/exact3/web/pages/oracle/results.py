@@ -46,6 +46,8 @@ def compare(stage,run):
             time.sleep(1)
     for label in ['stock-web','stock-dependent']:
         stage[label]=record(label,json.loads((work/(label+'.json')).read_text()))
+    from locationcheck import location
+    stage['location']=location(run)
     # Restore the supplied tree after fixtures which write under their root.
     copy_tree()
     stage['capture']=record('capture',capture())
