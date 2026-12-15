@@ -15,3 +15,27 @@ questions under `## For the lead` in your NOTES.md.
 Please expose gd_auto_repeat_count for the names group's repeated_lines
 integration. The four fixed widths 0, 104, 105 and 145 px exercise counts
 1, 1, 2 and 3 before collapse.
+
+## Geometry calls
+
+The lead supplies the following in the production join. Units are raw i32.
+
+* gd_as_self(value), gd_justify_content(value), gd_align_content(value)
+  take u32 tags. GD_CONTENT_* gives the seven result tags in PLAN order.
+* gd_resolve_alignment(value: LaGridAlignment, fallback, axis: u32,
+  parent, child: LaWriting) and gd_item_alignment(parent, child: LaBoxStyle,
+  axis: u32) return GdAlignment.
+* gd_logical_edges(writing: LaWriting, axis: u32) returns LaIndexPair of
+  TRBL indices for any element type. gd_logical_sides(writing:, s:, axis:)
+  selects both units into LaUnitPair. gd_sides(top:, right:, bottom:, left:)
+  makes LaLayoutSides.
+* gd_logical_size(writing:, size:) maps LaLayoutSize to LaUnitPair.
+  gd_physical_size(writing:, size:) maps the other way.
+  gd_physical_offset(writing:, parent:, child:, inline_pos:, block_pos:)
+  takes two LaUnitPair sizes and two i64 offsets and returns LaLayoutPoint.
+* gd_border_box(size: LaLayoutSize) and gd_union(a, b: LaLayoutRect,
+  offset: LaLayoutPoint) return LaLayoutRect.
+* gd_item_geometry_offset(item: GdItemGeometry, axis: u32, child_size: i32)
+  returns i64. gd_item_geometry_baseline(item:, parent:, child:, axis:,
+  size:, lines:) takes the child writing from its borrowed space. Its u64
+  result has raw i32 in the low word, presence at bit 32 and last at bit 33.

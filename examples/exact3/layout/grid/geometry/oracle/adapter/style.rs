@@ -1,7 +1,7 @@
 use exact_layout::*;
 use gd_native::geo::ffi;
 
-fn decode(tag: u32) -> AlignSelf {
+pub(crate) fn decode(tag: u32) -> AlignSelf {
     use AlignSelf::*;
     [Auto, Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline][tag as usize]
 }

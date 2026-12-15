@@ -37,12 +37,13 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
-    "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
-    "cargo test --offline --locked -p exact-layout-block"
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block"
   ],
   "rung3": {
     "bypassed": [
-      "layout/grid/src/named_lines.rs"
+      "layout/grid/src/named_lines.rs",
+      "layout/grid/src/style.rs"
     ],
     "exact-layout-grid": {
       "passed": 65,
@@ -72,12 +73,16 @@
     "sha256": "2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c"
   },
   "joined": {
-    "sources": [],
-    "approved": 422,
+    "sources": [
+      "geometry/style.lsrk"
+    ],
+    "approved": 433,
     "residual": 203,
-    "sha256": "3dc29d06d7ed97b10e8327d62af453ad5dd880b0cdc614e23f63ab8933443f1d"
+    "sha256": "5c3dcfd3ee1f23cca15d7c9d644f5f311f023837878db2a2315e7f67eb6a357e"
   },
-  "groups": {},
+  "groups": {
+    "geometry": 0
+  },
   "targets": {
     "wasm_identifiers": 127,
     "wasm_table_error": [

@@ -1,0 +1,68 @@
+// Scalar boundaries exercise the actual record functions on all targets.
+fn gd_pack_units(a, b: i32) -> u64:
+	return as_u64(as_u32(a))|(as_u64(as_u32(b))<<32)
+
+@export_abi
+fn gd_edges_bits(mode, direction, axis: u32, t, r, b, l: i32) -> u64:
+	let s=gd_sides(top: t, right: r, bottom: b, left: l)
+	let v=gd_logical_sides(writing: LaWriting(mode:, direction:), s:, axis:)
+	return gd_pack_units(a: v.first, b: v.second)
+
+@export_abi
+fn gd_size_bits(mode, physical: u32, a, b: i32) -> u64:
+	let writing=LaWriting(mode:, direction: 0)
+	if physical==1:
+		let s=gd_physical_size(writing:, size: LaUnitPair(first: a, second: b))
+		return gd_pack_units(a: s.width, b: s.height)
+	let v=gd_logical_size(writing:, size: LaLayoutSize(width: a, height: b))
+	return gd_pack_units(a: v.first, b: v.second)
+
+@export_abi
+fn gd_point_bits(mode, direction: u32, pi, pb, ci, cb: i32, i, b: i64) -> u64:
+	let p=gd_physical_offset(writing: LaWriting(mode:, direction:), parent: LaUnitPair(first: pi, second: pb), child: LaUnitPair(first: ci, second: cb), inline_pos: i, block_pos: b)
+	return gd_pack_units(a: p.x, b: p.y)
+
+@export_abi
+fn gd_rect_bits(part: u32, ax, ay, aw, ah, bx, by, bw, bh, dx, dy: i32) -> u64:
+	var rect=gd_border_box(LaLayoutSize(width: aw, height: ah))
+	if part<2:
+		let a=LaLayoutRect(x: ax, y: ay, width: aw, height: ah)
+		let b=LaLayoutRect(x: bx, y: by, width: bw, height: bh)
+		rect=gd_union(a:, b:, offset: LaLayoutPoint(x: dx, y: dy))
+	if (part&1)==0: return gd_pack_units(a: rect.x, b: rect.y)
+	return gd_pack_units(a: rect.width, b: rect.height)
+
+fn gd_probe_item(axis, align, safe, margins: u32, before, after: i32, origin: i64, size: i32) -> GdItemGeometry:
+	var item=GdItemGeometry(align_inline: 0, align_block: 0, safe: as_u8(safe<<axis), margin_inline_start: 0, margin_inline_end: 0, margin_block_start: 0, margin_block_end: 0, has_margin: as_u8(margins<<(axis*2)), space: 0, origin_inline: 0, origin_block: 0, size_inline: 0, size_block: 0, fit_inline: 0)
+	if axis==0:
+		item.align_inline=align
+		item.margin_inline_start=before
+		item.margin_inline_end=after
+		item.origin_inline=origin
+		item.size_inline=size
+	else:
+		item.align_block=align
+		item.margin_block_start=before
+		item.margin_block_end=after
+		item.origin_block=origin
+		item.size_block=size
+	return item
+
+@export_abi
+fn gd_offset_bits(axis, align, safe, margins: u32, before, after: i32, origin: i64, size, child: i32) -> u64:
+	let item=gd_probe_item(axis:, align:, safe:, margins:, before:, after:, origin:, size:)
+	return as_u64(gd_item_geometry_offset(item:, axis:, child_size: child))
+
+@export_abi
+fn gd_baseline_bits(axis, align, margins, pm, pd, cm, cd, flags: u32, first, last, size: i32) -> u64:
+	let item=gd_probe_item(axis:, align:, safe: 0, margins:, before: 0, after: 0, origin: 0, size:)
+	let lines=LaBaselines(first: LaOptionalUnit(present: (flags&1)!=0, raw: first), last: LaOptionalUnit(present: (flags&2)!=0, raw: last))
+	return gd_item_geometry_baseline(item:, parent: LaWriting(mode: pm, direction: pd), child: LaWriting(mode: cm, direction: cd), axis:, size:, lines:)
+
+fn gd_unpack_align(bits: u32) -> LaGridAlignment:
+	return LaGridAlignment(tag: bits&255, align_self: (bits>>8)&255, safe: (bits>>16)!=0)
+
+@export_abi
+fn gd_item_bits(pm, pd, cm, cd, axis, items, self_align, justify, align, justify_default, align_default: u32) -> u64:
+	let r=gd_pick_alignment(parent: LaWriting(mode: pm, direction: pd), child: LaWriting(mode: cm, direction: cd), axis:, items:, self_align:, justify: gd_unpack_align(justify), align: gd_unpack_align(align), justify_default: gd_unpack_align(justify_default), align_default: gd_unpack_align(align_default))
+	return as_u64(r.align_self)|(as_u64(r.safe)<<8)

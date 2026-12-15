@@ -21,6 +21,7 @@ def build():
         (work/'ar').symlink_to(shutil.which('llvm-ar'))
         os.environ['PATH']=str(work)+os.pathsep+os.environ['PATH']
     prod=groups.production([group],Path('shared.lsrk').read_text())
+    prod+='\n'+(oracle/'boundary.lsrk').read_text()
     src=work/'geo.lsrk'
     src.write_text(prod)
     abi=work/'abi'
@@ -59,6 +60,13 @@ def replay(rows):
             params=', '.join(f'{k}: {v}' for k,v in zip(labels,args))
             call=f'gd_replay_alignment({params}, expected: {literal(expected)})'
             count+=100
+        elif op.endswith('_bits'):
+            import re
+            params=re.search(r'fn gd_'+op+r'\(([^)]+)\)',(oracle/'boundary.lsrk').read_text())[1]
+            labels=[x.strip().split(':')[0] for x in params.split(',')]
+            assert len(labels)==len(args)
+            call=f'gd_{op}('+', '.join(f'{k}: {v}' for k,v in zip(labels,args))+f')=={expected}'
+            count+=1
         else:
             call=f'gd_{op}({args[0]})=={expected}'
             count+=1
@@ -70,6 +78,9 @@ def main():
     prod,src=build()
     if sys.argv[1:]==['build']:
         return
+    if sys.argv[1:]==['bench']:
+        from measure import benchmark
+        return benchmark()
     count,tests=replay(harvest())
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'

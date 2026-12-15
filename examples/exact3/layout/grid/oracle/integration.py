@@ -27,6 +27,8 @@ def overlay(rust, abi, work):
 ''')
     if (abi/'geo.rs').exists():
         shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')
+        from runpy import run_path
+        run_path('geometry/oracle/install.py')['install'](grid)
         shutil.copyfile(abi/'geo.rs',native/'geo.rs')
         shutil.copyfile(abi/'libgeo.a',native/'libgeo.a')
         with (native/'lib.rs').open('a') as out:

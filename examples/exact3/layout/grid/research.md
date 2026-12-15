@@ -154,3 +154,54 @@ in the lane's BLOCKERS.md. The combined check builds a native archive from
 the production join, rejects duplicate declarations and runs group scripts
 in GROUPS.tsv order. A successful join alone cannot catch a missing call
 compiled as zero. Keep the executable tests for nonzero branches.
+
+## Geometry and style
+
+The first 7,431 comparisons cover every style conversion, both axes,
+all ten writing and direction combinations on both sides, and every
+AlignSelf fallback for Standard(Auto). Another 606 cover TRBL index
+selection, size conversion, saturated offsets, scrollable and empty
+rectangles, alignment precedence, mixed auto margins and baselines.
+All 8,037 passed on the three laser test arms and in Node on Wasm.
+Seventeen designated mutations failed. The first attempt to extend the
+suite had an ambiguous mutation anchor (`!=reversed`). Scoping it to
+SELF_END made the mutation unique again. Unmodified solver and block
+tests passed with the listed K calls active. A preliminary integration
+harness omitted RUST_TREE and failed before building. A subsequent run
+shared Cargo outputs with the earlier names-only overlay and failed to
+link `_laser_gd_align_content`, `_laser_gd_alignment_bits`, `_laser_gd_as_self`
+and `_laser_gd_justify_content`. The symbols were present in libgeo.a.
+An isolated --target-dir fixed the link and is now part of the check.
+
+The adapter packs scalar results and applies the permutation returned
+by K to Rust values of generic type T. The same pair of TRBL indices
+works for units, optional insets and unresolved lengths. No child hold
+changes ownership. K keeps the full i64 origin through offset adjustment
+and narrows only at conversion to physical coordinates. Layout units and
+writing directions use the unchanged dependency implementations. The
+positive scroll-extent predicate in gd_union locally substitutes for the
+missing API views function has_scrollable_area. The geometry group uses
+lu_narrow directly for tracks::unit.
+
+### Baseline for the first geometry slice
+
+On this shared arm64 machine, 15 alternating pairs per workload gave
+the following median changes with the 4th and 12th ordered observations
+as a distribution-free interval for the median (96.5% under iid pairs).
+These are process high-water marks in bytes, median of three per arm.
+
+| Workload | K time change | Interval | Rust repeat change | Rust RSS | K RSS |
+|---|---|---|---|---|---|
+| 524,288 alignment calls | +106.86% | +105.27 to +159.62% | -0.01% | 2,588,672 | 2,588,672 |
+| 128 fresh 4 by 4 solves | +4.51% | +3.95 to +5.15% | -0.86% | 3,866,624 | 3,817,472 |
+
+The section includes the FFI call and result decoding. Its Rust control
+compiles the pinned style module unchanged. The integrated control uses
+the release grid crate and a real LayoutJob with the grid solver test
+leaf. The experimental solver substitutes only style and the covered
+geometry functions. Both aggregate credit and every child rectangle
+contribute to the checksum. No named-line adapter is linked in this
+comparison. Raw pairs are in geometry/oracle/{alignment,solve}.csv.
+The adapters move small values repeatedly, including two calls per union.
+Neither workload supports adoption. Keep Rust. Defer optimization to
+the integrated pass and rerun the affected workloads then.

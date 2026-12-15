@@ -17,6 +17,11 @@ for (const row of fs.readFileSync('geometry/oracle/vectors.tsv', 'utf8').trim().
       check('alignment_bits', [...args.map(Number), Math.floor(i/20), Math.floor(i/10)%2,
             Math.floor(i%10/2), i%2], (x&15) | ((x>>4)<<8))
     }
+  } else if (op.endsWith('_bits')) {
+    const values = args.map((x, i) => (op === 'point_bits' && i >= 6 || op === 'offset_bits' && i === 6) ? BigInt(x) : Number(x))
+    view.setBigUint64(p, 42n, true)
+    if (w['laser_gd_' + op](...values, p) || view.getBigUint64(p, true) !== BigInt(expected)) throw Error(row)
+    count++
   } else check(op, args.map(Number), Number(expected))
 }
 console.log(count)
