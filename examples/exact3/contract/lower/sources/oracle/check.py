@@ -218,6 +218,8 @@ ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lea
 integrated.result()
 pool.shutdown()
 ev['rung2']['generated']=dict(command='./generated',per_entry=generated_count,entries=['pointer','expressions','header_secrets','grant','check','readonly_graphql_document','substitute','compiled_effects'])
+ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
+ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
 ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',
     sha256=digest((oracle/'kmutate.tsv').read_text()),**committed())
 ev['rung2']['rust_baseline']=['rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts','./baseline']

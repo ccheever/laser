@@ -15,9 +15,9 @@ escape alphabet exercises the otherwise valid path.
 [Raw pairs](oracle/bench.txt) show K slower on this small workload,
 with 1,536 KiB joint process peak RSS. The original build failed with
 `error[E0463]: can't find crate for contract_lower` using only release/deps.
-The harness now includes release/build/*/*/out from pinned Cargo.
+The harness now takes artifact paths from Cargo's JSON output.
 The first evidence writer read a nonexistent laser-pin. It now reads
-compiler-pin and hashes the executable.
+the pin from the build environment and hashes the executable.
 
 ## Root names
 
@@ -35,7 +35,7 @@ Rust helpers are compiled verbatim. Public calls link contract-lower.
 The K template scan validates the entire line before emitting its first
 secret. Statement projection retains lexical order and span identity.
 A preliminary kmutate invocation could not run the bash source builtin
-under sh (exit 127). The runner now invokes bash explicitly.
+under sh (exit 127). The standalone runner uses the inherited environment and Python.
 
 ## Pages, signatures and schedules
 
@@ -97,8 +97,8 @@ workload has no claim of matching BTreeMap performance.
 The first sample of module faults accepted three changes. A seed
 duplicate and an unused package with a matching scheme were missing.
 The third change compared equality after already returning on equality.
-See mutation-survivors.tsv. The new probe distinguishes all three in the
-current code. The declaration probes also cover 127 as a control code
+The previous redundant equality check was removed. The seed
+and unused-package probe covers the current branches. The declaration probes also cover 127 as a control code
 and the enum to string exception at the unification boundary.
 
 ## Resource arguments
@@ -132,7 +132,7 @@ the foundation, Plan types, contract-types and base code exchange
 records internally. The build uses PLAN's one-source order and the
 lead's frozen declarations once. A duplicate PLAN_STATIC_PAGES in the
 aggregate arose from two paths for the same Plan file. The two groups
-now list the identical vendor path. On compiler 2f0700f0 the merged
+now list the identical vendor path. At the earlier 1a87b8946 integration the merged
 source verified 7,914 of 13,844 sites. The remainder stay checked.
 This check is independent of the standalone evidence.
 
@@ -173,16 +173,54 @@ the full language of URLs and arbitrary graphs as weak evidence.
 The private stage and signature probes compare scratch capacity,
 first failures and traversal order. Twelve individual changes in
 oracle/seeds.tsv must fail a test on every normal run. The separate
-kmutate campaign sampled three changes per file. Individual changes
-and times are recorded, including the follow-up campaigns after
-adding boundary probes. The launch campaign restarted after the
-Plan vendor path moved during staging. Its earlier invocation printed
-`FileNotFoundError` on vendor/plan/semantics/sources.lsrk and did
-not produce a score. The final path is vendor/plan/sources.lsrk.
-The supplemental adapter probes run after the original suites. The
-trace check requires a post-call marker from every assigned module
-across the three invocations. Suppressing any one marker fails that
-check. Markers establish module reach, not every execution path.
+kmutate campaign runs 40 seeded changes per file. A fresh copy of the
+unchanged program must pass before any score is recorded. The driver
+uses the checkout's checked Pilot interpreter and prunes unrelated
+cases for each file. The full CLI run keeps every case. The first
+expanded campaign reported 49 survivors. They included shape limits,
+the 127-token pointer bound, a fragment following a query, header
+operand ranges, a short action stack and empty signatures.
+The current campaign rejects 474 changes. The six remaining changes
+are explained individually in [mutation-survivors.tsv](mutation-survivors.tsv).
+The earlier launch campaign on the old vendor layout stopped with
+`FileNotFoundError` on vendor/plan/semantics/sources.lsrk and produced
+no score. The final path is vendor/plan/sources.lsrk.
+
+A missing-marker simulation in the original harness did not exercise
+the adapter. The new driver captures the calling test and executable
+after the FFI status check. It replays that test once per entry with
+a short circuit before the foreign call. The replay must reach the
+short circuit and leave no post-call trace for the entry. A test that
+only observes an empty result may still accept zero. The mandatory
+call check detects that omission. The evidence distinguishes the
+two outcomes. A post-call trace proves a call, not full branch coverage.
+
+The first sequence probe failed with `type-sequence-play` because
+`play([])` lacked a tempo. The corrected probe supplies `bpm=120`.
+An intentionally incomplete checked page type first caused
+`lower-not-a-record` in an unrelated derive. The narrower fixture
+keeps the paged resource and uses a constant view so the original
+and replacement reach `lower-pages-type`. A Rust baseline compiled
+with `rustc --test` failed with `requires panic strategy abort` on
+the release dependencies. The release driver now calls the same
+supplemental functions directly with `-Cpanic=abort`. The two
+default suites continue to run under their original Cargo harness.
+
+## Refusals and limits
+
+The adapter checks counts before narrowing, reserves the missing
+ordinal and checks the end of the packed byte buffer before extending
+it. Native probes exercise the last usable ordinal, the reserved value
+and one beyond. Rust and K check resource context at 65,534 through
+65,537. K also checks an identity at the argument count and past it.
+Missing timer actions and sequence completions return CL_NONE before
+the adapter restores the Rust panic. For an untyped parameter K returns
+the first missing ordinal. Earlier type resolution errors still win.
+The request vectors cover all 38 reason codes. The native driver
+records ordered combinations, and three-arm replay checks their exact
+messages, IDs and spans. Additional cases include lengths 64 and 65
+for secrets, 256 and 257 for query names, 127 and 128 pointer tokens,
+page caps 0, 1, 1,000 and 1,001, and method versus cap precedence.
 
 ## Supplemental limits
 
@@ -201,20 +239,12 @@ and `RUSTDOCFLAGS` to that same string. Run Cargo in
 `$work/integration`. The bridge only changes the copy. A fresh
 check replaces it.
 
-## Final replay
+## Supplemental history
 
-The standalone build on the pin in evidence.json passed 81 three-arm
-tests and 81 Wasm exports. All 735 vectors matched. Lean approved
-1,775 sites with 1,158 residual checks. The integrated targets passed
-205, 177 and 3 tests respectively. The two unchanged default suites
-reached six distinct module markers. The added target covered pages
-and captured surface signatures as well. Rust continues to own the
-other groups' bodies, including expression code, type services, Plan
-building and origin services.
-
-Both ignored origin model tests passed separately in 65.79 seconds
-with `ORIGIN_MODEL_SEED=1162 RUST_TEST_THREADS=1 cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored`.
-The first replayed one session. The second exercised all 200 seeds
-and validated the case floors. With these supplementary invocations
-the two original suites passed 208 and 179 cases including their
-normally ignored tests.
+Before this audit the two original suites passed 208 and 179 cases
+including separate runs of their normally ignored tests. The default
+commands still leave three lower tests and two dependent tests ignored.
+The ignored origin model tests passed in 65.79 seconds with
+`ORIGIN_MODEL_SEED=1162 RUST_TEST_THREADS=1 cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored`.
+The first replayed one session and the second exercised 200 seeds and
+validated the case floors. See REPORT.md for the current audit run.

@@ -45,6 +45,58 @@ pub fn vectors() {
         words,
         span: base.span,
     };
+    // Keep each boundary in the committed replay as well as native fuzzing.
+    for width in [0, 1, 63, 64, 65] {
+        let mut d = base.clone();
+        let secret = format!("{{secret:{}}}", "z".repeat(width));
+        d.lines
+            .push(make("header", vec![Bare("X".into()), Quoted(secret)]));
+        cases.push((d, vec![]));
+    }
+    for method in METHODS.into_iter().chain(["get", ""]) {
+        let mut d = base.clone();
+        d.lines.push(make("method", vec![Bare(method.into())]));
+        cases.push((d, vec![]));
+    }
+    for cap in [
+        "0", "1", "999", "1000", "1001", "65536", "00001", "1.0", "+1", "",
+    ] {
+        let mut d = base.clone();
+        d.lines.push(make("next", vec![Bare("link".into())]));
+        d.lines.push(make("max-pages", vec![Number(cap.into())]));
+        cases.push((d, vec![]));
+    }
+    // A bad header still reserves its name. Syntax wins over an unknown
+    // parameter, which in turn wins over a line break.
+    for (field, value) in [
+        ("bad key", "{"),
+        ("Sec-bad", "}"),
+        ("X", "{missing}{"),
+        ("X", "{missing}\n"),
+        ("Accept", "text/event-stream; {"),
+    ] {
+        let mut d = base.clone();
+        for v in [value, "{secret:BAD}"] {
+            d.lines
+                .push(make("header", vec![Bare(field.into()), Quoted(v.into())]));
+        }
+        cases.push((d, vec![]));
+    }
+    for (method, cap) in [("POST", "1001"), ("GET", "1001"), ("GET", "1")] {
+        let mut d = base.clone();
+        d.lines.push(make("method", vec![Bare(method.into())]));
+        d.lines.push(make(
+            "next",
+            vec![
+                Bare("from".into()),
+                Quoted("bad".into()),
+                Bare("query".into()),
+                Quoted("".into()),
+            ],
+        ));
+        d.lines.push(make("max-pages", vec![Number(cap.into())]));
+        cases.push((d, vec![]));
+    }
     for k in [
         "origin", "url", "method", "header", "body", "graphql", "pointer", "unknown", "next",
     ] {
