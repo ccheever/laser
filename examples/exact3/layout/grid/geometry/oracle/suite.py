@@ -71,7 +71,8 @@ pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16
             assert a==b,(index,a,b)
         raise AssertionError('geometry adapter changed vector formatting')
     evidence['adapter_rows']=len(rows.splitlines())
-    vectors.write_text(rows)
+    if vectors.read_bytes()!=rows.encode():
+        raise AssertionError('helper capture differs from committed vectors.tsv')
     return rows.splitlines()
 
 def replay(rows):
@@ -148,7 +149,9 @@ def main():
     # a symlink. Keep both forms out of the replayable command list.
     evidence['commands']=[cmd.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
                           for cmd in evidence['commands']]
-    (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    assert evidence['compiler']==os.environ['K_PIN']
+    assert evidence['rustc'].startswith('rustc 1.100.1 ')
+    (Path(os.environ['GD_RESULTS'])/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Geometry mutations rejected',len(rejected),flush=True)
 
 if __name__=='__main__':

@@ -23,6 +23,7 @@ def benchmark():
     shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     run_path('geometry/oracle/full/api.py')['access'](dst)
     check.rust=dst
+    os.environ['CARGO_TARGET_DIR']=str(work/'bench-target')
     flags=harness()
     grid=dst/'layout/grid'
     install(grid,readers=True)
@@ -35,6 +36,6 @@ def benchmark():
     os.environ['GEOMETRY_WORK']=str(work)
     exe=work/'timing'
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'--extern=grid_with_geometry='+str(lib),'-o',exe,cwd=rust)
-    os.chdir(root/'geometry')
+    os.chdir(os.environ['GD_RESULTS'])
     for mode in ['alignment','solve']:
         measure(run,exe,mode)

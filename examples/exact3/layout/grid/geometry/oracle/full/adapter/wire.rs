@@ -31,7 +31,13 @@ pub(crate) fn align(tag: u32) -> AlignSelf {
 #[cfg(gd_capture)]
 macro_rules! call {
     ($src:expr,$expected:expr) => {{
-        let dst = $expected;
+        let dst = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $expected)) {
+            Ok(answer) => answer,
+            Err(payload) => {
+                crate::capture::record($src, &[]);
+                std::panic::resume_unwind(payload)
+            }
+        };
         crate::capture::record($src, &dst);
         dst
     }};
@@ -41,13 +47,25 @@ macro_rules! call {
     ($src:expr,$expected:expr) => {{
         let mut dst = [0u32; 48];
         let count = gd_native::gd_geometry_call($src, &mut dst).unwrap();
-        assert!(count > 0);
+        assert!(
+            count > 0,
+            "grid geometry refused an invalid axis or overflowing offset"
+        );
         dst
     }};
 }
 pub(crate) use call;
 
 pub(crate) type U = LayoutUnit;
+
+// Every value above one is invalid. Keep a wide invalid index invalid.
+pub(crate) fn axis_word(axis: usize) -> u32 {
+    u32::try_from(axis).unwrap_or(u32::MAX)
+}
+
+pub(crate) fn word_count(n: usize) -> u32 {
+    u32::try_from(n).expect("geometry input count exceeds u32")
+}
 pub(crate) fn raw(v: U) -> u32 {
     v.raw() as u32
 }
@@ -123,6 +141,11 @@ pub(crate) fn length(v: LengthValue) -> [u32; 5] {
 }
 pub(crate) fn table(x: &mut Vec<u32>, calc: &CalcTable) {
     let (compare, entries) = calc.gd_geo_table();
+    let n = entries
+        .len()
+        .checked_mul(7)
+        .and_then(|n| n.checked_add(x.len() + 1));
+    word_count(n.expect("geometry input count overflow"));
     x.push(compare as u32);
     for e in entries {
         x.extend(wide(e.px.to_bits()));

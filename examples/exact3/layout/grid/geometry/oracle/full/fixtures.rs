@@ -674,3 +674,202 @@ fn gd_sideways_stretch_saturation() {
             BoxGeometry::new(&style, &QuestionKind::Layout(space), &CalcTable::default()).unwrap();
     }
 }
+
+#[test]
+fn gd_nonzero_defaults() {
+    // A missing K helper used to look like a zero-valued return.
+    let calc = CalcTable::default();
+    let s = BoxStyle {
+        justify_content: JustifyContent::SpaceEvenly,
+        align_content: AlignContent::SpaceAround,
+        ..Default::default()
+    };
+    let g = BoxGeometry::new(&s, &QuestionKind::Layout(ConstraintSpace::default()), &calc).unwrap();
+    assert!(g.align == [ContentAlign::Evenly, ContentAlign::Around]);
+    let mut child = BoxStyle::default();
+    child.grid_item.justify_self = GridAlignment::Safe(AlignSelf::End);
+    child.grid_item.align_self = GridAlignment::Safe(AlignSelf::Center);
+    let item = ItemGeometry::new(
+        (&g, &s),
+        (&child, false),
+        [(1, lu(210)), (4, lu(98))],
+        true,
+        &calc,
+    )
+    .unwrap();
+    assert!(item.safe == [true, true]);
+    assert!(matches!(item.space.available[1], Available::MaxContent));
+    assert!(item.space.fixed == [None, None]);
+}
+
+fn must_panic<T>(f: impl FnOnce() -> T) {
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err());
+}
+
+#[test]
+fn gd_invalid_inputs() {
+    let c = CalcTable::default();
+    let mut s = BoxStyle::default();
+    let mut g =
+        BoxGeometry::new(&s, &QuestionKind::Layout(ConstraintSpace::default()), &c).unwrap();
+    let mut item = ItemGeometry::new(
+        (&g, &s),
+        (&s, false),
+        [(0, lu(100)), (0, lu(101))],
+        false,
+        &c,
+    )
+    .unwrap();
+    let w = s.writing;
+    for axis in [
+        2,
+        usize::MAX,
+        usize::try_from(u64::from(u32::MAX) + 1).unwrap(),
+    ] {
+        must_panic(|| resolve_alignment(GridAlignment::default(), AlignSelf::Normal, axis, w, w));
+        must_panic(|| item_alignment(&s, &s, axis));
+        must_panic(|| g.set_ratio_size(&s, axis, lu(1)));
+        must_panic(|| item.offset(axis, lu(20)));
+        must_panic(|| item.baseline(w, axis, lu(2), Baselines::default()));
+        must_panic(|| clamp_stretch(&s, axis, lu(1), None, None, &c));
+        s.padding[0] = LengthValue::Px(f32::NAN);
+        assert!(matches!(
+            clamp_stretch(&s, axis, lu(1), None, None, &c),
+            Err(UnitDiagnostic::NanInput)
+        ));
+        s.padding[0] = LengthValue::Auto;
+    }
+    assert_eq!(wire::word_count(u32::MAX as usize), u32::MAX);
+    must_panic(|| wire::word_count(u32::MAX as usize + 1));
+    if cfg!(debug_assertions) {
+        let w = Writing {
+            direction: Direction::Rtl,
+            mode: WritingMode::VerticalRl,
+        };
+        for axis in 0..2 {
+            let mut p = [lu(0); 2];
+            let mut offset = [0i64; 2];
+            offset[axis] = i64::MIN;
+            must_panic(|| physical_offset(w, p, [lu(0); 2], offset));
+            p[axis] = lu(-1);
+            physical_offset(w, p, [lu(0); 2], offset);
+            must_panic(|| physical_offset(w, p, [lu(-1); 2], offset));
+            item.origin[axis] = i64::MAX;
+            item.margin[axis] = [Some(lu(1)), Some(lu(0))];
+            must_panic(|| item.offset(axis, lu(0)));
+            item.margin[axis] = [Some(lu(0)); 2];
+            item.align[axis] = AlignSelf::End;
+            item.offset(axis, item.size[axis]);
+            must_panic(|| item.offset(axis, lu(0)));
+        }
+    }
+}
+
+#[test]
+fn gd_refusal_order() {
+    use LengthValue::*;
+    let calc = CalcTable::default();
+    let base = BoxStyle::default();
+    let question = QuestionKind::Layout(ConstraintSpace::default());
+    let parent = BoxGeometry::new(&base, &question, &calc).unwrap();
+    let errors = [Px(f32::NAN), Px(f32::MAX), Keyword(SizeKeyword::Content)];
+    for earlier in errors {
+        for later in errors {
+            for side in 0..3 {
+                let mut s = BoxStyle::default();
+                s.padding[side] = earlier;
+                s.padding[side + 1] = later;
+                let _ = box_edges(&s, None, &calc);
+                s.margin = s.padding;
+                s.padding = [Px(0.); 4];
+                let _ =
+                    ItemGeometry::new((&parent, &base), (&s, false), [(0, lu(1)); 2], false, &calc);
+            }
+            for axis in 0..2 {
+                let mut s = BoxStyle::default();
+                s.min_size[axis] = earlier;
+                s.max_size[axis] = later;
+                let _ = BoxGeometry::new(&s, &question, &calc);
+                let _ = clamp_stretch(&s, axis, lu(1), None, None, &calc);
+                let _ = resolve_fit_inline_width(
+                    &s,
+                    lu(5),
+                    None,
+                    MinMaxSizes {
+                        min_content: lu(2),
+                        max_content: lu(7),
+                    },
+                    &calc,
+                );
+                s.min_size[axis] = Px(0.);
+                s.size[axis] = earlier;
+                let _ = BoxGeometry::new(&s, &question, &calc);
+            }
+        }
+    }
+}
+
+#[test]
+fn gd_calc_index_order() {
+    use LengthValue::*;
+    let mut table = CalcTable::default();
+    let valid = Calc(table.insert(CalcExpression {
+        fraction: 0.25,
+        ..Default::default()
+    }));
+    let missing = Calc(CalcId(1));
+    let question = QuestionKind::Layout(ConstraintSpace::default());
+    let mut s = BoxStyle::default();
+    let p = BoxStyle::default();
+    let g = BoxGeometry::new(&p, &question, &table).unwrap();
+    let sizes = MinMaxSizes {
+        min_content: lu(1),
+        max_content: lu(2),
+    };
+    for side in 0..4 {
+        s.padding = [valid; 4];
+        s.padding[side] = missing;
+        must_panic(|| box_edges(&s, None, &table));
+        must_panic(|| clamp_stretch(&s, 1, lu(2), None, None, &table));
+        must_panic(|| resolve_fit_inline_width(&s, lu(2), None, sizes, &table));
+        must_panic(|| BoxGeometry::new(&s, &question, &table));
+        if side > 0 {
+            s.padding[0] = Px(f32::NAN);
+            assert!(matches!(
+                box_edges(&s, None, &table),
+                Err(UnitDiagnostic::NanInput)
+            ));
+        }
+        s.padding = [Auto; 4];
+        s.margin = [valid; 4];
+        s.margin[side] = missing;
+        must_panic(|| ItemGeometry::new((&g, &p), (&s, true), [(1, lu(3)); 2], false, &table));
+        // Margin resolution is skipped in the absence of a stretch basis.
+        s.size[0] = Keyword(SizeKeyword::Stretch);
+        assert!(BoxGeometry::new(&s, &question, &table).is_ok());
+        let definite = QuestionKind::Layout(ConstraintSpace {
+            percent_basis: [Some(lu(3)); 2],
+            ..Default::default()
+        });
+        must_panic(|| BoxGeometry::new(&s, &definite, &table));
+        s = BoxStyle::default();
+    }
+    for value in [missing, Calc(CalcId(u32::MAX))] {
+        s.size = [value; 2];
+        must_panic(|| BoxGeometry::new(&s, &question, &table));
+        must_panic(|| resolve_fit_inline_width(&s, lu(2), None, sizes, &table));
+        must_panic(|| cyclic_baseline(&s, Baselines::default(), false, &table));
+        let lines = Baselines {
+            first: Some(lu(0)),
+            last: None,
+        };
+        assert!(!cyclic_baseline(&s, lines, false, &table));
+        s.size = [Auto; 2];
+        s.min_size = [value; 2];
+        must_panic(|| clamp_stretch(&s, 0, lu(2), None, None, &table));
+        must_panic(|| cyclic_baseline(&s, Baselines::default(), false, &table));
+        s.size[1] = valid;
+        assert!(cyclic_baseline(&s, Baselines::default(), false, &table));
+        s = BoxStyle::default();
+    }
+}

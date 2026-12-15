@@ -146,6 +146,7 @@ fn gd_words(data: Slice[u32], p: u32) -> u64:
 	return as_u64(data[p])|(as_u64(data[p+1])<<32)
 
 fn gd_geo_error(diagnostic: u32, edit dst: Slice[u32]) -> u32:
+	if diagnostic==GD_GEO_BAD_CALC: return 0
 	dst[0]=1
 	if diagnostic==LA_UNIT_DIAGNOSTIC_SATURATED: dst[0]=2
 	if diagnostic==LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE: dst[0]=7
@@ -156,3 +157,24 @@ fn gd_number(result: LaResolvedLength, edit dst: Slice[u32]) -> u32:
 	dst[0]=0
 	dst[1]=as_u32(result.value.raw)
 	return 2
+
+// Debug Rust checks both intermediate i64 operations. A zero-length
+// return is the adapter's panic signal, distinct from a UnitDiagnostic.
+fn gd_geo_sub_overflows(parent, child: i32, origin: i64) -> bool:
+	let a=as_i64(parent)
+	let b=as_i64(child)
+	let first=a-%origin
+	if ((a^origin)&(a^first))<0: return true
+	return ((first^b)&(first^(first-%b)))<0
+
+fn gd_geo_add_overflows(item: GdItemGeometry, axis: u32, result: i64) -> bool:
+	var a=item.origin_inline
+	var b=as_i64(item.margin_inline_start)
+	if axis==1:
+		a=item.origin_block
+		b=as_i64(item.margin_block_start)
+	if ((as_u32(item.has_margin)>>(axis*2))&1)==0: b=0
+	let first=a+%b
+	if ((a^first)&(b^first))<0: return true
+	let adjust=result-%first
+	return ((first^result)&(adjust^result))<0

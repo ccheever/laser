@@ -12,6 +12,30 @@ pub fn gd_geo_guards() -> u32:
 	if gd_natural_walk(nodes: nodes.take(37), rows:, root: 1, depth: 12, budget: 64, check_hint: true)!=0: return 4
 	if gd_row_track_independent(rows:, start: 1, count: 0): return 5
 	if gd_row_track_independent(rows:, start: 0, count: 1): return 6
+	// A malformed MinMax has too few operands. The length dependency
+	// bit applies to both Length and FitContent, even at zero percent.
+	var tracks: FixedArray[u32, 5]=fixed_new()
+	tracks[0]=LA_GRID_TRACK_SIZE_MIN_MAX
+	tracks[1]=LA_GRID_TRACK_SIZE_LENGTH
+	tracks[2]=LA_GRID_TRACK_SIZE_FIT_CONTENT
+	tracks[3]=LA_GRID_TRACK_SIZE_FIT_CONTENT|256
+	tracks[4]=LA_GRID_TRACK_SIZE_MIN_LENGTH+1
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 2): return 11
+	if not gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 3): return 12
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 3, count: 1): return 13
+	if gd_row_track_independent(rows: tracks.as_slice(), start: 4, count: 1): return 14
+	var tree: FixedArray[u32, 76]=fixed_new()
+	tree[0]=LA_DISPLAY_BLOCK
+	tree[33]=1
+	tree[34]=1
+	tree[38]=LA_DISPLAY_NONE
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 15
+	tree[33]=2
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=2: return 16
+	if gd_unit_error(LU_FACTOR_CLAMPED)!=LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED: return 17
+	if gd_unit_error(LU_EMPTY_DENOMINATOR)!=LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR: return 18
+	if gd_unit_error(LU_SATURATED)!=LA_UNIT_DIAGNOSTIC_SATURATED: return 19
+	if gd_unit_error(LU_NAN_INPUT)!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 20
 	// An invalid preferred length and margin must leave private slots intact.
 	var raw: FixedArray[u32, 124]=fixed_new()
 	raw[22]=LA_LENGTH_VALUE_PX

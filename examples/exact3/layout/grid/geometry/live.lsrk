@@ -53,19 +53,43 @@ record GdItemDraft:
 fn gd_geo_table(calc: Slice[u32]) -> LaCalcTable:
 	return LaCalcTable(count: (calc.len-1)/7, compare: calc[0]!=0)
 
+// Rust indexes the borrowed calculation table. Keep an invalid index
+// distinct from NanInput until the calling operation consumes this reply.
+const GD_GEO_BAD_CALC: u32=255
+
 fn gd_geo_resolve(value: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedLength:
 	facets fuel
-	let result=la_resolve_length(value:, basis:, table: gd_geo_table(calc), rows: calc.tail(1))
+	let table=gd_geo_table(calc)
+	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return gd_error(GD_GEO_BAD_CALC)
+	let result=la_resolve_length(value:, basis:, table:, rows: calc.tail(1))
 	if not result.ok: return gd_error(gd_unit_error(result.diagnostic))
 	return result
 
 fn gd_geo_status(code: u32) -> LaResolvedLength:
+	if code==GD_GEO_BAD_CALC: return gd_error(code)
 	if code!=0: return gd_error(gd_unit_error(code))
 	return gd_none()
 
+// The API maps a missing calc to NanInput. Only on that error, inspect
+// the replies in TRBL order to distinguish a panic from a real NaN.
+fn gd_geo_sides_result(result: LaResolvedSides, values: LaLengthSides, basis: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedSides:
+	facets fuel
+	if result.diagnostic!=LU_NAN_INPUT: return result
+	for index in 0..<4:
+		var value=values.top
+		if index==1: value=values.right
+		if index==2: value=values.bottom
+		if index==3: value=values.left
+		let reply=gd_geo_resolve(value:, basis:, calc:)
+		if not reply.ok:
+			if reply.diagnostic==GD_GEO_BAD_CALC: return LaResolvedSides(diagnostic: GD_GEO_BAD_CALC, values: result.values)
+			return result
+	return result
+
 fn gd_geo_padding(style: GdGeometryStyle, basis: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedSides:
 	facets fuel
-	return la_resolve_nonneg_edges(values: style.padding, basis:, table: gd_geo_table(calc), rows: calc.tail(1))
+	let result=la_resolve_nonneg_edges(values: style.padding, basis:, table: gd_geo_table(calc), rows: calc.tail(1))
+	return gd_geo_sides_result(result:, values: style.padding, basis:, calc:)
 
 fn gd_geo_edges(style: GdGeometryStyle, padding: LaResolvedSides) -> LaUnitPair:
 	return gd_box_edges(writing: style.item.writing, border: la_forward_padding(style.physical), padding: padding.values)
@@ -81,22 +105,29 @@ fn gd_geo_axis(pair: LaLengthPair, axis: u32) -> LaLengthValue:
 	if axis==0: return pair.first
 	return pair.second
 
-fn gd_geo_reads(v: LaLengthValue, calc: Slice[u32]) -> bool:
+// 0 independent, 1 reads the basis, 2 invalid table access.
+fn gd_geo_reads(v: LaLengthValue, calc: Slice[u32]) -> u32:
+	if gd_stretch(v): return 1
 	if v.tag==LA_LENGTH_VALUE_CALC:
-		if v.word>=calc.len/7: return false
-		return la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7))
-	return v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+		let table=gd_geo_table(calc)
+		if v.word>=table.count: return 2
+		if la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7)): return 1
+	if v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT: return 1
+	return 0
 
-fn gd_geo_cyclic(style: GdGeometryStyle, lines: LaBaselines, last: bool, calc: Slice[u32]) -> bool:
+fn gd_geo_cyclic(style: GdGeometryStyle, lines: LaBaselines, last: bool, calc: Slice[u32]) -> u32:
 	let mode=style.item.writing.mode
 	var axis: u32=1
-	if la_writing_mode_is_vertical(mode): axis=0
-	let size=gd_geo_axis(pair: style.size, axis:)
-	let minimum=gd_geo_axis(pair: style.min_size, axis:)
-	let maximum=gd_geo_axis(pair: style.max_size, axis:)
-	var reads: u32=0
-	if gd_geo_reads(v: size, calc:) or gd_geo_reads(v: minimum, calc:) or gd_geo_reads(v: maximum, calc:): reads=1
-	return gd_cyclic_baseline(mode:, lines:, last:, size:, minimum:, maximum:, reads:)
+	if la_writing_mode_is_vertical(mode):
+		axis=0
+	else:
+		let line=la_baselines_for_alignment(lines:, last:)
+		if line.present: return 0
+	let size=gd_geo_reads(v: gd_geo_axis(pair: style.size, axis:), calc:)
+	if size!=0: return size
+	let minimum=gd_geo_reads(v: gd_geo_axis(pair: style.min_size, axis:), calc:)
+	if minimum!=0: return minimum
+	return gd_geo_reads(v: gd_geo_axis(pair: style.max_size, axis:), calc:)
 
 fn gd_geo_fit(style: GdGeometryStyle, offer: i32, basis: LaOptionalUnit, sizes: LaMinMaxSizes, calc: Slice[u32]) -> LaResolvedLength:
 	facets fuel
@@ -142,7 +173,8 @@ fn gd_geo_box(style: GdGeometryStyle, kind: GdBoxInput, calc: Slice[u32], edit d
 	let padding=gd_geo_padding(style:, basis: i, calc:)
 	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
 	let border=la_forward_padding(style.physical)
-	let margin=la_resolve_margins(margin: style.margin, trimmed: as_u8(style.trim), basis: i, table: gd_geo_table(calc), rows: calc.tail(1))
+	let resolved_margin=la_resolve_margins(margin: style.margin, trimmed: as_u8(style.trim), basis: i, table: gd_geo_table(calc), rows: calc.tail(1))
+	let margin=gd_geo_sides_result(result: resolved_margin, values: style.margin, basis: i, calc:)
 	let pref_i=gd_geo_resolve(value: style.size.first, basis: i, calc:)
 	let min_i=gd_geo_resolve(value: style.min_size.first, basis: i, calc:)
 	let max_i=gd_geo_resolve(value: style.max_size.first, basis: i, calc:)

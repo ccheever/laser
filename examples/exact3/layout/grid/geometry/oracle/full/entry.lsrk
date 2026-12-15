@@ -11,6 +11,7 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		dst[0]=gd_as_self(src[1])
 		return 1
 	if op==2:
+		if src[5]>1: return 0
 		let value=gd_resolve_alignment(value: gd_read_align(src:, p: 1), fallback: src[4], axis: src[5], parent: gd_read_writing(src:, p: 6), child: gd_read_writing(src:, p: 8))
 		dst[0]=value.align_self
 		dst[1]=as_u32(value.safe)
@@ -50,6 +51,9 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		dst[1]=as_u32(size.height)
 		return 2
 	if op==10:
+		if src.len>11 and src[11]!=0:
+			if src[2]==LA_DIRECTION_RTL and gd_geo_sub_overflows(parent: as_i32(src[3]), child: as_i32(src[5]), origin: as_i64(gd_words(data: src, p: 7))): return 0
+			if src[1]==LA_WRITING_MODE_VERTICAL_RL and gd_geo_sub_overflows(parent: as_i32(src[4]), child: as_i32(src[6]), origin: as_i64(gd_words(data: src, p: 9))): return 0
 		let p=gd_physical_offset(writing: gd_read_writing(src:, p: 1), parent: gd_read_pair(src:, p: 3), child: gd_read_pair(src:, p: 5), inline_pos: as_i64(gd_words(data: src, p: 7)), block_pos: as_i64(gd_words(data: src, p: 9)))
 		dst[0]=as_u32(p.x)
 		dst[1]=as_u32(p.y)
@@ -65,16 +69,20 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		dst[3]=as_u32(rect.height)
 		return 4
 	if op==13:
+		if src[19]>1: return 0
 		let v=gd_geo_align(parent: gd_read_alignment_style(src:, p: 1), child: gd_read_alignment_style(src:, p: 10), axis: src[19])
 		dst[0]=v.align_self
 		dst[1]=as_u32(v.safe)
 		return 2
 	if op==14:
+		if src[16]>1: return 0
 		let value=gd_item_geometry_offset(item: gd_read_item(src.tail(1)), axis: src[16], child_size: as_i32(src[17]))
+		if src.len>18 and src[18]!=0 and gd_geo_add_overflows(item: gd_read_item(src.tail(1)), axis: src[16], result: value): return 0
 		dst[0]=as_u32(value)
 		dst[1]=as_u32(as_u64(value)>>32)
 		return 2
 	if op==15:
+		if src[20]>1: return 0
 		let v=gd_item_geometry_baseline(item: gd_read_item(src.tail(1)), parent: gd_read_writing(src:, p: 18), child: gd_read_writing(src:, p: 16), axis: src[20], size: as_i32(src[21]), lines: gd_read_lines(src:, p: 22))
 		dst[0]=as_u32(v>>32)&1
 		dst[1]=as_u32(v)
@@ -94,7 +102,7 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	let v=src.tail(101)
 	if op==16:
 		let padding=gd_geo_padding(style:, basis: gd_read_optional(src: v, p: 0), calc: v.tail(2))
-		if padding.diagnostic!=0: return gd_geo_error(diagnostic: gd_unit_error(padding.diagnostic), edit dst:)
+		if padding.diagnostic!=0: return gd_geo_error(diagnostic: gd_geo_status(padding.diagnostic).diagnostic, edit dst:)
 		let pair=gd_geo_edges(style:, padding:)
 		dst[0]=0
 		dst[1]=as_u32(pair.first)
@@ -110,10 +118,17 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		dst[1]=as_u32(sizes.max_content)
 		return 2
 	if op==19:
+		if v[0]>1:
+			// Rust resolves padding before indexing its two axes.
+			let pad=gd_geo_padding(style:, basis: gd_read_optional(src: v, p: 4), calc: v.tail(6))
+			if pad.diagnostic!=0: return gd_geo_error(diagnostic: gd_geo_status(pad.diagnostic).diagnostic, edit dst:)
+			return 0
 		let size=gd_geo_clamp(style:, axis: v[0], size: as_i32(v[1]), basis: gd_read_optional(src: v, p: 2), inline: gd_read_optional(src: v, p: 4), calc: v.tail(6))
 		return gd_number(result: size, edit dst:)
 	if op==20:
-		dst[0]=as_u32(gd_flag(gd_geo_cyclic(style:, lines: gd_read_lines(src: v, p: 0), last: v[4]!=0, calc: v.tail(5))))
+		let cyclic=gd_geo_cyclic(style:, lines: gd_read_lines(src: v, p: 0), last: v[4]!=0, calc: v.tail(5))
+		if cyclic==2: return 0
+		dst[0]=cyclic
 		return 1
 	if op==21:
 		dst[0]=as_u32(gd_flag(gd_ratio_depends(ratio: style.has_ratio, inline_tag: style.size.first.tag, leaf: style.leaf)))
@@ -129,6 +144,7 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		if not result.ok: return gd_geo_error(diagnostic: result.diagnostic, edit dst:)
 		return gd_write_box(v: draft, edit dst:)
 	if op==24:
+		if src[138]>1: return 0
 		var g=gd_read_box(v)
 		let ratio=LaAspectRatio(width: v[35], height: v[36])
 		var overflow=style.physical.overflow.first

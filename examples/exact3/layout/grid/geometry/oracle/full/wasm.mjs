@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs"
 const [wasm, wire, mutation] = process.argv.slice(2)
-const {instance} = await WebAssembly.instantiate(readFileSync(wasm))
+const instance = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(wasm)))
 const {memory, laser_gd_geometry_call: probe, __heap_base} = instance.exports
 memory.grow(1)
 const base = __heap_base.value

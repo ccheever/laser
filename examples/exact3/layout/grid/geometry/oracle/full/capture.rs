@@ -17,12 +17,15 @@ pub fn record(src: &[u32], dst: &[u32]) {
         .append(true)
         .open(std::env::var("GD_TRACE").unwrap())
         .unwrap();
-    let data: Vec<u8> = [src.len() as u32, dst.len() as u32]
-        .iter()
-        .chain(src)
-        .chain(dst)
-        .flat_map(|x| x.to_le_bytes())
-        .collect();
+    let data: Vec<u8> = [
+        crate::wire::word_count(src.len()),
+        crate::wire::word_count(dst.len()),
+    ]
+    .iter()
+    .chain(src)
+    .chain(dst)
+    .flat_map(|x| x.to_le_bytes())
+    .collect();
     f.write_all(&data).unwrap();
 }
 

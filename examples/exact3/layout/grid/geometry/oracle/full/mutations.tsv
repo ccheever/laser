@@ -1,7 +1,7 @@
 16	if padding.diagnostic!=0: return gd_geo_error	if padding.diagnostic==0: return gd_geo_error
 17	offer:, sizes:)	offer: 0, sizes:)
 19	if axis==1: edges=pair.second	if axis==0: edges=pair.second
-20	if la_writing_mode_is_vertical(mode): axis=0	if not la_writing_mode_is_vertical(mode): axis=0
+20	if la_writing_mode_is_vertical(mode):\n\t\taxis=0	if not la_writing_mode_is_vertical(mode):\n\t\taxis=0
 23	if kind.intrinsic:	if not kind.intrinsic:
 23	if not margin_status.ok: return margin_status	if margin_status.ok: return margin_status
 23	draft.ratio_edges_block=gd_ratio_edges	draft.ratio_edges_inline=gd_ratio_edges

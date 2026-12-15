@@ -24,7 +24,7 @@ pub(crate) fn resolve_alignment(
         a,
         s,
         fallback as u32,
-        axis as u32,
+        axis_word(axis),
         parent.mode as u32,
         parent.direction as u32,
         child.mode as u32,

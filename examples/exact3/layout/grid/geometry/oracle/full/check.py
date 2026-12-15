@@ -1,11 +1,11 @@
-import gzip, collections, hashlib, json, os, platform, re, shlex, shutil, struct, subprocess, sys
+import tempfile, gzip, collections, hashlib, json, os, platform, re, shlex, shutil, struct, subprocess, sys
 from pathlib import Path
 
 root=Path.cwd()
 rust=Path(os.environ.get("RUST_TREE",".")).resolve()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-work=target/"gd-geometry"
-work.mkdir(exist_ok=True)
+results=Path(os.environ.get("GD_RESULTS",target/"geometry-results"))
+work=Path(tempfile.mkdtemp(prefix="gd-geometry-",dir=target))
 laser=os.environ["LASER"]
 e=dict(host=platform.platform(),commands=[],passed=False)
 if shutil.which("llvm-ar"):
@@ -13,17 +13,19 @@ if shutil.which("llvm-ar"):
     if not ar.exists(): ar.symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
 
-def run(*args,cwd=root,env=None):
+def run(*args,cwd=root,env=None,reject=False):
     cmd=shlex.join(list(map(str,args))).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(root),"$GROUP")
     cmd=cmd.replace(str(target),"$CARGO_TARGET_DIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     if rust!=root: cmd=cmd.replace(str(rust),"$RUST_TREE")
+    if env and 'GD_SKIP' in env:
+        cmd="GD_SKIP="+env["GD_SKIP"]+" GD_VECTORS=$WORK/vectors.bin "+cmd
     if cwd!=root:
         cmd="(cd "+("$RUST_TREE" if cwd==rust else "$WORK/"+cwd.name)+" && "+cmd+")"
     e["commands"].append(cmd)
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (work/"last.log").write_text(p.stdout)
-    if p.returncode:
+    if (p.returncode!=0)!=reject:
         print(p.stdout[-4000:])
         raise RuntimeError(cmd)
     return p.stdout
@@ -86,12 +88,16 @@ def cargo(dst,crate,capture=False):
         env["GD_TRACE"]=str(work/"trace")
     args=["--","--test-threads=1"]
     if crate=="grid": args.append("--include-ignored")
-    log=run("cargo","test","--offline","--locked","-p","exact-layout-"+crate,*args,cwd=dst,env=env)
+    artifacts=work/("capture-target" if capture else "reference-target" if dst==rust else "integrated-target")
+    log=run("cargo","test","--offline","--locked","--target-dir",artifacts,"-p","exact-layout-"+crate,*args,cwd=dst,env=env)
     (work/(dst.name+"-"+crate+".log")).write_text(log)
     cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
     passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
     assert passed and not failed and (crate!="grid" or not ignored)
     print(crate,passed,"passed",ignored,"ignored",flush=True)
+    if capture:
+        for name in re.findall(r'#\[test\]\s*fn (gd_\w+)\(',Path("oracle/full/fixtures.rs").read_text()):
+            assert f"test fixtures::{name} ... ok" in log,name
     if crate=="block":
         assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
     return dict(passed=passed,failed=failed,ignored=ignored)
@@ -112,7 +118,9 @@ def harvest():
     groups={tag:sorted(groups[tag]) for tag in sorted(groups)}
     data=b"".join(row for rows in groups.values() for row in rows)
     path=Path("oracle/full/vectors.bin.gz")
-    if "refresh" in sys.argv: path.write_bytes(gzip.compress(data,mtime=0))
+    if "refresh" in sys.argv:
+        path=results/path
+        path.write_bytes(gzip.compress(data,mtime=0))
     assert gzip.decompress(path.read_bytes())==data
     (work/"vectors.bin").write_bytes(data)
     print({k:len(v) for k,v in groups.items()},flush=True)
@@ -160,9 +168,13 @@ def main():
     e["rung3"]={c:cargo(dst,c) for c in ("grid","block")}
     assert e["rung3"]["grid"]==e["reference"]
     e["bypassed"]=["layout/grid/src/style.rs","layout/grid/src/geometry.rs"]
+    import observe
+    e["skipped_calls_refused"]=observe.check(run,dst,work,groups)
     e["passed"]=True
-    path=Path("evidence.json")
+    path=results/"evidence.json"
     evidence=json.loads(path.read_text())
+    for field in ("compiler","rust","rustc"):
+        assert e[field]==evidence[field]
     evidence.update(full=e,rung3=dict(**e["rung3"],bypassed=e["bypassed"]))
     path.write_text(json.dumps(evidence,indent=2)+"\n")
 if __name__=="__main__": main()

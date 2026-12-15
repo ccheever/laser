@@ -75,6 +75,7 @@ pub(crate) fn physical_offset(
     for v in origin {
         x.extend(wide(v as u64))
     }
+    x.push(cfg!(debug_assertions) as u32);
     let y = call!(&x, {
         let p = reference::physical_offset(w, parent, child, origin);
         [raw(p.x), raw(p.y)]
@@ -105,7 +106,7 @@ pub(crate) fn item_alignment(
     let mut x = vec![13];
     align_style(&mut x, parent, true);
     align_style(&mut x, child, false);
-    x.push(axis as u32);
+    x.push(axis_word(axis));
     let y = call!(&x, {
         let (a, b) = reference::item_alignment(parent, child, axis);
         [a as u32, b as u32]
@@ -186,7 +187,7 @@ pub(crate) fn clamp_stretch(
     calc: &CalcTable,
 ) -> Result<U, UnitDiagnostic> {
     let mut x = style_words(19, style);
-    x.extend([axis as u32, raw(size)]);
+    x.extend([axis_word(axis), raw(size)]);
     x.extend(optional(basis));
     x.extend(optional(inline));
     table(&mut x, calc);
@@ -330,7 +331,7 @@ impl BoxGeometry {
     pub fn set_ratio_size(&mut self, style: &BoxStyle, to: usize, from: U) {
         let mut x = style_words(24, style);
         x.extend(self.words());
-        x.extend([to as u32, raw(from)]);
+        x.extend([axis_word(to), raw(from)]);
         let y = call!(&x, {
             let mut g = reference::BoxGeometry::from_wire(self);
             g.set_ratio_size(style, to, from);
@@ -489,7 +490,7 @@ impl ItemGeometry {
         self.words(&mut x);
         x.extend(writing(self.space.writing));
         x.extend(writing(parent));
-        x.extend([axis as u32, raw(size)]);
+        x.extend([axis_word(axis), raw(size)]);
         x.extend(optional(lines.first));
         x.extend(optional(lines.last));
         let y = call!(
@@ -504,7 +505,11 @@ impl ItemGeometry {
     pub fn offset(&self, axis: usize, child_size: U) -> i64 {
         let mut x = vec![14];
         self.words(&mut x);
-        x.extend([axis as u32, raw(child_size)]);
+        x.extend([
+            axis_word(axis),
+            raw(child_size),
+            cfg!(debug_assertions) as u32,
+        ]);
         join(&call!(
             &x,
             wide(self.reference().offset(axis, child_size) as u64)
@@ -603,9 +608,9 @@ fn node_words(x: &mut Vec<u32>, tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
         s.min_size[1].reads_basis(calc) as u32,
         s.max_size[1].reads_basis(calc) as u32,
         0,
-        children.len() as u32,
-        tracks as u32,
-        (rows.len() - start - tracks) as u32,
+        word_count(children.len()),
+        word_count(tracks),
+        word_count((rows.len() - start - tracks)),
         (tree.hints(node).unproven_natural_height != 0) as u32,
     ];
     x.splice(start..start, words);
@@ -631,7 +636,7 @@ pub(crate) fn natural_grid_item(tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
                 .iter()
                 .position(|&id| id == k)
                 .unwrap();
-            crate::capture::record(&x, &[2, index as u32, ordinal as u32]);
+            crate::capture::record(&x, &[2, word_count(index), word_count(ordinal)]);
             visits.push(k);
             node_words(&mut x, tree, k, tree.style(k));
         }
