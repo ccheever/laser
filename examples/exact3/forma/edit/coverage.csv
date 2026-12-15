@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/edit.rs,1288,src,untouched,0,,edit
+forma/src/edit.rs,1288,src,partial,2,roles.lsrk,role spelling only
 forma/src/edit/batch.rs,623,src,untouched,0,,edit
 forma/src/edit/declarations.rs,134,src,untouched,0,,edit
 forma/src/edit/params.rs,155,src,untouched,0,,edit
