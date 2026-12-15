@@ -178,9 +178,24 @@ compile_rs(root/'oracle/adapter/lib.rs','libmixed.rlib','exact_delivery','--crat
 env['BINDINGS']=str(work/'port.rs')
 probe('exact_apple_delivery exact_delivery')
 controls('ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
+# A direct call to ad_open in probe.rs cannot stand in for an adapter call.
+# Keep each public route in a separate process and perturb its result.
+compile_rs(root/'oracle/open.rs','open_stock','exact_apple_delivery')
 libs['exact_apple_delivery']=str(work/'libmixed.rlib')
+compile_rs(root/'oracle/open.rs','open_mixed','exact_apple_delivery')
+report['open_comparisons']={}
+for entry in ('open','prior','bootstrap'):
+    expected=run('./open_stock',entry,'edge')
+    actual=observe(work,report,entry,'ad_open',lambda:run('./open_mixed',entry,'edge'))
+    assert actual==expected,entry
+    omit(report,run,'ad_open','./open_mixed',entry,'edge',reference=expected)
+    count=int(run('./open_stock',entry,'save'))
+    assert count>=1_000_000 and int(run('./open_mixed',entry,'check'))==count
+    report['open_comparisons'][entry]=count
+    (work/('open-'+entry+'.bin')).unlink()
 compile_rs(crate/'tests/delivery_host.rs','mixed_test','exact_delivery exact_apple_delivery ring sha2 tempfile serde_json','--test')
 report['integrated']=observe(work,report,'delivery','ad_open ad_step ad_finish ad_error ad_handle',lambda:tests('./mixed_test'))
+omit(report,run,'ad_open','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
 omit(report,run,'ad_error','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
 assert report['integrated'] and sorted(report['integrated'])==sorted(report['stock'])
 # Discover host-gated cases from the actual Rust source. Never use the
