@@ -1,3 +1,4 @@
+include!("bounds.rs");
 mod k {
     include!(env!("BINDINGS"));
 }
@@ -6,6 +7,24 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    let limit = usize::try_from(u32::MAX).unwrap();
+    let max_events = limit / 13;
+    assert_eq!(
+        wire_capacity([max_events - 128, 0, 0, 0, 0]),
+        Ok(max_events)
+    );
+    assert_eq!(
+        wire_capacity([max_events - 128, 0, 0, 0, 1]),
+        Err("TOML events exceed ABI capacity")
+    );
+    assert_eq!(
+        wire_capacity([1, limit + 1, 0, 0, 0]),
+        Err("input exceeds ABI capacity")
+    );
+    assert_eq!(
+        event_capacity(usize::MAX),
+        Err("TOML event capacity overflow")
+    );
     scan();
     tables();
     revisions();
@@ -58,7 +77,7 @@ fn scan() {
         for f in ["a.rs", "a.ts"] {
             assert_eq!(
                 k::pt_lines(f.as_bytes(), src.as_bytes()).unwrap(),
-                reference::source_lines(f, &src) as u64,
+                u64::try_from(reference::source_lines(f, &src)).unwrap(),
                 "{src:?}"
             );
         }
@@ -66,7 +85,7 @@ fn scan() {
     println!("5000 source counts matched");
 }
 fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
-    let n = old.len() + new.len() + files.len() + ret.len() + 64;
+    let n = wire_capacity([old.len(), new.len(), msg.len(), ret.len(), files.len()]).unwrap();
     let mut t = vec![42; n * 12];
     let mut b = vec![0; n];
     let mut dst = vec![0; 4096 + n * 2];
@@ -79,13 +98,13 @@ fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Resu
         files.as_bytes(),
         &mut t,
         &mut b,
-        &mut vec![0; n * 13],
+        &mut vec![0; event_capacity(n).unwrap()],
         &mut vec![0; n],
         &mut dst,
     )
     .unwrap();
     assert_ne!(status, u64::MAX, "{op} {n}");
-    dst.truncate(status as u32 as usize);
+    dst.truncate(usize::try_from(status & u64::from(u32::MAX)).unwrap());
     let s = String::from_utf8(dst).unwrap();
     if status >> 32 == 0 {
         Ok(s)
@@ -245,7 +264,7 @@ fn bench() {
             sum += if k_first {
                 k::pt_lines(b"source.rs", input.as_bytes()).unwrap()
             } else {
-                reference::source_lines("source.rs", input) as u64
+                u64::try_from(reference::source_lines("source.rs", input)).unwrap()
             };
         }
         (sum, start.elapsed().as_nanos())

@@ -4,7 +4,7 @@ export PORT_DIR="$PWD" BINDINGS="$s/abi/port.rs"
 ref="$RUST_TREE"
 dir=$(mktemp -d "$s/workspace.XXXXXX")
 echo "$dir" > "$s/workspace.path"
-if [ "$(uname)" = Darwin ]; then cp -cR "$ref/." "$dir"; else cp -R "$ref/." "$dir"; fi
+python3 oracle/adapter/snapshot.py "$ref" "$dir"
 if [ "${1:-}" != stock ]; then
 cp oracle/adapter/lib.rs "$dir/piece-table/src/lib.rs"
 sed -n '/^#\[cfg(test)\]/,$p' "$ref/piece-table/src/source.rs" >> "$dir/piece-table/src/lib.rs"
