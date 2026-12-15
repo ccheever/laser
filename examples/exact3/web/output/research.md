@@ -248,3 +248,12 @@ E0463 for dependencies while the workspace builds overlapped in one Cargo
 target directory. This was an additional failure outside libtest's counts.
 The first suite predates the indexed publisher. Its archive also preserves
 the original 27 mutations and timing samples.
+
+[observed] The six failing dependent cases were rerun against the original
+routes crate. All six failed at the same lines with the same first
+diagnostic, including the Bun server check. See oracle/stock-routes.txt.
+The first indexed integration build failed before running tests. The
+generated bindings put calls inside the ffi module. Qualifying the
+trace helper with crate:: resolved E0425. The original build diagnostics
+are in oracle/trace-build. All three assigned test files in the fresh
+scratch workspace compared byte for byte with the pin.

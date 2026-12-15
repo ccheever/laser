@@ -15,17 +15,16 @@ Four production files remain partial. One Rust test file is replayed. Five
 of six cases in output_tests reach K. The bake-only case returns earlier.
 The browser delivery file needs a local IP server and hourly browser runs.
 
-The 248 Rust vectors and ten private cases pass optimized native, sanitizer,
-Pilot and wasm. Each build approves 1029 Lean checks and retains 676 at
+The 256 Rust vectors and eleven private cases pass optimized native, sanitizer,
+Pilot and wasm. Each build approves 1053 Lean checks and retains 701 at
 runtime. Native generated pairs agree on one million scripts, one million
-HTML documents and all 59218 browser module bytes. The adapter tests
-reject 23 of 23 default-result substitutions. Of 27 K mutations, 26 are
-refused and one is equivalent. The five-group join passes with 62 sources.
+HTML documents, 100000 generated file indexes and all 59218 browser module bytes. The adapter tests
+reject 24 of 24 default-result substitutions. The mutation sweep on 335a4d45 is in progress. The five-group join passes with 62 sources.
 
 The rebuilt style check and 11 focused web tests passed in one run.
 The first library run failed the source lint. The delivery suite passed
 three, failed one at its loopback bind after the signed builds, and ignored
-two browser tests. The mixed suite is still running. Fifteen of the first
+two browser tests. The mixed suite is still running. Thirty-nine of the initial web
 failures also reproduce on unmodified Rust, including provenance and
 counter bytes. See BLOCKERS.md for the remaining ownership gaps.
 

@@ -13,7 +13,7 @@ def install(tree,rust,work):
     }''')
     shutil.copy(work/'liboutput.a',pkg)
     def observe(m):
-        return m[0]+'\n    output_observe("'+m[1]+'");'
+        return m[0]+'\n    crate::output_observe("'+m[1]+'");'
     abi=(work/'output.rs').read_text()
     abi,count=re.subn(r'pub fn (web_\w+)\([^\n]+\{[^}]*?let st = unsafe \{[^\n]+\n    LaserError::from_status\(st\)\?;',observe,abi)
     assert count==abi.count('pub fn web_')
