@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/delta.rs,1467,src,untouched,0,,Pending group check.
+android/hybrid/src/tests.rs,1448,test,untouched,0,,Pending group check.
+android/hybrid/tests/wire/mod.rs,612,test,untouched,0,,Pending group check.
+android/hybrid/tests/regressions_1241.rs,1187,test,untouched,0,,Pending group check.
+android/hybrid/tests/occlusion/canvas.rs,133,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_pointer_occlusion.rs,224,test,untouched,0,,Pending group check.
