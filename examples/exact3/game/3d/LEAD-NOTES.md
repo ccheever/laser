@@ -14,7 +14,8 @@ List only your implementation, without the root schema, vendor or test
 suffix. Place helper declarations before use and prefix private symbols
 with the group name. A group can provide providers.order listing any
 additional K units it needs before its own sources. Keep a check.sh and
-coverage.csv in your directory. The root check runs each available check
+coverage.csv in your directory. The root check sets G3_JOIN_CHECK=1 in a scratch copy, requires fresh
+evidence.json from each group, runs each available check
 and verifies the joined sources. Send shared layout requests under
 `## For the lead` in your NOTES.md. No requests were present at the first
 integration after the handoff.

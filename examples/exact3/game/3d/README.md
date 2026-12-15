@@ -116,7 +116,9 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
 
-The harness prints its scratch directory. The log number is the zero-based
+Each group gate runs in a disposable copy of the crate. The aggregate
+requires a fresh receipt and records its checksum without updating
+another writer's checkout. The harness prints its scratch directory. The log number is the zero-based
 command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
@@ -135,8 +137,8 @@ development-profile failure.
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 345. The root and sun oracles outside
-the adapter contain 1,606 Rust, 661 Python, 334 K and 14 JavaScript
+and the sun implementation has 348. The root and sun oracles outside
+the adapter contain 1,736 Rust, 692 Python, 336 K and 14 JavaScript
 lines. The adapters contain 850 Rust and 261 Python lines including
 source templates. The two shell drivers have 24 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
