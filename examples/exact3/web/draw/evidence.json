@@ -1,8 +1,8 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "failures": [
-    "oxc_span-f18b2f0e7676dc24.rlib --extern ring=$CARGO_TARGET_DIR/debug/build/ring/f9068bf2864f9e6d/out/libring-f9068bf2864f9e6d.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/2aa566bde22c7964/out/libserde-2aa566bde22c7964.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/1f314f6f785e16ff/out/libserde_json-1f314f6f785e16ff.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out/libsha2-b9958f77e71b0bcd.rlib --extern tempfile=$CARGO_TARGET_DIR/debug/build/tempfile/97cd63e3d361fa42/out/libtempfile-97cd63e3d361fa42.rlib --extern toml=$CARGO_TARGET_DIR/debug/build/toml/4302d3c81525a0e3/out/libtoml-4302d3c81525a0e3.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/c59e5a46c3cc1499/out/liburl-c59e5a46c3cc1499.rlib --extern wasmparser=$CARGO_TARGET_DIR/debug/build/wasmparser/6891b9d261c18160/out/libwasmparser-6891b9d261c18160.rlib --extern wat=$CARGO_TARGET_DIR/debug/build/wat/e454646e27f7f4c3/out/libwat-e454646e27f7f4c3.rlib --force-warn=unused_crate_dependencies -L native=$CARGO_TARGET_DIR/debug/build/brotlic-sys/c1789f0b54c68e0a/out -L native=$CARGO_TARGET_DIR/debug/build/ring/bc184dd860bcf524/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-bc/ce812c7d9904b232/out -L $TMPDIR` (exit status: 101)\nwarning: build failed, waiting for other jobs to finish...\n",
+    "Malformed signatures with different refusal text: 32835 / 1000000",
     "Integrated suite failed. See rung3 results and oracle/failures."
   ],
   "rung1": {
@@ -21,17 +21,17 @@
       "radix.lsrk": "006",
       "text.lsrk": "006"
     },
-    "declarations": 140,
-    "sha256": "3c7722aeb8502943f7685c450aeb45afd3c8acc02d137d6622835b645deda3ae",
+    "declarations": 143,
+    "sha256": "2d79f04d50315dfb68730869af7838e281e88f31fb958b6f23831ac1fea9d346",
     "native": {
-      "approved": 1618,
-      "residual": 695
+      "approved": 1632,
+      "residual": 702
     },
     "wasm32": {
-      "approved": 1618,
-      "residual": 695
+      "approved": 1632,
+      "residual": 702
     },
-    "binding_sha256": "475e0343761a311a6e0e1c1cda3b26e285d442b8cbefa9c52c33eca41a5b288f"
+    "binding_sha256": "18cdc27ec6ccfbaf5235c36e3a6493588fe019db286fad7529d88e5700c429df"
   },
   "rung2": {
     "commands": [
@@ -61,12 +61,13 @@
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "rustc --edition=2021 -O oracle/bulk.rs @$TMPDIR/flags -L $TMPDIR -lstatic=webdraw -o $TMPDIR/bulk",
-      "$TMPDIR/bulk"
+      "$TMPDIR/bulk",
+      "$TMPDIR/bulk edited"
     ],
     "unicode_scalars": 1112064,
-    "oracle_rows": 539,
+    "oracle_rows": 583,
     "benchmark": "bench.json",
-    "passed": 556,
+    "passed": 604,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -77,14 +78,16 @@
         "turn": 56,
         "layout": 184,
         "pack": 64,
-        "diff": 565,
-        "module": 148,
+        "diff": 583,
+        "module": 188,
         "emit": 12,
         "runtime": 16,
-        "children": 4
+        "request": 6,
+        "path": 9,
+        "children": 10
       },
-      "calls": 1049,
-      "bytes": 326127
+      "calls": 1128,
+      "bytes": 326998
     },
     "turn_generated": {
       "success": 272400,
@@ -99,12 +102,25 @@
       "refused": 764801
     },
     "module_generated": {
-      "success": 144511,
-      "refused": 1256159
+      "success": 132469,
+      "refused": 1268201
     },
     "selection_generated": {
       "success": 923365,
       "refused": 477305
+    },
+    "edited_signatures": {
+      "accepted": 6693,
+      "different_decisions": 0,
+      "different_refusals": 32835,
+      "first_difference": {
+        "input_hex": "7b2276657273696f6e223a332c2261726773223a7b225363616c6172223a224e65756d626572227d5d7d",
+        "k": "cannot read the module's layout signature: invalid type: map, expected a sequence at line 1 column 21",
+        "rust": "cannot read the module's layout signature: invalid type: map, expected a sequence at line 1 column 20"
+      },
+      "identical_refusals": 960472,
+      "inputs": 1000000,
+      "seed": 2098894517
     },
     "cases": {
       "commands": [
@@ -211,7 +227,7 @@
       "calls": 435,
       "unique": 113,
       "rust_passed": 21,
-      "passed": 130,
+      "passed": 134,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -224,11 +240,17 @@
           "turn": 94
         },
         "calls": 226,
-        "bytes": 326127
+        "bytes": 326998
       }
     },
     "seed_run": {
       "commands": [
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
@@ -258,8 +280,8 @@
         "radix.lsrk": "006",
         "text.lsrk": "006"
       },
-      "declarations": 140,
-      "sha256": "3c7722aeb8502943f7685c450aeb45afd3c8acc02d137d6622835b645deda3ae",
+      "declarations": 143,
+      "sha256": "2d79f04d50315dfb68730869af7838e281e88f31fb958b6f23831ac1fea9d346",
       "mutations": [
         {
           "group": "turn",
@@ -317,6 +339,36 @@
           "mutated": "value=x+%y"
         },
         {
+          "group": "module",
+          "original": "value=x+%y",
+          "mutated": "value=x+y"
+        },
+        {
+          "group": "module",
+          "original": "if flags!=1 and end>abi.data_end:",
+          "mutated": "if flags==0 and end>abi.data_end:"
+        },
+        {
+          "group": "module",
+          "original": "if value<8589934592 or base<8",
+          "mutated": "if base<8"
+        },
+        {
+          "group": "module",
+          "original": "base%8!=0",
+          "mutated": "base%4!=0"
+        },
+        {
+          "group": "module",
+          "original": "web_draw_byte(s:,edit c:)!=1: return false",
+          "mutated": "web_draw_byte(s:,edit c:)>1: return false"
+        },
+        {
+          "group": "children",
+          "original": "if step==1 and (flags&1)==0:",
+          "mutated": "if step==1:"
+        },
+        {
           "group": "emit",
           "original": "if rgba==1: pixels=true",
           "mutated": "if rgba==0: pixels=true"
@@ -349,15 +401,15 @@
       ]
     },
     "sweep": {
-      "command": "DRAW_BASE=../../base/snapshot DRAW_SUBSET=$group DRAW_TYPES=../types.lsrk kmutate $file.lsrk --root . --run './check.sh replay' --max 3 --out $TMPDIR/$file.tsv",
+      "command": "DRAW_BASE=../../base/snapshot DRAW_SUBSET=$group DRAW_TYPES=../types.lsrk kmutate $file.lsrk --root . --run './check.sh replay' --max $limit --out $TMPDIR/$file.tsv",
       "groups": {
         "selection": "diff",
         "wasm": "module",
         "module": "module",
         "assets": "emit,runtime",
         "carrier": "emit",
-        "projection": "children",
-        "effects": "children",
+        "projection": "children,request",
+        "effects": "children,request,path",
         "bytes": "turn",
         "turn": "turn",
         "form": "layout",
@@ -366,8 +418,24 @@
         "signature": "diff",
         "difference": "diff"
       },
-      "seeded": 42,
-      "refused": 42,
+      "limits": {
+        "selection": 3,
+        "wasm": 3,
+        "module": 3,
+        "assets": 3,
+        "carrier": 3,
+        "projection": 3,
+        "effects": 4,
+        "bytes": 3,
+        "turn": 3,
+        "form": 3,
+        "layout": 3,
+        "writers": 3,
+        "signature": 4,
+        "difference": 3
+      },
+      "seeded": 44,
+      "refused": 44,
       "output": "mutation-results.tsv"
     }
   },
@@ -375,7 +443,6 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung3": {
     "commands": [
-      "rustc --version",
       "rustc --crate-name draw_ffi --edition=2021 -O --crate-type=rlib $TMPDIR/observed.rs -L native=$TMPDIR -l static=webdraw -o $TMPDIR/libdraw_ffi.rlib",
       "rustc --edition=2021 -O oracle/wrapper.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/wrapper",
       "$TMPDIR/wrapper",
@@ -394,7 +461,7 @@
       "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn-journey --test tx_split_adoption --test value_projections --test viewport --test viewport_copies --test wprops",
       "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc"
     ],
-    "binding_sha256": "bca3fc76ffc288039f99c5419cde29b560abc6aecdc4d9ebd9b82255d80a8039",
+    "binding_sha256": "18cdc27ec6ccfbaf5235c36e3a6493588fe019db286fad7529d88e5700c429df",
     "results": {
       "draw": {
         "exit": 0,
@@ -499,6 +566,7 @@
         "web_draw_request": 2,
         "web_draw_manifest": 2,
         "web_draw_file": 8,
+        "web_draw_path": 2,
         "web_draw_module": 2,
         "web_drawing_emit": 10,
         "web_draw_admits": 34,
@@ -518,6 +586,7 @@
         "web_draw_request": 5,
         "web_draw_manifest": 5,
         "web_draw_file": 20,
+        "web_draw_path": 5,
         "web_draw_module": 5,
         "web_drawing_emit": 25,
         "web_draw_admits": 68,
@@ -536,6 +605,7 @@
         "web_draw_select_calls": 2,
         "web_draw_manifest": 2,
         "web_draw_file": 8,
+        "web_draw_path": 2,
         "web_draw_module": 2,
         "web_drawing_emit": 10,
         "web_draw_admits": 34,
@@ -555,6 +625,7 @@
         "web_draw_request": 8,
         "web_draw_manifest": 4,
         "web_draw_file": 16,
+        "web_draw_path": 4,
         "web_draw_module": 4,
         "web_drawing_emit": 10,
         "web_draw_admits": 34,
@@ -575,6 +646,7 @@
         "web_draw_request": 8,
         "web_draw_manifest": 8,
         "web_draw_file": 32,
+        "web_draw_path": 8,
         "web_draw_module": 24,
         "web_drawing_emit": 48,
         "web_draw_admits": 9992,
@@ -594,6 +666,7 @@
         "web_draw_request": 2,
         "web_draw_manifest": 1,
         "web_draw_file": 4,
+        "web_draw_path": 1,
         "web_draw_module": 3,
         "web_drawing_emit": 7,
         "web_draw_admits": 340,
@@ -617,6 +690,7 @@
         "web_draw_request": 4,
         "web_draw_manifest": 4,
         "web_draw_file": 16,
+        "web_draw_path": 4,
         "web_draw_module": 4,
         "web_drawing_emit": 20,
         "web_draw_admits": 186,
@@ -636,6 +710,7 @@
         "web_draw_request": 24,
         "web_draw_manifest": 14,
         "web_draw_file": 56,
+        "web_draw_path": 14,
         "web_draw_module": 18,
         "web_drawing_emit": 12,
         "web_draw_admits": 968,
@@ -655,6 +730,7 @@
         "web_draw_select_calls": 8,
         "web_draw_manifest": 8,
         "web_draw_file": 32,
+        "web_draw_path": 8,
         "web_draw_module": 8,
         "web_drawing_emit": 20,
         "web_draw_admits": 66,
@@ -674,6 +750,7 @@
         "web_draw_select_calls": 4,
         "web_draw_manifest": 4,
         "web_draw_file": 16,
+        "web_draw_path": 4,
         "web_draw_module": 4,
         "web_drawing_emit": 10,
         "web_draw_admits": 33,
@@ -693,6 +770,7 @@
         "web_draw_select_calls": 10,
         "web_draw_manifest": 10,
         "web_draw_file": 40,
+        "web_draw_path": 10,
         "web_draw_module": 10,
         "web_drawing_emit": 20,
         "web_draw_admits": 66,
@@ -713,6 +791,7 @@
         "web_draw_request": 4,
         "web_draw_manifest": 4,
         "web_draw_file": 16,
+        "web_draw_path": 4,
         "web_draw_module": 6,
         "web_drawing_emit": 6,
         "web_draw_admits": 484,
@@ -733,6 +812,7 @@
         "web_draw_request": 12,
         "web_draw_manifest": 12,
         "web_draw_file": 48,
+        "web_draw_path": 12,
         "web_draw_module": 12,
         "web_drawing_emit": 10,
         "web_draw_admits": 33,
@@ -753,6 +833,7 @@
         "web_draw_request": 2,
         "web_draw_manifest": 2,
         "web_draw_file": 8,
+        "web_draw_path": 2,
         "web_draw_module": 2,
         "web_drawing_emit": 10,
         "web_draw_admits": 34,
@@ -772,6 +853,7 @@
         "web_draw_request": 8,
         "web_draw_manifest": 8,
         "web_draw_file": 32,
+        "web_draw_path": 8,
         "web_draw_module": 8,
         "web_drawing_emit": 40,
         "web_draw_admits": 133,
@@ -790,6 +872,7 @@
         "web_draw_select_calls": 2,
         "web_draw_manifest": 2,
         "web_draw_file": 8,
+        "web_draw_path": 2,
         "web_draw_module": 2,
         "web_drawing_emit": 10,
         "web_draw_admits": 396,
@@ -808,6 +891,7 @@
         "web_draw_select_calls": 2,
         "web_draw_manifest": 2,
         "web_draw_file": 8,
+        "web_draw_path": 2,
         "web_draw_module": 2,
         "web_drawing_emit": 12,
         "web_draw_admits": 360,
@@ -873,6 +957,11 @@
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
         "exit": 101
       },
+      "web_draw_path": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
       "web_draw_request": {
         "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --include-ignored",
@@ -923,8 +1012,8 @@
     },
     "trace_check": {
       "cases": 20,
-      "entries": 18,
-      "missing_entry_traces_refused": 18
+      "entries": 19,
+      "missing_entry_traces_refused": 19
     },
     "comparison": {
       "reference": "../oracle/failures/stock-exact-static-web.txt",
@@ -932,63 +1021,5 @@
       "only_linked": [],
       "only_stock": []
     }
-  },
-  "interrupted_link": {
-    "stage": {
-      "commands": [
-        "rustc --crate-name draw_ffi --edition=2021 -O --crate-type=rlib $TMPDIR/observed.rs -L native=$TMPDIR -l static=webdraw -o $TMPDIR/libdraw_ffi.rlib",
-        "rustc --edition=2021 -O oracle/wrapper.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/wrapper",
-        "$TMPDIR/wrapper",
-        "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test caltrain-home --test commit-window-drawing -- drawing_regressions:: seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor publish_pixel_drawer publish_commit_window_drawing typed_map_body_matches_the_native_door --include-ignored"
-      ],
-      "binding_sha256": "475e0343761a311a6e0e1c1cda3b26e285d442b8cbefa9c52c33eca41a5b288f",
-      "results": {
-        "draw": {
-          "exit": 101,
-          "passed": 0,
-          "failed": 0,
-          "ignored": 0,
-          "output": "oracle/failures/draw.txt"
-        }
-      }
-    },
-    "failures": [
-      "oxc_span-f18b2f0e7676dc24.rlib --extern ring=$CARGO_TARGET_DIR/debug/build/ring/f9068bf2864f9e6d/out/libring-f9068bf2864f9e6d.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/2aa566bde22c7964/out/libserde-2aa566bde22c7964.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/1f314f6f785e16ff/out/libserde_json-1f314f6f785e16ff.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out/libsha2-b9958f77e71b0bcd.rlib --extern tempfile=$CARGO_TARGET_DIR/debug/build/tempfile/97cd63e3d361fa42/out/libtempfile-97cd63e3d361fa42.rlib --extern toml=$CARGO_TARGET_DIR/debug/build/toml/4302d3c81525a0e3/out/libtoml-4302d3c81525a0e3.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/c59e5a46c3cc1499/out/liburl-c59e5a46c3cc1499.rlib --extern wasmparser=$CARGO_TARGET_DIR/debug/build/wasmparser/6891b9d261c18160/out/libwasmparser-6891b9d261c18160.rlib --extern wat=$CARGO_TARGET_DIR/debug/build/wat/e454646e27f7f4c3/out/libwat-e454646e27f7f4c3.rlib --force-warn=unused_crate_dependencies -L native=$CARGO_TARGET_DIR/debug/build/brotlic-sys/c1789f0b54c68e0a/out -L native=$CARGO_TARGET_DIR/debug/build/ring/bc184dd860bcf524/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-bc/ce812c7d9904b232/out -L $TMPDIR` (exit status: 101)\nwarning: build failed, waiting for other jobs to finish...\n"
-    ]
-  },
-  "retry": {
-    "build": {
-      "commands": [
-        "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
-        "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
-      ],
-      "base": {
-        "codec.lsrk": "006",
-        "digest.lsrk": "006",
-        "fields.lsrk": "006",
-        "ignore.lsrk": "006",
-        "json.lsrk": "006",
-        "number.lsrk": "006",
-        "pull.lsrk": "006",
-        "radix.lsrk": "006",
-        "text.lsrk": "006"
-      },
-      "declarations": 140,
-      "sha256": "3c7722aeb8502943f7685c450aeb45afd3c8acc02d137d6622835b645deda3ae",
-      "native": {
-        "approved": 1618,
-        "residual": 695
-      },
-      "wasm32": {
-        "approved": 1618,
-        "residual": 695
-      },
-      "binding_sha256": "bca3fc76ffc288039f99c5419cde29b560abc6aecdc4d9ebd9b82255d80a8039"
-    },
-    "command": "python3 -B oracle/check.py linked",
-    "reason": "No space left on device during caltrain-home link",
-    "initial_comment": "// @generated by laserc (git c589337e80a8) \u2014 module `webdraw`",
-    "retry_comment": "// @generated by laserc (git b896d6349308) \u2014 module `webdraw`",
-    "binding_after_first_line_sha256": "6c467f7aaf00008c06c102c7477e8116a29db87347405b91400f94b2f590026d"
   }
 }
