@@ -60,11 +60,12 @@ fn test_sc_bad_descriptors() -> bool:
 @export_abi
 fn test_sc_scale_doc() -> bool:
 	facets fuel
+	if not sc_stretch_name(b"abc-d") or sc_stretch_name(b"abc*") or sc_stretch_name(b"abc1"): return false
 	let p=sc_scale_node(id:0,col:0)
 	let px=sc_field(p:,key:b"px")
 	let name=sc_child(p:sc_row(key:b"scale",i:0),i:0)
 	if not sc_binds(line:b"\x60space.xs = 5\x60",name:,px:): return false
-	if sc_binds(line:b"Xspace.xs = 5\x60",name:,px:) or sc_binds(line:b"\x60space.xs = 5",name:,px:): return false
+	if sc_binds(line:b"Xspace.xs = 5\x60",name:,px:) or sc_binds(line:b"\x60space.xs = 05",name:,px:): return false
 	if sc_measure_source(px:,source:name) or sc_measure_source(px:name,source:sc_scale_origin(p)): return false
 	if sc_scale_binding(doc:b"",id:0,name:,p:,tag:SC_NONE,value:5.0): return false
 	if sc_scale_binding(doc:b"",id:0,name:,p:name,tag:0,value:5.0): return false

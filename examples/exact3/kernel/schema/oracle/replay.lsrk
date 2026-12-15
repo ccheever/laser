@@ -53,10 +53,14 @@ fn sc_replay_length(id,bits: u32) -> bool:
 	var d: FixedArray[f32,1]=fixed_new()
 	return sc_length_in(id:,column:1,em:17.0,rem:17.0,edit dst:d.as_mut_slice()) and f32_to_bits(d[0])==bits
 
+fn sc_float_answer(v: f32,bits: u32) -> bool:
+	let b=f32_to_bits(v)
+	return b==bits or ((b&0x7fffffff)>0x7f800000 and (bits&0x7fffffff)>0x7f800000)
+
 fn sc_replay_line(w,h: f32,corner: bool,a,b,c,d: u32) -> bool:
 	var v: FixedArray[f32,4]=fixed_new()
 	if not sc_line(w:,h:,x:-1.0,y:1.0,corner:,edit dst:v.as_mut_slice()): return false
-	return f32_to_bits(v[0])==a and f32_to_bits(v[1])==b and f32_to_bits(v[2])==c and f32_to_bits(v[3])==d
+	return sc_float_answer(v:v[0],bits:a) and sc_float_answer(v:v[1],bits:b) and sc_float_answer(v:v[2],bits:c) and sc_float_answer(v:v[3],bits:d)
 
 fn sc_replay_rotation(s: Slice[u8],ok: bool,x,y,z,angle: u32) -> bool:
 	var v: FixedArray[f32,4]=fixed_new()
@@ -113,7 +117,7 @@ fn sc_audit_trim(trim,h,b,over,under,et,eh,eb: u32) -> bool:
 	let m=ScTextMetrics(width:5.0,height:f32_from_bits(h),has_baseline:true,baseline:f32_from_bits(b),pending:false)
 	let e=ScEdges(text_over:f32_from_bits(over),cap_over:0.0,ex_over:0.0,alphabetic_under:0.0,text_under:f32_from_bits(under))
 	let r=sc_trimmed(trim:,edge:0,m:,e:)
-	return f32_to_bits(r.top)==et and f32_to_bits(r.metrics.height)==eh and f32_to_bits(r.metrics.baseline)==eb and r.metrics.has_baseline and not r.metrics.pending
+	return sc_float_answer(v:r.top,bits:et) and sc_float_answer(v:r.metrics.height,bits:eh) and sc_float_answer(v:r.metrics.baseline,bits:eb) and r.metrics.has_baseline and not r.metrics.pending
 
 fn sc_check_offer(x,y: u32,finite,max_ok: bool) -> bool:
 	let v=sc_definite(w:f32_from_bits(x),h:f32_from_bits(y))

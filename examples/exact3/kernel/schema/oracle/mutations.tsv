@@ -57,7 +57,7 @@ keywords	SC_ROM.eq_at(p+5,b"no-")	SC_ROM.eq_at(p+5,b"nx-")
 alert_text	dst.as_slice().eq_at(0,b"This cannot be undone.")	dst.as_slice().eq_at(0,b"That cannot be undone.")
 clear	words[id/64]&(~bit)	words[id/64]|bit
 trim_edge	if x>0.0: return x	if x>=0.0: return x
-short_symbol	s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_SHORT	s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_NONE
+short_symbol	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_SHORT	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_NONE
 descriptor	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code,	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code+1,
 offer	height:ScAxis(kind:0,value:h)	height:ScAxis(kind:0,value:w)
 markup	b"markdown"),mask:1	b"Markdown"),mask:1

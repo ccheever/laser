@@ -20,6 +20,10 @@ pub fn record(){
     let [(a,b),(c,d)]=gradient::line([0.,0.],[-1.,1.],true);
     row("gradient",format!("sc_replay_line(w:0.0,h:0.0,corner:true,a:{},b:{},c:{},d:{})",a.to_bits(),b.to_bits(),c.to_bits(),d.to_bits()));
 
+    let [(a,b),(c,d)]=gradient::line([f32::NAN,1.],[-1.,1.],true);
+    let bits=|x:f32| if x.is_nan(){f32::NAN.to_bits()}else{x.to_bits()};
+    row("gradient",format!("sc_replay_line(w:f32_from_bits(2143289344),h:1.0,corner:true,a:{},b:{},c:{},d:{})",bits(a),bits(b),bits(c),bits(d)));
+
     use metrics::Column::*;
     let mut kinds=std::collections::BTreeSet::new();
     for (id,m) in METRICS.iter().enumerate(){
@@ -152,7 +156,7 @@ pub fn precision(){
         "1.000000059604644775390625".into(),"1.000000178813934326171875".into(),
         "1.00000000000000011102230246251565404236316680908203125".into(),
         "3.1415926535897932384626433832795028841971".into(),
-        "1000338e-23".into(),"7e-46".into(),"9e-47".into(),"9e-325".into()];
+        "0001e38".into(),"0001e308".into(),"1000338e-23".into(),"7e-46".into(),"9e-47".into(),"9e-325".into()];
     for e in [-150,-149,-143,-135,-129]{
         for m in [1.,3.,5.,7.,11.]{
             samples.push(format!("{:.170}",m*2.0f64.powi(e)));
