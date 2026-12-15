@@ -15,16 +15,16 @@ caller drops a private result on an evaluation failure or trap.
 
 | Rust public item | K operation and state owner |
 | --- | --- |
-| style_property | property computes exact matches, prop rejection and the three closest names using byte distance and a stable lexical tie break |
+| style_property | property searches the vendored schema ROM for exact matches, prop rejection and the three closest names using byte distance and a stable lexical tie break |
 | StyleRead for CoreEngine, style_trace, style_trace_from | trace_start chooses whether to compile and requests snapshot and table reads. The engine owns the committed frame. |
-| read_trace | origin, value, key, theme and links select owner, value, range, overlay and ancestor. Rust supplies row_json, source ranges and the typed output vector. |
+| read_trace | site, context, origin, value, key, theme and links select owner, value, range, overlay and ancestor. Rust supplies row_json, source ranges and the typed output vector. |
 | SelectionTable and Deref to contract::DevelopmentTable | install checks the envelope and rebuilds the location catalogue for contract. Rust holds the public target of Deref. |
 | SelectionTable::read | install, parse and decode verify the SHA and install omitted records in an indexed tape |
 | selection, token_selection | lookup and token select by row, tuple and darkness. A Rust OnceLock keeps a borrowed JSON view alive. |
 | selection_program | program validates and extracts the byte array. The external Plan decoder constructs the evaluation object. |
 | selection_reads | walk, reads and order decode instructions, manage pending derives and sort and deduplicate path indexes |
-| omitted, omitted_counted | omitted probes the installed index and charges visits including deferred failure and the test-only scan |
-| selection::resolve (internal) | select, code and resolve control winner, guards, input type and read requests. Rust invokes eval_at and projects the requested return values. |
+| omitted, omitted_counted | counted and omitted probe the installed index and charges visits including deferred failure and the test-only scan |
+| selection::resolve (internal) | select, completion, code and resolve control the winner, guards, input type, read requests and diagnostic codes. Rust invokes eval_at and projects the requested return values. |
 
 ## Running
 
@@ -46,8 +46,15 @@ command last to restore the complete [evidence](evidence.json). The bench
 command leaves evidence alone. The private workspace is port_style beside
 the Cargo target directory. Use fresh scratch when changing reference pins.
 
-Excluded scaffolding comprises 606 adapter lines, 436 harness and driver
-lines under oracle, 4 wrapper lines, 111 lines of K test helpers, 90 lines
-of generated vectors and 25 mutation definitions. The 2,825 lines under
-vendor are shared dependencies. See [research](research.md) for limits
-and [raw baseline samples](oracle/timing.txt) for timing and memory.
+The 865 implementation lines exclude 3,236 shared K lines. The oracle
+contains 597 adapter lines, 569 harness and driver lines, 446 K helper
+and test lines, 266 generated vector lines and 102 mutation definitions.
+The seven-line wrapper and 29 lines of supplemental recheck.py also stay
+outside the implementation count. The latter checks the second occurrence of three
+operators that the discovery report printed without column numbers.
+
+The [discovery runs](oracle/km) retain the initial results of kmutate.
+The normal check replays targeted faults on the joined library and
+requires a failing test. Set MUTATION_JOBS to control parallelism
+(default one). See [research](research.md) for limitations and the
+[raw samples](oracle/timing.txt) for timing and memory.

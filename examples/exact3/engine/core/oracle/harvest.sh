@@ -14,6 +14,8 @@ export PRIVATE_WINDOW="$PWD/private_window.rs"
     cat "$src/oracle/exhaustion.rs"
     echo '}'
 } > "$PRIVATE_WINDOW"
+export PRIVATE_PAGES="$PWD/private_pages.rs"
+printf '#[allow(dead_code)] #[path="%s/src/slot.rs"] mod slot;\n' "$CORE_RUST" > "$PRIVATE_PAGES"
 for profile in debug release; do
     opts=()
     if [[ $profile == release ]]; then opts=(--release); fi

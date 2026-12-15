@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 s="$EA_BUILD"
-python3 oracle/matrix.py
+if [[ ${1:-} == k ]]; then
+    cat vendor/base/text.lsrk oracle/matrix.lsrk oracle/vectors/matrix.lsrk oracle/matrix-limits.lsrk > "$s/matrix.lsrk"
+else
+    python3 oracle/matrix.py
+fi
 python3 oracle/audit.py "$s/matrix.lsrk"
 "$LASER" test "$s/matrix.lsrk" --target=native64
 "$LASER" verify "$s/matrix.lsrk" --target=native64 --lean --json > "$s/matrix.native64.json"

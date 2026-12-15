@@ -43,6 +43,12 @@ def harness():
 def source():
     return Path('../shared.lsrk').read_text()+Path('lines.lsrk').read_text()+Path('repeat.lsrk').read_text()
 
+def native():
+    return ''.join(Path(n).read_text() for n in Path('SOURCES').read_text().splitlines()[2:])
+
+def phase_helpers():
+    return Path('oracle/cell_replay.lsrk').read_text()+Path('oracle/phase_replay.lsrk').read_text()
+
 def literal(values):
     data=b''.join(int(v).to_bytes(8,'little',signed=True) for v in values)
     return 'b"'+''.join('\\x%02x'%i for i in data)+'"'
@@ -50,6 +56,10 @@ def literal(values):
 def replay(rows):
     for i, row in enumerate(rows):
         kind,*values=row.split()
+        if kind=='phase':
+            assert len(values)>=8
+            yield f'pub fn test_gd_phase_{i}() -> bool:\n\treturn gd_phase_replay({literal(values)})\n'
+            continue
         if kind=='cells':
             assert len(values)>=21 and (len(values)-21)%2==0
             yield f'pub fn test_gd_cells_{i}() -> bool:\n\treturn gd_cell_replay({literal(values)})\n'
@@ -71,9 +81,9 @@ def owner_checks(abi):
     exe=work/'cell-owner'
     run('rustc','--edition=2021','-O',root/'oracle/owner.rs','-Lnative='+str(abi),'-lstatic=cells','-o',exe)
     count=int(run(exe))
-    expected=sum(row.startswith('cells ') for row in Path('oracle/vectors.txt').read_text().splitlines())
+    expected=sum(row.startswith(('cells ','phase ')) for row in Path('oracle/vectors.txt').read_text().splitlines())
     assert expected>0 and count==expected
-    print('Occupancy owner sequences',count,flush=True)
+    print('Placement owner sequences',count,flush=True)
     return count
 
 def main():
@@ -90,7 +100,7 @@ def main():
     evidence["rung1"]=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
                            source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
     print(evidence["rung1"],flush=True)
-    cells=Path('cells.lsrk').read_text()
+    cells=native()
     owner=work/'cells.lsrk'
     owner.write_text((prod+cells).replace('@export_abi\n','').replace('pub fn ','fn ')+Path('owner.lsrk').read_text())
     report=json.loads(run(laser,'build',owner,'--owner','GdPlacementCells','--release','--lean','--emit-abi',abi,'--static-lib',abi/'libcells.a','--json'))
@@ -117,6 +127,8 @@ def main():
     vectors=run(work/"harvest")
     Path("oracle/vectors.txt").write_text(vectors)
     evidence["owner_cycles"]=owner_checks(abi)
+    phases = [r.split() for r in vectors.splitlines() if r.startswith('phase ')]
+    evidence['supplemental'] = dict(phase_sequences=len(phases), steps=sum(int(r[8]) for r in phases))
     suite=list(replay(vectors.splitlines()))
     helpers=Path("oracle/edges.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
     src=work/'portable.lsrk'
@@ -124,16 +136,16 @@ def main():
     wasm=work/'place.wasm'
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',wasm)
     wasm_cases=int(run('node','oracle/wasm.js',wasm))
-    assert wasm_cases==sum(not row.startswith('cells ') for row in vectors.splitlines())
+    assert wasm_cases==sum(not row.startswith(('cells ','phase ')) for row in vectors.splitlines())
     evidence['wasm']=wasm_cases
     prod+=cells
-    helpers+=Path('oracle/cell_replay.lsrk').read_text()
+    helpers+=phase_helpers()
     tests=helpers+"\n".join(suite)
     src=work/'replay.lsrk'
     src.write_text(prod+tests)
     result=json.loads(run(laser,"test",src,"--json"))
     print(result,flush=True)
-    assert result["ok"] and result["passed"]==len(suite)
+    assert result["ok"] and result["passed"]==len(suite)+helpers.count('pub fn test_gd_')
     evidence['rung2']=dict(tests=result['passed'],arms=result['arms'],rejected=[])
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         kind,old,new=row.split('\t')
@@ -144,7 +156,7 @@ def main():
         assert bad['failed']>0
         evidence['rung2']['rejected'].append([old,new,bad['failed']])
     from integrated import integration
-    evidence['rung3']=integration(run,rust,abi,work,['repeat.rs'])
+    evidence['rung3']=integration(run,rust,abi,work,['repeat.rs','placement.rs'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__': main()

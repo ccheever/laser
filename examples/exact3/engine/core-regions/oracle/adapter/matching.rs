@@ -10,14 +10,17 @@
         budget: &mut Budget,
         charge: &mut dyn FnMut(usize) -> Result<(), Trap>,
     ) -> Result<Option<Vec<(usize, template::Keyed)>>, Trap> {
+        let start = crate::count32(base)?;
+        crate::extent(values.len(), 1, start)?;
+        let slots = crate::extent(values.len(), 4, 0)?;
         let mut keyed = Vec::with_capacity(values.len());
         let mut keys = Vec::new();
-        let mut seen = vec![0; values.len() * 4];
+        let mut seen = vec![0; slots as usize];
         loop {
             let next = regions_k::ffi::cr_program(
-                base as u32,
-                values.len() as u32,
-                keyed.len() as u32,
+                start,
+                crate::count32(values.len())?,
+                crate::count32(keyed.len())?,
                 true,
             )
             .unwrap();
@@ -33,7 +36,8 @@
             let (raw, bytes) = self.raw(key, p, &mut frame, budget)?;
             charge(bytes)?;
             let identity = typed(key, raw.clone())?;
-            let at = keys.len() as u32;
+            let at = crate::count32(keys.len())?;
+            crate::extent(identity.len(), 1, at)?;
             keys.extend_from_slice(identity.as_bytes());
             if !regions_k::ffi::cr_unique(
                 kept.identity_index(&identity).is_some(),
@@ -106,8 +110,8 @@
         let mut bytes = 0;
         loop {
             let op = regions_k::ffi::cr_end_probe(
-                old_len as u32,
-                items.len() as u32,
+                crate::count32(old_len)?,
+                crate::count32(items.len())?,
                 &mut state,
                 &mut budget,
                 reply,
@@ -190,6 +194,7 @@
         mut each: impl FnMut(usize, String, Value, &Value, usize, bool) -> Result<(), Trap>,
     ) -> Result<(), Trap> {
         let mut budget = Budget(0);
+        crate::extent(items.len(), 4, 0)?;
         let mut repeats: Option<Counts> = None;
         let mut raw: Option<Value> = None;
         let mut identity = None;
@@ -198,7 +203,7 @@
         let mut state = [0; 4];
         let mut ok = true;
         loop {
-            let op = regions_k::ffi::cr_match(&mut state, items.len() as u32, ok).unwrap();
+            let op = regions_k::ffi::cr_match(&mut state, crate::count32(items.len())?, ok).unwrap();
             if op == 7 {
                 return Ok(());
             }

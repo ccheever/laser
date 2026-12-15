@@ -175,3 +175,15 @@ pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
 		at=at+1
 	if op>=5 and end==0: return 0xffffffff
 	return at
+
+// Each byte requests the next operation. The host consumes the two
+// single-use callbacks, then K patches the resulting source in order.
+@export_abi
+pub fn g2_assembly(cutout: bool, depth: u32) -> u32:
+	var plan: u32=0x0b0a
+	if cutout: plan=plan|0x40000
+	if depth!=0:
+		if depth<5 or depth>9: return 0
+		if cutout: return plan|(depth<<24)
+		return plan|(depth<<16)
+	return plan

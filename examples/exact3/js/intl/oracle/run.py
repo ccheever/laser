@@ -4,7 +4,8 @@ import json
 import os
 from pathlib import Path
 from adapter.prepare import prepare
-from tzdata import project
+from tzdata import database, subset
+from mutate import FILES
 import platform
 import re
 import shlex
@@ -13,14 +14,24 @@ import subprocess
 import sys
 
 root = Path.cwd()
-lane = Path(os.environ['LANE_ROOT'])
-work = lane / 'scratch/intl'
-work.mkdir(exist_ok=True)
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'intl-check'
+work.mkdir(parents=True,exist_ok=True)
 ref = work / 'ref'
-laser = os.environ['LASER']
-pins = Path(os.environ['KPORT'])
-evidence = dict(host=platform.platform(), rust_pin=(pins/'exact3-pin').read_text().strip(),
-                compiler_pin=(pins/'compiler-pin').read_text().strip(), entry='./check.sh')
+laser = shutil.which(os.environ['LASER'])
+def compiler_pin():
+    if 'COMPILER_PIN' in os.environ:
+        return os.environ['COMPILER_PIN']
+    if 'KPORT' in os.environ:
+        return (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    return subprocess.check_output(['git','-C',str(Path(laser).resolve().parent),'rev-parse','HEAD'],text=True).strip()
+
+def rust_pin():
+    if 'EXACT3_PIN' in os.environ:
+        return os.environ['EXACT3_PIN']
+    return subprocess.check_output(['git','-C',str(tree),'rev-parse','HEAD'],text=True).strip()
+
+tree = Path(os.environ.get('RUST_TREE','')).resolve()
+evidence = dict(host=platform.platform(), compiler_pin=compiler_pin(), entry='./check.sh')
 cargo = ['--offline','--locked','--release']
 log = evidence['setup'] = []
 
@@ -42,7 +53,7 @@ def stage(path):
     for name in ['intl','intl-collator']:
         if (path/name).exists():
             shutil.rmtree(path/name)
-        shutil.copytree(lane/'rust/js'/name,path/name)
+        shutil.copytree(tree/'js'/name,path/name)
 
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
@@ -113,6 +124,7 @@ def replay(name, code, vectors):
             target=''.join('\n@export_abi'+body for body in vectors.split('@export_abi')[1:]
                            if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
             assert target,group
+            target=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]+target
         focused=reachable(code,target)
         assert focused.count(old)==1,line
         path.write_text(focused.replace(old,new,1)+target)
@@ -136,37 +148,40 @@ def pack():
     stage(data)
     if (data/'intl-pack').exists():
         shutil.rmtree(data/'intl-pack')
-    shutil.copytree(lane/'rust/js/intl-pack',data/'intl-pack')
+    shutil.copytree(tree/'js/intl-pack',data/'intl-pack')
     for item in ['Cargo.toml','Cargo.lock']:
         shutil.copy('oracle/pack/'+item,data)
     folder=data/'intl-pack/examples'
     folder.mkdir()
     shutil.copy('oracle/pack/render.rs',folder)
-    host=re.search('host: (.*)',run('rustc','-vV')).group(1)
-    packages=json.loads(run('cargo','metadata','--offline','--locked','--format-version','1',
-                       '--filter-platform',host,'--manifest-path',data/'Cargo.toml'))['packages']
-    tz=next(p for p in packages if p['name']=='chrono-tz')
-    directory=Path(tz['manifest_path']).parent
-    db=project(directory)
-    evidence['tzdata']=dict(version=tz['version'],names=int.from_bytes(db[:4],'little'),
+    db=database()
+    evidence['tzdata']=dict(version='0.10.4',names=int.from_bytes(db[:4],'little'),
                              sha256=hashlib.sha256(db).hexdigest())
-    (work/'tz.bin').write_bytes(db)
-    (data/'utc.bin').write_bytes(project(directory,{b'UTC'}))
-    (data/'tiny.bin').write_bytes(project(directory,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
+    (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
+    (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     Path('oracle/pack/vectors.txt').write_text(vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone case calendar_data calendars date'),vectors)
+    replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
 
 def joined(names):
     code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
-    definitions=re.findall(r'\bfn (intl_\w+)\(',code)
+    definitions=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M)
     assert len(definitions)==len(set(definitions))
     missing=set(re.findall(r'\b(intl_\w+)\(',code))-set(definitions)
     assert not missing,missing
     return code
 
+if sys.argv[1:]==['k']:
+    src=work/'format.lsrk'
+    src.write_text(joined(FILES))
+    build(src)
+    run(laser,'build',src,'--lean','--release','--target=wasm32',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'format.wasm')
+    print('Built native and Wasm in',work)
+    sys.exit()
+evidence['rust_pin']=rust_pin()
 if sys.argv[1:]==['format']:
     pack()
     (work/'format.json').write_text(json.dumps(evidence,indent=2)+'\n')
@@ -200,7 +215,7 @@ stage(integrated)
 prepare(integrated)
 shutil.copy('oracle/adapter/Cargo.lock',integrated)
 for package in ['intl','intl-collator']:
-    raw=lane/'rust/js'/package/'src/lib.rs'
+    raw=tree/'js'/package/'src/lib.rs'
     assert raw.read_bytes()==(integrated/package/'src/lib.rs').read_bytes()
 for label,path in [('reference',ref),('integrated',integrated)]:
     out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
@@ -232,6 +247,6 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     else: assert dates==reference_dates
     print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
-assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
+assert evidence['compiler_pin']==compiler_pin()
 assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

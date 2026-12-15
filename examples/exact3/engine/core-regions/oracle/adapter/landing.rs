@@ -72,7 +72,7 @@ impl Forest {
                 }
                 5 => {
                     let r = landing.as_ref().unwrap();
-                    fields = r.len() as u32;
+                    fields = crate::count32(r.len()).ok()?;
                     reply = r.first().and_then(list);
                     places = r.get(1).and_then(list);
                     raw_runs = r.get(4).and_then(list);
@@ -88,14 +88,23 @@ impl Forest {
                 7 | 10 => Items::ptr_eq(items.as_ref().unwrap(), reply.as_ref().unwrap()),
                 8 => own_item_only(p.code(p.regions[region as usize].key)),
                 9 => {
-                    runs.extend(raw_runs.as_ref().unwrap().iter().map(index));
-                    ffi::cr_runs(
-                        old.unwrap() as u32,
-                        items.as_ref().unwrap().len() as u32,
-                        places.as_ref().unwrap().len() as u32,
-                        &runs,
-                    )
-                    .unwrap()
+                    let old = crate::count32(old?).ok()?;
+                    let size = crate::count32(items.as_ref()?.len()).ok()?;
+                    let places = crate::count32(places.as_ref()?.len()).ok()?;
+                    let raw = raw_runs.as_ref()?;
+                    crate::count32(raw.len()).ok()?;
+                    if raw.len() % 3 != 0 { return None; }
+                    for triple in raw.chunks_exact(3) {
+                        let a = triple[0].as_number()?.to_bits();
+                        let b = triple[1].as_number()?.to_bits();
+                        let n = triple[2].as_number()?.to_bits();
+                        match ffi::cr_run_piece(old, size, a, b, n).unwrap() {
+                            1 => runs.extend(triple.iter().map(index)),
+                            2 if cfg!(debug_assertions) => panic!("attempt to add with overflow"),
+                            _ => return None,
+                        }
+                    }
+                    ffi::cr_runs(old, size, places, &runs).unwrap()
                 }
                 11 => break true,
                 12 => break false,
@@ -103,11 +112,12 @@ impl Forest {
             };
         };
         let items = items.unwrap();
-        let size = items.len() as u32;
+        let size = crate::count32(items.len()).ok()?;
         let key = key.unwrap();
         let places = places.unwrap();
+        crate::count32(places.len()).ok()?;
         let places: Vec<_> = places.iter().map(index).collect();
-        let mut seen = vec![0u64; if with_runs { places.len() * 4 } else { 0 }];
+        let mut seen = vec![0u64; if with_runs { crate::extent(places.len(), 4, 0).ok()? as usize } else { 0 }];
         let mut keys = Vec::new();
         let mut keyed = Vec::new();
         let mut raw = None;
@@ -142,11 +152,10 @@ impl Forest {
                         beyond: Default::default(),
                     };
                     raw = run(key, p, &mut frame).ok();
-                    debug_assert!(
-                        raw.is_none() || !frame.beyond.get(),
-                        "a key read beyond its item"
-                    );
-                    u32::from(raw.is_some())
+                    match ffi::cr_key_reply(raw.is_some(), frame.beyond.get(), cfg!(debug_assertions)).unwrap() {
+                        2 => panic!("a key read beyond its item"),
+                        reply => reply,
+                    }
                 }
                 3 => {
                     identity = kept.identity(index, raw.as_ref().unwrap());
@@ -154,8 +163,9 @@ impl Forest {
                 }
                 4 => {
                     let name = crate::typed(key, raw.as_ref().unwrap().clone()).ok()?;
-                    let old = kept.identity_index(&name).map_or(u32::MAX, |i| i as u32);
+                    let old = kept.identity_index(&name).map(crate::count32).transpose().ok()?.unwrap_or(u32::MAX);
                     let start = u32::try_from(keys.len()).ok()?;
+                    crate::extent(name.len(), 1, start).ok()?;
                     keys.extend_from_slice(name.as_bytes());
                     identity = Some(name);
                     u32::from(

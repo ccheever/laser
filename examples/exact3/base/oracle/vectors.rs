@@ -160,6 +160,7 @@ include!("utf8.rs");
 include!("merge_vectors.rs");
 include!("ascii_vectors.rs");
 include!("narrow_vectors.rs");
+include!("number_edges.rs");
 include!("shared_vectors.rs");
 include!("seed.rs");
 include!("pull_vectors.rs");
@@ -200,7 +201,7 @@ fn main() {
         "bulk" => bulk_vectors(),
         "allchars" => allchars(),
         "vector" => vector(),
-        "number" => number(),
+        "number" => {number(); number_edges();},
         "order" => order(),
         "merge" => merge_vectors(),
         "ascii" => ascii_vectors(),

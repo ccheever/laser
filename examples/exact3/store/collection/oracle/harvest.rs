@@ -40,6 +40,7 @@ fn main() {
     visits::cases();
     layout_cases::cases();
     recovery::cases();
+    stage::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -527,3 +528,4 @@ mod layout_cases {include!("layout.inc");}
 #[allow(dead_code)]
 #[path="../tests/origin/fixture.rs"] mod origin_fixture;
 mod recovery{include!("recovery.inc");}
+mod stage {include!("stage.inc");}

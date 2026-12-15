@@ -4,7 +4,7 @@ import re
 
 
 def storage(source):
-    source = source.replace('while text.len>end:\n\t\tinvariant text.len>=end\n\t\ttext.pop()',
+    source = source.replace('let removed=text.len-end\n\tfor i in 0..<removed:\n\t\ttext.pop()',
                             'if text[0]>end: text[0]=end')
     source = source.replace('Arena[GsTie]', 'Slice[u32]').replace('Arena[u8]', 'Slice[u32]')
     source = source.replace('ties.len', 'ties[0]').replace('text.len', 'text[0]')
@@ -51,10 +51,13 @@ def fixture(body):
             continue
         elem, budget = local.groups()
         if int(budget):
-            size = 1 + int(budget)//8
+            width = {'text': 1, 'ties': 28}.get(key, 8)
+            words = 7 if key == 'ties' else 1
+            size = 1 + int(budget)//width*words
         if key in ('ties', 'text'):
             elem = 'u32'
             body = body.replace(f'{key}.len', f'{key}.at(0)')
+            body = body.replace(f'gs_tie_key(ties:, {key}:,', f'gs_tie_key(ties:, {key}: {key}.as_slice(),')
             body = body.replace(f'gs_compare_tie(ties:, {key}:,', f'gs_compare_tie(ties:, {key}: {key}.as_slice(),')
         body = body.replace(local[0], f'var {key}: FixedArray[{elem.replace("GsHold","u32")}, {size}]=fixed_new()')
         body = body.replace(f'edit {key}:', f'edit {key}: {key}.as_mut_slice()')
@@ -67,7 +70,7 @@ def bounded(group, src, tests):
     helpers = (Path(root)/'bounded.lsrk').read_text()
     code = helpers + '\n' + storage(src)
     cases = ''.join(map(fixture, re.split(r'(?=^(?:pub )?fn )', tests, flags=re.M)))
-    if group in ('holds', 'ties'):
+    if group in ('page', 'holds', 'ties'):
         cases += '\n' + (Path('oracle')/group/'capacity.lsrk').read_text()
     cases = cases.replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
     assert 'arena_new' not in cases

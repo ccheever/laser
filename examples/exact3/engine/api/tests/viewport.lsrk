@@ -161,3 +161,10 @@ pub fn test_ea_view_priority() -> bool:
 	words[1]=2
 	words[3]=2
 	return not ea_lookup_segment(w: words.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice().tail_mut(1))
+
+pub fn test_ea_row_outside_grid() -> bool:
+	facets no_gc
+	var f=ea_continuous()
+	f.segment_count=2
+	var rect=ea_zero_rect()
+	return not ea_segment(f:, x: 0, y: 1, edit rect:)

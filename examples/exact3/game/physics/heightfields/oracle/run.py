@@ -15,10 +15,8 @@ crate = game/rel
 bench = 'bench' in sys.argv
 work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
-pin = Path(env.get('KPORT',work))/'compiler-pin'
-evidence = dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler=pin.read_text().strip() if pin.exists() else env.get('LASER_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),
-    host=platform.platform(), commands=[])
+from replay import joined, unique
+evidence = dict(host=platform.platform(), commands=[])
 def run(*args, cwd=work, reject=False):
     args=list(map(str,args))
     print(' '.join(args),flush=True)
@@ -55,9 +53,21 @@ def cargo(*args):
     return run('cargo',args[0],'--offline','--locked','-p',package,*args[1:],cwd=game)
 
 def build():
-    src='\n'.join((root/f).read_text() for f in Path('join').read_text().split())
-    names=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) (\w+)',src,re.M)
-    assert len(names)==len(set(names))
+    src=joined()
+    unique(src)
+    evidence['rustc']=run('rustc','--version').strip()
+    pin=Path(env.get('KPORT',work))/'compiler-pin'
+    if pin.is_file():
+        evidence['compiler']=pin.read_text().strip()
+    elif env.get('LASER_PIN'):
+        evidence['compiler']=env['LASER_PIN']
+    else:
+        evidence['compiler']=run('git','rev-parse','HEAD',cwd=Path(laser).resolve().parent).strip()
+    evidence['rust']=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree).strip()
+    for field in ('compiler','rust'):
+        if not re.fullmatch('[a-f0-9]{40}',evidence[field]):
+            raise ValueError('Missing revision for '+field)
+    evidence['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence['k_sha256']=hashlib.sha256(src.encode()).hexdigest()
     (work/'port.lsrk').write_text(src)
     report=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
@@ -76,6 +86,7 @@ def replay(src):
     cargo('test','--lib','port_oracle::harvest')
     vectors=Path(env['VECTORS']).read_text()
     assert vectors.count('pub fn test_')
+    unique(src+'\n'+vectors)
     evidence['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     (work/'suite.lsrk').write_text(src+'\n'+vectors)
     print(run(laser,'test','suite.lsrk')[-300:])
