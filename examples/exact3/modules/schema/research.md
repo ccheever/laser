@@ -132,3 +132,20 @@ target comes from that same document. Multiple-package ordering, refusals,
 missing entries, escaped options and multiple invalid schemas were replayed.
 260 vectors passed with 43 refused mutations and the partial overlay passed
 both suites. Generated multi-row tables require workspace beyond output size.
+
+## Containment and release decisions
+
+Harvest the three closure test functions directly, with forwarding functions
+recording their inputs and outputs against the reference crate. K matches
+the last linked artifact per key, checks entries in candidate order, and
+distinguishes missing symbols from digest or command-list changes. Release
+checks share that comparison, then visit grants, routes, pins and binaries in
+the reference order. Preflight projects only the three consumed collections
+plus the inputs. Additional cases cover empty surfaces, entitlement names,
+the head limit, all seven targets and each grant variant. 287 answers and
+53 mutants passed. Neither test file yet has full K replay.
+
+The local integration merge at 00:39 still offered snapshot 002. Plan
+package_extensions and the contract parser are still absent. The compiler
+update for flat record imports does not replace the joined ABI. The loans
+carry nested collections and strings, with no duplicated record declarations.

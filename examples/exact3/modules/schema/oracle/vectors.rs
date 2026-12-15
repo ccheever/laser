@@ -22,6 +22,8 @@ fn main() {
     relations();
     validation();
     support_cases();
+    harvested_closure_cases();
+    release_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -347,4 +349,82 @@ fn support_cases() {
     }
     m.slices.clear();
     check(&[&m,&m]).unwrap_err();
+}
+
+use std::collections::{BTreeSet,BTreeMap};
+use closure::{AppModulePlan,ArtifactKind,ArtifactPlan,ArtifactSurfaceSet,EmbedMode,OfflinePreflightInputs,
+              SymbolRef,ResolvedClosure,MAX_SIGNED_HEAD_BYTES};
+
+fn solve_closure(schemas:&[&ModuleSchema],plan:&AppModulePlan)->Result<ResolvedClosure,Vec<closure::ClosureError>> {
+    closure::solve_closure(schemas,plan)
+}
+
+fn check_ota_containment(base:&[ArtifactSurfaceSet],candidate:&[ArtifactSurfaceSet])->Result<(),Vec<closure::ContainmentViolation>> {
+    let answer=closure::check_ota_containment(base,candidate);
+    let expected=answer.as_ref().map(|_|String::new()).map_err(|es|fields(es.iter().flat_map(|e|
+          [(e.artifact_kind as u32).to_string(),e.artifact_id.clone(),e.reason.clone(),e.fix.clone()])));
+    vector("check_ota_containment",(base,candidate).ms_bytes(),expected);
+    answer
+}
+
+fn preflight_offline(c:&ResolvedClosure,input:&OfflinePreflightInputs)->Result<(),Vec<closure::PreflightError>> {
+    let answer=closure::preflight_offline(c,input);
+    let expected=answer.as_ref().map(|_|String::new()).map_err(|es|fields(es.iter().flat_map(|e|
+         [e.code.into(),e.message.clone(),e.fix.clone()])));
+    vector("preflight_offline",(&c.contributions,&c.embed.merged_privacy_entries,&c.artifact_surfaces,input).ms_bytes(),expected);
+    answer
+}
+
+fn release_cases() {
+    use local::Release;
+    use closure::SurfaceEntry;
+    let mut c=solve_closure(&[],&AppModulePlan{app_id:"demo".into(),target:Target::Ios,profile:DistributionProfile::Direct,
+        embed_mode:EmbedMode::Standalone,selected_providers:Default::default(),config_values:Default::default(),
+        acknowledged_privileged:Default::default(),artifacts:vec![]}).unwrap();
+    c.contributions.insert(BundleContribution::Entitlement{key:"key\"".into(),value:"true".into(),privileged:true});
+    c.embed.merged_privacy_entries.insert(("call".into(),vec!["test".into()]));
+    for target in Target::ALL {
+        let i=OfflinePreflightInputs{target,cert_valid:false,cert_expired:false,cert_revoked_cached:true,
+            provisioning_entitlements:Default::default(),has_app_icon:false,has_arm64_required_device_cap:false,
+            has_privacy_manifest:false,has_gradle_lockfile:false,signed_head_bytes:usize::MAX};
+        let _=preflight_offline(&c,&i);
+    }
+    let entry=SurfaceEntry{package_id:"local/mod".into(),provider:"default".into(),slice:"core".into(),symbol_kind:"view".into(),
+        view_commands:vec!["draw".into()],symbol_name:"test".into(),target_schema_digest:"0".into()};
+    let surface=ArtifactSurfaceSet{artifact_kind:ArtifactKind::MainExecutable,artifact_id:"app".into(),
+        entries:BTreeSet::from([entry.clone()]),surface_digest:"digest".into()};
+    let base=Release{target:Target::Ios,surface,grants:Default::default(),
+        implementations:BTreeMap::from([("local/mod".into(),"aa".into())]),swift_pins:Default::default(),protocol_routes:Default::default()};
+    let check=|a:&Release,b:&Release| vector("release_check",(a,b).ms_bytes(),a.check(b).map(|_|String::new()));
+    check(&base,&base);
+    let mut m=base.clone();
+    m.target=Target::Web;
+    check(&base,&m);
+    check(&m,&base);
+    m=base.clone();
+    m.surface.artifact_kind=ArtifactKind::Extension;
+    check(&base,&m);
+    let _=check_ota_containment(&[base.surface.clone()],&[m.surface.clone()]);
+    m=base.clone();
+    m.surface.entries.clear();
+    let _=check_ota_containment(&[base.surface.clone(),m.surface.clone()],&[base.surface.clone()]);
+    check(&base,&m);
+    let mut altered=entry.clone();
+    altered.view_commands.clear();
+    m.surface.entries.insert(altered);
+    check(&base,&m);
+    m=base.clone();
+    m.implementations.clear();
+    check(&base,&m);
+    m.implementations.insert("local/mod".into(),"bb".into());
+    check(&base,&m);
+    m.swift_pins.insert("lib".into(),"2".into());
+    check(&base,&m);
+    m.protocol_routes.insert("demo".into(),"/url/%s".into());
+    check(&base,&m);
+    for g in [GrantSpec::Capability{name:"test".into()},GrantSpec::PathPrefix{capability:"read".into(),arg:"path".into()},
+              GrantSpec::UrlOrigin{capability:"url".into(),arg:"url".into()}] {
+        m.grants=BTreeSet::from([g]);
+        check(&base,&m);
+    }
 }

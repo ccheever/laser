@@ -24,3 +24,6 @@ resources.lsrk
 issues.lsrk
 validate.lsrk
 support.lsrk
+containment.lsrk
+release.lsrk
+preflight.lsrk

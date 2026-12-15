@@ -171,3 +171,26 @@ fn schema_errors(v:&str)->Vec<SchemaError> {
     }
 }
 ''')
+    cl=src/'closure.rs'
+    body=cl.read_text()+'\nuse crate::k::{self,Loan};\n'
+    body=replace(body,'check_ota_containment','''pub fn check_ota_containment(base:&[ArtifactSurfaceSet],candidate:&[ArtifactSurfaceSet])->Result<(),Vec<ContainmentViolation>> {
+    let values=k::call(k::ms_check_ota_containment,&(base,candidate).ms_bytes());
+    values.map(|_|()).map_err(|v|k::fields(&v).chunks_exact(4).map(|r|ContainmentViolation{
+        artifact_kind:[ArtifactKind::EmbedFramework,ArtifactKind::Extension,ArtifactKind::MainExecutable][r[0].parse::<usize>().unwrap()],
+        artifact_id:r[1].clone(),reason:r[2].clone(),fix:r[3].clone()
+    }).collect())
+}''')
+    codes=sorted(set(re.findall(r'code: "(preflight\.[^"]+)"',body)))
+    cl.write_text(replace(body,'preflight_offline','''pub fn preflight_offline(c:&ResolvedClosure,input:&OfflinePreflightInputs)->Result<(),Vec<PreflightError>> {
+    let values=k::call(k::ms_preflight_offline,&(&c.contributions,&c.embed.merged_privacy_entries,&c.artifact_surfaces,input).ms_bytes());
+    values.map(|_|()).map_err(|v|k::fields(&v).chunks_exact(3).map(|r|PreflightError{
+        code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+        _=>unreachable!()},message:r[1].clone(),fix:r[2].clone()
+    }).collect())
+}'''))
+    release=src/'local/release.rs'
+    release.write_text(replace(release.read_text(),'check','''    pub fn check(&self,candidate:&Self)->Result<(),String> {
+        use crate::k::{self,Loan};
+        k::call(k::ms_release_check,&(self,candidate).ms_bytes()).map(|_|())
+    }'''))
