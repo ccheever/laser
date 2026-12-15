@@ -1,0 +1,66 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "cd5345b61be6dcc32d8cde08e9debadab38d20f8eeeda787e3f823331ce7da43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rustflags": "--cfg exact_game_two_contacts",
+  "commands": [
+    "$LASER build world.lsrk --release --lean --emit-abi abi --static-lib libworld.a",
+    "cargo test --offline --locked -p exact-apple-world --lib --test world_host --test host_safety --no-fail-fast -- --test-threads=1",
+    "rustc --version"
+  ],
+  "ok": true,
+  "passed": 65,
+  "failed": [],
+  "calls": {
+    "hosted::tests::losing_focus_cancels_each_queued_contact_at_its_last_position": [
+      "aw_absent_ms",
+      "aw_accept_input",
+      "aw_admit",
+      "aw_anchors",
+      "aw_draw",
+      "aw_extent",
+      "aw_fits",
+      "aw_object",
+      "aw_origin",
+      "aw_owes",
+      "aw_position",
+      "aw_republish",
+      "aw_scene",
+      "aw_ticks"
+    ],
+    "both_contacts_can_begin_again_when_the_world_returns_to_its_window": [
+      "aw_edge",
+      "aw_event",
+      "aw_inbox",
+      "aw_launch",
+      "aw_observe_view",
+      "aw_open",
+      "aw_run",
+      "aw_view",
+      "aw_wall"
+    ],
+    "greybox_controller_disconnect_releases_only_its_controls_through_the_c_abi": [
+      "aw_axis",
+      "aw_button",
+      "aw_contact",
+      "aw_edge",
+      "aw_event",
+      "aw_hid",
+      "aw_inbox",
+      "aw_launch",
+      "aw_layer",
+      "aw_mount_match",
+      "aw_observe_view",
+      "aw_open",
+      "aw_ready",
+      "aw_run",
+      "aw_take",
+      "aw_view",
+      "aw_wall",
+      "aw_wants",
+      "aw_window"
+    ]
+  },
+  "diagnostics": []
+}

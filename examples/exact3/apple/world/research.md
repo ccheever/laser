@@ -242,3 +242,30 @@ This includes the runtime and loader. Each child checked all nine
 checksums on its selected arm. The timing and memory probes exclude
 the GPU and native game. The integrated performance question remains
 open while correctness and ownership remain incomplete.
+
+## Fault survey
+
+Seed 17 sampled up to 40 mutations from each implementation file.
+The shared types file has declarations only. Of 433 seeded changes,
+419 were refused and 14 were equivalent on the stated inputs.
+[The survivor ledger](mutation-survivors.tsv) explains all 14. No
+group had an unresolved change or a harness timeout. In a separate
+control I enumerated the distinct test programs selected by
+`oracle/fault.py` for each original declaration and ran them without
+a fault. All 47 passed on the three arms. A loop that exceeds the
+child CPU limit is a refusal. This sample cannot rule out other faults.
+
+## Repository checks
+
+The repository check passed its size budgets, 22/22 regression cases,
+issue format check and reference validation with 271 LLP documents,
+1,731 references and no unchecked references. These checks assess the
+repository independently of the failing Apple runtime assertions.
+
+## Final isolated retries
+
+The [M4 rerun](oracle/resume.json) passed 0/3 stock and 1/3 integrated.
+The [second anchor series](oracle/anchors.json) passed 20/20 in each
+configuration. These repeats used the binaries from the final default
+test run. The full-suite failures remain in evidence.json and the
+combined command returns nonzero.

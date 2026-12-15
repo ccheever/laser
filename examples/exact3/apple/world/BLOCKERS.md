@@ -213,3 +213,8 @@ anchor. Timing is a possible explanation. The first isolated 20 runs
 each passed on stock, integrated and traced integrated binaries. The
 extra failure is unresolved. Preserve both the live ordering and the
 original assertion for further investigation.
+
+With compiler 9d7587d8, three more isolated M4 pairs passed 0/3 stock
+and 1/3 integrated. The same five failures recurred. The second anchor
+series again passed 20/20 in each configuration. See oracle/resume.json
+and oracle/anchors.json for the last series.

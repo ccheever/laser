@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/world/src/clocks.rs,91,src,complete,1,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
-apple/world/src/ffi.rs,1303,src,partial,1,ffi.lsrk session.lsrk,HID and pressure and audio guards and UTF-8. Rust pointers and layer lifetime
-apple/world/src/host.rs,634,src,partial,1,host.lsrk session.lsrk,Pacing deadlines and queue policy. Native status storage and Metal.
-apple/world/src/hosted.rs,1053,src,partial,1,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk,Scene and frame debt and absence and EXAW and projection. Rust game callbacks and batch dispatch.
+apple/world/src/clocks.rs,91,src,complete,2,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
+apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk session.lsrk,HID and pressure and audio guards and UTF-8. Rust pointers and layer lifetime
+apple/world/src/host.rs,634,src,partial,2,host.lsrk session.lsrk,Pacing deadlines and queue policy. Native status storage and Metal.
+apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk,Scene and frame debt and absence and EXAW and projection. Rust game callbacks and batch dispatch.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
-apple/world/src/lib.rs,1039,src,partial,1,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. Rust session and threading
-apple/world/src/rendered.rs,268,src,partial,1,rendered.lsrk,Pending publication and draining and mapping. Rust typed payloads and guest calls.
-apple/world/src/store.rs,241,src,partial,1,store.lsrk types.lsrk,K operation sequence and names and errors. Native file and buffer ownership. u32 loan limit
+apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. Rust session and threading
+apple/world/src/rendered.rs,268,src,partial,2,rendered.lsrk,Pending publication and draining and mapping. Rust typed payloads and guest calls.
+apple/world/src/store.rs,241,src,partial,2,store.lsrk types.lsrk,K operation sequence and names and errors. Native file and buffer ownership. u32 loan limit
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks
 apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 uses core. M4 failed on stock and overlay. One earlier overlay run passed
 apple/world/tests/host_safety.rs,532,test,partial,0,oracle/overlay.py,6/7 direct K threads. Swift-only controller case
