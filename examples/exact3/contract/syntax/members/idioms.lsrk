@@ -75,7 +75,7 @@ pub fn cs_method_form(name: Slice[u8], count: u32, ident: bool, first: Slice[u8]
   return cs_bytes(edit dst:, pos: n, src: b"` is called on its value, as the web's method is")
 
 @export_abi
-pub fn cs_argument(name: Slice[u8], i: u32, edit dst: Slice[u8]) -> u32:
+pub fn cs_argument(name: Slice[u8], i: u64, edit dst: Slice[u8]) -> u32:
   if cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
   let method=cs_is_method(name) or base_compare(a: name, b: b"length")==0
   var n: u32=0
@@ -83,8 +83,8 @@ pub fn cs_argument(name: Slice[u8], i: u32, edit dst: Slice[u8]) -> u32:
     n=cs_bytes(edit dst:, pos: 0, src: b"the value before `.")
   else:
     n=cs_bytes(edit dst:, pos: 0, src: b"argument ")
-    var index=as_u64(i)
-    if not method: index+=1
+    var index=i
+    if not method: index=i+%1
     var digits: FixedArray[u8, 20]=fixed_new()
     let size=base_digits(bits: index, is_signed: false, edit dst: digits.as_mut_slice())
     let data=digits.as_slice()

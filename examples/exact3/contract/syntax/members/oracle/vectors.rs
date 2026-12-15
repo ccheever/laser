@@ -63,7 +63,13 @@ fn methods(inputs: &mut BTreeSet<String>) {
         }
     }
     for name in ["foo", "trim", "length"] {
-        for i in [1u64 << 32, (1u64 << 32) + 1, 1u64 << 63, u64::MAX - 1, u64::MAX] {
+        for i in [
+            1u64 << 32,
+            (1u64 << 32) + 1,
+            1u64 << 63,
+            u64::MAX - 1,
+            u64::MAX,
+        ] {
             inputs.insert(format!("arg\t{}\t{i}", hex(name)));
         }
     }
@@ -312,6 +318,8 @@ fn main() {
         }
         return;
     }
+    #[cfg(trace)]
+    members_ffi::begin_trace();
     let mut inputs = std::fs::read_to_string("inputs.tsv")
         .unwrap()
         .lines()
@@ -362,6 +370,12 @@ fn main() {
     for s in inputs {
         diagnostic(&s);
     }
+    #[cfg(trace)]
+    std::fs::write(
+        std::env::var("CS_ROUTES").unwrap(),
+        members_ffi::end_trace().join("\n"),
+    )
+    .unwrap();
 }
 mod edits;
 #[path = "adapter/view.rs"]

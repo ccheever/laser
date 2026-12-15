@@ -28,7 +28,6 @@ def focused(name):
         if not test.startswith("test_cs_mem_"): continue
         op=test[len("test_cs_mem_"):].split('_')
         if ('is_method' if op[0]=='is' else op[0]) not in groups[name].split(): continue
-        if op[0]=="view" and op[-1]!="0": continue
         needed.add(test)
     assert needed
     pending=list(needed)
