@@ -40,3 +40,13 @@ tagged_arity	if p[2]!=n: return ct_ag_signature	if p[2]==n: return ct_ag_signatu
 tagged_offset	if op==2: return as_u64(offset)<<32	if op==2: return as_u64(offset+1)<<32
 tagged_argument	if op==5: return as_u64(31+offset	if op==5: return as_u64(30+offset
 tagged_layout	fmt: b"$a__$b"	fmt: b"$a_$b"
+finite_contains	if p[i]==0: return 1	if p[i]==3: return 1
+finite_bound	want==9 and p[3]>p[4]: return 0	want==9 and p[3]>=p[4]: return 0
+finite_match	if reply!=7: return 0	if reply==7: return 0
+finite_operand	if form==2 and p[10]==2	if form==2 and p[10]!=2
+finite_member	if p[0]==2: return 0x200000000	if p[0]==2: return 0x100000000
+finite_assign	p[3]==9 and p[4]>max	p[3]==9 and p[4]>=max
+finite_initializer	if p[0]==1: pos=as_u32(ct_ag_msg	if p[0]==0: pos=as_u32(ct_ag_msg
+finite_suggest	if found<ends.len:	if found>ends.len:
+finite_authored	if (flags&4)!=0: return 2	if (flags&4)==0: return 2
+finite_restore	if mode==1: return 8	if mode==1: return 7

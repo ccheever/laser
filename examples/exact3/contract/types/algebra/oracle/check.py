@@ -15,7 +15,10 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"vendor/base/fields.lsrk",base/"vendor/base/number.lsrk",base/"shared.lsrk"]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
-    return "\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
+    import pieces
+    syntax=[*list(pieces.LITERAL.items())[:2],(pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit","cs_suggestion"])]
+    report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in syntax})
+    return pieces.select(syntax)+"\n"+"\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
 
 def harvest():
     ctx.step("reference")
@@ -32,6 +35,7 @@ def harvest():
     shutil.copy(oracle/"length_input.rs",src)
     shutil.copy(oracle/"ty_input.rs",src)
     shutil.copy(oracle/"tag_input.rs",src)
+    shutil.copy(oracle/"enum_input.rs",src)
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
@@ -113,6 +117,7 @@ def overlay():
     shutil.copy(oracle/"length_input.rs",src)
     shutil.copy(oracle/"ty_input.rs",src)
     shutil.copy(oracle/"tag_input.rs",src)
+    shutil.copy(oracle/"enum_input.rs",src)
     tagged="tagged_enums.rs"
     original=(ctx.src/tagged).read_text()
     marker="#[test]\nfn mixed_cycles_follow_resolved_field_types()"

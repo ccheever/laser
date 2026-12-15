@@ -112,6 +112,7 @@ pub fn run() {
     lengths();
     identities();
     tagged();
+    finite();
 }
 fn depths() {
     let span = Span::point(2, 3);
@@ -949,6 +950,215 @@ fn tagged() {
             record("variant", &p, name, "", &pool, "", 1, &[]);
         } else {
             record("variant", &p, name, "", &pool, "", 2, &[])
+        }
+    }
+}
+#[path = "enum_input.rs"]
+mod finite_input;
+fn finite() {
+    use crate::{enums as e, Scope};
+    use std::sync::{atomic::Ordering, Arc};
+    let scope = Scope::default();
+    let point = Span::point(3, 2);
+    let shapes = Shapes::default();
+    let literal = |name: &str| Expr::Str(name.into(), point);
+    let list = |v| Expr::List(v, point);
+    let number = Expr::Number(42., point);
+    let set = |xs: &[&str]| Ty::Enum(xs.iter().map(|s| s.to_string()).collect());
+    let color = set(&["red", "blue"]);
+    for (w, raw) in [
+        (&[][..], ""),
+        (&["red", "blue"], "re"),
+        (&["red", "blue"], "red"),
+        (&["red", "blue"], "reed"),
+        (&["red", "blue"], "red!"),
+        (&["red", "blue"], "rde"),
+        (&["red", "blue"], "red\n"),
+        (&["red", "blue"], "RED"),
+        (&["red", "blue"], "Blue"),
+        (&["red", "blue"], "GREEN"),
+        (&["red", "red"], "RED"),
+        (&["red", "Red"], "RED"),
+        (&["red", "bed"], "led"),
+        (&["π", "α"], "β"),
+        (&["", "xx"], ""),
+        (&["x"], ""),
+        (&["ok"], "\n\\\"'\0"),
+    ] {
+        let t = set(w);
+        let x = literal(raw);
+        let Ty::Enum(values) = &t else { unreachable!() };
+        for mode in 0..4 {
+            let (p, pool) = finite_input::members(values, mode);
+            let mut s = Shapes::default();
+            if mode == 2 {
+                s.expanded_comparison = Some(Arc::default());
+            }
+            let (code, msg) = match mode {
+                0 => (
+                    (!e::accepts_expr(&t, &x, &Ty::String, &scope, &s)) as u32,
+                    String::new(),
+                ),
+                3 => {
+                    let hint = e::rejection(&t, &x);
+                    ((!hint.is_empty()) as u32, hint)
+                }
+                _ => {
+                    let (status, msg) =
+                        refusal(e::compare_literal(&t, &x, &s), "type-enum-comparison");
+                    let deferred = s
+                        .expanded_comparison
+                        .is_some_and(|f| f.load(Ordering::Relaxed));
+                    (status + 2 * deferred as u32, msg)
+                }
+            };
+            record(
+                "member",
+                &p,
+                raw,
+                &pool,
+                &t.to_string(),
+                "",
+                code,
+                msg.as_bytes(),
+            );
+        }
+    }
+    let open = Ty::List(Box::new(Ty::String));
+    let bounded = |n| Ty::BoundedList(Box::new(color.clone()), n);
+    let t = bounded(2);
+    let present = Ty::Option(Box::new(color.clone()));
+    let too_many = list(vec![literal("red"), literal("red"), literal("rex")]);
+    for (w, h, x) in [
+        (&t, &open, too_many.clone()),
+        (&t, &open, list(vec![literal("red"), literal("red")])),
+        (&t, &open, number.clone()),
+        (&t, &bounded(1), number.clone()),
+        (&t, &bounded(2), number.clone()),
+        (&t, &bounded(3), number.clone()),
+        (&bounded(0), &open, list(vec![literal("red")])),
+        (&t, &Ty::Bool, number.clone()),
+        (&color, &Ty::String, literal("reD")),
+        (
+            &present,
+            &Ty::Unknown,
+            Expr::Some(Box::new(literal("reen")), point),
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Let {
+                name: "x".into(),
+                value: Box::new(number.clone()),
+                body: Box::new(literal("rd")),
+                span: point,
+            },
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Ternary(
+                Box::new(number.clone()),
+                Box::new(literal("red")),
+                Box::new(literal("reed")),
+                point,
+            ),
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Match {
+                subject: Box::new(number.clone()),
+                var: "x".into(),
+                some: Box::new(literal("blue")),
+                none: Box::new(literal("red!")),
+                span: point,
+            },
+        ),
+    ] {
+        for init in [false, true] {
+            let p = finite_input::assignment(init, w, h, &x);
+            let msg = if init {
+                e::initializer_error("state", w, &x, h)
+            } else {
+                e::assignment_error("state", w, &x, h)
+            };
+            let mut clause = if init {
+                String::new()
+            } else {
+                crate::ids::mismatch_hint(w, h)
+            };
+            clause.push_str(&e::rejection(w, &x));
+            record(
+                "assignment",
+                &p,
+                "state",
+                &w.to_string(),
+                &h.to_string(),
+                &clause,
+                0,
+                msg.as_bytes(),
+            );
+        }
+    }
+    for t in [
+        &color,
+        &open,
+        &present,
+        &Ty::Action(None),
+        &Ty::Action(Some(vec![open.clone(), t.clone()])),
+        &Ty::Unknown,
+    ] {
+        let mut x = tape::Tape::default();
+        x.put(t);
+        let mut p = vec![4];
+        p.extend(x.words.chunks_exact(4).map(|r| r[0]));
+        record("finite", &p, "", "", "", "", e::contains(t) as u32, &[]);
+    }
+    for limit in 0..=3 {
+        let w = Ty::BoundedList(Box::new(Ty::Number), limit);
+        for count in 0..=4 {
+            let x = list(vec![number.clone(); count]);
+            let h = Ty::List(Box::new(Ty::Number));
+            let ok = e::accepts_write(&w, &x, &h, &scope, &shapes);
+            record(
+                "finite",
+                &[0, 9, 3, count as u32, limit, 1, 8, 0, 0, count as u32, 0],
+                "",
+                "",
+                "",
+                "",
+                ok as u32,
+                &[],
+            );
+        }
+    }
+    for w in [&Ty::String, &Ty::Bool, &Ty::Number, &color] {
+        for h in [&Ty::String, &Ty::Bool, &Ty::Number, &color] {
+            let got = e::accepts_expr(w, &number, h, &scope, &shapes);
+            record(
+                "admit",
+                &[
+                    0,
+                    tag(w),
+                    0,
+                    0,
+                    0,
+                    2 * e::contains(w) as u32,
+                    tag(h),
+                    0,
+                    0,
+                    0,
+                    0,
+                    crate::checks::can_unify(w, h) as u32,
+                ],
+                "",
+                "",
+                "",
+                "",
+                got as u32,
+                &[],
+            );
         }
     }
 }

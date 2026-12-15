@@ -104,3 +104,17 @@ action and Row. All 197 tests pass per arm. The layout adapter still
 serializes names and displays for offset-only reads. Retaining an
 index in the final driver could avoid those copies. Timing parity
 remains open. The 78 type tests and two analyzer tests pass.
+
+## Finite strings
+
+The checker asks for a declaration compatibility test before descending
+into an unbounded value. K then selects a child and its expected type,
+requests scoped inference for a let or match and decides whether a
+missing member must be refused or deferred. The adapter carries Rust
+scope loans and executes the selected calls. K reuses cs_suggestion
+from the vendored syntax source, including the ambiguous-edit case.
+Adding it to just the combined graph avoids a second spelling provider
+in the independent lead build. The local replay passed 1,278 vectors
+and all ten additional directed changes. The compiler changed during
+the full check. Retain the earlier evidence only for its original
+inputs and rerun the entire group at the new pin.

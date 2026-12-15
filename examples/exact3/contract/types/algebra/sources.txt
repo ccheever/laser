@@ -5,3 +5,4 @@ list_maximum.lsrk
 escape.lsrk
 ids.lsrk
 tagged_enums.lsrk
+enums.lsrk
