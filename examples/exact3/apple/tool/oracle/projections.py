@@ -10,6 +10,16 @@ def selected(source, names):
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
+        return selected(source, "cp_presentation_hears_pan cp_presentation_selects")
+    if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):
+        return selected(source, "cp_presentation_has_gesture")
+    if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
+        return selected(source, "cl_trim cl_active cl_layers")
+    if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
+        return selected(source, "KH_PropId_Dataset")
+    if name.endswith("vendor/apple/stamp/gesture.lsrk"):
+        return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):
         return "\n".join((source.splitlines()[0],
             source[source.index("fn sc_eq("):source.index("fn sc_lower(")],
@@ -44,7 +54,7 @@ def declarations(path, source):
             "CE_BAD CE_SPACE")
     if name.endswith("vendor/engine/core_plan/bytecode/vendor/core-eval/wire.lsrk"):
         return selected(source,
-            "CE_WIDTH ce_instruction")
+            "CE_WIDTH CE_ARITY ce_roster ce_instruction")
     if name.endswith("vendor/engine/core_plan/bytecode/vendor/selected.lsrk"):
         return selected(source,
             "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_is_account_source "

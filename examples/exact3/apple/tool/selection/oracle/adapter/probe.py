@@ -25,6 +25,7 @@ def verify():
         (scratch / "at_parents.in").write_bytes((parent / "parents.rs").read_bytes())
         (scratch / "at_viewport.in").write_bytes((parent / "viewport.rs").read_bytes())
         (scratch / "at_wake.in").write_bytes((parent / "wake.rs").read_bytes())
+        (scratch / "at_transforms.in").write_bytes((parent / "transforms.rs").read_bytes())
         (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
@@ -67,7 +68,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

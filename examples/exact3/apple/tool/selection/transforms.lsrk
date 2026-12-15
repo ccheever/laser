@@ -1,0 +1,99 @@
+// cl_layers consumes a binding key, literal class and two byte offsets.
+// Nonliteral code must retain the explicit None + Return exception.
+fn at_selection_translation(body: Slice[u8], id: u32, spans, text: Slice[u8]) -> bool:
+	facets fuel
+	var layer: FixedArray[u32, 4]=fixed_new()
+	var animation: FixedArray[u32, 1]=fixed_new()
+	var literal: FixedArray[u64, 3]=fixed_new()
+	layer[0]=65536+id
+	if cp_literal(code: body, edit dst: literal.as_mut_slice())!=0:
+		layer[3]=body.len
+		return (cl_layers(rows: layer.as_slice(), text: body, edit animations: animation.as_mut_slice())&4)!=0
+	if literal[1]!=2: return false
+	let p=as_u32(literal[2])*8
+	layer[1]=2
+	layer[2]=spans.read_u32_le(p)
+	layer[3]=layer[2]+spans.read_u32_le(p+4)
+	return (cl_layers(rows: layer.as_slice(), text:, edit animations: animation.as_mut_slice())&4)!=0
+
+fn at_selection_unit_scale(body: Slice[u8]) -> bool:
+	facets fuel
+	var literal: FixedArray[u64, 3]=fixed_new()
+	if cp_literal(code: body, edit dst: literal.as_mut_slice())!=0: return false
+	if literal[1]!=1: return false
+	return f32_to_bits(f64_to_f32(f64_from_bits(literal[2])))==0x3f800000
+
+fn at_selection_gesture_words(code: Slice[u32], count: u32, text: Slice[u8], edit stack: Slice[u8]) -> bool:
+	facets fuel
+	return ast_dataset(kind: 0, id: KH_PropId_Dataset, code: code.take(count), text:, edit stack:)
+
+// Decode original byte offsets, string bounds, record field counts and
+// call arities. The core presentation walk chooses the branch through
+// each dataset value and tests only keys for the reserved string.
+fn at_selection_dataset(body, spans, text: Slice[u8], fields: Slice[u32], edit code: Slice[u32], edit stack: Slice[u8]) -> bool:
+	facets fuel
+	var pc: u32=0
+	var used: u32=0
+	var ins=cp_bytecode_empty()
+	for offset in 0..<body.len:
+		if offset<pc: continue
+		pc=cp_bytecode_step(code: body, pc: offset, edit ins:)
+		if pc==CE_BAD: return false
+		var arg=as_u32(ins.operand)
+		var aux: u32=0
+		if ins.op==2:
+			let at=arg*8
+			arg=spans.read_u32_le(at)
+			aux=arg+spans.read_u32_le(at+4)
+		if ins.op==13: aux=fields[arg]
+		if ins.op==33: aux=ce_roster(arg)
+		code[used]=offset
+		code[used+1]=as_u32(ins.op)
+		code[used+2]=arg
+		code[used+3]=aux
+		used+=4
+	return at_selection_gesture_words(code:, count: used, text:, edit stack:)
+
+fn at_selection_has_gesture(first, count: u32, bindings, pool, spans, text: Slice[u8], fields: Slice[u32], edit code: Slice[u32], edit stack: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<count:
+		let at=(first+j)*12
+		if bindings[at]!=0 or bindings.read_u16_le(at+1)!=KH_PropId_Dataset: continue
+		let rest=pool.tail(bindings.read_u32_le(at+3))
+		let body=rest.take(bindings.read_u32_le(at+7))
+		if at_selection_dataset(body:, spans:, text:, fields:, edit code:, edit stack:): return true
+	return false
+
+@export_abi
+pub fn at_selection_uses_box_transforms(nodes, bindings, events, pool, spans, text: Slice[u8], fields, skip: Slice[u32], edit code: Slice[u32], edit stack: Slice[u8]) -> u32:
+	facets fuel
+	if code.len/4<pool.len or stack.len<pool.len: return 2
+	if cp_presentation_hears_pan(events:): return 1
+	for j in 0..<bindings.len/12:
+		let at=j*12
+		if bindings[at]!=1: continue
+		let id=bindings.read_u16_le(at+1)
+		if id!=60 and id!=158 and id!=179: continue
+		let rest=pool.tail(bindings.read_u32_le(at+3))
+		let body=rest.take(bindings.read_u32_le(at+7))
+		if at_selection_translation(body:, id:, spans:, text:): return 1
+	var next: u32=0
+	for i in 0..<nodes.len/33:
+		let vector=next<skip.len and skip[next]==i
+		if vector: next+=1
+		let first=nodes.read_u32_le(i*33+13)
+		let count=nodes.read_u32_le(i*33+17)
+		var scale=false
+		for j in 0..<count:
+			let at=(first+j)*12
+			let kind=as_u32(bindings[at])
+			let id=bindings.read_u16_le(at+1)
+			if kind!=1 or id!=61:
+				if cp_presentation_selects(kind:, id:): return 1
+				continue
+			if vector: continue
+			let rest=pool.tail(bindings.read_u32_le(at+3))
+			let body=rest.take(bindings.read_u32_le(at+7))
+			if not at_selection_unit_scale(body:): scale=true
+		if scale and not at_selection_has_gesture(first:, count:, bindings:, pool:, spans:, text:, fields:, edit code:, edit stack:): return 1
+	return 0

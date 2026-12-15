@@ -538,3 +538,17 @@ pub fn needs_tier2_text(plan: &exact_plan::Plan) -> bool {
         _ => panic!("invalid text promotion projection"),
     }
 }
+
+pub(crate) fn uses_box_transforms(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let fields: Vec<_> = plan.types.iter().map(|t| t.fields.len).collect();
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let mut code = vec![0; 4 * plan.code.len()];
+    let mut stack = vec![0; plan.code.len()];
+    match crate::at_bridge::at_selection_uses_box_transforms(&v.nodes, &v.bindings, &v.events,
+            &plan.code, &v.spans, &v.text, &fields, &skip, &mut code, &mut stack).expect("K box transforms") {
+        0 => false,
+        1 => true,
+        _ => panic!("insufficient transform scratch"),
+    }
+}

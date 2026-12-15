@@ -157,3 +157,7 @@ def scene_inputs(app, examples):
     start=stamp.index("fn vector_descendants(")
     end=stamp.index("\n}",start)+2
     (examples/"at_descendants.in").write_text(stamp[start:end]+"\n")
+    a=tier.index("    for (styles, selects, policies)",tier.index("fn ordinary_scale_selects"))
+    b=tier.index("        assert!(style_refusals",a)
+    scale=tier[a:b].replace("styles, selects, policies","styles, _selects, _policies")
+    (examples/"at_transform_inputs.in").write_text("{\n"+scale+"        transform_record(&plan);\n    }\n}\n")

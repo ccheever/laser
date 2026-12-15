@@ -54,3 +54,9 @@ pin.lsrk
 ../vendor/engine/core_plan/display/diagnostic.lsrk
 vectors.lsrk
 tier.lsrk
+../vendor/engine/core_plan/native/tables.lsrk
+../vendor/engine/core_plan/native/nodes.lsrk
+../vendor/engine/core_link/paint_values.lsrk
+../vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk
+../vendor/apple/stamp/gesture.lsrk
+transforms.lsrk

@@ -420,3 +420,20 @@ path to succeed with no ancestor stack when there are no roots. It
 dirties the skip column, then compares the whole projection so that
 a write to the node type cannot pass. The unchanged archive succeeded
 and all three previously surviving changes failed the new comparison.
+
+## Box transform selection
+
+The scale check converts to f32 before testing for one. Scale on a
+vector site or a node with a native gesture does not by itself turn
+on box transforms. The translation check borrows core-link's layer
+classification. K walks instruction offsets with core-plan and supplies
+the original strings, record sizes and call arities to the stamp dataset
+walk. These dependencies are byte copies of their respective K files.
+The Rust shim supplies plan columns and the existing vector projection.
+
+Of 192 new inputs, 97 selected the hooks. The set includes the original
+Swift scale cases, rounding at unit scale, static and dynamic translation,
+reserved keys versus values, and both SVG roots and descendants. With
+9d7587d8 all 1,926 tests passed on the three native arms and Wasm. The
+70-file joined archive passed the 125 and 13 filtered tests and rejected
+all 73 bypasses. These counts are independent of ongoing mutation runs.

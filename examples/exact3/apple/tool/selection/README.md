@@ -264,3 +264,11 @@ value counts words. PLAN_NONE means no output should be consumed.
 cp_display_dictionary supplies the original UTF-8 labels for Rust's
 static-string interface. at_selection_needs_tier2_text takes the same
 loans and returns zero, one or 2 for a failed projection.
+
+### Box transforms
+
+at_selection_uses_box_transforms takes node and binding records, event
+bytes, the expression pool, string spans and text, record field counts
+and ascending vector site IDs. Provide four scratch words and one stack
+byte per pool byte. A short loan returns 2. Otherwise 1 selects the
+transform hooks and 0 omits them. No scratch contents survive a call.
