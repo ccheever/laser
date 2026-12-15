@@ -5,6 +5,7 @@
     "sources",
     "waits",
     "carriers",
+    "jobs",
     "editing"
   ],
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -256,6 +257,23 @@
       "ses_carrier_loss",
       "ses_carrier_retire"
     ],
+    "jobs": [
+      "ses_paint_publish",
+      "ses_paint_offer",
+      "ses_paint_record",
+      "ses_paint_barrier",
+      "ses_handle_valid",
+      "ses_handle_key",
+      "ses_handle_start",
+      "ses_handle_info",
+      "ses_handle_blocked",
+      "ses_handle_finish",
+      "ses_handle_elapsed",
+      "ses_handle_wait",
+      "ses_handle_deadline",
+      "ses_handle_wake",
+      "ses_handle_message"
+    ],
     "editing": [
       "ses_edit_stage",
       "ses_edit_commit",
@@ -282,17 +300,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "fd7ea31a13e65aa1bebdbd4819d9dc0bd0529da81093284b443deb4af0f9195e",
+  "sha256": "58f52db067fd70a153179cee3582017524a1336400632bfe4d56a38f4e88623a",
   "native64": {
-    "approved": 3166,
-    "residual": 2104
+    "approved": 3290,
+    "residual": 2219
   },
   "wasm32": {
-    "approved": 3166,
-    "residual": 2104
+    "approved": 3290,
+    "residual": 2219
   },
   "artifacts": {
-    "libsession.a": 432492,
-    "session.wasm": 366693
+    "libsession.a": 445910,
+    "session.wasm": 376404
   }
 }

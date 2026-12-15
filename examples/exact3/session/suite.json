@@ -6,6 +6,7 @@
     "sources": 250,
     "waits": 143,
     "carriers": 24,
+    "jobs": 66,
     "editing": 69
   },
   "commands": [
@@ -186,6 +187,23 @@
       "ses_carrier_loss",
       "ses_carrier_retire"
     ],
+    "jobs": [
+      "ses_paint_publish",
+      "ses_paint_offer",
+      "ses_paint_record",
+      "ses_paint_barrier",
+      "ses_handle_valid",
+      "ses_handle_key",
+      "ses_handle_start",
+      "ses_handle_info",
+      "ses_handle_blocked",
+      "ses_handle_finish",
+      "ses_handle_elapsed",
+      "ses_handle_wait",
+      "ses_handle_deadline",
+      "ses_handle_wake",
+      "ses_handle_message"
+    ],
     "editing": [
       "ses_edit_stage",
       "ses_edit_commit",
@@ -212,12 +230,12 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "fd7ea31a13e65aa1bebdbd4819d9dc0bd0529da81093284b443deb4af0f9195e",
-  "passed": 893,
+  "sha256": "58f52db067fd70a153179cee3582017524a1336400632bfe4d56a38f4e88623a",
+  "passed": 959,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 893
+  "wasm": 959
 }
