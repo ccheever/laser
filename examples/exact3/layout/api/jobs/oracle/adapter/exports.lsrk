@@ -117,8 +117,53 @@ pub fn la_jobs_glyph_end(start, end: u32) -> u32:
 
 pub fn la_jobs_validate(key: Slice[u64], text: Slice[u8], size: u32, words: Slice[u32], first: bool, previous: u32) -> bool:
 	facets fuel
+	return la_jobs_request_valid(key:, text:) and la_job_check_shape(req: la_jobs_request(key:, text:), store: text, size_bits: size, words:, first:, previous: LaOptionalId(present: not first, id: previous))
+
+fn la_jobs_request(key: Slice[u64], text: Slice[u8]) -> LaShapeRequest:
 	let target=LaRange(start: as_u32(key[1]), end: as_u32(key[2]))
 	let context=LaRange(start: as_u32(key[3]), end: as_u32(key[4]))
 	let font=LaFontInstance(index: as_u32(key[5]), size_bits: as_u32(key[6]))
-	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
-	return la_job_check_shape(req:, store: text, size_bits: size, words:, first:, previous: LaOptionalId(present: not first, id: previous))
+	return LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
+
+pub fn la_jobs_request_valid(key: Slice[u64], text: Slice[u8]) -> bool:
+	if key[1]>0xffffffff or key[2]>0xffffffff or key[3]>0xffffffff or key[4]>0xffffffff: return false
+	return la_shape_request_is_valid(req: la_jobs_request(key:, text:), store: text)
+
+// Only the payload boxes cross this boundary. Header is head and size.
+fn la_jobs_queue_job(header: Slice[u32]) -> LaLayoutJob:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.write_head=header[0]
+	j.queued_writes=header[1]
+	j.left=j.queued_writes
+	return j
+
+pub fn la_jobs_queue_grow(edit header: Slice[u32], old: Slice[u32], edit fresh: Slice[u32]) -> bool:
+	facets fuel
+	var j=la_jobs_queue_job(header)
+	if not la_job_grow_writes(edit job: j, fifo: old, edit larger: fresh): return false
+	header[0]=j.write_head
+	return true
+
+pub fn la_jobs_queue(edit header: Slice[u32], edit fifo: Slice[u32], push: bool) -> u32:
+	facets fuel
+	var j=la_jobs_queue_job(header)
+	var slot=j.write_head
+	if push:
+		if j.queued_writes>=fifo.len: return 0
+		slot=la_job_write_index(head: slot, offset: j.queued_writes, capacity: fifo.len)
+		let _=la_layout_job_write(edit job: j, edit fifo:, writable: true, handle: slot)
+	else:
+		if j.queued_writes==0: return 0
+		let _=la_job_writes_applied(edit job: j, edit fifo:, count: 1, pending_removed: 0)
+	header[0]=j.write_head
+	header[1]=j.queued_writes
+	return slot+1
+
+pub fn la_jobs_shape_stage(checked, total: u32, valid: bool) -> u32:
+	return la_job_shape_stage(checked:, total:, valid:)
+
+pub fn la_jobs_compare_result(equal, same_source, replaced: bool) -> u32:
+	return la_job_text_decision(equal:, same_source:, replaced:)
+
+pub fn la_jobs_resume(remaining: u32) -> bool:
+	return la_cold_checkpoint_resume(la_layout_checkpoints_run_to_completion(la_budget_new(remaining)))

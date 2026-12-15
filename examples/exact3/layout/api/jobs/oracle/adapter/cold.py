@@ -2,6 +2,7 @@ from workspace import method
 from scheduler import span
 
 def install(s):
+    s=s.replace("assert!(cur.remaining > 0,", "assert!(jobs_k::ffi::la_jobs_resume(cur.remaining).unwrap(),")
     s=s.replace("s.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(s.pass_serial).unwrap()")
     s=s.replace("self.state.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(self.state.pass_serial).unwrap()")
     s=s.replace("(mark.fragment == prev)","jobs_k::ffi::la_jobs_bookmark(true,mark.fragment.0,prev.0).unwrap()")
