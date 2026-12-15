@@ -1,0 +1,41 @@
+// Error 3 is the shadow admission refusal. The destination planner
+// returns 4 for the overall budget and 5 for one oversized tile.
+// A short output loan receives the required byte count and no text.
+fn gp_render_reason(prefix,suffix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=prefix.len+suffix.len
+	if n>dst.len: return n
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<suffix.len:
+		dst[prefix.len+i]=suffix[i]
+	return n
+
+@export_abi
+pub fn gp_refusal(code,op: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==3:
+		return gp_render_reason(prefix: b"a list's shadow blurs exceed the painter's 2097152 samples; draw smaller blurs",suffix: b"",edit dst:)
+	if code==4:
+		return gp_render_reason(prefix: b"a list's destination reads exceed the painter's budget of 4096 copies, 256 pass breaks and 4194304 copied pixels; fix: draw fewer or smaller operators that read the destination",suffix: b"",edit dst:)
+	if code!=5: return 0
+	let suffix=b" under a fractional clip with a 64-pixel tile past one submission; simplify the clip or the shape"
+	if op==8: return gp_render_reason(prefix: b"SourceIn",suffix:,edit dst:)
+	if op==9: return gp_render_reason(prefix: b"SourceOut",suffix:,edit dst:)
+	if op==10: return gp_render_reason(prefix: b"DestinationIn",suffix:,edit dst:)
+	if op==11: return gp_render_reason(prefix: b"DestinationAtop",suffix:,edit dst:)
+	if op==12: return gp_render_reason(prefix: b"Multiply",suffix:,edit dst:)
+	if op==13: return gp_render_reason(prefix: b"Overlay",suffix:,edit dst:)
+	if op==14: return gp_render_reason(prefix: b"Darken",suffix:,edit dst:)
+	if op==15: return gp_render_reason(prefix: b"Lighten",suffix:,edit dst:)
+	if op==16: return gp_render_reason(prefix: b"ColorDodge",suffix:,edit dst:)
+	if op==17: return gp_render_reason(prefix: b"ColorBurn",suffix:,edit dst:)
+	if op==18: return gp_render_reason(prefix: b"HardLight",suffix:,edit dst:)
+	if op==19: return gp_render_reason(prefix: b"SoftLight",suffix:,edit dst:)
+	if op==20: return gp_render_reason(prefix: b"Difference",suffix:,edit dst:)
+	if op==21: return gp_render_reason(prefix: b"Exclusion",suffix:,edit dst:)
+	if op==22: return gp_render_reason(prefix: b"Hue",suffix:,edit dst:)
+	if op==23: return gp_render_reason(prefix: b"Saturation",suffix:,edit dst:)
+	if op==24: return gp_render_reason(prefix: b"Color",suffix:,edit dst:)
+	if op==25: return gp_render_reason(prefix: b"Luminosity",suffix:,edit dst:)
+	return 0
