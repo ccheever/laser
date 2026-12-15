@@ -798,3 +798,28 @@ pub fn test_ad_last_refresh() -> bool:
 	s[2]=1
 	if ad_sweep(edit state: s.as_mut_slice(), event: 3, empty: false, turn: 0, generation: 0, count: 0)!=4: return false
 	return s[2]==1 and s[3]==18446744073709551615
+
+// Rust strings guarantee UTF-8. Check each independent byte loan at
+// the portable boundary, including a malformed byte before a valid seal.
+pub fn test_ad_header_utf8_loans() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	dst[0]=123
+	if ad_fill(header: b"\xff", value: b"\x01sa\x01", seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if ad_fill(header: b"X", value: b"\xc2\x01sa\x01", seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if ad_fill(header: b"X", value: b"\x01sa\x01", seal: b"\xed\xa0\x80", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=123 or job[0]!=0 or job[2]!=0: return false
+	return ad_fill(header: b"X", value: b"\x01sa\x01", seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_ad_unexpected_callback() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let input=b"\x01sa\x01"
+	if ad_fill(header: b"X", value: input, seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ad_fill(header: b"X", value: input, seal: b"s", reply: 2, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if job[0]!=1 or job[2]!=0: return false
+	if ad_fill(header: b"X", value: input, seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if ad_fill(header: b"X", value: input, seal: b"s", reply: 3, answer: b"ok", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if job[0]!=2 or job[2]!=0: return false
+	if ad_fill(header: b"X", value: input, seal: b"s", reply: 1, answer: b"ok", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return job[2]==2 and dst.as_slice().eq_at(0, b"ok")
