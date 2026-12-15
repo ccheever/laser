@@ -1,6 +1,7 @@
 use super::*;
 use plan_semantics_k::ffi as k;
 include!("projection.rs");
+include!("ranges.rs");
 
 fn text(p: &Plan) -> Vec<u8> {
     let mut v = Vec::new();
@@ -85,8 +86,7 @@ pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
     }
 }
 pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
-    let mut spans = Vec::new();
-    p.each_bytes_mut(&mut |b| spans.push(b.offset as u64 | ((b.len as u64) << 32)));
+    let spans = byte_ranges(p);
     let kinds = sources
         .iter()
         .map(|s| match s {
@@ -120,14 +120,12 @@ pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
         n = run(&mut dst, &mut offsets);
     }
     assert_eq!(n >> 32, 0);
-    let mut iter = offsets.into_iter();
-    p.each_bytes_mut(&mut |b| {
-        let v = iter.next().unwrap();
+    for (b, v) in resource_ranges(p).zip(offsets) {
         *b = Bytes {
             offset: v as u32,
             len: (v >> 32) as u32,
         };
-    });
+    }
     dst.truncate(n as usize);
     p.data = Cow::Owned(dst);
 }

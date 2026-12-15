@@ -28,6 +28,9 @@ const WV_RULE: Slice[u8]=b"[{\"trigger\":{\"url-filter\":\".*\"},\"action\":{\"t
 const WV_EVENT_BYTES: u64=4096
 const WV_RATE: u32=10
 const WV_INTERVAL: u64=100
+const WV_MIN_VIEW: f32=100.0
+const WV_MIN_HEIGHT: f32=48.0
+const WV_ZERO: f32=0.0
 const WV_HEIGHT: f32=0.60
 
 @export_abi
@@ -144,10 +147,16 @@ pub fn wv_source(matches: bool) -> u32:
 	if not matches: return 7
 	return 0
 
+// The high word of a successful signed result holds the length of
+// "https://w-" + nonce + ".exact.invalid". Reserve the sign bit.
+fn wv_origin_fits(length: u32) -> bool:
+	return length<=2147483623
+
 @export_abi
 pub fn wv_android(nonce: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if nonce.len==0: return -1
+	if not wv_origin_fits(nonce.len): return -2
 	for i in 0..<nonce.len:
 		if not wv_alnum(nonce[i]) and nonce[i]!=45: return -1
 	var n: u32=0
@@ -221,7 +230,7 @@ pub fn wv_sheet(op,detent: u32, height: f32, edit state: Slice[u64]) -> u32:
 	state[5]=0
 	if op==0:
 		var view=height
-		if not (view>=100.0): view=100.0
+		if not (view>=WV_MIN_VIEW): view=WV_MIN_VIEW
 		let fraction: f32=WV_HEIGHT
 		let initial: f32=0.4
 		var h=height*initial
@@ -234,7 +243,7 @@ pub fn wv_sheet(op,detent: u32, height: f32, edit state: Slice[u64]) -> u32:
 @export_abi
 pub fn wv_resize(height: f32, now: u64, edit state: Slice[u64]) -> u32:
 	if state.len<6: return 255
-	if (f32_to_bits(height)&0x7f800000)==0x7f800000 or height<=0.0: return 13
+	if (f32_to_bits(height)&0x7f800000)==0x7f800000 or height<=WV_ZERO: return 13
 	if state[3]!=0:
 		if now<state[4] or now-state[4]<WV_INTERVAL: return 13
 	let fraction: f32=WV_HEIGHT
@@ -242,9 +251,9 @@ pub fn wv_resize(height: f32, now: u64, edit state: Slice[u64]) -> u32:
 	let cap=view*fraction
 	// A caller may overwrite the public viewport after construction.
 	// Rust clamp panics if max is below min or is NaN.
-	if not (cap>=48.0): return 254
+	if not (cap>=WV_MIN_HEIGHT): return 254
 	var h=height
-	if h<48.0: h=48.0
+	if h<WV_MIN_HEIGHT: h=WV_MIN_HEIGHT
 	if h>cap: h=cap
 	state[1]=as_u64(f32_to_bits(h))
 	state[3]=1

@@ -167,3 +167,25 @@ pub fn test_finish_contract() -> bool:
 	w[2]=0
 	t[2]=2
 	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==74
+
+@export_abi
+pub fn test_zero_dimension() -> bool:
+	var t: FixedArray[u32,3]=fixed_new()
+	var a=mg_fixture(2)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.a=1.0
+	a.b=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.b=1.0
+	a.c=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a=mg_fixture(6)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.a=1.0
+	a.b=f32_from_bits(0x7f800000)
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.b=0.0
+	a.n=0
+	return mg_validate(s: a,count: 0,tri: t.as_slice())==22

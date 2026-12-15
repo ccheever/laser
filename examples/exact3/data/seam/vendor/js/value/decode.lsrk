@@ -66,6 +66,10 @@ fn jv_decode(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: 
 		let row=types[f.ty]
 		var v=jv_node(JV_NULL)
 		if f.id!=JV_END: v=t[f.id]
+		if v.tag==JV_HANDLE:
+			if not buf.push(8) or not jv_put(edit buf:, x: as_u32(v.bits)): return false
+			stack.pop()
+			continue
 		if v.tag==JV_REF:
 			if not jv_copy(edit buf:, pool:, at: v.off, n: v.count): return false
 			stack.pop()

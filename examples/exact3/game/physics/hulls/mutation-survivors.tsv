@@ -1,4 +1,2 @@
 file	line	change	reason
-hulls.lsrk	103	< to <=	The chosen coordinate has maximum absolute magnitude on a finite unit normal and cannot be zero.
-hulls.lsrk	145	< to <=	Each retained vertex occurs once on the convex perimeter. Comparing the minimum with itself reassigns the same index.
-hulls.lsrk	194	> to >=	An equal extent reassigns exactly the same nonnegative scale after signed-zero normalization.
+hulls.lsrk	149	< to <=	Each retained vertex occurs once on the convex perimeter. Comparing the minimum with itself reassigns the same index.

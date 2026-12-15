@@ -1,6 +1,6 @@
 fn from_key(x:u64)->NodeKey { NodeKey{index:x as u32,generation:(x>>32) as u32} }
 fn from_unit(x:u64)->Option<LayoutUnit> { (x>>32!=0).then(||LayoutUnit::from_raw(x as i32)) }
-fn from_solver(x:u64)->Solver {
+pub(super) fn from_solver(x:u64)->Solver {
     [Solver::Block,Solver::Flex,Solver::Grid,Solver::Table,Solver::Sticky,Solver::Columns,Solver::Shapes,Solver::Balance][x as usize]
 }
 fn from_question(q:&[u64])->(Solver,ObservedAnswer) {

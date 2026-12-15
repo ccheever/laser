@@ -102,3 +102,21 @@ def install(root):
         let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
         let state = state.unwrap();
 """)
+    replace(hooks, "            state.open_modals.retain(|m| m != id);", "\n        }",
+            "            self.port.modal(id, true, &mut state.open_modals);")
+    replace(state, "        let before = state.open_modals.len();", "\n    }",
+            "        self.port.modal(id, false, &mut state.open_modals)")
+    replace(mount, "            state.open_modals = terminal_reload::filter_open_modals", "\n",
+            """            for id in terminal_reload::filter_open_modals(p, &seed.carry.open_modals) {
+                session.port.modal(&id, true, &mut state.open_modals);
+            }""")
+    replace(state, "fn install<const DATA: bool, const SELECT: u32>(", "\n",
+            "fn install<const DATA: bool, const SELECT: u32>(\n    modal_port: &port::Port,")
+    replace(directory / "settlement.rs", "|| install::<DATA, SELECT>(state,", " &mut self.mounted,",
+            "|| install::<DATA, SELECT>(&self.port, state,")
+    replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
+            """        if name == "showModal" || name == "close" {
+            if let Some(id) = args.first().and_then(Value::as_str) {
+                modal_port.modal(id, name == "showModal", &mut state.open_modals);
+            }
+        }""")

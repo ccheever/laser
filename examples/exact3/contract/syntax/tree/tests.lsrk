@@ -16,3 +16,95 @@ fn cs_tree_test_attr(mode: u32, a, b, expected: Slice[u8]) -> bool:
   else:
     n=cs_state_attr(state: a, property: b, edit dst: dst.as_mut_slice())
   return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_suggestion(name, text, lengths: Slice[u8], expected: u32) -> bool:
+  var ends: FixedArray[u32, 8]=fixed_new()
+  var n: u32=0
+  for i in 0..<lengths.len:
+    n+=as_u32(lengths[i])
+    ends[i]=n
+  let all=ends.as_slice()
+  return cs_suggestion(name:, text:, ends: all.take(lengths.len))==expected
+
+pub fn test_cs_tree_malformed_candidates() -> bool:
+  var ends: FixedArray[u32, 3]=fixed_new()
+  ends[0]=1
+  ends[1]=0
+  ends[2]=1
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=2
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=1
+  if cs_suggestion(name: b"x", text: b"XX", ends: ends.as_slice())!=CS_NONE: return false
+  if cs_suggestion(name: b"\xff", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[2]=2
+  return cs_suggestion(name: b"x", text: b"X\xff", ends: ends.as_slice())==CS_NONE
+
+fn cs_tree_unpack(src: Slice[u8], edit dst: Slice[u32]) -> bool:
+  if src.len!=dst.len*4: return false
+  for i in 0..<dst.len: dst[i]=src.read_u32_le(i*4)
+  return true
+
+fn cs_tree_test_controls(tag, data, fields: Slice[u8], a, b: u32) -> bool:
+  var buf: FixedArray[u32, 24]=fixed_new()
+  let n=fields.len/4
+  if n>24: return false
+  if true:
+    let dst=buf.as_mut_slice()
+    if not cs_tree_unpack(src: fields, edit dst: dst.take_mut(n)): return false
+  let all=buf.as_slice()
+  let attrs=all.take(n)
+  return cs_input_control(tag:, data:, attrs:)==a and cs_payload_control(tag:, data:, attrs:)==b
+
+fn cs_tree_test_type(r, c, p, e, text: Slice[u8], a, b: u32) -> bool:
+  var rs: FixedArray[u32, 128]=fixed_new()
+  var cs: FixedArray[u64, 128]=fixed_new()
+  var ps: FixedArray[u32, 64]=fixed_new()
+  var es: FixedArray[u32, 64]=fixed_new()
+  var buf: FixedArray[u32, 32]=fixed_new()
+  let nr=r.len/4
+  let nc=c.len/4
+  let np=p.len/4
+  let ne=e.len/4
+  for i in 0..<nr: rs[i]=r.read_u32_le(i*4)
+  for i in 0..<nc: cs[i]=as_u64(c.read_u32_le(i*4))
+  for i in 0..<np: ps[i]=p.read_u32_le(i*4)
+  for i in 0..<ne: es[i]=e.read_u32_le(i*4)
+  let root=nr/4-1
+  let got=cs_unsupported_input_type(root:, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), text:, edit scratch: buf.as_mut_slice())
+  let is_text=cs_text_input_type(root:, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), text:, edit scratch: buf.as_mut_slice())
+  return got==a and is_text==b
+
+pub fn test_cs_tree_store() -> bool:
+  var t=cs_tree_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 10]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var text: FixedArray[u8, 2]=fixed_new()
+  var span: FixedArray[u64, 5]=fixed_new()
+  var item: FixedArray[u64, 2]=fixed_new()
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"\x80")!=CS_NONE: return false
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"xyz")!=CS_NONE: return false
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"ab")!=0: return false
+  if text[0]!=97 or text[1]!=98 or ranges[0]!=0 or ranges[1]!=2 or kinds[0]!=0: return false
+  span[1]=9
+  span[4]=4294967295
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 2, tag: 0, payload: span.as_slice())!=0: return false
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: ids.as_slice())!=1: return false
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: ids.as_slice())!=CS_NONE: return false
+  if kinds[1]!=1 or ranges[2]!=0 or ranges[3]!=1 or edges[0]!=0: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 108, tag: 0, payload: item.as_slice())!=CS_NONE: return false
+  item[0]=1
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 108, tag: 0, payload: item.as_slice())!=CS_NONE: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 0, payload: item.as_slice())!=1: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 4, payload: item.as_slice())!=2: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 4, payload: item.as_slice())!=CS_NONE: return false
+  if cs_tree_publish(edit t:, rows: rows.as_slice(), root: 1): return false
+  let d=t.doc
+  if d.rows!=3 or d.cells!=9 or d.bytes!=2 or d.edges!=1 or t.ranges!=2 or d.root!=CS_NONE: return false
+  let r=cs_tree_read(id: 2, rows: rows.as_slice())
+  let c=r.cells
+  return r.type_id==38 and r.variant==4 and c.start==7 and c.end==9 and cells[7]==1 and cells[1]==9 and cells[4]==4294967295

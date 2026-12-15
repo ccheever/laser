@@ -20,7 +20,7 @@
       "vendor/base/text.lsrk": "4214be60be35e992e01b32eb515a321d2302b6bcdbab353c0c5bdea8781bab3f",
       "lead/url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
       "lead/frame.lsrk": "ed2bfc4eecf50da925499b0e56397cfca88e4393c454c595f3d5b69319ac15dc",
-      "lead/frames.lsrk": "12dcfe22f99e05a7ea82d8bc11e270faa0f9896a3249b99ed2c5b45cdbffa385",
+      "lead/frames.lsrk": "ec0213dca064f7748ee3da78bcdd8b5a0d973b8ccf5283bd3b22f5d0a7e6e868",
       "lead/sink.lsrk": "fd2e3080aafaa170072c5e5405267ebed590caa8f39c18be417f4e12aea0b2c9",
       "lead/surface_arguments.lsrk": "b4028608b3336bcfef5638330eed069ab2789b31aa4eac68297d6a486b08b3e7",
       "lead/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -29,6 +29,7 @@
       "lead/shadows.lsrk": "b3b38ff13bdf14d716206c358624252b7cb599e6fc9eb1e986fbb082f0c3a48b",
       "lead/strings.lsrk": "436b4b484fd412a20101d90ed361422e21d3519f269b6fa4651b51d6742af4d9",
       "lead/placeholder.lsrk": "826cc7344a9f8ae5641e83ba8f17afe8165facf21cbf2d59620f8057722e5f34",
+      "lead/records.lsrk": "15c94acf4ff3334c21cb6ce431c1ec2c1f579bb049f78ac26c593f5cd6127e51",
       "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
       "vendor/plan/texts/common.lsrk": "fc9383f22e35a0d79c2a234313871eab5d54001e06fa9c1bcb64a1641063700c",
       "vendor/plan/texts/hour.lsrk": "8f6776990c62ebfcf07c0f170eabdc5a395f1a6718cdb847844a210c095246e9",
@@ -38,12 +39,12 @@
       "lead"
     ],
     "native": {
-      "approved": 956,
-      "residual": 847
+      "approved": 1130,
+      "residual": 998
     },
     "wasm32": {
-      "approved": 956,
-      "residual": 847
+      "approved": 1130,
+      "residual": 998
     }
   },
   "schema_imports": {
@@ -206,7 +207,7 @@
     "lead/url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
     "oracle/url.tsv": "a6f280991aa8daa1811ef5c2776394fd03a3d75874b84b7049f8792c6018a874",
     "lead/frame.lsrk": "ed2bfc4eecf50da925499b0e56397cfca88e4393c454c595f3d5b69319ac15dc",
-    "lead/frames.lsrk": "12dcfe22f99e05a7ea82d8bc11e270faa0f9896a3249b99ed2c5b45cdbffa385",
+    "lead/frames.lsrk": "ec0213dca064f7748ee3da78bcdd8b5a0d973b8ccf5283bd3b22f5d0a7e6e868",
     "oracle/frame.tsv": "89a4e83429d81c51cbaafd88ed1c9c9f221cd8214557e37713d5c9f105014695",
     "lead/sink.lsrk": "fd2e3080aafaa170072c5e5405267ebed590caa8f39c18be417f4e12aea0b2c9",
     "lead/surface_arguments.lsrk": "b4028608b3336bcfef5638330eed069ab2789b31aa4eac68297d6a486b08b3e7",
@@ -216,17 +217,21 @@
     "lead/shadows.lsrk": "b3b38ff13bdf14d716206c358624252b7cb599e6fc9eb1e986fbb082f0c3a48b",
     "oracle/shadows.tsv": "471cd084f3e1286fb157d287fafc30864d8ada198c36d9725986b3054304364f",
     "lead/strings.lsrk": "436b4b484fd412a20101d90ed361422e21d3519f269b6fa4651b51d6742af4d9",
-    "oracle/strings.tsv": "8feba4c8b5cf23f4f31f18e9dc20d8f837f21b055352431ee9526610f7def8b6",
+    "oracle/strings.tsv": "1b91a713dc51a138bf39e7e0d3b15cfb293f54884206a6814e032603841b034e",
     "lead/placeholder.lsrk": "826cc7344a9f8ae5641e83ba8f17afe8165facf21cbf2d59620f8057722e5f34",
     "oracle/placeholder.tsv": "80428457f13359ef8a67d2d0883fac81a93cfe1be472d8b30e00aef8954b7c60",
+    "lead/records.lsrk": "15c94acf4ff3334c21cb6ce431c1ec2c1f579bb049f78ac26c593f5cd6127e51",
+    "oracle/records.tsv": "26fabb0fd76205b09b6ec5fa8aed33191c3fecdbe3e96c308ce84994477d1398",
     "vendor/base/text.lsrk": "4214be60be35e992e01b32eb515a321d2302b6bcdbab353c0c5bdea8781bab3f",
     "oracle/adapter/admit.rs": "ad9506b55b81132f4f2216cbe19f9fa99eb65746148c918160c226eab5f2d6e2",
-    "oracle/adapter/constants.rs": "b13fdba78aeb8ba448d90b965653d2983daeacd36bd66ddfc77a8867e20eed6b",
+    "oracle/adapter/constants.rs": "8b6bf65e4c49eefb4999d6c9115ca680f1397975284bca22dfb23446f9cff974",
     "oracle/adapter/frame.rs": "8b1ba92e4594f13d6e3af210ae3d279ee0baf17248cbaaa03e990ccbb85a829e",
-    "oracle/adapter/frames.rs": "625365676d0ee3aa1b3e449b05f07a3acd2816559e028144f5065ea42a352489",
+    "oracle/adapter/frames.rs": "39d85f8ca3e5405af42c6c09fb50fcb2f593804d0b9be572a8055934ae5879f1",
     "oracle/adapter/literals.rs": "7dbdd72082f03d3deb282adc1bd4ee60f9a11d865b5e30801f0ed7e158b86a28",
     "oracle/adapter/ph_wire.rs": "5fab696f013e16947926c642040c8b9dede5d4c1874acb8896b37978e8e58012",
     "oracle/adapter/placeholder.rs": "226313b899d49c988c7bdb95663370895aa55d1af0363ce712533dd5f35553d9",
+    "oracle/adapter/rec_wire.rs": "e1e96f09a2eb974cc41ae443afab88486c15bf9e17211ca83cae8085673251eb",
+    "oracle/adapter/records.rs": "d3b9bfe8ce7ac432f20b71df9591ab1ec7c286fdcc483d594d878521d8c0a88f",
     "oracle/adapter/shadow_wire.rs": "272b2b8cd6d9ab8893ef1df2a40925154df5fa21a121cf2f2d94ab0836bda4df",
     "oracle/adapter/shadows.rs": "ab7717c0c0f9cf5e21a290174729d17b37c21e29e69affc6764b5ad385e5fa8e",
     "oracle/adapter/sink.rs": "6aca8b20523b22420f4f08955c6df44a9aee64af70cf437286bcdf95333d4196",
@@ -302,11 +307,11 @@
       "residual": 76
     },
     "frames": {
-      "approved": 15,
+      "approved": 16,
       "residual": 11
     },
     "native_graph": {
-      "approved": 118,
+      "approved": 119,
       "residual": 117
     }
   },
@@ -316,7 +321,7 @@
       "(cd $WORK && $LASER build fw.lsrk --lean --release --target=wasm32 -o frames.wasm)",
       "(cd $WORK && node ./oracle/wasm.js frames.wasm)"
     ],
-    "approved": 439,
+    "approved": 440,
     "residual": 134,
     "passed": 24
   },
@@ -491,7 +496,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 21,
+    "tests": 22,
     "vectors": 120,
     "operations": {
       "declare": 71,
@@ -526,9 +531,9 @@
       "(cd $WORK && $LASER build $WORK/shadows_cases.lsrk --lean --release --target=wasm32 -o shadows.wasm)",
       "(cd $WORK && node ./oracle/wasm.js shadows.wasm)"
     ],
-    "approved": 411,
+    "approved": 424,
     "residual": 247,
-    "passed": 21
+    "passed": 22
   },
   "strings_rung2": {
     "commands": [
@@ -557,13 +562,13 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 38,
-    "vectors": 295,
+    "tests": 41,
+    "vectors": 317,
     "operations": {
       "name": 36,
       "base": 3,
       "locale": 90,
-      "call": 166
+      "call": 188
     },
     "rejected": [
       "action",
@@ -600,9 +605,9 @@
       "(cd $WORK && $LASER build $WORK/strings_cases.lsrk --lean --release --target=wasm32 -o strings.wasm)",
       "(cd $WORK && node ./oracle/wasm.js strings.wasm)"
     ],
-    "approved": 540,
+    "approved": 566,
     "residual": 167,
-    "passed": 38
+    "passed": 41
   },
   "placeholder_rung2": {
     "commands": [
@@ -633,7 +638,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 26,
+    "tests": 27,
     "vectors": 119,
     "operations": {
       "zero": 32,
@@ -676,16 +681,107 @@
       "(cd $WORK && $LASER build $WORK/placeholder_cases.lsrk --lean --release --target=wasm32 -o placeholder.wasm)",
       "(cd $WORK && node ./oracle/wasm.js placeholder.wasm)"
     ],
-    "approved": 534,
+    "approved": 543,
     "residual": 447,
-    "passed": 26
+    "passed": 27
+  },
+  "records_rung2": {
+    "commands": [
+      "(cd $RUST_TREE && cargo build --offline --locked --release -p contract-syntax -p exact-num -p exact-plan -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/record_reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/55ad65a7c0a257cd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/60e0db0b654d1283/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/2a3bd3267dcf96cc/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/9f3d7eeb6985af4f/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/9241f6f6d41d4d12/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/e12a5ec7f5eaa040/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/610cb6095cb652bd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/77dc6ff570f05ea5/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/094cc3e4853eee0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/80c92816ca7d79b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/77bc23c4e091ca27/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/d4d52ad6274aaed1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/13a9b214e896cd4c/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/1e7fe91f7298f675/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/2fa800eb92c90f42/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/98ef4743c13011da/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/18b4176bfbed1bb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/28068506930fb95e/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3249af5d7b8720e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8a61f9b2d1fdbfc8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/3330ffd0488205c3/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/bd638d2ffdcb7898/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/37c498ad24f4ebfd/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/9dd2b104250079e5/out --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib -o $WORK/records)",
+      "(cd $WORK && ./records)",
+      "(cd $WORK && $LASER test $WORK/records_cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/records_mutant.lsrk --json)"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 45,
+    "vectors": 242,
+    "operations": {
+      "field": 56,
+      "call": 40,
+      "update": 6,
+      "nominal": 40,
+      "ctor": 100
+    },
+    "rejected": [
+      "function",
+      "declared",
+      "base",
+      "cache",
+      "built",
+      "position",
+      "record_tag",
+      "unknown",
+      "span",
+      "conflict",
+      "arity",
+      "copy",
+      "generated",
+      "add",
+      "set",
+      "argument",
+      "duplicate",
+      "legacy",
+      "plural",
+      "location",
+      "nominal",
+      "ownership",
+      "pair"
+    ]
+  },
+  "records_rung1": {
+    "commands": [
+      "(cd $WORK && $LASER verify records.lsrk --lean --json)",
+      "(cd $WORK && $LASER build records.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/librecords.a)"
+    ],
+    "records": {
+      "approved": 159,
+      "residual": 151
+    }
+  },
+  "records_wasm32": {
+    "commands": [
+      "(cd $WORK && $LASER verify $WORK/records_cases.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build $WORK/records_cases.lsrk --lean --release --target=wasm32 -o records.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js records.wasm)"
+    ],
+    "approved": 605,
+    "residual": 295,
+    "passed": 45
   },
   "rung3": {
     "commands": [
-      "(cd $RUST_TREE && rustc --edition=2021 -O --crate-name ct_ffi --crate-type=rlib $WORK/ffi.rs -Lnative=$WORK -lstatic=ct -lstatic=frames -lstatic=sink -lstatic=surface_arguments -lstatic=literals -lstatic=shadows -lstatic=strings -lstatic=placeholder -o $WORK/libct_ffi.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O --crate-name ct_ffi --crate-type=rlib $WORK/ffi.rs -Lnative=$WORK -lstatic=ct -lstatic=frames -lstatic=sink -lstatic=surface_arguments -lstatic=literals -lstatic=shadows -lstatic=strings -lstatic=placeholder -lstatic=records -o $WORK/libct_ffi.rlib)",
       "(cd $RUST_TREE && rustc --edition=2021 ./oracle/adapter/constants.rs --extern ct_ffi=$WORK/libct_ffi.rlib -o $WORK/constants)",
       "(cd $WORK && ./constants)",
       "(cd $WORK && ./constants empty)",
+      "(cd $WORK && ./constants records)",
       "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
       "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)",
       "(cd $WORK/integration && cargo test --offline --locked -p contract-lower)"
@@ -699,7 +795,8 @@
       "src/literals.rs",
       "src/shadows.rs",
       "src/strings.rs",
-      "src/placeholder.rs"
+      "src/placeholder.rs",
+      "src/records.rs"
     ],
     "contract-types": {
       "passed": 78,
@@ -726,6 +823,7 @@
     "contract/types/src/shadows.rs": "07acb4ec113f7f73e381d0abfc5473abf86c054bfc379180fc138ce715c8cd76",
     "contract/types/src/strings.rs": "fa5e2f2ab591ef9f13bbae9333ace4bcdd58e8acb0919f3dbf032bb718545c9b",
     "contract/types/src/placeholder.rs": "ac4e04e303e7e9f6d4b4f581dc1da6158125b900a0167fb7c9aa8ce02f955fa1",
+    "contract/types/src/records.rs": "be8850210d6686ab4d2217440fcbbc3683b6a4da4d04210cd560ac491947123a",
     "contract/lower/src/fetches.rs": "698561dec4d5fd8697af1ab1b7625da3fb557ba753095bb570938f9d34171ec9"
   }
 }

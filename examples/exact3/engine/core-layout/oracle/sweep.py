@@ -22,7 +22,7 @@ def sweep(run=True):
     actual = set()
     for file in files:
         path = out/(file[:-5].replace("/", "_")+".tsv")
-        limit = 40 if file == "lib.lsrk" else 12
+        limit = 40 if file in ("lib.lsrk","templates.lsrk","leaf/select.lsrk","leaf/reservation.lsrk","undo.lsrk") else 12
         commands.append(f"MAX_FAULTS={limit} ./oracle/audit.sh {file}")
         if run:
             path.unlink(missing_ok=True)
@@ -44,7 +44,5 @@ def sweep(run=True):
 
 if __name__ == "__main__":
     result=sweep()
-    path=Path("evidence.json")
-    receipt=json.loads(path.read_text())
-    receipt["rungs"]["2"]["kmutate"]=result
-    path.write_text(json.dumps(receipt,indent=2)+"\n")
+    path=Path(os.environ["work"])/"sweep.json"
+    path.write_text(json.dumps(result,indent=2)+"\n")

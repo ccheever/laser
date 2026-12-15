@@ -66,6 +66,9 @@ fn ga_replay_delivery(b: Slice[u8]) -> bool:
 	let wire=payload.tail(92)
 	let id=ga_long(b:, p: 1)
 	let digest=ga_long(b:, p: 9)
+	if owners==1 and not ga_keeper_edges(cat:, id:): return false
+	var mismatch: FixedArray[u32,12]=fixed_new()
+	if ga_alike(cat:, b: wire, idx: 0, info: mismatch.as_slice()): return false
 	var sh: FixedArray[u64,27]=fixed_new()
 	var s: FixedArray[u64,16]=fixed_new()
 	var order: FixedArray[u32,1]=fixed_new()
@@ -115,6 +118,7 @@ fn ga_check_aliases() -> bool:
 	return true
 
 fn ga_replay_transfer(b: Slice[u8]) -> bool:
+	if b[0]==0 and not ga_dependency_edges(b.tail(118)): return false
 	if not ga_check_aliases(): return false
 	if not ga_transfer_round(b:, cancel: true): return false
 	return ga_transfer_round(b:, cancel: false)
@@ -158,6 +162,7 @@ fn ga_replay_bundle(b: Slice[u8]) -> bool:
 	var desc: FixedArray[u64,3]=fixed_new()
 	var owned: FixedArray[u8,256]=fixed_new()
 	let cat=wire.tail(as_u32(f[1])).take(as_u32(f[2]))
+	if not ga_bundle_edges(wire:, cat:, families: f.as_slice().take(3), records: r.as_slice().take(3)): return false
 	if ga_store(key: f[0], src: cat, edit store: dst.as_mut_slice().take_mut(0), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=838: return false
 	if cursor[0]!=0 or cursor[1]!=f[2]: return false
 	if ga_store(key: f[0], src: cat, edit store: dst.as_mut_slice(), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
@@ -172,7 +177,7 @@ fn ga_replay_bundle(b: Slice[u8]) -> bool:
 	if ga_store(key: r[0], src: rec, edit store: dst.as_mut_slice(), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=826: return false
 	var m: FixedArray[u64,6]=fixed_new()
 	if ga_metrics(b: cat, edit m: m.as_mut_slice())!=0 or m[0]!=f[2] or m[3]!=r[2] or m[4]!=f[2]+r[2]: return false
-	if ga_records_for(b: cat, ids: r.as_slice().take(1), edit keys: desc.as_mut_slice(), edit slots: order.as_mut_slice(), edit result: counts.as_mut_slice())!=0: return false
+	if ga_records_for(b: cat, ids: r.as_slice().take(1), edit keys: desc.as_mut_slice().take_mut(1), edit slots: order.as_mut_slice().take_mut(1), edit result: counts.as_mut_slice())!=0: return false
 	if counts[0]!=1 or order[0]!=0 or desc[0]!=r[0]: return false
 	if ga_records_for(b: cat, ids: r.as_slice().take(0), edit keys: desc.as_mut_slice(), edit slots: order.as_mut_slice(), edit result: counts.as_mut_slice())!=837: return false
 	if ga_encode_bundle(b: wire, families: f.as_slice().take(3), records: r.as_slice().take(3), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=0: return false

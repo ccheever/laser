@@ -107,3 +107,11 @@ pub fn cr_read_reply(suspended, active, succeeded: bool) -> u32:
 	if suspended and active: op=1
 	if succeeded: op=op+2
 	return op
+
+// Projected tables and byte buffers have a u32 element count on both
+// targets. Validate the full extent before allocating or narrowing.
+@export_abi
+pub fn cr_extent(count: u64, stride, extra: u32) -> i64:
+	if stride==0: return -1
+	if count>as_u64((CR_NONE-extra)/stride): return -1
+	return as_i64(as_u32(count)*stride+extra)

@@ -176,3 +176,53 @@ nodes and allocator overhead are additional. No peak heap trace.
 per fill byte with a seeded stride and copying from one stride behind.
 The reruns still regress on settlement and the shared-host allocator
 control is noisy. No parity claim. Keep shipping Rust.
+
+## Indexed poses and full walks
+
+[observed] The original two sparse maps and the scoped owner map of
+poses.rs no longer take part in the adapter. The game-data AVL edits
+six u64 words per node. A free node carries its own reusable payload
+id, even if erase moved a successor. The separate payload array keeps
+Rust values in their original representation. The digest of an owner
+locates a bucket only. Both 3a11bd1ce0500d57 and 14df5da7bfbd72f5 at
+world scope (2,3) hash to 2736510987. The 32-cycle reference trace
+acquires, looks up and releases these names in three scopes along
+with an entity. The last-user removal swaps the tail into the released
+place or removes the bucket entirely. All 32 cycles matched. The
+page and held-range index matched 196 KeyMap operations including
+repeated erase, replacement, first entry and payload reuse.
+
+[observed] Percent changes below are paired medians, with 95% intervals
+from 10,000 resamples of the 21 pairs, seed 401. Each rotation checks
+the entire digest. The five CSV files preserve timings in nanoseconds.
+Three warmups preceded recording. The mirror and order controls are
+the earlier compact buffer and batched write arms. The owner workload
+uses 512 names, two references per name and permuted releases over
+six rounds. The comparable Rust owner arm uses the same hash, a KeyMap
+of collision vectors, full equality and swap removal. It uses Rust
+storage and allocation, so this is an algorithm comparison and cannot
+isolate K code generation.
+
+| Workload | K section vs shipping | K section vs comparable Rust | Integrated vs shipping | Integrated vs comparable Rust |
+|---|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-index.csv) | +369.03 [361.61,371.57] | +1199.91 [1193.74,1200.70] | +455.04 [450.77,458.96] | +1434.87 [1432.81,1438.49] |
+| [Order](oracle/order-index.csv) | −22.41 [−23.51,−21.56] | +59.18 [58.13,61.32] | −21.30 [−22.58,−20.63] | +62.97 [60.11,65.16] |
+| [Fragmentation](oracle/fragmented-index.csv) | −62.44 [−62.56,−61.98] | +25.41 [22.27,26.30] | −62.64 [−62.81,−62.28] | +25.57 [22.68,26.01] |
+| [Settlement](oracle/settlement-index.csv) | +51.33 [50.68,52.29] | +51.59 [50.38,53.17] | +226.11 [220.91,228.91] | +229.41 [225.48,230.49] |
+| [Owners](oracle/owners-index.csv) | +32.43 [31.48,33.26] | +3.07 [2.62,3.88] | +30.42 [29.82,31.04] | +1.69 [0.92,2.60] |
+
+[observed] The duplicate shipping control shifted by +11.19% for
+owners, exceeding both gaps to comparable Rust. Neither comparison
+establishes parity. The integrated Poses header was 1,568 bytes
+against 1,592 for shipping and compact Rust and 1,600 for K with
+stock mirrors. The K directory needs 48 node bytes per high-water
+row plus a payload slot and any bucket vector capacity. List and
+Chunks together remain 64 bytes vs 128 in shipping. Each entry
+uses 48 bytes. These counts exclude allocator metadata and slack.
+
+[inferred] Repeated lookup and per-key crossing can be reduced by
+returning a checked, short-lived payload id with the first lookup.
+A single loan per page could combine find, update and deletion. The
+loan would need to end before any backing grows. Avoid replacing the
+exact owner comparison with digest equality. The colliding pair is
+a counterexample. Rust remains the default for every workload.

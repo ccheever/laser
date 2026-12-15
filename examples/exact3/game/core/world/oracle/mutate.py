@@ -77,6 +77,29 @@ if sys.argv[1:] == ['callbacks']:
         'retry_order': ('failure=2', 'failure=1'),
         'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
     }
+if sys.argv[1:] == ['restore']:
+    suite = 'restore_test'
+    edits = {
+        'capture_ordinary': ('if content and known:', 'if known:'),
+        'capture_missing': ('if content and known:', 'if content:'),
+        'capture_sealed': ('known: true, digest:)', 'known: true, digest: 0)'),
+        'capture_absent': ('known: false, digest: 0', 'known: false, digest: 1'),
+        'stride': ('words.len%5!=0', 'words.len%4!=0'),
+        'short_refusal': ('return 4294967295', 'return 0'),
+        'content_fault': ('skip_content and content', 'false'),
+        'skip_ordinary': ('skip_content and content', 'skip_content'),
+        'restore_unchanged': ('if words[at]==words[at+1]', 'if false'),
+        'identity': ('words[at]==words[at+1]', 'words[at]!=words[at+1]'),
+        'restore_content': ('let content=words[at+2]!=0', 'let content=false'),
+        'restore_known': ('known: words[at+3]!=0', 'known: true'),
+        'restore_saved': ('digest: words[at+4]', 'digest: words[at+3]'),
+        'deferred_slot': ('words[dst]=as_u64(i)', 'words[dst]=as_u64(writes)'),
+        'deferred_mark': ('words[dst+1]=revision', 'words[dst+1]=0'),
+        'clear_digest': ('words[dst+2]=0', 'words[dst+2]=1'),
+        'install_digest': ('if saved.known:', 'if false:'),
+        'stale_digest': ('words[dst+3]=saved.digest', 'words[dst+3]=0'),
+        'retained_count': ('return writes', 'return slots'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)

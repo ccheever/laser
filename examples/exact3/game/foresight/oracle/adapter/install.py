@@ -23,15 +23,15 @@ self.entries.get(i as usize).map(|(tick,c)|(*tick,c))''')
 p.write_text(t)
 p=src/'lib.rs'
 t=body(p.read_text(),'fn default() -> Self','''let b=port_ffi::fs_budget_default().unwrap();
-Self{branches:b.branches,horizon_ticks:b.horizon,fork_bytes:b.bytes,max_trace_samples:b.samples as usize,max_pages_copied:b.pages}''')
-t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().unwrap(),budget.branches,budget.horizon_ticks,1).unwrap();
+Self{branches:b.branches,horizon_ticks:b.horizon,fork_bytes:b.bytes,max_trace_samples:usize::try_from(b.samples).expect("sample limit exceeds host range"),max_pages_copied:b.pages}''')
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,1).unwrap();
 let branch_cap=plan.branches as usize;''',1)
-t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().unwrap(),budget.branches,budget.horizon_ticks,threads as u64).unwrap();
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,threads as u64).unwrap();
 let branch_cap=plan.branches as usize;''')
 t=t.replace('candidates.len() > branch_cap','plan.truncated!=0').replace('u64::from(budget.horizon_ticks) + 1','plan.ticks').replace('threads.max(1).min(branch_cap)','plan.workers as usize')
 a=t.index('let sample_cap =')
 b=t.index('let mut child',a)
-t=t[:a]+'''let quota=port_ffi::fs_quota(budget.max_trace_samples as u64,budget.max_pages_copied,plan.branches,branch_index as u32).unwrap();
+t=t[:a]+'''let quota=port_ffi::fs_quota(budget.max_trace_samples as u64,budget.max_pages_copied,plan.branches,branch_index.try_into().expect("branch index exceeds K range")).unwrap();
 let (sample_cap,page_cap)=(quota.samples,quota.pages);
 '''+t[b:]
 t=t.replace('total_samples >= budget.max_trace_samples || pages_copied >= budget.max_pages_copied','!port_ffi::fs_admit(total_samples as u64,pages_copied,before_pages,child.pages_copied(),budget.max_trace_samples as u64,budget.max_pages_copied,false,false).unwrap()')
@@ -45,7 +45,7 @@ t=t.replace('let mut sorted = schedule.clone();','let sorted=schedule;').replace
 t=t.replace('sorted.sort_by_key(|b| b.offset_tick);','''let offsets:Vec<_>=sorted.iter().map(|b|b.offset_tick).collect();
 let mut order=vec![0u32;offsets.len()];
 assert!(port_ffi::fs_schedule(&offsets,&mut order).unwrap());''')
-t=t.replace('while idx < sorted.len() && sorted[idx].offset_tick <= step {','''let limit=port_ffi::fs_due(&offsets,&order,idx as u32,step).unwrap() as usize;
+t=t.replace('while idx < sorted.len() && sorted[idx].offset_tick <= step {','''let limit=port_ffi::fs_due(&offsets,&order,idx.try_into().expect("input index exceeds K range"),step).unwrap() as usize;
 while idx<limit {''').replace('sorted[idx].event','sorted[order[idx] as usize].event')
 t=t.replace('first_divergent_tick.is_none() && orig.hash() != tuned.hash()','first_divergent_tick.is_none() && port_ffi::fs_diverges(false,orig.hash(),tuned.hash()).unwrap()')
 t=body(t,'pub fn butterfly_divergence',Path('oracle/adapter/divergence.rs').read_text())
@@ -104,9 +104,9 @@ for parallel in [False,True]:
     driver=Path('oracle/adapter/branch.rs').read_text()
     for k,v in zip(['INITIAL','PRIOR','SAMPLES','PAGES','PAR'],args):
         driver=driver.replace(k,v)
-    if not parallel:driver+='total_samples=state[3] as usize;any_truncated|=branch_truncated;\n'
+    if not parallel:driver+='total_samples=usize::try_from(state[3]).expect("sample count exceeds host range");any_truncated|=branch_truncated;\n'
     t=t[:start]+driver+t[stop:]
-t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index as u32).collect();
+t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index.try_into().expect("branch index exceeds K range")).collect();
 let mut order=vec![0;keys.len()];
 assert!(port_ffi::fs_schedule(&keys,&mut order).unwrap());
 let mut slots:Vec<_>=pairs.into_iter().map(Some).collect();

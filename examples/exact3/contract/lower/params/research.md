@@ -19,3 +19,20 @@ The first standalone harness link reported E0463, "can't find crate for
 contract_lower". Adding Cargo's per-package output directories to rustc's
 dependency search path fixed it. The Rust tree has no git metadata, so
 the lane pin and the compiler deployment pin identify this run.
+
+## Text passes
+
+The first Mac pass compared 224 vectors in 33 tests with all three
+engines and Wasm. Twelve source mutations failed the tests. K owns
+quote carry, glued boundaries, nested fallbacks, token ranges and
+first-use order. The host still owns tree traversal and allocations.
+The private driver compiles verbatim functions from the pinned tree
+for functions hidden from downstream callers. The declaration fixture
+supplies the lookup for the private var scanner. Public whole_var uses
+the linked unmodified library. The kernel environment prefixes are local
+in var_tokens.lsrk until kernel/style supplies its env module.
+
+The direct rustc link on Apple Silicon produced "Not an int attribute"
+with LLVM 23 bitcode and the system LLVM 21 reader. Using the workspace's
+thin LTO in rustc resolved it. The initial locked build lacked the pinned
+ibex3 checkout. The single Cargo fetch populated a lane-local cache.

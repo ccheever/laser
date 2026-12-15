@@ -16,13 +16,14 @@ node "$group_src/oracle/wasm.js" | tee -a wasm.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
 rustc --version > rustc
-(cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax)
+python3 -B "$group_src/oracle/workspace.py"
+(cd work && cargo build --offline --locked --release -p contract-syntax)
 compile_tree() {
     local deps=() dir
     for dir in "$CARGO_TARGET_DIR"/release/build/*/*/out; do
         if [[ -d "$dir" ]]; then deps+=(-L "dependency=$dir"); fi
     done
-    rustc --edition 2024 -O -C panic=abort "$group_src/oracle/$1.rs" -L "dependency=$CARGO_TARGET_DIR/release/deps" \
+    rustc --edition 2024 -O -C panic=abort -C lto=thin "$group_src/oracle/$1.rs" -L "dependency=$CARGO_TARGET_DIR/release/deps" \
       "${deps[@]}" --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" -L "$here" -l static=tree -o "$1"
 }
 export TREE_ABI="$here/abi/joined.rs"
@@ -38,4 +39,5 @@ cmp vectors.lsrk "$group_src/oracle/vectors.lsrk"
 cat joined.lsrk "$group_src/tests.lsrk" vectors.lsrk >checks.lsrk
 "$LASER" test checks.lsrk 2>&1 | tee parity.log
 python3 -B "$group_src/oracle/mutations.py"
+source "$group_src/oracle/adapter/run.sh"
 python3 -B "$group_src/oracle/evidence.py"

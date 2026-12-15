@@ -1,6 +1,6 @@
 """Install forwarding bodies only in an isolated copy of the reference."""
 from pathlib import Path
-import json, os, re, shutil, subprocess
+import collections, json, os, re, shutil, subprocess
 work=Path.cwd()
 tree=Path(os.environ['RUST_TREE']).resolve()
 adapter=Path(__file__).resolve().parent
@@ -18,21 +18,27 @@ def replace(module,bindings):
     for part in re.finditer(r'(?ms)^(?:pub(?:\(crate\))? )?fn (\w+)\b.*?^}',src):
         name=part[1]
         pattern=r'(?ms)^(?:pub(?:\(crate\))? )?fn '+name+r'\b.*?^}'
-        content,n=re.subn(pattern,lambda _:part[0],content)
+        mark=f'{module}::{name}'
+        traced=part[0].replace('{','{\n    cl_ffi::trace("'+mark+'");',1)
+        content,n=re.subn(pattern,lambda _:traced,content)
         assert n==1,name
         replaced.append(module+'::'+name)
     if '#[cfg(test)]' in original:
         assert content.endswith(original[original.index('#[cfg(test)]'):])
     path.write_text(content)
 replace('params','names')
+replace('params/rewrite','word')
+replace('motion','motion')
+replace('var_tokens','vars')
+(work/'forward.rs').write_text((work/'abi/params.rs').read_text()+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
-                work/'abi/params.rs','-O','-L',work,'-l','static=params','-o',ffi],
+                work/'forward.rs','-O','-L',work,'-l','static=params','-o',ffi],
                cwd=overlay,check=True)
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 suites={}
-for name in ['contract-lower','exact-engine-origin']:
+for name in ['contract-lower','exact-core-eval']:
     cmd=['cargo','test','--offline','--locked','-p',name]
     log=work/(name+'.log')
     trace=work/(name+'.trace')
@@ -47,6 +53,6 @@ for name in ['contract-lower','exact-engine-origin']:
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
     assert passed>0 and failed==0
     suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
-                      trace=trace.read_text() if trace.exists() else None)
+                      trace=collections.Counter(trace.read_text().splitlines()))
     print(name,suites[name],flush=True)
 (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))

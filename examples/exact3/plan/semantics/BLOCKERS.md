@@ -24,15 +24,36 @@ but index[a.region].carrier=i gives invalid assignment target.
 `laser check probe.lsrk` at the pin printed
 `[LSR1005] Error line 3:2 (56..71): cannot consume outer moved value inside a loop body`.
 
-## Codec dependency for lib.rs
+## Remaining dependency for plan/src/lib.rs
 
-At the last local merge there is no plan/codec group source.
-The adapter still invokes Rust Plan::encode, decode, decode_terminal
-and structure_parts. The K port decides the surface and applies the
-actual design, including borrow eligibility and string-ID remapping.
-Whole-plan redecode and generation of the design mask require the codec
-owner's implementation (PLAN.md). No competing implementation of
-build/codec.rs is in this group.
+The missing capability is the shared whole-plan codec. At ff3c572c6
+there is no codec group directory. PLAN.md assigns build/codec.rs to
+that group and places redecode after it. Its three missing entry points
+block five direct call sites out of 1,499 Rust lines (0.33%). Lines 408,
+410 and 411 encode the plan and decode for the selected surface. Lines
+1362 and 1363 request structure images and the overwrite mask. The two
+affected methods span 45 lines including the K-owned decisions. Those
+call counts describe the dependency only. The entire file stays partial.
+
+The adapter calls Rust at those sites. K owns the surface choice,
+compatibility check, borrow decision, overwrite policy, ID assignment
+and remapping. Keep Rust Plan and Cow publication in the adapter until
+the K codec can supply a validated candidate. No compiler change is
+requested for this dependency.
+
+Append repro/codec.lsrk to sem.lsrk in the scratch directory printed
+by ./check.sh build, then run laser check codecprobe.lsrk. This checks
+name resolution only. Final signatures belong to the codec group.
+
+```
+check codecprobe.lsrk: FAILED (1604.10 ms, 3 diags, 871/1540 checks deleted)
+  [LSR0102] Error line 6330:2 (570945..570968): unknown K function `plan_encode`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 6331:2 (570970..571000): unknown K function `plan_structure`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 6332:2 (571002..571036): unknown K function `plan_decode_admitted`
+    hint: Declare the function or import it from its defining module.
+```
 
 ## Private records and traits
 
@@ -54,98 +75,97 @@ pub fn plan_probe() -> u32:
 `laser check consumer.lsrk` reports
 `consumer.lsrk: K line 1: fields.lsrk: K line 2: public record fields require a fixed-width integer`.
 Use the lead join for the rest. The private icon ID relies on the
-joined-module boundary. Rust derives, fmt and Error remain Rust ABI
-responsibilities. The K store uses the lead's discriminants instead.
+joined-module boundary. The adapter retains Rust type
+declarations, derives and the Error marker. K supplies the icon reader,
+redacted debug string, error attachment and diagnostic formatting.
+The join resolves the record limitation on native builds.
 
 ## Freestanding Wasm arenas
 
-The component validator in plan/src/components.rs needs dynamic
-edges and colors. Native K owns those arenas. Wasm needs a provider
-with the same cleanup and failure rules. The slice-only kernels run
-under Node. Here is the exact output from the standalone probe.
+This is a target limitation, separate from native file coverage.
+The shared Plan store, typed readers and component graph all use
+arenas. Caller slices work for the standalone predicates. Replacing
+just the graph scratch would still leave the arena-based schema and
+plan stores. The lead would need to coordinate a slice-backed store
+across groups. The graph runs natively. The predicate module passes
+in Node. This probe at 378c10b8 uses repro/arena.lsrk.
 
 ```
-@export_abi
-pub fn plan_probe(n: u32) -> u32:
-	var edges: Arena[u32]=arena_new(0)
-	if not edges.push(n): return 0
-	return edges.at(0)
 laser build arena.lsrk --release --lean --target=wasm32 -o arena.wasm
 wasm32 clang failed (exit status: 1):
-<stdin>:1303:5: error: use of undeclared identifier 'LaserArena'
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:5: error: use of undeclared identifier 'LaserArena'
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |     ^~~~~~~~~~
-<stdin>:1303:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ^~~
       |                     l_0
-<stdin>:1301:36: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
+<stdin>:1308:36: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
       |                                    ^
-<stdin>:1303:24: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:24: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ~~~^~~~~
-<stdin>:1303:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ^~~
       |                                      l_0
-<stdin>:1301:36: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
+<stdin>:1308:36: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
       |                                    ^
-<stdin>:1303:41: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:41: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ~~~^~~~
-<stdin>:1303:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ^~~
       |                                                    l_0
-<stdin>:1301:36: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
+<stdin>:1308:36: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
       |                                    ^
-<stdin>:1303:55: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:55: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ~~~^~~~
-<stdin>:1303:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ^~~
       |                                                                  l_0
-<stdin>:1301:36: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
+<stdin>:1308:36: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_probe(uint32_t l_0, uint32_t *out_ret) {
       |                                    ^
-<stdin>:1303:69: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
- 1303 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1310:69: error: member reference base type 'uint32_t' (aka 'unsigned int') is not a structure or union
+ 1310 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ~~~^~~~~
-<stdin>:1306:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1306 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+<stdin>:1313:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1313 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
       |     ^
-<stdin>:1306:23: error: use of undeclared identifier 'l_1'
- 1306 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+<stdin>:1313:23: error: use of undeclared identifier 'l_1'
+ 1313 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
       |                       ^~~
-<stdin>:1306:29: error: use of undeclared identifier 'LaserLayoutDesc'
- 1306 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
+<stdin>:1313:29: error: use of undeclared identifier 'LaserLayoutDesc'
+ 1313 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(0u));
       |                             ^~~~~~~~~~~~~~~
-<stdin>:1307:11: error: call to undeclared function 'laser_arena_push_u32'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1307 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
+<stdin>:1314:11: error: call to undeclared function 'laser_arena_push_u32'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1314 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
       |           ^
-<stdin>:1307:33: error: use of undeclared identifier 'l_1'
- 1307 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
+<stdin>:1314:33: error: use of undeclared identifier 'l_1'
+ 1314 |     l_2 = laser_arena_push_u32(&l_1, (uint32_t)(l_0));
       |                                 ^~~
-<stdin>:1309:9: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1309 |         laser_arena_drop(&l_1);
+<stdin>:1316:9: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1316 |         laser_arena_drop(&l_1);
       |         ^
-<stdin>:1309:27: error: use of undeclared identifier 'l_1'
- 1309 |         laser_arena_drop(&l_1);
+<stdin>:1316:27: error: use of undeclared identifier 'l_1'
+ 1316 |         laser_arena_drop(&l_1);
       |                           ^~~
-<stdin>:1313:39: error: use of undeclared identifier 'l_1'
- 1313 |     if (((uint64_t)(0u) >= (uint64_t)(l_1.len))) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+<stdin>:1320:39: error: use of undeclared identifier 'l_1'
+ 1320 |     if (((uint64_t)(0u) >= (uint64_t)(l_1.len))) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
       |                                       ^~~
-<stdin>:1314:11: error: call to undeclared function 'laser_arena_get_u32'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1314 |     l_3 = laser_arena_get_u32(&l_1, (uint32_t)(0u));
+<stdin>:1321:11: error: call to undeclared function 'laser_arena_get_u32'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1321 |     l_3 = laser_arena_get_u32(&l_1, (uint32_t)(0u));
       |           ^
-<stdin>:1314:32: error: use of undeclared identifier 'l_1'
- 1314 |     l_3 = laser_arena_get_u32(&l_1, (uint32_t)(0u));
+<stdin>:1321:32: error: use of undeclared identifier 'l_1'
+ 1321 |     l_3 = laser_arena_get_u32(&l_1, (uint32_t)(0u));
       |                                ^~~
 fatal error: too many errors emitted, stopping now [-ferror-limit=]
 20 errors generated.
-
 ```

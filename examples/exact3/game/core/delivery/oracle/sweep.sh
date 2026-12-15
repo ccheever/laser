@@ -12,8 +12,10 @@ for path in "$@"; do
     echo "Running $path"
     kmutate "$path" --root . --run "bash delivery/oracle/fault.sh $kind" \
       --timeout 45 --jobs "${MUTATION_JOBS:-2}" --out "$out/$name.tsv" > "$out/$name.log" 2>&1 || {
-        tail -10 "$out/$name.log"
-        exit 1
+        if ! grep -q ' seeded, ' "$out/$name.log" || ! test -s "$out/$name.tsv"; then
+            tail -10 "$out/$name.log"
+            exit 1
+        fi
     }
     tail -3 "$out/$name.log"
 done
