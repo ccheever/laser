@@ -28,6 +28,11 @@ def test(source, case, reject):
         assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         assert bool(p.returncode)==reject and result["failed"]==int(reject), (case,result)
         assert result["passed"]==int(not reject)
+        if case=="short_stack" and reject:
+            failure,=result["failures"]
+            assert "precondition failed on `cr_gate_walk`" in failure["pilot"]
+            for arm in ("native-o3","native-asan-ubsan"):
+                assert failure[arm]=="test_cr_short_stack 4 0"
 
 def variants(row):
     file,line,old,new=key(row)
@@ -73,7 +78,13 @@ def denied_push(original, changed, marker, call):
 def check(item):
     file,line,column,original,changed=item
     assert source.count(original)==1
-    if file=="components.lsrk" and line in (64,79,114):
+    if file=="gate_state.lsrk" and line==21:
+        # The five-word stack must fail its entry contract. With the
+        # weakened guard it reaches the inner request for more space.
+        probe=Path("oracle/short-stack.lsrk").read_text()
+        test(source+probe,"short_stack",True)
+        test(source.replace(original,changed,1)+probe,"short_stack",False)
+    elif file=="components.lsrk" and line in (64,79,114):
         marker={64:"nodes.push(CrPath(id:, arm:, link: work[bucket]))",
                 79:"pending.push(CrPath(id:, arm: next, link: 0))",114:"links.push(head)"}[line]
         first="true" if line==79 else "false"
@@ -99,7 +110,11 @@ new_files={r["file"] for r in added}
 assert not old_files & new_files
 assert old_files | new_files == set(Path("order").read_text().split())
 for campaign in (samples, reaudit, third, current, added):
-    assert Counter(r["file"] for r in campaign)=={f:40 for f in (new_files if campaign is added else old_files)}
+    if campaign is added:
+        # The sampler exhausted all 28 possible faults in gate_state.
+        assert Counter(r["file"] for r in campaign)=={"initializers.lsrk":40,"memo.lsrk":40,"gate_state.lsrk":28}
+    else:
+        assert Counter(r["file"] for r in campaign)=={f:40 for f in old_files}
     if campaign is current or campaign is added:
         for r in current:
             assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]

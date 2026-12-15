@@ -161,7 +161,8 @@ template=(rust/"engine/core-regions/src/template.rs").read_text()
 lib=(rust/"engine/core-regions/src/lib.rs").read_text()
 harvest=crate/"examples/harvest"
 install(Path("oracle/harvest/scaling.rs"),harvest/"scaling.rs")
-from harvest import decisions, schedules, properties
+from harvest import decisions, schedules, properties, charges
+charges(harvest,(rust/'engine/core-regions/src/gated.rs').read_text())
 properties(harvest,lib)
 schedules(harvest,template)
 decisions(harvest,lib,template)

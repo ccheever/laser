@@ -41,6 +41,7 @@ fn parse_case(s: &str) {
 fn main() {
     scheduling();
     memo_cases();
+    gate_state();
     decision_cases();
     member_cases();
     descending();
@@ -1384,4 +1385,46 @@ fn memo_cases() {
         }
     }
     println!("\treturn true");
+}
+
+mod debit {
+    include!("harvest/debit.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn gate_state() {
+    #[cfg(regions_decisions)]
+    use regions_k::ffi::*;
+    let cap=exact_plan::strings::MAX_STRING;
+    println!("pub fn test_cr_debits() -> bool:");
+    println!("\tvar state=CrGateWalk(charged: 0, inside: 3, track: true)");
+    for (spent,bytes) in [(0,0),(5,2),(cap-1,1),(cap,1),(usize::MAX-1,1),(usize::MAX-1,2)] {
+        for outer in [false,true] {
+            for hook in [false,true] {
+                let (total,op)=debit::reference(spent,bytes,outer,hook);
+                #[cfg(regions_decisions)]
+                {
+                    let mut state=CrGateWalk{charged:spent as u64,inside:3,track:true};
+                    assert_eq!(cr_debit(&mut state,bytes as u64,outer,hook).unwrap(),op);
+                    assert_eq!((state.charged,state.inside,state.track),(total as u64,3,true));
+                }
+                println!("\tstate.charged={spent}");
+                println!("\tif cr_debit(edit state:, bytes: {bytes}, outer: {outer}, hook: {hook})!={op}: return false");
+                println!("\tif state.charged!={total} or state.inside!=3 or not state.track: return false");
+            }
+        }
+    }
+    println!("\treturn true");
+    #[cfg(regions_decisions)]
+    {
+        let mut state=CrGateWalk{inside:4,..Default::default()};
+        let mut short=[0;5];
+        assert!(cr_gate_walk(&mut state,&mut short,0,4,1,0).is_err());
+        assert_eq!((state.inside,short),(4,[0;5]));
+        let mut words=[0;10];
+        for (event,n,op,level) in [(0,1,1,4),(3,1,1,5),(1,0,2,4),(4,0,0,4)] {
+            assert_eq!(cr_gate_walk(&mut state,&mut words,event,0,n,4).unwrap(),op);
+            assert_eq!(state.inside,level);
+        }
+    }
 }

@@ -114,3 +114,27 @@ pub fn sequence()->[(u32,u32,u64);5] {
     })
 }
 """)
+
+
+def charges(harvest, gated):
+    start=gated.index("    fn outer(&mut self, bytes:")
+    end=gated.index("    /// A text or test-id",start)
+    (harvest/"debit.rs").write_text("""
+struct Step{pc:usize}
+enum Trap{ValueTooLarge{pc:usize}}
+struct Hook(bool);
+impl Hook {
+    fn charge_outer(&mut self,_:(),_:usize)->Result<(),Trap>{self.0=true; Ok(())}
+}
+struct Walk<'a>{charged:usize,keep:Option<&'a mut Hook>,p:()}
+impl Walk<'_> {
+""" + gated[start:end] + """
+}
+pub fn reference(spent:usize,bytes:usize,outer:bool,hook:bool)->(usize,u32){
+    let mut observer=Hook(false);
+    let mut walk=Walk{charged:spent,keep:hook.then_some(&mut observer),p:()};
+    let answer=if outer {walk.outer(bytes,&[])} else {walk.charge(bytes,&[])};
+    let total=walk.charged;
+    (total,match answer{Err(Trap::ValueTooLarge{pc:0})=>0, Err(_)=>unreachable!(),Ok(())=>1+u32::from(observer.0)})
+}
+""")

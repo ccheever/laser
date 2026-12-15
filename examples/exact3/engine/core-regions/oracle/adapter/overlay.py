@@ -25,9 +25,21 @@ def apply(src):
         .replace("self.0 > exact_plan::strings::MAX_STRING","regions_k::ffi::cr_refused(self.0 as u64).unwrap()"))
     gated=src/"gated.rs"
     replace(gated,"                    let needs_parent =", "                    rows.push(node);",snippet("gate"))
-    gated.write_text(gated.read_text().replace("self.charged = self.charged.saturating_add(bytes);","self.charged = regions_k::ffi::cr_charge(self.charged as u64,bytes as u64).unwrap() as usize;")
-        .replace("self.charged > exact_plan::strings::MAX_STRING","regions_k::ffi::cr_refused(self.charged as u64).unwrap()")
-        .replace('format!("{path}:{}:{key}", key.len())','address(path,key)'))
+    replace(gated, "    fn outer(&mut self, bytes:", "    fn text(", snippet("debit"))
+    code=gated.read_text().replace('format!("{path}:{}:{key}", key.len())','address(path,key)')
+    code=code.replace('    charged: usize,','    state: regions_k::ffi::CrGateWalk,')
+    code=code.replace("""    /// How many open nodes of the gate's enclose the node being rendered.
+    inside: usize,
+    track_owned: bool,
+""","")
+    code=code.replace("""        charged: 0,
+        track_owned: hook.as_deref().is_some_and(Sole::tracks_owned),""","""        state: regions_k::ffi::CrGateWalk {
+            track: hook.as_deref().is_some_and(Sole::tracks_owned),
+            ..Default::default()
+        },""").replace("        inside: 0,","")
+    code=code.replace("walk.charged +", "walk.state.charged as usize +")
+    code=code.replace("branch.to_string()", "crate::branch_key(branch)")
+    gated.write_text(code)
     branch="""        let (tag,present,payload)=match &subject{
             Value::Option(v)=>(1,v.is_some(),v.as_deref()),
             Value::Bool(v)=>(0,*v,None),
@@ -171,3 +183,5 @@ def apply(src):
 """)
     from adapter.memo import install as install_memo
     install_memo(lib,template,gated,comp,replace)
+    code=gated.read_text().replace("self.track_owned","self.state.track")
+    gated.write_text(code)
