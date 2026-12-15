@@ -24,7 +24,7 @@ def check_base():
         data=(src.parent/'vendor/base'/name).read_bytes()
         assert hashlib.sha256(data).hexdigest()==digest,name
         if latest: assert data==(latest/name).read_bytes(),name
-        print(name,"matches snapshot",latest.name if latest else "006 digest",file=sys.stderr)
+        print(name,"matches snapshot",latest.name if latest else "007 digest",file=sys.stderr)
 
 def join(body=False):
     check_base()

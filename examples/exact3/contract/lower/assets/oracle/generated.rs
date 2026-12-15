@@ -22,6 +22,39 @@ impl Stream {
         }
     }
 }
+// Keep the original binary stream intact. Exercise the directory
+// independently so even an unperturbed fvar is often a later record.
+fn directory(r: &mut Stream, i: usize) {
+    let mut b = axis_inputs::sample();
+    let before = if i == 0 { 1 } else { r.next() % 7 };
+    let after = if i == 0 { 0 } else { r.next() % 4 };
+    let size = 28 + (before + after) * 16;
+    let mut rows = vec![0; size - 12];
+    for (j, row) in rows.chunks_exact_mut(16).enumerate() {
+        if j == before {
+            row.copy_from_slice(&b[12..28]);
+            row[8..12].copy_from_slice(&(size as u32).to_be_bytes());
+        } else {
+            let tag = if i == 0 { b"head" } else { r.pick(&[b"name", b"glyf", b"head", b"FVAR", b"fvar"]) };
+            row[..4].copy_from_slice(tag);
+            if i != 0 && r.next() % 2 == 0 {
+                row[8..16].copy_from_slice(&u64::MAX.to_be_bytes());
+            }
+        }
+    }
+    b[5] = (before + after + 1) as u8;
+    b.splice(12..28, rows);
+    if i != 0 {
+        if i % 3 == 0 {
+            let j = r.pick(&[5, 23 + before * 16, 27 + before * 16, size + 5, size + 9, size + 11]);
+            b[j] = (i >> 1) as u8;
+        }
+        r.perturb(&mut b, i);
+    }
+    let bits = |a: font_axes::Axes| [a.wght, a.wdth].map(|v| v.map(|p| p.map(f32::to_bits)));
+    assert_eq!(bits(font_axes::read(&b)), bits(k_axes::read(&b)), "directory {i} {b:?}");
+}
+
 fn binary(r: &mut Stream, i: usize) {
     let mut text = format!("prefix{i}").into_bytes();
     text.push(i as u8);
@@ -491,7 +524,7 @@ fn main() {
         count += 1;
     }
     println!("unicode {count}");
-    let groups: [(&str, fn(&mut Stream, usize)); 7] = [
+    let groups: [(&str, fn(&mut Stream, usize)); 8] = [
         ("utf8,axes,wav,raster", binary),
         ("paths", paths),
         ("family", family),
@@ -499,6 +532,7 @@ fn main() {
         ("icon_svg", vector),
         ("hint,tag,value,profile", syntax),
         ("role,without,form", spellings),
+        ("directory", directory),
     ];
     for (id, (names, run)) in groups.into_iter().enumerate() {
         let mut r = Stream(0xa1da_40b7_9c55_b7e1 ^ id as u64);
