@@ -12,7 +12,7 @@ pub fn term_handlers_find(method,url,data: Slice[u8],ends: Slice[u32]) -> u32:
 		let mid=ends[2*i]
 		let end=ends[2*i+1]
 		if mid<start or end<mid or end>data.len: return 0xffffffff
-		if method.len==mid-start and url.len==end-mid and data.eq_at(mid,url):
+		if method.len==mid-start and url.len==end-mid and term_match(s: data,at: mid,word: url):
 			var same=true
 			for j in 0..<method.len:
 				var c=as_u32(method[j])

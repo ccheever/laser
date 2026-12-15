@@ -1,8 +1,8 @@
 fn term_equal(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and term_match(s: a,at: 0,word: b)
 
 fn term_family(term, name: Slice[u8]) -> bool:
-	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+	return term.len>=name.len and term_match(s: term,at: 0,word: name) and (term.len==name.len or term[name.len]==45)
 
 @export_abi
 pub fn term_color_color_depth_detect(disabled: bool, term, hint: Slice[u8]) -> u32:
@@ -117,3 +117,11 @@ pub fn term_color_digit(value: u32, edit dst: Slice[u8]) -> u32:
 	let n=term_parameter(edit dst: buf.as_mut_slice(),at: 0,value:)-1
 	for i in 0..<n: dst[i]=buf[i]
 	return n
+
+// A short suffix is a miss, including when the needle is a borrowed view.
+fn term_match(s: Slice[u8],at: u32,word: Slice[u8]) -> bool:
+	facets fuel
+	if at>s.len or word.len>s.len-at: return false
+	for i in 0..<word.len:
+		if s[at+i]!=word[i]: return false
+	return true

@@ -1,6 +1,16 @@
 @export_abi
 pub fn term_grid_cell_rect_contains(x,y,w,h,c,r: i32) -> bool:
-	return c>=x and r>=y and c<x+w and r<y+h
+	return c>=x and r>=y and c<(x+%w) and r<(y+%h)
+
+// Checked Rust only evaluates the right and bottom edges when the
+// preceding comparisons succeed. A refusal must follow the same order.
+@export_abi
+pub fn term_grid_cell_rect_overflows(x,y,w,h,c,r: i32) -> bool:
+	if c<x or r<y: return false
+	let right=x+%w
+	if as_i64(right)!=as_i64(x)+as_i64(w): return true
+	if c>=right: return false
+	return as_i64(y+%h)!=as_i64(y)+as_i64(h)
 
 // High word is origin, low word is the nonnegative extent.
 @export_abi
@@ -98,7 +108,7 @@ fn term_grid_same(data,prev: Slice[u8],i: u32) -> bool:
 	if data.read_u32_le(p+4)-a!=prev.read_u32_le(p+4)-b: return false
 	let n=data.read_u32_le(p+8)-a
 	if n!=prev.read_u32_le(p+8)-b: return false
-	return prev.eq_at(b,data.tail(a).take(n))
+	return term_match(s: prev,at: b,word: data.tail(a).take(n))
 
 fn term_grid_link(url: Slice[u8],at: u32,edit dst: Slice[u8]) -> u32:
 	facets fuel
@@ -234,7 +244,7 @@ pub fn term_grid_intern(url,data: Slice[u8],ends: Slice[u32]) -> u64:
 	for i in 0..<ends.len:
 		let end=ends[i]
 		if end<start or end>data.len: return 0xffffffffffffffff
-		if end-start==url.len and data.eq_at(start,url):
+		if end-start==url.len and term_match(s: data,at: start,word: url):
 			if (i&65535)==65535: return 0xfffffffffffffffe
 			return as_u64((i&65535)+1)
 		start=end

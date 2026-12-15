@@ -24,6 +24,20 @@ evidence = dict(host=platform.platform(), compiler=env["K_PIN"], rust=env["EXACT
                 commands=[])
 assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
+def base_versions():
+    snapshots=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))
+    assert snapshots, "published Exact3 base snapshots required"
+    versions={}
+    for path in sorted(Path("vendor/base").glob("*.lsrk")):
+        matching=[d.name for d in snapshots if (d/path.name).is_file()
+                  and (d/path.name).read_bytes()==path.read_bytes()]
+        print(path, "matches", matching, flush=True)
+        assert matching and matching[-1]==snapshots[-1].name, path
+        versions[path.name]=matching[-1]
+    return versions
+
+evidence["base"]=base_versions()
+
 def run(*args, cwd=None, refuse=False):
     label = " ".join(map(str,args)).replace(laser,"laser").replace(str(work),"$TMPDIR")
     label=label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
@@ -154,16 +168,32 @@ private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header ca
 (crate/"examples/image_private.inc").write_text(private)
 if mode!="harvest":
     shutil.copyfile("oracle/adapter/keys.rs",crate/"examples/decoder.inc")
+    metrics=original("measure","let mut max_w_cols = 0;","\n    }\n}")
+    (crate/"examples/metrics.inc").write_text("{"+metrics.replace("Metrics::new(","[",1).rstrip()[:-1]+"]}")
+    cap=original("keys","const MAX_PASTE_BYTES:", ";")+";\n"
+    (crate/"examples/expanded.inc").write_text(cap+Path("oracle/expanded.rs").read_text())
     shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
     cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-Coverflow-checks=yes","-L",work,"-lstatic=terminal")
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()
 cargo("run","--features","png-images","--example","harvest")
+# Use the exact method bodies under the two reference arithmetic profiles.
+probe=work/"rect.rs"
+probe.write_text(original("grid","pub struct CellRect","/// The screen.")+Path("oracle/rectangles.rs").read_text())
+edge=[]
+for checks in ("no","yes"):
+    run("rustc","-O","-Coverflow-checks="+checks,probe,"-o",work/"rect")
+    edge.append(run(work/"rect").splitlines())
+assert len(edge[0])==len(edge[1]) and edge[0]
+with Path(env["TERM_VECTORS"]).open("a") as f:
+    for a,b in zip(*edge):
+        assert a.split()[:-1]==b.split()[:-1] and a.split()[-1]!="2"
+        print("edge",a,b.split()[-1],file=f)
 vectors = Path(env["TERM_VECTORS"]).read_text()
 if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"

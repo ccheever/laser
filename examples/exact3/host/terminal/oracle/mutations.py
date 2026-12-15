@@ -46,3 +46,14 @@ seeds.update({
     "surface_error": ('b" Rgb24)"','b" Rgb32)"'),
     "surface_length": ("if count>available:", "if count>=available:"),
 })
+
+# Independent audit reproductions. The checked comparison in place of
+# wrapping addition must also fail on the fixed rectangle vectors.
+seeds.update({
+    "pointer_modal_axes": ("w: layer[2],h: layer[3]", "w: layer[3],h: layer[2]"),
+    "grid_checked_edge": ("c<(x+%w)", "c<(x+w)"),
+    "keys_parameter_cap": ("if v>65535: v=65535", "if v>65534: v=65534"),
+    "keys_f3": ("q>=2 and q<=16", "q>=2 and q<=15"),
+    "keys_paste_limit": ("st[16]<=1048576-width", "st[16]<1048576-width"),
+    "keys_modifier_bits": ("let m=(mods-1)&7", "let m=(mods-1)&15"),
+})

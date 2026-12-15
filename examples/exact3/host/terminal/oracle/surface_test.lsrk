@@ -19,4 +19,4 @@ fn term_check_frame_message(w,h: u64,d: u32,n: u64,status: u32,need: u64,error: 
 	if not term_check_frame(w:,h:,d:,n:,status:,need:): return false
 	var dst: FixedArray[u8,192]=fixed_new()
 	let len=term_surface_error(w:,h:,stride: d,available: n,need:,status:,edit dst: dst.as_mut_slice())
-	return len==error.len and dst.as_slice().eq_at(0,error)
+	return len==error.len and term_match(s: dst.as_slice(),at: 0,word: error)

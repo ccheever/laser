@@ -10,7 +10,7 @@ def replay(vectors):
     keys=[]
     for line in vectors.splitlines():
         op, *v = line.split()
-        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field","poll","scroll","paste","queries","view"):
+        if op in ("sextant","color","digit","snap","edge","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field","poll","scroll","paste","queries","view"):
             packed.setdefault(op,[]).append(v)
             continue
         if op=="env":
@@ -89,6 +89,7 @@ def replay(vectors):
 # Group fixed-shape vectors to avoid generating a native function per input.
 def batch(op,rows):
     layout,condition={
+        "edge":("iiiiiiuu","term_check_edge(x: a,y: b,w: c,h: d,c: e,r: f,release: g,checked: h)"),
         "protocol":("hbhhu","term_image_protocol(request: a,mux: b,term: c,program: d)==e"),
         "emit":("uuh","term_check_protocol(protocol: a,len: b,expected: c)"),
         "cluster":("hxu","term_measure_natural(a)==b and term_measure_cluster_cols(a)==c"),

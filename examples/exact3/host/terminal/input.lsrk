@@ -81,6 +81,6 @@ pub fn term_input_shortcut(list,chord: Slice[u8]) -> bool:
 	for i in 0..<list.len:
 		let c=list[i]
 		if c==32 or c==9 or c==10 or c==12 or c==13:
-			if i-start==chord.len and list.eq_at(start,chord): return true
+			if i-start==chord.len and term_match(s: list,at: start,word: chord): return true
 			start=i+1
-	return list.len-start==chord.len and list.eq_at(start,chord)
+	return list.len-start==chord.len and term_match(s: list,at: start,word: chord)

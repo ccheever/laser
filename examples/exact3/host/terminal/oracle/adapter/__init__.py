@@ -52,6 +52,9 @@ def adapt(crate, work):
         let n=crate::k::term_color_digit(value.into(),&mut buf).unwrap();
         out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
     body("grid","pub fn contains(", """
+        if cfg!(debug_assertions) && crate::k::term_grid_cell_rect_overflows(self.x,self.y,self.w,self.h,x,y).unwrap() {
+            panic!("attempt to add with overflow");
+        }
         crate::k::term_grid_cell_rect_contains(self.x,self.y,self.w,self.h,x,y).unwrap()""")
     body("grid","pub fn intersect(", """
         let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
@@ -91,10 +94,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
 }
 """)
     body("pointer","pub fn hit_test(", """
-        let index=crate::k::term_pointer_hit_test(
-            &plane(painted.layer.into_iter()),
-            &plane(painted.runs.iter().map(|t|t.1)),
-            &plane(painted.hits.iter().map(|t|t.1)),col,row).unwrap();
+        let layer=plane(painted.layer.into_iter());
+        let runs=plane(painted.runs.iter().map(|t|t.1));
+        let hits=plane(painted.hits.iter().map(|t|t.1));
+        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&runs,&hits,col,row).unwrap() {
+            panic!("attempt to add with overflow");
+        }
+        let index=crate::k::term_pointer_hit_test(&layer,&runs,&hits,col,row).unwrap();
         match index {
             0=>Hit::None,
             0x80000000=>Hit::OutsideLayer,
@@ -105,8 +111,12 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             _=>Hit::Node(painted.hits[(index-1) as usize].0)
         }""",0)
     body("pointer","pub fn scroller_at(", """
-        let index=crate::k::term_pointer_scroller_at(&plane(painted.layer.into_iter()),
-            &plane(painted.scrollers.iter().map(|t|t.1)),col,row).unwrap();
+        let layer=plane(painted.layer.into_iter());
+        let scroll=plane(painted.scrollers.iter().map(|t|t.1));
+        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&[],&scroll,col,row).unwrap() {
+            panic!("attempt to add with overflow");
+        }
+        let index=crate::k::term_pointer_scroller_at(&layer,&scroll,col,row).unwrap();
         index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
     body("pointer","pub fn primary_scroller(", """
         let index=crate::k::term_pointer_primary_scroller(painted.scrollers.len().try_into().unwrap()).unwrap();
