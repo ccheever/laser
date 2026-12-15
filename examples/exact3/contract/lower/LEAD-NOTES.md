@@ -28,3 +28,15 @@ The lead claimed tags at d0770942e. Continue using the foundation style
 lookup for plain style rows. The new group supplies tag, attribute,
 valued attribute, spelling, and role functions. It does not own the
 shorthand, image or class passes.
+
+## locales
+
+Accepted at ff3c572c6. Keep your 909 physical lines. The aggregate counts
+915 with the trailing empty segment per file. The combined library supplies
+base and types once and places your code after foundation and tags.
+
+## term
+
+Accepted at ff3c572c6. The aggregate supplies the shared declarations
+once. Keep the order in oracle/join.py available as sources.txt so both
+builds consume the same list. No frozen layout change is needed.
