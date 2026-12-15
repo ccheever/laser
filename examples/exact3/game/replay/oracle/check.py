@@ -22,6 +22,7 @@ def run(*cmd,cwd=None,negative=False):
 
 def generate():
     run('cargo','build','--offline','--locked','--release','-p','exact-game-replay','-p','exact-game-core','-p','exact-game-data',cwd=r)
+    shutil.copy(r/'src/keeper.rs',s/'original.rs')
     for f in ['malformed/cases.rs','fixtures/legacy-input.capsule.hex']:
         shutil.copy(r/'tests'/f,s)
     for file in Path('oracle').glob('*.rs'):
@@ -81,13 +82,25 @@ def main():
     evidence['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/'libgr.a')
+    keeper=Path("keeper.lsrk").read_text()
+    owner=s/'pins.lsrk'
+    owner.write_text(Path('types.lsrk').read_text()+keeper+Path('owner.lsrk').read_text())
+    info=json.loads(run(laser,'verify',owner,'--lean','--json'))
+    approved=info['lean_approved_sites']
+    verified['owner']=dict(approved=approved,residual=info['lean_total_sites']-approved)
+    run(laser,'build',owner,'--owner','GrKeeper','--lean','--release','--emit-abi',s/'ka','--static-lib',s/'libpins.a')
     tests=generate()
     if bench: return
     replay=Path('oracle/replay.lsrk').read_text()
     suite=s/'suite.lsrk'
+    portable=body+replay+''.join(v for k,v in tests.items() if k!='pins')
+    body+=keeper
+    replay+=Path('oracle/pins.lsrk').read_text()
     suite.write_text(body+replay+''.join(tests.values()))
     result=run(laser,'test',suite)
     print(result[-800:],flush=True)
+    suite=s/'portable.lsrk'
+    suite.write_text(portable)
     run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     print(wasm)
@@ -103,7 +116,10 @@ def main():
         killed.append(line)
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),
                               tests=sum(t.count('pub fn test_') for t in tests.values()))
-    print('mutations refused',len(killed))
+    print('mutations refused',len(killed),flush=True)
+    if 'slice' not in sys.argv:
+        from adapter.run import integrate
+        integrate(s,r,run,evidence)
 try:
     main()
     evidence['passed']=True

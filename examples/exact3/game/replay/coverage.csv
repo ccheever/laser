@@ -5,7 +5,7 @@ game/replay/src/cause.rs,186,src,untouched,0,,
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Envelope only
 game/replay/src/events.rs,463,src,untouched,0,,
 game/replay/src/history.rs,372,src,untouched,0,,
-game/replay/src/keeper.rs,61,src,untouched,0,,
+game/replay/src/keeper.rs,61,src,partial,2,types.lsrk keeper.lsrk owner.lsrk,K directory and thinning. Rust holds core checkpoint handles
 game/replay/src/lib.rs,88,src,untouched,0,,
 game/replay/src/recorder.rs,546,src,untouched,0,,
 game/replay/src/refusal.rs,142,src,untouched,0,,

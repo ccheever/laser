@@ -27,3 +27,16 @@ command: posix_spawn failed: No such file or directory'. Cargo uses
 build/*/*/out on this host. Clang requests wasm-ld-21. A scratch link to
 the toolchain's rust-lld supplies it. A nonunique mutation selector
 also failed before the check targeted the replay call explicitly.
+
+## Keeper
+
+Keeper uses the directory example's reservation pattern. It inserts a pin
+before releasing old pins, compacts in order and doubles spacing with
+saturation until the cap holds. A K session owns the arena. Rust holds
+opaque core Checkpoint objects in matching order and drops the pins K
+released. The oracle compiles the unchanged reference keeper module and
+feeds it real core checkpoints. Five traces cover history and replay
+sizes, an offset start, cadence alignment and predecessor queries.
+Freestanding C currently lacks LaserArena. Native parity includes the
+keeper. Wasm runs the portable suite without the arena (reproducer in
+the lane BLOCKERS.md).

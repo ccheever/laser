@@ -1,0 +1,7 @@
+record GrPin:
+	tick: u64
+
+record GrKeeperState:
+	start: u64
+	spacing: u64
+	cap: u32

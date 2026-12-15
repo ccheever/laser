@@ -1,3 +1,4 @@
+include!("keeper.rs");
 #[allow(dead_code)]
 #[path = "cases.rs"]
 mod cases;
@@ -45,6 +46,8 @@ fn main() {
     for size in (0..18).chain([63, 64, 65, n-15]) {
         vector("digest", &[&digest(&data[..size]).to_le_bytes()[..], &data[..size]].concat());
     }
+    pins();
 }
+// Benchmark excludes vector generation.
 #[cfg(bench)]
 include!("bench.rs");

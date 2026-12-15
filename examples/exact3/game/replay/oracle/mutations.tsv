@@ -1,3 +1,5 @@
 envelope	return 903	return 902
 envelope	!=gr_digest(src.take(at))	==gr_digest(src.take(at))
 digest	return gd_finish(v: v, rounds: 1, final_rounds: 3)	return gd_finish(v: v, rounds: 1, final_rounds: 2)
+pins	state.spacing=state.spacing*2	state.spacing=state.spacing*3
+pins	return at-1	return 0

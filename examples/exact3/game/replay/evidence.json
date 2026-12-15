@@ -16,11 +16,19 @@
       "status": 0
     },
     {
+      "cmd": "$LASER verify $S/pins.lsrk --lean --json",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $S/pins.lsrk --owner GrKeeper --lean --release --emit-abi $S/ka --static-lib $S/libpins.a",
+      "status": 0
+    },
+    {
       "cmd": "cargo build --offline --locked --release -p exact-game-replay -p exact-game-core -p exact-game-data",
       "status": 0
     },
     {
-      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$RELEASE/deps -L dependency=$RELEASE/build/exact-game-core/be4168bff084edc2/out -L dependency=$RELEASE/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$RELEASE/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$RELEASE/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$RELEASE/build/exact-game-math/299de0bba875dafc/out -L dependency=$RELEASE/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$RELEASE/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$RELEASE/build/libm/0078e2abedd38b67/out -L dependency=$RELEASE/build/libm/be5a1f05895fdc6c/out -L dependency=$RELEASE/build/libm/fe49fdf7c51404c2/out -L dependency=$RELEASE/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$RELEASE/build/proc-macro2/ab798f2cc748203c/out -L dependency=$RELEASE/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$RELEASE/build/quote/00ba0ff52fcc8329/out -L dependency=$RELEASE/build/quote/4146f756fc7637a3/out -L dependency=$RELEASE/build/quote/589b08f875f96250/out -L dependency=$RELEASE/build/syn/ce92d23f57dcfec4/out -L dependency=$RELEASE/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$RELEASE/libexact_game_data.rlib --extern exact_game_core=$RELEASE/libexact_game_core.rlib --extern exact_game_replay=$RELEASE/libexact_game_replay.rlib $S/stock.rs -o $S/stock",
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$RELEASE/deps -L dependency=$RELEASE/build/exact-game-2d/1f979c1cd9cbdd82/out -L dependency=$RELEASE/build/exact-game-asset/d704c80a906e2fa0/out -L dependency=$RELEASE/build/exact-game-camera/6cc81db02214370b/out -L dependency=$RELEASE/build/exact-game-core/be4168bff084edc2/out -L dependency=$RELEASE/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$RELEASE/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$RELEASE/build/exact-game-drift/6b66a8b6f74e2459/out -L dependency=$RELEASE/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$RELEASE/build/exact-game-fx/5b5fb70c40a01ad7/out -L dependency=$RELEASE/build/exact-game-host/9a261922551e725a/out -L dependency=$RELEASE/build/exact-game-hosted/319aaae1a71576c1/out -L dependency=$RELEASE/build/exact-game-input/d49b4d197f8c485b/out -L dependency=$RELEASE/build/exact-game-math/299de0bba875dafc/out -L dependency=$RELEASE/build/exact-game-mesh/3502ac6ea1d6b95f/out -L dependency=$RELEASE/build/exact-game-render-core/73d5ee0b8a420a94/out -L dependency=$RELEASE/build/exact-game-replay/21cab452a325ca7e/out -L dependency=$RELEASE/build/exact-game-replay/2d99687032acc5ab/out -L dependency=$RELEASE/build/exact-game-replay/cbb629ebf99e0df1/out -L dependency=$RELEASE/build/exact-game-replay/eb1f21047c776e0c/out -L dependency=$RELEASE/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$RELEASE/build/exact-game-scenario/0548520cf87cfe3f/out -L dependency=$RELEASE/build/exact-game-scenario/0873ed85e0389590/out -L dependency=$RELEASE/build/exact-game-scenario/346d2ce90f075dfb/out -L dependency=$RELEASE/build/exact-game-scenario/50e120deb0ac25d2/out -L dependency=$RELEASE/build/exact-game-scenario/5795fa48735e6b72/out -L dependency=$RELEASE/build/exact-game-scenario/69f453f6a4ab0376/out -L dependency=$RELEASE/build/exact-game-scenario/79cf04b2b113b0de/out -L dependency=$RELEASE/build/exact-game-scenario/8695524a53c07f43/out -L dependency=$RELEASE/build/exact-game-scenario/a1e0fafcd308ba82/out -L dependency=$RELEASE/build/exact-game-scenario/a4850d8f72ed6459/out -L dependency=$RELEASE/build/exact-game-scenario/ad542ab130bd3c08/out -L dependency=$RELEASE/build/exact-game-scenario/b558260d65d6de73/out -L dependency=$RELEASE/build/exact-game-scenario/d4e13a28f7fac567/out -L dependency=$RELEASE/build/exact-game-session/e82be8122337e22c/out -L dependency=$RELEASE/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$RELEASE/build/exact-gpu-device/2f870a9a21890ace/out -L dependency=$RELEASE/build/exact-gpu-manifest/d1129f9d62fa695d/out -L dependency=$RELEASE/build/itoa/6fa8054c651aa2ee/out -L dependency=$RELEASE/build/libm/0078e2abedd38b67/out -L dependency=$RELEASE/build/libm/be5a1f05895fdc6c/out -L dependency=$RELEASE/build/libm/fe49fdf7c51404c2/out -L dependency=$RELEASE/build/memchr/11157722c75d09f0/out -L dependency=$RELEASE/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$RELEASE/build/proc-macro2/ab798f2cc748203c/out -L dependency=$RELEASE/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$RELEASE/build/quote/00ba0ff52fcc8329/out -L dependency=$RELEASE/build/quote/4146f756fc7637a3/out -L dependency=$RELEASE/build/quote/589b08f875f96250/out -L dependency=$RELEASE/build/serde_core/3e81f6728cd8ffae/out -L dependency=$RELEASE/build/serde_core/83b5905d6b30c959/out -L dependency=$RELEASE/build/serde_core/950da10952f028b2/out -L dependency=$RELEASE/build/serde_json/19b77888e79876bb/out -L dependency=$RELEASE/build/serde_json/8609f0944939bd2b/out -L dependency=$RELEASE/build/serde_json/ce1ed5fcc693df7a/out -L dependency=$RELEASE/build/syn/ce92d23f57dcfec4/out -L dependency=$RELEASE/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$RELEASE/build/zmij/002978165a7a4487/out -L dependency=$RELEASE/build/zmij/98ba4f8179f535c0/out -L dependency=$RELEASE/build/zmij/aeb20af8ba11bd6b/out --extern exact_game_data=$RELEASE/libexact_game_data.rlib --extern exact_game_core=$RELEASE/libexact_game_core.rlib --extern exact_game_replay=$RELEASE/libexact_game_replay.rlib $S/stock.rs -o $S/stock",
       "status": 0
     },
     {
@@ -32,7 +40,7 @@
       "status": 0
     },
     {
-      "cmd": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "cmd": "$LASER build $S/portable.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
       "status": 0
     },
     {
@@ -50,6 +58,23 @@
     {
       "cmd": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "cmd": "rustc --edition=2021 -O --crate-name grbindings --crate-type=rlib $S/bindings.rs -L $S -lstatic=gr -lstatic=pins --out-dir $S",
+      "status": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked --release -p exact-game-replay -p exact-game-scenario",
+      "status": 1,
+      "output": "arget/release/build/exact-game-derive/e822903254c870fb/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-durable/8a1f295fed2103cf/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-fx/9b981dcf0de6c3d1/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-host/dcaefa8e65efe287/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-hosted/d775905f7d5cf796/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-input/5ab1f131a94e2739/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-math/c0522c92a4e8d529/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-mesh/8757626cbe34b2fe/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-render-core/74df43e6c4de76dc/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-session/5de551c59aa13e36/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-game-store/ad3322795770b432/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-gpu-device/5804b516af5cd32b/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/exact-gpu-manifest/a3823add1049e9c3/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/itoa/c1d50b45045c67d2/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/libm/5e3ed27a5e8d8667/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/memchr/9eb5caa95c979bf1/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/serde_core/6a812d04079ffe1b/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/serde_json/f56129f8130f77d6/out -L dependency=/home/ccheever/k-port/lanes/game-replay/scratch/target/release/build/zmij/f90ff09b58a5587d/out -C embed-bitcode=no --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' --error-format human` (exit status: 1)\nnote: test exited abnormally; to see the full output pass --no-capture to the harness.\n"
     }
   ],
   "rungs": {
@@ -61,23 +86,29 @@
       "wasm32": {
         "approved": 90,
         "residual": 19
+      },
+      "owner": {
+        "approved": 18,
+        "residual": 12
       }
     },
     "2": {
-      "vectors": 50,
+      "vectors": 55,
       "mutants": [
         "envelope\treturn 903\treturn 902",
         "envelope\t!=gr_digest(src.take(at))\t==gr_digest(src.take(at))",
-        "digest\treturn gd_finish(v: v, rounds: 1, final_rounds: 3)\treturn gd_finish(v: v, rounds: 1, final_rounds: 2)"
+        "digest\treturn gd_finish(v: v, rounds: 1, final_rounds: 3)\treturn gd_finish(v: v, rounds: 1, final_rounds: 2)",
+        "pins\tstate.spacing=state.spacing*2\tstate.spacing=state.spacing*3",
+        "pins\treturn at-1\treturn 0"
       ],
       "wasm": "2 wasm tests passed",
-      "tests": 2
+      "tests": 3
     }
   },
-  "vectors_sha256": "46d6ab38accde0254da0cc63684a1cc050aacc3c301e8cb7a6fef6c8d765ce3b",
+  "vectors_sha256": "aeb1e78da1d3c390ebf20099a86673dbdbe3892432121c00899c5081636566a6",
   "vectors": {
     "envelope": 28,
-    "digest": 22
-  },
-  "passed": true
+    "digest": 22,
+    "pins": 5
+  }
 }
