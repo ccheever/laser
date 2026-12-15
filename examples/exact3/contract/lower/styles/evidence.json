@@ -7984,6 +7984,79 @@
     "atom_form_body.rs_sha256": "7daef55628e83412d2758e8de2c0e4af61898acd2783b34b3b1c08abc164c06b",
     "wasm_tests": 140,
     "portable_approved": 7780,
-    "portable_residual": 3902
+    "portable_residual": 3902,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 13,
+      "seed_indices": [
+        901,
+        902,
+        903,
+        904,
+        905,
+        906,
+        907,
+        908,
+        909,
+        910,
+        911,
+        912,
+        913
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_declare_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_declare_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_declare_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_declare_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_declare_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_declare_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_declare_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed12_atom_declare_0",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }
