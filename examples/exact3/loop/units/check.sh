@@ -18,6 +18,31 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == membership ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat membership.lsrk oracle/membership_limits.in > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/membership.js "$probe/check.wasm" oracle/membership.jsonl
+    exit
+fi
+if [[ ${1:-} == chain ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    sed -n '/^fn lo_units_arg_is/,/^$/p' scope.lsrk > "$probe/source.lsrk"
+    cat chain.lsrk >> "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/chain.js "$probe/check.wasm" oracle/chain.jsonl
+    exit
+fi
+if [[ ${1:-} == covered ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cp ../vendor/base/text.lsrk covered.lsrk "$probe"
+    "$LASER" build "$probe/covered.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/covered.js "$probe/check.wasm" oracle/covered.jsonl
+    exit
+fi
 if [[ ${1:-} == route ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

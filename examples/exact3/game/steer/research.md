@@ -12,7 +12,7 @@ The FilterSchool fixture is extracted from edges.rs. Both exclusion choices
 and four weight combinations produce eight bitwise velocity/facing records.
 The first narrow seed returned NaN instead of the expected wrong direction
 because the nonfinite norm guard was missing. Restoring the guard passed the
-original seeded law. The host owns the spatial view, pose storage and work counters. K selects scratch retention and checks projection generations. The last pass below also moves ordering into K. K streams
+original seeded law. The host owns the spatial view and pose storage. K updates both work counters. K selects scratch retention and checks projection generations. The last pass below also moves ordering into K. K streams
 each neighbour into a fixed ten-word reduction and computes the movement.
 
 ## Blends and delivery
@@ -64,7 +64,7 @@ The original private coincident direction, project and dir functions run togethe
 
 The mixed tests passed 65 local, 25 Lantern Field, two opt-in measurements and four delivery tests. Two Lantern Field tests remained ignored by default. Rust retains const builders, typed panics, View access and backing lists. Iterator and random requests, validation order, projection slots and neighbour ranking run in K.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 3b5476346. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 74a884c05. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
@@ -72,12 +72,18 @@ Binary32 literals used for arithmetic in motion are explicitly bound to typed lo
 
 ## Independent audit response
 
-The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 229 differential vectors and 22 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 41 fixed changes. The K overlay passed 65 default local tests and 25 in `exact-game-lantern-field`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
+## F-A. Quarter-turn equality
 
-The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 320 faults across 8 implementation files. Replay caught 313 immediately. Tests cover 2 more and 5 are equivalent. The ordinary gate runs the separate fixed list.
+The audit found no steering result mismatch. The digest already rejected SM3. Replay now checks 36 Rust results across arrive, pursue and evade, with four targets and three adjacent binary32 turn rates centered on a quarter turn. The fixed mutation changes `left<=angle` to `left<angle`. The SM4 equality cannot occur because a finite squared length has a square root strictly below the binary64 maximum. See [the equivalence table](mutation-survivors.tsv).
+
+K now applies the pitch fault for runtime plane selection, counts returned and visited neighbours and performs the seeded scan's radius check, stable distance and index sorts, and truncation. Replay covers exact radii, one representable value on each side, equal distances, zero limits, shortened loans and counter overflow. Rust keeps the public const methods, spatial View and typed pose projection.
+
+The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 265 differential vectors and 25 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 45 fixed changes. The K overlay passed 65 default local tests and 25 in `exact-game-lantern-field`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
+
+The positive integration trace reached all 27 direct targets. The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 320 faults across 8 implementation files. Replay caught 314 immediately. Tests cover 1 more and 5 are equivalent. The ordinary gate runs the separate fixed list.
 
 ## Final measurements
 
-Lean approved 1194 of 1539 sites per target under entry assumptions. The other 345 sites retain runtime checks.
+Lean approved 1208 of 1566 sites per target under entry assumptions. The other 358 sites retain runtime checks.
 
-For dt_100000, 11 paired release samples had matching checksums. Rust took a median 196,750 ns and K including the ABI took 331,250 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For dt_100000, 11 paired release samples had matching checksums. Rust took a median 198,583 ns and K including the ABI took 450,583 ns. Joint peak RSS was 2,146,304 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

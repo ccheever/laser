@@ -1,0 +1,250 @@
+// The header and the live prefix are private. Only new accepts fresh storage.
+// Offsets address four-word cells in the same loan. The host grows the
+// backing and keeps opaque Rust payloads at the returned cell indices.
+const SES_C_ROOT: u32=0
+const SES_C_FREE: u32=1
+const SES_C_END: u32=2
+const SES_C_COUNT: u32=3
+const SES_C_HEAD: u32=4
+const SES_C_TAIL: u32=5
+const SES_C_QUEUED: u32=6
+const SES_C_ENDED: u32=7
+const SES_C_GENERATION: u32=8
+const SES_C_EPOCH: u32=9
+const SES_C_MODE: u32=10
+const SES_C_WRITE: u32=11
+const SES_C_STARTS: u32=12
+const SES_C_SERIAL: u32=13
+const SES_C_HEADER: u32=16
+
+@export_abi
+pub fn ses_carrier_new(edit h: Slice[u64], module: bool) -> bool:
+	if h.len<SES_C_HEADER: return false
+	for i in 0..<SES_C_HEADER: h[i]=0
+	h[SES_C_END]=as_u64(SES_C_HEADER)
+	if module: h[SES_C_MODE]=2
+	return true
+
+fn ses_c_alloc(edit h: Slice[u64]) -> u32:
+	let spare=as_u32(h[SES_C_FREE])
+	if spare!=0:
+		h[SES_C_FREE]=h[spare]
+		return spare
+	let at=as_u32(h[SES_C_END])
+	if h.len-at<4: return 0
+	h[SES_C_END]=as_u64(at+4)
+	return at
+
+fn ses_c_free(edit h: Slice[u64], at: u32) -> bool:
+	h[at]=h[SES_C_FREE]
+	h[SES_C_FREE]=as_u64(at)
+	return true
+
+// Adapted from directory.lsrk. Branches hold parent, bit, left, right.
+// Leaves hold parent, 64, ticket, answer offset. Bit positions decrease.
+fn ses_c_path(h: Slice[u64], key: u64, stop: u32) -> u32:
+	facets fuel
+	var p=as_u32(h[SES_C_ROOT])
+	if p==0: return 0
+	for i in 0..<64:
+		let bit=as_u32(h[p+1])
+		if bit==64 or bit<stop: break
+		let side=as_u32((key>>bit)&1)
+		p=as_u32(h[p+2+side])
+	return p
+
+fn ses_c_find(h: Slice[u64], key: u64) -> u32:
+	let p=ses_c_path(h:, key:, stop: 0)
+	if p!=0 and h[p+2]==key: return p
+	return 0
+
+fn ses_c_replace(edit h: Slice[u64], parent, old, next: u32) -> bool:
+	h[next]=as_u64(parent)
+	if parent==0:
+		h[SES_C_ROOT]=as_u64(next)
+	else:
+		if h[parent+2]==as_u64(old):
+			h[parent+2]=as_u64(next)
+		else:
+			h[parent+3]=as_u64(next)
+	return true
+
+fn ses_c_insert(edit h: Slice[u64], key: u64, prev: u32) -> u32:
+	let leaf=ses_c_alloc(edit h:)
+	if leaf==0: return 3
+	if prev==0:
+		h[leaf]=0
+		h[SES_C_ROOT]=as_u64(leaf)
+	else:
+		let branch=ses_c_alloc(edit h:)
+		if branch==0:
+			let _=ses_c_free(edit h:, at: leaf)
+			return 3
+		let bit=63-clz64(h[prev+2]^key)
+		let side=as_u32((key>>bit)&1)
+		let old=ses_c_path(h:, key:, stop: bit)
+		let parent=as_u32(h[old])
+		let _=ses_c_replace(edit h:, parent:, old:, next: branch)
+		h[branch+1]=as_u64(bit)
+		h[branch+2+side]=as_u64(leaf)
+		h[branch+3-side]=as_u64(old)
+		h[leaf]=as_u64(branch)
+		h[old]=as_u64(branch)
+	h[leaf+1]=64
+	h[leaf+2]=key
+	h[leaf+3]=0
+	h[SES_C_COUNT]+=1
+	return leaf
+
+// 0 duplicate, 1 request start, 2 no launcher, 3 grow and retry,
+// 4 start outstanding. A cell offset commits exactly one send.
+@export_abi
+pub fn ses_carrier_ask(edit h: Slice[u64], key: u64, available: bool) -> u32:
+	let prev=ses_c_path(h:, key:, stop: 0)
+	if prev!=0 and h[prev+2]==key: return 0
+	if h[SES_C_MODE]==3: return 4
+	if h[SES_C_MODE]==0:
+		if not available: return 2
+		h[SES_C_GENERATION]+=1
+		h[SES_C_EPOCH]=h[SES_C_GENERATION]
+		h[SES_C_MODE]=3
+		return 1
+	return ses_c_insert(edit h:, key:, prev:)
+
+@export_abi
+pub fn ses_carrier_started(edit h: Slice[u64], epoch: u64, ok: bool) -> bool:
+	if h[SES_C_MODE]!=3 or epoch!=h[SES_C_EPOCH]: return false
+	h[SES_C_MODE]=0
+	if ok:
+		h[SES_C_MODE]=1
+		h[SES_C_STARTS]+=1
+	return true
+
+@export_abi
+pub fn ses_carrier_pending(h: Slice[u64]) -> bool:
+	return h[SES_C_COUNT]!=0
+
+// Queue cells hold previous, next, leaf, tag. Link only after reservation.
+fn ses_c_enqueue(edit h: Slice[u64], leaf, tag: u32) -> u32:
+	let p=ses_c_alloc(edit h:)
+	if p==0: return 3
+	let last=as_u32(h[SES_C_TAIL])
+	h[p]=as_u64(last)
+	h[p+1]=0
+	h[p+2]=as_u64(leaf)
+	h[p+3]=as_u64(tag)
+	if last==0:
+		h[SES_C_HEAD]=as_u64(p)
+	else:
+		h[last+1]=as_u64(p)
+	h[SES_C_TAIL]=as_u64(p)
+	if leaf!=0: h[leaf+3]=as_u64(p)
+	if tag==2: h[SES_C_ENDED]=1
+	h[SES_C_QUEUED]+=1
+	h[SES_C_SERIAL]+=1
+	return p
+
+@export_abi
+pub fn ses_carrier_put(edit h: Slice[u64], epoch: u64, tag: u32, key: u64) -> u32:
+	if h[SES_C_EPOCH]!=epoch or h[SES_C_ENDED]!=0: return 0
+	if tag>2: return 0
+	var leaf: u32=0
+	if tag==0:
+		leaf=ses_c_find(h:, key:)
+		if leaf==0 or h[leaf+3]!=0: return 0
+	return ses_c_enqueue(edit h:, leaf:, tag:)
+
+fn ses_c_unqueue(edit h: Slice[u64], p: u32) -> u32:
+	let before=as_u32(h[p])
+	let after=as_u32(h[p+1])
+	let leaf=as_u32(h[p+2])
+	if leaf!=0: h[leaf+3]=1
+	if before==0:
+		h[SES_C_HEAD]=as_u64(after)
+	else:
+		h[before+1]=as_u64(after)
+	if after==0:
+		h[SES_C_TAIL]=as_u64(before)
+	else:
+		h[after]=as_u64(before)
+	h[SES_C_QUEUED]-=1
+	let _=ses_c_free(edit h:, at: p)
+	return p
+
+// Zero returns empty, one requests a timed wait. A dequeued answer
+// keeps its sent leaf until the actor applies it, even across another ask.
+@export_abi
+pub fn ses_carrier_receive(edit h: Slice[u64], within: bool) -> u32:
+	let p=as_u32(h[SES_C_HEAD])
+	if p!=0: return ses_c_unqueue(edit h:, p:)
+	if within: return 1
+	return 0
+
+fn ses_c_remove(edit h: Slice[u64], leaf: u32) -> u32:
+	let parent=as_u32(h[leaf])
+	if parent==0:
+		h[SES_C_ROOT]=0
+	else:
+		let grand=as_u32(h[parent])
+		var sibling=as_u32(h[parent+2])
+		if sibling==leaf: sibling=as_u32(h[parent+3])
+		let _=ses_c_replace(edit h:, parent: grand, old: parent, next: sibling)
+		let _=ses_c_free(edit h:, at: parent)
+	let _=ses_c_free(edit h:, at: leaf)
+	h[SES_C_COUNT]-=1
+	return leaf
+
+// Low word releases the sent payload, high word releases its queued reply.
+@export_abi
+pub fn ses_carrier_cancel(edit h: Slice[u64], key: u64) -> u64:
+	let leaf=ses_c_find(h:, key:)
+	if leaf==0: return 0
+	let queued=as_u32(h[leaf+3])
+	var drop: u64=0
+	if queued>1:
+		drop=as_u64(ses_c_unqueue(edit h:, p: queued))<<32
+	return drop|as_u64(ses_c_remove(edit h:, leaf:))
+
+// Apply Heard. Codes 1 and 2 retain the write error (2 interrupts).
+// 4..7 end the worker, bit 0 requests process status, bit 1 takes the
+// retained write failure. An offset transfers a unique capability.
+@export_abi
+pub fn ses_carrier_heard(edit h: Slice[u64], tag: u32, key: u64) -> u32:
+	let mode=h[SES_C_MODE]
+	if mode!=1 and mode!=2: return 0
+	if tag==0:
+		let leaf=ses_c_find(h:, key:)
+		if leaf==0: return 0
+		return ses_c_remove(edit h:, leaf:)
+	if tag==1:
+		h[SES_C_WRITE]=1
+		if mode==1: return 2
+		return 1
+	if tag!=2: return 0
+	var action: u32=4
+	if mode==1: action+=1
+	if h[SES_C_WRITE]!=0: action+=2
+	h[SES_C_MODE]=0
+	h[SES_C_WRITE]=0
+	h[SES_C_EPOCH]=0
+	h[SES_C_ENDED]=0
+	h[SES_C_SERIAL]=0
+	return action
+
+// Repeated leftmost removal drains in unsigned ticket order. Retire
+// transfers a whole pool back to its host for destruction in one step.
+@export_abi
+pub fn ses_carrier_loss(edit h: Slice[u64]) -> u32:
+	let leaf=ses_c_path(h:, key: 0, stop: 0)
+	if leaf==0: return 0
+	return ses_c_remove(edit h:, leaf:)
+
+@export_abi
+pub fn ses_carrier_retire(edit h: Slice[u64]) -> u64:
+	let generation=h[SES_C_GENERATION]
+	let starts=h[SES_C_STARTS]
+	let count=h[SES_C_COUNT]
+	let _=ses_carrier_new(edit h:, module: false)
+	h[SES_C_GENERATION]=generation
+	h[SES_C_STARTS]=starts
+	return count

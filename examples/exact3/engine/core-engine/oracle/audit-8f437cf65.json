@@ -1,0 +1,12 @@
+{
+  "engine/product.lsrk": {
+    "sha256": "1f81a7ab074d64e1843f083417b0585d67254b1265b2e356c57b7917c646369e",
+    "seeded": 40,
+    "refused": 40
+  },
+  "paint/stacking.lsrk": {
+    "sha256": "0a32c96f1e70e51feca73d51967641f77928042272d1b2199d15ed5c3aa96efb",
+    "seeded": 40,
+    "refused": 40
+  }
+}

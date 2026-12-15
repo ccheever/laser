@@ -12,6 +12,16 @@ crypto=${CRYPTO:-../data/crypto}
 out=$(mktemp -d "${TMPDIR:-/tmp}/exact3-kreplay.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 gzip -dc oracle/vectors.gz >"$out/vectors"
+# KREPLAY_CASES="bounds public" keeps the vectors of those cases only.
+if [ -n "${KREPLAY_CASES:-}" ]; then
+  awk -v keep=" ${KREPLAY_CASES} " '$1 == "case" { on = index(keep, " " $2 " ") > 0 } on' "$out/vectors" >"$out/cases"
+  mv "$out/cases" "$out/vectors"
+fi
+# KREPLAY_OPS="origin parse" keeps the vectors of those kinds only.
+if [ -n "${KREPLAY_OPS:-}" ]; then
+  awk -v keep=" ${KREPLAY_OPS} " '$1 == "case" || index(keep, " " $1 " ") > 0' "$out/vectors" >"$out/ops"
+  mv "$out/ops" "$out/vectors"
+fi
 if [ -n "${KREPLAY_SAMPLE:-}" ]; then
   awk -v n="$KREPLAY_SAMPLE" '$1 == "case" || NR % n == 0' "$out/vectors" >"$out/sample"
   mv "$out/sample" "$out/vectors"

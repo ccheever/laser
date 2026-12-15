@@ -59,9 +59,10 @@ fn project(v:&Value,id:usize,types:&mut Vec<u32>,ops:&mut Vec<u64>,text:&mut Vec
         Value::Record(xs)=>{
             types[id*3..id*3+3].copy_from_slice(&[3,base as u32,xs.len() as u32]);
             types.resize(types.len()+3*xs.len(),0);
+            let reservation=ops.len() as u64;
             ops.extend([61,id as u64]);
             for (j,x) in xs.iter().enumerate() {project(x,base+j,types,ops,text)}
-            ops.extend([13,id as u64]);
+            ops.extend([13,reservation]);
         }
         Value::List(xs)=>{
             types[id*3..id*3+3].copy_from_slice(&[2,base as u32,1]);
@@ -103,7 +104,23 @@ fn main() {
                 status>>32==1 && message.get(..n as usize)==Some(format!("{e:?}").as_bytes())
             }
         };
-        assert!(matches,"case {i} {bytes:02x?}, Rust {r:?} {ops:?}, K {status:x} {:?}",&body[..ops.len().max(2)]);
+        let program=cl_ffi::cl_expr_static_program(0x1ffffffff,&bytes,&types,&mut body,&mut strings).unwrap();
+        let scheduled=match &r {
+            Ok(_)=>{
+                let end=2+ops.len();
+                for pair in ops.chunks_exact_mut(2) {
+                    if pair[0]==13 {pair[1]+=2}
+                }
+                program==end as u64+8 && body[..2]==[62,0] && body[2..end]==ops
+                    && body[end..end+8].chunks_exact(2).enumerate().all(|(j,p)|p==[63+j as u64,u32::MAX as u64])
+                    && strings[..text.len()]==text
+            }
+            Err(e)=>{
+                let n=cl_ffi::cl_expressions_data_error(program as u32,body[0],body[1],&mut message).unwrap();
+                program==status && message.get(..n as usize)==Some(format!("{e:?}").as_bytes())
+            }
+        };
+        assert!(matches && scheduled,"case {i} {bytes:02x?}, Rust {r:?} {ops:?}, K {status:x} {:?}",&body[..ops.len().max(2)]);
     }
     println!("{accepted} accepted, {} refused",1_000_000-accepted);
 }

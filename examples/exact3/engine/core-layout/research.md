@@ -17,7 +17,7 @@ the integrated driver. This small workload alone cannot justify adoption.
 
 ## Grid templates
 
-[observed] At 2f0700f0, 34 resolution and 48 installation and query vectors
+[observed] At 9d7587d8, 34 resolution and 48 installation and query vectors
 passed all three native arms and wasm32. The recipe comes directly
 from tests/generated/mod.rs. The oracle adds an access function to a
 scratch copy of the private Rust module and leaves its implementation
@@ -29,9 +29,9 @@ lends storage and materializes the typed results. A one-word count,
 two directory words per ID and five words per track stay live.
 ABI words for authored percents use the original basis points. Frozen layout/api tags are joined unchanged.
 
-[observed] oracle/bench.csv gives 18.36 ns Rust and 42.97 ns K per call.
-The paired median overhead was 133.92% with middle half 131.93–139.38%.
-Rust against itself gave −4.92% with middle half −5.46–−4.67%.
+[observed] oracle/bench.csv gives 15.52 ns Rust and 38.20 ns K per call.
+The paired median change was +128.69% with middle half +120.79% to +136.54%.
+Rust against itself gave -4.44% with middle half -5.63% to -4.22%.
 The K adapter allocates another 40 bytes of input and 68 of output per
 call beyond typed storage. These are payload sizes, excluding allocator
 rounding and stack. This benchmark isolates raw resolution. It does
@@ -106,10 +106,27 @@ calculation interning, mutable environments and dynamic resolver remain Rust.
 the order of observable reads. Keep it pending evidence for a verified
 recursive operation. No new language change proposed.
 
+## Box interiors
+
+[observed] K selects field insets for four native kinds, saturates
+padding plus border, suppresses four zero edges and supplies scroll
+padding for the other cases. The adapter lends eight raw u32 values
+and four output words, a 48-byte payload before scroll bounds.
+The default Rust build has exact_native disabled. Operation 26 records
+140 cases in that configuration. K-only guards cover the native branch,
+including both saturation endpoints, cancellation and precedence over
+a present scroll container. A live native build remains unverified.
+
+[inferred] A four-word output and a tag keep allocation outside this
+kernel. The extra crossing for scroll bounds may dominate the additions.
+The paired scroll workload below includes both calls. A shared Geometry representation could avoid
+packing fields if the job becomes resident in K. No syntax change is
+required for the arithmetic.
+
 ## Incremental text
 
 [observed] K compares up to 4,096 bytes per poll, floors the copy end
-to a character boundary, validates non-ASCII with base snapshot 003,
+to a character boundary, validates non-ASCII with base snapshot 006,
 and owns the sorted (line length, count) histogram, collapsed word
 spacing and 128-entry compact cursor. Inputs include a Japanese CRLF
 boundary, the 512-row caption, 175 distinct line lengths, nonbreaking
@@ -119,10 +136,15 @@ publication. K now directs short copies, yields after a mismatching
 comparison, dispatches release of pending storage, checks grid eligibility
 and sequences checkpoint charges and publication. Grid measurement
 itself belongs to exact-core. A host refusal to allocate clears the
-unpublished cursor in the adapter. A new copy takes 24 cursor bytes, a 4 KiB transfer buffer and,
-for n bytes of grid input, eight bytes per possible distinct length
-including zero. At 1 MiB the histogram loan is 11,592 bytes, before final
-typed pairs. Rust grows a BTreeMap. Sorted insertion can be quadratic in
+unpublished cursor in the adapter. The new copy needs 48 bytes of persistent cursor state and a 4 KiB
+transfer buffer. Up to 4 KiB the compact histogram costs eight bytes
+per slot. For longer strings each slot takes two u64s. If there are
+d positive lengths, the input needs at least d(d+1)/2 scalars and
+d-1 separators. One extra slot covers zero. At 1 MiB this reserves
+1,447 slots or 23,152 bytes before the final typed pairs. The window
+passes one lookahead byte so K can back up to the start of a scalar.
+A second pass counts the validated leading bytes. Tests resume across
+2^32 at both a scalar and a separator without allocating the full input. Rust grows a BTreeMap. Sorted insertion can be quadratic in
 the number of distinct lengths. No measurement establishes parity.
 
 [observed] An initial UTF-8 mutant deleted invalid-byte handling. It
@@ -140,15 +162,16 @@ syntax for a borrowed view that could survive the loan.
 [observed] With no credit, a nonempty undo log remains pending. A unit
 releases up to 32 records and spent saturates. The oracle opens a real
 turn and isolates this portion after the job finishes. A separate trace
-pushes 131 records and pops through empty. Three words are sufficient
+pushes 131 records and pops through empty. Three u64 words are sufficient
 for either the drain or cursor. K stores tags and payloads in
 2,048-byte chunks and returns indices for metadata transfers. Each chunk
 with metadata holds another 64 pointer slots (512 bytes on this host).
 The adapter rents storage and performs drops. Pop and retirement
 invalidate a record before transfer. The Rust probe covers all nine
-tags, LIFO order and the forward walk used for retirement. Logical sizes beyond u32 are
-refused by the K cursor. The adapter assumes ordinary representable
-job sizes. It cannot serve as a general 64-bit storage replacement.
+tags, LIFO order and the forward walk used for retirement. A full-chunk
+count of 2^26 is legal. The cursor and quota checks include the last
+representable counts and the first push beyond 2^32 records. The live
+adapter still requires addressable storage for every retained record.
 
 [observed] Native, sanitizer, Pilot and Wasm agree on promotion through
 150 children. Replay uses the original orphan operation and declarations
@@ -197,7 +220,7 @@ each field. No syntax change is proposed for these decisions.
 
 ## Evidence and limits
 
-[observed] At compiler 2f0700f0 the production join builds without the
+[observed] At compiler 9d7587d8 the production join builds without the
 Rust workspace. The harness requires LSR0102 for a deliberate missing
 call and rejects duplicate joined symbols. Production has no
 Arena or Slice[i64] dependency.
@@ -206,19 +229,20 @@ needles after length checks. Same-length mismatches in options,
 reservations and short text distinguish a false positive. WebAssembly
 uses a 1 MiB stack for the largest validation fixtures.
 
-[observed] Lean certified 337 of 713 sites per target. The other 376
+[observed] Lean certified 408 of 826 sites per target. The other 418
 retain runtime checks. Native optimized, ASan/UBSan, Pilot and Wasm
-agree on 755 vectors and 24 guards. Of the vectors, 743 came from this
+agree on 895 vectors and 29 guards. Of the vectors, 883 came from this
 host's Rust recorder and 12 exercise the alternate signed-zero rule.
 Only typed floating NaN results ignore sign and payload. A second Rust
 recorder substituted the adapter, matched all native answers, then
-failed when each of 33 adapter bindings and the standalone track
-resolver was individually skipped. The normal integrated build uses
+failed when each of 37 adapter bindings and the standalone track
+resolver was individually skipped. Changing successful answers also
+changed output on 16 entries and triggered a checked failure on 22. The normal integrated build uses
 the original generated bindings.
 
 [observed] Seed d05f134c27a89eb1 generated a million comparisons each
 for copy, compare, poll, labels, packed reservation lookup and write,
-and the live change decision. The four UTF-8 validators also received
+the live change decision and the three window entries. The five UTF-8 validators also received
 716,928 malformed strings. Byte comparison accepts arbitrary buffers.
 Rust's text edit and label APIs require valid strings. The generator
 checks invalid raw bytes against Rust UTF-8 validation before the
@@ -240,9 +264,9 @@ on failing test names in core-layout, core-plan and core-http. All
 nonignored core-cost tests pass. These observations do not establish
 whole-driver ownership, full case replay, or adoption readiness.
 
-[observed] The aa1a78cb3 snapshot includes the shared declarations,
+[observed] The 49a000de2 snapshot includes the shared declarations,
 budget, orphan operation and its new 64-child limit helper. The UTF-8
-validator uses base snapshot 003. All 11 job call sites in repro now
+validator uses base snapshot 006. All 11 job call sites in repro now
 type-check with the published layout/api join. None of these probes
 runs a live session. The core flush_sync call is still unavailable.
 Local encodings still cover kind tags, font identifiers, style words,
@@ -268,23 +292,26 @@ with the middle half in parentheses. The control column uses the
 median paired control/stock change. RSS is median process high water
 in KiB from Darwin time -l, stock then mixed. It includes startup and
 libraries, so a small difference cannot establish allocation parity.
-The machine was shared. The bulk measurements ran between sweeps.
+The machine was shared. The release measurements ran after the sweep.
 Raw samples are in oracle/paired.csv.
 
 | Workload | Calls per batch | Stock ns | Mixed ns | Paired change | Control | RSS KiB |
 |---|---:|---:|---:|---:|---:|---:|
-| undo | 2,000 | 500.0 | 2,650.4 | +421.4% (+408.7 to +432.9) | -3.1% | 2,736 / 2,640 |
-| grid | 400 | 15,966.1 | 14,552.3 | -8.5% (-11.4 to -6.3) | -0.8% | 2,704 / 2,672 |
-| reserve | 20,000 | 21.9 | 46.3 | +111.0% (+89.3 to +134.2) | +0.5% | 2,976 / 2,944 |
-| select | 20,000 | 118.5 | 442.9 | +274.3% (+253.2 to +284.6) | +0.8% | 3,056 / 3,104 |
-| rollback | 1,000 | 1,236.4 | 1,452.6 | +16.7% (+8.9 to +32.0) | -1.3% | 3,168 / 3,152 |
-| insert128 | 640 | 7,545.0 | 9,778.1 | +28.7% (+25.8 to +38.2) | +0.8% | 3,376 / 3,456 |
-| insert2048 | 40 | 267,675.0 | 204,706.2 | -25.4% (-29.2 to -21.6) | -2.6% | 7,776 / 8,176 |
-| insert8192 | 10 | 1,235,100.0 | 921,820.8 | -25.4% (-35.2 to -21.5) | +2.4% | 21,664 / 23,248 |
+| undo | 2,000 | 510.9 | 2,759.4 | +443.2% (+336.6 to +570.0) | -2.6% | 2,720 / 2,656 |
+| grid | 400 | 16,558.1 | 16,022.7 | -5.0% (-13.1 to +2.8) | -0.4% | 2,720 / 2,672 |
+| interior | 200,000 | 2.5 | 8.9 | +270.7% (+248.7 to +353.0) | -7.0% | 2,576 / 2,576 |
+| reserve | 20,000 | 22.1 | 45.6 | +102.6% (+78.6 to +114.3) | -1.4% | 2,992 / 2,976 |
+| select | 20,000 | 120.5 | 427.7 | +235.7% (+201.2 to +269.2) | -3.5% | 3,072 / 3,120 |
+| rollback | 1,000 | 1,306.2 | 1,527.8 | +19.9% (+8.3 to +36.6) | -1.3% | 3,168 / 3,184 |
+| insert128 | 640 | 7,601.2 | 9,935.7 | +32.7% (+28.3 to +37.0) | +3.4% | 3,360 / 3,504 |
+| insert2048 | 40 | 280,781.2 | 201,831.2 | -29.8% (-33.7 to -24.5) | -4.7% | 7,744 / 8,128 |
+| insert8192 | 10 | 1,241,654.2 | 933,887.5 | -21.2% (-29.7 to -11.0) | +8.1% | 21,648 / 22,912 |
 
 One undo call pushes and pops 129 root records across three chunks
 then settles. Grid copies and summarizes 8,193 bytes of three-byte lines.
-Reserve alternates two different strings on a caption with four other
+Interior reads a scroll container with a varying bottom padding
+and consumes the returned padding. The default build has native field
+insets disabled. Reserve alternates two different strings on a caption with four other
 entries. Select collects four captions. Rollback begins a turn, mounts
 a text node, changes its reservation and polls rollback to completion.
 For the two caption microbenchmarks, the harness mounts text nodes
@@ -296,17 +323,18 @@ It omits full document flush.
 Each insert call starts a turn with N mounted captions, sets and reads
 each reservation once and rolls back to the empty map. Mounting occurs
 before timing. Each batch handles 81,920 reservations. From 2,048 to
-8,192 entries, a fourfold increase in work took 4.50 times as long in
-the mixed driver. Peak RSS for the largest batch was 1,584 KiB higher
+8,192 entries, a fourfold increase in work took 4.63 times as long in
+the mixed driver. Peak RSS for the largest batch was 1,264 KiB higher
 in the mixed driver. Rust and K use different storage layouts. The host
 retains a parallel sparse hold table and a word buffer in the K case.
 The radix depth bound and geometric capacity bound explain why the live
 implementation avoids quadratic byte copying. Timings alone cannot
 establish asymptotic behavior.
 
-[inferred] Large insertion batches and grid text improved in this run.
-Undo, individual reservation updates, small batches, select, template
-resolution and the integrated rollback path regressed. Keep shipping
+[inferred] Large insertion batches improved in this run. Grid's
+middle half crosses zero, so its parity remains unresolved. Undo,
+scroll interiors, individual reservation updates, small batches,
+select, template resolution and the integrated rollback path regressed. Keep shipping
 Rust. The bulk insertion timings include driver lookup and rollback, so
 they cannot isolate the cost of a tree operation. In a separate profiling
 pass measure per-record ABI transfers, packing and hold storage. Test

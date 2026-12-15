@@ -67,6 +67,14 @@ def tests(raw):
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='vertical':
             test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='shorthand_bind':
+            test=f'cl_styles_test_shorthand_bind(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='style_values':
+            test=f'cl_styles_test_style_values(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='component':
+            test=f'cl_styles_test_component(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='border':
+            test=f'cl_styles_test_border(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
         elif tag=='font':
@@ -175,6 +183,10 @@ def tests(raw):
 def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
     result+=(oracle/'state_tests.lsrk').read_text()
+    result+=(oracle/'border_tests.lsrk').read_text()
+    result+=(oracle/'component_tests.lsrk').read_text()
+    result+=(oracle/'shorthand_bind_tests.lsrk').read_text()
+    result+=(oracle/'style_values_tests.lsrk').read_text()
     result+=(oracle/'token_tests.lsrk').read_text()
     result+=(oracle/'stack_tests.lsrk').read_text()
     result+=(oracle/'binding_tests.lsrk').read_text()

@@ -12,12 +12,18 @@ if [[ $# -eq 0 || $1 == vectors ]]; then
 fi
 if [[ $# -ne 0 ]]; then exec python3 -B oracle/check.py "$@"; fi
 python3 -B oracle/check.py vectors
-# The two Cargo jobs and one mutation compiler use separate scratch roots.
-( python3 -B oracle/check.py seeds && ( . oracle/audit.sh ) ) &
+# Two single-worker mutation runs leave two build slots for Cargo.
+# Separate roots and per-file logs prevent the two runs sharing drafts.
+( python3 -B oracle/check.py seeds && ( . oracle/audit.sh bytes paths index assets cache ) ) &
 faults=$!
+( . oracle/audit.sh resource img_dims media flow walk ) &
+samples=$!
 result=0
 python3 -B oracle/check.py full || result=$?
 python3 -B oracle/check.py docs || result=$?
-wait "$faults"
+audit=0
+wait "$faults" || audit=$?
+wait "$samples" || audit=$?
+if (( audit )); then exit "$audit"; fi
 python3 -B oracle/check.py evidence
 exit "$result"

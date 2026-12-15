@@ -4,11 +4,9 @@ fn specialize(
     strings: &mut BTreeMap<StrId, StrId>,
 ) -> Option<Code> {
     use crate::windows_k as k;
-    let mut ops = Vec::new();
-    for op in exact_plan::bytecode::instructions(plan.code(code)) {
-        let op = op.expect("compiled style bytecode");
-        ops.extend([op.pc as u32, op.op as u32, op.args[0] as u32]);
-    }
+    let mut ops = vec![0; code.len as usize * 3];
+    let size = k::web_grouped_decode(plan.code(code), &mut ops).unwrap();
+    ops.truncate(size.try_into().unwrap());
     let n = ops.len() / 3;
     let mut marks = vec![0; n];
     assert_eq!(k::web_grouped_operands(&ops, &mut marks).unwrap(), 0);

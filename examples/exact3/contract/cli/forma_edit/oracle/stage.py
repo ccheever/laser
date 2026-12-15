@@ -1,7 +1,7 @@
 from pathlib import Path
 import os, shutil, subprocess
 
-rust = Path(os.environ['RUST_TREE']).resolve()
+rust = Path(os.environ.get('RUST_TREE',os.devnull)).resolve()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'cli-forma-edit'
 tree = work / 'tree'
 src = tree / 'contract/cli/src'
@@ -21,3 +21,11 @@ def stage():
         orig = (rust/'contract/cli/src'/path.name).read_bytes()
         if path.read_bytes()!=orig: path.write_bytes(orig)
 if __name__=='__main__': stage()
+
+def compatible_sdks():
+    # Keep an explicit caller choice. The command-line tools can include
+    # an older SDK even when the active Xcode only ships a newer one.
+    if os.environ.get('SDKROOT') or not shutil.which('xcode-select'): return []
+    dev=Path(subprocess.check_output(['xcode-select','-p'],text=True).strip())
+    clt=Path(dev.anchor)/'Library/Developer/CommandLineTools'
+    return sorted((clt/'SDKs').glob('MacOSX26*.sdk'))

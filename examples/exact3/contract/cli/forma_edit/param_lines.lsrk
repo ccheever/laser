@@ -117,27 +117,32 @@ record CliFeComponent:
 
 // The syntax loan is a stream of (tag, line, name length) triples with
 // names in a parallel slice. Component 0 precedes all of its parameters 1.
-fn cli_fe_component(names: Slice[u8], spans: Slice[u32], component,name: Slice[u8]) -> CliFeComponent:
+fn cli_fe_component(total: u32, names: Slice[u8], spans: Slice[u32], component,name: Slice[u8]) -> CliFeComponent:
 	facets fuel
 	var r=CliFeComponent(header: 0, count: 0, found: 0, last: 0)
 	var p: u32=0
 	var i: u32=0
+	var chosen=false
 	while i<spans.len:
-		if spans.len-i<3 or spans[i+2]>names.len-p or spans[i]>1 or spans[i+1]==0:
+		if spans.len-i<3 or spans[i+2]>names.len-p or spans[i]>1 or spans[i+1]==0 or spans[i+1]>total or (i==0 and spans[i]!=0):
 			r.header=CLI_FE_NONE
 			return r
 		let n=spans[i+2]
 		let word=names.tail(p).take(n)
+		if base_validate(word)!=as_u64(n):
+			r.header=CLI_FE_NONE
+			return r
 		if spans[i]==0:
-			if r.header!=0: break
-			if cli_fe_same(a: word, b: component): r.header=spans[i+1]
+			chosen=r.header==0 and cli_fe_same(a: word, b: component)
+			if chosen: r.header=spans[i+1]
 		else:
-			if r.header!=0:
+			if chosen:
 				r.count+=1
 				r.last=spans[i+1]
 				if r.found==0 and cli_fe_same(a: word, b: name): r.found=r.last
 		p+=n
 		i+=3
+	if p!=names.len: r.header=CLI_FE_NONE
 	return r
 
 fn cli_fe_param_render(name,kind,default_value,attrs: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
@@ -176,7 +181,8 @@ pub fn cli_param_change(text,names: Slice[u8], spans: Slice[u32], component,name
 	if base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return -2
 	if base_validate(component)!=as_u64(component.len) or base_validate(name)!=as_u64(name.len): return -2
 	if base_validate(kind)!=as_u64(kind.len) or base_validate(default_value)!=as_u64(default_value.len): return -2
-	let c=cli_fe_component(names:, spans:, component:, name:)
+	let total=cli_fe_lines(text)
+	let c=cli_fe_component(total:, names:, spans:, component:, name:)
 	if c.header==CLI_FE_NONE: return -2
 	var w=CliFeWriter(n: 0, status: 0)
 	if c.header==0:
@@ -203,7 +209,6 @@ pub fn cli_param_change(text,names: Slice[u8], spans: Slice[u32], component,name
 	var to=CLI_FE_NONE
 	var pad: u32=0
 	var slate=false
-	let total=cli_fe_lines(text)
 	var line: u32=0
 	while line<total:
 		line+=1
