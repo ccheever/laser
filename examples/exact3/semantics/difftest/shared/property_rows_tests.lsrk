@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure, DtPredicate
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find, dt_pred_rank, dt_pred_insert, dt_finding_predicate_add, dt_finding_predicate_find, dt_finding_predicate_set, DtObservedValue, dt_observed_value_add, dt_observed_value_find, dt_observed_value_set, DtDropCount, dt_drop_count_put, dt_drop_count_find
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find, dt_pred_rank, dt_pred_insert, dt_finding_predicate_add, dt_finding_predicate_find, dt_finding_predicate_set, DtObservedValue, dt_observed_value_add, dt_observed_value_find, dt_observed_value_set, DtDropCount, dt_drop_count_put, dt_drop_count_find, DtFrame, dt_frame_row_put, dt_frame_row_find
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -256,5 +256,23 @@ pub fn test_dt_drop_count_rows() -> u32:
 	item.count=71
 	if dt_drop_count_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
 	if rows.at(1).count!=item.count: return 8
+
+	return 0
+
+pub fn test_dt_frame_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtFrame]=arena_new(0)
+	var item=DtFrame(name: 5, count: 6, changed: 7)
+	if dt_frame_row_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_frame_row_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_frame_row_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_frame_row_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_frame_row_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_frame_row_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.changed=71
+	if dt_frame_row_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).changed!=item.changed: return 8
 
 	return 0

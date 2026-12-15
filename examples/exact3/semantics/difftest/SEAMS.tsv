@@ -84,7 +84,7 @@ expansion::Outcome	payload	semantics/difftest/src/expansion.rs	530	published
 expansion::Prepared	payload	semantics/difftest/src/expansion.rs	530	published
 expansion::Verdict	payload	semantics/difftest/src/expansion.rs	530	published
 Precision.dropped	map	semantics/difftest/src/suggest.rs	514	published
-Suggestions.frames	map	semantics/difftest/src/suggest.rs	514	open
+Suggestions.frames	map	semantics/difftest/src/suggest.rs	514	published
 Suggestions.values	map	semantics/difftest/src/suggest.rs	514	open
 settle::MutationClock	object	semantics/difftest/src/settle.rs,semantics/difftest/src/walk.rs	480	open
 leanrun::Digest	object	semantics/difftest/src/leanrun.rs	459	open
