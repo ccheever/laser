@@ -89,3 +89,21 @@ pub fn test_ga_wire_storage() -> bool:
 	let r=ga_wire(src: bytes.as_slice(), edit dst: out.as_mut_slice(), edit w: rows.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
 	if r.code!=2 or r.why!=5 or h[4]!=0 or h[0]!=21 or h[1]!=2: return false
 	return ga_wire_reason(code: r.why, edit dst: bytes.as_mut_slice())==20
+
+@export_abi
+pub fn test_ga_bank_storage() -> bool:
+	var row: FixedArray[u64,24]=fixed_new()
+	var params: FixedArray[u64,24]=fixed_new()
+	var err: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var pcm: FixedArray[i32,1]=fixed_new()
+	if ga_bank_new(edit buses: row.as_mut_slice())!=0: return false
+	if not ga_bank_entry(row: row.as_slice(), data: data.as_slice(), edit span: err.as_mut_slice()): return false
+	if err[0]!=gd_fnv1a(b"master") or err[1]!=GA_MAX or err[2]!=6: return false
+	params[3]=48000
+	params[5]=2
+	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=8: return false
+	if row[0]!=gd_fnv1a(b"master") or data[0]!=0: return false
+	params[5]=1
+	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=0: return false
+	return err[2]==24 and err[3]==3 and data[0]==120

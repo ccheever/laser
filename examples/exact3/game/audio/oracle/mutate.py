@@ -8,6 +8,7 @@ import os, re, subprocess
 from pathlib import Path
 
 cases = [
+    ('pcm_loan','bank_storage','ga_register','params[5]!=as_u64(pcm.len)','params[5]==as_u64(pcm.len)'),
     ('wire_clear','wire_storage','ga_wire_rows','h[4]=0','h[4]=1'),
     ('modal_limit','modal_storage','ga_impact','b: 96000','b: 95000'),
     ('finding_spans','findings_storage','ga_findings','spans[2*i]=used','spans[2*i]=0'),
