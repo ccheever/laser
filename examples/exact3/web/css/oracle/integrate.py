@@ -74,21 +74,39 @@ def suite(work,tree,stage,label,package,args):
         cases=set(re.findall(r"(?m)^test (.+?) \.\.\. (?:ok|FAILED)$",text))
         stage[label]["observed"]=len(cases & hits)
         stage[label]["no_direct_observation"]=sorted(cases-hits)
+    stage[label]["failures"]=sorted(set(re.findall(r"(?m)^test (.+?) \.\.\. FAILED$",text)))
     if result:
         keep=re.sub(r"(?m)^test .+ \.\.\. (?:ok|ignored.*)\n","",text)
         for key,path in [("WORK",work),("TARGET",env["CARGO_TARGET_DIR"]),("HOME",env["HOME"])]:
             keep=keep.replace(str(path),"$"+key)
         P("oracle",label+"-failure.txt").write_text("\n".join(x.rstrip() for x in keep.splitlines())+"\n")
     print(label,stage[label],flush=True)
+    (work/"integration-progress.json").write_text(json.dumps(stage,indent=2)+"\n")
     return not result and counts.get("passed",0)>0
+
+
+SCOPED=["--test","shadow","--test","omitted","--test","mode_pins"]
+MODULES=["--lib","--","css_sheet::","motion::"]
+
+
+def stock(work,stage):
+    tree=prepare(work)
+    for label,args in [("reference-scoped",SCOPED),("reference-modules",MODULES)]:
+        suite(work,tree,stage,label,"exact-static-web",args)
 
 
 def exercise(work,stage,run,full):
     tree=install(work,run)
     package="exact-static-web"
-    scoped=suite(work,tree,stage,"scoped",package,["--test","shadow","--test","omitted","--test","mode_pins"])
+    scoped=suite(work,tree,stage,"scoped",package,SCOPED)
     if not scoped and "could not compile" in (work/"scoped.log").read_text():return False
-    units=suite(work,tree,stage,"modules",package,["--lib","--","css_sheet::","motion::"])
+    units=suite(work,tree,stage,"modules",package,MODULES)
     dependent=suite(work,tree,stage,"dependent","exact-web-routes-check",[])
+    if "reference-scoped" in stage:
+        for key in ["scoped","modules"]:
+            before=set(stage["reference-"+key]["failures"])
+            after=set(stage[key]["failures"])
+            stage[key]["new_failures"]=sorted(after-before)
+            stage[key]["reference_only"]=sorted(before-after)
     all_web=not full or suite(work,tree,stage,"web",package,[])
     return scoped and units and dependent and all_web

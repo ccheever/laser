@@ -147,8 +147,9 @@ if mode=="audit":
 out=P("evidence.json")
 out.write_text(json.dumps(evidence,indent=2)+"\n")
 if mode in ("check","scoped"):
-    from integrate import exercise
+    from integrate import exercise, stock
     stage=evidence["rung3"]=dict(commands=[])
+    stock(work,stage)
     ok=exercise(work,stage,run,mode=="check")
     out.write_text(json.dumps(evidence,indent=2)+"\n")
     sys.exit(0 if ok else 1)

@@ -15,8 +15,8 @@ build uses the pinned toolchain. No new language feature is needed here.
 127,300 bytes in 4,100 calls. The K wrapper allocates 350 bytes per call,
 then checks UTF-8. Rust allocates its own String. The shared process
 peaked at 2,244,608 bytes. There is no separate peak for either arm.
-The observed range for Rust alone spans 1.39 to 362 ms. K took 6.16 to
-262 ms. This does not establish parity.
+The observed range for Rust alone spans 1.53 to 238 ms. K took 6.20 to
+351 ms. This does not establish parity.
 
 ## Declaration normalization
 
@@ -193,3 +193,15 @@ native and Wasm calls. A K capacity query now sizes the next loans. A
 full output buffer alone no longer doubles an already sufficient
 interning pool. Tests cover the exact byte boundary, an extra semicolon,
 a finalized sheet and capacity arithmetic at the u32 limit.
+
+## Compiler 335a4d45
+
+Both native64 and wasm32 verified and built with 399 approved sites and
+371 residual checks each. The additional capacity test takes the three-arm
+total to 332. The 2,033 harvested rows were unchanged. Four million seeded
+native comparisons and 1,884 Wasm checks passed again. The new fault on
+the byte-growth threshold brings the deliberate count to 19. All 18
+executable kmutate edits were rejected, with one syntax refusal tracked
+apart. Changes in the set of sites moved the two sampled state edits to
+sharing eligibility and use snapshots. The previous guard tests remain.
+The number baseline above has been refreshed on this pin.
