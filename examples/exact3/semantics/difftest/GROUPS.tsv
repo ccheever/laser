@@ -3,7 +3,7 @@ lead	semantics/difftest/src/rng.rs,semantics/difftest/src/census.rs,semantics/di
 generate	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/reads.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/tests.rs,semantics/difftest/src/gen/ty.rs,semantics/difftest/src/gen/view.rs,semantics/difftest/tests/gen.rs	lead	yes	lead
 driver	semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs,semantics/difftest/src/observe_tests.rs	lead	yes	lead
 scripts	semantics/difftest/src/launch.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs	driver	yes	lead
-properties	semantics/difftest/src/property.rs,semantics/difftest/src/suggest.rs,semantics/difftest/src/suggest_tests.rs,semantics/difftest/src/finding.rs	lead,driver	yes	open
+properties	semantics/difftest/src/property.rs,semantics/difftest/src/suggest.rs,semantics/difftest/src/suggest_tests.rs,semantics/difftest/src/finding.rs	lead,driver	yes	lead
 semantics	semantics/difftest/src/leanrun.rs,semantics/difftest/src/arith.rs,semantics/difftest/src/types.rs	lead,generate	yes	open
 compare	semantics/difftest/src/lib.rs,semantics/difftest/src/property_corpus.rs,semantics/difftest/src/shrink.rs,semantics/difftest/src/gate.rs,semantics/difftest/tests/recorded_gate.rs	scripts,properties,semantics	yes	lead
 validation	semantics/difftest/src/lowering.rs,semantics/difftest/src/expansion.rs	compare	yes	open
