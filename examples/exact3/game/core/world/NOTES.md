@@ -778,3 +778,12 @@ use them. One native three-arm test and Wasm matched 2,456 trace
 bytes. All ten targeted edits reached the expected rejection.
 The receipt generator checks the frame digest, hash list and each
 edit before publishing the expanded replay.
+
+## Whole copy trace with Views
+
+World's held-page counters now drive gc_sim_copy_audit from Views.
+All 41 worlds and all 150 snapshots matched on optimized native,
+ASan/UBSan, Pilot and Wasm. The two three-arm batches passed 14
+and 29 tests, including two private controls. All 20 targeted
+changes failed. This extends the 12-world three-arm check. The
+first receipt after b7979ac57 still exercises the earlier scope.

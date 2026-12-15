@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,021 lines of oracle code include the Rust observers, K replay driver,
+Its 11,260 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -210,8 +210,10 @@ captured offset only while pinned. An invalid row returns u32 max.
 Never keep a returned offset across a write, restore or release.
 Restore is repeatable and retains the checkpoint. Release unpins it.
 Reset clears the copy and write counters and the 64-row attribution
-mask without changing either bank. The fixture obtains the occupancy
-and amplification calculations from the vendored store. Arbitrary
+mask without changing either bank. The fixture sends the computed counters to
+[the Views audit](../views/audit.lsrk) and compares both findings
+and the occupancy, amplification and projected byte values. The
+large and small test suites together include every snapshot. Arbitrary
 component destruction, nested checkpoints and general allocation
 remain outside this specialization.
 

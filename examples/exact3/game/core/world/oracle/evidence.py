@@ -229,7 +229,9 @@ assert len(set(guard_edits)) == len(guard_edits) == 16
 cow = json.loads(Path('cow/counts.json').read_text())
 cow_tests = re.search(r'(\d+)/(\d+) passed', Path('cow/tests.log').read_text())
 assert cow_tests and cow_tests[1] == cow_tests[2] == '14'
-assert cow == dict(worlds=41, snapshots=150, small_worlds=12, small_snapshots=48)
+assert cow == dict(worlds=41, snapshots=150, small_worlds=12, small_snapshots=48,
+                   large_worlds=29, large_snapshots=102)
+assert cow['snapshots'] == cow['small_snapshots'] + cow['large_snapshots']
 assert '3 passed; 0 failed' in Path('cow/rust.log').read_text()
 for log in ('native-replay', 'wasm'):
     assert 'matched the full copy trace' in Path('cow', log+'.log').read_text()
@@ -391,12 +393,13 @@ assert tests and tests[1] == tests[2]
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
-             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
     native_tests[path] = int(total)
+assert native_tests['cow/large'] == cow['large_worlds']
 generated_rows = json.loads(Path('generated/counts.json').read_text())
 assert len(generated_rows['counts']) == 5 and min(generated_rows['counts']) > 0
 assert sum(generated_rows['counts']) >= 1_000_000
@@ -482,7 +485,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -548,6 +551,7 @@ evidence = {
                            'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
+                           'laser test large.lsrk --target=native64 (cow)',
                            './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',
                            'laser test dense_tests.lsrk --target=native64',
                            './run-dense', 'node oracle/dense/wasm.mjs', 'python3 oracle/dense/mutate.py', 'bash oracle/scratch/record.sh $out',

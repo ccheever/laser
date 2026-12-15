@@ -87,6 +87,10 @@ if proof['2'].get('drift_bodies') == 1800:
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
+if 'large_snapshots' in proof['2'].get('copy', {}):
+    paths, notes = changes['tests/cow_paging_020.rs']
+    changes['tests/cow_paging_020.rs'] = (paths + ' ../views/audit.lsrk',
+        notes.replace('The full copy audit and Sim hash remain in Rust.', 'Views checks all four columns. The Sim hash remains in Rust.'))
 if replays.get('differences') == 1:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' difference.lsrk', notes + ' K compares retained identities and emits presence labels.')
