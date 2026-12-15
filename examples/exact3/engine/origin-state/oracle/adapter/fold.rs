@@ -107,7 +107,7 @@ impl Run {
         let v = Vm::new();
         let cut = v.get(v.import(self) + 3);
         match &self.frontier {
-            Frontier::Key(k) if cut != 0 => Some(k),
+            Frontier::Key(k) if cut != 0 => Some(k.as_ref()),
             _ => None,
         }
     }

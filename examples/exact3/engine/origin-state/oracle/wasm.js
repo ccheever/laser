@@ -2,12 +2,13 @@ const fs = require('node:fs')
 for (const file of process.argv.slice(2)) {
   const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file))).exports
   const p = wasm.memory.grow(1)*65536
-  const words = new DataView(wasm.memory.buffer)
+  // Local arenas can grow memory and detach the preceding buffer.
+  const words = () => new DataView(wasm.memory.buffer)
   if (wasm.laser_os_command) {
     // The exported slice descriptors are (data pointer, element count).
     const base = p+64
-    const put = (at, v) => words.setUint32(at,v,true)
-    const get = at => words.getUint32(at,true)
+    const put = (at, v) => words().setUint32(at,v,true)
+    const get = at => words().getUint32(at,true)
     const slot = i => base + i*4
     put(p,base)
     put(p+4,8192)
@@ -31,7 +32,13 @@ for (const file of process.argv.slice(2)) {
     put(p,short)
     put(p+4,512)
     command(0)
-    command(1,511-138)
+    command(56)
+    put(p+20,1)
+    put(p+24,command(1,220))
+    if (wasm.laser_os_collect_region(p,p+16,p+8)) throw Error('reclaim')
+    const live=get(p+8)
+    if (get(p+24)!==0 || live<=138 || live>=358 || command(46)!==live) throw Error('retained garbage')
+    command(1,511-live)
     put(short+511*4,12345)
     if (!wasm.laser_os_command(p,1,2,0,0,0,0,0n,p+8)) throw Error('partial allocation')
     if (get(short+511*4)!==12345 || get(short+95*4)!==511) throw Error('partial write')
@@ -40,9 +47,9 @@ for (const file of process.argv.slice(2)) {
   for (const [name,call] of Object.entries(wasm)) {
     if (!name.startsWith('laser_test_os_')) continue
     const flag = name.startsWith('laser_test_os_time_') || name === 'laser_test_os_wall'
-    words.setUint32(p,0xffffffff,true)
+    words().setUint32(p,0xffffffff,true)
     const status = call(p)
-    const v = flag ? words.getUint8(p) : words.getUint32(p,true)
+    const v = flag ? words().getUint8(p) : words().getUint32(p,true)
     if (status || v !== Number(flag)) throw Error(name+' status '+status+' result '+v)
     count++
   }

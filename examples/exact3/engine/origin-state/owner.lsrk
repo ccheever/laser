@@ -9,3 +9,5 @@ owner OsState:
 	fn put(p,x:u32) -> bool:
 		h[p]=x
 		return true
+	fn reclaim(edit weak:Slice[u32]) -> u32:
+		return os_reclaim(edit h:,edit weak:)

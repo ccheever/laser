@@ -21,3 +21,7 @@ pub fn os_command(edit h:Slice[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 @export_abi
 pub fn os_string(edit h:Slice[u32], s:Slice[u8]) -> u32:
 	return os_text(edit h:,s:)
+
+@export_abi
+pub fn os_collect_region(edit h:Slice[u32], edit weak:Slice[u32]) -> u32:
+	return os_reclaim(edit h:,edit weak:)

@@ -1,0 +1,70 @@
+// The pinned Rust version's nonprinting and grapheme-extender ranges.
+// The table is checked against every scalar before differential replay.
+fn os_escaped(code:u32) -> bool:
+	var lo:u32=0
+	var hi=OS_ESCAPED.len/8
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if code<OS_ESCAPED.read_u32_le(mid*8):
+			hi=mid
+		else if code>OS_ESCAPED.read_u32_le(mid*8+4):
+			lo=mid+1
+		else:
+			return true
+	return false
+
+fn os_short_escape(code:u32) -> u32:
+	if code==0: return 48
+	if code==9: return 116
+	if code==10: return 110
+	if code==13: return 114
+	if code==34 or code==92: return code
+	return 0
+
+@export_abi
+pub fn os_seed_message(s:Slice[u8], edit dst:Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<OS_MSG_52.len+2: return OS_NONE
+	for i in 0..<OS_MSG_52.len:
+		dst[i]=OS_MSG_52[i]
+	var pos=OS_MSG_52.len
+	dst[pos]=34
+	pos+=1
+	var at:u32=0
+	let digits=b"0123456789abcdef"
+	while at<s.len:
+		let scalar=base_scalar(s:,at:)
+		let code=as_u32(scalar)
+		if code==OS_NONE: return OS_NONE
+		let next=as_u32(scalar>>32)
+		let short=os_short_escape(code)
+		if short!=0:
+			if dst.len-pos<2: return OS_NONE
+			dst[pos]=92
+			dst[pos+1]=as_u8(short)
+			pos+=2
+		else if os_escaped(code):
+			var shift:u32=0
+			while (code>>shift)>15:
+				shift+=4
+			if dst.len-pos<5+shift/4: return OS_NONE
+			dst[pos]=92
+			dst[pos+1]=117
+			dst[pos+2]=123
+			pos+=3
+			while shift>0:
+				dst[pos]=digits[(code>>shift)&15]
+				pos+=1
+				shift-=4
+			dst[pos]=digits[code&15]
+			dst[pos+1]=125
+			pos+=2
+		else:
+			if dst.len-pos<next-at: return OS_NONE
+			for i in at..<next:
+				dst[pos]=s[i]
+				pos+=1
+		at=next
+	if pos==dst.len: return OS_NONE
+	dst[pos]=34
+	return pos+1
