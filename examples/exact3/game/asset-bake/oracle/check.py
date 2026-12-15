@@ -88,6 +88,11 @@ def replay(line):
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
     if kind=="bind":
         return f'return ab_bind_case(src:{raw(args[0])}, names:{raw(args[1])}, offsets:{raw(args[2])}, code:{args[3]}, expected:{raw(args[4])})'
+    if kind=="publish":
+        fields=["src","names","desc","req","catalogue","paths","facts","ledger"]
+        return f'return ab_publish_case(mode:{args[0]}, '+', '.join(f'{name}:{raw(value)}' for name,value in zip(fields,args[1:]))+')'
+    if kind=="bundle":
+        return f'return ab_bundle_case(cat:{args[0]}, code:{args[1]}, src:{raw(args[2])}, desc:{raw(args[3])}, expected:{raw(args[4])})'
     if kind=="modeldigest":
         arm,expected,verdicts,record=args
         return f'return ab_example_case(arm:{arm}, expected:{expected}, verdicts:{raw(verdicts)}, src:{raw(record)})'
@@ -156,6 +161,7 @@ def rust(name):
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy(root / "tests/common/game.rs", d)
     shutil.copy("oracle/examples.rs", d)
+    shutil.copy("oracle/publish.rs", d)
     shutil.copy(root/'tests/models/skin.rs',d)
     shutil.copy(root/'tests/models/arm.gltf',d)
     shutil.copy("oracle/bake.rs", d)
@@ -238,7 +244,7 @@ def rust(name):
     (d / 'wav.rs').write_text(Path('oracle/wav.rs').read_text()+test)
     shutil.copy(f"oracle/{name}.rs", d)
     (d/"adapter").mkdir(exist_ok=True)
-    for f in ["wav","inflate","png"]:
+    for f in ["wav","inflate","png","bundle"]:
         shutil.copy(f"oracle/adapter/{f}.rs",d/"adapter")
     deps = []
     for folder in [lib / "deps", *lib.glob("build/*/*/out")]:
@@ -286,6 +292,13 @@ def module(name):
         return source[source.index("fn gci_kind("):]
     if name=="vendor/game/math/shader_fns.lsrk":
         return source[:source.index("fn gm_utf8(")]
+    if name=="vendor/game/asset/facts.lsrk":
+        return (source[source.index("@export_abi\npub fn ga_data("):source.index("@export_abi\npub fn ga_decode(")]+
+                source[source.index("@export_abi\npub fn ga_data_size("):source.index("// A typed Reader")])
+    if name=="vendor/game/asset/bundle.lsrk":
+        return source[:source.index("@export_abi\npub fn ga_select(")]+source[source.index("fn ga_bundle_capacity("):]
+    if name=="vendor/game/asset/catalogue.lsrk":
+        return source[:source.index("@export_abi\npub fn ga_search(")]+source[source.index("fn ga_row("):source.index("fn ga_pool(")]
     if name=="vendor/game/math/scalar.lsrk":
         return source[:source.index("pub fn gm_sin(")]
     if name=="vendor/game/clips/indexed/vendor/clips/motion.lsrk":
@@ -354,6 +367,10 @@ report["replay"]["refused"]=mutants
 save()
 for group, before, after in [
         ("bind","cells[i]=item-1","cells[i]=item"),
+        ("publish","total+=used[g*2+c]","total+=used[g*2+c]+1"),
+        ("publish","rows[6*index]=id","rows[6*index]=id^1"),
+        ("publish","let bytes=as_u64(used[2*g]+used[2*g+1])","let bytes=as_u64(used[2*g]+used[2*g+1]+1)"),
+        ("bundle","families[3]=1","families[3]=0"),
         ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
         ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
         ("pose","if sx==0.0 or sy==0.0","if sx!=0.0 or sy!=0.0"),
@@ -427,8 +444,9 @@ for name,line in zip(["wav","zlib","size","png"],generated):
     assert accepted+refused==1000000 and min(accepted,refused)>0
     report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
 report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
-chains=int(rust("textures"))
-assert chains==20
+chains,textured=map(int,rust("textures").split())
+assert (chains,textured)==(20,1)
+report["2"]["textured_bundles"]=textured
 report["2"]["full_chains"]=chains
 report["2"]["commands"].extend(["rustc oracle/textures.rs (linked stock and K)", "$S/textures"])
 save()

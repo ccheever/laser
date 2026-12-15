@@ -25,3 +25,43 @@ pub fn harvest(){
         println!("outputs {} {} {}",game::outputs(&baked),hex(&data),hex(&ends));
     }
 }
+
+pub fn bundles(){
+    for n in [1,3,4]{
+        for variant in 0..=4 {
+            let mut b=bake(&game::game(n,None),&Memo::default(),Seeds::default()).unwrap();
+            match variant {
+                1=>{b.records.pop();},
+                2=>b.catalogue[0]=0,
+                3=>b.records[0].0^=1,
+                4=>{b.records.reverse();b.records.push(b.records[0].clone());},
+                _=>{}
+            }
+            let mut data=b.catalogue.clone();
+            let mut records=Vec::new();
+            for (key,rec) in &b.records{
+                for word in [*key,data.len()as u64,rec.len()as u64]{records.extend(word.to_le_bytes());}
+                data.extend_from_slice(rec);
+            }
+            let (code,wire)=match exact_game_asset_bake::model_picture::bake_dual_family(&b){
+                Ok((bundle,wire))=>{
+                    assert_eq!(bundle.families.len(),2);
+                    assert_eq!(bundle.encode().unwrap(),wire);
+                    (0,wire)
+                },
+                Err(e)=>{
+                    assert_eq!(e.id,"A-bundle");
+                    let c=match e.message.as_str(){
+                        "asset bundle encode refused: E0837"=>1837,
+                        "invalid baked catalogue: E0821"=>821,
+                        "asset bundle encode refused: E0835"=>1835,
+                        other=>panic!("{other}"),
+                    };
+                    (c,vec![])
+                }
+            };
+            assert!(wire.len()<=8192 && data.len()+b.catalogue.len()<=8192);
+            println!("bundle {} {code} {} {} {}",b.catalogue.len(),hex(&data),hex(&records),hex(&wire));
+        }
+    }
+}

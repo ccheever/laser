@@ -4,7 +4,7 @@ game/asset-bake/examples/model_digest.rs,8,example,partial,0,model_digest.lsrk,P
 game/asset-bake/src/aseprite.rs,271,src,partial,0,aseprite.lsrk,Frame and tag parsing. Rust joins layers and drafts clips.
 game/asset-bake/src/aseprite/timing.rs,210,src,partial,0,timing.lsrk,Tick boundaries and frame binding. Rust assembles drafts.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
-game/asset-bake/src/bake.rs,1261,src,partial,0,bake.lsrk,Memo decisions and texture keys. Rust orchestrates and supplies shape.
+game/asset-bake/src/bake.rs,1261,src,partial,0,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk,Memo keys and admission and catalogue and ledger. Rust still orchestrates files and provides storage and formatting.
 game/asset-bake/src/compress.rs,924,src,partial,0,blocks.lsrk compress.lsrk,Block fitting and KTX2 written. Verification pending.
 game/asset-bake/src/disk.rs,266,src,partial,0,disk.lsrk walk.lsrk,Publication and memo and walk. Host retains iterator and paths. Focused replay only.
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk,WAV statistics. Model checks passed focused replay. Rust formats errors.
@@ -18,7 +18,7 @@ game/asset-bake/src/gltf_motion.rs,445,src,partial,0,gltf_motion.lsrk skin.lsrk 
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk,Layer placement. Planning and pixel processing passed focused replay. Rust maps diagnostics and supplies storage.
 game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Formatting and seed checks passed focused tests. Rust exposes types.
-game/asset-bake/src/model_picture.rs,282,src,partial,0,model_picture.lsrk,Conversion and resampling written. Bundles still Rust.
+game/asset-bake/src/model_picture.rs,282,src,partial,0,model_picture.lsrk bundle.lsrk,Conversion and dual family preparation. Host marshals records and some errors.
 game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
 game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser written. New evidence pending.
 game/asset-bake/src/wav.rs,103,src,complete,2,wav.lsrk types.lsrk message.lsrk,Chunk order and diagnostics and sign-extended PCM. Adapter supplies requested storage.

@@ -9,6 +9,7 @@ mod walk;
 mod motion;
 mod palette;
 mod examples;
+mod publish;
 mod skin;
 mod pose;
 mod materials;
@@ -59,6 +60,8 @@ fn main() {
     motion::curves();
     palette::harvest();
     examples::harvest();
+    examples::bundles();
+    publish::harvest();
     pose::harvest();
     walk::harvest();
     sheet::harvest();

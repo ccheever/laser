@@ -73,4 +73,12 @@ The scratch model adapter calls K for mesh and primitive validation,
 flattening, weight mapping, palette and pose data, keys and record writing.
 The oracle provides the example input streams. See research.md for two
 local substitutions needed to pass the compiler's proof checks.
-Scaffolding includes 1497 lines under oracle/adapter and 2877 lines directly under oracle.
+
+The catalogue path uses ab_inventory, ab_place, ab_pools,
+ab_assign_layers, ab_order_rows, ab_order_catalogue and the asset
+catalogue writer. ab_ledger and ab_ledger_text charge and rank the
+groups, ab_over_budget determines refusal, and ab_paths and ab_facts
+write the side files. ab_dual_prepare computes the bundle storage
+request and constructs both families. ga_encode_bundle and ga_bundle
+write and read the wire image. All offsets refer to caller loans.
+Scaffolding includes 1745 lines under oracle/adapter and 3086 lines directly under oracle.

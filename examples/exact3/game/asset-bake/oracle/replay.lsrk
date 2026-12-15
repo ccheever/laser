@@ -596,6 +596,7 @@ fn ab_geometry_case(src: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
 	let mat=materials.as_slice().take(nm*23)
 	let b=ab_meshes(t:t.as_slice(), text:text.as_slice(), bin:, animated:false, materials:mat, edit state:s.as_mut_slice(), edit offsets:offsets.as_mut_slice(), edit desc:desc.as_mut_slice())
 	if b!=0: return b==code
+	if s[1]!=71*offsets[s[0]-1]: return false
 	let off=offsets.as_slice().take(s[0])
 	var pos: FixedArray[u32,4]=fixed_new()
 	var stack: FixedArray[u32,8]=fixed_new()
@@ -724,3 +725,72 @@ fn ab_outputs_case(expected: u64, data,ends: Slice[u8]) -> bool:
 	let n=ends.len/4
 	for i in 0..<n: offsets[i]=ends.read_u32_le(4*i)
 	return ab_outputs(data:, ends:offsets.as_slice().take(n))==expected
+
+fn ab_bundle_case(cat,code: u32, src,desc,expected: Slice[u8]) -> bool:
+	var input: FixedArray[u64,24]=fixed_new()
+	let words=desc.len/8
+	for i in 0..<words: input[i]=ga_long(b:desc, p:8*i)
+	var work: FixedArray[u8,8192]=fixed_new()
+	var rows: FixedArray[u64,48]=fixed_new()
+	var families: FixedArray[u64,6]=fixed_new()
+	var state: FixedArray[u64,6]=fixed_new()
+	let err=ab_dual_prepare(src:, cat:, records:input.as_slice().take(words), edit state:state.as_mut_slice(), edit work:work.as_mut_slice(), edit rows:rows.as_mut_slice(), edit families:families.as_mut_slice())
+	if err!=0: return err==code
+	var order: FixedArray[u32,17]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	let status=ga_encode_bundle(b:work.as_slice(), families:families.as_slice(), records:rows.as_slice().take(as_u32(state[3])), edit order:order.as_mut_slice(), edit dst:dst.as_mut_slice(), edit need:need.as_mut_slice())
+	if status!=0: return status+1000==code
+	if code!=0 or need[0]!=as_u64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	var counts: FixedArray[u32,2]=fixed_new()
+	return ga_bundle(b:dst.as_slice().take(expected.len), edit families:families.as_mut_slice(), edit records:rows.as_mut_slice(), edit counts:counts.as_mut_slice())==0 and counts[0]==2
+
+fn ab_publish_case(mode: u32, src,names,desc,req,catalogue,paths,facts,ledger: Slice[u8]) -> bool:
+	var data: FixedArray[u64,120]=fixed_new()
+	var ask: FixedArray[u32,30]=fixed_new()
+	let n=desc.len/120
+	for i in 0..<desc.len/8: data[i]=ga_long(b:desc, p:i*8)
+	for i in 0..<req.len/4: ask[i]=req.read_u32_le(4*i)
+	let held=data.as_slice().take(n*15)
+	var g: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u64,136]=fixed_new()
+	var items: FixedArray[u64,40]=fixed_new()
+	var state: FixedArray[u32,5]=fixed_new()
+	if ab_inventory(names:, src:, held:, edit groups:g.as_mut_slice(), edit rows:rows.as_mut_slice(), edit items:items.as_mut_slice(), edit state:state.as_mut_slice())!=0: return false
+	let m=2*state[0]
+	let groups=g.as_slice().take(m)
+	var order: FixedArray[u32,8]=fixed_new()
+	var temp: FixedArray[u32,8]=fixed_new()
+	var places: FixedArray[u32,24]=fixed_new()
+	var u: FixedArray[u32,18]=fixed_new()
+	if not ab_place(items:items.as_slice().take(5*state[1]), layer:128, share:mode==3, edit order:order.as_mut_slice(), edit work:temp.as_mut_slice(), edit places:places.as_mut_slice(), edit used:u.as_mut_slice()): return false
+	let used=u.as_slice().take(m)
+	var pools: FixedArray[u32,2]=fixed_new()
+	var errors: FixedArray[u32,40]=fixed_new()
+	if ab_pools(used:, pool:0, limit:256, supplied:false, unchecked:false, edit pools:pools.as_mut_slice(), edit errors:errors.as_mut_slice())!=0: return false
+	if ab_assign_layers(held:, keys:held.take(0), places:places.as_slice(), limit:256, edit rows:rows.as_mut_slice(), edit errors:errors.as_mut_slice())!=0: return false
+	let entries=rows.as_slice().take(n*17)
+	var cost: FixedArray[u64,52]=fixed_new()
+	var keys: FixedArray[u64,8]=fixed_new()
+	var top: FixedArray[u32,3]=fixed_new()
+	if ab_ledger(held:, rows:entries, names:, src:, groups:, used:, layer:128, once:mode==4, edit costs:cost.as_mut_slice(), edit keys:keys.as_mut_slice(), edit top:top.as_mut_slice())!=0: return false
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var rank: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let costs=cost.as_slice().take(16+2*m)
+	let size=ab_ledger_text(held:, costs:, names:, groups:, top:top.as_slice(), edit order:rank.as_mut_slice(), edit offsets:offsets.as_mut_slice(), edit dst:dst.as_mut_slice())
+	if size!=ledger.len or not dst.as_slice().eq_at(0,ledger): return false
+	var value: FixedArray[u64,1]=fixed_new()
+	if ab_over_budget(costs:, groups:, names:, group:b"", whole:true, budget:0, unchecked:false, edit total:value.as_mut_slice())!=(n>0): return false
+	var sorted: FixedArray[u64,136]=fixed_new()
+	var rects: FixedArray[u32,128]=fixed_new()
+	if ab_order_rows(data:entries, stride:17, second:false, edit order:order.as_mut_slice(), edit temp:temp.as_mut_slice())!=0: return false
+	let indices=order.as_slice().take(n)
+	if ab_order_catalogue(src:, held:, rows:entries, order:indices, edit sorted:sorted.as_mut_slice(), edit rects:rects.as_mut_slice())!=state[2]: return false
+	let table=sorted.as_slice().take(n*17)
+	let length=ga_write_catalogue(layer:128, near:pools[0], linear:pools[1], entries:table, rects:rects.as_slice().take(state[2]*8), variants:held.take(0), edit dst:dst.as_mut_slice())
+	if length!=as_u64(catalogue.len) or not dst.as_slice().eq_at(0,catalogue): return false
+	if ab_paths(names:, held:, sorted:table, order:indices, groups:, edit dst:dst.as_mut_slice())!=as_u64(paths.len) or not dst.as_slice().eq_at(0,paths): return false
+	var values: FixedArray[u64,48]=fixed_new()
+	let len=ab_facts(names:, src:, held:, requests:ask.as_slice().take(req.len/4), hz:60, first:mode==1, corrupt:mode==2, edit rows:values.as_mut_slice(), edit dst:dst.as_mut_slice())
+	return len==facts.len and dst.as_slice().eq_at(0,facts)

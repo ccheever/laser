@@ -2,6 +2,19 @@
 use exact_game_asset::model_picture::Encoding;
 use exact_game_asset_bake::{compress,model_picture,Seeds};
 mod encode;
+mod game;
+mod models;
+pub use exact_game_asset_bake::Baked;
+mod dual {
+    use super::{ab_bridge,Encoding};
+    use exact_game_asset::AssetBundle;
+    #[derive(Debug)]
+    pub struct Fault(String);
+    impl Fault {
+        fn new(id:&str,why:String,fix:&str)->Self {Self(format!("{id} {why} {fix}"))}
+    }
+    include!("adapter/bundle.rs");
+}
 mod ab_bridge {
     include!(concat!(env!("S"), "/abi/bake.rs"));
 }
@@ -37,7 +50,17 @@ fn main(){
             count+=1;
         }
     }
-    println!("{count}");
+    let mut input=game::game(0,None);
+    input.files.extend([("m.glb".into(),models::textured("paint.png",true)),
+        ("paint.png".into(),game::picture(4,2,1))]);
+    input.files.sort();
+    input.declared.push(game::declared("m.glb",5,&[],1));
+    let baked=exact_game_asset_bake::bake(&input,&Default::default(),Seeds::default()).unwrap();
+    let (_,expected)=model_picture::bake_dual_family(&baked).unwrap();
+    let (bundle,actual)=dual::bake_dual_family(&baked).unwrap();
+    compare(&actual,&expected);
+    compare(&bundle.encode().unwrap(),&expected);
+    println!("{count} 1");
 }
 
 fn compare(a:&[u8],b:&[u8]){

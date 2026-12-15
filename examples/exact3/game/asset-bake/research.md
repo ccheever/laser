@@ -261,3 +261,19 @@ scaler and the cursor read loop. The rest of the indexed sampler,
 its interpolation, and the decimal arithmetic remain upstream.
 The direct examples passed four cases with the upstream bodies.
 Run the complete check to measure the replacement bodies.
+
+### Catalogue and families
+
+The adapter flattens each record into a fifteen-word descriptor with
+path and group spans, kind, digest, byte range, whole mode, keeper
+count, grid, source size and joint-key range. K builds ordered groups,
+placement requests, array heights, shared model layers and a cumulative
+budget per group. It writes ordered catalogue records with the asset
+writer. It also merges declarations into one row per handle, sorts
+physical records by digest, and writes the ledger and path text.
+Rust still supplies the held records, marshals settings and renders
+diagnostics. The bundle driver asks K to allocate two catalogues and
+produce family record ranges, then uses the asset encoder and decoder.
+The oracle checks corrupted catalogues and missing or reordered records,
+and compares a two-family textured model against stock Rust natively.
+The latter comparison and all twenty complete texture chains passed.
