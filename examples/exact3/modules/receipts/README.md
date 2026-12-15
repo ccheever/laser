@@ -59,11 +59,11 @@ Use the lane environment or supply the tool paths above, RUSTUP_TOOLCHAIN from t
 
 The harness also includes 299 Python lines, 11 JavaScript lines and a six-line shell launcher. The committed vector text and private K tests are test data. The file oracle/kmutate.tsv records the extra mutation sample separately from the directed edits in evidence.json. To repeat it after the default check, run the following in the sourced environment. Give TMPDIR and PATH the same scratch location and clang launcher as the runner.
 
-\`\`\`sh
+```sh
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
   kmutate "$file" --max 4 --seed 1 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
 done
-\`\`\`
+```

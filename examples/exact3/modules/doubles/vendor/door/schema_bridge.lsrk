@@ -1,0 +1,8 @@
+// Expose the schema lane's UTF-8 debug escaping for door diagnostics.
+@export_abi
+pub fn door_debug(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return MS_NONE
+	var n: u32=0
+	if not ms_debug(edit dst:, edit n:, v: s): return MS_NONE
+	return n

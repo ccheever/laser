@@ -1,0 +1,25 @@
+file	line	class	was	became	first	final	source
+defaults.lsrk	52	1	e<s.len	true	refused	refused	if e<s.len:
+defaults.lsrk	59	1	top>=stack.len	true	refused	refused	if top>=stack.len: return -4
+defaults.lsrk	103	1	not quoted and (c==93 or c==125)	false	refused	refused	if not quoted and (c==93 or c==125):
+defaults.lsrk	111	1	quoted	false	refused	refused	if quoted:
+schedules.lsrk	16	1	i==b	false	refused	refused	if i==b: index=a
+schedules.lsrk	48	1	<	<=	refused	refused	for i in 0..<times.len:
+schedules.lsrk	50	1	n>=indices.len	false	SURVIVED	refused	if n>=indices.len: return -1
+schedules.lsrk	68	1	or	and	refused	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
+session.lsrk	42	1	phase==0	false	SURVIVED	refused	if phase==0: return 3
+session.lsrk	43	1	==	!=	SURVIVED	refused	if phase==1 and fork<length: return 4
+session.lsrk	45	1	==	!=	refused	refused	if phase==0 and cursor==fork: return 2
+session.lsrk	144	1	not first	false	refused	refused	"if not first: p=db_append(edit dst:, p:, value: b"","")"
+snapshot.lsrk	30	1	==	!=	refused	refused	"if group==1: p=db_append(edit dst: work, p:, value: b""],\x22pending_wakes\x22:{"")"
+snapshot.lsrk	56	1	not	(removed)	refused	refused	"if not db_is(s:, at:, word: b""""): return -2"
+snapshot.lsrk	58	1	at!=s.len	false	SURVIVED	refused	if at!=s.len: return -2
+snapshot.lsrk	58	1	!=	==	refused	refused	if at!=s.len: return -2
+table.lsrk	27	1	op==6	false	SURVIVED	refused	if op==6: return db_text(s: item, edit dst:)
+table.lsrk	28	1	==	!=	SURVIVED	refused	if op==2 and cmp==0: return db_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	43	1	==	!=	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	43	1	or	and	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
+wire.lsrk	8	1	p<s.len	false	SURVIVED	refused	while p<s.len:
+wire.lsrk	27	1	false	true	refused	refused	if at>=s.len: return false
+wire.lsrk	27	1	>=	>	refused	refused	if at>=s.len: return false
+wire.lsrk	100	1	p>dst.len or value.len>dst.len-p	false	SURVIVED	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
