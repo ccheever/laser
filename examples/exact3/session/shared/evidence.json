@@ -3,6 +3,7 @@
   "inputs": {
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
+    "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
     "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
     "source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
     "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
@@ -20,6 +21,9 @@
     "test_no_bind_rank",
     "test_no_rank",
     "test_no_tree",
+    "test_no_refusal_tag",
+    "test_unknown_refusal_tag",
+    "test_invalid_refusal_start",
     "test_bad_target_rank",
     "test_bad_target_head",
     "test_bad_target_site",
@@ -32,20 +36,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 11,
+  "passed": 12,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "dac88d7b97ea0f1bed7a1390d5a6c1c085266d0994e529bb553821ad73d400ae",
+  "consumer": "5fbe922b56b6e66e4f2727af7b08235cfb578ed47c3271e2ce5771c0cdad47c9",
   "native64": {
-    "approved": 31,
+    "approved": 32,
     "residual": 5
   },
   "wasm32": {
-    "approved": 31,
+    "approved": 32,
     "residual": 5
   },
-  "wasm": 11
+  "wasm": 12
 }

@@ -115,3 +115,13 @@ and SesCallSite from `shared/calls.lsrk`. Pass the first appended index
 and the entire use arena. The production visitor ignores each entry.
 The counting visitor returns the number of visited uses in the suffix.
 The two named operations share a traversal.
+
+## Edit refusals
+
+Import SesRefusal from `types.lsrk` and SesRefusalText(row, size)
+from `shared/refusal.lsrk`. ses_refusal_empty creates an empty result.
+ses_refusal_write stores the message at a one-based reference and
+validates the location against the tag. Type, Target, TargetAt, Compile
+and Expectation use 1 through 5 respectively. ses_refusal_matches
+compares message bytes. ses_refusal_rule returns 1 for refused, 2 for
+no target or 3 for expectation. The diagnostic provider owns range data.

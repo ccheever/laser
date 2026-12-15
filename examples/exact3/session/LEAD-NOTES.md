@@ -385,3 +385,12 @@ counting closure in edit_component.rs with ses_calls_count from
 shared/visit.lsrk. Pass the original SesCallSite arena from
 shared/calls.lsrk before removing duplicate keys. Visit each suffix
 once during Calls construction. Lookups never call this visitor.
+
+## editing
+
+For edit.rs and edit_component.rs use SesRefusal from types.lsrk and
+SesRefusalText, ses_refusal_empty, ses_refusal_write, ses_refusal_matches
+and ses_refusal_rule from shared/refusal.lsrk. Replace the enum message
+payload, its range presence check and diagnostic rule selection.
+Pass a range handle only for TargetAt or Expectation. Delegate the
+actual diagnostic and fix to exact-diag.
