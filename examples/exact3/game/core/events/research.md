@@ -154,3 +154,26 @@ Rust-facing player queries. The measurements do not separate that
 conversion cost from execution in K. An integrated K simulation could
 retain its own packet pages and lend offsets directly. That design
 would require a new measurement.
+
+## Verification
+
+The standalone build verified 828 of 1,353 sites with Lean on each
+target. The remaining 525 checks stayed in the generated code. The
+34-source production join built for native64 and wasm32 with 1,145
+approved and 897 residual sites per target. Rebuilding the group with
+RUST_TREE unset produced the same Wasm bytes.
+
+The [receipt](evidence.json) separates 1,036 main tests from 63 private
+state comparisons. All three builds agreed. In addition to these tests,
+the complete admission trace passed the generated native interface and
+the freestanding Wasm instance. The 24 main mutations each compile a
+single edited program. Fourteen private mutations compile as independent
+function copies in one negative run. Each must fail its own test. The
+mutation set is finite and cannot establish exhaustive fault coverage.
+
+All four assigned Rust test files ran unchanged in the adapter tree.
+They contain 37 tests including the native delivery test that is ignored
+by default. The release run includes all three delivery tests. The
+input module has three additional inline tests. Since the delivery,
+contact and dependent runs overlap normal configurations, their counts
+are reported separately.
