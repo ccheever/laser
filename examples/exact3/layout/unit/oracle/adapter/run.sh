@@ -1,11 +1,12 @@
 set -eu
 d="$OUT_DIR"
-export CARGO_TARGET_DIR="$d/adapter-target"
 mkdir -p "$d/integration/adapter"
 cp oracle/adapter/lib.rs "$d/integration/adapter/"
 "$CC" -shared -fPIC "$d/lib.o" -o "$d/unit.dylib"
 python3 oracle/adapter/generate.py
 rustc --edition 2021 -O --crate-name laser_unit --crate-type rlib "$d/lib.rs" -o "$d/liblaser_unit.rlib"
+bash oracle/traits.sh
+export CARGO_TARGET_DIR="$d/adapter-target"
 cd "$d/integration"
 mkdir -p tools/browser
 cp "$RUST_TREE/tools/browser/cargo.rs" tools/browser/
