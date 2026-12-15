@@ -53,6 +53,7 @@ fn jc_lower(c: u8) -> u8:
 	return c
 
 fn jc_hash(k: u32) -> u32:
+	if k==0: return 0x1b97d363
 	if k==1: return 0xee2aab00
 	if k==2: return 0x96bbc16b
 	if k==3: return 0xc26da1f2
@@ -74,7 +75,9 @@ fn jc_lookup_id(b: Slice[u8], table: Slice[u32], k: u32, locale, attr: Slice[u8]
 	if id>=table[0]: return 0
 	return id+2
 
-fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids: Slice[u32]) -> bool:
+const JC_REQUESTS: Slice[u8]=b"\x01\x03\x06\x05\x08\x07\x02\x00\x04"
+
+fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var end=n
 	var start: u32=0
@@ -86,9 +89,23 @@ fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids:
 			while start+size<n and key[start+size]!=45: size+=1
 	let locale=key.take(end)
 	let attr=key.tail(start).take(size)
-	for k in 1..<9:
-		var id=jc_lookup_id(b:, table:, k:, locale:, attr:)
-		if id==0 and size>0: id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
-		if id==0 and k!=2: return false
+	// Load singletons before locale-specific metadata. Optional markers
+	// become required only when the metadata selects them.
+	var flags: u32=0
+	for step in 0..<9:
+		let k=as_u32(JC_REQUESTS[step])
+		if k==2 and (flags&8)==0: continue
+		if k==0 and (flags&32)==0: continue
+		var id: u32=0
+		if k==4 and (flags&16)==0:
+			id=jc_lookup_id(b:, table:, k:, locale: b"und", attr: b"")
+		else:
+			id=jc_lookup_id(b:, table:, k:, locale:, attr:)
+			if id==0 and size>0: id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
+		if id==0: return 8+k
 		ids[k]=id
-	return true
+		if k==7:
+			var r=jc_reader(b:, table:, id:)
+			flags=as_u32(jc_var(b:, edit r:, wide: false))
+			if r.error!=0: return 6
+	return 0

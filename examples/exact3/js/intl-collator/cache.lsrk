@@ -51,7 +51,7 @@ fn jc_insert(edit state: Slice[u32], edit keys: Slice[u8], key: Slice[u8], k: Jc
 	state[at+2]=k.option
 	state[at+3]=0
 	if k.numeric: state[at+3]=1
-	for j in 1..<9:
+	for j in 0..<9:
 		state[at+4+j]=ids[j]
 	state[3]=pos+size
 	state[2]+=1
@@ -73,11 +73,18 @@ pub fn jc_prepare(b: Slice[u8], table: Slice[u32], tag: Slice[u8], option: u32, 
 		if state[at+1]!=k.size or state[at+2]!=option: continue
 		if jc_hit(keys:, key:, pos: state[at], len: k.size): return 16+at
 	var ids: FixedArray[u32, 9]=fixed_new()
-	if not jc_resolve(b:, table:, key:, n: k.size, edit ids: ids.as_mut_slice()): return 5
+	let status=jc_resolve(b:, table:, key:, n: k.size, edit ids: ids.as_mut_slice())
+	if status!=0: return status
 	let data=jc_data(b:, table:, ids: ids.as_slice())
 	if not jc_valid(data): return 6
 	let slot=jc_insert(edit state:, edit keys:, key:, k:, ids: ids.as_slice())
 	if slot==0: return 7
+	var upper=(data.flags&1536)==1536
+	let size=k.size
+	for i in 0..<size:
+		if i+9<=size and key.eq_at(i,b"-kf-upper"): upper=true
+		if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")): upper=false
+	if upper: state[slot+3]+=2
 	return 16+slot
 
 @export_abi
@@ -88,11 +95,12 @@ pub fn jc_compare(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: S
 	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
 	let ids=state.tail(at+4)
 	let data=jc_data(b:, table:, ids:)
-	let numeric=state[at+3]!=0
+	let numeric=(state[at+3]&1)!=0
+	let upper=(state[at+3]&2)!=0
 	let ca=jc_decompose(b:, d: data, text: a, edit chars:)
 	if ca>chars.len: return 4
-	let na=jc_weights(b:, d: data, chars:, count: ca, numeric:, edit dst: left)
+	let na=jc_weights(b:, d: data, chars:, count: ca, numeric:, upper:, edit dst: left)
 	let cb=jc_decompose(b:, d: data, text: other, edit chars:)
 	if cb>chars.len: return 4
-	let nb=jc_weights(b:, d: data, chars:, count: cb, numeric:, edit dst: right)
-	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3)
+	let nb=jc_weights(b:, d: data, chars:, count: cb, numeric:, upper:, edit dst: right)
+	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)

@@ -28,20 +28,11 @@ impl CollatorCatalogue {
             table.resize(bytes.len() * 2 + 2, 0);
             code = k::jc_open(bytes, &mut table).unwrap();
         }
-        if code == 1 {
-            return Err("invalid icu.postcard magic header".into());
-        }
         if code != 0 {
-            let why = [
-                "",
-                "",
-                "Hit the end of buffer, expected more data",
-                "Found a varint that didn't terminate. Is the usize too big for this platform?",
-                "Found an Option discriminant that wasn't 0 or 1",
-                "Found a bool that wasn't 0 or 1",
-                "Tried to parse invalid utf-8",
-            ][code as usize];
-            return Err(format!("decode icu.postcard: {why}"));
+            let mut msg = vec![0; 128];
+            let n = k::jc_open_error(code, &mut msg).unwrap();
+            msg.truncate(n as usize);
+            return Err(String::from_utf8(msg).unwrap());
         }
         table.truncate(2 + table[0] as usize + table[1] as usize);
         Ok(Self {
@@ -88,7 +79,13 @@ impl CollatorCatalogue {
             msg.truncate(n as usize);
             return Err(String::from_utf8(msg).unwrap());
         }
-        if slot < 16 {
+        if (8..=16).contains(&slot) {
+            let mut msg = vec![0; locale_tag.len() + 256];
+            let n = k::jc_missing(locale_tag.as_bytes(), slot, &mut msg).unwrap();
+            msg.truncate(n as usize);
+            return Err(String::from_utf8(msg).unwrap());
+        }
+        if slot < 20 {
             return Err(format!("Collator({locale_tag}): missing or invalid data"));
         }
         let mut chars = vec![0; a.len().max(b.len()) * 4];

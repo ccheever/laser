@@ -28,35 +28,6 @@ fn jc_offset(ce: u64, cp: u32) -> u64:
 	result=result|(((p>>24)+offset/count)<<24)
 	return (as_u64(result)<<32)|0x05000500
 
-// Resolve a one-unit UTF-16 suffix on a short branch or linear match.
-// High word is the number of additional characters consumed.
-fn jc_context(b: Slice[u8], ctx: JcSpan, offset, cp: u32) -> u64:
-	let first=jc_u16(b:, s: ctx, i: offset)
-	let second=jc_u16(b:, s: ctx, i: offset+1)
-	let fallback=as_u64((first<<16)|second)
-	let lead=jc_u16(b:, s: ctx, i: offset+2)
-	var len=lead+1
-	if lead==48: len=1
-	if len>5 or lead==0: return fallback
-	var p=offset+3
-	let count=len
-	for j in 0..<count:
-		let ch=jc_u16(b:, s: ctx, i: p)
-		let code=jc_u16(b:, s: ctx, i: p+1)
-		p+=2
-		let v=code&32767
-		var value=v
-		if v>=16384:
-			let lo=jc_u16(b:, s: ctx, i: p)
-			p+=1
-			value=((v-16384)<<16)|lo
-			if v==32767:
-				value=(lo<<16)|jc_u16(b:, s: ctx, i: p)
-				p+=1
-		if ch==cp and code>=32768:
-			return as_u64(value)|4294967296
-	return fallback
-
 fn jc_digit(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 	if cp>=48 and cp<=57: return cp-48
 	if cp<128: return 10
@@ -64,7 +35,20 @@ fn jc_digit(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 	if (v&255)==202: return (v>>8)&15
 	return 10
 
-fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: bool, edit dst: Slice[u64]) -> u32:
+fn jc_reorder(b: Slice[u8], d: JcData, primary: u32) -> u32:
+	let perm=d.perm
+	if perm.len!=256 or primary==0: return primary
+	let lead=as_u32(b[perm.pos+(primary>>24)])
+	if lead!=0: return (lead<<24)|(primary&0xffffff)
+	if primary>=d.limit: return primary
+	let ranges=d.ranges
+	let count=ranges.len/4
+	for i in 0..<count:
+		let pair=jc_u32(b:, s: ranges, i:)
+		if (primary|65535)<pair: return primary+%(pair<<24)
+	return primary
+
+fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, upper: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
 	var n: u32=0
@@ -80,14 +64,15 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: b
 			while first<i-1 and jc_digit(b:, t: d.root, cp: chars[first])==0:
 				first+=1
 			if dst.len-n<=i-first: return 4294967295
-			dst[n]=0x1000000005000500|(as_u64(i-first)<<32)
+			dst[n]=(as_u64(d.numeric|(i-first))<<32)|0x05000500
 			n+=1
 			let end=i
 			for j in first..<end:
-				dst[n]=0x1100000005000500|(as_u64(jc_digit(b:, t: d.root, cp: chars[j]))<<32)
+				dst[n]=(as_u64(d.numeric|jc_digit(b:, t: d.root, cp: chars[j]))<<32)|0x05000500
 				n+=1
 			continue
-		if cp>=768 and cp<847:
+		let diacritics=d.diacritics
+		if cp>=768 and cp<768+diacritics.len/2:
 			let secondary=jc_u16(b:, s: d.diacritics, i: cp-768)
 			dst[n]=(as_u64(secondary)<<16)|1280
 			n+=1
@@ -101,10 +86,10 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: b
 		if v==192:
 			v=jc_lookup(b:, t:, cp:)
 			if cp>=4352 and cp<4608: v=jc_u32(b:, s: d.jamo, i: cp-4352)
-		if (v&255)==201 or (v&255)==200:
-			var next: u32=4294967295
-			if i<count and (v&255)==201: next=chars[i]
-			let got=jc_context(b:, ctx: t.ctx, offset: v>>13, cp: next)
+		if (v&255)==200:
+			v=as_u32(jc_context(b:, ctx: t.ctx, offset: v>>13, chars:, start: i-1, count:, prefix: true))
+		if (v&255)==201:
+			let got=jc_context(b:, ctx: t.ctx, offset: v>>13, chars:, start: i, count:, prefix: false)
 			v=as_u32(got)
 			i+=as_u32(got>>32)
 		if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
@@ -125,15 +110,35 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: b
 		if tag==255 or tag==207: weight=(as_u64(0xfe000000+cp)<<32)|0x05000500
 		dst[n]=weight
 		n+=1
+	let size=n
+	var shifted=false
+	for j in 0..<size:
+		let ce=dst[j]
+		let primary=as_u32(ce>>32)
+		var lower=as_u32(ce)
+		if primary!=0: shifted=(d.flags&256)!=0 and primary>0x02000000 and primary<=d.variable
+		if shifted:
+			lower=0
+		else:
+			if upper and (lower&0xff3f)>256:
+				if (lower>>16)!=0:
+					lower=lower^0xc000
+				else:
+					lower=lower+%0x4000
+		dst[j]=(as_u64(jc_reorder(b:, d:, primary:))<<32)|as_u64(lower)
 	return n
 
 fn jc_level(x: u64, level: u32) -> u32:
+	if as_u32(x)==0:
+		if level==3: return as_u32(x>>32)
+		return 0
 	if level==0: return as_u32(x>>32)
 	if level==1: return as_u32(x>>16)&65535
 	if level==2: return as_u32(x)&0xff3f
-	return as_u32(x)&192
+	if (as_u32(x)&65535)==0: return 0
+	return 0xffffff3f|(as_u32(x)&192)
 
-fn jc_order(a: Slice[u64], na: u32, b: Slice[u64], nb, strength: u32) -> u32:
+fn jc_order(a: Slice[u64], na: u32, b: Slice[u64], nb, strength: u32, backwards: bool) -> u32:
 	facets no_gc, fuel
 	if na>a.len or nb>b.len or strength>3: return 4
 	let levels=strength+1
@@ -144,10 +149,14 @@ fn jc_order(a: Slice[u64], na: u32, b: Slice[u64], nb, strength: u32) -> u32:
 			var left: u32=0
 			var right: u32=0
 			while i<na and left==0:
-				left=jc_level(x: a[i], level:)
+				var pos=i
+				if backwards and level==1: pos=na-1-i
+				left=jc_level(x: a[pos], level:)
 				i+=1
 			while j<nb and right==0:
-				right=jc_level(x: b[j], level:)
+				var pos=j
+				if backwards and level==1: pos=nb-1-j
+				right=jc_level(x: b[pos], level:)
 				j+=1
 			if left<right: return 1
 			if left>right: return 3

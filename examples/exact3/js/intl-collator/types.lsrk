@@ -30,3 +30,9 @@ record JcData:
 	jamo: JcSpan
 	scalars: JcSpan
 	wide: JcSpan
+	flags: u32
+	limit: u32
+	perm: JcSpan
+	ranges: JcSpan
+	variable: u32
+	numeric: u32
