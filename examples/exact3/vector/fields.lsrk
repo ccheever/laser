@@ -5,3 +5,16 @@ pub record vector_Entry:
 	source: u32
 	tag: u32
 	payload: u64
+
+pub record vector_RecordHeader:
+	nodes: u32
+	has_box: u32
+	slice_mode: u32
+	has_label: u32
+	fit: u32
+	x: u32
+	y: u32
+
+pub record vector_PaintRow:
+	site: u32
+	what: u32

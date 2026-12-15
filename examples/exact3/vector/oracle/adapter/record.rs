@@ -136,9 +136,9 @@ pub fn encode(r: &Record) -> Vec<u8> {
 pub fn try_encode(r: &Record) -> Result<Vec<u8>, String> {
     let input = record(r);
     let mut out = vec![0; 4 * input.len() + 128];
-    let result = ffi::vector_try_encode(&input, &mut out).unwrap();
+    let result = ffi::vector_encode_record(&input, &mut out).unwrap();
     if result as u32 != 0 {
-        let n = ffi::vector_encode_error(result, &mut out).unwrap();
+        let n = result >> 32;
         assert!(n > 0);
         out.truncate(n as usize);
         return Err(String::from_utf8(out).unwrap());
@@ -174,4 +174,42 @@ pub(crate) fn from_tape(words: &[u32]) -> Record {
 }
 pub(crate) fn path_tape(words: &[u32]) -> Vec<Seg> {
     Tape(words.iter()).segments()
+}
+pub(crate) fn record(r: &Record) -> Vec<u32> {
+    let (fit, x, y) = match r.align {
+        Align::None => (0, 0, 0),
+        Align::Fit(x, y) => (1, x as u32, y as u32),
+    };
+    let header = ffi::vector_RecordHeader {
+        nodes: r.nodes.len().try_into().unwrap(),
+        has_box: r.view_box.is_some() as u32,
+        has_label: r.label.is_some() as u32,
+        slice_mode: r.slice as u32,
+        fit,
+        x,
+        y,
+    };
+    let rows: Vec<_> = r
+        .rows
+        .iter()
+        .map(|r| ffi::vector_PaintRow {
+            site: r.site,
+            what: r.what as u32,
+        })
+        .collect();
+    let label = r.label.as_deref().unwrap_or_default().as_bytes();
+    let nodes = node_words(r);
+    let mut tape = vec![0; 9 + label.len() + nodes.len() + 2 * rows.len()];
+    let n = ffi::vector_pack_record(
+        header,
+        &r.view_box.unwrap_or_default().map(f32::to_bits),
+        label,
+        &nodes,
+        &rows,
+        &mut tape,
+    )
+    .unwrap();
+    assert_ne!(n, 0);
+    tape.truncate(n as usize);
+    tape
 }

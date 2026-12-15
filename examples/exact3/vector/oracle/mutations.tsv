@@ -52,3 +52,4 @@ encoded-size	if w.size>4294967295:	if w.size>=4294967295:
 binding-last	rows[order[j]].key!=rows[order[j+1]].key	rows[order[j]].key==rows[order[j+1]].key
 binding-range	upper and current==key	upper and current!=key
 node-sentinel	if count<65535: return 0	if count<=65535: return 0
+pack-fit	1+header.x+3*header.y	1+header.x+2*header.y
