@@ -1073,6 +1073,15 @@ rhs={kind="int-lit",value=1_024}
 op="le"
 "#);
     for text in ["package_id='local/foo'\nkind='app-local'\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nproviders=[]\nslices=[{name='core'}]\n[[streams]]\nname='go'\nslice='core'\nitem={kind='bytes'}\ncontract={kind='lossless',capacity=0xff}\n","foo = true\n","package_id='x'\nkind=\"invalid\"\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nslices=[1]\nproviders=[]\n"]{check(text);}
+    for field in [
+        "when=2024-02-29 12:30:45Z","limits=[0o123,0b100,0xff]","x=1__2",
+        "x=0x_2","x=0b102","x=1_","x=01","x=+_2","x=bogus","x='abc","x=1,","x='abc' z=3",
+        "doc=false","version=5.2","operations='x'","operations=false",
+        "operations=[true]","operations=[{}]","allowed_profiles=['other']",
+        "shapes=1","enums={}",
+    ] {
+        check(&format!("package_id='local/foo'\nkind='app-local'\nslices=[]\n{field}\nproviders=[]\n"));
+    }
     for schema in [sample_media_schema(),sample_maps_schema(),two_slice_schema(),sample_schema()] {
         let text=toml::to_string(&schema).unwrap();
         assert_eq!(schema,ModuleSchema::from_toml(&text).unwrap());

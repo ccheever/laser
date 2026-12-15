@@ -61,9 +61,11 @@ temporary arenas.
 
 The port includes local replacements for Contract type declarations and
 Plan package selection. Contract's full parser was unavailable at the last
-merge. The TOML visitor is specialized to the schema, including inline and
-array tables, nested types, variants and defaults. Unexercised Contract
-syntax, TOML forms and diagnostic spans can still differ from the reference.
+merge. The shared base/toml reader owns document parsing. The caller lends
+separate UTF-8 storage and a u32 event tape. K walks the published rows,
+checks field types and variants, applies defaults and renders schema errors.
+The schema visitor omits generic serde facilities. Uncommon Contract syntax
+and diagnostic spans or wording on malformed documents can still differ.
 The host path ABI requires UTF-8. Seeded faults cover the tested behavior,
 without establishing exhaustive branch equivalence. See research.md.
 
@@ -210,6 +212,6 @@ without establishing exhaustive branch equivalence. See research.md.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 1,666 source lines. The
-adapter has 859 lines including its overlay installer. These counts exclude
+The differential and benchmark harness has 1,680 source lines. The
+adapter has 860 lines including its overlay installer. These counts exclude
 data, K sources, generated bindings and the unmodified Rust test files.

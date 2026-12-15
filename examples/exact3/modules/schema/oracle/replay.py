@@ -23,10 +23,15 @@ def replay(i,v):
         size=max(size+1024,len(src)*3,1024)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
-    if name.endswith('_from_toml') or name in ('parse_read','source_files','mac_framework_alias','add_sources','implementation','release_for','inspect','release'):
-        size=max(size+512,len(src)*(4 if name.endswith("_from_toml") else 6))
+    if name in ('parse_read','source_files','mac_framework_alias','add_sources','implementation','release_for','inspect','release'):
+        size=max(size+512,len(src)*6)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
+    if name.endswith('_from_toml'):
+        words=13*(8+sum(src.count(c) for c in b'=,[.['))
+        size+=512
+        prep=f'  var work: FixedArray[u8, {max(1,len(src))}]=fixed_new()\n  var tape: FixedArray[u32, {words}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
     if name in ('export_declaration_json','declaration','swift_pins'):
         size=max(size,len(src)*(5 if name=="swift_pins" else 2),256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'

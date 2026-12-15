@@ -28,9 +28,9 @@ to nonliteral eq_at lowering. Inline literal comparison and base_compare
 restored all ten Android cases. The lane blocker file includes the reduced
 failure. The vector harness compares against literals only.
 
-Seven paired naming samples gave median Rust 33,997,750 ns and K
+The initial seven paired naming samples gave median Rust 33,997,750 ns and K
 18,016,667 ns with process RSS 2,162,688 and 2,179,072 bytes respectively.
-The process contains both implementations. See oracle/baseline.json.
+The process contains both implementations. The final run replaces this baseline.
 
 ## Digests and partial linkage
 
@@ -105,7 +105,7 @@ the ordering supplied by the reference BTreeMap. The validation writer
 returns length-delimited errors in predicate and side order. A field mask
 preserves repeated predicates. The 51 added vectors exercise public calls
 with constructed values. There are no inline predicate tests at this pin.
-The TOML reader is still Rust.
+The TOML reader was still Rust at this checkpoint.
 
 ## Validation and resources
 
@@ -303,7 +303,7 @@ check is repeated with the TOML reader.
 
 ## Typed TOML
 
-The local TOML reader keeps an arena of ordered child and sibling links.
+The first local TOML reader kept an arena of ordered child and sibling links.
 The second traversal interprets known keys using the schema's field and
 variant tables, checks scalar types and fills defaults. Protocol predicates
 are flattened into the top-level document. JSON on this boundary is an ABI
@@ -317,8 +317,8 @@ the original linked suites passed. A separate client now compares exact
 release bytes and inspected records for a real Plan built with add_view,
 plus both TOML constructors, before and after the overlay.
 
-The Rust dependency is toml 1 with serde. There is no corresponding shared
-TOML decoder in base 004. The schema reader does not implement the whole
+The Rust dependency is toml 1 with serde. Snapshot 004 did not bundle the separately published
+base/toml reader. The initial schema reader did not implement the whole
 external grammar. For example, dates in ignored fields and malformed
 numeric separators require stricter tokenization. Some errors use a general
 schema type mismatch instead of all of the source library's visitor-specific
@@ -367,3 +367,50 @@ declaration grammar is still marked untouched. No K definition yet for
 plan_package_extensions. The frozen types and the eight 004 base files
 compare byte-for-byte with the published originals. The new libm rule
 does not apply to the schema's numeric comparisons and bit conversions.
+
+## Shared TOML events
+
+A later check of the adjacent base directories found the standalone
+base/toml publication. Vendored reader.lsrk and position.lsrk byte-for-byte
+at ff3c572c6, using base 004 text and number once each in the joined build.
+Removed the local tree builder, lexer and integer reader. The adapter
+lends a u32 event tape plus decoded text. No typed schema decision, key
+lookup, numeric conversion or TOML parsing moved to the host. K follows
+first-child and next-sibling links, reads integer and float payloads and
+runs a bounded iterative schema visitor. The code returns -1 if either
+loan is too small. The first Wasm build failed with
+"error: wasm32 Lean certify gate failed (5063/7501 sites Lean-certified)".
+Separating the line-start scan from the caret writer fixed the cutpoint.
+
+Both constructors now accept ignored dates, reject malformed numeric
+separators and handle boolean, text, numeric, map and sequence mismatches.
+The first 46 and expanded 84 focused comparisons passed all three builds
+and Wasm. A changed condition in ms_t_message survived the first sample
+because the extra-token diagnostic had no producer. Added the diagnostic
+and four Rust vectors for comma and assignment errors. The shared reader
+returns an offset without a diagnostic kind or error end. The schema
+classifier covers the observed cases. It can choose different wording
+or width for other inputs, including malformed escapes and nested tables.
+This is why lib.rs and predicates.rs retain conservative partial status.
+The local Contract grammar remains the other partial file.
+
+## Final evidence
+
+On 378c10b8 the combined check passed 931 Rust comparisons across 73
+entry points plus seven K boundary tests on optimized native, forced-check
+ASan/UBSan and Pilot. All 938 also passed on Wasm. Lean approved 5,131
+sites and left 2,293 residual on each library target. All 162 targeted
+and 51 sampled faults were refused. The two counts are separate campaigns.
+The adapter reproduced 16 additional full API outputs and passed all 34
+schema and six receipts tests. The public schema calls are routed to K.
+The private valid_scheme helper is tested via routes and Apple access.
+The evidence covers surface and result parity on the selected inputs.
+It does not guarantee all malformed inputs or distinguish every adjacent
+comparison in the program.
+
+Seven new paired samples of 500,000 Pascal slugs gave 42,453,792 ns median
+for Rust and 24,015,625 ns for K. Median peak process RSS was 2,179,072
+bytes for each arm. Raw samples are in oracle/baseline.json. This measures
+the naming loop and includes the executable, allocator and runtime in RSS.
+The filesystem replay and repeated scans for sorted views can be expensive
+on larger inputs. No crate-wide performance inference follows.

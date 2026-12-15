@@ -1,16 +1,16 @@
-fn ms_t_match(w: Slice[u8], p, tag: u32) -> u32:
+fn ms_t_match(e: Slice[u32], w: Slice[u8], p, tag: u32) -> u32:
 	facets no_gc, fuel
-	let key=ms_t_get(w:, parent: p, key: b"kind")
-	if key==0 or w.read_u32_le(key+28)!=1: return MS_NONE
-	let start=key+36+w.read_u32_le(key+16)
-	return ms_t_variant(text: w.tail(start).take(w.read_u32_le(key+32)), tag:)
+	let key=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+	if key==0 or e[key]!=14: return MS_NONE
+	let start=e[key+5]
+	return ms_t_variant(text: w.tail(start).take(e[key+7]), tag:)
 
 fn ms_t_key_name(tag, variant, col: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
 	if tag==27 and col==15: return ms_put(edit dst:, edit n:, v: b"response_predicates")
 	return ms_key(tag:, variant:, index: col, edit dst:, edit n:)
 
-fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
 	facets no_gc, fuel
 	var nodes: FixedArray[u32,512]=fixed_new()
 	var tags: FixedArray[u32,512]=fixed_new()
@@ -23,33 +23,33 @@ fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slic
 	while depth<512:
 		let p=nodes[depth]
 		let tag=tags[depth]
-		let kind=w.read_u32_le(p+28)
+		let kind=e[p]
 		err[0]=p
 		err[1]=tag
 		let list=tag>=128
 		if enter:
 			enter=false
 			if list:
-				if kind!=6: return 13
+				if kind!=5 and kind!=6: return 13
 				if not ms_put(edit dst:, edit n:, v: b"["): return -1
-				next[depth]=w.read_u32_le(p+4)
+				next[depth]=e[p+10]
 			else if tag<10 or tag>=100:
-				let start=p+36+w.read_u32_le(p+16)
-				let status=ms_t_literal(v: w.tail(start).take(w.read_u32_le(p+32)), k: kind, tag:, edit dst:, edit n:)
+				let status=ms_t_literal(e:, w:, p:, tag:, edit dst:, edit n:)
 				if status!=0: return status
 				depth-=1
 				continue
 			else:
-				if kind!=8: return 13
+				if kind<1 or kind>4: return 13
 				if not ms_put(edit dst:, edit n:, v: b"{"): return -1
 				next[depth]=0
 				variants[depth]=0
 				if tag>=50:
-					let v=ms_t_match(w:, p:, tag:)
+					let v=ms_t_match(e:, w:, p:, tag:)
 					if v==MS_NONE:
-						let item=ms_t_get(w:, parent: p, key: b"kind")
+						let item=base_toml_get(events: e, text: w, parent: p, key: b"kind")
 						if item!=0:
 							err[0]=item
+							if e[item]!=14: return 13
 							return 12
 						err[2]=0
 						err[3]=0
@@ -60,10 +60,10 @@ fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slic
 		var typ: u32=0
 		if list:
 			if index!=0:
-				if index!=w.read_u32_le(p+4):
+				if index!=e[p+10]:
 					if not ms_put(edit dst:, edit n:, v: b","): return -1
 				child=index
-				next[depth]=w.read_u32_le(index+12)
+				next[depth]=e[index+11]
 				typ=tag-128
 			else:
 				if not ms_put(edit dst:, edit n:, v: b"]"): return -1
@@ -83,7 +83,7 @@ fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slic
 				if not ms_put(edit dst:, edit n:, v: b"\x22"): return -1
 				if not ms_put(edit dst:, edit n:, v: name): return -1
 				if not ms_put(edit dst:, edit n:, v: b"\x22:"): return -1
-				child=ms_t_get(w:, parent: p, key: name)
+				child=base_toml_get(events: e, text: w, parent: p, key: name)
 				if child==0:
 					if rule<256:
 						err[2]=variant
@@ -105,6 +105,10 @@ fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slic
 
 fn ms_t_syntax(code: i32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
+	if code==15: return ms_put(edit dst:, edit n:, v: b"\x60_\x60 may only go between digits, expected nothing")
+	if code==16: return ms_put(edit dst:, edit n:, v: b"invalid binary number")
+	if code==17: return ms_put(edit dst:, edit n:, v: b"unexpected leading zero, expected nothing")
+	if code==18: return ms_put(edit dst:, edit n:, v: b"invalid literal string, expected \x60'\x60")
 	if code==1: return ms_put(edit dst:, edit n:, v: b"key with no value, expected \x60=\x60")
 	if code==2: return ms_put(edit dst:, edit n:, v: b"string values must be quoted, expected literal string")
 	if code==3: return ms_put(edit dst:, edit n:, v: b"unclosed array table, expected \x60]]\x60")
@@ -116,10 +120,10 @@ fn ms_t_syntax(code: i32, edit dst: Slice[u8], edit n: u32) -> bool:
 	if code==9: return ms_put(edit dst:, edit n:, v: b"unclosed array, expected \x60]\x60")
 	return ms_put(edit dst:, edit n:, v: b"unexpected key or value, expected newline, \x60#\x60")
 
-fn ms_t_unknown(w: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+fn ms_t_unknown(e: Slice[u32], w: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
 	if not ms_put(edit dst:, edit n:, v: b"unknown variant \x60"): return false
-	if not ms_put(edit dst:, edit n:, v: w.tail(p+36+w.read_u32_le(p+16)).take(w.read_u32_le(p+32))): return false
+	if not ms_put(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false
 	if not ms_put(edit dst:, edit n:, v: b"\x60, expected "): return false
 	var temp: FixedArray[u8,64]=fixed_new()
 	var count: u32=0
@@ -140,35 +144,52 @@ fn ms_t_unknown(w: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> 
 		if not ms_put(edit dst:, edit n:, v: b"\x60"): return false
 	return true
 
-fn ms_t_message(w: Slice[u8], code: i32, err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> bool:
+fn ms_t_message(e: Slice[u32], w: Slice[u8], code: i32, err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
-	if code<=10: return ms_t_syntax(code:, edit dst:, edit n:)
+	if code<=10 or code>=15: return ms_t_syntax(code:, edit dst:, edit n:)
 	if code==11:
 		if not ms_put(edit dst:, edit n:, v: b"missing field \x60"): return false
 		if not ms_t_key_name(tag: err[1], variant: err[2], col: err[3], edit dst:, edit n:): return false
 		return ms_put(edit dst:, edit n:, v: b"\x60")
 	let p=err[0]
-	if code==12: return ms_t_unknown(w:, p:, tag: err[1], edit dst:, edit n:)
+	if code==12: return ms_t_unknown(e:, w:, p:, tag: err[1], edit dst:, edit n:)
 	if code==14: return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
-	if w.read_u32_le(p+28)==2:
-		if not ms_put(edit dst:, edit n:, v: b"invalid type: integer \x60"): return false
-		if not ms_put(edit dst:, edit n:, v: w.tail(p+36+w.read_u32_le(p+16)).take(w.read_u32_le(p+32))): return false
-		if not ms_put(edit dst:, edit n:, v: b"\x60, expected "): return false
-		return ms_t_expected(tag: err[1], edit dst:, edit n:)
-	return ms_put(edit dst:, edit n:, v: b"invalid type for schema field")
+	if not ms_put(edit dst:, edit n:, v: b"invalid type: "): return false
+	let k=e[p]
+	if k==7 or k==8:
+		var digits: i64=0
+		if k==7:
+			if not ms_put(edit dst:, edit n:, v: b"integer \x60"): return false
+			digits=base_digits(bits: ms_t_bits(e:, p:), is_signed: true, edit dst: dst.tail_mut(n))
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"floating point \x60"): return false
+			digits=base_display(bits: ms_t_bits(e:, p:), single: false, json: true, edit dst: dst.tail_mut(n))
+		if digits<0: return false
+		n+=as_u32(digits)
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return false
+	else if k==9:
+		if e[p+8]==0:
+			if not ms_put(edit dst:, edit n:, v: b"boolean \x60false\x60"): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"boolean \x60true\x60"): return false
+	else if k==14:
+		if not ms_put(edit dst:, edit n:, v: b"string "): return false
+		let size=base_quote(s: w.tail(e[p+5]).take(e[p+7]), edit dst: dst.tail_mut(n))
+		if size<0: return false
+		n+=as_u32(size)
+	else if k==5 or k==6:
+		if not ms_put(edit dst:, edit n:, v: b"sequence"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"map"): return false
+	if not ms_put(edit dst:, edit n:, v: b", expected "): return false
+	return ms_t_expected(tag: err[1], edit dst:, edit n:)
 
 fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
-	var line: u32=1
-	var start: u32=0
-	var column: u32=0
-	for i in 0..<at:
-		if s[i]==10:
-			line+=1
-			start=i+1
-			column=0
-		else if s[i]<128 or s[i]>=192:
-			column+=1
+	let pos=base_toml_position(s:, index: at)
+	let line=as_u32(pos>>32)+1
+	let column=as_u32(pos)
+	let start=ms_t_line_start(s:, at:)
 	if protocol:
 		if not ms_put(edit dst:, edit n:, v: b"protocol"): return false
 	else:
@@ -203,37 +224,38 @@ fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8]
 		if not ms_put(edit dst:, edit n:, v: b"^"): return false
 	return ms_put(edit dst:, edit n:, v: b"\n")
 
-fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if base_validate(s)!=as_u64(s.len): return -2
-	var size: u32=0
+	let result=base_toml(s:, edit events: tape, edit text: work)
+	if result==bt_full: return -1
 	var at: u32=0
 	var width: u32=1
 	var err: FixedArray[u32,4]=fixed_new()
-	var code=ms_t_read(s:, edit w: work, edit n: size, edit i: at, edit width:)
-	if code<0: return as_i64(code)
 	var n: u32=0
-	if code==0:
-		code=ms_t_write(w: work.take(size), protocol:, edit err: err.as_mut_slice(), edit dst:, edit n:)
+	var code: i32=0
+	if result<0:
+		if result>=-4294967296: at=as_u32(-1-result)
+		code=ms_t_diagnose(s:, at:, edit width:)
+	else:
+		code=ms_t_write(e: tape.take(as_u32(result)), w: work, protocol:, edit err: err.as_mut_slice(), edit dst:, edit n:)
 		if code==0: return as_i64(n)
 		if code<0: return as_i64(code)
-		at=0
-		width=1
-		if not protocol:
-			at=work.read_u32_le(err[0]+20)
-			width=work.read_u32_le(err[0]+24)
+		if not protocol and err[0]!=0:
+			at=tape[err[0]+5]
+			width=tape[err[0]+6]-at
 	n=0
 	if not ms_t_header(s:, protocol:, at:, width:, edit dst:, edit n:): return -1
-	if not ms_t_message(w: work.take(size), code:, err: err.as_slice(), edit dst:, edit n:): return -1
+	if not ms_t_message(e: tape, w: work, code:, err: err.as_slice(), edit dst:, edit n:): return -1
 	if not ms_put(edit dst:, edit n:, v: b"\n"): return -1
 	return -3-as_i64(n)
 
 @export_abi
-pub fn ms_module_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn ms_module_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return ms_toml(s:, protocol: false, edit work:, edit dst:)
+	return ms_toml(s:, protocol: false, edit work:, edit tape:, edit dst:)
 
 @export_abi
-pub fn ms_protocol_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn ms_protocol_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return ms_toml(s:, protocol: true, edit work:, edit dst:)
+	return ms_toml(s:, protocol: true, edit work:, edit tape:, edit dst:)

@@ -58,3 +58,5 @@ toml_fields.lsrk
 toml_decode.lsrk
 inputs.lsrk
 literals.lsrk
+vendor/base/toml/reader.lsrk
+vendor/base/toml/position.lsrk
