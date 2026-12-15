@@ -1,0 +1,372 @@
+// Values use tag 1 number bits, 2 false, 3 true, 4 UTF-8 and 5 none.
+// The caller owns the two output loans. A string returns its byte count
+// in value[0]. The input is a Rust string and cannot contain bad UTF-8.
+@export_abi
+pub fn vfy_written(raw: Slice[u8],edit value: Slice[u64],edit dst: Slice[u8]) -> u32:
+  if value.len==0: return 0
+  value[0]=0
+  var start=raw.len
+  var end=raw.len
+  var i: u32=0
+  for j in 0..<raw.len:
+    if i>=raw.len: break
+    let ch=base_scalar(s: raw,at: i)
+    if as_u32(ch)==0xffffffff: return 0
+    if not base_whitespace(x: as_u32(ch)):
+      if start==raw.len: start=i
+      end=as_u32(ch>>32)
+    i=as_u32(ch>>32)
+  let s=raw.tail(start).take(end-start)
+  if vfy_same(a: s,b: b"true"): return 3
+  if vfy_same(a: s,b: b"false"): return 2
+  if vfy_same(a: s,b: b"none") or vfy_same(a: s,b: b"null") or vfy_same(a: s,b: b"()"): return 5
+  if base_float(s:,single: false,edit dst: value)==0: return 1
+  if dst.len<s.len: return 0
+  var next: FixedArray[u32,1]=fixed_new()
+  let n=base_unquote(s:,start: 0,edit next: next.as_mut_slice(),edit dst:)
+  if n>=0 and next[0]==s.len:
+    value[0]=as_u64(n)
+    return 4
+  value[0]=vfy_append(edit dst:,at: 0,data: s)
+  return 4
+
+fn vfy_bool(v: bool) -> u32:
+  if v: return 3
+  return 2
+
+// Evaluate a completed node. The caller only supplies tagged operands.
+// 6 requests the right operand, 7 the then branch, 8 the else branch.
+// Errors are message indices. Number bits preserve signed zero and NaNs.
+@export_abi
+pub fn vfy_eval(op,left,right: u32,x,y: u64,a,b: Slice[u8],edit value: Slice[u64],edit dst: Slice[u8]) -> u32:
+  if value.len==0: return 0
+  value[0]=0
+  let p=f64_from_bits(x)
+  let q=f64_from_bits(y)
+  if op==1:
+    if left==2 or left==3: return vfy_bool(v: left==2)
+    return 31
+  if op==2:
+    if left!=1: return 32
+    value[0]=x^0x8000000000000000
+    return 1
+  if op==3:
+    if left==2: return 2
+    if left==3: return 6
+    return 33
+  if op==4:
+    if left==3: return 3
+    if left==2: return 6
+    return 34
+  if op==5:
+    if left==3: return 7
+    if left==2: return 8
+    return 35
+  if op==6 or op==7:
+    var same=left==right
+    if same and left==1: same=p==q
+    if same and left==4: same=vfy_same(a:,b:)
+    if op==6: return vfy_bool(v: same)
+    return vfy_bool(v: not same)
+  if op==8 and left==4 and right==4:
+    if as_u64(a.len)+as_u64(b.len)>as_u64(dst.len): return 0
+    let n=vfy_append(edit dst:,at: 0,data: a)
+    value[0]=vfy_append(edit dst:,at: n,data: b)
+    return 4
+  if left!=1 or right!=1: return 36
+  if op==13: return vfy_bool(v: p<q)
+  if op==14: return vfy_bool(v: p<=q)
+  if op==15: return vfy_bool(v: p>q)
+  if op==16: return vfy_bool(v: p>=q)
+  if op==8: value[0]=f64_to_bits(p+q)
+  else if op==9: value[0]=f64_to_bits(p-q)
+  else if op==10: value[0]=f64_to_bits(p*q)
+  else if op==11: value[0]=f64_to_bits(p/q)
+  else if op==12: value[0]=f64_to_bits(f64_fmod(p,q))
+  else: return 36
+  return 1
+
+// Decision tags for sidecars, independent validation, target selection,
+// recursive expression visits, environment insertion and replay.
+@export_abi
+pub fn vfy_prop(op: u32,a,b,c: bool,n,m: u64,x,y: Slice[u8]) -> u32:
+  if op==0:
+    if n!=0 and a: return 1
+    return 2
+  if op==1:
+    if a and b:
+      if c: return 3
+      return 4
+    if a: return 5
+    if c: return 6
+    if n==0 or n!=m: return 7
+    return 8
+  if op==2:
+    if n==1: return 1
+    if n==2:
+      if a and vfy_same(a: x,b: y): return 1
+      return 2
+    if n==3:
+      if b: return 1
+      return 2
+    return 9
+  if op==3:
+    if n==0: return 10
+    return 11
+  if op==4:
+    if n==3: return 1
+    if n==2: return 12
+    if n==0: return 13
+    return 14
+  if op==5:
+    if not a and n>32: return 26
+    if m>=1 and m<=6: return as_u32(m)
+    if a and m!=7: return 25
+    if m==7: return 7
+    if m==8: return 8
+    if m==9: return 9
+    if m==10 and vfy_same(a: x,b: b"old") and b:
+      if not c: return 28
+      return 10
+    if m==11: return 11
+    if m==12: return 12
+    return 37
+  if op==6:
+    if not a: return 29
+    if b: return 1
+    return 30
+  if op==7:
+    if a: return 1
+    if b: return 2
+    return 27
+  if op==8:
+    if a: return 15
+    return 16
+  if op==9:
+    let k=base_compare(a: x,b: y)
+    if k<0: return 17
+    if k==0: return 18
+    return 19
+  if op==10:
+    var pos: u32=0
+    for i in 0..<x.len:
+      if x[i]==46: pos=i+1
+    return pos
+  if op==11:
+    if vfy_same(a: x,b: y): return 1
+    return 2
+  return 0
+
+// Rust's Debug form switches to exponents outside [1e-4,1e16).
+// Keep the Display writer's shortest rounding, including halfway cases.
+fn vfy_num_text(bits: u64,debug: bool,edit dst: Slice[u8]) -> u64:
+  var buf: FixedArray[u8,350]=fixed_new()
+  let size=base_display(bits:,single: false,json: false,edit dst: buf.as_mut_slice())
+  if size<0: return 0
+  let s=buf.as_slice().take(as_u32(size))
+  if not debug or (bits&0x7ff0000000000000)==0x7ff0000000000000: return vfy_append(edit dst:,at: 0,data: s)
+  var digits: FixedArray[u8,350]=fixed_new()
+  var used: u32=0
+  var first: u32=350
+  var last: u32=0
+  var point: u32=350
+  for i in 0..<s.len:
+    if s[i]==45: continue
+    if s[i]==46: point=used
+    else:
+      if s[i]!=48:
+        if first==350: first=used
+        last=used
+      digits[used]=s[i]
+      used+=1
+  var decimal=point
+  if point==350: decimal=used
+  let exponent=as_i64(decimal)-as_i64(first)-1
+  if first==350 or (exponent>= -4 and exponent<16):
+    let p=vfy_append(edit dst:,at: 0,data: s)
+    if point==350: return vfy_append(edit dst:,at: p,data: b".0")
+    return p
+  var n: u64=0
+  if s[0]==45: n=vfy_append(edit dst:,at: 0,data: b"-")
+  n=vfy_append(edit dst:,at: n,data: digits.as_slice().tail(first).take(1))
+  if last>first:
+    n=vfy_append(edit dst:,at: n,data: b".")
+    n=vfy_append(edit dst:,at: n,data: digits.as_slice().tail(first+1).take(last-first))
+  if exponent<0:
+    n=vfy_append(edit dst:,at: n,data: b"e-")
+    return vfy_decimal(edit dst:,at: n,value: as_u64(0-exponent))
+  n=vfy_append(edit dst:,at: n,data: b"e")
+  return vfy_decimal(edit dst:,at: n,value: as_u64(exponent))
+
+@export_abi
+pub fn vfy_value_text(tag: u32,bits: u64,text: Slice[u8],debug: bool,edit dst: Slice[u8]) -> u64:
+  if tag==5:
+    if debug: return vfy_append(edit dst:,at: 0,data: b"None")
+    return vfy_append(edit dst:,at: 0,data: b"none")
+  var p: u64=0
+  if tag==4:
+    if debug: p=vfy_append(edit dst:,at: 0,data: b"Str(")
+    p=ks_debug_str(edit dst:,pos: p,value: text)
+  else if tag==1:
+    var buf: FixedArray[u8,352]=fixed_new()
+    let n=vfy_num_text(bits:,debug:,edit dst: buf.as_mut_slice())
+    if debug: p=vfy_append(edit dst:,at: 0,data: b"Num(")
+    p=vfy_append(edit dst:,at: p,data: buf.as_slice().take(as_u32(n)))
+  else if tag==2 or tag==3:
+    if debug: p=vfy_append(edit dst:,at: 0,data: b"Bool(")
+    if tag==2: p=vfy_append(edit dst:,at: p,data: b"false")
+    else: p=vfy_append(edit dst:,at: p,data: b"true")
+  else: return 0
+  if debug: p=vfy_append(edit dst:,at: p,data: b")")
+  return p
+
+@export_abi
+pub fn vfy_prop_text(op: u32,x,y: Slice[u8],n: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"::")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"static call-graph EffectFootprint closure (LLP 1196 D3a)")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"statically certified frame property across ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" certificate(s)")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"inductively certified over all reachable inputs (")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" certificate(s))")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"binary64 safe-integer linear certificate validated by contract-certify-validator (LLP 1196 D3b)")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"static write-frame property could not be certified")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"property requires static certification or unsupported form")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"certificate failed independent contract-certify-validator check")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"property kind is not evaluated dynamically by hostless walk")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"reach the property's triggering transition or certify statically (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"no reached state triggered this property")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"property violated at `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` (state values: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"evaluate property expression (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"); static certifier: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"boolean property expression (evaluated to ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"a counterexample that replays (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"property did not evaluate to a boolean")
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"property expression could not be evaluated on walk state")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"held across ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" reached state(s)")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"=")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b".")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"component-local: `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` (closed under host props and actions)")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"internal validator mismatch")
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"non-numeric literal")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"non-literal state initializer")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"expression nesting limit")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"unknown slot `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"`old(...)` requires a prior state")
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: b"`old(...)` requires a slot identifier")
+    return p
+  if op==30:
+    p=vfy_append(edit dst:,at: p,data: b"unknown `old(")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")`")
+    return p
+  if op==31:
+    p=vfy_append(edit dst:,at: p,data: b"`!` requires bool")
+    return p
+  if op==32:
+    p=vfy_append(edit dst:,at: p,data: b"`-` requires number")
+    return p
+  if op==33:
+    p=vfy_append(edit dst:,at: p,data: b"`&&` requires bool")
+    return p
+  if op==34:
+    p=vfy_append(edit dst:,at: p,data: b"`||` requires bool")
+    return p
+  if op==35:
+    p=vfy_append(edit dst:,at: p,data: b"ternary condition requires bool")
+    return p
+  if op==36:
+    p=vfy_append(edit dst:,at: p,data: b"unsupported binary op `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==37:
+    p=vfy_append(edit dst:,at: p,data: b"unsupported expression form in dynamic property evaluator")
+    return p
+  return 0

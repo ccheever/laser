@@ -1,14 +1,19 @@
 @export_abi
-pub fn col_probe_ns(seconds: u64,nanos: u32) -> u64:
+pub fn col_probe_ns(seconds: u64,nanos: u32,edit value: Slice[u64]) -> bool:
+	if value.len==0 or nanos>=1000000000: return false
+	if seconds>18446744073 or (seconds==18446744073 and nanos>709551615): return false
 	// Account for every bit with checked additions of 32-bit products.
 	let hi=(seconds>>32)*%1000000000
 	let lo=(seconds&4294967295)*%1000000000
 	let scale: u64=4294967296
-	return hi*scale+lo+as_u64(nanos)
+	value[0]=hi*scale+lo+as_u64(nanos)
+	return true
 
 @export_abi
 pub fn col_probe_totals(edit totals: Slice[u64],given: Slice[u64]) -> bool:
 	if totals.len<5 or given.len<5: return false
+	for i in 0..<5:
+		if given[i]>18446744073709551615-totals[i]: return false
 	for i in 0..<5:
 		totals[i]=totals[i]+given[i]
 	return true
@@ -18,7 +23,7 @@ pub fn col_probe_totals(edit totals: Slice[u64],given: Slice[u64]) -> bool:
 pub fn col_probe_first(first: u32,worker: Slice[u64],arrival: u64) -> u32:
 	facets no_gc, fuel
 	var i=first
-	while i+1<worker.len and worker[i]<=arrival:
+	while i<worker.len and i+1<worker.len and worker[i]<=arrival:
 		i+=1
 	return i
 
@@ -99,8 +104,10 @@ pub fn col_probe_format(kind: u32,numbers: Slice[u64],parts: Slice[u8],edit dst:
 	return 0
 
 @export_abi
-pub fn col_probe_calls(gets,ranges: u64) -> u64:
-	return gets+ranges
+pub fn col_probe_calls(gets,ranges: u64,edit value: Slice[u64]) -> bool:
+	if value.len==0 or gets>18446744073709551615-ranges: return false
+	value[0]=gets+ranges
+	return true
 
 // Words 0..11 match the numeric arguments of a BatchFields line.
 @export_abi
@@ -112,9 +119,11 @@ pub fn col_probe_times(edit v: Slice[u64],kind: u32,elapsed: u64) -> bool:
 		v[5]=0
 	else if kind==1:
 		if elapsed>18446744073709551615-v[3]: return false
+		if v[4]==18446744073709551615: return false
 		v[3]+=elapsed
 		v[4]+=1
 	else if kind==2:
+		if v[5]==18446744073709551615: return false
 		v[5]+=1
 	else if kind==3:
 		if v[1]<v[3] or v[7]<v[6]: return false
@@ -143,6 +152,7 @@ pub fn col_probe_rank(times: Slice[u64],rank: u32) -> u32:
 pub fn col_probe_window(edit state: Slice[u64],ends: Slice[u64],arrival: u64) -> bool:
 	if state.len<5 or ends.len==0 or state[0]>=as_u64(ends.len): return false
 	let first=col_probe_first(first: as_u32(state[0]),worker: ends,arrival:)
+	if state[1]==18446744073709551615: return false
 	state[0]=as_u64(first)
 	state[1]+=1
 	state[2]=state[0]+1
@@ -151,11 +161,36 @@ pub fn col_probe_window(edit state: Slice[u64],ends: Slice[u64],arrival: u64) ->
 
 @export_abi
 pub fn col_probe_between(batch,next: u64) -> bool:
-	return batch+1==next
+	return batch<18446744073709551615 and batch+1==next
 
 @export_abi
 pub fn col_probe_call(offset,i: u64,edit pair: Slice[u64]) -> bool:
-	if pair.len<2: return false
+	if pair.len<2 or i>=18446744073709551615-offset: return false
 	pair[0]=i+1
 	pair[1]=offset+pair[0]
 	return true
+
+// Acknowledged output requests. Cursor words hold the next between-event,
+// reply and percentile, respectively. Only advance after a successful write.
+@export_abi
+pub fn col_probe_lines(edit cursor: Slice[u64],completed: u32,ok: bool,replies: u64,due: bool) -> u32:
+	if not ok or cursor.len<3 or replies==0 or completed>6: return 7
+	if completed==0:
+		for i in 0..<3: cursor[i]=0
+		return 1
+	if completed==2:
+		if cursor[0]==18446744073709551615: return 7
+		cursor[0]+=1
+	if completed==3: return 4
+	if completed==4:
+		if cursor[1]>=replies: return 7
+		cursor[1]+=1
+	if completed==5:
+		if cursor[2]>=4: return 7
+		cursor[2]+=1
+		if cursor[2]==4: return 6
+		return 5
+	if completed==6: return 0
+	if cursor[1]==replies: return 5
+	if due: return 2
+	return 3

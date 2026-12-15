@@ -38,7 +38,7 @@ The maximum logical counts are tested arithmetically.
 Run `./check.sh` for the native comparison, three-arm and Wasm replay,
 targeted mutations, primitive tests and Storm. Skipping any of the 13
 K operations fails the observer check. Skipping `mg_finish` must change
-the result or stop the observer. The reviewer lacked some offline crates.
+the result or stop the observer. The first reviewer lacked some offline crates.
 The check uses Cargo's reported artifacts with the pinned lock file.
 `./check.sh k-only` exercises committed K and vectors without Rust.
 See evidence.json and oracle/km.tsv for results.
@@ -50,3 +50,27 @@ in mg_finish. The new `test_later_triangle` first finishes two valid
 triangles, then checks a degenerate second triangle and an out-of-range
 second triangle. The expected failures carry ordinal 1 and codes 74
 and 73 respectively. The `later-triangle` edit repeats the early return.
+
+## Second audit B · Cylinder and area bounds
+
+The Rust observer and both adapters run 12 new cases. Cylinders cover
+two and three sides and lengths below, at and above 1e-5, plus 5e-5.
+Triangles use a unit base and heights below, at and above 1e-10, plus
+5e-10. The observer records the adjacent binary32 values with next_down
+and next_up. The K replay checks refusal codes or the full output digest.
+The cylinder-length, cylinder-sides and triangle-area edits in
+oracle/mutations.tsv repeat the three surviving mutations.
+
+## Second audit A2 · Split finish
+
+The new triangle fixtures have four vertices. With three vertices per
+loan, an empty index list exercises mg_header, a zero normal at vertex 3
+exercises mg_vertices in the second loan, and a tiny triangle exercises
+mg_face. Skipping any of these must change the answer or stop the observer.
+
+Three default substitutions leave the public output unchanged. The
+initial state is zero, the ordinary imports fit their loans and the two
+paths produce the same mesh. The check separately corrupts initialized
+state and the import status after K returns. It also checks that changing
+mg_windows to false removes the split path, including mg_part, from the
+three-vertex observer. This is path evidence for mg_windows.

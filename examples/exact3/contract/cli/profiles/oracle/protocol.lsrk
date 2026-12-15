@@ -8,6 +8,7 @@ pub fn test_cli_profiles_protocol() -> bool:
 		let p=i*5
 		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p), edit request: req.as_mut_slice())!=4: return false
 		if req[0]!=32 or req[1]!=4 or req[2]!=i or req[3]!=as_u32(ops[i]) or req[4]!=0: return false
+		if i<5 and req[5]!=0: return false
 		if i==5 and req[5]!=1: return false
 		for k in 0..<4: log[p+k]=req[k]
 		log[p+4]=1
@@ -42,3 +43,24 @@ pub fn test_cli_profiles_loaded() -> bool:
 	if req[4]!=7 or req[5]!=1: return false
 	if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 1, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
 	return cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 2, history: log.as_slice().take(0), edit request: req.as_mut_slice())==3
+
+// Probe the maximum representable length without allocating a 4 GiB loan.
+pub fn test_cli_profiles_path_capacity() -> bool:
+	facets no_gc, fuel
+	if cli_watch_space(prefix: 2147483641, source: b"x", capacity: 0xffffffff)!=0: return false
+	if cli_watch_space(prefix: 2147483641, source: b"x", capacity: 0xfffffffe)!=-1: return false
+	if cli_watch_space(prefix: 2147483642, source: b"x", capacity: 0xffffffff)!=-3: return false
+	if cli_watch_space(prefix: 2, source: b"", capacity: 15)!=-1: return false
+	if cli_watch_space(prefix: 2, source: b"/", capacity: 15)!=0: return false
+	var dst: FixedArray[u8,17]=fixed_new()
+	if cli_watch_paths(app: b"a", source: b"x", edit dst: dst.as_mut_slice().take_mut(16))!=-1: return false
+	return cli_watch_paths(app: b"a", source: b"x", edit dst: dst.as_mut_slice())==17
+
+// Empty projected files have no first component. This is a well-formed
+// request that returns an ordinary root error even at zero storage.
+pub fn test_cli_profiles_missing_component() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_watch_paths(app: b"/app", source: b"w", edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_watch_paths(app: b"", source: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_compile_loaded_watch(s: b"", component: b"A", source: b"watch.contract", edit dst: dst.as_mut_slice().take_mut(0))==-1

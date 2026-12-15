@@ -4,7 +4,7 @@ impl<T> Handles<T>{
     fn new()->Self{Self{keys:vec![],values:vec![]}}
     fn op(&mut self,key:u32,op:u32)->Option<usize>{
         let len=self.values.len();
-        let result=k::sh_index(key,len as _,op,&mut self.keys).unwrap();
+        let result=k::sh_index(key,crate::bridge::count(len).ok()?,op,&mut self.keys).unwrap();
         match result>>32 {
             0=>None,
             4=>{self.keys.push(0);self.op(key,op)}
@@ -12,7 +12,7 @@ impl<T> Handles<T>{
         }
     }
     fn get(&self,key:&u32)->Option<&T>{
-        let i=k::sh_lookup(*key,self.values.len() as _,&self.keys).unwrap();
+        let i=k::sh_lookup(*key,crate::bridge::count(self.values.len()).ok()?,&self.keys).unwrap();
         self.values.get(i as usize)
     }
     fn get_mut(&mut self,key:&u32)->Option<&mut T>{let i=self.op(*key,0)?;Some(&mut self.values[i])}
@@ -61,31 +61,36 @@ impl ExactSduiHost{
 #[derive(Default)]
 struct Registry {bytes:Vec<u8>,keys:Vec<u64>}
 impl Registry {
-    fn add(&mut self,name:&str){
+    fn add(&mut self,name:&str)->Result<(),exact_sdui_wire::WireError>{
         let (p,n)=(self.bytes.len(),self.keys.len());
+        crate::bridge::extent(p,name.len())?;
+        crate::bridge::extent(n,1)?;
         self.bytes.resize(p+name.len(),0);
         self.keys.push(0);
-        let new=k::sh_register(p as _,n as _,name.as_bytes(),&mut self.bytes,&mut self.keys).unwrap() as usize;
+        let new=k::sh_register(crate::bridge::count(p)?,crate::bridge::count(n)?,name.as_bytes(),&mut self.bytes,&mut self.keys).unwrap() as usize;
         self.keys.truncate(new);
         self.bytes.truncate(p+(new-n)*name.len());
+        Ok(())
     }
     fn names(&self)->Vec<String>{
         self.keys.iter().map(|&v|String::from_utf8(crate::bridge::span(&self.bytes,v).to_vec()).unwrap()).collect()
     }
 }
 impl ExactSduiHost {
-    fn register(&mut self,actions:bool,name:&str){
-        let live=self.remotes.values.len();
+    fn register(&mut self,actions:bool,name:&str)->Result<(),exact_sdui_wire::WireError>{
+        let live=crate::bridge::count(self.remotes.values.len())?;
+        crate::bridge::extent(live as usize,1)?;
         for i in 0..=live+1 {
-            match k::sh_broadcast(actions,i as _,live as _).unwrap(){
+            match k::sh_broadcast(actions,i,live).unwrap(){
                 0=>break,
-                1=>self.registered_components.add(name),
-                2=>self.allowed_actions.add(name),
-                3=>{self.remotes.values[i-1].registered_components.insert(name.to_owned());}
-                4=>{self.remotes.values[i-1].allowed_actions.insert(name.to_owned());}
+                1=>self.registered_components.add(name)?,
+                2=>self.allowed_actions.add(name)?,
+                3=>{self.remotes.values[i as usize-1].registered_components.insert(name.to_owned());}
+                4=>{self.remotes.values[i as usize-1].allowed_actions.insert(name.to_owned());}
                 _=>unreachable!()
             }
         }
+        Ok(())
     }
     fn mount(&mut self,arena:u32,id:u64,hash:u64,frame:&[u8],fallback:&str)->i32{
         let existing=self.widgets.contains_key(&arena);

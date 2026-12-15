@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 set -euo pipefail
+# Only an explicit matched-control exit below can publish status 2.
+trap 'exit 1' ERR
 cd "$(dirname "$0")"
 source oracle/env.sh
 python3 oracle/snapshot.py
@@ -39,10 +41,15 @@ done
 "$LASER" build "$s/replay.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$s/port.wasm" | tee "$s/wasm-build.log"
 node oracle/wasm.js "$s/port.wasm" | tee "$s/wasm.log"
 adapter=0
-bash oracle/adapter/governs.sh stock > "$s/stock.log" 2>&1 || true
+stock=0
+bash oracle/adapter/governs.sh stock > "$s/stock.log" 2>&1 || stock=$?
 bash oracle/adapter/governs.sh > "$s/integrated.log" 2>&1 || adapter=$?
 grep -E '^test result:|^error:|^test .*FAILED' "$s/integrated.log" || true
 test "$COMPILER_PIN" = "$(compiler_commit)"
-python3 oracle/evidence.py "$s" "$adapter"
+python3 oracle/evidence.py "$s" "$adapter" "$stock"
 printf 'Evidence written to %s\n' "$s/evidence.json"
-exit "$adapter"
+if [ "$adapter" -ne 0 ]; then
+    echo 'Stock and adapted integration have the same known failures. Differential gates passed.' >&2
+    exit 2
+fi
+exit 0

@@ -5,6 +5,12 @@ from pathlib import Path
 import os, subprocess
 source=Path('tests.lsrk').read_text()
 faults=[
+    ('ast_180','R1 nullish right precedence','f.op=CS_NONE\n    f.state=CS_EX_RIGHT\n    return 2','f.op=CS_NONE\n    f.state=CS_EX_RIGHT\n    return 3'),
+    ('ast_181','R2 logical precedence',r'\x05\x05\x05\x05\x03\x02"',r'\x05\x05\x05\x05\x02\x02"'),
+    ('ast_186','R11 percent before list close',' or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"]") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"}")',' or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"}")'),
+    ('ast_172','nullish completion','    return cs_p_ternary(edit p:, tokens:, text:, edit f:)\n  f.left=', '    f.state=CS_EX_INFIX\n    return CS_EX_AGAIN\n  f.left='),
+    ('ast_189','unary completion','if f.prec==9:\n    f.state=CS_EX_DONE','if f.prec==10:\n    f.state=CS_EX_DONE'),
+    ('style_shorthand','bare style name','if h.step==3 and h.info==0 and base_compare','if h.info==0 and base_compare'),
     ('ast_152','ternary completion','edit f:, next: CS_EX_DONE)','edit f:, next: CS_EX_INFIX)'),
     ('ast_158','percent column adjacency','if at.line!=t.span.line or at.end_col!=t.span.col: return false','if at.line!=t.span.line: return false'),
     ('ast_155','fragment holes','if kind>=2 and kind<=4:', 'if kind>=1 and kind<=4:'),

@@ -274,3 +274,49 @@ HTTP. K borrows a further 48 and 40 bytes for counters respectively.
 Compare long schedules separately. Folding typed engine replies into
 one buffer per batch might reduce the number of ABI crossings without
 allowing a probe to read the following input before its own settlement.
+
+## Failure witnesses
+
+[observed] The five failures produced identical replayed witnesses and
+contracts. Both implementations refused a changed base key in every case.
+A microbenchmark of 32768 detail strings per pair gave a median −24.1%
+(−28.3 to −20.9%, control +0.3%). Output capacity was 199 bytes for K
+and 68 for Rust. Both candidate values used 232 inline bytes. The
+measurement excludes parsing, sessions and witness admission. Keep the
+Rust path and measure those costs before drawing conclusions.
+
+## Authored requests
+
+[observed] The CLI option-like text fixture returned the same false claim.
+Host restrictions and insufficient depth or budget gave the same unknown
+claims. The private oracle compares the serialized evidence after removing
+the elapsed clock reading, which differs between consecutive sessions.
+The issued-request comparison includes one million deterministic byte
+strings. The JSON matcher is the session checks port, including its
+32-bit tape limits. The verifier retains the canonical body packet and
+does not reconstitute a Rust JSON tree. The first mutation sweep found
+that corrupting the invalid-byte branch could leave the cursor unchanged.
+Bound both loops by the number of input or output bytes.
+
+A second sweep let a greater-than-or-equal check survive at the
+destination boundary. With a final ASCII space the output length must
+shrink even on an exact fit. Added that case. The repeated 40-fault
+sample had no survivors or timeouts.
+
+### Request schedules and results
+
+The combined build accepted 717 K tests on each of the three native
+test arms and in Wasm. It rejected 88 entry bypasses and all 844 sampled
+mutations. All 35 active unit tests passed. Running the same unit binary
+again with --ignored passed the hourly retired-call probe. Six verifier
+and one dependent failure recur on the unmodified Rust workspace.
+
+The 21 paired samples gave these percentage changes in elapsed time.
+Each row includes its interval and the Rust control median. Inline
+result storage was 328 bytes on each side with a 48-byte K job. Call
+ordering used 144 bytes in Rust, 176 with K and an 80-byte job.
+Authored output had 24 and 54 bytes of capacity and a 40-byte job.
+
+- results +9.6% [-8.9, +27.5], control +15.7%.
+- call_ordering +3.8% [-19.6, +42.8], control -3.0%.
+- authored +59.6% [+57.3, +62.5], control -0.1%.

@@ -26,7 +26,9 @@ fn main() {
     println!("observed {}", exact_game_core::kv::observed_calls());
 }
 """)
-artifacts = list(map(json.loads, Path("suite.jsonl").read_text().splitlines()))
+# Warnings also have a target, but only artifact records name outputs.
+messages = map(json.loads, Path("suite.jsonl").read_text().splitlines())
+artifacts = [m for m in messages if m["reason"] == "compiler-artifact"]
 deps = sorted({str(Path(f).parent) for a in artifacts for f in a.get("filenames", [])})
 args = ["rustc", "--edition=2021", str(driver), "-Lnative=.", "-o", "render_witness"]
 args.extend("-Ldependency=" + path for path in deps)

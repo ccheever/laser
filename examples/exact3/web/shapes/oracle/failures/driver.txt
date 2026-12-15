@@ -1,0 +1,5 @@
+Earlier audit batches finished writing their TSVs while audit.sh was
+being changed. Bash then continued reading at the old byte offset.
+
+./oracle/audit.sh: line 14: t: command not found
+./oracle/audit.sh: line 14: syntax error near unexpected token `}'
