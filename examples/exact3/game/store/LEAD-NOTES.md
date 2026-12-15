@@ -12,6 +12,8 @@ The frozen types are available now. No pending request.
 
 Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alongside refusal.lsrk. No pending request.
 
+The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. Please make the two passes a bounded pair of scans when revising this loop. The lead's replay now also checks repeated probe requests and an upper bound on the number of terms. The unmodified stack passes.
+
 ## store
 
 The allocator interface and frozen types are available. No pending request.
@@ -19,6 +21,8 @@ The allocator interface and frozen types are available. No pending request.
 ## save
 
 The existing staged and column codec calls are included in the combined build. No pending request.
+
+The inherited fold loop in column_codec.lsrk timed out after 90 seconds for three separate changes. At line 11 `at<encoding.len` became `at<=encoding.len`. At line 14 the inner break condition became `true`. At line 16 `at+=1` became `at+=0`. Each change can stop the cursor advancing. Please use a finite outer range over the number of eight-byte words, retaining the short final word and the no-word empty case. The normal replay passed.
 
 ## marks
 
