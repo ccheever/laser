@@ -3,15 +3,20 @@
   "command": "./check.sh providers",
   "sources": {
     "shared/core/banks.lsrk": "0d21f4768ad7fe33d243876f2697b64b3ea86b50ee4c225d90a956b49fda5a63",
+    "shared/core/detached.lsrk": "49559336a3b463066d0712201093b5d6e044f9f8f2d74c3028f3318a55046f77",
     "shared/core/versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+    "shared/kind.lsrk": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
     "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd",
+    "shared/core/detached_test.lsrk": "2b54a65b8eeb3e2eeacb49b08df912d8c0d604ed4dec837cf0c8e08b8871f98b",
     "shared/core/versions_test.lsrk": "bf0ddd74fb779225d9d729c1291dbe335d383a16475a4cac03807d16208f2db5"
   },
-  "client_sha256": "589ae6b974c87d8f764de6316b30cd3c007ce213865f297b63840b302aa912fb",
+  "client_sha256": "1f154b12195c9c6af64c0a1c82fe9598e1965ddf9018c278ceb57836479a5f95",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",
     "test_gs_banks_order",
+    "test_gs_detached_decode",
+    "test_gs_detached_batch",
     "test_gs_capture_runs",
     "test_gs_restore_detached"
   ],
@@ -20,6 +25,6 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 5,
-  "wasm_tests": 5
+  "passed": 7,
+  "wasm_tests": 7
 }

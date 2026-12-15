@@ -121,3 +121,5 @@ The [contracts](EXPORTS.md) include the files to vendor. Counts below cover over
 * PreparedMap<K,V> uses [shared/core/banks.lsrk](shared/core/banks.lsrk) for 4,197 waiting lines. At publication the cumulative graph passed 3 tests on each native arm and 3 Wasm exports.
 
 * Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,532 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.
+
+* Staged / Kind uses [shared/core/detached.lsrk](shared/core/detached.lsrk) for 3,359 waiting lines. At publication the cumulative graph passed 7 tests on each native arm and 7 Wasm exports.

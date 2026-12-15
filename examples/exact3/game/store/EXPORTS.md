@@ -74,3 +74,14 @@ Vendor [shared/core/versions.lsrk](shared/core/versions.lsrk). The [client](shar
 * Pass a separately pinned candidate to gs_capture_restore. It preflights the schema, widths and both directories. It swaps the allocator and columns, advances the live revision, preserves its cumulative copies and returns the number of changed component page slots. A u64 maximum refuses before mutation. The displaced directory moves to candidate. Use gs_capture_release exactly once after the rest of the restore has installed, or to discard a detached candidate.
 
 The owner maintains unique extents, kind bindings, immutable directories and the lifetimes of referenced storage. Zero references retire a page. The arena retains its space until the owner releases it. A raw Rust allocation with arbitrary alignment or drop glue cannot be substituted for these value records.
+
+## Staged and Kind for game/core
+
+Vendor [shared/core/detached.lsrk](shared/core/detached.lsrk), [shared/core/versions.lsrk](shared/core/versions.lsrk) and [shared/kind.lsrk](shared/kind.lsrk) side by side. The [client](shared/core/detached_test.lsrk) stages the registered kind for an existing upcoming entity plan. The caller binds each registration to the codec that produced the save.
+
+* gs_stage_begin creates a GsDetached batch for one owner and entity count. Supply an empty Arena[GsStagedRow] and keep it private until rollback or installation.
+* gs_stage_scalar decodes one exact little-endian value. Tags 0 through 5 are unit, u8, bool, u32, u64 and an entity index and generation pair. Invalid input or trailing bytes yield an absent GsColumnValue. For compound codecs pass the typed result from game/data and its final cursor. An absent result or a cursor short of or past the input refuses staging.
+* gs_stage_put checks the saved registration, owner, ordinal, row and uniqueness before inserting in entity and column order. Supply the actual page at the given id. Populate the generation from the upcoming entity plan. Page coordinates come from the plan, independently of the ordinal.
+* gs_stage_install checks all versions, ownership and destination holes before publishing any values. Rejection keeps the journal open. Success installs rows, advances each touched page version once and clears the journal. gs_stage_rollback discards the journal without modifying the page arenas. Release any external handles the journal held when rolling back.
+
+The provider handles fixed projections and already decoded compound values. It does not define a game/data codec or a caller's destructor.
