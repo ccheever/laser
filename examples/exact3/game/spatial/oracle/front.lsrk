@@ -1,0 +1,58 @@
+fn game_space_replay_front(data: Slice[u8], flags: u32) -> u32:
+	facets no_gc
+	let select=(flags&1)!=0
+	let cut=(flags&2)!=0
+	let ties=(flags&4)!=0
+	let by_near=(flags&8)!=0
+	let force=(flags&16)!=0
+	var k: u64=4
+	if flags%3==0: k=1
+	var words: FixedArray[u64, 48]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	let p=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	var f=game_space_front(p:, size: 1.0, max: 12.0, k:, occupied: true)
+	var at: u32=0
+	for j in 0..<24:
+		let id=(65-j*2)%17
+		let x=f64_to_f32(u32_to_f64(id%7)*2.0)
+		let lo=SpacePoint3(x:, y: 0.0, z: 0.0)
+		let hi=SpacePoint3(x: x+f64_to_f32(u32_to_f64(id%3)), y: 1.0, z: 2.0)
+		var walked: u8=0
+		if j==2: walked=1
+		let d=game_space_offer(f:, lo:, hi:, select:, narrow: false, force:, sides: 1, walked:)
+		if d.exact!=(data.read_u64_le(at)!=0): return 100+j
+		f=game_space_front_take(f:, id:, d:, spread: select, select:, cut:, ties:, by_near:, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice())
+		if f.status!=0: return 200+j
+		if f64_to_bits(f.limit)!=data.read_u64_le(at+8): return 300+j
+		if as_u64(f.arrived)!=data.read_u64_le(at+16): return 400+j
+		if as_u64(f32_to_bits(f.room))!=data.read_u64_le(at+24): return 500+j
+		at+=32
+	f=game_space_finish_front(f:, select:, cut:, empty_bound: false, edit words: words.as_mut_slice())
+	let count=data.read_u64_le(at)
+	at+=8
+	let n=f.used
+	var got: u64=0
+	for i in 0..<n:
+		if select or game_space_candidate(f:, distance: words[i*2]):
+			if got==count: return 600+i
+			if select and words[2*i]!=data.read_u64_le(at): return 700+i
+			if as_u32(words[2*i+1])!=data.read_u32_le(at+8): return 800+i
+			got+=1
+			at+=16
+	if got!=count: return 900
+	return data.len-at
+
+pub fn test_space_front_credit() -> u32:
+	facets no_gc
+	let p=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let f=game_space_front(p:, size: 1.0, max: 12.0, k: 1, occupied: true)
+	let d=SpaceOffer(near: 1.0, far: 9.0, exact: false, admit: true)
+	var words: FixedArray[u64, 2]=fixed_new()
+	var heap: FixedArray[u64, 1]=fixed_new()
+	let a=game_space_front_take(f:, id: 2, d:, spread: false, select: true, cut: true, ties: false, by_near: false, edit words: words.as_mut_slice().take_mut(1), edit heap: heap.as_mut_slice())
+	if a.status!=1 or a.arrived!=0 or words[0]!=0: return 1
+	let b=game_space_front_take(f:, id: 2, d:, spread: false, select: false, cut: true, ties: false, by_near: false, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(0))
+	if b.status!=2 or b.used!=0 or words[0]!=0: return 2
+	let c=game_space_front_take(f: b, id: 2, d:, spread: false, select: false, cut: true, ties: false, by_near: false, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice())
+	if c.status!=0 or c.used!=1 or c.limit!=9.0: return 3
+	return 0

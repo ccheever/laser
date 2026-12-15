@@ -285,3 +285,32 @@ record SpaceDispatch:
 	visit: bool
 	owner: u32
 	fresh: bool
+
+record SpaceFront:
+	p: SpaceWide3
+	c: SpaceGridKey
+	read: i64
+	maximum: f64
+	limit: f64
+	room: f32
+	k: u64
+	arrived: u32
+	used: u32
+	heap: u32
+	open: bool
+	last: bool
+	status: u32
+
+record SpaceOffer:
+	near: f64
+	far: f64
+	exact: bool
+	admit: bool
+
+record SpaceNearestRound:
+	skip: SpaceCellSpan
+	gone: f64
+	remaining: u64
+	keys: u64
+	fallback: bool
+	all: bool
