@@ -21,6 +21,8 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 	if not fs_verify(edit io:, log:, edit b:, lock:): return 0
 	let op=fs_field(edit io:, b:, js:, obj: input, key: b"op", missing: 10043)
 	if io.err!=0: return 0
+	let retain=fs_eq(b:, p: op, s: b"retain")
+	if retain or fs_eq(b:, p: op, s: b"release"): return fs_cache(edit io:, log:, edit b:, edit js:, input:, root:, retain:)
 	if fs_eq(b:, p: op, s: b"inventory"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 2, copy: false)
 	if fs_eq(b:, p: op, s: b"names"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 0, copy: false)
 	let copy=fs_eq(b:, p: op, s: b"copy")

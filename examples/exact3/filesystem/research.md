@@ -48,3 +48,11 @@ returned 100001 (grow request). Reserving the actual completed read
 length and sizing the harness for the largest body gave 126/126 across
 the three arms. The harness stores OS-provided byte ranges and completion
 rows, never the derived K workspace. Rust produces the expected replies.
+
+[observed] All 158 captured stock images and replies including
+retention matched natively. The replay suite passed 163/163 across
+all three arms, with 749/1153 sites certified in the joined library.
+Cache totals reuse only the immediately prior valid 68-byte completion.
+Payload creation occurs after admission and prior to the envelope.
+Failed writes can leave linked payloads. Captured snapshots check these
+partial effects and the live lock record.
