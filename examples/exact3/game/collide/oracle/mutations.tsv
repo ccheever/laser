@@ -38,3 +38,6 @@ count==0 or prev!=key	count==0 or prev==key
 mask=mask|8	mask=mask|4
 cmp==1 and a<b	cmp==1 and a>b
 co_at(v: lo,i:)-pad	co_at(v: lo,i:)+pad
+if a!=a or b>a: return b	if b>a: return b
+if a!=a or b<a: return b	if b<a: return b
+if m!=m or m==0.0	if m==0.0

@@ -230,10 +230,13 @@ mod receipt {
 mod wide_oracle {
     include!(concat!(env!("S"),"/wide_cases.rs"));
     pub fn cases(){
-        for a in [W::new(-3.,4.,-2.),W::ZERO] {
+        for a in [W::new(-3.,4.,-2.),W::ZERO,W::new(f64::NAN,-4.,2.),W::new(f64::NAN,f64::NAN,f64::NAN),W::new(f64::INFINITY,0.,0.)] {
             let b=W::new(2.,-2.,7.);
             let scalar=|x|W::new(x,0.,0.);
             for (op,v) in [Some(scalar(a.at(2))),Some(scalar(a.dot(b))),Some(scalar(a.length())),Some(scalar(a.most())),Some(a.cross(b)),Some(a.abs()),Some(a.max(b)),Some(a.min(b)),a.unit(),Some(a.across()),Some(a+b),Some(a-b),Some(-a),Some(a*b.x),Some(W::of(a.narrow())),Some(W::of(a.narrow()))].into_iter().enumerate(){
+                // Arithmetic NaN payloads are unspecified. Check the exact outputs
+                // of min/max, finite magnitudes and rejected normalization here.
+                if !a.x.is_finite() && !(matches!(op,6|7) || (op==3 && !a.most().is_nan()) || (op==8 && v.is_none())) {continue}
                 let words=|v:W|if op==15 {[v.x,v.y,v.z].map(|k|(k as f32).to_bits() as u64)}else{[v.x,v.y,v.z].map(f64::to_bits)};
                 let w=v.unwrap_or_default();
                 let result=if op==14{[w.x,w.y,w.z].map(|k|(k as f32).to_bits() as u64)}else{[w.x,w.y,w.z].map(f64::to_bits)};
