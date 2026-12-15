@@ -1,6 +1,15 @@
 impl ScreenTemplate {
     pub fn compile(&self, version: u32) -> Result<CompiledScreen, TemplateError> {
-        let (mut pool, rows) = pack_tree(&self.roots);
+        let (pool, rows) = pack_tree(&self.roots);
+        self.compile_rows(version, pool, rows, self.roots.len() as u32)
+    }
+    pub(crate) fn compile_rows(
+        &self,
+        version: u32,
+        mut pool: Vec<u8>,
+        rows: Vec<u64>,
+        roots: u32,
+    ) -> Result<CompiledScreen, TemplateError> {
         let n = rows.len() / 12;
         let used = pool.len();
         pool.resize(used + 261, 0);
@@ -11,7 +20,7 @@ impl ScreenTemplate {
             &mut pool,
             used as u32,
             &rows,
-            self.roots.len() as u32,
+            roots,
             version,
             self.envelope_digest,
             &mut tape,
