@@ -95,6 +95,9 @@ mutations=[
  ('report','x: pubs[i]','x: pubs[0]'),
  ('layout','rows[i]&0xffffffff','rows[i]'),
  ('layout','if status==2: count','if status==1: count'),
+ ('calibration','/ec_float(low)>0.02','/ec_float(high)>0.02'),
+ ('calibration','(x>>1)|(x&1)','(x>>1)'),
+ ('font','q<8388608.0','q<4194304.0'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))

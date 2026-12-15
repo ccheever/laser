@@ -342,8 +342,30 @@ fn drive() {
         }
     }
 }
+fn edges() {
+    // The first rejected agreement and the halfway rounding bit at 2^63.
+    for n in [10199, 10200, 10201] {
+        record_calibration(0, 10000, n);
+        record_calibration(0, n, 10000);
+    }
+    for low in [9223372036854776832, 9223372036854776833] {
+        record_calibration(0, low, low + 184467440737095552);
+    }
+    for (s,size,width) in [
+        ("a",8388607.,1.), ("a",8388608.,1.), ("a",8388609.,1.),
+        ("a",16777215.,1.), ("a",16777216.,1.), ("a",16777218.,1.),
+        ("",353.125,-0.), ("",-1.,0.), ("",-1.,-0.), ("",1.,0.),
+        ("a", -0.,0.), ("a",0.,-0.), ("x", f32::NAN,10.),
+        ("a", 16.,f32::from_bits(1)), ("ab",f32::MAX,1.)
+    ] {
+        let m = Platform::measure(&Font, std::hint::black_box(s), size, width);
+        println!("{}",json!(["font",[s,size.to_bits(),width.to_bits()],
+            [m.width.to_bits(),m.height.to_bits(),m.baseline.to_bits()]]));
+    }
+}
 fn main() {
     medians();
     gates();
+    edges();
     drive();
 }
