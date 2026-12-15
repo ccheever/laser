@@ -50,6 +50,9 @@ seeds.update({
 # Independent audit reproductions. The checked comparison in place of
 # wrapping addition must also fail on the fixed rectangle vectors.
 seeds.update({
+    "image_prune": ("if bytes<cost:", "if false:"),
+    "image_invalid_protocol": ("if protocol!=1 and protocol!=2:", "if false:"),
+    "image_missing_pixels": ("if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false","if false: return false"),
     "pointer_modal_axes": ("w: layer[2],h: layer[3]", "w: layer[3],h: layer[2]"),
     "grid_checked_difference": ("(a:,w:,b:,v:)-%start","(a:,w:,b:,v:)-start"),
     "grid_checked_edge": ("c<(x+%w)", "c<(x+w)"),

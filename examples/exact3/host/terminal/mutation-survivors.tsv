@@ -26,3 +26,4 @@ input.lsrk	73	first < to <=	When caret equals n the last boundary equals the out
 vt.lsrk	3	<= to <	Equal counters produce delta zero, then the delta branch returns zero.
 vt.lsrk	5	<= to <	When delta equals rows the packed skip is zero and the low word is delta either way.
 measure.lsrk	192	+% and -% to checked	The width_bounds check proves every reachable edge preserves a nonnegative minimum and the largest input cannot overflow u64.
+image.lsrk	67	< to <=	At exact charge equality the extra assignment stores cost into bytes, which already equals cost. Subtraction gives zero in both cases.

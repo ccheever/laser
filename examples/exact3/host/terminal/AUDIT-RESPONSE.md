@@ -1,6 +1,6 @@
 # Terminal audit response
 
-The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64 and compiler 9d7587d8. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
+The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64. The first check started under 9d7587d8 and crossed a compiler update. The recorded gate uses 91ed8193 and its matching Lean checker. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
 
 ## 1. Modal axes
 
@@ -45,3 +45,5 @@ For m9 the gate computes an invariant over all 47 width classes and 132 reachabl
 The decoder adapter advances a usize position and lends at most 1 MiB plus a preceding byte and two lookahead bytes. Only these bounded offsets cross the u32 ABI. One million generated decoder comparisons also force windows of one to nine bytes across UTF-8 and escape sequences. A 4 GiB allocation was not tested.
 
 The four vendored base files match snapshot 006 byte for byte. The gate prints each matching snapshot and requires the newest. Generated Unicode data is committed and independently regenerated for comparison. The build and replay modes need the compiler and a checkout with the published snapshots. The full gate also needs the pinned Rust tree and offline Cargo cache. All products go to scratch. See README.md for commands and evidence.json for the observed counts.
+
+The second image sample exposed missing refusal tests for an unknown protocol and for absent or truncated pixel data. A pruned entry could also cost more than the total charge without a test observing the saturating subtraction. The image_edges test now supplies charges below, at and above cost, valid and invalid protocol tags with enough space, and both an exact pixel and incomplete buffers. The gate seeds all three faults. The extra assignment on equal charge cannot change the value.
