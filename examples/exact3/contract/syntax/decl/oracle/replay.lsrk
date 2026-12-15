@@ -1,0 +1,20 @@
+pub fn test_cs_decl_clauses() -> bool:
+  facets fuel
+  var t: FixedArray[u32, 44]=fixed_new()
+  let data=CS_DECL_CASES
+  var i: u32=0
+  while i<data.len:
+    for j in 0..<3:
+      let k=as_u32(data[i+j])
+      t[j*11]=k
+      t[j*11+6]=0
+      t[j*11+7]=1
+      if k==1:
+        t[j*11]=0
+        t[j*11+6]=1
+        t[j*11+7]=2
+    t[33]=CS_T_EOF
+    let result=cs_decl_clause(tokens: t.as_slice(), text: b"ab", word: b"a", opened: data[i+3]!=0)
+    if result!=as_u32(data[i+4]): return false
+    i+=5
+  return true

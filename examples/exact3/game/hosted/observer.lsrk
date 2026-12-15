@@ -1,0 +1,20 @@
+// The typed sample deque is a host view. Only this cursor decides when
+// to evict. Clear releases every live slot but preserves lifetime totals.
+const HW_MAX_TIMING_SAMPLES: u64=1024
+const HW_MAX: u64=18446744073709551615
+
+fn hw_sat(a, b: u64) -> u64:
+	if b>HW_MAX-a: return HW_MAX
+	return a+b
+
+@export_abi
+pub fn hw_timing(edit log: Slice[u64], clear: bool) -> u32:
+	if clear:
+		log[0]=0
+		return 2
+	log[1]=hw_sat(a: log[1], b: 1)
+	if log[0]>=HW_MAX_TIMING_SAMPLES:
+		log[2]=hw_sat(a: log[2], b: 1)
+		return 1
+	log[0]+=1
+	return 0

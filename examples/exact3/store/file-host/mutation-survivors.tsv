@@ -3,6 +3,8 @@ core/fault.lsrk	24	>=	>	When tail equals length the subtraction in the next retu
 core/request.lsrk	17	>	>=	Private fh_ceil is called only with SW_UNIT minus eight, SW_APPEND_BYTES or FH_SLICE_RECORDS. All three are positive constants.
 core/request.lsrk	28	<	<=	At equality the supplied replay bound is exactly FH_MAX_RECORD. Both returns give that value.
 core/request.lsrk	55	<=	<	At FH_COUNT the payload is zero. The next unsigned comparison to saved must also return FH_OVERHEAD.
-core/request.lsrk	81	>	>=	Exactly SA_MAX_BATCH_BYTES encoded implies a bulk request above 65536 bytes. Its record already consumes FH_MAX_RECORD. Adding the positive light reserve necessarily returns SA_BATCH before any other result.
+core/request.lsrk	81	>	>=	Exactly SAPI_MAX_BATCH_BYTES encoded implies a bulk request above 65536 bytes. Its record already consumes FH_MAX_RECORD. Adding the positive light reserve necessarily returns SAPI_BATCH before any other result.
 core/service.lsrk	112	true	false	fh_due is private and returns only through fh_commit_charge. Its only consumer discards the boolean and returns 1. All edits to the service have already taken place.
 core/model.lsrk	6	>=	>	When length equals 4294967294, length+1 already equals SF_NONE (4294967295), exactly the result of the early return.
+core/read.lsrk	12	>=	>	At exactly 16 bytes the next return subtracts 16 from 16. Both paths request zero more identity bytes.
+core/metadata.lsrk	32	false	true	fh_names_state consults exhausted only for op 3. A read observer failure always uses op 2.

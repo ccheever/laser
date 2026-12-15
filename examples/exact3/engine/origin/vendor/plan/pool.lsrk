@@ -1,0 +1,264 @@
+// The session supplies fresh cache keys. Zero means no owner was issued.
+// A loan is always into the same immutable data that decode received.
+fn plan_strings_new(edit session: PlanSession) -> PlanStrings:
+	facets no_gc
+	var id: u32=0
+	if session.last<PLAN_NONE:
+		session.last+=1
+		id=session.last
+	return PlanStrings(id:, epoch: 0, pooled: 0, count: 0)
+
+fn plan_strings_identity(pool: PlanStrings) -> u64:
+	facets no_gc
+	return (as_u64(pool.id)<<32)|as_u64(pool.epoch)
+
+fn plan_strings_len(pool: PlanStrings) -> u32:
+	facets no_gc
+	return pool.count
+
+fn plan_strings_is_empty(pool: PlanStrings) -> bool:
+	facets no_gc
+	return pool.count==0
+
+fn plan_strings_get(pool: PlanStrings, spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc
+	if id>=pool.count or id>=spans.len:
+		return PlanText(offset: 0, len: PLAN_NONE, lent: false)
+	return spans.at(id)
+
+fn plan_strings_iter(pool: PlanStrings) -> PlanRowsIter:
+	facets no_gc
+	return PlanRowsIter(front: 0, back: pool.count)
+
+fn plan_strings_next(edit it: PlanRowsIter) -> u32:
+	facets no_gc
+	if it.front>=it.back: return PLAN_NONE
+	let id=it.front
+	it.front+=1
+	return id
+
+fn plan_strings_next_back(edit it: PlanRowsIter) -> u32:
+	facets no_gc
+	if it.front>=it.back: return PLAN_NONE
+	it.back-=1
+	return it.back
+
+fn plan_text_byte(text: PlanText, owned: Arena[u8], data: Slice[u8], i: u32) -> u8:
+	facets no_gc
+	let at=text.offset+i
+	if text.lent: return data[at]
+	return owned.at(at)
+
+fn plan_strings_copy(text: PlanText, owned: Arena[u8], data: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let n=text.len
+	let mark=dst.len
+	if n>PLAN_NONE-mark: return false
+	for i in 0..<n:
+		if not dst.push(plan_text_byte(text:, owned:, data:, i:)):
+			return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_strings_push(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=spans.len or pool.count==PLAN_NONE: return false
+	if s.len==PLAN_NONE or not plan_utf8(data: s, offset: 0, len: s.len): return false
+	let mark=owned.len
+	if not plan_writer_bytes(edit dst: owned, b: s): return false
+	if not spans.push(PlanText(offset: mark, len: s.len, lent: false)):
+		return plan_writer_rollback(edit dst: owned, mark:)
+	pool.count+=1
+	return true
+
+// Decode into a fresh store. A wire error leaves r at the offending
+// field. On storage refusal retry with the original input position.
+fn plan_strings_decode(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], edit r: PlanReader, data: Slice[u8], lent, nonempty: bool) -> bool:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=0 or spans.len!=0 or owned.len!=0: return false
+	let start=r.pos
+	let n=plan_reader_count(edit r:, data:)
+	if plan_sticky_failed(r): return false
+	if nonempty and n==0:
+		r.error=plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0)
+		return false
+	let base=r.pos
+	for i in 0..<n:
+		let span=plan_reader_str(edit r:, data:)
+		if plan_sticky_failed(r):
+			spans.clear()
+			return false
+		var offset=span.offset
+		if not lent: offset-=base
+		if not spans.push(PlanText(offset:, len: span.len, lent:)):
+			spans.clear()
+			r.pos=start
+			r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(n), y: as_u64(i))
+			return false
+	if not lent:
+		let tail=data.tail(base)
+		let size=r.pos-base
+		if not plan_writer_bytes(edit dst: owned, b: tail.take(size)):
+			spans.clear()
+			r.pos=start
+			r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(size), y: 0)
+			return false
+	pool.pooled=n
+	pool.count=n
+	return true
+
+fn plan_strings_undo(edit spans: Arena[PlanText], edit owned: Arena[u8], count, mark: u32) -> bool:
+	facets no_gc, fuel
+	while spans.len>count:
+		spans.pop()
+	return plan_writer_rollback(edit dst: owned, mark:)
+
+// PLAN_NONE is unavailable as an ID. The last legal ID is PLAN_NONE-1.
+fn plan_strings_room(count, additional: u32) -> bool:
+	facets no_gc
+	return additional<=PLAN_NONE-count
+
+// Extend takes an exact-size string iterator, including a subrange or
+// a single ID. An arbitrary producer can also call push for each yield.
+fn plan_strings_extend(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], items: PlanRowsIter, src: Arena[PlanText], bytes: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=spans.len: return false
+	if items.back>src.len or items.front>items.back: return false
+	if not plan_strings_room(count: pool.count, additional: items.back-items.front): return false
+	let mark=owned.len
+	var it=items
+	while it.front<it.back:
+		let text=src.at(plan_strings_next(edit it:))
+		let offset=owned.len
+		if not plan_strings_copy(text:, owned: bytes, data:, edit dst: owned):
+			return plan_strings_undo(edit spans:, edit owned:, count: pool.count, mark:)
+		if not spans.push(PlanText(offset:, len: text.len, lent: false)):
+			return plan_strings_undo(edit spans:, edit owned:, count: pool.count, mark:)
+	pool.count=spans.len
+	return true
+
+// Clone retains immutable loans and deep-copies both owned stores.
+fn plan_strings_clone(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], original: PlanStrings, src: Arena[PlanText], bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=0 or spans.len!=0 or owned.len!=0: return false
+	if not plan_writer_clone(src: bytes, edit dst: owned): return false
+	for i in 0..<src.len:
+		if not spans.push(src.at(i)):
+			return plan_strings_undo(edit spans:, edit owned:, count: 0, mark: 0)
+	pool.pooled=original.pooled
+	pool.count=original.count
+	return true
+
+fn plan_strings_eq(pool: PlanStrings, spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8], other: PlanStrings, src: Arena[PlanText], bytes: Arena[u8], loan: Slice[u8]) -> bool:
+	facets no_gc
+	if pool.count!=other.count: return false
+	let n=pool.count
+	for i in 0..<n:
+		let a=spans.at(i)
+		let b=src.at(i)
+		let size=a.len
+		if size!=b.len: return false
+		for j in 0..<size:
+			if plan_text_byte(text: a, owned:, data:, i: j)!=plan_text_byte(text: b, owned: bytes, data: loan, i: j): return false
+	return true
+
+// Build the replacement before changing any live span. A pooled edit
+// materializes every loan. An extra edit leaves the pool lent in place.
+fn plan_strings_set(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], id: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=pool.count
+	if id>=n or s.len==PLAN_NONE: return false
+	if not plan_utf8(data: s, offset: 0, len: s.len): return false
+	let materialize=id<pool.pooled
+	if materialize and pool.epoch==PLAN_NONE: return false
+	var next: Arena[u8]=arena_new(0)
+	for i in 0..<n:
+		let text=spans.at(i)
+		if i==id:
+			if not plan_writer_bytes(edit dst: next, b: s): return false
+		if i!=id and (materialize or not text.lent):
+			if not plan_strings_copy(text:, owned:, data:, edit dst: next): return false
+	let mark=owned.len
+	let size=next.len
+	while owned.len<size:
+		if not owned.push(0):
+			return plan_writer_rollback(edit dst: owned, mark:)
+	while owned.len>size:
+		owned.pop()
+	for i in 0..<size:
+		owned[i]=next.at(i)
+	var offset: u32=0
+	for i in 0..<n:
+		var text=spans.at(i)
+		if materialize or not text.lent:
+			if i==id: text.len=s.len
+			text.lent=false
+			text.offset=offset
+			spans[i]=text
+			offset+=text.len
+	if materialize:
+		pool.pooled=0
+		pool.epoch+=1
+	return true
+
+fn plan_strings_escape_code(edit dst: Arena[u8], code: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_writer_bytes(edit dst:, b: b"\x5cu{"): return false
+	let hex=b"0123456789abcdef"
+	var shift: u32=20
+	while shift>0 and (code>>shift)==0:
+		shift-=4
+	while shift>0:
+		if not dst.push(hex[(code>>shift)&15]): return false
+		shift-=4
+	if not dst.push(hex[code&15]): return false
+	return dst.push(125)
+
+// The input invariant is established by decode, push or set.
+fn plan_strings_quote(edit dst: Arena[u8], text: PlanText, owned: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not dst.push(34): return false
+	var i: u32=0
+	while i<text.len:
+		let start=i
+		let first=plan_text_byte(text:, owned:, data:, i:)
+		i+=1
+		var code=as_u32(first)
+		if code>=128:
+			var size: u32=1
+			if first>=224: size=2
+			if first>=240: size=3
+			code=code&(63>>size)
+			for j in 0..<size:
+				let b=plan_text_byte(text:, owned:, data:, i:)
+				code=(code<<6)|(as_u32(b)&63)
+				i+=1
+		var short: u8=0
+		if code==0: short=48
+		if code==9: short=116
+		if code==10: short=110
+		if code==13: short=114
+		if code==34 or code==92: short=first
+		if short!=0:
+			if not dst.push(92): return false
+			if not dst.push(short): return false
+		else:
+			if plan_strings_escape(code):
+				if not plan_strings_escape_code(edit dst:, code:): return false
+			else:
+				for j in start..<i:
+					if not dst.push(plan_text_byte(text:, owned:, data:, i: j)): return false
+	return dst.push(34)
+
+fn plan_strings_debug(pool: PlanStrings, spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not dst.push(91): return false
+	let n=pool.count
+	for i in 0..<n:
+		if i!=0:
+			if not plan_writer_bytes(edit dst:, b: b", "):
+				return plan_writer_rollback(edit dst:, mark:)
+		if not plan_strings_quote(edit dst:, text: spans.at(i), owned:, data:):
+			return plan_writer_rollback(edit dst:, mark:)
+	if not dst.push(93): return plan_writer_rollback(edit dst:, mark:)
+	return true

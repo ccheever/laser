@@ -1,0 +1,12 @@
+record GDReader:
+	pos: u32
+	code: u32
+	at: u32
+	why: u32
+	ty: u64
+	tag: u32
+	steps: u64
+	fault: u32
+	reads: u32
+	written: u32
+

@@ -172,6 +172,20 @@ fn la_lanes_valid(row: Slice[u64]) -> bool:
 		var stride: u32=1
 		if i==30: stride=4
 		if not la_lanes_fits(n: row.len, span:, stride:): return false
+	let items=la_lanes_span(row[32])
+	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+	let dir=as_u32(row[33])
+	let chunks=la_lane_chunks(as_u32(row[34]))
+	if dir==0:
+		if chunks!=0: return false
+	else:
+		if dir>=items.count or chunks>=items.count-dir: return false
+		let start=items.start+dir
+		if row[start]<as_u64(chunks): return false
+		for j in 0..<chunks:
+			let slot=row[start+1+j]
+			if slot==0 or slot>as_u64(items.count): return false
+			if LA_LANE_WORDS>items.count-as_u32(slot): return false
 	let checks=la_lanes_span(row[30])
 	let n=checks.count
 	for j in 0..<n:
