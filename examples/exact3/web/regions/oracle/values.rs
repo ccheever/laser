@@ -25,6 +25,17 @@ fn web_regions_value_stream() {
         let rows=[[node,json!(s),json!(i)]];
         assert_eq!(quote_rows(&rows),stock::quote_rows(&rows), "input {i} {rows:?}");
         assert_eq!(continuation_declaration(&s),stock::continuation_declaration(&s), "input {i} {s:?}");
+        let bit=|mask:u32|i&mask!=0;
+        let press=bit(64).then(||PressRows{
+            aliases:bit(2),single:bit(4),manifest:format!("/*region.source*/{s}"),
+            sources:Default::default(),
+        });
+        let manifest=format!("/*region.kernel*/{i}{s}");
+        let hints=if bit(128) {s.as_str()} else {""};
+        let capture=if bit(256) {"/*region.hints*/"} else {s.as_str()};
+        let result=loader(&s,&manifest,hints,press.as_ref(),bit(1),bit(8),bit(32),bit(16),capture);
+        let expected=stock::loader(&s,&manifest,hints,press.as_ref(),bit(1),bit(8),bit(32),bit(16),capture);
+        assert_eq!(result,expected,"boot {i} {s:?}");
         compared+=1;
     }
     std::fs::write(std::env::var_os("REGION_OUTPUT").unwrap(),compared.to_string()).unwrap();

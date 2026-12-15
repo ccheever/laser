@@ -127,10 +127,10 @@ timer fixtures with stock Rust and runs untouched region tests. The
 covering decision uses the original statement extracted in each build.
 An unchanged or unreached binding keeps that check red.
 [The focused rerun](bypass.json) includes the additional fixtures and
-two million generated comparisons that postdate the broad run.
+three million generated comparisons that postdate the broad run.
 
 Scaffolding excludes K production, generated bindings and data files.
-There are 425 Rust oracle and generator lines, 32 Rust benchmark lines,
-537 Rust adapter lines, 938 Python lines including the adapter installer,
+There are 436 Rust oracle and generator lines, 32 Rust benchmark lines,
+537 Rust adapter lines, 939 Python lines including the adapter installer,
 23 shell and JavaScript lines in oracle, 462 K test lines and 65 K
 reproduction lines including the standalone compiler case. See [research.md](research.md) for limitations.

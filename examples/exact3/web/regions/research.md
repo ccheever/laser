@@ -294,8 +294,9 @@ binding cannot count as a detection.
 [observed] The typed input generator in [values.rs](oracle/values.rs)
 calls the unchanged stock loader in a nested test module and the
 adapter in its parent. One million comparisons per function covered
-rows and continuation declarations. Inputs include nested maps,
+rows, continuation declarations and the full loader. Inputs include nested maps,
 arrays, integers, finite binary64, control bytes, script delimiters,
-long strings and depth 160. This adds two million comparisons to the
+long strings, depth 160, all loader flag combinations, embedded marker
+text and optional press rows. This adds three million comparisons to the
 seven million in the broader run. These checks measure equality of
 emitted bytes on native code. They do not test arbitrary VM graphs.

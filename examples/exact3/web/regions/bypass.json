@@ -18,6 +18,11 @@
       "passed": 1,
       "failed": 0,
       "ignored": 0,
+      "entries": [
+        "quote_rows",
+        "continuation_declaration",
+        "loader"
+      ],
       "compared_per_entry": 1000000
     },
     "extra_stock": {
