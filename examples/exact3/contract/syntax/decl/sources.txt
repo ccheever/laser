@@ -10,4 +10,9 @@ task.lsrk
 resource.lsrk
 properties.lsrk
 collections.lsrk
+route_path.lsrk
+route_fields.lsrk
+routes.lsrk
+binding.lsrk
+component.lsrk
 entry.lsrk

@@ -14,6 +14,8 @@ struct Rows {
     args:Vec<Vec<Expr>>,
     targets:Vec<String>,
     stmts:Vec<Stmt>,
+    attrs:Vec<Attr>,
+    frame:Frame,
 }
 
 impl Rows {
@@ -44,7 +46,7 @@ impl Rows {
             tokens.extend([kind,at.line,at.col,at.end_col,at.source_id,t.raw_idx.unwrap_or(NONE),lo as u32,text.len() as u32,n as u32,(n>>32) as u32,unit]);
         }
         let count=tokens.len()/11;
-        Self{base:p.pos,a:vec![0;512+count*12],root:NONE,tokens,text,expr:vec![],args:vec![],targets:vec![],stmts:vec![]}
+        Self{base:p.pos,a:vec![0;512+count*12],root:NONE,tokens,text,expr:vec![],args:vec![],targets:vec![],stmts:vec![],attrs:vec![],frame:Frame::default()}
     }
     fn word(&self,id:u32)->String{
         let i=id as usize*11;
@@ -144,6 +146,7 @@ impl Rows {
         let mut d=Self::new(p,usize::MAX);
         let mut dst=vec![0;1024+d.text.len()*3];
         let mut replies=vec![];
+        if matches!(op,39|139){replies.push(p.recover as u32);}
         if op==68{
             replies.push(dirs.len() as u32);
             replies.push(0);
@@ -161,6 +164,7 @@ impl Rows {
             if r.status==3{d.a.resize(d.a.len()*2,0);continue}
             if r.status==6{dst.resize(dst.len()*2,0);continue}
             p.pos=d.base+d.a[1] as usize;
+            if matches!(op,39|139){p.in_block=d.a[8]==1;}
             if r.status==402 {
                 let child=d.a[4];
                 let mut data=vec![];
@@ -191,13 +195,16 @@ impl Rows {
                         d.expr.len()-1
                     }
                     1|4=>{
-                        let v=if child==1{p.expr()?}else{p.parse_duration_expr()?};
+                        let v=if matches!(op,105|201..=204) && d.a[10]!=NONE{p.discarding(|q|q.expr())?}else if child==1{p.expr()?}else{p.parse_duration_expr()?};
                         d.expr.push(v);
                         d.expr.len()-1
                     }
                     2=>{d.args.push(p.call_args()?);d.args.len()-1}
                     3=>{d.targets.push(p.parse_source_target(owner)?);d.targets.len()-1}
                     5=>{d.stmts.push(p.stmt(owner)?);d.stmts.len()-1}
+                    9=>d.attr_child(p,&mut data)?,
+                    60..=64=>{if d.a[10]!=NONE{p.discarding(|q|d.binding_request(q,child,dirs,&mut data))?}else{d.binding_request(p,child,dirs,&mut data)?}}
+                    10..=51|120..=141=>d.component_request(p,child)?,
                     _=>panic!("child {child}")
                 }) })();
                 let value=match response {
@@ -252,7 +259,6 @@ impl Parser<'_>{
         let d=Rows::parse(self,46,self.peek().span)?;
         let x=d.row(d.root);
         let then=(x[4]!=NONE).then(||{
-            let t=d.row(x[4]);
             d.pair(x[4])
         });
         Ok(MutationDecl{name:d.word(x[0]),shape:d.ty(x[1]),mode:[MutationMode::Newest,MutationMode::Queue,MutationMode::Parallel][x[2] as usize],refreshes:d.list(x[3]).iter().map(|&i|d.pair(i)).collect(),then,span:d.span(x[5])})
@@ -504,5 +510,71 @@ impl Parser<'_>{
             partition:(x[13]!=NONE).then(||CollectionPartition{span:d.span(x[13])}),key_span:d.span(x[14]),field_paths};
         self.names.collections.get_or_insert_with(Box::default).declarations.push(decl);
         Ok(())
+    }
+}
+impl Rows {
+    fn attr_child(&mut self,p:&mut Parser,data:&mut Vec<u32>)->R<usize>{
+        let mut positional=vec![];
+        let mut attrs=vec![];
+        let parse=|q:&mut Parser|q.attr_line(&mut positional,&mut attrs,self.a[5]!=0,None);
+        if self.a[10]!=NONE{p.discarding(parse)?}else{let mut parse=parse;parse(p)?}
+        data.push(attrs.len() as u32);
+        for a in attrs{
+            let (n,bits)=match &a.value{Expr::Number(n,_)=>(1,n.to_bits()),_=>(0,0)};
+            data.extend([self.token(a.span),self.attrs.len() as u32,n,bits as u32,(bits>>32) as u32]);
+            self.attrs.push(a);
+        }
+        data.push(positional.len() as u32);
+        for e in positional{data.extend([self.token(e.span()),matches!(e,Expr::Ident(..)) as u32]);}
+        Ok(0)
+    }
+    fn fields(&self,last:u32)->Vec<Attr>{
+        self.list(last).into_iter().map(|id|self.attrs[self.row(id)[1] as usize].clone()).collect()
+    }
+    fn bytes(&self,lo:u32,hi:u32)->String{
+        String::from_utf8(self.a[lo as usize..hi as usize].iter().map(|&i|i as u8).collect()).unwrap()
+    }
+    fn kind(&self,id:u32,name:impl FnOnce()->String)->RouteParamKindAst{
+        use RouteParamKindAst::*;
+        match self.tag(id){0=>Text,1=>SafeUint,2=>SafeInt,3=>Bool,4=>Enum(name()),_=>unreachable!()}
+    }
+    fn pattern(&self,id:u32)->(String,Vec<RoutePathParamDecl>){
+        if id==NONE{return Default::default()}
+        let v=self.row(id);
+        (self.bytes(v[0],v[1]),self.list(v[2]).into_iter().map(|j|{
+            let x=self.row(j);
+            RoutePathParamDecl{name:self.text[x[0] as usize..x[1] as usize].into(),kind:self.kind(j,||self.text[x[2] as usize..x[3] as usize].into()),span:self.span(x[4])}
+        }).collect())
+    }
+    fn route(&self,id:u32)->RouteDecl{
+        let x=self.row(id);
+        let (pattern,path_params)=self.pattern(x[1]);
+        let query_params=self.list(x[9]).into_iter().map(|j|{
+            let q=self.row(j);
+            let default_value=(q[2]!=NONE).then(||{
+                let b=self.row(q[2]);
+                if b[1]==NONE{self.word(b[0])}else{self.bytes(b[0],b[1])}
+            });
+            RouteQueryParamDecl{name:self.word(q[0]),kind:self.kind(j,||self.word(q[1])),default_value,identity:q[3]!=0,span:self.span(q[4])}
+        }).collect();
+        let guard=(x[10]!=NONE).then(||{
+            let g=self.row(x[10]);
+            RouteGuardDecl{condition:self.expression(g[0]),redirect_to:self.word(g[1]),span:self.span(g[2])}
+        });
+        RouteDecl{name:self.word(x[0]),pattern,parent:(x[2]!=NONE).then_some(x[2] as usize),tab:x[3]!=0,notfound:x[4]!=0,split:x[5]!=0,
+            presentation:(x[6]!=NONE).then(||if x[8]==1{"modal-on-compact".into()}else{self.word(x[6])}),
+            component:(x[7]!=NONE).then(||self.word(x[7])),path_params,query_params,guard,fields:self.fields(x[11]),span:self.span(x[12])}
+    }
+}
+impl Parser<'_>{
+    pub(super) fn routes_decl(&mut self)->R<RoutesDecl>{
+        let d=Rows::parse(self,105,self.peek().span)?;
+        let x=d.row(d.root);
+        let redirects=d.list(x[3]).into_iter().map(|j|{
+            let r=d.row(j);
+            let (from_pattern,typed_params)=d.pattern(r[0]);
+            RouteRedirectDecl{from_pattern,typed_params,to_route:d.word(r[2]),status:r[3],span:d.span(r[4])}
+        }).collect();
+        Ok(RoutesDecl{slot:d.word(x[0]),fields:d.fields(x[1]),rows:d.list(x[2]).into_iter().map(|i|d.route(i)).collect(),redirects,span:d.span(x[4])})
     }
 }

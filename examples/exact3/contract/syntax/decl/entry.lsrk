@@ -16,6 +16,11 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     a[10]=replies[0]
     return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: text.tail(text.len-replies[0]))
   if op==70: return cs_p_collection_write(edit p:, tokens:, text:, edit a:, replies:)
+  if op==105: return cs_p_routes_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==41: return cs_decl_binding(edit p:, tokens:, text:, edit a:, replies:)
+  if op>=201 and op<=204: return cs_decl_provisions(edit p:, tokens:, text:, edit a:, replies:, mode: op-201)
+  if op==39: return cs_p_component(edit p:, tokens:, text:, edit a:, replies:)
+  if op==139: return cs_p_members_block(edit p:, tokens:, text:, edit a:, replies:)
   if op==142: return cs_p_params_section(edit p:, tokens:, text:, edit a:, replies:)
   return CsResult(status: CS_DECL_INPUT, value: op)
 

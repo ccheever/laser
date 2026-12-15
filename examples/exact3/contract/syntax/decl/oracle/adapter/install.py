@@ -9,14 +9,15 @@ if not work.exists():
 src=work/"contract/syntax/src"
 shutil.copytree(root/"contract/syntax/src",src,dirs_exist_ok=True)
 parser=src/"parser"
+(src/"routes.rs").write_text("")
 path=Path(__file__).parent
-driver=(path/"decl_k.rs").read_text()
+driver=(path/"decl_k.rs").read_text()+(path/"component.rs").read_text()
 k=Path('joined.lsrk').read_text()
 ids=set(re.findall(r'b"([a-z0-9-]+)\|',k))
 driver+="\nfn static_id(id:&str)->&'static str{match id{\n"+''.join(f'"{id}"=>"{id}",\n' for id in sorted(ids))+'_=>panic!("unknown id {id}"),}}\n'
 (parser/"decl_k.rs").write_text(driver)
 with (src/"parser.rs").open("a") as f:f.write("\nmod decl_k;\n")
-for file in ["params","source_decl","decls","properties","sequence","tool"]:
+for file in ["component","params","source_decl","decls","properties","sequence","tool"]:
     (parser/(file+".rs")).write_text("")
 p=parser/"collections.rs"
 s=p.read_text()

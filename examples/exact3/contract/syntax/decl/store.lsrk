@@ -130,6 +130,10 @@ fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResu
       continue
     let code=a[i]
     i+=1
+    if code==97 or code==98 or code==99 or code==104 or code==107 or code==108 or code==110 or code==116:
+      let extra=cs_decl_hint(tokens:, text:, a:, at: r.value, code:, edit dst: dst.tail_mut(pos))
+      if extra==CS_NONE: return CS_NONE
+      return pos+extra
     if code==115:
       let tail=text.tail(a[8])
       pos=cs_bytes(edit dst:, pos:, src: tail.take(a[9]-a[8]))
@@ -145,6 +149,12 @@ fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResu
     var id=a[5]
     if code==121 or code==102: id=a[6]
     if code==100: id=r.value
+    if code==119: id=a[6]
+    if code==122: id=r.value
+    if (code==119 or code==122) and cs_decl_is(tokens:, text:, idx: id, word: b"modalOnCompact"):
+      pos=cs_bytes(edit dst:, pos:, src: b"modal-on-compact")
+      if pos==CS_NONE: return CS_NONE
+      continue
     let t=cs_token_at(tokens:, idx: id)
     if code==100:
       pos=cs_p_describe(t:, text:, edit dst:, pos:)

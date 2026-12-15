@@ -76,6 +76,19 @@ for src in [
     'routes main:\n  a "/"\n    b "/"\n    ?late','routes main:\n  redirect "a" -> b status="x"',
 ]:
     inputs.add(src+'\n')
+for route in [
+    'home "/:id: int/: lang : Locale/" ?x=-1.25 & y=40 & z=-0 & w=9.0',
+    'a "/: a : bool" modalOnCompact fullscreen','a "/" split modal Foo',
+    'a "/" render=build Screen','a "/" X Y','a "/" flag=1\n    flag=2',
+    'a "/"\n    when ok else redirect b\n    when ok else redirect c',
+    'a "/"\n    when ok','a "/"\n    when ok else fail',
+    'a "/"\n    b "/"\n    when y','a "/"\n    redirect "a" -> b\n    foo=1',
+    'a "/" ?x=-false','a "/" ?x=[]','a "/" ?x: int identity = 123',
+    'a','redirect 32','redirect "from"','redirect "from" -> dest bad=2',
+    'redirect "/:id:uint" -> dest status=307','/- a "/"\n  b "/"',
+    'a "/:x: uint"\n    b "x"\n      c "y"\n    d "z"\n  e "/"',
+]:
+    inputs.add('routes main:\n  '+route+'\n')
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)
