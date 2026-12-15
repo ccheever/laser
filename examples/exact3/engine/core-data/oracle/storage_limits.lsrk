@@ -70,7 +70,7 @@ pub fn test_cd_module_edges() -> bool:
 	if cd_time_order(9223372036854775808)!=9223372036854775807: return false
 	if cd_find_number(text: b"x!x:9", key: b"x", section: 5)!=f64_to_bits(9.0): return false
 	if cd_find_number(text: b"x:", key: b"x", section: 2)!=CD_INF: return false
-	var words: FixedArray[u64, 5]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
 	var short: FixedArray[u64, 4]=fixed_new()
 	var types: FixedArray[u32, 1]=fixed_new()
 	var dst: FixedArray[u8, 1]=fixed_new()

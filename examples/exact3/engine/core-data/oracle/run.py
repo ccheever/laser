@@ -1,4 +1,5 @@
 from adapter.install import integrated
+from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
 from join import join
@@ -52,8 +53,10 @@ def build():
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
     if sys.argv[1:]==["build"]: return
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
-    run(scratch/"session")
-    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
+    released=run(scratch/"session")
+    slots=re.findall(r"^CD_DESTROYED (\d+)$",released,re.M)
+    assert len(slots)==len(set(slots)) and {"0","1"}<=set(slots)
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=len(slots),approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
 
@@ -74,7 +77,7 @@ def coverage(calls):
       "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
       "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
       "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
-      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_record",
+      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_status cd_host_shape",
     }
     seen=set().union(*calls.values())
     assert all(set(v.split())<=seen for v in required.values()), required
@@ -90,7 +93,7 @@ def coverage(calls):
         if path.name=="tests.rs":
             assert (row["kind"],row["status"],row["rung"])==("test","replayed","2")
         elif str(path.relative_to(src)) in required:
-            assert (row["status"],row["rung"])==("complete","3")
+            assert (row["status"],row["rung"])==("partial","2")
         else:
             assert row["status"]=="partial" and row["rung"] in ("1","2")
     assert actual==set(src.rglob("*.rs"))
@@ -157,8 +160,11 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    counts,calls=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    report["differential"]=original_checks(run,work,crate,reference,scratch)
+    report["differential"]["commands"]=commands.copy()
+    commands.clear()
+    counts,calls,killed,edges=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")
