@@ -141,9 +141,9 @@ sites.
 
 [Seven pairs](oracle/baseline.json) use a release executable, one warmup
 per arm and alternating order. Each arm asks all five origins one million
-times and checks two million positive results. The medians were 20.124 ms
-Rust and 32.770 ms K. Ranges were 6.670 to 28.698 ms and 16.137 to 53.744 ms.
-Median process peak RSS was 1,536 KiB in both arms. The K arm pays for a
+times and checks two million positive results. The medians were 17.209 ms
+Rust and 30.063 ms K. Ranges were 11.646 to 25.692 ms and 15.056 to 58.759 ms.
+Median peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. The K arm pays for a
 generated ABI call per query. Shared-machine noise and process-wide RSS
 limit precision. This is a scalar baseline. Integrated throughput and
 long-session memory growth are unmeasured.
