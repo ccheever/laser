@@ -90,6 +90,25 @@ fn answers() {
         .unwrap(),
         2
     );
+    let mut cost = [7];
+    assert_eq!(
+        term_image_cache(
+            b"aa",
+            &[key],
+            &[],
+            &mut [7, 0, 2],
+            &mut cost,
+            0,
+            1,
+            false,
+            &mut [0; 2],
+            &mut [0],
+            &mut [0]
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(cost, [0]);
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

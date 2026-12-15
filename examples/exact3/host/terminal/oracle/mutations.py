@@ -61,6 +61,7 @@ seeds.update({
 # wrapping addition must also fail on the fixed rectangle vectors.
 seeds.update({
     "image_prune": ("if bytes<cost:", "if false:"),
+    "image_order": ("if u!=v: return u<v", "if u!=v: return u>v"),
     "image_invalid_protocol": ("if protocol!=1 and protocol!=2:", "if false:"),
     "image_missing_pixels": ("if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false","if false: return false"),
     "paint_field_extent": ("while j<end:", "while j<=end:"),

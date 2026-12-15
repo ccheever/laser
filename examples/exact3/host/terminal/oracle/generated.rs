@@ -122,6 +122,70 @@ include!("osc.inc");
 #[allow(dead_code)]
 mod images {
     include!("image_private.inc");
+    pub fn cache(i: usize) {
+        use super::k;
+        let mut images = Images::with_limits(i % 23, i % 6);
+        let prune = i % 3 == 0;
+        let mut data = Vec::new();
+        let mut keys = Vec::new();
+        let mut rows = Vec::new();
+        let mut visible = Vec::new();
+        let names = ["z", "ab", "α", "a", "aa"];
+        for (j, name) in names.iter().enumerate() {
+            let key = k::TermKey {
+                at: data.len() as u32,
+                size: name.len() as u32,
+            };
+            data.extend_from_slice(name.as_bytes());
+            keys.push(key);
+            if (i >> j) & 1 != 0 {
+                visible.push(key);
+                images.by_node.insert(j as u32, name.to_string());
+            }
+            images.tick = ((i >> (j + 1)) % 5) as u64;
+            let decoded = (i + j) % 4 != 0;
+            images.record(
+                name.to_string(),
+                decoded.then(|| Decoded {
+                    width: 1,
+                    height: 1,
+                    rgba: vec![0; 4],
+                    png: vec![],
+                }),
+            );
+            rows.extend([
+                images.by_path[*name].bytes as u64,
+                images.tick,
+                2 * decoded as u64,
+            ]);
+        }
+        let mut charge = [images.cached_bytes as u64];
+        let mut remove = [0; 5];
+        let res = k::term_image_cache(
+            &data,
+            &keys,
+            &visible,
+            &mut rows,
+            &mut charge,
+            images.byte_limit as u64,
+            images.entry_limit as u32,
+            prune,
+            &mut [0; 20],
+            &mut [0; 5],
+            &mut remove,
+        )
+        .unwrap();
+        assert_ne!(res, u32::MAX, "cache {i}");
+        images.evict(prune);
+        assert_eq!(images.cached_bytes as u64, charge[0], "charge {i}");
+        for (j, name) in names.iter().enumerate() {
+            assert_eq!(
+                images.by_path.contains_key(*name),
+                remove[j] == 0,
+                "cache {i} {name}"
+            );
+        }
+    }
     pub fn header(bytes: &[u8]) -> u64 {
         admitted_header(bytes).map_or(0, |(w, h)| u64::from(w) << 32 | u64::from(h))
     }
@@ -342,6 +406,7 @@ fn texts(count: usize) {
     let mut publication = Publication::default();
     for i in 0..count {
         publication.compare(i);
+        images::cache(i);
         let mut name = String::new();
         for _ in 0..seed.next() % 7 {
             name.push_str(seed.pick(&atoms));
@@ -467,6 +532,7 @@ fn texts(count: usize) {
         "viewport",
         "motion",
         "publication",
+        "cache",
         "overlay",
         "fixture",
     ] {

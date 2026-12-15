@@ -238,24 +238,27 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         file.take(amount.into()).read_to_end(&mut png).ok()?;
         (crate::k::term_image_read(len,u32::try_from(png.len()).unwrap(),&png,true).unwrap()==u32::MAX).then_some(png)""",0)
     body("image","fn evict(", """
-        let shown: HashSet<_>=self.by_node.values().collect();
-        let mut keys:Vec<_>=self.by_path.keys().cloned().collect();
-        keys.sort_unstable();
-        let mut rows=Vec::with_capacity(3*keys.len());
-        for key in &keys {
-            let entry=&self.by_path[key];
-            rows.extend([entry.bytes as u64,entry.last_used,
-                shown.contains(key) as u64 + 2*entry.decoded.is_some() as u64]);
+        let mut data=Vec::new();
+        let mut rows=Vec::new();
+        let mut names=Vec::new();
+        let mut keys=Vec::new();
+        for (key,entry) in &self.by_path {
+            keys.push(crate::term_key(&mut data,key));
+            names.push(key.clone());
+            rows.extend([entry.bytes as u64,entry.last_used,2*entry.decoded.is_some() as u64]);
         }
-        let mut heap=vec![0;keys.len()];
+        let visible:Vec<_>=self.by_node.values().map(|s|crate::term_key(&mut data,s)).collect();
+        let mut charge=[self.cached_bytes as u64];
+        let mut slots=vec![0;4*visible.len()+2*keys.len()];
         let mut remove=vec![0;keys.len()];
-        let visits=crate::k::term_image_evict(&rows,self.cached_bytes as u64,self.byte_limit as u64,
-            u32::try_from(self.entry_limit).unwrap_or(u32::MAX),prune_failed,&mut heap,&mut remove).unwrap();
+        let visits=crate::k::term_image_cache(&data,&keys,&visible,&mut rows,&mut charge,self.byte_limit as u64,
+            u32::try_from(self.entry_limit).unwrap_or(u32::MAX),prune_failed,&mut slots,&mut vec![0;keys.len()],&mut remove).unwrap();
         assert_ne!(visits,u32::MAX);
         #[cfg(test)]
         {self.visited+=visits as usize;}
-        for (key,flag) in keys.iter().zip(remove) {
-            if flag!=0 {self.cached_bytes=self.cached_bytes.saturating_sub(self.by_path.remove(key).unwrap().bytes);}
+        self.cached_bytes=charge[0] as usize;
+        for (key,flag) in names.iter().zip(remove) {
+            if flag!=0 {self.by_path.remove(key);}
         }""")
     path=src/"keys.rs"
     text=path.read_text()

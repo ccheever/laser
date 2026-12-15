@@ -18,8 +18,8 @@ term_host_publish
 term_host_revision
 term_host_scroll
 term_host_settle
+term_image_cache
 term_image_decoded_at
-term_image_evict
 term_image_half_blocks
 term_image_header
 term_image_read
