@@ -557,3 +557,14 @@ costs with an empty origin and deterministic provider responses.
 The observed median times increased 87.38% and 87.65%. The provider
 ports have no joined client or catalog yet. Rust supplies those
 operations and projects successful results. Retain shipping Rust.
+
+## Build explanation
+
+[observed] The [revision and display comparison](release/research.md)
+retains the first empty-subject trap and the corrected, passing
+comparisons. Explicit length guards are required on eq_at. K uses
+the original toolchain storage hash, session build display and web
+refusal. Retain Rust. The smallest timing increase was 110.94% for
+revision selection. Even a comparison charging Rust for owned route
+outputs regressed by 493.96%. The typed receipt is a candidate for
+the planned integrated profile.

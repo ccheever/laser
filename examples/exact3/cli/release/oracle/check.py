@@ -1,7 +1,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=['oracle','release/oracle','fix/oracle']
-import run,join,verify,vectors_verify,updates,vectors_update
+import run,join,verify,vectors_verify,updates,vectors_update,why,vectors_why
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','bench','sample')
@@ -14,16 +14,20 @@ if mode!='sample':
     run.build(body)
     tests=vectors_verify.replay(oracle)
     update_tests=vectors_update.replay(oracle)
-    report['tests']=run.replay(body,tests+update_tests)
+    why_tests=vectors_why.replay(oracle)
+    report['tests']=run.replay(body,tests+update_tests+why_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_verify.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
+    vectors_why.wasm(oracle,w)
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
         '--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
-        '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update','--json'))
+        '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
+        '--wasm-export','laser_xcli_revision','--wasm-export','laser_xcli_why',
+        '--wasm-export','laser_xcli_why_result','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
         calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -35,13 +39,16 @@ if mode in ('all','bench'):
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
     updates.live(run,oracle,w)
+    why.compare(run,oracle,w)
+    why.generated(run,oracle,w)
 if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
     measure(w,oracle,report,('flags','provider'),'update-timing.json')
+    measure(w,oracle,report,('revision','route','answer'),'why-timing.json')
 if mode=='all':
     from faults_verify import mutations
-    import faults_update
-    report['mutations']=mutations(run,body,tests)+faults_update.mutations(run,body,update_tests)
+    import faults_update,faults_why
+    report['mutations']=mutations(run,body,tests)+faults_update.mutations(run,body,update_tests)+faults_why.mutations(run,body,why_tests)
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

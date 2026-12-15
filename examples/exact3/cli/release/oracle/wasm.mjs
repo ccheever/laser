@@ -53,4 +53,24 @@ for(const [label,bits,phase,age,has,code,reason,remedy,answer] of JSON.parse(fs.
     mem.writeUInt32LE(3,at(0)+24)
     assert.equal(call(update(slice(9,8192))),-2,label)
 }
+for(const [kind,...v] of JSON.parse(fs.readFileSync('why.json'))){
+    const expected=v.pop()
+    if(kind==='revision'){
+        const [root,src,installed,compiled,data,phase]=v
+        const request=(dst,reply=phase)=>k.laser_xcli_revision(loan(0,root),loan(1,src),loan(2,data),Number(installed),Number(compiled),reply,dst,base+128)
+        verify(dst=>request(dst),expected)
+        assert.equal(call(request(slice(9,512),3)),-2)
+    }else if(kind==='route'){
+        const [s,h,p]=v
+        verify(dst=>k.laser_xcli_why(loan(0,s),Number(h),Number(p),dst,base+128),expected)
+    }else{
+        const [s,answer,ok]=v
+        const finish=(dst,pack=2048,text=2048)=>k.laser_xcli_why_result(loan(0,s),loan(1,answer),Number(ok),slice(2,pack),slice(3,text),dst,base+128)
+        verify(dst=>finish(dst),expected)
+        if(ok){
+            assert.equal(call(finish(slice(9,4096),0)),-1)
+            assert.equal(call(finish(slice(9,4096),2048,0)),-1)
+        }
+    }
+}
 console.log(calls)

@@ -85,3 +85,53 @@ constructor and the two environment reads on invalid requests. The
 effect tags make retries explicit. A direct K producer for the success
 record would avoid the remaining Rust serialization. Recheck the
 client and catalog ports when those land. No new syntax is needed.
+
+## Revision selection and build explanations
+
+[observed] The [comparison](why-comparison.json) checks 152 Rust
+examples and 162 three-arm calls. Executable read requests and replies
+are separate steps. The first differential trapped on an empty subject
+because eq_at requires its entire operand to fit. The route now guards
+lengths 1, 2 and 3 and replays the empty case along with the shortest
+absolute, local and parent paths. The replay generator initially
+placed a byte slice after two boolean arguments. The compiler refused
+the swapped labels with LSR0109. Reordering the helper fixed that
+harness error. All 24 directed changes were caught. The Wasm suite
+through this group passed 2,886 calls.
+
+[observed] Of one million generated Unix paths, Rust and K accepted
+508,593 installed pins and routed 165,817 subjects to the build
+provider under the generated flags. They checked UTF-8 only on the
+last ordinary component. A trailing parent is different from a dot
+or repeated separator. The 12 direct calls to the shipping entry
+point and the adapter also agreed with and without app.contract,
+a resolvable output directory and a valid toolchain pin. They cover
+failure paths. Successful records in the helper comparison are typed
+provider completions. The live receipt lookup remains in Rust.
+
+[observed] The [timing run](oracle/why-timing.json) uses the same
+18 rotating triples and 95% intervals. Revision samples use the same
+in-memory executable loan, including padding boundaries. Routing
+includes creation of the path and filename pair. Both display arms
+start with the same typed build or failure. The adapter serializes
+the record, calls the session and web K code and returns owned Rust
+values. These figures omit I/O. Times are median ms per batch with
+peak RSS in bytes.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 4,352 revision queries | 0.603 | 1.457 | +110.94% [+60.49, +275.05] | 7,159,808 | 7,159,808 |
+| 10,752 subject choices | 0.068 | 0.368 | +493.96% [+416.21, +584.37] | 7,012,352 | 7,077,888 |
+| 4,352 building or refusal results | 28.134 | 105.867 | +314.79% [+143.70, +715.44] | 7,487,488 | 8,011,776 |
+
+[observed] Rust repeat changes were −0.25% [−9.90, +35.83],
++0.90% [−3.61, +22.33] and +0.98% [−39.56, +87.73].
+Keep Rust. In particular the original path branch can reuse its
+borrowed subject. The comparison charges both implementations for
+returning owned strings, which favors the experimental adapter.
+
+[proposed] For the integrated profile, try a scalar route choice
+with a borrowed subject and one immutable filename. Pass a shared
+typed receipt directly from the web reader to the host writer to
+remove the JSON round trip. Test the original error order before
+judging the result. The current syntax supports both experiments.

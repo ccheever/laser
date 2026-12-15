@@ -1,0 +1,80 @@
+// A Unix path's final ordinary component is the installed pin. Repeated
+// separators and trailing dot components disappear. A final .. is not a pin.
+fn xcli_w_filename(root: Slice[u8]) -> u64:
+	facets fuel
+	var end=root.len
+	while end!=0:
+		if root[end-1]==47:
+			end-=1
+			continue
+		var start=end
+		while start!=0 and root[start-1]!=47: start-=1
+		if end-start==1 and root[start]==46:
+			end=start
+			continue
+		if end-start==2 and root.eq_at(start,b".."): return 0
+		let name=root.take(end).tail(start)
+		if base_validate(s: name)!=as_u64(name.len): return 0
+		return (as_u64(start)<<32)|as_u64(end)
+	return 0
+
+// A response is one tag followed by UTF-8. 1 publishes a revision,
+// 2 publishes an error, 3 requests a read of the current executable.
+@export_abi
+pub fn xcli_revision(root,source,data: Slice[u8],installed,compiled: bool,reply: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if reply>2: return -2
+	if d.len<4: return -1
+	var p: u32=4
+	var tag: u32=1
+	if installed:
+		let r=xcli_w_filename(root:)
+		if r==0:
+			tag=2
+			xcli_p_b(edit d:,edit p:,s: b"Cannot identify the installed toolchain revision")
+		else: xcli_p_b(edit d:,edit p:,s: root.take(as_u32(r)).tail(as_u32(r>>32)))
+	else if compiled: xcli_p_b(edit d:,edit p:,s: source)
+	else if reply==0: tag=3
+	else if reply==2:
+		tag=2
+		xcli_p_b(edit d:,edit p:,s: b"Cannot identify the toolchain revision: ")
+		xcli_p_b(edit d:,edit p:,s: data)
+	else:
+		if not xtc_cache_digest(input: data,edit dst: d.tail_mut(4)): return -1
+		p=68
+	if p>d.len: return -1
+	xcli_p_set(edit dst: d,i: 0,x: tag)
+	return as_i64(p)
+
+// Only an explicit path without a host or property is a build query.
+@export_abi
+pub fn xcli_why(subject: Slice[u8],host,property: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if host or property: return 0
+	let path=(subject.len>=1 and subject[0]==47) or (subject.len>=2 and subject.eq_at(0,b"./")) or (subject.len>=3 and subject.eq_at(0,b"../"))
+	if not path: return 0
+	var p: u32=0
+	xcli_p_s(edit d:,edit p:,s: subject)
+	xcli_p_s(edit d:,edit p:,s: b"app.contract")
+	if p>d.len: return -1
+	return as_i64(p)
+
+// The provider supplies a typed BuildRecord or a UTF-8 refusal.
+// Keep text and JSON private until both formats have succeeded.
+@export_abi
+pub fn xcli_why_result(subject,answer: Slice[u8],ok: bool,edit packed: Slice[u8],edit text: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not ok: return web_records_build_refusal(msg: answer,edit dst: d)
+	let n=sa_build(s: answer,obj: 0,edit row: packed,edit dst: text)
+	if n==SA_FAIL: return -1
+	var p: u32=0
+	xcli_p_s(edit d:,edit p:,s: text.take(n))
+	xcli_p_b(edit d:,edit p:,s: b"{\x22subject\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: subject): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\x22why\x22:{\x22build\x22:")
+	xcli_p_b(edit d:,edit p:,s: answer)
+	xcli_p_b(edit d:,edit p:,s: b"},\x22text\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: text.take(n)): return -1
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	if p>d.len: return -1
+	return as_i64(p)

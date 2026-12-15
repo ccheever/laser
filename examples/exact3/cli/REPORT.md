@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update and verification in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 36 | 13,764 | 18 source files and 18 Rust test files |
+| 0 | 35 | 13,712 | 17 source files and 18 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 27 | 4,952 | Eleven complete sources, ten partial sources and six replayed test files |
+| 2 | 28 | 5,004 | Eleven complete sources, eleven partial sources and six replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -333,5 +333,12 @@ checks on each arm, the four original commands against an empty local
 origin and 1,000,000 generated offline requests. The release Wasm
 run passed 2,278 calls and the update probes caught 32 mutations.
 Median time rose 87.38% on flag handling and 87.65% with providers.
+Build explanation matched 152 Rust cases, 162 tests per K arm, 12
+direct calls and one million generated paths on 335a4d45. It caught
+24 directed mutations. The release group now has 2,886 Wasm calls.
+The first empty-subject probe trapped in eq_at. Explicit length guards
+fixed it. Time increased 110.94% for revision queries, 493.96% for
+routing and 314.79% for results. Costs and intervals are in the
+release study.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

@@ -1,0 +1,80 @@
+from "digest.lsrk" import base_sha256
+from "radix.lsrk" import base_hex_digit
+from "number.lsrk" import base_digits
+
+@export_abi
+pub fn xtc_cache_digest(input: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	var raw: FixedArray[u8, 32]=fixed_new()
+	if base_sha256(s: input, edit dst: raw.as_mut_slice())!=32: return false
+	for i in 0..<32:
+		let b=as_u32(raw[i])
+		dst[2*i]=base_hex_digit(n: b>>4, upper: false)
+		dst[2*i+1]=base_hex_digit(n: b&15, upper: false)
+	return true
+
+fn xtc_marker_text(edit dst: Slice[u8], at: u64, value: Slice[u8]) -> u64:
+	if at>=as_u64(dst.len): return as_u64(dst.len)+1
+	let count=base_quote(s: value, edit dst: dst.tail_mut(as_u32(at)))
+	if count<0: return as_u64(dst.len)+1
+	return at+as_u64(count)
+
+fn xtc_marker_number(edit dst: Slice[u8], at, value: u64, signed: bool) -> u64:
+	if at>=as_u64(dst.len): return as_u64(dst.len)+1
+	let count=base_digits(bits: value, is_signed: signed, edit dst: dst.tail_mut(as_u32(at)))
+	if count<0: return as_u64(dst.len)+1
+	return at+as_u64(count)
+
+// Field order is the derived Rust serializer's declaration order. A
+// Stamp has two signed timestamp pairs and four unsigned scalars.
+fn xtc_marker_stamp(edit dst: Slice[u8], start: u64, row: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var at=xtc_storage_put(edit dst:, at: start, text: b":{\x22bytes\x22:")
+	at=xtc_marker_number(edit dst:, at:, value: row[0], signed: false)
+	at=xtc_storage_put(edit dst:, at:, text: b",\x22mode\x22:")
+	at=xtc_marker_number(edit dst:, at:, value: row[1], signed: false)
+	at=xtc_storage_put(edit dst:, at:, text: b",\x22modified\x22:[")
+	at=xtc_marker_number(edit dst:, at:, value: row[2], signed: true)
+	at=xtc_storage_put(edit dst:, at:, text: b",")
+	at=xtc_marker_number(edit dst:, at:, value: row[3], signed: true)
+	at=xtc_storage_put(edit dst:, at:, text: b"],\x22changed\x22:[")
+	at=xtc_marker_number(edit dst:, at:, value: row[4], signed: true)
+	at=xtc_storage_put(edit dst:, at:, text: b",")
+	at=xtc_marker_number(edit dst:, at:, value: row[5], signed: true)
+	at=xtc_storage_put(edit dst:, at:, text: b"],\x22device\x22:")
+	at=xtc_marker_number(edit dst:, at:, value: row[6], signed: false)
+	at=xtc_storage_put(edit dst:, at:, text: b",\x22inode\x22:")
+	at=xtc_marker_number(edit dst:, at:, value: row[7], signed: false)
+	return xtc_storage_put(edit dst:, at:, text: b"}")
+
+@export_abi
+pub fn xtc_marker_bound(hash, manifest, names: Slice[u8], rows: Slice[u64]) -> u64:
+	return 112+6*(as_u64(hash.len)+as_u64(manifest.len)+as_u64(names.len))+as_u64(rows.len/8)*272
+
+@export_abi
+pub fn xtc_marker_encode(hash, manifest, names: Slice[u8], present: bool, archive: u64, rows: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if rows.len%8!=0: return 0
+	var at=xtc_storage_put(edit dst:, at: 0, text: b"{\x22hash\x22:")
+	at=xtc_marker_text(edit dst:, at:, value: hash)
+	at=xtc_storage_put(edit dst:, at:, text: b",\x22archive_bytes\x22:")
+	at=xtc_marker_number(edit dst:, at:, value: archive, signed: false)
+	at=xtc_storage_put(edit dst:, at:, text: b",\x22files\x22:{")
+	var key: u32=0
+	for i in 0..<rows.len/8:
+		let n=xtc_cache_key(b: names, p: key)
+		if n==0xffffffff: return 0
+		if i!=0: at=xtc_storage_put(edit dst:, at:, text: b",")
+		at=xtc_marker_text(edit dst:, at:, value: names.tail(key+4).take(n))
+		at=xtc_marker_stamp(edit dst:, start: at, row: rows.tail(i*8).take(8))
+		key+=n+4
+	if key!=names.len: return 0
+	at=xtc_storage_put(edit dst:, at:, text: b"},\x22manifest_sha256\x22:")
+	if present:
+		at=xtc_marker_text(edit dst:, at:, value: manifest)
+	else:
+		at=xtc_storage_put(edit dst:, at:, text: b"null")
+	at=xtc_storage_put(edit dst:, at:, text: b"}")
+	if at>as_u64(dst.len): return 0
+	return at

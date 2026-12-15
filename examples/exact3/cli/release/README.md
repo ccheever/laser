@@ -50,3 +50,21 @@ K scans the immutable diagnostic table. Toolchain API supplies the
 default remedy through unchanged sources in vendor/toolchain. The
 release and update providers still run in Rust. The comparison
 includes provider requests and the original local integration inputs.
+
+## Revision and build explanation
+
+On Unix, xcli_revision selects an installed path component before a
+compiled revision, then requests executable bytes if both are absent.
+A read completion carries bytes or the host error. K hashes bytes with
+the toolchain storage provider. xcli_why sends explicit paths without
+host or property to the build provider. All other queries go to the
+session provider. xcli_why_result publishes either the build text and
+structured result together or one diagnostic.
+
+The display is from the session API and host modules under
+vendor/providers. The build refusal is from web/records. These are
+unchanged source files. The isolated join selects their referenced
+declarations. Rust still resolves the receipt and supplies the typed
+record from the web library. Session routing outside the build path
+still calls the session library. The application retains provider
+ownership until the display and structured result have both succeeded.

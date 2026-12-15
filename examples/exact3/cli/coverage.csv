@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/revision.lsrk,Table validation and generation plus ordered Git queries and Cargo directives. Some invalid parser messages and debug escapes differ. Host performs effects.
-cli/src/build_why.rs,52,src,untouched,0,,release
+cli/src/build_why.rs,52,src,partial,2,release/why.lsrk,K selects and computes Unix revisions and routes and formats build outcomes. Rust supplies the session and typed receipt lookup and file effects.
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
 cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.
 cli/src/lib.rs,293,src,untouched,0,,process

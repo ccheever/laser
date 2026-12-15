@@ -116,6 +116,7 @@ def install(oracle, work, dest):
     finally:
         sys.path.pop(0)
     release=oracle.parent/'release/oracle'
+    shutil.copy(release/'adapter/why.rs',src/'build_why.rs')
     shutil.copy(release/'adapter/update.rs',src/'ops/update.rs')
     sys.path.insert(0,str(release))
     try:
@@ -217,7 +218,7 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
-    assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+    assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
                                'cli/src/ops/check_overlays.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',

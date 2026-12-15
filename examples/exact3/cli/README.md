@@ -65,7 +65,8 @@ It also projects compiler diagnostic messages, ranges and typed holes
 and constructs the final check result. [Release](release/README.md)
 validates replay commands and constructs the next commands for
 verification and wait results. K also chooses the toolchain operation,
-trust anchor, update refusals and stale-head warning.
+trust anchor, update refusals and stale-head warning. K selects Unix
+revisions and routes and renders build explanations.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -106,19 +107,20 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   [parser evidence](parse/evidence.json), [catalog evidence](catalog/evidence.json)
   [fix evidence](fix/evidence.json), [admission evidence](admission/evidence.json)
   [release evidence](release/evidence.json) and the
-  [update comparison](release/update-comparison.json).
+  [update comparison](release/update-comparison.json) and the
+  [build explanation comparison](release/why-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,517 lines
+The root harness, benchmarks and integration drivers have 1,529 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
 lines. Admission adds 3,646 harness lines and 1,128 adapter lines.
-Release adds 956 harness lines and 179 adapter lines.
+Release adds 1,398 harness lines and 303 adapter lines.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.
