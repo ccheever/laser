@@ -122,6 +122,17 @@ def check_base():
         checked[rel] = dict(matches=matches, newest=newest)
     assert checked, 'no vendored base files found'
     report['base_snapshots'] = checked
+    # Vendored crate files are copies of sibling ports. Record whether each
+    # still equals the sibling in this checkout; the sibling may move later.
+    crates = {}
+    for prefix, upstream in (('plan', src.parent.parent/'plan'), ('seam', src.parent.parent/'data'/'seam')):
+        for vendored in sorted((src/'vendor'/prefix).rglob('*.lsrk')):
+            rel = vendored.relative_to(src/'vendor'/prefix)
+            other = upstream/rel
+            state = 'absent' if not other.is_file() else ('equal' if other.read_bytes() == vendored.read_bytes() else 'differs')
+            print(f'vendor {prefix}/{rel.as_posix()}: {state} to sibling port', flush=True)
+            crates[f'{prefix}/{rel.as_posix()}'] = state
+    report['vendor_crates'] = crates
 
 def main():
     check_base()

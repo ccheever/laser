@@ -18,8 +18,9 @@ def rows(path):
 
 def command(module):
     cmd=[sys.executable,'oracle/mutate.py']
-    if module in ('session.lsrk','owner.lsrk'): cmd.append('owner')
-    if module in ('header.lsrk','encode.lsrk'): cmd.append('header')
+    # The native boundary probe holds the inputs larger than the Pilot
+    # replay buffers (16 MiB framing), so every codec module runs it.
+    cmd.append('owner' if module in ('session.lsrk','owner.lsrk') else 'header')
     return cmd
 
 def probe(row):

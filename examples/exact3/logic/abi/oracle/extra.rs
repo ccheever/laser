@@ -1038,11 +1038,15 @@ fn raw_utf8_and_dispatch_edges() {
         assert_eq!(st.socket_overload(), want);
     }
 
-    // decode.lsrk:25 — unit_reply with Err tag whose message starts with byte 0x03 still fails.
-    let mut w = header(1);
-    w.u8(1);
-    w.string("");
-    assert!(unit_reply(&w.into_vec()).is_err());
+    // decode.lsrk:25 — an Err result whose message starts with byte 0x03
+    // (the Unit value tag) is still refused by unit_reply, for each Err tag.
+    for tag in [2u8, 3, 4] {
+        let mut w = header(1);
+        w.u8(tag);
+        w.string("\u{3}");
+        let got = unit_reply(&w.into_vec());
+        assert!(got.unwrap_err().starts_with("logic ABI: Err("));
+    }
 
     // decode.lsrk:45 — read_draw_reply (mode 6) refuses trailing bytes.
     let mut w = header(5);
