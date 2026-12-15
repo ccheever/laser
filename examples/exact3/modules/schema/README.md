@@ -237,6 +237,6 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 2,260 source lines. The
+The differential and benchmark harness has 2,269 source lines. The
 adapter has 873 lines including its overlay installer. These counts exclude
 data, K sources, generated bindings and the unmodified Rust test files.

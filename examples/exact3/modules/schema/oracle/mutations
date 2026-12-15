@@ -193,3 +193,6 @@ source_files	depth!=3 and depth!=4	depth!=3 or depth!=4
 source_files	if depth==4:	if depth==3:
 source_files	if ms_fs_kind(s:, p: as_u32(a))==5:	if ms_fs_kind(s:, p: as_u32(a))==6:
 source_files	let why=ms_fs_value(s:, p:)	let why=p+5
+module_schema_from_toml	while count<width and count<available:	while count+1<width and count<available:
+protocol_schema_from_toml	if status<=0: return status	if status<=14: return status
+module_schema_from_toml	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:

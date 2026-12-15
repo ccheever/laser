@@ -39,10 +39,8 @@ fn main() {
     for scheme in ["","0","a","Z","A0","z+","A.","A-","A_","a:","x/y","é","aé","+a","a+b.c-9","http","https"] {
         vector("valid_scheme",scheme,Ok(u8::from(valid_scheme(scheme)).to_string()));
     }
-    android_cases();
-    digest_cases();
-    lookups();
-    spellings();
+    android_cases(); digest_cases();
+    lookups(); spellings();
     reachability();
     schema_json();
     projections();
@@ -1173,6 +1171,17 @@ fn toml_cases() {
         let protocol=ProtocolSchema::from_toml(raw);
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
+    }
+    // U+0100 ends in 0x80, U+013F in 0xBF. Carets count bytes.
+    for bad in ["A","Ā","Ŀ","က","😀","AĀĿ😀"] {
+        check(&format!("slices='{bad}'\n"));
+        check(&format!("response_predicates='{bad}'\n"));
+    }
+    for bad in ["kind='bad'\npackage_id=1", "package_id=1\nkind='bad'", "slices=1\nproviders=false", "providers=false\nslices=1",
+                "slices=1\r\n", "slices=1\npackage_id=2", "package_id=2\nslices=1",
+                "slices=1\nkind='bad'", "kind='bad'\nslices=1", "slices=[]\nproviders=[{targets=7}]",
+                "slices=[{operations=5}]", "slices=[{name='Ā',operations=5}]", "slices=[{name='Ā',operations=5}]\r\n"] {
+        check(bad);
     }
     for n in ["0","1","4294967294","4294967295","4294967296","-1","9223372036854775807",
               "9223372036854775808","18446744073709551615","18446744073709551616"] {
