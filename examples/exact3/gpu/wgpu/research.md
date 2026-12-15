@@ -173,7 +173,11 @@ The allocator also reads word 54 for queue storage. The first joint run
 trapped in 21 tests in addition to the original timestamp failure.
 [The small reproducer](repro/device/stencil.lsrk) and oracle/stencil.sh
 reproduce the bounds trap. The scratch overlay supplies 128 header words
-and 12 descriptor words. The dependency files are unchanged.
+and 12 descriptor words. The device sources are unchanged. The nested
+base checksum and radix copies come from snapshot 006, as do the direct
+base imports. Under R13 the audit checks the files themselves. The radix copy from 003
+had a different rule for signed hex input. Regenerating the captured
+answers after replacement left the wgpu vectors unchanged.
 
 Cargo reused another overlay's native search path during the first expanded
 release run. The missing timestamp symbol exposed it. The new package name
@@ -188,8 +192,17 @@ distinct product checks from 1,153 observations and 172 dispatch spans
 give 3,041 replay expressions. Together with private and platform tests
 they passed 163/163 on the three arms and in freestanding Wasm. The ten
 direct device refusals passed separately on all four. Lean approved
-450/880 sites in the executor and 1,440/3,278 in the joint build for
-both native and Wasm. The respective residual counts are 430 and 1,838.
+448/880 sites in the executor and 1,438/3,281 in the joint build for
+both native and Wasm. The respective residual counts are 432 and 1,843.
+The two fewer approvals after Update 4 are in the imported number
+module. It emits 132 checks, up from 130. The standalone executor
+still elides 157 and emits 284. Reviewing number.lsrk on its own
+with Lean shows residuals for checked arithmetic, indexing, slice
+tails, division and call requirements. The standalone verification
+also visits functions outside the imported subset. The joint build
+now includes the refreshed radix helper. All residual checks stay
+enabled. With the Rust checkout path deliberately missing, the K build
+and all 163 three-arm replay tests also passed.
 
 The seeded release run compares a million instances each of position,
 error span, diagnostic, duration, raw tick decoding, row unpadding, byte
@@ -207,9 +220,11 @@ survivors exposed an unchecked reverse dequeue, the worker count between
 the clamps and a terminal dispatch cursor that could be overwritten.
 Additional assertions reject all three. Each of eleven independent K
 controls failed a test assertion. Per-binding checks inject an early error
-and require both its marker and failure of the selected case. A separate
-capability bypass returns a plausible Rust value and fails the original
-capability assertion.
+and require both its marker and failure of the selected case. All 108
+were refused, across 88 executor and 20 device bindings. The upload
+pool reached the reference high-water count of four. Its bypass failed.
+A separate capability bypass returns a plausible Rust value and fails
+the original capability assertion.
 
 Stock Rust passed 103 tests with two ignored. The recording and joint
 runs included the ignored workloads and each passed 105 tests. All three
@@ -229,11 +244,11 @@ above. A completion identifies a tested path. The full crate remains
 below rung 3.
 
 [Raw release samples](oracle/bench.csv) cover one million masks in each
-of eleven alternating pairs. Median elapsed time was 341,042 ns in Rust
-and 780,625 ns in K. K took longer in every pair. The median paired
-difference was 444,541 ns, ranging from 383,000 to 472,167 ns.
+of eleven alternating pairs. Median elapsed time was 315,208 ns in Rust
+and 788,250 ns in K. K took longer in every pair. The median paired
+difference was 471,376 ns, ranging from 395,125 to 488,209 ns.
 [Separate process measurements](oracle/memory.json) include the test
-runtime and show 6,914,048 bytes peak RSS for Rust and 6,946,816 for K.
+runtime and show 6,881,280 bytes peak RSS for Rust and 6,914,048 for K.
 Neither scalar kernel allocates. The shared host and cross-language call
 cost limit interpretation. This workload does not measure GPU throughput.
 
