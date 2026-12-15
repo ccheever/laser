@@ -117,3 +117,11 @@ pub fn web_draw_manifest(fields: Slice[u8],edit info: Slice[u32],edit dst: Slice
 	info[2]=as_u32(pages>>32)
 	let data=fields.tail(path.start)
 	return web_draw_copy(s: data.take(path.count),edit dst:)
+
+// The host encodes each resolved component with a byte length. A prefix
+// of complete frames cannot match a partial directory name. Pass the
+// containment bit directly to the resolve completion.
+@export_abi
+pub fn web_draw_path(app,file: Slice[u8]) -> u32:
+	if web_draw_matches(s: file,at: 0,word: app): return 2
+	return 0

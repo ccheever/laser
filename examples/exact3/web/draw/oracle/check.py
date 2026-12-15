@@ -74,6 +74,11 @@ def tests(only=None,rows=None):
     for i,line in enumerate(rows):
         kind,m,a,b,code,answer,*meta=line.split('\t')
         if only and kind not in only.split(','): continue
+        if kind=='path':
+            lines.append(f'''pub fn test_web_draw_path_{i}() -> bool:
+	return web_draw_path(app: {literal(a)},file: {literal(b)})=={code}
+''')
+            continue
         if kind in ('emit','runtime','children','request'):
             call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
                   'request':f'web_draw_request(name: {literal(a)},detail: {literal(b)},step: {m},flags: {code},pages: 1,',

@@ -2,7 +2,7 @@ from pathlib import Path as P
 import os,subprocess,csv
 
 groups={'selection':'diff','wasm':'module','module':'module','assets':'emit,runtime',
-        'carrier':'emit','projection':'children,request','effects':'children,request','bytes':'turn',
+        'carrier':'emit','projection':'children,request','effects':'children,request,path','bytes':'turn',
         'turn':'turn','form':'layout','layout':'layout','writers':'pack',
         'signature':'diff','difference':'diff'}
 

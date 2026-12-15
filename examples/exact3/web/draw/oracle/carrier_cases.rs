@@ -76,6 +76,30 @@ pub fn vectors() {
         .unwrap();
         println!("request\t1\t64\t\t{flags}\t{}", hex(err.as_bytes()));
     }
+    for (app, file) in [
+        ("/app", "/app/draw/a.wasm"),
+        ("/app", "/app"),
+        ("/app", "/app-x/a.wasm"),
+        ("/app/x", "/app"),
+        ("/app", "/other/app"),
+        ("app", "/app"),
+        ("", "a"),
+        ("./app", "app/file"),
+        ("/app/", "/app//./file"),
+    ] {
+        let root = Path::new(app);
+        let target = Path::new(file);
+        let status = if target.strip_prefix(root).is_ok() {
+            2
+        } else {
+            0
+        };
+        println!(
+            "path\t0\t{}\t{}\t{status}\t",
+            hex(&wire::components(root)),
+            hex(&wire::components(target))
+        );
+    }
     for url in ["", "</script>-->\u{2028}\u{2029}\nλ\\\""] {
         let drawings = Drawings {
             carrier: url.into(),

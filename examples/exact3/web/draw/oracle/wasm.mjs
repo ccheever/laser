@@ -26,6 +26,12 @@ for (const row of readFileSync(process.argv[3] || "oracle/vectors.tsv","utf8").t
         const start = at
         const dst = slice(24,Buffer.alloc(expected.length-short))
         assert(at<h+pages*65536)
+        if (op==="path") {
+            assert.equal(k.laser_web_draw_path(left,right,h+32),0,op)
+            assert.equal(Buffer.from(k.memory.buffer).readUInt32LE(h+32),+status,op)
+            counts.path=(counts.path??0)+1
+            continue
+        }
         const [fn,...args] = {
             turn:["draw_turn",left,right,+m,code],
             module:["draw_module",left,right,+m,code],
