@@ -133,3 +133,17 @@ The [isolated library result](oracle/controls/isolated.json) records 424
 passes, one failure and 43 ignored tests with the same K library. The
 default runner and stock controls now use separate target directories.
 No assertion was skipped and no source from the reference was changed.
+
+The final full run had 644 passes, eight failures and 333 ignored tests
+in 69 outer suites. The eight include the cache collision described above.
+The clean library repeat is separate from that count. The 16 world and
+seven audit cases all passed, as did both nested mount programs. The
+dependent exact-macos passed 128 tests and ignored 77 in 14 suites.
+
+The final differential checked 363 recorded vectors and 11 state cases
+on each of optimized native, sanitized native, Pilot and Wasm. All 35
+explicit substitutions failed a test. The fresh 17-file sweep at the
+compiler pin recorded 59 refusals and the one equivalent guard out of
+60 trials. The Wasm replay build recorded 3,170 approved and 1,347
+residual sites. The checker records both successful runs and unmodified
+failures in evidence.json. Rung 3 remains blocked.
