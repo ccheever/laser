@@ -1,0 +1,838 @@
+// value ? - wide wide num bit text bytes
+fn ca_read_value(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 6)
+	var payload: u64=0
+	if tag==1: payload=ca_get_int(edit h:, s:, edit r:, width: 8)
+	if tag==2: payload=ca_get_int(edit h:, s:, edit r:, width: 8)
+	if tag==3: payload=ca_get_number(edit h:, s:, edit r:)
+	if tag==4: payload=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	if tag==5: payload=ca_get_blob(edit h:, s:, edit r:, text: true)
+	if tag==6: payload=ca_get_blob(edit h:, s:, edit r:, text: false)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_value(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==1: return ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8)
+	if h[p]==2: return ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8)
+	if h[p]==3: return ca_write_number(edit dst:, edit w:, v: h[p+1])
+	if h[p]==4: return ca_write_int(edit dst:, edit w:, v: h[p+1], width: 1)
+	if h[p]==5: return ca_write_blob(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==6: return ca_write_blob(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// key * value
+fn ca_read_key(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	var link: u32=0
+	for i in 0..<n:
+		let item=ca_read_value(edit h:, s:, edit r:)
+		link=ca_pair(edit h:, a: item, b: as_u64(link))
+		if link==0: return 0
+	return ca_flatten(edit h:, n:, last: link)
+
+fn ca_write_key(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	for i in 0..<n:
+		if not ca_write_value(h:, edit dst:, edit w:, v: h[p+1+i]): return false
+	return true
+
+// position key key
+fn ca_read_position(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_read_key(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_read_key(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_position(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// cut ? - position position -
+fn ca_read_cut(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 3)
+	var payload: u64=0
+	if tag==1: payload=ca_read_position(edit h:, s:, edit r:)
+	if tag==2: payload=ca_read_position(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_cut(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==1: return ca_write_position(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==2: return ca_write_position(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// span key cut cut
+fn ca_read_span(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_read_key(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_read_cut(edit h:, s:, edit r:)
+	h[p+1]=field1
+	let field2=ca_read_cut(edit h:, s:, edit r:)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_span(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_cut(h:, edit dst:, edit w:, v: h[p+1]): return false
+	if not ca_write_cut(h:, edit dst:, edit w:, v: h[p+2]): return false
+	return true
+
+// ticket wide id id span wide wide
+fn ca_read_ticket(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 6)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+1]=field1
+	let field2=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+2]=field2
+	let field3=ca_read_span(edit h:, s:, edit r:)
+	h[p+3]=field3
+	let field4=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+4]=field4
+	let field5=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+5]=field5
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_ticket(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+2], width: 4): return false
+	if not ca_write_span(h:, edit dst:, edit w:, v: h[p+3]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+4], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+5], width: 8): return false
+	return true
+
+// row id id [ key ]
+fn ca_read_row(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+1]=field1
+	let length=ca_get_length(edit h:, s:, edit r:)
+	if h[1]!=0: return 0
+	let end=r.end
+	r.end=r.pos+length
+	let field2=ca_read_key(edit h:, s:, edit r:)
+	h[p+2]=field2
+	if r.pos!=r.end: return as_u64(ca_fail(edit h:, code: CA_TRAILING))
+	r.end=end
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_row(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+	let start=w.pos
+	if not ca_write_int(edit dst:, edit w:, v: 0, width: 4): return false
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+2]): return false
+	if not ca_close_frame(edit dst:, edit w:, start:): return false
+	return true
+
+// rows * row
+fn ca_read_rows(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	var link: u32=0
+	for i in 0..<n:
+		let item=ca_read_row(edit h:, s:, edit r:)
+		link=ca_pair(edit h:, a: item, b: as_u64(link))
+		if link==0: return 0
+	return ca_flatten(edit h:, n:, last: link)
+
+fn ca_write_rows(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	for i in 0..<n:
+		if not ca_write_row(h:, edit dst:, edit w:, v: h[p+1+i]): return false
+	return true
+
+// optional_bytes ? - bytes
+fn ca_read_optional_bytes(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	var payload: u64=0
+	if tag==1: payload=ca_get_blob(edit h:, s:, edit r:, text: false)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_optional_bytes(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==1: return ca_write_blob(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// page ticket optional_bytes rows
+fn ca_read_page(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_read_ticket(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_read_optional_bytes(edit h:, s:, edit r:)
+	h[p+1]=field1
+	let field2=ca_read_rows(edit h:, s:, edit r:)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_page(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_ticket(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_optional_bytes(h:, edit dst:, edit w:, v: h[p+1]): return false
+	if not ca_write_rows(h:, edit dst:, edit w:, v: h[p+2]): return false
+	return true
+
+// mark span bit
+fn ca_read_mark(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_read_span(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_mark(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_span(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 1): return false
+	return true
+
+// delta_edit ? row key page mark
+fn ca_read_delta_edit(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, opcode: u64) -> u64:
+	let tag=opcode
+	if tag>3: return as_u64(ca_fail(edit h:, code: CA_TAG))
+	var payload: u64=0
+	if tag==0: payload=ca_read_row(edit h:, s:, edit r:)
+	if tag==1: payload=ca_read_key(edit h:, s:, edit r:)
+	if tag==2: payload=ca_read_page(edit h:, s:, edit r:)
+	if tag==3: payload=ca_read_mark(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_delta_edit(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64, framed: bool) -> bool:
+	let p=as_u32(v)
+	if not framed:
+		if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==0: return ca_write_row(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==1: return ca_write_key(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==2: return ca_write_page(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==3: return ca_write_mark(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// delta ! id [ delta_edit ]
+fn ca_read_delta(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let opcode=ca_get_int(edit h:, s:, edit r:, width: 1)
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let length=ca_get_length(edit h:, s:, edit r:)
+	if h[1]!=0: return 0
+	let end=r.end
+	r.end=r.pos+length
+	let field1=ca_read_delta_edit(edit h:, s:, edit r:, opcode:)
+	h[p+1]=field1
+	if r.pos!=r.end: return as_u64(ca_fail(edit h:, code: CA_TRAILING))
+	r.end=end
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_delta(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	let op=as_u32(h[p+1])
+	if not ca_write_int(edit dst:, edit w:, v: h[op], width: 1): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	let start=w.pos
+	if not ca_write_int(edit dst:, edit w:, v: 0, width: 4): return false
+	if not ca_write_delta_edit(h:, edit dst:, edit w:, v: h[p+1], framed: true): return false
+	if not ca_close_frame(edit dst:, edit w:, start:): return false
+	return true
+
+// deltas * delta
+fn ca_read_deltas(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	var link: u32=0
+	for i in 0..<n:
+		let item=ca_read_delta(edit h:, s:, edit r:)
+		link=ca_pair(edit h:, a: item, b: as_u64(link))
+		if link==0: return 0
+	return ca_flatten(edit h:, n:, last: link)
+
+fn ca_write_deltas(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	for i in 0..<n:
+		if not ca_write_delta(h:, edit dst:, edit w:, v: h[p+1+i]): return false
+	return true
+
+// advance bytes bytes
+fn ca_read_advance(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_blob(edit h:, s:, edit r:, text: false)
+	h[p+0]=field0
+	let field1=ca_get_blob(edit h:, s:, edit r:, text: false)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_advance(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_blob(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_blob(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// state ? - advance
+fn ca_read_state(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	var payload: u64=0
+	if tag==1: payload=ca_read_advance(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_state(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==1: return ca_write_advance(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// batch id wide state bit deltas
+fn ca_read_batch(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 5)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+1]=field1
+	let field2=ca_read_state(edit h:, s:, edit r:)
+	h[p+2]=field2
+	let field3=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	h[p+3]=field3
+	let field4=ca_read_deltas(edit h:, s:, edit r:)
+	h[p+4]=field4
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_batch(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8): return false
+	if not ca_write_state(h:, edit dst:, edit w:, v: h[p+2]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+3], width: 1): return false
+	if not ca_write_deltas(h:, edit dst:, edit w:, v: h[p+4]): return false
+	return true
+
+// identity id key
+fn ca_read_identity(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_read_key(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_identity(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// located identity position
+fn ca_read_located(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_read_identity(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_read_position(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_located(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_identity(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_position(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// anchor ? - - located
+fn ca_read_anchor(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 2)
+	var payload: u64=0
+	if tag==2: payload=ca_read_located(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_anchor(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==2: return ca_write_located(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// demand id key anchor id id num
+fn ca_read_demand(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 6)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_read_key(edit h:, s:, edit r:)
+	h[p+1]=field1
+	let field2=ca_read_anchor(edit h:, s:, edit r:)
+	h[p+2]=field2
+	let field3=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+3]=field3
+	let field4=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+4]=field4
+	let field5=ca_get_number(edit h:, s:, edit r:)
+	h[p+5]=field5
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_demand(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+1]): return false
+	if not ca_write_anchor(h:, edit dst:, edit w:, v: h[p+2]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+3], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+4], width: 4): return false
+	if not ca_write_number(edit dst:, edit w:, v: h[p+5]): return false
+	return true
+
+// counts id id id id id id
+fn ca_read_counts(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 6)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+1]=field1
+	let field2=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+2]=field2
+	let field3=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+3]=field3
+	let field4=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+4]=field4
+	let field5=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+5]=field5
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_counts(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+2], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+3], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+4], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+5], width: 4): return false
+	return true
+
+// ack wide bit counts
+fn ca_read_ack(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+0]=field0
+	let field1=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	h[p+1]=field1
+	let field2=ca_read_counts(edit h:, s:, edit r:)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_ack(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 1): return false
+	if not ca_write_counts(h:, edit dst:, edit w:, v: h[p+2]): return false
+	return true
+
+// size wide wide
+fn ca_read_size(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_size(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8): return false
+	return true
+
+// demand_size size id id
+fn ca_read_demand_size(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_read_size(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+1]=field1
+	let field2=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_demand_size(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_size(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+2], width: 4): return false
+	return true
+
+// refusal ? wide - - - - - - - - - size - - - - - - - - - - - demand_size - x x - - -
+fn ca_read_refusal(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 28)
+	var payload: u64=0
+	if tag==0: payload=ca_get_int(edit h:, s:, edit r:, width: 8)
+	if tag==10: payload=ca_read_size(edit h:, s:, edit r:)
+	if tag==22: payload=ca_read_demand_size(edit h:, s:, edit r:)
+	if tag==24: return as_u64(ca_fail(edit h:, code: CA_TAG))
+	if tag==25: return as_u64(ca_fail(edit h:, code: CA_TAG))
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_refusal(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==0: return ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8)
+	if h[p]==10: return ca_write_size(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==22: return ca_write_demand_size(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// apply_reply ? ack wide refusal
+fn ca_read_apply_reply(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 2)
+	var payload: u64=0
+	if tag==0: payload=ca_read_ack(edit h:, s:, edit r:)
+	if tag==1: payload=ca_get_int(edit h:, s:, edit r:, width: 8)
+	if tag==2: payload=ca_read_refusal(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_apply_reply(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==0: return ca_write_ack(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==1: return ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8)
+	if h[p]==2: return ca_write_refusal(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// resume wide bytes bit
+fn ca_read_resume(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+0]=field0
+	let field1=ca_get_blob(edit h:, s:, edit r:, text: false)
+	h[p+1]=field1
+	let field2=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_resume(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 8): return false
+	if not ca_write_blob(h:, edit dst:, edit w:, v: h[p+1]): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+2], width: 1): return false
+	return true
+
+// edge edge_tag cut
+fn ca_read_edge(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_tag(edit h:, s:, edit r:, last: 4)
+	h[p+0]=field0
+	let field1=ca_read_cut(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_edge(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 1): return false
+	if not ca_write_cut(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// presented located row
+fn ca_read_presented(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_read_located(edit h:, s:, edit r:)
+	h[p+0]=field0
+	let field1=ca_read_row(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_presented(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_located(h:, edit dst:, edit w:, v: h[p+0]): return false
+	if not ca_write_row(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// insert id presented
+fn ca_read_insert(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_read_presented(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_insert(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_presented(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// delete id identity
+fn ca_read_delete(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_read_identity(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_delete(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_identity(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// move id id located
+fn ca_read_move(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+1]=field1
+	let field2=ca_read_located(edit h:, s:, edit r:)
+	h[p+2]=field2
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_move(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+	if not ca_write_located(h:, edit dst:, edit w:, v: h[p+2]): return false
+	return true
+
+// update id presented
+fn ca_read_update(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 2)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+0]=field0
+	let field1=ca_read_presented(edit h:, s:, edit r:)
+	h[p+1]=field1
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_update(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 4): return false
+	if not ca_write_presented(h:, edit dst:, edit w:, v: h[p+1]): return false
+	return true
+
+// edit ? insert delete move update
+fn ca_read_edit(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 3)
+	var payload: u64=0
+	if tag==0: payload=ca_read_insert(edit h:, s:, edit r:)
+	if tag==1: payload=ca_read_delete(edit h:, s:, edit r:)
+	if tag==2: payload=ca_read_move(edit h:, s:, edit r:)
+	if tag==3: payload=ca_read_update(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_edit(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==0: return ca_write_insert(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==1: return ca_write_delete(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==2: return ca_write_move(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==3: return ca_write_update(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// edits * edit
+fn ca_read_edits(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	var link: u32=0
+	for i in 0..<n:
+		let item=ca_read_edit(edit h:, s:, edit r:)
+		link=ca_pair(edit h:, a: item, b: as_u64(link))
+		if link==0: return 0
+	return ca_flatten(edit h:, n:, last: link)
+
+fn ca_write_edits(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	for i in 0..<n:
+		if not ca_write_edit(h:, edit dst:, edit w:, v: h[p+1+i]): return false
+	return true
+
+// run * presented
+fn ca_read_run(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	var link: u32=0
+	for i in 0..<n:
+		let item=ca_read_presented(edit h:, s:, edit r:)
+		link=ca_pair(edit h:, a: item, b: as_u64(link))
+		if link==0: return 0
+	return ca_flatten(edit h:, n:, last: link)
+
+fn ca_write_run(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	for i in 0..<n:
+		if not ca_write_presented(h:, edit dst:, edit w:, v: h[p+1+i]): return false
+	return true
+
+// changes ? run edits
+fn ca_read_changes(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	var payload: u64=0
+	if tag==0: payload=ca_read_run(edit h:, s:, edit r:)
+	if tag==1: payload=ca_read_edits(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_changes(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==0: return ca_write_run(h:, edit dst:, edit w:, v: h[p+1])
+	if h[p]==1: return ca_write_edits(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// optional_located ? - located
+fn ca_read_optional_located(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 1)
+	var payload: u64=0
+	if tag==1: payload=ca_read_located(edit h:, s:, edit r:)
+	return as_u64(ca_pair(edit h:, a: tag, b: payload))
+
+fn ca_write_optional_located(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 1): return false
+	if h[p]==1: return ca_write_located(h:, edit dst:, edit w:, v: h[p+1])
+	return true
+
+// receipt wide wide wide wide wide wide id key optional_located edge edge changes
+fn ca_read_receipt(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let p=ca_alloc(edit h:, n: 12)
+	if p==0: return 0
+	let field0=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+0]=field0
+	let field1=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+1]=field1
+	let field2=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+2]=field2
+	let field3=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+3]=field3
+	let field4=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+4]=field4
+	let field5=ca_get_int(edit h:, s:, edit r:, width: 8)
+	h[p+5]=field5
+	let field6=ca_get_int(edit h:, s:, edit r:, width: 4)
+	h[p+6]=field6
+	let field7=ca_read_key(edit h:, s:, edit r:)
+	h[p+7]=field7
+	let field8=ca_read_optional_located(edit h:, s:, edit r:)
+	h[p+8]=field8
+	let field9=ca_read_edge(edit h:, s:, edit r:)
+	h[p+9]=field9
+	let field10=ca_read_edge(edit h:, s:, edit r:)
+	h[p+10]=field10
+	let field11=ca_read_changes(edit h:, s:, edit r:)
+	h[p+11]=field11
+	if h[1]!=0: return 0
+	return as_u64(p)
+
+fn ca_write_receipt(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p+0], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+2], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+3], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+4], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+5], width: 8): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[p+6], width: 4): return false
+	if not ca_write_key(h:, edit dst:, edit w:, v: h[p+7]): return false
+	if not ca_write_optional_located(h:, edit dst:, edit w:, v: h[p+8]): return false
+	if not ca_write_edge(h:, edit dst:, edit w:, v: h[p+9]): return false
+	if not ca_write_edge(h:, edit dst:, edit w:, v: h[p+10]): return false
+	if not ca_write_changes(h:, edit dst:, edit w:, v: h[p+11]): return false
+	return true
+
+fn ca_decode_structure(edit h: Slice[u64], s: Slice[u8], tag: u32) -> u32:
+	var r=CaReader(pos: 0, end: s.len)
+	if ca_get_int(edit h:, s:, edit r:, width: 1)!=1: return ca_fail(edit h:, code: CA_VERSION)
+	if ca_get_int(edit h:, s:, edit r:, width: 1)!=as_u64(tag) or tag<1 or tag>10: return ca_fail(edit h:, code: CA_TAG)
+	var obj: u64=0
+	if tag==1: obj=ca_read_batch(edit h:, s:, edit r:)
+	if tag==2: obj=ca_read_delta(edit h:, s:, edit r:)
+	if tag==3: obj=ca_read_ticket(edit h:, s:, edit r:)
+	if tag==4: obj=ca_read_anchor(edit h:, s:, edit r:)
+	if tag==5: obj=ca_read_demand(edit h:, s:, edit r:)
+	if tag==6: obj=ca_read_ack(edit h:, s:, edit r:)
+	if tag==7: obj=ca_read_refusal(edit h:, s:, edit r:)
+	if tag==8: obj=ca_read_receipt(edit h:, s:, edit r:)
+	if tag==9: obj=ca_read_resume(edit h:, s:, edit r:)
+	if tag==10: obj=ca_read_apply_reply(edit h:, s:, edit r:)
+	if r.pos!=r.end: return ca_fail(edit h:, code: CA_TRAILING)
+	if h[1]!=0: return 0
+	return as_u32(obj)
+
+fn ca_packet(h: Slice[u64], tag, p: u32, edit dst: Slice[u8], edit w: CaWriter) -> bool:
+	if not ca_write_int(edit dst:, edit w:, v: 1, width: 1): return false
+	if not ca_write_int(edit dst:, edit w:, v: as_u64(tag), width: 1): return false
+	if tag==1: return ca_write_batch(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==2: return ca_write_delta(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==3: return ca_write_ticket(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==4: return ca_write_anchor(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==5: return ca_write_demand(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==6: return ca_write_ack(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==7: return ca_write_refusal(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==8: return ca_write_receipt(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==9: return ca_write_resume(h:, edit dst:, edit w:, v: as_u64(p))
+	if tag==10: return ca_write_apply_reply(h:, edit dst:, edit w:, v: as_u64(p))
+	w.error=CA_TAG
+	return false
+
+// A zero value handle is Delete. Empty puts have a live length word.
+fn ca_record_edit(name, value: u32) -> CaRecordEdit:
+	return CaRecordEdit(name:, value:)
+
+fn ca_read_standalone_delta_edit(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let opcode=ca_get_int(edit h:, s:, edit r:, width: 1)
+	return ca_read_delta_edit(edit h:, s:, edit r:, opcode:)

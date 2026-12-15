@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/style_ir.rs,1495,src,partial,1,../types.lsrk,E presentation tags. Operations remain in Rust.
+engine/core/src/style_ir/admitted.rs,91,src,untouched,0,,E style
+engine/core/src/style_ir/compute.rs,516,src,untouched,0,,E style
+engine/core/src/style_ir/tokens.rs,100,src,untouched,0,,E style
+engine/core/src/style_ir/wire.rs,442,src,untouched,0,,E style
+engine/core/src/style_ir/border_tests.rs,96,test,untouched,0,,E style
+engine/core/tests/shipped_ir.rs,765,test,untouched,0,,E style

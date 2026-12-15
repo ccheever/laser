@@ -58,6 +58,7 @@ case ${1:-check} in
 esac
 "$LASER" build replay.lsrk --lean --release --target=wasm32 -o replay.wasm
 node "$POSE/oracle/wasm.mjs" | tee wasm.log
+python3 "$POSE/oracle/probe.py" | tee probe.log
 bash "$POSE/oracle/world.sh"
 python3 "$POSE/oracle/mutate.py" | tee mutations.log
 bash "$POSE/oracle/adapter/check.sh"

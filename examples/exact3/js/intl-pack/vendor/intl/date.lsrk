@@ -1,0 +1,363 @@
+// Flags store date and time as 0 (absent) or 1..4 (full through
+// short), with bit 6 when the field set includes a specific short zone.
+fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts: u32, edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var d=opts&7
+	let t=(opts>>3)&7
+	let z=(opts&64)!=0
+	if d>4 or t>4 or opts>100: return false
+	if d==0 and t==0: d=3
+	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
+	if d!=0:
+		var cal=as_u32(plan[1]>>40)&255
+		if cal==12: cal=5
+		if cal>=13: cal=8
+		let year_hash=INTL_CAL_IDS.read_u32_le(cal*12)
+		let month_hash=INTL_CAL_IDS.read_u32_le(cal*12+4)
+		let date_hash=INTL_CAL_IDS.read_u32_le(cal*12+8)
+		let attr: Slice[u8]=b"ym0de"
+		var size: u32=4
+		if d==1 and t==0: size=5
+		plan[2]=intl_range(src:, index:, hash: date_hash, locale:, attr: attr.take(size))
+		if not intl_checked(src:, span: plan[2], slot: 11):
+			plan[0]=as_u64(date_hash)
+			return false
+		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
+		plan[8]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"3")
+		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
+		let dates=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		if (cal==2 or cal==4 or cal==6) and intl_era_width(data: dates, d:, numeric: true)==1:
+			plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"1")
+		let widths: Slice[u8]=b"345"
+		let width=intl_era_width(data: dates, d:, numeric: false)
+		plan[11]=intl_range(src:, index:, hash: year_hash, locale:, attr: widths.tail(width-3).take(1))
+	if t==0: return true
+	let cycle=plan[5]
+	if cycle==0:
+		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: b"j")
+	else:
+		let attrs: Slice[u8]=b"h0"
+		var size: u32=1
+		if cycle==23: size=2
+		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: attrs.take(size))
+	if not intl_checked(src:, span: plan[5], slot: 11):
+		plan[0]=167739116
+		return false
+	plan[10]=intl_range(src:, index:, hash: 488133578, locale:, attr: b"3")
+	if z:
+		plan[12]=intl_range(src:, index:, hash: 1459203765, locale:, attr: b"")
+		plan[13]=intl_range(src:, index:, hash: 2664600597, locale:, attr: b"")
+		plan[14]=intl_range(src:, index:, hash: 2837357674, locale:, attr: b"")
+		plan[15]=intl_range(src:, index:, hash: 3297959133, locale:, attr: b"")
+		for j in 12..<16:
+			if plan[j]==0: return false
+	if d!=0 or z:
+		var glue: FixedArray[u8, 4]=fixed_new()
+		glue[0]=109
+		if d==1 or d==2: glue[0]=108
+		if d==4 or (d==0 and t==4): glue[0]=115
+		var n: u32=1
+		if d!=0:
+			glue[n]=100
+			n+=1
+		glue[n]=116
+		n+=1
+		if z:
+			glue[n]=122
+			n+=1
+		plan[6]=intl_range(src:, index:, hash: 1494603261, locale:, attr: glue.as_slice().take(n))
+		if not intl_checked(src:, span: plan[6], slot: 12):
+			plan[0]=1494603261
+			return false
+	return true
+
+// March-based Gregorian cycle. A whole number of 400-year cycles
+// shifts the domain positive so integer division is floor throughout.
+fn intl_civil(seconds: i64, edit fields: Slice[u32]) -> bool:
+	let positive=seconds+as_i64(146097)*700*86400
+	let days=as_u32(positive/86400)
+	let time=as_u32(positive%86400)
+	let z=days+719468
+	let day=z%146097
+	let y=(day-day/1460+day/36524-day/146096)/365
+	let doy=day-(365*y+y/4-y/100)
+	let m=(5*doy+2)/153
+	var year=(z/146097)*400+y
+	var month=m+3
+	if month>12:
+		month-=12
+		year+=1
+	fields[0]=1
+	if year<=280000:
+		fields[0]=0
+		fields[1]=280001-year
+	else:
+		fields[1]=year-280000
+	fields[2]=month
+	fields[3]=month-1
+	fields[4]=doy-(153*m+2)/5+1
+	fields[5]=(days+4)%7
+	fields[6]=time/43200
+	fields[7]=time/3600
+	fields[8]=(time/60)%60
+	fields[9]=time%60
+	return true
+
+fn intl_date_items(data: Slice[u8], length, variant: u32) -> u64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let header=as_u32(intl_var(src: data, edit c:, narrow: true))
+	let p=intl_span(src: data, edit c:, text: false)
+	if c.err!=0: return 0
+	var row: u32=0
+	if length>0: row=header&1
+	if length==2: row+=(header>>1)&1
+	if variant!=0:
+		let extra=1+(variant-1)*3+length
+		if (header&4)!=0:
+			row=(header&1)+((header>>1)&1)+extra
+		else:
+			let chunk=(header>>(extra*3))&7
+			if chunk!=0: row=chunk-1
+	let span=intl_row(data: data.tail(p).take(c.at-p), i: row)
+	if span==0: return 0
+	return span+as_u64(p+1)+(as_u64(p)<<32)
+
+fn intl_name(data: Slice[u8], n: u32, tagged: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	if tagged:
+		if data.len==0 or data[0]>2: return false
+		c.at=1
+	let p=intl_span(src: data, edit c:, text: false)
+	if c.err!=0: return false
+	var base=p
+	if tagged and data[0]==1 and c.at-p>=4:
+		let size=as_u32(data.read_u16_le(p))
+		if size<=c.at-p-2 and size>24: base+=size+2
+	let row=intl_row(data: data.tail(base).take(c.at-base), i: n)
+	if row==0: return false
+	let at=as_u32(row)
+	return intl_copy(edit dst:, edit w:, data: data.tail(base+at).take(as_u32(row>>32)-at))
+
+fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	var div: u32=1
+	var places: u32=1
+	while value/div>=10 or places<width:
+		div=div*10
+		places+=1
+	while div!=0:
+		let d=(value/div)%10
+		var c=IntlCursor(at: 0, err: 0)
+		var at: u32=0
+		for j in 0..<d+1:
+			at=intl_span(src: digits, edit c:, text: true)
+		if c.err!=0: return false
+		if not intl_copy(edit dst:, edit w:, data: digits.tail(at).take(c.at-at)): return false
+		div=div/10
+	return true
+
+fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let flags=as_u32(plan[1])
+	let cal=as_u32(plan[1]>>40)&255
+	let d=flags&7
+	let t=(flags>>3)&7
+	var length: u32=0
+	if d==3 or d==0: length=1
+	if d==4: length=2
+	var variant: u32=0
+	if fields[1]<1950 or fields[1]>2049: variant=1
+	if fields[0]==0 or fields[1]<1000: variant=2
+	if cal!=0: variant=1
+	var part=plan[2]
+	if clock:
+		part=plan[5]
+		variant=2
+		if d!=0 and t==4: variant=1
+		if d==0 and t==4: length=2
+	let data=src.tail(as_u32(part)).take(as_u32(part>>32))
+	let span=intl_date_items(data:, length:, variant:)
+	let start=as_u32(span)
+	let stop=as_u32(span>>32)
+	if start>=stop or (stop-start)%3!=0: return -3
+	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
+	var w=IntlCursor(at: 0, err: 0)
+	var at=start
+	while at<stop:
+		let kind=as_u32(data[at+1])
+		let width=as_u32(data[at+2])
+		let literal=data[at]<128
+		let cp=(as_u32(data[at])<<16)|(kind<<8)|width
+		at+=3
+		if literal:
+			if cp>1114111 or (cp>=55296 and cp<=57343): return -3
+			let next=base_emit(edit dst:, at: w.at, x: cp)
+			if next==w.at: return -1
+			w.at=next
+			continue
+		let k=kind>>4
+		if k>=10: return -3
+		var value=fields[k]
+		if k==1 and kind!=17 and fields[10]==1:
+			if kind==18:
+				if not intl_put(edit dst:, edit w:, byte: 45): return -1
+			else:
+				let sym=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
+				let signed=intl_sign(symbols: sym, value: b"", negative: true, edit dst: dst.tail_mut(w.at))
+				if signed<0: return signed
+				w.at=w.at+as_u32(signed)
+		if kind==18 or width>=16:
+			var code=width
+			if kind==18: code=0
+			if not intl_numeric_override(value:, code:, edit dst:, edit w:): return -1
+			continue
+		if width>6: return -3
+		if kind==17 or k==0 or k==5 or k==6 or (k==2 and width>=3):
+			var slot: u32=11
+			if kind==17:
+				value=(fields[1]+56)%60
+				if fields[10]==1: value=(116-fields[1]%60)%60
+			if k==2:
+				slot=7
+				if width==3: slot=8
+				value=fields[3]
+			if k==5: slot=9
+			if k==6: slot=10
+			let names=plan[slot]
+			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:):
+				if w.err==1: return -1
+				return -3
+			continue
+		if k==2 and fields[3]>=12 and (cal==2 or cal==4 or cal==6):
+			let labels=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
+			if not intl_leap_pattern(data: labels, digits:, month: value, label: fields[3], width:, edit dst:, edit w:):
+				if w.err==1: return -1
+				return -3
+			continue
+		if kind==113:
+			value=(value+11)%12+1
+			if (plan[1]>>56)==1: value=value%12
+		if kind==112: value=value%12
+		if kind==115 and value==0: value=24
+		if k==1 and width==2: value=value%100
+		if not intl_integer(digits:, value:, width:, edit dst:, edit w:): return -1
+	return as_i64(w.at)
+
+// Format localized offset when no short specific name is available.
+fn intl_gmt(src: Slice[u8], plan: Slice[u64], offset: i64, edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let data=src.tail(as_u32(plan[13])).take(as_u32(plan[13]>>32))
+	let symbols=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
+	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
+	var c=IntlCursor(at: 0, err: 0)
+	let sep=intl_span(src: data, edit c:, text: true)
+	let end=c.at
+	let pattern=intl_span(src: data, edit c:, text: true)
+	let stop=c.at
+	if c.err!=0 or pattern==stop: return -3
+	c.at=0
+	let p=intl_span(src: symbols, edit c:, text: false)
+	if c.err!=0 or c.at-p<6: return -3
+	var start: u32=0
+	var finish=as_u32(symbols[p])
+	var absolute=offset
+	if offset>=0:
+		start=as_u32(symbols[p+1])
+		finish=as_u32(symbols[p+2])
+	else:
+		absolute=0-offset
+	if start>finish or finish>c.at-p-6: return -3
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: buf, edit w:, data: symbols.tail(p+6+start).take(finish-start)): return -1
+	let minutes=as_u32(absolute/60)
+	if not intl_integer(digits:, value: minutes/60, width: 1, edit dst: buf, edit w:): return -1
+	if minutes%60!=0:
+		if not intl_copy(edit dst: buf, edit w:, data: data.tail(sep).take(end-sep)): return -1
+		if not intl_integer(digits:, value: minutes%60, width: 2, edit dst: buf, edit w:): return -1
+	return intl_pattern(pattern: data.tail(pattern).take(stop-pattern), value: buf.take(w.at), sign: b"", double: false, edit dst:)
+
+fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	var w=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: glue, edit c:, text: false)
+	if c.err!=0 or (c.at-p)%3!=0: return -3
+	let n=(c.at-p)/3
+	for i in 0..<n:
+		let at=p+3*i
+		let v=(as_u32(glue[at+1])<<8)|as_u32(glue[at+2])
+		if glue[at]<128:
+			let next=base_emit(edit dst:, at: w.at, x: v)
+			if next==w.at: return -1
+			w.at=next
+		else:
+			if v==0 and not intl_copy(edit dst:, edit w:, data: time): return -1
+			if v==1 and not intl_copy(edit dst:, edit w:, data: date): return -1
+			if v==2 and not intl_copy(edit dst:, edit w:, data: zone): return -1
+	return as_i64(w.at)
+
+fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit fields: Slice[u32], edit date: Slice[u8], edit time: Slice[u8], edit label: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let cal=as_u32(plan[1]>>40)&255
+	if plan[2]!=0 and cal!=0:
+		if not intl_convert(kind: cal, seconds: seconds+offset, edit fields: fields): return -3
+		if cal==9:
+			let location=intl_range(src:, index:, hash: 2652744009, locale: b"und", attr: b"")
+			let eras=src.tail(as_u32(location)).take(as_u32(location>>32))
+			let names=src.tail(as_u32(plan[11])).take(as_u32(plan[11]>>32))
+			if not intl_japanese(eras:, names:, edit fields: fields): return -3
+	if plan[6]==0:
+		return intl_fields(src:, plan:, fields: fields, clock: plan[2]==0, edit dst:)
+	var d: i64=0
+	if plan[2]!=0:
+		d=intl_fields(src:, plan:, fields: fields, clock: false, edit dst: date)
+		if d<0: return d
+	let t=intl_fields(src:, plan:, fields: fields, clock: true, edit dst: time)
+	if t<0: return t
+	var z: i64=0
+	if plan[12]!=0:
+		let names=src.tail(as_u32(plan[12])).take(as_u32(plan[12]>>32))
+		let periods=src.tail(as_u32(plan[14])).take(as_u32(plan[14]>>32))
+		let iana=src.tail(as_u32(plan[15])).take(as_u32(plan[15]>>32))
+		z=intl_zone_name(names:, periods:, iana:, zone:, seconds:, dst: summer, edit result: label)
+		if z==0: z=intl_gmt(src:, plan:, offset:, edit buf: dst, edit dst: label)
+		if z<0: return z
+	let glue=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))
+	return intl_join_date(glue:, date: date.take(as_u32(d)), time: time.take(as_u32(t)), zone: label.take(as_u32(z)), edit dst:)
+
+@export_abi
+pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, time: u32, zoned: bool, zone, db: Slice[u8], epoch: i64, validate: bool, edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit work: Slice[u8], edit aux: Slice[u8], edit extra: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var seconds=epoch/1000
+	if epoch%1000<0: seconds-=1
+	var at: u32=0
+	if zoned:
+		at=intl_transition(db:, name: zone, seconds:)
+	else:
+		at=intl_transition(db:, name: b"UTC", seconds:)
+	if at==0: return -6
+	if not validate and (seconds< -8334601228800 or seconds>=8210266876800): return -7
+	if date>4 or time>4: return -3
+	let standard=as_i64(as_i32(db.read_u32_le(at+8)))
+	let summer=as_i64(as_i32(db.read_u32_le(at+12)))
+	let offset=standard+summer
+	// Chrono accepts a wider UTC range than ICU accepts for the local
+	// calendar. Report the signed ISO year before building a formatter.
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if not validate:
+		let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
+		var year=as_i64(fields[1])
+		if fields[0]==0: year=1-year
+		if year< -9999 or year>9999: return -1000000-year
+	var options=date|(time<<3)
+	if zoned and time!=0: options=options|64
+	let row=intl_ensure(src:, index:, tag:, category: 1, options:, code: b"", edit scratch:, edit state:, edit keys:)
+	if row<0: return row
+	if validate: return 0
+	if offset< -64800 or offset>64800: return -8
+	var plan: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<16:
+		plan[i]=state[as_u32(row)+i]
+	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit fields: fields.as_mut_slice(), edit date: work, edit time: aux, edit label: extra, edit dst:)

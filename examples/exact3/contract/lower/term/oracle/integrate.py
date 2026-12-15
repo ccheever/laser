@@ -5,10 +5,7 @@ oracle=Path(__file__).resolve().parent
 def prepare(tree,work):
     repo=work/'integrated'
     if repo.exists():shutil.rmtree(repo)
-    if sys.platform=='darwin':
-        subprocess.run(['cp','-cR',tree,repo],check=True)
-    else:
-        shutil.copytree(tree,repo,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.copytree(tree,repo,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     crate=repo/'contract/lower'
     src=crate/'src'
     # Keep original public declarations and every test. No reference function

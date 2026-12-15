@@ -201,6 +201,32 @@ fn extras() {
             }
         }
     }
+    let arena = FragmentArena::default();
+    let u = LayoutUnit::from_raw;
+    let space = arena.intern_space(
+        &ConstraintSpace {
+            available: [Available::Definite(u(-7)), Available::MinContent],
+            fixed: [Some((u(0), Definite(false))), Some((u(8), Definite(true)))],
+            percent_basis: [Some(u(3)), Some(u(-9))],
+            bfc_offset: Some(LayoutPoint { x: u(4), y: u(-5) }),
+            fragmentainer: Some(Fragmentainer {
+                available_block: u(7),
+                break_rules: BreakRules(2),
+            }),
+            ..Default::default()
+        },
+        &SubtreeDeps {
+            percentage: [1, 1],
+            available_block: 1,
+            clearance: 1,
+            ..Default::default()
+        },
+    );
+    let root = arena.insert(Fragment {
+        key: (space, Epoch(1)),
+        ..Default::default()
+    });
+    tree(&arena, root, &[]);
 }
 
 fn main() {

@@ -174,6 +174,7 @@ fn main() {
     let replay = |mut visit: &mut dyn FnMut(Words)| {
         cases(single, &mut visit);
         edges::boundaries(id, visit);
+        edges::cutoffs(id, visit);
         if let Ok(path) = std::env::var("HARVEST") {
             for line in std::fs::read_to_string(path).unwrap().lines() {
                 let mut fields = line.split_whitespace();
