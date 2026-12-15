@@ -1,10 +1,6 @@
 // Borrowed preorder document. Handle 0 means absence, 1 names the file.
 // Children occupy [start, end). Parent and end are absolute offsets.
 const CA_FULL: u32=0xffffffff
-const CA_ROUTES: u32=1
-const CA_THEME: u32=2
-const CA_APP: u32=3
-const CA_COMPONENT: u32=4
 
 fn ca_tag(x: Slice[u8], i: u32) -> u32:
 	return as_u32(x[i])

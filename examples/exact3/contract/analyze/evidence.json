@@ -32,12 +32,12 @@
         }
       ],
       "native64": {
-        "approved": 94,
-        "residual": 50
+        "approved": 265,
+        "residual": 91
       },
       "wasm32": {
-        "approved": 94,
-        "residual": 50
+        "approved": 265,
+        "residual": 91
       }
     },
     "2": {
@@ -77,17 +77,50 @@
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
           "refused": "0 0 68 analyze-routes-not-root\u0000\u0000\u0000\u0000\u0000`routes` belongs to the app's root file\u0000 \n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "52 2 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "49 2 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "51 2 0  analyze-resource-pages-clock\u0000\u0005\u0000\u0000\u0000the query for `feed` reads `performanceNow()`. Sample the clock into state in an action so the query stays stable between pages.\u0000\n"
         }
       ],
       "stock": 2,
-      "vectors_sha256": "4c55d779b98c28f9e270bb287c72ace38f33471350eb10ae1881afd31594cbaa",
-      "wasm": 48,
-      "three_arm": 48,
-      "mutations": 1
+      "vectors_sha256": "8098ebde77287741177840de6a910ffd9756077881276c95bae59aa7e8d2dc7f",
+      "wasm": 54,
+      "three_arm": 54,
+      "mutations": 4
     },
     "3": {
       "commands": []
     }
   },
-  "source": "3705ccd01cae99cce3f87a4919b3a67ded820a771bceb294b0f6d6af34825807"
+  "source": "7993ac1ba2c597ef766bc977c9d62e812d0167b978a2ecec3fe82c1d6debb977"
 }

@@ -25,7 +25,7 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error)[-400:]
     return s
-files='vendor/base/text tree lib'.split()
+files='vendor/base/text tags tree walk gates lib'.split()
 src='\n'.join((root/(n+'.lsrk')).read_text() for n in files)
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -68,7 +68,7 @@ pub fn test_ca_{i}() -> bool:
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
 assert f'{len(cases)}/{len(cases)} passed' in msg
 two['three_arm']=len(cases)
-mutations=[('routes!=0','routes==0')]
+mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
 for index,(a,b) in enumerate(mutations):
     assert a in src
     (d/'mutant.lsrk').write_text(src.replace(a,b,1))

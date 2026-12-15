@@ -34,4 +34,30 @@ fn main(){
         let d=Doc::file(&f);
         for root in [false,true] {emit(root as u32,&d,ca::check_routes_root(&f,root).err().into_iter().collect())}
     }
+    for s in feeds(){
+        let f=contract_syntax::parse(&s).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(2,&d,ca::check_all(&checked).err().unwrap_or_default())
+    }
+}
+fn feeds()->Vec<String>{
+    let capture="some(page + step)";
+    let action="action advance\n    more feed";
+    [(capture,action),("some(feed.length)",action),
+        ("some(size)","derive size = feed.length"),
+        ("some(tick)","derive tick = performanceNow()"),
+        (capture,"task load key=hasMore(feed):\n    change(increase)\n  action increase\n    step = step + 1"),
+        (capture,"task tick when performanceNow() > 1:\n    every(100, advance)\n  action advance\n    more feed")
+    ].map(|(next,extra)|format!("component App:
+  state step = 1
+  resource feed = fetch(cursor)
+    pages cursor: number
+    next (page, prev) => {next}
+    limit 4
+    as shape number
+  {extra}
+  view:
+    text \"ok\"
+")).into()
 }

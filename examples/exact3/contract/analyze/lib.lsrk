@@ -21,5 +21,8 @@ pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u
 	facets no_gc, fuel
 	if not ca_valid(x): return CA_FULL-1
 	if op<=1: return ca_check_routes_root(x:, root: op==1, edit d:)
+	if w.len<x.len: return CA_FULL
+	let c=ca_first(x:, root: 1, tag: CA_ROOT)
+	if op==2: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)
 	return CA_FULL-1
 

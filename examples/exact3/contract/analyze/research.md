@@ -11,3 +11,12 @@ Base text comes from snapshot 002. No compiler or production Rust edits.
 The planned workload is repeated analysis of the page-cycle fixture, measuring
 both implementations including output allocation and recording peak RSS.
 Timing is descriptive and cannot establish parity on this shared machine.
+
+[observed] Gate analysis now closes request inputs through derivatives,
+walks mutation continuations, checks change cycles and searches for the
+first clock origin. The five inline inputs and one task clock case match
+the entire check_all error stream. Repeated scanning trades space for time.
+The analysis uses parent offsets and per-row visited words in place of
+maps and recursive calls. Sequence options and multi-hop sends need
+additional vectors. The local scoped operand projection and free-name
+walk stand in for syntax walk and request_reads.
