@@ -22,3 +22,20 @@ validator and radix formatter. The Rust boundary supplies storage and
 interns the finite result dictionary for static Rust lifetimes. A short
 output discards the dirty prefix. Input is a decoded plan, so this scan
 cannot substitute for bytecode validation.
+
+[Observed] A scratch observer at the display_in_scope boundary harvested 535
+calls (206 distinct) from the unchanged crate tests. All 206 replayed on
+the three Laser arms. The projection retains the other groups' instruction
+order, component scopes and flow verdicts. K resolves the dependencies by
+repeated scans. Its fixed point leaves cyclic inputs unavailable. In the
+worst case this revisits each body once per dependency level. Slot order
+is enforced separately. Pending frame paths are deduplicated by caller,
+depth and remaining budget. Breadth-first traversal suffices because all
+paths must agree and the callbacks are pure.
+
+[Observed] Selection, grid, panel, offset and positioning functions joined
+in scratch with the scope. All three assigned Rust modules were replaced
+for the adapter run. The upstream census error persisted with identical
+candidate bytes. Sibling groups still supply code walking, theme, catalogue,
+layout callbacks, style parsing, region membership and literal semantics in
+the Rust integration. These are projection inputs to this port.

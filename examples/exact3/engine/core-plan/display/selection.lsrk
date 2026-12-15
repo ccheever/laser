@@ -1,0 +1,89 @@
+// Literal rows are (kind, id, start, end) in a UTF-8 pool. The direct
+// bytecode query upstream returns no word for a computed expression.
+fn cp_display_label(a: Slice[u32], text: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	return cp_display_equal(s: text, lo: a[i+2], hi: a[i+3], word:)
+
+fn cp_selection_binding(a: Slice[u32], text: Slice[u8], i: u32) -> bool:
+	return a[i]==1 and a[i+1]==174 and cp_display_label(a:, text:, i:, word: b"text")
+
+fn cp_outline_none(a: Slice[u32], text: Slice[u8], i: u32) -> bool:
+	return a[i]==1 and a[i+1]==203 and cp_display_label(a:, text:, i:, word: b"none")
+
+fn cp_display_passive(a: Slice[u32]) -> bool:
+	facets fuel
+	if a[1]!=0: return false
+	var i: u32=8
+	while i<a.len:
+		let id=a[i+1]
+		if a[i]==0 and (id==10 or id==13 or id==14 or id==112): return false
+		i+=4
+	return true
+
+fn cp_uses_text_selection(a: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=8
+	while i<a.len:
+		if cp_selection_binding(a:, text:, i:): return true
+		i+=4
+	return false
+
+fn cp_plain_text_style(a: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	if a[4]!=1 or (a[5]!=174 and a[5]!=203): return 2
+	return cp_display_flag(a[0]==1 and cp_display_label(a:, text:, i: 4, word: b"none") and cp_display_passive(a))
+
+fn cp_selection_boundary(a: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=8
+	while i<a.len:
+		if a[i]==1 and a[i+1]==174:
+			if cp_display_label(a:, text:, i:, word: b"none"): return 0
+			if a[0]==0 and cp_selection_binding(a:, text:, i:): return 1
+		i+=4
+	return 2
+
+fn cp_selectable_text(a: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	return (a[2]&201326592)!=0 and a[0]==1 and cp_uses_text_selection(a:, text:) and cp_display_passive(a)
+
+fn cp_selectable_group(a: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	return cp_selection_binding(a:, text:, i: 4) and a[0]==0 and a[3]!=0 and cp_display_passive(a)
+
+fn cp_suppress_focus_ring(a: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	if (a[2]&134217728)==0: return false
+	if a[0]==1 and cp_display_passive(a): return false
+	var i: u32=8
+	while i<a.len:
+		if cp_outline_none(a:, text:, i:): return true
+		i+=4
+	return false
+
+// Header: type, handlers, selection mask, child count, subject row.
+// Optional predicates reserve 2 for an absent decision.
+pub fn cp_display_selection(op: u32, a: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	if a.len<8 or a.len%4!=0 or a[0]>255: return CP_DISPLAY_NONE
+	var i: u32=4
+	while i<a.len:
+		if a[i]>1 or a[i+1]>65535 or not cp_display_text(s: text, lo: a[i+2], hi: a[i+3]): return CP_DISPLAY_NONE
+		i+=4
+	if op==20: return cp_display_flag(cp_selection_binding(a:, text:, i: 4))
+	if op==21: return cp_display_flag(cp_outline_none(a:, text:, i: 4))
+	if op==22: return cp_plain_text_style(a:, text:)
+	if op==23: return cp_selection_boundary(a:, text:)
+	if op==24: return cp_display_flag(cp_uses_text_selection(a:, text:))
+	if op==25: return cp_display_flag(cp_selectable_text(a:, text:))
+	if op==26: return cp_display_flag(cp_selectable_group(a:, text:))
+	if op==27: return cp_display_flag(cp_suppress_focus_ring(a:, text:))
+	return CP_DISPLAY_NONE
+
+pub fn cp_uses_selection_group(a: Slice[u32]) -> u32:
+	facets fuel
+	if a.len==0 or a[0]>1: return CP_DISPLAY_NONE
+	if a[0]==0: return 0
+	for i in 1..<a.len:
+		if a[i]==1: return 1
+		if a[i]>2: return CP_DISPLAY_NONE
+	return 0

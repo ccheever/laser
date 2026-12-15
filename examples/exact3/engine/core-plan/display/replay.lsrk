@@ -7,8 +7,8 @@ fn cp_display_case(packet: Slice[u8]) -> bool:
 	let result=packet.read_u32_le(12)
 	let nw=packet.read_u32_le(16)
 	let nb=packet.read_u32_le(20)
-	var a: FixedArray[u32, 512]=fixed_new()
-	var work: FixedArray[u32, 1024]=fixed_new()
+	var a: FixedArray[u32, 5000]=fixed_new()
+	var work: FixedArray[u32, 4096]=fixed_new()
 	var dst: FixedArray[u8, 1024]=fixed_new()
 	for j in 0..<n:
 		a[j]=packet.read_u32_le(24+j*4)

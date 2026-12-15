@@ -21,7 +21,7 @@ RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) /
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
 sources = ["vendor/base/radix.lsrk","vendor/base/text.lsrk","vendor/plan/layout.lsrk",
-           "common.lsrk","tier2.lsrk","promotions.lsrk","diagnostic.lsrk","entry.lsrk"]
+           "common.lsrk","tier2.lsrk","promotions.lsrk","diagnostic.lsrk","frames.lsrk","scope.lsrk","selection.lsrk","styles.lsrk","grid.lsrk","blocks.lsrk","offsets.lsrk","position.lsrk","entry.lsrk"]
 
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
@@ -87,7 +87,7 @@ def rust():
 
 
 def join():
-    return '\n'.join(f.read_text() for f in [ROOT.parent/'types.lsrk', *map(Path,sources)])
+    return '\n'.join(f.read_text() for f in [Path(os.environ.get('DISPLAY_TYPES',ROOT.parent/'types.lsrk')), *map(Path,sources)])
 
 
 def replay(data):
@@ -143,6 +143,7 @@ def main():
         vectors.write_text(data)
     if vectors.read_text()!=data:
         raise ValueError('Rust answers differ from committed vectors')
+    data+=Path("oracle/scope.tsv").read_text()
     tests=replay(data)
     (WORK/'suite.lsrk').write_text(base+tests)
     run(1,LASER,'verify','suite.lsrk','--lean')

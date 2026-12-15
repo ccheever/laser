@@ -1,0 +1,115 @@
+// Viewport projection supplies literal parses, never a root verdict.
+// Each binding carries kind, ordinal, style operand, literal, token,
+// text span, numeric zero, valid keyword and percentage basis points.
+fn cp_display_plain_edge(a: Slice[u32], text: Slice[u8], i: u32) -> bool:
+	facets fuel
+	if a[i]==0: return a[i+1]!=33 and a[i+1]!=45
+	let prop=a[i+2]
+	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+	if a[i+3]==0 or a[i+4]!=0: return false
+	let word=text.tail(a[i+5]).take(a[i+6]-a[i+5])
+	if prop==6: return base_compare(a: word, b: b"block")==0
+	if prop==14: return base_compare(a: word, b: b"static")==0
+	if prop==1 or prop==2: return a[i+9]==10000
+	if prop==34 or prop==35: return false
+	if prop>=40 and prop<=43: return a[i+8]==1
+	return a[i+7]==1 or base_compare(a: word, b: b"0px")==0
+
+fn cp_display_invalidate(a: Slice[u32], base, start: u32, edit w: Slice[u32]) -> bool:
+	facets fuel
+	var parent=start
+	while parent!=CP_DISPLAY_NONE:
+		if parent>=a[3]: return false
+		let slot=base+parent*3
+		if w[slot+1]==0: break
+		w[slot+1]=0
+		parent=a[w[slot]]
+	return true
+
+fn cp_display_chain(a: Slice[u32], base, node: u32, edit w: Slice[u32]) -> bool:
+	facets fuel
+	let pos=w[base+node*3]
+	if a[4]!=0:
+		if (a[0]&a[1]&256)==0 or a[pos+6]==0: return false
+		let regions=a[4]
+		for i in 0..<regions:
+			if a[7+i]!=node: return false
+	var parent=a[pos]
+	for i in 0..<128:
+		if parent==CP_DISPLAY_NONE: return false
+		parent=a[w[base+parent*3]]
+		if parent==CP_DISPLAY_NONE: return true
+		if a[w[base+parent*3]+4]!=1: return false
+	return false
+
+// The layout provider supplies ordered (node, reason) rows. A word
+// of exemption count precedes the ordered diagnostic keys in the reply.
+pub fn cp_positioned_gaps(a: Slice[u32], text: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets fuel
+	if a.len<7 or a[2]>1 or a[4]>a.len-7 or a[5]>a.len-7-a[4]: return CP_DISPLAY_NONE
+	let n=a[3]
+	let parents=a[4]+a[5]
+	let gaps=a[6]
+	if gaps>(a.len-7-parents)/2 or gaps>=w.len: return CP_DISPLAY_NONE
+	let base=gaps+1
+	if n>(w.len-base)/3: return CP_DISPLAY_NONE
+	let first=7+parents
+	var pos=first+2*gaps
+	for node in 0..<n:
+		if a.len-pos<9: return CP_DISPLAY_NONE
+		let slot=base+3*node
+		let parent=a[pos]
+		if parent!=CP_DISPLAY_NONE and parent>=n: return CP_DISPLAY_NONE
+		if a[pos+1]>1 or a[pos+2]>1 or a[pos+3]>255 or a[pos+5]>1 or a[pos+6]>1 or a[pos+7]>1: return CP_DISPLAY_NONE
+		var fixed=parent==CP_DISPLAY_NONE and a[pos+1]==0 and a[pos+2]==0 and a[pos+3]==0 and a[pos+5]==1
+		var dialog=a[pos+7]==1
+		var unproved=false
+		let count=a[pos+8]
+		w[slot]=pos
+		pos+=9
+		if count>(a.len-pos)/10: return CP_DISPLAY_NONE
+		for j in 0..<count:
+			let i=pos+10*j
+			if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
+			if not cp_display_plain_edge(a:, text:, i:): fixed=false
+			let id=a[i+1]
+			if a[i]==0 and id==33:
+				unproved=true
+				if a[2]==1 and a[i+3]==1 and cp_display_equal(s: text, lo: a[i+5], hi: a[i+6], word: b"dialog"): dialog=true
+			if a[i]==1:
+				if id==10 or id==12: unproved=true
+				if id==23 and (a[i+3]==0 or a[i+4]!=0 or a[i+8]==0): unproved=true
+		pos+=count*10
+		w[slot+1]=cp_display_flag(fixed)
+		w[slot+2]=cp_display_flag(dialog)+2*cp_display_flag(unproved)
+	if pos!=a.len: return CP_DISPLAY_NONE
+	// Track invalidation separately from root eligibility. A non-root
+	// with no proof of its own can still invalidate every ancestor.
+	for node in 0..<n:
+		let slot=base+node*3
+		w[slot+1]+=2
+	for node in 0..<n:
+		let slot=base+node*3
+		if w[slot+2]>=2 and not cp_display_invalidate(a:, base:, start: a[w[slot]], edit w:): return CP_DISPLAY_NONE
+	for j in 0..<parents:
+		if not cp_display_invalidate(a:, base:, start: a[7+j], edit w:): return CP_DISPLAY_NONE
+	w[0]=0
+	var used: u32=1
+	for j in 0..<gaps:
+		let node=a[first+j*2]
+		let reason=a[first+j*2+1]
+		if node>=n or reason>2: return CP_DISPLAY_NONE
+		let slot=base+node*3
+		if reason!=0 and (w[slot+2]&1)==1: continue
+		if reason==2:
+			let parent=a[w[slot]]
+			if (a[0]&a[1]&536870912)!=0 and parent!=CP_DISPLAY_NONE and w[base+parent*3+1]==3:
+				w[0]+=1
+				continue
+		else:
+			if cp_display_chain(a:, base:, node:, edit w:): continue
+		var key: u32=0
+		if reason==0: key=cp_paint_order_key(select: a[0], mask: a[1])
+		w[used]=key
+		used+=1
+	return used
