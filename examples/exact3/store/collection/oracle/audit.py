@@ -23,6 +23,11 @@ if not sys.argv[1:]:
         writer=csv.DictWriter(out,fieldnames=['file','line','class','was','became','result'],delimiter='\t',lineterminator='\n',extrasaction='ignore')
         writer.writeheader()
         writer.writerows(total)
+def identity(row):
+    return tuple(row[k] for k in ('file','line','class','was','became'))
+with Path('mutation-survivors.tsv').open() as f:
+    equivalent={identity(r) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip()}
 bad=[r for r in total if r['result']!='refused']
-print(len(total),'tried,',len(bad),'unresolved')
-sys.exit(bool(bad))
+unknown=[r for r in bad if r['result']!='SURVIVED' or identity(r) not in equivalent]
+print(len(total),'tried,',len(total)-len(bad),'refused,',len(bad)-len(unknown),'documented,',len(unknown),'unresolved')
+sys.exit(bool(unknown))

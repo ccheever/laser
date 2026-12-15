@@ -1,0 +1,2 @@
+file	line	class	was	became	reason
+coverage.lsrk	123	1	>	>=	The extra iteration copies h[p-1] to h[p+7]. The slot starts at p >= 2 and ends below h.len. Before any read the initialization loop assigns zero to h[p+7]. The loop counter is dead after the copy.

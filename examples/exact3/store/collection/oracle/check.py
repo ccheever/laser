@@ -6,6 +6,8 @@ laser=os.environ['LASER']
 stock=s/'stock'
 rust_tree=Path(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
 def revision(name,tree):
+    if name=='exact3-pin' and os.environ.get('EXACT3_PIN'):
+        return os.environ['EXACT3_PIN']
     if os.environ.get('KPORT'):
         return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
     return subprocess.check_output(['git','-C',tree,'rev-parse','HEAD'],text=True).strip()
@@ -21,7 +23,10 @@ if not build_only:
     assert rustc.startswith('rustc 1.100.1 '),rustc
 commands=[]
 def run(*args,cwd=None,log=None,mutant=False):
-    commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
+    command=' '.join(map(str,args)).replace(laser,'$LASER')
+    target=os.environ.get('CARGO_TARGET_DIR')
+    if target: command=command.replace(target,'$CARGO_TARGET_DIR')
+    commands.append(command.replace(str(s),'$S'))
     print(commands[-1],flush=True)
     proc=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
     result=proc.stdout+proc.stderr
@@ -620,7 +625,7 @@ seeds.extend([
     ('if c==35:\n\t\t\tif arg>=numbers.len', 'if c==36:\n\t\t\tif arg>=numbers.len'),
     ('if numbers[arg]!=0:', 'if numbers[arg]==0:'),
     ('value)!=as_u64(size) or not col_copy', 'value)==as_u64(size) or not col_copy'),
-    ('return gets+ranges', 'return gets+ranges+1'),
+    ('value[0]=gets+ranges', 'value[0]=gets+ranges+1'),
     ('field_puts', 'field_putx'),
     ('first_worker_call', 'first_worker_calx'),
     ('isolated-#-summary', 'isolated-#-summarx'),
@@ -791,14 +796,24 @@ probe=file_suite('collection_probe')
 marks=file_suite('native_collection','mark_maintenance::')
 help_text=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','collection-probe','--','--help',cwd=root,log='cli.log')
 assert help_text.startswith('usage: collection-probe ')
+# Run the confirmation case separately so it cannot inflate the pinned totals.
+for project,log in [(stock,'stock-confirm.log'),(root,'confirm.log')]:
+    extra=project/'store/collection/tests/confirmation.rs'
+    assert not extra.exists()
+    try:
+        shutil.copyfile('oracle/confirmation.rs',extra)
+        run('cargo','test','--offline','--locked','-p','exact-collection','--test','confirmation',cwd=project,log=log)
+        assert 'test confirm_only_the_recovered_origin_head ... ok' in (s/log).read_text()
+    finally:
+        extra.unlink(missing_ok=True)
 boundary=suite('col-boundary','entries.log','--lib')
 skips=skip.verify(root,exports)
-from cases import declarations
+from cases import declarations,inventory
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
-    host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
+    host=platform.platform(),coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,early_returns=skips,boundary=boundary,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,early_returns=skips,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

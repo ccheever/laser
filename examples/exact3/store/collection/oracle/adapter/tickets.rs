@@ -30,8 +30,9 @@ fn grow<T: Default + Clone>(bytes: &mut Vec<T>) {
 }
 
 fn wire(ticket: &Ticket) -> Result<Vec<u8>, Refusal> {
-    crate::storage::RecordLoan::ticket(ticket).frame(true).map_err(|_|Refusal::StaleTicket)
-
+    crate::storage::RecordLoan::ticket(ticket)
+        .frame(true)
+        .map_err(|_| Refusal::StaleTicket)
 }
 
 impl Storage {
