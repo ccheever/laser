@@ -5,6 +5,7 @@ import shutil
 import signal
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -23,8 +24,12 @@ def changed(row):
     if path.name=='copies.lsrk' and i==12:
         assert row['was']=='1' and row['became']=='2'
         assert 'declarations[5*j])==1 and' in line
-    else:
-        assert line.count(row['was']) == 1, (line, row)
+    elif line.count(row['was']) != 1:
+        # A number inside an identifier such as as_u32 is not a token.
+        pattern = r'(?<![\w])'+re.escape(row['was'])+r'(?![\w])'
+        assert len(re.findall(pattern, line)) == 1, (line, row)
+        lines[i] = re.sub(pattern, row['became'], line, count=1)
+        return ''.join(lines)
     lines[i] = line.replace(row['was'], row['became'], 1)
     return ''.join(lines)
 

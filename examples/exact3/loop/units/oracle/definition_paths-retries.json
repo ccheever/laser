@@ -1,0 +1,12 @@
+[
+  {
+    "file": "definition_paths.lsrk",
+    "line": "21",
+    "was": "32",
+    "became": "31",
+    "sha256": "0408c737dd1271260bc71e6acc156758d12147e8cb5b70014184ed87dfe62ef4",
+    "seconds": 120.11,
+    "diagnostic": "no completion within 120 s; unchanged check finished in 0.8 s",
+    "result": "refused"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "select_widen.lsrk",
+    "line": "22",
+    "was": "1",
+    "became": "0",
+    "sha256": "bd5a69082afa2042e8bdb8da8156272078a064a7125f2806f041aaf24ea01754",
+    "seconds": 120.11,
+    "diagnostic": "no completion within 120 s; unchanged check finished in 1.0 s",
+    "result": "refused"
+  }
+]

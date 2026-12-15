@@ -1,0 +1,106 @@
+file	line	class	was	became	result	seconds	source
+definition_paths.lsrk	6	1	path.len==0 or path[0]==47	false	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	1	==	!=	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	1	==	!=	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	1	or	and	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	1	path.len==0 or path[0]==47	true	refused	2	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	3	0	1	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	3	0	1	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	3	0	1	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	3	47	46	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	6	3	47	48	refused	1	if path.len==0 or path[0]==47: return 0
+definition_paths.lsrk	7	1	==	!=	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	>=	>	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	path[0]==46 and path.len>=2 and path[1]==47	false	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	and	or	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	and	or	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	path[0]==46 and path.len>=2 and path[1]==47	true	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	1	==	!=	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	2	1	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	2	3	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	1	2	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	46	47	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	46	45	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	0	1	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	1	0	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	0	1	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	47	46	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	7	3	47	48	refused	1	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+definition_paths.lsrk	8	3	0	1	refused	1	var start: u32=0
+definition_paths.lsrk	9	3	0	1	SURVIVED	1	var end: u32=0
+definition_paths.lsrk	10	1	<	<=	refused	0	for i in 0..<path.len:
+definition_paths.lsrk	11	1	path[i]==47	true	refused	1	if path[i]==47:
+definition_paths.lsrk	11	1	==	!=	refused	2	if path[i]==47:
+definition_paths.lsrk	11	1	path[i]==47	false	refused	1	if path[i]==47:
+definition_paths.lsrk	11	3	47	48	refused	1	if path[i]==47:
+definition_paths.lsrk	11	3	47	46	refused	1	if path[i]==47:
+definition_paths.lsrk	12	1	and	or	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	1	==	!=	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	1	i-start==2 and path.eq_at(start,b"..")	false	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	1	i-start==2 and path.eq_at(start,b"..")	true	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	2	-	+	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	3	2	1	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	3	0	1	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	12	3	2	3	refused	1	if i-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	13	2	+	-	refused	1	start=i+1
+definition_paths.lsrk	13	3	1	0	refused	1	start=i+1
+definition_paths.lsrk	13	3	1	2	refused	1	start=i+1
+definition_paths.lsrk	15	2	+	-	refused	1	end=i+1
+definition_paths.lsrk	15	3	1	2	refused	1	end=i+1
+definition_paths.lsrk	15	3	1	0	refused	1	end=i+1
+definition_paths.lsrk	16	1	path.len-start==2 and path.eq_at(start,b"..")	true	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	1	and	or	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	1	path.len-start==2 and path.eq_at(start,b"..")	false	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	1	==	!=	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	2	-	+	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	3	2	3	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	3	0	1	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	16	3	2	1	refused	1	if path.len-start==2 and path.eq_at(start,b".."): return 0
+definition_paths.lsrk	21	2	>>	<<	refused	1	let start=as_u32(key>>32)
+definition_paths.lsrk	21	3	32	33	refused	1	let start=as_u32(key>>32)
+definition_paths.lsrk	21	3	32	31	timeout	120	let start=as_u32(key>>32)
+definition_paths.lsrk	22	1	==	!=	refused	1	return as_u32(lo_units_trim(command: text, start:, stop: start+as_u32(key)))==0
+definition_paths.lsrk	22	2	+	-	refused	1	return as_u32(lo_units_trim(command: text, start:, stop: start+as_u32(key)))==0
+definition_paths.lsrk	22	3	0	1	refused	1	return as_u32(lo_units_trim(command: text, start:, stop: start+as_u32(key)))==0
+definition_paths.lsrk	26	1	false	true	refused	1	if lo_units_definition_blank(key:, text:): return false
+definition_paths.lsrk	26	1	lo_units_definition_blank(key:, text:)	true	refused	1	if lo_units_definition_blank(key:, text:): return false
+definition_paths.lsrk	26	1	lo_units_definition_blank(key:, text:)	false	refused	1	if lo_units_definition_blank(key:, text:): return false
+definition_paths.lsrk	27	2	>>	<<	refused	1	let start=as_u32(key>>32)
+definition_paths.lsrk	27	3	32	31	refused	1	let start=as_u32(key>>32)
+definition_paths.lsrk	27	3	32	33	refused	1	let start=as_u32(key>>32)
+definition_paths.lsrk	28	1	<	<=	refused	0	for i in 0..<as_u32(key):
+definition_paths.lsrk	29	2	+	-	refused	1	let c=text[start+i]
+definition_paths.lsrk	30	1	==	!=	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	1	c==10 or c==13	false	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	1	or	and	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	1	c==10 or c==13	true	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	1	false	true	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	1	==	!=	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	3	13	14	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	3	10	11	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	3	10	9	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	30	3	13	12	refused	1	if c==10 or c==13: return false
+definition_paths.lsrk	31	1	true	false	refused	1	return true
+definition_paths.lsrk	35	1	(flags&4)!=0 or readings.len==0	false	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	1	(flags&4)!=0 or readings.len==0	true	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	1	or	and	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	1	!=	==	refused	2	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	1	==	!=	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	1	true	false	refused	2	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	2	&	|	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	3	4	3	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	3	4	5	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	3	0	1	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	35	3	0	1	refused	1	if (flags&4)!=0 or readings.len==0: return true
+definition_paths.lsrk	36	3	0	1	refused	1	var largest: u64=0
+definition_paths.lsrk	37	1	<	<=	refused	0	for i in 0..<readings.len:
+definition_paths.lsrk	38	1	readings[i]>largest	true	refused	1	if readings[i]>largest: largest=readings[i]
+definition_paths.lsrk	38	1	readings[i]>largest	false	refused	1	if readings[i]>largest: largest=readings[i]
+definition_paths.lsrk	38	1	>	>=	SURVIVED	1	if readings[i]>largest: largest=readings[i]
+definition_paths.lsrk	39	1	==	!=	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	1	and	or	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	1	!=	==	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	2	&	|	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	3	1024	1025	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	3	1024	1023	refused	1	return (flags&1024)!=0 and measured==largest
+definition_paths.lsrk	39	3	0	1	refused	1	return (flags&1024)!=0 and measured==largest

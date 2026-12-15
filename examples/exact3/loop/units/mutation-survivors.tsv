@@ -139,3 +139,34 @@ membership.lsrk	45	not selected	true	Scanning the remaining members cannot clear
 membership.lsrk	78	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
 membership.lsrk	78	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
 membership.lsrk	78	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+select_widen.lsrk	14	owner==0xffffffffffffffff	false	The closure holds only real name spans. lo_units_span_cmp orders a missing owner after every one of them, so the search ends with false anyway.
+select_widen.lsrk	14	0xffffffffffffffff	0xfffffffffffffffe	The closure holds only real name spans. lo_units_span_cmp orders a missing owner after every one of them, so the search ends with false anyway.
+select_widen.lsrk	18	2	3	Any midpoint in low..<high keeps the binary search correct and terminating.
+select_widen.lsrk	29	3	4	Reply 0 zeroes s[0..5]. Widening runs once, before any write to s[2], s[3] or s[4], so this store is redundant.
+select_widen.lsrk	29	3	2	Reply 0 zeroes s[0..5]. Widening runs once, before any write to s[2], s[3] or s[4], so this store is redundant.
+select.lsrk	13	5	4	s[4] is the widening index. It is only read when s[3] is 2 or 3, and both writers of those tags write s[4] first.
+select.lsrk	69	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+definition_paths.lsrk	9	0	1	A nonempty path never starts with a slash here, so the first iteration always sets end to 1.
+definition_paths.lsrk	38	>	>=	Replacing the maximum with an equal reading leaves it unchanged.
+definition.lsrk	8	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+definition.lsrk	36	4	5	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	37	&	|	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	512	511	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	0	1	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	512	513	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	38	1024	1025	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	39	8	9	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	39	128	129	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	40	3	4	Words 3 and 4 are the reason and until of one Awaited value. They are absent together.
+definition.lsrk	41	32	33	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	42	3	4	Words 3 and 4 are the reason and until of one Awaited value. They are absent together.
+limits.lsrk	10	9	10	lo_schedule_defaults writes nine words. An extra slot is never read.
+limits.lsrk	13	5	6	In the pinned schedule the browser limit and the early target count are both 4.
+limits.lsrk	24	6	5	In the pinned schedule the browser limit and the early target count are both 4.
+settings_match.lsrk	8	2	3	Any midpoint in low..<high keeps the binary search correct and terminating.
+settings.lsrk	13	32	31	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings.lsrk	13	32	33	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings.lsrk	34	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+settings.lsrk	38	32	33	This term is only reached under a true gate, tag 2, where bit 0 is clear.
+settings_message.lsrk	7	32	33	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings_message.lsrk	7	32	31	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
