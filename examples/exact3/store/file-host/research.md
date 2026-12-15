@@ -938,3 +938,11 @@ both suites, then refused to stamp this mixed run with
 `AssertionError: inputs changed during check`. The outstanding
 joins waiting for the old compiler were retired. Discard the mixed
 runs and regenerate the evidence under the new compiler.
+
+## Update 4 wasm replay
+
+The original arena-free replay still passes on 9d7587d8.
+`python3 -B checks/wasm.py` additionally builds the whole core with
+vendor/faults and the arena model on freestanding wasm32. All 107
+previously omitted observations now run. The old unknown LaserArena
+error is resolved on this host. No storage export is accessed by name.
