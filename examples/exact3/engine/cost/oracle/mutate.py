@@ -65,7 +65,7 @@ mutations=[
  ('plan','id)<<24','id)<<23'),
  ('layout','tag==2 or tag>3','tag==2 or tag>=3'),
  ('layout','if tag==2','if tag==1'),
- ('layout','if slots.len<rows.len','if slots.len<=rows.len'),
+ ('layout','if slots.len/2<rows.len','if slots.len/2<=rows.len'),
  ('refusal','completed<64','completed<=64'),
  ('refusal','if probe: return 3','if probe: return 2'),
  ('refusal','count!=1 or','count!=2 or'),
@@ -93,6 +93,8 @@ mutations=[
  ('report','x: first.bytes','x: first.changed'),
  ('report','wall_ns_min','wall_ns_mix'),
  ('report','x: pubs[i]','x: pubs[0]'),
+ ('layout','rows[i]&0xffffffff','rows[i]'),
+ ('layout','if status==2: count','if status==1: count'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))

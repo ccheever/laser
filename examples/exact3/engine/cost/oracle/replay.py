@@ -48,7 +48,7 @@ def render(kind,x,y):
         lines+=['var totals: FixedArray[u64, 3]=fixed_new()']
         for i,(size,ids) in enumerate(actual):
             lines+=array(ids,'keys'+str(i))
-            lines+=[f'var slots{i}: FixedArray[u64, {len(ids)}]=fixed_new()',f'let k{i}=ec_changed(rows: keys{i}.as_slice(), edit slots: slots{i}.as_mut_slice())',f'if k{i}!={[v for v in y["pub"] if v][i]}: return false',f'if ec_batch(found: true, blocked: {truth(blocked)}, probe: false, bytes: {size}, changed: k{i}, edit totals: totals.as_mut_slice())!={1+int(blocked)}: return false']
+            lines+=[f'var slots{i}: FixedArray[u64, {2*len(ids)}]=fixed_new()',f'let k{i}=ec_changed(rows: keys{i}.as_slice(), edit slots: slots{i}.as_mut_slice())',f'if k{i}!={[v for v in y["pub"] if v][i]}: return false',f'if ec_batch(found: true, blocked: {truth(blocked)}, probe: false, bytes: {size}, changed: k{i}, edit totals: totals.as_mut_slice())!={1+int(blocked)}: return false']
         if rows:
             lines+=['var found=false']+[f'if ec_row_text(turn: {turn}, s: {literal(t)}): found=true' for t in y['texts']]
             lines+=[f'if ec_rows_check(turn: {turn}, n: 10, found:, changed: totals[1])!=0: return false']
