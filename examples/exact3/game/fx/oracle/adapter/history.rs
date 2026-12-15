@@ -93,8 +93,8 @@ impl std::fmt::Debug for History {
 impl Clone for History {
     fn clone(&self) -> Self {
         let mut h = Self::new(
-            self.w[1],
-            self.w[2] as u16,
+            u64::from(self.w[1]),
+            u16::try_from(self.w[2]).unwrap(),
             self.w[12],
             f32::from_bits(self.w[13]),
         );
@@ -104,7 +104,7 @@ impl Clone for History {
     }
 }
 impl History {
-    fn new(life: u32, depth: u16, points: u32, spacing: f32) -> Self {
+    fn new(life: u64, depth: u16, points: u32, spacing: f32) -> Self {
         let size = abi::fx_words(life, depth.into(), points, spacing).unwrap();
         assert_ne!(size, 0, "invalid FX history");
         let mut w = vec![0; size as usize];
@@ -175,11 +175,11 @@ impl Ring {
     }
     pub fn with_depth(life: u32, depth: u16) -> Self {
         assert_ne!(
-            abi::fx_words(life, depth.into(), 0, 0.).unwrap(),
+            abi::fx_words(life.into(), depth.into(), 0, 0.).unwrap(),
             0,
             "ring life must be at most 3600 ticks"
         );
-        let h = History::new(life, depth, 0, 0.);
+        let h = History::new(life.into(), depth, 0, 0.);
         let n = h.w[0] as usize;
         Self {
             h,
@@ -219,7 +219,7 @@ impl Ring {
     #[cfg(test)]
     fn import(&mut self) {
         let n = self.capacity();
-        self.h.w[0] = n as u32;
+        self.h.w[0] = u32::try_from(n).unwrap();
         for (i, t) in self.samples.iter().take(n).enumerate() {
             let p = 48 + n * 16 + i * 3;
             let tick = t.unwrap_or(Tick(0)).0;
@@ -262,7 +262,7 @@ impl Ring {
         }
         if before != pair(&self.h.w, 6) || op == 2 || op == 3 {
             for (i, e) in self.entries.iter_mut().enumerate() {
-                *e = self.h.at(i as u32 + 1);
+                *e = self.h.at(u32::try_from(i).unwrap() + 1);
             }
         }
         r
@@ -337,9 +337,9 @@ impl TrailPoints {
         Self::with_depth(t, crate::Build::default().restore_depth)
     }
     pub fn with_depth(t: crate::TrailEffect, depth: u16) -> Self {
-        let life = abi::gm_ceil(t.style.life).unwrap() as u32;
+        let life = abi::fx_trail_life(t.style.life).unwrap();
         assert!(
-            t.points != 0 && abi::fx_words(life, depth.into(), t.points, t.spacing).unwrap() != 0,
+            abi::fx_trail_valid(t.points, t.spacing).unwrap(),
             "use a trail from a validated table"
         );
         Self {
@@ -378,6 +378,10 @@ impl TrailPoints {
         r
     }
     pub fn deadline(&self) -> Option<Tick> {
+        assert!(
+            abi::fx_deadline_valid(&self.h.w).unwrap(),
+            "attempt to add with overflow"
+        );
         let t = abi::fx_last_tick(&self.h.w).unwrap();
         (t != 0).then_some(Tick(t))
     }
