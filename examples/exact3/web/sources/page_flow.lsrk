@@ -29,3 +29,6 @@ pub fn web_sources_order_needed(order: Slice[u32]) -> bool:
 
 pub fn web_sources_reply_input(edit dst: Slice[u8]) -> i64:
 	return web_sources_put(edit dst:, n: 0, s: b"v")
+
+pub fn web_sources_cycle(edit dst: Slice[u8]) -> i64:
+	return web_sources_put(edit dst:, n: 0, s: b"derives.cycle")

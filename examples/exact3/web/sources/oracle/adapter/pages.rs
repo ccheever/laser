@@ -1,10 +1,62 @@
 use super::*;
+// Only the columns used by the core-plan order entry are populated.
+// Indices and widths follow the vendor's bytecode/tables schema.
+fn engine_order(plan: &Plan) -> Checked<Vec<u32>> {
+    let mut p = vec![0u32; 12];
+    p[1] = p.len() as u32;
+    for d in &plan.derives {
+        p.extend([d.body.offset, d.body.len, 0, 0, 0]);
+    }
+    p[2] = p.len() as u32;
+    p[8] = p[2];
+    for r in &plan.resources {
+        p.extend([
+            0,
+            0,
+            0,
+            r.each.start,
+            r.each.len,
+            r.args.start,
+            r.args.len,
+            r.gate.start,
+            r.gate.len,
+        ]);
+    }
+    p[9] = p.len() as u32;
+    for arg in &plan.args {
+        p.extend([arg.expr.offset, arg.expr.len]);
+    }
+    p[10] = p.len() as u32;
+    for page in &plan.resource_pages {
+        p.extend([
+            page.resource.0,
+            page.query_key_expr.offset,
+            page.query_key_expr.len,
+            page.next_expr.offset,
+            page.next_expr.len,
+        ]);
+    }
+    p[11] = p.len() as u32;
+    let mut w = vec![0; 4 * (plan.derives.len() + plan.resources.len()) + 1];
+    let mut dst = vec![0; plan.resources.len() + 1];
+    loop {
+        dst[0] = 0;
+        match k::project::cp_orders(&p, &plan.code, 2, 0, &mut w, &mut dst).unwrap() {
+            0 => {
+                return Ok(dst[1..]
+                    .iter()
+                    .map(|&i| u32::try_from(i).unwrap())
+                    .collect())
+            }
+            1 => return Err(write_k(32, k::web_sources_cycle)?),
+            3 => w.resize(w.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid core-plan projection"),
+        }
+    }
+}
 
 pub(crate) fn order_gates(plan: &Plan, head: &mut String, runtime: String) -> Checked<String> {
-    let order = exact_core_engine::resource_evaluation_order(plan)?
-        .into_iter()
-        .map(|i| u32::try_from(i).unwrap())
-        .collect::<Vec<_>>();
+    let order = engine_order(plan)?;
     if !k::web_sources_order_needed(&order).unwrap() {
         return Ok(runtime);
     }
