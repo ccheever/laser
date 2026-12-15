@@ -7,3 +7,8 @@ polls.lsrk
 lib.lsrk
 projection.lsrk
 pages.lsrk
+fields.lsrk
+terminal_surface.lsrk
+terminal_reload.lsrk
+viewport.lsrk
+host_facts.lsrk

@@ -74,3 +74,23 @@ rustc. The Laser checkout selects a different compiler.
 [inferred] Prefer the existing joined module for record calls. The owner
 interface takes scalar messages. References into a lazy aggregate require a
 separate publishing protocol. No change to record syntax proposed.
+
+## Samples and sweeps
+
+[observed] 102 tests, 65 portable Wasm and 16 rejected edits. The three
+dependent families ordered 2, 1, 0. New roots are settled in binding order,
+including dependencies whose declaration order is reversed. This test does
+not cover every source of a binding. K returns source and argument IDs to
+the reload caller. The sample inputs include an unknown terminal field,
+a sequence of u64::MAX, a printed multibyte value and four viewport
+preference combinations. The field schema is a local stand-in for the
+missing typed plan value interface. It carries kinds, UTF-8 names and
+string constraints. The target sample record is resolved at the boundary.
+A viewport has 34 u32 words. The output buffer belongs to the caller and
+a zero length discards it. Terminal projection and field validation need
+no heap storage. The host still owns incoming strings and layout facts.
+
+[inferred] Keep ordinary explicit copies until the caller can supply
+an immutable native record projection. Insertion sort on edits and the
+linear derive lookup may cost more than the Rust maps for large sweeps.
+Use the same order cases to compare a direct lookup table before adoption.

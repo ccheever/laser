@@ -45,8 +45,10 @@ fn clocks() {
 }
 
 include!(concat!(env!("CD_HARNESS"), "/values.rs"));
+include!(concat!(env!("CD_HARNESS"), "/samples.rs"));
 fn main() {
     clocks();
     values();
+    samples();
     questions();
 }

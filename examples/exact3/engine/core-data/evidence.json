@@ -2,15 +2,15 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "11ffe0ce1cf28c98078c87147c9871443bad5f9a20ccae365b9ca3934ba1b93c",
+  "source_sha256": "f79fe579fd1b877f38d57835bab6685333b46d4a92556d45d632960612913779",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
       "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
     ],
-    "approved": 251,
-    "residual": 134
+    "approved": 445,
+    "residual": 203
   },
   "rung2": {
     "commands": [
@@ -27,10 +27,15 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors_sha256": "f45a2b6630676b037048e0c81668563dbd07409d69935fc095c97785a180f6f6",
-    "passed": 84,
+    "vectors_sha256": "7544b600dc232c93223fc5ec2f34858a6ef85e1920ba9ca2c012edf9b7c9ff1b",
+    "passed": 102,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -91,6 +96,31 @@
         "return tag==6 or tag==8",
         "return tag==8",
         1
+      ],
+      [
+        "n>>1)|(n&1)",
+        "n>>2)|(n&1)",
+        1
+      ],
+      [
+        ">=28.0",
+        ">28.0",
+        1
+      ],
+      [
+        "b\"exactPage\"",
+        "b\"exactMissing\"",
+        1
+      ],
+      [
+        "if prior.join<next.join",
+        "if prior.join>next.join",
+        1
+      ],
+      [
+        "(rows[p]&63)!=32",
+        "(rows[p]&63)!=33",
+        1
       ]
     ]
   },
@@ -99,7 +129,7 @@
       "$LASER build $LANE_ROOT/scratch/portable.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/cd.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/cd.wasm"
     ],
-    "passed": 49
+    "passed": 65
   },
   "rung3": {
     "commands": [

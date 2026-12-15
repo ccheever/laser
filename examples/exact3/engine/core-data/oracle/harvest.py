@@ -12,6 +12,9 @@ def harvest(run,work,crate,reference):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload")]:
+            with (src/source).open("a") as f:
+                f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
             'println!("CDV member {size} {fail} {eager} {touched} {}",live.writes.get());')
         tap("mutations/tests.rs","let reads = data.refresh_reads.get();",
@@ -44,5 +47,9 @@ def harvest(run,work,crate,reference):
                         f'let b{i}=cd_first(tree)',f'if b{i}.at!={a} or b{i}.tag!={t} or b{i}.id!={d}: return false'])
     assert len(out)==13 and len(due)==29
     case("deadlines","\n\t".join(due+["return true"]))
+    for op,names in [("order",["a","b","c"]),("reload",["count","first","second","queued"])]:
+        row,=[r for r in traces if r.startswith(op+" ")]
+        args=", ".join(f"{k}: {v}" for k,v in zip(names,row.split()[1:]))
+        case(op,f"return cd_{op}_case({args})")
     page_trace.generate(traces,case)
     return Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)

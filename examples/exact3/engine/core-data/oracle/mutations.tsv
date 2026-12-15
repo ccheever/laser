@@ -9,3 +9,8 @@ if reset: return 0	if reset: return 2
 if reason.len==0:	if reason.len!=0:
 &CD_INF)==CD_INF	&CD_INF)!=CD_INF
 return tag==6 or tag==8	return tag==8
+n>>1)|(n&1)	n>>2)|(n&1)
+>=28.0	>28.0
+b"exactPage"	b"exactMissing"
+if prior.join<next.join	if prior.join>next.join
+(rows[p]&63)!=32	(rows[p]&63)!=33
