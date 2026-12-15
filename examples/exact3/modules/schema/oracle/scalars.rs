@@ -7,7 +7,7 @@ fn main() {
         let name = c.encode_utf8(&mut src);
         let expected = format!("invalid local module {name:?}, expected local/<lowercase-slug>");
         let status = schema_k::ms_slug(name.as_bytes(), &mut dst).unwrap();
-        assert_eq!(status, -3 - expected.len() as i64, "U+{:04X}", c as u32);
+        assert_eq!(status, -3 - i64::try_from(expected.len()).unwrap(), "U+{:04X}", c as u32);
         assert_eq!(&dst[..expected.len()], expected.as_bytes(), "U+{:04X}", c as u32);
         count += 1;
     }

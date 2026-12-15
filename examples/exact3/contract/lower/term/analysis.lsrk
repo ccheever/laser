@@ -1,6 +1,9 @@
 fn cl_term_fits(start: u32, count: u32, limit: u32) -> bool:
   return start<=limit and count<=limit-start
 
+fn cl_term_scope_fits(nodes: u32, regions: u32) -> bool:
+  return as_u64(nodes)+as_u64(regions)<=715827882
+
 // The producer admits Plan semantics. Check every projected table extent,
 // range, optional row and UTF-8 window before using the borrowed storage.
 fn cl_term_valid(p: Slice[u32], text: Slice[u8], code: Slice[u8]) -> bool:
@@ -12,6 +15,10 @@ fn cl_term_valid(p: Slice[u32], text: Slice[u8], code: Slice[u8]) -> bool:
     let width=as_u32(CL_TERM_WIDTH[t])
     if base>p.len or count>(p.len-base)/width: return false
   if p[56]>=p[53]: return false
+  for field in 57..<60:
+    if p[field]!=CL_TERM_NONE and p[field]>=p[21]: return false
+  // Six scope cells per node or region. Check before forming the sum.
+  if not cl_term_scope_fits(nodes: p[27], regions: p[7]): return false
   for t in 0..<27:
     let count=p[t*2+1]
     for i in 0..<count:
@@ -107,6 +114,8 @@ fn cl_term_valid(p: Slice[u32], text: Slice[u8], code: Slice[u8]) -> bool:
         if p[r+1]!=CL_TERM_NONE and p[r+1]>=p[27]: return false
         if p[r+2]!=CL_TERM_NONE and p[r+2]>=p[29]: return false
         if not cl_term_fits(start: p[r+3], count: p[r+4], limit: p[11]): return false
+        let def_at=cl_term_row(p:, table: 22, i: p[r])
+        if p[r+4]<p[def_at+2]: return false
       if t==24:
         if p[r+0]!=CL_TERM_NONE and p[r+0]>=p[29]: return false
       if t==26:
@@ -202,16 +211,29 @@ pub fn cl_termination_bounds(edit m: Slice[u64], p: Slice[u32], text: Slice[u8],
   return cl_termination_check(edit m:, p:, text:, code:, mode: 0, seed: 0)
 
 pub fn cl_termination_check_bounds(m: Slice[u64]) -> u32:
-  return as_u32(m[31])
+  return cl_term_u(m:, i: 31)
 
 pub fn cl_termination_check_has_warnings(m: Slice[u64]) -> bool:
   return m[50]!=0
+
+fn cl_term_published(m: Slice[u64]) -> bool:
+  return m.len>=160 and m[51]>=160 and m[51]<=as_u64(m.len) and m[51]==m[20] and m[21]==0 and m[56]==0 and m[24]!=0
 
 // Check's Rust unit tests can edit a single-input bound between calls.
 // Re-intern the input when it differs from the published quantity.
 @export_abi
 pub fn cl_termination_replace_input(edit m: Slice[u64], site: u32, input: u64) -> u32:
-  if m.len<160 or site<160 or site>m.len-6 or m[51]!=m[20] or m[56]!=0: return 5
+  facets fuel
+  if not cl_term_published(m:) or site<160 or site>m.len-6: return 5
+  var found=false
+  var cursor=as_u32(m[31])
+  let count=as_u32(m[33])
+  for i in 0..<count:
+    if cursor==site:
+      found=true
+      break
+    cursor=as_u32(m[cursor])
+  if not found: return 5
   let old=as_u32(m[site+4])
   let root=as_u32(m[old+6])
   if root!=0 and m[root]==0 and m[root+2]==input: return 0

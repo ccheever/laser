@@ -82,6 +82,13 @@ pub fn cp_sites_query(p: Slice[u32], code: Slice[u8], op,id,a,b: u32, edit dst: 
 	if op==27:
 		dst[0]=cp_sites_next_tag(p:,n:,start:a)
 		return 0
+	if op==36:
+		if dst.len<2: return 2
+		let binding=cp_sites_next_tag(p:,n:,start:a)
+		dst[0]=binding
+		dst[1]=CP_SITES_NONE
+		if binding!=CP_SITES_NONE: dst[1]=p[cp_sites_binding(p:,id:binding)+2]
+		return 0
 	if op==28:
 		dst[0]=cp_sites_inspect(p:,n:,w:a,flags:b)
 		return 0
@@ -99,3 +106,35 @@ pub fn cp_sites_query(p: Slice[u32], code: Slice[u8], op,id,a,b: u32, edit dst: 
 	if op==34: return cp_sites_timed_progress(p:,n:,edit dst:)
 	if op==35: return cp_sites_defaults(p:,n:,order:a,regional:b==1,edit dst:)
 	return 1
+
+@export_abi
+pub fn cp_sites_default(edit dst: Slice[u32]) -> u32:
+	if dst.len<8: return 2
+	dst[0]=0
+	dst[1]=0
+	dst[2]=CP_SITES_NONE
+	dst[3]=0
+	dst[4]=0
+	dst[5]=CP_SITES_NONE
+	dst[6]=0
+	dst[7]=0
+	return 0
+
+fn cp_sites_message(prefix,name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if prefix.len>dst.len or name.len>dst.len-prefix.len: return CP_SITES_NONE
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<name.len: dst[prefix.len+i]=name[i]
+	return prefix.len+name.len
+
+// Refusal codes from inspection and timed progress. Return the complete
+// key length, or the absence sentinel without publishing a partial key.
+@export_abi
+pub fn cp_sites_diagnostic(kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return CP_SITES_NONE
+	let prefix=b"value.prop.semanticTag."
+	if kind==8: return cp_sites_message(prefix:,name:,edit dst:)
+	if kind==1: return cp_sites_message(prefix:prefix.take(11),name:,edit dst:)
+	if kind==16 and name.len==0: return cp_sites_message(prefix:prefix.take(22),name:,edit dst:)
+	return CP_SITES_NONE

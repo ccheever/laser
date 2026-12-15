@@ -11,7 +11,12 @@ fn summary_counted(
 ) -> (LookReport, Vec<ColourRow>, (u64, u64)) {
     let [w, h] = report.pixels;
     let n = report.seen.len();
-    let mut rows = Vec::with_capacity(8 * n);
+    let words = u32::try_from(n)
+        .ok()
+        .and_then(|m| m.checked_mul(8))
+        .expect("report exceeds K row capacity");
+    let pixels = w.checked_mul(h).expect("report exceeds K pixel capacity");
+    let mut rows = Vec::with_capacity(words as usize);
     for s in &report.seen {
         let p = &s.placed;
         rows.extend([s.overlay as u32, p.layer as u32, u32::from_be_bytes(p.tint)]);
@@ -29,7 +34,7 @@ fn summary_counted(
         w,
         h,
         slow,
-        &mut vec![0; (w * h) as usize],
+        &mut vec![0; pixels as usize],
         &mut order,
         &mut vec![0; 2 * n],
         &mut vec![0; 6 * n],
@@ -41,7 +46,7 @@ fn summary_counted(
     report.seen.extend(
         order
             .chunks_exact(2)
-            .map(|p| objects[p[1] as usize].take().unwrap()),
+            .map(|p| objects[usize::try_from(p[1]).unwrap()].take().unwrap()),
     );
     let out = colours
         .chunks_exact(2)
@@ -80,7 +85,9 @@ pub(crate) fn bytes(report: LookReport, sort: &mut SortScratch) -> Vec<u8> {
         .collect();
     let [w, h] = report.pixels;
     let binary = cfg!(all(target_arch = "wasm32", not(debug_assertions)));
-    let mut dst = vec![0; 256 + 128 * report.seen.len() + 160 * colours.len()];
+    let capacity = 256 + 128 * report.seen.len() as u64 + 160 * colours.len() as u64;
+    let bytes = u32::try_from(capacity).expect("report exceeds K output capacity");
+    let mut dst = vec![0; bytes as usize];
     let n = ffi::gs_report_bytes(
         report.tick.0,
         report.phase.to_bits(),

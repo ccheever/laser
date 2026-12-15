@@ -27,5 +27,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as folder:
         witness = re.search('FAIL (test_gs_[a-z_]+)',bad.stdout)
         assert bad.returncode and witness,(name,bad.stdout)
         result['mutations'][name] = witness[1]
-Path('oracle/guards.json').write_text(json.dumps(result,indent=2)+'\n')
+(Path(os.environ['SESSION_RESULTS'])/'guards.json').write_text(json.dumps(result,indent=2)+'\n')
 print('Rejected',len(result['mutations']),'guard mutations')

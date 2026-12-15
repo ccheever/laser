@@ -1,0 +1,2 @@
+file	line	was	became	reason
+ccd/search.lsrk	44	<	<=	The newly selected branch assigns straight to an equal dt. A signed-zero change cannot change a reachable time. Times are initialized to +0 and stay nonnegative, addition with +0 gives +0, and the tiny and clamp predicates agree. Both forms already replace NaN.

@@ -24,7 +24,7 @@ codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
 json	if x==10: code=110	if x==10: code=114
-json	tape[prev]=key	tape[prev]=old
+json	if order==0: a=tape[a]	if order>=0: a=tape[a]
 digest	(size<<3)	(size<<2)
 digest	w[15]=total<<3	w[15]=total<<2
 order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key
@@ -121,3 +121,17 @@ narrow	count>0xffffffff	count>=0xffffffff
 narrow	+as_u64(prefix)	+as_u64(0)
 sizes	wide>0xffffffff	wide>=0xffffffff
 sizes	n<=as_u64(BASE_USIZE_MAX)	n<as_u64(BASE_USIZE_MAX)
+number	tail: true	tail: false
+number	rest>=half-1 and rest<=half	rest==half
+number	not json or (d&1)!=0	not json
+number	not json or (d&1)!=0	(d&1)!=0
+number	if s.len==at: return base_bad_decimal()	if s.len<at: return base_bad_decimal()
+number	if n>dst.len: return -1	if n>=dst.len: return -1
+number	if size>dst.len: return -1	if size>=dst.len: return -1
+pull	x<=57343	x<57343
+json	y>57343	y>57342
+digest	for j in 0..<8:	for j in 0..<4:
+digest	w[15]=total<<3	w[15]=(total<<3)&0xffffffff
+codec	if s[i*2]==43: a=0	if s[i*2]==43: a=16
+radix	if s[at]==43: first=1	if s[at]==43: first=0
+radix	if at<s.len and s[at]==43	if at<s.len and s[at]==44

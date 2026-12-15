@@ -41,6 +41,10 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
     let mut src: Vec<_> = (0u32..514).flat_map(u32::to_le_bytes).collect();
     src.extend([0, 1, 2]);
     for (height, extra) in [(1, 1), (1, 0), (1, 3), (1, 4), (1, 1027), (2, 3)] {
+        if height == 2 {
+            // A nonzero first component makes the first difference observable.
+            src[0..4].copy_from_slice(&700u32.to_le_bytes());
+        }
         let pixels = &src[..1028 * height + extra];
         let wire = record::write_picture([257, height as u32], Sampling::Nearest, 0, grid, pixels);
         send(
@@ -141,6 +145,15 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
         row.extend(&wire);
         send("faultpic", &row);
     }
+    let mut trailing = record::write_picture([1, 1], Sampling::Nearest, 0, grid, &[1, 2, 3, 4]);
+    trailing.push(0xff);
+    let seed = ReadSeed::LengthUnchecked;
+    let picture = record::picture_seeded(&trailing, seed).unwrap();
+    let mut packet = vec![seed as u8 + 1];
+    packet.extend(0u32.to_le_bytes());
+    packet.extend(picture.frames().to_le_bytes());
+    packet.extend(trailing);
+    send("faultpic", &packet);
     for (seed, channels, packed, count, body) in [
         (ReadSeed::ChannelsUnchecked, 2, 1, 1u32, &[7u8, 0][..]),
         (ReadSeed::LengthUnchecked, 1, 0, 1, &[7, 0, 9]),

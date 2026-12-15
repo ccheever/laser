@@ -22,6 +22,9 @@ impl<V: crate::ViewStorage> Session<V> {
     #[cfg(debug_assertions)]
     pub fn binding_visits(&self) -> usize {
         let count = self.rules_ref().map(|rules| rules.hub.binding_visits());
-        ffi::gs_binding_visits(count.is_some(), count.unwrap_or_default() as u64).unwrap() as usize
+        ffi::gs_binding_visits(count.is_some(), count.unwrap_or_default() as u64)
+            .unwrap()
+            .try_into()
+            .unwrap()
     }
 }

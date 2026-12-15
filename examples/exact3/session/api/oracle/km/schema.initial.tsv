@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	31	1	==	!=	refused	22	if id==22: return sa_member(s:, p:, row: b"test_id=01 property=01", edit v:, edit dst:)
+schema.lsrk	65	1	id==39	true	refused	28	if id==39: return sa_member(s:, p:, row: b"verdict=00 refusal-01", edit v:, edit dst:)
+schema.lsrk	88	1	id==52	false	SURVIVED	30	if id==52: return sa_member(s:, p:, row: b"file=01 start=02 end=02 was=01", edit v:, edit dst:)
+schema.lsrk	98	1	id==57	true	refused	32	if id==57: return sa_member(s:, p:, row: b"|accepted=05 refused=97 reply_refused=97 door=98", edit v:, edit dst:)
+schema.lsrk	110	1	==	!=	refused	27	if id==63: return sa_member(s:, p:, row: b"*01", edit v:, edit dst:)
+schema.lsrk	118	1	id==67	false	SURVIVED	39	if id==67: return sa_member(s:, p:, row: b"*59", edit v:, edit dst:)

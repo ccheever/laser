@@ -1,16 +1,19 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "setup": [
+    "rustc --edition=2021 -O ./oracle/unicode.rs -o $TMPDIR/unicode",
+    "$TMPDIR/unicode",
     "cargo run --offline --locked --quiet -p exact-pkg-webview --example vectors"
   ],
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "d88e7e9d248c9e4c94ef404fc59626a86aec9c64163d7de2cdb4ebb508d05faa",
+  "source_sha256": "ce613f3df913135ae539ba64b691c92e61370ba1885b1f1db52c7ffa33497a90",
+  "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
   "rung2": {
-    "vectors": 513,
-    "sha256": "b233b33fa0062aea5961e4579ce0676cce968c7464c325768a4727f704f372d0",
+    "vectors": 530,
+    "sha256": "d393591209d7e184db279475fa87ebd5303c7fe1f7661e75f841ebeb4d5686b5",
     "commands": [
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/mutant.lsrk --json"
@@ -113,16 +116,21 @@
       "494|if code==1:|if code==2:",
       "505|if not gesture: return 8|if not gesture: return 9",
       "507|if not wv_member|if wv_member",
-      "509|if a.scheme!=8|if a.scheme==8"
+      "509|if a.scheme!=8|if a.scheme==8",
+      "word_capacity|dst.len-at<8|dst.len-at<7",
+      "word_capacity|dst.len-at<8|dst.len-at<9",
+      "516|if h>cap: h=cap|if h<cap: h=cap",
+      "529|if h>cap: h=cap|if h<cap: h=cap",
+      "515|not (view>=WV_MIN_VIEW)|not (view<=WV_MIN_VIEW)"
     ],
-    "private_sha256": "21c704f719134f0e7dc190f1e65a56796cf3ba2c6dff7ea4d6abc58af5c8fdaf",
-    "private": 14,
+    "private_sha256": "30e0c63b46674b3e7b2132264564dcb6a3b6885c202b1b02eb0e092c1f015282",
+    "private": 15,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 527
+    "passed": 545
   },
   "rung1": {
     "commands": [
@@ -140,7 +148,7 @@
       "approved": 632,
       "residual": 323
     },
-    "wasm_tests": 527
+    "wasm_tests": 545
   },
   "rung3": {
     "commands": [
@@ -154,7 +162,7 @@
     "modules/packages/webview/src/tests.rs": "4451690390162016681a36831f2ec6cbf476c460aa22eb26180c59d29d435930",
     "modules/packages/webview/src/adapter_tests.rs": "dab1f52f40882b54deb4b974fd541921a4338735f5aaf038249191cf846b4782",
     "modules/registry/src/tests.rs": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
-    "oracle_rechecked": 513,
+    "oracle_rechecked": 530,
     "native_calls": [
       "wv_admin_error",
       "wv_android",

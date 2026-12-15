@@ -210,6 +210,9 @@ def main():
     replay_commands.extend(commands)
     commands.clear()
     integration = integrate(run)
+    import runtime_calls
+    combined["extra_calls"] = runtime_calls.extra(run, scratch/"stock", scratch/"integrated", False)
+    combined['native'] = runtime_calls.audit(['core','flow',*groups.sections()])
     integrated_commands = commands.copy()
     commands.clear()
     probe = budget_probe()

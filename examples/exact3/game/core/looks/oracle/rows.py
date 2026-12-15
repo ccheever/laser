@@ -1,3 +1,9 @@
+def same_bits(expr, expected):
+    bits=int(expected)
+    if bits & 0x7fffffff > 0x7f800000:
+        return f'(f32_to_bits({expr})&2147483647)>2139095040'
+    return f'f32_to_bits({expr})=={bits}'
+
 def rows(raw):
     yield 'pub fn test_gc_looks_hints() -> bool:'
     yield '\tvar s=gc_looks_default()'
@@ -26,13 +32,19 @@ def rows(raw):
             yield f'\tlet phase=f32_from_bits({phase})'
             yield '\tlet d=gc_track_deadline(t)'
             yield f'\tif gc_track_ends(t)!={ends} or d.finite!={str(finite=="1").lower()}: return false'
-            yield f'\tif f32_to_bits(gc_track_at(t:, tick: {tick}, phase:))!={x}: return false'
-            yield f'\tif f32_to_bits(gc_track_at_fraction(t:, tick: {tick}, fraction: phase))!={y}: return false'
+            yield '\tif not ('+same_bits(f"gc_track_at(t:, tick: {tick}, phase:)",x)+'): return false'
+            yield '\tif not ('+same_bits(f"gc_track_at_fraction(t:, tick: {tick}, fraction: phase)",y)+'): return false'
             for fault,expected in [(1,z),(2,w)]:
-                yield f'\tif f32_to_bits(gc_track_at_seeded(t:, tick: {tick}, phase:, fault: {fault}))!={expected}: return false'
+                yield '\tif not ('+same_bits(f"gc_track_at_seeded(t:, tick: {tick}, phase:, fault: {fault})",expected)+'): return false'
             yield f'\tif gc_track_retarget(edit t:, now: {tick}, phase: GcPhase(bits: 32768), target: 1.0, ticks: 3)!=0: return false'
-            yield f'\treturn f32_to_bits(t.value)=={ret} and t.ticks==3 and t.start=={tick}'
+            yield '\treturn '+same_bits('t.value',ret)+f' and t.ticks==3 and t.start=={tick}'
         if line.startswith('O '): want=line.split()[2]
         if line.startswith('K '):
             yield f'pub fn test_gc_looks_ordinal_{i}() -> bool:'
             yield f'\treturn gc_owner_ordered_ordinal(instance: true, key: {line[2:]}, channel: b"hud")=={want}'
+        if line.startswith('F '):
+            _,curve,tick,value,goal,expected=line.split()
+            yield f'pub fn test_gc_looks_track_colour_{i}() -> bool:'
+            yield '\tlet phase: f32=0.0'
+            yield f'\tlet request=gc_looks_sample_request(start: 2, tick: {tick}, bits: 0, ticks: 4, curve: {curve}, phase:, precise: false, fault: 0)'
+            yield f'\treturn gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: {value}, goal: {goal}, request:)=={expected}'

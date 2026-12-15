@@ -10,7 +10,8 @@ and zero heap allocation. No integrated performance claim.
 The 120 laws tuples plus 64 seeded inputs matched in all three arms for
 both answers. Replacing hi with lo failed. All three variable-divisor
 checks remain. See oracle/bench.csv for raw samples. Rustc needed Cargo's
-per-package output directories here in addition to release/deps.
+per-package output directories. The harness now takes all library locations
+from Cargo's compiler-artifact records.
 
 ## Shared particle arithmetic and shaders
 
@@ -61,7 +62,7 @@ The native session API takes a mutable borrow even for a read message.
 A Rust RefCell broke the panic tests with E0277 (RefUnwindSafe). A Mutex
 around the session restored the required unwind boundary. Rust stores
 the immutable typed view, names and the caller's frame slices. The
-resolver loop and array traversal remain host code. Frame validation,
+resolver uses a K cursor over opaque typed references. Frame validation,
 selection of region mode, relative offsets, record serialization and
 installation errors are K. Publication transfers the typed view and
 the corresponding packed payloads together.
@@ -72,9 +73,8 @@ gd_utf8 and gm_matches directly. Its numeric intrinsics map to Rust
 operations. Compile-time fixtures and runtime native rows are compared by
 the unmodified constant_content tests. Single-field projections, macro
 syntax, component registration and construction of the constant arrays
-stay in the adapter. The generated Rust const path for minify also runs
-when called from the test's direct source inclusion. Its portable K
-implementation has separate three-arm and Wasm evidence. The two
+stay in the adapter. The direct minify inclusion now goes through native K. The
+constant module is retained for game/2d declarations. The two
 Compiled methods which return reach and payload have a runtime-only
 interface in the adapter. Exact Rust const API parity is unresolved.
 
@@ -130,7 +130,7 @@ The 121 K edits exercise clocks, forces, drawing, interval selection,
 finite checks, atlas bounds, field packing, shader selection, generation
 and history transitions. A false result must come from the same replay
 as a passing control. There is no claim of exhaustive mutation coverage.
-In particular allocator exhaustion, maximum-length foreign slices and
+In particular maximum-length foreign slices and
 every combination of competing errors have limited evidence. Reference
 admission uses an unstable sort. Exact tie order for duplicate owner and
 part is unspecified and may differ. The portable insertion permutation
@@ -143,11 +143,13 @@ a validated lifetime, as the public interface documents.
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. The division loop varied
-from 3.18 to 5.57 ms for Rust and 3.17 to 4.03 ms for K. Median paired
-K/Rust elapsed time was 1.005. For the common 2,880-slot frame the ranges
-were 0.93–1.27 ms and 1.80–2.22 ms, respectively. Median paired K/Rust
-was 1.75, a regression. The process high water reached 2,428 KiB for
-both kernels together. It cannot attribute RSS to either language.
+from 14.43 to 33.49 ms for Rust and 15.60 to 33.65 ms for K. Median
+paired K/Rust elapsed time was 1.008. For the common 2,880-slot frame the
+ranges were 1.32–12.36 ms and 2.24–26.33 ms, respectively. Median paired
+K/Rust was 10.817. Three pairs had a higher Rust time. The frame slowdown
+in this run is highly sensitive to scheduling on the shared machine.
+Combined process high water reached 2,428 KiB. It cannot attribute RSS to
+either language.
 The division kernel uses no heap. The K example uses fixed scratch for
 content and reports, while Rust builds a one-row table. Native C uses
 -O3 with contraction off. Rustc uses -O and checked overflow. Timing
@@ -157,8 +159,8 @@ change or speedup claim follows from these measurements.
 
 ## Checked result
 
-The portable module verified with 1,095 Lean-approved sites and 464
-residual sites. Fourteen groups matched in optimized native, forced-check
+Compiler 378c10b8 verified the portable module with 1,159 Lean-approved
+sites and 482 residual sites. All 29 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
 quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
 compaction, 2,128 content, 104 state transitions and 78 particle cases,
@@ -168,12 +170,11 @@ WGSL text was 11,101 bytes and local was 6,826. The reading digest was
 tests, and the integrated Lantern Field run passed 27, including both
 ignored timing cases. No failing verdict remains.
 
-The highest integrated evidence applies to 27 rows. The example pair
-and the two minification rows remain at rung 2. Minification has an
-independent portable replay, but the Rust-facing const functions use
-expression lowering. Three integrated rows retain partial ownership
-for the Rust-specific surfaces described above. coverage.csv uses the
-brief's counts, including the final empty segment after each newline-
+All 31 files have integrated evidence. The two unchanged Rust examples
+run through the adapter. The reading_wasm host cdylib test exercises the
+Rust exports. Independent Node execution exercises the actual K Wasm.
+The standalone minify inclusion calls the runtime ABI. coverage.csv uses
+the brief's counts, including the final empty segment after each newline-
 terminated file. Generated code and scaffolding receive no line credit.
 
 ## Update 2 audit
@@ -214,3 +215,96 @@ through runtime_text and the standalone minify.rs inclusion. The public
 const-compatible minify module still uses the mechanical K lowering so
 the unmodified 2D producer can build its static shader. No shader output
 is substituted for a call to compact.
+
+## Static rows and frame storage
+
+All 18 style edits, shape and picture construction, materialization of the
+explicit frame tag and the choice of fresh versus cached work now live in
+K. fx_stage increments the cursor and sets the region bit only after
+success. A short payload, invalid rate or failed cached installation leaves
+the cursor unchanged. The typed adapter exposes the original macro syntax
+and supplies the row at that index. Its Rust const expression forms are
+generated from the same functions. They run when called, including during
+Rust constant evaluation. The precomputed table contains only the rows
+that the Rust API itself declares constant. The native installation path
+uses fx_stage with cached set and never recompiles an accepted row.
+
+Native probes run both the regular owner and a build with a budget of
+320 bytes. The latter must refuse a larger ring, roll back to zero,
+then accept an 80-word trail. A two-row table in a separate arena must
+undo a partial third append and still have exactly 78 words. A stale
+image length must leave the caller's bytes alone. These checks exercise
+allocation failure independently of machine memory pressure.
+
+## Dependency snapshots
+
+The math expander and shader parser are the unmodified snapshot at
+ac9080144. The upstream dynamic eq_at replacement and rejection of
+leading decimal literals came later. The FX snapshot uses bounded
+byte comparisons and none of the shipped shader inputs starts with a
+decimal literal. The asset excerpt matches the upstream file at
+99709b1ee. It is included for the handle boundary only. The core
+sampling and type files match the integrated checkout. Base 003 supplies
+base_compare. FX calls no Unicode case conversion. The field, history,
+text and region adapters check external span lengths before narrowing
+to u32. Tick halves intentionally use truncation and a shift.
+
+## Compiler update 3 and audit controls
+
+The compiler changed from 378c10b8 to 2f0700f0 during the audit. The
+new run passes the Wasm stack budget in one linker argument. The same
+typed f32 locals work on both pins. Floats in shared records still
+require the existing join. The numerical oracle uses the vendored
+game/math implementation, with no platform math calls added here.
+
+A seeded native test composes the names recognized by the minifier,
+near matches, split operators, Unicode, whitespace, controls, empty
+strings and full buffers. Rust supplies compact and text directly from
+the unmodified module. Both output length and all bytes must agree.
+Short outputs and malformed prefixes compare K's refusal to a caught
+Rust panic. The generator reports the first mismatch. A separate
+negative control in the disposable workspace returns neutral scalars
+from generated K bindings, leaving constants and integration tests in
+place. The check requires a failing test verdict from this control.
+
+## File mutation audit
+
+The 14 local implementation files were each checked with kmutate,
+seed 1, using the default 40-edit sample. The declaration file types.lsrk
+had no eligible edits. Every unchanged control passed. The command
+joins the copy, replays the committed vectors and runs native forced
+checks. For reading it also compares the digest. For owner it uses the
+generated Session, boundary vector and the limited-arena test.
+
+There were 520 edits. The initial runs logged 452 refusals and 68
+survivors. One refusal was the inner test command's 300-second timeout.
+The changed rollback guard at owner.lsrk line 18 always holds at zero,
+where pop cannot decrement the length. The outer kmutate timeout count
+is zero. Probes caught 52 more changes on recheck. The valid lifetime
+with the wrong history image length required a second recheck. Of the
+520 edits, 503 failed without timeout, one loop hung and 16 produced the
+same observable result. mutation-survivors.tsv explains each with line
+and column. oracle/sweeps contains the original reports. oracle/rechecked.tsv
+contains the latest verdict for each original survivor. The sweeps span
+the update 2 and update 3 compiler deployment. They are separate from
+the 121 controlled Wasm mutations run by every full check.
+
+The first all-zero control returned success from fx_stage without moving
+the cursor. The constant frame test did not terminate. The corrected
+control returns the invalid-clock status at that entry, so the caller
+can observe refusal immediately. A zero value remains the neutral
+response for the other scalar entries. All four selected test binaries
+must finish and report failed tests. The control restores both generated
+modules before returning.
+
+## Final verification on 2f0700f0
+
+Lean approved 1,162 portable sites and left 479 residual. The full run
+passed all 29 groups on each of the three test arms and Wasm, both
+native owner probes, the unmodified examples and the 121 targeted edits.
+Reference and integrated FX each passed 102 tests. The dependent passed
+27. The generated differential matched one million cases per text entry,
+including 3,210 short output and 15,268 invalid prefix refusals. Skipping
+the 151 generated scalar and five owner bindings produced 18 failed tests
+across the four selected binaries. All four completed. The standalone
+reading example also reproduced the original digest without a Rust tree.

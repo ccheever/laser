@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shader.lsrk	3	1	<	<=	refused	1	for i in 0..<src.len:
+shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	false	refused	3	if gm_matches(s: src, at: i, token:): return i
+shader.lsrk	4	1	gm_matches(s: src, at: i, token:)	true	refused	4	if gm_matches(s: src, at: i, token:): return i
+shader.lsrk	9	3	16384	16383	SURVIVED	4	var source: FixedArray[u8, 16384]=fixed_new()
+shader.lsrk	9	3	16384	16385	SURVIVED	3	var source: FixedArray[u8, 16384]=fixed_new()
+shader.lsrk	11	1	!=	==	refused	4	if kind!=0:
+shader.lsrk	11	1	kind!=0	false	refused	4	if kind!=0:
+shader.lsrk	11	1	kind!=0	true	refused	4	if kind!=0:
+shader.lsrk	13	1	kind==1	true	refused	4	if kind==1:
+shader.lsrk	13	1	kind==1	false	refused	3	if kind==1:
+shader.lsrk	13	1	==	!=	refused	4	if kind==1:
+shader.lsrk	13	3	1	2	refused	5	if kind==1:
+shader.lsrk	21	1	>=	>	SURVIVED	3	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	>=	>	SURVIVED	3	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	or	and	SURVIVED	2	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	>=	>	SURVIVED	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	false	SURVIVED	3	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	or	and	SURVIVED	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	or	and	SURVIVED	3	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	a>=b or b>=c or c>=d or d>=e or e>=sampling.len	true	refused	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	>=	>	SURVIVED	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	or	and	SURVIVED	4	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	21	1	>=	>	SURVIVED	5	if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+shader.lsrk	26	1	pos>source.len	false	SURVIVED	3	if pos>source.len: return 0
+shader.lsrk	26	1	>	>=	SURVIVED	4	if pos>source.len: return 0
+shader.lsrk	26	1	pos>source.len	true	refused	3	if pos>source.len: return 0
+shader.lsrk	29	1	!=	==	refused	4	if kind!=2:
+shader.lsrk	29	1	kind!=2	false	refused	4	if kind!=2:
+shader.lsrk	29	1	kind!=2	true	refused	4	if kind!=2:
+shader.lsrk	29	3	2	1	refused	4	if kind!=2:
+shader.lsrk	31	1	r.status!=0	true	refused	3	if r.status!=0: return 0
+shader.lsrk	31	1	!=	==	refused	3	if r.status!=0: return 0
+shader.lsrk	31	1	r.status!=0	false	SURVIVED	4	if r.status!=0: return 0
+shader.lsrk	35	1	r.status!=0	false	SURVIVED	3	if r.status!=0: return 0
+shader.lsrk	35	1	r.status!=0	true	refused	4	if r.status!=0: return 0
+shader.lsrk	35	1	!=	==	refused	5	if r.status!=0: return 0
+shader.lsrk	38	1	true	false	refused	3	let size=fx_compact(src: bytes, shorten: true, edit dst:)
+shader.lsrk	39	1	size>as_u64(dst.len)	true	refused	3	if size>as_u64(dst.len): return 0
+shader.lsrk	39	1	size>as_u64(dst.len)	false	SURVIVED	3	if size>as_u64(dst.len): return 0
+shader.lsrk	39	1	>	>=	SURVIVED	3	if size>as_u64(dst.len): return 0

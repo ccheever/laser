@@ -1,0 +1,9 @@
+// 0 clean return, 1 malformed reply, 2 VM fault. A failed replacement
+// leaves the original fault and the retired engine in place.
+@export_abi
+pub fn term_ibex_finish(edit faults: Slice[u64],status: u32,retired: bool) -> u32:
+	if faults.len==0 or status>2: return 3
+	if status==0: return 0
+	faults[0]=faults[0]+1
+	if status==2 and retired: return 2
+	return 1

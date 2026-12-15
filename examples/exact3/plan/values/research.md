@@ -500,3 +500,32 @@ the numeric snapshot had fallen behind by one declaration and two
 modules outside the join. The refreshed copy includes NumSegment.
 I verified the concatenated numeric tests against the published seven
 sources. The sampler can now run with only the plan tree in an archive.
+
+### Checked archive and owner measurements
+
+The second archive came from 50e066b87 with new build caches and targets.
+The no-Rust build and full run produced identical rung 1 and source audit
+records. The full run took 723 seconds on macOS arm64. It reported stale
+audit, vector, trace, mutation and Lean fields in the old evidence. I
+verified the scratch receipt against the pins, fixtures, ledger, compiler
+digest and all 21 mutation logs and copied it to evidence.json. All 873
+plan files kept their hashes and modification times. This was the first
+run in which the gate checked the full 709-edit sample itself. It refused
+695, including the three non-advancing walks. The 14 equivalent edits
+matched the TSV exactly. No wall timeout was recorded.
+
+After switching artifact discovery to Cargo JSON I ran ./check.sh
+ownerbench against the same successful adapter. The raw samples are in
+oracle/owner_direct_response.csv and oracle/owner_projected_response.csv.
+Each row below uses 15 alternating pairs and the earlier descriptive
+ranks 4 and 12 for the median interval.
+
+| Path | Repetitions | Median K time | K / shipping Rust | Rust control / Rust |
+| --- | ---: | ---: | ---: | ---: |
+| Direct owner | 8192 | 0.481 ms | 3.98 [3.74, 4.54] | 1.00 [0.97, 1.01] |
+| Projected owner | 256 | 15.269 ms | 3475.80 [1469.13, 3778.81] | 0.94 [0.88, 1.23] |
+
+The projected owner remains sensitive to scheduling. The direct owner
+also loses to shipping Rust. Storage assumptions are unchanged. The
+rerun measures linkage and the two existing paths. It leaves equivalent
+Rust arena cost and peak memory open. Retain shipping Rust.

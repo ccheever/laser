@@ -1,0 +1,82 @@
+pub fn test_ps_materials() -> bool:
+	if ps_material(tiles: true, heights: true, planar: false, jump: false, exposed: false, sided: 0)!=0: return false
+	if ps_material(tiles: true, heights: true, planar: false, jump: false, exposed: true, sided: 0)!=1: return false
+	if ps_material(tiles: true, heights: true, planar: false, jump: true, exposed: false, sided: 0)!=1: return false
+	if ps_material(tiles: false, heights: true, planar: false, jump: true, exposed: true, sided: 0)!=0: return false
+	if ps_material(tiles: false, heights: true, planar: false, jump: false, exposed: true, sided: 1)!=4: return false
+	if ps_material(tiles: true, heights: false, planar: false, jump: false, exposed: true, sided: 1)!=0: return false
+	if ps_material(tiles: true, heights: true, planar: true, jump: false, exposed: true, sided: 2)!=2: return false
+	return ps_material(tiles: true, heights: true, planar: false, jump: true, exposed: false, sided: 2)==3
+
+pub fn test_ps_listing() -> bool:
+	if ps_query(tiles: true, volumes: true, jump: false, solid: true, patched: true)!=1: return false
+	if ps_query(tiles: true, volumes: false, jump: true, solid: true, patched: true)!=3: return false
+	if ps_query(tiles: true, volumes: false, jump: false, solid: true, patched: true)!=2: return false
+	if ps_query(tiles: true, volumes: false, jump: false, solid: true, patched: false)!=0: return false
+	if ps_query(tiles: false, volumes: true, jump: true, solid: true, patched: true)!=2: return false
+	if ps_query(tiles: true, volumes: true, jump: true, solid: false, patched: true)!=2: return false
+	if ps_surface(tiles: true, heights: true, planar: true, front: true)!=1: return false
+	if ps_surface(tiles: true, heights: true, planar: false, front: true)!=2: return false
+	if ps_surface(tiles: false, heights: true, planar: false, front: false)!=2: return false
+	if ps_surface(tiles: true, heights: false, planar: false, front: true)!=3: return false
+	return ps_surface(tiles: true, heights: true, planar: false, front: false)==3
+
+pub fn test_ps_fan_walk() -> bool:
+	if ps_fan(forward: true, first: true, edge: 2)!=2 or ps_fan(forward: true, first: false, edge: 2)!=0: return false
+	if ps_fan(forward: false, first: true, edge: 0)!=2 or ps_fan(forward: false, first: false, edge: 1)!=0: return false
+	if ps_fan_action(present: false, same_part: false, same_piece: false)!=0: return false
+	if ps_fan_action(present: true, same_part: true, same_piece: true)!=1: return false
+	if ps_fan_action(present: true, same_part: true, same_piece: false)!=2: return false
+	return ps_fan_action(present: true, same_part: false, same_piece: true)==2
+
+pub fn test_ps_grouping() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 6]=fixed_new()
+	keys[0]=1
+	keys[1]=3
+	keys[2]=1
+	keys[3]=9
+	keys[4]=2
+	var k: FixedArray[u64, 2]=fixed_new()
+	if ps_group(keys: keys.as_slice(), key: k.as_slice())!=0: return false
+	k[0]=1
+	k[1]=9
+	if ps_group(keys: keys.as_slice(), key: k.as_slice())!=1: return false
+	k[1]=10
+	if ps_group(keys: keys.as_slice(), key: k.as_slice())!=2: return false
+	k[0]=3
+	return ps_group(keys: keys.as_slice(), key: k.as_slice())==3
+
+pub fn test_ps_intersection() -> bool:
+	facets fuel
+	var m: FixedArray[u32, 22]=fixed_new()
+	var a: FixedArray[u32, 6]=fixed_new()
+	var b: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice().take(0), edit dst: dst.as_mut_slice()): return false
+	if not ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for j in 0..<3:
+		b[j]=1
+		if ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+		b[j]=0
+		b[j+3]=0x80000001
+		if ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+		b[j+3]=0
+	m[0]=1
+	m[2]=0x49000000
+	m[13]=0x48800000
+	if not ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0xbf800000 or dst[5]!=0x3f800000: return false
+	m[0]=3
+	if not ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[1]==0xbf000000 and dst[4]==0x3f000000
+
+pub fn test_ps_unregistered_or_fixed() -> bool:
+	if ps_surface(tiles: false, heights: false, planar: false, front: false)!=0: return false
+	var m: FixedArray[u32, 22]=fixed_new()
+	var w: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	// A fixed frame ignores inactive payload lanes, including stale high coordinates.
+	m[12]=0x49000000
+	if not ps_query_window(motion: m.as_slice(), world: w.as_slice(), extent: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and dst[3]==0

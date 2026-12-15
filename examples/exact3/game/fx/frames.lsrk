@@ -8,7 +8,7 @@ pub fn fx_frame_valid(tag: u32, cell: u32, cells: u32) -> bool:
 pub fn fx_region(row: u32, records: u32, frames: u32, base: u32, edit payload: Slice[u8]) -> u32:
 	if row>records/4 or base>payload.len or payload.len-base<48 or frames==0: return 0
 	let offset=records-row*4
-	if offset<4: return 0
+	if offset<3: return 0
 	for i in 0..<4:
 		payload[base+44+i]=as_u8(offset>>(i*8))
 	return frames
@@ -46,7 +46,9 @@ pub fn fx_request(runs: Slice[u32], records: u32, edit cursor: Slice[u32], edit 
 		let count=runs[row]
 		if cursor[1]<count:
 			if cursor[1]==0:
-				if records/4<runs.len: return 99
+				// Only the relative offset in this row's third record is touched.
+				if records<payloads.len/48: return 99
+				if payloads.len<144 or row>(payloads.len-144)/192: return 99
 				let base=row*192+96
 				if fx_region(row:, records:, frames: count, base:, edit payload: payloads)==0: return 99
 			cursor[2]=records
