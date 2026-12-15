@@ -1,0 +1,170 @@
+// The session header tracks live browser contacts independently of whether
+// a particular recognizer bound them. An unknown move or up is a no-op.
+fn wm_contact(edit s: Slice[u64],pointer,phase: u64) -> u32:
+	var free=0
+	for i in 60..<76:
+		if s[i]==pointer+1:
+			if phase>=2: s[i]=0
+			return 1
+		if free==0 and s[i]==0: free=i
+	if phase!=0: return 0
+	if free==0: return 2
+	s[free]=pointer+1
+	return 1
+
+fn wm_span(dx,dy: f64) -> f64:
+	let ax=color_magnitude(dx)
+	let ay=color_magnitude(dy)
+	let m=color_larger(a: ax,b: ay)
+	if m==0.0: return 0.0
+	if m<1.0e150: return f64_sqrt(ax*ax+ay*ay)
+	return m*f64_sqrt((ax/m)*(ax/m)+(ay/m)*(ay/m))
+
+fn wm_scale_band(x,lo,hi,power: f64) -> f64:
+	let safe=color_larger(a: x,b: 0.000001)
+	if safe<lo: return lo*color_pow(x: safe/lo,y: power)
+	if safe>hi: return hi*color_pow(x: safe/hi,y: power)
+	return safe
+
+fn wm_photo_publish(edit s: Slice[u64],node,g,q: u32,now: f64,edit b: Slice[u64],start: u32) -> u32:
+	var pos=start
+	for i in 0..<2:
+		let at=q+i*WM_SLOT
+		let saved=wm_hold_value(edit s:,q: at,now:)
+		let next=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: as_u64(i),k: 0)
+		for c in 0..<4:
+			b[pos+6+c]=s[at+5+c]
+		pos=next
+	return pos
+
+// The pair owns its coordinates instead of retaining incoming sample loans.
+// g+64..69 second contact flag/ID and two points, 70..76 base geometry,
+// active recognizers and last scale, 77 rotate token, 78..79 focal point.
+fn wm_photo_pair(edit s: Slice[u64],node,g,q: u32,a: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
+	let phase=a[3]
+	let handle=s[g+1]==4
+	let joining=phase==0
+	var at=g+66
+	if a[1]!=s[g+38]: at+=2
+	let moved=s[at]!=a[4] or s[at+1]!=a[5]
+	s[at]=a[4]
+	s[at+1]=a[5]
+	let ax=wm_f(s:,i: g+66)
+	let ay=wm_f(s:,i: g+67)
+	let bx=wm_f(s:,i: g+68)
+	let by=wm_f(s:,i: g+69)
+	let x=(ax+bx)*0.5
+	let y=(ay+by)*0.5
+	let span=wm_span(dx: bx-ax,dy: by-ay)
+	let angle=color_atan2(y: by-ay,x: bx-ax)
+	if joining:
+		s[g+64]=1
+		s[g+65]=a[1]
+		s[g+39]=f64_to_bits(x)
+		s[g+40]=f64_to_bits(y)
+		s[g+70]=f64_to_bits(span)
+		s[g+71]=f64_to_bits(angle)
+		s[g+72]=wm_flag(s[g+37]==2)
+		s[g+73]=wm_flag(handle and span>=1.0)
+		s[g+74]=0
+		s[g+75]=f64_to_bits(1.0)
+		s[g+76]=0
+		s[g+78]=s[g+39]
+		s[g+79]=s[g+40]
+		if not handle or s[g+37]==2: return 1
+	let dx=x-wm_f(s:,i: g+39)
+	let dy=y-wm_f(s:,i: g+40)
+	var d=angle-wm_f(s:,i: g+71)
+	if d>COLOR_PI: d-=2.0*COLOR_PI
+	if d< -COLOR_PI: d+=2.0*COLOR_PI
+	s[g+71]=f64_to_bits(angle)
+	let total=wm_f(s:,i: g+76)+d
+	s[g+76]=f64_to_bits(total)
+	let base=wm_f(s:,i: g+70)
+	var scale=1.0
+	if base>=1.0: scale=color_larger(a: span/base,b: 0.000001)
+	else if span>=1.0: s[g+70]=f64_to_bits(span)
+	let pan=s[g+72]!=0
+	let pinch=s[g+73]!=0
+	let rotate=s[g+74]!=0
+	if phase<2:
+		if handle or wm_span(dx:,dy:)>=4.0: s[g+72]=1
+		if color_magnitude(scale-1.0)>=0.02: s[g+73]=1
+		if not handle and color_magnitude(total)>=0.05: s[g+74]=1
+	var pos=1
+	if s[g+37]==1 and (s[g+72]!=0 or s[g+73]!=0 or s[g+74]!=0):
+		if s[q]==0 or s[q+WM_SLOT]==0:
+			b[0]=3
+			b[1]=s[node]
+			b[2]=wm_flag(s[q]!=0)
+			return 3
+		var point: FixedArray[u64,6]=fixed_new()
+		point[3]=1
+		point[4]=f64_to_bits(x)
+		point[5]=f64_to_bits(y)
+		pos=wm_photo(edit s:,node:,g:,q:,a: point.as_slice(),now:,edit b:)
+		s[g+78]=point[4]
+		s[g+79]=point[5]
+	else if s[g+37]==2 and (phase==1 or (phase==2 and moved)):
+		let z=q+WM_SLOT+5
+		if pan:
+			s[q+5]=f64_to_bits(wm_f(s:,i: q+5)+dx)
+			s[q+6]=f64_to_bits(wm_f(s:,i: q+6)+dy)
+			s[g+78]=f64_to_bits(wm_f(s:,i: g+78)+dx)
+			s[g+79]=f64_to_bits(wm_f(s:,i: g+79)+dy)
+			pos=wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
+		if pinch:
+			let ratio=color_larger(a: scale/wm_f(s:,i: g+75),b: 0.000001)
+			let v=wm_f(s:,i: z)
+			let lo=wm_f(s:,i: g+44)
+			let hi=wm_f(s:,i: g+45)
+			var next=color_clamp(v: v*ratio,lo:,hi:)
+			if not handle:
+				let raw=wm_scale_band(x: v,lo:,hi:,power: 5.0)
+				next=wm_scale_band(x: raw*ratio,lo:,hi:,power: 0.2)
+			let k=next/v
+			for c in 0..<2:
+				var f=x
+				if c==1: f=y
+				let center=wm_f(s:,i: g+42+c)
+				let origin=wm_f(s:,i: g+78+c)-center
+				s[q+5+c]=f64_to_bits(f-center-k*(origin-wm_f(s:,i: q+5+c)))
+			s[z]=f64_to_bits(next)
+			pos=wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
+		if rotate:
+			let r=q+2*WM_SLOT
+			let fx=x-wm_f(s:,i: g+42)
+			let fy=y-wm_f(s:,i: g+43)
+			let u=wm_f(s:,i: q+5)-fx
+			let v=wm_f(s:,i: q+6)-fy
+			let pair=color_sincos(d)
+			s[q+5]=f64_to_bits(fx+u*pair.x-v*pair.y)
+			s[q+6]=f64_to_bits(fy+u*pair.y+v*pair.x)
+			s[r+5]=f64_to_bits(wm_f(s:,i: r+5)+d*57.29577951308232)
+			let saved=wm_hold_value(edit s:,q: r,now:)
+			let next=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: 2,k: 0)
+			b[pos+6]=s[r+5]
+			pos=wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: next)
+	if s[g+73]!=0:
+		s[g+75]=f64_to_bits(scale)
+		s[g+78]=f64_to_bits(x)
+		s[g+79]=f64_to_bits(y)
+	if s[g+72]!=0:
+		s[g+39]=f64_to_bits(x)
+		s[g+40]=f64_to_bits(y)
+	if phase>=2:
+		s[g+64]=0
+		if a[1]==s[g+38]:
+			s[g+38]=s[g+65]
+			s[g+66]=s[g+68]
+			s[g+67]=s[g+69]
+		s[g+39]=s[g+66]
+		s[g+40]=s[g+67]
+		if s[g+37]==2 and (phase!=2 or s[g+72]==0):
+			var end: FixedArray[u64,6]=fixed_new()
+			end[3]=phase
+			end[4]=s[g+39]
+			end[5]=s[g+40]
+			let n=wm_photo(edit s:,node:,g:,q:,a: end.as_slice(),now:,edit b: b.tail_mut(pos-1))
+			pos+=n-1
+	return pos

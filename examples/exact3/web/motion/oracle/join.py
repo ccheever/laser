@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 DECL = re.compile(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum|owner) (\w+)', re.M)
-LOCAL = 'codec session spring transitions engine holds gesture relations recognizers lib abi'
+LOCAL = 'codec session spring transitions engine holds gesture relations contacts recognizers lib abi'
 
 
 def source():

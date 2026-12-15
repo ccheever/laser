@@ -361,6 +361,12 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 	if not motion_finite(x) or not motion_finite(y): return 1
 	if not (f64_from_bits(a[6])>=0.0 and f64_from_bits(a[7])>=0.0): return 1
 	s[57]=a[2]
+	if a[0]==33:
+		let contact=wm_contact(edit s:,pointer: a[1],phase:)
+		if contact==2: return 1
+		if contact==0:
+			b[0]=1
+			return 1
 	b[0]=1
 	let triggered=wm_timers(edit s:,now:,edit b:)
 	if a[0]==34: return triggered
@@ -378,7 +384,13 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				let g=wm_program(s:,i:)
 				if s[g+63]!=s[node]: continue
 				if s[g]==0: continue
-				if s[g+61]!=0: continue
+				if s[g+61]!=0 and s[g+117]==0: continue
+				if s[g+1]==7 and s[g+42]==1 and f64_from_bits(a[6])<=20.0: continue
+				if (s[g+1]==3 or s[g+1]==4) and s[g+37]!=0 and s[g+64]==0 and s[g+38]!=a[1]:
+					let q=wm_slot(node:,p: 0)
+					let time=color_larger(a: now,b: wm_f(s:,i: 2))
+					let advanced=wm_seek(edit s:,now: time,strict: true)
+					return wm_photo_pair(edit s:,node:,g:,q:,a:,now: time,edit b:)
 				if s[g+1]==2 and f64_from_bits(a[6])<=20.0: continue
 				if s[g+37]==3: s[g+37]=0
 				if s[g+37]!=0: continue
@@ -386,6 +398,10 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				s[g+38]=a[1]
 				s[g+39]=a[4]
 				s[g+40]=a[5]
+				if s[g+1]==3 or s[g+1]==4:
+					s[g+64]=0
+					s[g+66]=a[4]
+					s[g+67]=a[5]
 				if s[g+1]==5 or s[g+1]==6: s[g+49]=f64_to_bits(now+wm_f(s:,i: g+44))
 				if s[g+1]==7:
 					s[g+64]=0
@@ -405,8 +421,18 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 		for i in 0..<programs:
 			let g=wm_program(s:,i:)
 			if s[g+63]!=s[node]: continue
+			if (s[g+1]==3 or s[g+1]==4) and s[g+37]!=0 and s[g+64]!=0 and (s[g+38]==a[1] or s[g+65]==a[1]):
+				let q=wm_slot(node:,p: 0)
+				let advanced=wm_seek(edit s:,now: time,strict: true)
+				return wm_photo_pair(edit s:,node:,g:,q:,a:,now: time,edit b:)
 			if s[g]==0 or s[g+37]==0 or s[g+38]!=a[1] or s[g+1]==5 or s[g+1]==6: continue
 			let q=wm_slot(node:,p: as_u32(s[g+2]))
+			if s[g+1]>=8:
+				if phase>=2: s[g+37]=0
+				continue
+			if s[g+1]==3 or s[g+1]==4:
+				s[g+66]=a[4]
+				s[g+67]=a[5]
 			let swipe=s[g+1]==2
 			var raw=y
 			if swipe: raw=x
@@ -422,7 +448,9 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 					if s[g+1]==7:
 						let pushed=wm_push(edit s:,at: g+64,time: now,x: x-wm_f(s:,i: g+39),y: y-wm_f(s:,i: g+40))
 					continue
-				if (swipe and dy>dx+1.0e-9) or (s[g+1]==1 and dx>dy+1.0e-9):
+				let horizontal=swipe or (s[g+1]==7 and s[g+42]==1)
+				let vertical=s[g+1]==1 or (s[g+1]==7 and s[g+42]==2)
+				if (horizontal and dy>dx+1.0e-9) or (vertical and dx>dy+1.0e-9):
 					s[g+37]=0
 					continue
 				if s[g+1]==7: s[q]=1
@@ -525,6 +553,10 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 					for c in 0..<4:
 						s[q+WM_SLOT+21+c]=0
 					let ended=wm_finish(edit s:,q: q+WM_SLOT,fallback: false)
+				if s[g+1]==3 and s[g+77]!=0 and s[q+2*WM_SLOT+9]==s[g+77]:
+					for c in 0..<4:
+						s[q+2*WM_SLOT+21+c]=0
+					let ended=wm_finish(edit s:,q: q+2*WM_SLOT,fallback: false)
 				pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[base],prop: s[g+2],k: 3)
 			s[59]-=s[g+123]
 			s[g]=0

@@ -188,6 +188,41 @@ call("m_gp_register_detents",23,0,2,NaN)
 call("m_gp_register_swipe",23,0,NaN,.2,0,0)
 call("m_gp_register_photo_transform",23,0,0,2,1)
 call("m_gp_cancel_node",23)
+// Transition parser and declaration limit, including Unicode trimming.
+for (const clause of ["\u2003unset\u2003","none 20ms","translate 300ms steps(2, jump-none)",
+    "all 1s linear(0, .5 25% 50%, 1)", "height 2s steps(1, jump-none)",
+    "scale 2s cubic-bezier(0.1, 0, 0.9, 1)", "scale 2s cubic-bezier(1.1, 0, 0.9, 1)",
+    "scale 10ms,".repeat(7)+"all 0s","scale 10ms,".repeat(8)+"all 0s"]){
+  transitions(23,clause)
+}
+for (const clause of ["pinch","rotate","tap; pan; exclusive(0, 1)","tap; pan; require-failure(0, 1)",
+    "pan; tap; sequence(0, 1, gap=0.1)","pan(pointers=2)","pan(vertical, pointers=1..2)",
+    "pan(pointers=0)","pan(pointers=2..1)","pan(pointers=17)","tap(taps=255)","tap(taps=256)",
+    "tap, pan, simultaneous(0, 1)","tap; pan; simultaneous(0,1); exclusive(1,0)",
+    "tap; pan; sequence(0,1); sequence(1,0)","tap; pan; require-failure(0,1); sequence(0,1)",
+    "tap; pan; sequence(0,1,gap=0)","long-press(duration=-1)","pinch(min-delta=-0.1)",
+    "rotate(min-deg=-2)","pinch(scroll=yield)","rotate(scroll=directional)"]){
+  dsl(23,clause)
+  call("m_gp_touch_action",23)
+  call("m_gp_cancel_node",23)
+}
+let clock=6
+for(const type of ["photo","drag","pinch","rotate","turn"]) {
+  const n=23
+  call("m_remove",n)
+  obs(n,clock)
+  if(type==="photo"||type==="turn")call("m_gp_register_photo_transform",n,0,0,1,4)
+  else if(type==="drag")call("m_gp_register_photo_drag",n)
+  else dsl(n,type)
+  call("m_in_f64",n)
+  const steps=type==="turn" ? [[1,0,40],[2,0,80],[2,1,80,60],[2,1,80,100],[2,2,80,100],[1,2,40]]
+    : [[1,0,40],[2,0,80],[2,1,120],[2,1,160],[2,2,160],[1,1,50],[1,2,50]]
+  for (const [i,[id,ph,x,y=20]] of steps.entries()){
+    pointer(id,ph,x,y,clock+i*.01,ph===0?1:0)
+  }
+  call("m_gp_cancel_node",n)
+  clock++
+}
 // Oversized transition text traps in the Rust ABI. Discard both instances.
 for(const path of process.argv.slice(2,4)){
   const fresh=await open(path)
