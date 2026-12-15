@@ -791,6 +791,7 @@ probe=file_suite('collection_probe')
 marks=file_suite('native_collection','mark_maintenance::')
 help_text=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','collection-probe','--','--help',cwd=root,log='cli.log')
 assert help_text.startswith('usage: collection-probe ')
+boundary=suite('col-boundary','entries.log','--lib')
 skips=skip.verify(root,exports)
 from cases import declarations
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
@@ -799,5 +800,5 @@ evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,early_returns=skips,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,early_returns=skips,boundary=boundary,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -1,6 +1,6 @@
 use crate::coverage::SpanKeys;
 use col_boundary::*;
-use exact_collection_api::{CollectionId, Refusal, Ticket, Wire};
+use exact_collection_api::{CollectionId, Refusal, Ticket};
 
 #[derive(Default)]
 struct Storage {
@@ -30,10 +30,8 @@ fn grow<T: Default + Clone>(bytes: &mut Vec<T>) {
 }
 
 fn wire(ticket: &Ticket) -> Result<Vec<u8>, Refusal> {
-    let mut data = vec![];
-    ticket.write(&mut data).map_err(|_| Refusal::StaleTicket)?;
-    data.truncate(data.len() - 8);
-    Ok(data)
+    crate::storage::RecordLoan::ticket(ticket).frame(true).map_err(|_|Refusal::StaleTicket)
+
 }
 
 impl Storage {

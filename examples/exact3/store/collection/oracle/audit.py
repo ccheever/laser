@@ -9,10 +9,10 @@ for name in files:
     out=dest/(name+'.tsv')
     out.unlink(missing_ok=True)
     cmd='python3 oracle/faults.py '+shlex.quote(name)
-    args=['kmutate',name,'--root','.','--max',os.environ.get('COL_FAULTS','2'),'--jobs','1','--run',cmd,'--out',str(out)]
+    args=['kmutate',name,'--root','.','--max',os.environ.get('COL_FAULTS','6'),'--jobs','1','--run',cmd,'--out',str(out)]
     print(shlex.join(args),flush=True)
     result=subprocess.run(args)
-    if result.returncode not in (0,1):sys.exit(result.returncode)
+    if result.returncode not in (0,1) or not out.is_file():sys.exit(result.returncode or 1)
     with out.open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
         assert rows and all(r['file']==name for r in rows)

@@ -20,6 +20,7 @@ fn main() {
     let mut n = 0;
     for i in 0..N {
         private::generate(&mut r, i);
+        installed::generate(&mut r, i);
         let mut b =
             cp::Checkpoint::new(1, (r.next() as u32).max(1), r.pick(2) == 0, [i as u8; 32]).write();
         if r.pick(2) == 0 {
@@ -39,6 +40,7 @@ fn main() {
         "cover",
         "number",
         "split_version",
+        "catalog",
         "origin",
         "shape",
         "paged",

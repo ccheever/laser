@@ -1,10 +1,13 @@
 @export_abi
-pub fn col_probe_ns(seconds: u64,nanos: u32) -> u64:
+pub fn col_probe_ns(seconds: u64,nanos: u32,edit value: Slice[u64]) -> bool:
+	if value.len==0 or nanos>=1000000000: return false
+	if seconds>18446744073 or (seconds==18446744073 and nanos>709551615): return false
 	// Account for every bit with checked additions of 32-bit products.
 	let hi=(seconds>>32)*%1000000000
 	let lo=(seconds&4294967295)*%1000000000
 	let scale: u64=4294967296
-	return hi*scale+lo+as_u64(nanos)
+	value[0]=hi*scale+lo+as_u64(nanos)
+	return true
 
 @export_abi
 pub fn col_probe_totals(edit totals: Slice[u64],given: Slice[u64]) -> bool:

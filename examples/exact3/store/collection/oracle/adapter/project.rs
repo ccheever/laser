@@ -34,7 +34,7 @@ impl Locators {
                 &mut self.index,
                 &mut self.data,
                 key,
-                value.len() as u32,
+                match u32::try_from(value.len()){Ok(n)=>n,Err(_)=>return false},
             )
             .unwrap()
             {
@@ -84,7 +84,7 @@ fn read_run(
         .map_err(store_reason)?;
     let command = col_boundary::col_project_begin(
         &mut positions.index,
-        cut[0] as u32,
+        u32::try_from(cut[0]).expect("collection ABI range"),
         reverse,
         origin.links.is_some(),
         limit as u64,

@@ -24,6 +24,9 @@ def compare(s,stock,laser,run,src,test):
         code=code[:start]+code[stop:]
         code=code.replace('fn main() {','fn fixed() {')
         if folder=='collection':
+            records=(ex.parent/'src/origin/records.rs').read_text()
+            (ex/'catalog.inc').write_text(records[records.index('pub(super) fn catalog('):records.index('/// What a point')])
+            code+='\nmod installed {\n'+Path('oracle/generate_catalog.rs').read_text()+'\n}\n'
             for part in ['job','primary','private','positions']:
                 code=code.replace('include!("'+part+'.inc");','include!("'+part+'.inc");\n'+
                                   Path('oracle/generate_'+part+'.rs').read_text())

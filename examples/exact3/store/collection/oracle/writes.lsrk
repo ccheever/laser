@@ -35,15 +35,28 @@ pub fn test_col_writes() -> bool:
 		if price.packet!=col_count(b:, at: 6) or price.submitted!=col_count(b:, at: 10): return false
 		if answer==2 and (price.actual!=col_count(b:, at: 14) or price.bound!=64): return false
 		var pos=18+k+v
+		var pair: FixedArray[u32,2]=fixed_new()
+		var kbuf: FixedArray[u8,2]=fixed_new()
+		var vbuf: FixedArray[u8,256]=fixed_new()
+		if col_entry_lengths(entries:,index: entries.len,edit pair: pair.as_mut_slice())!=0: return false
+		if col_entry_fetch(data:,entries:,index: entries.len,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: true): return false
 		for j in 0..<entries.len:
 			let item=entries[j]
+			if col_entry_lengths(entries:,index: j,edit pair: pair.as_mut_slice().take_mut(1))!=0: return false
+			let tag=col_entry_lengths(entries:,index: j,edit pair: pair.as_mut_slice())
+			if tag!=1+as_u32(not item.deleted) or pair[0]!=2 or pair[1]!=item.size: return false
+			if col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice().take_mut(1),edit value: vbuf.as_mut_slice(),keys_only: true): return false
+			if col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: false): return false
+			if not col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: true): return false
+			if not col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice().take_mut(item.size),keys_only: false): return false
+			if kbuf[0]!=b[pos] or kbuf[1]!=b[pos+1]: return false
 			let slice=b.tail(pos)
 			if col_compare(data:, pos: item.key, key: slice.take(2))!=0: return false
 			if item.deleted!=(b[pos+2]==255): return false
 			if not item.deleted and as_u32(b[pos+2])!=item.size: return false
 			pos+=3
 			for t in 0..<item.size:
-				if data[item.value+t]!=b[pos+t]: return false
+				if data[item.value+t]!=b[pos+t] or vbuf[t]!=b[pos+t]: return false
 			pos+=item.size
 		if pos!=n: return false
 		at+=1+n

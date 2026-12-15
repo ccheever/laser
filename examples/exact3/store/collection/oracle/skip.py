@@ -38,6 +38,10 @@ def instrument(root):
         }'''
         text=re.sub(pattern,inject,path.read_text())
         path.write_text(text+(TRACE if module=='lib' else ''))
+    base=root/'store/col-boundary'
+    (base/'entries.rs').write_text(Path('oracle/entries.rs').read_text())
+    with (base/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod entries;\n')
     return exports
 
 
@@ -45,7 +49,7 @@ def verify(root, exports):
     hits={}
     for stem,package in [('integrated','collection'), ('dependent','collection-host'),
                          ('collection','file-host'), ('native_collection','file-host'),
-                         ('collection_probe','file-host'), ('cli','file-host')]:
+                         ('collection_probe','file-host'), ('cli','file-host'), ('entries','col-boundary')]:
         binary=Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/collection-probe'
         cwd=root if stem=='cli' else root/'store'/package
         for line in (root.parent/(stem+'.log')).read_text().splitlines():
@@ -59,7 +63,7 @@ def verify(root, exports):
     assert hits and hits.keys()<=exports
     report={}
     for name, witnesses in sorted(hits.items()):
-        for binary,cwd,case in sorted(witnesses,key=lambda x:(not x[2],len(x[2]),x[2])):
+        for binary,cwd,case in sorted(witnesses,key=lambda x:(x[2].startswith('entries::'),not x[2],len(x[2]),x[2])):
             if Path(binary).name=='collection-probe':
                 args=['--help']
             elif case and case!='main':
@@ -75,4 +79,6 @@ def verify(root, exports):
             raise AssertionError((name,witnesses))
     missed=sorted(exports-hits.keys())
     print(len(report),'K early returns detected. Unobserved:',*missed,flush=True)
-    return dict(rejected=len(report),witnesses=report,unobserved=missed)
+    assert not missed,missed
+    return dict(rejected=len(report),witnesses=report,unobserved=missed,
+                supplementary=sorted(k for k,v in report.items() if v.startswith('entries::')))
