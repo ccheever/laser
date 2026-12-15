@@ -47,3 +47,17 @@ pub fn test_efs_private_create_misuse() -> bool:
 	if efs_create_io(edit state: state.as_mut_slice(),path: b"a",op: 1,event: 2,err: 0,kind: 0)!=199: return false
 	if efs_create_io(edit state: state.as_mut_slice(),path: b"..",op: 1,event: 0,err: 0,kind: 0)!=106: return false
 	return efs_create_io(edit state: state.as_mut_slice(),path: b"",op: 1,event: 0,err: 0,kind: 0)==109
+
+pub fn test_efs_private_publish_rejects() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_transfer(edit state: state.as_mut_slice(),event: 1,err: 0,kind: 0)!=10: return false
+	state[0]=11
+	if efs_transfer(edit state: state.as_mut_slice(),event: 11,err: 0,kind: 2)!=14 or state[3]!=9: return false
+	state[0]=12
+	if efs_transfer(edit state: state.as_mut_slice(),event: 12,err: 0,kind: 2)!=15: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=efs_publish_diagnostic(action: 14,edit dst: msg.as_mut_slice())
+	if not gr_eq(a: msg.as_slice().take(n),b: b"filesystem: write needs a regular file"): return false
+	var span: FixedArray[u32,2]=fixed_new()
+	return efs_publish_source(path: b"x",edit span: span.as_mut_slice())==12
