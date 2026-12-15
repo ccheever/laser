@@ -20,6 +20,7 @@ stage = evidence['rung1'] = dict(commands=[])
 
 
 def clean(s):
+    s = s.replace(str(Path.cwd()), '$GROUP')
     for k in ['LASER', 'RUST_TREE', 'TMPDIR', 'CARGO_TARGET_DIR', 'HOME']:
         if env.get(k):
             for value in (env[k], str(Path(env[k]).resolve())):
@@ -122,8 +123,8 @@ def main():
         from capture import capture
         sys.exit(capture())
     snapshot = run('python3','../../base/refresh.py','vendor/base')
-    print(snapshot.strip(),flush=True)
-    stage['base'] = snapshot.strip().splitlines()
+    print(clean(snapshot.strip()),flush=True)
+    stage['base'] = clean(snapshot.strip()).splitlines()
     for path in ['shared.lsrk','lead/url.lsrk']:
         assert (Path('../../contract/types')/path).read_bytes() == (Path('vendor/contract')/Path(path).name).read_bytes()
     stage['sha256'] = hashlib.sha256(Path('sanitize.lsrk').read_bytes()).hexdigest()

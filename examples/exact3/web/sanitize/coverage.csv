@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sanitize.rs,329,src,complete,1,sanitize.lsrk,All bodies and K URL reexports implemented. Mutation audit pending
-web/src/sanitize_tests.rs,1142,test,untouched,0,,Pending adapter
-web/tests/llp1184_regressions.rs,1477,test,untouched,0,,Pending adapter
-web/tests/llp1184_web_p1.rs,999,test,untouched,0,,Pending adapter
+web/src/sanitize.rs,329,src,complete,1,sanitize.lsrk vendor/contract/url.lsrk,All bodies and K URL reexports implemented. Mutation audit pending
+web/src/sanitize_tests.rs,1142,test,untouched,0,,All 5 passed. 4 reached K and the source lint exercises Rust only
+web/tests/llp1184_regressions.rs,1477,test,untouched,0,,15 passed through K. The JS style trace fails in Bun without calling this module
+web/tests/llp1184_web_p1.rs,999,test,replayed,1,sanitize.lsrk oracle/replay.lsrk,All 7 passed through K. Mutation audit pending

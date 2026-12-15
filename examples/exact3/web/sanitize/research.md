@@ -66,5 +66,31 @@ oracle. Rows with output also run one byte short. Extra K tests cover
 invalid UTF-8, invalid tags and every short size of representative
 writers. The Wasm runner checks the immutable row bytes after calls.
 The mutation driver restricts compilation to dependencies reached by
-the sanitizer and differential replay. Its ordinary release build
+the sanitizer and differential replay. Its unoptimized Wasm build
 still requests Lean. The main builds retain all vendored declarations.
+
+## Assigned suites
+
+The unmodified tests made 5,156 calls through the adapter across 26 of
+28 cases. The unit suite passed 5 of 5 with 262 calls in four tests.
+The regressions made 3,437 calls in 15 passing cases. A separate
+style trace evaluates host-dev.js in Bun without first selecting one
+of its template branches. It fails at the same line in the reference.
+The web P1 suite made 1,457 calls in seven passing tests. That is the
+only test file for which every case exercised K. Each of the 800
+distinct adapter requests occurs in the 808 stock requests. The eight
+extra stock rows come from nested Rust calls to CSS, scheme patterns,
+ID rendering and fragment wrapping. K handles those inside its own
+module graph. They are also compared separately in the replay.
+
+## Mutation follow-up
+
+The initial exhaustive release Wasm sweep refused 678 of 713 edits.
+Of the 35 survivors, five could hide a regex capacity error on a
+long custom scheme. Two changed the refusal for an undersized prefix
+before the route hook. A new private test covers both. Four edits
+affected two redundant UTF-8 length guards. A validated leading E2
+already implies two continuation bytes. Removing those guards avoids
+the addition mutation that can overflow on very large strings.
+The second exhaustive sweep uses unoptimized Lean Wasm to shorten
+turnaround. The 22 explicit source changes still use release Lean Wasm.
