@@ -1,0 +1,26 @@
+// NUL terminates each entry, including the last. Order is observable.
+const CS_KNOWN_UNITS: Slice[u8]=b"px\x00ms\x00s\x00deg\x00rem\x00em\x00vh\x00vw\x00dvh\x00dvw\x00fr\x00ch\x00"
+
+// eq_at on this compiler accepts only literal needles reliably.
+fn cs_matches(data: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if pos>data.len or word.len>data.len-pos: return false
+  for i in 0..<word.len:
+    if data[pos+i]!=word[i]: return false
+  return true
+
+fn cs_table_index(table, word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var idx: u32=0
+  for i in 0..<table.len:
+    if table[i]==0:
+      if i-start==word.len and cs_matches(data: table, pos: start, word:): return idx
+      start=i+1
+      idx+=1
+  return CS_NONE
+
+@export_abi
+pub fn cs_known_unit_static(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cs_table_index(table: CS_KNOWN_UNITS, word:)

@@ -1,0 +1,6 @@
+pub fn test_music_tick_lengths() -> bool:
+	facets no_gc
+	var sum: u32=0
+	for i in 0..<120:
+		sum+=game_music_tick(tick: as_u64(i), rate: 44100, hz: 120)
+	return sum==44100
