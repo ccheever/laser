@@ -26,3 +26,19 @@ pub fn test_ga_ring_storage() -> bool:
 	if ga_ring_output(ring: m.as_slice(), back: GA_MAX, count: GA_MAX, edit request: r.as_mut_slice())!=0: return false
 	if ga_ring_output(ring: m.as_slice(), back: 1, count: GA_MAX, edit request: r.as_mut_slice())!=2: return false
 	return ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: r[0], count: r[1], edit dst: dst.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_ga_ledger_storage() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var w: FixedArray[u64,5]=fixed_new()
+	var key: FixedArray[u64,5]=fixed_new()
+	var patch: FixedArray[u64,7]=fixed_new()
+	let capacity=ga_ledger_init(edit state: state.as_mut_slice(), seed: 0)
+	key[0]=9
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=1: return false
+	if patch[2]!=9: return false
+	key[0]=4
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=8: return false
+	if ga_ledger_snapshot(edit state: state.as_mut_slice(), rows: w.as_slice(), edit snapshot: key.as_mut_slice())!=5: return false
+	return state[0]==1 and state[3]==5 and key[0]==9
