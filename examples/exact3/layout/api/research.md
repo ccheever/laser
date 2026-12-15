@@ -1581,3 +1581,11 @@ page observations. The compressed reference occupies 3,004 bytes.
 All 1,914 matched on the release and forced-check two-module
 builds and on the live adapter Wasm. All 12 isolated mutations
 were refused by comparison assertions.
+
+The 40 kmutate trials for core/owners.lsrk began with 33 refusals,
+seven survivors and no timeouts. The replay now challenges a partial
+metadata row, a stale full bucket array, a freed token, a mismatched
+key and writes after the iterator ends. Six edits then failed individual
+assertion checks. The remaining edit removes a redundant refusal of
+LA_MAP_BAD. The next guard rejects that status because its low word
+is zero. See mutation-survivors.tsv for the exact location.
