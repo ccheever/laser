@@ -157,8 +157,8 @@ done
 The default seed selects up to 40 faults per file. The owner probe
 builds a Lean-checked library and compares actual session bytes to the
 committed forward-jump stream. Other files run focused three-arm tests.
-See [equivalence notes](mutation-survivors.tsv) for mutations that
-preserve this group's behavior, including changes to unused parsing
+See [sweep counts](mutation-results.tsv) and
+[equivalence notes](mutation-survivors.tsv) for mutations that preserve this group's behavior, including changes to unused parsing
 functions in the unmodified number snapshot.
 
 ## Joining the group

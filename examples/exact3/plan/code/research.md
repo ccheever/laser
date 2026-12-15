@@ -184,3 +184,33 @@ led to cases for a future label, a missing patch, prefix spellings in
 the schema, the first forbidden Stdlib ordinal, page row bounds, a full
 visit set and the shortest decimal on the rounding boundary at 1e23.
 The repeated sweep tests unchanged controls in isolated copies.
+
+[observed] The [final sweeps](mutation-results.tsv) used the default
+seed on 11 group files and the unmodified number dependency. The
+declaration and layout have no eligible faults. Of 400 seeds, 366
+were refused and 33 were equivalent for this port. See the
+[per-change reasons](mutation-survivors.tsv). Of these, 29 affect only
+text parsing functions the group never calls. The remaining four are
+two equivalent owner routes, a nonempty formatted length and a leading
+zero limb normalized before use. No credit is claimed for vendor parsing.
+
+[observed] One fault exceeded the 50-second limit in the combined
+decoder sweep. In decode.lsrk line 19, changing the pagination search
+from `lo<hi` to `lo<=hi` can repeat a matching midpoint. I ran the
+committed test_plan_code_checks by itself against the same join.
+The control passed all three arms. The mutant failed all three on the
+empty slice, with Pilot reporting `slice.at(0) out of bounds (len=0)`.
+The timeout remains separate in the totals. The named fault replay in
+check.sh independently rejected all 71 changes at their intended tests.
+
+[observed] The archive run used macOS arm64. The driver takes its
+paths from the environment, uses system ar and writes scratch receipts.
+Linux x86-64 remains to be run on a Linux host. Keep the port experimental.
+
+[observed] The final [receipt](evidence.json) records 23 passing K
+tests on all three arms. Stock and overlay each passed 164 exact-plan
+tests and 28 exact-plan-analysis tests. The same three upstream ignores
+remained. Both extra integration targets passed the two audit tests
+with identical results on all 15 runtime streams. Hashes of all 61
+files in the archive's code directory matched before and after both
+the K-only and full runs.
