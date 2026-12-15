@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/native_tables.rs,798,src,partial,1,words.lsrk;tables.lsrk;targets.lsrk;admit.lsrk;readers.lsrk;scroll.lsrk,Staged readers and domain checks. Scene insertion and property projection outside K.
-engine/core-plan/src/presentation.rs,524,src,partial,1,presentation.lsrk;nodes.lsrk;tables.lsrk,Timing and resolution on projected facts. Integration pending.
+engine/core-plan/src/native_tables.rs,798,src,partial,2,words.lsrk;tables.lsrk;targets.lsrk;admit.lsrk;readers.lsrk;scroll.lsrk,Staged readers and domain checks. Rust const descriptor and property projection. Native scene insertion pending. Stock census fails.
+engine/core-plan/src/presentation.rs,524,src,partial,2,presentation.lsrk;nodes.lsrk;tables.lsrk,Timing and resolution on projected facts. Rust projects plan and publishes policies. Stock census fails.

@@ -130,3 +130,10 @@ The two generated join fragments select declarations from those files.
 | vendor/num | motion/vendor/num |
 | vendor/color | motion/vendor/color |
 | vendor/schema | kernel/schema except common.lsrk, which matches engine/style/vendor/schema/common.lsrk |
+
+Both final suites had identical per-test outcomes and produced the
+same 603-line candidate ledger (SHA-256 in evidence.json). Each had
+457 core-plan passes, one core-plan failure in the census and 25
+core-cost passes with six ignored. Both Cargo commands exited 101.
+The default check exited 1. This blocks rung 3 even with exact
+agreement between the two runs. Keep the upstream gate in place.
