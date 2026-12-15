@@ -40,3 +40,10 @@ Audit requires a separate compiler invocation. No branch was relaxed.
 including gesture fields. Reusing the controls group's ordered queue
 fragments and sticky capacity writer removes a second formatting path.
 The mask translation remains a risk until real plan captures exercise it.
+
+## Row output
+
+[observed] 160 additional part comparisons bring the count to 526. The
+controls group owns ordinary output, and also supplies shared attribute,
+press and click writers. Hooks decides when to split the binding, when to
+retain pending models, and how to install and detach listeners.

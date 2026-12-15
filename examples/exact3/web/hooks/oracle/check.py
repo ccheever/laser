@@ -40,6 +40,8 @@ def tests(lines):
             call=f'web_hooks_remove(retire: {a}'
         elif name=='runtime':
             call=f'''web_hooks_runtime(flags: {p[0]}, press: b"node._press(e)", input: b"in;", mount: b"", attrs: b"", row: b"", inert: b"inert;", click: b"click;", retire: {a}, after: b""'''
+        elif name=='rows':
+            call=f'web_hooks_rows(f: {p[0]}, reader: {p[1]}, part: {p[2]}, retire: {a}'
         elif name=='control':
             call=f'web_control_emit(op: {p[0]}, f: {p[1]}, mode: {p[2]}, a: {a}, b: {b}, ids: ids.as_slice()'
         else:
@@ -48,7 +50,7 @@ def tests(lines):
         yield f'''pub fn test_web_hooks_{i}() -> bool:
 	facets no_gc, fuel
 	var d: FixedArray[u8, {max(1,int(n))}]=fixed_new()
-{setup}	let n={call}, edit dst: d.as_mut_slice())
+{setup}	let n={call}, edit {'d' if name=='rows' else 'dst'}: d.as_mut_slice())
 	return n=={n} and d.as_slice().eq_at(0, {literal(s if int(n)>=0 else '')})
 '''
 

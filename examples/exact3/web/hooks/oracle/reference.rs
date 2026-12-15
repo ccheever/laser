@@ -79,6 +79,16 @@ fn more() {
             emit(&format!("control 9 {flags} {mode}"),&h.gesture_targets,&h.gesture_keys,&h.bootstrap(mode&1!=0,mode&2!=0).unwrap());
         }
     }
+    for (i,mask) in [0,1,0x0fffdfffffff,0x2000001,0x24a8300619,0x20f60001,0x20501,0x601,0x440201,0x428001,0x0c4c1a03,0x002406000601,0x002406000601,0x002406000601,0x002006000601,0x008000000101,0x80200401,0x068c01, 0x00200800,0x118601].into_iter().enumerate() {
+        let mut h=hot(mask);
+        let reader=[0,257,514,3,4,5][i%6];
+        use text::Reader::*;
+        h.reader=match reader {0=>Some(Single),257=>Some(Multi(1)),514=>Some(Either(2)),3=>Some(Absent),4=>Some(Mixed),_=>None};
+        let rows=h.rows("dropPins(node);",true);
+        for (part,s) in [rows.attrs.as_str(),&rows.record,&rows.binding,rows.rebind.as_deref().unwrap_or_default(),&rows.listeners,rows.press,rows.click,&rows.retire].iter().enumerate(){
+            emit(&format!("rows {mask} {reader} {part}"),"dropPins(node);","",s);
+        }
+    }
     for s in ["", ".value", ".checked.", ".selectedIndex", "n.value0.a.checked_.checked9.selectedIndexa.valuez.valueZ.valueA.value$.valueé", ".@.Z.0._..checked!.selectedIndex2."] {
         emit("owned",s,"",&owned(s));
     }
