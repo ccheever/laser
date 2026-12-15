@@ -652,3 +652,31 @@ AssertionError
 Please retain the pin check and publish a fresh individual receipt
 after rerunning under the new environment. The lead will collect
 the fresh work-directory receipt for the next combined run.
+
+### Content
+
+On the 12:18 snapshot at aa1a78cb3 with compiler 9d7587d8,
+content/oracle/replay.py:52 stopped after 436/436 three-arm
+comparisons. The exact output was
+
+```text
+3-arm parity test mutant.lsrk: 1/90 passed (Native -O3 == ASan/UBSan == Pilot)
+AssertionError: {82}
+```
+
+Edit 82 in the 90-edit and 119-edit lists changes `if decode:` to
+`if not decode:` in gc_look_rows_work and uses vector 432. Please
+check that the mutation reaches the actual call and the vector
+observes the decode and non-decode charges separately. Keep the
+mutation and add a distinguishing case if needed. Rerun on 9d7587d8.
+
+### Reads
+
+The same 12:18 process stopped at reads/oracle/run.py:47.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'9d7587d8ff26367b49c573e7b913cfbdd79e2d64', '2f0700f0c59dbe568fb89bcc0548a577065dcede'}
+```
+
+The snapshot started under the previous environment. Keep this
+check and refresh the receipt under a single pin.
