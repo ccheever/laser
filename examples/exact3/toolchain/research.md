@@ -1714,3 +1714,31 @@ Wasm cases, a short generator or missing mutation commands failed the
 receipt check. Group source and ledger hashes can be rechecked without
 rebuilding with `python3 -B oracle/review.py`. A red integration gate
 still returns a nonzero exit.
+
+## File leases on 335a4d45
+
+The shared lease is an ordinary imported record. The publisher lends
+the slot a new generation on open, revokes it at close and borrows it
+again for the prepared name. The K state machine owns retries, the
+commit point, first error, cleanup and the terminal Drop response.
+The original Rust in toolchain/src/origin.rs is bypassed in the overlay.
+Its adapter now converts OS results, lends initialized buffers and
+performs individual requests. This is the first complete production
+row at rung 2, covering 88 lines.
+
+The two shared tests passed on native, sanitizer, Pilot and Wasm.
+Seven invalid calls were refused without publishing a result. The first
+sampled sweep loosened two preconditions that the positive tests never
+violated. The ABI probes now exercise zero slots and zero roles. The
+six fresh lease edits and six stage edits all failed. A retired lease
+also masked the original unknown-operation test. The replay now
+separately checks the retired generation and an invalid operation with
+a fresh slot. The publisher check refused all 284 edits after this fix.
+
+The isolated publisher replay matched 1,282 cases, 17 million generated
+inputs and 16 live Unix pairs. Six independent controls bypassed or
+substituted the stage, name and text calls and failed their operation
+or byte comparisons. The joined build with RUST_TREE unset reported
+6,233 Lean approvals and 2,975 residuals. The joined Wasm replay
+(`./check.sh mutate` with unchanged inputs) also passed. This leaves the
+separate integration requirement in force.

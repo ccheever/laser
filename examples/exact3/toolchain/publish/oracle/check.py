@@ -51,9 +51,28 @@ def harvest():
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=publish'])
     exe=target/'release/xtc-publish-oracle'
-    assert run(2,[exe,'live-stage']).strip()=='16 live origin pairs'
-    report['rungs']['2']['live_stage']=16
-    print('16 live origin pairs',flush=True)
+    live=run(2,[exe,'live-stage']).strip()
+    pairs=int(re.fullmatch(r'(\d+) live origin pairs',live)[1])
+    assert pairs==16
+    report['rungs']['2']['live_stage']=pairs
+    print(live,flush=True)
+    controls=[]
+    for kind in ('clean','skip','replace'):
+        for binding in ('step','name','text'):
+            label=kind+'-'+binding
+            child=subprocess.run([exe,'stage-control'],cwd=work,capture_output=True,text=True,
+                                 env=dict(os.environ,XTC_STAGE_CONTROL=label))
+            entry=dict(command='XTC_STAGE_CONTROL='+label+' '+str(exe)+' stage-control',exit=child.returncode)
+            report['rungs']['2']['commands'].append(entry)
+            if kind=='clean':
+                assert not child.returncode,child.stderr[-800:]
+            else:
+                expected={'step':'fault_stage.rs:', 'name':'stage_host.rs:', 'text':'stage_host.rs:'}[binding]
+                assert child.returncode and expected in child.stderr and 'assertion' in child.stderr,child.stderr[-800:]
+                entry['control']='wrong operation or argument'
+                controls.append(label)
+    report['rungs']['2']['stage_controls']=controls
+    print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
     assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)

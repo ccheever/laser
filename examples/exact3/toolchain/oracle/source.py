@@ -51,6 +51,8 @@ def assemble(root, work, selected=None):
         # The isolated manifest check shares the original target diagnostics.
         selected=set(selected)|{'payload'}
     graph=plan(root,selected)
+    if 'publish' in graph:
+        shutil.copyfile(root/'shared/lease.lsrk',work/'lease.lsrk')
     if 'archive' in graph:
         # The public zlib entry expects an exact length. The gzip reader
         # joins the unchanged private DEFLATE reader to count each member.
@@ -81,7 +83,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','lease.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

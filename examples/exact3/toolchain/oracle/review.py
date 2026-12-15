@@ -11,7 +11,7 @@ import tempfile
 from adapter.audit import CONTRACT
 from case_reports import SUITES
 from preflight import validate
-from scope import check_receipt, scope
+from scope import check_receipt, scope, seam_table
 from source import assemble, plan
 
 
@@ -47,6 +47,13 @@ def review(root):
         assert combined['tools_sha256'][key] == sha(Path(shutil.which(os.environ[key]))), key
     assert linked['compiler_sha256'] == combined['tools_sha256']['LASER']
     assert linked['rungs']['2']['passed']
+    assert combined['seams'] == seam_table(root)
+    shared = read(root/'shared/evidence.json')
+    assert not combined['shared']['exit'] and shared['passed']
+    assert combined['shared']['evidence_sha256'] == sha(root/'shared/evidence.json')
+    assert shared['compiler'] == linked['compiler'] and shared['rust'] == linked['rust']
+    for name, digest in shared['modules'].items():
+        assert sha(root/'shared'/name) == digest, name
     verify_graph(root, linked)
     print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
     sources = plan(root)

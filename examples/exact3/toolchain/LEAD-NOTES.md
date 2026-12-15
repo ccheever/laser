@@ -226,3 +226,76 @@ Check all ten ledgers against GROUPS.tsv with the default root check.
 Run `python3 -B oracle/review.py` to recheck saved source and ledger
 hashes and list the linked calls still missing by group. Keep the
 dependent failure visible in both commands.
+
+## Shared ownership by waiting group
+
+[SEAMS.tsv](SEAMS.tsv) records the original waiting set and line count
+for each seam. Totals overlap. Published means that the sibling module
+and tests exist. Adopted means that a production consumer uses it.
+Only coverage.csv in a group records whether the whole file is complete.
+[NEEDS.md](NEEDS.md) lists external owners. [EXPORTS.md](EXPORTS.md)
+defines the stable contracts.
+
+### publish
+
+Import XtcFileLease, xtc_lease_new, xtc_lease_acquire, xtc_lease_find
+and xtc_lease_release from shared/lease.lsrk. The first adopter is
+toolchain/src/origin.rs (88 lines). In publish/stage.lsrk slot 1
+receives generation 1 on exclusive creation. The close completion
+releases that file. Successful close creates generation 2 for the name.
+Rename, sync and removal require that lease. The final unlink retires it.
+An abandoned stage uses the same release path. Rust lends one descriptor,
+a fixed name buffer and nine words. K selects the name, mode, public
+message and each effect. The isolated check substitutes the three K
+answers and skips each call separately. It compares original operation
+traces and live filesystem results. Apply the same four functions to
+the home, root and lock references in src/ledger.rs, src/publish.rs
+and src/trust_ledger.rs. Their head storage and signing are separate seams.
+
+### storage
+
+Import the four xtc_lease operations and XtcFileLease from
+shared/lease.lsrk. Replace the implicit lifetime of each descriptor
+in src/local.rs and src/cache.rs with a row. Acquire after open,
+find before stat or rename and release only after close. Do the same
+for the lock stream in src/cache_windows.rs and parent in
+src/local_windows.rs when the filesystem owner supplies NT completions.
+
+### transport
+
+Import XtcFileLease and the four xtc_lease operations from
+shared/lease.lsrk for src/fetch.rs, src/http.rs and src/release.rs.
+Use one row per held Directory, CA reader or temporary file. Check
+the generation before accepting worker completion. Keep the lease
+until the worker has released a timed-out handle.
+
+### signing
+
+In src/trust_publish.rs import XtcFileLease and the four xtc_lease
+operations from shared/lease.lsrk. Replace implicit directory lifetimes
+with a row per confined parent, acquired after open and checked before
+each read. Signing keys and trust verification have different owners.
+
+### client
+
+Import XtcFileLease and the four xtc_lease operations from
+shared/lease.lsrk for src/app_exchange.rs, src/cache_update.rs,
+src/update.rs, src/trust_bridge.rs and src/trust_state.rs. The lock,
+app directory, state reader and each stage have independent slots.
+Validate the generation before accepting exchange or rollback completion.
+Release the lock only after the final transaction completion.
+
+### catalog
+
+In src/catalog.rs use XtcFileLease and the four xtc_lease operations
+from shared/lease.lsrk for the origin directory and installer files.
+The lease controls a held slot. The page history still needs its own
+index, signature verification and retained parts.
+
+### origin
+
+In src/trust_publish_floor.rs, src/trust_publish_origin.rs and
+src/trust_publish_install.rs import XtcFileLease and the four xtc_lease
+operations from shared/lease.lsrk. Hold separate leases for the trust
+directory, scan and pending stages. Retire each on close or transfer.
+The visible checkpoint and post-rename sync result must remain distinct.

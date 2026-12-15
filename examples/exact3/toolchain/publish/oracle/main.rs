@@ -228,6 +228,9 @@ fn bridge(now: u64, signed_at: u64, emit: bool) -> bool {
     true
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("stage-control") {
+        return stage_cases::control();
+    }
     if std::env::args().nth(1).as_deref() == Some("live-stage") {
         return live_stage::run();
     }

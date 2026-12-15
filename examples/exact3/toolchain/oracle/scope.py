@@ -95,3 +95,28 @@ def check_receipt(group, before, compiler, rust, expected):
     if not faults:
         raise ValueError(f'{group.name} no mutation refused')
     return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def seam_table(root):
+    """Rank by distinct pinned files. Several seams can affect the same file."""
+    with (root/'oracle/inventory.csv').open(newline='') as stream:
+        lines={r['rust_path']:int(r['rust_lines']) for r in csv.DictReader(stream) if r['kind']=='src'}
+    seen=set()
+    waiting=set()
+    previous=sum(lines.values())
+    with (root/'SEAMS.tsv').open(newline='') as stream:
+        table=csv.DictReader(stream,delimiter='\t')
+        assert table.fieldnames==['seam','kind','rows waiting','lines waiting','state']
+        for row in table:
+            paths=row['rows waiting'].split(',')
+            assert paths==sorted(set(paths)) and set(paths)<=lines.keys(),row
+            assert row['seam'] and row['seam'] not in seen,row
+            assert row['kind'] in ('storage','payload','map','object','callback'),row
+            assert row['state'] in ('open','published','adopted'),row
+            size=sum(lines[p] for p in paths)
+            assert size==int(row['lines waiting']) and size<=previous,row
+            previous=size
+            seen.add(row['seam'])
+            waiting.update(paths)
+    assert waiting==lines.keys(),lines.keys()-waiting
+    return len(seen)

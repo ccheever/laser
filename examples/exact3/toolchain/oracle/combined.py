@@ -4,7 +4,7 @@ from pathlib import Path
 from source import plan,groups
 from records import probe
 from preflight import validate
-from scope import scope,check_receipt
+from scope import scope,check_receipt,seam_table
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -53,6 +53,7 @@ def main():
     counts={}
     try:
         scope(root,Path(os.environ['RUST_TREE']))
+        out['seams']=seam_table(root)
     except (OSError,AssertionError,KeyError,ValueError) as exc:
         print('Coverage preflight failed',exc,flush=True)
         out['failures'].append('coverage preflight')
@@ -72,6 +73,10 @@ def main():
         if selected:
             os.environ['SDKROOT']=os.environ['XTC_SDK']=str(selected)
     out['records']=probe(root,work/'records')
+    shared=out['shared']={}
+    invoke('shared',['./shared/check.sh'],root,shared)
+    if not shared['exit']:
+        shared['evidence_sha256']=sha(root/'shared/evidence.json')
     for row in groups(root):
         check_tools()
         name=row['group']

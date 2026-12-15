@@ -5,7 +5,7 @@ import hashlib,re
 # Keep this contract independent of the adapter text. Removing a whole
 # adapter body must also fail the check.
 CONTRACT={"xtc_"+n for n in """
-backup_receipt backup_ack backup_check ledger_next ledger_line ledger_accept publish_floor publish_stage publish_clock publish_freshness qualify_hex qualify_command qualify_legs publish_backup publish_receipt publish_covered publish_name publish_step publish_main
+backup_receipt backup_ack backup_check ledger_next ledger_line ledger_accept publish_floor publish_stage stage_text publish_clock publish_freshness qualify_hex qualify_command qualify_legs publish_backup publish_receipt publish_covered publish_name publish_step publish_main
 cache_tree cache_install cache_names cache_stage_name cache_walk marker_read cache_fast cache_listed cache_difference admit_step
 diagnostic host_kind keep_name keep_step local_checked recheck_step
 local_located local_overlap local_reason local_record local_record_bound
