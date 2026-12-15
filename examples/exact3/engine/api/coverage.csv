@@ -8,7 +8,7 @@ engine/api/src/viewport.rs,349,src,complete,3,types.lsrk viewport.lsrk bindings.
 engine/api/tests/completions.rs,296,test,replayed,3,oracle/matrix.lsrk oracle/replay.lsrk,All selected groups and comparison flags plus both drawing selections and matrix API calls. Rust verifies declarations
 engine/api/tests/completions/borrowing.rs,248,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/clock.rs,546,test,replayed,3,engine.lsrk oracle/replay.lsrk,12 cases with receiver and clock callback inputs. Rust implements scheduling
-engine/api/tests/completions/dialogs.rs,389,test,partial,2,oracle/replay.lsrk,11 cases reach K identity paths. Dialog commands and publication remain CoreEngine
+engine/api/tests/completions/dialogs.rs,389,test,replayed,3,engine.lsrk oracle/replay.lsrk,11 cases with command and presentation acknowledgements. CoreEngine publishes
 engine/api/tests/completions/enum_names.rs,38,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/events.rs,372,test,partial,2,oracle/replay.lsrk,8 cases reach K identity and capture paths. Event handling and composition remain CoreEngine
 engine/api/tests/completions/harness.rs,188,test,untouched,0,,Contract compilation and CoreEngine fixture setup. No independent test case
