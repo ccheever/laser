@@ -28,8 +28,8 @@ pub fn encode(b: &Batch) -> Vec<u8> {
         u32::try_from(k::ga_wire_room(b.commands.len().try_into().unwrap(), true).unwrap())
             .expect("audio wire exceeds K slice") as usize
     ];
-    let r = k::ga_wire(&[], &mut dst, &mut w, &mut h, 1, 0, 0).unwrap();
     let mut w: Vec<_> = b.commands.iter().flat_map(rows::row).collect();
+    let r = k::ga_wire(&[], &mut dst, &mut w, &mut h, 1, 0, 0).unwrap();
     assert_eq!(r.code, 0);
     dst.truncate(r.pos as usize);
     dst
