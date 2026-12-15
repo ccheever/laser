@@ -2,13 +2,14 @@
 from pathlib import Path
 import shutil, os
 
-root = Path(os.environ['LANE_ROOT'])
-dst = root/'scratch/integrated'
+root = Path(os.environ['RUST_TREE'])
+out = Path(os.environ['JV_OUT'])
+dst = out/'integrated'
 if not dst.exists():
-    shutil.copytree(root/'rust', dst, symlinks=True)
-src = root/'rust/js/value/src'
+    shutil.copytree(root, dst, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
+src = root/'js/value/src'
 here = dst/'js/value/src'
-shutil.copy(root/'scratch/adapter-build/value.rs', here/'k.rs')
+shutil.copy(out/'adapter-build/value.rs', here/'k.rs')
 shutil.copy('oracle/plan.rs', here/'table.rs')
 (here/'lib.rs').write_text((src/'lib.rs').read_text()+'\n#[allow(unused)] mod k;\nmod table;\n')
 tests = (src/'declared.rs').read_text()

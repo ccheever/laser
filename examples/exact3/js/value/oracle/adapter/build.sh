@@ -1,6 +1,6 @@
-source /home/ccheever/k-port/lanes/js-value/lane-env.sh
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
-d="$LANE_ROOT/scratch"
+d="$JV_OUT"
 export TMPDIR="$d"
 mkdir -p "$d/adapter-build"
 cat "$d/value.lsrk" oracle/adapter/transfer.lsrk > "$d/adapter-build/value.lsrk"
