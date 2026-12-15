@@ -786,3 +786,19 @@ A non-greedy (.+?) before the result separator preserves the whole
 name. Check the totals against the cargo summaries on completed
 targets. Keep the extra CLI failure visible. I am comparing a matched
 Linux control before attributing any difference to the overlay.
+
+### params matched Linux control
+
+The unmodified Rust tree under cl_params/control-tree emitted zero
+receipts. Both runs reported 2,274 passes, 117 failures and four
+ignored tests across 26 cargo summaries. The full-name comparison
+found 116 common failures. Two timing checks differed.
+
+* Only the control failed four_times_the_uses_compile_in_about_four_times_as_long
+  with 1.309957303s and 6.196507347s, 4.7x against a 4.6x ceiling.
+* Only the adapter failed forma_rows_check::a_worst_case_write_is_checked_within_the_budget
+  with 12.718733ms on a breaking write against the 10ms limit.
+
+The isolated stock retries passed growth and failed the Forma budget
+at 12.243499ms. Keep these timing results separate from the shared
+failures. See params_cli_b6a in the parent evidence.

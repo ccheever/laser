@@ -34832,5 +34832,80 @@
         "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
       }
     }
+  },
+  "params_cli_b6a": {
+    "reference": {
+      "failed_targets": [
+        "-p contract --test growth",
+        "-p contract --test it",
+        "-p contract --test llp1248_wave1",
+        "-p contract --test pages",
+        "-p contract --test ported",
+        "-p contract --test vnext"
+      ],
+      "stack_abort": false,
+      "notes": [],
+      "reported": {
+        "ok": 2274,
+        "FAILED": 117,
+        "ignored": 4
+      },
+      "sha256": "9746df1b36219053984b6b13432dd0f91ef8f6b104d1b11298818d15f84ddcad"
+    },
+    "adapter": {
+      "failed_targets": [
+        "-p contract --test it",
+        "-p contract --test llp1248_wave1",
+        "-p contract --test pages",
+        "-p contract --test ported",
+        "-p contract --test vnext"
+      ],
+      "stack_abort": false,
+      "notes": [],
+      "reported": {
+        "ok": 2274,
+        "FAILED": 117,
+        "ignored": 4
+      },
+      "sha256": "282d984f5358d82771b3e7a4f62ed9ab56307368f0f9afe8a51642933d3fdb38"
+    },
+    "differing_results": 2,
+    "columns": [
+      "target",
+      "test",
+      "reference",
+      "adapter"
+    ],
+    "differences": [
+      [
+        "tests/growth.rs",
+        "four_times_the_uses_compile_in_about_four_times_as_long",
+        "FAILED",
+        "ok"
+      ],
+      [
+        "tests/it/main.rs",
+        "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
+        "ok",
+        "FAILED"
+      ]
+    ],
+    "shared_failures": 116,
+    "stock_tests": 2395,
+    "stock_k_receipts": 0,
+    "command": "cargo test --offline --locked -p contract --no-fail-fast",
+    "root": "./check.sh at 9feb704a47",
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "comparison": "Each target and full test name including should-panic suffix, cross-checked against the 26 cargo summaries. No abort in either run.",
+    "timing": [
+      "stock growth 1.309957303s and 6.196507347s, 4.7x exceeds 4.6x",
+      "adapter Forma breaking write 12.718733ms exceeds 10ms"
+    ],
+    "stock_reruns": [
+      "growth passed",
+      "Forma breaking write 12.243499ms failed"
+    ],
+    "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   }
 }
