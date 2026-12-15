@@ -8,4 +8,4 @@ semantics	semantics/difftest/src/leanrun.rs,semantics/difftest/src/arith.rs,sema
 compare	semantics/difftest/src/lib.rs,semantics/difftest/src/property_corpus.rs,semantics/difftest/src/shrink.rs,semantics/difftest/src/gate.rs,semantics/difftest/tests/recorded_gate.rs	scripts,properties,semantics	yes	lead
 validation	semantics/difftest/src/lowering.rs,semantics/difftest/src/expansion.rs	compare	yes	open
 verification	semantics/difftest/src/walk.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs,semantics/difftest/src/a2_tests.rs	generate,compare	yes	open
-commands	semantics/difftest/src/main.rs,semantics/difftest/src/quick.rs	validation,verification	no	open
+commands	semantics/difftest/src/main.rs,semantics/difftest/src/quick.rs	validation,verification	yes	open

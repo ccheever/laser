@@ -2,7 +2,7 @@
 
 At origin/port/exact3 3b5476346, only lead and the lead's compare
 group have code in this checkout. No other group has landed a request.
-The joined native and Wasm builds agree at 532 approved, 519 residual. Leave requests
+The joined native and Wasm builds agree at 822 approved, 683 residual through gate.lsrk. Leave requests
 under `## For the lead` in your group's NOTES.md.
 
 All 42 shared records passed a cross-module round trip on 9d7587d8,
@@ -28,10 +28,17 @@ No change to the properties group requested.
 Ready for projection and comparison from captured runner and Lean
 observations. Use dt_compare_flatten before dt_compare. See
 [the comparison interface](compare/README.md) for the returned
-message spans. Compilation and batch submission are still pending.
+message spans. Use dt_prepare and the dt_batch functions to submit work and pair results. The actual compiler and Lean calls still need providers.
 
 ## verification
 
 Ready for walks and receipt calculations from captured events and
 observations. dt_seed_of, dt_chunks, dt_omitted_at and dt_shrink are
 available. Use recorded driver replies until the live providers land.
+
+## commands
+
+Ready for dispatch on captured argv, quick path selection on recorded
+change lists and exit status on captured results. Use the frozen DtCase,
+DtOutcome and DtVerdict records. Validation and verification are still
+needed for a live run. Keep both dependencies in GROUPS.tsv.
