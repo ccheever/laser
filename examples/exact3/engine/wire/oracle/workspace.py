@@ -1,7 +1,7 @@
 """Build a private package closure without resolving unrelated Git dependencies."""
 from pathlib import Path
 import shutil,os,json,re,sys
-root=Path(os.environ['LANE_ROOT'])/'rust'
+root=Path(os.environ['RUST_TREE'])
 name=sys.argv[1]
 paths=dict(wire='engine/wire',stdlib='engine/stdlib',style='engine/style/api',op='cli/op')
 d=paths[name]
@@ -24,6 +24,9 @@ if len(sys.argv)==2:
     (p/'src/main.rs').write_text('fn main() {}')
     package=dict(wire='exact-engine-wire',stdlib='exact-stdlib',style='exact-style-api',op='exact-op')[name]
     deps=f'{package}={{path="../{d}"}}\nserde_json="1"\n'
+    if name=='wire':
+        shutil.copy(root/'engine/wire/build.rs',p/'src/table.rs')
+        deps+='toml="1"\n[[bin]]\nname="table_oracle"\npath="src/table.rs"\n'
     if name=='op':deps+='exact-diag={path="../diag"}\n'
     (p/'Cargo.toml').write_text(f'[package]\nname="bench_{name}"\nversion="0.1.0"\nedition="2021"\n[dependencies]\n'+deps)
     dirs.append(str(p))

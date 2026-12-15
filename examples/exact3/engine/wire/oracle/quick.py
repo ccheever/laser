@@ -1,9 +1,8 @@
 """Run all test exports on the native dev build of a copy for kmutate."""
 import os,re,subprocess,sys,tempfile
 from pathlib import Path
-files=Path(sys.argv[1] if len(sys.argv)>1 else "oracle/sources").read_text().split()
-src='\n'.join(Path(p).read_text() for p in files)
-src=re.sub(r'^from .+$','',src,flags=re.M)
+from join import joined
+src=joined(sys.argv[1] if len(sys.argv)>1 else "oracle/sources")
 with tempfile.TemporaryDirectory() as tmp:
     f=Path(tmp)/'suite.lsrk'
     f.write_text(src)
@@ -17,4 +16,4 @@ with tempfile.TemporaryDirectory() as tmp:
             out.write(f'if({test}(&b)||!b){{puts("{test}"); errors++;}}\n')
         out.write('return errors!=0;}\n')
     subprocess.run(['clang','-O0','-ffp-contract=off',c.name,'-o','replay','-lm'],cwd=tmp,check=True)
-    sys.exit(subprocess.run(['./replay'],cwd=tmp).returncode)
+    sys.exit(subprocess.run(['./replay'],cwd=tmp,timeout=10).returncode)

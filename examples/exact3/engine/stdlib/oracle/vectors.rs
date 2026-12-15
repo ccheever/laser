@@ -64,6 +64,7 @@ fn range_count(x: f64) -> Result<usize, bool> {
     let r = n::range_count(x);
     let v = match r {
         Ok(usize::MAX) => "as_u64(STDLIB_MAX)".into(),
+        Ok(n) if n > u32::MAX as usize => format!("stdlib_target_count({n})"),
         _ => r.unwrap_or(0).to_string(),
     };
     check(format!(
@@ -269,6 +270,9 @@ fn main() {
         parse_number(&format!("{}{}", "0".repeat(801), v));
     }
     println!("\treturn true\npub fn test_stdlib_more() -> bool:");
+    js_max(1., f64::INFINITY);
+    js_max(1., f64::NEG_INFINITY);
+    parse_number("9e-9999");
     let mut seed = 2317u64;
     for _ in 0..8 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);

@@ -1,6 +1,6 @@
 from pathlib import Path
 import re,os
-src=(Path(os.environ['LANE_ROOT'])/'rust/engine/stdlib/src/tests.rs').read_text()
+src=(Path(os.environ['RUST_TREE'])/'engine/stdlib/src/tests.rs').read_text()
 cases=re.findall(r'#\[test\]\s+fn (\w+)\(',src)
 assert len(cases)==9
 print(src[src.index('#[test]'):].replace('#[test]',''))
