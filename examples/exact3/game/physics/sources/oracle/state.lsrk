@@ -165,3 +165,22 @@ pub fn test_ps_release_plan() -> bool:
 	if ps_remember(ids: ops.as_slice().take(3), id: 4)!=1: return false
 	if ps_remember(ids: ops.as_slice().take(3), id: 2)!=0: return false
 	return ps_remember(ids: ops.as_slice().take(3), id: 8)==3
+
+pub fn test_ps_two_retained_patches() -> bool:
+	facets fuel
+	var patches: FixedArray[u64, 10]=fixed_new()
+	patches[4]=1
+	patches[5]=7
+	patches[8]=1
+	patches[9]=1
+	if ps_after(rows: patches.as_slice(), high: 0)!=2: return false
+	if ps_after(rows: patches.as_slice(), high: 1)!=2: return false
+	if ps_after(rows: patches.as_slice(), high: 3)!=3: return false
+	var parts: FixedArray[u64, 38]=fixed_new()
+	for i in 0..<2:
+		let p=i*19
+		parts[p+1]=as_u64(i)+1
+		parts[p+2]=as_u64(i)
+		parts[p+4]=as_u64(i)*7
+		for j in 0..<4: parts[p+9+3*j]=4294967296
+	return ps_valid(owner: 0, patches: patches.as_slice(), far: patches.as_slice().take(0), parts: parts.as_slice())

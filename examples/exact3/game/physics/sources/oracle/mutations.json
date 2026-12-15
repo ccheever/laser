@@ -154,5 +154,13 @@
   [
     "if planar: return 1",
     "if planar: return 3"
+  ],
+  [
+    "if rows[i]>=n: n=rows[i]+1",
+    "if rows[i]>n: n=rows[i]+1"
+  ],
+  [
+    "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
+    "if true: count=count+1"
   ]
 ]

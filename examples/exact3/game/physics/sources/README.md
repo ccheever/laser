@@ -70,7 +70,7 @@ limitations and the observed test failures.
 ## Size and evidence
 
 The six implementation files have 793 physical lines, excluding vendor.
-The oracle has 620 lines of Rust including the benchmark and probe, 1,371
+The oracle has 620 lines of Rust including the benchmark and probe, 1,390
 lines of K checks and generated vectors, 586 lines of Python including the
 overlay installers and their embedded Rust, and 25 lines of JavaScript.
 The five Rust adapter fragments add 480 lines. The slot replacement is
