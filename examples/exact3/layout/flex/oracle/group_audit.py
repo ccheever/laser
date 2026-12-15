@@ -11,7 +11,7 @@ from workspace import OUT
 def audit(name,sources):
     directory=OUT/(name+"-mutations")
     directory.mkdir(exist_ok=True)
-    buf=directory/"reference.bin"
+    buf=directory/(Path(sources[0]).stem+"-reference.bin")
     buf.write_bytes(lzma.decompress(Path(name,"oracle",name+".xz").read_bytes()))
     cmd=shlex.join(["python3","-B","oracle/group_mutation.py",name,str(buf)])
     if os.environ.get("LANE_ROOT"):
