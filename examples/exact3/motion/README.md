@@ -830,7 +830,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | math.rs | `cos` | `motion_math_cos` | caller |
 | math.rs | `ln` | `motion_math_ln` | caller |
 | math.rs | `sqrt` | `motion_math_sqrt` | caller |
-| parse.rs | `parse` | `parse.lsrk` | static |
+| parse.rs | `parse` | `transitions/parse.lsrk` | static |
 | parse.rs | `ParseError` | `MotionParseError` | declaration holder |
 | parse.rs | `ParseError::Empty` | `MotionParseError.Empty` | declaration holder |
 | parse.rs | `ParseError::UnknownProperty(0)` | `MotionParseError.UnknownProperty + MotionParseErrorUnknownPropertyData` | declaration holder |
@@ -948,7 +948,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | spring.rs | `Keyframe` | `MotionKeyframe` | spring caller |
 | spring.rs | `Keyframe.{offset, value}` | `MotionKeyframe.{offset, value}` | spring caller |
 | spring.rs | `keyframes` | `motion_spring_keyframes` | spring caller |
-| transition.rs | `transition` | `transition.lsrk` | static |
+| transition.rs | `transition` | `transitions/transition.lsrk` | static |
 | transition.rs | `MAX_TRANSITIONS` | `MOTION_TRANSITION_MAX_TRANSITIONS` | static |
 | transition.rs | `TransitionProperty` | `MotionTransitionProperty` | declaration holder |
 | transition.rs | `TransitionProperty::All` | `MotionTransitionProperty.All` | declaration holder |

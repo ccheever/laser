@@ -46,8 +46,8 @@ paint/property.lsrk
 paint/color_css.lsrk
 paint/color.lsrk
 paint/path.lsrk
-transition.lsrk
-parse.lsrk
+transitions/transition.lsrk
+transitions/parse.lsrk
 animation.lsrk
 animation_schedule.lsrk
 animation_parse.lsrk
