@@ -91,6 +91,7 @@ def main():
     if mode=='build':
         build('state_k',body)
         return
+    report['base_snapshot']=max(p.name for p in Path('../../../base/snapshot').glob('[0-9][0-9][0-9]'))
     report.update(verify.identity(rust,laser,run))
     if mode=='bench':
         clamp()
@@ -114,6 +115,14 @@ def main():
     run('rustc','--edition=2021','-O','--cfg','compare',tmp/'escape.rs','-o',tmp/'cmpescape','-L',tmp,'-lstatic=state_k')
     run(tmp/'cmpescape')
     report['debug_escape_scalars']=0x110000-0x800
+    (tmp/'generated.rs').write_bytes(Path('oracle/generated.rs').read_bytes())
+    run('rustc','--edition=2021','-O',tmp/'generated.rs','-o',tmp/'generated','-L',tmp,'-lstatic=state_k')
+    stream=[] if mode=='replay' else [tmp/'vectors.values']
+    counts=run(tmp/'generated',*stream)
+    print(counts.strip())
+    report['generated']={k:int(v) for k,v in map(str.split,counts.splitlines())}
+    assert set(report['generated'])==({'debug','visits','journal'} if stream else {'debug','visits'})
+    assert all(n>=1000000 for n in report['generated'].values())
     for name in parts:
         tests,n=getattr(vectors,name)(raw)
         assert n>0
@@ -126,6 +135,8 @@ def main():
     if mode=='all':
         from adapter.run import integrated
         report['rungs']['3']=integrated(rust,tmp)
+        from adapter.skip import probe
+        report['adapter_bypass']=probe(tmp)
         report['rung']=3 if report['rungs']['3']['passed'] else 2
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all' and not report['rungs']['3']['passed']:

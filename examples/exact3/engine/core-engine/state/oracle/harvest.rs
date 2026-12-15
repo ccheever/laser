@@ -6,6 +6,7 @@ use exact_plan::{ActionsId, SlotsId, Value};
 use std::io::Write as _;
 
 mod fault;
+mod value_stream;
 mod values;
 fn hex(x: &[u8]) -> String {
     x.iter().map(|b| format!("{b:02x}")).collect()
@@ -14,6 +15,9 @@ fn hex(x: &[u8]) -> String {
 #[test]
 fn state_vectors() {
     let mut out = std::fs::File::create(std::env::var("CE_VECTORS").unwrap()).unwrap();
+    value_stream::generate(
+        std::path::PathBuf::from(std::env::var("CE_VECTORS").unwrap()).with_extension("values"),
+    );
     let plan = contract::compile(crate::failure_tests::FIXTURE).unwrap();
     let mut h = crate::failure_tests::Host::new(&plan);
     h.engine.open("/").unwrap();
