@@ -80,3 +80,39 @@ fn stock_write(fresh:bool,previous:[[u8;48];1],at:usize,bytes:[u8;48])->bool{
 fresh || previous"""+write+"""
 }
 """+(oracle/'adapter/generation.rs').read_text().split('fn particle_bytes')[0]+(oracle/'generation.rs').read_text()
+
+def example_fragments(crate):
+    e=crate/'examples'
+    raw=(e/'text_layout_hash_wasm.rs').read_text()
+    native=(e/'text_layout_hash.rs').read_text()
+    prefix=[]
+    for index,(name,value) in enumerate([('lantern_sparks','packet'),('particles','packet'),('layered','out')]):
+        t=(e/(name+'_wasm.rs')).read_text()
+        p=t[t.index(f'let mut {value} = (bytes.len()'):t.index('Box::leak')]
+        prefix.append(f'fn packet{index}(bytes:Vec<u8>)->Vec<u8>{{'+p+value+'}')
+    return raw[raw.index('pub extern'):]+ '\n'+native.replace('fn main()', 'fn line()->String').replace('println!','format!').replace(');',')')+'\n'+'\n'.join(prefix)
+
+def hud_fragments(crate):
+    h=(crate/'src/hud.rs').read_text()
+    literal=re.search(r'HudText::new\(("[^"]+")',(crate/'tests/screen_hud.rs').read_text())[1]
+    metrics=h[h.index('let unit = size'):h.index('let sort =',h.index('let unit = size'))]
+    layout=h[h.index('let mut count = 0u32;'):h.index('if count < old.0',h.index('let mut count = 0u32;'))]
+    body=metrics+re.sub(r'Self::upsert_record\(.*?\);','all.extend(bytes);',layout)
+    return '''
+pub(super) fn layout_checks(){
+    let position=Vec2::new(3.5,11.);
+    let size=14.0;
+    for text in ['''+literal+''',"","\\n"," A  B","λé\\n?","  hi\\n\\n     y","a\\n ",&"z".repeat(257)]{
+        for alignment in [Alignment::Start,Alignment::Center,Alignment::End]{
+            let mut all=Vec::<u8>::new();
+'''+body+'''
+            let hash=all.iter().fold(0u64,|h,c|(h^u64::from(*c)).wrapping_mul(0x100000001b3));
+            let mut w=vec![alignment as u32,text.len() as u32,count,hash as u32,(hash>>32) as u32];
+            let mut bytes=text.as_bytes().to_vec();
+            bytes.extend([0;3]);
+            w.extend(bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+            crate::row("hudlayout",&w);
+        }
+    }
+}
+'''

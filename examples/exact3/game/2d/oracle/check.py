@@ -82,16 +82,27 @@ def harvest():
     modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
-    from physics import fragments, record_fragments, clip_fragments, generation_fragments
+    from physics import fragments, record_fragments, clip_fragments, generation_fragments, example_fragments, hud_fragments
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
+    modules+=example_fragments(crate)
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())
+    # Rust Seen and Posed have private constructors. Preserve method bodies
+    # and substitute borrowed projections with the same field types.
+    r=(crate/'src/report.rs').read_text()
+    probe=r[r.index('pub fn describe('):r.index('/// Aggregate report')]
+    probe+=r[r.index('pub fn describe_text('):r.index('/// Digest of representative')]
+    probe+=r[r.index('pub(crate) fn local_bounds'):r.index('pub(super) fn place<')]
+    probe=probe.replace('&Seen',"&FrameRead<'_>").replace("&exact_game_render_core::Posed<'_>","&FrameRead<'_>")
+    probe=probe.replace('fn describe(', 'fn read_description(').replace('fn describe_text(', 'fn read_text(').replace('fn local_bounds<','fn read_bounds<')
+    with (work/'src/report.rs').open('a') as f:
+        f.write('\n'+probe+(oracle/'report.rs').read_text())
     with (work/'src/hud.rs').open('a') as hud:
-        hud.write('\n'+(oracle/'hud.rs').read_text())
+        hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
     (work/'modules.rs').write_text(modules)
@@ -114,7 +125,7 @@ def harvest():
     evidence['shader_byte_comparisons']=len(shaders.splitlines())
     return run('./reference')+extra+shaders
 
-def replay(vectors):
+def replay(vectors,supplement=False):
     rows=collections.defaultdict(list)
     for line in vectors.splitlines():
         label,*words=line.split()
@@ -137,6 +148,11 @@ def replay(vectors):
     assert passed==total>0
     run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release')
     assert int(run('node',oracle/'wasm.mjs'))==passed
+    if supplement:
+        evidence['captured']=dict(tests=passed,wasm=passed,vectors=len(rows['captured']))
+        (oracle/'captured.txt').write_text(vectors)
+        shutil.copy(work/'visits.tsv',oracle)
+        return
     if mode=='quick': return
     from mutate import mutants
     killed=mutants(run,work,laser,src,checks,tests)
@@ -163,4 +179,5 @@ replay(results)
 if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
+    replay(run('./reference'),True)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

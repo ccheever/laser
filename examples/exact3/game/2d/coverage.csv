@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/2d/examples/lantern_sparks_wasm.rs,24,example,untouched,0,,Rust host
-game/2d/examples/layered_wasm.rs,26,example,untouched,0,,Rust host
-game/2d/examples/particles_wasm.rs,26,example,untouched,0,,Rust host
+game/2d/examples/lantern_sparks_wasm.rs,24,example,partial,1,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/layered_wasm.rs,26,example,partial,1,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/particles_wasm.rs,26,example,partial,1,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
 game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,Rust host
-game/2d/examples/text_layout_hash.rs,3,example,untouched,0,,Rust host
-game/2d/examples/text_layout_hash_wasm.rs,4,example,untouched,0,,Rust host
+game/2d/examples/text_layout_hash.rs,3,example,complete,1,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
+game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,1,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
 game/2d/src/atlas.rs,254,src,partial,3,atlas.lsrk,Admission flat pixels and UV. Rust sprite constructors and backing Vec
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,partial,3,font.lsrk,K raster format and glyph logic. Host supplies Vec storage

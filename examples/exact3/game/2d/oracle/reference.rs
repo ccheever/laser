@@ -33,8 +33,9 @@ fn order_case(b:u32, l:i16, mode:u32, w:u32, next:u32) {
 
 #[cfg(not(benchmark))]
 fn main(){
+    if let Ok(data)=std::fs::read_to_string("payloads"){return payload_fixtures(data);}
     std::panic::set_hook(Box::new(|_|{}));
-    generations(); clip_cases(); set_cases(); let mut state=705; physics(&mut state); records(&mut state); layers::checks(); let mut seed=2031; encodings(&mut seed); fonts(&mut seed); hud::checks(); pending_cases(); layouts(); atlases(); geometry_cases(&mut seed);
+    examples(); report::checks(); generations(); clip_cases(); set_cases(); let mut state=705; physics(&mut state); records(&mut state); layers::checks(); let mut seed=2031; encodings(&mut seed); fonts(&mut seed); hud::checks(); hud::layout_checks(); pending_cases(); layouts(); atlases(); geometry_cases(&mut seed);
     for i in 0..2 {
         let (key,y)=fixture(i);
         order_case(0,0,0,y.to_bits(),0);
@@ -263,6 +264,35 @@ fn pending_cases(){
                 }
             }
             row("pending",&words);
+        }
+    }
+}
+
+fn payload_fixtures(file:String){
+    for line in file.lines(){
+        let mut v:Vec<u32>=line.split_whitespace().map(|s|s.parse().unwrap()).collect();
+        let f=|i:usize|f32::from_bits(v[i]);
+        let bytes=encode_payload([f(0),f(1),f(2),f(3)],[f(4),f(5),f(6),f(7)],[f(8),f(9)],v[10],v[11]);
+        v.extend(bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+        row("captured",&v);
+    }
+}
+
+fn examples(){
+    let mut w=halves(text_layout_hash()).to_vec();
+    let mut string=line().into_bytes();
+    string.extend([10,0]);
+    w.extend(string.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+    row("example",&w);
+    for n in [0,1,7,48,255,256,259]{
+        for encode in [packet0,packet1,packet2]{
+            let mut input:Vec<_>=(0..n).map(|i|i as u8).collect();
+            let answer=encode(input.clone());
+            input.extend(answer);
+            input.extend([0;3]);
+            let mut w=vec![n];
+            w.extend(input.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+            row("packet",&w);
         }
     }
 }

@@ -28,8 +28,10 @@ def patch(src,constants):
     text.write_text(t)
     report=src/'report.rs'
     r=report.read_text()
-    report.write_text(r[:r.index('pub fn text_layout_digest')]+
-        'pub fn text_layout_digest()->u64 {crate::g2::g2_text_layout_digest().unwrap()}\n'+r[r.index('fn f32_at'):])
+    report.write_text(r[:r.index('pub fn describe(')]+
+        r[r.index('/// Aggregate report'):r.index('/// Decodes the summary')]+
+        r[r.index('/// Where the look'):r.index("/// A record's rectangle")]+
+        (here/'describe.rs').read_text()+r[r.index('pub(super) fn place<'):])
 
     atlas=src/'atlas.rs'
     a=atlas.read_text()
@@ -48,16 +50,27 @@ def patch(src,constants):
     for a,b in [('impl HudAnchor {','/// A solid or translucent'),('    fn sort_key(', '    fn words('),('    fn validate_rect(', '    fn base_part(')]:
         start=h.index(a)
         h=h[:start]+h[h.index(b,start):]
+    h=h[:h.index('let unit = size')]+h[h.index('let sort =',h.index('let unit = size')):]
+    h=h[:h.index('let mut count = 0u32;')]+'''
+        let mut bytes=[0u8;12288];
+        let count=crate::g2::g2_hud_layout(text.as_bytes(),position.x.to_bits(),position.y.to_bits(),size.to_bits(),alignment as u32,&mut bytes).unwrap();
+        assert!(count as usize<=MAX_HUD_TEXT_GLYPHS);
+        for (i,chunk) in bytes.chunks_exact(48).take(count as usize).enumerate(){
+            Self::upsert_record(out,owner,base_part+i as u32,sort,words,chunk.try_into().unwrap(),clip_id);
+        }
+    '''+h[h.index('if count < old.0',h.index('let mut count = 0u32;')):]
     hud.write_text(h+(here/'hud.rs').read_text())
 
 def integrate(run,work,target,tree):
+    from .trace import bindings,collect
+    bindings(work)
     digest=hashlib.sha256((work/'libg2.a').read_bytes()).hexdigest()
     native='g2_'+digest[:16]
     deps=target/'g2-ffi'
     deps.mkdir(exist_ok=True)
     rlib=deps/f'lib{native}.rlib'
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name',native,
-        'abi/g2.rs','-Lnative=.','-lstatic=g2','-o',rlib)
+        'observed.rs','-Lnative=.','-lstatic=g2','-o',rlib)
     run('rustc','--edition=2021','--extern','k='+str(rlib),here/'constants.rs','-o','constants')
     overlay=work/'overlay'
     overlay.mkdir()
@@ -87,4 +100,4 @@ def integrate(run,work,target,tree):
             counts[package]['ignored']+=int(match[2])
     assert all(c['passed'] for c in counts.values())
     print(counts)
-    return dict(packages=counts,archive_sha256=digest)
+    return dict(packages=counts,archive_sha256=digest,visits=collect(work,log))
