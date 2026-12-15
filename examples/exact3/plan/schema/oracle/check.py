@@ -93,6 +93,7 @@ def harvest(bench=False):
         print(run(0,'./heap'))
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
+    (work/'harvest_flags.json').write_text(json.dumps(flags))
     vectors = run(2,'./harvest')
     assert vectors.encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
     assert stock
@@ -129,10 +130,16 @@ def replay(name, code, mutations):
         (work/path).write_text(code[:start]+code[start:].replace(old,new,1))
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
+        if name=='short' and i>=5:
+            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7'][i-5]
 
 def mutation_record():
-    # This is a consistency check on separate kmutate runs. The routine
-    # suite always reruns its own fifteen mutations as well.
+    from faults import identity, read_tsv, sweep
+    supplied=env.get('SCHEMA_MUTATION_DIR')
+    folder=Path(supplied) if supplied else sweep(src,work)
+    info=json.loads((folder/'summary.json').read_text())
+    assert info['inputs']==identity(src), 'mutation sources changed'
+    assert info['compiler']==report['compiler_sha256'], 'mutation compiler changed'
     path=src/'oracle/mutations.tsv'
     lines={p.name:p.read_text().splitlines() for p in src.glob('*.lsrk')}
     with path.open() as stream:
@@ -147,7 +154,20 @@ def mutation_record():
         assert lines[f['file']][int(f['line'])-1].strip()==f['source']
     counts={p:sum(f['file']==p for f in faults) for p in lines}
     assert all(n or p=='cursor.lsrk' for p,n in counts.items())
-    return dict(seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
+    assert set(info['files'])==set(lines)
+    actual=[]
+    for name,count in counts.items():
+        runs=read_tsv(folder/Path(name).with_suffix('.tsv'))
+        survivors=sum(row['result']=='SURVIVED' for row in runs)
+        assert len(runs)==count and all(row['file']==name for row in runs)
+        assert info['files'][name]==dict(seeded=count,survived=survivors,exit=int(survivors>0))
+        actual.extend(runs)
+    # Wall times vary by host. Require identical faults, sites and outcomes.
+    stable=lambda row:tuple(row[k] for k in ('file','line','class','was','became','result','source'))
+    assert sorted(map(stable,actual))==sorted(map(stable,faults))
+    return dict(run='preflight' if supplied else 'inline',files=info['files'],
+                command='kmutate FILE --root . --run "python3 -B oracle/mutate.py FILE" --out $WORK/mutations/STEM.tsv',
+                inputs=info['inputs'],seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 def main():
@@ -238,10 +258,16 @@ def main():
     replay('short',tests+vectors.split('// short')[1],[
         ('s[i+1]==95','s[i+1]==96'),('s[ext]!=116','s[ext]==116'),
         ('n: as_u64(i)','n: as_u64(i)+1'),('FORMAT.SHA256','FORMAT.SHA257'),
-        ('hash.read_u32_le(4)','hash.read_u32_le(3)')])
+        ('hash.read_u32_le(4)','hash.read_u32_le(3)'),
+        ('not ops and s[ext]!=116','not ops and s[ext]==102'),
+        ('ops and s[ext]==110','ops and s[ext]!=34'),
+        ('else if n>0 and s[n-1]==44:', 'else if n>0 and s[n-1]==45:'),
+        ('if name==s.len or s[name]==110:', 'if name==s.len: return false\n\tif s[name]==110:')])
     from integrate import integrate
     integrate(run,work,rust,src)
-    report['files'] = {path:3 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
+    report['files'] = {path:2 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
+    report['integration_scope'] = 'Rust owns Vec<R> and its mutable loans, serializes Value and bridges declarations to companion generators. See coverage.csv.'
+    report['adapter_vectors_sha256']=report['vectors_sha256']
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
     report['test_cases'] = 5
@@ -260,4 +286,7 @@ try:
 finally:
     if len(sys.argv)==1:
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        # The lead collects a new receipt from its disposable copy.
+        if not (src/'evidence.json').exists():
+            shutil.copy(work/'evidence.json',src/'evidence.json')
         print('Receipt',work/'evidence.json',flush=True)

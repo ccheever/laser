@@ -1,4 +1,6 @@
 """Overlay only the build sources. Tests and real dependent stay byte-identical."""
+import gzip
+import json
 import os
 import shutil
 
@@ -27,6 +29,16 @@ def integrate(run, work, rust, src):
     run(3,run(3,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021',
         '--crate-type=rlib','--crate-name=schema_rows',adapter/'rows.rs',
         '-L.','-lstatic=rows','-o','libschema_rows.rlib')
+    # Exercise the same panic-aware harvester through the hosted ABI.
+    if (work/'harvest_flags.json').exists():
+        case=work/'adapter'
+        case.mkdir()
+        for p in [src/'oracle/harvest.rs',adapter/'digest.rs',work/'format.json']:
+            (case/p.name).symlink_to(p)
+        run(3,run(3,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021',
+            'adapter/harvest.rs',*json.loads((work/'harvest_flags.json').read_text()),
+            '-L.','--extern=schema_rows='+str(work/'libschema_rows.rlib'),'-o','adapter_harvest')
+        assert run(3,'./adapter_harvest').encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
     flags='-Ldependency='+str(work)+'\x1f--extern=schema_rows='+str(work/'libschema_rows.rlib')
     os.environ['CARGO_ENCODED_RUSTFLAGS']=flags
     os.environ['CARGO_ENCODED_RUSTDOCFLAGS']=flags
