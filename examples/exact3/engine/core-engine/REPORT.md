@@ -661,3 +661,27 @@ and the private group copy had the same fingerprint. The windows
 reference check passed there. The engine run before this dependency
 refresh passed 39 tests on each native arm and Wasm. Its mutation
 run is in progress.
+
+## Joined check at 05df1bf53
+
+The first 109-input join with lifecycle requests exited 1 on E0063.
+The root evidence.json now holds this joined run on 9d7587d8. It
+predates sync, event, usage, route and stacking extensions. The build
+reported 9,124 approvals and 7,968 residuals per target. The seven
+paint and URL suites passed 244 tests on each native arm and Wasm,
+rejecting 136 changes. The example matched 551 engine rows and the
+worker passed 41. The engine library passed 90 with four ignored.
+Both contract compilations failed on the missing clipboard field.
+Regenerating that external fixture alone gave 327 passes and six
+ignored. This run omits the individual group commands.
+
+The lead's 37 Python scripts parse under the Python 3.9 grammar.
+The length check rejects a short fact vector and the streaming compiler
+hash matches the prior implementation. The lane-free shell defaults
+passed with the disposable Rust checkout as EXACT3_BASE. macOS was
+not run. The snapshot zip issue is in LEAD-NOTES.md.
+
+The stacking bridge matched 234 committed observations, including
+112 real input reads. It also checked 1,536 request decisions against
+the schema. All 75 tests passed on three arms and Wasm. All three
+new targeted mutations failed. See oracle/stack-loans-comparison.json.

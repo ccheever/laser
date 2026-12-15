@@ -1168,3 +1168,15 @@ The full runner now snapshots base, route and kernel/schema before the
 first group. The second copy under each group's temporary Exact3 root
 has the same content fingerprint. This keeps the dependency checks on
 one revision throughout a long run.
+
+## Borrowed stacking text
+
+The previous bridge copied image, semantic tag and material strings
+from their Text handles. The new bridge lends all three through
+with_str. Rust only holds the loans until the call returns. K requests
+no semantic tag or popover on metadata or SVG rows. The exact dialog
+tag stops before the popover lookup. The comparison runs the original
+Inputs::read and the adapter on each row. A separate observer still
+captures complete facts, including the fields the bridge may skip.
+The additional predicate test compares six requests for each of the
+256 byte values with the schema's NodeType methods.

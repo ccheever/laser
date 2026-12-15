@@ -55,6 +55,14 @@ def failure(error):
     return detail
 
 
+def compiler_hash():
+    digest = hashlib.sha256()
+    with open(laser, "rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def check_pins():
     if pins and (pins / "compiler-pin").exists():
         for name, expected in (("compiler", compiler_pin), ("exact3", report["exact3"])):
@@ -62,8 +70,7 @@ def check_pins():
             if observed != expected:
                 raise RuntimeError(f"{name} pin changed during check from {expected} to {observed}")
     if "compiler_sha256" in report:
-        with open(laser, "rb") as stream:
-            observed = hashlib.file_digest(stream, "sha256").hexdigest()
+        observed = compiler_hash()
         if observed != report["compiler_sha256"]:
             raise RuntimeError(f"compiler binary changed during check to {observed}")
 
@@ -71,7 +78,7 @@ def check_pins():
 def source_check(*, aggregate=True):
     report["rustc"] = run("rustc", "--version", cwd=rust).strip()
     assert report["rustc"].startswith("rustc 1.100.1 ")
-    report["compiler_sha256"] = hashlib.file_digest(open(laser, "rb"), "sha256").hexdigest()
+    report["compiler_sha256"] = compiler_hash()
     report["commands"] = ["rustc --version", "read compiler-pin and exact3-pin", "sha256sum $LASER"]
     rows = inventory.inventory()
     digest = hashlib.sha256()
@@ -117,7 +124,7 @@ def rust_build():
     compiler = run("rustup", "which", "rustc", cwd=rust).strip()
     dirs = [release / "deps", *release.glob("build/*/*/out")]
     os.environ["CE_BINDINGS"] = str(abi / "paint.rs")
-    run(compiler, "--edition", "2021", "-Awarnings", "-O", "-Cpanic=abort", "-Clto=thin",
+    run(compiler, "--edition", "2021", "-Awarnings", "-O", "-Cpanic=abort", "-Clto=off",
         "oracle/inset.rs", "-L", abi, "-l", "static=paint",
         "--extern", f"exact_core_engine={release}/libexact_core_engine.rlib",
         *[a for d in dirs if d.exists() for a in ("-L", d)], "-o", scratch / "inset")

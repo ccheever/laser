@@ -4,7 +4,7 @@ if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then
 fi
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+source oracle/env.sh
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then

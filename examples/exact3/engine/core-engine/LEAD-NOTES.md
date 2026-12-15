@@ -363,3 +363,12 @@ staging error. The runner now preserves the engine/core-engine path
 under its private copy, with base, route and kernel/schema at their
 normal locations. check_dependencies passes there for both base files
 and all route inputs. Keep the group checks unchanged.
+
+## snapshot portability at 3b5476346
+
+WORKAROUNDS R2 requires Python 3.9 on macOS. In
+snapshot/oracle/check.py:132 the strict argument to zip was introduced
+in Python 3.10. On 3.9 the call raises TypeError before the replay.
+Please check the labels and argument lengths explicitly, then zip
+without the keyword. This is a portability finding from inspection.
+The Linux run uses Python 3.12. No type change is needed.
