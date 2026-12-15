@@ -1,76 +1,127 @@
-# Pages experiment
+# Static web pages experiment
 
-The [root baseline](oracle/baseline.txt) compares 300,000 calls per arm,
-alternating order over 11 pairs, with equal checksums. Both operations
-borrow the same 12 strings, allocate zero heap bytes and retain zero bytes.
-The K call includes the generated safe binding. Shared-host scheduling
-noise dominates these samples. No parity inference. A separate million
-cases mix arbitrary bytes and ASCII identifiers with lengths 0 through 63.
-The standalone oracle extracts the original private function verbatim
-because web exposes no public root predicate. The initial log parser
-expected a LEAN banner on stdout and failed with AttributeError on a
-missing match. Counts now come from verify JSON.
+## What the checks establish
 
-## Static documents
+This is a partial port of three production files. [Evidence](evidence.json)
+records both pins, the host and commands. Native64 and wasm32 each have
+308 Lean-approved sites and 155 residual checks. The latter remain in
+the executable. The checked release build still needs to validate the
+borrowed slice bounds, especially in sorting and graph traversal.
 
-Pages imports the frozen WebSpan record for byte ranges. A stable merge
-sort over caller loans preserves declaration order among ties. Existing
-collisions do not count against a new batch. The canonical URL is a
-dependency input. The route port exposes a JSON operation protocol and its
-internal region allocator rather than the checked plan's path method.
-The current bridge still calls the existing exact-route path and canonical
-operations. The records group can supply the final diagnostic separately.
-The Rust bridge still constructs the redirect object and diagnostic text.
-The root replay alone does not establish equivalence for these new bodies.
+| Input source | Count | What was compared |
+|---|---:|---|
+| Fragment mount ids | 397 | Original valid_root, fixture strings and boundaries |
+| Script, label, path and link fragments | 96 | Pinned private leaves and independently assembled Rust expressions |
+| Assigned test observations | 170 | Distinct inputs and answers from 4,663 logged calls, including 34 expression proofs |
+| Cold URL admission | 60 | Six traces using the original KnownUrls::check and insert bodies |
+| Generated id inputs | 1,000,000 | UTF-8 decoding plus valid_root against the native library |
+| Generated URL grammar | 1,000,000 | Native comparisons on 941,176 strings and rejection of 58,824 ill-formed inputs |
 
-## Document head
+The replay groups ids in sets of 20 and admissions by history. It runs
+312 tests including 20 private tests on native-o3, ASan/UBSan with
+forced checks, Pilot and Wasm. The two million generated cases use
+optimized native bindings. Only the committed vectors and private tests
+are run across all four arms. The grammar driver uses independent Rust
+models for sorting, collision order, paths, escapes and capabilities.
+Private name extraction and hook replacement come from the original
+source. The admission fixture constructs the owner's starting state
+directly to test duplicates, exhausted credit, an already exceeded limit
+and retries. It compares the concrete count, remaining credit, seen
+strings, committed prefix and error text at each step.
 
-The helper is emitted from committed K constants split at the head.js
-selection markers. The existing resource writer supplies the quoted title.
-Pages does not reimplement its inline script sanitizer. Snapshot traversal,
-resource evaluation, route address checks and serde_json value conversion
-still need integration. The K seen check takes a full byte table per
-operation, so repeated admissions can be quadratic.
+The stock full run uses the unchanged tree. A separate observer build
+wraps selected Rust functions solely to record inputs and outputs. The
+linked build uses the original test modules and files. It changes the
+three implementations and adds a local path dependency for the K
+archives, generated bindings and trace controls in scratch. The observer
+packs expressions with the same code as the bridge. A packing error
+can affect both. Equal authored names before a hash cannot distinguish
+all internal indexes. Proof vectors therefore accept the indexes for
+the same reported name. This is weaker than checking every internal id.
 
-## Native proof
+The five assigned targets passed 29 cases, failed one and ignored one
+on each side. All 26 cases from four files have reference observations
+and successful K calls in their own test thread. The assigned run logged
+634 first successful returns across 40 distinct exports. The trace counts
+each entry once per thread. See rung3.by_test for zero-based indexes
+into observed.tsv. The four active pages.rs tests exercise other packages
+directly, including 216 URL comparisons. Its ignored publication case
+passed separately on both sides and reached 19 exports. All eight head
+and native module tests passed. The root-static size failure is identical
+on both sides, so that file gets differential credit only.
 
-The expression walker has an explicit stack with space for the root and
-one frame per slot. An initialized mark array terminates initializer cycles.
-Resource precedes mutation, then sorted slot dependencies precede URL input.
-The graph fixed point can also propagate action effects to writes, sends
-and continuation actions. Rust still supplies the active walker, evaluator
-and source map. A proof over supplied facts does not cover their extraction.
+## Mutations and misses
 
-## Reproduction on the current host
+Each export has one seeded source change in oracle/faults.py. A private
+copy of that function is called from a copy of a passing test. Each case
+changes only its selected call target. All 47 must fail under laser test.
+A separate root fault changes the first-character rule. kmutate also
+checks one seeded fault in each of the six implementation files against
+the entire replay. This is a sample of the possible changes. The first
+sweep missed replacing draws with true. A case with no proof, no draws
+and no window, plus the window and draw priority cases, kills it now.
 
-The first three-way replay stopped in ld64.lld on SDK 27's arm64e.x1
-target. Using the installed SDK 26 for the Laser test linker let all
-125 tests run on all three arms. This changes no application source.
-The fragment comparison still reconstructs some expressions in Rust.
-It supports a narrow claim about the emitted bytes only.
+The linked harness has three negative controls. Returning a default
+value before calling the path writer, expression proof or hook patcher
+makes the selected Rust test fail. Bypass logs require the seeded marker
+as well as a failed assertion. These controls establish use of those
+results only. Other dependencies and Rust code can still affect output.
 
-## Linked scratch build
+## Ownership and cost
 
-The runtime bridge calls the vendored exact-route K path and canonical
-operations. Its unchanged production files are pinned under vendor/route.
-The join takes scalar validation from base 006. The Rust side translates
-the typed route table to the route group's JSON protocol, with a fresh
-workspace per call. This can copy a whole table per slug. The original
-route allocation and decoding costs are not a speed baseline for that bridge.
+The base 006 copies provide scalar, text and UTF-8 checks, radix, digit
+formatting and JSON quoting with their field and pull dependencies.
+Local web_pages_table, span, compare and sort replace borrowed string
+ordering and Rust sets with checked offsets and a stable merge. Equal
+file names retain declaration order so that a collision commits the
+same prefix. Continuity scans old URLs in order. The private path,
+slash and matches helpers preserve root, query, empty segment and
+parameter distinctions. web_pages_write and quoted fill checked drafts.
 
-K now commits URL bytes, the sentinel and concrete count together after
-checking membership and credit. The host reserves backing storage and
-discards the uncommitted tail. The graph bridge flattens action, timer,
-mutation and initializer facts. K propagates marks and walks expressions.
-Rust still executes the engine, packs facts and schedules proof phases.
-The bridge retains source-map, active walk, evaluator and typed JSON
-dependencies. An observed call to K does not show that K owns all of these.
+The route and location production files in vendor/route are unchanged.
+The route join follows the upstream recipe with the base scalar reader.
+The records join uses the sibling graph with duplicate base exports made
+private in scratch. The bridge uses the route K path and canonical
+operations and records K diagnostic emission. Rust still serializes the
+typed table into requests, potentially copying it per slug. Hash/set
+replacement can also cost more. A new URL checks the entire committed
+byte table and repeated admissions can be quadratic.
 
-On the first adapter run all eight head and native module tests passed.
-The five integration targets passed 29, failed one and ignored one. The
-reference and adapter both reported index.html.brotli=3055/3054. Four
-other library tests failed on missing bin/esbuild. No ceiling was changed.
-The first observer needed an explicit String type for authored_name.
-The first trace matcher missed the unsafe block in generated bindings.
-The first unit command supplied two filters to Cargo, which accepts one.
-The observer replay initially passed selected before router (LSR0109).
+K owns the patch and head helper bytes, ancestor and arm dependency
+walk, URL credit and the commit of the new offset and data. Rust
+reserves storage, walks documents and nodes and still owns typed table
+decoding and replacement. The script sanitizer and title quoting belong
+to the resource writer. The static bridge retains plan iteration,
+publication vectors, some error text, region selection and markup calls.
+
+K computes the slot/action fixed point including mutation continuations
+and timer effects. The expression walker has a root frame plus one per
+slot and a cycle mark for each initializer. It checks resources, mutations,
+ordered slot reads and URL reads in that order. Rust retains the
+source map, opcode reader, snapshot and evaluator, sequencing of proof
+phases, probe Scope and the published reason map. Packing every slot
+initializer for each expression and testing all gates can do extra work
+relative to short-circuiting in Rust. The bridge is substantial. The
+missing sibling services are listed in [the blocker report](BLOCKERS.md).
+
+## Benchmark and authoring
+
+The [raw baseline](oracle/baseline.txt) measures 11 alternating pairs of
+300,000 fragment id validations over the same 12 strings. Median elapsed
+times were 1,654,625 ns in Rust and 803,708 ns through the K binding.
+Every checksum was 175,000. Neither predicate allocates heap storage or
+retains state. The combined benchmark process peaked at 2,113,536 bytes
+RSS in a fresh run, including the driver and startup. This does not
+measure peak memory of a site build or isolate per-language RSS.
+The shared host, tiny repeated input set and differing inlining
+opportunities limit the usefulness of the timing.
+
+The previous harness looked for a Lean text banner. It now verifies
+the JSON counters on each target. The SDK 27 TAPI, ordered named
+arguments and slot-table friction are recorded in BLOCKERS.md. Cargo
+once linked old objects when passed a library search path alone. A
+scratch path dependency now tracks every archive and its bindings.
+Early observer attempts needed a String annotation, explicit Rows.iter()
+and a trace match after the successful generated status check. The
+parser now reads each Cargo target's final parent result, excluding
+nested subprocess tests such as std_site.
