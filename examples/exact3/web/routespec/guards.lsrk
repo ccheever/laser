@@ -1,3 +1,5 @@
+from "number.lsrk" import base_digits
+
 // The use of quoted strings in guards must also escape script terminators.
 // Predicate source itself is emitted verbatim by the expression group.
 fn web_routespec_js(edit w: WebRoutespecWriter, edit dst: Slice[u8], edit buf: Slice[u8], s: Slice[u8]) -> bool:
@@ -147,10 +149,14 @@ pub fn web_routespec_guard_expr(d: Slice[u8], edit buf: Slice[u8], edit dst: Sli
 				let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(r.b).take(r.c-r.b))
 			let _=web_routespec_put(edit w:, edit dst:, s: b")")
 		else if r.x==5:
+			var digits: FixedArray[u8,20]=fixed_new()
+			let slot=(as_u64(r.z)<<32)|as_u64(r.y)
+			let n=base_digits(bits: slot, is_signed: false, edit dst: digits.as_mut_slice())
+			if n<0: return n
 			let _=web_routespec_put(edit w:, edit dst:, s: b"(typeof s")
-			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: digits.as_slice().take(as_u32(n)))
 			let _=web_routespec_put(edit w:, edit dst:, s: b"!=='undefined'&&Boolean(s")
-			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: digits.as_slice().take(as_u32(n)))
 			let _=web_routespec_put(edit w:, edit dst:, s: b"))")
 		else if r.y==0 and r.x!=6:
 			if r.x==7:
