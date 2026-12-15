@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/harness/build.rs,18,build,untouched,0,,pending
+apps/harness/src/keys.rs,160,src,untouched,0,,pending
+apps/harness/src/lib.rs,853,src,untouched,0,,pending
+apps/harness/src/main.rs,37,src,untouched,0,,pending
+apps/harness/tests/harness.rs,487,test,untouched,0,,pending

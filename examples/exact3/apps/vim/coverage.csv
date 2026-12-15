@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/vim/build.rs,26,build,untouched,0,,pending
+apps/vim/src/buffer.rs,970,src,untouched,0,,pending
+apps/vim/src/lib.rs,762,src,untouched,0,,pending
+apps/vim/src/main.rs,29,src,untouched,0,,pending
+apps/vim/tests/vim.rs,414,test,untouched,0,,pending

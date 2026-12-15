@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/llp/build.rs,18,build,untouched,0,,pending
+apps/llp/src/corpus.rs,142,src,untouched,0,,pending
+apps/llp/src/lib.rs,454,src,untouched,0,,pending
+apps/llp/src/main.rs,35,src,untouched,0,,pending
+apps/llp/tests/reader.rs,206,test,untouched,0,,pending
