@@ -558,6 +558,7 @@ fn gr_check_checkpoint(row: Slice[u8]) -> bool:
 	return q.comparisons<=as_u64(n)*3
 
 fn gr_check_archive(row: Slice[u8]) -> bool:
+	if not gr_archive_edges(): return false
 	let data=row.tail(1)
 	let count=gr_archive_span(src: data, pos: 0, request: 0)
 	if count.code!=0 or count.tag!=1: return false
@@ -770,3 +771,33 @@ fn gr_check_named(row: Slice[u8]) -> bool:
 		if gr_named(keys: sorted.as_slice().take(2*n), id:, tag:)!=i: return false
 		if gr_print(prints: prints.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
 	return gr_named(keys: sorted.as_slice().take(2*n), id: 0, tag: 0)==GD_NONE
+
+fn gr_archive_edges() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=gr_archive_write(edit dst: buf.as_mut_slice(), tick: 3, hash: 9, emitted: 2, chain: 5, hashed: true, digest: true, frames: 0, data: b"")
+	if n!=38 or gr_archive_bytes(hashed: true, emitted: true, frames: 0, payload: 0)!=38: return false
+	let a=gr_archive_open(buf.as_slice().take(n))
+	if a.code!=0 or a.hash!=9 or a.emitted!=2 or a.chain!=5 or a.pos!=38: return false
+	buf[8]=2
+	let bad=gr_archive_open(buf.as_slice().take(n))
+	if bad.code!=2 or bad.at!=8 or bad.pos!=9 or bad.chain!=0: return false
+	let initial=gr_history_start(7)
+	let skipped=gr_history_after(held: initial, added: 2, copied: 8, limit: 2, due: false)
+	if skipped.archive!=2 or skipped.copied!=0 or skipped.copied_at!=7: return false
+	let due=gr_history_after(held: skipped, added: 1, copied: 9, limit: 2, due: true)
+	if due.over!=0 or due.copied!=2 or due.copied_at!=9: return false
+	let over=gr_history_after(held: due, added: 1, copied: 12, limit: 2, due: true)
+	if over.over!=1 or over.copied!=5: return false
+	if gr_history_keep(already_over: false, due: true, over: false, present: true)!=0: return false
+	if gr_history_keep(already_over: false, due: true, over: false, present: false)!=2: return false
+	if gr_history_export(start: 2, last: 3, crashed: false)!=2: return false
+	if gr_history_retain(tick: 3, from_tick: 3) or not gr_history_retain(tick: 4, from_tick: 3): return false
+	if gr_in_span(tick: 4, start: 3, end: 4) or not gr_in_span(tick: 3, start: 3, end: 4): return false
+	var words: FixedArray[u64, 4]=fixed_new()
+	if gr_publish_chunk(edit chunks: words.as_mut_slice().take_mut(3), tick: 3, offset: 0, data: b"x"): return false
+	if not gr_publish_chunk(edit chunks: words.as_mut_slice(), tick: 3, offset: 0, data: b"x"): return false
+	if gr_chunk(chunks: words.as_slice(), start: 0, memory: 6, from_tick: 6, to_tick: 7).request!=0: return false
+	if gr_chunk(chunks: words.as_slice(), start: 0, memory: 6, from_tick: 5, to_tick: 7).request!=1: return false
+	let play=gr_play(tick: 3, to: 4)
+	if gr_play_result(state: play, present: true, value: 3).request!=2: return false
+	return gr_play_result(state: play, present: false, value: 3).request==3
