@@ -8,6 +8,12 @@ def install(src):
         s=p.read_text()
         assert s.count(old)==1,old
         p.write_text(s.replace(old,new))
+    def section(file,first,last,code):
+        p=src/file
+        s=p.read_text()
+        start=s.index(first)
+        end=s.index(last,start)
+        p.write_text(s[:start]+code+s[end:])
     def body(file,fn,code):
         p=src/file
         s=p.read_text()
@@ -42,8 +48,76 @@ def install(src):
                 if next>>32==1''')
     replace("lib.rs","count(work, q.early.len() + 1);","count(work,k::cd_release_count(q.early.len().try_into().unwrap(),0,true).unwrap() as usize);")
 
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/tables.rs").read_text())
+    body("lib.rs","stand_in_fits",'''let (types,fields,_)=cd_tables(plan);
+        k::cd_stand_in_fits(&types,&fields,ty.0).unwrap()''')
+    body("lib.rs","same_type",'''let (types,fields,_)=cd_tables(plan);
+        k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
+    body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
+    body("host_facts.rs","is_host_resource","crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()")
+    body("kept.rs","valid_validator",'''let range=crate::k::cd_valid_validator(raw.as_bytes()).unwrap();
+        (range!=0).then(||raw[(range>>32) as usize..range as u32 as usize].to_owned())''')
+    for f,bit in [("says_no_store",1),("says_vary_star",2),("forbids_keep",3)]:
+        body("kept.rs",f,f'headers.iter().any(|(n,v)|crate::k::cd_forbids_keep(n.as_bytes(),v.as_bytes()).unwrap() & {bit} != 0)')
+    section("pages.rs","let more = matches!(demand,", "let request = if head",'''let action=crate::k::cd_page_decide(reset,open,state.pending.is_some(),
+        state.head_failure.is_some(),state.tail_failure.is_some(),state.continuation().is_some(),
+        demand as u32,self.count(&delta).try_into().unwrap(),self.max.try_into().unwrap()).unwrap();
+        let head=action==1 || action==3 || matches!(demand,Demand::Refresh);
+        ''')
+    section("pages.rs","if !open\n                || state.pending", "let Some(cursor)",'''if action!=2 {return Ok(None);}
+            ''')
+    section("pages.rs","if request.index == 0 {", "let delta = match answer",'''if !crate::k::cd_page_valid(request.index.try_into().unwrap(),self.chunks.len().try_into().unwrap(),
+        request.generation,state.generation,state.committed.as_ref().map_or(0,|c|c.generation),
+        state.continuation()==Some(&request.cursor)).unwrap(){return Err(Trap::Malformed{pc:0});}
+        ''')
+    section("members.rs","let now_stale = if answered", "let old = self.updates.insert(",'''let bits=crate::k::cd_member_update(member.asked.active.is_some(),was_stale,
+            member.failure.is_some(),answered,member.asked.closed,member.asked.asked.is_some(),value.is_some()).unwrap() as usize;
+        self.pending-=bits&1;
+        self.stale=self.stale-((bits>>1)&1)+((bits>>3)&1);
+        self.failed=self.failed-((bits>>2)&1)+((bits>>4)&1);
+        self.changed|=bits&32!=0;
+        ''')
+
+
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/project.rs").read_text())
+    module="pages/projection.rs"
+    section(module,"#[derive(Clone, Default)]\npub struct KeyCharges","pub struct Landing",Path("oracle/adapter/charges.rs").read_text()+"\n")
+    replace(module,"let mut views = BTreeMap::new();",'''let mut views = BTreeMap::new();
+        let (rows,code,pages,resources,types,fields)=crate::cd_projection(p);''')
+    section(module,"let Some(flat) = page_derive(p, i)", "views.insert(",'''let mut v=[0u32;4];
+            if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
+            let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
+            ''')
+    section(module,"let prefix = self.costs.as_ref().filter", "Ok(Costs {",'''let counts:Vec<u32>=if let Value::Record(fields)=page {
+            fields.iter().map(|v|match v {Value::List(xs)=>xs.len().try_into().unwrap(),_=>u32::MAX}).collect()
+        } else {Vec::new()};
+        let prefix:Vec<u32>=self.costs.as_ref().map(|costs|costs.lengths.iter().map(|x|x.as_number().unwrap() as u32).collect()).unwrap_or_default();
+        let mut views=Vec::new();
+        for view in self.views.values() {
+            views.extend([u32::try_from(view.flat.field).unwrap(),u32::try_from(view.maximum.unwrap_or(0)).unwrap(),u32::try_from(view.flat.pc).unwrap()]);
+        }
+        let mut draft=vec![0u32;counts.len()+1];
+        let status=crate::k::cd_cache_project(previous.try_into().unwrap(),&prefix,&counts,&views,&mut draft).unwrap();
+        let pc=status as u32 as usize;
+        match status>>32 {0=>(),1=>return Err(Trap::Malformed{pc}),2=>return Err(Trap::IterationLimit{pc}),_=>return Err(Trap::ValueTooLarge{pc})}
+        let lengths:Vec<_>=draft.into_iter().map(|n|Value::Number(f64::from(n))).collect();
+        ''')
+    section(module,"let mut code = instructions(body);", "let change = questions.get",'''let (rows,pool,pages,resources,types,fields)=crate::cd_projection(p);
+    let packed=crate::k::cd_landing(body,&rows,&pool,&pages,&resources,&types,&fields).unwrap();
+    if packed==u64::MAX{return None;}
+    let resource=(packed>>32) as usize;
+    let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
+    ''')
 def integrated(run,work,crate,reference,scratch):
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    # Trace binding entry in a temporary build product. Test files stay untouched.
+    generated=Path(os.environ["CD_ABI"]).read_text()
+    trace=re.sub(r'(pub fn (cd_\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER \2");',generated)
+    assert trace!=generated
+    (scratch/"traced.rs").write_text(trace)
+    os.environ["CD_ABI"]=str(scratch/"traced.rs")
     run("rustc","--edition=2021","--crate-type=rlib","--crate-name=cd_bridge",
         Path("oracle/adapter/bridge.rs").resolve(),"-O","-L",scratch,"-lstatic=cd","-lstatic=owner",
         "-o",scratch/"libcd_bridge.rlib",cwd=work)
@@ -51,17 +125,19 @@ def integrated(run,work,crate,reference,scratch):
         (crate/"examples"/(example+".rs")).unlink(missing_ok=True)
     src=crate/"src"
     counts={}
+    calls={}
     try:
         install(src)
         for f in (reference/"src").rglob("tests.rs"):
             assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
         (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}/scratch",env!("LANE_ROOT"));}\n')
         for package in ("exact-core-data","exact-core-fetch"):
-            log=run("cargo","test","--offline","--locked","-p",package,cwd=work)
+            log=run("cargo","test","--offline","--locked","-p",package,"--","--show-output",cwd=work)
             (scratch/(package+".log")).write_text(log)
             counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-            assert counts[package]>0
+            calls[package]=sorted(set(re.findall(r"CD_ENTER (cd_\w+)",log)))
+            assert counts[package]>0 and calls[package], (package,log[-300:])
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
-    return counts
+    return counts,calls

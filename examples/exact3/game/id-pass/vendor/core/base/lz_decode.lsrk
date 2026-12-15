@@ -1,0 +1,67 @@
+// The input length is u32. Even an all-255 extension fits a u64 byte
+// count. Consume it before checking the size, so error offsets agree.
+record GcLzLength:
+	end: u32
+	bytes: u64
+	valid: bool
+
+fn gc_lz_length(src: Slice[u8], pos, nibble: u32) -> GcLzLength:
+	facets no_gc, fuel
+	var n=as_u64(nibble)
+	var p=pos
+	if nibble==15:
+		while p<src.len:
+			let extra=src[p]
+			p+=1
+			n+=as_u64(extra)
+			if extra!=255: return GcLzLength(end: p, bytes: n, valid: true)
+		return GcLzLength(end: p, bytes: n, valid: false)
+	return GcLzLength(end: p, bytes: n, valid: true)
+
+@export_abi
+pub fn gc_lz_decompress(src: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len<4: return gc_lz_invalid(0)
+	let expected=src.read_u32_le(0)
+	if expected>GC_LZ_MAX_DECODED: return gc_lz_invalid(0)
+	let fits=expected<=dst.len
+	var used: u32=0
+	var pos: u32=4
+	while pos<src.len:
+		let token=as_u32(src[pos])
+		let lit=gc_lz_length(src:, pos: pos+1, nibble: token>>4)
+		pos=lit.end
+		if not lit.valid: return gc_lz_invalid(pos)
+		if lit.bytes>as_u64(src.len-pos): return gc_lz_invalid(pos)
+		if lit.bytes>as_u64(expected-used): return gc_lz_invalid(pos)
+		let count=as_u32(lit.bytes)
+		if fits:
+			for j in 0..<count:
+				dst[used+j]=src[pos+j]
+		pos+=count
+		used+=count
+		let low=token&15
+		if pos==src.len:
+			if low!=0: return gc_lz_invalid(pos)
+			break
+		if src.len-pos<2: return gc_lz_invalid(pos)
+		let offset=src.read_u16_le(pos)
+		pos+=2
+		if offset==0 or offset>used: return gc_lz_invalid(pos)
+		let run=gc_lz_length(src:, pos:, nibble: low)
+		pos=run.end
+		if not run.valid: return gc_lz_invalid(pos)
+		let bytes=run.bytes+4
+		if bytes>as_u64(expected-used): return gc_lz_invalid(pos)
+		let matched=as_u32(bytes)
+		let start=used-offset
+		// Copy forward. An overlapping match reads the bytes it just wrote.
+		if fits:
+			for j in 0..<matched:
+				let byte=dst[start+j]
+				dst[used+j]=byte
+		used+=matched
+	if used!=expected: return gc_lz_invalid(pos)
+	if not fits: return gc_lz_full()
+	return gc_lz_success(used)

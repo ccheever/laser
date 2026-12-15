@@ -1,0 +1,230 @@
+// Component fields are states, actions, derives, persist, mutations,
+// tasks, tools, view attributes and sequences. An action projects its name,
+// parameter rows, body and erased requires clauses.
+fn cc_lookup(h: Slice[u32],rows,name: u32) -> u32:
+	facets no_gc, fuel
+	let limit4=h[rows]
+	for i in 0..<limit4:
+		let row=cc_item(h:, a: rows, i:)
+		if cc_eq(h:, a: h[row], b: name): return row
+	return 0
+
+fn cc_member(h: Slice[u32],rows,name: u32) -> bool:
+	facets no_gc, fuel
+	let limit10=h[rows]
+	for i in 0..<limit10:
+		if cc_eq(h:, a: cc_item(h:, a: rows, i:), b: name): return true
+	return false
+
+fn cc_capture(h: Slice[u32],name: u32) -> bool:
+	facets no_gc, fuel
+	if h[name]>0 and h[name+1]==64: return true
+	if cc_member(h:, rows: h[14], name:): return true
+	if h[name]<8: return false
+	let prefix=b"capture_"
+	for i in 0..<8:
+		if h[name+1+i]!=as_u32(prefix[i]): return false
+	return true
+
+fn cc_pre(edit h: Slice[u32],comp,action: u32) -> u32:
+	facets no_gc, fuel
+	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	let states=h[comp]
+	let limit26=h[states]
+	for i in 0..<limit26:
+		let row=cc_item(h:, a: states, i:)
+		let n=cc_wrap(edit h:, left: b"pre_", a: h[row], right: b"")
+		let e=h[row+1]
+		var v: u32=0
+		if h[e]==3: v=cc_triple(edit h:, a: 2, b: n, c: 1)
+		else if cc_constant(h:, expr: e):
+			let done33=cc_domain(edit h:, st:, name: n, finite: 1, integral: 1, bounds: 0)
+			v=cc_variable(edit h:, name: n)
+		else: v=cc_symbol(edit h:, name: n)
+		let done36=cc_bind(edit h:, st:, name: h[row], v:)
+	let params=h[action+1]
+	let limit38=h[params]
+	for i in 0..<limit38:
+		let row=cc_item(h:, a: params, i:)
+		let n=h[row]
+		let ty=h[row+1]
+		var v: u32=0
+		if ty>1 and cc_is(h:, a: ty, t: b"bool"): v=cc_triple(edit h:, a: 2, b: n, c: 1)
+		else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
+		else:
+			var finite: u32=0
+			if ty!=0 and not cc_capture(h:, name: n): finite=1
+			let done48=cc_domain(edit h:, st:, name: n, finite:, integral: 0, bounds: 0)
+			v=cc_variable(edit h:, name: n)
+		let done50=cc_bind(edit h:, st:, name: n, v:)
+	h[st+7]=h[st+6]
+	return st
+
+fn cc_hook(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],st,s: u32) -> u32:
+	facets no_gc, fuel
+	let action=h[12]
+	if action==0 or not cc_eq(h:, a: h[action], b: h[s+1]): return 1
+	h[13]=1
+	let cur=cc_clone(edit h:, a: st, n: 8)
+	if h[2]!=0: return 0
+	let params=h[action+1]
+	let args=h[s+2]
+	let limit61=h[params]
+	for i in 0..<limit61:
+		if i>=h[args]: break
+		let v=cc_eval(edit h:, st: cur, expr: cc_item(h:, a: args, i:))
+		if v==0: return 0
+		let done65=cc_bind(edit h:, st: cur, name: h[cc_item(h:, a: params, i:)], v:)
+	let reqs=h[action+3]
+	let limit67=h[reqs]
+	for i in 0..<limit67:
+		if cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st: cur, expr: cc_item(h:, a: reqs, i:), prefix: h[8])==0: return 0
+	return 1
+
+fn cc_frame(edit h: Slice[u32],parent,body,st: u32) -> u32:
+	facets no_gc, fuel
+	let f=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	h[f]=parent
+	h[f+1]=body
+	h[f+2]=cc_pair(edit h:, a: st, b: 0)
+	return f
+
+// Frames keep the still-unprocessed states and the reversed output prefix.
+// A statement spends one credit per execution of its block, before looping
+// over states. Each if body and each inlined call receives a new block.
+fn cc_exec(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],body,initial: u32) -> u32:
+	facets no_gc, fuel
+	var f=cc_frame(edit h:, parent: 0, body:, st: initial)
+	while f!=0 and h[2]==0:
+		let ss=h[f+1]
+		let i=h[f+3]
+		if h[f+4]==0:
+			if i>=h[ss]:
+				let result_states=h[f+2]
+				f=h[f]
+				if f==0: return result_states
+				var it=result_states
+				while it!=0 and h[2]==0:
+					h[f+5]=cc_pair(edit h:, a: h[it], b: h[f+5])
+					it=h[it+1]
+				continue
+			h[4]+=1
+			if not cc_debit(edit h:): return cc_error(edit h:, t: b"step budget exhausted")
+			h[f+4]=cc_item(h:, a: ss, i:)
+			h[f+3]+=1
+		let s=h[f+4]
+		let k=h[s]
+		if h[f+6]!=0:
+			let b=h[f+6]
+			h[f+6]=0
+			if cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0: return 0
+			f=cc_frame(edit h:, parent: f, body: h[s+4], st: b)
+			continue
+		let it=h[f+2]
+		if it==0:
+			h[f+2]=cc_reverse(edit h:, x: h[f+5])
+			h[f+5]=0
+			h[f+4]=0
+			continue
+		let st=h[it]
+		h[f+2]=h[it+1]
+		if k<=2:
+			let v=cc_eval(edit h:, st:, expr: h[s+2])
+			if v==0: return 0
+			let done119=cc_bind(edit h:, st:, name: h[s+1], v:)
+		if k==3:
+			h[f+6]=cc_clone(edit h:, a: st, n: 8)
+			if h[2]!=0: return 0
+			if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
+			f=cc_frame(edit h:, parent: f, body: h[s+3], st:)
+			continue
+		if k==5:
+			let done126=cc_bind(edit h:, st:, name: h[s+1], v: 0)
+		if k==4 or k==7:
+			if cc_hook(edit h:, edit check:, edit tmp:, edit errors:, st:, s:)==0: return cc_error(edit h:, t: b"requires undischarged")
+			if k==7:
+				f=cc_frame(edit h:, parent: f, body: h[s+3], st:)
+				continue
+		if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
+		h[f+5]=cc_pair(edit h:, a: st, b: h[f+5])
+	return 0
+
+fn cc_push_all(edit h: Slice[u32],xs,tail: u32) -> u32:
+	facets no_gc, fuel
+	var stack=tail
+	var i=h[xs]
+	while i!=0 and h[2]==0:
+		stack=cc_pair(edit h:, a: h[xs+i], b: stack)
+		i-=1
+	return stack
+
+fn cc_calls(edit h: Slice[u32],body,name: u32,expr: bool) -> bool:
+	facets no_gc, fuel
+	var stack=cc_push_all(edit h:, xs: body, tail: 0)
+	while stack!=0 and h[2]==0:
+		let a=h[stack]
+		stack=h[stack+1]
+		let k=h[a]
+		if expr:
+			if (k==8 or k==12) and cc_eq(h:, a: h[a+1], b: name): return true
+			stack=cc_push_all(edit h:, xs: h[a+3], tail: stack)
+		else:
+			if (k==4 or k==7) and cc_eq(h:, a: h[a+1], b: name): return true
+			if k==3 or k==7: stack=cc_push_all(edit h:, xs: h[a+3], tail: stack)
+			if k==3: stack=cc_push_all(edit h:, xs: h[a+4], tail: stack)
+			if k==8 or k==9:
+				let arms=h[a+3]
+				let limit159=h[arms]
+				for i in 0..<limit159:
+					stack=cc_push_all(edit h:, xs: cc_item(h:, a: arms, i:), tail: stack)
+	return false
+
+fn cc_discharged(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,action: u32) -> u32:
+	facets no_gc, fuel
+	if h[h[action+3]]==0: return 1
+	let name=h[action]
+	if cc_calls(edit h:, body: h[comp+7], name:, expr: true): return 0
+	if cc_member(h:, rows: h[comp+6], name:): return 0
+	let tasks=h[comp+5]
+	let limit169=h[tasks]
+	for i in 0..<limit169:
+		if cc_eq(h:, a: h[cc_item(h:, a: tasks, i:)+1], b: name): return 0
+	let mutations=h[comp+4]
+	let limit172=h[mutations]
+	for i in 0..<limit172:
+		let target=h[cc_item(h:, a: mutations, i:)+1]
+		if target!=0 and cc_eq(h:, a: target, b: name): return 0
+	h[4]=0
+	h[5]=as_u32(cc_MAX_STEPS)
+	h[6]=0
+	h[8]=cc_str(edit h:, t: b"req")
+	h[9]=h[8]
+	h[10]=h[5]
+	h[11]=0
+	h[12]=action
+	h[13]=0
+	h[14]=0
+	let actions=h[comp+1]
+	let limit186=h[actions]
+	for i in 0..<limit186:
+		let caller=cc_item(h:, a: actions, i:)
+		let body=h[caller+2]
+		if cc_calls(edit h:, body:, name:, expr: false):
+			let st=cc_pre(edit h:, comp:, action: caller)
+			if h[2]!=0: return 0
+			if cc_exec(edit h:, edit check:, edit tmp:, edit errors:, body:, initial: st)==0: return 0
+	return h[13]
+
+fn cc_requires(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,action: u32) -> u32:
+	facets no_gc, fuel
+	let mark=h[1]
+	let saved=cc_clone(edit h:, a: 3, n: 12)
+	if h[2]!=0: return 0
+	let answer=cc_discharged(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:)
+	if h[2]!=0: return 0
+	for i in 0..<12:
+		h[3+i]=h[saved+i]
+	h[1]=mark
+	return answer

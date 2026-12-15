@@ -1,0 +1,59 @@
+fn plan_values_variant_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	let t=as_u32(plan_reader_u8(edit r:, data:))
+	let key=plan_reader_u64(edit r:, data:)
+	let n=plan_reader_u32(edit r:, data:)
+	let tail=data.tail(r.pos)
+	let text=tail.take(n)
+	r.pos+=n
+	var words: FixedArray[u64,2]=fixed_new()
+	if plan_values_project(tag: t, payload: key, text:, edit words: words.as_mut_slice())!=t: return false
+	if words[0]!=plan_reader_u64(edit r:, data:): return false
+	let id=plan_reader_u64(edit r:, data:)
+	if t==3 and words[1]!=id: return false
+	if t==2 and words[1]!=plan_values_address(items: false, key:): return false
+	if plan_values_same(a_tag: t, a_key: key, a_text: text, b_tag: t, b_key: key, b_text: text)!=(plan_reader_u8(edit r:, data:)!=0): return false
+	var other: u32=3
+	if n>PLAN_INLINE_CAP: other=2
+	if plan_values_same(a_tag: t, a_key: key, a_text: text, b_tag: other, b_key: 124, b_text: text)!=(plan_reader_u8(edit r:, data:)!=0): return false
+	if r.pos==data.len: return true
+	let len=plan_reader_u32(edit r:, data:)
+	let bytes=plan_reader_u32(edit r:, data:)
+	let remaining=data.tail(r.pos)
+	let input=remaining.take(bytes)
+	r.pos+=bytes
+	if plan_values_construct(kind: t, input:)!=((as_u64(t)<<32)|as_u64(len)): return false
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	let v=plan_values_form(edit slots:, edit cells:, kind: t, input:)
+	if not plan_value_encode(slots:, cells:, v:, edit dst:): return false
+	if not plan_value_release(edit slots:, cells:, v:) or not plan_values_clean(slots): return false
+	if dst.len!=plan_reader_u32(edit r:, data:): return false
+	return plan_values_match(dst:, data: data.tail(r.pos))
+
+fn plan_values_variants(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let n=plan_reader_u32(edit r:, data:)
+		let tail=data.tail(r.pos)
+		if not plan_values_variant_case(tail.take(n)): return false
+		r.pos+=n
+	return r.pos==data.len
+
+pub fn test_plan_variants_refuse() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,2]=fixed_new()
+	var short_words: FixedArray[u64,1]=fixed_new()
+	words[0]=123
+	if plan_values_project(tag: 0, payload: 0, text: b"", edit words: short_words.as_mut_slice())!=255: return false
+	if plan_values_project(tag: 1, payload: 2, text: b"", edit words: words.as_mut_slice())!=255: return false
+	if plan_values_project(tag: 3, payload: 0, text: b"\xff", edit words: words.as_mut_slice())!=255: return false
+	if plan_values_project(tag: 3, payload: 0, text: b"0123456789abcde", edit words: words.as_mut_slice())!=255: return false
+	if plan_values_project(tag: 8, payload: 0, text: b"", edit words: words.as_mut_slice())!=255: return false
+	if plan_values_construct(kind: 5, input: b"")!=PLAN_VALUES_REFUSED: return false
+	if plan_values_construct(kind: 3, input: b"")!=PLAN_VALUES_REFUSED: return false
+	if plan_values_construct(kind: 6, input: b"\x04\x00\x00\x00")!=PLAN_VALUES_REFUSED: return false
+	return words[0]==123

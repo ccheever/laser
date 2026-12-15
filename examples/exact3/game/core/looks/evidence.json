@@ -1,0 +1,248 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "library_sha256": "2441c83543c8ba15ecccccb85f31e48184a1229415c764ec4015183b3de6f796",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify looks.lsrk --lean --target=native64 --json",
+        "laser build looks.lsrk --lean --target=native64 --release --static-lib liblooks.a --emit-abi abi",
+        "laser verify looks.lsrk --lean --target=wasm32 --json",
+        "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
+      ],
+      "native64": {
+        "approved": 601,
+        "total": 1113,
+        "residual": 512
+      },
+      "wasm32": {
+        "approved": 601,
+        "total": 1113,
+        "residual": 512
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core",
+        "rustc oracle/record.rs (see oracle/check.py)",
+        "./record",
+        "laser test testlooks.lsrk",
+        "laser test mutant.lsrk",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.mjs 93"
+      ],
+      "tests": 93,
+      "vectors": 775,
+      "mutations": {
+        "restarts": [
+          [
+            "s[5]<tick",
+            "s[5]>tick"
+          ],
+          [
+            "arg<s[3]",
+            "arg<=s[3]"
+          ],
+          [
+            "s[at]<=arg",
+            "s[at]<arg"
+          ],
+          [
+            "s[4]==2",
+            "s[4]==9"
+          ],
+          [
+            "s[3]=s[1]",
+            "s[3]=s[2]"
+          ],
+          [
+            "if op!=3: return 0",
+            "if op==7: return 0"
+          ]
+        ],
+        "name_work": [
+          [
+            "if cmp<=0: base=mid",
+            "if cmp<0: base=mid"
+          ],
+          [
+            "s[at+2]=value",
+            "s[at+2]=value+1"
+          ],
+          [
+            "s[3]=s[3]+charge",
+            "s[3]=s[3]+charge+1"
+          ],
+          [
+            "if s[4]==1:",
+            "if s[4]==8:"
+          ],
+          [
+            "charge=charge+as_u64(remaining)",
+            "charge=charge+0"
+          ],
+          [
+            "or not gd_utf8(name)",
+            "or false"
+          ],
+          [
+            "s[2]=s[2]+h.cost",
+            "s[2]=s[2]+0"
+          ],
+          [
+            "if h.cost>18446744073709551615-s[2]: return 4",
+            "if h.cost>18446744073709551615-s[2]: return 1"
+          ]
+        ],
+        "limit": [
+          [
+            "magnitude>9007199254740991",
+            "magnitude>=9007199254740991"
+          ],
+          [
+            "cap=4096",
+            "cap=4097"
+          ],
+          [
+            "cap=256",
+            "cap=255"
+          ],
+          [
+            "bytes[pos]>1: return 2",
+            "bytes[pos]>2: return 2"
+          ],
+          [
+            "r.node=node",
+            "r.node=0"
+          ],
+          [
+            "if pos!=bytes.len: r.unit_code=2",
+            "if pos!=bytes.len: r.unit_code=4"
+          ]
+        ],
+        "decisions": [
+          [
+            "length>key.len-8",
+            "length>key.len-6"
+          ],
+          [
+            "key[4+i]!=channel[i]",
+            "key[4+i]==channel[i]"
+          ]
+        ],
+        "tracks": [
+          [
+            "if bits!=0: delta=delta+1",
+            "if bits==0: delta=delta+1"
+          ],
+          [
+            "delta>18446744073709551615-start",
+            "delta>=18446744073709551615-start"
+          ],
+          [
+            "full: precise",
+            "full: false"
+          ],
+          [
+            "if fault==2 and ticks==0",
+            "if fault==4 and ticks==0"
+          ],
+          [
+            "target:, ticks:, fault: 0",
+            "target:, ticks: 0, fault: 0"
+          ],
+          [
+            "if not finite and fault!=3",
+            "if not finite and fault==3"
+          ]
+        ],
+        "rows": [
+          [
+            "if row.born!=change.born",
+            "if row.born==change.born"
+          ],
+          [
+            "if change.key.look!=look",
+            "if change.key.look==look"
+          ],
+          [
+            "GC_LOOKS_EVENT+4]<=since",
+            "GC_LOOKS_EVENT+4]<since"
+          ],
+          [
+            "count: s.live",
+            "count: 0"
+          ]
+        ],
+        "transaction": [
+          [
+            "if kind==3:",
+            "if kind==9:"
+          ],
+          [
+            "s.serial=s.serial+1",
+            "s.serial=s.serial+2"
+          ],
+          [
+            "if remove: return 1",
+            "if remove: return 4"
+          ],
+          [
+            "log[base+5]=edits[at+4]",
+            "log[base+5]=2"
+          ]
+        ],
+        "proof": [
+          [
+            "s.emptied=s.serial",
+            "s.emptied=0"
+          ],
+          [
+            "ar.before!=br.before",
+            "false"
+          ],
+          [
+            "first[at+j]!=second[at+j]",
+            "false"
+          ],
+          [
+            "a.emptied!=b.emptied",
+            "false"
+          ]
+        ],
+        "publish": [
+          [
+            "v.born=data[pos*8+3]",
+            "v.born=p.serial"
+          ],
+          [
+            "v.born=p.serial",
+            "v.born=1"
+          ],
+          [
+            "if requested!=published",
+            "if requested==published"
+          ],
+          [
+            "since=serial-2",
+            "since=serial-1"
+          ],
+          [
+            "value: as_u64(slot)",
+            "value: as_u64(slot+1)"
+          ],
+          [
+            "or a.declaration.shape!=b.declaration.shape",
+            "or false"
+          ],
+          [
+            "src: b\"], refusal: None, born: \"",
+            "src: b\"], born: \""
+          ]
+        ]
+      },
+      "wasm_tests": 93
+    }
+  }
+}

@@ -1,37 +1,4 @@
-record MdScalar:
-	code: u32
-	size: u32
-
-// Reject malformed, overlong, surrogate and out-of-range sequences.
-fn md_decode(text: Slice[u8], i: u32) -> MdScalar:
-	facets no_gc
-	let bad=MdScalar(code: 0, size: 0)
-	let a=as_u32(text[i])
-	if a<128: return MdScalar(code: a, size: 1)
-	if a<194 or a>244 or text.len-i<2: return bad
-	let b=as_u32(text[i+1])
-	if (b&192)!=128: return bad
-	if a<224: return MdScalar(code: ((a&31)<<6)|(b&63), size: 2)
-	if text.len-i<3: return bad
-	let c=as_u32(text[i+2])
-	if (c&192)!=128: return bad
-	let tail=((b&63)<<6)|(c&63)
-	if a<240:
-		let cp=((a&15)<<12)|tail
-		if cp<2048 or (cp>=55296 and cp<=57343): return bad
-		return MdScalar(code: cp, size: 3)
-	if text.len-i<4: return bad
-	let d=as_u32(text[i+3])
-	if (d&192)!=128: return bad
-	let cp=((a&7)<<18)|(tail<<6)|(d&63)
-	if cp<65536 or cp>1114111: return bad
-	return MdScalar(code: cp, size: 4)
-
+// Snapshot 002 returns the failing byte offset or the full valid length.
 fn md_valid(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var i: u32=0
-	while i<s.len:
-		let c=md_decode(text: s, i:)
-		if c.size==0: return false
-		i+=c.size
-	return true
+	return base_validate(s: s)==as_u64(s.len)

@@ -10,10 +10,19 @@ layout and the group split. Only the lead updates the aggregate files.
 
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
-locations and pinned Exact3 root. `./check.sh bench` measures repeated
-compiler identity calls. Alternate the order of optimized Rust and K,
-verify both checksums every pair, and retain all timings. Count process
-peak RSS and report allocation scope. No claim of production parity.
+locations and pinned Exact3 root. Use Python 3, Node, Clang, GNU time and
+the Rust toolchain of the pin with dependencies cached. The driver audits
+coverage against the tree, rebuilds native and Wasm targets, regenerates
+the vectors, checks refusal of seeded mutations and runs Cargo in a
+private copy. Scratch logs stay in the directory printed on startup.
+`./check.sh bench` measures identity and style lookup with alternating
+first arms, a Rust control and process peak RSS. See [measurements](research.md).
+
+For a K-only build run `python3 -B oracle/join.py > "$work/lower.lsrk"`
+with a scratch directory in `work`. From there run
+`"$LASER" build lower.lsrk --release --lean --static-lib liblower.a`.
+[Joining foundation](PLAN.md#joining-foundation) gives the function
+contracts and subset join for other groups.
 
 ## Ownership
 
@@ -355,5 +364,27 @@ Trait implementations with custom behavior appear separately.
 K owns the pinned version hash, unsigned operand narrowing, local advance,
 diagnostic rows and ordering, warning summaries, style and rename tables,
 lookup and press checks. The caller supplies operand-specific text.
-The differential and timing harness has 478 Rust lines, 191 Python
-lines, 156 K lines and 12 JavaScript lines. The integrated check is pending.
+The indexed LowerError becomes a flattened ClDiagnostic on the synchronous
+ABI. Expression identity travels with the opaque Rust span, recovered
+by the returned source ordinal. Rust owns the exchange buffers, converts
+the argument and result types, calls the overflow message closure when
+requested and projects the two K constant tables into static references.
+Only the four foundation modules are replaced. All other lowering,
+assembly, host calls and plan storage still run in Rust.
+
+The oracle links the reference and compiles the three modules with
+private helpers verbatim beside the driver. It reads the inline operand
+and warning fixtures, every style declaration and the missing-name test.
+Vectors include full output bytes, target IDs and ordered diagnostic
+indices. The integrated suites exercise the rest of the crate in context.
+A trace after the first successful K style call checks that each default
+suite reaches the library. The dependent is exact-engine-origin, whose
+tests call lower_with_collection_port. See [evidence](evidence.json)
+for commands and counts, and [research](research.md) for two additional
+dependent suites with failures at the pin.
+
+Excluded scaffolding by line count is 572 Rust, 303 Python, 192 K,
+23 JavaScript and 8 shell lines for the harness and timing driver.
+The adapter adds 212 Rust and 100 Python lines. Counts exclude data,
+generated bindings and generated constant projections. No test-only
+Rust file receives coverage for exercising a mixed implementation.

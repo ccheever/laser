@@ -1,3 +1,6 @@
+mod child_trace;
+mod lane_trace;
+mod state;
 use exact_layout::*;
 mod wire;
 use wire::*;
@@ -48,6 +51,10 @@ fn main() {
         inputs.push(a.to_vec());
     }
     let mut bytes = vec![];
+    state::intern();
+    child_trace::children();
+    lane_trace::lanes();
+    let mut hashes = vec![];
     for a in inputs {
         let v = unpack(&a);
         let deps = SubtreeDeps {
@@ -62,6 +69,7 @@ fn main() {
             ..SubtreeHints::UNPROVEN
         };
         let answer = v.normalize_for(&deps, hints);
+        hashes.extend(state::hash(&answer).to_le_bytes());
         for x in encode(&v, &deps, hints)
             .into_iter()
             .chain(encode(&answer, &deps, hints).into_iter().take(37))
@@ -70,4 +78,5 @@ fn main() {
         }
     }
     std::fs::write("cases", bytes).unwrap();
+    std::fs::write("hashes", hashes).unwrap();
 }

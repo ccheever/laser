@@ -67,3 +67,93 @@ fn gp_ink_case(rgba,alpha: u32,floor: bool,expected: Slice[u8]) -> bool:
 	for i in 0..<4:
 		if result[i]!=expected.read_u32_le(i*4): return false
 	return true
+
+fn gp_steps_case(rows: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	s[0]=16
+	s[1]=10
+	var turns: u32=0
+	var pending: u32=0
+	var left=rows*2048
+	var sub: u64=10
+	while turns<1000:
+		if turns>=3:
+			for i in 0..<2:
+				let at=4+2*i
+				if s[at]==0: continue
+				let id=s[at+1]
+				if gp_observe(edit s: s.as_mut_slice(),kind: 1,sub: id,tag: 0,embedded: false)!=0: return false
+				if gp_observe(edit s: s.as_mut_slice(),kind: 3,sub: id,tag: id,embedded: false)!=0: return false
+		turns+=1
+		let slot=gp_begin(s: s.as_slice(),empty: left==0,has_last: sub>10,last: sub-1,stale: false)
+		if slot==3: break
+		if slot==2:
+			pending+=1
+			continue
+		if slot>1: return false
+		var bytes: u32=0
+		var used: u32=0
+		while left>0:
+			var width=left%2048
+			if width==0: width=2048
+			let n=gp_span_width(instances: used,uploads: 0,atlas: bytes,remaining: width,masked: true,shaded: false)
+			if n==0: break
+			left=left-n
+			bytes+=n
+			used+=36
+		if not gp_commit(edit s: s.as_mut_slice(),slot:,pipelines: 1,optional: 0): return false
+		sub+=1
+	if turns!=expected.read_u32_le(0) or sub-10!=as_u64(expected.read_u32_le(4)) or pending!=expected.read_u32_le(8): return false
+	var trim: u32=0
+	var submitted: u32=0
+	while trim<10:
+		if trim==2:
+			if gp_observe(edit s: s.as_mut_slice(),kind: 1,sub:,tag: 0,embedded: false)!=2: return false
+		let code=gp_trim(edit s: s.as_mut_slice())
+		if code==3: break
+		if code==0: submitted+=1
+		trim+=1
+	return trim==expected.read_u32_le(12) and submitted==expected.read_u32_le(16) and gp_charged(s[2]!=0)==0
+
+fn gp_list_case(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var list: FixedArray[u32,256]=fixed_new()
+	var payload: FixedArray[u32,128]=fixed_new()
+	if not gp_list_init(edit list: list.as_mut_slice()): return false
+	var pos: u32=2
+	while pos<expected.len/4:
+		let tag=expected.read_u32_le(pos*4)
+		let n=expected.read_u32_le(pos*4+4)
+		for j in 0..<n:
+			payload[j]=expected.read_u32_le((pos+2+j)*4)
+		if not gp_append(edit list: list.as_mut_slice(),tag:,payload: payload.as_slice().take(n)): return false
+		let next=gp_list_next(list: list.as_slice(),at: pos)
+		if next!=pos+2+n: return false
+		pos=next
+	for i in 0..<pos:
+		if list[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_style_case(alpha: u32,expected: Slice[u8]) -> bool:
+	var words: FixedArray[u32,4]=fixed_new()
+	if alpha==0:
+		if not gp_default_style(edit dst: words.as_mut_slice()): return false
+	else:
+		if not gp_diminish(alpha:,edit dst: words.as_mut_slice().take_mut(3)): return false
+	let n=expected.len/4
+	for i in 0..<n:
+		if words[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_admit_case(tag: u32,overlay: bool,sigma,expected: u32) -> bool:
+	var left: u64=2097152
+	return gp_admit(tag:,op: 0,overlay:,empty: false,rasterizer: false,sigma:,charge: 0,edit left:)==expected
+
+fn gp_fragment_case(index: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,48]=fixed_new()
+	if gp_fragment(index:,edit dst: name.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if expected[i]!=name[i]: return false
+	return true

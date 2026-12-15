@@ -37,6 +37,14 @@ fn more() {
         b" \"a\" \t",
         b"\"\xff\"",
         b"\"\"x",
+        br#""\uD800""#,
+        br#""\uD800\uDBFF""#,
+        br#""\udbff\udfff""#,
+        br#""\q""#,
+        b"\"\x00\"",
+        br#""\/\\\b\f\r""#,
+        br#""\u00gg""#,
+        br#""\u12""#,
     ] {
         println!(
             "string {} {}",
@@ -50,6 +58,33 @@ fn more() {
     println!("admit {} {}", large.len(), called || result.is_some());
     let mut b = PlanBuilder::default();
     let n = b.primitive(TypeKind::Number);
+    let mut deep = PlanBuilder::default();
+    let mut t = deep.primitive(TypeKind::Number);
+    for _ in 0..65 {
+        t = deep.list(t);
+    }
+    deep.slot("nested", t, Default::default());
+    let p = deep.plan();
+    let columns = wire::Columns::read(p);
+    assert_eq!(
+        state_schema(p).unwrap_err(),
+        "state schema exceeds 64 levels; simplify the state type"
+    );
+    println!(
+        "schema {} {} {} {} -",
+        words(&columns.types),
+        words(&columns.fields),
+        words(&columns.slots),
+        hex(&columns.names)
+    );
+    let boundary = "0".to_string() + &" ".repeat(OBSERVED_MAX_BYTES - 1);
+    let mut at = 0;
+    let ok = decode_observed(b.plan(), n, &boundary, |i| at = i);
+    println!(
+        "admit {} {}",
+        boundary.len(),
+        ok.is_some() && at == boundary.len()
+    );
     let yes = b.primitive(TypeKind::Bool);
     let s = b.string_enum(&["red".to_string(), "blue".to_string()]);
     let opt = b.option(n);
@@ -93,6 +128,21 @@ fn more() {
         (n, r#""-Infinity""#),
         (n, ".5"),
         (n, "-0"),
+        (n, "1."),
+        (n, "1e"),
+        (n, "-"),
+        (n, "01"),
+        (n, "1e+2"),
+        (n, "-1e-999"),
+        (n, "5e-324"),
+        (n, "1.7976931348623157e308"),
+        (s, r#""r\u0065d""#),
+        (rec, r#"["red"]"#),
+        (rec, r#"["red",[],0]"#),
+        (list, "[]"),
+        (list, "[   "),
+        (yes, "fal"),
+        (opt, "nu"),
     ] {
         for obs in [true, false] {
             let mut at = 0;

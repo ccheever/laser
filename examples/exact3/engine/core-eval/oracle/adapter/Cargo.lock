@@ -116,7 +116,7 @@ dependencies = [
  "contract-types",
  "cssparser",
  "exact-core-eval 0.1.0",
- "exact-core-route",
+ "exact-core-route 0.1.0",
  "exact-data-seam",
  "exact-filesystem",
  "exact-forma",
@@ -311,7 +311,7 @@ name = "exact-core-eval"
 version = "0.1.0"
 dependencies = [
  "exact-core",
- "exact-core-route",
+ "exact-core-route 0.1.0",
  "exact-motion",
  "exact-num",
  "exact-plan",
@@ -326,7 +326,7 @@ version = "0.1.1"
 dependencies = [
  "contract",
  "contract-lower",
- "exact-core-route",
+ "exact-core-route 0.1.1",
  "exact-plan",
  "exact-stdlib",
  "serde_json",
@@ -335,6 +335,15 @@ dependencies = [
 [[package]]
 name = "exact-core-route"
 version = "0.1.0"
+dependencies = [
+ "exact-location",
+ "exact-plan",
+ "exact-route",
+]
+
+[[package]]
+name = "exact-core-route"
+version = "0.1.1"
 dependencies = [
  "exact-location",
  "exact-plan",

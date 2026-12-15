@@ -1,0 +1,75 @@
+// Open and buffered snapshots contain resource,ticket and resource,bytes.
+// Each staged row is resource,kind,size. Payload bytes stay in the store.
+// call holds mode, mapper resource, mapper ticket, sticky overload.
+@export_abi
+pub fn seam_store_socket_open(opened: Slice[u64],resource,ticket: u64) -> bool:
+	facets no_gc, fuel
+	let opened_count=opened.len/2
+	for i in 0..<opened_count:
+		if opened[i*2]==resource and opened[i*2+1]==ticket: return true
+	return false
+
+@export_abi
+pub fn seam_store_socket_amount(opened,transport,staged: Slice[u64],resource,ticket: u64) -> u64:
+	facets no_gc, fuel
+	if not seam_store_socket_open(opened:,resource:,ticket:): return 0
+	var amount: u64=0
+	let transport_count=transport.len/2
+	for i in 0..<transport_count:
+		if transport[i*2]==resource:
+			amount=transport[i*2+1]
+			break
+	let staged_count=staged.len/3
+	for i in 0..<staged_count:
+		if staged[i*3]==resource:
+			let n=staged[i*3+2]
+			if n>18446744073709551615-amount: return 18446744073709551615
+			amount+=n
+	return amount
+
+@export_abi
+pub fn seam_store_socket_send(opened,transport: Slice[u64],edit staged: Slice[u64],edit call: Slice[u64],resource,ticket: u64,kind,code: u32,size: u64) -> u32:
+	facets no_gc, fuel
+	if call.len<5 or call[4]>as_u64(staged.len/3): return 10
+	if kind==2:
+		if code!=1000 and (code<3000 or code>4999): return 1
+		if size>123: return 2
+	if kind>2: return 3
+	if call[0]==2 and (call[1]!=resource or call[2]!=ticket): return 4
+	if call[0]==0: return 5
+	if not seam_store_socket_open(opened:,resource:,ticket:): return 6
+	var n=size
+	if kind==2: n=0
+	let count=as_u32(call[4])
+	var used: u64=0
+	for i in 0..<count:
+		let p=i*3
+		if staged[p]==resource and staged[p+1]==2: return 6
+		if used<=1048576 and staged[p+2]<=1048576:
+			used+=staged[p+2]
+		else:
+			used=1048577
+	let amount=seam_store_socket_amount(opened:,transport:,staged: staged.take(count*3),resource:,ticket:)
+	var over: u32=0
+	if n>1048576 or amount>1048576-n: over=9
+	if n>1048576 or used>1048576-n: over=8
+	if count>=256: over=7
+	if over!=0:
+		if call[0]==2: call[3]=as_u64(over)
+		return over
+	if count>=staged.len/3: return 10
+	let p=count*3
+	staged[p]=resource
+	staged[p+1]=as_u64(kind)
+	staged[p+2]=n
+	call[4]+=1
+	return 0
+
+@export_abi
+pub fn seam_store_socket_end(edit call: Slice[u64],result: u32) -> u32:
+	if call.len<4: return 10
+	let why=call[3]
+	call[0]=0
+	call[3]=0
+	if why!=0: return as_u32(why)
+	return result

@@ -48,13 +48,61 @@ pub fn host_apply(before, was, written, sha: Slice[u8], start: u64, edit dst: Sl
 
 // Plain, in place, candidate, staged, scoped, staged-at. Bits grant
 // calls, staging, staging at a place, replay candidate and replay copy.
+sum HostCarrierKind:
+	Plain
+	InPlace
+	Candidate
+	Staged
+	Scoped
+	StagedAt
+
+record HostDispatch:
+	kind: HostCarrierKind
+	slot: u32
+
+fn host_operations(d: HostDispatch) -> u32:
+	match d.kind:
+		HostCarrierKind.Plain: return 24
+		HostCarrierKind.InPlace: return 0
+		HostCarrierKind.Candidate: return 10
+		HostCarrierKind.Staged: return 2
+		HostCarrierKind.Scoped: return 3
+		HostCarrierKind.StagedAt: return 7
+
 pub fn host_carrier(tag: u32) -> u32:
-	if tag==0: return 24
-	if tag==2: return 10
-	if tag==3: return 2
-	if tag==4: return 3
-	if tag==5: return 7
-	return 0
+	if tag>5: return 0
+	var kind=HostCarrierKind.Plain
+	if tag==1: kind=HostCarrierKind.InPlace
+	if tag==2: kind=HostCarrierKind.Candidate
+	if tag==3: kind=HostCarrierKind.Staged
+	if tag==4: kind=HostCarrierKind.Scoped
+	if tag==5: kind=HostCarrierKind.StagedAt
+	return host_operations(HostDispatch(kind:, slot: tag))
+
+// Read the optional manifest, probe beside the app only on a miss,
+// then read the selected design and mandatory entry in that order.
+pub fn host_revision_request(previous: u32, found, ok: bool) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if found and ok: return 3
+		return 2
+	if previous==2:
+		if found: return 3
+		return 4
+	if not ok: return 5
+	if previous==3 and ok: return 4
+	if previous==4: return 0
+	return 5
+
+pub fn host_read_failure(path, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"Cannot read ")
+	let b=host_write(edit w:, edit dst:, s: path)
+	let c=host_write(edit w:, edit dst:, s: b" (")
+	let d=host_write(edit w:, edit dst:, s: error)
+	let e=host_write(edit w:, edit dst:, s: b"). Restore it.")
+	return host_result(w)
 
 // Each slot names one opaque callback in the host bank. The first word
 // counts occupied slots and the second counts UTF-8 bytes. Each further

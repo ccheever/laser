@@ -1,0 +1,237 @@
+// Canonical scalar codes from game/data. One u64 word per leaf.
+// Option payload slots stay reserved in memory, and are omitted on wire.
+// The order below follows tests/layout.rs then the opt-in rolling row.
+const PC_ROW_MOTIONKIND: u32=0
+const PC_ROW_CCDMODE: u32=1
+const PC_ROW_ENTITYKEY: u32=2
+const PC_ROW_RIGIDBODY2D: u32=3
+const PC_ROW_RIGIDBODY3D: u32=4
+const PC_ROW_VELOCITY2D: u32=5
+const PC_ROW_VELOCITY3D: u32=6
+const PC_ROW_FORCES2D: u32=7
+const PC_ROW_FORCES3D: u32=8
+const PC_ROW_MASSPROPS2D: u32=9
+const PC_ROW_MASSPROPS3D: u32=10
+const PC_ROW_MATERIAL: u32=11
+const PC_ROW_SHAPEREF: u32=12
+const PC_ROW_KINEMATICTARGET: u32=13
+const PC_ROW_GRAVITY2D: u32=14
+const PC_ROW_GRAVITY3D: u32=15
+const PC_ROW_PHYSICSCONFIG: u32=16
+const PC_ROW_LIMITS: u32=17
+const PC_ROW_MANIFOLDKEY: u32=18
+const PC_ROW_MANIFOLDMETA2D: u32=19
+const PC_ROW_MANIFOLDIMPULSE2D: u32=20
+const PC_ROW_MANIFOLDMETA3D: u32=21
+const PC_ROW_MANIFOLDIMPULSE3D: u32=22
+const PC_ROW_JOINT2D: u32=23
+const PC_ROW_JOINT3D: u32=24
+const PC_ROW_JOINTIMPULSE2D: u32=25
+const PC_ROW_JOINTIMPULSE3D: u32=26
+const PC_ROW_PAIR: u32=27
+const PC_ROW_IMPACT: u32=28
+const PC_ROW_REBUILDSTATE: u32=29
+const PC_ROW_ACCEPTEDSETTINGS: u32=30
+const PC_ROW_SOLVERDIAGNOSTICS: u32=31
+const PC_ROW_ROLLINGRESISTANCE: u32=32
+
+const PC_LEAVES_0: Slice[u8]=b"1"
+const PC_LEAVES_1: Slice[u8]=b"33"
+const PC_LEAVES_2: Slice[u8]=b"1111999"
+const PC_LEAVES_3: Slice[u8]=b"99922"
+const PC_LEAVES_4: Slice[u8]=b"99999922"
+const PC_LEAVES_5: Slice[u8]=b"999"
+const PC_LEAVES_6: Slice[u8]=b"999999"
+const PC_LEAVES_7: Slice[u8]=b"9999"
+const PC_LEAVES_8: Slice[u8]=b"9999999999"
+const PC_LEAVES_9: Slice[u8]=b"99"
+const PC_LEAVES_10: Slice[u8]=b"99999999993"
+const PC_LEAVES_11: Slice[u8]=b"999999993333"
+const PC_LEAVES_12: Slice[u8]=b"3333333333333333"
+const PC_LEAVES_13: Slice[u8]=b"333333"
+const PC_LEAVES_14: Slice[u8]=b"9911113333"
+const PC_LEAVES_15: Slice[u8]=b"999111133333333"
+const PC_LEAVES_16: Slice[u8]=b"999999999999"
+const PC_LEAVES_17: Slice[u8]=b"33339999999"
+const PC_LEAVES_18: Slice[u8]=b"3333999999999"
+const PC_LEAVES_19: Slice[u8]=b"9"
+const PC_LEAVES_20: Slice[u8]=b"3333"
+const PC_LEAVES_21: Slice[u8]=b"333333339999"
+const PC_LEAVES_22: Slice[u8]=b"111133333333"
+const PC_LEAVES_23: Slice[u8]=b"999999993333999"
+const PC_LEAVES_24: Slice[u8]=b"44099999999333399904"
+fn pc_row_kind(row, index: u32) -> u32:
+	if row==PC_ROW_MOTIONKIND:
+		if index>=1: return 255
+		return as_u32(PC_LEAVES_0[index])-%48
+	if row==PC_ROW_CCDMODE:
+		if index>=1: return 255
+		return as_u32(PC_LEAVES_0[index])-%48
+	if row==PC_ROW_ENTITYKEY:
+		if index>=2: return 255
+		return as_u32(PC_LEAVES_1[index])-%48
+	if row==PC_ROW_RIGIDBODY2D:
+		if index>=7: return 255
+		return as_u32(PC_LEAVES_2[index])-%48
+	if row==PC_ROW_RIGIDBODY3D:
+		if index>=7: return 255
+		return as_u32(PC_LEAVES_2[index])-%48
+	if row==PC_ROW_VELOCITY2D:
+		if index>=5: return 255
+		return as_u32(PC_LEAVES_3[index])-%48
+	if row==PC_ROW_VELOCITY3D:
+		if index>=8: return 255
+		return as_u32(PC_LEAVES_4[index])-%48
+	if row==PC_ROW_FORCES2D:
+		if index>=3: return 255
+		return as_u32(PC_LEAVES_5[index])-%48
+	if row==PC_ROW_FORCES3D:
+		if index>=6: return 255
+		return as_u32(PC_LEAVES_6[index])-%48
+	if row==PC_ROW_MASSPROPS2D:
+		if index>=4: return 255
+		return as_u32(PC_LEAVES_7[index])-%48
+	if row==PC_ROW_MASSPROPS3D:
+		if index>=10: return 255
+		return as_u32(PC_LEAVES_8[index])-%48
+	if row==PC_ROW_MATERIAL:
+		if index>=2: return 255
+		return as_u32(PC_LEAVES_9[index])-%48
+	if row==PC_ROW_SHAPEREF:
+		if index>=2: return 255
+		return as_u32(PC_LEAVES_1[index])-%48
+	if row==PC_ROW_KINEMATICTARGET:
+		if index>=11: return 255
+		return as_u32(PC_LEAVES_10[index])-%48
+	if row==PC_ROW_GRAVITY2D:
+		if index>=2: return 255
+		return as_u32(PC_LEAVES_9[index])-%48
+	if row==PC_ROW_GRAVITY3D:
+		if index>=3: return 255
+		return as_u32(PC_LEAVES_5[index])-%48
+	if row==PC_ROW_PHYSICSCONFIG:
+		if index>=12: return 255
+		return as_u32(PC_LEAVES_11[index])-%48
+	if row==PC_ROW_LIMITS:
+		if index>=16: return 255
+		return as_u32(PC_LEAVES_12[index])-%48
+	if row==PC_ROW_MANIFOLDKEY:
+		if index>=6: return 255
+		return as_u32(PC_LEAVES_13[index])-%48
+	if row==PC_ROW_MANIFOLDMETA2D:
+		if index>=10: return 255
+		return as_u32(PC_LEAVES_14[index])-%48
+	if row==PC_ROW_MANIFOLDIMPULSE2D:
+		if index>=4: return 255
+		return as_u32(PC_LEAVES_7[index])-%48
+	if row==PC_ROW_MANIFOLDMETA3D:
+		if index>=15: return 255
+		return as_u32(PC_LEAVES_15[index])-%48
+	if row==PC_ROW_MANIFOLDIMPULSE3D:
+		if index>=12: return 255
+		return as_u32(PC_LEAVES_16[index])-%48
+	if row==PC_ROW_JOINT2D:
+		if index>=11: return 255
+		return as_u32(PC_LEAVES_17[index])-%48
+	if row==PC_ROW_JOINT3D:
+		if index>=13: return 255
+		return as_u32(PC_LEAVES_18[index])-%48
+	if row==PC_ROW_JOINTIMPULSE2D:
+		if index>=1: return 255
+		return as_u32(PC_LEAVES_19[index])-%48
+	if row==PC_ROW_JOINTIMPULSE3D:
+		if index>=1: return 255
+		return as_u32(PC_LEAVES_19[index])-%48
+	if row==PC_ROW_PAIR:
+		if index>=4: return 255
+		return as_u32(PC_LEAVES_20[index])-%48
+	if row==PC_ROW_IMPACT:
+		if index>=12: return 255
+		return as_u32(PC_LEAVES_21[index])-%48
+	if row==PC_ROW_REBUILDSTATE:
+		if index>=12: return 255
+		return as_u32(PC_LEAVES_22[index])-%48
+	if row==PC_ROW_ACCEPTEDSETTINGS:
+		if index>=15: return 255
+		return as_u32(PC_LEAVES_23[index])-%48
+	if row==PC_ROW_SOLVERDIAGNOSTICS:
+		if index>=20: return 255
+		return as_u32(PC_LEAVES_24[index])-%48
+	if row==PC_ROW_ROLLINGRESISTANCE:
+		if index>=1: return 255
+		return as_u32(PC_LEAVES_19[index])-%48
+	return 255
+
+// Decode errors 1 end, 2 invalid option, 3 negative zero impulse,
+// 4 unrecognised row, 5 capacity. Only commit on a zero code.
+pub fn pc_row_decode(row: u32, src: Slice[u8], edit fields: Slice[u64]) -> GDReader:
+	facets fuel, no_gc
+	var r=gd_reader()
+	if row>PC_ROW_ROLLINGRESISTANCE:
+		r.code=4
+		return r
+	var skip: u32=0
+	for i in 0..<20:
+		let kind=pc_row_kind(row:, index: i)
+		if kind==255: return r
+		if i>=fields.len:
+			r.code=5
+			return r
+		var bits: u64=0
+		if i>=skip:
+			bits=gd_read(edit r:, src:, kind:)
+			if r.code!=0: return r
+			if kind==0 and bits==0:
+				skip=20
+				if i==2: skip=18
+			if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:
+				r.code=3
+				return r
+		fields[i]=bits
+		r.written=i+1
+	return r
+
+pub fn pc_row_encode(row: u32, fields: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if row>PC_ROW_ROLLINGRESISTANCE: return 0xffffffff
+	var at: u32=0
+	var skip: u32=0
+	for i in 0..<20:
+		let kind=pc_row_kind(row:, index: i)
+		if kind==255: return at
+		if i>=skip:
+			if i>=fields.len: return 0xffffffff
+			let word=fields[i]
+			at=gd_put(edit dst:, at:, kind:, bits: word)
+			if at==0xffffffff: return at
+			if kind==0 and word==0:
+				skip=20
+				if i==2: skip=18
+	return at
+
+// Absent rigid, velocity, force, material and rolling rows use defaults.
+// Shapes, mass and part transforms retain the distinction between absent
+// and present. Equality is numeric, including for signed zero and NaN.
+pub fn pc_row_equal(row: u32, x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if row>PC_ROW_ROLLINGRESISTANCE: return false
+	for i in 0..<20:
+		let kind=pc_row_kind(row:, index: i)
+		if kind==255: return true
+		if i>=x.len or i>=y.len: return false
+		if kind==9:
+			if f32_from_bits(as_u32(x[i]))!=f32_from_bits(as_u32(y[i])): return false
+		else:
+			if x[i]!=y[i]: return false
+	return true
+
+const PC_STATIC: u32=0
+const PC_KINEMATIC: u32=1
+const PC_DYNAMIC: u32=2
+const PC_SPECULATIVE: u32=0
+const PC_SWEPT: u32=1
+const PC_FLAG_ASLEEP: u32=1
+const PC_NO_SLEEP: u32=128
+const PC_KEPT: u32=0
+const PC_REPAIRED: u32=1
+const PC_REBUILT: u32=2

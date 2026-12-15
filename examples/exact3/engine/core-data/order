@@ -1,4 +1,15 @@
+vendor/base/003/text.lsrk
+vendor/base/003/radix.lsrk
+vendor/plan/types.lsrk
+vendor/plan/entry.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/values/scalar.lsrk
+vendor/plan/values/page.lsrk
+vendor/plan/values/fields.lsrk
 vendor/engine/core-eval/types.lsrk
+vendor/engine/core-eval/decimal.lsrk
+vendor/engine/core-eval/locale.lsrk
+vendor/engine/core-eval/numbers.lsrk
 vendor/engine/core-eval/strings.lsrk
 vendor/engine/core-eval/value.lsrk
 vendor/engine/core-eval/bounds.lsrk
@@ -14,3 +25,4 @@ viewport.lsrk
 host_facts.lsrk
 vendor/base/002/digest.lsrk
 kept.lsrk
+vendor/engine/core-eval/expressions.lsrk

@@ -1,4 +1,4 @@
-lib = (root/'rust/store/conformance/src/lib.rs').read_text()
+lib = (rust/'store/conformance/src/lib.rs').read_text()
 def replace(start,end,text):
     global lib
     i=lib.index(start)

@@ -5,13 +5,77 @@ the reference. [Coverage](coverage.csv) records actual implementation
 and evidence by file. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
+## Current implementation
+
+The lead owns the render group. K implements the two source files
+`src/excerpt.rs` and `src/diff.rs`. All other production paths still
+use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
+are interface commitments. They do not establish coverage. The K build
+uses only committed K sources, including [base snapshot 003](vendor/base/).
+The full CLI still requires Rust, its dependencies and a Unix host.
+
+| K entry | Input and state | Result |
+|---|---|---|
+| [cli_excerpt](render/excerpt.lsrk) | File presence, one-based line, byte columns, phase, source bytes, writable bytes. The immutable request retains the same file and span across calls. | K returns 0 for absent text, selects the read and renders the chosen line. Phase 0 starts. Reply -4 requests one overlay lookup. Resume at 2 with overlay bytes or 1 for a miss. Reply -5 requests a disk read. Resume at 3 with bytes or 4 for failure. |
+| [cli_quoted](render/excerpt.lsrk) | A single UTF-8 line and its coordinates. K owns trimming, column translation, clipping, tabs, gutter and carets. | Byte length. A 1,024-byte destination suffices for the 140-scalar window. |
+| [cli_cap_diagnostics](render/cap.lsrk) | Byte loan plus nine u32 words per diagnostic. ID, file and message occupy half-open pairs, with source ID, line and column before message. Two maximum words mean no file. Paths are raw Unix bytes. | K validates, probes the scratch table and returns a count of retained indices in original order. Lend at least one slot and one output index per input for guaranteed room. |
+| [cli_unified](render/diff.lsrk) | UTF-8 path and before/after texts, writable u32 and byte loans and two u64 counts. K owns line offsets, anchor chains, changes, context and newline markers. | Byte length. On -1 retry first with the required word count, then with the output byte count. Both counts are in the two-word response. |
+
+Input slices are immutable. The caller supplies initialized, disjoint
+backing, keeps scratch private and releases it after copying successful
+output. K selects the storage layout and publishes only the returned
+prefix. On -1 grow storage. On -2 discard malformed input. On -3 a
+diff size exceeds the u32 slice limit. Discard all work after a trap.
+There is no asynchronous cancellation in either source API.
+
+The [adapter](oracle/adapter) supplies physical storage, performs the
+requested lookup and read, and converts K bytes and indices to Rust
+strings and the original errors. It replaces both implementations in a
+scratch copy and preserves their inline Rust test modules byte for byte.
+The formatter, stdin processing, compilation, file publication, and
+the remaining APIs in the table are still Rust. Two passing test files
+cannot yet earn full input replay for those paths.
+
 ## Running
 
-Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR, LASER_CACHE_DIR and
-RUST_TREE to the compiler, checker, scratch locations and pinned Exact3
-tree. Run `./check.sh` here for evidence and `./check.sh bench` for raw
-paired measurements. Use a disposable target directory. Cargo runs
-offline with the pinned lockfile.
+Set `LASER`, `LASER_LEAN_CHECK`, `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`
+and `RUST_TREE` to the compiler, checker, disposable build and cache
+directories and pinned Exact3 tree. Use Linux with the pinned Rust
+toolchain, offline Cargo cache, Git, Python 3, Node, Clang and ar.
+In the lane, source its lane-env.sh first. From this directory run
+the following sequentially.
+
+```bash
+./check.sh
+./check.sh bench
+```
+
+The first command rebuilds the Rust oracle, compares its output to
+[vectors.tsv](oracle/vectors.tsv), verifies the K modules with Lean,
+runs all three test arms, a native sweep, Wasm, seeded changes, and
+the original and adapted Rust suites. It records both pins, counts,
+commands and failures in [evidence.json](evidence.json). The original
+suite has failures, so expect a nonzero exit. The second command
+prints nine paired samples for the 604-byte quoted line. Run it even
+after a failed integration. Logs stay under
+`$CARGO_TARGET_DIR/contract-check`, called `$WORK` in the evidence.
+`$CLI` denotes this directory. The gallery checks treat a path containing
+`target` as a cache. Set Cargo's target directory so its parent is outside
+`target` and `node_modules`. The harness keeps integration fixtures in
+a sibling `contract-fixtures` directory. It overwrites its own scratch
+copy and leaves the reference tree intact.
+
+For a native K-only build, stage shared.lsrk, render/*.lsrk and
+vendor/base/{fields,number,text}.lsrk as siblings. Run
+`"$LASER" build diff.lsrk --release --lean --static-lib libdiff.a`
+there and repeat for cap and excerpt. The Wasm driver joins shared,
+fields, text, number, excerpt, cap and diff in that order.
+
+Scaffolding excluded from coverage totals 939 lines under oracle/
+(466 Rust, 326 Python, 93 K, 54 JavaScript), 174 more under
+oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
+vendored sources and generated bindings are separate. See
+[research.md](research.md) for limitations, timing and allocation counts.
 
 ## Interface
 

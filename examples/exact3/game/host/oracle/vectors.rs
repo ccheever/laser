@@ -410,6 +410,49 @@ fn main() {
     ] {
         more.push(vec![(7, 0, 0, 0, raw)]);
     }
+    // Independent audit. Each script starts with a fresh owner.
+    more.push(vec![(10, 0, 0, 0, b"\x01origin:\x01".to_vec())]);
+    let mut gains = vec![(3, 0, 0, 0, vec![]); 65];
+    gains.push((2, 0, 0, 0, vec![]));
+    more.push(gains);
+    let bytes = |xs: &[f32]| {
+        xs.iter()
+            .copied()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>()
+    };
+    let mut projection = [0.; 21];
+    for i in [3, 8, 13] {
+        projection[i] = 1.;
+    }
+    projection[19] = 1280.;
+    projection[20] = 800.;
+    let eps = 1e-5f32.to_bits();
+    for bits in [eps - 1, eps, eps + 1, 1.0000001e-5f32.to_bits()] {
+        projection[18] = f32::from_bits(bits);
+        more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+    }
+    for i in 3..7 {
+        for value in [f32::INFINITY, f32::NAN, -1., -0.] {
+            let mut view = [390., 844., 2., 1., 1., 1., 1.];
+            view[i] = value;
+            more.push(vec![(14, 5, 0, 0, bytes(&view))]);
+        }
+    }
+    for threshold in [0.575f32, 0.70, 0.80, 0.925, 1.0] {
+        let bits = threshold.to_bits();
+        for n in bits - 1..=bits + 1 {
+            more.push(vec![(15, n.into(), 0, 0, vec![])]);
+        }
+    }
+    more.push(vec![(7, 0, 0, 0, vec![1, 255, 255, 255, 255])]);
+    more.push(vec![(14, 0, 0, 0, bytes(&[1.5, 10., 1., 0., 0., 0., 0.]))]);
+    more.push(vec![
+        (1, 10, 0, 0, b"first".to_vec()),
+        (4, 20, 42, 0, vec![]),
+        (8, 20, 100000000 | (2 << 32), 1 << 32, vec![]),
+        (8, 20, 100000000 | (1 << 32), 0, vec![]),
+    ]);
     let extra: usize = more.iter().map(Vec::len).sum();
     let mut vectors = vec![];
     let mut seen = std::collections::BTreeSet::new();

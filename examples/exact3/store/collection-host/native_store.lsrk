@@ -1,0 +1,29 @@
+fn ch_nodes(nodes: Arena[ChNode]) -> u32:
+	return nodes.len
+
+fn ch_words(words: Arena[ChWord]) -> u32:
+	return words.len
+
+fn ch_node(nodes: Arena[ChNode], i: u32) -> ChNode:
+	return nodes.at(i)
+
+fn ch_word(words: Arena[ChWord], i: u32) -> ChWord:
+	return words.at(i)
+
+fn ch_set_node(edit nodes: Arena[ChNode], i: u32, node: ChNode) -> bool:
+	nodes[i]=node
+	return true
+
+fn ch_set_word(edit words: Arena[ChWord], i: u32, word: ChWord) -> bool:
+	words[i]=word
+	return true
+
+fn ch_next(edit nodes: Arena[ChNode], i, link: u32) -> bool:
+	nodes[i].next=link
+	return true
+
+fn ch_add_node(edit nodes: Arena[ChNode], node: ChNode) -> bool:
+	return nodes.push(node)
+
+fn ch_add_word(edit words: Arena[ChWord], word: ChWord) -> bool:
+	return words.push(word)

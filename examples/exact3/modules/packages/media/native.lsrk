@@ -1,0 +1,137 @@
+// File transaction. The host reports mkdir, exclusive create and write
+// results separately. Only a collision asks for a fresh name.
+@export_abi
+pub fn med_file(edit attempt: Slice[u64], event: u32, size: u64) -> u32:
+	if event==0:
+		attempt[0]=0
+		if size>67108864: return 6
+		return 1
+	if event==1: return 2
+	if event==2:
+		attempt[0]+=1
+		if attempt[0]>=32: return 7
+		return 2
+	if event==3: return 3
+	if event==4: return 4
+	if event==5: return 5
+	return 8
+
+fn med_rot(x: u64, count: u64) -> u64:
+	return (x<<count)|(x>>(64-count))
+
+fn med_round(edit v: FixedArray[u64,4]) -> bool:
+	v[0]=v[0]+%v[1]
+	v[1]=med_rot(x: v[1], count: 13)^v[0]
+	v[0]=med_rot(x: v[0], count: 32)
+	v[2]=v[2]+%v[3]
+	v[3]=med_rot(x: v[3], count: 16)^v[2]
+	v[0]=v[0]+%v[3]
+	v[3]=med_rot(x: v[3], count: 21)^v[0]
+	v[2]=v[2]+%v[1]
+	v[1]=med_rot(x: v[1], count: 17)^v[2]
+	v[2]=med_rot(x: v[2], count: 32)
+	return true
+
+// SipHash-1-3 over a little-endian u32 and four u64 values. The host
+// supplies a fresh pair of random words. Exclusive creation decides uniqueness.
+fn med_nonce(pid, tag, seq, nanos, attempt, a, b: u64) -> u64:
+	facets no_gc, fuel
+	var v: FixedArray[u64,4]=fixed_new()
+	v[0]=a^0x736f6d6570736575
+	v[1]=b^0x646f72616e646f6d
+	v[2]=a^0x6c7967656e657261
+	v[3]=b^0x7465646279746573
+	var m: FixedArray[u64,5]=fixed_new()
+	m[0]=pid|(tag<<32)
+	m[1]=(tag>>32)|(seq<<32)
+	m[2]=(seq>>32)|(nanos<<32)
+	m[3]=(nanos>>32)|(attempt<<32)
+	m[4]=(attempt>>32)|0x2400000000000000
+	for i in 0..<5:
+		v[3]=v[3]^m[i]
+		let mixed=med_round(edit v:)
+		v[0]=v[0]^m[i]
+	v[2]=v[2]^255
+	for j in 0..<3:
+		let done=med_round(edit v:)
+	return v[0]^v[1]^v[2]^v[3]
+
+@export_abi
+pub fn med_filename(prefix, ext: Slice[u8], pid, tag, seq, nanos, attempt, a, b: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(ext)!=as_u64(ext.len): return 4294967294
+	let hash=med_nonce(pid:, tag:, seq:, nanos:, attempt:, a:, b:)
+	var n=med_put(edit dst:, at: 0, v: b"exact-media-")
+	n=med_put(edit dst:, at: n, v: prefix)
+	n=med_put(edit dst:, at: n, v: b"-")
+	n=med_num(edit dst:, at: n, x: pid)
+	n=med_put(edit dst:, at: n, v: b"-")
+	n=med_num(edit dst:, at: n, x: tag)
+	n=med_put(edit dst:, at: n, v: b"-")
+	n=med_num(edit dst:, at: n, x: seq)
+	n=med_put(edit dst:, at: n, v: b"-")
+	n=as_u32(base_padded(x: hash, hex: true, upper: false, width: 16, at: n, edit dst:))
+	n=med_put(edit dst:, at: n, v: b".")
+	return med_put(edit dst:, at: n, v: ext)
+
+@export_abi
+pub fn med_unbound(dead: bool, op: u32) -> u32:
+	if dead and op!=3: return 1
+	if op==1: return 3
+	if op==2: return 6
+	return 5
+
+// Events: set clock, queued, admitted, successful completion, edge failure.
+// State holds clock and two publication flags. Failure returns a message tag.
+@export_abi
+pub fn med_host(edit s: Slice[u64], event, op, error: u32, now: u64) -> u32:
+	if event==0:
+		s[0]=now
+		return 0
+	if event==1:
+		if op==2: return 11
+		return 10
+	if event==2:
+		if op==1 and now>s[0]: s[0]=now
+		return op
+	if event==3:
+		if op==0: s[1]=1
+		if op==2: s[2]=1
+		return 0
+	if op==2: return 16
+	if op==0:
+		if error==2: return 12
+		if error==5: return 13
+	if op==1:
+		if error==3: return 14
+		if error==4: return 15
+	return 17
+
+@export_abi
+pub fn med_text(code: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(arg)!=as_u64(arg.len): return 4294967294
+	if code==0: return med_put(edit dst:, at: 0, v: b"startAudioRecording")
+	if code==1: return med_put(edit dst:, at: 0, v: b"stopAudioRecording")
+	if code==2: return med_put(edit dst:, at: 0, v: b"takePhoto")
+	if code==5: return med_put(edit dst:, at: 0, v: b"no platform audio recording bridge bound")
+	if code==6: return med_put(edit dst:, at: 0, v: b"no platform camera capture bridge bound")
+	if code==10: return med_put(edit dst:, at: 0, v: b"microphone")
+	if code==11: return med_put(edit dst:, at: 0, v: b"camera")
+	if code==12: return med_put(edit dst:, at: 0, v: b"AlreadyRecording")
+	if code==13: return med_put(edit dst:, at: 0, v: b"Unavailable")
+	if code==14: return med_put(edit dst:, at: 0, v: b"NotRecording")
+	if code==15: return med_put(edit dst:, at: 0, v: b"DurationExceeded")
+	if code==16: return med_put(edit dst:, at: 0, v: b"CameraUnavailable")
+	if code==17: return med_put(edit dst:, at: 0, v: b"MediaError")
+	if code==20: return med_put(edit dst:, at: 0, v: b"capture exceeds 67108864 byte cap")
+	if code==21: return med_put(edit dst:, at: 0, v: b"failed to allocate unique capture temp file after retries")
+	if code==22: return med_put(edit dst:, at: 0, v: b"audio recording already active in session")
+	if code==23: return med_put(edit dst:, at: 0, v: b"no active audio recording in session")
+	if code==24: return med_put(edit dst:, at: 0, v: b"doc:/1/photo.jpg")
+	var n: u32=0
+	if code==25: n=med_put(edit dst:, at: 0, v: b"doc:/1/")
+	if code==26: n=med_put(edit dst:, at: 0, v: b"temp dir error: ")
+	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
+	if code==28: n=med_put(edit dst:, at: 0, v: b"temp write error: ")
+	return med_put(edit dst:, at: n, v: arg)

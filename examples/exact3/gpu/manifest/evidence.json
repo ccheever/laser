@@ -4,7 +4,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "joined_sha256": "d498dc780bfedb32cb40dc16e91e653329299c70215d6584d92bfedc78f0a459",
+  "joined_sha256": "cd8519820df46290b1d0e0ed3f4e7c5bde2d41571b8c34e79d2a638c9f0e4318",
   "rungs": {
     "1": {
       "commands": [
@@ -13,25 +13,26 @@
         "laser build gm.lsrk --target=wasm32 --release --lean --wasm-export laser_gm_call"
       ],
       "native64": {
-        "approved": 686,
-        "total": 1143,
-        "residual": 457
+        "approved": 761,
+        "total": 1281,
+        "residual": 520
       },
       "wasm32": {
-        "approved": 686,
-        "total": 1143,
-        "residual": 457
+        "approved": 761,
+        "total": 1281,
+        "residual": 520
       }
     },
     "2": {
       "commands": [
-        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored",
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
         "bash oracle/record.sh",
         "python3 oracle/replay.py",
         "laser test replay.lsrk",
         "bash oracle/pilot.sh",
         "compare",
         "sanitize < vectors",
+        "bash oracle/scale.sh",
         "python3 oracle/mutations.py",
         "node oracle/wasm.js"
       ],
@@ -64,50 +65,55 @@
       "operation_counts": {
         "0": 174,
         "1": 3,
-        "2": 4,
+        "2": 5,
         "3": 135,
         "4": 4,
         "5": 3,
         "6": 132,
         "7": 4,
-        "8": 5,
+        "8": 8,
         "9": 1,
         "10": 10,
-        "11": 33,
-        "12": 35,
+        "11": 46,
+        "12": 46,
         "13": 4,
         "14": 14,
-        "15": 26,
+        "15": 54,
         "16": 1,
-        "17": 7,
-        "18": 55,
+        "17": 13,
+        "18": 67,
         "19": 1,
         "20": 1,
-        "21": 14,
+        "21": 16,
         "22": 4,
         "23": 69,
         "24": 6,
-        "25": 774,
-        "26": 13,
-        "27": 57,
+        "25": 780,
+        "26": 19,
+        "27": 61,
         "28": 13,
         "29": 57,
-        "30": 1
+        "30": 1,
+        "31": 15,
+        "32": 12,
+        "33": 1
       },
-      "vectors": 1660,
-      "vector_sha256": "ad8f93354ed6a3922069e23e492dfdcb5d1267339621f8ed336594397a6b9f98",
-      "laser_test": 321,
+      "vectors": 1780,
+      "vector_sha256": "7698ebef991af52652a3e7fcae3e3787220010581c4cb69e91e275c2db636271",
+      "laser_test": 332,
+      "laser_test_frames": 1779,
       "fips_checkpoints": 123,
       "pilot_unsplit_long_calls": 1,
-      "native64": 1660,
-      "forced_asan_ubsan": 1660,
-      "wasm32": 1660,
-      "mutations_refused": 59
+      "scale_cases": 6,
+      "native64": 1780,
+      "forced_asan_ubsan": 1780,
+      "wasm32": 1780,
+      "mutations_refused": 105
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
-        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture",
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
         "cargo test --offline --locked --release -p exact-gpu-bake"
       ],
       "manifest": 23,

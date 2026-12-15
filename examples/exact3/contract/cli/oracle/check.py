@@ -14,7 +14,7 @@ repo = Path.cwd()
 oracle = repo / 'oracle'
 rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-work = target.parent / 'contract-check'
+work = target / 'contract-check'
 work.mkdir(exist_ok=True, parents=True)
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
@@ -29,7 +29,9 @@ if not bench and sys.argv[1:]:
 
 def clean(text):
     for path, replacement in [(laser, '$LASER'), (repo, '$CLI'), (work, '$WORK'),
-                              (rust, '$RUST_TREE'), (target, '$CARGO_TARGET_DIR')]:
+                              (rust, '$RUST_TREE'), (target, '$CARGO_TARGET_DIR'),
+                              (target.parent / 'contract-fixtures', '$FIXTURES'),
+                              (os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')]:
         text = text.replace(str(path), replacement)
     return text
 
@@ -52,15 +54,43 @@ def run(rung, name, args, cwd=work, mutant=False):
         entry['refused'] = ok
     if not ok:
         failures.append(name)
-        entry['error'] = clean(text[-1600:])
+        entry['error'] = clean(text)[-1600:]
         print(entry['error'])
     evidence['rungs'][str(rung)].append(entry)
     return text
 
 
+def save():
+    evidence['failed_steps'] = list(failures)
+    (repo / 'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+
+
+def inventory():
+    rows = list(csv.DictReader((repo / 'coverage.csv').open()))
+    groups = list(csv.DictReader((repo / 'GROUPS.tsv').open(), delimiter='\t'))
+    expected = {p.relative_to(rust).as_posix(): p.read_bytes().count(b'\n')+1
+                for p in (rust / 'contract/cli').rglob('*.rs')}
+    counts = {r['rust_path']: int(r['rust_lines']) for r in rows}
+    assert expected == counts and len(rows) == len(counts) == 372
+    writers = set()
+    assigned = []
+    for group in groups:
+        assert group['group'] not in writers
+        assert group['needs'] == '-' or set(group['needs'].split(',')) <= writers
+        writers.add(group['group'])
+        assigned.extend(group['paths'].split(','))
+    assert sorted(assigned) == sorted(expected)
+    evidence['inventory'] = dict(files=len(rows), lines=sum(counts.values()), groups=len(groups))
+
+
 def prepare():
+    for pin_file, field in [('exact3-pin', 'exact3_pin'), ('compiler-pin', 'compiler_pin')]:
+        if 'KPORT' in os.environ:
+            current = (Path(os.environ['KPORT']) / pin_file).read_text().strip()
+            if current != evidence[field]:
+                raise RuntimeError(f'{field} mismatch, found {current}')
     for path in [repo / 'shared.lsrk', *sorted((repo / 'render').glob('*.lsrk')),
-                 *(repo / 'vendor/base' / (n+'.lsrk') for n in ('number', 'text'))]:
+                 *(repo / 'vendor/base' / (n+'.lsrk') for n in ('fields', 'number', 'text'))]:
         shutil.copyfile(path, work / path.name)
 
 
@@ -95,9 +125,23 @@ def harvest():
     fixture = '''#[allow(dead_code)] mod original;
 use contract::MAX_DIAGNOSTICS;
 ''' + tests
+    diff, calls = inline('diff', 'diff')
+    (work / 'diff.rs').write_text(diff)
+    fmt = (src / 'tests/it/fmt.rs').read_text()
+    small = fmt.split('fn fmt_check_diffs_and_exits')[1].split('fn fmt_check_accepts')[0]
+    before, after, rewritten = re.findall(r'"component A.*?font-size=12\\n"', small)
+    assert after == rewritten
+    large = fmt.split('fn fmt_check_keeps_distant_edits_local')[1].split('std::fs::write')[0]
+    source = large[large.index('let before = format!'):].strip()
+    fixture += 'mod diff;\n'+calls+'fn fmt_inputs() {\n'
+    fixture += f'unified("a.contract", {before}, {after});\n'
+    fixture += source + '\nunified("a.contract", &before, &before.replace("text   ", "text "));\n}\n'
     (work / 'fixtures.rs').write_text(fixture)
     unsaved = (src / 'tests/it/unsaved.rs').read_text()
     (work / 'unsaved.txt').write_text(json.loads(re.search(r'let refused\s*=\s*(".*");', unsaved)[1]))
+    for name in ('row', 'clean', 'saved'):
+        text = re.search(r'let '+name+r'\s*=\s*(".*");', unsaved)[1]
+        (work / (name+'.txt')).write_text(json.loads(text))
     shutil.copyfile(oracle / 'harvest.rs', work / 'harvest.rs')
     rustc('harvest')
     if failures:
@@ -106,17 +150,25 @@ use contract::MAX_DIAGNOSTICS;
     if (oracle / 'vectors.tsv').read_text() != text:
         failures.append('Rust answers differ from committed vectors')
     evidence['vectors'] = len(text.splitlines())
+    assert evidence['vectors'] > 0
 
 
 def lit(value):
+    if value == '-':
+        return 'b""'
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(value))+'"'
 
 
 def replay():
     s = (oracle / 'protocol.lsrk').read_text()
     cap = (oracle / 'cap.lsrk').read_text()
+    diff = (oracle / 'diff.lsrk').read_text()
     for i, row in enumerate(csv.reader((oracle / 'vectors.tsv').open(), delimiter='\t')):
         kind, *args, want = row
+        if kind == 'diff':
+            diff += f'\npub fn test_cli_diff_{i}() -> bool:\n\tfacets no_gc, fuel\n'
+            diff += f'\treturn cli_diff_replay(path: {lit(args[0])}, a: {lit(args[1])}, b: {lit(args[2])}, expected: {lit(want)})\n'
+            continue
         if kind == 'cap':
             cap += f'\npub fn test_cli_cap_{i}() -> bool:\n\tfacets no_gc, fuel\n'
             cap += f'\treturn cli_cap_replay(buf: {lit(args[0])}, packed: {lit(args[1])}, expected: {lit(want)})\n'
@@ -134,10 +186,12 @@ def replay():
             raise ValueError(kind)
         s += f'\tif {call}, edit dst: dst.as_mut_slice())!={len(want)//2}: return false\n'
         s += f'\treturn cli_expected(got: dst.as_slice(), expected: {lit(want)})\n'
-    for module, source in [('excerpt', s), ('cap', cap)]:
+    for module, source in [('excerpt', s), ('cap', cap), ('diff', diff)]:
         path = module+'_test.lsrk'
         (work / path).write_text(source)
         run(2, 'replay_'+module, [laser, 'test', path])
+        if evidence['rungs']['2'][-1].get('passed') != source.count('pub fn test_cli_'):
+            failures.append('incomplete replay for '+module)
 
 
 def mutate():
@@ -152,11 +206,95 @@ def mutate():
             source.write_text(body)
 
 
+def wasm():
+    order = ['shared', 'fields', 'text', 'number', 'excerpt', 'cap', 'diff']
+    source = ''.join((work / (name+'.lsrk')).read_text() + '\n' for name in order)
+    joined = re.sub('^from .*\n', '', source, flags=re.MULTILINE)
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)', joined, re.M)
+    assert len(set(names)) == len(names)
+    (work / 'render.lsrk').write_text(joined)
+    exports = ['cli_quoted', 'cli_excerpt', 'cli_cap_diagnostics', 'cli_unified']
+    args = [arg for name in exports for arg in ('--wasm-export', 'laser_'+name)]
+    run(1, 'wasm_build', [laser, 'build', 'render.lsrk', '--lean', '--release',
+                          '--target=wasm32', *args, '-o', 'render.wasm'])
+    if 'wasm_build' not in failures:
+        result = run(2, 'wasm', ['node', oracle / 'wasm.js', 'render.wasm', oracle / 'vectors.tsv'])
+        if match := re.search('Wasm vectors (\\d+)', result):
+            evidence['rungs']['2'][-1]['vectors'] = int(match[1])
+
+
+def sweep():
+    shutil.copyfile(oracle / 'sweep.rs', work / 'sweep.rs')
+    for module in ('diff', 'excerpt'):
+        shutil.copyfile(oracle / 'adapter' / (module+'.rs'), work / (module+'_adapter.rs'))
+    rustc('sweep', '-L', 'native='+str(work), '-l', 'static=excerpt', '-l', 'static=diff', '-l', 'static=cap')
+    if 'compile_sweep' in failures:
+        return
+    result = run(2, 'sweep', ['./sweep'])
+    if match := re.search(r'^sweep (\d+) (\d+) (\d+)$', result, re.M):
+        evidence['rungs']['2'][-1].update(documents=int(match[1]), paths=int(match[2]), scalars=int(match[3]))
+    else:
+        failures.append('missing sweep counts')
+
+
+def summarize(text):
+    counts = re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', text, re.M)
+    failures = sorted(re.findall(r'^test (.*?) \.\.\. FAILED$', text, re.M))
+    total = (sum(map(int, col)) for col in zip(*counts))
+    return dict(zip(('passed', 'failed', 'ignored'), total)), failures
+
+
+def integrate():
+    # The gallery tests use 'target' as a path component to distinguish
+    # a build cache from a source directory. Keep their fixtures outside it.
+    fixtures = target.parent / 'contract-fixtures'
+    fixtures.mkdir(exist_ok=True)
+    os.environ['TMPDIR'] = str(fixtures)
+    evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
+    helper = oracle / 'adapter' / 'integrate.py'
+    command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
+               '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
+    failed = {}
+    for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
+        run(3, stage, ['python3', helper, stage])
+        if stage in failures:
+            break
+        if stage == 'install':
+            os.environ['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work / 'libcli_k.rlib')
+            os.environ['CLI_WORK'] = str(work)
+            os.environ['RUSTC_WRAPPER'] = str(helper.parent / 'compiler.py')
+        output = run(3, name, command, work / 'tree')
+        entry = evidence['rungs']['3'][-1]
+        split = re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp', output,
+                         maxsplit=1, flags=re.M)
+        if len(split) != 2:
+            failures.append('missing dependent suite in '+name)
+            continue
+        entry['contract'], failed[stage] = summarize(split[0])
+        entry['exact-agent-mcp'], dep = summarize(split[1])
+        entry['render'] = len(re.findall(r'^test (?:excerpt|diff)::tests::.* \.\.\. ok$', output, re.M))
+        entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
+        entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
+        entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
+        if entry['render'] != 5:
+            failures.append('missing render tests in '+name)
+        entry['failures'] = failed[stage] + dep
+        if (entry['fmt_unsaved'] != 28 or entry['fmt_direct'] != 8 or entry['unsaved_direct'] != 2
+                or not entry['exact-agent-mcp'].get('passed')):
+            failures.append('missing integration tests in '+name)
+        print(name, entry['contract'], entry['exact-agent-mcp'], flush=True)
+    if len(failed) == 2:
+        reference, adapter = set(failed['stock']), set(failed['install'])
+        evidence['integration_delta'] = dict(only_in_adapter=sorted(adapter-reference),
+                                             only_in_stock=sorted(reference-adapter))
+
+
 def main():
+    inventory()
     prepare()
     run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib'], rust)
     harvest()
-    for module in ('excerpt', 'cap'):
+    for module in ('excerpt', 'cap', 'diff'):
         run(1, 'verify_'+module, [laser, 'verify', module+'.lsrk', '--lean'])
         run(1, 'build_'+module, [laser, 'build', module+'.lsrk', '--lean', '--release', '--emit-abi', 'abi', '--static-lib', 'lib'+module+'.a'])
     if bench:
@@ -167,7 +305,12 @@ def main():
                 print(run(2, 'bench', ['./bench']))
         return
     replay()
+    if not any(k.startswith("build_") for k in failures):
+        sweep()
+    wasm()
     mutate()
+    if not any(k.startswith("build_") for k in failures):
+        integrate()
 
 
 try:
@@ -176,9 +319,8 @@ except Exception as error:
     failures.append(clean(str(error)))
     raise
 finally:
-    evidence['failed_steps'] = failures
     if not bench:
-        (repo / 'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+        save()
     print('failures', failures)
 if failures:
     raise SystemExit(1)

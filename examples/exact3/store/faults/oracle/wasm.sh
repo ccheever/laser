@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 mkdir -p "$S/bin"
 ln -sf "$(command -v wasm-ld)" "$S/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"

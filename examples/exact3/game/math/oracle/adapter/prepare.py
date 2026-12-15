@@ -3,9 +3,8 @@ import os, re, shutil
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-root = Path(os.environ["LANE_ROOT"])
-pin = root/'rust'
-out = root/'scratch'
+pin = Path(os.environ["RUST_TREE"])
+out = Path(os.environ["O"])
 ws = out/'integrated'
 if ws.exists():
     shutil.rmtree(ws)
@@ -61,8 +60,21 @@ assert len(names)==8
 for test in (pin/'game/math/tests').glob('*.rs'):
     assert test.read_bytes()==(src.parent/'tests'/test.name).read_bytes()
 
-# Preserve derived Debug's public type names in the consuming Rust crate.
+# Preserve the public type names in the consuming Rust crate.
 bindings=(out/'native/math.rs').read_text()
 for emitted,public in [('GMV2','Vec2'),('GMV3','Vec3'),('GMQuat','Quat')]:
     bindings=re.sub(r'\b'+emitted+r'\b',public,bindings)
+# Replace the binding generator's semantics with runtime K calls.
+for public in ('Vec2','Vec3','Quat'):
+    old = '#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct '+public+' {'
+    assert bindings.count(old)==1
+    # ABI out slots must not recursively invoke the public Default trait.
+    # The temporary is overwritten before any successful return.
+    fields={'Vec2':'xy','Vec3':'xyz','Quat':'xyzw'}[public]
+    slot=public+'{'+','.join(f+':0.0' for f in fields)+'}'
+    init='<'+public+' as Default>::default()'
+    assert init in bindings
+    bindings=bindings.replace(init,slot)
+    bindings=bindings.replace(old,'#[derive(Copy, Clone)]\npub struct '+public+' {')
 (out/'bindings.rs').write_text(bindings)
+shutil.copyfile(here/'audit.rs',src.parent/'tests/audit.rs')

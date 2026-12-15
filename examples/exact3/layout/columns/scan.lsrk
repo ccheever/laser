@@ -23,8 +23,8 @@ fn lc_block_end(boxes: Arena[LcBox], edit cut: LcCut, edit candidates: Arena[LcC
 	let ceiling=lu_sub(a: lu_sub(a: lu_add(a: top,b: f.h),b: f.bb),b: f.pb)
 	if floor>=cut.end or cut.at.start>=cut.end or cut.end>=ceiling: return true
 	if parallel:
-		let limit25=f.n
-		for i in 0..<limit25:
+		let children=f.n
+		for i in 0..<children:
 			let c=boxes.at(f.first+i)
 			let y=lu_add(a: top,b: c.y)
 			if y>=cut.end or lu_add(a: y,b: c.h)<=cut.end: continue
@@ -37,20 +37,19 @@ fn lc_block_end(boxes: Arena[LcBox], edit cut: LcCut, edit candidates: Arena[LcC
 
 fn lc_lines(boxes: Arena[LcBox], lines: Arena[LcLine], edit cut: LcCut, edit candidates: Arena[LcCandidate], f: LcBox, top: i32, avoid: bool) -> u32:
 	facets no_gc, fuel
-	let limit38=f.n
-	for i in 0..<limit38:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if not c.inline_box: return 114
 	var first: u32=0
-	let limit42=f.length
-	for i in 0..<limit42:
+	let line_count=f.length
+	for i in 0..<line_count:
 		let l=lines.at(f.line+i)
 		cut.tallest=lc_max(x: cut.tallest,y: l.h)
 		if i==0: cut.tallest=lc_max(x: cut.tallest,y: lu_add(a: l.y,b: l.h))
 		if lu_add(a: top,b: l.y)<cut.at.start: first=i+1
 	var fit=lu_add(a: lu_add(a: top,b: f.bt),b: f.pt)
-	let limit48=f.length
-	for i in 0..<limit48:
+	for i in 0..<line_count:
 		let l=lines.at(f.line+i)
 		let pos=lu_add(a: top,b: l.y)
 		if i>=first:
@@ -99,8 +98,8 @@ fn lc_boundary(boxes: Arena[LcBox],edit cut: LcCut,edit candidates: Arena[LcCand
 fn lc_check_items(boxes: Arena[LcBox],f: LcBox,parallel: bool) -> u32:
 	facets no_gc, fuel
 	let root=boxes.at(0)
-	let limit97=f.n
-	for i in 0..<limit97:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if c.position<2: continue
 		if f.button and not f.scroll and lc_percent(c):

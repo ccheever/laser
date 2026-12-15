@@ -1,0 +1,191 @@
+// Tag zero is absent. Ordered tags 1..5 follow Rust Due declaration order.
+record CdDue:
+	at: u64
+	tag: u32
+	id: u32
+
+record CdRefresh:
+	count: u32
+	touched: bool
+
+record CdMember:
+	value: u64
+	failure: u32
+	active: bool
+	stale: bool
+	visited: bool
+
+record CdLand:
+	pending: u32
+	stale: u32
+	failed: u32
+	changed: bool
+	touched: u32
+	writes: u32
+
+record CdPage:
+	generation: u64
+	committed: u64
+	cursor: u64
+	more: bool
+	request: u64
+	index: u32
+	token: u64
+	pending: bool
+	head_error: u32
+	tail_error: u32
+	count: u32
+	maximum: u32
+	delta: u32
+	nodes: u64
+	bytes: u64
+	depth: u32
+
+record CdView:
+	live: u32
+	previous: u32
+	reads: u32
+	items: u32
+
+// Resource and derive inputs share a binding order. start and count are
+// offsets into the cell list. Joins always form a subset of all reads.
+record CdRoot:
+	kind: u32
+	index: u32
+	cell: u32
+	first: u32
+	count: u32
+	join_first: u32
+	join_count: u32
+	after_alias: bool
+	family: bool
+	appends: bool
+
+record CdSweep:
+	needed: bool
+	join: u32
+	settled: u32
+
+record CdField:
+	kind: u32
+	start: u32
+	size: u32
+	choices: u32
+	end: u32
+
+record CdTerminal:
+	mode: u32
+	images: u32
+	colors: u8
+	log: u64
+	printed: u32
+	seq: u64
+
+record CdSettled:
+	index: u32
+	source: u32
+	args: u32
+
+record CdExtent:
+	depth: u32
+	size: u64
+
+record CdVisit:
+	ty: u32
+	ready: bool
+
+record CdPair:
+	left: u32
+	right: u32
+
+record CdJson:
+	kind: u32
+	key: u32
+	start: u32
+	end: u32
+	after: u32
+	count: u32
+	bits: u64
+
+record CdDecode:
+	ty: u32
+	node: u32
+	depth: u32
+
+record CdPoll:
+	resource: u32
+	ty: u32
+	period: u64
+	next: u64
+	seq: u64
+	marker: u64
+	timestamp: u64
+
+// Work, target and record are stable IDs in the owning turn. Only the
+// issuing turn can interpret an ID. Neither pointer nor view is retained.
+record CdTicket:
+	record_id: u64
+	target: u64
+	work: u64
+	sequence: u64
+	status: u32
+	flags: u32
+	retire: bool
+
+record CdRefused:
+	target: u64
+	sequence: u64
+	cause: u64
+
+record CdCharge:
+	region: u32
+	bytes: u64
+
+record CdMutation:
+	mode: u32
+	active: u32
+	waiting: u32
+	follow: bool
+	deferred: bool
+	armed: u32
+	at: u64
+	concluded: u64
+	failure: u64
+
+record CdPending:
+	index: u32
+	seq: u64
+	source: u32
+	work: u64
+	failure: u64
+	record_id: u64
+	ticket: u64
+	state: u32
+	http: bool
+
+record CdIdentity:
+	key: u64
+	value: u64
+	ticket: u64
+	args: u64
+	positions: u32
+	first: u32
+	last: u32
+	failure: u32
+	status: u32
+	occupied: bool
+
+record CdPosition:
+	id: u32
+	next: u32
+
+record CdSpan:
+	at: u32
+	len: u32
+
+record CdEntry:
+	name: u32
+	key: CdSpan
+	value: CdSpan
+	etag: CdSpan
+	modified: CdSpan

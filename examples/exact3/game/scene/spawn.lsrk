@@ -40,3 +40,30 @@ pub fn gs_continued(hash: u64, data: Slice[u8]) -> u64:
 pub fn gs_child(root: u64, path: Slice[u8]) -> u64:
 	let h=gs_continued(hash: root, data: b"/")
 	return gs_continued(hash: h, data: path)
+
+// Sort by id, then report the lowest duplicate before checking the World.
+// The input is a scratch column of (id,node) pairs. The publication list
+// remains in original creation order.
+@export_abi
+pub fn gs_conflict(state: GsIndex, by_key: Slice[u64], edit pairs: Slice[u64], edit work: Slice[u64]) -> GsConflict:
+	if not gd_sort(edit values: pairs, edit scratch: work, reverse_equal: false): return GsConflict(status: 1, key: 0)
+	let n=pairs.len/2
+	for i in 0..<n:
+		let key=pairs[2*i]
+		if i>0 and key==pairs[2*i-2]: return GsConflict(status: 713, key:)
+	for i in 0..<n:
+		let key=pairs[2*i]
+		let e=gs_key(state:, by_key:, key:)
+		if e.found: return GsConflict(status: 713, key:)
+	return GsConflict(status: 0, key: 0)
+
+@export_abi
+pub fn gs_spawn_count(n: u32, half: bool) -> u32:
+	if half: return n-n/2
+	return n
+
+@export_abi
+pub fn gs_ordinal(node, n: u32, reversed: bool) -> u32:
+	if node>=n: return GS_NONE
+	if reversed: return n-1-node
+	return node

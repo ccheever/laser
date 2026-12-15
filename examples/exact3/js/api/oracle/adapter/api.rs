@@ -68,7 +68,7 @@ fn bad() -> RuntimeFault {
 }
 pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
     let mut nodes = vec![0; 2 * data.len()];
-    let n = k::ja_decode(data, &mut nodes).unwrap() as usize;
+    let n = k::ja_plan_decode(data, &mut nodes).unwrap() as usize;
     if n == 0 {
         return Err(bad());
     }
@@ -95,11 +95,22 @@ pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
     stack.reverse();
     Ok(stack)
 }
+fn read_config(s: &mut k::host::Session) -> EngineConfig {
+    let mut words = [0; 7];
+    assert!(s.config(0, &mut words).unwrap());
+    EngineConfig {
+        memory_limit_bytes: words[0] as usize,
+        runaway_timeout_ms: words[1],
+        max_stack_bytes: words[2] as usize,
+        disable_eval: words[3] != 0,
+        freeze_intrinsics: words[4] != 0,
+        agent_seed: (words[5] != 0).then_some(words[6]),
+    }
+}
 pub struct StatelessDispatcher<E, F> {
-    config: EngineConfig,
     factory: F,
     engine: Option<E>,
-    module: CompiledModule,
+    module_sizes: (usize, usize),
     signatures: Vec<CallSignature>,
     records: Vec<CallRecord>,
     session: std::cell::RefCell<k::host::Session>,
@@ -113,17 +124,41 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
     ) -> Result<Self, RuntimeFault> {
         let mut s = k::host::Session::new(1).unwrap();
         s.create(0).unwrap();
-        let engine = factory(&config);
+        let words = [
+            config.memory_limit_bytes as u64,
+            config.runaway_timeout_ms,
+            config.max_stack_bytes as u64,
+            config.disable_eval as u64,
+            config.freeze_intrinsics as u64,
+            config.agent_seed.is_some() as u64,
+            config.agent_seed.unwrap_or_default(),
+        ];
+        assert!(s
+            .configure(
+                0,
+                &words,
+                module.name.as_bytes(),
+                &module.bytes,
+                module.format as u32
+            )
+            .unwrap());
+        let engine = factory(&read_config(&mut s));
         assert_eq!(s.init(0, engine.is_ok()).unwrap(), engine.is_ok());
         let engine = Some(engine?);
-        for key in signatures.keys() {
-            assert!(s.signature(0, key.as_bytes()).unwrap())
+        for (key, value) in &signatures {
+            assert!(s
+                .signature(
+                    0,
+                    key.as_bytes(),
+                    value.args.len() as u32,
+                    value.result.is_some()
+                )
+                .unwrap())
         }
         Ok(Self {
-            config,
             factory,
             engine,
-            module,
+            module_sizes: (module.name.len(), module.bytes.len()),
             signatures: signatures.into_values().collect(),
             records: Vec::new(),
             session: s.into(),
@@ -140,15 +175,27 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
                 1 | 4 => dead = self.engine.as_ref().unwrap().is_retired(),
                 2 => {
                     self.engine = None;
-                    match (self.factory)(&self.config) {
+                    match (self.factory)(&read_config(s)) {
                         Ok(vm) => self.engine = Some(vm),
                         Err(e) => fault = Some(e),
                     }
                 }
                 3 => {
                     let index = s.find(0, call.source.as_bytes()).unwrap();
+                    let mut name = vec![0; self.module_sizes.0];
+                    let mut bytes = vec![0; self.module_sizes.1];
+                    let format = [
+                        BytecodeFormat::QuickJsNg,
+                        BytecodeFormat::Hermes,
+                        BytecodeFormat::Ibex,
+                    ][s.module(0, &mut name, &mut bytes).unwrap() as usize];
+                    let module = CompiledModule {
+                        name: String::from_utf8(name).unwrap(),
+                        bytes,
+                        format,
+                    };
                     match self.engine.as_mut().unwrap().call_stateless_bytes(
-                        &self.module,
+                        &module,
                         &call.source,
                         &call.args,
                         self.signatures.get(index as usize),
@@ -184,7 +231,7 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             lines.extend_from_slice(&(line.len() as u32).to_le_bytes());
             lines.extend_from_slice(line.as_bytes())
         }
-        if fault.is_none() && outcome.is_none() {
+        if fault.is_none() && s.pending_fault(0).unwrap() == 9 {
             fault = Some(bad())
         }
         let (_, num, text) = fault.as_ref().map_or((0, 0, ""), RuntimeFault::parts);

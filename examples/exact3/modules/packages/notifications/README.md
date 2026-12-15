@@ -73,3 +73,20 @@ The host session owns URL policy, scheduled reminders, routes, queued calls and 
 | `NativeNotificationsHost::cancel_queued` | `nt_native_notifications_host_cancel_queued` |
 | `NativeNotificationsHost::destroy_through_door` | `nt_native_notifications_host_destroy_through_door` |
 | `NativeNotificationsHost::destroy` | `nt_native_notifications_host_destroy` |
+
+## Implemented interface
+
+The logical methods above share these entry points. The length-prefixed table holds session-owned bytes. Every update publishes a disjoint new image, with -1 for insufficient output, -2 for malformed input and -3 for a missing key.
+
+| Entries | Implementation |
+|---|---|
+| schema and manifest | nt_schema |
+| channels, triggers, subscriptions and reminder checks | nt_check |
+| delivery, route selection, cancellation and destroy | nt_transition and nt_table |
+| map and queue storage, lossless push and drain | nt_table |
+| action_stream_item and tap routing | nt_action and nt_validate_tap_url |
+| reducer | nt_operation and nt_reduce |
+| scoped_identifier | nt_scoped_identifier |
+| door admission, dispatch, cancellation and wake routing | nt_door, nt_operation and nt_table |
+
+Rust still presents the borrowed route list, translates typed data including payload JSON, constructs public error variants, drives door requests and performs platform calls. It retains the public constant interfaces. See research.md for limits. Oracle Rust totals 608 lines including bench. Adapter Rust totals 795 lines including type declarations. The normal test suite ignores two Swift probes. Run `./check.sh swift` for the extended run, which currently fails on the reference Swift source.

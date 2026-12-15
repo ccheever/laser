@@ -1,0 +1,133 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-pkg-notifications --example vectors"
+  ],
+  "source_sha256": "41f9c30c839c6260f716475c3a62ea599ad3322d28612a2a908701a3ccd1e92d",
+  "rung2": {
+    "vectors": 176,
+    "sha256": "d9a40cf78e11c62f87466f86d611d6cf3009ed37ab8dedf4570dc12fe9b72c95",
+    "commands": [
+      "$LASER test $SCRATCH/notifications/replay.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json"
+    ],
+    "refused": [
+      "s.len>2048|s.len>=2048",
+      "if c==47 or c==92|if c==99 or c==92",
+      "if close<0: return -2|if close<0: return -3",
+      "if not nt_allowed(value: host|if nt_allowed(value: host",
+      "x<60000|x<=60000",
+      "x>23|x>22",
+      "x>5|x>4",
+      "a.len<32|a.len<=32",
+      "if dead: return 1|if dead: return 2",
+      "if foreground:|if not foreground:",
+      "if a: return 1|if a: return 2",
+      "if scheduled.len>2|if scheduled.len>1",
+      "count>=128|count>128",
+      "cmp>=0|cmp<0",
+      "b\"exact.\"|b\"other.\"",
+      "if queued: return 4|if queued: return 2",
+      "if queued: return 5|if queued: return 0",
+      "if real: return 5|if real: return 3",
+      "if a: return 112|if a: return 96",
+      "if op==6: return nt_text|if op==5: return nt_text",
+      "op==10 and at!=0|op==10 and at==0"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 176
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/notifications/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/notifications/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/notifications --static-lib $SCRATCH/notifications/libport.a",
+      "$LASER verify $SCRATCH/notifications/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/notifications/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 585,
+      "residual": 377
+    },
+    "wasm32": {
+      "approved": 585,
+      "residual": 377
+    },
+    "wasm_tests": 176
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-pkg-notifications",
+      "cargo test --offline --locked --lib -p exact-module-registry"
+    ],
+    "tests": {
+      "swift_tests.rs": "0bff66749f7f3e2ec31ef82c8e3aafca076e51200477a10138bf1ef9defd5731",
+      "tests.rs": "9bbb22fc46816a4985dce771048294037d6df8928d6b787daaf77e71ed372d65"
+    },
+    "adapter": {
+      "native.rs": "bec163a7f85951bd5ece18631ad1267219b7f93aeec7d4dcc443016c746201e5",
+      "lib.rs": "f4894b947b333203ac2df86b9af82538de08925a394735dba4a264cbe63e2cad",
+      "store.rs": "387e8606cd2e225f0e0b1aa1cf9e02f0c9bc7f58b352c96f37ffeaf96bb9b399"
+    },
+    "crate": [
+      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
+      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
+      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
+      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
+    ],
+    "crate_passed": 12,
+    "crate_ignored": [
+      "swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization",
+      "tests::swift_adapter_typechecks_against_generated_stub"
+    ],
+    "dependent": [
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10,
+    "dependent_ignored": []
+  }
+}

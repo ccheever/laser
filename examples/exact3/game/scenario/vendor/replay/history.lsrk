@@ -1,0 +1,63 @@
+const GR_HISTORY_CAP: u32=256
+const GR_SPILL_BYTES: u64=1048576
+const GR_CHECKPOINT_BYTES: u64=67108864
+
+@export_abi
+pub fn gr_history_start(copied: u64) -> GrHeld:
+	return GrHeld(archive: 0, spilled: 0, copied: 0, copied_at: copied, over: 0, code: 0)
+
+// A charge is the size of the record alone. The chunk adds a count and
+// one length per record after the archive crosses its threshold.
+@export_abi
+pub fn gr_history_after(held: GrHeld, added, copied, limit: u64, due: bool) -> GrHeld:
+	var h=held
+	if h.code!=0: return h
+	h.archive=h.archive+added
+	if h.over==0 and due:
+		var alone: u64=0
+		if copied>h.copied_at: alone=copied-h.copied_at
+		h.copied=h.copied+alone
+		h.copied_at=copied
+		if alone>limit: h.over=1
+	return h
+
+@export_abi
+pub fn gr_history_spill(held: GrHeld, sink, success: bool, length: u64) -> GrHeld:
+	var h=held
+	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
+	if not sink:
+		h.code=515
+	else if not success:
+		h.code=516
+	else:
+		h.spilled=h.spilled+length
+		h.archive=0
+	return h
+
+@export_abi
+pub fn gr_read_chunk(data: Slice[u8], read, digest: u64) -> u32:
+	if read!=as_u64(data.len): return 517
+	if digest!=gr_digest(data): return 517
+	return 0
+
+@export_abi
+pub fn gr_intersects(first, end, from_tick, to_tick: u64) -> bool:
+	return first<to_tick and end>from_tick
+
+@export_abi
+pub fn gr_sink_read(src: Slice[u8], offset: u64, edit dst: Slice[u8]) -> u32:
+	if offset>=as_u64(src.len): return 0
+	let pos=as_u32(offset)
+	var n=src.len-pos
+	if dst.len<n: n=dst.len
+	for i in 0..<n:
+		dst[i]=src[pos+i]
+	return n
+
+@export_abi
+pub fn gr_archive_bytes(hashed, emitted: bool, frames: u32, payload: u64) -> u64:
+	// Tick, two option markers, chain, frame count and tag/length per frame.
+	var size=22+(6*as_u64(frames))+payload
+	if hashed: size+=8
+	if emitted: size+=8
+	return size

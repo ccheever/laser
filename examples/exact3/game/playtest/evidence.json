@@ -20,12 +20,12 @@
       "status": 0
     },
     {
-      "cmd": "cargo build --offline --locked --release -p exact-game-playtest -p exact-game-core -p exact-game-data",
+      "cmd": "cargo build --offline --locked --release -p exact-game-playtest -p exact-game-core -p exact-game-data -p exact-game-id-pass -p exact-game-replay",
       "cwd": "$RUST_TREE/game",
       "status": 0
     },
     {
-      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --cfg stock $PORT/oracle/stock.rs -o $WORK/stock",
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_id_pass=$TARGET/release/libexact_game_id_pass.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --cfg stock $PORT/oracle/stock.rs -o $WORK/stock",
       "cwd": "$RUST_TREE/game",
       "status": 0
     },
@@ -40,335 +40,56 @@
       "status": 0
     },
     {
-      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release -o $WORK/suite.wasm",
+      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/suite.wasm",
       "cwd": "$PORT",
-      "status": 0
-    },
-    {
-      "cmd": "node oracle/wasm.mjs $WORK/suite.wasm",
-      "cwd": "$PORT",
-      "status": 0
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1
-    },
-    {
-      "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
-      "cwd": "$PORT",
-      "status": 0
-    },
-    {
-      "cmd": "diff -r $RUST_TREE/game/playtest/src/session_tests.rs $WORK/overlay/game/playtest/src/session_tests.rs",
-      "cwd": "$PORT",
-      "status": 0
-    },
-    {
-      "cmd": "diff -r $RUST_TREE/game/fixtures/drift $WORK/overlay/game/fixtures/drift",
-      "cwd": "$PORT",
-      "status": 0
-    },
-    {
-      "cmd": "rustc --crate-type=rlib --edition=2021 --crate-name=pt -O $WORK/abi/pt.rs -L native=$WORK -lstatic=pt -o $WORK/libpt.rlib",
-      "cwd": "$RUST_TREE/game",
-      "status": 0
-    },
-    {
-      "cmd": "cargo test --offline --locked -p exact-game-playtest",
-      "cwd": "$WORK/overlay/game",
-      "status": 0
-    },
-    {
-      "cmd": "cargo test --offline --locked -p exact-game-drift",
-      "cwd": "$WORK/overlay/game",
-      "status": 0
+      "status": 1,
+      "output": "error: wasm32 Lean certify gate failed (1594/3014 sites Lean-certified)\n"
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 440,
-        "residual": 329
+        "approved": 1249,
+        "residual": 923
       },
       "wasm32": {
-        "approved": 440,
-        "residual": 329
+        "approved": 1249,
+        "residual": 923
       }
-    },
-    "2": {
-      "tests": 22,
-      "wasm": "22 wasm tests passed",
-      "vectors": 362,
-      "mutations": [
-        "codec\tsize%4!=0\tsize%4==0",
-        "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
-        "codec\tif a>=64 or b>=64: return -3\tif a>=64 or b>=64: return -4",
-        "codec\tdst[n]=as_u8((c<<6)|d)\tdst[n]=as_u8((c<<5)|d)",
-        "codec\tBASE_B64[v>>18]\tBASE_B64[v>>19]",
-        "owners\tif x<0.0: return 0.0\tif x<0.0: return x",
-        "owners\tif x>bound: return bound\tif x>bound: return x",
-        "owners\tgroups>=cap\tgroups>cap",
-        "owners\tverdict=6\tverdict=2",
-        "owners\tr.right>rect.right\tr.right<rect.right",
-        "owners\tif duplicate: continue\tif not duplicate: continue",
-        "owners\t(flags&4)!=0 and pt_finite\t(flags&4)==0 and pt_finite",
-        "owners\tdst[at+9+count]=cursor+j\tdst[at+9+count]=j",
-        "owners\tif not pt_valid(rect): return empty\tif pt_valid(rect): return empty",
-        "flick\thz<=0.0\thz<0.0",
-        "flick\tms<=0.0\tms<=100.0",
-        "flick\tn: u64=4\tn: u64=5",
-        "flick\tpt_u64_double(n)/hz\tpt_u64_double(n)*hz",
-        "flick\t18446744073709551616.0: return 18446744073709551615\t18446744073709551616.0: return 18446744073709551614",
-        "gesture\ttotal>limit\ttotal<limit",
-        "gesture\tif release: final_phase=2\tif release: final_phase=1",
-        "gesture\toffset=total\toffset=steps",
-        "gesture\tx+(f32_to_f64(b)-x)\tx-(f32_to_f64(b)-x)",
-        "gesture\tif release: n=2\tif release: n=1",
-        "gesture\tvw>4294967295.0\tvw<4294967295.0",
-        "gesture\tf64_round((f32_to_f64(x)/d)*64.0)\tf64_round((f32_to_f64(x)/d)*32.0)",
-        "gesture\tif not pt_finite(x) or not pt_finite(y): return 2\tif not pt_finite(x) or not pt_finite(y): return 3",
-        "gesture\tsx>2147483647.0\tsx>0.0",
-        "gesture\tif not pt_finite(scale) or scale<=0.0: return 3\tif not pt_finite(scale) or scale<=0.0: return 2",
-        "quote\tcode=110\tcode=111",
-        "quote\tdst[n+3]=48\tdst[n+3]=49",
-        "quote\tb==34 or b==92\tb==34 or b==91",
-        "parse\tdepth>PT_MAX_JSON_DEPTH\tdepth>=PT_MAX_JSON_DEPTH",
-        "parse\tif c.pos!=s.len: return 1\tif c.pos!=s.len: return 2",
-        "parse\t(x-55296)<<10\t(x-55296)<<9",
-        "parse\tif x>=56320 and x<=57343: return 13\tif x>=56320 and x<=57343: return 12",
-        "parse\tif not pt_finite64(f64_from_bits(bits[0])): return 20\tif not pt_finite64(f64_from_bits(bits[0])): return 21",
-        "parse\tc.tag=3\tc.tag=2",
-        "parse\tif s.len-p<4: return 65536\tif s.len-p<4: return 65537",
-        "parse\tif s[i]<48 or s[i]>57: return i\tif s[i]<48 or s[i]>56: return i",
-        "parse\tif b==98: b=8\tif b==98: b=9",
-        "parse\tif object: return 7\tif object: return 8",
-        "parse\tif b<32: return 9\tif b<32: return 10"
-      ]
     }
   },
-  "passed": true,
+  "passed": false,
   "vectors": {
+    "search": 12,
+    "frames": 13,
+    "pixel": 1,
+    "read": 14,
+    "unhex": 10,
+    "args": 18,
+    "predicate": 22,
     "quote": 3,
     "parse": 61,
+    "message": 18,
+    "envelope": 36,
+    "filter": 18,
+    "actions": 32,
+    "delta": 16,
     "owners": 42,
     "flick": 96,
     "gesture": 80,
+    "lease": 3,
+    "clock": 60,
+    "ring": 6,
+    "directory": 4,
+    "schedule": 40,
+    "dispatch": 48,
+    "mask": 11,
+    "stream": 5,
+    "held": 10,
+    "capsule": 12,
+    "render": 10,
+    "fixed": 13,
     "codec": 80
   },
-  "vectors_sha256": "fedf8aa9eb223f2f2dd6de58bd02eb05be9bfba19825b6a4053fc4c41f37bfc0",
-  "integration": {
-    "exact-game-playtest": 19,
-    "exact-game-drift": 16
-  }
+  "vectors_sha256": "8c79c192a71deb70080da2969f2873fd8c8e0a61a291b90b2c8cc5dd404684ab"
 }

@@ -1,13 +1,32 @@
+use exact_game_math::floor;
+include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
+    tick_cases();
+    for v in [0u64,0x266073a91a09ee08,u64::MAX] {
+        println!("st_print_case(value: {v},text: b\"{v:#018x}\\x0a\")");
+    }
+    receipt::cases();
+    for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
+        println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");
+    }
     moves();
+    for roll in [0x1fffe00000000000_u64,0x613456789abcdef0,0xd555555555555555] {
+        let s=wander(exact_game_math::Pose::IDENTITY,|i|if i==0 {0} else {roll},Limits::new(4.,2.,10));
+        let (d,q)=(s.velocity,s.facing);
+        let lit=[0.,0.,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_roll_case(op: 3,p: 0,bytes: b\"{lit}\",roll: {roll})");
+    }
+    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x41200000,0xc1200000] {
+        println!("f32_to_bits(st_wrap(f32_from_bits({bits})))=={}",wrap_angle(f32::from_bits(bits)).to_bits());
+    }
     blends();
     school::cases();
     std::panic::set_hook(Box::new(|_|{}));
     refusals();
     let inputs=include!(concat!(env!("S"),"/limits.rs"));
     let mut seed=93u32;
-    for (s,r,h) in inputs.into_iter().chain([(0.,0.,1),(1.,1.,u32::MAX),(-1.,1.,2),(1.,-1.,2)])
+    for (s,r,h) in inputs.into_iter().chain([(0.,0.,1),(1.,1.,16_777_217),(1.,1.,3),(1.,1.,u32::MAX),(-1.,1.,2),(1.,-1.,2)])
         .chain((0..8).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(1.,1.,seed)})){
         let v=std::panic::catch_unwind(||Limits::new(s,r,h));
         let (code,dt)=match v{
@@ -45,8 +64,22 @@ mod school {
     use exact_game_math::{Vec3,Pose,Quat};
     use exact_game_spatial::{self as spatial, Extent, Filter, Grid, Layers};
     fn pose(translation:Vec3,rotation:Quat)->Pose { Pose{translation,rotation,scale:Vec3::ONE} }
+    use exact_game_math::{sin_cos,sqrt};
+    mod coincidence {
+        use super::*;
+        include!(concat!(env!("S"),"/coincident.rs"));
+        pub fn cases() {
+            for (a,b) in [(1,2),(2,1),(7,99)] {
+                for (p,plane) in [None,Some(Plane::Xy),Some(Plane::Xz)].into_iter().enumerate() {
+                    let v=coincident_dir(Entity{index:a,generation:3},Entity{index:b,generation:3},plane);
+                    println!("st_coincidence(a: {},b: {},p: {p},x: {},y: {},z: {})",((a as u64)<<32)|3,((b as u64)<<32)|3,v.x.to_bits(),v.y.to_bits(),v.z.to_bits());
+                }
+            }
+        }
+    }
     include!(concat!(env!("S"),"/filter_school.rs"));
     pub fn cases(){
+        coincidence::cases();
         let mut sim=Sim::new::<FilterSchool>((),1,Identity::default()).unwrap();
         let all:Vec<(Entity,Pose)>=sim.world().query::<&Transform>().iter().map(|(e,t)|(e,t.0)).collect();
         let limits=Limits::new(5.,4.,60).in_plane(Plane::Xy);
@@ -103,5 +136,73 @@ fn refusals(){
     for (n,i) in [(0,0),(1,0),(1,1),(2,1)] {
         let bad=std::panic::catch_unwind(||follow(Pose::IDENTITY,&[Vec3::X,Vec3::Y][..n],i,0.,0.,l)).is_err();
         println!("st_cursor(n: {n},index: {i})=={}",refused(bad,if n==0{346}else{347}));
+    }
+}
+mod receipt {
+    use exact_game_core::data::refusal::{Argument,Refusal};
+    include!(concat!(env!("S"),"/receipt_fixture.rs"));
+    fn args(r:&Refusal,v:&mut Vec<u8>){
+        v.push(if v.is_empty(){0}else{5});
+        v.extend_from_slice(r.code.as_bytes());
+        for a in &r.arguments{
+            let (tag,n)=match a{
+                Argument::Unsigned(x)=>(1,*x),
+                Argument::Float(x)=>(2,*x as u64),
+                Argument::Float64(x)=>(7,*x),
+                Argument::Text(s)=>(3,s.len() as u64),
+                Argument::Nested(r)=>{args(r,v);continue},
+                _=>unreachable!()
+            };
+            v.push(tag);
+            v.extend(n.to_le_bytes());
+            if let Argument::Text(s)=a {v.extend(s.as_bytes())}
+        }
+    }
+    fn sample(r:&Refusal,w:&[u8]){
+        let mut a=Vec::new();
+        args(r,&mut a);
+        let status=match check_wire(w,r){Ok(())=>0,Err(s) if s.contains("missing")=>1,Err(_)=>2};
+        let lit=|v:&[u8]|v.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_wire_case(args: b\"{}\",wire: b\"{}\",expected: {status})",lit(&a),lit(w));
+    }
+    pub fn cases(){
+        let all=fixture();
+        let expected=all.iter().find(|r|r.code=="E0340").unwrap();
+        let want=encode(expected);
+        let lit=|v:&[u8]|v.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        let old=std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_|{}));
+        for payload in [Ok(()),std::panic::catch_unwind(||std::panic::panic_any(encode(expected))),
+                        Err(Box::new(expected.clone())),Err(Box::new(all.iter().find(|r|*r!=expected).unwrap().clone()))] {
+            let (kind,got)=match &payload {
+                Ok(())=>(0,Vec::new()),
+                Err(e)=>match e.downcast_ref::<Refusal>() {
+                    Some(r)=>(1,encode(r)),None=>(2,e.downcast_ref::<Vec<u8>>().unwrap().clone())
+                }
+            };
+            let status=match check_receipt(payload,expected) {
+                Ok(())=>0,Err(e) if e.contains("missing")=>1,Err(e) if e.contains("not shared")=>2,Err(_)=>3
+            };
+            println!("st_payload(kind: {kind},got: b\"{}\",want: b\"{}\")=={status}",lit(&got),lit(&want));
+        }
+        std::panic::set_hook(old);
+        for r in &all{sample(r,&encode(r))}
+        let r=all.iter().find(|r|r.code=="E0344").unwrap();
+        sample(r,&zero_argument_bytes(&encode(r)));
+        sample(all.iter().find(|r|r.code=="E0340").unwrap(),&[]);
+        if let Some(r)=all.iter().find(|r|r.code=="E0353"){sample(r,&encode(all.last().unwrap()))}
+    }
+}
+
+fn tick_cases(){
+    use exact_game_core::data::Hasher;
+    let row=[1u32,0x80000000,3,0x7fa00001,0x3f800000,0,9];
+    for prev in [0u64,u64::MAX,42] {
+        let mut h=Hasher::new();
+        h.raw(&prev.to_le_bytes());
+        let bytes:Vec<_>=row.into_iter().flat_map(u32::to_le_bytes).collect();
+        h.raw(&bytes);
+        let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_tick_case(prev: {prev},bytes: b\"{lit}\",want: {})",h.finish());
     }
 }

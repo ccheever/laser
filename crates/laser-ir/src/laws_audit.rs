@@ -75,6 +75,7 @@ pub(crate) fn check_call_args_and_facets(
                 ParamMode::Out | ParamMode::InOut | ParamMode::Move => LockKind::Exclusive,
             };
             let al = ActiveLock {
+                view: None,
                 root,
                 field,
                 kind,
@@ -170,6 +171,7 @@ pub(crate) fn check_expr_reads(
             check_lock_conflict(
                 f,
                 ActiveLock {
+                    view: None,
                     root: *lid,
                     field: None,
                     kind: LockKind::Shared,
@@ -185,6 +187,7 @@ pub(crate) fn check_expr_reads(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *lid,
                         field: Some(*field_idx),
                         kind: LockKind::Shared,

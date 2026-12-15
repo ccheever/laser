@@ -6,24 +6,74 @@ from join import src, modules
 pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
 deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
       "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
-seeds = [
+sparse = [
+    ("changed[j]=keys[changed[j]]","changed[j]=changed[j]"),
+    ("if slot!=0: grid[3*slot]=0.0","if slot==0: grid[3*slot]=0.0"),
+    ("if present: slot=scene_grid_slot","if not present: slot=scene_grid_slot"),
+    ("seeds[j]=slot","seeds[j]=0"),
+    ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
+]
+seeds = sparse+[
+    ("if blocked==1: return 23", "if blocked==1: return 0"),
+    ("if projection==0: return 9","if projection==0: return 0"),
+    ("if p.base!=0: p.held=tables","if p.base!=0: p.held=0"),
+    ("loan=scene_producer_take_acknowledged(edit p:)","loan=0"),
+    ("@R.@F: @T has no published", "@R: @T has no published"),
+    ('if admission:', 'if not admission:'),
+    ('if not swift and not fields:', 'if not swift and fields:'),
+    ('if slots[k-2]<id:', 'if slots[k-2]>id:'),
+    ('if content and version!=0:', 'if content and version==0:'),
+    ('if p!=b.len: return -2\n\tif w.too_small:', 'if p==b.len: return -2\n\tif w.too_small:'),
+    ('pub fn native_command(value:', 'pub fn native_commands(value:'),
+    ('needle: b"stacking.map { $0.node }"','needle: b"stacking.map { $0.id }"'),
+    ('needle: b"SceneTable.paintorder.rawValue"','needle: b"SceneTable.paintOrder.raw"'),
+    ('&& has(.paintorder)','&& has(.clip)'),
+    ('let line=rest.take(end)','let line=rest'),
+    ("if not scene_motion_spec(spec):", "if scene_motion_spec(spec):"),
+    ("return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_0", "return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_1"),
+    ("if not scene_shadow_spec(spec):", "if scene_shadow_spec(spec):"),
+    ("return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_0", "return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_1"),
+    ("if not scene_exgl_spec(spec):", "if scene_exgl_spec(spec):"),
+    ("return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_0", "return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_1"),
+    ("if value>3: return 27","if value>300: return 27"),
+    ("flags[at/8-1]=value","flags[at/8-1]=0"),
+    ("if feature==4: keep=(mask&9)==9","if feature==4: keep=(mask&8)!=0"),
+    ("if not refresh and (value&512)!=0","if false"),
+
+    ("if header and n==0", "if header"),
+    ("if upper and c>=97", "if false and c>=97"),
+    ("w.number=offset-width","w.number=offset"),
+    ("if array:", "if false:"),
+    ("if last:", "if false:"),
+
+    ("dst[j]=b[j]","dst[j]=0"),
+    ("if effects[j]==1: return 1","if effects[j]==1: return 0"),
+    ("if w.images: role=41","if w.images: role=40"),
+    ("work.visits+=1","work.visits+=2"),
+    ("if not exact and bare:", "if false:"),
+    ("work.stale=true","work.stale=false"),
+    ("work.request=id","work.request=id+1"),
+    ("if index>=data[2]: return 4294967295","if index>=data[2]: return 0"),
+
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
     ("if visits[i]==visit: return scene_node_key","if visits[i]!=visit: return scene_node_key"),
     ("if tag==0: width=b.read_u32_le(4)", "if tag!=0: width=b.read_u32_le(4)"),
     ("dst[j]=metrics[j]", "dst[j]=metrics[0]"),
-    ("if mode!=0: dst[i]=data[7+flavor]", "if mode!=0: dst[i]=data[7]"),
+    ("source=17+3*flavor","source=17"),
+    ("if mode!=0 and data[field]!=0","if mode!=0"),
+    ("dst[3*i+j]=data[source+j]","dst[3*i+j]=data[source]"),
     ("flavor<3 and feature==2", "flavor<2 and feature==2"),
     ("return base+i", "return fallback"),
     ("if paint or clip or rank!=1", "if clip or rank!=1"),
     ("if k%2!=0: table=table|0x80000000", "if k%2!=0: table=table|0x40000000"),
     ("if command: id=1", "if command: id=0"),
     ("if group==2: return scene_trait_match(value:, words: SCENE_CONTENT","if group==2: return scene_trait_match(value:, words: SCENE_CAPS"),
-    ("kind==4 or (kind>=18", "kind==24 or (kind>=18"),
+    ("(kind==4 and seed!=1) or (kind>=18", "kind==24 or (kind>=18"),
     ("key=key|(flags&4)", "key=key|0"),
     ("var branches: u32=0\n\tvar edits: u32=0", "if not exact: return true\n\tvar branches: u32=0\n\tvar edits: u32=0"),
-    ("if data[row+4]!=40: continue", "if false: continue"),
+    ("if w.seed!=2 and data[row+4]!=role: continue", "if false: continue"),
     ("if not gone or data[at]!=id or data[at+1]==data[row+1]", "if data[at]!=id"),
     ("count>8 or layers.len", "count>7 or layers.len"),
     ("if raw[at]>1", "if raw[at]>2"),
@@ -64,28 +114,41 @@ seeds = [
     ('n>=2147483648', 'n>2147483648'),
     ('order | SCENE_BACK_GUARDED', 'order & SCENE_BACK_GUARDED'),
 ]
-for index, (old, new) in enumerate(seeds):
+def check_seed(index):
+    old,new=seeds[index]
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
-    group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    group={"native_source":"ui","motion_source":"motion_source","shadow_source":"shadow_source","exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old.startswith(("if projection==0:", "if p.base!=0: p.held", "loan=scene_producer")): group="trace"
+    if old in ("if value>3: return 27","flags[at/8-1]=value"): group="refresh"
+    if old.startswith(("if feature==4:","if not refresh and")): group="features"
+    if old in ("if effects[j]==1: return 1","if blocked==1: return 23"): group="tabs"
+    if old.startswith("if w.images:"): group="image_pairs"
+    if old=="dst[j]=b[j]": group="rich"
+    if (old,new) in sparse: group="placements"
     if old=="role `": group="roles"
     if group:
         # Keep the actual replay function and corresponding generated test.
         body=Path("replay.lsrk").read_text()
-        start=body.index("fn scene_replay_"+("decl" if group=="layouts" else group)+"(")
+        start=body.index("fn scene_replay_"+({"emit":"emit_row","pairs":"pair_request","image_pairs":"pair_request","placements":"words","layouts":"decl"}.get(group,group))+"(")
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"trace":["bytes","producer"],"ui":["codegen_layout","layout_source","native_source"],"motion_source":["codegen_layout","layout_source","wire_source","motion_source"],"shadow_source":["codegen_layout","layout_source","wire_source","shadow_source"],"exgl_source":["codegen_layout","layout_source","wire_source","exgl_source"],"features":["vector_build"],"refresh":["bytes","sides","read","snapshot"],"emit":["codegen_layout","layout_source"],"rich":["bytes","text"],"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
-    if module=="row_pairs" and old.startswith("if data[row+4]"):
-        source=source.replace("at==0 or data[at+4]!=40", "at==0")
+    if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):
+        source=source.replace("at==0 or (w.seed!=2 and data[at+4]!=role)", "at==0")
     assert old in source, old
-    Path('seed.lsrk').write_text(source.replace(old, new, 1))
-    result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,
+    work=Path(f"seed{index}")
+    work.mkdir(exist_ok=True)
+    (work/'seed.lsrk').write_text(source.replace(old, new, 1))
+    result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], cwd=work,stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     Path(f'seed{index}.log').write_text(result.stdout)
     print(module,index,next((line.strip() for line in result.stdout.splitlines() if 'FAIL test_scene_' in line),""),flush=True)
     assert result.returncode and "arm2=``" not in result.stdout and 'fail test_scene_' in result.stdout.lower(), result.stdout
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(max_workers=2) as pool:
+    list(pool.map(check_seed,range(len(seeds))))
 print(len(seeds), 'mutations rejected')

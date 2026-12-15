@@ -1,8 +1,11 @@
 // 0 disabled/done, 1 monotonic clock, 2 elapsed, 3 path, 4 epoch,
-// 5 append-open, 6 write line, 7 report the failed request.
+// 5 append-open, 6 write line, 7 report the failed request, 8 encode.
 pub fn host_timing(enabled: bool, previous: u32, ok: bool) -> u32:
 	if not enabled: return 0
-	if not ok or previous>6: return 7
+	if not ok: return 7
+	if previous==4: return 8
+	if previous==8: return 5
+	if previous>6: return 7
 	if previous==6: return 0
 	return previous+1
 
@@ -14,7 +17,7 @@ fn host_ms(edit w: HostWriter, edit dst: Slice[u8], seconds: f64) -> bool:
 
 pub fn host_timing_json(stage, work: Slice[u8], elapsed, epoch: f64, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not base_accept(work): return -2
+	if base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len): return -2
 	var w=HostWriter(at: 0, failed: false)
 	let a=host_write(edit w:, edit dst:, s: b"{\"end\":")
 	let b=host_ms(edit w:, edit dst:, seconds: epoch)
@@ -34,10 +37,32 @@ pub fn host_work(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var w=HostWriter(at: 0, failed: false)
 	var r=HostReader(pos: 0, bad: false)
+	// Stack grows backwards in unused output. Arrays expect values.
+	// Maps expect keys (8) or exactly one value after a key (11).
+	var depth: u32=0
 	var comma=false
+	if src.len==0: return -2
 	while r.pos<src.len:
 		let tag=host_byte(src:, edit r:)
 		if tag>11: return -2
+		if tag==9 or tag==10:
+			if depth==0 or as_u32(dst[dst.len-depth])+2!=tag: return -2
+			depth-=1
+		else:
+			if depth==0:
+				if comma or tag==11: return -2
+			else:
+				let top=dst.len-depth
+				if dst[top]==8:
+					if tag!=11: return -2
+					dst[top]=11
+				else:
+					if tag==11: return -2
+					if dst[top]==11: dst[top]=8
+			if tag==7 or tag==8:
+				if w.at>=dst.len-depth: return -1
+				depth+=1
+				dst[dst.len-depth]=as_u8(tag)
 		if comma and tag!=9 and tag!=10:
 			let sep=host_write(edit w:, edit dst:, s: b",")
 		comma=tag!=7 and tag!=8 and tag!=11
@@ -51,6 +76,7 @@ pub fn host_work(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 			let bits=host_wide(src:, edit r:)
 			if r.bad: return -2
 			if tag==5:
+				if ((bits>>52)&2047)==2047: return -2
 				let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(w.at))
 				let step=host_advance(edit w:, n:)
 			else:
@@ -74,7 +100,17 @@ pub fn host_work(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 			let f=host_write(edit w:, edit dst:, s: b"]")
 		if tag==10:
 			let g=host_write(edit w:, edit dst:, s: b"}")
-		if w.failed: return -1
-	let json=dst.take(w.at)
-	if not base_accept(json): return -2
+		if w.failed or w.at>dst.len-depth: return -1
+	if depth!=0: return -2
 	return host_result(w)
+
+// The shim uses field 0 as the OS variable and the others as the
+// failure prefixes for the corresponding request. Rust retains panic.
+pub fn host_timing_label(request: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if request==0: return host_copy(s: b"EXACT_WEB_EDIT_TIMING", edit dst:)
+	if request==3: return host_copy(s: b"edit timing path", edit dst:)
+	if request==4: return host_copy(s: b"system clock", edit dst:)
+	if request==5: return host_copy(s: b"open edit timing output", edit dst:)
+	if request==6: return host_copy(s: b"write edit timing row", edit dst:)
+	return -2
