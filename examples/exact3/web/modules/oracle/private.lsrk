@@ -401,3 +401,12 @@ pub fn test_web_modules_bridge_positional() -> bool:
 	var topics: FixedArray[u8, 64]=fixed_new()
 	let n=web_world_bridge(manifest: b"[[\"embed.mjs\"],{\"ping\":\"Bool\"}]", edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())
 	return n==1 and ends[0]==9 and topics.as_slice().eq_at(0,b"{\"ping\":\"Bool\"}")
+
+pub fn test_web_modules_bridge_diagnostic_negative_zero() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var stack: FixedArray[u8, 32]=fixed_new()
+	let raw=b"{\n\"files\":-0]}"
+	let expected=b"invalid type: floating point \x60-0.0\x60, expected a sequence at line 2 column 10"
+	let n=web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
