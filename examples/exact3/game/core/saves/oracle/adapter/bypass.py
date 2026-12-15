@@ -39,6 +39,8 @@ def instrument(out):
 
 def check(out):
     names=set((out/'entries').read_text().splitlines())
+    required=set(Path(__file__).with_name('entries').read_text().splitlines())
+    assert names==required,(required-names,names-required)
     log=(out/'exact-game-core.log').read_text()
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
