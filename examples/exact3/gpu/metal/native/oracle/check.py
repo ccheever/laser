@@ -67,7 +67,8 @@ def harvest():
         (work/f"reference_{key}.rs").write_text(source)
         shutil.copyfile(f"oracle/{key}.rs",work/f"{key}.rs")
         exe=work/key
-        call(["rustc","--edition=2024",work/f"{key}.rs","-o",exe],key+"-compile.log")
+        opts=["-O","-L",work,"-lstatic=native_host"] if key=="host" else []
+        call(["rustc","--edition=2024",*opts,work/f"{key}.rs","-o",exe],key+"-compile.log")
         observed=call([exe],key+".tsv")
         path=Path(f"oracle/{key}.tsv")
         if mode in ("record","harvest"): path.write_text(observed)
@@ -254,11 +255,13 @@ for file in files:
 if mode=="build": sys.exit()
 harvest()
 if mode=="harvest": sys.exit()
+generated=json.loads(call([work/"host","generated"], "build-inputs.log"))
+print(generated,flush=True)
 counts=generate("")
 tests=replay()
 print(counts,tests,flush=True)
 faults=mutate()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
             rustc=call(["rustc","--version"],"rustc.log").strip(),commands=commands,rung1=lean,
-            rung2=dict(vectors=counts,refused=faults,**tests))
+            rung2=dict(vectors=counts,generated=generated,refused=faults,**tests))
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

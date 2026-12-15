@@ -4,96 +4,96 @@
   "samples": [
     {
       "rust": {
-        "ns": 286516000,
-        "rss_kib": 1872.0,
+        "ns": 145941042,
+        "rss_kib": 1888.0,
         "accepted": 500000
       },
       "native": {
-        "ns": 163258167,
+        "ns": 207461041,
         "rss_kib": 1888.0,
         "accepted": 500000
       }
     },
     {
       "native": {
-        "ns": 149155667,
+        "ns": 40669625,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "rust": {
-        "ns": 188337750,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "rust": {
-        "ns": 280630541,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      },
-      "native": {
-        "ns": 199419250,
-        "rss_kib": 1888.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "native": {
-        "ns": 163534375,
-        "rss_kib": 1888.0,
-        "accepted": 500000
-      },
-      "rust": {
-        "ns": 223962166,
-        "rss_kib": 1888.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "rust": {
-        "ns": 315146916,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      },
-      "native": {
-        "ns": 114838208,
-        "rss_kib": 1888.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "native": {
-        "ns": 114581875,
-        "rss_kib": 1888.0,
-        "accepted": 500000
-      },
-      "rust": {
-        "ns": 195234250,
+        "ns": 123859833,
         "rss_kib": 1872.0,
         "accepted": 500000
       }
     },
     {
       "rust": {
-        "ns": 331503416,
+        "ns": 213018125,
         "rss_kib": 1872.0,
         "accepted": 500000
       },
       "native": {
-        "ns": 262227834,
+        "ns": 59282666,
         "rss_kib": 1888.0,
         "accepted": 500000
       }
     },
     {
       "native": {
-        "ns": 128519666,
+        "ns": 116055250,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "rust": {
-        "ns": 297073167,
+        "ns": 123981292,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 205233458,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 69921708,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 121513750,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 197164000,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 252023458,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 67966250,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 67145875,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 146533458,
         "rss_kib": 1872.0,
         "accepted": 500000
       }

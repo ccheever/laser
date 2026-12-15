@@ -1,0 +1,61 @@
+// ECMAScript numbers cross as doubles. Rust float-to-integer casts truncate
+// toward zero and saturate. Preserve the upper u64 range without i64 wrap.
+fn tui_surface_size(n: f64, pixels: bool) -> u64:
+	if not (n>0.0): return 0
+	if pixels and n>=4294967295.0: return 0xffffffff
+	if n>=18446744073709551616.0: return 0xffffffffffffffff
+	if n>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(n-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(n))
+
+@export_abi
+pub fn tui_surface_mount(n: f64, edit value: Slice[u64]) -> bool:
+	if value.len==0 or not (n>=0.0) or (f64_to_bits(n)>>52)==2047: return false
+	value[0]=tui_surface_size(n:,pixels: false)
+	return true
+
+fn tui_frame_error(prefix, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if prefix.len>=dst.len or value.len>=dst.len-prefix.len: return 0xffffffff
+	let at=term_append(edit dst:,at: 0,s: prefix)
+	let end=term_append(edit dst:,at:,s: value)
+	dst[end]=96
+	return end+1
+
+// op 5 pixels or 6 cells. Presence mask distinguishes missing and empty.
+// Returns zero and publishes width, height, format, raster and fit on success.
+// Otherwise return UTF-8 diagnostic length, or all ones for a malformed
+// descriptor/short loan. No frame is published on any failure.
+@export_abi
+pub fn tui_frame(op: u32, width, height: f64, available: u64, mask: u32, fmt, raster, fit: Slice[u8], edit frame: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if frame.len<5 or (op!=5 and op!=6) or mask>7: return 0xffffffff
+	let pixels=op==5
+	let w=tui_surface_size(n: width,pixels:)
+	let h=tui_surface_size(n: height,pixels:)
+	var f: u32=1
+	var m: u32=1
+	var s: u32=1
+	var stride: u32=12
+	if pixels:
+		if (mask&1)!=0:
+			if base_validate(fmt)!=as_u64(fmt.len): return 0xffffffff
+			f=term_surface_pixel_format_parse(fmt)
+			if f==0: return tui_frame_error(prefix: b"invalid pixel format `",value: fmt,edit dst:)
+		if (mask&2)!=0:
+			if base_validate(raster)!=as_u64(raster.len): return 0xffffffff
+			m=term_surface_raster_mode_parse(raster)
+			if m==0: return tui_frame_error(prefix: b"invalid raster mode `",value: raster,edit dst:)
+		if (mask&4)!=0:
+			if base_validate(fit)!=as_u64(fit.len): return 0xffffffff
+			s=term_surface_scale_fit_parse(fit)
+			if s==0: return tui_frame_error(prefix: b"invalid fit `",value: fit,edit dst:)
+		stride=f+2
+	var needed: FixedArray[u64, 1]=fixed_new()
+	let err=term_surface_frame(w:,h:,stride:,available:,edit needed: needed.as_mut_slice())
+	if err!=0: return term_surface_error(w:,h:,stride:,available:,need: needed[0],status: err,edit dst:)
+	frame[0]=w
+	frame[1]=h
+	frame[2]=as_u64(f)
+	frame[3]=as_u64(m)
+	frame[4]=as_u64(s)
+	return 0

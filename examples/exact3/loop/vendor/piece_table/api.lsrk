@@ -58,7 +58,7 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 	let ok1675=pt_number(edit w:, edit dst:, high: 0, low: as_u64(line))
 	let ok1734=pt_put(edit w:, edit dst:, v: b" | ")
 	var end=start
-	while end<s.len and s[end]!=10 and s[end]!=13:
+	while end<s.len and s[end]!=10 and (p.err==8 or s[end]!=13):
 		end+=1
 	let ok1845=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: start, hi: end))
 	let ok1913=pt_put(edit w:, edit dst:, v: b"\n")
@@ -77,6 +77,10 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		step3+=1
 	if p.err==3:
 		let ok2268=pt_put(edit w:, edit dst:, v: b"\nduplicate key")
+	else if p.err==8:
+		let cr=pt_put(edit w:, edit dst:, v: b"\ncarriage return must be followed by newline, expected newline")
+	else if p.err==9:
+		let depth=pt_put(edit w:, edit dst:, v: b"\ncannot recurse further; max recursion depth met")
 	else if p.err==7:
 		let array=pt_put(edit w:, edit dst:, v: b"\nunclosed array, expected \x60]\x60")
 	else if p.err==5:

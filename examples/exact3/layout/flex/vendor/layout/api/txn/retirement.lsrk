@@ -1,11 +1,9 @@
-// Observe and patch projections are exact-length [packed node, fragment]
+// Observe and patch projections are sorted exact-length [packed node, fragment]
 // pairs. An absent entry differs from a present slot with fragment zero.
 fn la_layout_job_accepted_fragment(observed: Slice[u64], node: LaNodeKey) -> LaOptionalId:
 	facets fuel
-	let key=la_tree_pack(node)
-	let limit=observed.len/2
-	for i in 0..<limit:
-		if observed[i*2]==key: return LaOptionalId(present: true, id: as_u32(observed[i*2+1]))
+	let i=la_txn_sorted(keys: observed, stride: 2, key: node)
+	if i!=LA_TREE_NONE: return LaOptionalId(present: true, id: as_u32(observed[i*2+1]))
 	return LaOptionalId(present: false, id: 0)
 
 // Each stack pair carries (action, fragment) and the remaining list

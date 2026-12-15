@@ -11,13 +11,13 @@ def replace(start,end,body):
 s=s.replace("use exact_num::{Fixed, Shortest};","")
 replace("/// A string as list operands", "/// One decoded record.", Path(__file__).with_name("writer.rs").read_text())
 s=s.replace("match code {", """let mut buf = [0; 64];
-                if ffi::canvas_opcode(code, &mut buf).unwrap()==0 { return None; }
+                if read_code(code, &mut buf)==0 { return None; }
                 match code {""",1)
 s=s.replace("match self { $(Op::$name => $arity,)* }","""let mut buf=[0;64];
-                assert_ne!(ffi::canvas_opcode(self as u32, &mut buf).unwrap(),0);
+                assert_ne!(read_arity(self as u32, &mut buf),0);
                 (buf[0]!=254).then_some(buf[0] as usize)""")
 s=s.replace("match self { $(Op::$name => stringify!($name),)* }","""let mut buf=[0;64];
-                let n=ffi::canvas_opcode(self as u32, &mut buf).unwrap() as usize;
+                let n=read_name(self as u32, &mut buf) as usize;
                 match std::str::from_utf8(&buf[1..n]).unwrap() {
                     $(stringify!($name) => stringify!($name),)* _=>unreachable!()
                 }""")
@@ -36,6 +36,13 @@ replace("        f64::from_le_bytes(self.raw", "\n    }", """        let mut wor
         let next=ffi::canvas_operand_next(self.raw,u32::try_from(i).unwrap_or(u32::MAX),&mut word).unwrap();
         assert_ne!(next,0,"operand index out of range");
         f64::from_bits(word[0])""")
+# Separate callers outside ops! so track_caller distinguishes all three.
+for entry in ("read_code", "read_arity", "read_name"):
+    s += f"""
+fn {entry}(code: u32, dst: &mut [u8]) -> u32 {{
+    ffi::canvas_opcode(code, dst).unwrap()
+}}
+"""
 p.write_text(s)
 p.with_name("outline.rs").write_text(Path(__file__).with_name("outline.rs").read_text())
 p=p.with_name("font.rs")

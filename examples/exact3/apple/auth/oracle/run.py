@@ -10,7 +10,7 @@ src = work/'aa.lsrk'
 archive = work/'libaa.a'
 binding = work/'abi/aa.rs'
 cargo = ['--locked','--offline','-p','exact-apple-auth']
-parts = ['vendor/grants/text','answer']
+parts = Path('sources').read_text().splitlines()
 
 def run(*args, cwd=None, negative=False):
     cmd = shlex.join(map(str,args))

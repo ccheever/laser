@@ -13,6 +13,21 @@ pub(super) fn sibling(file: &str) -> Option<&str> {
         .filter(|s| module_name(s))
 }
 
+// @ref LLP 0043.009#one-checked-function — route even unknown std:
+// names through native validation, never through script discovery.
+pub const BUNDLED_FMT: &str = "std.fmt_bytes";
+
+fn native(file: &str) -> bool {
+    file.ends_with(".lsrk\"") || file.starts_with("\"std:")
+}
+
+pub(super) fn dependency(file: &str) -> Option<&str> {
+    match file {
+        "\"std:fmt_bytes\"" => Some(BUNDLED_FMT),
+        _ => sibling(file),
+    }
+}
+
 pub fn has_native_import(src: &str) -> bool {
     let Some(head) = src
         .lines()
@@ -25,7 +40,7 @@ pub fn has_native_import(src: &str) -> bool {
         .into_iter()
         .filter(|t| t.kind != TokenKind::Whitespace)
         .map(|t| t.text(head));
-    words.next() == Some("from") && words.next().is_some_and(|s| s.ends_with(".lsrk\""))
+    words.next() == Some("from") && words.next().is_some_and(native)
 }
 
 pub struct NativeModule {
@@ -52,7 +67,10 @@ pub fn lower_native_module(src: &str) -> Result<NativeModule> {
         let ["from", file, "import", names @ ..] = row.tokens.as_slice() else {
             return Err(fail("expected from \"module.lsrk\" import function"));
         };
-        if sibling(file).is_none() {
+        if dependency(file).is_none() {
+            if file.starts_with("\"std:") {
+                return Err(fail("unknown bundled K module. Expected \"std:fmt_bytes\""));
+            }
             return Err(fail(
                 "expected a sibling .lsrk filename. Native K modules cannot import scripts",
             ));
@@ -112,9 +130,7 @@ pub fn script_header(src: &str) -> Result<Option<ScriptHeader<'_>>> {
             break;
         }
         end = offset;
-        script |= !words
-            .next()
-            .is_some_and(|t| t.text(head).ends_with(".lsrk\""));
+        script |= !words.next().is_some_and(|t| native(t.text(head)));
     }
     if !script {
         return Ok(None);
