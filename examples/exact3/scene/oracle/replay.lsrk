@@ -85,15 +85,15 @@ fn scene_replay_styles(b: Slice[u8]) -> bool:
 
 fn scene_replay_trace(b: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var ops: FixedArray[u32, 192]=fixed_new()
-	var values: FixedArray[u64, 192]=fixed_new()
-	var outputs: FixedArray[u64, 1152]=fixed_new()
-	if b.len!=11520: return false
-	for i in 0..<192:
+	var ops: FixedArray[u32, 208]=fixed_new()
+	var values: FixedArray[u64, 208]=fixed_new()
+	var outputs: FixedArray[u64, 1248]=fixed_new()
+	if b.len!=12480: return false
+	for i in 0..<208:
 		ops[i]=b.read_u32_le(i*60)
 		values[i]=scene_wide(b:, i: i*60+4)
 	if not scene_producer_trace(ops: ops.as_slice(), values: values.as_slice(), edit observations: outputs.as_mut_slice()): return false
-	for i in 0..<192:
+	for i in 0..<208:
 		for j in 0..<6:
 			if outputs[i*6+j]!=scene_wide(b:, i: i*60+12+j*8): return false
 	return true
