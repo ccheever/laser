@@ -18,7 +18,7 @@ impl Read for Script {
             -1 => Err(io::ErrorKind::Interrupted.into()),
             -2 => Err(io::ErrorKind::Other.into()),
             n => {
-                buf[..n as usize].fill(64 + reads.len() as u8);
+                buf[..n as usize].fill(64 + u8::try_from(reads.len()).unwrap());
                 Ok(n as usize)
             }
         }
@@ -88,7 +88,7 @@ fn vectors() {
             writeln!(
                 f,
                 "\tif {}!=2 or state[2]!={}: return false",
-                call((-n).max(0) as u32, &chunk, "scratch"),
+                call(u32::try_from((-n).max(0)).unwrap(), &chunk, "scratch"),
                 chunk.len()
             )
             .unwrap();

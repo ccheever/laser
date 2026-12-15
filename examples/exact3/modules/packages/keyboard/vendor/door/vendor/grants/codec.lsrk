@@ -1,0 +1,114 @@
+fn gr_number(edit dst: Slice[u8],p: u32,v: u64,radix: u64) -> u32:
+	facets no_gc, fuel
+	var r=v
+	var n=p
+	for round in 0..<64:
+		if n>=dst.len: return gr_NONE
+		dst[n]=gr_HEX[as_u32(r%radix)]
+		n+=1
+		r=r/radix
+		if r==0: break
+	let half=(n-p)/2
+	for i in 0..<half:
+		let c=dst[p+i]
+		dst[p+i]=dst[n-i-1]
+		dst[n-i-1]=c
+	return n
+
+fn gr_format(edit dst: Slice[u8],p: u32,fmt,a,b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	for i in 0..<fmt.len:
+		let c=fmt[i]
+		if c==36:
+			n=gr_put(edit dst:,p: n,s: a)
+		else:
+			if c==37:
+				n=gr_put(edit dst:,p: n,s: b)
+			else:
+				if n>=dst.len: return gr_NONE
+				dst[n]=c
+				n+=1
+	return n
+
+fn gr_utf8_put(edit dst: Slice[u8],p,cp: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=1
+	var tag: u32=0
+	if cp>=128:
+		n=2
+		tag=192
+	if cp>=2048:
+		n=3
+		tag=224
+	if cp>=65536:
+		n=4
+		tag=240
+	if p>dst.len or n>dst.len-p: return gr_NONE
+	for i in 1..<n:
+		dst[p+n-i]=as_u8(128|((cp>>((i-1)*6))&63))
+	dst[p]=as_u8(tag|(cp>>((n-1)*6)))
+	return p+n
+
+fn gr_quad(s: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if p>s.len or s.len-p<4: return gr_NONE
+	var v: u32=0
+	for i in 0..<4:
+		let d=gr_hex(s[p+i])
+		if d>=16: return gr_NONE
+		v=v*16+d
+	return v
+
+// Consume one JSON string. The reader keeps the exact source cursor even
+// when one surrogate pair contracts from twelve bytes to four.
+fn gr_unquote(s: Slice[u8],edit cursor: u32,edit dst: Slice[u8],edit size: u32) -> u32:
+	facets no_gc, fuel
+	if cursor>=s.len or s[cursor]!=34: return 1
+	cursor+=1
+	while cursor<s.len:
+		var c=s[cursor]
+		cursor+=1
+		if c==34: return 0
+		if c<32: return 2
+		if c==92:
+			if cursor==s.len: return 1
+			c=s[cursor]
+			cursor+=1
+			if c==117:
+				var cp=gr_quad(s:,p: cursor)
+				if s.len-cursor<4:
+					cursor=s.len
+					return 1
+				cursor+=4
+				if cp==gr_NONE: return 3
+				if cp>=56320 and cp<=57343: return 4
+				if cp>=55296 and cp<=56319:
+					if cursor==s.len: return 1
+					cursor+=1
+					if s[cursor-1]!=92: return 5
+					if cursor==s.len: return 1
+					cursor+=1
+					if s[cursor-1]!=117: return 5
+					let trail=gr_quad(s:,p: cursor)
+					if s.len-cursor<4:
+						cursor=s.len
+						return 1
+					cursor+=4
+					if trail==gr_NONE: return 3
+					if trail<56320 or trail>57343: return 4
+					cp=65536+(cp-55296)*1024+(trail-56320)
+				size=gr_utf8_put(edit dst:,p: size,cp:)
+				if size==gr_NONE: return gr_NONE
+				continue
+			if c!=34 and c!=92 and c!=47:
+				if c!=98 and c!=102 and c!=110 and c!=114 and c!=116: return 3
+				if c==98: c=8
+				if c==102: c=12
+				if c==110: c=10
+				if c==114: c=13
+				if c==116: c=9
+		if size>=dst.len: return gr_NONE
+		dst[size]=c
+		size+=1
+	return 1

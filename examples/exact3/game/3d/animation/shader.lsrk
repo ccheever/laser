@@ -1,0 +1,94 @@
+// Expand the model vertex entry and make both culling variants of every
+// installed lit fragment. The caller publishes only a complete result.
+@export_abi
+pub fn g3_animation_fragment(entry: Slice[u8], cull: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	if cull: at=gd_copy(edit dst:, at: 0, src: b"animated_front_")
+	else: at=gd_copy(edit dst:, at: 0, src: b"animated_both_")
+	return gd_copy(edit dst:, at:, src: entry)
+
+fn g3_shader_braces(source: Slice[u8]) -> u32:
+	var depth: u32=0
+	for i in 0..<source.len:
+		if source[i]==123: depth+=1
+		if source[i]==125:
+			if depth==0: return 0
+			depth-=1
+			if depth==0: return i+1
+	return 0
+
+fn g3_shader_vertex(src: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	let first=gd_find(src:, pat: b"@vertex\nfn model_vertex")
+	if first==GD_NONE: return GD_NONE
+	let body=src.tail(first)
+	let end=gd_find(src: body, pat: b"\n}")
+	if end==GD_NONE: return GD_NONE
+	var n=gd_replace(edit dst: a, src: body.take(end+2), pat: b"model_vertex", to: b"animated_vertex")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"@builtin(instance_index)", to: b"@builtin(vertex_index) vertex: u32, @builtin(instance_index)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"var out: LitOut;", to: b"let deformation = animated_deform(record.payload, record.word0, vertex, at, normal);\nvar out: LitOut;")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"exact_world(pose, at)", to: b"exact_world(pose, deformation.position)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"normal * vec3f", to: b"deformation.normal * vec3f")
+	if n==GD_NONE: return GD_NONE
+	return gd_replace(edit dst: c, src: a.take(n), pat: b"out.world =", to: b"out.animated_mirror = deformation.mirror;\nout.world =")
+
+fn g3_shader_variant(source, entry: Slice[u8], cull: bool, edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	let len=g3_animation_fragment(entry:, cull:, edit dst: name.as_mut_slice())
+	if len==GD_NONE: return GD_NONE
+	var n=gd_replacen(edit dst: a, src: source, pat: entry, to: name.as_slice().take(len), count: 1)
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"(in: LitOut)", to: b"(in: LitOut, @builtin(front_facing) facing: bool)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"@builtin(front_facing) front: bool", to: b"@builtin(front_facing) facing: bool")
+	if n==GD_NONE: return GD_NONE
+	if cull: return gd_replacen(edit dst: c, src: a.take(n), pat: b"{", to: b"{\nlet front = facing != (in.animated_mirror != 0u);\nif (!front) { discard; }", count: 1)
+	return gd_replacen(edit dst: c, src: a.take(n), pat: b"{", to: b"{\nlet front = facing != (in.animated_mirror != 0u);\n", count: 1)
+
+fn g3_shader_entry(entry: Slice[u8], used: u32, edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	if used==GD_NONE: return GD_NONE
+	var name: FixedArray[u8,64]=fixed_new()
+	var pos=gd_copy(edit dst: name.as_mut_slice(), at: 0, src: b"fn ")
+	pos=gd_copy(edit dst: name.as_mut_slice(), at: pos, src: entry)
+	pos=gd_copy(edit dst: name.as_mut_slice(), at: pos, src: b"(")
+	if pos==GD_NONE: return GD_NONE
+	let start=gd_find(src: dst.take(used), pat: name.as_slice().take(pos))
+	if start==GD_NONE: return used
+	let len=g3_shader_braces(dst.tail(start).take(used-start))
+	if len==0: return GD_NONE
+	var at=used
+	for i in 0..<2:
+		let n=g3_shader_variant(source: dst.tail(start).take(len), entry:, cull: i==1, edit a:, edit c:)
+		if n==GD_NONE: return GD_NONE
+		at=gd_copy(edit dst:, at:, src: b"\n@fragment\n")
+		at=gd_copy(edit dst:, at:, src: c.take(n))
+		at=gd_copy(edit dst:, at:, src: b"\n")
+		if at==GD_NONE: return GD_NONE
+	return at
+
+@export_abi
+pub fn g3_animation_shader(src, deform: Slice[u8], edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	var n=gd_replace(edit dst:, src:, pat: b"@location(5) @interpolate(flat) over: u32,", to: b"@location(5) @interpolate(flat) over: u32,\n@location(6) @interpolate(flat) animated_mirror: u32,")
+	if n==GD_NONE: return GD_NONE
+	let vertex=g3_shader_vertex(src: dst.take(n), edit a:, edit c:)
+	if vertex==GD_NONE: return GD_NONE
+	n=gd_copy(edit dst:, at: n, src: c.take(vertex))
+	n=gd_copy(edit dst:, at: n, src: deform)
+	n=gd_copy(edit dst:, at: n, src: b"\n@fragment\nfn lit_depth(in: LitOut) {}\n")
+	n=g3_shader_entry(entry: b"lit_opaque", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_cutout", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_blended", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_opaque_sun", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_cutout_sun", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_blended_sun", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_cutout_depth", used: n, edit dst:, edit a:, edit c:)
+	n=g3_shader_entry(entry: b"lit_depth", used: n, edit dst:, edit a:, edit c:)
+	return n

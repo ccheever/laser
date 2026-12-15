@@ -107,6 +107,22 @@ fn main() {
         sample::<Bounds>(14,30+i,&format!(r#"{{"zz":[{z},],"live":1,"refreshes":2}}"#));
     }
     sample::<Said>(35,10,r#"{"edited":{"design":"a","copies":[["a","kept","extra"]]}}"#);
+    for (i, s) in [
+        r#"{"live":4,"refreshes":2,"x":1e309}"#,
+        r#"{"live":4,"refreshes":2,"x":"\uD800"}"#,
+        r#"{"live":4,"refreshes":2,"x":{"\ude00":1}}"#,
+        r#"{"live":4,"refreshes":2,"x":1e-999}"#,
+        r#"{"live":4,"refreshes":2} x"#,
+        r#"{"live":4,"refreshes":2,"x":"\uD80g"}"#,
+        r#"{"live":4,"refreshes":2,"\ude00":1}"#,
+        r#"{"live":4,"refreshes":2,"x":[-1.0e+309, 1e]}"#,
+        r#"{"live":4,"refreshes":2,"x":{"a":[0,]}}"#,
+        r#"{"live":4,"refreshes":2,"x":01}"#,
+    ].iter().enumerate() { sample::<Bounds>(14,40+i,s); }
+    sample::<Refused>(17,40,r#"{"code":"edit","message":"x","message":"z","fix":"y"}"#);
+    sample::<Refused>(17,41,r#"{"code":"edit","message":"\ud800","fix":"y"}"#);
+    sample::<Said>(35,40,r#"{"edited":{"design":"a","copies":[["a"]]}}"#);
+    sample::<Card>(16,40,r#"{"name":"a","host":"x","live":null,"refreshing":true,"current":true}"#);
     let mut seed = 47u32;
     for i in 0..12 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

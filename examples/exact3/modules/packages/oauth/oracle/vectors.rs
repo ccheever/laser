@@ -408,7 +408,7 @@ fn boundaries() {
     }
     let mut state = OAuthReducer.initial_state();
     let call = |op: &str, initial: bool, epoch: u64, refresh: bool| {
-        format!("oa_reduce(op: {}, epoch: {epoch}, now: 123456, refresh: {refresh}, initial: {initial}, edit dst: dst.as_mut_slice())",lit(op))
+        format!("oa_reduce(op: {}, epoch: {epoch}, now: 123456, refresh: {refresh}, initial: {initial}, checked: true, edit dst: dst.as_mut_slice())",lit(op))
     };
     emit(
         "initial",

@@ -31,7 +31,7 @@ def suite(tree, cmd, env, log, expect_failure=False):
     raise RuntimeError(f"unexpected test outcome in {log.name}")
 
 
-def integration(root, work, flags, features, record):
+def integration(root, work, flags, features, record, jvm=False):
     tree = work / "stock"
     package = tree / "android/hybrid"
     path = package / "src/fields.rs"
@@ -48,12 +48,28 @@ def integration(root, work, flags, features, record):
     env = dict(os.environ, RUSTFLAGS=flags, AH_ADAPTER=str(work), AH_ABI=str(work / "abi"), RUST_TEST_THREADS="2")
     cargo = ["cargo","test","--offline","--locked","-p","exact-android",*features]
     cmd = [*cargo,"--no-fail-fast"]
-    record.append(" ".join(cmd))
     path.write_text(adapter)
     nav_path, nav_src = navigation.install(root, package)
     import bridge
     import combined
     bridge.install(root,package,combined.groups(),work)
+    if jvm:
+        env["RUST_TEST_THREADS"]="1"
+        cmd.extend(["--test","jvm_regressions","--test","native_views",
+                    "--test","defect_pointer_occlusion","--test","predictive_back",
+                    "--","--ignored","jvm","android_pointer_occlusion"])
+        record.append(" ".join(cmd))
+        print("+",record[-1],flush=True)
+        result=suite(tree,cmd,env,work/"jvm.log")
+        log = (work/"jvm.log").read_text()
+        result["cases"] = re.findall(r"^test (\S+) \.\.\.",log,re.M)
+        assert len(result["cases"])==result["passed"]
+        for name in ("android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
+                     "jvm_native_view_host_suite_runs","android_predictive_back_jvm_compile_and_regressions",
+                     "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds"):
+            assert any(case.endswith(name) for case in result["cases"]),name
+        return result
+    record.append(" ".join(cmd))
     print("+ full adapter suite",flush=True)
     result = suite(tree,cmd,env,work / "integrated.log")
     # Refuse a missing K call at each public forwarding entry. Require a
