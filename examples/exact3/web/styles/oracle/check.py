@@ -38,7 +38,7 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("generate.rs");\n')
     shutil.copyfile('oracle/generate.rs',tree/'web/src/generate.rs')
-    from bypass import probes,faults,dials
+    from bypass import probes,faults,dials,discard
     probes(work,tree,run)
     dials(work,tree)
     env['STYLE_LIB']=str(work)
@@ -52,6 +52,10 @@ def harvest():
     assert expected and sorted(t.split('::')[-1] for t in stage['harvest_tests'])==sorted(expected),log[-1000:]
     stage['bypasses_refused']=(work/'refused.txt').read_text().splitlines()
     assert sorted(stage['bypasses_refused'])==sorted(faults)
+    stage['keyframe_scale']=json.loads((work/'scale.json').read_text())
+    assert [r['names'] for r in stage['keyframe_scale']]==[512,1024,2048,4096,8192]
+    discard(work,tree,run)
+    stage['discard_refused']='reads_local_inset'
     run('rustc','--edition=2021','-Awarnings','-O','oracle/readers.rs','-L',work,'-lstatic=webstyles','-o',work/'readers',
         env=dict(env,BINDINGS=str(work/'webstyles.rs')))
     stage['readers']={}
