@@ -8,6 +8,8 @@ def patch(src,constants):
     physics.patch(src)
     from . import install
     install.patch(src)
+    from . import kinds
+    kinds.patch(src)
     path=src/'refusal.rs'
     path.write_text(path.read_text().replace('raise($code, vec!', 'deliver(stringify!($name), vec!')+(here/'refusal.rs').read_text())
     bands,rest=constants.split('// quad')
