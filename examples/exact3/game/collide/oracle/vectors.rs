@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    unplaced_cases();
     pair_seeds::cases();
     wide_oracle::cases();
     receipt::cases();
@@ -251,5 +252,17 @@ mod pair_seeds {
         for (a,b) in [(0,0),(1,0),(0,2),(15,22)]{
             println!("co_pair_seeds(left: {a},right: {b})=={}",seeds(&Placed(a),&Placed(b)));
         }
+    }
+}
+
+fn unplaced_cases(){
+    use exact_game_collide::{Unplaced,Shape};
+    use exact_game_math::{Pose,Vec3};
+    let s=Shape::Sphere{radius:-1.};
+    for (i,(err,a,b)) in [(Unplaced::Size(s),format!("{s:?}"),String::new()),
+    (Unplaced::Pose(Pose::IDENTITY),format!("{:?}",Pose::IDENTITY),String::new()),
+    (Unplaced::Offset(Vec3::X),format!("{:?}",Vec3::X),String::new()),
+    (Unplaced::Stretched{shape:s,scale:Vec3::Y},format!("{s:?}"),format!("{:?}",Vec3::Y))].into_iter().enumerate(){
+        println!("co_display_case(tag: {},a: b\"{a}\",b: b\"{b}\",want: b\"{err}\")",i+1);
     }
 }

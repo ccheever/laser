@@ -30,3 +30,4 @@ co_mul(v: a,k: b.x)	co_mul(v: a,k: b.y)
 a==3 and b==3	a==3 or b==3
 return left|right	return left^right
 kind: 3,bits: high>>32	kind: 3,bits: low>>32
+at: end,src: scale	at: end,src: value
