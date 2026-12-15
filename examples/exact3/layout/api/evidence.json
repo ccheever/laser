@@ -56,6 +56,8 @@
       "core/slots.lsrk",
       "core/retire.lsrk",
       "core/loans.lsrk",
+      "core/accepted.lsrk",
+      "core/counters.lsrk",
       "core/map.lsrk",
       "lengths/vendor/base/005/libm/selection.lsrk",
       "lengths/vendor/base/005/libm/integral.lsrk",
@@ -156,14 +158,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7515,
-        "total": 13080,
-        "residual": 5565
+        "approved": 7540,
+        "total": 13119,
+        "residual": 5579
       },
       "wasm32": {
-        "approved": 7515,
-        "total": 13080,
-        "residual": 5565
+        "approved": 7540,
+        "total": 13119,
+        "residual": 5579
       }
     },
     "base": {
@@ -504,26 +506,34 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2619,
-    "sha256": "f6008be610c751add3e93a26d80e6d5046473a094cfcacbfbc37b267d54cb464",
+    "symbols": 2625,
+    "sha256": "9096117aa675346f3ded77c22d5973cb5281dcadf43269d99f97c70e2db2b919",
     "record_module": {
       "path": "fields.lsrk",
-      "records": 129,
-      "sha256": "4343826ce8306ac325df67cd68a9af15c809fe067fb2f686ffaab3cb3c815cd5"
+      "records": 130,
+      "sha256": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3"
     },
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
       "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json",
       "node oracle/product.mjs combined.wasm",
+      "node oracle/accepted.mjs combined.wasm typed.bin",
       "laser test peers.lsrk --target=native64 --json"
     ],
+    "accepted_roots": {
+      "calls": 29,
+      "row_bytes": 12,
+      "counter_calls": 10,
+      "stock_rows": 1620,
+      "sha256": "5ce1662ebd42a5a4f6aec096867cbf89167498d5418cdc0188d6310da035f764"
+    },
     "unit_product": "core/product.lsrk",
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 305,
-      "bytes": 362704,
+      "exports": 308,
+      "bytes": 367488,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -543,7 +553,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "04c24f342e97bbb26508e1eb6ea005d36ee83e36",
+  "source_revision": "d3ece698711f166ba2ed9fcf91a02c19dc4c716e",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
