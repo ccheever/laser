@@ -4,6 +4,9 @@ fn st_case(s,r,h,code,dt: u32) -> bool:
 	return st_limits_dt(h)==dt
 
 fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
+	return st_roll_case(op:,p:,bytes:,roll: 0xffffffffffffffff)
+
+fn st_roll_case(op,p: u32,bytes: Slice[u8],roll: u64) -> bool:
 	var a: FixedArray[u32,22]=fixed_new()
 	var dst: FixedArray[u32,7]=fixed_new()
 	a[6]=0x3f800000
@@ -18,7 +21,7 @@ fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
 	a[18]=10
 	a[19]=p
 	a[21]=op
-	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: 0xffffffffffffffff,edit dst: dst.as_mut_slice())!=0: return false
+	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: roll,edit dst: dst.as_mut_slice())!=0: return false
 	for i in 0..<7:
 		if dst[i]!=bytes.read_u32_le(12+i*4): return false
 	return true

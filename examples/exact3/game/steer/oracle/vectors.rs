@@ -4,6 +4,12 @@ use exact_game_steer::*;
 fn main(){
     receipt::cases();
     moves();
+    for roll in [0x1fffe00000000000_u64,0x613456789abcdef0,0xd555555555555555] {
+        let s=wander(exact_game_math::Pose::IDENTITY,|i|if i==0 {0} else {roll},Limits::new(4.,2.,10));
+        let (d,q)=(s.velocity,s.facing);
+        let lit=[0.,0.,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_roll_case(op: 3,p: 0,bytes: b\"{lit}\",roll: {roll})");
+    }
     for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x41200000,0xc1200000] {
         println!("f32_to_bits(st_wrap(f32_from_bits({bits})))=={}",wrap_angle(f32::from_bits(bits)).to_bits());
     }
