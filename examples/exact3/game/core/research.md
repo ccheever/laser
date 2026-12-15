@@ -1441,3 +1441,11 @@ The 27,531-byte Wasm module matched 5,654 trace bytes and approved
 the Rust reference, including 515,593 UTF-8 refusals. All 17
 targeted edits failed. The resource row stays partial. The typed
 generic adapter still stores Rust cells.
+
+[observed] The isolated World runtime at a3a4ba5a4 completed
+against 91ed8193. The native build approved 960/1,842 sites.
+Core passed 887 tests with 19 ignored. Drift passed 16. The
+instrumented control passed 31 with one ignored and all 51
+one-call omissions failed. Both tool hashes and the pin matched
+at the end. The automatic ordinal sweep refused all 13 mutations
+with no timeouts. This run predates the String resource replay.
