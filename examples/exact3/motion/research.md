@@ -145,3 +145,7 @@
 [observed] The K projection emits ordered bytes for engine calls, haptics, presentations, lifecycle events and commits. A failed pan acquisition stops its suffix. The native frame contains the copied host values and token. K clips terminal velocity independently on both axes and determines the committed lifecycle flag. The String facade stages exact payload size before allocation, including over-limit strings callers may wish to inspect. The publication predicate separately rejects a reorder larger than 1,024 escaped UTF-8 bytes. This uses a local JSON string escaper and the vendored Rust-style number writer. No general JSON parser is involved.
 
 [observed] The integrated preflight passed 273 + 13 tests, including the three original commit cases. The 490 records passed on all three arms. The recorder initially printed a machine-size hex length. The checked stream uses a two-byte little-endian length and the generator checks conversion before emitting it. The test includes invalid scales, control characters, UTF-8, a valid 1,024-byte payload and longer refusals.
+
+## Joined playback checkpoint
+
+[observed] At d0f3bc2c the check ran 68,863 records in 30 tests on three arms and wasm32 and rejected all 288 mutations. Native Lean approved 3,024 sites with 1,284 residual and 453 of 632 functions fully verified. Both builds passed 273 motion and 13 web-motion tests. Six more original test modules now exercise K for all cases. The first-frame and animation suites also require the new holds or played adapters. Their file credit awaits the next run.
