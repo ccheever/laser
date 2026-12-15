@@ -26,14 +26,26 @@ def run(*cmd,cwd=None,fail=False):
 
 def sources():
     files=P("join.list").read_text().splitlines()
-    return '\n'.join(P(p).read_text() for p in files)+'\n'
+    return '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files)+'\n'
 
 def harvest():
     source=(rust/package/'src/development/mod.rs').read_text()
     place=source[source.index('pub struct Place'):source.index('/// A presented mount')]
+    if mode=='bench':
+        (work/'bench.rs').write_text(place+P('oracle/bench.rs').read_text())
+        shutil.copy('oracle/vectors.tsv',work)
+        run('rustc','--edition=2021','-O','bench.rs','-L','abi','-lstatic=inspect',cwd=work)
+        code='import resource,subprocess,sys;subprocess.run(["./bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,"bytes" if sys.platform=="darwin" else "KiB")'
+        print(run(sys.executable,'-c',code,cwd=work))
+        return
     (work/'places.rs').write_text(place+P('oracle/places.rs').read_text()+'fn main(){places()}')
     run('rustc','--edition=2021','-O','places.rs',cwd=work)
     values=run(work/'places')
+    shutil.copy(rust/package/'src/canonical.rs',work)
+    shutil.copy('oracle/boundary.rs',work)
+    for flags in [[],['--cfg','exact_native']]:
+        run('rustc','--edition=2021','-O','boundary.rs',*flags,cwd=work)
+        values+=run(work/'boundary')
     path=P('oracle/vectors.tsv')
     if mode=='record': path.write_text(values)
     assert values==path.read_text()
@@ -65,6 +77,7 @@ def main():
         run(laser,'build',src,*flags,'--release',*args)
     stage=evidence['rungs'][2]={}
     if mode!='k': harvest()
+    if mode=='bench': return
     probe=work/'replay.lsrk'
     probe.write_text(body+replay.tests())
     log=run(laser,'test',probe)
@@ -76,7 +89,7 @@ def main():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
-    for old,new in [('tail[mid]=58','tail[mid]=59')]:
+    for old,new in [('tail[mid]=58','tail[mid]=59'),('cols>=2','cols>2'),('seeds&60','seeds&28'),('events=513','events=2')]:
         assert body.count(old)==1
         probe.write_text(body.replace(old,new)+replay.tests())
         run(laser,'test',probe,fail=True)
