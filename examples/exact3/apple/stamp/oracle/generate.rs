@@ -144,23 +144,23 @@ fn main() {
         }
         let relative = std::path::Path::new(std::ffi::OsStr::from_bytes(&rel));
         pair!("prefix", fs_confined, join_confined, temp.path(), relative);
-        let mut names = vec![0u8; rand(48)];
-        for byte in &mut names {
+        let mut raw_names = vec![0u8; rand(48)];
+        for byte in &mut raw_names {
             *byte = rand(256) as u8;
         }
         let mut ends = vec![0u32];
-        for j in 0..names.len() {
+        for j in 0..raw_names.len() {
             if rand(4) == 0 {
                 ends.push(j as u32);
             }
         }
-        ends.push(names.len() as u32);
+        ends.push(raw_names.len() as u32);
         let mut expected: Vec<_> = (0..ends.len() as u32 - 1).collect();
         expected
-            .sort_by_key(|j| &names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]);
+            .sort_by_key(|j| &raw_names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]);
         let mut ids = vec![0; expected.len()];
-        assert!(ast::ast_sort(&names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
-        compare!("sort", (&names, &ends), expected, ids);
+        assert!(ast::ast_sort(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
+        compare!("sort", (&raw_names, &ends), expected, ids);
         pair!("id", plist, validate_bundle_id, s);
         pair!("version", plist, validate_apple_version, "Version", s);
         compare!(

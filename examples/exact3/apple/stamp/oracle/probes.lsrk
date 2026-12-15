@@ -556,3 +556,22 @@ pub fn test_ast_fs_confined_names() -> bool:
 	if ast_sort(bytes: b"\xffaaaba",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
 	ends[3]=4
 	return not ast_sort(bytes: b"a",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+
+fn ast_publish_reply(state,flags: u32) -> u32:
+	return ast_publication(state:,ok: (flags&1)==0,missing: (flags&2)!=0,directory: (flags&4)!=0,present: (flags&8)!=0,name: b"product.json",bundle: b"X.app")
+
+@export_abi
+pub fn test_ast_publication_requests() -> bool:
+	facets fuel
+	for i in 0..<17:
+		if ast_publish_reply(state: i,flags: 1)!=18: return false
+		if i<6 and ast_publish_reply(state: i,flags: 0)!=i+1: return false
+	if ast_publish_reply(state: 6,flags: 3)!=15 or ast_publish_reply(state: 6,flags: 0)!=19: return false
+	if ast_publish_reply(state: 6,flags: 4)!=7 or ast_publish_reply(state: 7,flags: 0)!=13: return false
+	for i in 7..<12:
+		if ast_publish_reply(state: i,flags: 8)!=i+1: return false
+	if ast_publish_reply(state: 10,flags: 0)!=21 or ast_publish_reply(state: 12,flags: 8)!=12: return false
+	if ast_publish_reply(state: 12,flags: 0)!=13 or ast_publish_reply(state: 13,flags: 0)!=16: return false
+	if ast_publish_reply(state: 15,flags: 0)!=17 or ast_publish_reply(state: 16,flags: 0)!=17: return false
+	if ast_publication(state: 9,ok: true,missing: false,directory: false,present: false,name: b"",bundle: b"")!=20: return false
+	return ast_publication(state: 12,ok: true,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")==22

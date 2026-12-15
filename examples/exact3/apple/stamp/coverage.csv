@@ -7,7 +7,7 @@ apple/stamp/src/host_manifest.rs,436,src,partial,2,host_manifest.lsrk,Contract m
 apple/stamp/src/lib.rs,146,src,partial,2,lib.lsrk,SDK and labels and events and error display. Rust error types and serde and clipboard reexport remain.
 apple/stamp/src/manifest_impact.rs,47,src,complete,2,manifest_impact.lsrk,Tables and digest and lookups and unit variant codec in K. Generic serde token transport in adapter.
 apple/stamp/src/plist.rs,794,src,partial,2,plist.lsrk info.lsrk privacy.lsrk,XML and grants and validation and font filtering. Rust options and font discovery remain.
-apple/stamp/src/publication.rs,87,src,partial,2,publication.lsrk,Prior admission and allowed entries. Rust owns staging and lock and rename.
+apple/stamp/src/publication.rs,87,src,partial,2,publication.lsrk,K controls stage and lock and permission and rename requests. Rust handles OS work and StampedProduct receipt decoding.
 apple/stamp/src/stamp.rs,462,src,partial,2,stamp.lsrk,Signing decision and vector mode and charge and PNG filtering. Rust controls orchestration and publication.
 apple/stamp/src/vectors.rs,55,src,partial,2,vectors.lsrk,K orders and bakes templates and emits catalogue. Rust supplies plan sites and growth and diagnostic formatting.
 apple/stamp/tests/stamp_tests.rs,1278,test,replayed,2,oracle/fixtures.py oracle/cases.rs,All fixtures harvested. Mixed implementation under test.

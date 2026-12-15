@@ -158,16 +158,7 @@ adapt('classify',classify)
 adapt('fs_confined',lambda s:'')
 adapt('vectors',lambda s:'')
 
-def publication(s):
-    s=s.replace('Err(e) if e.kind() == std::io::ErrorKind::NotFound => RenameFlags::NOREPLACE,','Err(e) if crate::ast::ast_publish(e.kind()==std::io::ErrorKind::NotFound,false,false).unwrap()==1 => RenameFlags::NOREPLACE,')
-    s=s.replace('Ok(meta) if meta.is_dir() =>','Ok(meta) if crate::ast::ast_publish(false,meta.is_dir(),true).unwrap()==2 =>')
-    s=s.replace('if entries.next().transpose().map_err(io)?.is_some() {','if crate::ast::ast_publish(false,true,entries.next().transpose().map_err(io)?.is_none()).unwrap()==3 {')
-    s=cut(s,'                    if previous.bundle.extension()', '                        return Err(io(','''                    if !crate::ast::ast_prior(bundle.as_encoded_bytes(),out.join(bundle).join("exact-cohort.json").is_file()).unwrap() {
-''')
-    return cut(s,'                        if name != bundle', '                            return Err(io(format!', '''                        if !crate::ast::ast_owned(name.as_encoded_bytes(),bundle.as_encoded_bytes()).unwrap(){
-''')
-adapt('publication',publication)
-
+adapt('publication',lambda s:'impl Staged {\n'+s[s.index('    #[cfg(not(any(target_os = "linux"'):])
 def stamp_flow(s):
     s=s.replace('    if let Some(sign) = signer {',"""    let mut next=crate::ast::ast_step(4,true,signer.is_some()).unwrap();
     if next==5 {
