@@ -25,7 +25,7 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
-shared layout requests were present at the 05:35 Pacific refresh.
+shared layout requests were present at the 05:55 Pacific refresh.
 The archive includes image symbol selection and the view catalogue.
 Use at_selection_image_roots for ordered image constructor and loader IDs.
 The at_selection_scan_required_links request and completion protocol
@@ -41,6 +41,8 @@ parent and field queries borrow the same site tables as image hits.
 Use at_selection_style_reads for ordered style callbacks and
 at_selection_fold_env for the combined fold query. The three-word
 cursor and viewport loans are documented in selection/README.md.
+Clock, app source IDs and press cues use the unchanged core-plan
+bytecode projection. Byte decoding stays with the plan provider.
 
 ## canvas
 

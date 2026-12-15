@@ -291,3 +291,12 @@ its diagnostics. K owns source filtering and order on a valid plan.
 The first build omitted cp_guard_call and the mutable modifier on the
 second workspace. Including flow.lsrk and spelling out both edit
 parameters fixed LSR0102 and LSR0105. No provider changed.
+
+The first parent sweep rejected 200 of 208 mutations. The seven missed
+edge and range changes now fail by value with five additional cases.
+Changing the unused derive loan in the prompt path is equivalent.
+Two early viewport mutants failed to terminate. One returned another
+item on exhaustion. The other overwrote the next PC with the string
+ID. Both processes were stopped by PID. The interrupted results are
+excluded. The comparison now checks each item and exhaustion before
+calling fold_env. It preserves any stalled source and rejects the run.

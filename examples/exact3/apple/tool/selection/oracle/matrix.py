@@ -188,11 +188,20 @@ def once():
         if result.returncode:
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
-        return subprocess.run([path / "mutant"], cwd=path).returncode
+        try:
+            return subprocess.run([path / "mutant"], cwd=path, timeout=15).returncode
+        except subprocess.TimeoutExpired:
+            # A stalled comparison is not a value rejection. Preserve its
+            # source and fail the sweep even if the runner reports failure.
+            target = work / ("stalled-" + path.name + ".lsrk")
+            target.write_bytes((path / "selection.lsrk").read_bytes())
+            print("stalled comparison", target, file=sys.stderr, flush=True)
+            return 0
 
 def sweep():
     compile_checker()
-    if once():
+    previous = set(work.glob("stalled-*.lsrk"))
+    if once() or set(work.glob("stalled-*.lsrk")) != previous:
         raise RuntimeError("unmutated K archive failed native comparison")
     def key(r):
         return tuple(r[k] for k in ("file", "line", "was", "became"))
@@ -209,6 +218,9 @@ def sweep():
                "--seed","1","--out",out,"--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
         status = subprocess.call(cmd,cwd="..")
+        stalled = set(work.glob("stalled-*.lsrk")) - previous
+        if stalled:
+            raise RuntimeError(f"mutations stalled: {stalled}")
         if status not in (0,1):
             raise RuntimeError(status)
         entries = list(csv.DictReader(out.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
