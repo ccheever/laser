@@ -42,3 +42,20 @@ pub fn test_ct_type_reject() -> bool:
 	var rows: FixedArray[u32, 3]=fixed_new()
 	if ct_type_decode(data: b"", start: 0, length: 0, edit rows: rows.as_mut_slice())!=0: return false
 	return ct_type_decode(data: b"\x03", start: 0, length: 1, edit rows: rows.as_mut_slice())==4294967294
+
+pub fn test_ct_type_exact_end() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	let empty_enum=b"\x00\x00\x00\x00\x00"
+	if ct_type_decode(data: empty_enum, start: 0, length: empty_enum.len, edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=0 or rows[2]!=0: return false
+	let empty_action=b"\x0b\x01\x00\x00\x00\x00"
+	if ct_type_decode(data: empty_action, start: 0, length: empty_action.len, edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=11 or rows[2]!=0 or rows[3]!=1: return false
+	let unary=b"\x0b\x01\x01\x00\x00\x00\x03"
+	if ct_type_decode(data: unary, start: 0, length: unary.len, edit rows: rows.as_mut_slice())!=8: return false
+	if rows[0]!=11 or rows[2]!=1 or rows[4]!=3: return false
+	// Reject an impossible header before publishing that row.
+	let impossible=b"\x00\x01\x00\x00\x00\x00"
+	if ct_type_decode(data: impossible, start: 0, length: impossible.len, edit rows: rows.as_mut_slice())!=4294967295: return false
+	return rows[0]==11 and rows[2]==1 and rows[4]==3

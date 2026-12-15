@@ -32,8 +32,9 @@ def main(module):
         "shadows":("shadows",shadow_check.MODULES,shadow_check,("fields","number")),
         "strings":("strings",string_check.MODULES,string_check,()),
     }
-    if module=="type_rows":
-        p=Path("shared/test_types.lsrk").resolve()
+    if Path("shared",module+".lsrk").exists():
+        name="types" if module=="type_rows" else module
+        p=Path("shared","test_"+name+".lsrk").resolve()
         result=json.loads(run.run(run.laser,"test",p,"--json"))
         assert result["ok"] and result["passed"]==p.read_text().count("pub fn test_ct_")
         return

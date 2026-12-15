@@ -1493,3 +1493,23 @@ prototype initially failed verification on a projected edit
 (LSR0105 and LSR1003). With distinct metadata and type loans the
 single binding test passed on O3, ASan/UBSan and Pilot in scratch.
 This does not promote the frame row.
+
+## Downstream requirements on 335a4d45
+
+When the lane switched to the lower and CLI requests, the earlier
+root run had passed strings and reached `rejected tagged` under
+placeholder. The benchmark had replayed through data and the joined
+gate had built native. No completed result is claimed for those
+interrupted runs. The first type-row sweep rejected 34 of 40 changes,
+the surface sweep 33 of 40, with no timeouts. The added exact-end
+and malformed-store cases rejected fourteen directed variants,
+including both possible comparison edits on a single line. The two
+unmodified controls passed. Three equivalent changes remain in the
+[survivor table](mutation-survivors.tsv). The first inferred-type
+fixture triggered LSR1003 by changing its input after lending the
+empty prefix. Initializing before borrowing resolved it.
+
+The new inferred type store passed both native tests under optimization,
+sanitizers and Pilot and both tests on Wasm. The Wasm build approved
+42 sites and retained 28 checks. The request covers eight lower files
+with 5,790 lines. Their adoption is the lower lead's decision.

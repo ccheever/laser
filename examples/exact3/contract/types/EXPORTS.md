@@ -31,3 +31,34 @@ use `start` and `count` for byte ranges. Containers use `count` for
 arity. The encoder supplies valid UTF-8. A tag 13 byte in the input
 is invalid. [Sibling tests](shared/test_types.lsrk) cover exact-fit
 storage, nested and empty arguments, malformed counts and truncation.
+
+## Stable types for contract/lower
+
+Vendor [shared/inferred.lsrk](shared/inferred.lsrk) unchanged. It has
+no sibling dependencies. Import `CtInferred`, `ct_ty_create`,
+`ct_ty_intern`, `ct_ty_find` and `ct_ty_coercion`. The owner lends
+a u32 table of 3 + 4 × capacity words and a separate u32 edge array.
+Initialize once per generation. Preserve both prefixes when growing.
+IDs are zero-based and immutable. Interning equal types returns the
+original ID even at capacity. Edit the table only through intern.
+An insertion returns 4294967295 for insufficient space or 4294967293
+for invalid input. Never publish either as a successful ID.
+
+`CtInferred` has seven u32 fields in order, `generation`, `status`,
+`ty`, `tag`, `first`, `count`, `aux`. Pass the generation and ID to
+`ct_ty_find`. Status 0 means absent (ID 4294967295), 1 failed
+inference (4294967294), 2 present and 3 invalid or stale. Unknown
+is a present type with tag 12. Use the same name IDs everywhere in
+one generation. Tag 1 stores entity in `first` and carrier in `aux`
+(0 string, 1 number). Tags 2 and 10 use `first` for a name. Tags 7
+through 9 use a child ID and 9 also stores the bound in `aux`.
+Tag 0 takes ordered member name IDs. Tag 11 takes ordered parameter
+IDs, with `first` set to 0 for known arity or 4294967295 for a
+wildcard. For vectors the result uses `first` and `count` as an
+edge range. Unused inputs are zero and unused item slices empty.
+
+`ct_ty_coercion(have:, want:)` returns 1 for canonical ToString
+only at a number-to-string boundary with the same entity, 0 for
+no conversion, 2 for a failed result, 3 for invalid or cross-file
+input and 4 for absence. Type checking still decides assignability.
+See [test_inferred.lsrk](shared/test_inferred.lsrk).

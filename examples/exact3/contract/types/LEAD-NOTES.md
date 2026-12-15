@@ -442,3 +442,12 @@ returns a forest, including enum members in declaration order, so
 no Rust-side type traversal is needed for lookups. This removes one
 dependency of `lib.rs` (1,497). It does not complete that file.
 See [NEEDS.md](NEEDS.md) for the remaining foreign inputs.
+
+### contract/lower
+
+Vendor `shared/inferred.lsrk`. Use `ct_ty_intern` and `ct_ty_find`
+in place of retaining inferred `Ty` values for atoms, collection,
+decorations, expr, origin, shorthands, states and type_tokens. Use
+`ct_ty_coercion` at the ID conversion boundary. The eight rows have
+5,790 lines together. They also need the checked lexical scope.
+[EXPORTS.md](EXPORTS.md) fixes the meaning of all statuses.
