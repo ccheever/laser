@@ -71,3 +71,12 @@ not a claim of a working Frames implementation.
 All assigned paths have complete or replayed receipts at rung 3 in
 this merge. Marked done in GROUPS.tsv. The ignored Pose mid-tick probe
 still fails on both sides. The combined rerun uses the new compiler.
+
+### delivery standalone adapter
+
+The first combined run of ff3c572c hit E0425 in the lead overlay for
+gc_resource_digest, gc_world_tick, gc_world_hz and gc_world_dt.
+Delivery supplies libgc.a with the base and Delivery functions. I fixed
+the lead overlay to select this archive by default. The combined
+check explicitly passes --joined for libjoined.a with World's clock
+and resource hashing. Keep Delivery's adapter invocation unchanged.
