@@ -1,0 +1,67 @@
+// Binding rows precede exactly the operand over which they bind. A
+// binder is active until its containing scope ends, including shadowing.
+fn cl_g_bound(x: Slice[u8], root, ident: u32) -> bool:
+  var i=root
+  let word=x.tail(ident+9).take(cl_g_body(x:, p: ident)-ident-9)
+  while i<ident:
+    let end=cl_g_end(x:, p: i)
+    if end<=ident:
+      i=end
+    else:
+      if cl_g_kind(x:, p: i)==21:
+        var j=cl_g_body(x:, p: i)
+        while j<ident:
+          if cl_g_kind(x:, p: j)!=22: break
+          if cl_g_is(x:, p: j, s: word): return true
+          j=cl_g_end(x:, p: j)
+      i=cl_g_body(x:, p: i)
+  return false
+
+pub fn cl_disabled_look_free_reads(x: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+  let end=cl_g_end(x:, p: root)
+  var pos:u32=0
+  var i=root
+  while i<end:
+    if cl_g_kind(x:, p: i)==13 and not cl_g_bound(x:, root:, ident: i):
+      let name=x.tail(i+9).take(cl_g_body(x:, p: i)-i-9)
+      pos=cl_g_put(edit dst:, pos:, v: name.len)
+      pos=cl_put(edit dst:, pos:, part: name)
+    i=cl_g_body(x:, p: i)
+  return pos
+
+const CL_GROUPS_PAINT: Slice[u8]=b"color\x00background\x00background-color\x00background-image\x00border\x00border-top\x00border-right\x00border-bottom\x00border-left\x00border-color\x00border-top-color\x00border-right-color\x00border-bottom-color\x00border-left-color\x00filter\x00"
+
+fn cl_g_member(x: Slice[u8], p: u32, names: Slice[u8]) -> bool:
+  if p==CL_NONE: return false
+  let n=cl_g_body(x:, p:)-p-9
+  var a:u32=0
+  for i in 0..<names.len:
+    if names[i]==0:
+      if i-a==n and names.eq_at(a,x.tail(p+9).take(n)): return true
+      a=i+1
+  return false
+
+fn cl_g_reads(x: Slice[u8], root: u32, name: Slice[u8]) -> bool:
+  var i=root
+  let end=cl_g_end(x:, p: root)
+  while i<end:
+    if cl_g_kind(x:, p: i)==13 and cl_g_is(x:, p: i, s: name) and not cl_g_bound(x:, root:, ident: i): return true
+    i=cl_g_body(x:, p: i)
+  return false
+
+pub fn cl_disabled_look_styled(x: Slice[u8], attrs: u32) -> bool:
+  let e=cl_g_value(x:, attrs:, key: b"disabled")
+  if e==CL_NONE: return false
+  if cl_g_has(x:, attrs:, key: b"opacity"): return true
+  var i=e
+  let end=cl_g_end(x:, p: e)
+  while i<end:
+    let next=cl_g_body(x:, p: i)
+    if cl_g_kind(x:, p: i)==13 and not cl_g_bound(x:, root: e, ident: i):
+      let name=x.tail(i+9).take(next-i-9)
+      var a=cl_g_body(x:, p: attrs)
+      while a<cl_g_end(x:, p: attrs):
+        if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT) and cl_g_reads(x:, root: a, name:): return true
+        a=cl_g_end(x:, p: a)
+    i=next
+  return false

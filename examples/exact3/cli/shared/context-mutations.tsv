@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/admission_context.lsrk	14	1	and	or	refused	2	return s.len==word.len and s.eq_at(0,word)
+shared/admission_context.lsrk	25	1	<=	<	refused	2	requires style<=key.len
+shared/admission_context.lsrk	26	1	and	or	refused	2	if sites!=0 or (listed and missing): return xc_route(route: 12,suffix: 0,node: 0)
+shared/admission_context.lsrk	26	1	sites!=0 or (listed and missing)	false	refused	4	if sites!=0 or (listed and missing): return xc_route(route: 12,suffix: 0,node: 0)
+shared/admission_context.lsrk	28	1	xc_is(s: key,word: b"stdlib.t") or xc_is(s: key,word: b"table.texts")	false	refused	2	if xc_is(s: key,word: b"stdlib.t") or xc_is(s: key,word: b"table.texts"): return xc_route(route: 2,suffix: 0,node: 0)
+shared/admission_context.lsrk	28	1	xc_is(s: key,word: b"stdlib.t") or xc_is(s: key,word: b"table.texts")	true	refused	2	if xc_is(s: key,word: b"stdlib.t") or xc_is(s: key,word: b"table.texts"): return xc_route(route: 2,suffix: 0,node: 0)
+shared/admission_context.lsrk	29	1	xc_is(s: key,word: b"header.locale") or xc_is(s: key,word: b"table.locales")	true	refused	2	if xc_is(s: key,word: b"header.locale") or xc_is(s: key,word: b"table.locales"): return xc_route(route: 3,suffix: 0,node: 0)
+shared/admission_context.lsrk	29	1	xc_is(s: key,word: b"header.locale") or xc_is(s: key,word: b"table.locales")	false	refused	1	if xc_is(s: key,word: b"header.locale") or xc_is(s: key,word: b"table.locales"): return xc_route(route: 3,suffix: 0,node: 0)
+shared/admission_context.lsrk	30	1	style!=0	true	refused	3	if style!=0: return xc_route(route: 4,suffix: style,node: index)
+shared/admission_context.lsrk	32	1	not shadowed and xc_is(s: key.tail(8),word: b"copyText") and not xc_is(s: host,word: b"preview")	false	refused	2	if not shadowed and xc_is(s: key.tail(8),word: b"copyText") and not xc_is(s: host,word: b"preview"):
+shared/admission_context.lsrk	32	1	not shadowed and xc_is(s: key.tail(8),word: b"copyText") and not xc_is(s: host,word: b"preview")	true	refused	2	if not shadowed and xc_is(s: key.tail(8),word: b"copyText") and not xc_is(s: host,word: b"preview"):
+shared/admission_context.lsrk	38	1	xc_prefix(s: key,word: b"value.prop.")	false	refused	3	if xc_prefix(s: key,word: b"value.prop."): return xc_route(route: 8,suffix: 11,node: 0)
+shared/admission_context.lsrk	39	1	xc_is(s: key,word: b"regions.container")	false	refused	2	if xc_is(s: key,word: b"regions.container"): return xc_route(route: 9,suffix: 0,node: 0)
+shared/admission_context.lsrk	40	1	xc_prefix(s: key,word: b"handlers.event.")	false	refused	2	if xc_prefix(s: key,word: b"handlers.event."): return xc_route(route: 10,suffix: 15,node: 0)
+shared/admission_context.lsrk	40	1	xc_prefix(s: key,word: b"handlers.event.")	true	refused	4	if xc_prefix(s: key,word: b"handlers.event."): return xc_route(route: 10,suffix: 15,node: 0)
+shared/admission_context.lsrk	41	1	xc_prefix(s: key,word: b"node.")	false	refused	2	if xc_prefix(s: key,word: b"node."): return xc_route(route: 11,suffix: 5,node: 0)
+shared/admission_context.lsrk	46	1	==	!=	refused	2	requires ctx.route==4 or ctx.route==7 or ctx.route==8
+shared/admission_context.lsrk	46	1	or	and	refused	2	requires ctx.route==4 or ctx.route==7 or ctx.route==8
+shared/admission_context.lsrk	46	1	or	and	refused	2	requires ctx.route==4 or ctx.route==7 or ctx.route==8
+shared/admission_context.lsrk	47	1	!=	==	refused	2	if ctx.route!=8 and style!=~0:
+shared/admission_context.lsrk	47	1	ctx.route!=8 and style!=~0	true	refused	2	if ctx.route!=8 and style!=~0:
+shared/admission_context.lsrk	51	1	!=	==	refused	6	if ctx.route!=7 and prop!=~0:
+shared/admission_context.lsrk	58	1	false	true	refused	2	return false
+shared/admission_context.lsrk	61	1	<=	<	refused	2	requires binding<=2
+shared/admission_context.lsrk	62	1	==	!=	refused	2	return ctx.binding!=0 and binding==ctx.binding and wire==ctx.wire
+shared/admission_context.lsrk	62	1	==	!=	refused	3	return ctx.binding!=0 and binding==ctx.binding and wire==ctx.wire
+shared/admission_context.lsrk	62	1	!=	==	refused	2	return ctx.binding!=0 and binding==ctx.binding and wire==ctx.wire
+shared/admission_context.lsrk	62	1	and	or	refused	4	return ctx.binding!=0 and binding==ctx.binding and wire==ctx.wire
+shared/admission_context.lsrk	71	1	route==5	true	refused	2	if route==5: return XcCall.Named
+shared/admission_context.lsrk	71	1	route==5	false	refused	2	if route==5: return XcCall.Named
+shared/admission_context.lsrk	71	1	==	!=	refused	1	if route==5: return XcCall.Named
+shared/admission_context.lsrk	72	1	route==6	true	refused	7	if route==6: return XcCall.Clipboard
+shared/admission_context.lsrk	72	1	route==6	false	refused	2	if route==6: return XcCall.Clipboard
+shared/admission_context.lsrk	72	1	==	!=	refused	2	if route==6: return XcCall.Clipboard
+shared/admission_context.lsrk	73	1	module_source	false	refused	5	if module_source: return XcCall.Module
+shared/admission_context.lsrk	80	1	==	!=	refused	2	return op==41
+shared/admission_context.lsrk	83	1	or	and	refused	2	return xc_command(op) or xc_send(op)
+shared/admission_context.lsrk	91	1	==	!=	refused	2	requires ctx.route==5 or ctx.route==6 or ctx.route==12
+shared/admission_context.lsrk	91	1	or	and	refused	4	requires ctx.route==5 or ctx.route==6 or ctx.route==12
+shared/admission_context.lsrk	91	1	==	!=	refused	2	requires ctx.route==5 or ctx.route==6 or ctx.route==12

@@ -1,0 +1,612 @@
+{
+  "group": "demand",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "761800771e0dde3ebfcf1e974d834b244202619a9a8680a35bce6fea39fddbb5",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$CARGO_TARGET_DIR/release/build/exact-core/f2aff8263c7d7ac3/out rustc --edition 2021 -O -Cpanic=abort -Cdebug-assertions=yes -Awarnings probe/lib.rs -o probe-demand",
+        "exit": 0
+      },
+      {
+        "command": "./probe-demand",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 59
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh demand",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "orders": {
+      "bytes": 126560,
+      "sha256": "960a10b4957e763e4f466d4698764790e4f4f75612dad21a92e4205c26a029c2"
+    },
+    "scripts": {
+      "bytes": 199160,
+      "sha256": "c4021a47b8a0af0abb3afff81e051ce79d64d7cb9e5bcc59797667cd2eec5f5f"
+    },
+    "scripts_b": {
+      "bytes": 217160,
+      "sha256": "51c19b6c6c34a18b72ba31fdc2a2f7976614ab95c96c18b1f4becd4824b3669b"
+    },
+    "scripts_c": {
+      "bytes": 210112,
+      "sha256": "2bd7d5c6bb17f46aeaa46744966904c28283ac5ee5356ca9b762737f719d4c3a"
+    },
+    "scripts_d": {
+      "bytes": 205736,
+      "sha256": "4c8d829308f56cec4a13ededc85534c3caf49354fd0c3be6a8319fc2634cbcac"
+    },
+    "values": {
+      "bytes": 269128,
+      "sha256": "64aa5aedcf6b56a33a3dc46afe600f080b68301fc219e95c56a89f338785aff3"
+    },
+    "values_b": {
+      "bytes": 97800,
+      "sha256": "c855d55431c8a67c9fee5c75239198a8a3b9b2256c831f50bd0cd57a2f33cb0d"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "geometry/dispatch",
+      "demand/graph",
+      "demand/evaluate",
+      "demand/bindings"
+    ],
+    "sha256": "da5c6c7f15ad868bca061994045b086452deae3cc3b22750f66c55fe0255325e"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 12,
+    "failed": 0
+  },
+  "native_only": [
+    "depth"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 991,
+      "residual": 1273
+    },
+    "wasm32": {
+      "approved": 942,
+      "residual": 1222
+    },
+    "production": {
+      "approved": 504,
+      "residual": 858
+    }
+  },
+  "wasm_tests": 11,
+  "mutations": [
+    [
+      "graph_edges",
+      "g[row+CORE_DC_MARK_TURN]==t[CORE_DT_JTURN] and g[row+CORE_DC_MARK_WM]==t[CORE_DT_JWM]: return CORE_OK",
+      "g[row+CORE_DC_MARK_TURN]==t[CORE_DT_JTURN]: return CORE_OK"
+    ],
+    [
+      "scripts",
+      "if (count==0)==(now==0): return CORE_OK",
+      "if (count==0)==(now==9): return CORE_OK"
+    ],
+    [
+      "graph_edges",
+      "if count==0xffffffff: return CORE_INVALID_PLAN",
+      "if count==0xfffffffe: return CORE_INVALID_PLAN"
+    ],
+    [
+      "scripts",
+      "g[at+2]=head",
+      "g[at+2]=0"
+    ],
+    [
+      "scripts",
+      "g[old+1]=port",
+      "g[old+1]=0"
+    ],
+    [
+      "scripts",
+      "if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==0: return core_demand_proof",
+      "if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==1: return core_demand_proof"
+    ],
+    [
+      "graph_edges",
+      "g[p+2]=next",
+      "g[p+2]=prev"
+    ],
+    [
+      "graph_edges",
+      "g[q+1]=prev",
+      "g[q+1]=next"
+    ],
+    [
+      "scripts",
+      "core_demand_bump(edit g:, counter: CORE_DG_RETIRED)",
+      "core_demand_bump(edit g:, counter: CORE_DG_FRONTIER)"
+    ],
+    [
+      "eval_edges",
+      "if g[row+CORE_DC_OP]!=0 and core_demand_unused(g:, row:):",
+      "if g[row+CORE_DC_OP]!=0:"
+    ],
+    [
+      "scripts",
+      "g[row+CORE_DC_MEMO+k]=0",
+      "g[row+CORE_DC_MEMO+k]=g[row+CORE_DC_MEMO+k]"
+    ],
+    [
+      "scripts",
+      "return g[row+CORE_DC_HEAD]==0 and not core_demand_rooted(g:, row:)",
+      "return g[row+CORE_DC_HEAD]==0"
+    ],
+    [
+      "scripts",
+      "if g[row+CORE_DC_ROOTS+k]!=0: return true",
+      "if g[row+CORE_DC_ROOTS+k]!=0 and k<4: return true"
+    ],
+    [
+      "scripts",
+      "g[row+CORE_DC_MEMO+2]=at",
+      "g[row+CORE_DC_MEMO+2]=0"
+    ],
+    [
+      "graph_edges",
+      "if cap<old or n>old",
+      "if cap<old-1 or n>old"
+    ],
+    [
+      "scripts",
+      "g[row+CORE_DC_MARK_TURN]=turn",
+      "g[row+CORE_DC_MARK_TURN]=0"
+    ],
+    [
+      "values_b",
+      "if b>0xffffffffffffffff-value: return CORE_OUT_OF_BOUNDS",
+      "if false and b>0xffffffffffffffff-value: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "values_b",
+      "if value==0: res[1]=g[row+CORE_DC_C]",
+      "if value==1: res[1]=g[row+CORE_DC_C]"
+    ],
+    [
+      "values",
+      "if value==0: res[0]=0",
+      "if value==1: res[0]=0"
+    ],
+    [
+      "values",
+      "if value!=0: res[0]=0",
+      "if value==0: res[0]=0"
+    ],
+    [
+      "eval_edges",
+      "if tag!=CORE_DEMAND_INT: return CORE_TYPE_MISMATCH",
+      "if tag==9: return CORE_TYPE_MISMATCH"
+    ],
+    [
+      "values",
+      "if y>0 and x>as_i64(top)-y",
+      "if y>1 and x>as_i64(top)-y"
+    ],
+    [
+      "values",
+      "if atag==btag and aval==bval: res[1]=1",
+      "if aval==bval: res[1]=1"
+    ],
+    [
+      "scripts",
+      "g[m]==tag and g[m+1]==value: return g[m+2]",
+      "g[m]==tag: return g[m+2]"
+    ],
+    [
+      "scripts",
+      "if g[row+CORE_DC_CAND_INDEX]!=0 and g[row+CORE_DC_CAND_STAMP]==t[CORE_DT_STAMP]: return g[row+CORE_DC_CAND_INDEX]-1",
+      "if g[row+CORE_DC_CAND_INDEX]!=0: return g[row+CORE_DC_CAND_INDEX]-1"
+    ],
+    [
+      "scripts",
+      "w[c+2+k]=g[row+CORE_DC_MEMO+k]",
+      "w[c+2+k]=0"
+    ],
+    [
+      "eval_edges",
+      "if w[c+CORE_CAND_ACTIVE]!=0:",
+      "if false:"
+    ],
+    [
+      "scripts",
+      "if t[CORE_DT_REV]==w[c+1]:",
+      "if t[CORE_DT_REV]==w[c+1]+1:"
+    ],
+    [
+      "depth",
+      "if cdepth>=CORE_DEMAND_DEPTH:",
+      "if cdepth>CORE_DEMAND_DEPTH:"
+    ],
+    [
+      "scripts",
+      "if w[c+2]!=0: w[f+CORE_PF_VALID]=1",
+      "if w[c+2]!=0: w[f+CORE_PF_VALID]=0"
+    ],
+    [
+      "scripts",
+      "if res[0]!=w[c+CORE_DC_READ+j*4+1] or res[1]!=w[c+CORE_DC_READ+j*4+2]:",
+      "if res[0]!=w[c+CORE_DC_READ+j*4+1]:"
+    ],
+    [
+      "scripts",
+      "if port==0 and core_demand_guarded(",
+      "if port==1 and core_demand_guarded("
+    ],
+    [
+      "scripts",
+      "if not demanded: core_demand_bump(",
+      "if demanded: core_demand_bump("
+    ],
+    [
+      "scripts",
+      "w[c+1]=t[CORE_DT_REV]",
+      "w[c+1]=0"
+    ],
+    [
+      "eval_edges",
+      "if ((next-1)&1)==0:",
+      "if ((next-1)&1)==1:"
+    ],
+    [
+      "eval_edges",
+      "live=second[0]!=0 and second[1]==cell",
+      "live=second[0]!=0"
+    ],
+    [
+      "eval_edges",
+      "w[top+1]=g[e+2]",
+      "w[top+1]=0"
+    ],
+    [
+      "scripts",
+      "if g[row+CORE_DC_PROVEN]!=0: return 2",
+      "if g[row+CORE_DC_PROVEN]!=0: return 1"
+    ],
+    [
+      "scripts",
+      "if g[row+CORE_DC_FRONTIER]!=t[CORE_DT_REV]:",
+      "if true:"
+    ],
+    [
+      "eval_edges",
+      "if w[at]==0: return CORE_INVALID_PLAN",
+      "if w[at]==9: return CORE_INVALID_PLAN"
+    ],
+    [
+      "eval_edges",
+      "if old[1]==value: return CORE_OK",
+      "if old[1]==value+1: return CORE_OK"
+    ],
+    [
+      "eval_edges",
+      "if g[row+CORE_DC_SRC_TAG]!=g[row+CORE_DC_MEMO] or g[row+CORE_DC_SRC_VAL]!=g[row+CORE_DC_MEMO+1]:",
+      "if g[row+CORE_DC_SRC_TAG]!=g[row+CORE_DC_MEMO]:"
+    ],
+    [
+      "scripts",
+      "if mtag!=0 and mtag==sample[0] and mval==sample[1]:",
+      "if mtag!=0 and mtag==sample[0]:"
+    ],
+    [
+      "scripts",
+      "if count!=0:",
+      "if count>1:"
+    ],
+    [
+      "scripts",
+      "if k==1: kind=CORE_ROOT_LAYOUT",
+      "if k==1: kind=CORE_ROOT_MOUNTED"
+    ],
+    [
+      "scripts",
+      "if changed or g[row+CORE_DC_MOUNT_MARK]==t[CORE_DT_STAMP]:",
+      "if changed:"
+    ],
+    [
+      "scripts",
+      "if edge!=0 and edge!=w[c+CORE_DC_READ+index*4]:",
+      "if edge!=0 and edge==w[c+CORE_DC_READ+index*4]:"
+    ],
+    [
+      "scripts",
+      "if read!=0:",
+      "if read==0:"
+    ],
+    [
+      "eval_edges",
+      "if not core_demand_unused(g:, row:):",
+      "if true:"
+    ],
+    [
+      "scripts",
+      "g[CORE_DG_NOTIFIED]=g[CORE_DG_NOTIFIED]+count",
+      "g[CORE_DG_NOTIFIED]=g[CORE_DG_NOTIFIED]+count+1"
+    ],
+    [
+      "eval_edges",
+      "let port=as_u32(kind/CORE_ROOT_INTO_VIEW)",
+      "let port=as_u32(kind/CORE_ROOT_LAYOUT)"
+    ],
+    [
+      "orders",
+      "work[as_u32(body)]=work[as_u32(body)]+1",
+      "work[as_u32(body)]=work[as_u32(body)]+2"
+    ],
+    [
+      "orders",
+      "if work[j]==0:",
+      "if work[j]==1:"
+    ],
+    [
+      "orders",
+      "if i>0: first=as_u32(work[start+i-1])",
+      "if i>1: first=as_u32(work[start+i-1])"
+    ],
+    [
+      "orders",
+      "work[start+i+1]=work[start+i+1]+work[start+i]",
+      "work[start+i+1]=work[start+i+1]+work[start+i+1]"
+    ],
+    [
+      "binding_edges",
+      "if as_u64(work.len)<2*n+1+as_u64(e)",
+      "if as_u64(work.len)<2*n+as_u64(e)"
+    ],
+    [
+      "binding_edges",
+      "if body>=n or source>=n",
+      "if body>n or source>=n"
+    ],
+    [
+      "binding_edges",
+      "if changed!=staged: plan=plan|2",
+      "if changed==staged: plan=plan|2"
+    ],
+    [
+      "binding_edges",
+      "if same_held: return 0",
+      "if false: return 0"
+    ]
+  ],
+  "integration_status": "passed",
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_demand_ok": 1315216,
+        "laser_core_demand_notify": 37985,
+        "laser_core_demand_touch": 194276,
+        "laser_core_demand_frontier": 22940,
+        "laser_core_demand_commit": 22906,
+        "laser_core_demand_at": 2398735,
+        "laser_core_demand_second": 36434,
+        "laser_core_demand_roots": 1214936,
+        "laser_core_demand_settle": 22940,
+        "laser_core_demand_path": 27,
+        "laser_core_vm_divide": 51,
+        "laser_core_demand_unlink": 2766,
+        "laser_core_demand_merge_source": 2348,
+        "laser_core_demand_changed_at": 55324,
+        "laser_core_demand_mark": 36499,
+        "laser_core_demand_wire": 3,
+        "laser_core_demand_graph_words": 1385742,
+        "laser_core_demand_set_source": 3,
+        "laser_core_demand_neighbour": 35622,
+        "laser_core_demand_scope": 530,
+        "laser_core_demand_mount": 23301,
+        "laser_core_demand_run": 38273,
+        "laser_core_demand_detached": 22925,
+        "laser_core_demand_readers": 37774,
+        "laser_core_demand_live_run": 36492,
+        "laser_core_demand_unused": 39325,
+        "laser_core_demand_trace": 60153,
+        "laser_core_demand_grow": 682,
+        "laser_core_demand_trace_of": 556,
+        "laser_core_demand_notify_candidates": 22925,
+        "laser_core_demand_proof": 50553,
+        "laser_core_demand_cand": 146180,
+        "laser_core_demand_restore": 2319,
+        "laser_core_demand_wake": 22939,
+        "laser_core_demand_changes": 83445,
+        "laser_core_demand_edge": 51417,
+        "laser_core_demand_read": 1214988,
+        "laser_core_demand_max_cap": 682,
+        "laser_core_demand_bump": 76021,
+        "laser_core_demand_combine": 10145,
+        "laser_core_demand_link": 33447,
+        "laser_core_demand_known": 36544,
+        "laser_core_demand_pull": 286,
+        "laser_core_demand_define": 35784,
+        "laser_core_demand_guarded": 13389,
+        "laser_core_demand_reconcile": 22925,
+        "laser_core_demand_row": 1234,
+        "laser_core_demand_rooted": 62767,
+        "laser_core_demand_root": 27769,
+        "laser_core_demand_port": 36213,
+        "laser_core_demand_check_write": 5207,
+        "laser_core_demand_log": 118427,
+        "laser_core_demand_stack": 1355747,
+        "laser_core_demand_memo": 1496,
+        "laser_core_demand_index": 67090,
+        "laser_core_demand_work_words": 1317524,
+        "laser_core_demand_front": 60790,
+        "laser_core_demand_live": 2,
+        "laser_core_demand_retire": 2841,
+        "laser_core_demand_work": 2841,
+        "laser_core_demand_finish": 36709,
+        "laser_core_demand_commit_sources": 22924,
+        "laser_core_demand_move": 4087,
+        "laser_core_demand_area": 121836,
+        "laser_core_demand_sources": 48790,
+        "laser_core_demand_outputs": 30457
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_demand_ok": 1550,
+        "laser_core_demand_notify": 107,
+        "laser_core_demand_touch": 229,
+        "laser_core_demand_order": 2459,
+        "laser_core_demand_frontier": 345,
+        "laser_core_demand_commit": 345,
+        "laser_core_demand_at": 2185,
+        "laser_core_demand_second": 5,
+        "laser_core_demand_roots": 102,
+        "laser_core_demand_settle": 345,
+        "laser_core_demand_stage": 102,
+        "laser_core_demand_merge_source": 102,
+        "laser_core_demand_changed_at": 214,
+        "laser_core_demand_mark": 5,
+        "laser_core_demand_graph_words": 3202,
+        "laser_core_demand_scope": 204,
+        "laser_core_demand_run": 209,
+        "laser_core_demand_detached": 345,
+        "laser_core_demand_readers": 107,
+        "laser_core_demand_live_run": 5,
+        "laser_core_demand_unused": 5,
+        "laser_core_demand_trace": 5,
+        "laser_core_demand_grow": 209,
+        "laser_core_demand_notify_candidates": 345,
+        "laser_core_demand_proof": 10,
+        "laser_core_demand_cand": 2075,
+        "laser_core_demand_wake": 345,
+        "laser_core_demand_changes": 1113,
+        "laser_core_demand_read": 102,
+        "laser_core_demand_max_cap": 209,
+        "laser_core_demand_bump": 10,
+        "laser_core_demand_link": 5,
+        "laser_core_demand_known": 5,
+        "laser_core_demand_pull": 102,
+        "laser_core_demand_define": 612,
+        "laser_core_demand_reconcile": 345,
+        "laser_core_demand_rooted": 10,
+        "laser_core_demand_root": 5,
+        "laser_core_demand_port": 5,
+        "laser_core_demand_check_write": 204,
+        "laser_core_demand_log": 1327,
+        "laser_core_demand_stack": 2559,
+        "laser_core_demand_memo": 102,
+        "laser_core_demand_index": 107,
+        "laser_core_demand_work_words": 2350,
+        "laser_core_demand_front": 768,
+        "laser_core_demand_finish": 5,
+        "laser_core_demand_commit_sources": 345,
+        "laser_core_demand_move": 1254,
+        "laser_core_demand_area": 1487,
+        "laser_core_demand_sources": 1210,
+        "laser_core_demand_outputs": 763
+      }
+    }
+  }
+}

@@ -25,15 +25,21 @@ impl Payloads {
             }
         }
     }
-    pub(crate) fn get(&self, id:u32) -> Option<Value> {
+    pub(crate) fn wire(&self, id:u32) -> Option<&[u8]> {
         let span=cli_k::cli_payload_get(id,&self.rows,self.bytes.len().try_into().unwrap()).unwrap();
         let size=span as u32 as usize;
         let start=(span>>32) as usize;
-        (size!=0).then(||unprefix(&mut &self.bytes[start..start+size]))
+        (size!=0).then(||&self.bytes[start..start+size])
+    }
+    pub(crate) fn get(&self,id:u32)->Option<Value> {
+        self.wire(id).map(|mut bytes|unprefix(&mut bytes))
     }
     pub(crate) fn snapshot(&self, state:&[u32]) -> Self {
         let mut next=Self::new(self.rows.len()-1);
-        next.bytes.resize(self.bytes.len(),0);
+        // Each uninitialized slot can need one byte of its own when
+        // K expands the shared Unit. The head counts all stored bytes.
+        let capacity=self.rows[0].start as usize + self.rows_count()/2;
+        next.bytes.resize(capacity,0);
         assert!(cli_k::cli_payload_snapshot(state,&self.rows,&self.bytes,&mut next.rows,&mut next.bytes).unwrap());
         next
     }

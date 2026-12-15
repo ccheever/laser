@@ -1,0 +1,57 @@
+// Members are raw site ordinals. Emit the ordered set once, without
+// mutating the caller's list or relying on the order of its duplicates.
+@export_abi
+pub fn web_grouped_sites(ids: Slice[u32], edit result: Slice[u32]) -> i64:
+	facets fuel
+	result.fill(0,result.len,0)
+	for i in 0..<ids.len:
+		if ids[i]>=result.len: return -2
+		result[ids[i]]=1
+	var n: u32=0
+	for j in 0..<result.len:
+		if result[j]==0: continue
+		result[n]=j
+		n+=1
+	return as_i64(n)
+
+// Region zero means a non-When arm. Edges stop at a concrete parent.
+// Store the subject identity before pointer lowering, including its length.
+pub record WebWindowsGuard:
+	region: u32
+	outer: u32
+	subject: u64
+
+// The caller lends a dense pre-lowering site table (arm, always shown)
+// and post-lowering pairs (one-based card, display and marker bits).
+// Produce the earliest offending site plus one for each card.
+@export_abi
+pub fn web_grouped_media(before: Slice[u32], guards: Slice[WebWindowsGuard], after: Slice[u32], subjects: Slice[u64], edit first: Slice[u32]) -> i32:
+	facets fuel
+	if before.len%2!=0 or after.len%2!=0: return -2
+	first.fill(0,first.len,0)
+	for i in 0..<after.len/2:
+		let card=after[2*i]
+		if card==0: continue
+		if card>first.len: return -1
+		if first[card-1]!=0: continue
+		var arm: u32=0
+		var always=false
+		if i<before.len/2:
+			arm=before[2*i]
+			always=before[2*i+1]!=0
+		let flags=after[2*i+1]
+		if (flags&1)!=0 and not always:
+			first[card-1]=i+1
+			continue
+		if (flags&2)==0: continue
+		var steps: u32=0
+		while arm!=0:
+			if arm>guards.len or steps>=guards.len: return -2
+			let guard=guards[arm-1]
+			if guard.region>subjects.len: return -2
+			if guard.region!=0 and subjects[guard.region-1]!=guard.subject:
+				first[card-1]=i+1
+				break
+			arm=guard.outer
+			steps+=1
+	return 0

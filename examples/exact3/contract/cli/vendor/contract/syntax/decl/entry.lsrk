@@ -1,15 +1,15 @@
-fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], op: u32) -> CsResult:
+fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], op: u32, edit state: Slice[u32]) -> CsResult:
   if op>=300 and op<=303: return cs_decl_lookup(edit p:, tokens:, text:, edit a:, replies:, op:)
   if op==38: return cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
   if op==25: return cs_p_source_decl(edit p:, tokens:, text:, edit a:, replies:)
   if op==46: return cs_p_mutation(edit p:, tokens:, text:, edit a:, replies:)
   if op==165: return cs_p_tool(edit p:, tokens:, text:, edit a:, replies:)
   if op==156: return cs_p_sequence(edit p:, tokens:, text:, edit a:, replies:)
-  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:)
-  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:)
-  if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:, edit state:)
+  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:, edit state:)
+  if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==75: return cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
-  if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:)
+  if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==68:
     if replies.len==0: return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: CS_DECL_DIRECTIONS)
     if replies.len<2 or replies[0]>text.len or replies[1]>(replies.len-2)/4: return CsResult(status: CS_DECL_INPUT, value: 0)
@@ -17,11 +17,11 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     a[10]=replies[0]
     return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: text.tail(text.len-replies[0]))
   if op==70: return cs_p_collection_write(edit p:, tokens:, text:, edit a:, replies:)
-  if op==105: return cs_p_routes_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==105: return cs_p_routes_decl(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==41: return cs_decl_binding(edit p:, tokens:, text:, edit a:, replies:)
-  if op>=201 and op<=204: return cs_decl_provisions(edit p:, tokens:, text:, edit a:, replies:, mode: op-201)
-  if op==39: return cs_p_component(edit p:, tokens:, text:, edit a:, replies:)
-  if op==139: return cs_p_members_block(edit p:, tokens:, text:, edit a:, replies:)
+  if op>=201 and op<=204: return cs_decl_provisions(edit p:, tokens:, text:, edit a:, replies:, mode: op-201, edit state:)
+  if op==39: return cs_p_component(edit p:, tokens:, text:, edit a:, replies:, edit state:)
+  if op==139: return cs_p_members_block(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==142: return cs_p_params_section(edit p:, tokens:, text:, edit a:, replies:)
   return CsResult(status: CS_DECL_INPUT, value: op)
 
@@ -29,10 +29,47 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
 // in this loan point to the original spelling, including leading zeroes.
 @export_abi
 pub fn cs_decl_parse(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], edit dst: Slice[u8]) -> CsResult:
-  if a.len<12: return cs_decl_full()
+  var state: FixedArray[u32, 32]=fixed_new()
+  return cs_decl_drive(op:, tokens:, text:, replies:, edit a:, edit dst:, edit state: state.as_mut_slice(), checked: false)
+
+// Trusted host entry for an already decoded UTF-8 loan. Start with a
+// zeroed state. Retain the state only across a child request.
+@export_abi
+pub fn cs_decl_step(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], edit dst: Slice[u8], edit state: Slice[u32]) -> CsResult:
+  return cs_decl_drive(op:, tokens:, text:, replies:, edit a:, edit dst:, edit state:, checked: true)
+
+fn cs_decl_drive(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], edit dst: Slice[u8], edit state: Slice[u32], checked: bool) -> CsResult:
+  if a.len<12 or state.len<32: return cs_decl_full()
   if tokens.len<11 or tokens.len%11!=0 or (op!=300 and tokens[tokens.len-11]!=CS_T_EOF): return CsResult(status: CS_DECL_INPUT, value: 0)
-  if cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  if not checked and cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
   var p=cs_p_init(tokens.len/11)
+  let r=cs_decl_start(edit p:, tokens:, text:, replies:, edit a:, op:, edit state:)
+  a[1]=p.pos
+  let size=cs_decl_message(tokens:, text:, a:, r:, edit dst:)
+  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: r.value)
+  a[3]=size
+  return r
+
+fn cs_decl_start(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], op: u32, edit state: Slice[u32]) -> CsResult:
+  let root=state[0]
+  if root!=0:
+    if state[4]>a.len or state[6]>replies.len or state[3]>=p.tokens or root>=state[4]: return CsResult(status: CS_DECL_INPUT, value: root)
+    let restored=cs_decl_restore(edit p:, edit a:, state:)
+    let begin=state[1]
+    let parent=state[2]
+    if op==52: return cs_decl_more_task(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, mark: begin)
+    if op==42:
+      for i in 0..<7: a[root+7+i]=state[23+i]
+      return cs_decl_more_resource(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, with_args: true)
+    if op==105: return cs_decl_more_routes(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, begin:, from_parent: parent)
+    if op==39 or op==139:
+      p.in_block=op==139
+      p.recover=replies.len!=0 and replies[0]!=0
+      return cs_decl_more_component(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, start: begin, block: op==139)
+    if op==49: return cs_decl_more_action(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, mark: begin)
+    if op==71: return cs_decl_more_properties(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:)
+    if op>=201 and op<=204: return cs_decl_more_binding(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, begin:, mode: op-201)
+    return CsResult(status: CS_DECL_INPUT, value: op)
   a[0]=12
   a[2]=0
   a[4]=0
@@ -43,9 +80,4 @@ pub fn cs_decl_parse(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slic
   a[9]=CS_NONE
   a[10]=CS_NONE
   a[11]=CS_NONE
-  let r=cs_decl_dispatch(edit p:, tokens:, text:, edit a:, replies:, op:)
-  a[1]=p.pos
-  let size=cs_decl_message(tokens:, text:, a:, r:, edit dst:)
-  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: r.value)
-  a[3]=size
-  return r
+  return cs_decl_dispatch(edit p:, tokens:, text:, edit a:, replies:, op:, edit state:)

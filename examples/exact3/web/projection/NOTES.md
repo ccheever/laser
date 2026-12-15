@@ -23,8 +23,9 @@ following producers for a common plan generation.
   binding, handler and property plus ownership and dropped-key lookup.
 * Nodes and CSS must supply validated mounted property and style spans,
   including image and ID references, dynamic exclusions and hoisted CSS.
-* Transaction must expose web_activation_cache_get with page edits,
-  exact activation, emitted deltas and refusals. Viewport must supply its
+* Transaction now exposes web_activation_cache_get for interned keys.
+  The owner still needs to capture and replay the activation, page
+  edits, emitted deltas and refusals for a returned handle. Viewport must supply its
   complete finish rewrite. Split must supply the navigation pane facts.
 * Publication must drive the settled page and own final transfer. Its
   public adapter is needed for both the web and dependent suites.
@@ -32,3 +33,39 @@ following producers for a common plan generation.
 Projection owns transient allocations, never the cache or generation.
 On failure discard draft bytes. A caller must keep the view and edit
 vectors private until the final activation commits.
+
+## After integration 549c1a092f
+
+Projection stages nodes in its declared order, including its kernel
+schema and image imports. The projection text snapshot 007 is identical
+to 006, which the nodes owner still checks. No extra base definition
+is joined. Facts supplies navigation decisions. Its snapshot code
+does not supply settled roots. Publication exposes preparation,
+identity and diagnostic choices while Rust retains the compiler,
+settlement and file maps. These APIs leave the generation boundary
+above unresolved.
+
+For bindings, the same generation must cover WebRowPlanDeps, the row
+plan's code and arm handles, dependency set, fast slot and optional
+key. A projection row address is valid only during the page call.
+Do not use it as a long-lived handle for another plan generation.
+
+## For the lead
+
+At 549c1a092f the nodes group imports web_assets_url_for from
+images.lsrk. The ordered images group already defines web_assets_url_for
+in paths.lsrk. The joiner's vendor lookup instead picks
+images/vendor/contract/lower/assets/images.lsrk, which defines cl_images_hint.
+The four-group join of sanitize, images, nodes and projection reports
+LSR0102 on cl_text and cl_put and LSR0203 on web_assets_url_for. The
+38-group assembly also retains the import beside the local definition.
+
+In oracle/join.py, when each imported name is already in origin and
+the file names a joined peer, resolve the import against local declarations
+before searching vendors. In particular remove the images.lsrk import
+of web_assets_url_for when images is present and owns that symbol.
+Keep the check that each name resolves. No type change is necessary.
+
+I checked the diagnosis by removing only the redundant import from
+the scratch join of four groups. The same laser check then succeeded
+on 10 modules with zero diagnostics. The shared joiner is unchanged.

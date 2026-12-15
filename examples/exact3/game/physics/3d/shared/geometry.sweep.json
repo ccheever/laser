@@ -1,0 +1,26 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/geometry.lsrk",
+  "sha256": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+  "command": [
+    "kmutate",
+    "shared/geometry.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit geometry",
+    "--max",
+    "150"
+  ],
+  "tried": 36,
+  "refused": 35,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "57",
+      "was": "4",
+      "became": "5"
+    }
+  ]
+}

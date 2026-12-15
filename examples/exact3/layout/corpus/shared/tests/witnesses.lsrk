@@ -1,0 +1,49 @@
+from "shared.lsrk" import LcReduced, LcDifference, LcWitness
+from "witnesses.lsrk" import lc_reduced_add, lc_witness, lc_witness_kept
+
+pub fn test_lc_reduction_witness() -> bool:
+	var ds: Arena[LcDifference]=arena_new(80)
+	var rows: Arena[LcReduced]=arena_new(16)
+	var d=LcDifference(node: 2, edge: 4, mask: 3, expected: -2147483648, actual: 2147483647)
+	if not ds.push(d): return false
+	let a=lc_witness(edit differences: ds, id: 7, display: 1, parent: 3, diff: 0)
+	if a.change!=0 or a.delta!=4294967295: return false
+	var b=a
+	b.parent_display=4
+	if lc_witness_kept(edit differences: ds, a:, b:): return false
+	b=a
+	b.delta-=1
+	if lc_witness_kept(edit differences: ds, a:, b:): return false
+	var v=LcReduced(root: 0, expected: 0, actual: 4294967295, difference: 0)
+	if lc_reduced_add(edit rows:, value: v, nodes: 1, lists: 1, edit differences: ds): return false
+	d.edge=3
+	d.expected=1
+	d.actual=2
+	if not ds.push(d): return false
+	d.node=0
+	if not ds.push(d): return false
+	v.difference=1
+	if not lc_reduced_add(edit rows:, value: v, nodes: 1, lists: 1, edit differences: ds): return false
+	let x=lc_witness(edit differences: ds, id: 7, display: 1, parent: 3, diff: 1)
+	let y=lc_witness(edit differences: ds, id: 7, display: 1, parent: 3, diff: 2)
+	if x.change!=2 or y.change!=3 or not lc_witness_kept(edit differences: ds, a: x, b: y): return false
+	d.actual=3
+	ds[2]=d
+	return not lc_witness_kept(edit differences: ds, a: x, b: y)
+
+pub fn test_lc_witness_presence() -> bool:
+	var rows: Arena[LcDifference]=arena_new(40)
+	var d=LcDifference(node: 1, edge: 1, mask: 1, expected: 1, actual: 0)
+	if not rows.push(d): return false
+	d.mask=3
+	if not rows.push(d): return false
+	let a=lc_witness(edit differences: rows, id: 4, display: 0, parent: 0, diff: 0)
+	let b=lc_witness(edit differences: rows, id: 4, display: 0, parent: 0, diff: 1)
+	if lc_witness_kept(edit differences: rows, a:, b:): return false
+	d.mask=1
+	d.actual=999
+	rows[1]=d
+	if not lc_witness_kept(edit differences: rows, a:, b:): return false
+	d.edge=2
+	rows[1]=d
+	return not lc_witness_kept(edit differences: rows, a:, b:)

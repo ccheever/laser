@@ -65,6 +65,9 @@ fn sample(i: usize, seed: &mut u32, src: &mut String) {
 fn main() {
     let count = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let mut state = 0x5ca1_ab1e;
+    let mut session_seed = 0xa57c_9013;
+    let mut rewrites = 0;
+    let mut attributes = 0;
     let mut src = String::new();
     let mut refused = 0;
     let mut leaves = 0;
@@ -121,10 +124,33 @@ fn main() {
                 near(&right)
             );
         }
+        let num = draw(&mut session_seed) % 5000;
+        let ty = choose(&mut session_seed, &[
+            "string", "string[]", "option<number>", "option<", "bool", "list<number>", "",
+        ]);
+        let suffix = choose(&mut session_seed, &["", " next=3", ")", " suffix", "(", "\n", " false"]);
+        let expr = choose(&mut session_seed, &[
+            "", ")", "false", "()", "x", "\"é\"", "y.ok", "-v", "(f(a, 2))", "[a,b]", "1+",
+        ]);
+        let attr = format!("width={expr}{num}{suffix}");
+        let other = match i%7 {
+            0 => format!("// 🙂\r\nfn f{num}(x: option<{ty}>) -> option<{ty}> = x\r\n"),
+            1 => format!("component A\n  state x: option<{ty}> = none\n  view\n    row margin-left=-{num}\n"),
+            2 => format!("fn f{num}(option: number) -> bool = option<{num}\n"),
+            3 => format!("fn f(x: list<{ty}>) -> number = length(x)\n// option<{ty}>\n"),
+            4 => format!("component A\n  view\n    row margin-top=-{num}% margin-bottom={num}\n"),
+            _ => src.clone(),
+        };
+        let expected = cs_capture::parser::session_probe(&other, &attr, source_id);
+        let got = installed::parser::session_probe(&other, &attr, source_id);
+        assert_eq!(got, expected, "case {i} input {other:?} attr {attr:?} source {source_id}");
+        rewrites += usize::from(other != expected.0);
+        attributes += usize::from(expected.1.starts_with("Ok("));
         leaves += a.0;
         nodes += a.1;
         refused += usize::from(a.5);
     }
+    println!("{count} session comparisons, {rewrites} optional rewrites, {attributes} accepted attributes");
     println!(
         "{count} CST and partial parse comparisons, {leaves} leaves, {nodes} nodes, {refused} refusals"
     );

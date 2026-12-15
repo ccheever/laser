@@ -1,0 +1,71 @@
+from "rows.lsrk" import GmTargetKey
+
+// Order-preserving keys for the two composite BTreeMaps. The caller lends
+// the unused suffix. A zero result publishes nothing, even after a write.
+@export_abi
+pub fn gm_library_key(shader, layout: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if shader.len!=32 or layout.len!=32 or dst.len<64: return 0
+	for i in 0..<32:
+		dst[i]=shader[i]
+		dst[32+i]=layout[i]
+	return 64
+
+fn gm_key_word(edit dst: Slice[u8], start: u32, word: u64) -> u32:
+	facets fuel
+	for i in 0..<8:
+		dst[start+i]=as_u8(word>>as_u64(56-i*8))
+	return start+8
+
+// Each byte has a nonzero continuation marker, so an embedded NUL and
+// end of string cannot collide. None sorts before Some("").
+fn gm_key_string(edit dst: Slice[u8], start: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	var pos=start
+	for i in 0..<name.len:
+		dst[pos]=1
+		dst[pos+1]=name[i]
+		pos+=2
+	dst[pos]=0
+	return pos+1
+
+pub fn gm_collection_key(seal, vertex, fragment: Slice[u8], has_fragment: bool, samples: u64, has_depth: bool, depth: u64, targets: Arena[GmTargetKey], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if seal.len!=32: return 0
+	// Seal, vertex terminator, fragment option, samples, depth option.
+	var size=43+2*as_u64(vertex.len)
+	if has_fragment: size+=1+2*as_u64(fragment.len)
+	if has_depth: size+=8
+	for j in 0..<targets.len:
+		size+=17
+		if targets.at(j).blend!=0: size+=48
+	if size>as_u64(dst.len): return 0
+	for i in 0..<32: dst[i]=seal[i]
+	var at=gm_key_string(edit dst:,start: 32,name: vertex)
+	dst[at]=0
+	if has_fragment:
+		dst[at]=1
+		at=gm_key_string(edit dst:,start: at+1,name: fragment)
+	else: at+=1
+	at=gm_key_word(edit dst:,start: at,word: samples)
+	dst[at]=0
+	if has_depth:
+		dst[at]=1
+		at=gm_key_word(edit dst:,start: at+1,word: depth)
+	else: at+=1
+	for j in 0..<targets.len:
+		let row=targets.at(j)
+		at=gm_key_word(edit dst:,start: at,word: row.format)
+		at=gm_key_word(edit dst:,start: at,word: as_u64(row.mask))
+		dst[at]=0
+		if row.blend==0:
+			at+=1
+			continue
+		dst[at]=1
+		at=gm_key_word(edit dst:,start: at+1,word: row.src_rgb)
+		at=gm_key_word(edit dst:,start: at,word: row.dst_rgb)
+		at=gm_key_word(edit dst:,start: at,word: row.op_rgb)
+		at=gm_key_word(edit dst:,start: at,word: row.src_alpha)
+		at=gm_key_word(edit dst:,start: at,word: row.dst_alpha)
+		at=gm_key_word(edit dst:,start: at,word: row.op_alpha)
+	return at

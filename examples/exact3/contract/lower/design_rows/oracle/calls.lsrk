@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_cl_design_rows_calls() -> bool:
+  var code: FixedArray[u32,24]=fixed_new()
+  var calls: FixedArray[u32,50]=fixed_new()
+  let kinds=b"\x06\x03\x04\x09\x08\x07"
+  if cl_rows_calls(kinds:,edit code: code.as_mut_slice(),edit calls: calls.as_mut_slice())!=34359738377: return false
+  let want=b"\x0a\x01\x00\x00\x00\x03\x01\x00\x00\x00\x06\x00\x00\x02\x00\x0a\x02\x03\x00\x00\x08\x04\x03\x00\x00\x09\x03\x03\x05\x00\x07\x05\x03\x00\x00\x04\x02\x03\x06\x07\x0b\x00\x03\x00\x00"
+  for i in 0..<want.len:
+    if calls[i]!=as_u32(want[i]): return false
+  if cl_rows_calls(kinds:,edit code: code.as_mut_slice(),edit calls: calls.as_mut_slice().take_mut(44))!=18446744073709551615: return false
+  if cl_rows_calls(kinds:,edit code: code.as_mut_slice().take_mut(17),edit calls: calls.as_mut_slice())!=18446744073709551615: return false
+  if cl_rows_calls(kinds: b"\x05",edit code: code.as_mut_slice(),edit calls: calls.as_mut_slice())!=0: return false
+  if cl_rows_calls(kinds: b"\x06\x03\x06\x02\x08",edit code: code.as_mut_slice(),edit calls: calls.as_mut_slice())!=34359738378: return false
+  return calls[37]==6 and calls[42]==6 and calls[47]==3

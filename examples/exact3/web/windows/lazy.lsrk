@@ -29,3 +29,48 @@ pub fn web_window_classify(root: u32, parents, owners, nodes: Slice[u32], flags:
 @export_abi
 pub fn web_window_lazy_parent(present, outlet, shell, lazy: bool) -> bool:
 	return present and not (outlet and shell) and lazy
+
+// The materialization owner supplies raw wire opcodes and property IDs.
+// No closure retains a borrowed node or an arena beyond this visit.
+fn web_windows_any(words: Slice[u32], accept: fn(u32) -> bool) -> bool:
+	facets fuel
+	for i in 0..<words.len:
+		if accept(words[i]): return true
+	return false
+
+fn web_windows_not_press(event: u32) -> bool:
+	return event!=0
+
+fn web_windows_special_prop(key: u32) -> bool:
+	return key==112 or key==170
+
+fn web_windows_has_access(count: u32) -> bool:
+	return count!=0
+
+@export_abi
+pub fn web_window_lazy_node(kind, facts: u32, events, bindings: Slice[u32]) -> u32:
+	facets fuel
+	if facts!=0 or events.len>1: return kind|256
+	if web_windows_any(events,web_windows_not_press): return kind|256
+	if web_windows_any(bindings,web_windows_special_prop): return kind|256
+	return kind
+
+// The scope owner supplies one access count per slot, resource, derive
+// and bound load, including transitive reads. Page keys instead use
+// the core-regions bytecode policy. Region rows match web_window_root.
+@export_abi
+pub fn web_window_lazy_policy(root, site, arm: u32, regions, parents, owners, nodes: Slice[u32], pages: bool, key: Slice[u8], access: Slice[u32], mask: u32) -> i32:
+	facets fuel
+	if regions.len%5!=0 or access.len!=4: return -2
+	var flags: u32=0
+	if pages:
+		flags=1
+		if cr_own(body: key,index: true): flags=3
+	else if web_windows_any(access,web_windows_has_access): flags=4
+	for i in 0..<regions.len/5:
+		if regions[i*5]==site and regions[i*5+1]==arm:
+			flags=flags|8
+			break
+	if (mask&16384)!=0: flags=flags|16
+	if (mask&32768)!=0: flags=flags|32
+	return web_window_classify(root:,parents:,owners:,nodes:,flags:)

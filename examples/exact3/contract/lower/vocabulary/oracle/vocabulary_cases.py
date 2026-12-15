@@ -11,6 +11,9 @@ def expr(kind,raw,want):
     missing=str(want is None).lower()
     truth=str(want==b'1').lower()
     index=want.decode() if want is not None else 'CL_NONE'
+    if kind=='motion': return f'cl_vocab_test_motion({s})=={truth}'
+    if kind=='gesture': return f'cl_vocab_test_gesture(text: {s}, expected: {res})'
+    if kind=='shadow': return f'cl_vocab_test_shadow({s})=={truth}'
     if kind=='word': return f'cl_dataset_is_word({s})=={truth}'
     if kind=='reserved': return f'cl_dataset_reserved({s})=={truth}'
     if kind=='prefix': return f'cl_dataset_word({s})=='+('CL_NONE' if want is None else str(len(raw)-len(want)))
@@ -41,7 +44,7 @@ def tests(raw):
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,word,want=line.split('\t')
-        groups[tag].append(expr(tag,bytes.fromhex(word),None if want=='-' else bytes.fromhex(want)))
+        groups[tag].append(expr(tag,bytes.fromhex(word),None if want=='-' else b'' if want=='=' else bytes.fromhex(want)))
     result=Path('oracle/replay.lsrk').read_text()
     for tag,checks in groups.items():
         for i in range(0,len(checks),24):

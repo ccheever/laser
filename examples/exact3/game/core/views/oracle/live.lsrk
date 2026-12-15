@@ -1,0 +1,65 @@
+fn gc_views_clock_sample() -> GcViewsTimeline:
+	return GcViewsTimeline(configured: false, configuration: 91, published: false, publication: 93, stepped: false, step: 92, moving: false, cut: false, collapsed: false)
+
+pub fn test_gc_views_live_clocks() -> bool:
+	var t=gc_views_clock_sample()
+	if gc_views_live_transfer(t:, same_history: false, generation: true, unchecked: true, now: 0)!=2: return false
+	if gc_views_live_transfer(t:, same_history: true, generation: true, unchecked: false, now: 91)!=4: return false
+	if gc_views_live_transfer(t:, same_history: true, generation: false, unchecked: true, now: 0)!=0: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 3, same_history: false, unchecked: false, now: 1)!=1: return false
+	if t.configured or t.configuration!=91: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: false, unchecked: false, now: 1)!=2: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: true, unchecked: false, now: 1)!=0: return false
+	if not t.configured or t.configuration!=1: return false
+	if gc_views_live_transfer(t:, same_history: true, generation: true, unchecked: false, now: 1)!=0: return false
+	if gc_views_live_transfer(t:, same_history: true, generation: false, unchecked: false, now: 1)!=4: return false
+	if gc_views_live_transfer(t:, same_history: true, generation: true, unchecked: false, now: 2)!=4: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: true, unchecked: false, now: 0)!=3: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 3, same_history: false, unchecked: true, now: 0)!=0: return false
+	t.stepped=true
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: true, unchecked: false, now: 91)!=3: return false
+	t.published=true
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: true, unchecked: false, now: 92)!=3: return false
+	if gc_views_live_restore(edit t:, id: 2, target: 2, same_history: true, unchecked: false, now: 93)!=0: return false
+	return t.configuration==93 and t.step==92 and t.publication==93
+
+pub fn test_gc_views_live_publication() -> bool:
+	var t=gc_views_clock_sample()
+	if gc_views_live_install(edit t:, installed: false, same_type: false)!=1 or t.cut: return false
+	if gc_views_live_install(edit t:, installed: true, same_type: true)!=0 or t.cut: return false
+	if gc_views_live_show(edit t:, now: 93, moving: true, cut: false, repeat_hand: false)!=2: return false
+	if not t.published or t.publication!=93 or not t.moving: return false
+	if gc_views_live_show(edit t:, now: 93, moving: false, cut: false, repeat_hand: false)!=1 or t.moving: return false
+	if gc_views_live_show(edit t:, now: 93, moving: true, cut: false, repeat_hand: true)!=2: return false
+	if gc_views_live_show(edit t:, now: 94, moving: true, cut: false, repeat_hand: false)!=2: return false
+	if gc_views_live_show(edit t:, now: 94, moving: true, cut: true, repeat_hand: false)!=0: return false
+	if gc_views_live_install(edit t:, installed: true, same_type: false)!=2 or not t.cut: return false
+	if gc_views_live_show(edit t:, now: 95, moving: true, cut: false, repeat_hand: false)!=0 or t.cut: return false
+	if gc_views_live_finish(edit t:, now: 96, hand: true, shot: true, installed: true)!=1: return false
+	if not t.configured or t.configuration!=96 or not t.moving: return false
+	if gc_views_live_finish(edit t:, now: 97, hand: false, shot: true, installed: true)!=2 or not t.moving: return false
+	if gc_views_live_finish(edit t:, now: 98, hand: false, shot: false, installed: true)!=3 or not t.moving: return false
+	if gc_views_live_finish(edit t:, now: 99, hand: false, shot: false, installed: false)!=0 or t.moving: return false
+	return t.configuration==99 and t.publication==95
+
+pub fn test_gc_views_live_projection() -> bool:
+	var t=gc_views_clock_sample()
+	var key=gc_views_key(view: gc_views_fixture_view(), world: gc_views_fixture_world(), settings: gc_views_settings())
+	var at=key.at
+	at.tick=GcTick(value: 92)
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 5, same_anchor: true, cached: true)!=1: return false
+	if not t.stepped or t.collapsed or t.step!=92 or key.scale!=2.0 or key.revision!=5: return false
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 5, same_anchor: true, cached: true)!=0: return false
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 5, same_anchor: false, cached: true)!=3: return false
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 6, same_anchor: true, cached: false)!=0 or key.revision!=5: return false
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 6, same_anchor: true, cached: true)!=3: return false
+	at.safe=gc_views_empty_rect()
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 7, same_anchor: true, cached: true)!=2: return false
+	if not t.collapsed or key.revision!=7: return false
+	at.tick=GcTick(value: 93)
+	if gc_views_live_project(edit t:, edit key:, at:, scale: 2.0, revision: 8, same_anchor: true, cached: true)!=1 or t.step!=93: return false
+	t.published=true
+	t.moving=true
+	if gc_views_live_forget(edit t:, cut: false) or t.stepped or t.collapsed or t.cut or not t.published or not t.moving: return false
+	if not gc_views_live_forget(edit t:, cut: true): return false
+	return not t.stepped and not t.published and not t.moving and t.cut

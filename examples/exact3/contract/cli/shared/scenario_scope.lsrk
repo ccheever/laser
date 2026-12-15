@@ -1,0 +1,78 @@
+from "scenario.lsrk" import CliPureScenario, CliScenarioCell
+
+pub record CliPureQuery:
+	tag: u32
+	index: u32
+	value: u32
+	pc: u64
+
+pub record CliPureAnswer:
+	status: u32
+	index: u32
+	value: u32
+	pc: u64
+
+sum CliPureOperation:
+	Slot
+	Derive
+	Executable
+	Cut
+	Param
+	Store
+	Invalid
+
+fn cli_pure_operation(tag: u32) -> CliPureOperation:
+	if tag==0: return CliPureOperation.Slot
+	if tag==1: return CliPureOperation.Derive
+	if tag==2: return CliPureOperation.Executable
+	if tag==3: return CliPureOperation.Cut
+	if tag==4: return CliPureOperation.Param
+	if tag==5: return CliPureOperation.Store
+	return CliPureOperation.Invalid
+
+// Status 1 malformed, 2 absent, 3 bad parameter, 4 undeclared write.
+// An action reads the old slots. Derive evaluation sees staged writes.
+pub fn cli_scenario_dispatch(state: CliPureScenario, query: CliPureQuery, edit slots: Arena[CliScenarioCell], derives: Arena[CliScenarioCell], params: Slice[u32]) -> CliPureAnswer:
+	let i=query.index
+	let none: u32=4294967295
+	let op=cli_pure_operation(query.tag)
+	var answer=CliPureAnswer(status: 1,index: i,value: none,pc: query.pc)
+	match op:
+		CliPureOperation.Invalid: return answer
+		CliPureOperation.Slot:
+			if i>=slots.len: return answer
+			let row=slots.at(i)
+			answer.value=row.value
+			if state.phase==2: answer.value=row.staged
+		CliPureOperation.Derive:
+			if i>=derives.len: return answer
+			let row=derives.at(i)
+			answer.value=row.value
+			if state.phase==2: answer.value=row.staged
+			if answer.value==none: return answer
+		CliPureOperation.Executable:
+			answer.status=2
+			if i>=derives.len: return answer
+			answer.value=derives.at(i).code
+			if answer.value==none: return answer
+		CliPureOperation.Cut:
+			if i!=none:
+				answer.status=2
+				return answer
+			answer.value=0
+		CliPureOperation.Param:
+			if state.phase!=1 or i>=params.len:
+				answer.status=3
+				return answer
+			answer.value=params[i]
+		CliPureOperation.Store:
+			if state.phase!=1: return answer
+			if i>=slots.len or not slots.at(i).allowed:
+				answer.status=4
+				return answer
+			var row=slots.at(i)
+			row.staged=query.value
+			slots[i]=row
+			answer.value=query.value
+	answer.status=0
+	return answer

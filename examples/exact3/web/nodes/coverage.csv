@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/idref.rs,619,src,partial,1,idref.lsrk,ID proof and copy maps on borrowed plan facts. Publication cache and full error context remain in Rust
-web/src/nodes.rs,646,src,partial,1,registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Element selection and node and control tables. Activation patches and controls on caller facts. Plan lowering remains in Rust
-web/src/nodes_tests.rs,780,test,untouched,0,,Pending
-web/src/props.rs,1488,src,partial,1,bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk scoped.lsrk,Static and live site writers and metadata. Rust retains paint integration and expression traversal
-web/src/regressions_tests.rs,527,test,untouched,0,,Pending
-web/tests/nodes.rs,44,test,untouched,0,,Pending
-web/tests/support/wprops-test.rs,3,test,untouched,0,,Pending
-web/tests/wprops.rs,564,test,untouched,0,,Pending
+web/src/idref.rs,619,src,partial,2,idref.lsrk,Rung 2 for ID edges. K also resolves site declarations. Rust retains the plan cache and source diagnostics
+web/src/nodes.rs,646,src,partial,2,registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Rung 2 for node and control tables. K also specializes activation on caller facts. Rust retains plan lowering
+web/src/nodes_tests.rs,780,test,partial,0,oracle/adapter/cases.py,14 of 14 passed in the library. Pending detailed trace with viewport bridge
+web/src/props.rs,1488,src,partial,2,bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk scoped.lsrk,Rung 2 for property rows and fixture attributes and URL and rel decisions. Rust retains paint integration and expression traversal
+web/src/regressions_tests.rs,527,test,partial,0,oracle/adapter/cases.py,24 of 24 library cases passed. Some refusals do not reach the adapter
+web/tests/nodes.rs,44,test,replayed,1,oracle/adapter/cases.py,Both standalone publication tests passed with K calls in each
+web/tests/support/wprops-test.rs,3,test,replayed,1,oracle/adapter/cases.py,Includes the wprops tests. All 21 passed with K calls
+web/tests/wprops.rs,564,test,replayed,1,oracle/adapter/cases.py,All 21 standalone cases passed with K calls including ignored cases

@@ -260,3 +260,100 @@ the receipts already in memory to isolate the typed transfer and
 the cost of constructing refusals. Repeat the integrated command
 before deciding whether either change helps. A shared K tag and
 a bounded byte loan suffice for that experiment.
+
+## Offline symbolication
+
+[observed] The [335a4d45 comparison](symbols-comparison.json)
+matched 72 shipping handler calls including missing arguments,
+nonexistent files, decode problems, both mismatches, repeated and
+missing frame ordinals, empty bytecode stacks, absent and empty
+symbol names, maximum integers and all three rollback reasons.
+The resolver also matched 1,000,000 generated records including
+415,403 successes and 584,597 refusals. Its Rust reference calls
+Delivery and uses the shipping serialization and diagnostic code.
+This does not test the file decoder on a million files.
+
+[observed] The 213 request and result cases passed per arm. All
+36 directed changes were refused. The release suite reached 12,924
+Wasm calls, including short results, truncated tables, invalid
+presence words, damaged lengths and unexpected replies. Native
+and Wasm approved 5,311 sites with 3,185 residual checks. Site
+extraction uses the original Delivery adapter. The Rust host still
+decodes the input with serde. The CLI owns the read order and no
+archive rows are lent until K asks. No control flow in K reopens
+a file when scratch grows.
+
+[observed] The [18 rotating triples](oracle/symbols-timing.json)
+use identical records in the same executable, with preparation
+outside the timer. The file loop uses the unmodified operation
+table for Rust and direct calls for K. The resolver loop includes
+the typed loan, adapter copies, result and diagnostic construction.
+Times are median ms with 95% paired bootstrap intervals. RSS is
+the largest process high water mark in bytes.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 2,880 typed records | 4.213 | 7.355 | +165.46% [+68.03, +418.19] | 9,093,120 | 9,109,504 |
+| 576 file requests | 89.689 | 105.976 | +0.92% [−34.79, +32.75] | 9,682,944 | 9,355,264 |
+
+[observed] Rust repeat changes were +61.65% [−35.00, +166.21] and
++16.11% [−60.69, +57.22]. The machine was busy and the file results
+cannot establish parity. The resolver regressed. Keep shipping Rust.
+
+[proposed] Measure large archives with repeated offsets. The current
+provider linearly scans the keys once per frame. Compare a sorted
+index in Delivery including construction, storage, invalidation and
+the cost of a single lookup. Before considering syntax changes, try
+loaning the already validated location spans to avoid the clones in
+the provider packet. The small archive runs give no evidence of a
+language limit.
+
+## Migration checklist and inventory
+
+[observed] The [335a4d45 comparison](migration-comparison.json)
+matched 48 direct calls to the shipping handler. All four flag
+pairs ran on twelve targets. The cases include a default path,
+empty workspaces, malformed manifests, unchanged and rewritten
+Contract, a syntax error, mixed files, a late UTF-8 failure, a
+130-level directory and missing or non-directory roots. A late
+read failure suppresses all earlier checklist entries. Inventory
+wins over the migration flag, including on a missing root.
+The toolchain K module provides the policy and inventory. The
+checklist literals are CLI data. No corresponding callable K
+workspace walk or migration session was present in contract/cli.
+Rust retains those services. This is partial source coverage.
+
+[observed] The first build reported LSR0002 on the reserved name
+project, then LSR0105 on the second mutating slice. Renamed the
+binding and supplied separate edit markers. Native and Wasm approved
+5,424 sites and retained 3,205 checks. All 50 cases passed per arm,
+including direct private list failure and malformed issue probes.
+The directed suite rejected 33 changes. The release suite passed
+13,349 Wasm calls. Retry probes check both the progress words and
+the committed prefix. A successful prefix is never replayed into a
+second workspace operation.
+
+[observed] All [18 rotating triples](oracle/migration-timing.json)
+use the same setup and request list. Initial file creation is outside
+the timer. Walks include all actual Contract operations. The other
+batch includes the seven-item checklist and inventory precedence
+with and without the second flag. Rust calls the operation table,
+the adapter directly calls the replacement. Median times are ms,
+intervals are 95% paired bootstrap intervals and RSS is the process
+peak in bytes.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 2,304 without a walk | 10.915 | 38.189 | +259.38% [+164.40, +398.36] | 8,962,048 | 8,830,976 |
+| 48 walk requests | 402.497 | 346.276 | +22.91% [−42.04, +81.47] | 14,221,312 | 14,139,392 |
+
+[observed] Rust repeat changes were −2.65% [−59.71, +10.98] and
+−36.61% [−52.98, +9.05]. Median process times and the median of
+paired ratios can disagree under load. The walk result cannot
+show parity. Retain shipping Rust.
+
+[proposed] Profile the JSON round trip and second scan for inventory
+count before changing K syntax. Ask the toolchain provider for its
+table count alongside emission if the scan matters. Compare a
+single cursor for both checklist forms with the current framed row
+buffer. Keep ordered errors and retry behavior in both trials.

@@ -21,22 +21,21 @@ fn join(target:&mut Sheet,next:Sheet)->Result<(),String>{
     let (y,ys)=layer_loan(&next);
     let mut state=[0;2];
     let status=ab_bridge::ab_join_layers(&x,&y,&xs,&ys,&mut state).unwrap();
-    let i=state[0]as usize;
+
     match status{
         0=>{
             if state[1]&1!=0{target.hitbox=next.hitbox;}
             if state[1]&2!=0{target.lift=next.lift;}
             Ok(())
         },
-        1=>Err(format!("frame {i}: layers have different frame counts")),
-        2=>Err(format!("frame {i} ({} / {}): layers must share names, durations, source sizes, pivots and catalogue cells",
-            target.frames[i].name,next.frames[i].name)),
-        3=>{
-            let tag=target.tags.get(i).or_else(||next.tags.get(i)).unwrap();
-            Err(format!("tag {} at frame {}: layers have different playback ranges or directions",tag.name,tag.from))
-        },
-        4=>Err(format!("frame {i}: layers disagree on hitbox")),
-        5=>Err(format!("frame {i}: layers disagree on lift")),
-        _=>unreachable!()
+        1..=5=>Err(render(|dst|ab_bridge::ab_layer_error(status,state[0],&x,&y,&xs,&ys,dst).unwrap())),
+        _=>unreachable!(),
     }
+}
+
+fn render(write:impl Fn(&mut[u8])->u64)->String{
+    let mut dst=vec![0;write(&mut [])as usize];
+    let n=write(&mut dst);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }

@@ -1,0 +1,108 @@
+from "instances.lsrk" import GcFramesPiece, GcFramesWork, gc_frames_insert_pieces, gc_frames_mirror, gc_frames_retain_pieces
+
+fn gc_frames_zero_work() -> GcFramesWork:
+	return GcFramesWork(probes: 0, replayed: 0, judgments: 0, ordering: 0, staged: 0, written: 0, changed: 0)
+
+fn gc_frames_arriving(n, ratio: u32, repeat: bool, bound: u64, exceeded: bool) -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: n*ratio, value: 0, repeat: false): return false
+	let before=rows.len
+	work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: n, value: 1, repeat:): return false
+	if rows.len-before!=2*n or spare.len!=rows.len or work.replayed!=as_u64(2*n): return false
+	for i in before..<rows.len:
+		let row=rows.at(i)
+		if row.owner!=i/2 or row.kind!=i%2 or row.value!=as_u64(1-i%2) or spare.at(i)!=row.owner: return false
+	return (work.probes>bound)==exceeded
+
+fn gc_frames_retained_work(n, prefix, seed: u32, replayed, judgments, probes, writes: u64) -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: n, value: 0, repeat: false): return false
+	if seed==1 and not gc_frames_mirror(rows:, edit work:): return false
+	if (work.replayed>as_u64(2*n))!=(seed==1): return false
+	if seed!=1 and work.replayed!=as_u64(2*n): return false
+	work=gc_frames_zero_work()
+	if not gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix:, seed:): return false
+	if seed==1 and not gc_frames_mirror(rows:, edit work:): return false
+	if (work.ordering>0)!=(seed==2) or work.judgments!=judgments or work.replayed!=replayed: return false
+	if work.probes!=probes or work.written!=writes or work.staged!=as_u64(2*n) or work.changed!=as_u64(prefix): return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let change=i%2==0 and i/2<prefix
+		if row.changed!=change or row.before!=0 or row.owner!=i/2: return false
+		if change and row.value!=1: return false
+		if not change and row.value!=0: return false
+	return true
+
+pub fn test_gc_frames_piece_guards() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 0, value: 0, repeat: false): return false
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 2147483648, value: 0, repeat: false): return false
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 0, repeat: true): return false
+	if work.probes!=3 or spare.len!=2: return false
+	if gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix: 2, seed: 0): return false
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 1, repeat: true): return false
+	if work.probes!=10: return false
+	spare[0]=1
+	if gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix: 0, seed: 0): return false
+	var bad=rows.at(0)
+	bad.owner=2
+	rows[0]=bad
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 1, repeat: false): return false
+	spare.clear()
+	if gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix: 0, seed: 0): return false
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 1, repeat: false): return false
+	rows.clear()
+	if not rows.push(bad) or not spare.push(0): return false
+	return not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 1, repeat: false)
+
+pub fn test_gc_frames_piece_exhausted() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(1)
+	var spare: Arena[u32]=arena_new(1)
+	var unlimited: Arena[GcFramesPiece]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 1, repeat: false): return false
+	return not gc_frames_insert_pieces(edit rows: unlimited, edit spare:, edit work:, count: 1, value: 1, repeat: false)
+
+pub fn test_gc_frames_piece_band() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 0, repeat: false): return false
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 0, value: 0, repeat: false): return false
+	if work.probes!=2: return false
+	spare.clear()
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 0, value: 0, repeat: false): return false
+	rows.clear()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 256, value: 0, repeat: false): return false
+	var bad=rows.at(511)
+	bad.owner=256
+	bad.kind=0
+	rows[511]=bad
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 1, value: 0, repeat: true): return false
+	if rows.len!=512: return false
+	bad.owner=1
+	rows[0]=bad
+	spare[0]=1
+	return not gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix: 0, seed: 2)
+
+pub fn test_gc_frames_piece_max_count() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(1)
+	var spare: Arena[u32]=arena_new(1)
+	var work=gc_frames_zero_work()
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 2147483647, value: 0, repeat: false): return false
+	if work.probes!=1: return false
+	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 2147483648, value: 0, repeat: false): return false
+	return work.probes==1

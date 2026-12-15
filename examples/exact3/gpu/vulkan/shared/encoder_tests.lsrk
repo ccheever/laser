@@ -1,0 +1,28 @@
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_find, gv_encoder_store, gv_encoder_release
+
+@export_abi
+pub fn test_gv_encoder_table() -> bool:
+	facets fuel
+	var rows: Arena[GvEncoderLease]=arena_new(0)
+	var item=GvEncoderLease(buffer: 4294967400, device: 16, pool: 4294967402, serial: 4294967403, dedicated: 19, held: 1)
+	if not gv_encoder_store(edit rows:, item:): return false
+	let alt0=GvEncoderLease(buffer: 1, device: 16, pool: 4294967402, serial: 4294967403, dedicated: 19, held: 1)
+	if not gv_encoder_store(edit rows:, item: alt0): return false
+	if gv_encoder_find(rows:, buffer: alt0.buffer)!=1: return false
+	item.held=0
+	if not gv_encoder_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_encoder_find(rows:, buffer: item.buffer)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.held!=0 or other.held!=1: return false
+	item.held=1
+	if gv_encoder_release(edit row: item, completed: 4294967402): return false
+	if not gv_encoder_release(edit row: item, completed: 4294967403) or item.held!=0: return false
+	return not gv_encoder_release(edit row: item, completed: 4294967404)
+
+@export_abi
+pub fn reject_2_encoder(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvEncoderLease]=arena_new(0)
+	let item=GvEncoderLease(buffer: 4294967400, device: 16, pool: 4294967402, serial: 4294967403, dedicated: 19, held: n)
+	return gv_encoder_store(edit rows:, item:)

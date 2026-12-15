@@ -193,3 +193,75 @@ replace("        let rep = match repetition {", "        let mut g = self.g();",
         }
 """)
 p.write_text(s)
+# State fields and FIFO rows are generated from fields.lsrk.
+p=Path("canvas/src/context.rs")
+s=p.read_text().replace("use crate::COMPOSITE;", "use port_canvas::ffi;")
+replace("    line_width: f64,", "    pub(crate) dash:", "    pen: ffi::canvas_Pen,\n")
+replace("    dash_offset: f64,", "    shadow_color:", "")
+replace("    shadow_blur: f64,", "    pub(crate) text:", "")
+replace("            line_width: 1.0,", "            dash: Vec::new()", "            pen: ffi::canvas_pen_default().unwrap(),\n")
+replace("            dash_offset: 0.0,", "            shadow_color: (", "")
+replace("            shadow_blur: 0.0,", "            text: TextState", "")
+replace("    colors: Vec<", "\n", """    colors: [ffi::canvas_Swatch; COLOR_CACHE],
+    color_pool: Vec<u8>,""")
+replace("        if let Some((_, c, text)) = self.colors", "    pub(crate) fn note", """        let mut rgba=[0.;4];
+        let mut css=[0;256];
+        let mut size=[0];
+        self.color_pool.resize(self.color_pool.len()+v.len()+css.len(),0);
+        let result=ffi::canvas_cached_color(v.as_bytes(),color::linked(),&mut self.colors,&mut self.color_pool,&mut size,&mut rgba,&mut css).unwrap();
+        self.color_pool.truncate(size[0] as usize);
+        let c=Rgba {r:rgba[0] as u8,g:rgba[1] as u8,b:rgba[2] as u8,a:rgba[3]};
+        match result as u32 {
+            0=>None,
+            1=>Some((c,None)),
+            2=>Some((c,Some(Arc::from(std::str::from_utf8(&css[..(result>>32) as usize]).unwrap())))),
+            3=>Some((self.env.current_color.unwrap_or(Rgba::BLACK),None)),
+            _=>unreachable!(),
+        }
+    }
+
+""")
+replace("    /// `lineWidth = v", "    // --- Fill and stroke styles", Path(__file__).with_name("pen.rs").read_text())
+replace("    /// `globalAlpha = v", "    // --- Shadows", "")
+s=s[:s.index("    /// `shadowBlur = v")]+"}\n"
+p.write_text(s)
+
+p=Path("canvas/src/context.rs")
+s=p.read_text().replace("pub(crate) image_ids: Vec<(String, u32)>,", """pub(crate) image_ids: Vec<ffi::canvas_ImageKey>,
+    image_keys: Vec<u8>,
+    image_order: Vec<u32>,""")
+p.write_text(s)
+p=p.with_name("context")/"image.rs"
+s=p.read_text().replace("use crate::list::{text_operands, Op};","use crate::list::Op;")
+replace("        if let Some((_, id)) = self.image_ids", "    #[allow(clippy::too_many_arguments)]", """        let pos=self.image_keys.len();
+        self.image_keys.resize(pos+src.len(),0);
+        self.image_order.resize(self.image_ids.len()+1,0);
+        let mut row=ffi::canvas_ImageKey::default();
+        let mut args=vec![0.;src.len()+1];
+        let result=ffi::canvas_image_key(src.as_bytes(),&self.image_ids,self.next_id,&mut self.image_keys,&mut self.image_order,&mut row,&mut args).unwrap();
+        let n=(result>>32) as usize;
+        if n==0 {
+            self.image_keys.truncate(pos);
+        } else {
+            self.next_object();
+            self.op(Op::Image,&args[..n]);
+            self.image_ids.push(row);
+        }
+        result as u32
+    }
+
+""")
+p.write_text(s)
+
+p=Path("canvas/src/lib.rs")
+s=p.read_text().replace("Debug, Clone, Copy, PartialEq, Default)]\npub struct Frame","Debug, Clone, Copy, PartialEq)]\npub struct Frame")
+s+="""
+impl Default for Frame {
+    fn default()->Self {
+        let f=port_canvas::ffi::canvas_default_frame().unwrap();
+        Self{time:f.time,mounted:f.mounted,cause:Causes(f.cause),width:f.width,height:f.height,
+             pixel_width:f.pixel_width,pixel_height:f.pixel_height,scale:f.scale}
+    }
+}
+"""
+p.write_text(s)

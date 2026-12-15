@@ -33,8 +33,8 @@ fn rc_case_adding(v: Slice[u8]) -> bool:
 fn rc_case_time(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,20]=fixed_new()
-	if rc_displayed_tick(tick: 0,phase: 0,base: b"",edit dst: dst.as_mut_slice()): return false
-	if not rc_displayed_tick(tick: v.read_u64_le(0),phase: v.read_u32_le(8),base: b"base",edit dst: dst.as_mut_slice()): return false
+	if rc_displayed_tick(state: RcUniformState(mode: 1),tick: 0,phase: 0,base: b"",edit dst: dst.as_mut_slice()): return false
+	if not rc_displayed_tick(state: RcUniformState(mode: 1),tick: v.read_u64_le(0),phase: v.read_u32_le(8),base: b"base",edit dst: dst.as_mut_slice()): return false
 	return dst.as_slice().eq_at(0,b"base") and dst.as_slice().eq_at(4,v.tail(12))
 
 fn rc_case_splice(v: Slice[u8]) -> bool:
@@ -121,3 +121,12 @@ fn rc_case_check(v: Slice[u8]) -> bool:
 	let count=rc_vertices_range(bytes: as_u64(i),stride: 2,first: n,held: 1)
 	if n<=1 and i%2==0 and i/2+n<=1: return count==as_u64(i/2)
 	return count==0x100000000
+
+pub fn test_rc_plain_globals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	let plain=rc_uniform_new()
+	if rc_displayed_tick(state: plain,tick: 8,phase: 0,base: b"abc",edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0: return false
+	if not rc_displayed_tick(state: plain,tick: 8,phase: 0,base: b"abcd",edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,b"abcd")

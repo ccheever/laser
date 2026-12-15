@@ -1,0 +1,28 @@
+// Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process.
+pub record GvProcessRecord:
+	process: u32
+	capacities: u32
+	count: u32
+	most: u32
+	cycles: u32
+	instructions: u32
+	known: u32
+
+pub fn gv_processor_record_find(rows: Arena[GvProcessRecord], process: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.process==process: return i
+	return rows.len
+
+pub fn gv_processor_record_store(edit rows: Arena[GvProcessRecord], item: GvProcessRecord) -> bool:
+	facets fuel
+	requires item.known<2
+	let i=gv_processor_record_find(rows:, process: item.process)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_processor_record_counters(row: GvProcessRecord, cycles, instructions: u32) -> bool:
+	if row.known==0: return cycles==0 and instructions==0
+	return row.cycles==cycles and row.instructions==instructions

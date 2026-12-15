@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+from toolchain import verify
 
 root = Path(os.environ["VIEWS"])
 
@@ -20,10 +21,6 @@ def verified(target):
 
 
 def pin(name):
-    if name == "compiler":
-        supplied = os.getenv("K_PIN") or os.getenv("LASER_PIN")
-        if supplied:
-            return supplied
     p = Path(os.environ.get("KPORT", ".")) / (name + "-pin")
     if p.exists():
         return p.read_text().strip()
@@ -66,11 +63,16 @@ faults = tests.count("pub fn test_gc_views_refuse_")
 assert total == int(match[1]) == int(Path("wasm.log").read_text().split()[0])
 assert faults and total > faults
 
+graph = Path("graph/native.log").read_text()
+graph_result = re.search(r"(\d+)/(\d+) passed", graph)
+assert graph_result and graph_result[1] == graph_result[2]
+assert Path("graph/wasm.log").read_text().strip() == "anchor imports passed on wasm32"
 rustc = subprocess.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 ")
 count, *operations = Path("generated.log").read_text().split()
 assert int(count) >= 1_000_000
-assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "look_name"]
+assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "look_name",
+                      "page_store", "page_find", "extent", "pixels", "lens", "live_project"]
 contract = [row.split() for row in (root/"oracle/adapter/sites.tsv").read_text().splitlines()]
 entries = Path("entry-names").read_text().splitlines()
 observed = Path("observed-sites").read_text().splitlines()
@@ -95,19 +97,21 @@ assert render and sorted(render) == sorted(passed)
 with (root / "coverage.csv").open() as f:
     files = list(csv.DictReader(f))
 data = dict(
-    compiler=pin("compiler"), rust=pin("exact3"), host=platform.platform(),
+    **verify(), rust=pin("exact3"), host=platform.platform(),
     rustc=rustc,
-    binary_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
     archive_sha256=hashlib.sha256(Path("libviews.a").read_bytes()).hexdigest(),
     joined_sha256=hashlib.sha256(Path("views.lsrk").read_bytes()).hexdigest(),
     rung1=dict(command="laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
                native64=verified("native64"), wasm32=verified("wasm32")),
-    rung2=dict(command="cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs, oracle/bytes.sh",
+    rung2=dict(command="cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs, oracle/modules.sh, oracle/bytes.sh",
                vectors=sum(by_kind.values()), kinds=dict(sorted(by_kind.items())),
                vector_sha256=hashlib.sha256(vectors).hexdigest(),
                native_sanitized_pilot=total, wasm32=total, mutations_refused=faults,
                generated_per_entry=dict.fromkeys(operations, int(count)),
-               regular_tests=total-faults),
+               regular_tests=total-faults,
+               imports=dict(native_sanitized_pilot=int(graph_result[1]),
+                            wasm32=Path("graph/wasm.log").read_text().strip(),
+                            source_sha256=hashlib.sha256(Path("graph/anchors.lsrk").read_bytes()).hexdigest())),
     rung3=dict(core=cargo("exact-game-core"), dependent=cargo("exact-game-camera"),
                cases_by_module=case_counts(),
                command="laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",

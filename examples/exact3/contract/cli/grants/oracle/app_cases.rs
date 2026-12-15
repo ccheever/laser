@@ -64,12 +64,21 @@ fn control(which: String) {
     let diagnostics = original::check(&file, &dir, None);
     let span = original::source_use(&file, "exactMIDI", true);
     assert!(!kept.is_empty() && !diagnostics.is_empty() && span.is_some());
+    let nested = contract_syntax::parse(&app(
+        "if true\n      requestMIDIAccess()\n    requestMIDIAccess()",
+        "column",
+    ))
+    .unwrap();
+    let first = original::source_use(&nested, "requestMIDIAccess", true);
+    assert!(first.is_some());
     let wrong = if ported::kept_names(&dir) != kept {
         Some("kept_names")
     } else if ported::check(&file, &dir, None) != diagnostics {
         Some("check")
     } else if ported::source_use(&file, "exactMIDI", true) != span {
         Some("source_use")
+    } else if ported::source_use(&nested, "requestMIDIAccess", true) != first {
+        Some("nested")
     } else {
         None
     };
@@ -112,7 +121,10 @@ fn filesystem() {
                 .collect(),
         );
         for locale in ["de", "de-CH-extra", "en"] {
-            t.tables.entry(locale.into()).or_default().insert("purpose.midi".into(), "other".into());
+            t.tables
+                .entry(locale.into())
+                .or_default()
+                .insert("purpose.midi".into(), "other".into());
         }
         tables.push(t);
     }

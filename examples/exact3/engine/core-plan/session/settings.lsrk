@@ -1,0 +1,45 @@
+// The owner keeps the host registration and any outstanding request.
+// 123 binds a store. 124 starts a load or save with the ordered rows.
+// 125 answers the current request and may issue another on that loan.
+fn cp_session_setting_step(edit saved: CpRootSettings, op: u32, rows: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<3: return 8
+	var cursor=saved
+	if op==123:
+		if cursor.waiting or msg[0]>0xffffffff: return 8
+		saved=cp_settings_start(store: as_u32(msg[0]), phase: 0, size: 0, committed: false)
+		return 0
+	var decision: u32=0
+	if op==124:
+		if cursor.waiting or msg[0]<1 or msg[0]>2 or msg[1]>1: return 8
+		cursor=cp_settings_start(store: cursor.store, phase: as_u32(msg[0]), size: rows.len, committed: msg[1]!=0)
+	else:
+		if op!=125 or msg[0]>0xffffffff or msg[1]>0xffffffff or msg[2]>2 or rows.len!=cursor.size: return 8
+		decision=cp_settings_answer(edit cursor:, store: as_u32(msg[0]), slot: as_u32(msg[1]), present: msg[2]!=0, conforms: msg[2]==2)
+		if decision==3: return 8
+	let request=cp_settings_next(edit cursor:, rows:)
+	if request==3: return 8
+	saved=cursor
+	msg[0]=as_u64(request)
+	msg[1]=as_u64(cursor.slot)
+	msg[2]=as_u64(decision)
+	return 0
+
+// Stateless callers can ask for just the compacted request prefix.
+pub fn cp_session_settings(attached: bool, size: u32, edit slots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if size>slots.len: return 0xffffffff
+	var store: u32=0
+	if attached: store=1
+	var cursor=cp_settings_start(store:, phase: 1, size:, committed: false)
+	var count: u32=0
+	while cp_settings_next(edit cursor:, rows: slots)==1:
+		let id=cursor.slot
+		slots[count]=as_u64(id)
+		count+=1
+		if cp_settings_answer(edit cursor:, store:, slot: id, present: false, conforms: false)!=0: return 0xffffffff
+	return count
+
+fn cp_session_no_settings() -> CpRootSettings:
+	facets no_gc
+	return cp_settings_start(store: 0, phase: 0, size: 0, committed: false)

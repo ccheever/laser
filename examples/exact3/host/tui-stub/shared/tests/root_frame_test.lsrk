@@ -1,0 +1,26 @@
+from "root_frame.lsrk" import TuiRootFrameRow, tui_root_frame_create, tui_root_frame_find, tui_root_frame_edit
+
+pub fn test_tui_root_frame_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiRootFrameRow]=arena_new(0)
+	var full: Arena[TuiRootFrameRow]=arena_new(1)
+	var item=TuiRootFrameRow(owner: 1, token: 1, base: 1, count: 1, cursor: 1, parent: 1, receiver: 1, function: 1, flags: 1)
+	if tui_root_frame_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_root_frame_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_root_frame_create(edit rows:,item:)!=0: return false
+	if tui_root_frame_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_root_frame_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_root_frame_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.base=2
+	item.owner=2
+	if tui_root_frame_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_root_frame_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).base!=1: return false
+	if tui_root_frame_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_root_frame_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).base!=2: return false
+	if tui_root_frame_create(edit rows:,item:)!=2: return false
+	return tui_root_frame_find(rows:,owner: 1,token: 1)==2 and tui_root_frame_find(rows:,owner: 1,token: 2)==1

@@ -10,6 +10,7 @@ fn text(keyed: bool, present: bool, s: &str) {
     println!();
 }
 pub fn observe() {
+    byte_slots();
     for n in [0, 1, 2, 63, 64, 65, 511, 512, 513, 600, 1024, 1025] {
         let a: PagedVec<u32> = (0..n).collect();
         for op in 0..4 {
@@ -67,4 +68,28 @@ pub fn observe() {
     text(true, false, &d.b);
     text(false, true, &paged_text(Some(&7u32)));
     text(false, false, &paged_text::<u32>(None));
+}
+
+fn byte_slots() {
+    // The original PagedVec stores 512 initialized u32 values per leaf.
+    let mut page = PagedVec::<u32>::new();
+    for i in 0u32..512 {
+        let value = i.wrapping_mul(0x9e37_79b9);
+        page.push(value);
+        println!("slotdata,1,{i},{value},1,{}", page.get(i).unwrap());
+    }
+    for i in [0, 7, 8, 31, 63, 64, 65, 255, 256, 510, 511] {
+        page.erase(i);
+        let value = page.get(i);
+        println!("slotdata,2,{i},0,{},{}", value.is_some() as u32, value.copied().unwrap_or(0));
+    }
+    for i in [1u32, 32, 62, 254, 509] {
+        let value = u32::MAX - i;
+        *page.get_mut(i).unwrap() = value;
+        println!("slotdata,1,{i},{value},1,{}", page.get(i).unwrap());
+    }
+    for i in 0..512 {
+        let value = page.get(i);
+        println!("slotdata,0,{i},0,{},{}", value.is_some() as u32, value.copied().unwrap_or(0));
+    }
 }

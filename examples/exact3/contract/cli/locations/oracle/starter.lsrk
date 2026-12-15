@@ -1,0 +1,80 @@
+// Replay the three buttons from apps/forma-starter. Lowering supplies
+// node and style IDs, spans and extents. Compare the full payload with
+// the original Rust selection table, including refusal text and order.
+fn cli_loc_starter(app,design,expected,style_ids: Slice[u8],count: u32) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,4096]=fixed_new()
+	let start=cli_loc_copy(edit dst: data.as_mut_slice(),pos: 0,src: b"app.contractapp.forma")
+	let d=cli_loc_copy(edit dst: data.as_mut_slice(),pos: start,src: app)
+	let end=cli_loc_copy(edit dst: data.as_mut_slice(),pos: d,src: design)
+	if cli_plan_digest(plan: app,edit dst: data.as_mut_slice().tail_mut(end))!=64: return false
+	if cli_plan_digest(plan: design,edit dst: data.as_mut_slice().tail_mut(end+64))!=64: return false
+	var docs: FixedArray[u32,12]=fixed_new()
+	docs[1]=12
+	docs[2]=start
+	docs[3]=app.len
+	docs[4]=end
+	docs[5]=64
+	docs[6]=12
+	docs[7]=9
+	docs[8]=d
+	docs[9]=design.len
+	docs[10]=end+64
+	docs[11]=64
+	var lines: FixedArray[u32,96]=fixed_new()
+	var words: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var parsed: FixedArray[u32,32]=fixed_new()
+	let base=end+128
+	if cli_loc_design(home: b"app.forma",text: design,app: true,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: data.as_mut_slice().tail_mut(base),edit rows: parsed.as_mut_slice())!=4: return false
+	var defs: FixedArray[u32,24]=fixed_new()
+	var coords: FixedArray[u32,8]=fixed_new()
+	for i in 0..<4:
+		defs[6*i]=1
+		defs[6*i+1]=base+parsed[i*8]
+		defs[6*i+2]=parsed[i*8+1]
+		defs[6*i+3]=base+parsed[i*8+2]
+		defs[6*i+4]=parsed[i*8+3]
+		defs[6*i+5]=parsed[i*8+7]
+		coords[2*i]=parsed[i*8+4]
+		coords[2*i+1]=parsed[i*8+5]
+	var emitted: FixedArray[u32,3]=fixed_new()
+	emitted[0]=146
+	emitted[1]=31
+	emitted[2]=32
+	var omitted: FixedArray[u32,5]=fixed_new()
+	omitted[0]=75
+	for i in 1..<5: omitted[i]=48+i
+	var styles: FixedArray[u32,8]=fixed_new()
+	if cli_source_map_style_rows(rows: emitted.as_slice(),omitted: omitted.as_slice(),edit dst: styles.as_mut_slice())!=as_i64(style_ids.len): return false
+	for i in 0..<8:
+		if styles[i]!=as_u32(style_ids[i]): return false
+	var requests: FixedArray[u32,165]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		sizes[i]=5
+		var col: u32=57
+		if i==1: col=59
+		if i==2: col=58
+		for j in 0..<5:
+			let at=11*(i*5+j)
+			requests[at]=3+i*2
+			requests[at+1]=omitted[j]
+			requests[at+3]=3
+			var alias: u32=0
+			if j!=0: alias=6
+			requests[at+4]=defs[alias+1]
+			requests[at+5]=defs[alias+2]
+			requests[at+7]=12+i*2
+			requests[at+8]=col
+			requests[at+9]=12+i*2
+			requests[at+10]=col+22
+	if cli_source_map_omitted_style_record_count(counts: sizes.as_slice())!=as_u64(count): return false
+	var recs: FixedArray[u32,300]=fixed_new()
+	var ix: FixedArray[u64,60]=fixed_new()
+	let n=cli_loc_omitted_rows(app: 1,base: 0,data: data.as_slice(),emitted: emitted.as_slice(),requests: requests.as_slice(),tokens: defs.as_slice().take(12),dials: defs.as_slice().tail(12),aliases: coords.as_slice().take(4),declarations: coords.as_slice().tail(4),edit records: recs.as_mut_slice(),edit index: ix.as_mut_slice())
+	if n!=as_i64(count): return false
+	var work: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let size=cli_loc_selections(data: data.as_slice(),docs: docs.as_slice(),raw: recs.as_slice(),index: ix.as_slice(),program: b"",code: b"",base: 0,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

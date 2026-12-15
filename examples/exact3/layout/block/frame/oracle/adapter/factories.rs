@@ -12,7 +12,7 @@ fn factory<const TEXT:bool,const PLACES:bool>(id:u32,kind:&QuestionKind)->Result
         1=>Ok(Box::new(raw_frame::<TEXT,PLACES>(kind,&d))),
         2=>{
             let mut f=MeasuredBlockFrame::new(kind);
-            if d[3]!=0{f.justify=Some(&flow::ALIGNMENT)}
+            f.justify=d[3];
             f.export_all_oof=d[4]!=0;
             Ok(Box::new(f))
         }

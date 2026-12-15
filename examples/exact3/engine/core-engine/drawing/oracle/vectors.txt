@@ -1,0 +1,127 @@
+select 0 false
+select 1 false 3
+select 1 true 0 1
+select 1 true 0 1 1
+select 1 false 2 3 3 1
+select 1 true 2 1 0 4 4
+select 1 false 4 2 4 1 4 3
+select 0 false 2 1 2 2 1 4 3
+select 1 true 3 1 4 2 3 0 2 1
+select 1 false
+select 1 true 0
+select 1 false 1 1
+select 1 true 4 4 0
+select 1 false 1 1 2 1
+select 0 false 1 0 2 4 2
+select 1 false 4 4 1 3 4 4
+select 1 true 4 2 0 0 1 2 2
+select 1 true 0 0 1 2 2 3 0 2
+select 1 false
+select 1 false 3
+select 1 false 3 4
+select 0 false 1 4 0
+select 1 true 4 4 4 0
+select 1 true 1 1 0 4 0
+select 1 true 2 0 2 3 4 4
+select 1 false 1 2 2 2 3 1 1
+select 1 true 4 4 0 4 4 3 0 2
+select 1 false
+select 0 false 0
+select 1 false 3 4
+select 1 false 2 2 3
+select 1 false 2 1 4 2
+select 1 true 4 1 1 0 1
+select 1 false 1 3 1 1 4 3
+select 1 true 4 1 0 3 1 1 0
+select 0 false 1 3 1 4 0 2 2 4
+select 1 false
+select 1 true 0
+select 1 false 4 3
+select 1 true 4 4 0
+new 2 true false 0 1
+new 2 false true 4607182418800017408 1
+new 1 true true 4607182418800017408 2
+new 1 false false 13830554455654793216 2
+new 1 false true 0 3
+new 1 false true 9223372036854775808 3
+new 1 false true 13830554455654793216 3
+new 1 false true 9218868437227405312 3
+new 1 false true 9221120237041090560 3
+new 1 false true 9218868437227405311 0
+new 1 false true 1 0
+new 1 false true 4607182418800017408 0
+resource 0 0 0 0 0
+resource 1 0 1 1 0
+resource 3 3 1 1 0
+resource 2 9 2 1 0
+resource 1 8 3 1 0
+resource 0 0 3 1 0
+resource 0 8 3 2 1
+resource 0 9 3 0 2
+resource 0 9 3 0 0
+resource 1 10 4 1 0
+resource 2 10 5 1 0
+resource 0 10 5 1 2
+resource 1 18446744073709551615 6 1 0
+resource 0 18446744073709551615 6 1 0
+begin 0 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 0 0 false
+check 12 6 8 true
+publish 1 true
+move 6 1 true
+retired 1 1
+removed 8
+begin 1 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 1 0 true
+check 12 6 8 false
+publish 0 false
+retry 2 1
+move 6 1 true
+retired 1 1
+removed 8
+begin 2 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 2 0 false
+check 12 6 8 true
+publish 1 true
+move 6 1 true
+retired 1 1
+removed 8
+begin 3 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 3 15 false
+check 12 6 8 false
+publish 0 false
+move 6 1 true
+retired 1 1
+removed 8
+begin 4 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 4 15 false
+check 12 6 8 false
+publish 0 false
+move 6 1 true
+retired 1 1
+removed 8
+begin 5 1056964607 6 0 0 false
+begin 6 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+reply 0 0 false
+check 12 6 8 true
+publish 1 true
+move 6 1 true
+retired 1 1
+removed 8
+begin 7 1056964608 6 0 1 true
+issued 1 1 0 4607182418800017408
+stale 6
+check 6 6 8 false
+publish 0 false
+move 6 1 true
+retired 1 1
+removed 8
+clock 1 14 0 0 0 13
+flight 1 18446744073709551614 2 1 true 0
+whole 3 1 0

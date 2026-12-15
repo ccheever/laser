@@ -21,8 +21,14 @@ def compare(code,rows,directory,bypass=False):
             fields=[(k,ctype(t)) for k,t in types[key]]
             ct[key]=type(key,(c.Structure,),dict(_fields_=fields))
         return ct[key]
-    def pack(key):
-        if key in types:return ctype(key)(*(pack(t) for k,t in types[key]))
+    def pack(key,inputs):
+        if key.startswith('Slice[') and key!='Slice[u32]':
+            rows=next(inputs)
+            item=key[6:-1]
+            view=ct.setdefault(key,type('View'+item,(c.Structure,),dict(_fields_=[('ptr',c.POINTER(ctype(item))),('len',c.c_uint32)])))
+            data=(ctype(item)*len(rows))(*(pack(item,iter(r)) for r in rows))
+            return view(data,len(data))
+        if key in types:return ctype(key)(*(pack(t,inputs) for k,t in types[key]))
         n=next(inputs)
         if key=='Slice[u32]':return Slice((c.c_uint32*len(n))(*n),len(n))
         if key in ['f32','f64']:return ctype(key).from_buffer_copy(n.to_bytes(c.sizeof(ctype(key)),'little'))
@@ -45,13 +51,19 @@ def compare(code,rows,directory,bypass=False):
             if k.startswith('edit '):
                 n=next(inputs)
                 return Slice((c.c_uint32*n)(),n)
-            return pack(t)
+            return pack(t,inputs)
         values=[value(k,t) for k,t in params]
         assert len(decl)==len(values)+1 and not list(inputs)
         status=0 if bypass else fn(*[c.byref(v) if '*' in d else v for v,d in zip(values,decl)],c.byref(out))
         actual=list(unpack(result,out if result in types else out.value))
+        if name=='arrange':
+            actual=[actual]+[v.ptr[:len(expected)] for v,expected in zip(values[-3:],want[1:])]
         if name=='schedule':
             actual=[actual]+[values[k].ptr[:len(expected)] for k,expected in zip([6,11,12],want[1:])]
+        if name=='sleep':
+            actual=[actual,values[-1].ptr[:len(want[1])]]
+        if name in ('pass','batch'):
+            actual=[actual]+[v.ptr[:v.len] for v in values[-2:]]
         if status or not equal_result(outputs,name,actual,want):
             if bypass:
                 rejected.add(name)

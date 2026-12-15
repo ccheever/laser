@@ -20,7 +20,7 @@ def sample(name, destination):
         (root/"after").write_text(after)
         (root/(name+".lsrk")).write_text(body)
         (root/"oracle").mkdir()
-        for file in ["mutate.py","wasm.js","text_limit.js","name_rows.js","wire_limit.js"]:
+        for file in ["mutate.py","wasm.js","text_limit.js","name_rows.js","label_rows.js","wire_limit.js"]:
             shutil.copyfile(Path("oracle",file),root/"oracle"/file)
         result = destination/(name+".tsv")
         result.unlink(missing_ok=True)

@@ -2,7 +2,7 @@ fn denied_cases() {
     use contract_lower::anatomy::slot::denied;
     let mut check = |row: &str, value: &str, reply: u32, det: &str| {
         let why = denied(row, value).unwrap_or_default();
-        println!("deny\t{row}\t{value}\t{reply}\t{det}\t{why}");
+        println!("deny\t{row}\t{value}\t{reply}\t{det}\t{why:?}");
     };
     for (row, values) in [
         (

@@ -103,3 +103,36 @@ Run checks with the pinned tools and unmodified Rust inputs. Build any
 adapter in scratch only. Exercise cancellation, retry, stale generation,
 exact capacity, one-short capacity and failure before and after publication
 where applicable. Record only the rows actually reached by each test.
+
+## Shared storage and callback imports
+
+[SEAMS.tsv](SEAMS.tsv) ranks Apple interfaces by the original lines of
+the waiting files. The group coverage ledgers supply the lengths.
+The [file map](shared/waiting.tsv) is the reverse index. A file can wait on more than one interface. A published row
+means the K module and its independent caller are available. It does
+not promote the Rust file. Group ownership remains in GROUPS.tsv.
+
+Stage the required shared files as siblings of types.lsrk. Import each
+frozen record directly from types.lsrk in every module that names it.
+For example, a client of the gesture visitor uses these two declarations.
+
+```
+from "types.lsrk" import AppleReorderRow, AppleSpan
+from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect
+```
+
+[EXPORTS.md](EXPORTS.md) gives the 12 added record layouts and 76 public
+function signatures. Each new record is declared in its owning module.
+All 33 records in types.lsrk keep their original layouts. The added
+AppleMailbox record contains booleans and crosses modules by value or edit.
+The session controller and nested completion helpers specialize a named
+predicate and dispatch a stored choice with a private tagged sum.
+An adopted interface has a checked consumer. For the first two, both
+controller entry points now use the shared session request. The ledger
+retains only the remaining consumers, so adoption can coexist with waiting
+paths. Each root creates and budgets its own arenas and lends
+them to the imported operations. Keep data and row arenas paired.
+For a native owner, stage the executable bodies in its entry file if
+necessary. Only declaration modules can be imported by that backend.
+See [LEAD-NOTES.md](LEAD-NOTES.md) for replacements by group and
+[NEEDS.md](NEEDS.md) for the types retained by other providers.

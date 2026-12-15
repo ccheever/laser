@@ -20,6 +20,7 @@ fn main() {
         let indices=work.iter().map(|b|names.find(&b.0).unwrap().to_string()).collect::<Vec<_>>().join(",");
         println!("schedule {names} {sizes} {available} {total} {workers} {indices}");
     }
+    outcomes();
 }
 
 use std::collections::{BTreeMap,BTreeSet};
