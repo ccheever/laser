@@ -772,3 +772,14 @@ same-implementation control moved by 17.60%. The block edit was noisy.
 The joined solve regressed in both compiler runs. We changed the
 compiler and the sizing owner together, so the change between the
 two joined medians cannot be attributed to either alone.
+
+### Verification
+
+The [clean run](evidence.json) used GRID_CHECK_JOBS=2 after the ordered
+production build. Each replay wrote to its own group directory or
+isolated stage. The six groups passed 961 test functions on each of the
+three test arms and rejected 270 fixed mutations. An independent build
+of all lead libraries and the tracks and sizing owners used a nonexistent
+Rust source path. The audit matched the production hashes, mutation
+lists, group pins, oracle results, handoffs and 22 coverage rows. The
+final fetch at 03:40 Pacific found no further integration changes.

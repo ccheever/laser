@@ -342,3 +342,12 @@ Both arguments and results now work by value across files for all
 30 frozen grid records, including on Wasm. Use direct sibling imports.
 GdLine now crosses into gd_edge_bits intact. Keep the owner builds
 and the nested layout records joined. Both still fail outside a join.
+
+## Joined run at 793aebcc1
+
+The clean run on compiler 2f0700f0 passed all six groups. The
+native archive retained 1,964 approved sites and 805 residual checks.
+All 65 grid tests and 192 enabled block tests passed together. No
+source edits were needed in staffed directories. The handoff checks
+now also cover the full sizing trace, live pool state and release order.
+The next fetch was already current at 9a723f226. No requests are pending.
