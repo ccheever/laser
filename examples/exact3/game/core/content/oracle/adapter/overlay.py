@@ -112,15 +112,27 @@ sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
     'let at=crate::content_k::gc_content_sort((c.class!=Class::Saved) as u32,c.writer==By::Engine,false).unwrap() as usize;')
 replace('authoring.rs','            let found = self.nodes.iter().position','\n        }',"""
-            let mut raw=Vec::new();
-            let mut ends=Vec::new();
-            for held in &self.nodes {
-                raw.extend(data::encode(held));
-                ends.push(u32::try_from(raw.len()).unwrap());
-            }
-            let i=crate::content_k::gc_content_intern(&raw,&data::encode(&node),&ends).unwrap();
+            let mut p=projection::Projection::default();
+            p.project_nodes(self.nodes.iter().chain([&node]));
+            let mut ends=vec![0;self.nodes.len()];
+            let mut raw=vec![0;8*(p.nodes.len()+p.members.len()+p.names.len())+p.text.len()];
+            let i=crate::content_k::gc_content_node_index(&p.nodes,&p.names,&p.members,&p.text,&mut ends,&mut raw).unwrap();
+            assert!(i as usize<=self.nodes.len());
             if i as usize==self.nodes.len(){self.nodes.push(node);}
             i""")
+
+replace('authoring.rs','            let path = path.into();','\n        }\n        Ok(d)',"""
+            let paths=std::iter::once(path).chain(keys.iter().copied()).collect::<Vec<_>>();
+            let handles=(1..paths.len() as u64).collect::<Vec<_>>();
+            let mut words=vec![0;paths.len()*3];
+            let n=crate::content_k::gc_content_tool_rows(&mut words,role as u32,node,0,&handles).unwrap();
+            assert_ne!(n,0);
+            let roles=[Role::Args,Role::Input,Role::Params,Role::Row,Role::Look,Role::LookKey];
+            for record in words.chunks_exact(3).take(n as usize) {
+                d.tools.push(Tool{role:roles[record[0] as usize],node:record[1] as u32,path:paths[record[2] as usize].into()});
+            }""")
+sub('authoring.rs','[reg.content.contains(&r.id) as usize]',
+    '[(crate::content_k::gc_content_sort(3,false,reg.content.contains(&r.id)).unwrap()-5) as usize]')
 
 # Typed resources live in the host Rc table. The flattened handles let K
 # order edits and choose which payload can be reused across a restored log.

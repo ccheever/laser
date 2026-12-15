@@ -47,7 +47,24 @@ impl Projection {
             p.tools
                 .extend([f.role as u64, f.node as u64, string(t, &f.path)]);
         }
-        for n in &d.nodes {
+        for a in &d.assets {
+            p.assets.extend([
+                string(t, &a.name),
+                a.kind as u64,
+                a.code as u64,
+                string(t, &a.path),
+                strings(t, &mut p.names, &a.facts),
+                string(t, &a.file),
+                a.line as u64,
+            ]);
+        }
+        p.project_nodes(d.nodes.iter());
+        p
+    }
+    pub fn project_nodes<'a>(&mut self, nodes: impl Iterator<Item = &'a Node>) {
+        let p = self;
+        let t = &mut p.text;
+        for n in nodes {
             let mut r = [0; 9];
             match n {
                 Node::Leaf(k) => r[1] = *k as u64,
@@ -102,17 +119,5 @@ impl Projection {
             }
             p.nodes.extend(r);
         }
-        for a in &d.assets {
-            p.assets.extend([
-                string(t, &a.name),
-                a.kind as u64,
-                a.code as u64,
-                string(t, &a.path),
-                strings(t, &mut p.names, &a.facts),
-                string(t, &a.file),
-                a.line as u64,
-            ]);
-        }
-        p
     }
 }

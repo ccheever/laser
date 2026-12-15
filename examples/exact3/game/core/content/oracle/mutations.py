@@ -144,3 +144,7 @@ faults.extend([
     (['gc_content_part_unpack'],'r.count>entries.len/4','r.count>=entries.len/4',432),
     (['gc_look_rows_work'],'if decode:','if not decode:',432),
 ])
+faults.extend([
+    (['gc_content_node_index'],'ends.len<count-1','ends.len<=count-1',433),
+    (['gc_content_tool_rows'],'return 1+keys.len','return keys.len',433),
+])

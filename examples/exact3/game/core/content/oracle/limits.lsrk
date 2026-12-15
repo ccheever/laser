@@ -137,3 +137,21 @@ pub fn test_gc_content_private_transport() -> bool:
 	let probes=gc_look_rows_work(comparisons: 7, decodes: 9, probes: 2, decode: false)
 	let read=gc_look_rows_work(comparisons: probes.comparisons, decodes: probes.decodes, probes: 0, decode: true)
 	return read.comparisons==9 and read.decodes==10
+
+pub fn test_gc_content_private_listing() -> bool:
+	var words: FixedArray[u64, 18]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	keys[0]=42
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(5), role: 4, node: 7, path: 11, keys: keys.as_slice())!=0: return false
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(6), role: 4, node: 7, path: 11, keys: keys.as_slice())!=2: return false
+	if words[0]!=4 or words[1]!=7 or words[2]!=11 or words[3]!=5 or words[4]!=7 or words[5]!=42: return false
+	for i in 0..<4:
+		if gc_content_tool_rows(edit tools: words.as_mut_slice(), role: i, node: 3, path: 1, keys: keys.as_slice().take(0))!=1 or words[0]!=as_u64(i): return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	words[0]=0
+	words[1]=0
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))!=GC_CONTENT_NONE: return false
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	words[10]=1
+	return gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==1
