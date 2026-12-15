@@ -50,6 +50,8 @@ fn seam_cases(i: u32, r: u32) {
         2 => json = format!(r#"{{"unknown{i}":{{}}}}"#),
         3 => json = json.chars().take((r % 64) as usize).collect(),
         4 => json.push_str(" junk"),
+        5 => json = format!("\x0c{{\"frame\"\x0c:\x0ctrue,\"notes\":[\"{i}\"]}}"),
+        6 => json = format!("{{\"frame\":\x0btrue,\"notes\":[\"{i}\"]}}"),
         _ => {}
     }
     assert_eq!(

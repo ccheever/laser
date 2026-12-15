@@ -180,6 +180,10 @@ fn detached_paths() {
         (95,vec![0.,0.,1.,-1.,0.,0.,1.,1.]),
         (96,vec![10.,0.,10.,10.,5.]),
         (96,vec![10.,0.,10.,10.,-5.]),
+        (96,vec![10.,0.,10.,10.,-f64::from_bits(1)]),
+        (95,vec![0.,0.,-1.25,-2.5,0.,0.,1.,1.]),
+        (97,vec![0.,0.,10.,20.,0.,-0.25,-7.,3.]),
+        (97,vec![0.,0.,10.,20.,1.,2.,3.,4.,5.,6.,7.,8.,9.,10.]),
         (97,vec![0.,0.,10.,20.,2.,3.]),
         (97,vec![0.,0.,10.,20.]),
         (97,vec![0.,0.,10.,20.,-2.,3.]),
@@ -207,16 +211,24 @@ fn detached_paths() {
                 98=>err=p.add_path_with_transformation(&exact_canvas::Path2d::new_with_path_string("M1 2L3 4Q1 2 3 4Z"),&Matrix::new(a[0],a[1],a[2],a[3],a[4],a[5])),
                 _=>unreachable!()
             }
-            let mut answer=vec![match err {
+            let mut answer=vec![match &err {
                 Ok(())=>0,
                 Err(e)=>match e.name {
                     "TypeError"=>1,
-                    "RangeError" if a.len()==4=>2,
+                    "RangeError" if a.len()==4 || a.len()>12=>2,
                     "RangeError"=>3,
                     "IndexSizeError"=>4,
                     _=>unreachable!()
                 }
             }];
+            if let Err(e)=err {
+                let mut input = vec![answer[0]];
+                input.extend(doubles(&a));
+                let mut message = e.name.as_bytes().to_vec();
+                message.push(0);
+                message.extend(e.message.as_bytes());
+                emit("path_error",&input,&message);
+            }
             ctx.stroke_with_path(&p);
             answer.extend(ctx.take_lists().concat());
             emit("detached",&data,&answer);

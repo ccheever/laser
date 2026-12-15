@@ -87,3 +87,8 @@ seal	as_u64(operands)*8+8>canvas_SEAL_BYTES	as_u64(operands)*8+8>=canvas_SEAL_BY
 pattern	b"repeat-x")==0: return 1	b"repeat-x")==0: return 2
 gradient	if a[5]<0.0: return 3	if a[5]<0.0: return 2
 c_wrap	return as_u64(id)+1	return as_u64(as_u32(as_u64(id)+1))
+a1_move_count	(op==0 and n>1)	(op==0 and n>2)
+a6_formfeed	b!=10 and b!=12 and b!=13	b!=10 and b!=13
+a7_descent	raw[6]=size*0.2	raw[6]=size*0.3
+path-error-index	if a.len==5: radius=a[4]	if a.len==5: radius=a[3]
+path-error-count	x: (a.len-4)/2	x: (a.len-2)/2

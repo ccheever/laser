@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 src=$(cd "$(dirname "$0")" && pwd)
 crate=$(basename "$src")
 mkdir -p "$CARGO_TARGET_DIR"
@@ -46,11 +46,12 @@ export SEEDS="$work/seeds.rs"
 export LOWER="$work/lower.rs"
 deps+=(--cfg grammar_test --extern "$(python3 "$src/oracle/deps.py" "$work/cargo.jsonl" exact_svg_parse | tail -1)")
 export CONSTANT="$work/constant.rs"
+export PORT_LINE="$src/oracle/line.rs" PORT_LINE_ORIGINAL="$work/line.txt"
 export SHAPES="$work/shapes.rs"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"
-rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
-"$work/harvest" > "$work/vectors.tsv" 2>> "$work/math.log" || { tail -20 "$work/math.log" >&2; exit 1; }
+rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
+python3 "$src/oracle/capture.py" harvest > "$work/vectors.tsv"
 source "$src/oracle/plans.sh"
 cd "$RUST_TREE"
 export CARGO_MANIFEST_DIR="$RUST_TREE/vector"
@@ -84,7 +85,7 @@ fi
 abi=$(mktemp -d "$work/abi.XXXXXX")
 "$LASER" build "$k" --release --lean --target=native64 --emit-abi "$abi" --static-lib "$abi/libport.a" > "$work/build.log"
 export BINDINGS="$abi/$crate.rs"
-rustc --edition 2021 -C opt-level=3 -C panic=abort -C lto=fat "${deps[@]}" -L "$abi" -l static=port "$src/oracle/check.rs" -o "$work/check"
+rustc --edition 2021 -C opt-level=3 -C panic=abort "${deps[@]}" -L "$abi" -l static=port "$src/oracle/check.rs" -o "$work/check"
 if [[ ${1:-} == bench ]]; then
   echo "Validate one dashed vector path"
   for mode in rust k; do
@@ -97,7 +98,7 @@ PYTIME
   done
   exit
 fi
-"$work/check" 2> "$work/check.err" | tee "$work/diff.log" || { tail -c 2500 "$work/check.err" >&2; exit 1; }
+python3 "$src/oracle/capture.py" check | tee "$work/diff.log"
 "$work/check" probe > "$work/probe.txt"
 source "$src/oracle/adapter/run.sh"
 python3 "$src/oracle/evidence.py" "$src" "$work"

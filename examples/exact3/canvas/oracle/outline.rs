@@ -3,7 +3,7 @@ include!(env!("OUTLINE"));
 fn outlines() {
     use outline::*;
     let mut seed = 12u32;
-    for i in 0..86 {
+    for i in 0..89 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let x = (seed as i32 as f64) / 1e8;
         let m = match i {
@@ -60,7 +60,13 @@ fn outlines() {
                 }
             }
         };
-        if i == 84 {
+        if i >= 86 {
+            apply(0, &[1., 2.]);
+            for j in 0..(i - 86) {
+                apply(1, &[j as f64, 3.]);
+            }
+            apply(0, &[9., 8.]);
+        } else if i == 84 {
             // Closed three-point path with the fourth point still zero.
             apply(0, &[0., 1.]);
             apply(1, &[1., 1.]);

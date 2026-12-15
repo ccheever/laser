@@ -205,3 +205,37 @@ fn canvas_detached_paint(segments: Slice[u8],outline: Slice[u32],m: Slice[f64],o
 		if pos==0: return 0
 	if args.len!=0: word[0]=f64_to_bits(args[0])
 	return canvas_writer_op(edit dst:,pos:,code: op,values: word.as_slice().take(args.len))
+
+// Exception name, NUL, then the public message. The negative operand
+// is selected in the same order as the command validation above.
+@export_abi
+fn canvas_path_error(code: u32,a: Slice[f64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==1:
+		return canvas_copy(edit dst:,at: 0,s: b"TypeError\x00The matrix has non-finite entries.")
+	if a.len<4: return 0
+	if code==2:
+		let start=canvas_copy(edit dst:,at: 0,s: b"RangeError\x00")
+		if start==0: return 0
+		let end=canvas_digits(edit dst:,at: start,x: (a.len-4)/2)
+		if end==0: return 0
+		return canvas_copy(edit dst:,at: end,s: b" radii provided. Between one and four radii are necessary.")
+	var at=0
+	var radius=0.0
+	if code==3:
+		for i in 4..<a.len:
+			if a[i]<0.0:
+				radius=a[i]
+				break
+		at=canvas_copy(edit dst:,at: 0,s: b"RangeError\x00Radius value ")
+	else if code==4:
+		if a.len==5: radius=a[4]
+		else if a[2]<0.0: radius=a[2]
+		else: radius=a[3]
+		at=canvas_copy(edit dst:,at: 0,s: b"IndexSizeError\x00The radius provided (")
+	if at==0 or not (radius<0.0): return 0
+	let n=base_display(bits: f64_to_bits(radius),single: false,json: false,edit dst: dst.tail_mut(at))
+	if n<0: return 0
+	at+=as_u32(n)
+	if code==3: return canvas_copy(edit dst:,at:,s: b" is negative.")
+	return canvas_copy(edit dst:,at:,s: b") is negative.")

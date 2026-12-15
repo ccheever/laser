@@ -15,6 +15,18 @@ fn font_case(s: &str) {
     emit("font", s.as_bytes(), &out);
 }
 fn fonts() {
+    use exact_canvas::TextEngine;
+    for size in [0., 0.5, 20., 35.25] {
+        let font = font::Font { size, ..Default::default() };
+        for text in ["", "a b", "☃"] {
+            let raw = font::Estimate.measure(&font::TextRun {
+                text, font: &font, rtl: false, kerning: 0, letter_spacing: 1., word_spacing: 2.
+            });
+            let mut input = doubles(&[size]);
+            input.extend(text.as_bytes());
+            emit("estimate_raw", &input, &doubles(&raw.to_array()));
+        }
+    }
     for size in [-10.0, f64::NAN, f64::NEG_INFINITY, -0.0, f64::INFINITY, -f64::MAX, -f64::from_bits(1)] {
         let f = font::Font { size, ..Default::default() };
         let mut data = vec![f.style, f.caps];

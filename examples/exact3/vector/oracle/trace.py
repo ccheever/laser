@@ -41,6 +41,12 @@ mod port_probe {
     use super::*;
     use crate as subject;
     include!(env!("PORT_PROBE"));
+    include!(env!("PORT_LINE"));
+    #[test]
+    fn compare_line_coordinates() {
+        let line = shape(NodeType::SvgLine, &line_input(), &BTreeMap::new()).unwrap();
+        assert_eq!(format!("{line:?}"), include_str!(env!("PORT_LINE_ORIGINAL")));
+    }
     #[test]
     fn compare_original() {
         assert_eq!(audit_probe(), include_str!(env!("PORT_ORIGINAL")));
@@ -49,33 +55,41 @@ mod port_probe {
 ''')
     sys.exit(0)
 
-def require(directory, sites):
-    missing = sites - {p.name for p in directory.iterdir()}
-    if missing:
-        raise RuntimeError('adapter skipped K at ' + ', '.join(sorted(missing)))
-
-observed = sorted(p.name for p in hits.iterdir())
+# Track every test that reached each site. Prefer original tests, then try
+# supplemental comparisons. A skipped call alone says nothing about a verdict.
+observed = sorted(p.name for p in hits.iterdir() if p.is_dir())
 (work/'observed.txt').write_text(''.join(site+'\n' for site in observed))
 expected = set(manifest.read_text().splitlines())
-assert expected
-require(hits, expected)
-assert set(observed) == expected, 'unregistered sites: ' + str(set(observed)-expected)
-# Re-run an actual integration witness for each site with an early return
-# immediately before the FFI call. Even an unchanged answer must fail require().
-results = {}
-for site in observed:
-    exe, cwd, test = (hits/site).read_text().splitlines()
-    with tempfile.TemporaryDirectory(dir=work) as scratch:
-        directory = Path(scratch)
-        env = dict(os.environ, PORT_HITS=scratch, PORT_SKIP=site)
-        run = subprocess.run([exe,'--exact',test], cwd=cwd, env=env,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-        assert (directory/'skipped').exists(), (site, test)
-        try:
-            require(directory, {site})
-        except RuntimeError:
-            results[site] = 'refused'
-        else:
-            raise AssertionError('undetected bypass: '+site)
-print(len(results), 'adapter call sites reached and early returns refused')
+if not expected or expected != set(observed):
+    raise RuntimeError(f'changed K calls: missing {sorted(expected-set(observed))}, '
+                       f'additional {sorted(set(observed)-expected)}')
+
+def supplemental(test):
+    return 'port_probe::' in test
+
+def rejected(site):
+    cases = {tuple(p.read_text().splitlines()) for p in (hits/site).iterdir()}
+    tried = []
+    for exe, cwd, test in sorted(cases, key=lambda w: (supplemental(w[2]), w[2], w[0])):
+        with tempfile.TemporaryDirectory(dir=work) as scratch:
+            env = dict(os.environ, PORT_HITS=scratch, PORT_SKIP=site)
+            run = subprocess.run([exe, '--exact', test, '--format=pretty'], cwd=cwd,
+                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, timeout=120)
+            fired = (Path(scratch)/'skipped').exists()
+            if not fired:
+                raise RuntimeError(f'{site}: {test} did not reach the fault\n{run.stdout[-1000:]}')
+            if run.returncode == 0:
+                tried.append(test)
+                continue
+            # A crash, launch failure or harness error cannot count as a kill.
+            if f'test {test} ... FAILED' not in run.stdout or 'test result: FAILED' not in run.stdout:
+                raise RuntimeError(f'{site}: no failing test\n{run.stdout[-1000:]}')
+            source = 'supplemental' if supplemental(test) else 'original'
+            return dict(test=test, source=source, exit_code=run.returncode)
+    raise RuntimeError(f'UNDETECTED BYPASS at {site}: all reached tests passed {tried}')
+
+results = {site: rejected(site) for site in observed}
+extra = sum(item['source']=='supplemental' for item in results.values())
+print(len(results), 'adapter bypasses failed tests,', extra, 'required supplemental tests')
 (work/'trace.json').write_text(json.dumps(results,indent=2)+'\n')
