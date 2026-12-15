@@ -25,3 +25,13 @@ Harness bring-up failures included `expected item after doc comment`,
 and `requires panic strategy abort`. Trimming at a declaration boundary,
 importing the two types and matching the release panic strategy fixed them.
 The path mutation helper now replays 162 Rust results. The test-only K rewrite walks UTF-8 bytes and locates arc flags even without a separator. All three mutation variants were detected.
+
+Compiler update dc92ac9b permits importing flat integer records in native
+code. The join still serves Wasm and functions passing records between
+files. There are no duplicate declarations to remove.
+
+The second check matched 520 vectors including six catalogues from real
+fixtures and two refusals. Rust supplies lowered records. K constructs
+catalogue bytes and indices, expands compact paths, estimates lengths
+and handles wire I/O. The 16 mutants each failed a replay or private test.
+Serde and detailed diagnostic payloads remain Rust.
