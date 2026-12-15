@@ -86,7 +86,7 @@ impl Session {
         // Reserve virtual address space. The K bump cursors charge used cells.
         if self.words.is_empty() {
             self.words = vec![0; 1 << 24];
-            self.bytes = vec![0; 1 << 26];
+            self.bytes = vec![0; 1 << 28];
             self.output = vec![0; 1 << 24];
         }
         let mut op = command;
@@ -109,7 +109,7 @@ impl Session {
             });
             assert!(
                 code < u64::MAX - 1,
-                "K command {command}: loan or input refused ({code})"
+                "K command {command}: loan or input refused ({code}) at {:?} for {input}", &self.words[7..16]
             );
             let data = &self.output[..code as u32 as usize];
             let request = (code >> 32) as u32;

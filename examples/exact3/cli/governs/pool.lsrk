@@ -316,9 +316,11 @@ fn gv_json(t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: S
 			let ok8392=dg_quote(edit w:, edit dst:, b:, a: t[n+2])
 		else if kind==2:
 			let ok8458=dg_number(edit w:, edit dst:, high: 0, low: t[n+2])
+		else if kind==7:
+			let wrote278=dg_write(edit w:, edit dst:, b:, a: t[n+2])
 		else if kind==6:
-			if t[n+2]==0: let wrote278=dg_put(edit w:, edit dst:, v: b"false")
-			else: let wrote279=dg_put(edit w:, edit dst:, v: b"true")
+			if t[n+2]==0: let wrote280=dg_put(edit w:, edit dst:, v: b"false")
+			else: let wrote281=dg_put(edit w:, edit dst:, v: b"true")
 		else if kind==5:
 			let ok8532=dg_put(edit w:, edit dst:, v: b"null")
 		else:

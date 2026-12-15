@@ -102,14 +102,18 @@
     {
       "cmd": "cargo test --offline --locked -p exact-governs --lib",
       "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-governs",
+      "exit": 101
     }
   ],
   "rung1": {
     "approved": 48,
     "residual": 25,
     "joined": {
-      "approved": 1733,
-      "residual": 897
+      "approved": 2135,
+      "residual": 1094
     }
   },
   "rung2": {
@@ -199,5 +203,10 @@
     }
   },
   "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
-  "adapter_unit": 17
+  "adapter_unit": 19,
+  "integration": {
+    "pieces_passed": 18,
+    "record_passed": 1,
+    "record_failed": 3
+  }
 }

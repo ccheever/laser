@@ -47,3 +47,13 @@ Pending module reads keep explicit continuations for their lexical order.
 The lexer treats non-ASCII non-whitespace bytes as identifier material.
 This overaccepts Unicode punctuation. Automatic target checks currently
 assume regular files and directories.
+
+## Resolution
+
+The first repository run exposed rejected decimal timing fields and a
+64 MiB pool limit. The K table parser now accepts decimal array elements.
+A 256 MiB byte loan fits the target cache in this workload. Audit the
+allocation before adoption. The adapter ran the original 18 pieces cases
+successfully and the four record cases with the same three stock failures.
+The Rust Workspace projection borrows a path from the published package
+map. K parses flags, resolves the packages and decides whether tests run.

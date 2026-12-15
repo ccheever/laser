@@ -292,6 +292,7 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 	let m=as_u32(t[f+8])
 	let list=as_u32(t[f+9])
 	let pkg=gv_get(t:, b:, n: m, key: b"package")
+	t[list+7]=gv_val(t:, b:, n: pkg, key: b"default-run")
 	let name=gv_val(t:, b:, n: pkg, key: b"name")
 	var phase=stage
 	if stage<=2:
@@ -303,20 +304,20 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 			let hi=gv_end(a: id)
 			for i in as_u32(id)..<hi:
 				if b[i]==45: b[i]=95
-			let wrote290=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: b"lib"), name: id, file: gv_path_join(edit p:, edit b:, a: dir, z: path), config: lib)
-		let wrote291=gv_declared(edit p:, edit t:, edit b:, list:, m:, dir:, name:, key: b"bin", folder: gv_str(edit p:, edit b:, v: b"src/bin"), bin: true)
-		let wrote292=gv_declared(edit p:, edit t:, edit b:, list:, m:, dir:, name:, key: b"test", folder: gv_str(edit p:, edit b:, v: b"tests"), bin: false)
+			let wrote291=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: b"lib"), name: id, file: gv_path_join(edit p:, edit b:, a: dir, z: path), config: lib)
+		let wrote292=gv_declared(edit p:, edit t:, edit b:, list:, m:, dir:, name:, key: b"bin", folder: gv_str(edit p:, edit b:, v: b"src/bin"), bin: true)
+		let wrote293=gv_declared(edit p:, edit t:, edit b:, list:, m:, dir:, name:, key: b"test", folder: gv_str(edit p:, edit b:, v: b"tests"), bin: false)
 		if gv_flag(t:, b:, n: pkg, key: b"autobins"): return gv_ask(edit t:, f:, stage: 3, op: 3, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/main.rs")))
 		phase=6
 	if stage==3:
-		if rc==1: let wrote296=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: b"bin"), name:, file: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/main.rs")), config: 0)
+		if rc==1: let wrote297=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: b"bin"), name:, file: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/main.rs")), config: 0)
 		t[f+10]=gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/bin"))
 		return gv_ask(edit t:, f:, stage: 4, op: 2, path: t[f+10])
 	if stage==4 or stage==7:
 		t[f+11]=0
 		if rc==0:
 			let entries=gv_directory(edit p:, edit t:, edit b:, s:)
-			let wrote303=gv_sort(edit t:, b:, n: entries)
+			let wrote304=gv_sort(edit t:, b:, n: entries)
 			t[f+11]=as_u64(gv_first(t:, n: entries))
 	if stage==4 or stage==5 or stage==7 or stage==8:
 		var kind=gv_str(edit p:, edit b:, v: b"bin")
@@ -324,7 +325,7 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 		if stage>=7:
 			kind=gv_str(edit p:, edit b:, v: b"test")
 			resume=8
-		if (stage==5 or stage==8) and rc==1: let wrote311=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: t[f+12], file: t[f+13], config: 0)
+		if (stage==5 or stage==8) and rc==1: let wrote312=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: t[f+12], file: t[f+13], config: 0)
 		var i=as_u32(t[f+11])
 		while i!=0:
 			let a=t[i+2]
@@ -334,7 +335,7 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 				t[f+12]=a
 				t[f+13]=gv_join2(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"/main.rs"))
 				return gv_ask(edit t:, f:, stage: resume, op: 3, path: t[f+13])
-			if t[i+7]==1 and gv_ends(b:, a:, x: b".rs"): let wrote321=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: gv_view(lo: as_u32(a), hi: gv_end(a:)-3), file: path, config: 0)
+			if t[i+7]==1 and gv_ends(b:, a:, x: b".rs"): let wrote322=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: gv_view(lo: as_u32(a), hi: gv_end(a:)-3), file: path, config: 0)
 			i=gv_next(t:, n: i)
 		if stage<7: phase=6
 	if phase==6 and gv_flag(t:, b:, n: pkg, key: b"autotests"):
@@ -372,7 +373,7 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 			if t[j+8]!=0: return gv_ask(edit t:, f:, stage: 9, op: 3, path: t[j+2])
 			return gv_ask(edit t:, f:, stage: 10, op: 1, path: t[j+2])
 		let test=gv_node(edit p:, edit t:, parent: as_u32(t[f+12]), kind: 4, val: 0)
-		let wrote359=gv_put(edit p:, edit t:, edit b:, n: test, key: b"name", a: t[j+2])
-		let wrote360=gv_field(edit p:, edit t:, edit b:, n: test, key: b"ignored", kind: 6, val: t[j+7])
+		let wrote360=gv_put(edit p:, edit t:, edit b:, n: test, key: b"name", a: t[j+2])
+		let wrote361=gv_field(edit p:, edit t:, edit b:, n: test, key: b"ignored", kind: 6, val: t[j+7])
 		t[f+11]=t[j+11]
 	return 0

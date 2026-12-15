@@ -29,6 +29,16 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 	if op==11:
 		let a=gv_first(t:, n: gv_arg(t:, f:))
 		return gv_done(edit t:, f:, result: gv_checks(edit p:, edit t:, edit b:, docs: a, copies: gv_next(t:, n: a), path: t[gv_next(t:, n: gv_next(t:, n: a))+2], parent: 0))
+	if op==15: return gv_workspace(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==16: return gv_resolve_test(edit p:, edit t:, edit b:, f:, stage:)
+	if op==104 or op==105: return gv_resolve(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==17: return gv_done(edit t:, f:, result: gv_cargo(edit p:, edit t:, edit b:, head: gv_first(t:, n: gv_arg(t:, f:))))
+	if op==18:
+		let c=gv_first(t:, n: gv_arg(t:, f:))
+		let test=gv_next(t:, n: c)
+		var matched: u64=0
+		if gv_runs(t:, b:, c:, name: gv_val(t:, b:, n: test, key: b"name"), ignore: gv_val(t:, b:, n: test, key: b"ignored")!=0): matched=1
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 6, val: matched))
 	if op==100:
 		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
 		var i=gv_first(t:, n: docs)
