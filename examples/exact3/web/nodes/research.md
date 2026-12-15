@@ -288,3 +288,17 @@ The next failed at 7726 and 7730 with LSR0102, missing web_part_rule
 and web_edits_part, and LSR0105 at 7729, "-3 does not fit u32".
 Keep the exact helper declarations and normalize indentation like
 the lead. No edits to any shared or sibling source.
+
+The strengthened upstream probe read the six bytecode streams from
+the exact PlanBuilder loop and the resource row from the compiled
+fixture. It checked missing fetch, site owner and declaration message
+in addition to the original admission decision. The K build reported
+2,703 approvals and 1,454 residual sites. Seven of seven tests passed
+on all three arms. The standalone capture used rustc against the
+locked Cargo artifacts and matched early.tsv byte for byte. The clean
+stock command embeds that same capture in its test-only module.
+
+The test ledger therefore counts the five files as replayed at rung 1.
+The upstream inputs in regressions_tests are explicitly separate from
+the 22 cases observed at the nodes boundary. The supporting file that
+includes wprops has no further standalone tests.

@@ -199,6 +199,29 @@
     "dependent",
     "web"
   ],
+  "early": {
+    "commands": [
+      "$LASER build $TMPDIR/early-check/prerequisites.lsrk --release --lean --static-lib $TMPDIR/early-check/libearly.a",
+      "$LASER test $TMPDIR/early-check/prerequisites.lsrk --pilot-fuel 50000000 --json"
+    ],
+    "approved": 2703,
+    "residual": 1454,
+    "replay": {
+      "ok": true,
+      "passed": 7,
+      "failed": 0,
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 388533.619
+    },
+    "rows": 7
+  },
   "stock": {
     "commands": [
       "cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib -- --exact projection::linked_nodes_oracle::harvest",
