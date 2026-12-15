@@ -729,3 +729,25 @@ pub fn test_device_boundaries() -> bool:
 	if gw_binding(src: b"foo", start: 3, edit spans: spans.as_mut_slice())!=0 or spans[10]!=3: return false
 	if gw_binding(src: b"foo", start: 4, edit spans: spans.as_mut_slice())!=GW_BAD: return false
 	return gw_binding(src: b"a b c d e f", start: 0, edit spans: spans.as_mut_slice())==8
+
+pub fn test_walk_one_left() -> bool:
+	return gw_walk(sprite: 0x010001, left: true, right: false)==0x010100
+
+pub fn test_invalid_adoption_text() -> bool:
+	var b: FixedArray[u8, 128]=fixed_new()
+	if gw_adopted(edit dst: b.as_mut_slice(), outcome: b"ok", tick: 0, hash: 0, refused: true, reason: b"\xff")!=GW_BAD: return false
+	if gw_adopted(edit dst: b.as_mut_slice(), outcome: b"\xff", tick: 0, hash: 0, refused: false, reason: b"")!=GW_BAD: return false
+	return gw_quote(edit dst: b.as_mut_slice(), start: 0, text: b"\xff")==GW_BAD
+
+pub fn test_signed_zero_clock() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	if not gw_time(bits: 0x8000000000000000, truncated: true, edit pair: pair.as_mut_slice()): return false
+	if pair[0]!=0x8000000000000000 or pair[1]!=0: return false
+	if not gw_time(bits: 0, truncated: true, edit pair: pair.as_mut_slice()): return false
+	return pair[0]==0 and pair[1]==0
+
+pub fn test_invalid_receipt_mode() -> bool:
+	var b: FixedArray[u8, 1024]=fixed_new()
+	if gw_receipt(edit dst: b.as_mut_slice(), state: 0, mode: 3, chunk: b"\xff")!=GW_BAD: return false
+	if gw_receipt(edit dst: b.as_mut_slice(), state: 0, mode: GW_BAD, chunk: b"ok")!=GW_BAD: return false
+	return b[0]==0
