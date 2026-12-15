@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/steer/examples/steer_digest.rs,10,example,untouched,0,,Pending
 game/steer/examples/steer_digest_wasm.rs,11,example,untouched,0,,Pending
 game/steer/src/behaviours.rs,434,src,untouched,0,,Pending
-game/steer/src/lib.rs,234,src,untouched,0,,Pending
+game/steer/src/lib.rs,234,src,partial,3,lib.lsrk,Limits validation and tick duration. Rust retains value types and builders
 game/steer/src/motion.rs,347,src,untouched,0,,Pending
 game/steer/src/refusal.rs,78,src,untouched,0,,Pending
 game/steer/src/school.rs,403,src,untouched,0,,Pending

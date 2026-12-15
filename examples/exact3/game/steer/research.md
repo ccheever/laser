@@ -1,0 +1,3 @@
+## Limits
+
+Literal Limits constructors harvested from the Rust tests plus boundaries and a seeded sequence cover invalid speed, turn rate and tick rate, and bitwise tick duration. K widens the unsigned divisor to f64 before rounding to f32. The generated API feeds the original panic and delivery mechanisms in the scratch overlay. The 65 steering tests and 25 Lantern Field tests pass with two ignored in each package. The alternating combined check and duration benchmark includes both generated calls. See oracle/bench.txt for raw timings and joint RSS. The K math provider is vendored unchanged. Its generated shader interpolation helper is supplied by mix.lsrk using shaders/mix.def to satisfy unused vector interpolation methods.

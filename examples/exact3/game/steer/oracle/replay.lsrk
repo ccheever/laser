@@ -1,0 +1,4 @@
+fn st_case(s,r,h,code,dt: u32) -> bool:
+	if st_limits_new(speed: s,rate: r,hz: h)!=code: return false
+	if code!=0: return true
+	return st_limits_dt(h)==dt
