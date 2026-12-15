@@ -50,6 +50,10 @@ simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
 serialization, backing cells and the registered typed page callback.
+K records the resource revision and digest option together. It also
+chooses first-write marking, detachment and replacement order in
+[the write guard](world/writes.lsrk). The host reports Rc counts,
+advances the Store clock and executes typed copies and drops on request.
 K selects the resource digest source, reuse policy, publication and
 byte charge in [the hash plan](world/hash_plan.lsrk). The
 [checkpoint planner](world/restore.lsrk) selects captured digests,
@@ -901,9 +905,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 412 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 294
-lines are Rust forwarding code and 118 prepare and run the overlay.
+The 1,179 lines of oracle/base code and 481 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 330
+lines are Rust forwarding code and 151 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
 compiler errors to their source files. The 125 lines in oracle/ledger.py

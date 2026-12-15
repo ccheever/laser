@@ -27,11 +27,11 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 4,139 lines of oracle code include the Rust observers, K replay driver,
+Its 4,393 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
-vectors and test dependencies are excluded from that count. No Rust
-adapter claims these staging methods. See [the receipt](evidence.json).
+vectors and test dependencies are excluded from that count. Only the registered
+column selector participates in the runtime staging bridge. See [the receipt](evidence.json).
 
 ## Scratch ownership
 
@@ -247,3 +247,22 @@ malformed row. Resolve the slot before checking the entity ordinal.
 The runtime adapter caches this directory once per immutable schema.
 The typed Rust store still validates and decodes registered rows. The
 separate Transform specialization above owns all of those steps in K.
+
+## First writes and replacement
+
+Each registered slot holds one [stamp](writes.lsrk). Publish its
+revision and optional digest together. gc_resource_touch takes the
+guard's written bit and the strong and weak reference counts. Status
+zero reuses a unique value. One requests the next Store revision.
+Two also requests a clone after publication. Three refuses a missing
+owner or an uncompleted copy on a repeated access. Retain the guard
+bit across an unwind so a failed copy cannot grant mutable access to
+an aliased object.
+
+After swapping a payload, call gc_resource_exchange. A pending stamp
+requests early release for the fault control. Resume with the old
+slot empty only if the release returns. Publish a ready stamp before
+releasing any held old payload. Rust still performs RefCell borrows,
+dynamic type checks, registered callbacks, Rc retention and unwinding.
+The K replay checks mark comparisons, copy decisions and the digest
+and revision visible at release in the Rust trace.

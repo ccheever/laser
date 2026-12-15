@@ -47,6 +47,7 @@ python3 "$here/oracle/scratch/vectors.py"
 bash "$here/oracle/hash/check.sh" "$out"
 bash "$here/oracle/restore/check.sh" "$out"
 bash "$here/oracle/columns/check.sh" "$out"
+bash "$here/oracle/writes/check.sh" "$out"
 python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" test res_tests.lsrk --target=native64 | tee res-tests.log

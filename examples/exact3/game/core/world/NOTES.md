@@ -381,3 +381,15 @@ replacement tests passed optimized, checked sanitizer and Pilot
 execution. All 16 targeted edits were refused. This is only the
 private part of the test suite. The later Rust trace and integrated
 run must pass before these paths contribute to the ledger.
+
+A focused native harness linked the generated ABI to Rust with only
+the covered bodies replaced. It passed 28 tests with one upstream
+ignore. It included the two replacement laws from edges.rs, staged,
+paged and scratch cases and seeds. Four Rust fixture cases and a
+seed recorded 151 events in a separate instrumented copy. K matched
+44 mark comparisons, 42 unique first writes, 28 repeat writes, 27
+replacements, nine copies and one interrupted release. The four
+three-arm tests and Wasm replay passed. All 16 targeted edits failed
+in the extended tests. The World production library at this step
+built on both targets with 663/1,220 sites approved and 557 residual.
+This focused harness does not replace the full Cargo and Drift check.
