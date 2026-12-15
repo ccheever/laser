@@ -98,8 +98,10 @@ CARGO_TARGET_DIR/engine-origin.
   each direct adapter entry to fail a real test when skipped.
 * `./check.sh linked` runs a separate combined build with the vendored
   K core-eval, origin-state and core-fetch adapters. This uses a second
-  disposable mirror below $WORK/linked. The isolated limitations in
-  `repro/` can be inspected with `python3 repro/check.py`.
+  disposable mirror below $WORK/linked. See [combined results](oracle/linked.json).
+* `python3 repro/check.py` checks availability of the pending entries and
+  compares both sides of the URL limit. Its final comparison currently
+  exits 101. See [the reproducer](repro/paged.rs).
 * `./check.sh replay` uses the committed corpus without a Rust checkout.
 * `./check.sh all` runs the Core controls, normal check and automatic audit.
 * `./check.sh mutate` repeats the additional kmutate audit, one fault per
@@ -118,8 +120,8 @@ The ordinary mixed results cover only the slices above. The compile-fail
 doctest, manifest checks and clients of Core alone cannot report K calls.
 
 The 886 local K lines exclude scaffolding. The adapter, wire projection,
-call recorder, endpoint probes and linked installer occupy 1,238 lines.
-The oracle, driver, private checks and benchmark occupy 1,781 lines.
+call recorder, endpoint probes and linked installer occupy 1,244 lines.
+The oracle, driver, private checks and benchmark occupy 1,784 lines.
 The launcher, diagnostic reproducers, generated bindings and data are
 separate. The 573 unchanged dependency inputs include their own
 4,232 lines of Python and Rust scaffolding.

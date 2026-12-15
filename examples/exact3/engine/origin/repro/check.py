@@ -1,5 +1,5 @@
 """Reproduce the isolated boundaries. Run after the normal check."""
-import os,subprocess,json,sys
+import os,subprocess,json,re
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 os.chdir(root)
@@ -14,8 +14,16 @@ def build(name,text):
     status,log=call([os.environ['LASER'],'build',name+'.lsrk','--release','--lean','--emit-abi',name,'--static-lib','lib'+name+'.a'])
     (work/(name+'.log')).write_text(log)
     return status,log
-for name in ('lib','hook','links','served','plan','arena','paged'):
+# Check the dependency snapshot as well as the isolated miss. A probe
+# written for a missing entry must be revised when that entry lands.
+definitions=set()
+for source in Path('vendor').rglob('*.lsrk'):
+    definitions.update(re.findall(r'^(?:pub )?fn (\w+)\(',source.read_text(),re.M))
+for name in ('lib','hook','links','served','plan','ordinary','arena','paged'):
     data=Path('repro',name+'.lsrk').read_text()
+    if name in ('lib','served','plan','ordinary'):
+        requested=re.search(r'return (\w+)\(',data)[1]
+        print(requested,'declared in vendor',requested in definitions)
     if name=='paged':
         import runpy
         os.chdir('vendor/engine/core-fetch')
@@ -43,3 +51,4 @@ for name in ('lib','hook','links','served','plan','arena','paged'):
     assert not rc,log[-1500:]
     rc,log=call([work/'url'])
     print('URL',rc,log[:500])
+    if rc: raise SystemExit(rc)

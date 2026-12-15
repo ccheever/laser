@@ -1,0 +1,504 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "dependencies": {
+    "fetch": {
+      "sites": [
+        [
+          2058,
+          3922,
+          1864
+        ]
+      ],
+      "sha256": "8e93ae93a326665ec3ba664d4166cb031072252f439d4d1fb7f049f7fd5349a7"
+    },
+    "diagnose": {
+      "sites": [
+        [
+          562,
+          957,
+          395
+        ]
+      ],
+      "sha256": "35358bff86a6d29ee7736a2bd0a5d8a83505f7d0376e60eafc3ca8c9aee02030"
+    },
+    "state": {
+      "sites": [],
+      "sha256": "2f94b31a890db243c722ba251969596655b826bc638924b551c001cef4e318c1"
+    },
+    "time": {
+      "sites": [
+        [
+          151,
+          273,
+          122
+        ]
+      ],
+      "sha256": "490f85a9c65f8bfdf8d99c64fde0b466671c5fed4b7206e42a5893e1fd549704"
+    },
+    "eval": {
+      "sites": [
+        [
+          2214,
+          3638,
+          1424
+        ]
+      ],
+      "sha256": "6e80e047640832ae03aeaf7917906974ef4042144816e566ec1e482c6e3618e9"
+    },
+    "redirect": {
+      "sites": [
+        [
+          2214,
+          2555,
+          341
+        ]
+      ],
+      "sha256": "d7262c577afd0b2d2c6665d67edaa4abc983c2a7e8dd9927e4af3b21ed6184b6"
+    }
+  },
+  "library": {
+    "approved": 390,
+    "sites": 615,
+    "residual": 225,
+    "sha256": "4f047e2f87a4f79b91816bf7ef3f4cb2cdbfd2f546ef51dfa96d52bc0f968f0a"
+  },
+  "cases": {
+    "passed": 182,
+    "ignored": 2,
+    "tests_without_K": [
+      "a_manifest_the_lock_cannot_see_is_refused_unless_listed",
+      "a_marker_inside_a_callback_body_is_refused_at_decode",
+      "a_put_whose_argument_builds_a_scalar_is_refused_at_decode",
+      "engine/origin/src/development.rs - development::Collecting::style_traced (line) - compile fail",
+      "the_check_refuses_a_new_compiler_edge_and_an_awaited_edge_gone",
+      "the_check_refuses_a_start_that_reaches_the_compiler_or_a_session",
+      "the_device_graphs_reach_no_compiler",
+      "the_ordinary_core_refuses_a_collection_envelope"
+    ]
+  },
+  "integrated": {
+    "origin": 177,
+    "dependent": 5,
+    "ignored": 2
+  },
+  "fixtures": {
+    "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-seed": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-session": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "notebook-origin-session-seed": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "flat-served-host": "[\"first\", \"second\"]\n",
+    "mapped-served-host": "[\"one\", \"two\"]\n",
+    "paged-served-host": "[\"first\", \"second\"]\n"
+  },
+  "ignored": {
+    "passed": 2,
+    "cases": [
+      "one_seeded_session",
+      "two_hundred_generated_sessions_reach_every_case_at_its_floor"
+    ],
+    "ORIGIN_MODEL_SEED": 7
+  },
+  "skipped_call_failures": {
+    "eo_account": [
+      "exact_engine_origin",
+      "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_admit": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_bits": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_bound": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_capture": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
+    ],
+    "eo_catalog": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_clocks": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_cursor": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+    ],
+    "eo_debt": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_decode": [
+      "exact_engine_origin",
+      "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_delivery": [
+      "exact_engine_origin",
+      "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_descriptor": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_development": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_drive": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
+    "eo_elapsed": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_envelope": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_executable": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
+    ],
+    "eo_field_number": [
+      "origin",
+      "origin_collection_delivery_refuses_another_session"
+    ],
+    "eo_first": [
+      "exact_engine_origin",
+      "paged::paged_tests::a_development_host_resolves_the_page_loop_from_a_paged_envelope"
+    ],
+    "eo_for_admitted_plan": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_for_plan": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_http_ok": [
+      "exact_engine_origin",
+      "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_inexact": [
+      "exact_engine_origin",
+      "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+    ],
+    "eo_key_error": [
+      "exact_engine_origin",
+      "served_outcome_tests::a_number_key_past_two_to_the_fifty_three_is_inexact"
+    ],
+    "eo_launch": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
+    "eo_layout": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_matches": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_measure": [
+      "exact_engine_origin",
+      "measure_tests::a_measure_that_ignores_the_width_is_refused"
+    ],
+    "eo_mint": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
+    "eo_next": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+    ],
+    "eo_override": [
+      "exact_engine_origin",
+      "development_tests::an_entry_that_skips_the_publish_is_refused"
+    ],
+    "eo_page": [
+      "exact_engine_origin",
+      "paged::paged_tests::a_development_host_resolves_the_page_loop_from_a_paged_envelope"
+    ],
+    "eo_page_result": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+    ],
+    "eo_part_fits": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_position": [
+      "exact_engine_origin",
+      "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_prepare": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_prohibited": [
+      "exact_engine_origin",
+      "served_outcome_tests::a_served_source_refuses_authorization_before_open"
+    ],
+    "eo_publish": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_read": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_reader": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_record": [
+      "exact_engine_origin",
+      "served_outcome_tests::a_recorded_delivery_is_admitted_before_it_is_saved"
+    ],
+    "eo_recover": [
+      "eo_endpoints",
+      "origin_recovery"
+    ],
+    "eo_resources": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_row": [
+      "exact_engine_origin",
+      "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+    ],
+    "eo_run": [
+      "exact_engine_origin",
+      "measure_tests::a_measure_that_ignores_the_width_is_refused"
+    ],
+    "eo_running": [
+      "exact_engine_origin",
+      "development::tests::running_plan_opens_the_compiled_account_envelope"
+    ],
+    "eo_scroll": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_select": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_set_places": [
+      "exact_engine_origin",
+      "set_places_tests::the_start_reads_each_distinct_set_argument_once"
+    ],
+    "eo_settle": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_shape_id": [
+      "exact_engine_origin",
+      "served_outcome_tests::existing_collection_shapes_keep_their_ids"
+    ],
+    "eo_signed": [
+      "exact_engine_origin",
+      "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+    ],
+    "eo_source": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
+    "eo_store_cursor": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+    ],
+    "eo_style_host": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_style_open": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_turn": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_unbits": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_unstored_replies": [
+      "eo_endpoints",
+      "origin_recovery"
+    ],
+    "eo_window": [
+      "exact_engine_origin",
+      "development::tests::running_plan_opens_the_compiled_account_envelope"
+    ],
+    "eo_with": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+    ],
+    "eo_write": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
+    ]
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build origin.lsrk --release --lean --emit-abi abi --static-lib liborigin.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/fetch.lsrk --release --lean --symbol-prefix eofetch --emit-abi $WORK/dependencies/abi --static-lib $WORK/dependencies/abi/libfetch.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/diagnose.lsrk --release --lean --target=native64 --symbol-prefix eodiagnose --emit-abi $WORK/dependencies/diag --static-lib $WORK/dependencies/diag/libdiagnose.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/state.lsrk --release --lean --owner OsState --symbol-prefix eostate --emit-abi $WORK/dependencies/state --static-lib $WORK/dependencies/state/libstate.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/time.lsrk --release --lean --symbol-prefix ostime --emit-abi $WORK/dependencies/time --static-lib $WORK/dependencies/time/libtime.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/ce.lsrk --release --lean --target=native64 --symbol-prefix eoce --emit-abi $WORK/dependencies/out --static-lib $WORK/dependencies/out/libce.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $WORK/dependencies/redirect.lsrk --release --lean --target=native64 --symbol-prefix eoredirect --emit-abi $WORK/dependencies/out --static-lib $WORK/dependencies/out/libredirect.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin calls.rs -o libeo_k.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "CARGO_TARGET_DIR": "$WORK/integration",
+        "EO_OUT": "$WORK",
+        "EO_TRACE": "$WORK/observations"
+      }
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "CARGO_TARGET_DIR": "$WORK/integration",
+        "EO_OUT": "$WORK",
+        "EO_TRACE": "$WORK/supplement-trace"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-projected-host $WORK/projected",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-seed $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session-seed $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/flat-served-host $WORK/flat",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/mapped-served-host $WORK/mapped",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "$WORK/integration/debug/examples/paged-served-host $WORK/paged",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "EO_TRACE": "$WORK/observations",
+        "EO_OUT": "$WORK"
+      }
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features --test origin_model -- --ignored --test-threads=1",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "ORIGIN_MODEL_SEED": "7",
+        "CARGO_TARGET_DIR": "$WORK/integration",
+        "EO_OUT": "$WORK"
+      }
+    }
+  ]
+}

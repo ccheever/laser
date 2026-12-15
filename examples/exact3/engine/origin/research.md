@@ -145,7 +145,7 @@ A successful call does not establish that all work in that test was in K.
 The examples compare stdout, including the two session surface drives.
 No linker map or product-size equivalence is inferred from the seeds.
 
-On 2f0700f0, the [second timing run](oracle/field-current.csv) gave
+On 2f0700f0, the [latest timing run](oracle/field-current.csv) gave
 134,625 ns Rust and 224,041 ns K at the median with the same checksum.
 Several pairs varied by large factors on the shared machine. This is
 a baseline for crossing the ABI. It cannot estimate the cost of a full
@@ -225,3 +225,26 @@ The native replay, ASan/UBSan, Pilot and wasm32 each passed 518 tests.
 The native and wasm32 libraries each retained 225 runtime checks after
 390 of 615 sites were certified. The oracle records actual Rust case
 names, ignored results and program outputs in the current evidence.
+
+
+## Combined dependency result
+
+The [combined evidence](oracle/linked.json) records the six dependency
+libraries and the same origin source hash as the default check. The
+unmodified 177 origin and five dependent checks, two ignored seed-7
+model tests, two supplemental endpoints and nine fixture programs
+passed together. All 62 direct skipped-call probes failed as expected.
+The generated state-owner build did not print the ordinary CheckIr
+summary, so its sites array is empty. The owner build exited successfully.
+The check makes no claim about arbitrary consumers of those dependencies.
+
+The default and combined runs used the same Rust toolchain. The first
+combined compile hit E0308 because two copies of the evaluator's value
+error were distinct types. The build now uses the Core reexport in the
+disposable facade. The first link also warned about duplicate base
+symbols, resolved by assigning per-library prefixes. The updated served
+adapter initially required Debug for PortRefusal (E0277) and a local
+page tag shadowed the failure formatter (E0618). Both were corrected
+before running the reported tests. The earlier release differential
+link mixed LLVM 23 bitcode with Apple LLVM 21. The generated driver
+uses rustc -O over the normal pinned Cargo artifacts.
