@@ -3,21 +3,19 @@ from pathlib import Path
 from join import src, library, parts
 import csv, hashlib, os, sys, subprocess
 
-def mutations(work,selected=()):
+def mutations(work,selected=(),seed=1254):
     digest = hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest()
-    work = work/digest
+    work = work/str(seed)/digest
     work.mkdir(exist_ok=True,parents=True)
     os.environ.update(TERM_MUTATION_WORK=str(work),TMPDIR=str(work))
     (work/'prefix').write_text(library()[:-len(library(True))])
     cmd='python3 -B oracle/fault.py'
-    if os.environ.get('LANE_ROOT'):
-        cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd
     allowed = [line.split('\t')[:4] for line in (src/'mutation-survivors.tsv').read_text().splitlines()[1:]]
     rows = []
     for file in selected or parts:
         path=work/(file+'.tsv')
         path.unlink(missing_ok=True)
-        result=subprocess.run(['kmutate',file,'--root','.', '--run',cmd,'--max','1','--seed','1254','--out',path],
+        result=subprocess.run(['kmutate',file,'--root','.', '--run',cmd,'--max','1','--seed',str(seed),'--out',path],
                               cwd=src,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(result.stdout[-700:],flush=True)
         with path.open() as f:
@@ -39,7 +37,7 @@ def mutations(work,selected=()):
                 reason='private test'
             else:
                 raise RuntimeError(f'unexplained mutant failure in {folder}')
-        rows.append(fault+[reason,row['result']])
+        rows.append(fault+[reason,row['result'],seed])
     return rows
 
 if __name__=='__main__':

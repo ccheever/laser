@@ -1,4 +1,10 @@
 const fs = require("node:fs");
+// Node 26 can hang in shutdown after an uncaught assertion. Report the
+// failure and leave without running exit handlers.
+process.on("uncaughtException", e => {
+    process.stderr.write(String(e && e.stack || e)+"\n");
+    process.reallyExit(1);
+});
 const assert = require("node:assert/strict");
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports;
 const start = api.memory.buffer.byteLength;
@@ -20,11 +26,16 @@ function verify(fn, ...args) {
     assert.equal(mem.getUint32(start,true), 0);
 }
 let total = 0;
-for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
+// One scratch area serves every plan. K starts each pass from its own header.
+cursor = start + 8;
+const m = slice(Buffer.alloc(8*600000), 8);
+const first = cursor;
+const files = process.argv.slice(4);
+const lines = (files.length ? files : ["plans.txt"]).flatMap(f => fs.readFileSync(f,"utf8").trim().split("\n"));
+for (const line of lines) {
     const [name,mode,...fields] = line.split(" ");
     const [plan,text,code,d,spans,w] = fields.map(hex => Buffer.from(hex,"hex"));
-    cursor = start + 8;
-    const m = slice(Buffer.alloc(8*600000), 8);
+    cursor = first;
     const b = slice(Buffer.alloc(2*w.length+1024), 1);
     const p = slice(plan,4), t = slice(text,1), c = slice(code,1), s = slice(spans,4);
     const cell = i => mem.getBigUint64(m+8+i*8,true);

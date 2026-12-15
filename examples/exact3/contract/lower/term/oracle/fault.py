@@ -8,7 +8,8 @@ code = (work/'prefix').read_text()+library(True)
 dest = work/hashlib.sha256(code.encode()).hexdigest()
 dest.mkdir(exist_ok=True)
 (work/'last').write_text(dest.name)
-(dest/'plans.txt').write_bytes(gzip.decompress((src/'oracle/plans.gz').read_bytes()))
+for name in ('plans','generated'):
+    (dest/(name+'.txt')).write_bytes(gzip.decompress((src/'oracle'/(name+'.gz')).read_bytes()))
 (dest/'term.lsrk').write_text(code)
 laser = os.environ['LASER']
 if not (dest/'term.wasm').exists():
@@ -20,7 +21,8 @@ if not (dest/'term.wasm').exists():
 with (dest/'result.log').open('w') as log:
     # Node 26 can hang shutting down after an assertion during tier-up.
     # Keep all vector assertions and require a normal exit from the runner.
-    result = subprocess.call(['node','--no-wasm-tier-up',src/'oracle/wasm.js','term.wasm',src/'oracle/limits.txt'],
+    result = subprocess.call(['node','--no-wasm-tier-up',src/'oracle/wasm.js','term.wasm',src/'oracle/limits.txt',
+                              'plans.txt','generated.txt'],
                              cwd=dest,stdout=log,stderr=subprocess.STDOUT)
 (dest/'node-status').write_text(str(result))
 if result:

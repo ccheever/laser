@@ -224,8 +224,15 @@ fn repeated_target() -> Plan {
     builder.finish().unwrap()
 }
 mod cases;
+mod generated;
 mod vectors;
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("--generated") => return generated::run(),
+        Some("--sample") => return generated::sample(args[2].parse().unwrap()),
+        _ => {}
+    }
     let limit = u32::MAX as usize;
     assert_eq!(projection::checked_width(limit), Some(u32::MAX));
     assert_eq!(projection::checked_width(limit + 1), None);
@@ -263,7 +270,7 @@ fn main() {
         record(&format!("branch{n}"), &branch(n), None, true);
     }
     record("random", &random_ranges(1254), None, true);
-    for n in [1, 64, 65] {
+    for n in [1, 63, 64, 65] {
         record(&format!("depth{n}"), &callback(n), None, true);
     }
     for (n, uses) in [(8, 1), (384, 1), (5632, 1), (2048, 1), (512, 128)] {

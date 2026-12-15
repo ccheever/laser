@@ -268,3 +268,50 @@ pub fn test_cl_term_warning_identity() -> bool:
   if not cl_term_same_bytes(b:, a: 2, other: 8589934594): return false
   if cl_term_same_bytes(b:, a: 2, other: 1): return false
   return not cl_term_same_bytes(b:, a: 2, other: 17179869186)
+
+pub fn test_cl_term_join_budget() -> bool:
+  facets fuel
+  var p: FixedArray[u32,60]=fixed_new()
+  var m: FixedArray[u64,4096]=fixed_new()
+  for n in 63..<66:
+    if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+    var left=cl_term_number(edit m: m.as_mut_slice(), x: 2.0)
+    var right=cl_term_number(edit m: m.as_mut_slice(), x: 3.0)
+    for i in 0..<n:
+      left=cl_term_wrap(edit m: m.as_mut_slice(), size: CL_TERM_ONE, item: left, input: CL_TERM_PLAN, form: 1)
+      right=cl_term_wrap(edit m: m.as_mut_slice(), size: CL_TERM_ONE, item: right, input: CL_TERM_PLAN, form: 1)
+    var joined=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: left, rhs: right)
+    if m[21]!=0: return false
+    for i in 0..<n:
+      if i==64: return m[joined+1]!=1
+      if m[joined+1]!=1: return false
+      joined=as_u32(m[joined+2])
+    if m[joined+1]!=7: return false
+  return false
+
+pub fn test_cl_term_exact_integers() -> bool:
+  var m: FixedArray[u64,512]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let below=cl_term_num(edit m: m.as_mut_slice(), n: 9007199254740991)
+  let half=cl_term_num(edit m: m.as_mut_slice(), n: 4503599627370496)
+  let two=cl_term_num(edit m: m.as_mut_slice(), n: 2)
+  let sum=cl_term_pair(edit m: m.as_mut_slice(), op: 2, a: below, b: CL_TERM_ONE)
+  let over=cl_term_pair(edit m: m.as_mut_slice(), op: 2, a: below, b: two)
+  let product=cl_term_pair(edit m: m.as_mut_slice(), op: 3, a: half, b: two)
+  let extra=cl_term_pair(edit m: m.as_mut_slice(), op: 3, a: below, b: two)
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  if m[sum+5]!=9007199254740992 or m[product+5]!=9007199254740992: return false
+  if m[sum+6]!=0 or m[product+6]!=0 or m[over+6]==0 or m[extra+6]==0: return false
+  if cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 1)!=CL_TERM_MAX-1: return false
+  if cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 2)!=CL_TERM_MAX: return false
+  return cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 3)==CL_TERM_MAX
+
+pub fn test_cl_term_math_and_text() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  p[52]=60
+  p[61]=8
+  if cl_term_string(p: p.as_slice(), text: b"notpanel", id: 0, word: b"tabpanel"): return false
+  if not cl_term_string(p: p.as_slice(), text: b"tabpanel", id: 0, word: b"tabpanel"): return false
+  if cl_term_trunc(4503599627370495.5)!=4503599627370495.0: return false
+  if cl_term_trunc(-4503599627370495.5)!= -4503599627370495.0: return false
+  return cl_term_trunc(4503599627370496.0)==4503599627370496.0
