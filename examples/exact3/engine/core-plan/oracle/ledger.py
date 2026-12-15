@@ -28,7 +28,7 @@ def render(rust):
             seen.add(path)
             assert paths[path]["kind"] == record["kind"], (ledger, path)
             locations = []
-            for source in record["k_paths"].split(";"):
+            for source in record["k_paths"].replace(";", " ").split():
                 if not source:
                     continue
                 entry = Path(source)
