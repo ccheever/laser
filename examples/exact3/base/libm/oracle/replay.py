@@ -16,11 +16,12 @@ def mutant(source, name):
     return body,old+' -> '+new
 
 
-def vectors(i, signature, name, data):
+def vectors(i, signature, name, data, distinct=True):
     f,labels,w=signature(i)
     width=w//8
     stride=width*(len(labels)+1)
     encoded={}
+    samples=[]
     for line in data.splitlines():
         values=list(map(int,line.split()))
         args=values[:len(labels)]
@@ -29,6 +30,7 @@ def vectors(i, signature, name, data):
         key=b''.join((a%(1<<w)).to_bytes(width,'little') for a in args)
         word=values[-1].to_bytes(width,'little')
         assert encoded.setdefault(key,word)==word
+        samples.append(key+word)
     def field(j):
         pos=f'off+%{width*j}'
         if w==32:return f's.read_u32_le({pos})'
@@ -48,18 +50,24 @@ def vectors(i, signature, name, data):
 	return true
 """]
     data=b''.join(k+v for k,v in encoded.items())
-    for j in range(0,len(encoded),128):
+    count=len(encoded)
+    if not distinct:
+        data=b''.join(samples)
+        count=len(samples)
+    for j in range(0,count,128):
         text=''.join(f'\\x{c:02x}' for c in data[j*stride:(j+128)*stride])
         code.append(f'pub fn test_base_{name}_{j}() -> bool:\n\treturn replay_{name}(b"{text}")\n')
-    return ''.join(code),len(encoded)
+    return ''.join(code),count
 
 
-def replay(ids, names, signature, source, run, work, binary, laser, info):
-    tests=['''fn base_replay_word(s: Slice[u8],pos: u32) -> u64:
+WORD = '''fn base_replay_word(s: Slice[u8],pos: u32) -> u64:
 	let lo=as_u64(s.read_u32_le(pos))
 	let hi=as_u64(s.read_u32_le(pos+%4))
 	return (hi<<32)|lo
-''']
+'''
+
+def replay(ids, names, signature, source, run, work, binary, laser, info):
+    tests=[WORD]
     mutations=[]
     changed=[]
     for i in ids:
@@ -76,13 +84,38 @@ def replay(ids, names, signature, source, run, work, binary, laser, info):
     src.write_text(source+'\n'+'\n'.join(tests))
     output=run(laser,'test',src)
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',work/'cases.wasm')
-    run('node','oracle/wasm.js',work/'cases.wasm')
+    expected=sum(info[names[i]]['tests'] for i in ids)
+    assert f'{expected}/{expected} passed' in output,output[-300:]
+    run('node','oracle/wasm.js',work/'cases.wasm',str(expected))
     badsrc=work/f'mutants_{ids[0]}.lsrk'
     badsrc.write_text('\n'.join([source,tests[0]]+mutations+changed))
     bad=run(laser,'test',badsrc,fail=True)
     (work/f'refused_{ids[0]}.txt').write_text(bad)
     for i in ids:
         name=names[i]
-        assert re.search('test_base_'+name+r'_\d+',bad),(name,bad[:500])
+        assert re.search('FAIL test_base_'+name+r'_\d+: pilot=Ok\(0\)',bad),(name,bad[:500])
         info[name].update(refused=True,wasm=True)
     print(names[ids[0]],names[ids[-1]],output.strip()[-100:],flush=True)
+
+
+def pilot(ids, names, signature, source, run, work, binary, laser, count, start):
+    """Restartable ranges from the same generator as the native/wasm stream."""
+    import time
+    src=work/'pilot.lsrk'
+    for off in range(start,start+count,8192):
+        n=min(start+count-off,8192)
+        for j in range(0,len(ids),8):
+            group=ids[j:j+8]
+            code=[source,WORD]
+            for i in group:
+                data=run(binary,'shard',names[i],str(n),str(off))
+                tests,total=vectors(i,signature,names[i],data,distinct=False)
+                assert total==n
+                code.append(tests)
+            src.write_text('\n'.join(code))
+            before=time.monotonic()
+            output=run(laser,'test',src)
+            expected=len(group)*((n+127)//128)
+            assert f'{expected}/{expected} passed' in output,output[-300:]
+            print('pilot',off,n,','.join(names[i] for i in group),
+                  round(time.monotonic()-before,3),flush=True)

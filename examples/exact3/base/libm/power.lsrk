@@ -197,4 +197,3 @@ fn base_m_math_expm1(x: f64) -> f64:
 	let inverse=f64_from_bits(as_u64(1023-k)<<52)
 	if k<20: return (r-delta+(1.0-inverse))*scale
 	return (r-(delta+inverse)+1.0)*scale
-

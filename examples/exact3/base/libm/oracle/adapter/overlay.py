@@ -67,6 +67,9 @@ def test(run, dest, capture):
         data.write_text(''.join(n+' '+a+'\n' for n,a in matches))
         os.environ['HARVEST']=str(data)
         return dict(tests=count,calls=len(matches))
+    docs=run('cargo','test','--manifest-path',dest/'Cargo.toml','--offline','--locked',
+             '--doc',env=env)
+    assert 'test result: ok. 1 passed' in docs
     return count
 
 
@@ -91,3 +94,44 @@ libm = { path = "../adapter" }
                '-p','exact-color',env=dict(os.environ,RUSTFLAGS='-Lnative='+str(work)))
     (d/'result.log').write_text(output)
     return sum(map(int,re.findall(r'test result: ok. (\d+) passed',output)))
+
+
+def public_calls(run, dest, work, names, rows, signature):
+    """Run *every* replaced public body, even those with no upstream test."""
+    tests=[]
+    calls=0
+    for i,row in enumerate(rows):
+        if not row['rust_path'].startswith('libm::'):
+            continue
+        f,labels,w=signature(i)
+        name=names[i]
+        inputs=work/(name+'.txt')
+        if not inputs.exists():
+            inputs.write_text(run(work/'driver','vectors',name))
+        params=[f'f{w}::from_bits(words[{k}] as u{w})' for k in range(len(labels))]
+        if f=='sincos':params.pop()
+        body='libm::'+name+'('+','.join(params)+')'
+        if f=='sincos':
+            body='{let (s,c)='+body+'; if words[1]&1==0 {s} else {c}}'
+        calls+=len(inputs.read_text().splitlines())
+        tests.append(f'''
+#[test]
+fn replay_{name}() {{
+    for line in include_str!("../../{name}.txt").lines() {{
+        let words: Vec<u64> = line.split_whitespace().map(|s|s.parse().unwrap()).collect();
+        let got = {body};
+        assert_eq!(got.to_bits() as u64, words[3], "{{line}}");
+    }}
+}}
+''')
+    (dest/'tests').mkdir()
+    (dest/'tests/public.rs').write_text(''.join(tests))
+    with (dest/'Cargo.toml').open('a') as fh:
+        fh.write('\n[[test]]\nname="public"\npath="tests/public.rs"\n')
+    env=dict(os.environ,RUSTFLAGS='-Lnative='+str(work))
+    if 'LIBM_TEST_HOME' in env:env['CARGO_HOME']=env['LIBM_TEST_HOME']
+    output=run('cargo','test','--manifest-path',dest/'Cargo.toml','--offline','--locked',
+               '--test','public',env=env)
+    (dest/'public.log').write_text(output)
+    assert f'test result: ok. {len(tests)} passed' in output
+    return dict(entries=len(tests),calls=calls)

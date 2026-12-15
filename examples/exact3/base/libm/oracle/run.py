@@ -2,7 +2,8 @@ import csv, hashlib, json, os, platform, re, shutil, subprocess as sp, sys, temp
 from pathlib import Path
 
 root = Path.cwd()
-tree = Path(os.environ['RUST_TREE'])
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+tree = Path(os.environ.get('RUST_TREE','.'))
 target = Path(os.environ['CARGO_TARGET_DIR'])
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(dir=target.parent,prefix='scalar_'))
@@ -12,14 +13,19 @@ if platform.system()=="Darwin":
     (work/"clang").write_text("#!"+sys.executable+"\nimport sys, os\nos.execv("+repr(shutil.which("clang"))+", ['clang']+[x for x in sys.argv[1:] if x!='-fuse-ld=lld'])\n")
     (work/"clang").chmod(0o755)
     os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
-laser = os.environ['LASER']
-pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['LASER_PIN']
-assert 'name = "libm"\nversion = "0.2.16"' in (tree/'Cargo.lock').read_text()
+laser = os.environ.get('LASER','laser')
+pin = os.environ.get('LASER_PIN')
+if mode!='platform':
+    if not pin:pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    assert 'name = "libm"\nversion = "0.2.16"' in (tree/'Cargo.lock').read_text()
+if (target.parent/'fetch/registry').exists():
+    os.environ.setdefault('LIBM_TEST_HOME',str(target.parent/'fetch'))
 rows = list(csv.DictReader(open('coverage.csv')))
 names = [r['rust_path'].split('::')[-1]+('f' if 'f32::' in r['rust_path'] else '') for r in rows]
 source = '\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk')))
 enabled = [i for i,n in enumerate(names) if 'pub fn base_'+n+'(' in source]
-mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+assert len(enabled)==len(names)==len(set(names))
+assert all(names[i+1]==names[i]+'f' for i in range(0,len(names),2))
 evidence = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler_pin=pin,
     libm='0.2.16',host=platform.platform(),sha256=hashlib.sha256(source.encode()).hexdigest())
 commands=[]
@@ -43,6 +49,9 @@ def dispatch():
     code=['include!(env!("BINDINGS"));','const NAMES: &[&str]=&'+json.dumps(names)+';']
     if mode=='volume':code.append('mod checked {include!(env!("CHECKED"));}')
     for method in ['reference','kernel','platform_math']+(['forced'] if mode=='volume' else []):
+        if method=='kernel' and mode=='platform':
+            code.append('fn kernel(_:usize,_:Words)->u64 { unreachable!() }')
+            continue
         code.append(f'fn {method}(id:usize,a:Words)->u64 {{match id {{')
         for i in enabled:
             f,labels,w=signature(i)
@@ -65,10 +74,11 @@ def dispatch():
                         ty='f'+str(w)
                         sig=','.join(label+':'+ty for label in labels)
                         call='{extern "C" {fn '+symbol+'('+sig+')->'+ty+';}unsafe{'+symbol+'('+','.join(params)+')}}'
-                call+='.to_bits() as u64' 
+                call+='.to_bits() as u64'
             code.append(f'{i}=>{call},')
         code.append('_=>unreachable!()}}')
     if mode!='volume':code.append('fn forced(_:usize,_:Words)->u64 { unreachable!() }')
+    if mode=='platform':code.pop(0)
     (work/'calls.rs').write_text('\n'.join(code))
 
 def build():
@@ -128,8 +138,14 @@ pub fn batch_{names[i]}(data: Slice[u64]) -> u32:
 binary=work/'driver'
 from replay import replay
 
-print(work,flush=True)
-build()
+if mode=='platform':
+    dispatch()
+    os.environ['CALLS']=str(work/'calls.rs')
+    run('cargo','build','--manifest-path','oracle/Cargo.toml','--release','--offline','--locked')
+    shutil.copy2(target/'release/scalar-oracle',binary)
+else:
+    print(work,flush=True)
+    build()
 from adapter import overlay
 if mode in ('check','integrate','harvest'):
     commands=[]
@@ -143,31 +159,42 @@ def integration():
     commands=[]
     dest=overlay.overlay(run,work,rows,names,signature,False)
     tests=overlay.test(run,dest,False)
+    public=overlay.public_calls(run,dest,work,names,rows,signature)
     color=overlay.dependent(run,work,tree)
-    evidence['rung3']=dict(commands=commands,libm=tests,exact_color=color)
+    assert tests==115 and color>=22
+    evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=1,exact_color=color,public_adapter=public)
     print(evidence['rung3'],flush=True)
 
 if mode=='integrate':
     integration()
 elif mode=='harvest':
-    for i in enabled:sp.run([binary,'edges',names[i]])
+    for i in enabled:sp.run([binary,'edges',names[i]],check=True)
 elif mode in ('volume','platform'):
     count=sys.argv[2] if len(sys.argv)>2 else '200000000'
+    if set(sys.argv[3:])-set(names):
+        sys.exit('unknown entry')
     for i in enabled:
         name=names[i]
         if len(sys.argv)>3 and name not in sys.argv[3:]:continue
         if mode=='platform':
+            if not rows[i]['rust_path'].startswith('libm::'): continue
             print(run(binary,mode,name,count),end='',flush=True)
             continue
         with sp.Popen([binary,mode,name,count],stdout=sp.PIPE) as proc:
             print(run('node','oracle/stream.js',work/'batch.wasm',name,count,stdin=proc.stdout),flush=True)
         assert proc.returncode==0
+elif mode=='pilot':
+    from replay import pilot
+    count=int(sys.argv[2])
+    start=int(sys.argv[3]) if len(sys.argv)>3 else 0
+    group=enabled if len(sys.argv)<=4 else [names.index(name) for name in sys.argv[4:]]
+    pilot(group,names,signature,source,run,work,binary,laser,count,start)
 elif mode=='bench':
     print(run(binary,'bench','hypot',"262144"))
 elif mode=='sample':
     for i in enabled:
-        sp.run([binary,'edges',names[i]])
-        p=sp.run([binary,'compare',names[i],sys.argv[2]])
+        sp.run([binary,'edges',names[i]],check=True)
+        sp.run([binary,'compare',names[i],sys.argv[2]],check=True)
 else:
     commands=[]
     evidence['rung2']=dict(commands=commands)
