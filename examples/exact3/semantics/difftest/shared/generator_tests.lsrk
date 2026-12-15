@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtSize
-from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default
+from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set
 
 pub fn test_dt_size_row_rows() -> u32:
 	facets no_gc, fuel
@@ -28,4 +28,43 @@ pub fn test_dt_size_row_rows() -> u32:
 pub fn test_dt_size_default() -> u32:
 	let size=dt_size_row_default()
 	if size.states!=4 or size.derives!=3 or size.actions!=4 or size.depth!=3 or size.events!=12 or size.schedule!=1: return 1
+	return 0
+
+pub fn test_dt_gen_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenState]=arena_new(0)
+	let item=DtGenState(rng: 5, size: 6, shapes: 7, fns: 8, actions: 9, mutations: 10, children: 11, targets: 12, uses: 13, routes: 1, formats: 1, then_action: 16, callable: 17, calls: 1, called: 1, sent: 20, sending: 21, sends: 22, written: 23, snapshots: 24, reads: 25, writes: 26, next_name: 27, persist: 28)
+	if dt_gen_row_find(rows:, size: item.size, start: 0)!=0xffffffff: return 1
+	if dt_gen_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.size=103
+	if dt_gen_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_row_find(rows:, size: item.size, start: 1)!=0xffffffff: return 5
+	if dt_gen_row_find(rows:, size: other.size, start: 0)!=1: return 6
+	if dt_gen_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_row_find(rows:, size: item.size, start: 1)!=1: return 9
+	if dt_gen_row_find(rows:, size: item.size, start: 0)!=0: return 10
+	if rows.at(1).persist!=item.persist: return 11
+
+	var bad0=item
+	bad0.routes=2
+	if dt_gen_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_row_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.formats=2
+	if dt_gen_row_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_gen_row_set(edit rows:, id: 0, value: bad1): return 33
+
+	var bad2=item
+	bad2.calls=2
+	if dt_gen_row_add(edit rows:, value: bad2, limit: 3)!=0xffffffff: return 34
+	if dt_gen_row_set(edit rows:, id: 0, value: bad2): return 35
+
+	var bad3=item
+	bad3.called=2
+	if dt_gen_row_add(edit rows:, value: bad3, limit: 3)!=0xffffffff: return 36
+	if dt_gen_row_set(edit rows:, id: 0, value: bad3): return 37
 	return 0
