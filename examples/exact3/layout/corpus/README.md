@@ -171,14 +171,15 @@ K compares packed frames and reports the first differing box and field.
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
-frames scripts include the root driver. Shared Rust packing code is counted
-once with the bridge. Scripts include inline Rust probe strings. Generated
+frames scripts include the root driver. The shared row counts sibling
+tests and both shared launchers. Rust packing code is counted once with
+the bridge. Scripts include inline Rust probe strings. Generated
 bindings and vector data are excluded. No harness lines earn port credit.
 Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,625 |
+| frames | 579 | 752 | 370 | 1,823 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
@@ -187,13 +188,14 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | ledger | 154 | 521 | 113 | 216 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
-| blocks | 0 | 39 | 21 | 189 |
+| blocks | 21 | 39 | 42 | 217 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 138 | 67 | 372 |
+| flex | 62 | 124 | 67 | 372 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
+| shared | 0 | 0 | 817 | 22 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
