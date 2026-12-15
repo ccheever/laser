@@ -1,6 +1,6 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-layout/unit/examples/seeded_float_sum.rs,28,complete,seeded_float_sum.lsrk,laser test,Negative fixture isolated from library
-layout/unit/src/distribution.rs,201,complete,distribution.lsrk,oracle/compare.rs,Native K arenas. Wasm stack specialization up to 4096 rows
-layout/unit/src/lib.rs,313,complete,lib.lsrk,oracle/compare.rs,All geometry and libm rounding in K
-layout/unit/tests/arithmetic.rs,353,complete,arithmetic.lsrk distribution_tests.lsrk,laser test,12 cases and 3 additional groups
-layout/unit/tests/unit_throughout.rs,1072,partial,unit_throughout.lsrk audit_*.lsrk,oracle/audit.py,Live audit matches all lines. Synthetic fixtures pending
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/unit/examples/seeded_float_sum.rs,28,example,complete,1,types.lsrk seeded_float_sum.lsrk,Negative fixture isolated from library
+layout/unit/src/distribution.rs,201,src,complete,1,types.lsrk distribution.lsrk,Native K arenas. Wasm fixed stack up to 4096 rows
+layout/unit/src/lib.rs,313,src,complete,1,types.lsrk lib.lsrk,Geometry and four libm rounding rules
+layout/unit/tests/arithmetic.rs,353,test,complete,1,arithmetic.lsrk distribution_tests.lsrk,Restated before steering. 12 cases and 3 additional groups
+layout/unit/tests/unit_throughout.rs,1072,test,replayed,1,types.lsrk unit_throughout.lsrk audit_text.lsrk audit_source.lsrk audit_typed.lsrk audit_table.lsrk audit_output.lsrk,37 vectors on three arms. Live ignored audit native only reproduces five stock findings
