@@ -11,37 +11,25 @@ not yet lower a whole application independently.
 | 2 | 1 | 1,352 | expr, with partial typed expression coverage |
 | Total | 7 | 2,942 | The lead counts an additional final empty segment per path |
 
-## Verification
+## Audit
 
-The full `./check.sh` used compiler 91ed8193, its matching Lean checker
-and Rust 1.100.1 against Exact3 fa6a2bcc. See evidence.json for the host,
-full pins, hashes, commands and observed call sets.
+1. The full check ran on compiler `91ed8193` with its matching Lean checker, rustc 1.100.1 and Exact3 `fa6a2bcc`. All 99 tests passed on native O3, ASan/UBSan and Pilot and 99 on Wasm. There are no private f32 literals.
+2. A clean Git archive of `6a3b965c4` passed `./check.sh` on macOS arm64. The before and after manifests matched across 49,111 files and links. Scratch held all outputs. Linux x86-64 remains untested here.
+3. The same archive passed `env -u LANE_ROOT -u RUST_TREE ./check.sh k-only`, including release, Lean, all three parity arms and Wasm. The library had 1,971 certified sites and 955 residual checks.
+4. The runtime adapter matched 285 stock records. Bypassing each of 60 entries separately changed output or failed. Cargo passed 205 ordinary contract-lower tests, 3 ignored operand tests run explicitly and 25 exact-core-eval tests.
+5. Physical line counts match wc. The test row is replayed. The general expression visitor stays partial. The evidence records the run's pins, rustc version, hashes, commands and call sets.
+6. K preserves the full count and public error text, including the missing backticks corrected in the sortBy diagnostic. Tests cover target refusal precedence and short buffers. The seeded static decoder matched 399,236 accepted inputs and 600,764 refusals.
+7. All 10 targeted changes failed K tests. Across ten private files, kmutate rejected 433 of 440 trials. The 7 equivalent survivors are documented in mutation-survivors.tsv. The samples do not exhaust the possible edits.
 
-* The stock Rust harvest and adapted example agreed on 275 records.
-  All 89 tests passed on native O3, ASan/UBSan and Pilot and all 89
-  ran on Wasm. The release library had 1,959 Lean-certified sites and
-  955 residual checks. The separate 284-file production join built
-  with 15,560 of 24,919 sites certified.
-* The seeded value comparison matched 399,236 accepted encodings and
-  600,764 refusals. It compared both inline and derive operation streams
-  and the reference decoder's error text.
-* All ten targeted faults failed tests. Of 236 kmutate trials, 233 were
-  rejected. Three equivalent changes are explained in mutation-survivors.tsv.
-  The trials include four per private file and 40 additional samples per
-  completed source. They do not exhaust the mutation space.
-* The scratch adapter passed 205 ordinary contract-lower tests, three
-  explicitly invoked ignored operand tests and 25 exact-core-eval tests.
-  Each of the 58 individually bypassed ABI entries caused an observable
-  change or a process failure. This includes direct controls for private
-  requests outside the source fixtures. Traces alone never count.
-* The lead inventory accepted the seven paths. The repository check
-  passed all 22 regressions, issue formatting and LLP validation.
-  Earlier failures and the deliberate empty TSV field are recorded in
-  research.md and BLOCKERS.md.
-* Seven paired optimized samples of 100,000 playSound calls gave median
-  times of 4.60 ms for Rust and 61.52 ms for K with packing and ABI
-  overhead. Median peak RSS was 2,228,224 and 2,473,984 bytes respectively.
-  Raw samples are in oracle/bench-current.csv.
+The separate 285-file production join built with 15,572 of 24,931
+sites certified. The lead inventory accepted the group ledger. The
+repository passed 22 regressions, issue formatting and LLP validation.
+See research.md and BLOCKERS.md for earlier failures and corrections.
+
+Seven alternating optimized pairs of 100,000 playSound calls gave median
+times of 4.03 ms for Rust and 47.28 ms for K including packing and ABI
+overhead. Median peak RSS was 2,228,224 and 2,473,984 bytes respectively.
+Raw samples are in oracle/bench-current.csv.
 
 ## Remaining dependency
 
