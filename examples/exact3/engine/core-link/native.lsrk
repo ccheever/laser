@@ -24,11 +24,13 @@ fn cl_read_grant(s: Slice[u8]) -> u64:
 	var scanning=false
 	var granted=false
 	while true:
+		let before=st[0]
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0:
 			if granted: return 1
 			return 3
 		if event>=16: return (as_u64(st[0])<<32)|as_u64(event)
+		if st[0]<=before: break
 		let depth=st[1]
 		if pending:
 			scanning=event==1

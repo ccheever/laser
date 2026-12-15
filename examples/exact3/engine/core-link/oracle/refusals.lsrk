@@ -221,3 +221,17 @@ pub fn test_cl_cli_small_buffer() -> bool:
 	st[2]=1
 	if cl_step(args: b"",ends: ends.as_slice(),result: 1,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())!=6: return false
 	return answers[0]==48 and answers[1]==10
+
+@export_abi
+pub fn test_cl_native_module_arity() -> bool:
+	var a: FixedArray[u32, 1]=fixed_new()
+	if cl_clipboard_link(module: true,named: false,shadowed: false,counts: a.as_slice())!=2: return false
+	if cl_clipboard_link(module: false,named: true,shadowed: false,counts: a.as_slice())!=0: return false
+	a[0]=1
+	if cl_clipboard_link(module: false,named: true,shadowed: true,counts: a.as_slice())!=0: return false
+	return cl_clipboard_link(module: false,named: false,shadowed: false,counts: a.as_slice())==0
+
+@export_abi
+pub fn test_cl_native_escape_span() -> bool:
+	facets fuel
+	return cl_json_word(s: b"\"\\u0061\"",lo: 0, hi: 8,word: b"a")
