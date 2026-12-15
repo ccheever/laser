@@ -1,0 +1,62 @@
+// Synchronous request cursor. Only advance on a matching completion.
+// The ordinary error list is the driver's lease and survives propagation.
+// 1 read_source, 2 app_root, 3 load, 4 module records, 5 Web compilation.
+// 6 design_path, 7 read_to_string, 8 Forma parse, 9 export projection.
+@export_abi
+pub fn cli_compile_path_for_rust(completed: u32, accepted: bool) -> u32:
+	if completed>5: return 11
+	if not accepted: return 10
+	if completed==5: return 0
+	return completed+1
+
+@export_abi
+pub fn cli_design_exports(completed: u32, present: bool) -> u32:
+	if completed==0: return 6
+	if completed<6 or completed>9: return 11
+	if not present: return 10
+	if completed==9: return 0
+	return completed+1
+
+@export_abi
+pub fn cli_emit_defaults() -> u32:
+	let opts=cli_rust_options_default()
+	return opts.value_crate+as_u32(opts.emit_value)*2+as_u32(opts.emit_sources)*4+as_u32(opts.emit_json)*8
+
+fn cli_emit_insert_record(pool: Slice[u8], offsets: Slice[u32], edit ids: Slice[u32], i, n: u32) -> u32:
+	facets fuel
+	let start=offsets[i]
+	let name=pool.tail(start).take(offsets[i+1]-start)
+	var at=n
+	for j in 0..<n:
+		let prev=ids[j]
+		let low=offsets[prev]
+		let order=base_compare(a: name, b: pool.tail(low).take(offsets[prev+1]-low))
+		if order==0: return n
+		if order<0:
+			at=j
+			break
+	if n==ids.len: return CLI_EMIT_NONE
+	for j in at..<n:
+		let k=n-(j-at)
+		ids[k]=ids[k-1]
+	ids[at]=i
+	return n+1
+
+// The graph produces one row per generated shape. Keep the first occurrence
+// and publish sorted row IDs. The driver retains all the strings.
+@export_abi
+pub fn cli_emit_records(pool: Slice[u8], offsets: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=pool.len: return -2
+	var n: u32=0
+	let count=offsets.len-1
+	for i in 0..<count:
+		let start=offsets[i]
+		let end=offsets[i+1]
+		if start>end or end>pool.len: return -2
+		let name=pool.tail(start).take(end-start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		let size=cli_emit_insert_record(pool:, offsets:, edit ids:, i:, n:)
+		if size==CLI_EMIT_NONE: return -1
+		n=size
+	return as_i64(n)

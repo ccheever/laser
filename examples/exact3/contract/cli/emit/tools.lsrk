@@ -1,0 +1,108 @@
+// Canonicalize once per substitute. Slice complete top-level values out
+// of toolInputs, comparing their canonical spellings before publication.
+fn cli_emit_tool_array(s: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit seen: Arena[CliEmitSpan]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var start: u32=0
+	var open=false
+	while w.status==0:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0: break
+		if tag>=16:
+			w.status=-2
+			return false
+		if state[1]==0 or (state[1]==1 and tag==1): continue
+		if not open:
+			start=state[3]
+			open=true
+		if state[1]!=1: continue
+		open=false
+		let item=s.tail(start).take(state[4]-start)
+		var duplicate=false
+		for i in 0..<seen.len:
+			let prev=seen.at(i)
+			if prev.end-prev.start==item.len and dst.eq_at(prev.start,item): duplicate=true
+		if duplicate: continue
+		if seen.len!=0:
+			let _=cli_emit_put(edit w:, edit dst:, s: b",")
+		let begin=w.pos
+		let _=cli_emit_put(edit w:, edit dst:, s: item)
+		if not seen.push(CliEmitSpan(start: begin, end: w.pos, tag: 0)):
+			w.status=-3
+			return false
+	return w.status==0
+
+fn cli_emit_tool_set(s: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit tape: Slice[u32], edit seen: Arena[CliEmitSpan]) -> bool:
+	facets fuel
+	if tape.len<s.len:
+		w.status=-1
+		return false
+	var storage: Arena[u8]=arena_new(0)
+	var size=s.len
+	while true:
+		while storage.len<size:
+			if not storage.push(0):
+				w.status=-3
+				return false
+		let n=base_json(s:, edit tape:, edit dst: storage.as_mut_slice())
+		if n==-2: return true
+		if n>=0:
+			let data=storage.as_slice().take(as_u32(n))
+			let tools=cli_emit_member(s: data, key: b"toolInputs")
+			if tools.tag!=1: return true
+			return cli_emit_tool_array(s: data.tail(tools.start).take(tools.end-tools.start), edit w:, edit dst:, edit seen:)
+		if size==0 or size>2147483647:
+			w.status=-3
+			return false
+		size=size*2
+	return false
+
+fn cli_emit_ts(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit tape: Slice[u32]) -> bool:
+	facets fuel
+	let moduleCount=p.read_u32_le(44)
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_TS)
+	if not cli_emit_summary(p:, edit w:, edit dst:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_STORAGE)
+	if not cli_emit_types(p:, edit w:, edit dst:): return false
+	if not cli_emit_map(p:, edit w:, edit dst:): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 0, label: b"ColorToken", description: b"A colour token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 1, label: b"LengthToken", description: b"A length token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 2, label: b"NumberToken", description: b"A number token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 3, label: b"BoxShadowToken", description: b"A `box-shadow` token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 4, label: b"TextShadowToken", description: b"A `text-shadow` token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 5, label: b"TypeToken", description: b"A type token"): return false
+	if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 6, label: b"FamilyToken", description: b"A family token"): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_CANVAS)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\nexport type LanguageModelToolSchemas = [")
+	var seen: Arena[CliEmitSpan]=arena_new(0)
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		let span=cli_emit_str(p:, i: m.substitute)
+		if not cli_emit_tool_set(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), edit w:, edit dst:, edit tape:, edit seen:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"];\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_TOOLS)
+	return w.status==0
+
+@export_abi
+pub fn cli_typescript_exporting(p: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	if not cli_emit_valid(p): return -2
+	var w=CliEmitWriter(pos: 1, status: 0)
+	let _=cli_emit_ts(p:, edit w:, edit dst:, edit tape:)
+	return cli_emit_finish(w:, edit dst:)
+
+@export_abi
+pub fn cli_typescript(p: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_typescript_exporting(p:, edit tape:, edit dst:)
+
+@export_abi
+pub fn cli_emit_invalid(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(p)!=as_u64(p.len): return -2
+	if dst.len==0: return -1
+	var w=CliEmitWriter(pos: 1, status: 1)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"invalid plan: ")
+	let _=cli_emit_put(edit w:, edit dst:, s: p)
+	return cli_emit_finish(w:, edit dst:)

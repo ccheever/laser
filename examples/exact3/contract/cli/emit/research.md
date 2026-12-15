@@ -42,3 +42,29 @@ destination. Repeated JSON scans and key comparisons remain in the K
 path. Keep Rust. Before considering syntax changes try one parsed index
 per substitute and one normalization per name. Neither requires relaxing
 the synchronous loan.
+
+## TypeScript writer
+
+[observed] The explicit frame stack covers option and list precedence,
+anonymous records and named shape discovery. The writer reads Send
+operands using the vendored plan layout. It sorts JSON spellings for
+source unions, retains token order, and canonicalizes each substitute
+in K before selecting unique tool schemas. See oracle/vectors.jsonl.gz.
+The native and Wasm builds and all three test arms passed 60 whole
+answers, including 10 refusals. The plan error is a completed dependency
+result. The separate invalid view probes test the K boundary itself.
+
+[observed] The optimized application-level baseline in bench.json
+has a median slowdown in each workload. It reports paired samples,
+seeded percentile intervals for the median of within-pair ratios,
+Rust repeat samples, each loan length and whole-process peak RSS.
+The section comparison excludes constructing the input projection,
+which Rust does not need. The integrated comparison includes projection,
+the original plan gate where required, UTF-8 conversion and returned
+bytes. Both arms compare complete results. The benchmark allocates
+the exact output length already known from warmup. Real adapter growth
+may cost more. Shared-host noise and asymmetric layouts limit inference.
+[inferred] Profile normalized name caches, reusing output across calls
+and avoiding duplicate validation before adoption. The K section alone
+can cost less than the whole Rust call for TypeScript. The boundary
+costs erase that advantage. No syntax change is warranted by this sample.

@@ -1,36 +1,65 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
+  "failed_steps": [],
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": [
       {
+        "command": "python3 ../../../base/refresh.py vendor/base",
+        "exit": 0
+      },
+      {
         "command": "$LASER build emit.lsrk --lean --release --emit-abi abi --static-lib libemit.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build emit.lsrk --lean --release --target=wasm32 --wasm-export laser_cli_rust --wasm-export laser_cli_rust_json --wasm-export laser_cli_rust_with_options --wasm-export laser_cli_module_rust --wasm-export laser_cli_typescript --wasm-export laser_cli_typescript_exporting --wasm-export laser_cli_emit_invalid -o emit.wasm",
         "exit": 0
       }
     ],
     "2": [
       {
-        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "command": "$LASER test replay.lsrk --json --pilot-fuel 20000000",
         "exit": 0
       },
       {
-        "command": "rustc @compile.args",
+        "command": "rustc --edition=2024 -Awarnings run.rs -L . -lstatic=emit -o runner",
         "exit": 0
       },
       {
-        "command": "./fields",
+        "command": "node $EMIT/oracle/wasm.js emit.wasm pinned.jsonl",
         "exit": 0
       },
       {
-        "command": "$LASER test replay.lsrk --json",
+        "command": "rustc -O $EMIT/oracle/debug.rs -o debug",
         "exit": 0
       }
     ],
     "3": []
   },
-  "approved": 92,
-  "residual": 63,
-  "vectors": 9
+  "source_sha256": "bf1b2570ceea41ca7464719dd25e0044ec87830fe84eb3c8c32d648a8cca5905",
+  "approved": 1431,
+  "residual": 769,
+  "vectors": 60,
+  "refusals": 10,
+  "vector_sha256": "2fae35f7003ff1c15b333e66abf14afae5d6c2fed18eeeb55e759bc6cbf0331b",
+  "laser_test": {
+    "ok": true,
+    "passed": 101,
+    "failed": 0,
+    "pilot_fuel": 20000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 12413.21
+  },
+  "native_calls": 120,
+  "wasm_cases": 60,
+  "name_pairs": 1000000
 }

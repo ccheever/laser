@@ -1,0 +1,156 @@
+fn cli_emit_primitive(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: CliEmitType) -> bool:
+	facets fuel
+	if t.kind==0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"number")
+	if t.kind==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"boolean")
+	if t.kind==2:
+		if t.size==0:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"string")
+		for i in 0..<t.size:
+			if i>0:
+				let _=cli_emit_put(edit w:, edit dst:, s: b" | ")
+			let f=cli_emit_field(p:, i: t.start+i)
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 5)
+	if t.kind==3:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"null")
+	return w.status==0
+
+fn cli_emit_note(p: Slice[u8], edit noted: Arena[u32], id, name: u32) -> bool:
+	facets fuel
+	for i in 0..<noted.len:
+		let t=cli_emit_type(p:, i: noted.at(i))
+		if cli_emit_compare(p:, a: name, b: t.name)==0: return true
+	return noted.push(id)
+
+record CliEmitFrame:
+	id: u32
+	next: u32
+
+fn cli_emit_inline(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit noted: Arena[u32], id: u32, body: bool) -> bool:
+	facets fuel
+	let typeCount=p.read_u32_le(12)
+	var stack: Arena[CliEmitFrame]=arena_new(0)
+	if not stack.push(CliEmitFrame(id:, next: 0)):
+		w.status=-3
+		return false
+	while stack.len>0 and w.status==0:
+		if stack.len>typeCount+1:
+			w.status=-2
+			return false
+		let top=stack.len-1
+		let frame=stack.at(top)
+		let t=cli_emit_type(p:, i: frame.id)
+		if t.kind<4:
+			let _=cli_emit_primitive(p:, edit w:, edit dst:, t:)
+		if t.kind==4 or t.kind==5:
+			if t.elem==CLI_EMIT_NONE:
+				w.status=-2
+				return false
+			let inner=cli_emit_type(p:, i: t.elem)
+			let parens=t.kind==5 and (inner.kind==4 or (inner.kind==2 and inner.size>1))
+			if frame.next==0:
+				if parens:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"(")
+				stack[top]=CliEmitFrame(id: frame.id, next: 1)
+				if not stack.push(CliEmitFrame(id: t.elem, next: 0)):
+					w.status=-3
+					return false
+				continue
+			if parens:
+				let _=cli_emit_put(edit w:, edit dst:, s: b")")
+			if t.kind==5:
+				let _=cli_emit_put(edit w:, edit dst:, s: b"[]")
+			else:
+				let _=cli_emit_put(edit w:, edit dst:, s: b" | null")
+		if t.kind==6:
+			let span=cli_emit_str(p:, i: t.name)
+			if span.size!=0 and (not body or top!=0):
+				if not cli_emit_note(p:, edit noted:, id: frame.id, name: t.name):
+					w.status=-3
+					return false
+				let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+			else:
+				if frame.next==0:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"{")
+				if frame.next<t.size:
+					if frame.next!=0:
+						let _=cli_emit_put(edit w:, edit dst:, s: b";")
+					let f=cli_emit_field(p:, i: t.start+frame.next)
+					let _=cli_emit_put(edit w:, edit dst:, s: b" ")
+					let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 4)
+					let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+					stack[top]=CliEmitFrame(id: frame.id, next: frame.next+1)
+					if not stack.push(CliEmitFrame(id: f.ty, next: 0)):
+						w.status=-3
+						return false
+					continue
+				if t.size!=0:
+					let _=cli_emit_put(edit w:, edit dst:, s: b" ")
+				let _=cli_emit_put(edit w:, edit dst:, s: b"}")
+		let _=stack.pop()
+	return w.status==0
+
+fn cli_emit_summary(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let sourceCount=p.read_u32_le(28)
+	let typeCount=p.read_u32_le(12)
+	var noted: Arena[u32]=arena_new(0)
+	var example=CLI_EMIT_NONE
+	var first=true
+	for i in 0..<sourceCount:
+		let r=cli_emit_source(p:, i: i)
+		if not cli_emit_app(p:, id: r.name, ts: true) or cli_emit_extra_name(p:, id: r.name): continue
+		if first:
+			let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_SUMMARY)
+			first=false
+		let _=cli_emit_put(edit w:, edit dst:, s: b"//   export ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 4)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": (")
+		for j in 0..<r.size:
+			if j>0:
+				let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+			if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: cli_emit_param(p:, i: r.start+j), body: false): return false
+		let _=cli_emit_put(edit w:, edit dst:, s: b") => ")
+		if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: r.ty, body: false): return false
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\n")
+		if example==CLI_EMIT_NONE:
+			var t=cli_emit_type(p:, i: r.ty)
+			if t.kind==5 and t.elem!=CLI_EMIT_NONE: t=cli_emit_type(p:, i: t.elem)
+			if t.kind==6 and not cli_emit_equals(p:, id: t.name, value: b""): example=i
+	if noted.len==0: return w.status==0
+	let _=cli_emit_put(edit w:, edit dst:, s: b"// Named record shapes are exported directly below (and via `")
+	if example==CLI_EMIT_NONE:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"Result<'source'>")
+	else:
+		let r=cli_emit_source(p:, i: example)
+		let t=cli_emit_type(p:, i: r.ty)
+		var result=t
+		if t.kind==5: result=cli_emit_type(p:, i: t.elem)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"type ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: result.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" = Result<'")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"'>")
+		if t.kind==5:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"[number]")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`).\n")
+	// Discover in first-reference order, then publish by type ID.
+	var j: u32=0
+	while j<noted.len:
+		let start=w.pos
+		let id=noted.at(j)
+		if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id:, body: true): return false
+		w.pos=start
+		j+=1
+	for i in 0..<typeCount:
+		for k in 0..<noted.len:
+			if noted.at(k)!=i: continue
+			let t=cli_emit_type(p:, i: i)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"//   ")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b" = ")
+			if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: i, body: true): return false
+			let _=cli_emit_put(edit w:, edit dst:, s: b"\n")
+			break
+	return w.status==0

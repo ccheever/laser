@@ -32,4 +32,4 @@ def compare(work,cases,short=True):
 if __name__=='__main__':
     work=Path(sys.argv[1])
     cases=[json.loads(l) for l in (work/'emit/cases.jsonl').read_text().splitlines()]
-    print(compare(work,[c for c in cases if c[1]<17 or c[1] in [18,19]]))
+    print(compare(work,cases))

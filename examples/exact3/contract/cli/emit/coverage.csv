@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/module_rust.rs,299,src,partial,1,module_rust.lsrk substitute.lsrk reach.lsrk,Owns extension and request binding output. Mutation audit pending
 contract/cli/src/rust.rs,602,src,partial,1,names.lsrk reach.lsrk rust.lsrk,Driver and plan redecode remain Rust
-contract/cli/src/typescript.rs,752,src,untouched,0,,emit
-contract/cli/tests/it/rust_shapes.rs,294,test,untouched,0,,emit
-contract/cli/tests/it/typescript.rs,415,test,untouched,0,,emit
-contract/cli/tests/it/typescript_refusals.rs,190,test,untouched,0,,emit
+contract/cli/src/typescript.rs,752,src,partial,1,summary.lsrk typescript.lsrk tools.lsrk requests.lsrk,Plan printer in K. Symbols and Plan validation in Rust
+contract/cli/tests/it/rust_shapes.rs,294,test,replayed,1,oracle/harvest.rs,All six cases. Mutation audit pending
+contract/cli/tests/it/typescript.rs,415,test,partial,1,oracle/harvest.rs,All direct emitter calls. Other cases need driver and command
+contract/cli/tests/it/typescript_refusals.rs,190,test,untouched,0,,Compiler and runner only. No call to an emitter

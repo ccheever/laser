@@ -11,10 +11,10 @@ fn capture(
     result: Answer,
 ) -> Answer {
     use std::io::Write;
-    let mut mode=mode;
+    let mut mode = mode;
     let bytes = if mode != 16 && p.redecode().is_err() {
         // No table lookups before the dependency's refusal.
-        mode=21;
+        mode = 21;
         format!("{:?}", p.redecode().unwrap_err()).into_bytes()
     } else {
         view::view(p, extra, exports)
@@ -110,10 +110,15 @@ fn combinations() {
 
 #[test]
 fn module_options() {
-    use exact_plan::{builder::PlanBuilder,TypesId};
+    use exact_plan::{TypesId, builder::PlanBuilder};
     let src = "type Upload = {\n  myKey: string,\n  kind: enum<\"on\", \"off\">,\n  old: option<enum<\"a\", \"b\">>,\n}\ncomponent App\n  view\n    text \"ok\"\n";
-    let p=compile(src).unwrap();
-    let ty=TypesId(p.types.iter().position(|t|p.str(t.name)=="Upload").unwrap() as u32);
+    let p = compile(src).unwrap();
+    let ty = TypesId(
+        p.types
+            .iter()
+            .position(|t| p.str(t.name) == "Upload")
+            .unwrap() as u32,
+    );
     for (i,sub) in [
         r#"{"owner":"mine","json":{"options":["myKey"],"answers":true},"toolInputs":[{"z":1,"a":[true]}, {"a":[true],"z":1}]}"#,
         r#"{"owner":"a\"b","json":{"options":["kind"]}}"#,
@@ -127,4 +132,18 @@ fn module_options() {
         module_rust(&app).unwrap();
         typescript(&app).unwrap();
     }
+}
+
+#[test]
+fn tokens_and_exports() {
+    use exact_plan::builder::PlanBuilder;
+    let mut b=PlanBuilder::from_plan(compile("component App\n  view\n    text \"hi\"\n").unwrap());
+    b.theme_entry("accent","","#ffffff");
+    b.theme_entry("concealed","","#000000");
+    b.theme_entry("system","-exact-secondary-label","#ffffff");
+    b.theme_entry("mix(a,b)","","#000000");
+    b.theme_entry("param.Speed","","#ffffff");
+    let p=b.finish().unwrap();
+    typescript(&p).unwrap();
+    typescript_exporting(&p, Some(&["accent".into(),"Secondary-Label".into()]), &[]).unwrap();
 }

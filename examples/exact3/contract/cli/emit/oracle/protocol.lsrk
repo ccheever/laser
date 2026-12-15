@@ -1,0 +1,98 @@
+pub fn test_cli_emit_protocol() -> bool:
+	facets fuel
+	for i in 0..<5:
+		if cli_compile_path_for_rust(completed: i, accepted: true)!=i+1: return false
+		if cli_compile_path_for_rust(completed: i, accepted: false)!=10: return false
+	if cli_compile_path_for_rust(completed: 5, accepted: true)!=0: return false
+	if cli_compile_path_for_rust(completed: 6, accepted: true)!=11: return false
+	if cli_design_exports(completed: 0, present: true)!=6: return false
+	for i in 6..<9:
+		if cli_design_exports(completed: i, present: true)!=i+1: return false
+		if cli_design_exports(completed: i, present: false)!=10: return false
+	if cli_design_exports(completed: 5, present: true)!=11: return false
+	if cli_design_exports(completed: 9, present: true)!=0: return false
+	if cli_design_exports(completed: 10, present: true)!=11: return false
+	return cli_emit_defaults()==2
+
+pub fn test_cli_emit_record_loan() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=1
+	ends[2]=3
+	ends[3]=4
+	var ids: FixedArray[u32,2]=fixed_new()
+	if cli_emit_records(pool: b"BAAB", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=2: return false
+	if ids[0]!=1 or ids[1]!=0: return false
+	if cli_emit_records(pool: b"BAAB", offsets: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_emit_records(pool: b"BAA\xff", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=-2: return false
+	ends[2]=5
+	return cli_emit_records(pool: b"BAAB", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_emit_boundary() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,40]=fixed_new()
+	var tape: FixedArray[u32,1]=fixed_new()
+	if cli_emit_name(s: b"\xff", field: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_rust(p: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_module_rust(p: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_typescript(p: b"", edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_rust_with_options(p: b"", flags: 16, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_rust(p: b"", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_emit_invalid(p: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_parameter(b"") or cli_emit_parameter(b"default") or cli_emit_parameter(b"5x"): return false
+	return cli_emit_parameter(b"$a_9")
+
+pub fn test_cli_emit_normalization() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_emit_name(s: b"alpha__p", field: false, edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"AlphaP"): return false
+	if cli_emit_name(s: b"a\xc3\xa9z", field: false, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"a_z"): return false
+	if cli_emit_name(s: b"9", field: false, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"_9_"): return false
+	if cli_emit_name(s: b"self", field: true, edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"self_")
+
+// A module can carry a missing element even though Plan::redecode would
+// reject it on the other paths. Exercise the lower-level writer too.
+pub fn test_cli_emit_absent_element() -> bool:
+	facets fuel
+	var p: FixedArray[u8,40]=fixed_new()
+	p[8]=20
+	p[12]=1
+	p[20]=4
+	for i in 24..<28:
+		p[i]=255
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	if cli_emit_rtype(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), id: 0, mode: 1): return false
+	return w.status==1 and dst.as_slice().eq_at(1,b"a type with no element")
+
+pub fn test_cli_emit_empty_owner() -> bool:
+	facets fuel
+	var p: FixedArray[u8,124]=fixed_new()
+	p[0]=104
+	p[96]=112
+	let json=b"{\"owner\":\"\"}"
+	p[108]=as_u8(json.len)
+	for i in 0..<json.len:
+		p[112+i]=json[i]
+	let m=CliEmitModule(source: 0, extension: 0, declared: 0, send: 0, live: 0, substitute: 0)
+	var w=CliEmitWriter(pos: 0, status: 0)
+	var dst: FixedArray[u8,2]=fixed_new()
+	if not cli_emit_owner(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), m:): return false
+	return w.pos==2 and dst[0]==34 and dst[1]==34
+
+pub fn test_cli_emit_empty_record() -> bool:
+	facets fuel
+	var p: FixedArray[u8,104]=fixed_new()
+	p[0]=40
+	p[8]=20
+	p[12]=1
+	p[20]=6
+	var w=CliEmitWriter(pos: 0, status: 0)
+	var noted: Arena[u32]=arena_new(0)
+	var dst: FixedArray[u8,3]=fixed_new()
+	if not cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: true): return false
+	return w.pos==2 and dst.as_slice().eq_at(0,b"{}")

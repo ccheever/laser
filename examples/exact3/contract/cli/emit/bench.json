@@ -1,0 +1,437 @@
+{
+  "rust": {
+    "median_ratio": 2.678732394366197,
+    "bootstrap95": [
+      2.6163974480792724,
+      2.758800521512386
+    ],
+    "peak_rss_bytes": 8306688,
+    "pairs": [
+      {
+        "pair": "0",
+        "rust_ns": "6676",
+        "k_integrated_ns": "17670",
+        "rust_repeat_ns": "6229",
+        "k_section_ns": "19316",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "1",
+        "rust_ns": "7581",
+        "k_integrated_ns": "19715",
+        "rust_repeat_ns": "47185",
+        "k_section_ns": "55897",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "2",
+        "rust_ns": "7556",
+        "k_integrated_ns": "19247",
+        "rust_repeat_ns": "7073",
+        "k_section_ns": "16101",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "3",
+        "rust_ns": "6986",
+        "k_integrated_ns": "19162",
+        "rust_repeat_ns": "6957",
+        "k_section_ns": "16082",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "4",
+        "rust_ns": "7100",
+        "k_integrated_ns": "19019",
+        "rust_repeat_ns": "7023",
+        "k_section_ns": "16087",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "5",
+        "rust_ns": "6999",
+        "k_integrated_ns": "19017",
+        "rust_repeat_ns": "6956",
+        "k_section_ns": "16097",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "6",
+        "rust_ns": "7238",
+        "k_integrated_ns": "88066",
+        "rust_repeat_ns": "7139",
+        "k_section_ns": "48488",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "7",
+        "rust_ns": "6071",
+        "k_integrated_ns": "17535",
+        "rust_repeat_ns": "5876",
+        "k_section_ns": "15300",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "8",
+        "rust_ns": "7367",
+        "k_integrated_ns": "19275",
+        "rust_repeat_ns": "6956",
+        "k_section_ns": "16378",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "9",
+        "rust_ns": "7230",
+        "k_integrated_ns": "19163",
+        "rust_repeat_ns": "6839",
+        "k_section_ns": "16380",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "10",
+        "rust_ns": "6992",
+        "k_integrated_ns": "18679",
+        "rust_repeat_ns": "50652",
+        "k_section_ns": "16126",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "11",
+        "rust_ns": "6860",
+        "k_integrated_ns": "19210",
+        "rust_repeat_ns": "6786",
+        "k_section_ns": "16278",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "12",
+        "rust_ns": "6903",
+        "k_integrated_ns": "19044",
+        "rust_repeat_ns": "6785",
+        "k_section_ns": "16221",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "13",
+        "rust_ns": "41092",
+        "k_integrated_ns": "96425",
+        "rust_repeat_ns": "55894",
+        "k_section_ns": "165387",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      },
+      {
+        "pair": "14",
+        "rust_ns": "6282",
+        "k_integrated_ns": "17330",
+        "rust_repeat_ns": "5858",
+        "k_section_ns": "14899",
+        "input_bytes": "599",
+        "output_bytes": "5411"
+      }
+    ]
+  },
+  "module": {
+    "median_ratio": 2.3339085418464194,
+    "bootstrap95": [
+      2.232663110381617,
+      2.3918799646954985
+    ],
+    "peak_rss_bytes": 8519680,
+    "pairs": [
+      {
+        "pair": "0",
+        "rust_ns": "51193",
+        "k_integrated_ns": "62882",
+        "rust_repeat_ns": "5003",
+        "k_section_ns": "9865",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "1",
+        "rust_ns": "4874",
+        "k_integrated_ns": "10882",
+        "rust_repeat_ns": "4746",
+        "k_section_ns": "9644",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "2",
+        "rust_ns": "59875",
+        "k_integrated_ns": "91043",
+        "rust_repeat_ns": "5219",
+        "k_section_ns": "9756",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "3",
+        "rust_ns": "4636",
+        "k_integrated_ns": "10820",
+        "rust_repeat_ns": "4525",
+        "k_section_ns": "9688",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "4",
+        "rust_ns": "4616",
+        "k_integrated_ns": "10776",
+        "rust_repeat_ns": "4600",
+        "k_section_ns": "9685",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "5",
+        "rust_ns": "4577",
+        "k_integrated_ns": "10827",
+        "rust_repeat_ns": "4571",
+        "k_section_ns": "9699",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "6",
+        "rust_ns": "4623",
+        "k_integrated_ns": "10747",
+        "rust_repeat_ns": "4544",
+        "k_section_ns": "9675",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "7",
+        "rust_ns": "4718",
+        "k_integrated_ns": "10802",
+        "rust_repeat_ns": "4516",
+        "k_section_ns": "9684",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "8",
+        "rust_ns": "18108",
+        "k_integrated_ns": "11284",
+        "rust_repeat_ns": "4705",
+        "k_section_ns": "9799",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "9",
+        "rust_ns": "4540",
+        "k_integrated_ns": "10912",
+        "rust_repeat_ns": "4484",
+        "k_section_ns": "9702",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "10",
+        "rust_ns": "4532",
+        "k_integrated_ns": "10840",
+        "rust_repeat_ns": "4506",
+        "k_section_ns": "9656",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "11",
+        "rust_ns": "4707",
+        "k_integrated_ns": "10860",
+        "rust_repeat_ns": "4419",
+        "k_section_ns": "9699",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "12",
+        "rust_ns": "4532",
+        "k_integrated_ns": "10855",
+        "rust_repeat_ns": "4493",
+        "k_section_ns": "9687",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "13",
+        "rust_ns": "4483",
+        "k_integrated_ns": "10790",
+        "rust_repeat_ns": "4572",
+        "k_section_ns": "9656",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      },
+      {
+        "pair": "14",
+        "rust_ns": "4477",
+        "k_integrated_ns": "10784",
+        "rust_repeat_ns": "4546",
+        "k_section_ns": "9692",
+        "input_bytes": "597",
+        "output_bytes": "3176"
+      }
+    ]
+  },
+  "typescript": {
+    "median_ratio": 1.2422408242112042,
+    "bootstrap95": [
+      1.1494226058555932,
+      1.916243654822335
+    ],
+    "peak_rss_bytes": 8929280,
+    "pairs": [
+      {
+        "pair": "0",
+        "rust_ns": "7422",
+        "k_integrated_ns": "64438",
+        "rust_repeat_ns": "6615",
+        "k_section_ns": "4605",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "1",
+        "rust_ns": "25833",
+        "k_integrated_ns": "7127",
+        "rust_repeat_ns": "8192",
+        "k_section_ns": "6228",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "2",
+        "rust_ns": "26490",
+        "k_integrated_ns": "34900",
+        "rust_repeat_ns": "9916",
+        "k_section_ns": "4806",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "3",
+        "rust_ns": "6039",
+        "k_integrated_ns": "7097",
+        "rust_repeat_ns": "6004",
+        "k_section_ns": "4478",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "4",
+        "rust_ns": "17142",
+        "k_integrated_ns": "43725",
+        "rust_repeat_ns": "5972",
+        "k_section_ns": "4505",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "5",
+        "rust_ns": "5860",
+        "k_integrated_ns": "30748",
+        "rust_repeat_ns": "5702",
+        "k_section_ns": "4568",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "6",
+        "rust_ns": "8573",
+        "k_integrated_ns": "9854",
+        "rust_repeat_ns": "7880",
+        "k_section_ns": "6078",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "7",
+        "rust_ns": "8274",
+        "k_integrated_ns": "15855",
+        "rust_repeat_ns": "7740",
+        "k_section_ns": "6045",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "8",
+        "rust_ns": "56884",
+        "k_integrated_ns": "10630",
+        "rust_repeat_ns": "7935",
+        "k_section_ns": "25712",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "9",
+        "rust_ns": "7889",
+        "k_integrated_ns": "9650",
+        "rust_repeat_ns": "7533",
+        "k_section_ns": "5988",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "10",
+        "rust_ns": "7420",
+        "k_integrated_ns": "9288",
+        "rust_repeat_ns": "7409",
+        "k_section_ns": "5942",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "11",
+        "rust_ns": "7446",
+        "k_integrated_ns": "9455",
+        "rust_repeat_ns": "7343",
+        "k_section_ns": "5889",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "12",
+        "rust_ns": "44005",
+        "k_integrated_ns": "9848",
+        "rust_repeat_ns": "7628",
+        "k_section_ns": "6039",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "13",
+        "rust_ns": "7765",
+        "k_integrated_ns": "9646",
+        "rust_repeat_ns": "7692",
+        "k_section_ns": "6078",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      },
+      {
+        "pair": "14",
+        "rust_ns": "7829",
+        "k_integrated_ns": "9643",
+        "rust_repeat_ns": "7910",
+        "k_section_ns": "6042",
+        "input_bytes": "599",
+        "output_bytes": "26921"
+      }
+    ]
+  }
+}

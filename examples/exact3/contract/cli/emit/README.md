@@ -38,3 +38,6 @@ Include ownership and boundary costs and retain shipping Rust on uncertainty.
 For module bindings compare an Upload option record with enum and optional
 enum fields, owner metadata and whole JSON keys. Use the same sampling
 rule and include the projection, with no redecode on either side.
+
+For TypeScript use the Post plan, including tape allocation, the complete
+declaration output and the same alternating pairs.
