@@ -10,7 +10,7 @@ fn la_jobs_ticket_case(t: LaShapeTicket, arm: u32, expected, cached: bool) -> bo
 	if not j.posting or j.requested!=1 or j.received!=0: return false
 	let issued=la_job_ticket(edit job: j, node: t.node, epoch: t.epoch)
 	var data: FixedArray[u64, 12]=fixed_new()
-	if la_job_pending(edit data: data.as_mut_slice(), ticket: issued, index: 0, issue: true)!=1: return false
+	if not issued.ok or la_job_pending(edit data: data.as_mut_slice(), ticket: issued.ticket, index: 0, issue: true)!=1: return false
 	var candidate=t
 	if arm==1: candidate.session=t.session+1
 	if arm==2: candidate.generation=t.generation+1
@@ -34,7 +34,7 @@ pub fn test_la_jobs_rehash() -> bool:
 	let t=la_jobs_sample_ticket(session: 4, generation: 8, serial: 6, index: 13, generation_node: 9, epoch: 17, run: 3)
 	if la_job_pending(edit data: data.as_mut_slice().take_mut(11), ticket: t, index: 3, issue: true)!=0: return false
 	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: t, index: 3, issue: true)!=1: return false
-	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: t, index: 4, issue: true)!=0: return false
+	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: t, index: 4, issue: true)!=0xffffffff: return false
 	var other=t
 	other.run_index=8
 	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: other, index: 7, issue: true)!=0: return false
@@ -196,3 +196,65 @@ pub fn test_la_jobs_line_visit() -> bool:
 	if la_job_line_visit(phase: 1, id: 19, count: 5, held: true, edit buffer: buffer.as_mut_slice())!=2 or buffer[0]!=5: return false
 	if la_job_line_visit(phase: 2, id: 19, count: 5, held: true, edit buffer: buffer.as_mut_slice())!=3: return false
 	return la_job_line_visit(phase: 3, id: 19, count: 0, held: false, edit buffer: buffer.as_mut_slice())==0
+
+pub fn test_la_jobs_ticket_limits() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 4, generation: 1, tree: 0, arena: 0)
+	if not la_layout_job_start(edit job: j): return false
+	let node=LaNodeKey(index: 5, generation: 8)
+	j.next_run=0xfffffffe
+	let last=la_job_ticket(edit job: j, node:, epoch: 17)
+	let refused=la_job_ticket(edit job: j, node:, epoch: 17)
+	if not last.ok or last.ticket.run_index!=0xfffffffe or refused.ok or j.next_run!=0xffffffff: return false
+	var data: FixedArray[u64, 12]=fixed_new()
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: last.ticket, index: 4, issue: true)!=1: return false
+	j.received=0xffffffff
+	let bad=la_layout_job_deliver_shaping(edit job: j, edit pending: data.as_mut_slice(), ticket: last.ticket, validating: false, present: true, epoch: 17)
+	if bad.present or data[2]!=1: return false
+	j.received=0xfffffffe
+	let good=la_layout_job_deliver_shaping(edit job: j, edit pending: data.as_mut_slice(), ticket: last.ticket, validating: false, present: true, epoch: 17)
+	if not good.present or data[2]!=0 or j.received!=0xffffffff: return false
+	var n: FixedArray[u32, 5]=fixed_new()
+	n[0]=0xfffffffe
+	if la_job_shape_reply(live: true, success: false, glyphs: 0, edit received: n.as_mut_slice())!=0 or n[0]!=0xffffffff: return false
+	if la_job_shape_reply(live: true, success: false, glyphs: 0, edit received: n.as_mut_slice())!=3 or n[0]!=0xffffffff: return false
+	if la_job_shape_reply(live: false, success: true, glyphs: 1, edit received: n.as_mut_slice())!=1: return false
+	n[1]=0xffffffff
+	if la_job_post(edit state: n.as_mut_slice(), action: LA_POST_READ, reply: 0, same: false, other: false)!=LA_POST_COUNT: return false
+	if la_job_post(edit state: n.as_mut_slice(), action: LA_POST_LOOKUP, reply: 1, same: false, other: false)!=LA_POST_COUNT: return false
+	return n[1]==0xffffffff
+
+pub fn test_la_jobs_line_handles() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 1, generation: 2, tree: 0, arena: 0)
+	let _=la_layout_job_set_shaper(edit job: j, shaper: LaOptionalId(present: true, id: 12))
+	if not j.shaper.present or j.shaper.id!=12: return false
+	let _=la_layout_job_set_shaper(edit job: j, shaper: la_job_none())
+	if j.shaper.present: return false
+	var tree: FixedArray[u32, 11]=fixed_new()
+	tree[1]=5
+	tree[5]=LA_LINE_LEAF
+	tree[6]=19
+	tree[9]=1
+	var store: FixedArray[u32, 12]=fixed_new()
+	store[3]=2
+	let hit=la_layout_job_with_lines(index: tree.as_slice(), store: store.as_slice(), id: 19)
+	let miss=la_layout_job_with_lines(index: tree.as_slice(), store: store.as_slice(), id: 18)
+	return hit.present and hit.value.start==8 and hit.value.count==2 and not miss.present
+
+pub fn test_la_jobs_key_width() -> bool:
+	facets fuel
+	if la_job_chunk(start: 9, end: 8, limit: 1)!=0 or la_job_chunk(start: 8, end: 8, limit: 1)!=8: return false
+	if la_job_compare_text(text: b"ab", cached: b"ab", start: 3)!=0 or la_job_compare_text(text: b"ab", cached: b"ab", start: 2)!=1: return false
+	var key: FixedArray[u64, 12]=fixed_new()
+	if la_job_key_fits(key.as_slice().take(11)): return false
+	key[0]=0xffffffffffffffff
+	key[11]=0xffffffffffffffff
+	for i in 1..<11:
+		key[i]=0xffffffff
+		if i==8: key[i]=255
+		if not la_job_key_fits(key.as_slice()): return false
+		key[i]=key[i]+1
+		if la_job_key_fits(key.as_slice()): return false
+		key[i]=0
+	return true

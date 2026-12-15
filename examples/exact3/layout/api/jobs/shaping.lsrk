@@ -22,10 +22,16 @@ fn la_job_start_post(edit job: LaLayoutJob, count: u32) -> void:
 	job.requested=count
 	job.received=0
 
-fn la_job_ticket(edit job: LaLayoutJob, node: LaNodeKey, epoch: u64) -> LaShapeTicket:
+record LaJobIssued:
+	ok: bool
+	ticket: LaShapeTicket
+
+fn la_job_ticket(edit job: LaLayoutJob, node: LaNodeKey, epoch: u64) -> LaJobIssued:
 	let run_index=job.next_run
+	let ticket=LaShapeTicket(session: job.session, generation: job.generation, job_id: job.serial, node:, epoch:, run_index:)
+	if run_index==0xffffffff: return LaJobIssued(ok: false, ticket:)
 	job.next_run=run_index+1
-	return LaShapeTicket(session: job.session, generation: job.generation, job_id: job.serial, node:, epoch:, run_index:)
+	return LaJobIssued(ok: true, ticket:)
 
 fn la_job_shape_is_current(active, validating: bool, serial: u64, present: bool, epoch: u64, ticket: LaShapeTicket) -> bool:
 	return active and not validating and serial==ticket.job_id and present and epoch==ticket.epoch
@@ -62,8 +68,8 @@ fn la_job_rehash(edit data: Slice[u64]) -> void:
 fn la_job_ticket_same(a, b: LaShapeTicket) -> bool:
 	return a.session==b.session and a.generation==b.generation and a.job_id==b.job_id and a.node.index==b.node.index and a.node.generation==b.node.generation and a.epoch==b.epoch and a.run_index==b.run_index
 
-// Return a one-based payload slot. Zero means unknown, duplicate, or
-// a full directory. The caller reserves for a whole batch before issue.
+// Return a one-based payload slot. Zero means unknown or full.
+// A duplicate returns u32::MAX, larger than any nine-word slot index.
 fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issue: bool) -> u32:
 	facets fuel
 	if data.len<12: return 0
@@ -75,7 +81,7 @@ fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issu
 		if p==0: break
 		let old=la_job_ticket_from(data:, p:)
 		if la_job_ticket_same(a: old, b: ticket):
-			if issue: return 0
+			if issue: return 0xffffffff
 			data[link]=data[p+1]
 			data[p+1]=data[1]
 			data[p+8]=0
@@ -105,13 +111,15 @@ fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issu
 
 fn la_layout_job_deliver_shaping(edit job: LaLayoutJob, edit pending: Slice[u64], ticket: LaShapeTicket, validating, present: bool, epoch: u64) -> LaOptionalId:
 	facets fuel
+	let live=la_job_shape_is_current(active: job.active, validating:, serial: job.serial, present:, epoch:, ticket:)
+	if live and job.received==0xffffffff: return la_job_none()
 	let slot=la_job_pending(edit data: pending, ticket:, index: 0, issue: false)
 	if slot==0: return la_job_none()
-	let live=la_job_shape_is_current(active: job.active, validating:, serial: job.serial, present:, epoch:, ticket:)
 	if live: job.received=job.received+1
 	return LaOptionalId(present: live, id: slot)
 
 fn la_job_chunk(start, end, limit: u32) -> u32:
+	if start>end: return 0
 	if end-start>limit: return start+limit
 	return end
 
@@ -119,7 +127,7 @@ fn la_job_chunk(start, end, limit: u32) -> u32:
 // immutable handles until a final comparison or a representative change.
 fn la_job_compare_text(text, cached: Slice[u8], start: u32) -> u32:
 	facets fuel
-	if text.len!=cached.len: return 0
+	if start>text.len or text.len!=cached.len: return 0
 	let end=la_job_chunk(start:, end: text.len, limit: LA_JOB_TEXT)
 	for i in start..<end:
 		if text[i]!=cached[i]: return 0
@@ -207,6 +215,7 @@ const LA_POST_ISSUE: u32=11
 const LA_POST_READY: u32=12
 const LA_POST_WAIT: u32=13
 const LA_POST_EXHAUSTED: u32=14
+const LA_POST_COUNT: u32=15
 
 fn la_job_post_issue(edit state: Slice[u32]) -> u32:
 	if state[2]==0xffffffff: return LA_POST_EXHAUSTED
@@ -225,6 +234,7 @@ fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) ->
 			state[3]=reply
 			return LA_POST_COMPARE
 		if reply==0:
+			if state[1]==0xffffffff: return LA_POST_COUNT
 			state[1]=state[1]+1
 			return LA_POST_INVALID
 		if same: return LA_POST_REUSE
@@ -250,6 +260,7 @@ fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) ->
 	if action==LA_POST_DISTINCT: return la_job_post_issue(edit state:)
 	if action==LA_POST_LOOKUP:
 		if reply==0: return la_job_post_issue(edit state:)
+		if state[1]==0xffffffff: return LA_POST_COUNT
 		state[1]=state[1]+1
 		return LA_POST_HIT
 	return LA_POST_WAIT
@@ -264,6 +275,7 @@ fn la_job_shape_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
 	return 0
 
 fn la_job_shape_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
+	if live and received[0]==0xffffffff: return 3
 	if live: received[0]=received[0]+1
 	if not success: return 0
 	if glyphs>LA_JOB_GLYPHS: return 2
@@ -321,3 +333,10 @@ fn la_job_line_visit(phase, id, count: u32, held: bool, edit buffer: Slice[u32])
 		return 2
 	if phase==2: return 3
 	return 0
+
+fn la_job_key_fits(key: Slice[u64]) -> bool:
+	facets fuel
+	if key.len!=12: return false
+	for i in 1..<11:
+		if key[i]>0xffffffff: return false
+	return key[8]<=255

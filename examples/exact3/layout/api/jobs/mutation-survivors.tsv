@@ -3,6 +3,5 @@ checkpoint.lsrk	12	>	>=	Only remaining=1 changes path. It assigns withheld=0 and
 checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path sets withheld=1-1 and visible.remaining=1.
 dispatch.lsrk	16	solver!=LA_SOLVER_BLOCK	false	Valid non-block requests read an immutable style and return the same solver because la_job_route only redirects Block.
 dispatch.lsrk	64	false	true	Builtin affects only Measure misses. Cold lookup always requests Layout.
-scheduler.lsrk	242	>=	>	At equality the alternative returns limit minus retired which is also zero.
+scheduler.lsrk	248	>=	>	At equality the alternative returns limit minus retired which is also zero.
 shaping.lsrk	262	text.len>LA_JOB_TEXT	false	For longer text la_job_compare_text returns 0 or 65536 at offset zero and never 1. The same bypass result follows without the early exit.
-scheduler.lsrk	303	>=	>	At depth 214748364 the alternate formula 2 times depth plus 1 equals the same capacity limit 429496729.

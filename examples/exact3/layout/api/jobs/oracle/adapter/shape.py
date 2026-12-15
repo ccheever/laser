@@ -67,7 +67,7 @@ impl Default for ShapeTables {
         let mut op=0;
         let mut out=[0];
         loop {
-            op=k::la_jobs_lines(op,id.0,records.as_ref().map_or(0,|v|v.len().try_into().unwrap()),records.is_some(),&mut out).unwrap();
+            op=k::la_jobs_lines(op,id.0,records.as_ref().map_or(0,|v|crate::job::job_count(v.len())),records.is_some(),&mut out).unwrap();
             match op {
                 0=>return reply.unwrap(),
                 1=>records=Some(self.state.arena.lines(LinesId(out[0]))),
@@ -89,9 +89,9 @@ impl Default for ShapeTables {
     """)
     s=s.replace("!req.is_valid()", "k::la_jobs_service(true,k::la_jobs_request_valid(&key(&input), input.paragraph.as_bytes()).unwrap()).unwrap()==1")
     s=s.replace("req.accepts(&run)", "check_all(&input,&run)")
-    s=s.replace("if valid && end < check.run.glyphs.len()", "if k::la_jobs_shape_stage(end.try_into().unwrap(),check.run.glyphs.len().try_into().unwrap(),valid).unwrap()==1")
+    s=s.replace("if valid && end < check.run.glyphs.len()", "if k::la_jobs_shape_stage(crate::job::job_count(end),crate::job::job_count(check.run.glyphs.len()),valid).unwrap()==1")
     s=span(s,"w.requested = inputs.len();","        frame.shaping.reserve", """let mut counts=[0;2];
-        k::la_jobs_start_post(inputs.len().try_into().unwrap(),&mut counts).unwrap();
+        k::la_jobs_start_post(crate::job::job_count(inputs.len()),&mut counts).unwrap();
         [w.requested,w.received]=counts.map(|n|n as usize);
 """)
     s=span(s,"    pub(super) fn post(","    /// Public for tests","")
@@ -99,19 +99,21 @@ impl Default for ShapeTables {
     s=span(s,"let tickets = tables.pending.get_mut","        let live = self.shape_is_current",'''let slot=k::la_jobs_pending(&mut tables.directory,&ticket_words(ticket),0,false).unwrap().checked_sub(1).ok_or(Stale)?;
         let (index,input)=tables.pending[slot as usize].take().unwrap();
 ''')
-    s=span(s,"        if live {","                self.state\n                    .shaping", """        let mut received=[self.state.current.as_ref().map_or(0,|w|w.received.try_into().unwrap())];
-        let route=k::la_jobs_reply(live,result.is_ok(),result.as_ref().map_or(0,|r|r.glyphs.len().try_into().unwrap()),&mut received).unwrap();
+    s=span(s,"        if live {","                self.state\n                    .shaping", """        let mut received=[self.state.current.as_ref().map_or(0,|w|crate::job::job_count(w.received))];
+        let route=k::la_jobs_reply(live,result.is_ok(),result.as_ref().map_or(0,|r|crate::job::job_count(r.glyphs.len())),&mut received).unwrap();
+        assert_ne!(route,3,"shape reply count exhausted");
         if let Some(w)=self.state.current.as_mut(){w.received=received[0] as usize;}
         match result {
             Ok(run) if route==2 => {
 """)
     s=span(s,"input\n                        .request()\n                        .accepts(&run)","                        .then_some(run)","check_chunk(&input,&run,0,run.glyphs.len())\n")
     s=method(s,"shape_is_current",body="""
+        if !k::la_jobs_current(&ticket_words(ticket),self.state.current.is_some(),self.state.txn.validating,self.state.serial,true,ticket.epoch.0).unwrap(){return false}
         let present=self.tree.contains(ticket.node);
         let epoch=if present{self.tree.epoch(ticket.node).0}else{0};
         k::la_jobs_current(&ticket_words(ticket),self.state.current.is_some(),self.state.txn.validating,self.state.serial,present,epoch).unwrap()
     """)
-    s=span(s,"let request = check.input.request();","        check.checked = end;",'''let end=k::la_jobs_glyph_end(check.checked.try_into().unwrap(),check.run.glyphs.len().try_into().unwrap()).unwrap() as usize;
+    s=span(s,"let request = check.input.request();","        check.checked = end;",'''let end=k::la_jobs_glyph_end(crate::job::job_count(check.checked),crate::job::job_count(check.run.glyphs.len())).unwrap() as usize;
         let valid=check_chunk(&check.input,&check.run,check.checked,end);
 ''')
     s=span(s,"            let stands = match tables.texts", "            run\n", """            let c=tables.standing(input.paragraph.hash());
@@ -123,7 +125,7 @@ impl Default for ShapeTables {
             }
 """)
     s=s.replace("if self.shape_is_current(ticket) {","let code=k::la_jobs_finish(self.shape_is_current(ticket),result.is_ok()).unwrap(); if code!=0 {").replace("if result.is_err() {\n                frame.provisional", "if k::la_jobs_finish(true,result.is_ok()).unwrap()==2 {\n                frame.provisional")
-    s=s.replace("if all != 0 {","if k::la_jobs_await(all.try_into().unwrap()).unwrap() {")
+    s=s.replace("if all != 0 {","if k::la_jobs_await(crate::job::job_count(all)).unwrap() {")
     path.write_text(s+"\n"+Path(__file__).with_name("shape.rs").read_text())
     path=src/"incremental/state.rs"
     s=path.read_text()
