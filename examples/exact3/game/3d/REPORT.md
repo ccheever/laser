@@ -191,8 +191,8 @@ across 271 documents with zero errors and zero unchecked references.
 
 ## Remaining work
 
-Ten ready groups remain open. The lead is verifying local lights
-and the browser example's frame stream and CPU loop. The other groups’ path lists, owners,
+Nine ready groups remain open. The lead is verifying local lights
+and porting effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate

@@ -5,7 +5,8 @@ operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
 own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
-with [22 rows](clusters/coverage.csv). Every path has one writer.
+with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
+with [six rows](effects/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -18,7 +19,7 @@ opaque buffers of K's requested sizes. K also owns lamp
 registration, sorted rows, cache relocation, pose interpolation, socket
 and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
-buffers and typed callbacks. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
+buffers and typed callbacks. The effects group covers six files. Nine other groups cover 101 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and

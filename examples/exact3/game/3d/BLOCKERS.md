@@ -2,10 +2,10 @@
 
 ## Other groups
 
-The lead owns the contract, values, sun and clusters. No implementation of
-geometry, sky, effects, visibility, atlas, models, maps,
+The lead owns the contract, values, sun, clusters and effects. No implementation of
+geometry, sky, visibility, atlas, models, maps,
 animation, sockets or producer was present at the last merge. Those
-10 groups have 107 paths and 31,024 Rust lines. Their assignments are
+9 groups have 101 paths and 28,007 Rust lines. Their assignments are
 fixed in GROUPS.tsv. The mixed test workspace still executes their
 original bodies. No whole-crate claim is made.
 
