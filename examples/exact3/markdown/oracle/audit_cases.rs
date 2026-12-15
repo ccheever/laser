@@ -69,3 +69,24 @@ fn audit_cases() {
         reply_runs(&s);
     }
 }
+
+fn second_audit() {
+    let kinds = r#"[{"name":"m","prefix":"@"}]"#;
+    for c in ["", " ", "\t", "\r", "\n", "\r\n", "\u{000b}"] {
+        let source = format!("@\"a{c}b\"");
+        let mut key = String::new();
+        stock::wire::json_string(&mut key, &source);
+        let faces = format!(r#"[{{"source":{key},"label":"HIT"}}]"#);
+        let atoms = parse(kinds, &faces);
+        style_with(&format!("{source} "), None, &atoms);
+    }
+    let atoms = parse(kinds, r#"[{"source":"@\"a\rb\"","label":"HIT"}]"#);
+    style_with("@\"a\rb\" ", None, &atoms);
+    for t in [
+        "42", "42s", "42ss", "42sss", "42ss&x=1", "42sS", "ss", "42.1ss",
+    ] {
+        let s = format!("https://www.youtube.com/watch?v=abcdefghijk&t={t}");
+        embed(&s);
+        segments(&s, 0);
+    }
+}

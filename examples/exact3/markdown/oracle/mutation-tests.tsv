@@ -65,3 +65,5 @@
 "block.lsrk"	"24"	"14"	"j-i>3"	"j-i>4"
 "reply.lsrk"	"19"	"50"	"MD_NP)>32"	"MD_NP)>33"
 "block.lsrk"	"80"	"132"	" and (c+3==b or w.read_u32_le(4*(c+3))==32)"	""
+"atoms.lsrk"	"72"	"29"	" or w.read_u32_le(4*i)==13"	""
+"segment.lsrk"	"88"	"3"	"while"	"if"
