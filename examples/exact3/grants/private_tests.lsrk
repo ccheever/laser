@@ -228,6 +228,8 @@ pub fn test_gr_codec_boundaries() -> u32:
 pub fn test_gr_context_boundaries() -> u32:
 	facets no_gc, fuel
 	if gr_compose(a: 4352,b: 4449)!=44032 or gr_compose(a: 44033,b: 4520)!=0 or gr_compose(a: 44032,b: 4519)!=0: return 1
+	if gr_compose(a: 4370,b: 4469)!=55176 or gr_compose(a: 4371,b: 4449)!=0: return 10
+	if gr_compose(a: 4352,b: 4470)!=0 or gr_compose(a: 4352,b: 4448)!=0: return 11
 	var l: FixedArray[u32,4]=fixed_new()
 	if gr_map_points(s: b"abcde",edit points: l.as_mut_slice())!=gr_NONE or gr_map_points(s: b"\x80",edit points: l.as_mut_slice())!=gr_NONE: return 2
 	l[0]=2381
@@ -698,6 +700,20 @@ pub fn test_gr_mapping_edges() -> u32:
 	var t: FixedArray[u8,32]=fixed_new()
 	var tmp: FixedArray[u8,32]=fixed_new()
 	if gr_parse_labels(s: b"env.read X",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(7))!=18446744073709551615: return 15
+	if gr_ipv4_url(s: b"4294967295",edit dst: dst.as_mut_slice())!=15 or not gr_eq(a: dst.as_slice().take(15),b: b"255.255.255.255"): return 16
+	if gr_ipv4_url(s: b"4294967296",edit dst: dst.as_mut_slice())!=1: return 17
+	if gr_host_bytes(raw: b"%g1",edit decoded: dst.as_mut_slice())!=gr_NONE or gr_host_bytes(raw: b"%1g",edit decoded: dst.as_mut_slice())!=gr_NONE: return 18
+	if gr_host_bytes(raw: b"%ff",edit decoded: dst.as_mut_slice())!=gr_NONE: return 19
+	if gr_host_bytes(raw: b"%c3%a9",edit decoded: dst.as_mut_slice())!=2: return 20
+	if gr_host_name(host: b">",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 21
+	if gr_host_name(host: b"%",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 22
+	if gr_check(s: b"",f: 1,scheme: 2,port: 65535,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 23
+	if gr_check(s: b"",f: 1,scheme: 2,port: 65536,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 24
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 25
+	if gr_check(s: b"",f: 10,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 26
+	if gr_check(s: b"",f: 0,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 27
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"\xff",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 28
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"x",op: b"\xff",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 29
 	return 0
 
 pub fn test_gr_audit_bounds() -> u32:
