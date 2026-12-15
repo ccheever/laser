@@ -274,3 +274,5 @@ zerotext	dst.len<7+text.len*12	dst.len<6+text.len*12
 zeroproj	a==b and f32_to_bits(b)==0x80000000	false
 zeroproj	a==b and f32_to_bits(b)==0:	false:
 zerotext	let status=g2_validate_text(size:, gap:)\n\tif status!=0: return status	let status=g2_validate_text(size:, gap:)\n\tif false: return status
+atlasoverflow	checked and pixels>0x3fffffffffffffff	pixels>0x3fffffffffffffff
+atlasoverflow	expected[0]=(as_u64(w)*%as_u64(h))<<2	expected[0]=(as_u64(w)*%as_u64(h))<<1

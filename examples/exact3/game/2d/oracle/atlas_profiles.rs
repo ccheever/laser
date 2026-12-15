@@ -1,4 +1,13 @@
-extern crate g2;
+#[path = "atlas_abi.rs"]
+mod g2;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+static INJECT: AtomicBool = AtomicBool::new(false);
+static HITS: AtomicU32 = AtomicU32::new(0);
+mod fault {
+    use super::refusal;
+    const ATLAS_CHECKED: bool = cfg!(debug_assertions) || cfg!(game_checked);
+    // FAULT
+}
 // Both implementations call the same typed refusal sink. The driver
 // compares the refusal code and all arguments, or the panic text.
 mod refusal {
@@ -15,6 +24,7 @@ mod rust {
 }
 mod live {
     use super::refusal;
+    const ATLAS_CHECKED: bool = cfg!(debug_assertions) || cfg!(game_checked);
     // ADAPTER
 }
 fn outcome<T: std::fmt::Debug>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -> String {
@@ -29,6 +39,12 @@ fn outcome<T: std::fmt::Debug>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let max = u32::MAX;
+    #[cfg(linked_game)]
+    {
+        let actual = outcome(|| exact_game_2d::Atlas::new([max, max], [1, 1], vec![]));
+        let patched = outcome(|| live::Atlas::new([max, max], [1, 1], vec![]));
+        assert_eq!(actual, patched);
+    }
     let mut n = 0;
     let mut check = |label: &str, a: String, b: String| {
         if a != b {
@@ -87,4 +103,34 @@ fn main() {
         }
     }
     println!("{n}");
+    let palette: Vec<_> = (0..16).collect();
+    let a = live::Atlas::new([2, 2], [2, 2], palette.clone());
+    let b = fault::Atlas::new([2, 2], [2, 2], palette.clone());
+    let reference = rust::Atlas::new([2, 2], [2, 2], palette);
+    let mut rejected = 0;
+    for i in 0..4 {
+        let actual = reference.colour(i);
+        let alternate = 0x9582da41u32.to_le_bytes();
+        assert_ne!(actual, alternate);
+        for inject in [false, true] {
+            INJECT.store(inject, Relaxed);
+            HITS.store(0, Relaxed);
+            let live = a.colour(i);
+            assert_eq!(HITS.swap(0, Relaxed), 1);
+            let fallback = b.colour(i);
+            assert_eq!(HITS.swap(0, Relaxed), 1);
+            assert_eq!(fallback, actual);
+            if live != if inject { alternate } else { actual } {
+                eprintln!(
+                    "Atlas::colour did not propagate g2_colour for cell {i}, injected={inject}"
+                );
+                std::process::exit(1);
+            }
+            if inject {
+                assert_ne!(live, fallback);
+                rejected += 1;
+            }
+        }
+    }
+    println!("{rejected}");
 }

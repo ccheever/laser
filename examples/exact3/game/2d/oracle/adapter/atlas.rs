@@ -1,11 +1,16 @@
+// The overlay supplies the checked-arithmetic setting of its Cargo
+// workspace. The standalone profile tests supply the rustc setting.
 impl Atlas {
     pub fn new(size: [u32; 2], grid: [u32; 2], rgba: Vec<u8>) -> Self {
         let [w, h] = size;
         let [c, r] = grid;
-        match crate::g2::g2_atlas_new(w, h, c, r, rgba.len() as u64).unwrap() {
+        let mut expected = [0; 1];
+        match crate::g2::g2_atlas_new(w, h, c, r, rgba.len() as u64, ATLAS_CHECKED, &mut expected)
+            .unwrap()
+        {
             0 => Self { size, grid, rgba },
             2 => panic!("attempt to multiply with overflow"),
-            200 => refusal::atlas_size(w, h, w as usize * h as usize * 4, rgba.len()),
+            200 => refusal::atlas_size(w, h, expected[0] as usize, rgba.len()),
             201 => refusal::atlas_grid(c, r, w, h),
             _ => unreachable!(),
         }
@@ -16,16 +21,36 @@ impl Atlas {
     }
     pub fn flat(cell: u32, columns: u32, colours: &[[u8; 4]]) -> Self {
         let mut dims = [0; 3];
-        match crate::g2::g2_flat_plan(cell, columns, colours.len() as u64, &mut dims).unwrap() {
+        match crate::g2::g2_flat_plan(
+            cell,
+            columns,
+            colours.len() as u64,
+            ATLAS_CHECKED,
+            &mut dims,
+        )
+        .unwrap()
+        {
             0 => (),
             1 => panic!("attempt to divide by zero"),
             2 => panic!("attempt to multiply with overflow"),
-            200 => refusal::atlas_size(0, 0, 0, 0),
+            200 => refusal::atlas_size(dims[0], dims[1], 0, 0),
+            201 => refusal::atlas_grid(columns, dims[2], dims[0], dims[1]),
             _ => unreachable!(),
         }
         let [w, h, rows] = dims;
-        let mut rgba = vec![0; (w * h * 4) as usize];
-        assert!(crate::g2::g2_flat(cell, columns, colours.as_flattened(), &mut rgba).unwrap());
+        let mut rgba = vec![0; w as usize * h as usize * 4];
+        // Atlas::flat narrows the count, but indexes the original palette.
+        // Lend only the addressable prefix, including any final padding.
+        let end = colours.len().min(columns as usize * rows as usize);
+        assert!(crate::g2::g2_flat(
+            cell,
+            columns,
+            colours.len() as u64,
+            ATLAS_CHECKED,
+            colours[..end].as_flattened(),
+            &mut rgba
+        )
+        .unwrap());
         Self {
             size: [w, h],
             grid: [columns, rows],
@@ -42,12 +67,21 @@ impl Atlas {
     pub fn colour(&self, cell: u32) -> [u8; 4] {
         let [aw, ah] = self.size;
         let [cols, rows] = self.grid;
-        let value = crate::g2::g2_colour(aw, ah, cols, rows, cell, &self.rgba).unwrap();
+        let value =
+            crate::g2::g2_colour(aw, ah, cols, rows, cell, ATLAS_CHECKED, &self.rgba).unwrap();
         match value {
             u64::MAX => panic!("attempt to multiply with overflow"),
             0..=0xffffffff => (value as u32).to_le_bytes(),
-            start if start>=0x200000000 => panic!("range start index {} out of range for slice of length {}", start-(2u64<<32), self.rgba.len()),
-            end => panic!("range end index {} out of range for slice of length {}", end - (1u64<<32), self.rgba.len()),
+            start if start >= 0x200000000 => panic!(
+                "range start index {} out of range for slice of length {}",
+                start - (2u64 << 32),
+                self.rgba.len()
+            ),
+            end => panic!(
+                "range end index {} out of range for slice of length {}",
+                end - (1u64 << 32),
+                self.rgba.len()
+            ),
         }
     }
     fn region(
