@@ -9,3 +9,40 @@ pub fn test_cs_shared_types() -> bool:
   let pos=CsSpan(line: 2, col: 3, end_col: 7, source_id: 8, expression: 5)
   let t=CsToken(kind: 0, span: pos, raw_idx: 11, text: CsRange(start: 3, end: 7), bits: 0, unit_id: CS_NONE)
   return t.span.expression==ident.arg1 and t.text.start==pos.col and ident.arg0==12
+
+pub fn test_cs_tables() -> bool:
+  if not cs_is_top_level_keyword(b"after") or cs_is_top_level_keyword(b"if"): return false
+  if cs_match_operator(src: b"!==x", pos: 0)!=3: return false
+  let split=cs_split_unit_number(b"1e+4ms")
+  let bad=cs_split_unit_number(b"abc")
+  return split.status==1 and split.value==4 and bad.status==CS_NONE
+
+pub fn test_cs_raw() -> bool:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var stack: FixedArray[u32, 8]=fixed_new()
+  let r=cs_scan_raw(src: b"\xef\xbb\xbfrows.1.0 2e+2ms\r\n//x\n", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if raw[0]!=CS_BOM or r.status!=CS_OK or r.count!=11 or r.lines!=2: return false
+  let name=cs_raw_at(raw: raw.as_slice(), idx: 1)
+  let unit=cs_raw_at(raw: raw.as_slice(), idx: 7)
+  let comment=cs_raw_at(raw: raw.as_slice(), idx: 9)
+  let range=cs_raw_token_text(name)
+  return name.col==4 and range.start==3 and range.end==7 and unit.kind==CS_UNIT and cs_raw_token_is_trivia(comment) and comment.col==1 and comment.line==2
+
+pub fn test_cs_raw_retry() -> bool:
+  var raw: FixedArray[u32, 10]=fixed_new()
+  var stack: FixedArray[u32, 4]=fixed_new()
+  let bad=cs_scan_raw(src: b"x\xed\xa0\x80", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if bad.status!=CS_UTF8 or bad.progress!=1 or bad.count!=0: return false
+  let full=cs_scan_raw(src: b"a+1", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if full.status!=CS_RAW_FULL or full.progress!=2 or full.count!=0 or full.remaining!=2: return false
+  let ok=cs_scan_raw(src: b"--attr ==", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if ok.status!=CS_RAW_FULL: return false
+  let retry=cs_scan_raw(src: b"1px+", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  return retry.status==CS_OK and retry.remaining==0 and raw[0]==CS_UNIT and raw[5]==CS_PUNCT
+
+pub fn test_cs_template() -> bool:
+  var stack: FixedArray[u32, 4]=fixed_new()
+  let nested=cs_template_expr_end(src: b"{\"}\":\x60$\x7bx}\x60}}z", edit stack: stack.as_mut_slice())
+  if nested.status!=CS_OK or nested.value!=12: return false
+  let missing=cs_template_expr_end(src: b"{", edit stack: stack.as_mut_slice())
+  return missing.status==CS_OK and missing.value==1

@@ -26,3 +26,20 @@ keywords carry a trailing underscore. A test constructs an expression
 payload and a token containing the corresponding occurrence. This does
 not exercise parser construction or lifetime. Declaration-only rows
 remain untouched for behavioral coverage.
+
+[observed] Raw and logical benchmarks use apps/forma-starter/app.contract.
+Time 2,000 calls including allocation and release, in alternating order
+after a warm batch. Check row counts and expose produced storage to
+black_box. Repeat Rust after every pair as a noise control. Report
+microseconds per batch, median paired ratio and range. A separate
+trace build counts requested heap bytes at peak and allocation calls
+with allocate-copy-free growth. This excludes stack, alignment waste,
+runtime pages and compiler memory. K gets new conservative backing loans
+per call. This is a boundary measurement, including initialization
+and validation. Rust receives a str.
+
+[observed] Before the evidence rule change, raw tokenization matched all
+548,751 rows in 4,163 sources on native and Wasm. Six tests passed with
+140/219 sites approved in the library. One mutation initially survived
+because the following token kept its column when a BOM changed category.
+The added direct tag assertion killed it. All six seeds now fail.

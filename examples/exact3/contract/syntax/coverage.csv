@@ -14,7 +14,7 @@ contract/syntax/src/cst_build.rs,193,untouched,,,cst
 contract/syntax/src/fmt.rs,1221,untouched,,,format
 contract/syntax/src/fmt_slate.rs,1272,untouched,,,format
 contract/syntax/src/fmt_slate/origin.rs,97,untouched,,,format
-contract/syntax/src/grammar_table.rs,177,partial,lex/grammar_table.lsrk,oracle/compare.rs,Only canonical units. Other tables and predicates pending.
+contract/syntax/src/grammar_table.rs,177,complete,lex/grammar_table.lsrk,oracle/compare.rs,All tables plus unit and top level predicates.
 contract/syntax/src/idioms.rs,200,untouched,,,members
 contract/syntax/src/inline.rs,1467,untouched,shared/support.lsrk,,inline group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/calls.rs,788,untouched,shared/support.lsrk,,substitute group. Declarations only. No behavior claimed.
@@ -25,9 +25,9 @@ contract/syntax/src/inline/subst.rs,793,untouched,shared/support.lsrk,,substitut
 contract/syntax/src/inline/tests.rs,860,untouched,,,inline
 contract/syntax/src/inline/use_node.rs,1167,untouched,shared/support.lsrk,,inline group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/vnext.rs,506,untouched,,,inline
-contract/syntax/src/lex_raw.rs,304,untouched,shared/support.lsrk shared.lsrk,,lex group. Declarations only. No behavior claimed.
-contract/syntax/src/lexer.rs,788,untouched,shared/support.lsrk shared.lsrk,,lex group. Declarations only. No behavior claimed.
-contract/syntax/src/lib.rs,369,untouched,shared.lsrk,,lex group. Declarations only. No behavior claimed.
+contract/syntax/src/lex_raw.rs,304,complete,shared.lsrk shared/support.lsrk lex/lex_raw.lsrk lex/text.lsrk,oracle/compare.rs,Raw rows and helpers on valid inputs. Non-ASCII last separator refused.
+contract/syntax/src/lexer.rs,788,partial,shared.lsrk shared/support.lsrk lex/text.lsrk,lex/tests.lsrk,Nested template ends only. Logical lexing pending.
+contract/syntax/src/lib.rs,369,partial,shared.lsrk lex/grammar_table.lsrk,oracle/compare.rs,HOST_COMMANDS and Span layout. Other logic pending.
 contract/syntax/src/members.rs,121,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
 contract/syntax/src/midi.rs,47,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
 contract/syntax/src/migrate.rs,153,untouched,shared/support.lsrk,,migrate group. Declarations only. No behavior claimed.
