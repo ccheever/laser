@@ -15,7 +15,7 @@ do not credit the rest of any file as complete.
 
 Run `./check.sh k` followed by `./repro/check.sh` from split with the
 lane environment. The four K examples append to the same staged unit.
-On 91ed8193 all four passed on native-o3, native-asan-ubsan and Pilot,
+On 335a4d45 all four passed on native-o3, native-asan-ubsan and Pilot,
 demonstrating the limitations below. The separate word loan check then
 exited 1 as recorded under Friction. None counts as an acceptance test.
 
@@ -60,7 +60,7 @@ pub fn probe() -> u32:
 	var a: Arena[u32]=arena_new(0)
 	if not a.push(0): return 1
 	return first(edit words: a.as_mut_slice())
-check repro/word_loan.lsrk: FAILED (0.82 ms, 1 diags, 0/1 checks deleted)
+check repro/word_loan.lsrk: FAILED (2.65 ms, 1 diags, 0/1 checks deleted)
   [LSR0107] Error line 6:2 (142..184): unknown Arena method `as_mut_slice`
 ```
 

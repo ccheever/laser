@@ -72,12 +72,12 @@ The generated boot omitted the closing parenthesis on the runtime import.
 Fixing the bytes made the three vectors and all 16 tests pass. Rerunning
 after moving the route views and publishing the import map kept all 16 green.
 
-[observed] On compiler 91ed8193 with Rust 1.100.1, five injected Rust
+[observed] On compiler 335a4d45 with Rust 1.100.1, five injected Rust
 tests and the extracted loader supplied 168 vectors. These cover 85
 selectors, 35 initializer classifications, 15 common libraries, 13 arm
 moves, five style rewrites, four publications, four boots, four runtimes
-and three census values. Another 15 cases exercise limits, invalid tables
-and misuse. All 183 passed optimized native, ASan/UBSan, Pilot and wasm32.
+and three census values. Another 16 cases exercise limits, invalid tables
+and misuse. All 184 passed optimized native, ASan/UBSan, Pilot and wasm32.
 Eight direct wasm ABI checks passed. A fresh K-only run with RUST_TREE
 pointing at an absent directory also passed.
 
@@ -108,8 +108,8 @@ end of a K function. Extracting the three helper definitions by paragraph
 fixed the isolated build. The first verification run was stopped and
 restarted to include the newly available surfaces provider.
 
-[observed] Three seeded native comparisons each ran one million cases.
-The two envelope readers check returned bytes, the output boundary and
+[observed] Four seeded native comparisons each ran one million cases.
+The two envelope readers and SDUI rewriter check bytes, capacity and
 refusal class. Arrow cases compare lexical capture, including Unicode
 neighbors, with Rust's predicate. The generated cases do not compare
 JavaScript parsing or Oxc scope resolution. The publication oracle uses
@@ -121,6 +121,29 @@ JSON to the host Value type, which is still Rust work.
 | Route activation | 121,477 | 60,408 | 745,686 | 72,429 bad wrappers |
 | Arm library | 207,779 | 102,311 | 507,557 | 182,353 bad wrappers |
 | Arrow initializer | 291,756 inert | n/a | 507,557 | 200,687 captured |
+| Style module | 73,775 rewritten | 159,205 | 457,081 | 309,939 unchanged |
+
+[observed] Each of the 1,112,064 Unicode scalars flanked `this` once on
+the left and once on the right. The K reader agreed with Rust 1.100.1 on
+950,123 delimiters and 161,941 identifier characters. The writer cases
+select remote, widget or ordinary semantic tags. Header facts also appear
+in the fixed vectors. These comparisons exercise the provider through
+the split interface. Rust retains the plan and literal producer.
+
+[observed] The shared compiler changed during the first integration run.
+I stopped that run after the routes dependent and restarted the gate with
+335a4d45. The expanded generated reader comparison also ran in a separate
+verification directory. Update 6 supports calls on shared rows and borrowed
+arenas. The remaining blockers need a module reader and a publication
+context. Row storage alone cannot derive those inputs. The source join
+keeps the lead's private helper ordering. The public interface still uses
+caller slices, with validated offsets replacing stored loans.
+
+[observed] A first reduction of the cold-scroll mismatch passed on both
+native builds but trapped on Pilot for a short eq_at window. Update 2
+specifies a trap. A separate two-byte reproducer still differs on 335a4d45.
+The corrected reduction guards the available length. See [blocker
+examples](BLOCKERS.md) for the output and the checked production paths.
 
 [observed] Three of 18 sampled source mutations initially survived.
 The tests now reject each one. The table records the first failure.
@@ -168,12 +191,12 @@ give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
 |---|---:|---:|---:|
-| No library | 1.146 [0.898, 1.753] | 10.050 [9.551, 12.643] | 9.40 |
-| With library | 0.893 [0.842, 1.044] | 11.424 [10.558, 13.482] | 12.75 |
+| No library | 1.430 [0.793, 2.001] | 10.336 [9.442, 14.584] | 9.46 |
+| With library | 0.921 [0.846, 3.564] | 12.031 [10.505, 15.631] | 11.85 |
 
 [observed] K lost all 14 pairs. This is one loader microbenchmark on a
 shared host while other checks were active. Paired ratios ranged from
-5.58 to 13.07 without a library and 11.48 to 13.21 with one. Seven pairs per input and one combined RSS cannot establish
+6.00 to 11.91 without a library and 4.27 to 16.26 with one. Seven pairs per input and one combined RSS cannot establish
 uncertainty for a full build or memory by implementation. No integrated
 optimized comparison was run. An earlier run without RUST_TREE raised
 KeyError. The launcher now uses the reference under LANE_ROOT when present.

@@ -73,11 +73,18 @@ def text_cases(run,source):
     rust+=library[i:library.index('\n}',i)+2]+'\n'
     i=library.index('!["this"')
     rust+='fn arrow(text:&str)->bool{'+library[i:library.index('\n        }',i)]+'}\n'
+    styles=(source/'web/src/sdui/publish.rs').read_text()
+    i=styles.index('pub(crate) fn rewrite_dynamic_styles_to_cssom(')
+    rust+=styles[i:styles.index('\n}',i)+2]+'\n'
     ref=work/'text_readers.rs'
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars=json.loads(run(work/'reads'))
+    assert sum(modules)==1000000 and all(modules)
+    assert sum(scalars)==0x110000-0x800 and all(scalars)
     assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
     return dict(arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
-                initializer=dict(zip(('inert','captured','utf8'),arrows)))
+                initializer=dict(zip(('inert','captured','utf8'),arrows)),
+                style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
+                scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))

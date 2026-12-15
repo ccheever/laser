@@ -1,4 +1,4 @@
-// Differential for the two additional text readers. The exact library
+// Differential for the additional text readers. The exact library
 // header and the lexical word predicate come from the pinned private bodies.
 include!(env!("BINDINGS"));
 include!(env!("REFERENCE"));
@@ -63,5 +63,58 @@ fn main() {
         assert_eq!(value,answer,"arrow {i}: {input:?}");
         classes[1][class]+=1;
     }
-    println!("{classes:?}");
+    // Verify the base Unicode predicate through the actual word reader.
+    // Every Rust scalar appears at both ends of the word. An identifier
+    // neighbor prevents capture. A delimiter leaves a complete word.
+    let mut scalars=[0usize;2];
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let ident=c.is_alphanumeric() || c=='$' || c=='_';
+        for s in [format!("{c}this"),format!("this{c}")] {
+            let node=[3,0,0,0,s.len() as u32];
+            let got=ffi::web_split_inert(s.as_bytes(),&node).unwrap();
+            assert_eq!(got,ident as i64,"prefix or suffix {s:?}");
+        }
+        scalars[ident as usize]+=1;
+    }
+    // Compare the original publisher's replacement bytes for selected
+    // sites and the exact identity on ordinary sites. Include a module
+    // that already has the replacement, partial needles and mixed inputs.
+    let fresh=b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);";
+    let plain=b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);";
+    let done=rewrite_dynamic_styles_to_cssom(std::str::from_utf8(fresh).unwrap());
+    let pieces:&[&[u8]]=&[b"",b"\n",b"\r\n",b"\0",b";",b"{}",b"\xff",b"\xe2\x80",
+        b"if(",b"if(name==='style')",fresh,plain,&fresh[..fresh.len()-1],
+        &plain[1..],b"(",b")",b"/*",b"*/","π".as_bytes()];
+    let mut styles=[0usize;4];
+    let mut out=vec![0;16384];
+    for i in 0..1_000_000 {
+        let tag=match i%4 {0=>"widget-surface",1=>"remote-surface",2=>"widget-surfacX",_=>""};
+        input.clear();
+        if i%23==0 { input.extend_from_slice(done.as_bytes()); }
+        for _ in 0..next()%12 { input.extend_from_slice(pieces[next()%pieces.len()]); }
+        if i%7==0 { input.push((i/7) as u8); }
+        if i%17==0 { input.extend_from_slice(plain); }
+        if i%29==0 { input.extend_from_slice(fresh); }
+        let expected=std::str::from_utf8(&input).ok().map(|s|
+            if i%4<2 {rewrite_dynamic_styles_to_cssom(s)} else {s.to_owned()});
+        let cap=match (&expected,i%3) {
+            (Some(s),0) if !s.is_empty()=>s.len()-1,
+            (Some(s),1)=>s.len(),
+            _=>out.len()-1,
+        };
+        out[cap]=0xa5;
+        let actual=ffi::web_split_styles(tag.as_bytes(),&[0,tag.len() as u32],0,&input,&mut out[..cap]).unwrap();
+        let (class,want)=match expected {
+            None=>(3,-2),
+            Some(s) if s.len()>cap=>(2,-1),
+            Some(s)=>{
+                assert_eq!(&out[..s.len()],s.as_bytes(),"style {i} {tag}: {input:?}");
+                ((s.as_bytes()!=input) as usize,s.len() as i64)
+            }
+        };
+        assert_eq!(actual,want,"style {i} {tag}: {input:?}");
+        assert_eq!(out[cap],0xa5,"style {i} {tag}: {input:?}");
+        styles[class]+=1;
+    }
+    println!("[{:?},{:?},{styles:?},{scalars:?}]",classes[0],classes[1]);
 }
