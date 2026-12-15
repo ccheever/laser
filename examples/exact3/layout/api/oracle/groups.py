@@ -174,6 +174,9 @@ def combined(evidence, check_groups=True):
                     failures.append(group)
             else:
                 entry["status"]="no group check yet"
+    # Session operations consume the four service interfaces after
+    # every group's production definitions have been joined.
+    sources.append("boundary.lsrk")
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"

@@ -552,3 +552,31 @@ Using -mbulk-memory through LASER_WASM_CC leaves the K and compiler
 unchanged. A direct Lean release build then produced a 677,612-byte
 module with 1,467 exports and no imports. This requires a runtime that
 implements the Wasm bulk memory extension.
+
+## Isolated answer ownership
+
+The twelve-group join now includes a lead session handoff after txn.
+A caller lends its live fragment, validated key and comparison data.
+la_session_box keeps the provider's reference distinct from the reference
+acquired by jobs. It retains the observed space and both optional edges
+only for a parent-equal summary. The rollback of an incomplete retain
+can release the new fragment reference immediately because the provider
+still holds it. Pending cancellation and installation have disjoint paths.
+
+The first reading of the txn decrement suggested a stack. In the pinned
+Rust, incremental/revalidate.rs explicitly releases the unequal answer
+and later drops the earlier answers via drain(..). To match that order
+the handoff reverses only the accepted prefix when entering release.
+It first checks queue room for both space edges and the last-reference
+fragment. A refusal must leave all of them live. The new cases include
+ID zero, a missing break-token loan, a short destination, cancellation
+before and after a completed set, and exact queue capacity.
+
+Five tests passed in all three arms and as direct Wasm calls. The
+joined replay also passed all 24 host and forwarding batches with the
+five private tests in the same file. Eight named faults failed tests
+with at least one passing control. The first Wasm build of the focused
+fixture failed the Lean cutpoint check in la_session_order and the
+long setup loop. Bind the quotient before the loop and split out one
+submission. The state machine exercises K services directly. This is
+private evidence, without credit for a Rust file or a whole session.

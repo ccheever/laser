@@ -72,6 +72,34 @@ operation and a passing test in an otherwise Rust subsystem.
   lengths group resolves every request. The tree and leaf callbacks still
   come from Rust. A joined test also runs the K scroll projection.
 
+### Isolated box answers in the full join
+
+[boundary.lsrk](boundary.lsrk) coordinates jobs, graph, lists, observe
+and txn for non-root layout and measure answers. For n questions lend
+2n u64 words. The first n store the answer kind and fragment ID, and the
+second n hold a presence bit above the space ID. la_session_box borrows
+the provider's live fragment and canonical old and new summary slices.
+It compares through observe, validates the node, space and epoch through
+jobs, and takes its own hold. On equality it retains the observation's
+space plus both optional edges before handing the result to txn. A failed
+retain leaves the cursor and references unchanged.
+
+On mismatch the newest answer must be released first. The earlier
+accepted answers follow in their original order. la_session_cancel
+also handles a refusal while awaiting diff or publication. When txn
+requests release, call la_session_release until the action changes.
+If the FIFO is full, grow it and retry. The session reserves all needed
+entries before releasing the space edges and the fragment. On install
+la_session_transfer hands the receiver two words per answer, fragment
+then space. The receiver owns those references. Action zero means the
+transfer is complete. No second transfer or cancellation can succeed.
+
+This join expects the frame provider and canonical summary projections
+from the caller. Intrinsic answers, root installation, the bookmark store
+and a complete session driver are outside this slice. Its private tests
+cover reference ownership, refusal and retry. These tests add no new
+Rust coverage row.
+
 ## State and publication
 
 The group on each table heading is the writer of that code. A method extending
@@ -1160,8 +1188,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 34 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1098 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs | 573 |
+| oracle/*.py excluding bench.py | 1176 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, session.mjs | 723 |
 | oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1310 |
