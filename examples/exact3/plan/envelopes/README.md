@@ -54,3 +54,25 @@ without this cap. Diagnostics identify failed publication, with no
 attempt to reproduce Rust's build-script panic messages. The private
 format and kernel lookup code can be replaced when the schema group
 provides row offsets and platform lookups.
+
+## Runtime loans
+
+The runtime functions in fields.lsrk take a reader and the original
+immutable input. Call plan_env_read_account, plan_env_read_paging,
+plan_env_read_order, plan_env_read_site, plan_env_read_served or
+plan_env_read_declaration. Check r.error.tag before using the result.
+Order returns the field in bits 0 through 31 and descending in bit 32.
+A declaration takes a previously read name and the served part handle,
+or PLAN_NONE. Keep the input live for name, order, pointers, entities
+and paging text. The caller owns the PlanText and PlanWriteSite arenas.
+An invalid declaration rolls back its appended rows. On capacity
+refusal the cursor also rewinds, so the caller can retry unchanged.
+
+Write using the matching plan_env_write functions, with
+plan_env_write_projected for order. These append a complete field
+group or restore the original length. The writes consume loans from
+the same input. Optional IDs use PLAN_NONE. Operation ordinals and
+site width are checked against the generator by round-trip replay.
+The runtime oracle compiles the original generated codecs with their
+original struct declarations and read_sites. Its private field inputs
+include every byte truncation of one instance of each form.

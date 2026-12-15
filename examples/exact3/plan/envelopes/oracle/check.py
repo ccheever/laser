@@ -76,6 +76,26 @@ def main():
         path=key+'.lsrk'
         (work/path).write_text(variant)
         run(2,laser,'test',path,'--target=native64',refusal=test)
+    trace=run(2,'python3',src/'oracle/field_vectors.py')
+    assert '426 field vectors' in trace
+    fields=(work/'fields.bin').read_bytes()
+    proof['fields']=dict(count=426,sha256=hashlib.sha256(fields).hexdigest())
+    literal=''.join(f'\\x{b:02x}' for b in fields)
+    runtime='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in
+                      ['vendor/base/text','types','reader','writer','envelopes/fields','envelopes/oracle/fields'])
+    runtime+=f'\npub fn test_plan_env_wire() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_env_trace(b"{literal}")\n'
+    (work/'wire.lsrk').write_text(runtime)
+    run(2,laser,'test','wire.lsrk','--target=native64','--json')
+    for key,old,new in [('operation','PLAN_ENV_OPERATIONS: u32=4','PLAN_ENV_OPERATIONS: u32=3'),
+                        ('offset','v: site.statement_offset','v: site.action'),
+                        ('ordering','if flag>1:', 'if flag>2:'),
+                        ('pointers','if not extended: return true','if extended: return true'),
+                        ('policy_wire','v: item.policy','v: 0'),
+                        ('page_wire','v: item.max_pages','v: 0'),
+                        ('declaration','v: item.pitch','v: 0')]:
+        assert runtime.count(old)==1,old
+        (work/(key+'.lsrk')).write_text(runtime.replace(old,new))
+        run(2,laser,'test',key+'.lsrk','--target=native64',refusal='wire')
     run(1,laser,'verify','env.lsrk','--lean','--target=native64','--json')
     run(1,laser,'build','env.lsrk','--target=native64','--release','--lean','--emit-abi','abi','--static-lib','libenv.a')
     proof['files']={'plan/build/account_origin.rs':2,'plan/build/collection.rs':2}

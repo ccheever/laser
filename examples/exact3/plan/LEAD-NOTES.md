@@ -49,9 +49,20 @@ lead environment has llvm-ar and the scratch launcher passes.
 | codec | Lead | Schema descriptors, code and semantic validation |
 | builder | Lead | Typed edits, value and code construction, codec |
 | format | Reader count vectors | Builder, codec and linked symbol probes |
-| collection | Lead | Envelope layout and codec |
-| account | Lead | Envelope layout and collection framing |
+| collection | Lead, envelope layout and field readers | Codec |
+| account | Lead and envelope layout | Collection framing |
 | collection_tests | Lead | Format fixtures, collection and account |
 | launch | Lead and opcode flags | Table access, instruction walk and values. Builder for integration |
 
 The lead owns envelopes. The current schema hash is enough to start.
+
+
+## Envelopes ready for use
+
+Both envelope build modules reached rung 3 on the lead host. The
+generator emits the account, paged and selected files byte for byte.
+The six runtime families are available in envelopes/fields.lsrk,
+including basic and extended served fields. See envelopes/README.md
+for the ownership contract. The collection writer can now use the
+envelope portion. Whole-body work still needs codec. Account and
+paging can exercise their settings now, before collection lands.
