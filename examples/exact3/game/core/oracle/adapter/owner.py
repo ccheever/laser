@@ -19,11 +19,14 @@ def private_source(paths, owner):
     return code + (core/owner).read_text()
 
 
+def stage_source():
+    return private_source(['vendor/game/data/text.lsrk', 'world/staging_keys.lsrk'], 'world/stage_owner.lsrk')
+
+
 def build(out):
     units = [
         ('break', 'GcBreakPage', 'breaks', (core/'world/break_owner.lsrk').read_text()),
-        ('stage', 'GcStageKeys', 'stage', private_source(
-            ['vendor/game/data/text.lsrk', 'world/staging_keys.lsrk'], 'world/stage_owner.lsrk')),
+        ('stage', 'GcStageKeys', 'stage', stage_source()),
         ('scratch', 'GcScratchLoans', 'scratch', private_source(
             ['vendor/game/data/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'], 'world/scratch_owner.lsrk')),
         ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
