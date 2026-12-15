@@ -42,7 +42,9 @@ fn observe(pair: &clocks::ClockPair, previous: FrameClips, current: FrameClips) 
         put(id(a) | id(b) << 1 | u32::from(p.previous.is_some()) << 2 | flags(&p) << 3);
     }
 }
+mod pose;
 fn main() {
+    pose::run();
     stage::harvest();
     clocks::tests::every_mode_fade_and_blend_has_the_current_ticks_exact_endpoint();
     clocks::tests::a_replaced_clip_and_a_started_fade_keep_the_previous_interval();

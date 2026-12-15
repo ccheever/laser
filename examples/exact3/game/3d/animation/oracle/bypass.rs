@@ -1,5 +1,8 @@
 fn check_animation() {
     check_animation_upload();
+    let mut spans = [0;15];
+    assert_eq!(k::g3_animation_open(&[],0,&mut spans).unwrap(),820);
+    assert_eq!(k::g3_animation_pose(&[],&spans,&[],&mut [],&mut [],&mut [],&mut []).unwrap(),827);
     let a = k::g3_clock_pair_new(21, 8).unwrap();
     assert_eq!(a.current, 21);
     let b = k::g3_clock_pair_set(&a, 32, 9, false).unwrap();

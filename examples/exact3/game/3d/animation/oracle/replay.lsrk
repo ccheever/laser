@@ -176,3 +176,112 @@ pub fn test_g3_animation_view() -> bool:
 	let w=g3_palette_write(weights: true, start: 9, end: 52)
 	let m=g3_palette_write(weights: false, start: 48, end: 144)
 	return w.offset==0 and w.bytes==52 and m.offset==48 and m.bytes==96
+
+fn g3_animation_compare(expected: Slice[u8], actual: Slice[f32]) -> bool:
+	for i in 0..<actual.len:
+		if expected.read_u32_le(4*i)!=f32_to_bits(actual[i]): return false
+	return true
+
+fn g3_test_pose_at(data: Slice[u8], i: u32) -> bool:
+	facets fuel
+	let size=data.read_u32_le(0)
+	let raw=data.tail(4)
+	let n=raw.read_u32_le(12)
+	let j=raw.read_u32_le(16)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var clocks: FixedArray[u64,9]=fixed_new()
+	var words: FixedArray[u32,640]=fixed_new()
+	var poses: FixedArray[f32,640]=fixed_new()
+	var worlds: FixedArray[f32,768]=fixed_new()
+	var palette: FixedArray[f32,768]=fixed_new()
+	if g3_animation_open(b: raw.take(size), stride: n+j-1, edit spans: spans.as_mut_slice())!=838: return false
+	if g3_animation_open(b: raw.take(size), stride: n+j, edit spans: spans.as_mut_slice())!=0: return false
+	let r=raw.tail(size+i*(76+48*(n+j)))
+	for t in 0..<9: clocks[t]=r.read_u64_le(4+t*8)
+	let st=g3_animation_pose(b: raw.take(size), spans: spans.as_slice(), clocks: clocks.as_slice().take(r.read_u32_le(0)*3), edit words: words.as_mut_slice().take_mut(n*10), edit poses: poses.as_mut_slice().take_mut(n*10), edit worlds: worlds.as_mut_slice().take_mut(n*12), edit palette: palette.as_mut_slice().take_mut(j*12))
+	if st!=0: return false
+	if not g3_animation_compare(expected: r.tail(76), actual: worlds.as_slice().take(n*12)): return false
+	if not g3_animation_compare(expected: r.tail(76+48*n), actual: palette.as_slice().take(j*12)): return false
+	return true
+
+fn g3_test_poses(data: Slice[u8], count: u32) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if not g3_test_pose_at(data:, i:): return false
+	return true
+
+@export_abi
+pub fn test_g3_animation_arm() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_ARM, count: 8)
+
+@export_abi
+pub fn test_g3_animation_blend() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_MIX, count: 5)
+
+@export_abi
+pub fn test_g3_animation_crowd() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_CROWD, count: 3)
+
+fn g3_bad_pose(mode: u32) -> bool:
+	facets fuel
+	let b=G3_ANIM_ARM.tail(4)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var keys: FixedArray[u64,12]=fixed_new()
+	var words: FixedArray[u32,30]=fixed_new()
+	var poses: FixedArray[f32,30]=fixed_new()
+	var worlds: FixedArray[f32,36]=fixed_new()
+	var skin: FixedArray[f32,24]=fixed_new()
+	let size=G3_ANIM_ARM.read_u32_le(0)
+	if g3_animation_open(b: b.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	var expected: u32=827
+	var used: u32=3
+	var ns: u32=15
+	var nw: u32=30
+	var np: u32=30
+	var nm: u32=36
+	var nj: u32=24
+	if mode==0: ns=14
+	if mode==1: spans[14]-=1
+	if mode==2: spans[7]=spans[6]-1
+	if mode==3: spans[6]+=1
+	if mode==4: spans[8]-=1
+	if mode==5: spans[9]-=1
+	if mode==6: spans[11]+=1
+	if mode==7: nw=29
+	if mode==8: np=29
+	if mode==9: nm=35
+	if mode==10: nj=23
+	if mode==11:
+		used=12
+		expected=824
+	if mode==12:
+		used=2
+		expected=824
+	if mode>=13 and mode<=15:
+		keys[(mode-13)*3]=1
+		used=(mode-12)*3
+		expected=834
+	if mode==16:
+		keys[2]=0x7f800000
+		expected=824
+	if mode==17:
+		keys[0]=0x100000000
+		expected=834
+	let r=g3_animation_pose(b: b.take(size), spans: spans.as_slice().take(ns), clocks: keys.as_slice().take(used), edit words: words.as_mut_slice().take_mut(nw), edit poses: poses.as_mut_slice().take_mut(np), edit worlds: worlds.as_mut_slice().take_mut(nm), edit palette: skin.as_mut_slice().take_mut(nj))
+	return r==expected
+
+@export_abi
+pub fn test_g3_animation_pose_refusals() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,15]=fixed_new()
+	let b=G3_ANIM_ARM.tail(4)
+	if g3_animation_open(b:, stride: 5, edit spans: spans.as_mut_slice().take_mut(14))!=827: return false
+	if g3_animation_open(b: b.take(39), stride: 5, edit spans: spans.as_mut_slice())!=820: return false
+	let inner=b.tail(40)
+	if g3_animation_open(b: inner.take(b.read_u32_le(8)), stride: 0, edit spans: spans.as_mut_slice())!=1: return false
+	for i in 0..<18:
+		if not g3_bad_pose(i): return false
+	return true

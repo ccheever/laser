@@ -2,9 +2,19 @@
 from pathlib import Path
 import shutil
 base=Path('animation/oracle').resolve()
-vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200)}
+vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0)}
 
 def harvest(run,work,src,flags,update):
+    tests=src.parent/'tests'
+    for f in ['crowd.hex','arm.hex']: shutil.copy(tests/f,work)
+    scene=(tests/'animation_scene/mod.rs').read_text()
+    ref=(tests/'animation_scene/reference.rs').read_text()
+    blend=(tests/'animation_blends.rs').read_text()
+    (work/'fixtures.rs').write_text(
+        'mod animation_scene {\n'+scene[scene.index('pub fn record()'):scene.index('pub fn setup(')].replace('../arm.hex','arm.hex')+
+        '}\nmod reference {\n'+ref[ref.index('pub fn geometry('):ref.index('pub fn changed(')]+'}\n'+
+        blend[blend.index('fn record()'):blend.index('fn picture(')])
+    shutil.copy(base/'pose.rs',work)
     upload=(src/'animate_upload.rs').read_text()
     (work/'stage_body.rs').write_text(upload[upload.index('fn stage('):upload.index('pub(super) fn frame(')])
     shutil.copy(base/'stage.rs',work)
@@ -93,4 +103,34 @@ mutations += [
  ('detail: 2, completed: last_start','detail: 2, completed: start'),
  ('if weights: return G3Upload','if not weights: return G3Upload'),
  ('offset: start, bytes: end-start','offset: start, bytes: end'),
+]
+mutations += [
+ ('if spans.len<15: return 827','if spans.len<15: return 824'),
+ ('if result!=0: return result','if result!=0: return 824'),
+ ('if b[5]==1: return 1','if b[5]==1: return 0'),
+ ('b.read_u32_le(16)>stride','b.read_u32_le(16)>=stride'),
+ ('spans.len<15 or b.len<40','spans.len<=15 or b.len<40'),
+ ('or spans[14]!=b.len','or spans[14]==b.len'),
+ ('if spans[i]>spans[i+1]: return false','if spans[i]<spans[i+1]: return false'),
+ ('spans[7]-spans[6]!=count*56','spans[7]-spans[6]==count*56'),
+ ('spans[9]-spans[8]!=clips*24','spans[9]-spans[8]!=clips*23'),
+ ('as_u64(count)*24*as_u64(clips)','as_u64(count)*23*as_u64(clips)'),
+ ('poses[i]=f32_from_bits(words[i])','poses[i]=f32_from_bits(0)'),
+ ('if words.len!=10*nodes','if words.len==10*nodes'),
+ ('poses.len!=10*nodes','poses.len==10*nodes'),
+ ('worlds.len!=12*nodes','worlds.len==12*nodes'),
+ ('palette.len!=12*joints','palette.len==12*joints'),
+ ('n>3 or clocks.len!=n*3','n>=3 or clocks.len!=n*3'),
+ ('or clocks.len!=n*3','or clocks.len==n*3'),
+ ('entries[0]=clocks[1]','entries[0]=0'),
+ ('entries[1]=as_u64(b.read_u32_le(spans[8]+24*index0+16))','entries[1]=0'),
+ ('entries[2]=clocks[2]','entries[2]=0'),
+ ('start[0]=index0*width','start[0]=0'),
+ ('start[1]=index1*width','start[1]=0'),
+ ('start[2]=index2*width','start[2]=0'),
+ ('entries[3]=clocks[4]','entries[3]=0'),
+ ('entries[5]=clocks[5]','entries[5]=0'),
+ ('entries[6]=clocks[7]','entries[6]=0'),
+ ('entries[8]=clocks[8]','entries[8]=0'),
+ ('if status!=0: return 824','if status==0: return 824'),
 ]

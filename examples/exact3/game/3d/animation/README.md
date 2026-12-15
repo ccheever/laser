@@ -15,3 +15,22 @@ for each path. The shared records live in [types.lsrk](../types.lsrk).
 | Palette bytes and upload | g3_palette_encode writes twelve little-endian f32 words per complete matrix. g3_palette_stage merges adjacent writes and returns ranges into retained staging. Only the renderer consumes those bytes. |
 | Animated drawing | g3_animation_draw maps the animated pipeline, joint weights, attachments and instance records to renderer commands. Socket owners share node samples but own their own attachment state. |
 | lit3d_frames, animation_cpu, palette_stage | The browser frame stream uses the GPU wire provider. The animated scene and palette workload consume the same state transitions and buffers as native tests. |
+
+## Sampling and staging
+
+The immutable record owns its checked section table. Once the asset
+provider accepts it, `g3_animation_open` checks the row budget before
+publication. `g3_animation_pose` takes up to three triples of clip index,
+16.16 position and weight bits. It borrows the matching directories and
+key pool for `gci_sample`, then uses `ga_compose` to write the parent
+chain and inverse bind products. Empty clocks select the rest pose.
+The adapter lends scratch storage and copies only successful results
+into typed matrix rows. View ownership, dirty rows and packed ranges
+are separate from the contents of a model.
+
+The pose fixtures use the original arm and crowd. The mix fixture runs
+the original three-clip builder against the arm. Every matrix word in all
+16 poses is compared, including repeated and clamped times. Failure
+checks also exercise a rigid bake, a truncated header, insufficient row
+and section capacity, mismatched scratch extents, bad spans, a nonfinite
+weight and an index with a nonzero upper word.

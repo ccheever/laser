@@ -9,8 +9,8 @@ Animation was reserved at 09:01.
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | Awaiting evidence | 65 | 17,833 | 15 sources, 45 tests and five examples |
-| 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
-| 2 only | 5 | 531 | Three animation sources, cluster slack and the model setup example |
+| 1 only | 0 | 0 | No rows at this rung |
+| 2 only | 6 | 1,267 | Four animation sources, cluster slack and the model setup example |
 | 3, integrated | 71 | 18,273 | 22 sources (7,064), 47 test files (11,155) and two examples (54). |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -790,3 +790,24 @@ At 09:15 the repository check passed in 19.89 seconds. The budget
 checks and 22 cap tests passed, issue format passed, and reference
 validation checked 1,978 references in 43,482 files and 299 documents
 with no errors or unchecked references.
+
+## Compiler transition and pose replay
+
+The 09:17 combined run failed during the pin switch. Geometry failed
+with “suite.gm_large_angle (function 81), declared on K line 1486:
+Lean cutpoint check failed. Function not proved.” Its Wasm gate reported
+1,229 of 2,154 sites. Cluster native verification reported
+`"certify_ok":false` and `gm_sin_cos` blocked by a cutpoint. The effects,
+sun, visibility and models gates reported compiler 91ed8193 differing
+from the joined 9d7587d8 pin. No mixed receipt was accepted. The 09:22
+rerun on the new pin cleared geometry and clusters without a source
+change, with 45 and 52 passing batches respectively.
+
+On 91ed8193 the animation replay passed 11 batches on the three native
+arms and Wasm. It refused all 78 directed changes. Both targets reported
+525 approvals and 612 residual checks. A separate joined native build
+refused 274 early returns. The first dynamic three-clock loop failed
+the Lean cutpoint check. Handling each of the three bounded positions
+explicitly and separating the replay's inner case resolved it. The
+initial replay used read-only take on writable buffers and failed
+LSR0105 and LSR1003. The writable take_mut form passed.

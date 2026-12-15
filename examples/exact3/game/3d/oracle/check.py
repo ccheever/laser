@@ -66,6 +66,7 @@ def harvest():
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
     if focus=='animation':
         flags.extend(['--extern','exact_game_clips='+libs['exact_game_clips']])
+        flags.extend(['--extern','exact_game_clips_indexed='+libs['exact_game_clips_indexed']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
         return flags
