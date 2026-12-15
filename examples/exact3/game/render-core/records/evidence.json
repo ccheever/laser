@@ -325,7 +325,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -352,8 +352,8 @@
           "seeded_linear_break_membership_is_refused"
         ],
         "counted::tests": [
-          "seeded_repeated_count_scan_is_refused",
-          "counted_planning_counts_the_complete_path"
+          "counted_planning_counts_the_complete_path",
+          "seeded_repeated_count_scan_is_refused"
         ],
         "counted": [
           "counted_draws_preserve_neighbors_and_upload_nothing",
@@ -369,11 +369,11 @@
           "seeded_ignored_count_is_refused"
         ],
         "lifetimes": [
-          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
           "allocations_belong_to_their_producer",
+          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
           "seeded_foreign_allocation_use_is_refused",
-          "seeded_unchecked_allocations_are_refused",
           "seeded_renderer_identity_bypass_is_refused_on_every_use",
+          "seeded_unchecked_allocations_are_refused",
           "tokens_belong_to_the_renderer_lifetime_on_every_use"
         ],
         "order_pose": [

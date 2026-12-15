@@ -3,7 +3,7 @@
   "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "5c5da944ac3b5af046db69c064e63fd05c944c497ac102bc3e77ef9dc0e982bd",
+  "source_sha256": "27a711b6633a6e963c7935b980d31912b6bf163b4ac2f548bd758f30d0117b20",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -245,15 +245,15 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 40,
-        "lean_total_sites": 108,
-        "lean_approved_sites": 65,
+        "verified_fns": 48,
+        "lean_total_sites": 113,
+        "lean_approved_sites": 70,
         "residual_sites": 43
       },
       "wasm32": {
-        "verified_fns": 40,
-        "lean_total_sites": 108,
-        "lean_approved_sites": 65,
+        "verified_fns": 48,
+        "lean_total_sites": 113,
+        "lean_approved_sites": 70,
         "residual_sites": 43
       }
     },
@@ -307,7 +307,7 @@
       }
     },
     "3": {
-      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -334,8 +334,8 @@
           "the_initial_frame_never_reads_a_future_tick"
         ],
         "model_limit": [
-          "the_last_model_draws_and_the_next_is_refused_before_mutation",
-          "seeded_missing_model_limit_is_refused"
+          "seeded_missing_model_limit_is_refused",
+          "the_last_model_draws_and_the_next_is_refused_before_mutation"
         ],
         "pose_reads": [
           "cached_generation_does_not_read_replacement_pose",
@@ -343,8 +343,8 @@
           "removed_owner_reads_current_when_its_record_returns",
           "restored_page_counts_each_absence",
           "seeded_generation_bypass_is_refused",
-          "seeded_missing_work_is_refused",
           "seeded_unconditional_cache_read_is_refused",
+          "seeded_missing_work_is_refused",
           "uncached_owner_reads_count_pending_membership",
           "unsubscribed_owner_reads_pending_settlement"
         ],
@@ -362,25 +362,25 @@
           "a_batch_of_geometry_its_pipeline_does_not_read_is_refused",
           "a_batch_past_the_end_of_its_geometry_is_refused",
           "a_batch_that_samples_a_texture_its_pass_does_not_read_is_refused",
-          "a_batch_through_a_pipeline_of_another_role_is_refused",
           "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
-          "a_colour_pass_into_a_depth_texture_is_refused",
+          "a_batch_through_a_pipeline_of_another_role_is_refused",
           "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
+          "a_colour_pass_into_a_depth_texture_is_refused",
           "a_double_that_registers_what_it_writes_is_accepted",
           "a_frame_at_a_phase_past_the_later_tick_is_refused",
           "a_frame_of_a_simulation_that_presented_unread_is_refused",
           "a_look_two_producers_declare_is_refused",
           "a_pass_that_reads_a_texture_no_pass_drew_is_refused",
           "a_pass_that_reads_five_textures_is_refused",
-          "a_pass_that_reads_the_texture_it_draws_into_is_refused",
           "a_payload_record_of_another_size_than_registered_is_refused",
+          "a_pass_that_reads_the_texture_it_draws_into_is_refused",
           "a_payload_record_of_six_bytes_is_refused",
           "a_producer_added_after_the_first_sync_is_refused",
           "a_producer_that_takes_part_in_no_pass_is_refused",
-          "a_producer_with_no_name_is_refused",
           "a_record_with_a_clip_is_refused",
-          "a_rewrite_past_the_end_of_its_geometry_is_refused",
+          "a_producer_with_no_name_is_refused",
           "a_report_of_a_simulation_that_presented_unread_is_refused",
+          "a_rewrite_past_the_end_of_its_geometry_is_refused",
           "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
           "a_view_of_no_size_is_refused",
           "a_view_that_ran_since_the_renderer_read_it_is_refused",
@@ -394,29 +394,43 @@
         "rc_uniform_publish": "displayed tick and phase: None",
         "rc_registration_has": "one time field per requester",
         "rc_splice_time": "one time field per requester",
-        "rc_displayed_tick": "displayed tick and phase: Some([0, 0, 0, 0])"
+        "rc_displayed_tick": "displayed tick and phase: Some([0, 0, 0, 0])",
+        "rc_deadline_first": "the producer deadline includes tick five only",
+        "rc_deadline_resume": "the producer deadline includes tick five only",
+        "rc_deadline_admit": "the producer deadline includes tick five only",
+        "rc_hook_install": "the producer deadline includes tick five only"
       },
       "refused_bypasses": {
         "rc_registration_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_uniform_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_registration_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_splice_time": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
-        "rc_displayed_tick": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
+        "rc_displayed_tick": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_deadline_first": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_deadline_resume": "producer_time::seeded_early_producer_deadline_is_refused",
+        "rc_deadline_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_hook_install": "producer_time::seeded_early_producer_deadline_is_refused"
       },
       "shared": {
         "sources": {
           "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
+          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
           "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
           "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
         },
         "commands": [
+          "$LASER test callback_test.lsrk",
+          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/callback_edges.js",
           "$LASER test test.lsrk",
           "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/edges.js"
         ],
-        "native": 3,
-        "wasm": 3,
+        "native": 5,
+        "wasm": 5,
         "native_arms": 3
       }
     }

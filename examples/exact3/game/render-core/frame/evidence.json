@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -362,8 +362,8 @@
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
         "round2_mesh": [
-          "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
           "round2_mesh::model_one_draws_all_256_parts",
+          "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
           "round2_mesh::seeded_last_part_bound_is_refused",
           "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
           "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
@@ -387,20 +387,20 @@
           "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
-          "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
           "tick_and_sync_sorts_allocate_nothing_after_warmup",
+          "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
-          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
-          "all_moving_steady_sync_allocates_nothing_after_warmup"
+          "all_moving_steady_sync_allocates_nothing_after_warmup",
+          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
         ],
         "docs": [
-          "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 25) - compile fail",
+          "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
+          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 61) - compile fail",

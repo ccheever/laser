@@ -720,3 +720,29 @@ K encoder, conditional on the device owner's publication contract.
 Keep the per-call length checks and the exact refusal and output
 tests. Keep shipping Rust. This lane permits no reviewers. Astra
 6.3, Fable and Neon remain open.
+
+## Producer subscriptions at 335a4d45
+
+[observed] The previous deadline vector and two optional pointers
+are gone. A registration owns a 16-byte numeric link. The list roots
+occupy 16 bytes where the Rust Vec header occupied 24 plus 16 per
+subscriber. The two original per-slot hooks occupied 16 bytes.
+A known predicate selected by name handles inclusive tick comparison.
+A stored subscription selects the action. A dynamic producer can
+observe calls, so a batch that evaluates every deadline first would
+violate short circuiting. The adapter returns to the host only to
+obtain the requested producer's answer.
+
+The [dispatch benchmark](oracle/integrated/hook_section.csv) rotates
+the original vector algorithm with a dynamic callback, the joined
+K walk and a Rust implementation of the same links. Each sample
+performs 65,536 queries with sixteen producers and eight subscribers.
+The matched digest covers both misses and inclusive hits. K took
+211.66% longer than the vector (+210.19 to +212.80%) and 79.51%
+longer than the Rust links (+78.98 to +81.23%). This projects the
+dispatch work into a small dynamic producer. The complete call also
+involves seat, presentation and frame state. Investigate whether
+the next callback can run in K without observing additional producers.
+The 40 sampled source changes all failed. A first edge test used a
+raw data address for a Wasm slice. Passing a pointer to the two-word
+descriptor fixed the harness.

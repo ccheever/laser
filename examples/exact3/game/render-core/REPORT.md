@@ -596,6 +596,16 @@ The ordinary frame regression was 59.54% with a 95% interval of
 21.09% to 192.07%. The timed frame comparison is unresolved.
 See research.md for costs, samples and memory.
 
+### Producer subscriptions
+
+Producer has 7,260 waiting lines at the baseline. K replaces both
+stored hooks and the deadline Vec. The adopted Deadline seam
+touches 1,947 lines and Pending touches 2,311, with overlap. No
+further file completes because the implementations of until and
+sync still accept arbitrary producer state. The original deadline
+test rejected four additional wrong results. See the grouped API
+in LEAD-NOTES.md and the paired dispatch data in research.md.
+
 ### Repeated checks after each shared change
 
 All entries below use 335a4d45. The default runs each passed 500
@@ -611,3 +621,4 @@ unchanged units.
 | Change | Functions | Lean sites | Residual | Sibling tests | Bypasses in original tests | Direct probes | Replacements | Mutations rejected / tried |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Registered and Uniform | 351 | 1,794 / 2,302 | 508 | 3 | 267 | 11 | 5 | 2,534 / 2,628 |
+| Producer subscriptions | 359 | 1,813 / 2,307 | 494 | 5 | 272 | 14 | 9 | 2,574 / 2,668 |

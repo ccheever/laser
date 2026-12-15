@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -319,8 +319,8 @@
           "unrelated_movers_cost_zero_probes_and_visits"
         ],
         "pose_remove_order": [
-          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement",
-          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move"
+          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move",
+          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
         ],
         "notification_cost": [
           "key_ordered_movers_receive_no_notifications",
@@ -332,13 +332,13 @@
         "restarts": [
           "a_view_read_after_the_world_keeps_its_restore_tick",
           "a_view_receives_its_worlds_restore_tick",
-          "seeded_frontier_tick_is_refused",
           "seeded_load_reported_as_a_restore_is_refused",
+          "seeded_frontier_tick_is_refused",
           "three_restores_report_the_least_then_load_reports_another_history"
         ],
         "lifetime_and_unwind": [
-          "refused_read_view_preserves_seat_for_forget_and_resync",
           "refused_read_world_preserves_known_looks_across_restore",
+          "refused_read_view_preserves_seat_for_forget_and_resync",
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "render_lens": [
@@ -355,9 +355,9 @@
         "told_pose": [
           "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
+          "only_the_record_that_asks_is_told",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
-          "only_the_record_that_asks_is_told",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
           "seeded_producer_wide_notification_is_refused",
