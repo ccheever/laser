@@ -24,3 +24,23 @@ pub fn pc_same_input(root: bool, row: u32, now, prior: Slice[u64]) -> bool:
 	var defaults: FixedArray[u64, 20]=fixed_new()
 	if rigid: defaults[4]=1065353216
 	return pc_row_equal(row:, x: defaults.as_slice(), y: prior)
+
+// Each request encodes a column and whether to read the rigid root
+// (high bit) or this entity. Completion leaves a possibly empty column
+// slot beside the proxy, even if the root was static.
+@export_abi
+pub fn pc_input_request(at: u32) -> u32:
+	if at==0: return 0x80000001
+	if at==1: return 2
+	if at==2: return 3
+	return 0
+
+@export_abi
+pub fn pc_input_root(entity, body: u64) -> bool:
+	return entity==body
+
+pub fn pc_same_collider(present, stored: bool, a, b: PcCollider) -> bool:
+	if not present or not stored: return present==stored
+	if a.kind!=b.kind or a.sensor!=b.sensor: return false
+	if a.layers!=b.layers or a.touches!=b.touches: return false
+	return gm_v3_eq(a: a.offset, b: b.offset) and gm_v3_eq(a: a.extent, b: b.extent)
