@@ -1,4 +1,7 @@
 vendor/plan/types.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
 vendor/plan/sources.lsrk
 vendor/plan/paths.lsrk
 vendor/kernel/style/words.lsrk
@@ -34,4 +37,6 @@ icon_svg.lsrk
 fonts.lsrk
 families.lsrk
 targets.lsrk
+roles.lsrk
 icons.lsrk
+publication.lsrk

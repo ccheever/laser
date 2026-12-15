@@ -2,6 +2,11 @@ use super::{hex,words};
 
 pub fn observe(){
     missing();
+    use exact_kernel_style::generated::{SYMBOL_ROLES,symbol_role};
+    for key in include_str!("roles.txt").lines().chain(["arrow.back.ios","arrow_back_ios","sf/gearshape", "Gearshape","","☀","not-a-role"]){
+        let index=symbol_role(key).map_or(u32::MAX,|v|SYMBOL_ROLES.iter().position(|&k| k==v).unwrap() as u32);
+        println!("role\t{}\t{index}",hex(key.as_bytes()));
+    }
     for target in ["ios","macos","watchos","tvos","web","linux","android","windows","IOS",""]{
         for sf in [false,true]{
             for svg in 0..3{

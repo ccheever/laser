@@ -1,60 +1,97 @@
 # Contract lowering asset study
 
-## OpenType axes
+## Result and limits
 
-The K directory scan uses subtraction bounds on each span before slicing.
-A broken offset permits a later record. A readable empty table ends the search.
-Only presence bits publish pairs. Rust and K agree on 60 bitwise observations,
-including signed values, equal limits and incomplete axes. The remaining Lean
-obligations are runtime checks. See [evidence](evidence.json).
+The [coverage ledger](coverage.csv) uses the nine paths in the assignment.
+The [replay record](evidence.json) includes the exact compiler, Rust toolchain
+and source hashes. It counts groups of cases as tests. One invocation can
+compare up to eight observations. The test set contains 1,068 Rust
+observations plus private K checks for capacities, file requests, cancellation,
+repeated publication and rejected edits. The three native arms compare
+optimized code, forced checks with sanitizers and Pilot. The Node check
+invokes the same exports as a Wasm guest. Host filesystem operations are
+replayed as completions there.
 
-[Raw pairs](oracle/bench.txt) give nanoseconds for 200,000 reads of the
-three-axis fixture in Rust then K columns, alternately timed first. Both
-return five words including the mask. No heap is needed for either scan.
-Peak RSS of the combined process was 1,536 KiB. K including its generated
-call boundary took longer on every pair. The shared machine, one input and
-combined memory reading do not establish production performance.
+The reference harness links the original crate. It compiles private bodies
+from the pinned files with capture points for rows, spans and messages.
+The Rust SVG and confinement modules run their own tests while recording
+observations. The probes include all 326 schema property names, 228 symbol
+spellings, source choices, manifest keys, color-profile rows, RIFF fixtures,
+OpenType tables and a seeded 32-case axis corpus. Filesystem vectors normalize
+the fixture root. The Rust image lookup work observer runs in the integration
+suite. Input partitions and exact counts are in the evidence JSON.
 
-## Resource checks
+The integration workspace replaces the nine bodies, retains the test tails
+and uses a separate generated binding crate to keep the lowering crate's
+unsafe-code prohibition. The vendored SVG bridge uses the same archive.
+The kernel's declaration scope, plan builder, AST producer, theme callbacks
+and host descriptors remain external. The adapter has to project Rust
+expressions, materialize the resulting lists and apply builder operations.
+Only synchronous calls borrow these values. This is evidence for this
+group in the Rust pipeline. It does not exercise an all-K lowering job.
 
-The first expanded suite matched 597 observations across 80 tests and
-rejected seven edits on the pinned compiler. The Rust harness links the
-unmodified contract-lower artifact and compiles private probes from the
-original bodies. Plan path validation and base 004 SHA-256 come from
-the committed K snapshots. Projection leaves ordered errors and publication
-to the caller at this stage. The first offline Cargo run lacked ibex-bc.
-One locked fetch restored the workspace dependency.
+## What changed during replay
 
-## Icons and package reads
+* A broken font table offset permits a later record. A readable empty table
+  ends the search. Checking a length by subtraction avoids adding untrusted
+  offsets. The font merge must reconsider a suffix of pinned faces after a
+  wider merge overlaps an existing face. Unicode whitespace uses base scalar
+  decoding. Width scaling uses a typed f32 constant before rounding.
+* The icon reader carries five words per open element. It records the first
+  occurrence of a distinct refusal and publishes reasons and fixes in order.
+  Target selection replaces duplicate JSON objects and preserves distinct
+  origin bits. Confinement retains an opened descriptor, checks device and
+  inode, drains short reads and closes on refusal or cancellation. It shares
+  Rust's limitation under three concurrent link swaps. The host bridge was
+  exercised on macOS, not Windows.
+* Newly caught mutations included a wrong fvar tag, package-root selection,
+  a style suffix without priority, font extension and source diagnostics,
+  WAV step selection, an extra even-odd prefix and malformed icon publication.
+  [The sample](oracle/kmutate.tsv) records two deterministic faults per local
+  implementation file. Two equivalent mutations are explained in
+  [mutation-survivors.tsv](mutation-survivors.tsv). The sample covers a small
+  fraction of the possible edits. It cannot establish exhaustive boundary
+  coverage. The regular check separately clones changed functions and their
+  transitive callers under unique names, and requires a failing replay for
+  each edit. A compiler failure does not count as a refusal.
 
-The K XML, text, kernel word and exact-num dependencies are copied unchanged
-from host/svg-file and its vendor snapshot. Their private records and
-calls require a join. No copy of ClSvg or the other shared records is needed.
-The K cascade stores five words per open tag and retains only the first
-reason for each exact byte spelling. All 96 Rust SVG observations agreed on
-the three native arms including the full errors, fixes and normalized boxes.
-The original confined read cases supply five path and byte-count observations.
-Private tests inject stale serials, partial reads, interruption, inode
-mismatch, cancellation and cleanup errors. This does not model concurrent
-directory replacement or improve on the reference's three-swap limitation.
+## Dependencies and authorship
 
-The first dependent trial ran 20 explore-engine tests successfully and then
-failed all six census cases. It reported
-`EnvViewport::resize_with_sample: missing step mapping or named exception`.
-This census scans engine source. No exception was added. The subsequent
-integration uses exact-core-eval.
+The shared lower prefix supplies the frozen records, foundation byte helpers
+and base 004. Extra base modules are in `base.txt`. SHA-256 and JSON
+decoding run in K. Plan paths, type declarations and semantics sources,
+the SVG provider, its kernel word helpers and exact-num sources are unchanged
+copies. The Plan reader and bytecode modules in the group manifest keep the
+aggregate join self-contained for termination. No tables are transcribed
+during a K build. `roles.lsrk` carries the schema spelling-to-ordinal table
+at the pin. Local `families.lsrk` covers the Forma family list and kernel
+token filtering used here. These can move to the providers once those K
+interfaces are available.
 
-## Declarations and inlined uses
+Cross-file scalar and slice calls suffice for the local ABI. The vendor
+graph also passes records and Wasm needs a single input. Joining in manifest
+order keeps one declaration for each type. Native declaration imports alone
+could not remove this join. A nested replay loop initially produced
+`Lean cutpoint check failed` for `cl_assets_targets`. Extracting the origin
+description and bounding the cursor let the same checks through the strict
+Wasm gate. Eight checker disagreements in base 004 `base_shortest` remain
+runtime checks. Approved sites do not prove termination, native code or the
+external callbacks.
 
-A first integrated build with K axes, image hints, profiles, XML and
-confinement passed 205 lower tests (three ignored by Rust) and 25 evaluator
-tests. The stock explore-engine census reproduced the same six failures.
-The next projection adds a bounded DFS over inlined node and value rows,
-file admission and diagnostic selection for sounds, generic and family-list
-lookup, and the suffix-sensitive pinned face merge. It uses plan/types and
-plan/semantics/sources for CSS names. Forma family-list parsing and the
-kernel's token family filtering are local pending their providers. Typed
-callback and plan objects still belong to the Rust adapter. New vectors
-caught the previously untested fvar tag, package path selector and a
-non-important style suffix. See mutation-survivors.tsv for an equivalent
-early return. Verification alone cannot establish the span outputs.
+The first offline Cargo build needed one locked dependency fetch. An
+alternative dependent trial passed 20 tests and then failed six engine
+census cases. The unmodified reference reproduced the same six failures
+with `EnvViewport::resize_with_sample: missing step mapping or named exception`.
+The integrated dependent here is `exact-core-eval`. Concurrent oracle and
+adapter builds in one Cargo target once invalidated a rustdoc dependency.
+The check runs both workspaces sequentially.
+
+## Timing and memory
+
+[Raw pairs](oracle/bench.txt) give elapsed nanoseconds for 200,000 reads
+of one three-axis sfnt per column. Rust and K return the same presence
+mask and four bit patterns. The order alternates. K includes the generated
+call boundary. Neither scan needs a heap. The single process peak includes
+both implementations. The shared host, one fixture and combined RSS make
+this a baseline only. Repeated packing and linear lookup of names in the
+projection bridge are additional costs outside this benchmark.

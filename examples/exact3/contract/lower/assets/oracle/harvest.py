@@ -17,6 +17,13 @@ def harvest(lower,work,oracle,target,run,tree):
                 if file.endswith('.rlib'): libs[name]=Path(file)
         if row['reason']=='build-script-executed' and (Path(row['out_dir'])/'vocab.rs').exists():
             vocab=Path(row['out_dir'])/'vocab.rs'
+        if row['reason']=='build-script-executed':
+            candidate=Path(row['out_dir'])/'schema.rs'
+            if candidate.exists() and 'pub fn symbol_role(' in candidate.read_text():
+                schema=candidate
+    aliases=re.findall(r'^"([^"]+)" => Some\("',schema.read_text().split('pub fn symbol_role(')[1].split('_ => None')[0],re.M)
+    assert len(aliases)==228
+    (work/'roles.txt').write_text('\n'.join(aliases))
     deps=['-Ldependency='+str(p) for p in sorted(target.glob('debug/build/*/*/out'))]+['-Ldependency='+str(target/'debug/deps')]
     for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
     shutil.copy(oracle/'harvest.rs',work)
@@ -24,7 +31,7 @@ def harvest(lower,work,oracle,target,run,tree):
         shutil.copy(lower/(name+'.rs'),work)
     (work/'vocab.rs').write_text(next(x for x in vocab.read_text().splitlines() if 'const IMAGE_HINTS:' in x))
     (work/'err.rs').write_text(pieces(lower,'error',('pub(crate) fn err<T>','/// The refusal')))
-    (work/'sounds.rs').write_text(pieces(lower,'sounds',('#[derive','impl Lowerer'),('pub(crate) fn parse','#[cfg(test)]')))
+    (work/'sounds.rs').write_text(pieces(lower,'sounds',('use super::*;','#[cfg(test)]')))
     (work/'bundled.rs').write_text('use super::*;\n'+pieces(lower,'bundled',('const BUNDLED','/// Literal'),('fn svg_path','/// A literal'),('fn raster','/// The literal'),('fn refusal','#[cfg(test)]'))+'''
 pub fn sniff(b:&[u8])->bool { raster(b) }
 pub fn observe(s:&str){
@@ -32,7 +39,7 @@ pub fn observe(s:&str){
     let offset=svg_path(s).map_or(u32::MAX,|p|(s.len()-p.len()) as u32);
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
-    (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('fn join_pinned_weights',None)))
+    (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('use super::*;','    /// The declared families'))+'}\n'+pieces(lower,'fonts',('fn join_pinned_weights',None)))
     shutil.copy(lower/'icon_svg.rs',work)
     (work/'icons').mkdir(exist_ok=True)
     shutil.copy(lower/'icons/confined.rs',work/'icons')
