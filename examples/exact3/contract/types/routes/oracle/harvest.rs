@@ -234,6 +234,7 @@ pub fn run() {
     query_cases();
     path_cases();
     location_cases();
+    decl_cases();
 }
 include!("table_cases.rs");
 include!("guard_cases.rs");
@@ -241,3 +242,4 @@ include!("call_cases.rs");
 include!("query_cases.rs");
 include!("path_cases.rs");
 include!("location_cases.rs");
+include!("decl_cases.rs");

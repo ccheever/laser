@@ -326,6 +326,14 @@ impl Compiled {
 const fn compiled(row: Named, w: [u32; 7]) -> Compiled {
     let mut raw = fields::raw(row.definition);
     assert!(ct::fx_materialize(&mut raw));
+    from_words(row, w, raw)
+}
+fn runtime_compiled(row: Named, w: [u32; 7]) -> Compiled {
+    let mut raw = fields::raw(row.definition);
+    assert!(abi::fx_materialize(&mut raw).unwrap());
+    from_words(row, w, raw)
+}
+const fn from_words(row: Named, w: [u32; 7], raw: [u32; 32]) -> Compiled {
     let effect = from_fields(raw);
     Compiled {
         name: row.name,
@@ -431,7 +439,7 @@ impl Table {
                 )
                 .unwrap()
             {
-                0 => view.push((row, compiled(row, meta))),
+                0 => view.push((row, runtime_compiled(row, meta))),
                 99 => panic!("cannot allocate FX row"),
                 code => return Err(error(code, row.name)),
             }

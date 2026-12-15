@@ -475,3 +475,100 @@ Lean approved 972/1,557 sites and the release owner built. The first
 adapter patch looked for the original showModal condition after the
 modal overlay had already replaced it. Matching the install loop
 header alone restored the unique marker.
+
+## Committed journal storage and borrowed views
+
+The earlier adapter moved the K-selected lines into a Rust vector.
+Now the owner keeps the committed bytes. The preparation step lends
+lengths for all surviving lines, reserves the whole batch and drops
+the reservation back to the original length. Reads still see the
+previous journal. Installation sends the lines in order before touching
+the modal and command partitions. An append invalidates the borrowed
+view. The next read copies the K projection once and subsequent borrows
+reuse it. The caller still owns temporary uncommitted strings.
+
+The output loan for the one-word size call has its own fixed array.
+Taking a prefix of a mutable slice returned a shared slice and caused
+LSR0105 and LSR1003. See the lead's friction notes. A four-word arena
+exercises rollback on a partial reservation and the succeeding retry.
+The long, repeated, empty and multibyte log lines also exercise offsets
+that cut through a line. All 53 checks passed over 1,421 operations and
+17 private tests with 1,002/1,598 Lean approvals.
+
+The mounted replay matched all 1,421 stock calls. The binding
+observed 21 journal snapshots at twelve widths from 0 to 38 words.
+The unmodified install_after_commit_allocates_nothing passed 1/1,
+including its allocation detector control. Twelve targeted journal
+mutations were detected. The new reservation restoration seed was
+initially given the existing publication rollback seed's name.
+The table now lists both independently.
+
+## Seeing an earlier result while a refresh is pending
+
+I used the eight resources from the single-source delivery test and
+checked all four name lookups before and after the first response.
+The variants deliver seven, deliver zero and fail. A further six traces
+take a result through a second request. They exercise retained values,
+negative zero, empty and multibyte text with an embedded NUL, a boolean
+and a list. A comparison request from K defers borrowing the stand-in
+until it matters. Numeric comparisons use IEEE equality. A private case
+separates signed zero and NaN from bitwise equality, checks equal-length
+unequal text and refuses a malformed split. The Rust adapter supplies
+structural equality for the list. The Rust trace now has 1,648 calls
+in 43 traces. Including 18 private tests, all 61 passed on all three
+arms, with 1,046/1,667 sites certified.
+
+The mounted adapter matched all 1,648 calls, including the 164 name
+queries and 56 visibility decisions. The original single-reader
+delivery test also passed with the adapter installed.
+
+## Page tail and failure visibility
+
+The oracle extracts FEED from page_tests.rs. The test mounts both
+failure-message readers and a mutation declaration. In seven states
+it delivers a first page, requests another page, fails that request,
+refreshes the head, fails the refresh and initiates a save. Rust's
+snapshot, failure list, resource tail and mutation views supply the
+answers. The tail failure appears in the list and stays out of the
+head snapshot. The private test covers all 32 input combinations,
+no mount and invalid bits. The replay matched 1,774 operations in
+44 traces plus 19 private cases, with 1,065 of 1,696 sites certified.
+
+The isolated focused command confirmed 63/63 cases and all 82
+portable vectors. All six failure-selection seeds and the seven
+visibility seeds were caught. Both journal rollback edits were
+detected separately. The first mounted build reported an unexpected
+closing delimiter at generated hooks.rs:906. The script had stopped
+inside a match arm that contained the same constructor as the result.
+It now matches the complete first line of the returned tuple and
+its pending field.
+
+## Rescheduling live completions
+
+The probe extracts the original phase-changing contract from
+state/timers.rs. Its first timer fires late at 1,950 ms, increments
+phase and rekeys the timer. The deadline must remain 2,950 ms after
+completion. The other four contracts use a fixed period, a virtual
+frame, a one-shot and an inactive gate. Each trace queries completion
+at four sample pairs and tries two nonexistent timer indices and
+three other kinds of due work. The original book still schedules polls.
+The private test covers poll delegation, absent mounts and rejected
+metadata. The clocks source supplies the deadline logic, with
+base_floor from the unchanged integral helper in snapshot 005.
+The 49 traces contain 1,824 calls. Together with 20 private cases
+they passed 69/69 with 1,111 of 1,761 sites approved, plus 87 portable
+vectors. Including the base integral helper made the old overload
+mutation ambiguous. The seed now identifies the original row arity
+branch and was caught again.
+
+## Joint timer and session overlay
+
+Use the clocks group's timer adapter before the original Rust test
+module. The temporary source points to the session FFI and the session
+change-key store. The clocks slot words are authoritative. Completion
+sets word 3 and projects the public timer view from those words.
+All 1,824 mounted operations matched, including 45 logged decisions,
+18 numeric actions and 31 stores. The three original timer tests passed
+unchanged. The full clock source raised the trace count to 1,154
+approved and 668 residual sites. All 69 traces and private tests passed,
+as did all 87 portable vectors.

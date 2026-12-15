@@ -1,0 +1,168 @@
+// Private construction rows. A handle indexes (schema, variant, next,
+// fields...). A list slot holds its last row, which links to its first.
+// Empty and absent are CS_NONE. Never publish on a nonzero status.
+const CS_DECL_ERROR: u32=401
+const CS_DECL_REQUEST: u32=402
+const CS_DECL_INPUT: u32=403
+
+fn cs_decl_full() -> CsResult:
+  return CsResult(status: CS_STACK_FULL, value: CS_NONE)
+
+fn cs_decl_row(edit a: Slice[u32], ty, tag, n: u32) -> u32:
+  facets fuel
+  let id=a[0]
+  if id>a.len or a.len-id<3 or n>a.len-id-3: return CS_NONE
+  let end=id+3+n
+  a[id]=ty
+  a[id+1]=tag
+  let start=id+2
+  for i in start..<end: a[i]=CS_NONE
+  a[0]=end
+  return id
+
+fn cs_decl_append(edit a: Slice[u32], head, item: u32) -> bool:
+  let prev=a[head]
+  if prev==CS_NONE:
+    a[item+2]=item
+  else:
+    a[item+2]=a[prev+2]
+    a[prev+2]=item
+  a[head]=item
+  return true
+
+fn cs_decl_is(tokens: Slice[u32], text: Slice[u8], idx: u32, word: Slice[u8]) -> bool:
+  if idx>=tokens.len/11: return false
+  let t=cs_token_at(tokens:, idx:)
+  return cs_token_word(t:, text:, word:)
+
+fn cs_decl_second(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  let id=p.pos+1
+  if id>=p.tokens: return false
+  let k=tokens[id*11]
+  if k!=CS_T_IDENT and k!=CS_T_PUNCT: return false
+  return cs_decl_is(tokens:, text:, idx: id, word:)
+
+fn cs_decl_index(tokens: Slice[u32], text: Slice[u8], id: u32, table: Slice[u8]) -> u32:
+  if id>=tokens.len/11 or tokens[id*11]!=CS_T_IDENT: return CS_NONE
+  let lo=tokens[id*11+6]
+  let rest=text.tail(lo)
+  return cs_table_index(table:, word: rest.take(tokens[id*11+7]-lo))
+
+fn cs_decl_same(tokens: Slice[u32], text: Slice[u8], x, y: u32) -> bool:
+  if x==CS_NONE or y==CS_NONE: return x==y
+  let t=cs_token_at(tokens:, idx: x)
+  let rest=text.tail(t.text.start)
+  return cs_decl_is(tokens:, text:, idx: y, word: rest.take(t.text.end-t.text.start))
+
+fn cs_decl_find(a, tokens: Slice[u32], text: Slice[u8], last, name: u32) -> u32:
+  facets fuel
+  if last==CS_NONE: return CS_NONE
+  var i=last
+  while true:
+    i=a[i+2]
+    if cs_decl_same(tokens:, text:, x: a[i+3], y: name): return i
+    if i==last: break
+  return CS_NONE
+
+fn cs_decl_colon(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  let k=cs_p_peek2(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_EOF: return cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  return false
+
+fn cs_decl_indent(edit p: CsParser, tokens: Slice[u32]) -> bool:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return false
+  let indent=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_decl_header(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let colon=cs_decl_colon(edit p:, tokens:, text:)
+  return cs_p_newline(edit p:, tokens:)
+
+fn cs_decl_bad(edit a: Slice[u32], at: u32, msg: Slice[u8], x, y: u32) -> CsResult:
+  facets fuel
+  let first=a[0]
+  if msg.len>a.len-first: return cs_decl_full()
+  for i in 0..<msg.len: a[first+i]=as_u32(msg[i])
+  a[4]=first
+  a[5]=x
+  a[6]=y
+  a[0]=first+msg.len
+  return CsResult(status: CS_DECL_ERROR, value: at)
+
+// Re-enter with immutable child replies. Each consumes one request,
+// records the child's end position and returns a document-local ID.
+fn cs_decl_child(edit p: CsParser, edit a: Slice[u32], replies: Slice[u32], op, arg: u32) -> CsResult:
+  let i=a[2]
+  if i==replies.len:
+    a[4]=op
+    a[5]=arg
+    return CsResult(status: CS_DECL_REQUEST, value: p.pos)
+  if replies.len-i<4 or replies[i]!=op or replies[i+1]!=p.pos or replies[i+2]<p.pos or replies[i+2]>=p.tokens:
+    return CsResult(status: CS_DECL_INPUT, value: p.pos)
+  p.pos=replies[i+2]
+  a[2]=i+4
+  return CsResult(status: CS_OK, value: replies[i+3])
+
+fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResult, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var pos: u32=0
+  if r.status==CS_P_NEWLINE:
+    pos=cs_bytes(edit dst:, pos: 0, src: b"syntax-expected-newline|")
+    if pos==CS_NONE: return CS_NONE
+    let size=cs_p_newline_message(tokens:, text:, id: r.value, edit dst: dst.tail_mut(pos))
+    if size==CS_NONE: return CS_NONE
+    return pos+size
+  if r.status==CS_P_RESERVED or r.status==CS_P_EXPECTED_NAME:
+    pos=cs_bytes(edit dst:, pos: 0, src: b"syntax-expected-name|")
+    if pos==CS_NONE: return CS_NONE
+    let size=cs_p_name_message(tokens:, text:, id: r.value, edit dst: dst.tail_mut(pos))
+    if size==CS_NONE: return CS_NONE
+    return pos+size
+  if r.status!=CS_DECL_ERROR: return 0
+  var i=a[4]
+  while i<a[0]:
+    let c=a[i]
+    i+=1
+    if c!=37:
+      if pos>=dst.len: return CS_NONE
+      dst[pos]=as_u8(c)
+      pos+=1
+      continue
+    let code=a[i]
+    i+=1
+    if code==97 or code==98 or code==99 or code==104 or code==107 or code==108 or code==110 or code==116:
+      let extra=cs_decl_hint(tokens:, text:, a:, at: r.value, code:, edit dst: dst.tail_mut(pos))
+      if extra==CS_NONE: return CS_NONE
+      return pos+extra
+    if code==115:
+      let tail=text.tail(a[8])
+      pos=cs_bytes(edit dst:, pos:, src: tail.take(a[9]-a[8]))
+      if pos==CS_NONE: return CS_NONE
+      continue
+    if code==112:
+      pos=cs_append_number(edit dst:, pos:, num: a[8])
+      pos=cs_bytes(edit dst:, pos:, src: b":")
+      return cs_append_number(edit dst:, pos:, num: a[9])
+    if code==114:
+      if a[10]==CS_NONE: return cs_decl_order_forms(directions: CS_DECL_DIRECTIONS, edit dst:, at: pos)
+      return cs_decl_order_forms(directions: text.tail(text.len-a[10]), edit dst:, at: pos)
+    var id=a[5]
+    if code==121 or code==102: id=a[6]
+    if code==100: id=r.value
+    if code==119: id=a[6]
+    if code==122: id=r.value
+    if (code==119 or code==122) and cs_decl_is(tokens:, text:, idx: id, word: b"modalOnCompact"):
+      pos=cs_bytes(edit dst:, pos:, src: b"modal-on-compact")
+      if pos==CS_NONE: return CS_NONE
+      continue
+    let t=cs_token_at(tokens:, idx: id)
+    if code==100:
+      pos=cs_p_describe(t:, text:, edit dst:, pos:)
+    else if code==102:
+      pos=cs_append_number(edit dst:, pos:, num: t.span.line)
+      pos=cs_bytes(edit dst:, pos:, src: b":")
+      pos=cs_append_number(edit dst:, pos:, num: t.span.col)
+    else:
+      let rest=text.tail(t.text.start)
+      pos=cs_bytes(edit dst:, pos:, src: rest.take(t.text.end-t.text.start))
+  return pos

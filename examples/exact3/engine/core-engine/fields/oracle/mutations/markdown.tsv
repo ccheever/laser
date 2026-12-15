@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-markdown.lsrk	7	1	status!=0	false	refused	7	if status!=0: return 0-as_i64(status)
-markdown.lsrk	7	1	!=	==	refused	7	if status!=0: return 0-as_i64(status)
-markdown.lsrk	7	1	status!=0	true	refused	10	if status!=0: return 0-as_i64(status)
-markdown.lsrk	7	2	-	+	refused	17	if status!=0: return 0-as_i64(status)
-markdown.lsrk	7	3	0	1	refused	20	if status!=0: return 0-as_i64(status)
-markdown.lsrk	10	1	false	true	refused	9	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
-markdown.lsrk	10	1	false	true	refused	7	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
-markdown.lsrk	17	1	or	and	refused	8	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	1	w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0	true	refused	7	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	1	!=	==	refused	9	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	1	w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0	false	refused	8	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	1	!=	==	refused	11	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	7	1	status!=0	false	refused	21	if status!=0: return 0-as_i64(status)
+markdown.lsrk	7	1	!=	==	refused	19	if status!=0: return 0-as_i64(status)
+markdown.lsrk	7	1	status!=0	true	refused	13	if status!=0: return 0-as_i64(status)
+markdown.lsrk	7	2	-	+	refused	19	if status!=0: return 0-as_i64(status)
+markdown.lsrk	7	3	0	1	refused	16	if status!=0: return 0-as_i64(status)
+markdown.lsrk	10	1	false	true	refused	21	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
+markdown.lsrk	10	1	false	true	refused	16	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
+markdown.lsrk	17	1	or	and	refused	14	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	1	w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0	true	refused	18	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	1	!=	==	refused	17	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	1	w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0	false	refused	14	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	1	!=	==	refused	16	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
 markdown.lsrk	17	2	-	+	refused	1	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	3	4	5	refused	22	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	3	0	1	refused	20	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	3	0	1	refused	29	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	17	3	1	2	refused	38	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	3	4	5	refused	19	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	3	0	1	refused	21	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	3	0	1	refused	15	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	17	3	1	2	refused	16	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
 markdown.lsrk	18	3	4	3	refused	20	let count=w.read_u32_le(4*MD_NP)
-markdown.lsrk	20	1	<	<=	refused	0	for i in 0..<count:
-markdown.lsrk	21	2	+	-	refused	18	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
-markdown.lsrk	21	3	4	3	refused	28	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
-markdown.lsrk	21	3	4	5	refused	20	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
-markdown.lsrk	22	3	4	5	refused	37	let a=w.read_u32_le(4*p)
-markdown.lsrk	22	3	4	3	refused	43	let a=w.read_u32_le(4*p)
-markdown.lsrk	23	2	+	-	refused	14	let b=w.read_u32_le(4*(p+1))
-markdown.lsrk	23	3	4	5	refused	32	let b=w.read_u32_le(4*(p+1))
-markdown.lsrk	23	3	4	3	refused	48	let b=w.read_u32_le(4*(p+1))
-markdown.lsrk	23	3	1	2	refused	39	let b=w.read_u32_le(4*(p+1))
-markdown.lsrk	24	1	b-a>dst.len-used	false	refused	8	if b-a>dst.len-used: return -1
-markdown.lsrk	24	1	b-a>dst.len-used	true	refused	7	if b-a>dst.len-used: return -1
-markdown.lsrk	24	1	>	>=	refused	12	if b-a>dst.len-used: return -1
-markdown.lsrk	24	2	-	+	refused	11	if b-a>dst.len-used: return -1
-markdown.lsrk	24	2	-	+	refused	1	if b-a>dst.len-used: return -1
-markdown.lsrk	24	2	-	+	refused	16	if b-a>dst.len-used: return -1
-markdown.lsrk	24	3	1	0	refused	39	if b-a>dst.len-used: return -1
-markdown.lsrk	24	3	1	2	refused	38	if b-a>dst.len-used: return -1
-markdown.lsrk	25	1	<	<=	refused	0	for j in a..<b:
-markdown.lsrk	26	3	4	3	refused	30	dst[used]=as_u8(w.read_u32_le(4*j))
-markdown.lsrk	26	3	4	5	refused	28	dst[used]=as_u8(w.read_u32_le(4*j))
-markdown.lsrk	27	3	1	0	refused	25	used+=1
+markdown.lsrk	20	1	<	<=	refused	1	for i in 0..<count:
+markdown.lsrk	21	2	+	-	refused	15	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
+markdown.lsrk	21	3	4	3	refused	22	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
+markdown.lsrk	21	3	4	5	refused	21	let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
+markdown.lsrk	22	3	4	5	refused	14	let a=w.read_u32_le(4*p)
+markdown.lsrk	22	3	4	3	refused	13	let a=w.read_u32_le(4*p)
+markdown.lsrk	23	2	+	-	refused	29	let b=w.read_u32_le(4*(p+1))
+markdown.lsrk	23	3	4	5	refused	17	let b=w.read_u32_le(4*(p+1))
+markdown.lsrk	23	3	4	3	refused	13	let b=w.read_u32_le(4*(p+1))
+markdown.lsrk	23	3	1	2	refused	18	let b=w.read_u32_le(4*(p+1))
+markdown.lsrk	24	1	b-a>dst.len-used	false	refused	27	if b-a>dst.len-used: return -1
+markdown.lsrk	24	1	b-a>dst.len-used	true	refused	20	if b-a>dst.len-used: return -1
+markdown.lsrk	24	1	>	>=	refused	13	if b-a>dst.len-used: return -1
+markdown.lsrk	24	2	-	+	refused	18	if b-a>dst.len-used: return -1
+markdown.lsrk	24	2	-	+	refused	0	if b-a>dst.len-used: return -1
+markdown.lsrk	24	2	-	+	refused	13	if b-a>dst.len-used: return -1
+markdown.lsrk	24	3	1	0	refused	18	if b-a>dst.len-used: return -1
+markdown.lsrk	24	3	1	2	refused	13	if b-a>dst.len-used: return -1
+markdown.lsrk	25	1	<	<=	refused	2	for j in a..<b:
+markdown.lsrk	26	3	4	3	refused	14	dst[used]=as_u8(w.read_u32_le(4*j))
+markdown.lsrk	26	3	4	5	refused	12	dst[used]=as_u8(w.read_u32_le(4*j))
+markdown.lsrk	27	3	1	0	refused	18	used+=1

@@ -144,6 +144,76 @@ pub(super) fn run() {
         let vs=(0..8).map(|id|a+scale*g.local_point(id)).collect();
         hull(vs,box_faces.clone());
     }
+    for (j,(a,b)) in resting_pairs().into_iter().enumerate() {
+        if j%37==0 { sat_row(0,a,b); }
+    }
+    for (j,(a,b)) in turned_pairs().into_iter().enumerate() {
+        if j%193==0 { sat_row(0,a,b); }
+    }
+    let (a,b,_,_)=nearly_separated();
+    sat_row(0,a,b);
+    let turned = |axis: V, centre: V| Geometry {
+        axes: [V::X,V::Y,V::Z].map(|v| Quat::from_axis_angle(axis,0.785).rotate(v)),
+        ..cube(centre,0.,0.)
+    };
+    sat_row(0,turned(V::Z,z),turned(V::X,V::new(0.01,1.4,0.02)));
+    sat_row(0,cube(z,0.,0.),cube(z,0.,0.));
+    for id in 1..=3 {
+        for delta in [V::ZERO,V::new(0.23,0.51,-0.31),V::new(1.2,2.4,-0.1)] {
+            let mut a=cube(z,0.,0.);
+            let mut b=cube(delta,0.15,-0.43);
+            let h=Kind::Hull(Shared::new(ConvexHull3D::seal(tetra.clone(),faces.clone()).unwrap()));
+            if id&1!=0 {a.kind=h.clone();}
+            if id&2!=0 {b.kind=h.clone();}
+            sat_row(id,a,b);
+        }
+    }
+    for id in [0u32,2] {
+        let mut b=cube(z,0.,0.);
+        if id==2 {
+            b.kind=Kind::Hull(Shared::new(ConvexHull3D::seal(tetra.clone(),faces.clone()).unwrap()));
+        }
+        for (i,p) in [V::ZERO,V::X,V::ONE,V::new(1.,0.2,0.2),V::new(0.3,0.3,-0.1),
+                      V::new(-0.125,0.25,0.125),V::new(0.,-1.,0.),V::new(0.,1.,1.),point(),point(),point(),point()].into_iter().enumerate() {
+            for cap in [0usize,1,24] {
+                let axis=if i%2==0 {V::Y} else {V::new(0.,1.,0.05).normalize_or_zero()};
+                let half=if i%3==0 {0.} else {0.375};
+                let a=capsule(p,axis,0.25,half);
+                let mut row=vec![9,id];
+                put(&mut row,p);put(&mut row,V::Y*half);
+                for v in a.axes {put(&mut row,v);}
+                put(&mut row,b.centre);
+                put(&mut row,V::ONE*0.5);
+                for v in b.axes {put(&mut row,v);}
+                row.push(cap as u32);
+                put_patch(&mut row,rounded::against(&a,&b,cap));
+                emit("rounded",row);
+            }
+        }
+    }
+    for half in [0.,0.5,6.] {
+        let centre=V::new(0.,-1.,2.);
+        let axis=V::new(1.,1.,0.).normalize_or_zero();
+        let a=capsule(centre,axis,0.25,half);
+        let mut row=vec![10,half.to_bits()];
+        let ([p,q],r)=rounded::core(&a);
+        for v in [centre,axis,p,q] {put(&mut row,v);}
+        row.push(r.to_bits());
+        emit("core",row);
+    }
+    codec();
+    terrain();
+}
+
+fn sat_row(mode:u32,a:Geometry,b:Geometry) {
+    let mut row=vec![8,mode];
+    for g in [&a,&b] {
+        put(&mut row,g.centre);
+        put(&mut row,if let Kind::Box(h)=g.kind {h} else {V::ZERO});
+        for axis in g.axes {put(&mut row,axis);}
+    }
+    put_patch(&mut row,poly::sat(&a,&b,&mut GeoScratch::default()));
+    emit("sat",row);
 }
 
 fn hull(v:Vec<V>,faces:Vec<Vec<u32>>) {
@@ -177,4 +247,116 @@ fn hull(v:Vec<V>,faces:Vec<Vec<u32>>) {
         Err(e) => panic!("{e:?}"),
     }
     emit("hull",w);
+}
+
+use exact_game_data::{DecodeError, Reader, Writer};
+fn emit_bytes(tag:u32,data:&[u8]) {
+    print!("codec ");
+    for &b in tag.to_le_bytes().iter().chain(data) { print!("{b:02x}"); }
+    println!();
+}
+
+fn sample(bytes: &[u8]) {
+    let mut reader = Reader::new(bytes);
+    reader.take(3).unwrap();
+    let (code, loc, why) = match ConvexHull3D::decode(&mut reader) {
+        Ok(mesh) => {
+            let mut saved = Writer::new();
+            mesh.encode(&mut saved);
+            assert_eq!(saved.as_bytes(), &bytes[3..reader.position()]);
+            (0, 0, 0)
+        }
+        Err(DecodeError::End { at }) => (1, at, 0),
+        Err(DecodeError::Invalid { at, what }) => {
+            let reason = match what {
+                "a count within the bytes" => 3,
+                "invalid sealed topology" => 0x5033,
+                _ => panic!("unexpected invalid: {what}"),
+            };
+            (2, at, reason)
+        }
+        Err(other) => panic!("{other:?}"),
+    };
+    let mut record = Vec::new();
+    for word in [code, loc, why, reader.position()] {
+        record.extend((word as u32).to_le_bytes());
+    }
+    record.extend(bytes);
+    emit_bytes(11,&record);
+}
+
+
+fn codec() {
+    let mut w=Writer::new();
+    ConvexHull3D::shape().encode(&mut w);
+    emit_bytes(12,w.as_bytes());
+    let faces=vec![vec![0u32,2,1],vec![0,1,3],vec![0,3,2],vec![1,2,3]];
+    let vertices=vec![V::ZERO,V::X,V::Y,V::Z];
+    w.clear();
+    vertices.encode(&mut w);
+    faces.encode(&mut w);
+    let mut data=vec![1u8,2,3];
+    data.extend(w.as_bytes());
+    for k in 3..=data.len() { sample(&data[..k]); }
+    for i in [3,7,55,59,63,75,91,107,119] {
+        for value in [0u32,1,4,0x7fc00000,u32::MAX] {
+            let mut b=data.clone();
+            b[i..i+4].copy_from_slice(&value.to_le_bytes());
+            sample(&b);
+        }
+    }
+    data.extend([5,6,7]);
+    sample(&data);
+}
+
+fn terrain() {
+    use exact_game_physics_sources::{MaterialShape as Shape,rigid::Window};
+    let z=V::ZERO;
+    let triples=[
+        [z,V::ONE,z],[-V::ONE,V::ONE,z],[z,z,z],[z,V::X,V::Y],
+        [V::X,V::Z,V::Y],[V::splat(f32::NEG_INFINITY),z,V::Y],
+        [V::splat(f32::MAX*0.75),V::splat(f32::MAX),z],
+        [V::new(1.,2.,-3.),V::new(7.,5.,8.),V::new(-4.,0.1,0.75)],
+        [z,V::X*1e-35,V::Y*1e-30],[z,V::X*1e30,V::Y*1e20],
+    ];
+    for (i,[a,b,c]) in triples.into_iter().enumerate() {
+        for tag in 0..3 {
+            if tag==1 && i>0 {continue;}
+            let input=match tag {
+                0=>Shape::Box(Window{min:a,max:b}),
+                1=>Shape::Line([[0.;2];2]),
+                _=>Shape::Facet([a,b,c].map(|p|[p.x,p.y,p.z])),
+            };
+            let mut row=vec![13,tag];
+            for v in [a,b,c] {put(&mut row,v);}
+            match Geometry::source_material(input) {
+                Ok(g)=>{
+                    row.push(0);
+                    put(&mut row,g.centre);
+                    match &g.kind {
+                        Kind::Box(h)=>put(&mut row,*h),
+                        Kind::Hull(h)=>{
+                            for v in [h.lo,h.hi] {put(&mut row,v);}
+                            row.push(h.inner_radius.to_bits());
+                            for v in &h.vertices {put(&mut row,*v);}
+                            for face in 0..g.face_count() {
+                                let f=g.face(face);
+                                row.push(f.len() as u32);
+                                row.extend(f);
+                                put(&mut row,g.normal(face));
+                            }
+                            row.extend(g.edges().iter().flatten());
+                        }
+                        _=>unreachable!(),
+                    }
+                }
+                Err(StepError::Invalid(why))=>row.push(match why{
+                    "planar terrain in spatial material"=>1,
+                    "nonfinite scalar"=>2,"box extents"=>3,"triangle area"=>4,_=>panic!("{why}"),
+                }),
+                Err(e)=>panic!("{e:?}"),
+            }
+            emit("material",row);
+        }
+    }
 }

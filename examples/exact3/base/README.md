@@ -1,9 +1,10 @@
 # Shared Exact3 foundations
 
 Use [snapshot 006](snapshot/006/INDEX.md) for 17 executable base
-modules, [scalar math](libm/README.md) and [TOML](toml/README.md). Start with [JSON.md](JSON.md) for the pull reader,
-writers and serde derives. [ADOPT.md](ADOPT.md) gives exact replacement
-calls and compatibility limits. [DUPLICATES.md](DUPLICATES.md) ranks
+modules, [scalar math](libm/README.md) and [TOML](snapshot/006/toml/reader.lsrk).
+See [JSON.md](JSON.md) for the pull reader, writers and serde derives.
+Start a refresh with the [five-minute guide](ADOPT.md#five-minute-refresh-to-006).
+[DUPLICATES.md](DUPLICATES.md) ranks
 local copies and [EXTERNAL.md](EXTERNAL.md) tracks external dependencies
 at the earlier survey pin.
 
@@ -16,8 +17,8 @@ number and fields. Imports resolve relative to the same directory.
 
 For libm join all twelve files in lexical order and retain the license.
 For TOML copy position and reader beside fields, number and text from
-006. This dependency list supersedes the older vendor list in the TOML
-README. Compile sizes separately with an explicit target. The other
+006. Reserve 13 words per 006 event. The current TOML lane uses
+16 words per event. Never mix a reader and consumer across those layouts. Compile sizes separately with an explicit target. The other
 base modules use sibling imports.
 
 Experimental portable K. Import public functions from sibling files, e.g.
@@ -38,9 +39,9 @@ and measurements. There are no assigned Exact3 source files.
 | narrow | TryFrom, checked_mul and checked_add | to_u8, to_u16, to_u32, signed_u32, to_i32, extent. No storage | 100,000 trials |
 | sizes | usize and u32::try_from | usize_u32, fits_usize. No storage | 10 native edges plus both target widths |
 | [libm](libm/README.md) | libm 0.2.16 and Rust methods | 76 raw-word entries, no allocation | [36,784 vectors](snapshot/006/libm/evidence.json) |
-| [TOML](toml/README.md) | toml 1.2.3 | toml, toml_sorted, toml_get, toml_position. Caller owns text and event words | [1,356 documents and generated comparisons](snapshot/006/toml/evidence.json) |
+| [TOML](snapshot/006/toml/reader.lsrk) | toml 1.2.3 | toml, toml_sorted, toml_get, toml_position. Caller owns text and event words | [1,356 documents and generated comparisons](snapshot/006/toml/evidence.json) |
 | table | HashMap get, insert, remove | map64, map_bytes, bit. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands and 16,384 bit operations, oracle/table.rs |
-| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
+| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 native operations, 7 four-build tests with a [test heap on Wasm](CHECKS.md#vector-replay-on-wasm) |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | one million generated decodes per codec and all hex pairs |
 | pull | serde_json slice deserializer | pull, read_number. Caller owns immutable input and state | 1,015,754 documents, 1,000,038 numeric inputs and bulk replay |
 | ignore | serde::de::IgnoredAny | ignore, skip_field. Caller lends one byte per skipped nesting level | 1,015,754 documents |
@@ -94,11 +95,12 @@ also requires them. A missing normal dependency always fails the stage.
 
 | Scaffolding excluding manifests and generated data | Lines |
 | --- | ---: |
-| Rust oracle, generators and measurement tools | 3,368 |
-| Three-arm K regression cases | 413 |
+| Rust oracle, generators and measurement tools | 3,376 |
+| Three-arm K regression cases | 469 |
 | Bulk, Unicode, typed JSON and fault helpers, TOML cases | 176 |
 | Import consumer | 104 |
-| Python runners and audits, Node runner, shell entry | 871 + 11 + 6 |
+| Python runners and audits, Node tests, shell entry | 1,003 + 54 + 6 |
+| Wasm test heap, vendor refresh helper | 32 + 68 |
 | Rust integration adapter | 0 |
 
 ## Text
@@ -209,7 +211,10 @@ limit is dst capacity in elements. Trace words carry the resulting
 length below status 0 success, 1 empty pop, 2 invalid source, 3 full or
 4 allocation failure. An extension rolls back before the next command.
 Return final count or -1 before mutation for missing trace space.
-Native only. The runner records the known Wasm compiler failure.
+Use a hosted target for ordinary Arena builds. The runner records
+the stock Wasm compiler error, then uses the pinned runtime's Arena
+functions and a test-only heap to exercise both exports on Wasm.
+This does not provide a freestanding allocator to consumers.
 
 ## Codec
 

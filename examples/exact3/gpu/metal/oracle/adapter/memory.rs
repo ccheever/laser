@@ -18,6 +18,7 @@ impl MetalDevice {
         let mut flights = self.flight.iter();
         let mut retired = self.retired.iter();
         let mut layers = self.layers.values();
+        let mut held = None;
         let mut request = k::gm_memory_begin().unwrap();
         loop {
             let item = match request {
@@ -26,7 +27,11 @@ impl MetalDevice {
                 2 => Some((0, self.belt.idle_bytes())),
                 3 => Some((0, self.indirect.idle_bytes())),
                 4 => flights.next().map(|f| (0, f.transfers.held_bytes())),
-                5 => retired.next().map(|(_, object)| observe(object)),
+                5 => {
+                    held = retired.next().map(|(_, object)| object);
+                    held.map(observe)
+                }
+                10 | 11 => held.take().map(observe),
                 6 => layers.next().map(|layer| match layer.snapshot.as_deref() {
                     Some(texture) => (1, size(texture)),
                     None => (2, 0),

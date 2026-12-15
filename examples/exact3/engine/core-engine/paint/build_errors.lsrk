@@ -13,18 +13,6 @@ fn ce_feature_error(edit dst: Slice[u8], name: Slice[u8], sparse: bool) -> bool:
 	n=sc_copy(edit dst:,pos:n,s:b" to its selection")
 	return ce_error_seal(edit dst:,stop:n)
 
-fn ce_error_number(edit dst: Slice[u8], pos, number: u32) -> u32:
-	facets no_gc, fuel
-	var value=number
-	var scale: u32=1000000000
-	var n=pos
-	for i in 0..<10:
-		if scale<=number or scale==1:
-			n=sc_byte(edit dst:,pos:n,c:as_u8(48+value/scale))
-			value=value%scale
-		scale=scale/10
-	return n
-
 fn ce_error_label(edit dst: Slice[u8], pos, tag: u32) -> u32:
 	facets no_gc, fuel
 	if tag==16: return sc_copy(edit dst:,pos:,s:b"EOF while parsing a list")
@@ -95,3 +83,15 @@ fn ce_build_failure(cursor: u32, io, report: Slice[u8], edit msg: Slice[u8]) -> 
 		let n=report.read_u32_le(0)
 		if n!=0 and n<=report.len-4: return sc_copy(edit dst:msg,pos:0,s:report.tail(4).take(n))
 	return sc_copy(edit dst:msg,pos:0,s:b"engine build workspace exhausted")
+
+// A render failure already includes its message length. Host I/O failures
+// require room for the original Result prefix in front of the host text.
+@export_abi
+fn ce_build_message_room(io, report: Slice[u8]) -> u32:
+	if io.len!=0:
+		if io.len>4294967229: return 0
+		return io.len+64
+	if report.len>=4:
+		let n=report.read_u32_le(0)
+		if n>64 and n<=report.len-4: return n
+	return 64

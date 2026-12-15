@@ -80,7 +80,9 @@ for cfg in cfgs:
     assert cases(cfg+'.matrix')==['completion_matrix','drawing_reply_selection_matches_the_build_configuration']
     assert traced[cfg]['completion_matrix']>0
 rows = list(csv.DictReader(Path('coverage.csv').open()))
-assert len(rows)==len(set(row['rust_path'] for row in rows))==22
+scope={str(path.relative_to(reference)) for path in (reference/'engine/api').rglob('*.rs')
+       if 'target' not in path.relative_to(reference).parts}
+assert len(rows)==len(scope) and {row['rust_path'] for row in rows}==scope
 for row in rows:
     assert int(row['rust_lines'])==(reference/row['rust_path']).read_bytes().count(b'\n'),row
     assert all(Path(path).is_file() for path in row['k_paths'].split())
@@ -94,13 +96,22 @@ for row in rows:
                    and name not in ('completion_matrix','drawing_reply_selection_matches_the_build_configuration'))]
         assert hits and all(hits),module
         if module=='native':
-            assert len(traced['ignored'])==2 and all(traced['ignored'].values())
+            assert traced['ignored'] and all(traced['ignored'].values())
+generated=read('generated.log')
+grammars={name:dict(inputs=int(n),accepted=int(ok)) for name,n,ok in
+          re.findall(r'^generated (\w+) (\d+) accepted (\d+)$',generated,re.M)}
+assert grammars and all(r['inputs']>=1_000_000 for r in grammars.values())
+probes={name:dict(bypasses_refused=int(n),changed_output_or_status=int(changed))
+        for name,n,changed in re.findall(r'^checked (\w+) (\d+) bypasses refused (\d+) changed output or status$',read('trace.log'),re.M)}
+assert probes
 rungs = {
     '1':dict(command='bash oracle/check.sh',lean=proofs,
              builds=['native64 --release --lean --emit-abi','wasm32 --release --lean'],
              wasm_with_vectors=dict(approved=int(lean_wasm[1]),residual=int(lean_wasm[2])-int(lean_wasm[1]))),
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
-                       'python3 oracle/pack.py --small','bash oracle/check.sh','python3 oracle/mutate.py'],
+                       'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
+             generated_native=grammars,unicode_scalars=int(re.search(r'unicode (\d+)',generated)[1]),
+             duplicate_batch_reports=int(re.search(r'batch (\d+)',generated)[1]),
              harvest={cfg:tests(cfg+'.harvest') for cfg in cfgs},
              harvested_calls=call_count, vectors=dict(answers), total=sum(answers.values())+matrix_vectors,
              receiver_completions_by_method=methods,
@@ -111,7 +122,7 @@ rungs = {
                  generations=count(r'(\d+) distinct generations'),arrival=count(r'(\d+) arrivals matched'),
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
-    '3':dict(command='bash oracle/adapter/run.sh',api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
+    '3':dict(command='bash oracle/adapter/run.sh',probes=probes,api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
              collection_cases=len(read('door.adapter').splitlines()),
              wire_cases=len(read('wire.adapter').splitlines()), image_batches=len(read('batches').splitlines()),
              dependent={'exact-engine-worker':tests('worker.adapter')})

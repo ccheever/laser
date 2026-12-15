@@ -17,6 +17,7 @@
       "tests::validates_the_selected_api_version_against_the_negotiated_ceiling",
       "version_edges"
     ],
+    "rust_controls": [],
     "bypasses_refused": [
       "gv_adapter_choose",
       "gv_adapter_version",
@@ -59,7 +60,7 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/eb98a192948cf883/out/gv_adapter-eb98a192948cf883 --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/eb98a192948cf883/out/gv_adapter-eb98a192948cf883 --test-threads=1",
       "exit": 0
     },
     {

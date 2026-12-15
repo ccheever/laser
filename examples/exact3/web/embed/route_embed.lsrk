@@ -1,0 +1,123 @@
+from "types.lsrk" import WebHistoryMode, WebEmbedBuild
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate
+
+// A failed write leaves a private prefix. Publish only a nonnegative result.
+fn web_embed_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if text.len>dst.len-pos: return -1
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	return as_i64(pos+text.len)
+
+// Match the Rust replacement order, including a colon supplied by an earlier
+// replacement. Leave the colon for the next iteration so :root can consume it.
+fn web_embed_rules(css, scope: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let media=b"@media (min-width"
+	let container=b"@container (min-width"
+	var pos: u32=0
+	var i: u32=0
+	while i<css.len:
+		let rest=css.tail(i)
+		var step: u32=0
+		if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+		if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+		if step!=0:
+			let end=web_embed_put(edit dst:, pos:, text: scope)
+			if end<0: return -1
+			pos=as_u32(end)
+			i+=step
+			continue
+		if rest.len>media.len and rest.eq_at(0, media):
+			let suffix=rest.tail(media.len)
+			if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+				let end=web_embed_put(edit dst:, pos:, text: container)
+				if end<0: return -1
+				pos=as_u32(end)
+				i+=media.len
+				continue
+		if pos>=dst.len: return -1
+		dst[pos]=css[i]
+		pos+=1
+		i+=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_shadow_css(css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(css)!=as_u64(css.len): return -2
+	let header=web_embed_put(edit dst:, pos: 0, text: b":host{display:block}")
+	if header<0: return -1
+	let body=web_embed_rules(css:, scope: b":host", edit dst: dst.tail_mut(as_u32(header)))
+	if body<0: return -1
+	return header+body
+
+@export_abi
+pub fn web_light_scope_css(app_hash, css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+	let left=web_embed_put(edit dst:, pos: 0, text: b"@scope ([data-exact-app=\"")
+	if left<0: return -1
+	let hash_end=web_embed_put(edit dst:, pos: as_u32(left), text: app_hash)
+	if hash_end<0: return -1
+	let head=web_embed_put(edit dst:, pos: as_u32(hash_end), text: b"\"]) to ([data-exact-app]){")
+	if head<0: return -1
+	let body=web_embed_rules(css:, scope: b":scope", edit dst: dst.tail_mut(as_u32(head)))
+	if body<0: return -1
+	return web_embed_put(edit dst:, pos: as_u32(head+body), text: b"}")
+
+// The standalone default and the mounted default intentionally differ.
+@export_abi
+pub fn web_history_default() -> u32:
+	let mode=WebHistoryMode(tag: 0)
+	return mode.tag
+
+pub fn web_embed_default() -> WebEmbedBuild:
+	return WebEmbedBuild(history: 1, custom_element: 0)
+
+@export_abi
+pub fn web_embed_defaults() -> u64:
+	let options=web_embed_default()
+	return (as_u64(options.custom_element)<<32)|as_u64(options.history)
+
+// Immutable template bytes from route_embed.rs at the Exact3 pin.
+// The split leaves exactly one insertion point for a quoted JSON string.
+const WEB_MEMORY_START: Slice[u8]=b"const routeEmbedAc=new AbortController(),routeEmbedRoot=()=>r.getRootNode();const routeMemOrigin=(typeof location==='object'&&location.origin&&location.origin!=='null')?location.origin:'https://exact.invalid';const routeMemNorm=u=>{const s=String(u||'/');return s.startsWith('/')?s:'/'+s;};const routeMemEntries=[{key:'m0',index:0,url:routeMemOrigin+routeMemNorm(typeof routeEmbedInitUrl==='string'?routeEmbedInitUrl:"
+const WEB_MEMORY_END: Slice[u8]=b"),state:null,getState(){return this.state;}}];let routeMemIdx=0;const routeMemListeners=new Map();const routeNavApi={get currentEntry(){return routeMemEntries[routeMemIdx];},entries(){return routeMemEntries.slice();},updateCurrentEntry(o){routeMemEntries[routeMemIdx].state=o?.state??null;},addEventListener(t,f){if(!routeMemListeners.has(t))routeMemListeners.set(t,new Set());routeMemListeners.get(t).add(f);},removeEventListener(t,f){routeMemListeners.get(t)?.delete(f);},traverseTo(k){const i=routeMemEntries.findIndex(e=>e.key===k);if(i<0)return;const from=routeMemEntries[routeMemIdx];routeMemIdx=i;for(const f of routeMemListeners.get('currententrychange')||[])f({navigationType:'traverse',from});return{committed:Promise.resolve(routeMemEntries[i]),finished:Promise.resolve(routeMemEntries[i])};}};const routeEmbedAddress=()=>{try{const u=new URL(routeMemEntries[routeMemIdx].url);return u.pathname+u.search;}catch{return '/';}};function routeEmbedStamp(url,push){const f=typeof routeTop==='function'?routeTop()?.[5]:'';const full=routeMemOrigin+routeMemNorm(url)+(f?'#'+f:'');if(push){routeMemEntries.splice(routeMemIdx+1);const k='m'+routeMemEntries.length;routeMemEntries.push({key:k,index:routeMemEntries.length,url:full,state:null,getState(){return this.state;}});routeMemIdx=routeMemEntries.length-1;}else{routeMemEntries[routeMemIdx].url=full;}}r.exactDestroy=()=>{routeEmbedAc.abort();routeMemListeners.clear();};"
+const WEB_HASH_START: Slice[u8]=b"const routeEmbedAc=new AbortController(),routeEmbedRoot=()=>r.getRootNode();const routeHashLockSym=Symbol.for('exact.hash');if(globalThis[routeHashLockSym])throw new Error('Only one active Exact hash-history mount is allowed per window; call destroy() on the existing mount first.');globalThis[routeHashLockSym]=routeEmbedAc;routeEmbedAc.signal.addEventListener('abort',()=>{if(globalThis[routeHashLockSym]===routeEmbedAc)delete globalThis[routeHashLockSym];},{once:true});const routeHashInit=typeof routeEmbedInitUrl==='string'?routeEmbedInitUrl:"
+const WEB_HASH_END: Slice[u8]=b";let routeHashState=null,routeLastStampedHash=null;const routeHashFull=()=>{const h=location.hash.slice(1);return h.startsWith('/')?h:routeHashInit;};const routeHashRead=()=>routeHashFull().split('#',1)[0];const routeNavApi={currentEntry:{key:'h0',index:0,getState:()=>routeHashState},entries(){return[this.currentEntry];},updateCurrentEntry(o){routeHashState=o?.state??null;},addEventListener(t,f){if(t==='currententrychange')window.addEventListener('hashchange',()=>{if(location.hash===routeLastStampedHash){routeLastStampedHash=null;return;}routeLastStampedHash=null;f({navigationType:'traverse'});},{signal:routeEmbedAc.signal});},removeEventListener(){},traverseTo(){}};const routeEmbedAddress=routeHashRead;function routeEmbedStamp(url,push){const f=typeof routeTop==='function'?routeTop()?.[5]:'';const full=url+(f?'#'+f:'');const target='#'+full;if(location.hash!==target){routeLastStampedHash=target;if(push)location.hash=target;else try{location.replace(location.pathname+location.search+target);}catch{location.hash=target;}}}r.exactDestroy=()=>{routeEmbedAc.abort();};"
+
+fn web_embed_script(left, url, right: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let start=web_embed_put(edit dst:, pos: 0, text: left)
+	if start<0: return -1
+	let count=base_quote(s: url, edit dst: dst.tail_mut(as_u32(start)))
+	if count<0: return count
+	return web_embed_put(edit dst:, pos: as_u32(start+count), text: right)
+
+@export_abi
+pub fn web_embed_adapter(mode: u32, initial_url: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2: return -3
+	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+	if mode==0: return 0
+	if mode==1:
+		return web_embed_script(left: WEB_MEMORY_START, url: initial_url, right: WEB_MEMORY_END, edit dst:)
+	return web_embed_script(left: WEB_HASH_START, url: initial_url, right: WEB_HASH_END, edit dst:)
+
+// Request one disjoint loan. JSON escapes take at most six bytes per byte.
+// CSS grows by at most one byte per five or four per media prefix.
+// K specifies the allocation. The adapter only lends initialized storage.
+@export_abi
+pub fn web_embed_reserve(kind, n, hash_len: u32) -> u32:
+	let size=as_u64(n)
+	var need: u64=0
+	if kind==1:
+		need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+	if kind==2:
+		need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+	if kind==3: need=20+size+size/4
+	if kind==4: need=52+as_u64(hash_len)+size+size/4
+	if need>4294967295: return 4294967295
+	return as_u32(need)

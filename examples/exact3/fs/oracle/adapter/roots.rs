@@ -60,7 +60,7 @@ impl FsRoots {
         dest.truncate(span as u32 as usize);
         Ok((root, String::from_utf8(dest).unwrap()))
     }
-    pub(crate) fn create_known(
+    pub fn create_known(
         &self,
         ctx: &FsContext,
         op: FsOp,
@@ -86,7 +86,7 @@ impl FsRoots {
             let info = if at.1.is_empty() {
                 at.0.metadata()?
             } else {
-                std::fs::symlink_metadata(at.entry())?
+                std::fs::symlink_metadata(at.entry()?)?
             };
             if efs_locate_next(1, kind(&info), 0).unwrap() != 2 {
                 return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
@@ -130,7 +130,10 @@ impl FsRoots {
                 return Ok(folder);
             }
             if efs_resolver_status(true, folder.path.is_absolute(), false).unwrap() == 8 {
-                return Err(io::ErrorKind::InvalidInput.into());
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "folder path is relative",
+                ));
             }
             let mut ids = Vec::new();
             let entries: Vec<_> = state
@@ -149,8 +152,7 @@ impl FsRoots {
                 Some(&entries),
                 &folder.path.to_string_lossy(),
                 1,
-            )
-            .map_err(|e| io::Error::other(e.to_string()))?;
+            )?;
             for component in tail.split('/').filter(|part| !part.is_empty()) {
                 file = host::at(&file, component, libc::O_DIRECTORY, 0)?;
                 at.push(component);
@@ -169,7 +171,7 @@ struct Table {
 impl Table {
     fn new() -> Self {
         Self {
-            rows: vec![0; 2],
+            rows: vec![0; 3],
             bytes: Vec::new(),
         }
     }
@@ -182,13 +184,19 @@ impl Table {
             if at != 0 {
                 return at as usize;
             }
-            self.rows.resize(self.rows.len() + 4, 0);
-            self.bytes
-                .resize(self.bytes.len() + role.len() + text.len(), 0);
+            let used = self.rows[1] as usize;
+            if self.rows[0] as usize == (self.rows.len() - 3) / 7 {
+                let cap = self.rows[0].max(1) as usize * 2;
+                self.rows.resize(3 + 7 * cap, 0);
+            }
+            let need = used + role.len() + text.len();
+            if need > self.bytes.len() {
+                self.bytes.resize(need.max(self.bytes.len() * 2), 0);
+            }
         }
     }
     fn indices(&self) -> impl Iterator<Item = usize> + use<> {
-        (0..self.rows[0] as usize).map(|i| 2 + i * 4)
+        (0..self.rows[0] as usize).map(|i| 3 + i * 7)
     }
     fn path(&self, at: usize) -> &Path {
         Path::new(std::ffi::OsStr::from_bytes(

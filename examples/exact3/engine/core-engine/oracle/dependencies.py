@@ -9,7 +9,8 @@ if root.name == 'fields':
     print(join.select(join.schema+'enums', 'sc_image_edges'))
     math = join.join('vendor/base/libm/integral')
     support = Path('../state/support/prerequisites.lsrk')
-    if support.exists():
+    # A fields subset may omit state even when its files are installed.
+    if '--state-math' in sys.argv[1:]:
         for name in ('fn base_m_integral(', 'pub fn base_ceilf('):
             start = math.index(name)
             end = math.index('\n\n', start)

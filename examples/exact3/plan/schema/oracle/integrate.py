@@ -39,6 +39,8 @@ def integrate(run, work, rust, src):
             'adapter/harvest.rs',*json.loads((work/'harvest_flags.json').read_text()),
             '-L.','--extern=schema_rows='+str(work/'libschema_rows.rlib'),'-o','adapter_harvest')
         assert run(3,'./adapter_harvest').encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
+    from probes import adapter_checks
+    checks=adapter_checks(run,work,rust,src,run(3,'rustup','which','rustc',cwd=rust).strip())
     flags='-Ldependency='+str(work)+'\x1f--extern=schema_rows='+str(work/'libschema_rows.rlib')
     os.environ['CARGO_ENCODED_RUSTFLAGS']=flags
     os.environ['CARGO_ENCODED_RUSTDOCFLAGS']=flags
@@ -50,3 +52,4 @@ def integrate(run, work, rust, src):
     run(3,'rustc','--edition=2021','--test',src/'oracle/boundary.rs',
         '-L.','--extern=schema_rows='+str(work/'libschema_rows.rlib'),'-o','boundary')
     run(3,'./boundary')
+    return checks

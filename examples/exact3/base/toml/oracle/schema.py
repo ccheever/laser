@@ -2,8 +2,10 @@
 from pathlib import Path
 import re, struct, os
 
-roots = ["ModuleSchema","ProtocolSchema","Ledger","Lock","Unit","Declarations","Owners","Revision","Exemptions"]
+roots = ["ModuleSchema","ProtocolSchema","Ledger","Lock","Unit","Declarations","Owners","Revision","Exemptions","Defects","Growth","Ownership","Exceptions"]
 sources = [
+    ("loop/src/defects.rs",["Table","Defect"]),
+    ("loop/src/tool_paths_tests.rs",["Exception"]),
     ("modules/schema/src/lib.rs",None),
     ("modules/schema/src/predicates.rs",["PredicateOp","PredicateTerm","ResponsePredicate","ProtocolSchema"]),
     ("contract/cli/tests/it/ahead.rs",["Ledger","App"]),
@@ -36,16 +38,33 @@ def generate(rust,work):
         for m in re.finditer(r'^#\[derive\(([^)]*)\)\]\n((?:#\[serde[^\n]*\n)*)(?:pub(?:\(\w+\))? )?(struct|enum) (\w+) \{(.*?)\n\}',code,re.S|re.M):
             derive,attrs,kind,name,body=m.groups()
             if 'Deserialize' not in derive or (names and name not in names):continue
-            if name=="Table": name="Exemptions" if "exemptions" in path else "Revision"
+            if name=="Table": name="Defects" if "defects" in path else "Exemptions" if "exemptions" in path else "Revision"
             # The skipped workspace object has no TOML representation.
             body=body.replace('crate::hourly::artifacts::Workspaces','()')
             rust_body=body.replace('_reason: Option<serde::de::IgnoredAny>', '#[serde(skip_serializing)] _reason: Option<serde::de::IgnoredAny>')
+            derive=derive.replace("serde::Deserialize","Deserialize")
             if "Serialize" not in derive: derive+=", Serialize"
             decls.append(f'#[derive({derive})]\n{attrs}{kind} {name} {{{rust_body}\n}}')
             assert name not in types
             types[name]=(kind,attrs,re.sub(r'//[^\n]*','',body))
     decls.append('fn reference(schema:u32,doc:&str)->Result<toml::Value,toml::de::Error>{match schema {')
+    decls.append("""10=>{
+        let mut table:toml::Table=toml::from_str(doc)?;
+        if let Some(v)=table.remove("grow"){
+            let a:Vec<(i64,String)>=v.try_into()?;
+            let mut output=toml::Table::new();
+            output.insert("grow".into(),toml::Value::try_from(a).unwrap());
+            Ok(toml::Value::Table(output))
+        }else{Ok(toml::Value::Table(toml::Table::new()))}
+    },
+    11=>{
+        let mut table:toml::Table=toml::from_str(doc)?;
+        table.retain(|k,_|matches!(k,"check"|"prepare"|"budget_ms"|"measured_ms"|"readings_ms"|"package"|"paths"));
+        toml::Value::Table(table).try_into::<Unit>().map(|v|toml::Value::try_from(v).unwrap())
+    },""")
     for i,name in enumerate(roots):
+        if i in (10,11):continue
+        if i==12:name="BTreeMap<String,Exception>"
         decls.append(f'{i}=>toml::from_str::<{name}>(doc).map(|v|toml::Value::try_from(v).unwrap()),')
     decls.append('_=>unreachable!()}}')
     (work/"types.rs").write_text('\n'.join(decls))
@@ -95,6 +114,11 @@ def generate(rust,work):
                     definitions[target]=(1,[("kind","String",0)]+sub)
                 variants.append((label,target,0))
             definitions[name]=(3 if tagged else 4,variants)
+    definitions["Exceptions"]=(6,[("","Exception",0)])
+    definitions["Growth"]=(1,[("grow","GrowthList",2)])
+    definitions["GrowthList"]=(5,[("","GrowthPair",0)])
+    definitions["GrowthPair"]=(17,[("","i64",0),("","String",0)])
+    definitions["Ownership"]=(1,definitions["Unit"][1])
     # Absolute u32 pointers. Type = opcode, field count, name length, name.
     # Each field = type pointer, default mode, name length, name.
     def encode(offsets):

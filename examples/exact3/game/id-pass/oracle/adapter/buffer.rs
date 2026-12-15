@@ -37,7 +37,7 @@ impl IdBuffer {
     }
     pub fn dimensions(&self)->[u32;2]{[self.width,self.height]}
     pub fn pick(&self,x:u32,y:u32,table:&ProducerIdTable)->Result<Option<PickHit>,IdError>{
-        let slot=checked(k::idp_pick(&self.rgba,&table.rows,self.width,self.height,x,y).unwrap())?;
+        let slot=checked(k::idp_pick(&self.rgba,&table.rows,&table.index,self.width,self.height,x,y).unwrap())?;
         Ok(slot.checked_sub(1).map(|i|{
             let r=&table.records[i];
             PickHit{id:r.id,owner:r.owner.clone(),producer:r.producer.clone()}
@@ -45,7 +45,7 @@ impl IdBuffer {
     }
     fn full(&self)->[u32;4]{[0,0,self.width,self.height]}
     fn scan(&self,t:&ProducerIdTable,bins:&mut [u64],[x,y,w,h]:[u32;4],mask:&[u8])->Result<(),IdError>{
-        checked(k::idp_scan(&self.rgba,&t.keys,mask,&t.rows,bins,self.width,self.height,k::IdpRegion{x,y,w,h}).unwrap())?;
+        checked(k::idp_scan(&self.rgba,mask,&t.rows,&t.index,bins,self.width,self.height,k::IdpRegion{x,y,w,h}).unwrap())?;
         Ok(())
     }
     fn entries(&self,t:&ProducerIdTable,bins:&mut [u64],count:bool)->Vec<(Owner,ExactCoverage)>{

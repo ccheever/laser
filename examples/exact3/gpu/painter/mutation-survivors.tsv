@@ -1,0 +1,28 @@
+file	line	was	became	reason
+bindings.lsrk	176	false	true	The 7 bytes of vs_main at offset 0 always fit after the names.len >= 48 check.
+bindings.lsrk	190	false	true	The 8 bytes of vs_glyph at offset 0 always fit after the names.len >= 48 check.
+bindings.lsrk	201	false	true	The 7 bytes of vs_blur at offset 0 always fit after the names.len >= 48 check.
+blur.lsrk	39	<=	<	At equality the subtraction yields exactly zero, also the early return value.
+blur.lsrk	199	<=	<	A zero-height or zero-width crop executes no inner iterations. Filtering and step accounting precede the guard.
+clip.lsrk	77	>	>=	An extra same-row interval ending at or before s.x intersects no pixels and cannot advance pos past s.x. Sorted later intervals remain visible.
+clip.lsrk	143	>	>=	At equality only one stack word remains. The following size check rejects every nonempty snapshot because it also needs its length footer.
+color.lsrk	11	>	>=	At opacity 1 the extra assignment writes the identical positive one.
+copies.lsrk	93	>	>=	At equal unsigned y coordinates the conditional assignment is the identity.
+driver.lsrk	115	<	<=	For origin_x = -4294967295, lx is at least u32::MAX, so lx >= width rejects every u32 width. The y comparison has a separate equality test.
+encode.lsrk	5	>	>=	At used = MiB - 16 the rounded page count is 64. Capacity is zero with or without the guard.
+encode.lsrk	21	>	>=	When remaining equals cap - atlas the capped and uncapped returns agree.
+encode.lsrk	26	>	>=	At instances + extra = MiB, the later viewport reservation rejects the total. Any higher total already fails one of the guards.
+encode.lsrk	28	>	>=	At atlas = MiB only zero coverage gets past the second guard. gp_fits always reserves at least one staging page.
+encode.lsrk	28	>	>=	At coverage = MiB - atlas the pixel total is MiB, above the maximum permitted by gp_fits after page rounding.
+encode.lsrk	30	>	>=	At total = MiB - 16, gp_fits rejects even zero uploads because total exceeds the half-MiB instance partition.
+gpu_blur.lsrk	8	<=	<	At x = 1 the conversion gives n = 1 and the ceiling increment is skipped.
+gpu_blur.lsrk	97	>	>=	Every positive-width tile is inside its stripe. Its halo intersects the stripe over at least the tile width, so b > a.
+gpu_blur.lsrk	97	b>a	true	The intersection contains [tx,tx+tw) with tw > 0. The horizontal save always takes this branch.
+passes.lsrk	7	>	>=	At pos = dst.len the second guard sees zero remaining words, fewer than the required four.
+passes.lsrk	59	false	true	The first draw enters with active false and unconditionally assigns glyph from use_glyph before consuming its value.
+passes.lsrk	60	false	true	Starting a render pass resets scratch to false before the first scratch read. Copies and blur commands do not read it.
+raster.lsrk	285	x>prev	true	Distinct sorted event groups have x >= prev. The extra call for equality passes width zero to gp_run, which immediately returns true.
+shaders.lsrk	57	<	<=	All fragment names in the immutable WGSL strings end at an opening parenthesis before the end of the string.
+stroke.lsrk	59	false	true	The segment already pushed four points successfully. Clearing ps retains that capacity, so the second cap point cannot fail to fit.
+uploads.lsrk	27	>	>=	At start = slab.len only empty data fits. Positive pitch and the width bound require at least one byte.
+uploads.lsrk	48	<	<=	A three-word queue has no row storage. An empty queue fails i >= count and any positive count exceeds the row capacity.

@@ -89,3 +89,44 @@ pub fn test_core_style_abi() -> bool:
 	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1).take(9), edit dst: dst.as_mut_slice())!=0: return false
 	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1), edit dst: dst.as_mut_slice())!=11: return false
 	return dst[0]==31 and dst[1]==7 and dst[2]==0 and dst[3]==0xc0316000
+
+pub fn test_core_style_workspace() -> bool:
+	facets no_gc, fuel
+	if not core_style_double_fits(2147483647) or core_style_double_fits(2147483648): return false
+	var one: Arena[CoreStyleIndex]=arena_new(16)
+	if not one.push(CoreStyleIndex(key: 0, ordinal: 1)) or not core_style_sort(edit entries: one): return false
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var r=core_sir_blank()
+	r.flags=1
+	r.property=1
+	r.value=core_style_word(tag: 3, a: 0)
+	if not input.push(r) or not input.push(r): return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 1, inverse_bytes: 0): return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 48, inverse_bytes: 0): return false
+	if rows.len!=0 or subs.len!=0: return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 0, inverse_bytes: 48): return false
+	if rows.len!=2 or subs.len!=0: return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 0, inverse_bytes: 1): return false
+	return rows.len==3 and subs.len==0
+
+pub fn test_core_style_abi_errors() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 11]=fixed_new()
+	fields[2]=1
+	fields[7]=3
+	var dst: FixedArray[u32, 10]=fixed_new()
+	var raw: FixedArray[u8, 23]=fixed_new()
+	let invalid=core_sir_abi_result(CORE_MALFORMED_STYLE)
+	let denied=core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	let empty=fields.as_slice().take(0)
+	if core_style_translate(compile: true, input: fields.as_slice().take(10), bytes: b"", max_bytes: 0, max_rules: 0, edit dst: dst.as_mut_slice())!=invalid: return false
+	if core_style_translate(compile: true, input: fields.as_slice(), bytes: b"", max_bytes: 0, max_rules: 0, edit dst: dst.as_mut_slice())!=denied: return false
+	if core_style_binary(src: fields.as_slice(), inverse: empty, edit dst: raw.as_mut_slice())!=denied: return false
+	if core_style_binary(src: fields.as_slice().take(10), inverse: empty, edit dst: raw.as_mut_slice())!=invalid: return false
+	if core_style_binary(src: empty, inverse: fields.as_slice().take(1), edit dst: raw.as_mut_slice())!=invalid: return false
+	if core_sir_parse_value(tag: 6, body: b"\x02", edit dst: dst.as_mut_slice())!=0: return false
+	if core_sir_put_value(tag: 6, a: 2, b: 0, c: 0, edit dst: raw.as_mut_slice())!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	return core_sir_put_value(tag: 6, a: 1, b: 0, c: 0, edit dst: short.as_mut_slice())==0

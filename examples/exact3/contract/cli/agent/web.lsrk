@@ -1,0 +1,81 @@
+from "manifest_value.lsrk" import cli_item, cli_same
+from "projection.lsrk" import cli_eligible
+
+fn cli_property(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=obj+6
+	while i<src[obj+5]:
+		let a=src[i+1]
+		if src[i+2]-a==key.len and data.eq_at(a,key): return i
+		i=src[i+5]
+	return src.len
+
+// Marks retain every matching input row. Only the last row of each
+// repeated name contributes further references, like Rust's BTreeMap.
+fn cli_references(src: Slice[u32], data: Slice[u8], shapes, schema, pending: u32, edit keep: Slice[u8], edit queue: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count=pending
+	var i=schema
+	while i<src[schema+5]:
+		let node=i
+		i+=6
+		if src[node]!=8: continue
+		let tag=cli_property(src:, data:, obj: node, key: b"type")
+		if tag==src.len or not cli_same(src:, data:, at: tag, s: b"object"): continue
+		let title=cli_property(src:, data:, obj: node, key: b"title")
+		if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue
+		let name=data.tail(src[title+3]).take(src[title+4]-src[title+3])
+		var last=src.len
+		var at=shapes+6
+		while at<src[shapes+5]:
+			if keep[at/6]==0 and cli_same(src:, data:, at: at+6, s: name):
+				keep[at/6]=1
+				last=at
+			at=src[at+5]
+		if last!=src.len:
+			queue[count]=cli_item(src:, record_at: last, index: 1)
+			count+=1
+	return count
+
+// K returns the ordered source indices of the tools and shapes to
+// publish. The caller projects those exact records from its input and
+// supplies the resulting manifest to the shared K digest entry.
+@export_abi
+pub fn cli_public_web(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], edit queue: Slice[u32], edit ids: Slice[u32], edit counts: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+	let cap=src.len/6
+	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+	for i in 0..<cap:
+		keep[i]=0
+	let shapes=cli_item(src:, record_at: 0, index: 5)
+	let tools=cli_item(src:, record_at: 0, index: 6)
+	var i=tools+6
+	var index: u32=0
+	var n: u32=0
+	var pending: u32=0
+	while i<src[tools+5]:
+		if cli_eligible(mode: 0, src:, data:, tool: i):
+			ids[n]=index
+			n+=1
+			let input=cli_item(src:, record_at: i, index: 9)
+			let output=cli_item(src:, record_at: i, index: 11)
+			pending=cli_references(src:, data:, shapes:, schema: input, pending:, edit keep:, edit queue:)
+			pending=cli_references(src:, data:, shapes:, schema: output, pending:, edit keep:, edit queue:)
+		index+=1
+		i=src[i+5]
+	counts[0]=n
+	while pending>0:
+		pending-=1
+		let schema=queue[pending]
+		pending=cli_references(src:, data:, shapes:, schema:, pending:, edit keep:, edit queue:)
+	i=shapes+6
+	index=0
+	while i<src[shapes+5]:
+		if keep[i/6]!=0:
+			ids[n]=index
+			n+=1
+		index+=1
+		i=src[i+5]
+	counts[1]=n-counts[0]
+	return as_i64(n)

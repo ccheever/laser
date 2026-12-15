@@ -9,6 +9,24 @@ import subprocess
 base = Path("oracle/adapter")
 package = "engine/core-engine"
 
+def observed(source):
+    # Instrument the generated bindings after both the native call and
+    # its status check. A memoized or stock answer emits no such event.
+    def add(match):
+        code,name=match.group(0),match.group(1)
+        assert 'unsafe {' in code and 'LaserError::from_status(st)?' in code
+        return code.replace('    Ok(out_ret)', f'''    static OBSERVED: std::sync::Once = std::sync::Once::new();
+    OBSERVED.call_once(|| eprintln!("CE_RETURN[{name}]"));
+    Ok(out_ret)''')
+    result,n=re.subn(r'^pub fn ((?:ce_\w+|route_run))\([^\n]+\{\n.*?^    Ok\(out_ret\)',add,source,flags=re.M|re.S)
+    assert n>0 and result.count('CE_RETURN[')==n
+    return result
+
+def require_calls(result):
+    for stream in ('calls','reference_calls'):
+        required=set(Path('oracle/'+stream+'.txt').read_text().split())
+        assert required and not (required-set(result[stream])), (stream,sorted(required-set(result[stream])))
+
 def overlay(tmp, tree, abi):
     root=tmp/"integration"
     if root.exists():
@@ -20,7 +38,7 @@ def overlay(tmp, tree, abi):
     # Separate Cargo artifacts for different linked K programs and adapters.
     digest=hashlib.sha256()
     for path in [abi/"libwindows.a",abi/"libroute_k.a",abi/"windows.rs",abi/"route.rs",
-                 Path("effects.lsrk"),*sorted(base.glob("*.rs"))]:
+                 Path("effects.lsrk"),Path(__file__),*sorted(base.glob("*.rs"))]:
         digest.update(path.read_bytes())
     version="0.1.0-k"+digest.hexdigest()[:16]
     (lib/"Cargo.toml").write_text(f"""[package]
@@ -33,7 +51,7 @@ path = "lib.rs"
 serde_json = "1"
 """)
     for name in ["windows.rs","route.rs"]:
-        shutil.copyfile(abi/name,lib/name)
+        (lib/name).write_text(observed((abi/name).read_text()))
     (lib/"lib.rs").write_text('include!("windows.rs");\npub mod route { include!("route.rs"); }\npub use serde_json;\n')
     ops=re.findall(r"^const CE_WINDOWS_OP_(\w+): u32=(\d+)$",Path("effects.lsrk").read_text(),re.M)
     assert len(ops)==len({value for name,value in ops}) and ops
@@ -100,7 +118,27 @@ def verify(tmp,tree,abi):
     import harvest
     probe=tmp/"diagnose"
     probe.mkdir(exist_ok=True)
-    values,tests["assigned"]=harvest.from_cargo(probe,root,root/package/"tests/multi_window_1212.rs")
+    cases=root/package/"tests/multi_window_1212.rs"
+    path=root/package/"src/app.rs"
+    original=path.read_bytes()
+    try:
+        path.write_bytes((tree/package/"src/app.rs").read_bytes())
+        answers,negative=harvest.from_cargo(probe,root,cases)
+        assert answers==Path("oracle/vectors.tsv").read_text()
+        assert not negative['calls'] and not negative['reference_calls']
+        try:
+            require_calls(negative)
+        except AssertionError:
+            print("Refused stock app.rs despite matching records",flush=True)
+        else:
+            raise AssertionError("accepted adapter bypass")
+        tests["stock_bypass"]=dict(**negative,records=len(answers.splitlines()),refused=True)
+    finally:
+        path.write_bytes(original)
+    import segmented
+    tests['segmented']=segmented.verify(probe,root)
+    values,tests["assigned"]=harvest.from_cargo(probe,root,cases)
+    require_calls(tests["assigned"])
     (probe/"adapter.tsv").write_text(values)
     assert values==Path("oracle/vectors.tsv").read_text()
     tests["adapter_records"]=len(values.splitlines())

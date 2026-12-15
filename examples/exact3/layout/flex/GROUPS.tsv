@@ -3,8 +3,8 @@ core	layout/flex/src/alignment.rs,layout/flex/src/distribution.rs,layout/flex/sr
 item	layout/flex/src/item.rs,layout/flex/src/item_tests.rs	core	yes	done
 fast	layout/flex/src/fast_path.rs,layout/flex/tests/fast_path_equal.rs	core,item	yes	done
 measure	layout/flex/src/intrinsic.rs,layout/flex/tests/support/questions.rs	core,item,fast	yes	done
-layout	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs,layout/flex/tests/support/captures.rs,layout/flex/src/resume.rs	core,item,fast,measure	yes	lead
-support	layout/flex/src/simple_inline/abs.rs,layout/flex/src/simple_inline/support.rs	core	yes	open
+layout	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs,layout/flex/tests/support/captures.rs,layout/flex/src/resume.rs	core,item,fast,measure	yes	done
+support	layout/flex/src/simple_inline/abs.rs,layout/flex/src/simple_inline/support.rs	core	yes	lead
 patch	layout/flex/src/simple_inline/patch.rs	support	yes	open
 simple	layout/flex/src/simple_inline.rs	core,support,patch	yes	open
 frame	layout/flex/src/lib.rs,layout/flex/tests/flex_parity.rs,layout/flex/tests/support/mod.rs,layout/flex/examples/share_edges.rs,layout/flex/tests/share_edges.rs	layout,measure,simple	yes	open

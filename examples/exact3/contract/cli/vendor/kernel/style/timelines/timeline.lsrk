@@ -1,0 +1,143 @@
+// mode 0 drag, 1 animation, 2 scope, 3 scroll name, 4 range,
+// 5 view inset, 6 stored anonymous value. v is scratch until success.
+fn ks_timeline_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+fn ks_timeline_ident(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if not ks_timeline_letter(c) and c!=45 and (c<48 or c>57): return false
+	return true
+
+fn ks_timeline_dashed(s: Slice[u8]) -> bool:
+	return s.len>=2 and s.eq_at(0,b"--") and ks_timeline_ident(s.tail(2))
+
+@export_abi
+fn ks_animation_timeline_clock(s: Slice[u8]) -> KsSpan:
+	let none=KsSpan(first: 0,count: 0)
+	if s.len<15 or not s.eq_at(0,b"-exact-clock(") or s[s.len-1]!=41: return none
+	let span=ks_shape_trim(s.tail(13).take(s.len-14))
+	let first=13+span.first
+	if span.count==0 or not ks_timeline_letter(s[first]): return none
+	if not ks_timeline_ident(s.tail(first).take(span.count)): return none
+	return KsSpan(first:,count: span.count)
+
+@export_abi
+fn ks_animation_timeline_name(s: Slice[u8]) -> bool:
+	return s.len>=2 and s.eq_at(0,b"--")
+
+fn ks_drag_timeline_parse(s: Slice[u8],edit v: Slice[u64]) -> KsSpan:
+	let invalid=KsSpan(first: 0,count: 0xffffffff)
+	let a=ks_ratio_skip(text: s,at: 0)
+	let b=ks_shape_token(s:,p: a)
+	let name=s.tail(a).take(b-a)
+	let c=ks_ratio_skip(text: s,at: b)
+	v[1]=1
+	if ks_shape_word(s: name,pattern: b"none") and c==s.len: return KsSpan(first: 0,count: 0)
+	if not ks_timeline_dashed(name): return invalid
+	if c!=s.len:
+		let end=ks_shape_token(s:,p: c)
+		if ks_ratio_skip(text: s,at: end)!=s.len: return invalid
+		let axis=ks_scroll_axis(s.tail(c).take(end-c))
+		if axis==KS_TIME_INVALID: return invalid
+		if axis==1 or axis==2: v[1]=0
+	v[0]=1
+	v[2]=as_u64(name.len)
+	return KsSpan(first: a,count: b-a)
+
+fn ks_scope_names(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: u64=0
+	var start: u32=0
+	while true:
+		var end=start
+		while end<s.len and s[end]!=44:
+			end+=1
+		let bounds=ks_shape_trim(s.tail(start).take(end-start))
+		let name=s.tail(start+bounds.first).take(bounds.count)
+		if not ks_timeline_dashed(name): return -1
+		if p!=0: p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=num_bytes(edit dst:,pos: p,s: name)
+		if end==s.len: break
+		start=end+1
+	return ks_shape_size(p:,cap: dst.len)
+
+@export_abi
+fn ks_timeline_scope_scopes(tag: u32,names,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag!=2: return tag==1
+	var start: u32=0
+	while true:
+		var end=start
+		while end<names.len:
+			if names.len-end>=2 and names.eq_at(end,b", "): break
+			end+=1
+		if base_compare(a: names.tail(start).take(end-start),b: name)==0: return true
+		if end==names.len: return false
+		start=end+2
+	return false
+
+@export_abi
+fn ks_timeline_css(mode: u32,v: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v.len<5 or mode>6: return -1
+	var p: u64=0
+	if mode==4: p=ks_animation_range_css(v:,edit dst:)
+	else if mode==5: p=ks_inset_css(v:,pos: 0,edit dst:)
+	else if mode==6: p=ks_anonymous_css(v:,edit dst:)
+	else if v[0]==0:
+		if mode==1: p=num_bytes(edit dst:,pos: 0,s: b"auto")
+		else: p=num_bytes(edit dst:,pos: 0,s: b"none")
+	else if mode==2 and v[0]==1: p=num_bytes(edit dst:,pos: 0,s: b"all")
+	else:
+		p=num_bytes(edit dst:,pos: 0,s: text)
+		if mode==0:
+			if v[1]==0: p=num_bytes(edit dst:,pos: p,s: b" x")
+			else: p=num_bytes(edit dst:,pos: p,s: b" y")
+	return ks_shape_size(p:,cap: dst.len)
+
+@export_abi
+fn ks_timeline_parse(mode: u32,s: Slice[u8],linked: bool,edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not linked or mode>6 or v.len<5: return -1
+	if mode==6 and (s.len==0 or s[s.len-1]!=41 or s[0]==45): return -1
+	for i in 0..<5:
+		v[i]=0
+	if mode==0:
+		let name=ks_drag_timeline_parse(s:,edit v:)
+		if name.count==0xffffffff: return -1
+		return ks_timeline_css(mode:,v:,text: s.tail(name.first).take(name.count),edit dst:)
+	if mode==4:
+		if not ks_animation_range_parse(s:,edit v:): return -1
+		return ks_timeline_css(mode:,v:,text: s,edit dst:)
+	if mode==5:
+		if not ks_scroll_words(s:,mode: 0,edit v:): return -1
+		return ks_timeline_css(mode:,v:,text: s,edit dst:)
+	let span=ks_shape_trim(s)
+	let t=s.tail(span.first).take(span.count)
+	if mode==1 or mode==6:
+		if mode==1 and ks_shape_word(s: t,pattern: b"auto"): return ks_timeline_css(mode:,v:,text: t,edit dst:)
+		if mode==1:
+			let clock=ks_animation_timeline_clock(t)
+			if clock.count!=0:
+				v[0]=2
+				var p=num_bytes(edit dst:,pos: 0,s: b"-exact-clock(")
+				p=num_bytes(edit dst:,pos: p,s: t.tail(clock.first).take(clock.count))
+				p=num_byte(edit dst:,pos: p,c: 41)
+				return ks_shape_size(p:,cap: dst.len)
+		if ks_anonymous_parse(t:,edit v:):
+			// A parsed animation stores canonical CSS. An equal pair
+			// collapses to the first side, including its zero sign.
+			if mode==1 and ks_time_equal(a: v[3],b: v[4]): v[4]=v[3]
+			return ks_timeline_css(mode: 6,v:,text: t,edit dst:)
+		if mode==6 or not ks_timeline_dashed(t): return -1
+		v[0]=1
+	else if not ks_shape_word(s: t,pattern: b"none"):
+		if mode==2:
+			if not ks_shape_word(s: t,pattern: b"all"):
+				v[0]=2
+				return ks_scope_names(s: t,edit dst:)
+		else if not ks_timeline_dashed(t): return -1
+		v[0]=1
+	return ks_timeline_css(mode:,v:,text: t,edit dst:)

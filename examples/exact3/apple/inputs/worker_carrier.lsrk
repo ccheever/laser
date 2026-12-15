@@ -1,0 +1,54 @@
+// Output is a single keep mask for work, replies and cancellations in
+// that order. A cancelled ticket is spent at most once. A module reply
+// or AppKit reply has a separate ticket domain.
+@export_abi
+pub fn ai_retire(work, replies: Slice[u64], separate: Slice[u8], cancelled: Slice[u64], edit keep: Slice[u8]) -> bool:
+	facets fuel
+	if replies.len!=separate.len: return false
+	if work.len>keep.len or replies.len>keep.len-work.len: return false
+	let start=work.len+replies.len
+	if cancelled.len>keep.len-start: return false
+	for i in 0..<start: keep[i]=1
+	for i in 0..<cancelled.len:
+		let ticket=cancelled[i]
+		keep[start+i]=0
+		var duplicate=false
+		for j in 0..<i:
+			if cancelled[j]==ticket:
+				duplicate=true
+				break
+		if duplicate: continue
+		var consumed=false
+		for j in 0..<work.len:
+			if ticket==work[j]:
+				keep[j]=0
+				consumed=true
+				break
+		if consumed: continue
+		for j in 0..<replies.len:
+			if separate[j]==0 and replies[j]==ticket:
+				keep[work.len+j]=0
+				consumed=true
+				break
+		if not consumed: keep[start+i]=1
+	return true
+
+@export_abi
+pub fn ai_retry(pending, worker: bool) -> bool:
+	return pending and worker
+
+@export_abi
+pub fn ai_poll(cancelled, requests: u64) -> u32:
+	if cancelled!=0: return 1
+	if requests!=0: return 2
+	return 0
+
+@export_abi
+pub fn ai_kept(pointer: bool, count: u64) -> bool:
+	return pointer and count!=0
+
+@export_abi
+pub fn ai_wake_reply(token, queued: bool) -> u32:
+	if not token: return 1
+	if queued: return 3
+	return 0

@@ -1,0 +1,47 @@
+// Read the actual schema flag for a property. A side can fall back to
+// none for ordinary style rows, never for a styleable property.
+fn cl_class_styleable(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let ordinal=cl_tags_attr(name)
+  if cl_tags_kind(ordinal)!=1: return false
+  var data: FixedArray[u8,3]=fixed_new()
+  if cl_tags_entry(ordinal:, edit dst: data.as_mut_slice())!=3: return false
+  let bytes=data.as_slice()
+  let flags=sc_prop(bytes.read_u16_le(1))
+  return flags!=SC_NONE and (flags&8)!=0
+
+fn cl_class_value_ok(value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if value.len==0: return false
+  if value[0]<2: return value.len==1
+  if value[0]==2: return cl_text(value.tail(1))
+  return value[0]==3 and value.len==9
+
+fn cl_class_equal(left, right: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if left[0]!=right[0]: return false
+  if left[0]==2: return cl_same(a: left, b: right)
+  if left[0]==3:
+    return f64_from_bits(left.read_u64_le(1))==f64_from_bits(right.read_u64_le(1))
+  return false
+
+// The low two bits select a literal copy or a conditional expression.
+// Bit 2 preserves the written flag. A diagnostic has high word 8.
+@export_abi
+pub fn cl_styles_class_merge(name, a, b, left, right: Slice[u8], written, metric_a, metric_b: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(a) or not cl_text(b): return CL_TAGS_BAD
+  if not cl_class_value_ok(left) or not cl_class_value_ok(right): return CL_TAGS_BAD
+  if (left[0]==1 or right[0]==1) and cl_class_styleable(name):
+    var n=cl_put(edit dst:, pos: 0, part: b"lower-style-prop\x00`class=(cond ? ")
+    n=cl_put(edit dst:, pos: n, part: a)
+    n=cl_put(edit dst:, pos: n, part: b" : ")
+    n=cl_put(edit dst:, pos: n, part: b)
+    n=cl_put(edit dst:, pos: n, part: b")`: `")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is set by one style and not the other; set it in both or neither")
+    return cl_tags_failure(p: 8, size: n)
+  var action: u32=2
+  if cl_class_equal(left:, right:): action=1
+  if written and not metric_a and not metric_b: action+=4
+  return cl_tags_failure(p: action, size: 0)

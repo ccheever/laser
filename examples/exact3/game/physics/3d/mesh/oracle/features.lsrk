@@ -98,6 +98,9 @@ fn p3_mt_queries(s: Slice[u32], m: P3Mesh, cluster: u32, data: Slice[u8]) -> u32
 		if not h.live: continue
 		if not p3_mt_wide(data:, at: pos, v: h.a) or not p3_mt_wide(data:, at: pos+24, v: h.b): return 14
 		if f64_to_bits(h.near)!=data.read_u64_le(pos+48) or f64_to_bits(h.far)!=data.read_u64_le(pos+56): return 15
+		if i+2>=n:
+			h.entry=0.5
+			if i+1==n: h.entry=0.75
 		let end=s[m.nodes.start+6]
 		var visited: u32=0
 		for j in 0..<end:
@@ -116,5 +119,30 @@ fn p3_mt_queries(s: Slice[u32], m: P3Mesh, cluster: u32, data: Slice[u8]) -> u32
 		if (data.read_u32_le(pos+96)!=0)!=p3_mesh_has_point(h): return 20
 		if p3_mesh_has_point(h) and not p3_mt_coords(data:, at: pos+100, p: p3_mesh_crossed_point(h)): return 21
 		pos=pos+112
+	if data.len==pos+92:
+		let a=pc_point_from(p3_mt_vec(data:, at: pos))
+		let b=pc_point_from(p3_mt_vec(data:, at: pos+12))
+		let z=p3_mt_vec(data:, at: pos+24)
+		let p=pc_point_from(p3_mt_vec(data:, at: pos+36))
+		let d=pc_point_from(p3_mt_vec(data:, at: pos+48))
+		let area=p3_mesh_edge_area(a:, b:, n: pc_point_from(z), p:, d:)
+		if f64_to_bits(area)!=data.read_u64_le(pos+60): return 27
+		pos=pos+68
+		let h=p3_mesh_crossing(p: z, delta: gm_v3_neg(z), origin: gm_v3_zero(), n: z, r: 0.0, slop: 0.0625)
+		for j in 0..<2:
+			var low=gm_v3_zero()
+			if j==1: low=z
+			if p3_mesh_meets(state: h, low:, high: gm_v3_splat(1.0), pad: 0.0)!=(data.read_u32_le(pos)!=0): return 28
+			pos=pos+4
+		let local=P3MeshFrame(origin: pc_point_zero(), x: pc_point_from(gm_v3_x()), y: pc_point_from(gm_v3_y()), z: pc_point_from(gm_v3_z()))
+		for j in 0..<4:
+			var q=gm_v3_zero()
+			if j==1: q.x= -5.0e-12
+			if j==2: q.y= -1.0
+			if j==3: q.y=1.0
+			let pt=pc_point_from(q)
+			let node=p3_mesh_query_triangles(s:, m:, frame: local, lo: pt, hi: pt, start: 0)
+			if (node<m.nodes.count)!=(data.read_u32_le(pos)!=0): return 26
+			pos=pos+4
 	if data.len!=pos: return 22
 	return 0

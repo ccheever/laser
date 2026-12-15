@@ -31,7 +31,7 @@
         "files": 5
       },
       "observe": {
-        "files": 6
+        "files": 7
       },
       "jobs": {
         "files": 7
@@ -119,6 +119,7 @@
       "observe/unfinished.lsrk",
       "observe/observe.lsrk",
       "observe/summary.lsrk",
+      "observe/index.lsrk",
       "observe/children.lsrk",
       "observe/compare.lsrk",
       "observe/state.lsrk",
@@ -149,18 +150,62 @@
       "observation.lsrk",
       "work.lsrk",
       "journal.lsrk",
-      "roots.lsrk"
+      "roots.lsrk",
+      "shaping.lsrk"
     ],
     "targets": {
       "native64": {
-        "approved": 6947,
-        "total": 12037,
-        "residual": 5090
+        "approved": 7290,
+        "total": 12679,
+        "residual": 5389
       },
       "wasm32": {
-        "approved": 6947,
-        "total": 12037,
-        "residual": 5090
+        "approved": 7290,
+        "total": 12679,
+        "residual": 5389
+      }
+    },
+    "base": {
+      "latest": "006",
+      "matches": {
+        "lengths/vendor/base/005/libm/cube.lsrk": [
+          "005",
+          "006"
+        ],
+        "lengths/vendor/base/005/libm/fused.lsrk": [
+          "005",
+          "006"
+        ],
+        "lengths/vendor/base/005/libm/integral.lsrk": [
+          "005",
+          "006"
+        ],
+        "lengths/vendor/base/005/libm/libm-LICENSE.txt": [
+          "005",
+          "006"
+        ],
+        "lengths/vendor/base/005/libm/power.lsrk": [
+          "005",
+          "006"
+        ],
+        "lengths/vendor/base/005/libm/selection.lsrk": [
+          "005",
+          "006"
+        ],
+        "text/vendor/base/text.lsrk": [
+          "001",
+          "002"
+        ],
+        "tree/vendor/base/002/text.lsrk": [
+          "001",
+          "002"
+        ],
+        "vendor/base/table.lsrk": [
+          "003",
+          "004",
+          "005",
+          "006"
+        ]
       }
     },
     "reported_coverage": {
@@ -187,8 +232,8 @@
         },
         "2": {
           "partial": {
-            "files": 3,
-            "lines": 2465
+            "files": 4,
+            "lines": 3102
           },
           "replayed": {
             "files": 2,
@@ -197,12 +242,12 @@
         },
         "3": {
           "complete": {
-            "files": 40,
-            "lines": 14937
+            "files": 36,
+            "lines": 12326
           },
           "partial": {
-            "files": 5,
-            "lines": 4991
+            "files": 8,
+            "lines": 6965
           },
           "replayed": {
             "files": 9,
@@ -240,7 +285,7 @@
           3
         ],
         "layout/api/src/child_list.rs": [
-          "complete",
+          "partial",
           3
         ],
         "layout/api/src/fragment.rs": [
@@ -256,7 +301,7 @@
           3
         ],
         "layout/api/src/incremental/children.rs": [
-          "complete",
+          "partial",
           3
         ],
         "layout/api/src/incremental/observe.rs": [
@@ -264,8 +309,8 @@
           3
         ],
         "layout/api/src/incremental/revalidate.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/incremental/rollback.rs": [
           "complete",
@@ -304,8 +349,8 @@
           3
         ],
         "layout/api/src/lanes.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/leaf.rs": [
           "complete",
@@ -356,7 +401,7 @@
           3
         ],
         "layout/api/src/space.rs": [
-          "complete",
+          "partial",
           3
         ],
         "layout/api/src/sticky.rs": [
@@ -384,8 +429,8 @@
           3
         ],
         "layout/api/src/style/state.rs": [
-          "partial",
-          2
+          "complete",
+          3
         ],
         "layout/api/src/style/tests.rs": [
           "replayed",
@@ -458,19 +503,21 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2505,
-    "sha256": "8b2513437d395704b01a5eb62837c82e181605f5758e3fc26503b82e8b43b49a",
+    "symbols": 2556,
+    "sha256": "970b8cea204d7e7d9871a8642fb6935a49cd467f8c0460993d7ae3b7cc41bad5",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
       "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json",
-      "inspect combined.wasm with WebAssembly.Module.imports and exports in Node",
+      "node oracle/product.mjs combined.wasm",
       "laser test peers.lsrk --target=native64 --json"
     ],
+    "unit_product": "core/product.lsrk",
     "wasm": {
-      "exports": 1687,
+      "products": 66112,
       "imports": 0,
-      "bytes": 768983,
+      "exports": 1733,
+      "bytes": 801670,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -479,7 +526,7 @@
       "host": 1024,
       "forward": 480,
       "batches": 24,
-      "private_session_tests": 28,
+      "private_session_tests": 35,
       "projection_pairs": 205,
       "projection_batches": 13,
       "arms": [
@@ -490,11 +537,27 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "3c3fc87f95f28229ce996027f8175e38383cb625",
+  "source_revision": "2d45cf0e5c4b92967a6d0c488d56326e5b88fd9b",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-    "machine": "x86_64"
+    "machine": "x86_64",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)"
   },
   "command": "./check.sh joined",
-  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded."
+  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded.",
+  "wasm_regression": {
+    "revision": "c96816aa46726987124d3dbb8c6851a0e926c0e6",
+    "compiler": "Ubuntu clang 18.1.3 bitcode, LLVM 22.1.6 default O3 and WebAssembly target, wasm-ld-18",
+    "joined_passed": true,
+    "wasm": {
+      "products": 66112,
+      "imports": 0,
+      "exports": 1733,
+      "bytes": 781554,
+      "clang_flags": [
+        "-mbulk-memory"
+      ]
+    },
+    "sha256": "970b8cea204d7e7d9871a8642fb6935a49cd467f8c0460993d7ae3b7cc41bad5"
+  }
 }

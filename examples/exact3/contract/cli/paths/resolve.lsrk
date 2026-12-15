@@ -1,0 +1,182 @@
+from "text.lsrk" import base_validate, base_find
+from "shared.lsrk" import CliRange
+from "workspace_policy.lsrk" import cli_segment, cli_policy_copy, cli_under, cli_lexical
+from "manifest.lsrk" import cli_path_join, cli_segments_valid
+
+// A refusal never publishes a partial message. All string assembly goes
+// through the same bounded loan and requests more room on overflow.
+pub fn cli_msg(a, b, c, d, e: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)>as_u64(dst.len): return -1
+	var n=cli_policy_copy(s: a, pos: 0, edit dst:)
+	n=cli_policy_copy(s: b, pos: n, edit dst:)
+	n=cli_policy_copy(s: c, pos: n, edit dst:)
+	n=cli_policy_copy(s: d, pos: n, edit dst:)
+	n=cli_policy_copy(s: e, pos: n, edit dst:)
+	return -10-as_i64(n)
+
+fn cli_forbidden_builtin(spec: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cli_msg(a: b"a built-in module uses only built-ins, not `", b: spec, c: b"`", d: b"", e: b"", edit dst:)
+
+// 0 app, 1 installed package, 2 built-in, 3 pinned. Mode 1 is the
+// implicit package-view lookup, which bypasses reserved namespaces.
+@export_abi
+pub fn cli_specifier(view: bool, origin: u32, spec: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if origin>3 or info.len<3 or base_validate(spec)!=as_u64(spec.len): return -2
+	info[0]=0
+	if not view:
+		if spec.len>=6 and spec.eq_at(0,b"exact:"):
+			if spec.len==12 and spec.eq_at(0,b"exact:motion"): return 1
+			if spec.len==13 and spec.eq_at(0,b"exact:content"): return 2
+			info[0]=1
+			return cli_msg(a: b"no built-in module `", b: spec, c: b"`; the built-ins are `exact:motion`, `exact:content`", d: b"", e: b"", edit dst:)
+		if (spec.len>=2 and spec.eq_at(0,b"./")) or (spec.len>=3 and spec.eq_at(0,b"../")):
+			if origin>=2: return cli_forbidden_builtin(spec:, edit dst:)
+			if not cli_segments_valid(s: spec, relative: true):
+				return cli_msg(a: b"`", b: spec, c: b"` has an empty or `.` segment", d: b"", e: b"", edit dst:)
+			return 3
+		if spec.len==0 or spec[0]==47 or base_find(s: spec, needle: b"\\", start: 0)>=0:
+			return cli_msg(a: b"`", b: spec, c: b"` is not a portable specifier: write `./file.contract`, `exact:name`, or a package name", d: b"", e: b"", edit dst:)
+		var end: u32=0
+		while end<spec.len and spec[end]!=47:
+			end+=1
+		if end>=9 and spec.eq_at(end-9,b".contract"):
+			return cli_msg(a: b"`", b: spec, c: b"` is a file, not a package: write `./", d: spec, e: b"`", edit dst:)
+		if origin==2: return cli_forbidden_builtin(spec:, edit dst:)
+		if spec.len>=6 and spec.eq_at(0,b"local/"):
+			if origin==0: return 4
+			info[0]=2
+			return cli_msg(a: b"Import `", b: spec, c: b"` from an app source.", d: b"", e: b"", edit dst:)
+	var left: u32=1
+	if spec.len!=0 and spec[0]==64: left=2
+	var i: u32=0
+	while i<spec.len:
+		if spec[i]==47:
+			left-=1
+			if left==0: break
+		i+=1
+	info[1]=i
+	info[2]=i
+	if i<spec.len: info[2]=i+1
+	return 5
+
+pub fn cli_contract_file(path: Slice[u8], package: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var last: u32=0
+	var end: u32=0
+	while i<path.len:
+		let seg=cli_segment(path:, start: i)
+		if seg.start==seg.end: break
+		last=seg.start
+		end=seg.end
+		i=end
+	if package and end-last==10 and path.eq_at(last,b"exact.json"): return true
+	return end-last>9 and path.eq_at(end-9,b".contract")
+
+pub fn cli_not_contract(spec: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cli_msg(a: b"`", b: spec, c: b"` resolves to a file that is not `.contract`", d: b"", e: b"", edit dst:)
+
+pub fn cli_leaves(spec, name: Slice[u8], package: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if package:
+		return cli_msg(a: b"`", b: spec, c: b"` leaves the package `", d: name, e: b"`", edit dst:)
+	return cli_msg(a: b"`", b: spec, c: b"` leaves the app directory", d: b"", e: b"", edit dst:)
+
+fn cli_watch_written(path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if path.len>0 and path[0]==47:
+		dst[0]=47
+		n=1
+	var i: u32=0
+	while i<path.len:
+		let part=cli_segment(path:, start: i)
+		if part.start==part.end: break
+		if n>0 and dst[n-1]!=47:
+			dst[n]=47
+			n+=1
+		n=cli_policy_copy(s: path.tail(part.start).take(part.end-part.start), pos: n, edit dst:)
+		i=part.end
+	return n
+
+// State words are pending request, output length, joined target length,
+// folded path length and refusal id. 1/2 watch, 3 canonicalize, 4 ask for
+// missing file key, 5 query overlay, 6 publish, 7 record unreadable path.
+@export_abi
+pub fn cli_relative(package, overlays, bounded: bool, status: u32, spec, dir, root, name, policy, key, error: Slice[u8], edit state: Slice[u32], edit target: Slice[u8], edit folded: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<5 or state[0]>7: return -2
+	let cap=as_u64(spec.len)+as_u64(dir.len)+1
+	if cap>as_u64(target.len) or cap>as_u64(folded.len) or cap>as_u64(dst.len) or key.len>dst.len: return -1
+	let step=state[0]
+	if step==0:
+		if base_validate(spec)!=as_u64(spec.len): return -2
+		let n=cli_path_join(dir:, name: spec, edit dst: target)
+		state[2]=n
+		let count=as_u32(cli_lexical(path: target.take(n), edit dst: folded))
+		state[3]=count
+		if cli_under(root:, path: folded.take(count))>=0:
+			state[0]=1
+			state[1]=cli_policy_copy(s: folded.take(count), pos: 0, edit dst:)
+			return 1
+	if step<=1:
+		state[0]=2
+		state[1]=cli_watch_written(path: target.take(state[2]), edit dst:)
+		return 2
+	if step==2:
+		state[0]=3
+		state[1]=cli_policy_copy(s: target.take(state[2]), pos: 0, edit dst:)
+		return 3
+	if step==3 and status==1 and not package and overlays and cli_contract_file(path: target.take(state[2]), package: false):
+		state[0]=4
+		return 4
+	if step==4 and status==0 and (not bounded or cli_under(root: policy, path: key)>=0):
+		state[0]=5
+		state[1]=cli_policy_copy(s: key, pos: 0, edit dst:)
+		return 5
+	if step==7:
+		state[4]=3
+		return cli_msg(a: b"`", b: spec, c: b"`: ", d: error, e: b"", edit dst:)
+	if step==4 or status!=0:
+		state[0]=7
+		state[1]=cli_policy_copy(s: folded.take(state[3]), pos: 0, edit dst:)
+		return 7
+	if step==6: return -2
+	state[4]=0
+	if cli_under(root:, path: key)<0: return cli_leaves(spec:, name:, package:, edit dst:)
+	if not cli_contract_file(path: key, package: package): return cli_not_contract(spec:, edit dst:)
+	state[0]=6
+	state[1]=cli_policy_copy(s: key, pos: 0, edit dst:)
+	return 6
+
+// Source selector. For lookup only, pinned modules and built-ins have
+// no enclosing directory. For reads, pinned inputs have two providers.
+@export_abi
+pub fn cli_source(origin: u32, reading: bool, id: Slice[u8]) -> u32:
+	if origin<2: return origin
+	if origin!=3 or not reading: return 2
+	if id.len>=6 and id.eq_at(0,b"local/"): return 3
+	return 4
+
+// Paths supplied to the local module schema and the pinned reader.
+// The exact_module_schema dependency provides its own additional inputs.
+@export_abi
+pub fn cli_module_path(mode: u32, dir, spec: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let need=as_u64(dir.len)+as_u64(spec.len)+48
+	if as_u64(dst.len)<need or as_u64(tmp.len)<need: return -1
+	if mode==0: return as_i64(cli_path_join(dir:, name: b"app.json", edit dst:))
+	if mode==1:
+		if spec.len<6: return -2
+		let at=cli_path_join(dir:, name: b"modules", edit dst:)
+		let n=cli_path_join(dir: dst.take(at), name: spec.tail(6), edit dst: tmp)
+		return as_i64(cli_path_join(dir: tmp.take(n), name: b"module.contract", edit dst:))
+	if mode==2: return as_i64(cli_path_join(dir:, name: b"modules/registry/declarations", edit dst:))
+	if mode==3:
+		let n=as_u32(cli_lexical(path: dir, edit dst: tmp))
+		return as_i64(cli_path_join(dir: tmp.take(n), name: b"modules/registry/declarations", edit dst:))
+	return -2

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk,108 vector operations and 165 exact-js-ibex tests
+data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha256.lsrk sha512.lsrk digest.lsrk,111 vectors; 3011009 differential comparisons; 31 mutations refused; 130118 public rows incl 2^32+77; 165 exact-js-ibex tests

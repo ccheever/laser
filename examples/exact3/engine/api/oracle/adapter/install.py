@@ -1,6 +1,7 @@
 """Build a scratch overlay. No test file or original checkout is edited."""
 import hashlib
 import sys
+import re
 import shutil
 from pathlib import Path
 
@@ -18,7 +19,24 @@ lib = scratch/'libengine_k.a'
 bindings = scratch/'abi/api.rs'
 digest = hashlib.sha256(lib.read_bytes())
 name = 'engine_k_' + digest.hexdigest()[:24]
-digest.update(bindings.read_bytes())
+# Mark only successful returns through the generated FFI wrapper. A skipped
+# call returns the Rust type's default without emitting a return marker.
+def instrument(match):
+    signature,name,call=match.groups()
+    assert 'laser_'+name+'(' in call
+    return signature+"""
+    static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("EA_SKIP_K").as_deref()==Ok("NAME")) {
+        static FIRST:std::sync::Once=std::sync::Once::new();
+        FIRST.call_once(||eprintln!("bypassed NAME"));
+        return Ok(Default::default());
+    }
+""".replace("NAME",name)+call+"""
+    static TRACE:std::sync::Once=std::sync::Once::new();
+    TRACE.call_once(||if std::env::var_os("EA_TRACE").is_some(){eprintln!("returned from K NAME")});
+""".replace("NAME",name)
+bridge_src=re.sub(r'(?ms)^(pub fn (ea_\w+)\([^\n]*\{\n)(.*?LaserError::from_status\(st\)\?;)',instrument,bindings.read_text())
+digest.update(bridge_src.encode())
 digest.update(bytes(bridge.resolve()))
 version = '0.1.0-k' + digest.hexdigest()[:24]
 (bridge/'Cargo.toml').write_text(f"""[package]
@@ -36,7 +54,7 @@ shutil.copyfile(lib, bridge/f'lib{name}.a')
     println!("cargo:rerun-if-changed=libK_LIBRARY.a");
 }
 """.replace("K_LIBRARY", name))
-shutil.copyfile(bindings,bridge/'api.rs')
+(bridge/'api.rs').write_text(bridge_src)
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
 lock = (reference/'Cargo.lock').read_text()
@@ -272,3 +290,6 @@ ea_record!(ImageSize,0,0=>session,1=>revision,2=>node,3=>generation,4=>source,5=
 example=api.parent/'examples/ea_wire.rs'
 example.parent.mkdir(exist_ok=True)
 example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text()+'\n#[cfg(exact_canvas_draw)]\n'+Path('oracle/draw.rs').read_text())
+
+(api.parent/'examples/ea_probe.rs').write_text(Path('oracle/probe.rs').read_text().replace(
+    'mod protocol;', 'mod protocol {\n'+Path('oracle/protocol.rs').read_text()+'\n}'))

@@ -1,0 +1,27 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsrk,Table traversal and face proofs. Host lends storage and requests CF data.
+text/coretext/src/certify/tables.rs,987,src,complete,1,tables.lsrk certify.lsrk,All parser families and accumulated glyph sets. Seeded parser checks in oracle.
+text/coretext/src/ffi.rs,1014,src,partial,1,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
+text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
+text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,Selection and metrics. Host owns catalogue and handle caches.
+text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only
+text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk,Admission and script predicates; pens; monotone clusters; LTR proofs; fallback range merge and token ordering. K matches fallback windows and certifies cuts. Host keeps CF extraction and the window ring.
+text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K word index eviction safety and batching. K plans harvest and assembly. Rust stores glyph payloads and runs cascade orchestration.
+text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,Wrap and units plus line fitting and exclusion probes. Rust owns paragraph storage and glyph placement.
+text/coretext/tests/adapter.rs,1341,test,untouched,0,,pending
+text/coretext/tests/audit_s0.rs,724,test,untouched,0,,pending
+text/coretext/tests/certify.rs,471,test,untouched,0,,pending
+text/coretext/tests/cost.rs,222,test,untouched,0,,pending
+text/coretext/tests/fast_path.rs,962,test,untouched,0,,pending
+text/coretext/tests/foreign.rs,82,test,untouched,0,,pending
+text/coretext/tests/judge.rs,1007,test,untouched,0,,pending
+text/coretext/tests/law.rs,385,test,untouched,0,,pending
+text/coretext/tests/linked.rs,222,test,untouched,0,,pending
+text/coretext/tests/products/common/mod.rs,21,test,untouched,0,,pending
+text/coretext/tests/products/product_base.rs,10,test,untouched,0,,pending
+text/coretext/tests/products/product_engine.rs,17,test,untouched,0,,pending
+text/coretext/tests/products/product_platform.rs,11,test,untouched,0,,pending
+text/coretext/tests/public_api.rs,155,test,untouched,0,,pending
+text/coretext/tests/spike.rs,591,test,untouched,0,,pending
+text/coretext/tests/support/mutants.rs,254,test,untouched,0,,pending
+text/coretext/tests/support/textkit.rs,255,test,untouched,0,,pending
