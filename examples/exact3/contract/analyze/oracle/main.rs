@@ -44,6 +44,9 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
 }
 fn main() {
     match std::env::args().nth(1).as_deref(){
+        Some("--write-urls")=>return generated::urls(false),
+        Some("--compare-urls")=>return generated::urls(true),
+        Some("--spans")=>return generated::spans(),
         Some("--write-chords")=>return generated::run(false),
         Some("--compare-chords")=>return generated::run(true),
         _=>{},
