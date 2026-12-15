@@ -31,3 +31,6 @@ closure.lsrk
 closure_json.lsrk
 pretty.lsrk
 declaration.lsrk
+generated.lsrk
+native.lsrk
+names.lsrk

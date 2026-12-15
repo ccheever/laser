@@ -181,3 +181,26 @@ The full run reached 331 answers, 74 refused mutations and both Rust suites.
 Weak points include the base parser depth limit and potential rounding when
 canonicalizing numeric text. The current compiler cannot share nested record
 loans through plain record imports.
+
+## Generated files
+
+K emits both the path and complete contents. The first pass stores a
+reachability mask and interleaved declaration names and origins. The same
+identifier writer emits file contents and supplies collision keys. Only
+after declaration and path checks does the writer reuse scratch for the
+final files. An empty package, missing slice, normalized-name collision
+and duplicate shared types file all preserve the original diagnostics.
+The ten native generation and reachability tests are read from tests.rs.
+Their generator calls forward to the unmodified crate while collecting
+vectors. Three seed reports initially polluted the JSONL stream with
+"seed refused". Sending those reports to stderr in the harvesting copy
+fixed the JSONDecodeError. The original integration tests stay byte-identical.
+Other inputs from the 18 tests are covered by the two digest jobs, validation,
+plain media support lookups, the three harvested closure cases, and the
+Recorder and media generation jobs. 52 native and 12 other generator vectors
+passed in isolation. Full parity and Wasm reached 403 with 87 mutations.
+
+The first overlay extraction retained a duplicate Kotlin function after an
+indented Swift closing brace. Cargo failed with E0428 and E0425 for
+kotlin_header, kotlin_native and native_slice. The repaired extraction
+passed 34 schema and 6 receipts tests with the same K source and vector hashes.

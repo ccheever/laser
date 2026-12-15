@@ -72,3 +72,16 @@ export_declaration_json	invalid $0: 	broken $0: X
 export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
 export_declaration_json	UsageDescription	UsageDescriptions
 export_declaration_json	targetRefusals	targetRefusal
+generate_build_server_json	exact-build-server	exact-build-services
+generate_js_mock_harness	createMock	makeMock
+generate_typescript_dts	Promise<	Async<
+generate_vocab_and_docs	## Views	## Components
+generate_kotlin	fun validate()	fun check()
+generate_swift6	public let authority:	public var authority:
+generate_rust	#[derive(Clone, Copy, Debug, PartialEq, Eq)]	#[derive(Clone, Copy, Debug)]
+generate_swift6_package	types of slices:	types for slices:
+generate_kotlin_package	both generate the declaration	both generate declaration
+generate_kotlin_package	both generate the file	both generate file
+generate_kotlin_package	is named twice	is repeated
+generate_swift6_package	its slices are	declared slices are
+reachable_types_is_empty	value: ms_num(s:, p: 5)==0	value: ms_num(s:, p: 5)!=0

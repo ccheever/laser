@@ -27,6 +27,9 @@ fn main() {
     closure_cases();
     closure_names();
     declarations();
+    generated_cases();
+    harvested_native();
+    native_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -179,7 +182,7 @@ fn reachability() {
         vector("reachable_types",(schema,slices).ms_bytes(),Ok(bits));
     };
     let mut pair=two_slice_schema();
-    for s in [&["left"][..],&["right"],&["right","left"],&[],&["missing"]] {check(&pair,s);}
+    for s in [&["left"][..],&["right"],&["right","left"],&["left","right"],&[],&["missing"]] {check(&pair,s);}
     for slice in ["audio","camera"] {check(&sample_media_schema(),&[slice]);}
     pair.shapes[1].fields[0].ty=TypeRef::Named{name:"LeftResult".into()};
     check(&pair,&["left"]);
@@ -332,7 +335,15 @@ fn support_cases() {
     };
     let mut m=sample_media_schema();
     let _=check(&[]).unwrap();
-    let _=check(&[&m]).unwrap();
+    let plain=check(&[&m]).unwrap();
+    for target in [Target::Ios,Target::Linux] {
+        let key=("@exact/media","default","audio",target);
+        let r=plain.lookup(key.0,key.1,key.2,target).unwrap();
+        vector("host_support_table_lookup",(&plain.rows,key).ms_bytes(),Ok(plain.rows.iter().position(|x|std::ptr::eq(x,r)).unwrap().to_string()));
+        let opts=BTreeMap::new();
+        vector("host_support_table_evaluate_declared_support",(&plain.rows,key,&opts).ms_bytes(),
+            plain.evaluate_declared_support(key.0,key.1,key.2,target,&opts).map(|_|String::new()));
+    }
     let ts=&mut m.providers[0].targets[0];
     ts.refusal_reason=Some("audio only".into());
     ts.predicates=vec![SupportPredicate{field:"slice".into(),allowed_values:vec!["audio".into()]},
@@ -525,4 +536,70 @@ fn declarations() {
     m.package_id="invalid".into();
     m.slices.clear();
     run(&m);
+}
+
+fn generated_cases() {
+    for m in [sample_media_schema(),sample_maps_schema(),two_slice_schema()] {
+        let t=codegen::generate_typescript_dts(&m);
+        vector("generate_typescript_dts",m.ms_bytes(),Ok(fields([t.relative_path,t.content])));
+        let j=codegen::generate_js_mock_harness(&m);
+        vector("generate_js_mock_harness",m.ms_bytes(),Ok(fields([j.relative_path,j.content])));
+        let (v,md)=codegen::generate_vocab_and_docs(&m);
+        vector("generate_vocab_and_docs",m.ms_bytes(),Ok(fields(v.into_iter().flat_map(|e|
+            [e.package_id,e.kind,e.name,e.slice,e.doc]).chain([md]))));
+    }
+    for paths in [vec!["modules/audio".to_string()],vec![],vec!["one".into(),"two \"é\"".into()]] {
+        vector("generate_build_server_json",("Recorder","ExactModules",&paths).ms_bytes(),
+            Ok(codegen::generate_build_server_json("Recorder","ExactModules",&paths)));
+    }
+}
+
+fn native_cases() {
+    let mut m=sample_media_schema();
+    for left in [false,true] {
+        m.operations[0].args[0].optional=left;
+        let _=generate_swift6(&m,"audio","ExactModules").unwrap();
+        let _=generate_kotlin(&m,"audio").unwrap();
+        let _=generate_rust(&m,"audio").unwrap();
+    }
+    for (a,b) in [(0usize,0usize),(0,1),(2,0)] {
+        let m=two_slice_schema();
+        let r=codegen::ReachableTypes{enums:m.enums.iter().take(a).collect(),shapes:m.shapes.iter().take(b).collect()};
+        vector("reachable_types_is_empty",(r.enums.len(),r.shapes.len()).ms_bytes(),Ok((r.is_empty() as u32).to_string()));
+    }
+}
+
+fn generate_swift6(m:&ModuleSchema,slice:&str,alias:&str)->Result<codegen::GeneratedFile,String> {
+    let result=codegen::generate_swift6(m,slice,alias);
+    let expected=result.as_ref().map(|files|fields([files.relative_path.clone(),files.content.clone()])).map_err(Clone::clone);
+    vector("generate_swift6",(m,&[slice][..],alias).ms_bytes(),expected);
+    result
+}
+
+fn generate_swift6_package(m:&ModuleSchema,slices:&[&str],alias:&str)->Result<Vec<codegen::GeneratedFile>,String> {
+    let result=codegen::generate_swift6_package(m,slices,alias);
+    let expected=result.as_ref().map(|files|fields(files.iter().flat_map(|f|[f.relative_path.clone(),f.content.clone()]))).map_err(Clone::clone);
+    vector("generate_swift6_package",(m,slices,alias).ms_bytes(),expected);
+    result
+}
+
+fn generate_kotlin(m:&ModuleSchema,slice:&str)->Result<codegen::GeneratedFile,String> {
+    let result=codegen::generate_kotlin(m,slice);
+    let expected=result.as_ref().map(|files|fields([files.relative_path.clone(),files.content.clone()])).map_err(Clone::clone);
+    vector("generate_kotlin",(m,&[slice][..],"").ms_bytes(),expected);
+    result
+}
+
+fn generate_kotlin_package(m:&ModuleSchema,slices:&[&str])->Result<Vec<codegen::GeneratedFile>,String> {
+    let result=codegen::generate_kotlin_package(m,slices);
+    let expected=result.as_ref().map(|files|fields(files.iter().flat_map(|f|[f.relative_path.clone(),f.content.clone()]))).map_err(Clone::clone);
+    vector("generate_kotlin_package",(m,slices,"").ms_bytes(),expected);
+    result
+}
+
+fn generate_rust(m:&ModuleSchema,slice:&str)->Result<codegen::GeneratedFile,String> {
+    let result=codegen::generate_rust(m,slice);
+    let expected=result.as_ref().map(|files|fields([files.relative_path.clone(),files.content.clone()])).map_err(Clone::clone);
+    vector("generate_rust",(m,&[slice][..],"").ms_bytes(),expected);
+    result
 }

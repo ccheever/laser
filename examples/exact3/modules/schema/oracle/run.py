@@ -62,6 +62,10 @@ def fixtures():
     a+='\n'.join(cases)+'\nfn harvested_closure_cases(){'+''.join(f.split(' {')[0][3:]+';' for f in cases)+'}\n'
     export=(orig/'export.rs').read_text()
     a+=export[export.index("    fn sample_schema()"):export.index("    #[test]")]+'\n'
+    native=code[code.index("fn names_of"):].replace("#[test]","").replace("codegen::generate_", "generate_").replace("println!(", "eprintln!(")
+    names=re.findall(r'(?m)^fn (\w+)\(\) \{',native)
+    assert len(names)>=10
+    a+=native+'\nfn harvested_native(){'+''.join(n+'();' for n in names)+'}\n'
     return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
 
@@ -77,6 +81,7 @@ def replay(i,v):
     prep,extra='',''
     if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):
         size+=len(src)*3
+    if name.startswith(('generate_kotlin','generate_swift6','generate_rust')): size+=len(src)*2
     if name=='export_declaration_json':
         size=max(size,len(src)*2,256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'

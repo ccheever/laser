@@ -243,3 +243,53 @@ fn schema_errors(v:&str)->Vec<SchemaError> {
 
 '''+body[body.index('pub fn type_string'):]
     ex.write_text(body)
+    body=cg.read_text()
+    for name in ['generate_typescript_dts','generate_js_mock_harness']:
+        body=replace(body,name,f'''pub fn {name}(m:&ModuleSchema)->GeneratedFile {{
+    use crate::k::{{self,Loan}};
+    let mut v=k::fields(&k::call(k::ms_{name},&m.ms_bytes()).unwrap()).into_iter();
+    GeneratedFile{{relative_path:v.next().unwrap(),content:v.next().unwrap()}}
+}}''')
+    body=replace(body,'generate_build_server_json','''pub fn generate_build_server_json(name:&str,alias:&str,paths:&[String])->String {
+    use crate::k::{self,Loan};
+    k::call(k::ms_generate_build_server_json,&(name,alias,paths).ms_bytes()).unwrap()
+}''')
+    body=replace(body,'ts_type','')
+    cg.write_text(replace(body,'generate_vocab_and_docs','''pub fn generate_vocab_and_docs(m:&ModuleSchema)->(Vec<VocabEntry>,String) {
+    use crate::k::{self,Loan};
+    let mut v=k::fields(&k::call(k::ms_generate_vocab_and_docs,&m.ms_bytes()).unwrap());
+    let md=v.pop().unwrap();
+    assert_eq!(v.len()%5,0);
+    (v.chunks_exact(5).map(|r|VocabEntry{package_id:r[0].clone(),kind:r[1].clone(),name:r[2].clone(),
+     slice:r[3].clone(),doc:r[4].clone()}).collect(),md)
+}'''))
+    body=cg.read_text()
+    body=replace(body,'is_empty','''    pub fn is_empty(&self)->bool {
+        use crate::k::{self,Loan};
+        k::call(k::ms_reachable_types_is_empty,&(self.enums.len(),self.shapes.len()).ms_bytes()).unwrap()=="1"
+    }''')
+    public=body[:body.index('fn declared_slices')]
+    for name in ('swift_type','generate_typescript_dts','generate_js_mock_harness','generate_vocab_and_docs','generate_build_server_json','pascal_slug'):
+        a=body.index('pub fn '+name+'(')
+        end=body.index('\n',a) if name=='pascal_slug' else re.search(r'(?m)^ *}',body[a:]).end()+a
+        public+=body[a:end]+'\n'
+    public+='''
+fn files(result:Result<String,String>)->Result<Vec<GeneratedFile>,String> {
+    let values=crate::k::fields(&result?);
+    assert_eq!(values.len()%2,0);
+    Ok(values.chunks_exact(2).map(|r|GeneratedFile{relative_path:r[0].clone(),content:r[1].clone()}).collect())
+}
+'''
+    for lang in ('kotlin','swift6','rust'):
+        for package in ([False] if lang=='rust' else [False,True]):
+            name='generate_'+lang+('_package' if package else '')
+            ret='Vec<GeneratedFile>' if package else 'GeneratedFile'
+            param='slices:&[&str]' if package else 'slice:&str'
+            parts='slices' if package else '&[slice][..]'
+            if lang=='swift6': param+=',alias:&str'
+            parts+=',alias' if lang=='swift6' else ',""'
+            public+=f'''pub fn {name}(schema:&ModuleSchema,{param})->Result<{ret},String> {{
+    use crate::k::{{self,Loan}};
+    let mut v=files(k::call(k::ms_{name},&(schema,{parts}).ms_bytes()))?;
+    Ok('''+('v' if package else 'v.pop().unwrap()')+')\n}\n'
+    cg.write_text(public)
