@@ -135,6 +135,9 @@ fn main() {
         ("const x=1", vec!["()=>x"]),
         ("function s(){let n=0}", vec!["()=>{let $c=2;return $c}"]),
         ("function s(){let n=0}", vec!["()=>{({n}=x)}"]),
+        ("function s(){let n=0}", vec![r"()=>{({\u006e}=x)}"]),
+        ("function s(){let n=0}", vec![r"()=>{let \u0024c=2}"]),
+        (r"function s(\u005A,\u{00005f}){}", vec![r"()=>[Z,_,\u005a]"]),
         (
             "function s(){let n=0;n++}",
             vec!["()=>({n,n2:n})", "n=>n+1", "()=>[n,n,n]"],

@@ -11,7 +11,8 @@ fn main() {
         let x = format!("x{i}");
         let stmt =
             ["", "a++", "--z", "a+=z", "a=z", "z=z+1", "a==z", "/*a*/a++"][(seed >> 29) as usize];
-        let session = format!("function s(a){{let z=1,{x}=a;{stmt}}}");
+        let binding = if i % 3 == 0 { r"\u007a" } else { "z" };
+        let session = format!("function s(a){{let {binding}=1,{x}=a;{stmt}}}");
         let (bound, written) = closure::session_names(&session).unwrap();
         let names = format!(
             "{}|{}",
@@ -56,7 +57,8 @@ fn main() {
             "()=>`${({a})}`",
             "({x:a})=>[a,z]",
         ][(seed as usize >> 20) & 31];
-        let other = format!("()=>[a,z,{x}]");
+        let first = if i % 5 == 0 { r"\u{61}" } else { "a" };
+        let other = format!("()=>[{first},z,{x}]");
         let mut store = format!("{session}{body}{other}");
         let templates = BTreeMap::from([
             ("a".to_owned(), body.to_owned()),
@@ -100,7 +102,7 @@ fn main() {
                 assert_eq!(&dst[..n as usize], msg.as_bytes(), "{store}");
             }
         }
-        let helper = format!("{body};{x}()");
+        let helper = format!("{body};{x}({first})");
         let b = helper.len() as u32;
         let missing = closure::missing_session_helpers(&helper, &["z", "a", "obj", "a"])
             .unwrap()
