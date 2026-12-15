@@ -216,3 +216,19 @@ parser's file ID at stage 12 and edit that file through the later
 passes. All row IDs must remain on this call's lease. Stage numbers
 are internal to this turn and distinct from session request codes.
 The callback dispatch does not implement its producers.
+
+## Retained checks
+
+[retention.lsrk](shared/retention.lsrk) uses the frozen `CliKept`,
+`CliRetentionState` and `CliRetained` records. Intern the cleared file,
+strings and expansion by equality. The type witness must use the
+checker's debug representation, as the Rust comparison does.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_retention_begin` | Initialize a checked offer with fresh path and lowering captures. |
+| `cli_retention_try` | Consume a matching offer only if all designs parsed. Keep a declined offer for the next check. |
+| `cli_retention_save`, `cli_retention_paths` | Keep new checked data and path IDs when requested. |
+| `cli_retention_verify`, `cli_retention_refused` | Mark stale on disagreement or fresh refusal. Clear an offered scan on disagreement. |
+| `cli_retention_return` | Choose the next offer after a write check. |
+| `cli_retention_publish` | Materialize the retained build result, including paths, lowering rows and credit. |

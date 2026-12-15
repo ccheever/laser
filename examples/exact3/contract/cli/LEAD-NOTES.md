@@ -120,6 +120,16 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For `tests/it/forma_rows_bound.rs` and `tests/it/forma_rows_check.rs`
+use `shared/retention.lsrk` from the retained compile path. Replace
+the offer, reuse, keep, verify and return logic of `src/retained.rs`
+with `cli_retention_begin`, `cli_retention_try`, `cli_retention_save`,
+`cli_retention_paths`, `cli_retention_verify` and
+`cli_retention_return`. Build the direct result with
+`cli_retention_publish`. Report a fresh refusal through
+`cli_retention_refused`. The real cleared file, checked types,
+design scan and lowering row identities still come from providers.
+
 Import `shared/source_graph.lsrk` for `src/forma_contract.rs::owned`.
 Read the source and package ranges from the published graph, use
 `cli_graph_find` to locate a changed path and keep the consulted and
@@ -197,6 +207,15 @@ original order. Keep warning and fatal lists separate when calling
 12 inputs once the design-row producer is available.
 
 ## session
+
+For src/retained.rs and src/session.rs use `shared/retention.lsrk`.
+Replace the optional Kept storage with `Arena[CliKept]`. Pass the
+offered index to `cli_retention_begin`, then use `cli_retention_try`
+and `cli_retention_save` for consume and keep. Write the observed
+path list with `cli_retention_paths`. On verification supply interned
+witnesses to `cli_retention_verify` or call `cli_retention_refused`.
+Use `cli_retention_return` to replace the offer and
+`cli_retention_publish` for the public check.
 
 In src/session.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
@@ -420,4 +439,7 @@ The `pure_scope.lsrk` join on 335a4d45 passed 29 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `compile_call.lsrk` join on 335a4d45 passed 33 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `retention.lsrk` join on 335a4d45 passed 35 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
