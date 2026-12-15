@@ -127,7 +127,7 @@ def harvest():
     return groups
 
 def tests(groups):
-    text=Path("oracle/full/replay.lsrk").read_text()
+    text=Path("oracle/full/records.lsrk").read_text()+"\n"+Path("oracle/full/replay.lsrk").read_text()
     count=1
     for tag,rows in groups.items():
         for i in range(0,len(rows),20):

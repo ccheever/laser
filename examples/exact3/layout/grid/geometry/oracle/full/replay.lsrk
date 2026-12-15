@@ -14,6 +14,7 @@ fn gd_geometry_replay(data: Slice[u8]) -> u32:
 		let size=gd_geometry_call(src: src.as_slice().take(n), edit dst: dst.as_mut_slice())
 		seen+=1
 		if size!=m: return seen
+		if not gd_record_match(src: src.as_slice().take(n), dst: dst.as_slice().take(m)): return seen
 		for i in 0..<m:
 			if dst[i]!=data.read_u32_le(offset): return seen
 			offset+=4

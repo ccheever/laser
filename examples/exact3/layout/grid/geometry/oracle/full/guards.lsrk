@@ -32,6 +32,46 @@ pub fn gd_geo_guards() -> u32:
 	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 15
 	tree[33]=2
 	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=2: return 16
+	// Auto has no length operand. Ignore a spare reads-basis bit.
+	tracks[0]=LA_GRID_TRACK_SIZE_AUTO|256
+	if not gd_row_track_independent(rows: tracks.as_slice(), start: 0, count: 1): return 21
+	// Direct walks can start away from index zero. Live visits always
+	// begin at zero, even when the requested node has another key.
+	tree[38]=LA_DISPLAY_GRID
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=3: return 22
+	tree[38+23]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 23
+	tree[38+23]=0
+	tree[38+20]=1
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 1, depth: 1, budget: 1, check_hint: false)!=2: return 24
+	tree[38+20]=0
+	tree[38+37]=1
+	tree[38+29]=1
+	tree[38+30]=1
+	tree[38+4]=1
+	if gd_natural_grid_item(nodes: tree.as_slice(), rows:, root: 1): return 25
+	tree[38+4]=0
+	if not gd_natural_grid_item(nodes: tree.as_slice(), rows:, root: 1): return 26
+	// Wrapped row flex ignores a child's non-auto basis. In a column,
+	// an empty ratio child reads its minimum only for fixed inline size.
+	tree[0]=LA_DISPLAY_FLEX
+	tree[26]=LA_FLEX_WRAP_WRAP
+	tree[27]=LA_FLEX_DIRECTION_ROW_REVERSE
+	tree[33]=1
+	tree[38]=LA_DISPLAY_BLOCK
+	tree[38+29]=0
+	tree[38+28]=LA_LENGTH_VALUE_PX
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 27
+	tree[26]=LA_FLEX_WRAP_NOWRAP
+	tree[27]=LA_FLEX_DIRECTION_COLUMN
+	tree[38+28]=LA_LENGTH_VALUE_AUTO
+	tree[38+4]=1
+	tree[38+9]=3
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=0: return 28
+	tree[38+5]=LA_LENGTH_VALUE_PX
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=GD_NATURAL_BAD_CALC: return 29
+	tree[38+9]=0
+	if gd_natural_walk(nodes: tree.as_slice(), rows:, root: 0, depth: 1, budget: 1, check_hint: false)!=1: return 30
 	if gd_unit_error(LU_FACTOR_CLAMPED)!=LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED: return 17
 	if gd_unit_error(LU_EMPTY_DENOMINATOR)!=LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR: return 18
 	if gd_unit_error(LU_SATURATED)!=LA_UNIT_DIAGNOSTIC_SATURATED: return 19
