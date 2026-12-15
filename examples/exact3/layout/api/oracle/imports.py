@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-api-imports"
@@ -30,6 +31,51 @@ def consumers(records,qualified):
         result[group]={"public":sorted(used & set(qualified)),
                        "joined":sorted(used - set(qualified))}
     return result
+
+
+RECORD = re.compile(r"^record (\w+):\n((?:\t.+\n)+)",re.M)
+SCALARS = {"u8","u32","i32","u64","i64","f32","f64","bool"}
+
+
+def modules(shared):
+    """Move the Copy closure to one sibling, preserving field order and names."""
+    records=dict(RECORD.findall(shared))
+    fields={name:set(re.findall(r"^\t\w+: (\w+)$",body,re.M)) for name,body in records.items()}
+    public=set()
+    while True:
+        ready={name for name,types in fields.items() if types and types<=SCALARS|public}
+        if ready==public:
+            break
+        public=ready
+    names=[name for name in records if name in public]
+    declarations=["pub record "+name+":\n"+records[name] for name in names]
+    private=RECORD.sub(lambda m: "" if m[1] in public else m[0],shared)
+    return private, "\n".join(declarations), names
+
+
+def consumer(body, fields):
+    """Import the referenced types and their transitive record fields."""
+    records=dict(RECORD.findall(fields.replace("pub record ","record ")))
+    def used(text):
+        return records.keys() & set(re.findall(r"\b\w+\b",re.sub(r"//[^\n]*","",text)))
+    names=used(body)
+    while True:
+        nested=used("\n".join(records[name] for name in names))
+        if nested<=names:
+            break
+        names.update(nested)
+    if not names:
+        return body
+    header='from "fields.lsrk" import '+", ".join(n for n in records if n in names)
+    return header+"\n"+body
+
+
+def emit(folder):
+    folder.mkdir(exist_ok=True,parents=True)
+    root,fields,names=modules((ROOT/"shared.lsrk").read_text())
+    (folder/"fields.lsrk").write_text(fields)
+    (folder/"preamble.lsrk").write_text(root)
+    return names
 
 
 def example(name, records, sums):
@@ -73,7 +119,7 @@ def example(name, records, sums):
 def probe():
     OUT.mkdir(exist_ok=True, parents=True)
     shared=(ROOT/"shared.lsrk").read_text()
-    records=dict(re.findall(r"^record (\w+):\n((?:\t.+\n)+)",shared,re.M))
+    records=dict(RECORD.findall(shared))
     sums=dict(re.findall(r"^sum (\w+):\n((?:\t.+\n)+)",shared,re.M))
     native, wasm = [], []
     rejected = {}
@@ -93,10 +139,17 @@ def probe():
         assert "LaNodeKey" in accepted, rejected.get("LaNodeKey")
     qualified = [name for name in native if name in wasm]
     (OUT/"rejected.json").write_text(json.dumps(rejected, indent=2))
+    assert qualified==modules(shared)[2], rejected
     print("record imports", len(native), "native", len(wasm), "wasm", len(qualified), "/", len(records), "both")
     return dict(records=len(records), native=native, wasm32=wasm, qualified=qualified,
                 rejected=len(rejected), consumers=consumers(records,qualified))
 
 
 if __name__=="__main__":
-    print(json.dumps(probe(),indent=2))
+    if sys.argv[1:]==["--emit"]:
+        folder=OUT/"shared"
+        print(len(emit(folder)),"public records in",folder)
+    elif len(sys.argv)==1:
+        print(json.dumps(probe(),indent=2))
+    else:
+        sys.exit("usage: python3 oracle/imports.py [--emit]")

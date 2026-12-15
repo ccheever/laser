@@ -218,9 +218,20 @@ def combined(evidence, check_groups=True, checkpoint=None):
     sources.extend(SESSION)
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
+    from imports import consumer, modules
+    assert sources[0]=="shared.lsrk"
+    preamble,fields,public=modules(read_source(sources[0]))
+    sibling=OUT/"fields.lsrk"
+    sibling.write_text(fields)
     joined=OUT/"combined.lsrk"
-    joined.write_text("\n".join(read_source(src) for src in sources))
+    body="\n".join([preamble]+[read_source(src) for src in sources[1:]])
+    # The freestanding product check calls this exact implementation.
+    assert body.count("\nfn lu_product(")==1
+    body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
+    joined.write_text(consumer(body,fields))
     result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
+    result["record_module"]={"path":sibling.name,"records":len(public),
+                              "sha256":hashlib.sha256(sibling.read_bytes()).hexdigest()}
     result["commands"]=[
         "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
         "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",

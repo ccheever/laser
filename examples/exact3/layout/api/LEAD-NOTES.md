@@ -865,3 +865,17 @@ final assertion failed on compiler().items() <= e.items(). The pin
 guard correctly rejected a mixed run. Refresh evidence on the new
 compiler. Lists and tree also need the pin in their own oracle directories.
 The root pin now follows K_PIN. Keep record names and layouts unchanged.
+
+## Records on 335a4d45
+
+The new module probe builds 129 of 137 unchanged shared records on
+both targets. The eight with sums remain private. Lengths uses
+LaCalcTerm, tree and jobs use LaRefusal. Other groups can import
+every shared record they name. See PLAN.md and the modules and
+consumer helpers in oracle/imports.py. Pass the consumer the final
+body including any test definitions. A consumer must import nested
+types but omit unused types. The canonical shared.lsrk and the single
+join for private code are still available to existing group harnesses.
+When calling a private helper directly from Wasm, expose that helper
+explicitly in the test build. The new two-file session control
+passed all 41 cases on three arms and Wasm after this change.

@@ -180,7 +180,11 @@ def focused(joined=None, extra=""):
             keep.add(name)
             calls=set(re.findall(r"\b\w+\b",blocks[name]))
             pending.extend((calls & blocks.keys())-keep)
-    return "\n".join(s for k,s in blocks.items() if k in keep),tests
+    source="\n".join(s for k,s in blocks.items() if k in keep)
+    if joined.startswith('from "fields.lsrk" import '):
+        from imports import consumer
+        source=consumer(source,(OUT/"fields.lsrk").read_text())
+    return source,tests
 
 
 def check():
@@ -203,7 +207,11 @@ def check():
             assert p.returncode>0 and report["failed"] and report["passed"],(name,report)
             result[name]=report["failed"]
         print("session",name,report["passed"],report["failed"],flush=True)
-    path.write_text(source)
+    # Module builds export only declared host entries. Keep the tests
+    # private in production and expose every control in the Wasm harness.
+    entry,count=re.subn(r"^fn test_la_session_", "@export_abi\nfn test_la_session_",source,flags=re.M)
+    assert count==len(tests)
+    path.write_text(entry)
     wasm=OUT/"session_test.wasm"
     build(path,"wasm32",["-o",wasm])
     run("node","oracle/session.mjs",wasm,*tests)
