@@ -37,7 +37,7 @@ and its children. The native K and Wasm replays require no graphics device.
 
 ## Reproduction
 
-Scaffolding has 734 harness lines (check.sh, Python, JS, Rust
+Scaffolding has 803 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 326 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
 excluded from both counts. None of the scaffolding counts as ported code.
