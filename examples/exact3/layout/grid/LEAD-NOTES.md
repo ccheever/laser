@@ -599,3 +599,24 @@ in the [sizing response](sizing/AUDIT-RESPONSE.md) and two have
 The combined runner now uses disposable copies for group commands.
 Joined benchmark results stay in the root oracle directory. Group
 sources, vectors, evidence and coverage remain with their owners.
+
+## Update 6 ownership inventory
+
+The twelve ledgers at 8f664dd04 contain 16 complete source rows and
+six replayed test rows. There are no rows labelled partial. The group
+notes report no missing shared declarations. The [inventory](SEAMS.tsv)
+records three concrete cross-group gaps found by following the Rust
+adapter calls under the stricter ownership test. Its counts are the
+newline counts of the rows using each interface. The counts overlap.
+They are not newly ported lines or changes to a group's coverage.
+
+* Placement already accumulates deltas in K. The adapter rebuilds
+  two Rust ordered maps from them and sizing looks up each line.
+* The frame selects a Rust function pointer at construction and
+  passes it to the lanes frame. The layout API owns the walker.
+* The frame supplies four Rust vectors for the first and last shared
+  baseline maps. Positioning reads them and the pool clears them.
+
+Typed API loans and external operations belong in NEEDS.md. A
+published record alone does not establish that a live caller uses it.
+Only the combined build can establish adoption.
