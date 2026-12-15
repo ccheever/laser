@@ -173,3 +173,15 @@ pub fn test_fl_shader_wide_sum() -> bool:
 	if fl_shader_size(a: part, b: part, c: part, d: part)!=4294967299: return false
 	let full: u32=4294967295
 	return fl_shader_size(a: full, b: full, c: full, d: full)==17179869183
+
+// Rust samples every shadow pass below the cascade count, shadows any lit
+// pass once a cascade exists, and updates a held payload in place (action 3).
+pub fn test_fl_cascade_edges() -> bool:
+	if not fl_sample(cascades: 3, index: 2) or not fl_sample(cascades: 1, index: 0): return false
+	if fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: true, cascades: 1, sampled: true)!=3: return false
+	var state: FixedArray[u32, 5]=fixed_new()
+	var row: FixedArray[u32, 80]=fixed_new()
+	row[30]=5
+	row[38]=6
+	if not fl_commit(action: 3, row: row.as_slice(), edit state: state.as_mut_slice()): return false
+	return state[0]==1 and state[1]==1 and state[2]==5 and state[3]==6

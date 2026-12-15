@@ -63,7 +63,9 @@ pub fn test_hf_index_loans() -> bool:
 	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
 	xyz[5]=1.0
 	if hf_read(xyz: xyz.as_slice().take(12), tri: tri.as_slice())!=0: return false
-	return hf_window(x: x.as_slice().take(1), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())==0
+	if hf_window(x: x.as_slice().take(1), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())!=0: return false
+	// One z sample has no cells either, whatever ids are lent.
+	return hf_window(x: x.as_slice(), z: z.as_slice().take(1), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())==0
 
 // A single cell across is a legal saved grid. Repeated Z after the
 // first pair is invalid even when every row is internally consistent.
@@ -147,3 +149,13 @@ pub fn test_hf_window_capacity() -> bool:
 	for i in 0..<8:
 		if dst[i]!=77: return false
 	return true
+
+// Vertices that change only in z form one column, not a grid: a stride of
+// one is refused even with an empty triangle list (K contract).
+pub fn test_hf_read_single_column() -> bool:
+	var xyz: FixedArray[f32, 12]=fixed_new()
+	xyz[5]=1.0
+	xyz[8]=2.0
+	xyz[11]=3.0
+	var tri: FixedArray[u32, 1]=fixed_new()
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice().take(0))==0

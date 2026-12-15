@@ -7,8 +7,8 @@ root = Path.cwd()
 oracle = root/'oracle'
 env = os.environ
 mode = sys.argv[1] if len(sys.argv)==2 else 'check' if len(sys.argv)==1 else None
-if mode not in ('check','k-only','bench','harvest','web'):
-    raise SystemExit('usage: ./check.sh [k-only|bench|harvest|web]')
+if mode not in ('check','k-only','bench','harvest','web','sites'):
+    raise SystemExit('usage: ./check.sh [k-only|bench|harvest|web|sites]')
 laser = shutil.which(env['LASER'])
 if not laser:
     raise SystemExit('Set LASER to the compiler executable')
@@ -248,12 +248,17 @@ def main():
     if mode=='web':
         if not browser.exists(): raise SystemExit('No web shell for this crate')
         run_web()
+    elif mode=='sites':
+        # The per-site poison stage of the full check, without replay.
+        integrated()
+        exec((oracle/'sites.py').read_text(),globals())
     else:
         run('node',oracle/'wasm.mjs')
         replay(src)
         if mode!='k-only':
             integrated()
             skip_k()
+            exec((oracle/'sites.py').read_text(),globals())
             if browser.exists(): run_web()
     save('evidence.json' if mode=='check' else mode+'.json',evidence)
 

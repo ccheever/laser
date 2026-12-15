@@ -37,9 +37,21 @@ def programs():
     assert len(set(histories))==1 and len(histories[0].splitlines())==2
     schema=example('--example','schema')
     held=example('--bin',package,'--','--held','--ticks','60','--hash')
-    return dict(native_reload=native_reload(), pins=histories[0].splitlines(), held=held,
+    # Every bound key, through the binary's own bindings.
+    script=work/'keys.script'
+    script.write_text('0 key ArrowRight down\n4 key ArrowRight up\n5 key KeyA down\n8 key KeyA up\n'
+                      '9 key KeyD down\n11 key KeyD up\n12 key ArrowLeft down\n13 key ArrowLeft up\n')
+    keys=example('--bin',package,'--','--held','--ticks','20','--input',script,'--hash')
+    # The window's view as numbers, and the frames with the producers' atlas.
+    report,frames=work/'report.json',work/'frames.bin'
+    for path in (report,frames):
+        if path.exists(): path.unlink()
+    example('--bin',package,'--','--held','--ticks','2','--report',report,'--frames',frames)
+    digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    return dict(native_reload=native_reload(), pins=histories[0].splitlines(), held=held, keys=keys,
                 schema_sha256=hashlib.sha256(schema.encode()).hexdigest(),
-                drive_sha256=hashlib.sha256(drive.read_bytes()).hexdigest())
+                drive_sha256=hashlib.sha256(drive.read_bytes()).hexdigest(),
+                report_sha256=digest(report), frames_sha256=digest(frames))
 
 expected=programs()
 
@@ -57,4 +69,19 @@ def saved_profiles(arm):
     evidence.setdefault('saved_markers',{})[arm]=names
     (crate/'tests/port_profiles.rs').unlink()
 
+def webgame(arm=None):
+    # Positive control in each arm (arm named), or a poisoned run (arm None).
+    shutil.copyfile(oracle/'webgame.rs',crate/'tests/port_webgame.rs')
+    try:
+        if arm:
+            cargo('test','--test','port_webgame')
+            info=evidence['commands'][-1]
+            assert info['passed']==1 and info['failed']==0
+            evidence.setdefault('webgame',{})[arm]=info['cases']
+            return []
+        return _try('--test','port_webgame')
+    finally:
+        (crate/'tests/port_webgame.rs').unlink()
+
 saved_profiles('rust')
+webgame('rust')

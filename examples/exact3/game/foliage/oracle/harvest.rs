@@ -40,7 +40,7 @@ fn harvest() {
                 input[(j + k) * 4..(j + k) * 4 + 4].copy_from_slice(&x.to_le_bytes());
             }
         }
-        writeln!(v,"pub fn test_fl_scene{i}() -> bool:\n\tvar scene: FixedArray[u32, 52]=fixed_new()\n\tvar row: FixedArray[u32, 80]=fixed_new()\n\tvar bytes: FixedArray[u8, 320]=fixed_new()").unwrap();
+        writeln!(v,"pub fn test_fl_scene{i}() -> bool:\n\tfacets fuel\n\tvar scene: FixedArray[u32, 52]=fixed_new()\n\tvar row: FixedArray[u32, 80]=fixed_new()\n\tvar bytes: FixedArray[u8, 320]=fixed_new()").unwrap();
         for (j, w) in input.chunks_exact(4).take(52).enumerate() {
             writeln!(
                 v,
@@ -49,7 +49,16 @@ fn harvest() {
             )
             .unwrap();
         }
+        // Stale storage must not leak into the field or its encoding.
+        writeln!(v,"\tfor j in 0..<80: row[j]=3735928559\n\tfor j in 0..<320: bytes[j]=170").unwrap();
         writeln!(v,"\tif not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false\n\tif row[58]!={} or row[59]!={}: return false",base.blade_count,base.seed).unwrap();
+        // Every other word, padding included, is the word Rust encodes.
+        let words = base.encode();
+        for (j, w) in words.chunks_exact(4).enumerate() {
+            if j != 58 && j != 59 {
+                writeln!(v, "\tif row[{j}]!={}: return false", u32::from_le_bytes(w.try_into().unwrap())).unwrap();
+            }
+        }
         writeln!(v,"\tif fl_validate(row.as_slice())!=0: return false\n\tif not fl_encode(row: row.as_slice(), edit dst: bytes.as_mut_slice()): return false\n\tif not fl_matches(got: bytes.as_slice(), want: {}): return false",literal(&base.encode())).unwrap();
         let mut rng = 1228u32;
         for count in [10000, 40000, 100000, 160000] {
@@ -77,7 +86,7 @@ fn harvest() {
             ] {
                 writeln!(v, "\trow[{j}]={}", x.to_bits()).unwrap();
             }
-            writeln!(v,"\tif not fl_encode(row: row.as_slice(), edit dst: bytes.as_mut_slice()): return false\n\tif not fl_matches(got: bytes.as_slice(), want: {}): return false",literal(&changed.encode())).unwrap();
+            writeln!(v,"\tfor j in 0..<320: bytes[j]=170\n\tif not fl_encode(row: row.as_slice(), edit dst: bytes.as_mut_slice()): return false\n\tif not fl_matches(got: bytes.as_slice(), want: {}): return false",literal(&changed.encode())).unwrap();
         }
         for (j, x) in [
             (44, 0f32),
@@ -105,6 +114,8 @@ fn harvest() {
             (60, 0.),
             (61, -1.),
             (61, f32::INFINITY),
+            (56, f32::NAN),
+            (57, f32::INFINITY),
         ] {
             let mut bad = base;
             match j {
@@ -115,6 +126,7 @@ fn harvest() {
                 51 => bad.road.road_curve = x,
                 52 | 53 => bad.bounds_min_xz[j - 52] = x,
                 54 | 55 => bad.bounds_max_xz[j - 54] = x,
+                56 | 57 => bad.focus_xz[j - 56] = x,
                 60 => bad.blade_height = x,
                 _ => bad.blade_width = x,
             }
@@ -127,6 +139,27 @@ fn harvest() {
                 _ => panic!(),
             };
             writeln!(v,"\tif not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false\n\trow[{j}]={}\n\tif fl_validate(row.as_slice())!={code}: return false",x.to_bits()).unwrap();
+        }
+        for bounds in [
+            [150., -210., 150., 200.],
+            [-150., 22., 150., 22.],
+            [-150., 30., 150., 22.],
+            [160., -210., 150., 200.],
+            [-150., -210., 150., 22.],
+        ] {
+            let mut bad = base;
+            bad.bounds_min_xz = [bounds[0], bounds[1]];
+            bad.bounds_max_xz = [bounds[2], bounds[3]];
+            let code = match bad.validate() {
+                Ok(()) => 0,
+                Err(msg) if msg.contains("bounds") => 4,
+                _ => panic!(),
+            };
+            writeln!(v,"\tif not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false").unwrap();
+            for (j, x) in bounds.iter().enumerate() {
+                writeln!(v, "\trow[{}]={}", 52 + j, f32::to_bits(*x)).unwrap();
+            }
+            writeln!(v, "\tif fl_validate(row.as_slice())!={code}: return false").unwrap();
         }
         writeln!(v,"\trow[58]=0\n\tif fl_validate(row.as_slice())!=3: return false\n\trow[58]=1000\n\trow[52]=f32_to_bits(10.0)\n\trow[53]=0\n\trow[54]=f32_to_bits(5.0)\n\trow[55]=f32_to_bits(10.0)\n\treturn fl_validate(row.as_slice())==4").unwrap();
     }

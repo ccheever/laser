@@ -1,3 +1,13 @@
 file	line	was	became	reason
 field.lsrk	9	i>src.len	i>=src.len	At equality src.len-i is zero, so the following guard already rejects without writing.
 field.lsrk	9	i>dst.len	i>=dst.len	At equality dst.len-i is zero, so the following guard already rejects without writing.
+field.lsrk	9	i>src.len or i>dst.len	i>src.len and i>dst.len	fl_direction is private and called only with i=0 and i=8 after fl_field admits scene.len>=52 and dst.len>=80, so neither operand is ever true.
+field.lsrk	10	src.len-i<3	src.len+i<3	Callers pass i<=8 with src.len>=52, so both forms are false.
+field.lsrk	10	dst.len-i<3	dst.len+i<3	Callers pass i<=8 with dst.len>=80, so both forms are false.
+field.lsrk	78	FixedArray[u32, 8]	FixedArray[u32, 9]	tr_pack writes eight words and fl_encode reads road[0..7]; a ninth scratch word is never read.
+field.lsrk	84	i>=44	i>44	tr_pack writes road[0]=f32_to_bits(half) where half=f32_from_bits(row[44]); the bit copy equals row[44].
+field.lsrk	84	i>=44	i>=45	As above: word 44 is the same whether copied from row or road.
+field.lsrk	84	i<52	i<51	tr_pack writes road[7]=f32_to_bits(curve) from row[51]; the bit copy equals row[51].
+producer.lsrk	43	count<1000	count<=1000	At count=1000 both return 1 (1000/1000), matching Rust's (count/1000).max(1).
+producer.lsrk	43	count<1000	count<1001	Only count=1000 changes branch, where both branches return 1.
+producer.lsrk	58	cascades>3	cascades>4	Only cascades=4 changes branch, where cascades-1 is 3, the refusal value.

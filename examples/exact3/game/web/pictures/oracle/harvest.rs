@@ -24,6 +24,10 @@ impl WebGame for Sample {
 impl Pictured for Sample {
     fn pictures(_: &mut Renderer, _: &Shelf) {}
 }
+mod exported {
+    use super::Sample;
+    crate::export!(Sample);
+}
 #[test]
 fn harvest() {
     let mut v = String::new();
@@ -55,7 +59,15 @@ fn harvest() {
         s.output = vec![222; 80];
         assert_eq!(shelve::<Sample>(&mut s), 0, "{}", s.message);
         assert!(s.bytes.is_empty());
+        // The seed this build's flags leave on the session after shelving.
+        let seeded = match s.shared().seed {
+            None => 0,
+            Some(exact_game_web::Seed::DigestUnchecked) => 1,
+            Some(exact_game_web::Seed::RebuildLeavesGateOpen) => 2,
+            Some(_) => 3,
+        };
         writeln!(v,"pub fn test_wp_wanted{n}() -> bool:\n\tvar ids: FixedArray[u64, 9]=fixed_new()\n\tvar dst: FixedArray[u8, 73]=fixed_new()").unwrap();
+        writeln!(v,"\tif wp_seed(unchecked: {}, rebuild: {})!={seeded}: return false",cfg!(web_seed_digest_unchecked),cfg!(web_seed_rebuild_gate_open)).unwrap();
         for (i, row) in rows.iter().enumerate() {
             writeln!(v, "\tids[{i}]={}", row.digest).unwrap();
         }
@@ -64,12 +76,14 @@ fn harvest() {
         for (i, b) in s.output.iter().enumerate() {
             writeln!(v, "\tif dst[{i}]!={b}: return false").unwrap();
         }
-        writeln!(
-            v,
-            "\treturn wp_arrived(false)=={}",
-            u32::from(s.shared().arrived())
-        )
-        .unwrap();
+        let ready = s.shared().arrived();
+        let arrived = exported::arrived(&mut s);
+        writeln!(v, "\treturn wp_arrived({ready})=={arrived}").unwrap();
+        // The upload's encoded bytes, which `wp_live` selects the form of.
+        // The adapter's harvest must reproduce them byte for byte.
+        assert_eq!(upload(&mut s), 0, "{}", s.message);
+        let encoded: String = s.output.iter().map(|b| format!("{b:02x}")).collect();
+        writeln!(v,"pub fn test_wp_upload{n}() -> bool:\n\t// upload encodes {} bytes in the recorded form: {encoded}\n\treturn not wp_live()",s.output.len()).unwrap();
         assert_eq!(absent(&mut s), 1);
         assert_eq!(bound(&mut s, 1024), 0);
         s.bytes = vec![7; 3];
@@ -90,9 +104,16 @@ fn harvest() {
         let first = if s.bytes.is_empty() { 9 + op } else { op };
         writeln!(v,"pub fn test_wp_call{op}() -> bool:\n\treturn wp_start({op})=={first} and wp_next(cmd: {op}, ok: false)==0").unwrap();
     }
+    // The exported calls themselves, as the crate's `export!` defines them.
+    let mut e = Session::new(1, 0);
+    e.bytes = vec![0; 8];
+    assert_eq!(e.make::<Sample>(), 0, "{}", e.message);
+    let facts = exported::pictures_facts(&mut e);
+    let arrived = exported::arrived(&mut e);
+    let ready = e.shared().arrived();
     writeln!(
         v,
-        "pub fn test_wp_identity() -> bool:\n\treturn wp_facts({0})=={0} and wp_arrived(true)==1",
+        "pub fn test_wp_identity() -> bool:\n\treturn wp_facts({0})=={facts} and wp_arrived(true)==1 and wp_arrived({ready})=={arrived}",
         Facts::ID
     )
     .unwrap();

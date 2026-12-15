@@ -1,2 +1,8 @@
 file	line	was	became	reason
 field.lsrk	130	lo>0	lo>1	Independent hf_m2 changes only lo=1. Both lo-1 and the fallthrough return zero.
+field.lsrk	24	last< -1048576.0	last<= -1048576.0	hf_axis runs only after hf_local(start) and hf_positive(step) admit start>=-1048576 and step>0 with n>=1, so last>start>=-1048576 and neither form is ever true.
+field.lsrk	38	(f32_to_bits(x)&0x7f800000)	(f32_to_bits(x)&0x7f800001)	The masked word equals 0x7f800000 only for an all-ones exponent with a zero low bit: infinity, refused by both, or a NaN, which x>zero already refuses.
+field.lsrk	83	xyz.len<12	xyz.len<11	The only newly admitted length, 11, fails xyz.len%3!=0 on the same line.
+field.lsrk	85	var stride: u32=0	var stride: u32=1	A stride left at 0 or 1 is refused by stride<2 alike.
+field.lsrk	102	row>0	row>1	row is a multiple of stride>=2, so it is never 1.
+field.lsrk	123	(hi-lo)/2	(hi-lo)/3	Any probe in [lo,hi) gives the same lower bound; the loop still terminates because hi-lo shrinks each step.

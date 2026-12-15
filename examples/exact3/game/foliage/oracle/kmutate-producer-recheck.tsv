@@ -1,0 +1,8 @@
+result	line	was	became	occurrence	mutated
+SURVIVED	43	<	<=	#0	if count<=1000: return 1
+SURVIVED	43	1000	1001	#0	if count<1001: return 1
+SURVIVED	58	3	4	#0	if cascades==0 or cascades>4: return 3
+refused 	58	3	4	#1	if cascades==0 or cascades>3: return 4
+refused 	66	0	1	#0	if cascades>1 and sampled: return 3
+refused 	88	3	2	#0	if row.len<80 or (action!=2 and action!=2): return false
+refused 	97	3	2	#0	return index<cascades and index<2
