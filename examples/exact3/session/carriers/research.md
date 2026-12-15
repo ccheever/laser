@@ -46,3 +46,22 @@ deadline in each arm. Both use the upstream process reader and writer,
 unchanged carried_tests.rs and a projected engine type for the ticket
 and capability. Six channel cases and one engine input case passed in
 each arm. This limited harness does not count as an integrated run.
+
+The 40-edit wake, index and startup samples initially refused 38, 35
+and 37 edits respectively. See oracle/km for all edits, including the
+survivors. Four return-value or bit-mask edits preserve behavior as
+explained in mutation-survivors.tsv. The remaining six exposed missing
+tests for cancellation after dequeue, module processing, exact and short
+message loans, and the unwrapped failure text. The directed seeds include
+each surviving behavior change. The startup test now writes into a fresh
+exact loan after measuring with no space. These sweeps predate the
+additional launch sequencing and ownership query.
+
+Launch now advances through a four-word request projection. Only the
+matching serial, epoch and session advance it. A failed effect consumes
+its serial and prevents readiness. The host transfers the compiled
+engine and channel on the final request, or drops local handles when a
+launch fails. Module startup, inline worker construction and the factory
+callback are synchronous. A per-invocation local handle table supplies
+their identities. The process reader retains the channel generation
+across callbacks.

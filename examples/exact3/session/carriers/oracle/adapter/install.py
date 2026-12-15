@@ -39,11 +39,13 @@ def overlay(s):
     }
 
 ''')
-    s=s.replace("        let exe = exact_engine_carrier::built(app)?;",'''        let request=ses_built_carrier(0,0,1,1).unwrap();
-        let exe=match request.op {
-            1=>exact_engine_carrier::built(app)?,
-            _=>unreachable!(),
-        };''')
+    s=s.replace("        let exe = exact_engine_carrier::built(app)?;",'''        let mut steps=LaunchSteps::new(0);
+        assert_eq!(steps.op,1);
+        let exe=steps.complete(exact_engine_carrier::built(app),false)?;
+        assert_eq!(steps.op,2);''')
+    s=s.replace("    owned: bool,","").replace("            owned: false,","")
+    s=s.replace("        self.owned = true;","")
+    s=s.replace("        self.owned\n","        ses_carrier_owned(self.carried.inbox.lock().flags).unwrap()\n")
     s=replace(s,"        Self {\n            process,","    }\n}",'''        Self::links(process,None,false)
 ''')
     s=replace(s,"        Self {\n            process,","    /// Link the writer",'''        Self::links(process,Some(module),false)
@@ -73,21 +75,11 @@ def overlay(s):
         4=>Ok(start_module),
         _=>unreachable!(),
     }''')
-    s=replace(s,"        let module = carriers","        match plan {",'''        match ses_carrier_start(carriers.module.is_some(),matches!(&plan,AppPlan::Collection(_)),carriers.collection.is_some()).unwrap() {
-            0=>return Err(message(4,"","","")),
-            1=>return Err(message(2,"","","")),
-            2|3=>(),
-            _=>unreachable!(),
-        }
-        let module=carriers.module.take().unwrap();
-''')
-    s=s.replace("carriers.collection.ok_or(COLLECTION_LINK)?","carriers.collection.unwrap()")
-    s=s.replace("if exact_core_plan::has_app_sources(compiled.plan()) {","if ses_carrier_engine(exact_core_plan::has_app_sources(compiled.plan())).unwrap()==1 {")
+    s=replace(s,"fn start_module(","pub(crate) fn module_carrier(",Path("oracle/adapter/launch.rs").read_text()+"\n")
+    s=replace(s,"pub(crate) fn inline_ibex_carrier(","pub(crate) type Hostless",Path("oracle/adapter/inline.rs").read_text()+"\n")
     s=s.replace('Err("The app.ts module thread closed. Reopen the session.".into())','Err(message(5,"","",""))')
     s=s.replace("    let inbox = carried.inbox.clone();","    let inbox = carried.inbox.clone();\n    assert!(ses_carrier_new(&mut inbox.lock().h,true).unwrap());")
     s=s.replace('format!("{name}: {why}")','message(0,name,&why.to_string(),"")')
-    for action in ('read','compile'):
-        s=s.replace('format!("'+action+' app.ts: {e}")','message(0,"'+action+' app.ts",&e.to_string(),"")')
     return s
 
 def install(tree,dest):

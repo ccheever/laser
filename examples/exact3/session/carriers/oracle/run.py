@@ -54,6 +54,11 @@ def reference():
     run("rustc","-Awarnings","--edition=2021","-O","wake.rs","-L.","-lstatic=carrier","-o","wake")
     return run("./wake")
 
+def replay(vectors):
+    # Used by the lead's runpy renderer.
+    import runpy
+    return runpy.run_path("oracle/render.py")["wake_tests"](vectors)
+
 def suite():
     global stage
     stage = evidence["rung2"] = {}
@@ -89,9 +94,19 @@ def suite():
     valid,invalid=map(int,run("./compare").split())
     stage["generated"]=dict(valid=valid,invalid=invalid)
     assert valid+invalid==1000000
-    (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
-    assert json.loads(run(laser,"test","seed.lsrk","--pilot-fuel","200000000","--json",expect=False))["failed"]>0
-    stage["rejected"]=["post twice"]
+    stage["rejected"]=[]
+    # Use compact deterministic traces for the seeds. The two large storm
+    # cases exercise queue pressure once per arm above.
+    import re
+    compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
+    for i,line in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        label,old,new=line.split("\t")
+        assert code.count(old)==1,(label,code.count(old))
+        filename=f"seed_{i}.lsrk"
+        (build/filename).write_text(compact.replace(old,new))
+        result=json.loads(run(laser,"test",filename,"--pilot-fuel","200000000","--json",expect=False))
+        assert result["failed"]>0 and not result["fuel_exhausted"],label
+        stage["rejected"].append(label)
     from adapter.probe import probe
     stage["adapter_skips"]=probe(tree,build,run)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
