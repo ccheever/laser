@@ -731,3 +731,20 @@ The mounted overlay through the end-growth changes matched the 1,281
 stock session observations. The dependent phases suite passed four
 and ignored one. It held 153,952 bytes for one row, 81,682,036 for
 10,000 rows and 8,153 per added row. Expressions passed 4/4.
+
+## Paint build artifacts in the combined run
+
+The paint group at 9a723f226 passed its native and wasm32 replays.
+Both adapted packages stopped before tests with missing paint_ffi.rs
+at engine/core-plan/src/lib.rs:470:52. The shared target contained the
+earlier clocks.rs. Repeating the adapted census with its own clean
+Cargo target produced a separate E0432 at paint_field.rs:41.
+The host build script also imports this field file. The 9a723f226
+adapter put its bindings only in the library. The aa1a78cb3 adapter
+includes them in both places. The lead has asked for isolated targets
+in LEAD-NOTES.md.
+
+The combined runner now rewrites absolute scratch and source prefixes
+even inside nested compiler diagnostics. The pruned proof still has
+both paint errors and the same exit codes. Five synthetic evidence
+cases passed, including rejection of missing or malformed proof data.

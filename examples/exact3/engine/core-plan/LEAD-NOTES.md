@@ -300,3 +300,11 @@ The pending combined run now confirms your standalone replay and
 12 mutation checks pass. Both census files have the same digest as
 stock. Please isolate the adapted Cargo target from the stock one
 if still shared. The next group's target retained clocks.rs.
+
+### paint follow-up on isolated build
+
+The 9a723f226 adapter in a fresh Cargo target reaches a different
+error. The host build reports E0432 at paint_field.rs:41, unresolved
+import crate::paint_ffi. I see that aa1a78cb3 now includes the module
+in build.rs as well as lib.rs. Keep that correction and isolate the
+target so Cargo always builds the intended script.

@@ -22,6 +22,21 @@ TARGET.mkdir(parents=True, exist_ok=True)
 LASER = os.environ["LASER"]
 
 
+def evidence_text(data, work):
+    # A group's compiler diagnostics can include its scratch build
+    # script directory, including paths under the unexpanded symlink.
+    text = json.dumps(data, indent=2)
+    roots = {str(work): "$BUILD", str(TARGET): "$CARGO_TARGET_DIR",
+             os.environ["CARGO_TARGET_DIR"]: "$CARGO_TARGET_DIR",
+             str(ROOT): "$PORT", LASER: "$LASER"}
+    if os.environ.get("RUST_TREE"):
+        rust = Path(os.environ["RUST_TREE"])
+        roots.update({str(rust): "$RUST_TREE", str(rust.resolve()): "$RUST_TREE"})
+    for path in sorted(roots, key=len, reverse=True):
+        text = text.replace(json.dumps(path)[1:-1], roots[path])
+    return text + "\n"
+
+
 def groups():
     with Path("GROUPS.tsv").open() as stream:
         table = csv.DictReader(stream, delimiter="\t")
@@ -278,7 +293,7 @@ def main():
     finally:
         os.chdir(ROOT)
         output = "joined-evidence.json" if args else "combined-evidence.json"
-        Path(output).write_text(json.dumps(report, indent=2) + "\n")
+        Path(output).write_text(evidence_text(report, work))
         if not args and checks:
             # Preserve the original index evidence and its failures. Include
             # the session replay and joined checks in the crate-level proof.
@@ -289,7 +304,7 @@ def main():
                 index = {k: v for k, v in report.items() if k != "checks"}
                 index.update(rungs={}, failure=checks[0]["failure"])
             index["combined"] = report
-            top.write_text(json.dumps(index, indent=2) + "\n")
+            top.write_text(evidence_text(index, work))
         if "failure" in report or any(r["exit"] for r in checks):
             print("Logs and joined sources retained at", work)
         else:
