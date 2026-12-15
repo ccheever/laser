@@ -26,11 +26,25 @@ separately. Unmeasured scenarios or noisy intervals leave parity open.
 
 ## Dependencies
 
-[observed] Vendor copies are unchanged. The API snapshot supplies declarations
-and core primitives. The unit snapshot supplies raw layout arithmetic. Raw
-integer calls do not require a second unit type. Block positioning, API
-jobs, lengths, tree, lists, graph, views, observation and transactions are
-absent from these snapshots. No local solver stand-in has been linked.
+[observed] All 30 vendored K files match their sources at a4758abd,
+including base snapshot 002. The API now supplies page storage, a
+percentage parser, line bounds, space normalization, rendered-text
+scanning and some fragment storage and release operations. The updated
+API schema appends three records. Flex shared.lsrk remains unchanged.
+Missing services include length resolution, tree traversal, child lists,
+full graph bindings, jobs, views, leaf layout, observation, transactions
+and positioned block layout. Core uses raw unit values and no stand-ins.
+
+[observed] The [combined build](vendor/link.json) checks definition
+collisions and compiler acceptance only. Native compiled 857 symbols.
+Wasm compiled 827 after omitting unit/distribution.lsrk, block/bands/tree.lsrk
+and block/bands/index.lsrk. The broad Wasm attempt with the unrelated
+unit allocator failed at LaserArena, matching compiler report 09. The
+freestanding runtime lacks arena support. The flex group calls none of
+these owners. Its own borrowed-slice code runs unmodified on both targets.
+The separate block Wasm storage helpers and the two base files are
+vendored for later consumers. These builds cannot establish behavior for
+missing group code.
 
 ## Prefix slice
 

@@ -24,5 +24,6 @@ shared.lsrk as siblings. No vendor library is needed by these three files.
   usable draft or progress. For batch offers debit exactly progress.paid.
   Only fx_run accepts repeated completed polls.
 
-The root gate currently links the two core bodies. The remaining groups
-and upstream services have no implementation in this checkout yet.
+The root gate currently links the two core bodies. The remaining flex groups
+are absent. The upstream snapshot includes partial services. See the
+dependency section in research.md for the available pieces and limits.
