@@ -10,11 +10,11 @@ No tree operation retains an address.
 
 No changes to types.lsrk. The local affine provider has been removed.
 Tree uses the landed GcPoseFrame and GcPoseAffine and the operations in
-pose/join. Tree now also consumes GDReader, gd_reader and gd_read in
-delivery/join. Please include that codec and reader in base when moving
-them, as suggested in LEAD-NOTES.md. The group check uses the delivery
-files directly until the base declares gd_reader. No duplicate codec is
-listed in tree/join. The combined manifest resolved all 92 sources.
+pose/join. After merging 57ddbe47c, Tree now
+uses base/data.join for the reader, codec and shape definitions.
+No duplicate codec is listed in tree/join. Both callers use the
+GcPoseCount record. gc_tree_propagate_roots returns status 1 before
+publishing a frame on overflow. The single-row charge starts at zero.
 
 Tree currently provides the GDTree declaration and index operations.
 Include them once if a second group needs the same game/data routines.
@@ -27,3 +27,7 @@ pass the actual live, page and revision observations to the decision
 functions and apply the ordered effects to that store. The runtime
 oracle uses those calls. It still uses Rust to drive the page, ancestor
 and traversal loops and apply the typed store and presentation effects.
+
+With the updated pose count, the 118-source combined build at 57ddbe47c
+passed native64 and wasm32. Lean approved 4,301 of 8,015 sites on each.
+The standalone Tree build approved 1,559 of 2,724 sites on each target.
