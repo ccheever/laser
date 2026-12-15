@@ -136,3 +136,11 @@ still host values. They stay in the host pool only for the lifetime of
 their K notice. The platform callbacks capture state and can be invoked
 later by other threads. The new same-module function parameters cannot
 represent those captures. No duplicate shared declaration is needed.
+
+On 335a4d45 the isolated stock and linked executables both passed all
+eight tests, including the real repeated-answer deadline. The totals
+were 24.50 s and 19.84 s respectively. See oracle/pipe-335a4d45.txt.
+Earlier timed-out runs remain relevant. Neither the tests nor the
+deadline changed. The wake pair medians on this pin were 28,682,542 ns
+for Rust and 75,842,625 ns for K. The raw samples in
+oracle/timing-335a4d45.txt show how sensitive this is to machine load.

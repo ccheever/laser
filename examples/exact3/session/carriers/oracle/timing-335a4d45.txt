@@ -1,0 +1,9 @@
+wake rearm pairs, ns per 500000 iterations, Rust then K
+Rust Wake 88 bytes, K flags 4 bytes (excludes host callback and queue)
+78172917 75842625
+24610375 123998459
+21018792 53211292
+1989292 90395625
+30070792 80760459
+28682542 54074834
+36621291 64420208
