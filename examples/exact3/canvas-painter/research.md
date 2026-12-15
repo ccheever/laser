@@ -103,7 +103,8 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 440 engine and solid three-arm tests cover 310 compact sessions,
+The 440 engine and solid three-arm tests cover 310 compact sessions
+(387 callbacks),
 34 solid vectors, 33 boundary groups and 63 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
