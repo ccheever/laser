@@ -276,6 +276,16 @@ def private(case):
         return ['var seen: FixedArray[u8,4]=fixed_new()','var buf: FixedArray[u8,256]=fixed_new()',
                 f'let n=cl_theme_check_pins(text: {literal(text)}, axes: {byte_string(buf)}, edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())',
                 f'return n=={len((error or "").encode())} and buf.as_slice().eq_at(0,{literal(error or "")})']
+    if tag=='carry':
+        change,reused=data
+        old=[0,0,1,0]
+        live=old.copy()
+        if change in range(1,5): live[change-1]^=1
+        return array('offer',[0,0,0,1,1])+array('old',old)+array('live',live)+[
+            'var slots: FixedArray[u64,4]=fixed_new()',
+            'var capture: FixedArray[u32,3]=fixed_new()',
+            f'if cl_theme_retained_inputs(generation: 99,file: 42,stop: false,offer: offer.as_slice(),prior: b"",current: b"",old: old.as_slice(),live: live.as_slice().take({0 if change==5 else 4}),edit slots: slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={11 if reused else 13}: return false',
+            f'return capture[0]=={1 if reused else 2}']
     if tag=='retain':
         keep,offer,stop,calls,stored,publish=data
         old=[int(offer==k) for k in (2,3,4)]+[40,41]
@@ -285,6 +295,9 @@ def private(case):
             f'if choice!={expected}: return false']+(['return true'] if not keep else [
             'var capture: FixedArray[u32,3]=fixed_new()',
             f'if cl_theme_retained_job(stop: {boolean(stop)}, offer: old.as_slice().take({5 if offer else 0}), prior: b"x", current: b"x", edit capture: capture.as_mut_slice())!={expected}: return false',
+            'var owner_slots: FixedArray[u64,4]=fixed_new()',
+            'var carried: FixedArray[u32,4]=fixed_new()',
+            f'if cl_theme_retained_inputs(generation: 5,file: CL_NONE,stop: {boolean(stop)},offer: old.as_slice().take({5 if offer else 0}),prior: b"x",current: b"x",old: carried.as_slice().take(0),live: carried.as_slice().take({4 if offer==4 else 0}),edit slots: owner_slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={expected}: return false',
             f'return capture[0]=={40 if stored==1 else 2} and capture[1]=={(41 if stored==1 else 2) if publish else 0} and capture[2]=={(40 if stored==1 else 2) if publish else 0}'])
     if tag=='scheme':
         app,keys,rows,values,names,css,want=data

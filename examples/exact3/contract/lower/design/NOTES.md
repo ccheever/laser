@@ -191,3 +191,16 @@ alpha bits and returns both name and CSS IDs from the shared store.
 The caller still renders the typed values. Please supply the complete
 checked Forma value and CSS tables in the same generation. A phase or
 a name cache cannot determine the color of a folded expression.
+
+### Retained handoff
+
+An offer now lends ordered carried rows, each with a shared name,
+positional span equality class, written bit and expression equality
+class. K compares the two lists through the expansion owner index,
+independently of whether this design's token names changed. The
+shared design job cannot validate a retained snapshot. design_rows
+now supplies grouped and capture operations. Entry must lend the
+ordered occurrence and place tape, the file generation for fonts,
+opaque JSON defaults and checked expression identities so the same
+capture remains valid beyond the current call. The standalone path
+still invokes the pinned rows provider for that grouped scan.

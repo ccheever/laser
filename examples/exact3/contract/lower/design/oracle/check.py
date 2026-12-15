@@ -25,8 +25,10 @@ def native(source):
     (work/'design.lsrk').write_text(source)
     log=run('verify',[laser,'verify','design.lsrk','--lean'])
     ok,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',log).groups())
-    run('library',[laser,'build','design.lsrk','--release','--lean','--static-lib','libdesign.a','--emit-abi','abi'])
-    return dict(approved=ok,total=total,residual=total-ok)
+    compiled=run('library',[laser,'build','design.lsrk','--release','--lean','--static-lib','libdesign.a','--emit-abi','abi'])
+    approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',compiled).groups())
+    return dict(approved=ok,total=total,residual=total-ok,
+                linked=dict(approved=approved,total=sites,residual=sites-approved))
 
 def check(source,rows):
     suite=source+replay(rows)
@@ -67,7 +69,7 @@ def mutate(source,rows,selected=None):
     def digest(data):
         return hashlib.sha256(data).hexdigest()
     for p in selected or reversed(parts):
-        tag={'visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain carry','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
