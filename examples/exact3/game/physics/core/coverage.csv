@@ -7,7 +7,7 @@ game/physics/core/src/lanes.rs,152,src,complete,3,lanes.lsrk,"K owns four-word l
 game/physics/core/src/lib.rs,76,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."
 game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI and typed local f32 arithmetic
 game/physics/core/src/owed.rs,224,src,partial,3,owed.lsrk,K checks resources, sizes, save, restore and boundary actions. Host derives Owed Data and invalidates the typed index.
-game/physics/core/src/profile.rs,159,src,partial,3,profile.lsrk,"K stage totals, histograms and ordered pile refusals. Rust clock, formatting and backing buffers"
+game/physics/core/src/profile.rs,159,src,complete,3,profile.lsrk,"K requests samples and storage, tracks stages, histograms and refusals, and orders print requests. Host clocks and formats output."
 game/physics/core/src/query/geometry.rs,494,src,complete,3,query/geometry.lsrk,"K owns hull layouts, sizes, features, witnesses and work. Adapter lends word storage and projects public vertices."
 game/physics/core/src/query/mod.rs,73,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."
 game/physics/core/src/query/request.rs,260,src,complete,3,query/request.lsrk,"K requests shape, handles completion and selects hull size, witnesses and ordered hit indices."

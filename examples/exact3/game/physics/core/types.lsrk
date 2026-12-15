@@ -280,3 +280,15 @@ record PcStepError:
 	right_source: u64
 	required: u64
 	limit: u64
+
+record PcProfileRequest:
+	sample: bool
+	words: u32
+	bytes: u32
+
+record PcPrint:
+	tag: u32
+	next: u32
+	at: u32
+	a: u32
+	b: u32

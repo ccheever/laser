@@ -390,6 +390,13 @@ fn pc_profile_test(low, high: u64, solve: bool, normal, count_error, points_erro
 	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 2)!=work_error: return false
 	if profile.stages!=n or data[122]!=calls or data[121]!=work or data[58]!=pair: return false
 	if data[107]!=solved or data[111]!=supports or data[103]!=patches: return false
+	let first=pc_profile_line(p: profile, data: data.as_slice(), cursor: 0)
+	if first.tag!=1 or first.at!=115 or first.b-first.a!=1 or text[first.a]!=97: return false
+	let line=pc_profile_line(p: profile, data: data.as_slice(), cursor: n)
+	if line.tag!=2 or line.at!=56 or line.a!=2 or line.b!=4: return false
+	let hist=pc_profile_line(p: profile, data: data.as_slice(), cursor: line.next)
+	if hist.tag!=3 or hist.at!=100 or hist.a!=105 or hist.b!=110: return false
+	if pc_profile_line(p: profile, data: data.as_slice(), cursor: hist.next).tag!=4: return false
 	let t=pc_accounted(profile:, data: data.as_slice())
 	return t.lo==lo and t.hi==hi
 
