@@ -64,10 +64,12 @@ changes = {
         "live": [("live_vm_count","true","value ^= 1")],
     },
     "jp": {
+        "jp_locale_error": [("refusal","true","dst[0] ^= 1")],
         "jp_build": [("pack_base","!coll","dst[0] ^= 1"),
                      ("pack_collator","coll","dst[0] ^= 1")],
     },
     "jc": {
+        "jp_locale_error": [("refusal","true","dst[0] ^= 1")],
         "jc_default_options": [("default","true","value=0")],
         "jc_open": [("from_postcard","true","value=1")],
         "jc_attempt": [("compare","true","value=if value==3 {1} else {3}")],

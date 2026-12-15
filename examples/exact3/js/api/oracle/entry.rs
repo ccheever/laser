@@ -7,6 +7,7 @@ fn main() {
         .unwrap_or_default()
         .parse::<usize>()
         .unwrap_or(0);
+    let sample = i % 3;
     let cfg = EngineConfig::default();
     println!("{cfg:?}");
     let fault = [
@@ -15,7 +16,7 @@ fn main() {
         RuntimeFault::EngineRetired {
             prior_fault: "timed out".into(),
         },
-    ][i]
+    ][sample]
         .clone();
     println!(
         "{} {:?} {fault} {:?}",
@@ -27,15 +28,16 @@ fn main() {
         ExecutionMode::StatelessCall,
         ExecutionMode::StatefulActor,
         ExecutionMode::DrivenVerify,
-    ][i];
+    ][sample];
     let rule = EXECUTION_MODE_GLOBALS[i];
     println!(
         "{:?} {:?}",
         rule.access(mode, false),
         global_access(rule.name, mode, false)
     );
-    let args = Value::list(vec![Value::Number([42.0, -0.5, 2048.0][i])]).to_bytes();
+    let args = Value::list(vec![Value::Number([42.0, -0.5, 2048.0][sample])]).to_bytes();
     println!("{:?}", decode_arg_list(&args));
+    println!("{:?}", decode_arg_list(&[6, 1, 8]));
     let module = CompiledModule {
         name: "app.ts".into(),
         format: BytecodeFormat::QuickJsNg,

@@ -183,7 +183,9 @@ assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
 os.environ["ENTRY_CASE"]="0"
 reference_traces=[example('entry')]
-for variant in ["1","2"]:
+trace_count=6 if short=="ja" else 13
+for index in range(1,trace_count):
+    variant=str(index)
     reference_traces.append(run(work/"cargo-ref/release/examples"/(short+"_entry"),cwd=ref,
                                 env=dict(os.environ,ENTRY_CASE=variant)))
 assert all(t.strip() for t in reference_traces)
@@ -222,6 +224,7 @@ if short=="jc":
     assert e["wasm32"]["comparisons"]==e["native_differential"]
 for row in Path('oracle/mutations.tsv').read_text().splitlines():
     old,new=row.split('\t')
+    new=new.replace(r"\n","\n").replace(r"\t","\t")
     assert old in code,old
     r=test(code.replace(old,new,1),True)
     assert r['failed'],row
