@@ -20,3 +20,18 @@ fn test_tt_version() -> bool:
 	for i in 0..<expected.len:
 		if tt_unicode_version_byte(i)!=as_u32(expected[i]): return false
 	return tt_unicode_version_byte(expected.len)==TT_INVALID
+
+@export_abi
+fn test_tt_bidi_defaults_and_mappings() -> bool:
+	if tt_bidi_class(65)!=TT_BC_L: return false
+	if tt_bidi_class(0x627)!=TT_BC_AL: return false
+	if tt_bidi_class(0x5d0)!=TT_BC_R: return false
+	if tt_bidi_class(0x590)!=TT_BC_R: return false
+	if tt_bidi_class(0x7bf)!=TT_BC_AL: return false
+	if tt_bidi_class(0x20cf)!=TT_BC_ET: return false
+	if tt_bidi_bracket(40)!=((41<<2)|TT_BRACKET_Open): return false
+	if tt_bidi_bracket(41)!=((40<<2)|TT_BRACKET_Close): return false
+	if tt_bidi_bracket(0x298d)!=((0x2990<<2)|TT_BRACKET_Open): return false
+	if tt_bidi_mirroring_glyph(60)!=62: return false
+	if tt_bidi_bracket(60)!=0: return false
+	return tt_bidi_mirroring_glyph(65)==0

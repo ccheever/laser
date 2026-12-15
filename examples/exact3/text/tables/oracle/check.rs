@@ -9,11 +9,24 @@ fn check(cp: u32, output: &mut impl Write) {
         ffi::tt_is_scalar(cp).unwrap() as u32,
         ffi::tt_east_asian_width(cp).unwrap(),
         ffi::tt_line_break_class(cp).unwrap(),
+        ffi::tt_bidi_class(cp).unwrap(),
+        ffi::tt_bidi_bracket(cp).unwrap(),
+        ffi::tt_bidi_mirroring_glyph(cp).unwrap(),
     ];
     let expected = [
         ch.is_some() as u32,
         ch.map_or(u32::MAX, |c| reference::east_asian_width(c) as u32),
         ch.map_or(u32::MAX, |c| reference::line_break_class(c) as u32),
+        ch.map_or(u32::MAX, |c| reference::bidi_class(c) as u32),
+        ch.map_or(u32::MAX, |c| {
+            reference::bidi_bracket(c).map_or(0, |(g, k)| ((g as u32) << 2) | k as u32)
+        }),
+        ch.map_or(u32::MAX, |c| {
+            reference::bidi_mirroring_glyph(c).map_or(0, |g| {
+                assert_ne!(g as u32, 0);
+                g as u32
+            })
+        }),
     ];
     assert_eq!(actual, expected, "U+{cp:04X}");
     for x in [cp].into_iter().chain(expected) {

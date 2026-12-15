@@ -7,6 +7,10 @@ import subprocess
 scratch = Path(os.environ["TMPDIR"])
 source = (scratch / "tests.lsrk").read_text()
 cases = [
+    ("bidi", "TT_BIDI_VALUES[tag]", "TT_BIDI_VALUES[0]"),
+    ("bracket", "kind==TT_BRACKET_Close", "kind==0"),
+    ("mirror", "tt_bidi_mapping(cp)>>2", "tt_bidi_mapping(cp)>>3"),
+    ("delta", "(cp<<2)+%entry", "(cp<<2)-%entry"),
     ("line", "TT_LINE_BREAK_VALUES[tag]", "TT_LINE_BREAK_VALUES[0]"),
     ("run", "runs>>16", "runs>>17"),
     ("version", "TT_UNICODE_VERSION[i]", "TT_UNICODE_VERSION[0]"),

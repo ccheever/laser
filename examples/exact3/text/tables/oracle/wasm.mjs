@@ -20,6 +20,9 @@ while (pos * 4 < stream.length) {
     assert.equal(view.getUint8(dst), next());
     compare(k.laser_tt_east_asian_width, cp);
     compare(k.laser_tt_line_break_class, cp);
+    compare(k.laser_tt_bidi_class, cp);
+    compare(k.laser_tt_bidi_bracket, cp);
+    compare(k.laser_tt_bidi_mirroring_glyph, cp);
     count++;
 }
 assert.equal(count, 1124123);

@@ -25,3 +25,8 @@ of the Rust implementation. Timing and memory follow the full crate.
 small population count. The four staged masks are K arithmetic. Both
 targets match the same inputs and version. Two tests pass, four mutations
 fail, and Lean approves 11/38 sites per target.
+
+[observed] Bidi passes three tests cumulatively and both exhaustive
+comparisons. Adding the signed entry to the scaled code point in K keeps
+the two kind bits intact. The oracle checks that no mirror maps to zero.
+Lean approves 23/62 sites per target.

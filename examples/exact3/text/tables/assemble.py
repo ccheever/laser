@@ -7,8 +7,8 @@ root = Path(os.environ["LANE_ROOT"])
 out = root / "scratch"
 src = root / "rust/text/tables/src"
 here = Path(__file__).resolve().parent
-prefix = {"EastAsianWidth": "EA", "LineBreakClass": "LB"}
-modules = ["lb"]
+prefix = {"EastAsianWidth": "EA", "LineBreakClass": "LB", "BidiClass": "BC"}
+modules = ["lb", "bidi"]
 
 
 def literal(name, data):
@@ -33,10 +33,10 @@ def transcribe(module):
         lengths.append(f"as_u64(TT_{name}.len)")
     arrays = r"static (\w+): \[(\w+); (\d+)\] = \[(.*?)\];"
     for name, ty, count, body in re.findall(arrays, data, re.S):
-        size = {"u8": 1, "u32": 4}[ty]
+        size = {"u8": 1, "u32": 4, "i32": 4}[ty]
         values = [int(v) for v in body.split(",") if v.strip()]
         assert len(values) == int(count)
-        raw = b"".join(v.to_bytes(size, "little") for v in values)
+        raw = b"".join(v.to_bytes(size, "little", signed=ty == "i32") for v in values)
         lines.append(literal(name, raw))
         lengths.append(f"as_u64(TT_{name}.len)")
     lines.append(f"fn tt_{module}_bytes() -> u64:\n\tfacets no_gc\n\treturn " + "+".join(lengths) + "\n")
