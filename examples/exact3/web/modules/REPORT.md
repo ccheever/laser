@@ -30,10 +30,10 @@ message-bench for message-baseline.csv.
   checks. The lead's separate assembly with sanitize approved 2,163
   with 1,470 residual on each target. All 62 module functions appeared
   in both artifacts. See oracle/lead-join.json.
-- Optimized native, ASan/UBSan, Pilot and wasm32 passed 205 cases each,
-  comprising 175 harvested Rust answers and 30 private checks. The
+- Optimized native, ASan/UBSan, Pilot and wasm32 passed 210 cases each,
+  comprising 175 harvested Rust answers and 35 private checks. The
   separate wire fault and all 20 directed changes were refused.
-- The initial sample across all 15 K files rejected 87 of 93 mutations.
+- The initial 205-case run across all 15 K files rejected 87 of 93 mutations.
   All 40 message edits and 37 of the 40 common helper edits failed.
   The three equivalent edits in common.lsrk are explained individually
   in mutation-survivors.tsv. See oracle/initial-mutations.tsv for that run.
@@ -87,13 +87,13 @@ measured. There is no integrated performance evidence for adoption.
 
 ## Repository checks
 
-npm run check exceeded the repository deadline. The last run passed
-capacity and issue checks and reported two failures in 60.01 seconds
-when the reference scan timed out and the gate exceeded 60 seconds.
-Earlier runs reported four failures in 60.07 and 60.06 seconds.
-Separate reruns passed all seven budget categories, 22 capacity tests,
-the issue format check and ref-check with 328 LLP documents and 2,169
-references in 49,157 files. Raw logs are under scratch.
+The repository command npm run check exceeded its 60-second budget.
+The final attempt reported four failures in 60.10 seconds. The first
+checks used enough time that the remaining commands timed out. All four
+passed separately, with seven budget categories, 22 capacity tests, the
+issue format check and 328 LLP documents with 2,233 references across
+54,177 files. The earlier timeouts took 60.07, 60.06 and 60.01 seconds.
+Raw logs are under scratch.
 
 ## Rust integration
 
