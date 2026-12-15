@@ -2,6 +2,9 @@
 pub(super) fn sample_instances() {
     use crate::history_input::Input;
     for (s,from,to) in [
+        ("slotX + slot0 + slo","slot0","hit"),
+        ("slotX","slot0","wrong"),
+        ("x + slot0","slot0","atEnd"),
         ("s0+s00+as0+s0$+s0+λs0+s0β","s0","x"),
         ("'s0' + \"x\\\"s0\" + `\\`s0` + s0","s0","🕊"),
         ("s0 + 's0","s0",""),

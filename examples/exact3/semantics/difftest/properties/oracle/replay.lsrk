@@ -1,0 +1,19 @@
+fn dt_prop_single(s, action: Slice[u8], num: bool, bits: u64) -> bool:
+	var n: u64=0
+	if dt_script_number(s:, edit bits: n)!=num or n!=bits: return false
+	let a=dt_property_action(s)
+	if action.len==0: return a==0
+	return dt_prop_span(s:, span: a, word: action)
+
+fn dt_prop_compare(text, ends, expected: Slice[u8], prev, flags, next: u32, clock: bool, frame: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u32,16]=fixed_new()
+	for i in 0..<ends.len/4: e[i]=ends.read_u32_le(i*4)
+	var spans: FixedArray[u64,64]=fixed_new()
+	var f: u32=0
+	let n=dt_property_step(text:, ends: e.as_slice().take(ends.len/4), edit spans: spans.as_mut_slice(), edit flags: f)
+	if f!=flags or n*32!=expected.len: return false
+	for i in 0..<4*n:
+		if spans[i]!=expected.read_u64_le(i*8): return false
+	if dt_property_clock(previous: prev, current: f)!=clock: return false
+	return dt_suggest_frame(previous: prev, current: f, next:)==frame

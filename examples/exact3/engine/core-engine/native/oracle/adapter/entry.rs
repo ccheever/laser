@@ -24,6 +24,7 @@ pub fn entry(
     a[29] = p.column(props, PropId::Closedby);
     a[30] = p.column(props, PropId::NavigationDetent);
     a[31] = p.column(props, PropId::NavigationGrabber);
+    p.check()?;
     let mask = links.and_then(|l| l.dialog).is_some() as u32
         | ((links.and_then(|l| l.dialog_part).is_some() as u32) << 1);
     let mut b = [0; 32];

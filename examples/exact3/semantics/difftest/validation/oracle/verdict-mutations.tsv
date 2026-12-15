@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+validation/verdict.lsrk	7	1	<	<=	refused	3	while p<stop:
+validation/verdict.lsrk	11	1	not dt_census_has(s: line, word: b"#") and not dt_census_has(s: line, word: b"ran ")	true	refused	2	if not dt_census_has(s: line, word: b"#") and not dt_census_has(s: line, word: b"ran "):
+validation/verdict.lsrk	11	1	not dt_census_has(s: line, word: b"#") and not dt_census_has(s: line, word: b"ran ")	false	refused	2	if not dt_census_has(s: line, word: b"#") and not dt_census_has(s: line, word: b"ran "):
+validation/verdict.lsrk	12	1	not flat or dt_compare_project(line)!=0xffffffffffffffff	true	refused	3	if not flat or dt_compare_project(line)!=0xffffffffffffffff:
+validation/verdict.lsrk	12	1	not	(removed)	refused	2	if not flat or dt_compare_project(line)!=0xffffffffffffffff:
+validation/verdict.lsrk	12	1	or	and	refused	3	if not flat or dt_compare_project(line)!=0xffffffffffffffff:
+validation/verdict.lsrk	35	1	>=	>	refused	3	requires info.len>=5
+validation/verdict.lsrk	49	1	dt_census_has(s: line, word: b"#expand-error ")	false	refused	2	else if dt_census_has(s: line, word: b"#expand-error "):
+validation/verdict.lsrk	51	1	dt_census_has(s: line, word: b"#struct ")	false	refused	3	else if dt_census_has(s: line, word: b"#struct "):
+validation/verdict.lsrk	55	1	not	(removed)	refused	2	if not dt_census_eq(s: line.tail(7), word: b"ok"):
+validation/verdict.lsrk	57	1	dt_census_eq(s: line, word: b"#flat")	true	refused	3	else if dt_census_eq(s: line, word: b"#flat"):
+validation/verdict.lsrk	59	1	dt_census_eq(s: line, word: b"#comp")	true	refused	3	else if dt_census_eq(s: line, word: b"#comp"):
+validation/verdict.lsrk	69	1	runner and dt_exp_diff(text:, a: other.take(nr), b: comp.take(nc), edit info:)	false	refused	3	if runner and dt_exp_diff(text:, a: other.take(nr), b: comp.take(nc), edit info:): return 3
+validation/verdict.lsrk	78	1	<=	<	SURVIVED	3	requires bytes.len<=dst.len/2
+validation/verdict.lsrk	79	1	<	<=	refused	0	for i in 0..<bytes.len:
+validation/verdict.lsrk	81	1	false	true	refused	3	dst[i*2+1]=base_hex_digit(n: as_u32(bytes[i])&15, upper: false)
+validation/verdict.lsrk	86	1	<	<=	refused	3	while p<s.len and s[p]!=sep: p+=1
+validation/verdict.lsrk	86	1	!=	==	refused	3	while p<s.len and s[p]!=sep: p+=1
+validation/verdict.lsrk	86	1	p<s.len and s[p]!=sep	false	refused	3	while p<s.len and s[p]!=sep: p+=1
+validation/verdict.lsrk	90	1	p<s.len	true	refused	3	if p<s.len: return p+1
+validation/verdict.lsrk	90	1	<	<=	refused	3	if p<s.len: return p+1
+validation/verdict.lsrk	102	1	==	!=	refused	3	if s[i]==96:
+validation/verdict.lsrk	102	1	s[i]==96	true	refused	3	if s[i]==96:
+validation/verdict.lsrk	102	1	s[i]==96	false	refused	3	if s[i]==96:
+validation/verdict.lsrk	103	1	not	(removed)	refused	2	quoted=not quoted
+validation/verdict.lsrk	104	1	quoted	false	refused	2	if quoted: n=dt_lower_copy(s: b"`\xe2\x80\xa6`", pos: n, edit dst:)
+validation/verdict.lsrk	117	1	comma>=0	true	refused	3	if comma>=0: end=as_u32(comma)
+validation/verdict.lsrk	126	1	==	!=	refused	3	if end==s.len: break
+validation/verdict.lsrk	149	1	at<0	false	refused	3	if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)
+validation/verdict.lsrk	153	1	at<0	false	refused	3	if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)

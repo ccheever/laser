@@ -9,6 +9,7 @@ evidence = dict(host=platform.platform(),compiler_pin=env['K_PIN'], rust_pin=env
 stage = evidence['rung1'] = dict(commands=[])
 
 def clean(s):
+    s=s.replace(sys.executable,'python3')
     for k in ['TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME']:
         if env.get(k):
             s = s.replace(env[k],'$'+k)
@@ -73,16 +74,35 @@ pub fn test_web_images_decode() -> u32:
 	return 0
 """
 
+def plan_source(body):
+    latest=max(Path('../../base/snapshot').glob('[0-9]*'))
+    files=[Path('vendor/plan',f+'.lsrk') for f in 'types entry reader writer code/layout code/bytecode code/decode code/unsettled'.split()]
+    files.extend(Path('vendor/plan/values',f+'.lsrk') for f in 'slots scalar shared values_text value'.split())
+    for path in files:
+        upstream=Path('../..')/path.relative_to('vendor')
+        if path.name=='values_text.lsrk': upstream=upstream.with_name('text.lsrk')
+        assert path.read_bytes()==upstream.read_bytes()
+    files.append(body)
+    return ('\n'.join(path.read_text() for path in [Path('vendor/base',latest.name,'text.lsrk')]+files))
+
 def stage_k():
     src=work/'webimages.lsrk'
     latest=max(Path('../../base/snapshot').glob('[0-9]*'))
-    for f in Path('vendor/base').glob('*/*.lsrk'):
+    vendored=sorted(Path('vendor/base').rglob('*.lsrk'))
+    assert vendored
+    stage['base_modules']={}
+    for f in vendored:
         assert f.read_bytes()==(latest/f.name).read_bytes(),f
+        stage['base_modules'][f.name]=latest.name
+        print(f.name,'matches snapshot',latest.name)
         shutil.copyfile(f,work/f.name)
     stage['base']=latest.name
     print('base snapshot',latest.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     src.write_text('\n'.join(Path(name).read_text() for name in Path('order').read_text().split()))
+    declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src.read_text())
+    assert len(set(declarations))==len(declarations)
+    stage['unique_declarations']=len(declarations)
     stage['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebimages.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webimages.wasm'])]:
@@ -90,13 +110,13 @@ def stage_k():
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
     plan=work/'imageplan.lsrk'
-    files=[Path('vendor/plan',f+'.lsrk') for f in 'types entry reader code/layout code/bytecode code/decode code/unsettled'.split()]
-    for path in files:
-        assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes()
-    plan.write_text('\n'.join(path.read_text() for path in [Path('vendor/base',latest.name,'text.lsrk')]+files))
+    plan.write_text(plan_source(Path('plan/resource.lsrk')))
     log=run(laser,'build',plan,'--release','--lean','--emit-abi',work,'--static-lib',work/'libimageplan.a')
     a,t=map(int,re.search(r'provenance: (\d+)/(\d+)',(work/'imageplan.rs').read_text()).groups())
     stage['plan']=dict(approved=a,residual=t-a,sha256=hashlib.sha256(plan.read_bytes()).hexdigest())
+    log=run(laser,'build',plan,'--release','--lean','--target=wasm32','-o',work/'imageplan.wasm')
+    a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    stage['plan_wasm']=dict(approved=a,residual=t-a)
     return src.read_text()
 
 def replay(src):
@@ -109,6 +129,14 @@ def replay(src):
     assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
     stage['replay']=result
     print(result,flush=True)
+    from fixtures import resources
+    cases=resources(literal)
+    p=work/'resource_tests.lsrk'
+    p.write_text((work/'imageplan.lsrk').read_text()+'\n'+cases)
+    test=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
+    assert test['arms']==result['arms'] and test['ok'] and test['passed']==cases.count('pub fn test_')>0
+    stage['resource_replay']=test
+    print(test,flush=True)
 def main():
     global stage
     if mode=='docs':
@@ -144,6 +172,8 @@ def main():
             save('fixtures',(work/'fixtures.tsv').read_text())
         else:
             save('fixtures',harvest(work,run))
+        from generated import generate
+        generate(work,run,stage,save)
         save('flow',(work/'flow.tsv').read_text())
         save('cache',(work/'cache.tsv').read_text())
     from native import compare

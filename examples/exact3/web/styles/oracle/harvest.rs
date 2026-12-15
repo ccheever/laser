@@ -204,6 +204,8 @@ fn collect_options() {
     std::fs::write(std::env::var("STYLE_OPTIONS").unwrap(), cases).unwrap();
 }
 fn collect_styles() {
+    // Contract also links this OnceLock. Make its availability independent of test order.
+    exact_kernel_style::style::link_backdrop_filter();
     use exact_kernel_style::StyleValue;
     use std::{collections::BTreeSet, fmt::Write};
     let plan_data = exact_plan::Plan::default();
@@ -361,6 +363,36 @@ fn collect_lengths() {
         "var(--\0)",
         "/* 8cqb */ '10%' \"var(x)\"",
         "var(--exact-unknown-inset-left)",
+        "\\",
+        "\\\\",
+        "1e+15",
+        "url(\\000041a b)",
+        "'x\ny'",
+        "[",
+        "#10%",
+        "var(1% --exact-keyboard-inset-bottom)",
+        "904.9cqmin#x\\",
+        "url(12cqw)",
+        "url(50%)",
+        "url(   '10%' )",
+        "url( a b)",
+        "url(abc",
+        "url(a\\)b)",
+        "url(a\\41 b )",
+        "url(\\000041\r\nb)",
+        "url(\\\n)",
+        "url(\u{7f})",
+        "url(\u{1})",
+        "url(\0)",
+        "calc(url( a b))",
+        "min(10px, url(VAR(--exact-keyboard-inset-bottom,5%)))",
+        "1cqw\\\\",
+        "1cqw\\\n",
+        "'a\\\r\nb'",
+        "var(--exact-safe-area-inset-top())",
+        "var(--x\\\ny)",
+        "var(\\\n)",
+        "var(-\\\n)",
     ]) {
         let r = LengthReads::of(css);
         let result = comparison_css(&plan, StyleId::Width, css.to_string());
@@ -497,6 +529,21 @@ fn collect_controls() {
     std::fs::write(
         format!("{}/controls.jsonl", std::env::var("TMPDIR").unwrap()),
         cases,
+    )
+    .unwrap();
+}
+
+#[test]
+fn harvest_styles_vectors_names() {
+    use std::fmt::Write;
+    let mut names = String::new();
+    for id in StyleId::ALL {
+        let name = std::panic::catch_unwind(|| css_name(id)).ok();
+        writeln!(names, "{}", serde_json::json!([id as u32, name])).unwrap();
+    }
+    std::fs::write(
+        std::path::Path::new(&std::env::var("TMPDIR").unwrap()).join("names.jsonl"),
+        names,
     )
     .unwrap();
 }

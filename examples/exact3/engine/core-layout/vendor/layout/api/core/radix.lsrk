@@ -41,7 +41,9 @@ fn la_pg_difference(a, b: LaPageKey) -> u64:
 	if a.hi!=b.hi:
 		diff=a.hi^b.hi
 		bit=64
-	while diff>1:
+	// Either limb has at most 63 places above its least significant bit.
+	for i in 0..<63:
+		if diff<=1: break
 		diff=diff>>1
 		bit=bit+1
 	return bit
@@ -51,7 +53,10 @@ fn la_pg_difference(a, b: LaPageKey) -> u64:
 fn la_pg_edge(meta: Slice[u64], key: LaPageKey, stop: u64) -> u32:
 	facets no_gc, fuel
 	var edge=LA_PG_ROOT
-	while meta[edge]!=0 and meta[edge]<LA_PG_LEAF:
+	// The low eight bits select a slot. The other 120 positions
+	// can each occur only once along a valid search path.
+	for i in 0..<120:
+		if meta[edge]==0 or meta[edge]>=LA_PG_LEAF: break
 		let at=as_u32(meta[edge])
 		let bit=meta[at]
 		if bit<stop: return edge
