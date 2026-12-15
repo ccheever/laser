@@ -791,3 +791,18 @@ local K binding names, including the two separate Data namespaces.
 |---|---|---|
 | `dense_digest` | `gc_dense_digest` | world |
 | `physics_baseline::run` | `gc_physics_baseline` | history |
+
+## Reproduction
+
+Run in Bash from the lane root. All generated bindings, joins and binaries
+go to scratch. The reference harness under oracle/base uses the original
+Rust crate only for checks and measurements. It is outside coverage.
+
+```bash
+source ./lane-env.sh
+export TMPDIR="$LANE_ROOT/scratch" PATH="$HOME/.bun-1.4.5/bin:$PATH"
+cd "$LANE_ROOT/rust/game"
+cargo test --locked --offline -p exact-game-core
+cd "$LANE_ROOT/laser/examples/exact3/game/core"
+bash oracle/base/run.sh
+```

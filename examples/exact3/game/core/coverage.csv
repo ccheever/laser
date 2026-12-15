@@ -4,7 +4,7 @@ game/core/examples/physics_baseline.rs,19,untouched,,,history
 game/core/src/around.rs,25,untouched,,,views
 game/core/src/authoring.rs,660,untouched,,,content
 game/core/src/authoring/command_value.rs,149,untouched,,,content
-game/core/src/chance.rs,52,untouched,,,base
+game/core/src/chance.rs,52,partial,types.lsrk base/fnv.lsrk base/chance.lsrk,oracle/base/run.sh,base. Numeric keys and ordered fold. Rust still constructs entity and text keys.
 game/core/src/checkpoints.rs,293,untouched,,,history
 game/core/src/content.rs,671,untouched,,,content
 game/core/src/deadlines.rs,368,untouched,,,motion
@@ -78,7 +78,7 @@ game/core/src/view.rs,1218,untouched,,,views
 game/core/src/warn.rs,144,untouched,,,tools
 game/core/src/watch.rs,262,untouched,,,tools
 game/core/src/why.rs,117,untouched,,,tools
-game/core/src/world.rs,388,untouched,,,world
+game/core/src/world.rs,388,partial,base/world_chance.lsrk,oracle/base/run.sh,"world. Four clock projections implemented by base. Rust owns storage, simulation and fault injection."
 game/core/tests/autosave_019.rs,657,untouched,,,archives
 game/core/tests/before.rs,141,untouched,,,reads
 game/core/tests/boundary.rs,173,untouched,,,world
@@ -148,7 +148,7 @@ game/core/tests/rig.rs,9,untouched,,,views
 game/core/tests/rig/rig.rs,170,untouched,,,views
 game/core/tests/rig/rig_fixes.rs,466,untouched,,,views
 game/core/tests/rig_fixes.rs,9,untouched,,,views
-game/core/tests/roll_at.rs,72,untouched,,,base
+game/core/tests/roll_at.rs,72,complete,base/roll_at.lsrk,oracle/base/run.sh,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."
 game/core/tests/sampling.rs,701,untouched,,,motion
 game/core/tests/save/resource_work.rs,191,untouched,,,saves
 game/core/tests/save_evolution_017.rs,650,untouched,,,saves

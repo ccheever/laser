@@ -30,3 +30,14 @@ second Rust run as a noise control, rotate order, exclude warmup and
 report paired medians and the middle half. Collect process peak RSS and
 describe ownership of input, output and scratch. A leaf timing cannot
 establish an integrated simulation result or justify replacing Rust.
+
+## Numeric roll slice
+
+[observed] The first join passed four three-arm tests, including both
+Garden cases. The native and Wasm builds each approved 14/14 Lean sites.
+2,160 outputs agreed with Rust Sim.edit and World.roll_n_at across four
+seeds. Four single-source mutations failed individual K tests. A clock
+substitution reproduces the delayed event failure. The direct K fixture
+maintains the Drawn sequence in an arena and checks allocation results.
+It exercises no arbitrary game registration. The real Sim runs in the
+oracle. K borrows the clock and retains no state between rolls.
