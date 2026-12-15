@@ -60,4 +60,7 @@ fn main() {
             ids.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ")).trim_end());
     }
     constructors(&plan);
+    resource_cases();
+    record_cases();
+    publications(&plan);
 }

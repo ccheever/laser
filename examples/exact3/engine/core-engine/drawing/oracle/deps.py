@@ -12,7 +12,7 @@ def select():
             print(src, "snapshot", latest.name)
         for match in re.finditer(r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*\n(?:[ \t].*\n|\n)*",src.read_text(),re.M):
             definitions.setdefault(match[1],match[0])
-    exports = {"cp_surface_resource_reads","canvas_index","cl_press","cl_decode_layers"}
+    exports = {"cp_surface_resource_reads","canvas_index","cl_active","cl_press","cl_decode_layers"}
     used = set()
     def visit(name):
         if name in used:

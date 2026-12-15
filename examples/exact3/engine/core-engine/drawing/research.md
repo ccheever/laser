@@ -34,3 +34,30 @@ archives. The current driver keeps the stock graph in its own target.
 Selecting exact_apple_canvas only on apple caused E0599 for
 presentable_with_canvas and advance_drawing. The integrated workspace
 also selects the cfg on scene, which supplies those methods.
+
+## Ticket, record and publication state
+
+The 127 stock rows include read intersections across two declarations,
+issuance for an unselected resource, duplicate and cancelled tickets,
+a pending count that stays positive after ticket replacement, queue full
+and retry, failure, stale and consumed replies, layout changes, clears,
+retired IDs, wait and wake, and a refused drawing-only revision.
+The first complete replay passed 67 per arm and 67 Wasm exports. Lean
+approved 247 of 442 sites on both targets. The remaining 195 checks run.
+The largest proof gap is scaled indexing into a borrowed table.
+
+K handles slot allocation, the one-based resource pool protocol, stable
+key selection, ordered retry before due work, short loans, and transfer
+to retained storage. The compact lookup and release examples in the
+directory and layout graph suggested reserving before editing and making
+transfer explicit. No example source was copied. This implementation scans
+flat tables rather than using a hash directory and a tree per queue. A
+full queue drain can be quadratic. That is a regression risk. Multiple
+simultaneously removed recorders can also arrive in a different order
+from Rust's randomized map. The tests do not establish parity there.
+
+Rust still stores strings and Value trees, draw list buffers, Arc stamps,
+typed errors, and the last scene header with its child vector. It translates
+storage grants into drop and clone operations. Direct session access,
+appearance and slot lookup, scene production, and some forwarding order
+remain Rust. There is no claim of independent K engine construction here.

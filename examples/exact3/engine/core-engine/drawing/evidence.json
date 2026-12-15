@@ -5,10 +5,11 @@
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw --cfg exact_app_calls --cfg exact_canvas_images",
   "rungs": {
     "2": {
-      "harvest": "cargo test --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
-      "vectors": 52,
+      "harvest": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
+      "vectors": 127,
       "command": "laser test replay.lsrk",
-      "passed": 52,
+      "passed": 67,
+      "wasm": 67,
       "refused": [
         [
           "surfaces[i]==drawers[j]",
@@ -17,6 +18,70 @@
         [
           "scale==0",
           "scale==1"
+        ],
+        [
+          "if not keep:",
+          "if keep:"
+        ],
+        [
+          "book[at]+=1",
+          "book[at]+=0"
+        ],
+        [
+          "book[at]-=1",
+          "book[at]-=0"
+        ],
+        [
+          "stamp<book",
+          "stamp>book"
+        ],
+        [
+          "book[names[i]*3]=0",
+          "book[names[i]*3]=1"
+        ],
+        [
+          "q[p+CE_DRAW_MOUNT]=q[p+CE_DRAW_FIRST]",
+          "q[p+CE_DRAW_MOUNT]=0"
+        ],
+        [
+          "if reply==1:",
+          "if reply==0:"
+        ],
+        [
+          "if reply>=3:",
+          "if reply>=2:"
+        ],
+        [
+          "q[p+CE_DRAW_VERSION]!=version",
+          "q[p+CE_DRAW_VERSION]==version"
+        ],
+        [
+          "q[p+CE_DRAW_RESET]=1",
+          "q[p+CE_DRAW_RESET]=0"
+        ],
+        [
+          "q[p+CE_DRAW_RECORDER]=q[0]",
+          "q[p+CE_DRAW_RECORDER]=0"
+        ],
+        [
+          "if block!=0:",
+          "if block==0:"
+        ],
+        [
+          "if c[9]==0: c[10]=1",
+          "if c[9]==0: c[10]=0"
+        ],
+        [
+          "if c[7]==outer: return c[8]",
+          "if c[7]==outer: return c[7]"
+        ],
+        [
+          "if verdict==2: return 0",
+          "if verdict==2: return 1"
+        ],
+        [
+          "if not current: return 6",
+          "if not current: return 5"
         ]
       ]
     },
@@ -26,20 +91,20 @@
           "laser verify drawing.lsrk --json --lean --target=native64",
           "laser build drawing.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libdrawing.a"
         ],
-        "approved": 2,
-        "residual": 0
+        "approved": 247,
+        "residual": 195
       },
       "wasm32": {
         "commands": [
           "laser verify drawing.lsrk --json --lean --target=wasm32",
           "laser build drawing.lsrk --release --lean --target=wasm32 -o drawing.wasm"
         ],
-        "approved": 2,
-        "residual": 0
+        "approved": 247,
+        "residual": 195
       }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
-  "source": "e3b712385b3f7aeab77cb7073442c57007d290ff9422bfcfdc3836ec07d367c7"
+  "source": "222357293e7ee6976ffe5670feb8894401df2df2ea35e826f5e279cf6fda67a7"
 }
