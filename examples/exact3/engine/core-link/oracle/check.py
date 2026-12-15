@@ -8,7 +8,7 @@ work = Path(env["TMPDIR"]).resolve()
 rust = Path(env.get("RUST_TREE",work/"absent")).resolve()
 laser = env["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode=='replay':
+if mode in ('replay','fault'):
     work=work/('replay-'+(Path(sys.argv[2]).stem if len(sys.argv)>2 else 'all'))
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), compiler=env.get("K_PIN") or env["LASER_PIN"],
@@ -125,7 +125,7 @@ def main():
         if name.endswith('/bytecode/vendor/selected.lsrk'):
             contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 006
         src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'
-    if mode!='replay':
+    if mode not in ('replay','fault'):
         (work/'cl.lsrk').write_text(src)
         run(1,laser,'build','cl.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcl.a')
         if mode=='build':
@@ -157,13 +157,17 @@ def main():
             print(report,end='')
             evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',report)})
             if mode=='generated':return
-    only=sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None
+    only=sys.argv[2] if mode in ('replay','fault') and len(sys.argv)>2 else None
     tests,count=replay(root,only)
     if only:
         from subset import subset
         src=subset(src,tests)
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     vectors=count if only else len((root/'oracle/vectors.jsonl').read_text().splitlines())
+    if mode=='fault':
+        run(2,laser,'build','suite.lsrk','--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','fault.wasm')
+        run(2,'node',root/'oracle/wasm.js','fault.wasm',str(count),'bounded')
+        return
     run(2,laser,'test','suite.lsrk',vectors=vectors,private=count-vectors)
     assert evidence['rungs']['2'][-1]['passed']==count
     if mode=='replay': return

@@ -23,3 +23,9 @@ def audit(root,rust,work,run,evidence):
         counts={k:int(v) for k,v in re.findall(r'(\w+)=(\d+)',text)}
         assert counts['entries']>0 and counts['missing']==(counts['entries'] if skip else 0)
         evidence['rungs']['2'][-1].update(counts)
+
+    run(2,'rustc','--edition=2021','@deps','-O','--extern=cl_abi=abi/libcl_abi.rlib',root/'oracle/argv.rs','-o','argv')
+    output=run(2,'./argv')
+    print(output,end='')
+    evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',output)})
+    run(2,'./argv','--skip',skip_probe=True)
