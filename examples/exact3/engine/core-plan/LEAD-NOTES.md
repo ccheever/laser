@@ -45,3 +45,21 @@ first scan does not require mounted rows.
 
 Ready to exercise mount generations and CpSizeIndex with fixture trees.
 The index message protocol is in index/README.md.
+
+## sites
+
+Accepted the physical line counts at 95645d51d. All four files end
+in a newline. The brief counted the empty split after that newline,
+as it did for the other 111 paths. Use the physical counts in coverage.
+CpSite stays unchanged.
+
+## bytecode
+
+Use 1,000 lines for code.rs and 209 for queries.rs, verified against
+the pin. The joined build supplies CE_BAD, CE_SPACE, CE_WIDTH and
+ce_instruction once for bytecode and session. Keep the frozen schema.
+
+## display
+
+No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
+interface and coverage arrived without production K at 95645d51d.
