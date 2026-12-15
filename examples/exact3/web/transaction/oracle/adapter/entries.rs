@@ -57,9 +57,8 @@
     }
 // region_tx extract_tx_script
     match transaction_k::web_transaction_span(0,html.as_bytes()).unwrap(){
-        1=>Err("Missing tx boot marker in cold document".into()),
-        2=>Err("Missing inline script opener before tx boot marker".into()),
-        3=>Err("Missing inline script closer after tx boot marker".into()),
+        code @ 1..=3=>Err(crate::tx_patch::write_tx(0,|dst|
+            transaction_k::web_transaction_region_errors(code as i64,b"",dst)).unwrap()),
         x=>Ok(&html[(x>>32) as usize..x as u32 as usize])
     }
 // tx_wake maybe_defer_boot
