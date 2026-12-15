@@ -400,7 +400,7 @@ path="lib.rs"
         for (i,v) in retired.iter().enumerate(){words[i+6]=v.map_or(1u64<<32,|v|v as u64)}
         let mut plan=[0;5];
         match k::col_page_plan(self.head,kind,&words,&mut plan).unwrap(){
-            2=>return Ok(Staged{next,marks:Marks::default(),writes:None,retires:false}),
+            2=>return Ok(Staged::new(next,&plan,None,Marks::default())),
             3=>return Err(Refusal::Exhausted),1=>(),_=>unreachable!()
         }
         let (seq,fresh)=(plan[0],plan[1]!=0);
@@ -423,6 +423,19 @@ path="lib.rs"
         .replace('retires: retired.iter().any(Option::is_some)','retires: plan[4]!=0')
         .replace('let mut seen = BTreeSet::new();','let mut seen=crate::pages::Supplied::new(rows.len());')
         .replace('!seen.insert(key.clone())','!seen.add(&key)')+Path('oracle/adapter/page_ops.rs').read_text())
+    segment('served_page','struct Staged {',"impl<S: Store> ServedPage<'_, '_, S> {",Path('oracle/adapter/staged.rs').read_text())
+    segment('served_page','        if space != 0 {','\n    }\n', """        let mut completed=0;
+        loop {
+            completed=k::col_page_post(&plan,&words,completed).unwrap();
+            match completed {
+                0=>break,
+                1=>writes=writes.rekey(|key|space::physical(collection.id,space,key))?,
+                2|3=>writes.put(space::job_key(collection.id,words[completed as usize+4].try_into().unwrap()),Vec::new())?,
+                4=>writes.put(space::receipt_key(collection.id,space,next.page),next.receipt())?,
+                _=>unreachable!(),
+            }
+        }
+        Ok(Staged::new(next,&plan,Some(writes),marks))""")
     pages=p/'pages.rs'
     pages.write_text(pages.read_text().replace('let mut supplied = Set::new();','let mut supplied=Supplied::new(page.rows.len());')
         .replace('supplied.add(point.key.clone())','supplied.add(&point.key)')+Path('oracle/adapter/seen.rs').read_text())

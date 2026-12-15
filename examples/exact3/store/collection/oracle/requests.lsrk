@@ -233,3 +233,32 @@ pub fn test_col_delta_walk() -> bool:
 	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 2)!=3: return false
 	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 3)!=4 or c[0]!=0: return false
 	return col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 4)==0
+
+@export_abi
+pub fn test_col_page_submit() -> bool:
+	var plan: FixedArray[u64,5]=fixed_new()
+	var state: FixedArray[u64,8]=fixed_new()
+	var saved: FixedArray[u64,10]=fixed_new()
+	plan[2]=2
+	plan[3]=1
+	plan[4]=1
+	state[6]=8
+	state[7]=9
+	if col_page_stage(state: state.as_slice(),plan: plan.as_slice(),retry: true,edit saved: saved.as_mut_slice().take_mut(9)): return false
+	if col_page_stage(state: state.as_slice().take(7),plan: plan.as_slice(),retry: true,edit saved: saved.as_mut_slice()): return false
+	if col_page_stage(state: state.as_slice(),plan: plan.as_slice().take(4),retry: true,edit saved: saved.as_mut_slice()): return false
+	if not col_page_stage(state: state.as_slice(),plan: plan.as_slice(),retry: false,edit saved: saved.as_mut_slice()): return false
+	if saved[7]!=9 or saved[8]!=1 or saved[9]!=1: return false
+	if not col_page_stage(state: state.as_slice(),plan: plan.as_slice(),retry: true,edit saved: saved.as_mut_slice()): return false
+	if saved[8]!=0 or saved[9]!=0: return false
+	for i in 0..<5:
+		if i<4 and col_page_post(plan: plan.as_slice(),state: state.as_slice(),completed: i)!=i+1: return false
+		if col_page_submit(completed: i,failed: false)!=i+1: return false
+		if col_page_submit(completed: i,failed: true)!=17: return false
+	plan[2]=0
+	plan[3]=0
+	state[6]=COL_NONE
+	if col_page_post(plan: plan.as_slice(),state: state.as_slice(),completed: 0)!=3: return false
+	state[7]=COL_NONE
+	if col_page_post(plan: plan.as_slice(),state: state.as_slice(),completed: 0)!=0: return false
+	return col_page_submit(completed: 5,failed: false)==0
