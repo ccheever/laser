@@ -1,3 +1,15 @@
+fn wm_program_finish(edit s: Slice[u64],q,g: u32,cancel: bool) -> bool:
+	let fallback=not cancel and s[g+165]!=0 and s[q+31]<2
+	let old=s[q+31]
+	if fallback:
+		s[q+31]=2
+		for i in 0..<3:
+			s[q+32+i]=s[g+166+i]
+		s[q+35]=0
+	let started=wm_finish(edit s:,q:,fallback: false)
+	s[q+31]=old
+	return started
+
 fn wm_event(edit b: Slice[u64],pos: u32,tag,pid,id,prop,k: u64) -> u32:
 	for i in 0..<12:
 		b[pos+i]=0
@@ -64,10 +76,12 @@ fn wm_companions(edit s: Slice[u64],g: u32,v: f64,edit b: Slice[u64],start: u32)
 		let node=wm_find(s:,id:)
 		if node<wm_program(s:,i: 0) and s[node]==id:
 			let q=wm_slot(node:,p:)
-			if s[q]!=0 and motion_finite(mapped) and wm_f(s:,i: q+1)!=mapped:
-				s[q+1]=f64_to_bits(mapped)
-				if s[q+9]==0:
-					let started=wm_start(edit s:,q:,fallback: false)
+			if s[q]!=0 and motion_finite(mapped):
+				var change: FixedArray[u64,17]=fixed_new()
+				var idx=7+p
+				if p==0 or p==4: idx=4
+				change[idx]=f64_to_bits(mapped)
+				let observed=wm_change(edit s:,p:,q:,a: change.as_slice(),enabled: false)
 		let end=wm_event(edit b:,pos:,tag: 1,pid: s[g],id:,prop: as_u64(p),k: 0)
 		b[pos+6]=f64_to_bits(mapped)
 		pos=end
@@ -178,15 +192,7 @@ fn wm_end_drag(edit s: Slice[u64],node,g,q: u32,now: f64,cancel: bool,edit b: Sl
 		s[q+22]=b[10]
 		s[q+23]=0
 		s[q+24]=0
-		let fallback=not cancel and s[g+165]!=0 and s[q+31]<2
-		let old=s[q+31]
-		if fallback:
-			s[q+31]=2
-			for i in 0..<3:
-				s[q+32+i]=s[g+166+i]
-			s[q+35]=0
-		let started=wm_finish(edit s:,q:,fallback: false)
-		s[q+31]=old
+		let started=wm_program_finish(edit s:,q:,g:,cancel:)
 	else: target=false
 	b[6]=wm_flag(target)+2*wm_flag(committed)
 	if cancel or (swipe and s[g+2]!=0) or (not committed and (swipe or wire!=3)): return pos

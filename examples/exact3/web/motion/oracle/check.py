@@ -178,7 +178,7 @@ def main():
     wasm.parent.mkdir(parents=True,exist_ok=True)
     browser=(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg',
              '-zstack-size=1048576','--wasm-shim','oracle/adapter/wasm.c','-o',wasm)
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         jobs=[pool.submit(run,*native),pool.submit(run,*browser),
               pool.submit(verify,src,'native64'),pool.submit(verify,src,'wasm32')]
         for job in jobs:

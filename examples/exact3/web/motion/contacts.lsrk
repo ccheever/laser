@@ -120,7 +120,7 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 			b[pos+8]=s[at+21]
 			b[pos+9]=s[at+22]
 			pos=next
-		let ended=wm_finish(edit s:,q: at,fallback: not cancel and s[g+1]==3)
+		let ended=wm_program_finish(edit s:,q: at,g:,cancel:)
 	let r=scale+WM_SLOT
 	if s[g+77]!=0 and s[r+9]==s[g+77]:
 		let speed=wm_speed(s:,at: r+36,now:)
@@ -129,7 +129,7 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 		if not cancel:
 			s[r+1]=s[r+5]
 			s[r+21]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))
-		let finished=wm_finish(edit s:,q: r,fallback: not cancel)
+		let finished=wm_program_finish(edit s:,q: r,g:,cancel:)
 		s[g+77]=0
 	if cancel: return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)
 	let end=wm_event(edit b:,pos:,tag: 3,pid: 0,id: s[node],prop: 0,k: 4)
