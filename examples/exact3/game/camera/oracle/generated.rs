@@ -25,7 +25,17 @@ fn main() {
     let mut rows = 0;
     let mut rect_errors = 0;
     let mut look_errors = 0;
-    for n in 0..1_000_000 {
+    let edges = [
+        0.0,
+        -0.0,
+        f32::from_bits(1),
+        f32::MIN_POSITIVE,
+        1.0,
+        2.0,
+        f32::MAX,
+        -f32::from_bits(1),
+    ];
+    for n in 0usize..1_000_000 + edges.len().pow(6) {
         let v = [(); 6].map(|_| {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             // Mix ordinary coordinates with arbitrary finite exponents.
@@ -38,6 +48,11 @@ fn main() {
         let mut a = v.map(f32::abs);
         if n % 256 == 0 {
             a[(n / 256) % 6] = [-0., -1., f32::INFINITY, f32::NAN][(n / 1536) % 4];
+        }
+        // Include the Cartesian product. Varying one signed zero among
+        // nonzero insets misses the sign of a clamped, empty dimension.
+        if n >= 1_000_000 {
+            a = std::array::from_fn(|i| edges[((n - 1_000_000) >> (i * 3)) & 7]);
         }
         let size = Size {
             width: a[0],
@@ -65,8 +80,10 @@ fn main() {
             std::process::exit(1)
         }
         rect_errors += usize::from(expected.is_err());
+        let v = if n >= 1_000_000 { a } else { v };
         let d = Vec3::new(v[0], v[1], v[2]);
         let up = match n % 1024 {
+            _ if n >= 1_000_000 => Vec3::new(v[3], v[4], v[5]),
             1 => d,
             2 => Vec3::ZERO,
             3 => Vec3::new(0., f32::NAN, 1.),
