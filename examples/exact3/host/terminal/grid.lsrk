@@ -12,15 +12,39 @@ pub fn term_grid_cell_rect_overflows(x,y,w,h,c,r: i32) -> bool:
 	if c>=right: return false
 	return as_i64(y+%h)!=as_i64(y)+as_i64(h)
 
+// The subtraction itself wraps before Rust's .max(0). In checked
+// builds both pairs of additions precede either subtraction.
+fn term_grid_min_end(a,w,b,v: i32) -> i32:
+	let left=a+%w
+	let right=b+%v
+	if left<right: return left
+	return right
+
+fn term_grid_axis_fault(a,w,b,v: i32) -> u32:
+	if as_i64(a+%w)!=as_i64(a)+as_i64(w): return 1
+	if as_i64(b+%v)!=as_i64(b)+as_i64(v): return 1
+	var start=a
+	if b>start: start=b
+	let end=term_grid_min_end(a:,w:,b:,v:)
+	if as_i64(end-%start)!=as_i64(end)-as_i64(start): return 2
+	return 0
+
+@export_abi
+pub fn term_grid_intersect_fault(x,y,w,h,u,v,c,d: i32) -> u32:
+	let horizontal=term_grid_axis_fault(a: x,w:,b: u,v: c)
+	let vertical=term_grid_axis_fault(a: y,w: h,b: v,v: d)
+	if horizontal==1 or vertical==1: return 1
+	if horizontal==2 or vertical==2: return 2
+	return 0
+
 // High word is origin, low word is the nonnegative extent.
 @export_abi
 pub fn term_grid_intersect_axis(a,w,b,v: i32) -> u64:
 	var start=a
 	if b>start: start=b
-	var end=a+w
-	if b+v<end: end=b+v
-	if end<start: end=start
-	return (as_u64(as_u32(start))<<32)|as_u64(end-start)
+	var width=term_grid_min_end(a:,w:,b:,v:)-%start
+	if width<0: width=0
+	return (as_u64(as_u32(start))<<32)|as_u64(width)
 
 @export_abi
 pub fn term_grid_link_valid(url: Slice[u8]) -> bool:

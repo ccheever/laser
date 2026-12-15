@@ -3,7 +3,7 @@ keys.lsrk	160	> to >=	At 65535 the new assignment stores the value already prese
 paint.lsrk	8	< to <=	For either signed zero truncating -0.5 and 0.5 to i32 yields zero.
 raster.lsrk	11	> to >=	The exact value 42 has already returned U+2590.
 unix.lsrk	30	< to <=	The terminator search starts after the nine-byte prefix so zero cannot occur.
-grid.lsrk	12	< to <=	At end equal to start the extra assignment leaves end unchanged.
+grid.lsrk	46	< to <=	At zero extent assigning zero leaves the clamped result unchanged.
 color.lsrk	70	>= to >	At average 8 the extra gray increment is (8-3)/10, which is zero.
 measure.lsrk	100	>= to >	For natural width 2 both the early return and the final conversion produce 2.
 measure.lsrk	110	> to >=	When cols equals width the assignment stores the same maximum.
@@ -25,3 +25,4 @@ unix.lsrk	15	> to >=	A four-digit channel already has digits equal to four.
 input.lsrk	73	first < to <=	When caret equals n the last boundary equals the output length, which is at least after. Empty output implies after is zero. The loop stops in either case.
 vt.lsrk	3	<= to <	Equal counters produce delta zero, then the delta branch returns zero.
 vt.lsrk	5	<= to <	When delta equals rows the packed skip is zero and the low word is delta either way.
+measure.lsrk	192	+% and -% to checked	The width_bounds check proves every reachable edge preserves a nonnegative minimum and the largest input cannot overflow u64.

@@ -96,3 +96,29 @@ def negative_controls(exercised, package, tree, work, run):
             # Sample a second caller when the first only observes the trace.
             if name!=candidates[0]: break
     return results
+
+
+def answer_controls(integration, work, run):
+    """Cover every export with at least one assertion-sensitive skip."""
+    binary=work/"answers"
+    run("rustc","--edition=2021","--test","-O","-L",work,"-lstatic=terminal",
+        "oracle/answers.rs","-o",binary)
+    witness=work/"answers.calls"
+    witness.write_text("")
+    os.environ["TERM_WITNESS"]=str(witness)
+    observed=calls(run(binary),witness)["answers"]
+    exports=set(re.findall(r"pub fn (term_\w+)\(",Path(os.environ["TERM_BINDINGS"]).read_text()))
+    covered=set()
+    for result in integration.values():
+        controls=result["negative_controls"]
+        covered.update(controls)
+        weak={fn for fn,control in controls.items() if control["refused_by"]=="trace"}
+        assert weak<=set(observed), sorted(weak-set(observed))
+    assert exports==covered.union(observed), sorted(exports-covered-set(observed))
+    skipped=work/"skipped"
+    for fn in observed:
+        skipped.unlink(missing_ok=True)
+        witness.write_text("")
+        run(binary,answer_fault=fn)
+        assert skipped.read_text()==fn and fn not in witness.read_text().split()
+    return dict(exports=len(exports),assertions_refused=observed)

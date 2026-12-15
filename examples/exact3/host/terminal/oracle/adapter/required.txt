@@ -7,6 +7,7 @@ term_grid_cell_rect_contains
 term_grid_cell_rect_overflows
 term_grid_intern
 term_grid_intersect_axis
+term_grid_intersect_fault
 term_grid_link_valid
 term_grid_render
 term_grid_sgr

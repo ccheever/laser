@@ -3,7 +3,7 @@ import re
 
 def subset(code,tests,name):
     entry = dict(
-        lib="snap columns",raster="sextant fit",color="color digit env",grid="axis url edge pointer sgr screen",paint="snap field",
+        lib="snap columns",raster="sextant fit",color="color digit env",grid="axis intersection url edge pointer sgr screen",paint="snap field",
         measure="columns wrap cluster offer",pointer="edge pointer",surface="frame format slot",image="evict pixel half header emit protocol",
         keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
         inline="view",vt="queries",host="scroll")

@@ -57,6 +57,12 @@ def adapt(crate, work):
         }
         crate::k::term_grid_cell_rect_contains(self.x,self.y,self.w,self.h,x,y).unwrap()""")
     body("grid","pub fn intersect(", """
+        if cfg!(debug_assertions) {
+            match crate::k::term_grid_intersect_fault(self.x,self.y,self.w,self.h,o.x,o.y,o.w,o.h).unwrap() {
+                0=>{}, 1=>panic!("attempt to add with overflow"),
+                2=>panic!("attempt to subtract with overflow"), _=>unreachable!()
+            }
+        }
         let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
         let y=crate::k::term_grid_intersect_axis(self.y,self.h,o.y,o.h).unwrap();
         CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
@@ -85,6 +91,9 @@ def adapt(crate, work):
         assert!(crate::k::term_paint_snap_rect(x,y,w,h,&mut dims).unwrap());
         let [x,y,w,h]=dims;
         CellRect{x,y,w,h}""",0)
+    path=src/"measure.rs"
+    path.write_text(path.read_text().replace("use unicode_segmentation::UnicodeSegmentation;\n","")
+                    .replace("use unicode_width::UnicodeWidthStr;\n",""))
     body("measure","pub fn columns(", """
         crate::k::term_measure_columns(px).unwrap() as usize""",0)
     with (src/"pointer.rs").open("a") as f:

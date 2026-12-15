@@ -1,0 +1,93 @@
+// Fixed answers from the reference examples and direct probes. This test
+// supplements the original Cargo tests, whose counts stay separate.
+#[allow(dead_code)]
+mod k {
+    include!(env!("TERM_BINDINGS"));
+}
+use k::*;
+
+#[test]
+fn answers() {
+    let mut buf = [0; 256];
+    let n = term_color_write(24, 0xff0000, false, &mut buf).unwrap();
+    assert_eq!(&buf[..n as usize], b"38;2;255;0;0;");
+    assert_eq!(term_keys_key_parse(b"Enter").unwrap(), 1);
+    let mut st = [0; 23];
+    assert_eq!(
+        term_keys_window(&mut st, &mut [0; 4], b"\xc3\xa9", 0, 1).unwrap(),
+        1 << 32
+    );
+    st[0] = 1;
+    assert!(term_keys_interaction(&st).unwrap());
+    assert_eq!(term_measure_natural("界".as_bytes()).unwrap(), 2);
+    assert_eq!(term_measure_offer(0, 2, 40.).unwrap(), 0x100000005);
+
+    let x = i32::MAX;
+    assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
+    // A vertical sum can fail before the horizontal difference.
+    assert_eq!(
+        term_grid_intersect_fault(i32::MIN, x, 0, 1, 1, 0, 0, 1).unwrap(),
+        1
+    );
+    assert_eq!(
+        term_grid_intersect_fault(i32::MIN, x, 0, 0, 1, 0, 0, 1).unwrap(),
+        2
+    );
+    let overflow = [x, 0, 1, 1];
+    assert!(term_pointer_overflows(&[], &[], &overflow, x, 0).unwrap());
+    assert!(!term_pointer_overflows(&[0, 0, 3, 1], &[], &overflow, x, 0).unwrap());
+
+    assert_eq!(term_image_protocol(b"kitty", false, b"", b"").unwrap(), 1);
+    let n = term_image_write(1, &[0], 23, 10, &mut buf).unwrap();
+    assert_eq!(
+        &buf[..n as usize],
+        b"\x1b_Ga=T,f=100,c=23,r=10,C=1,m=0;AA==\x1b\\"
+    );
+    let mut remove = [0];
+    assert_eq!(
+        term_image_evict(&[2, 1, 2], 2, 0, 1, false, &mut [0], &mut remove).unwrap(),
+        1
+    );
+    assert_eq!(remove, [1]);
+
+    let mut faults = [0];
+    assert_eq!(term_ibex_finish(&mut faults, 2, true).unwrap(), 2);
+    assert_eq!(faults, [1]);
+    assert_eq!(term_ibex_next(&mut faults, 1, true, false).unwrap(), 2);
+    let n = term_ibex_message(true, b"bad", &mut buf).unwrap();
+    assert_eq!(&buf[..n as usize], b"init ibex3: bad");
+    assert_eq!(term_surface_pixel_format_parse(b"rgb").unwrap(), 1);
+    assert_eq!(term_surface_scale_fit_parse(b"contain").unwrap(), 1);
+    assert_eq!(term_surface_raster_mode_parse(b"braille").unwrap(), 4);
+    let mut need = [0];
+    assert_eq!(term_surface_frame(2, 3, 4, 23, &mut need).unwrap(), 3);
+    assert_eq!(need, [24]);
+    let n = term_surface_error(0, 1, 3, 0, 0, 2, &mut buf).unwrap();
+    assert_eq!(
+        &buf[..n as usize],
+        b"pixel frame width and height must be > 0"
+    );
+
+    let mut step = [0];
+    let n = term_unix_guard(&mut step, true, true, &mut buf).unwrap();
+    assert_eq!(&buf[..n as usize], b"\x1b[?1049h\x1b[2J\x1b[H");
+    assert_eq!(step, [1]);
+    let mut span = [0; 2];
+    let reply = b"\x1b]11;rgb:0/0/0\x07";
+    assert_eq!(term_unix_osc11(reply, &mut span).unwrap(), 1);
+    assert_eq!(span, [0, reply.len() as u32]);
+    let mut dims = [0; 4];
+    assert!(term_unix_size(true, 100, 2, 100, 24, &mut dims).unwrap());
+    assert_eq!(dims, [100, 2, 1, 12]);
+    let n = term_inline_cursor(4, 1, 0, 0, 0, false, false, false, true, &mut buf).unwrap();
+    assert_eq!(n, 6);
+    assert_eq!(&buf[..6], b"\x1b[2B\r\n");
+    assert_eq!(term_paint_color(0xff00ff, 0, true).unwrap(), 0xff00);
+    assert_eq!(term_reload_resolve(&[2, 1]).unwrap(), 2);
+    assert_eq!(term_vt_collect(1, 7, 4).unwrap(), 8589934596);
+    assert_eq!(term_vt_queries(b"\x1b[6n").unwrap(), 1);
+    assert_eq!(
+        term_host_scroll(20., 4., 10., 0., 100., b"center").unwrap(),
+        17.
+    );
+}

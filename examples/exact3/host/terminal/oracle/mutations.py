@@ -51,6 +51,7 @@ seeds.update({
 # wrapping addition must also fail on the fixed rectangle vectors.
 seeds.update({
     "pointer_modal_axes": ("w: layer[2],h: layer[3]", "w: layer[3],h: layer[2]"),
+    "grid_checked_difference": ("(a:,w:,b:,v:)-%start","(a:,w:,b:,v:)-start"),
     "grid_checked_edge": ("c<(x+%w)", "c<(x+w)"),
     "keys_parameter_cap": ("if v>65535: v=65535", "if v>65534: v=65534"),
     "keys_f3": ("q>=2 and q<=16", "q>=2 and q<=15"),

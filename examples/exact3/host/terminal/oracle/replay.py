@@ -10,7 +10,7 @@ def replay(vectors):
     keys=[]
     for line in vectors.splitlines():
         op, *v = line.split()
-        if op in ("sextant","color","digit","snap","edge","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field","poll","scroll","paste","queries","view"):
+        if op in ("sextant","color","digit","snap","intersection","edge","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field","poll","scroll","paste","queries","view"):
             packed.setdefault(op,[]).append(v)
             continue
         if op=="env":
@@ -89,6 +89,7 @@ def replay(vectors):
 # Group fixed-shape vectors to avoid generating a native function per input.
 def batch(op,rows):
     layout,condition={
+        "intersection":("iiiixu","term_grid_intersect_axis(a:,w: b,b: c,v: d)==e and term_grid_intersect_fault(x: a,y: 0,w: b,h: 1,u: c,v: 0,c: d,d: 1)==f and term_grid_intersect_fault(x: 0,y: a,w: 1,h: b,u: 0,v: c,c: 1,d: d)==f"),
         "edge":("iiiiiiuu","term_check_edge(x: a,y: b,w: c,h: d,c: e,r: f,release: g,checked: h)"),
         "protocol":("hbhhu","term_image_protocol(request: a,mux: b,term: c,program: d)==e"),
         "emit":("uuh","term_check_protocol(protocol: a,len: b,expected: c)"),
