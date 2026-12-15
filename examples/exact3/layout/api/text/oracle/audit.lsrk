@@ -493,9 +493,11 @@ pub fn test_la_text_abi_windows() -> bool:
 		if la_text_call(v: v.as_slice(), text: b"abcdef", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=23: return false
 		if dst[2]!=4 or dst[7]!=5*i or dst[22]!=3-i: return false
 		if dst[23]!=4-4*i or dst[24]!=6-4*i: return false
+	v[8]=0
 	v[4]=5
 	if la_text_call(v: v.as_slice(), text: b"abcdef", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
 	v[4]=6
+	v[8]=1
 	v[1]=1
 	return la_text_call(v: v.as_slice(), text: b"\xc3\xa9abcd", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())==0
 
@@ -570,3 +572,20 @@ pub fn test_la_text_abi_values() -> bool:
 	args[0]=0
 	if not la_text_line_value(op: 3, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
 	return not la_text_line_value(op: 5, v: args.as_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_la_text_abi_selection() -> bool:
+	var v: FixedArray[u32, 30]=fixed_new()
+	var dst: FixedArray[u32, 16]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	v[0]=31
+	if la_text_call(v: v.as_slice(), text: b"aa", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
+	v[0]=11
+	v[8]=1
+	v[1]=1
+	v[2]=97
+	v[4]=98
+	v[6]=1
+	if la_text_call(v: v.as_slice(), text: b"aa", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=1 or dst[0]!=1: return false
+	v[0]=16
+	if la_text_call(v: v.as_slice(), text: b"aa", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=1 or dst[0]!=0: return false
+	return la_text_defaults(op: 9, a: 8, b: 1)==1
