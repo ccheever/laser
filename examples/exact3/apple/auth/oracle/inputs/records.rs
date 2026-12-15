@@ -123,7 +123,16 @@ pub fn keys() {
             &"x".repeat(65),
         ] {
             let store = KeychainBackend::in_directory(ops.clone(), a, svc, root.path());
-            let code = store.as_ref().err().map_or(20, tag);
+            // Both invalid inputs use InvalidName. The K continuation
+            // distinguishes which of the two diagnostics Rust selected.
+            let code = match store.as_ref().err() {
+                Some(SecretError::InvalidName(s))
+                    if s == "name the app by its bundle identifier" =>
+                {
+                    30
+                }
+                e => e.map_or(20, tag),
+            };
             emit(format!(
                 "aa_namespace(app: {}, service: {}, home: true)=={}",
                 lit(a.as_bytes()),
