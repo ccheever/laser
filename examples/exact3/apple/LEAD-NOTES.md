@@ -168,3 +168,22 @@ The id_len field splits the ID from its optional group. It does not
 limit the number of bytes to retain. A failed append rolls back both
 arenas. Clear after the descriptor projection finishes. This does not
 change the visitor ABI, the gesture operation range or the frozen row.
+
+### Calls and session
+
+Import AppleCall and ApplePending from types.lsrk. Import AppleLiveCall,
+call_start, call_find, call_propose, call_commit and call_take from
+calls.lsrk. Replace Pending.live, next and the stream sequence with
+the K ticket arena. Ask the engine to accept the proposed sequence
+before committing it. A nested completion cannot publish. Detach
+before dispatching a completion or cancellation. The engine still
+owns the actual capability and the shape owner supplies the shape ID.
+
+### Session and drive
+
+Import AppleExchange and the AppleCarried row, exchange_put,
+exchange_find and exchange_cancel from exchanges.lsrk. Replace the
+carried BTreeMap with a label arena and a sorted row arena. The old
+handle is returned for release on replacement. Cancellation finds
+the first name in byte order for a ticket. Neither lookup consumes
+a row. Loaders still translate the handle to the live exchange.
