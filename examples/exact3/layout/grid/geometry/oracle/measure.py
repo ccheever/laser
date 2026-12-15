@@ -24,7 +24,8 @@ def benchmark():
     run_path('geometry/oracle/full/api.py')['access'](dst)
     check.rust=dst
     os.environ['CARGO_TARGET_DIR']=str(work/'bench-target')
-    flags=harness()
+    # The parent enables ThinLTO. Our portable Cargo profile emits native objects.
+    flags=[flag for flag in harness() if not flag.startswith('-Clto=')]
     grid=dst/'layout/grid'
     install(grid,readers=True)
     shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')

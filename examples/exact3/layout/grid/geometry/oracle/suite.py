@@ -40,7 +40,8 @@ def build():
 
 def harvest():
     os.environ['GRID_CAPTURE']=str(oracle.resolve())
-    flags=check.harness()
+    # The parent enables ThinLTO. Our portable Cargo profile emits native objects.
+    flags=[flag for flag in check.harness() if not flag.startswith('-Clto=')]
     tree=work/'src'
     shutil.copytree(rust/'layout/grid/src',tree)
     with (tree/'lib.rs').open('a') as out:
