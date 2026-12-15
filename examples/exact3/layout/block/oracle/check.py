@@ -131,7 +131,7 @@ def main():
         assert replay["operation_counts"][tag] == calls[key]
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        "compiler_pin":pin, "host":platform.platform(),
+        "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
         "scope":"layout/block/src/bands.rs only",
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",

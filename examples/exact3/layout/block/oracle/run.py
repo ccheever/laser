@@ -125,8 +125,12 @@ def workspace(which):
 
 def reference():
     ref = workspace("reference")
-    run("cargo", "build", *flags, "--release", "-p", "exact-layout-block", "-p", "exact-layout",
-        "--target-dir", tmp/"target-reference", cwd=ref)
+    data = run("cargo", "build", *flags, "--release", "-p", "exact-layout-block", "-p", "exact-layout",
+               "--message-format=json-render-diagnostics","--target-dir", tmp/"target-reference", cwd=ref)
+    directories = {str(Path(f).parent) for line in data.splitlines() if line.startswith(b'{')
+                   for f in json.loads(line).get("filenames",[]) if f.endswith((".rlib",".rmeta"))}
+    assert directories
+    (tmp/"deps.json").write_text(json.dumps(sorted(directories)))
     run("python3", "oracle/harvest.py")
     data = (tmp / "vectors.txt").read_bytes()
     assert data == Path("oracle/vectors.txt").read_bytes()

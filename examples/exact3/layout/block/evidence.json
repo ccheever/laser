@@ -2,16 +2,18 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "scope": "layout/block/src/bands.rs only",
   "commands": [
     "laser build $TMPDIR/library.lsrk --owner LbBands --release --lean --emit-abi $TMPDIR/owner --static-lib $TMPDIR/owner/libblock.a --json",
     "(cd \"$TMPDIR/modules\" && laser build project.lsrk --release --lean --static-lib $TMPDIR/libproject.a --json)",
     "(cd \"$TMPDIR/schema\" && laser build probe.lsrk --release --lean --static-lib $TMPDIR/libschema.a --json)",
+    "(cd \"$TMPDIR/schema\" && laser test check.lsrk --json)",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "laser verify $TMPDIR/library.lsrk --target=native64 --lean --json",
     "laser verify $TMPDIR/library.lsrk --target=wasm32 --lean --json",
     "python3 oracle/workspace.py reference",
-    "(cd \"$TMPDIR/reference\" && cargo build --offline --locked --release -p exact-layout-block -p exact-layout --target-dir $TMPDIR/target-reference)",
+    "(cd \"$TMPDIR/reference\" && cargo build --offline --locked --release -p exact-layout-block -p exact-layout --message-format=json-render-diagnostics --target-dir $TMPDIR/target-reference)",
     "python3 oracle/harvest.py",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py recording",
@@ -59,7 +61,8 @@
     "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-columns --no-fail-fast -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-flex --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3225c5e1c02247aa/liblb_native.rlib -L dependency=$TMPDIR/owner/3225c5e1c02247aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "rustc --version"
   ],
   "rung1": {
     "native_owner": {
@@ -91,16 +94,26 @@
     },
     "schema": {
       "imported_records": 34,
-      "sha256": "22a130529e6c6fea2a9a501e0222aedb1893ba9fae1dfd5cdcb88d779e37010c"
+      "sha256": "22a130529e6c6fea2a9a501e0222aedb1893ba9fae1dfd5cdcb88d779e37010c",
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     },
     "combined": {
-      "assigned_groups": 14,
+      "assigned_groups": 12,
       "production": {
         "bands": [
           "bands/edges.lsrk",
           "bands/project.lsrk",
           "bands/tree.lsrk",
           "bands/index.lsrk"
+        ],
+        "geometry": [
+          "geometry/logical.lsrk",
+          "geometry/geometry.lsrk"
         ]
       },
       "group_checks": [],
@@ -113,25 +126,44 @@
         "vendor/layout/api/core/ratio.lsrk",
         "vendor/layout/api/core/types.lsrk",
         "vendor/layout/api/core/host.lsrk",
+        "vendor/layout/api/core/lib.lsrk",
+        "vendor/layout/api/core/pages.lsrk",
+        "vendor/layout/api/core/marks.lsrk",
+        "vendor/layout/api/core/radix.lsrk",
+        "vendor/layout/api/core/dense.lsrk",
+        "vendor/layout/api/core/slots.lsrk",
+        "vendor/layout/api/lengths/percentage.lsrk",
+        "vendor/layout/api/text/lines.lsrk",
+        "vendor/layout/api/lists/space.lsrk",
+        "vendor/layout/api/tree/scan.lsrk",
+        "vendor/layout/api/graph/lifetime.lsrk",
+        "vendor/layout/api/graph/values.lsrk",
+        "vendor/layout/api/graph/payload.lsrk",
+        "vendor/layout/api/graph/drain.lsrk",
         "vendor/base/002/text.lsrk",
         "vendor/text/tables/trie.lsrk",
         "vendor/text/tables/gen_grapheme.lsrk",
         "vendor/text/tables/grapheme.lsrk",
+        "vendor/text/tables/gen_lb.lsrk",
+        "vendor/text/tables/lb.lsrk",
         "vendor/text/engine/shared.lsrk",
         "vendor/text/engine/core/work.lsrk",
         "vendor/text/engine/core/grapheme.lsrk",
+        "vendor/text/engine/core/linebreak.lsrk",
         "shared.lsrk",
         "bands/edges.lsrk",
         "bands/project.lsrk",
         "bands/tree.lsrk",
-        "bands/index.lsrk"
+        "bands/index.lsrk",
+        "geometry/logical.lsrk",
+        "geometry/geometry.lsrk"
       ],
-      "sha256": "bad353388cec2890794bc14f19a1b3ff9d7ede6139d3f971bf7800c7b246aa91",
+      "sha256": "f8f494ca77fe11f40cc71ac306fb48212707764e08c4c628f03e3d026f2c9749",
       "lean_ir": {
-        "approved": 407,
-        "total": 541
+        "approved": 1155,
+        "total": 1813
       },
-      "checks_emitted": 134
+      "checks_emitted": 657
     },
     "native64": {
       "approved": 106,
