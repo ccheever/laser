@@ -10,8 +10,12 @@
         let base_len=placement[2] as usize;
         let pressed=placement[3] as usize;
         let mut output=vec![None;placement[0] as usize];
-        let mut by_class=vec![false;output.len()-base_len];
-        let mut placed=Vec::new();
+        let origin=folded.iter().map(|row| u8::from(row.4)).collect::<Vec<_>>();
+        let mut classes=vec![0;output.len()-base_len];
+        let mut early=vec![0;base_len];
+        let used=cl_ffi::cl_styles_state_finish(&placement,&origin,&mut early,&mut classes).unwrap();
+        crate::tags::record("state_finish");
+        assert_ne!(used,u32::MAX);
         for (i,(a,entry)) in expanded.iter().zip(placement[5..].chunks_exact(3)).enumerate() {
             let at=entry[2] as usize;
             match entry[1] {
@@ -25,16 +29,10 @@
             if entry[1]==1 {continue;}
             row.name=a.name.clone();
             output[at]=Some(row);
-            match entry[1] {
-                4=>placed.push(at),
-                5=>by_class[at-base_len]=true,
-                _=>(),
-            }
         }
         let mut folds=vec![];
-        for (i,(name,value,span,written,class,fold)) in folded.into_iter().enumerate() {
+        for (i,(name,value,span,written,_,fold)) in folded.into_iter().enumerate() {
             output[base_len+i]=Some(Attr{name,value,span,written});
-            by_class[i]=class;
             folds.push(fold);
         }
         let attrs=output.into_iter().map(Option::unwrap).collect();
@@ -45,7 +43,7 @@
             class_len,
             base_len,
             pressed,
-            early:placed,
-            by_class,
+            early:early[..used as usize].iter().map(|&i| i as usize).collect(),
+            by_class:classes.into_iter().map(|flag| flag!=0).collect(),
             folds,
         }))

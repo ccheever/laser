@@ -20,14 +20,14 @@ pub fn encode<'a>(
     (existing, decls)
 }
 
-pub fn index(keys: &[u8], styles: &[StyleDecl]) -> Vec<u32> {
-    let (_, decls) = encode(std::iter::empty(), styles);
-    let mut words = vec![0; 3 * styles.len()];
-    let used = cl_ffi::cl_styles_class_index(keys, &decls, &mut words).unwrap();
+pub fn index(classes: &Classes, decls: &[u8], cursor: &mut [u32; 4]) -> Option<(usize, u32)> {
+    let code = cl_ffi::cl_styles_class_index(&classes.index, &classes.arena, decls, cursor).unwrap();
     crate::tags::record("class_index");
-    assert_ne!(used, u32::MAX);
-    words.truncate(used as usize);
-    words
+    match code {
+        0 => None,
+        1 => Some((cursor[1] as usize, cursor[2])),
+        _ => panic!("invalid class declaration or registry"),
+    }
 }
 
 pub fn publish(s: &StyleDecl, duplicate: u32, omitted: usize) -> (u32, Option<crate::LowerError>) {

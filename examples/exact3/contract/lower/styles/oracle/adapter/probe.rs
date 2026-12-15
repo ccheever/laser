@@ -100,6 +100,12 @@ component App:
 
 #[test]
 fn lower_adapter_states_probe() {
+    use exact_kernel_style::StyleId;
+    for _ in 0..2 {
+        assert_eq!(crate::states::row_name(StyleId::TextColor), Some("color"));
+        assert_eq!(crate::states::row_name(StyleId::BorderColorLeft), Some("border-left-color"));
+        assert_eq!(crate::states::row_name(StyleId::Width), None);
+    }
     use sha2::{Digest, Sha256};
     let source = r#"style Tint
   color="gray"
@@ -170,6 +176,38 @@ fn lower_adapter_style_values_probe() {
     for (i, (id, value)) in rows.into_iter().enumerate() {
         assert_eq!((id, value), (ids[i], components[i % 3].clone()));
     }
+    // Two live subtrees and a third leaf exercise result reuse.
+    let nested = |baseline: bool| {
+        let leaf = |line: u32| {
+            let span = Span::point(line, 5);
+            if baseline {
+                Expr::Str("baseline".into(), span)
+            } else {
+                Expr::Number(f64::from(line), span)
+            }
+        };
+        Expr::Ternary(
+            Box::new(Expr::Ident("choose".into(), at)),
+            Box::new(Expr::Let {
+                name: "x".into(),
+                value: Box::new(Expr::Number(12., at)),
+                body: Box::new(leaf(35)),
+                span: at,
+            }),
+            Box::new(Expr::Match {
+                subject: Box::new(Expr::Ident("opt".into(), at)),
+                var: "y".into(),
+                some: Box::new(leaf(36)),
+                none: Box::new(leaf(37)),
+                span: at,
+            }),
+            at,
+        )
+    };
+    for part in 0..2 {
+        let result = crate::shorthands::component(&nested(false), "vertical-align", part).unwrap();
+        assert_eq!(result, nested(part == 0));
+    }
     let invalid = Expr::Str("solid secondary-label".into(), at);
     let hint = crate::style_values("border", &invalid).unwrap_err();
     assert_eq!(hint.id, "lower-css-shorthand");
@@ -235,6 +273,38 @@ fn lower_adapter_class_probe() {
     assert!(!registry.has_omissions());
     assert!(registry.omitted("Right").is_none());
     assert!(registry.get("right").is_none());
+    {
+        use crate::lower_index_k::{encode, index, publish};
+        use contract_syntax::{Param, StyleDecl};
+        let mut declarations = ["Fresh", "Fresh", "Right", "Fresh"].map(|name| StyleDecl {
+            name: name.into(),
+            base: None,
+            params: Vec::new(),
+            attrs: Vec::new(),
+            reduced_motion: Vec::new(),
+            span,
+        });
+        declarations[0].params.push(Param { name: "p".into(), span, ty: None });
+        let (_, bytes) = encode(std::iter::empty(), &declarations);
+        let mut cursor = [0; 4];
+        for (ordinal, duplicate) in [(1, 0), (2, 1), (3, 1)] {
+            let item = index(&registry, &bytes, &mut cursor).unwrap();
+            assert_eq!(item, (ordinal, duplicate));
+            let style = &declarations[ordinal];
+            let (action, error) = publish(style, item.1, 0);
+            assert_eq!(action, 1);
+            if duplicate == 0 {
+                assert!(error.is_none());
+            } else {
+                let error = error.unwrap();
+                assert_eq!(error.id, "lower-style-duplicate");
+                assert_eq!(error.span, span);
+                assert_eq!(error.message, format!("`style {}` is declared twice", style.name));
+            }
+            registry.store(&style.name, action, right.to_vec(), Vec::new());
+        }
+        assert_eq!(index(&registry, &bytes, &mut cursor), None);
+    }
     let styles = |name: &str| registry.get(name).map(Vec::as_slice);
     let attrs = [
         attr("class", choice),
@@ -302,13 +372,28 @@ fn lower_adapter_limits_probe() {
     let body = |name: &str| lookup(name).map(|(_, expr)| expr);
     for (expr, expected) in [
         (&file.fns[5].body, vec!["a", "e", "d", "c", "b"]),
-        (&file.fns[6].body, vec!["cycle"]),
         (&missing.fns[0].body, vec!["m"]),
     ] {
         seen.borrow_mut().clear();
         crate::shorthands::computed_list("padding", expr, &body).unwrap();
         assert_eq!(&*seen.borrow(), &expected);
     }
+    // A recursive shorthand exceeds the pinned eight-call search limit.
+    // The Rust computed vector for padding rejects it at the outer call.
+    seen.borrow_mut().clear();
+    let cycle = &file.fns[6].body;
+    let error = crate::shorthands::computed_list("padding", cycle, &body).unwrap_err();
+    assert_eq!(&*seen.borrow(), &["cycle"]);
+    assert_eq!(error.span, cycle.span());
+    assert_eq!(error.id, "lower-css-shorthand");
+    assert_eq!(
+        error.message,
+        concat!(
+            "`padding` is computed here as a list of values, which no host splits at run time; ",
+            "write `padding-top`/`padding-right`/`padding-bottom`/`padding-left` ",
+            "(each may be computed), or a literal `padding`",
+        ),
+    );
     for (limit, label) in [
         (Limit::Visits, "visits"),
         (Limit::Depth, "depth"),

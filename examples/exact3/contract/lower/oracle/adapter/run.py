@@ -4,7 +4,8 @@ import hashlib, json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
 from observed import observed
-import group_projections
+from test_inputs import check_inputs
+import group_projections, params_projection
 
 adapter = Path(__file__).resolve().parent
 work = Path.cwd()
@@ -35,7 +36,7 @@ sys.path.insert(0,str(adapter.parents[1]/'tags/oracle/adapter'))
 from install import install, constant
 install(lower)
 sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
-from install_styles import install_styles
+from install_styles import install_styles, state_probe
 install_styles(lower,constant('tables','TAGS_DATA'))
 runpy.run_path(str(adapter.parents[1]/'sites/oracle/adapter/run.py'))['install'](lower)
 # A class ID and its associated rows must use the same order. Sites'
@@ -58,6 +59,7 @@ collection_modules=group_projections.collections(lower)
 group_projections.termination(lower)
 group_projections.transforms(lower)
 group_projections.assets(lower,overlay,work)
+group_projections.graphics(lower)
 layout_probe=group_projections.warnings_layout(lower)
 # The standalone values projection constructs the Rust Literal enum.
 # With locales installed, Literal holds the packed K tag and payload.
@@ -90,9 +92,13 @@ module.write_text(text.replace(marker,marker+"""
     if matches!(r >> 32, 10 | 11) {
         assert_eq!(r as u32, row_syntax(rows) as u32);
     }"""))
+param_calls,param_helpers=params_projection.install(lower,tree,overlay)
 bindings=work/'observed.rs'
-bindings.write_text(observed((work/'combined_abi/combined.rs').read_text()))
+bindings.write_text(observed((work/'combined_abi/combined.rs').read_text())+'\n'+param_helpers)
 # Record the stock build inputs before appending any supplemental probes.
+stock=check_inputs(tree,overlay)
+stock["bindings_sha256"]=hashlib.sha256(bindings.read_bytes()).hexdigest()
+(work/"stock.json").write_text(json.dumps(stock,indent=2)+"\n")
 manifest={}
 for package in ('contract/lower','contract/types','plan','host/svg-file'):
     for path in sorted((overlay/package).rglob('*.rs')):
@@ -146,7 +152,7 @@ def suite(name, args, *, binary=None):
     if binary is None:
         expected={"integrated":(205,0,3),"dependent":(177,0,2),
                   "width":(3,0,0),"sessions":(2,0,0),
-                  "cli":(110,0,0),"termination":(12,0,0)}[name]
+                  "cli":(110,0,0),"termination":(12,0,0),"eval":(25,0,0)}[name]
     else:
         expected=(1,0,0)
     if (passed,failed,ignored)!=expected:
@@ -161,6 +167,14 @@ def suite(name, args, *, binary=None):
     print("Completed bindings",len(bindings_called),"locale modules",locale_modules,flush=True)
     if not bindings_called:
         sys.exit(f"{name} did not complete a K call")
+    if name in ("integrated","eval"):
+        required={entry for entry,packages in param_calls.items() if args[0] in packages}
+        assert required
+        if missing:=required.difference(bindings_called):
+            sys.exit(f"{name} did not reach parameter calls {sorted(missing)}")
+    if name=="eval":
+        assert "cl_warnings_layout" in bindings_called and 13 in layout_ops
+        assert {"cl_assets_default_intent","cl_assets_generic"}<=set(bindings_called)
     analyzed=term.exists() and term.read_text()=="termination"
     # The origin tests lower plans. The CLI asks for the analysis pass.
     if name in ("integrated","cli","termination"):
@@ -181,6 +195,8 @@ def suite(name, args, *, binary=None):
                         "cl_sources_index","cl_sources_slot","cl_sources_untyped","cl_tools"})
         entries.update({"cl_a11y_merge_needs_pass","cl_chrome_needs_pass","cl_native_leftover",
                         "cl_native_typed_used_extensions","cl_swipe_rows_cells","cl_swipe_rows_stray"})
+        if name=="dependent":
+            entries.update({"cl_col_reach","cl_intersect_margin","cl_intersect_css_number"})
         if name=="integrated":
             entries.update({"cl_tx_render","cl_warnings_layout","cl_assets_bundled_arm",
                             "cl_assets_sound_step","cl_assets_default_intent",
@@ -217,6 +233,7 @@ def suite(name, args, *, binary=None):
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
+checks["eval"]=suite("eval",["exact-core-eval"])
 checks["cli"]=suite("cli",["contract","--lib"])
 checks["termination"]=suite("termination",["contract","--test","termination_coverage"])
 if checks["lower"]:
@@ -232,10 +249,16 @@ if not all(checks.values()):
 with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
+    lib.write(state_probe(tree/"contract/lower/src"))
     lib.write((adapter/"media_probe.inc").read_text())
+    lib.write((adapter/"graphics_probe.inc").read_text())
 group_projections.collection_probes(lower,collection_modules)
 with (lower/"warnings/forward.rs").open("a") as forward:
     forward.write(layout_probe)
+private_files=["lib.rs","warnings/forward.rs","origin.rs","origin/abi_edges.rs","origin/work_abi.rs"]
+probes={str((lower/path).relative_to(overlay)):hashlib.sha256((lower/path).read_bytes()).hexdigest()
+        for path in private_files}
+(work/"probes.json").write_text(json.dumps(probes,indent=2)+"\n")
 # All probes are in the same library. Compile it once, then run each
 # exact test in its own process with a fresh trace, as Cargo would.
 compile_probes=["cargo","test","--offline","--locked","-p","contract-lower",
@@ -266,23 +289,34 @@ for module,cases in [("work_abi",copied),("abi_edges",edges)]:
 checks["probe"]=suite("probe","lower_adapter_spelling_probe",binary=binary)
 assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
 checks["decorations"]=suite("decorations","lower_adapter_decorations_probe",binary=binary)
-assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_insert","decor_keys","decor_select","decor_json"} <= set(checks["decorations"]["tag_traces"])
+assert checks["decorations"] and {"decoration_paint","decoration_batch","decoration_append","decoration","decor_bind","decor_insert","decor_keys","decor_size","decor_select","decor_json_size","decor_json"} <= set(checks["decorations"]["tag_traces"])
 checks["atoms"]=suite("atoms","lower_adapter_atom_form_probe",binary=binary)
-assert checks["atoms"] and {"atom_form","atom_scoped","atom_pack"} <= set(checks["atoms"]["tag_traces"])
+assert checks["atoms"] and {"atom_declare","atom_form","atom_scoped","atom_capacity","atom_pack"} <= set(checks["atoms"]["tag_traces"])
 checks["atom_style"]=suite("atom_style","lower_adapter_atom_style_probe",binary=binary)
-assert checks["atom_style"] and {"atom_form","atom_style","atom_pack","atom_scoped","atom_store","atom_insert","atom_keys","atom_gather","decor_json","atom_json","atom_publish","atom_paint"} <= set(checks["atom_style"]["tag_traces"])
+assert checks["atom_style"] and {"atom_declare","atom_form","atom_style","atom_capacity","atom_pack","atom_workspace","atom_scoped","atom_store","atom_insert","atom_keys","atom_sizes","atom_gather","decor_json_size","decor_json","atom_json_size","atom_json","atom_publish","atom_paint"} <= set(checks["atom_style"]["tag_traces"])
 checks["atom_faces"]=suite("atom_faces","lower_adapter_atom_faces_probe",binary=binary)
 assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 checks["states"]=suite("states","lower_adapter_states_probe",binary=binary)
-assert checks["states"] and {"state_route","state_base","state_part","state_press","state_choose","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
+assert checks["states"] and {"state_row_name","state_route","state_base","state_part","state_press","state_choose","state_slots","state_place","state_finish","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
+checks["state_choices"]=suite("state_choices","state_oracle::choices",binary=binary)
+assert checks["state_choices"] and {"cl_styles_state_choose","cl_styles_state_slots"} <= set(checks["state_choices"]["bindings_called"])
 checks["style_values"]=suite("style_values","lower_adapter_style_values_probe",binary=binary)
-assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
+assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","border_part","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
+assert "cl_styles_border_part" in checks["style_values"]["bindings_called"]
 checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
 assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
+assert {"cl_styles_class_store","cl_styles_class_read","cl_styles_class_index",
+        "cl_styles_class_publish"} <= set(checks["class"]["bindings_called"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
 assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
+graphics_inputs=adapter.parents[1]/"graphics/oracle/tags.tsv"
+env["CL_GRAPHICS_INPUT"]=str(graphics_inputs)
+checks["graphics"]=suite("graphics","lower_adapter_graphics_probe",binary=binary)
+assert checks["graphics"] and {"cl_svg_in_svg","cl_svg_is_element","cl_svg_is_length_prop",
+                               "cl_svg_content"} <= set(checks["graphics"]["bindings_called"])
+checks["graphics"]["vectors_sha256"]=hashlib.sha256(graphics_inputs.read_bytes()).hexdigest()
 layout_inputs=adapter.parents[1]/"warnings_layout/oracle/vectors.tsv"
 env["WL_INPUT"]=str(layout_inputs)
 checks["layout"]=suite("layout","warnings::forward::layout_abi",binary=binary)

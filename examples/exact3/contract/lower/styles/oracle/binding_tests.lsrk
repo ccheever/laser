@@ -75,20 +75,24 @@ fn cl_styles_test_decor_bind(tag, input: Slice[u8], status: u64, expected: Slice
 
 fn cl_styles_test_decor_json(selected, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var temp: FixedArray[u8,384]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
-  let size=cl_styles_decor_json(selected:, edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if expected.len>dst.len: return false
+  if cl_styles_decor_json_size(selected)!=as_u64(expected.len): return false
+  for i in 0..<expected.len:
+    dst[i]=173
+    if cl_styles_decor_json(selected:, edit dst: dst.as_mut_slice().take_mut(i))!=as_u64(CL_NONE): return false
+    if dst[i]!=173: return false
+  let size=cl_styles_decor_json(selected:, edit dst: dst.as_mut_slice().take_mut(expected.len))
   return size==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
 
 pub fn test_cl_styles_decor_json_invalid() -> bool:
   facets no_gc, fuel
-  var temp: FixedArray[u8,16]=fixed_new()
   var dst: FixedArray[u8,48]=fixed_new()
   var narrow: FixedArray[u8,1]=fixed_new()
-  if cl_styles_decor_json(selected: b"", edit temp: temp.as_mut_slice(), edit dst: narrow.as_mut_slice())!=as_u64(CL_NONE): return false
-  if cl_styles_decor_json(selected: b"\x00", edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
-  if cl_styles_decor_json(selected: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
-  return cl_styles_decor_json(selected: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x02", edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+  if cl_styles_decor_json(selected: b"", edit dst: narrow.as_mut_slice())!=as_u64(CL_NONE): return false
+  if cl_styles_decor_json(selected: b"\x00", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_decor_json(selected: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_decor_json(selected: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x02", edit dst: dst.as_mut_slice())==CL_TAGS_BAD
 
 fn cl_styles_test_atom_form(name, input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -117,11 +121,13 @@ fn cl_styles_test_atom_names(names, input: Slice[u8], status: u64, expected: Sli
   var plan: FixedArray[u32,128]=fixed_new()
   var message: FixedArray[u8,512]=fixed_new()
   let length=input.read_u32_le(3)
-  let result=cl_styles_atom_names(names:, data: input.tail(7).take(length), scope: input.tail(7+length), mode: as_u32(input[0]), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  let space=cl_styles_atom_workspace(names:, data_len: length, scope_len: input.len-7-length)
+  if (space>>32)>as_u64(plan.len) or as_u32(space)>message.len: return false
+  let result=cl_styles_atom_names(names:, data: input.tail(7).take(length), scope: input.tail(7+length), mode: as_u32(input[0]), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice().take_mut(as_u32(space>>32)), edit message: message.as_mut_slice().take_mut(as_u32(space)))
   if (result>>32)!=status: return false
   let count=as_u32(result)
   if status==2: return count==expected.len and message.as_slice().eq_at(0,expected)
-  if count>32 or count*12!=expected.len: return false
+  if count>32 or count*4!=as_u32(space>>32) or count*12!=expected.len: return false
   for i in 0..<count:
     for j in 0..<3:
       if plan[i*4+j]!=expected.read_u32_le(12*i+4*j): return false
@@ -237,9 +243,14 @@ pub fn test_cl_styles_atom_store_limits() -> bool:
 
 fn cl_styles_test_atom_json(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var temp: FixedArray[u8,352]=fixed_new()
   var dst: FixedArray[u8,768]=fixed_new()
-  let size=cl_styles_atom_json(selected: input, edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if expected.len>dst.len: return false
+  if cl_styles_atom_json_size(input)!=as_u64(expected.len): return false
+  for i in 0..<expected.len:
+    dst[i]=173
+    if cl_styles_atom_json(selected: input, edit dst: dst.as_mut_slice().take_mut(i))!=as_u64(CL_NONE): return false
+    if dst[i]!=173: return false
+  let size=cl_styles_atom_json(selected: input, edit dst: dst.as_mut_slice().take_mut(expected.len))
   return size==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
 
 fn cl_styles_test_atom_publish(input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
@@ -269,11 +280,12 @@ fn cl_styles_test_atom_publish(input: Slice[u8], status: u64, expected: Slice[u8
 
 fn cl_styles_test_atom_paint(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var keys: FixedArray[u8,512]=fixed_new()
-  var plan: FixedArray[u32,24]=fixed_new()
   var selected: FixedArray[u8,512]=fixed_new()
-  let size=cl_styles_atom_paint(input:, edit keys: keys.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: selected.as_mut_slice())
+  let size=cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice())
   if size==CL_NONE: return false
+  if size!=0:
+    if cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice().take_mut(size-1))!=CL_NONE: return false
+  if cl_styles_atom_paint(input:, edit dst: selected.as_mut_slice().take_mut(size))!=size: return false
   return cl_styles_test_decor_json(selected: selected.as_slice().take(size), expected:)
 
 fn cl_styles_test_atom_attrs(name, input: Slice[u8], attrs: u32, edit state: Slice[u64], edit arena: Slice[u8]) -> u32:
@@ -295,7 +307,6 @@ fn cl_styles_test_atom_insert(input: Slice[u8], expected: u32, edit index: Slice
   facets no_gc, fuel
   var state: FixedArray[u64,96]=fixed_new()
   var arena: FixedArray[u8,256]=fixed_new()
-  var temp: FixedArray[u8,768]=fixed_new()
   var dst: FixedArray[u8,768]=fixed_new()
   let key=as_u32(input[0])
   let kind=as_u32(input[1])
@@ -309,8 +320,13 @@ fn cl_styles_test_atom_insert(input: Slice[u8], expected: u32, edit index: Slice
   let used=cl_styles_test_atom_attrs(name:, input: input.tail(begin), attrs:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())
   if used==CL_NONE: return CL_NONE
   let p=begin+used
-  let result=cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
-  if (result>>32)!=1: return CL_NONE
+  let needed=cl_styles_atom_capacity(name: key, value: size, role: length, bytes: arena.len, state: state.as_slice())
+  if needed==0 or needed>dst.len: return CL_NONE
+  dst[needed-1]=173
+  if cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice().take_mut(needed-1))!=CL_TAGS_BAD: return CL_NONE
+  if dst[needed-1]!=173: return CL_NONE
+  let result=cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice().take_mut(needed))
+  if (result>>32)!=1 or as_u32(result)!=needed: return CL_NONE
   if cl_styles_atom_insert(packed: dst.as_slice().take(as_u32(result)), edit index:, edit data:)!=expected: return CL_NONE
   return p
 
@@ -337,8 +353,11 @@ fn cl_styles_test_atom_registry(names, input, expected: Slice[u8]) -> bool:
   if size==CL_NONE: return false
   let action=cl_styles_atom_names(names:, data: keys.as_slice().take(size), scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice(), edit message: paint.as_mut_slice())
   if (action>>32)!=1: return false
-  let result=cl_styles_atom_gather(names:, plan: plan.as_slice().take(4*as_u32(action)), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: paint.as_mut_slice())
-  if result==CL_TAGS_BAD or result==as_u64(CL_NONE): return false
+  let picks=plan.as_slice().take(4*as_u32(action))
+  let sizes=cl_styles_atom_sizes(names:, plan: picks, index: index.as_slice(), data: data.as_slice())
+  if (sizes>>32)>as_u64(kinds.len) or as_u32(sizes)>paint.len: return false
+  let result=cl_styles_atom_gather(names:, plan: picks, index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(as_u32(sizes>>32)), edit paint: paint.as_mut_slice().take_mut(as_u32(sizes)))
+  if result!=sizes or result==CL_TAGS_BAD or result==as_u64(CL_NONE): return false
   let length=expected.read_u32_le(count)
   if not cl_styles_test_atom_json(input: kinds.as_slice().take(as_u32(result>>32)), expected: expected.tail(count+4).take(length)): return false
   return cl_styles_test_atom_paint(input: paint.as_slice().take(as_u32(result)), expected: expected.tail(count+8+length))
@@ -348,11 +367,13 @@ fn cl_styles_test_atom_scope(names, input: Slice[u8], status: u64, expected: Sli
   var plan: FixedArray[u32,128]=fixed_new()
   var message: FixedArray[u8,512]=fixed_new()
   let length=input.read_u32_le(3)
-  let result=cl_styles_atom_scoped(names:, data: input.tail(7).take(length), scopes: input.tail(11+length), source: input.read_u32_le(7+length), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  let space=cl_styles_atom_workspace(names:, data_len: length, scope_len: input.len-11-length)
+  if (space>>32)>as_u64(plan.len) or as_u32(space)>message.len: return false
+  let result=cl_styles_atom_scoped(names:, data: input.tail(7).take(length), scopes: input.tail(11+length), source: input.read_u32_le(7+length), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice().take_mut(as_u32(space>>32)), edit message: message.as_mut_slice().take_mut(as_u32(space)))
   if (result>>32)!=status: return false
   let count=as_u32(result)
   if status==2: return count==expected.len and message.as_slice().eq_at(0,expected)
-  if count>32 or count*12!=expected.len: return false
+  if count>32 or count*4!=as_u32(space>>32) or count*12!=expected.len: return false
   for i in 0..<count:
     for j in 0..<3:
       if plan[i*4+j]!=expected.read_u32_le(12*i+4*j): return false
@@ -396,8 +417,10 @@ fn cl_styles_test_decor_registry(input, expected: Slice[u8]) -> bool:
   if p==CL_NONE: return false
   let size=cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())
   if size==CL_NONE: return false
-  let used=cl_styles_decor_select(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())
-  if used>=as_u64(CL_NONE): return false
+  let exact=cl_styles_decor_size(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice())
+  if exact>as_u64(selected.len): return false
+  let used=cl_styles_decor_select(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(as_u32(exact)))
+  if used!=exact or used>=as_u64(CL_NONE): return false
   return cl_styles_test_decor_json(selected: selected.as_slice().take(as_u32(used)), expected:)
 
 pub fn test_cl_styles_decor_registry_capacity() -> bool:
@@ -415,6 +438,7 @@ pub fn test_cl_styles_decor_registry_capacity() -> bool:
   if index[0]!=1 or index[1]!=18: return false
   if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice().take_mut(4))!=CL_NONE: return false
   if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())!=5: return false
+  if cl_styles_decor_size(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice())!=9: return false
   if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(8))!=as_u64(CL_NONE): return false
   if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())!=9: return false
   index[2]=0
@@ -429,7 +453,9 @@ pub fn test_cl_styles_atom_registry_limits() -> bool:
   var kinds: FixedArray[u8,256]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
   var plan: FixedArray[u32,4]=fixed_new()
-  let result=cl_styles_atom_pack(name: b"x", value: b"@", role: b"", kind: 2, state: state.as_slice(), arena: b"", edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if cl_styles_atom_capacity(name: 1, value: 1, role: 0, bytes: 0, state: state.as_slice())!=59: return false
+  if cl_styles_atom_capacity(name: CL_NONE, value: 1, role: 0, bytes: 0, state: state.as_slice())!=CL_NONE: return false
+  let result=cl_styles_atom_pack(name: b"x", value: b"@", role: b"", kind: 2, state: state.as_slice(), arena: b"", edit dst: dst.as_mut_slice())
   if (result>>32)!=1: return false
   let size=as_u32(result)
   let packed=dst.as_slice().take(size)
@@ -449,7 +475,58 @@ pub fn test_cl_styles_atom_registry_limits() -> bool:
   plan[2]=0
   if cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(0), edit paint: temp.as_mut_slice())!=as_u64(CL_NONE): return false
   if cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: temp.as_mut_slice().take_mut(9))!=as_u64(CL_NONE): return false
+  let sizes=cl_styles_atom_sizes(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice())
   let counts=cl_styles_atom_gather(names: b"z", plan: plan.as_slice(), index: index.as_slice(), data: data.as_slice(), edit kinds: kinds.as_mut_slice(), edit paint: temp.as_mut_slice().take_mut(10))
-  if as_u32(counts)!=10 or not temp.as_slice().eq_at(0,b"\x01\x00\x00\x00z\x00\x00\x00\x00\x00"): return false
+  if sizes!=counts or as_u32(counts)!=10 or not temp.as_slice().eq_at(0,b"\x01\x00\x00\x00z\x00\x00\x00\x00\x00"): return false
   index[2]=0
   return cl_styles_atom_keys(index: index.as_slice(), data: data.as_slice(), edit dst: temp.as_mut_slice())==CL_NONE
+
+fn cl_styles_test_atom_declare(name, fields: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let calls=as_u32(expected[0])
+  for i in 0..<calls+1:
+    let step=cl_styles_atom_declare(name:, fields:, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    let ordinal=as_u32(expected[i+1])
+    if i<calls:
+      if step!=cl_tags_failure(p: 4, size: ordinal): return false
+      if state[1]!=ordinal+1: return false
+      continue
+    if (step>>32)!=status or state[1]!=ordinal: return false
+    let rest=expected.tail(i+2)
+    if status==8:
+      return as_u32(step)==rest.len and dst.as_slice().eq_at(state[3],rest)
+    if state[0]!=fields.len or as_u32(step)!=0: return false
+    if state[2]!=as_u32(rest[0]) or state[3]!=rest.read_u32_le(1): return false
+    if not dst.as_slice().eq_at(0,rest.tail(5).take(state[3])): return false
+    let role=rest.tail(5+state[3])
+    return state[5]==role.len and fields.eq_at(state[4],role)
+  return false
+
+pub fn test_cl_styles_atom_declare_invalid() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let data=b"\x04\x00\x00\x00link\x01\x02\x00\x00\x00x:"
+  for i in 1..<data.len:
+    if cl_styles_atom_declare(name: b"x", fields: data.take(i), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_atom_declare(name: b"x", fields: data, edit state: state.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_atom_declare(name: b"x", fields: data, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=CL_TAGS_BAD: return false
+  state[0]=data.len+1
+  return cl_styles_atom_declare(name: b"x", fields: data, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_atom_workspace() -> bool:
+  facets no_gc, fuel
+  if cl_styles_atom_workspace(names: b"\xff", data_len: 0, scope_len: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"", data_len: CL_NONE-256, scope_len: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"x", data_len: 0, scope_len: CL_NONE-257)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"", data_len: CL_NONE-257, scope_len: 0)!=as_u64(CL_NONE-1): return false
+  if cl_styles_atom_workspace(names: b" x \ty ", data_len: 4, scope_len: 8)!=((as_u64(8)<<32)|270): return false
+  if cl_styles_atom_workspace(names: b"\t", data_len: 8, scope_len: 4)!=265: return false
+  var plan: FixedArray[u32,1]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let names=b"\x01\x00\x00\x00z\x01\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x00"
+  let expected=b"lower-atom-unknown\x00no \x60atom x\x60 is visible here; visible: \x60a\x60, \x60z\x60"
+  let result=cl_styles_atom_names(names: b"x", data: names, scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice().take_mut(0), edit message: message.as_mut_slice())
+  return result==cl_tags_failure(p: 2, size: expected.len) and message.as_slice().eq_at(0,expected)

@@ -134,6 +134,14 @@ def stage_groups(work):
     stage=work/'stage/contract/lower'
     shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    # Params compares its vendored numbers with the exact upstream
+    # files. Stage that independent source alongside the base snapshots.
+    for rel in entries(src/'params','vendor.txt'):
+        path=Path(rel)
+        assert path.parent==Path('vendor/num') and path.suffix=='.lsrk',rel
+        target=stage.parents[1]/'num'/path.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copyfile(src.parents[1]/'num'/path.name,target)
     return stage
 
 
@@ -198,6 +206,14 @@ def check(run,work,laser):
             if p.returncode:
                 print(p.stdout[-1800:],flush=True)
                 failures.append(folder.name+' check failed')
+    report=build_join(run,work,laser,source,paths)
+    report.update(groups=results,failures=failures)
+    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
+    return report
+
+
+def build_join(run,work,laser,source,paths):
+    """Check record imports and compile the exact same joined library in both runs."""
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
     output=run(laser,'test','records.lsrk',log='records').stdout
@@ -213,7 +229,7 @@ def check(run,work,laser):
     run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
         '--emit-abi','combined_abi',log='combined_build')
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
-    report=dict(groups=results,paths=paths,records=records,fields=fields,
+    return dict(paths=paths,records=records,fields=fields,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
                 commands=['laser build records.lsrk --release --lean --static-lib librecords.a',
                           'laser test records.lsrk',
@@ -221,6 +237,4 @@ def check(run,work,laser):
                           'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-                approved=approved,residual=sites-approved,failures=failures)
-    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
-    return report
+                approved=approved,residual=sites-approved)

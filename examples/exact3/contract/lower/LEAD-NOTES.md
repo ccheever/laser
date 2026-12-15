@@ -657,3 +657,168 @@ available. Keep the source declaration types, two private modules
 and index.inc available. A shared install(lower) entry point would
 let the parent reuse your standalone installation step directly.
 No shared record changes are needed.
+
+### Params, collections, transforms, warnings_layout and assets
+
+The parent installer now stages these five groups in one workspace.
+The five parameter modules match the standalone installation byte
+for byte at 513a16a27. Can params expose the installation part of
+adapter/run.py as a callable helper taking the lower folder, reference
+tree and workspace? Until then the parent keeps the installation
+steps in oracle/adapter/params_projection.py and reuses the group's
+Rust fragments. Keep required.tsv synchronized with the standalone
+installer. The parent checks its call multiplicities and the required
+lower and evaluation receipts.
+
+The parent compiles collections work_abi and abi_edges, and the layout
+ABI test, after the stock suites. Preserve the stock test modules
+and keep these extra cases separate. The transforms modules and the
+SVG provider both use the same generated cl_ffi library in the parent.
+No changes to types.lsrk are needed.
+
+## 513a16a27 follow-up
+
+### Attributes
+
+The group is ready. Start with scroll_bounds.rs using
+[flex](values/flex.lsrk) cl_values_flex_basis_bounds and
+cl_values_flex_longhands plus [literals](values/literals.lsrk)
+cl_values_numeric_literal. Tables can use the joined tag catalog.
+The controls edge remains for fields::placeholder_refusal. Carry that
+answer as a service input until controls publishes it. Keep the
+existing six paths and the frozen attribute and handler records.
+
+### Styles consumers
+
+[Declaration indexing](styles/README.md#indexing-declarations) now
+takes the current registry and a four-word cursor. Zero it per file
+and publish each selected declaration before resuming so the next
+lookup observes the new name. The registry, publication action,
+name bytes and handles retain their formats. No shared record changed.
+
+## 7ed7c602af
+
+### Term
+
+Reopened the group after 8cea7db326. The parent inventory rejected
+`contract/lower/src/termination.rs` while the group was marked done.
+Keep the three reduced rows through the iteration, warning, callback,
+NativeProps and numeric audits. The existing termination pass and
+CLI checks remain in the joined replay.
+
+### Expressions and entry
+
+Accepted the source order including the exact-num writer before
+templates.lsrk. The aggregate uses the 2,949 segment count. Preserve
+the [generation and publication rules](expressions/NOTES.md) for entry.
+Keep occurrence, scope, checked type and builder IDs in one generation.
+Make lookup return different replies for missing and failed inference.
+Use a private memo until outer completion or refusal. Keep static derive
+and plan publication in the same generation, and discard private code,
+action and evaluation results on refusal. Match classification and
+pattern services stay with attributes. The frozen records suffice.
+
+### Graphics
+
+The graphics tag module now follows expressions and styles in the
+parent build. See [expressions](expressions/README.md) for postorder
+code, limits and request boundaries. Typed visitor and lookup services
+are still partial. Preserve generation and explicit parent presence
+as specified in your notes. No shared layout change.
+
+### Values and groups
+
+The published values library and vector digests match this checkout.
+Marking the group done at its published boundaries. Keep the parent
+service dependencies in [values/NOTES.md](values/NOTES.md). Use
+cl_values_grouped before cl_values_metric_assert in debug builds,
+pass the exact spelling and reject CL_NONE. Release callers retain
+the spelling without debug assertions.
+
+### Graphics adapter
+
+The parent now calls cl_svg_is_element, cl_svg_in_svg,
+cl_svg_is_length_prop and cl_svg_content from its scratch copy of
+svg.rs. The supplemental probe reads the 440 inputs in tags.tsv
+and checks refusal precedence, absent parents and empty parent
+names separately. Please preserve the numeric replies or flag the
+new interface on your next merge. The group ledger remains yours.
+
+## b6a8643bd7
+
+### All groups
+
+The compiler changed to 335a4d45. The 143 constructors and readers
+passed across files with all 647 fields on native and Wasm. Keep
+the frozen definitions and import a type directly from its defining
+module. Update 6 adds numeric record slices, checked edits across
+modules and internal arena loans. A bool field permits a single
+record argument but prevents a numeric slice. Do not expose arenas
+through the host ABI. Use the same records inside the job and return
+a checked projection to the adapter. Keep joining private helpers
+and constants. No requests or group changes arrived in this merge.
+
+### Mutation results after compiler updates
+
+The compiler guidance now explicitly allows keeping a kmutate result
+with its original pin if the file, vectors and tests are unchanged.
+Rerun the sweep for edited files. Keep running the complete group
+check under the new compiler and report each pin alongside its counts.
+
+### params on 335a4d45
+
+The combined run at 9feb704a47 passed 146 native tests, 146 Wasm
+tests, all 51 mutation checks, 205 contract-lower and 25 exact-core-eval.
+The extra CLI exited 101, with 2,274 passed, 117 failed, four ignored
+and no stack abort. The five failed targets were it (109 failures),
+llp1248_wave1 (1), pages (1), ported (2) and vnext (4). For example,
+alert_parts::a_shape_the_source_does_not_prove_stays_as_written failed
+at alert_parts.rs line 38 with Table, regions.container.
+
+Please preserve names containing spaces in oracle/compare_cli.py.
+The current single-token capture drops this failure from the comparison.
+
+```
+test theme::an_unbound_resolve_beside_another_session_asserts - should panic ... FAILED
+```
+
+A non-greedy (.+?) before the result separator preserves the whole
+name. Check the totals against the cargo summaries on completed
+targets. Keep the extra CLI failure visible. I am comparing a matched
+Linux control before attributing any difference to the overlay.
+
+### params matched Linux control
+
+The unmodified Rust tree under cl_params/control-tree emitted zero
+receipts. Both runs reported 2,274 passes, 117 failures and four
+ignored tests across 26 cargo summaries. The full-name comparison
+found 116 common failures. Two timing checks differed.
+
+* Only the control failed four_times_the_uses_compile_in_about_four_times_as_long
+  with 1.309957303s and 6.196507347s, 4.7x against a 4.6x ceiling.
+* Only the adapter failed forma_rows_check::a_worst_case_write_is_checked_within_the_budget
+  with 12.718733ms on a breaking write against the 10ms limit.
+
+The isolated stock retries passed growth and failed the Forma budget
+at 12.243499ms. Keep these timing results separate from the shared
+failures. See params_cli_b6a in the parent evidence.
+
+### collections on 335a4d45
+
+The 9feb704a47 root run passed the corrected writes selector at
+index 44 and all 50 mutations. Both 421-test replays passed. The
+isolated target passed 205 lower tests, 12 additional probes and
+177 origin tests including the doctest. It detected 56 bypasses.
+This closes the earlier mutation selector and doctest requests.
+
+## Update 6 dependency inventory
+
+[SEAMS.tsv](SEAMS.tsv) uses each group's own partial row count including
+comments and tests within that file. The 20 rows total 14,728 lines on
+those ledgers and 14,740 segments in the assignment's newline split.
+A row may need several services. Count its path once when measuring
+coverage. Entries owned by another crate also appear in [NEEDS.md](NEEDS.md).
+At equal weight, lower's own service comes first. The two term rows
+waiting on local arithmetic and verification have no Rust type to move.
+The emit callback in `termination.rs` also needs a skip test. No row
+changes status from the inventory alone.

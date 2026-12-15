@@ -27,21 +27,6 @@ pub fn inputs<'a>(
     (keys, aliases, 2 * count)
 }
 
-pub fn pack(rows: &mut Vec<u8>, id: exact_kernel_style::StyleId, value: &contract_syntax::Expr) {
-    rows.push(id as u8);
-    match value {
-        contract_syntax::Expr::Str(s, _) => {
-            rows.push(1);
-            field(rows, s);
-        }
-        contract_syntax::Expr::Number(n, _) => {
-            rows.push(2);
-            rows.extend(n.to_le_bytes());
-        }
-        _ => unreachable!("K checked the literal before publication"),
-    }
-}
-
 pub struct Registry {
     index: Vec<u64>,
     data: Vec<u8>,
@@ -80,47 +65,28 @@ pub fn table(
     assert_ne!(len, u32::MAX);
     keys.truncate(len as usize);
     let mut plan = vec![0; size + 2 * rows.index[0] as usize];
-    let mut capacity = rows.data.len().max(256);
-    loop {
-        let mut selected = vec![0; capacity];
-        let length = cl_ffi::cl_styles_decor_select(
-            &keys,
-            &aliases,
-            u32::try_from(scopes.len()).unwrap(),
-            source,
-            &rows.index,
-            &rows.data,
-            &mut plan,
-            &mut selected,
-        )
-        .unwrap();
-        crate::tags::record("decor_select");
-        assert_ne!(length, u64::MAX);
-        if length != u64::from(u32::MAX) {
-            return render(&selected[..length as usize]);
-        }
-        let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-        assert!(next > capacity);
-        capacity = next;
-    }
+    let scopes = u32::try_from(scopes.len()).unwrap();
+    let size = cl_ffi::cl_styles_decor_size(
+        &keys, &aliases, scopes, source, &rows.index, &rows.data, &mut plan,
+    ).unwrap();
+    crate::tags::record("decor_size");
+    assert!(size < u64::from(u32::MAX));
+    let mut selected = vec![0; size as usize];
+    let length = cl_ffi::cl_styles_decor_select(
+        &keys, &aliases, scopes, source, &rows.index, &rows.data, &mut plan, &mut selected,
+    ).unwrap();
+    crate::tags::record("decor_select");
+    assert_eq!(length, size);
+    render(&selected)
 }
 
 pub fn render(selected: &[u8]) -> String {
-    let mut capacity = selected.len().saturating_add(32).max(350);
-    let mut temp = vec![];
-    let mut dst = vec![];
-    loop {
-        temp.resize(capacity, 0);
-        dst.resize(capacity, 0);
-        let n = cl_ffi::cl_styles_decor_json(selected, &mut temp, &mut dst).unwrap();
-        crate::tags::record("decor_json");
-        assert_ne!(n, u64::MAX);
-        if n != u64::from(u32::MAX) {
-            dst.truncate(n as usize);
-            return String::from_utf8(dst).unwrap();
-        }
-        let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-        assert!(next > capacity, "decoration table exceeds the ABI");
-        capacity = next;
-    }
+    let size = cl_ffi::cl_styles_decor_json_size(selected).unwrap();
+    crate::tags::record("decor_json_size");
+    assert!(size < u64::from(u32::MAX));
+    let mut dst = vec![0; size as usize];
+    let n = cl_ffi::cl_styles_decor_json(selected, &mut dst).unwrap();
+    crate::tags::record("decor_json");
+    assert_eq!(size, n);
+    String::from_utf8(dst).unwrap()
 }

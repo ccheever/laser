@@ -1,10 +1,7 @@
 use crate::{LowerError, StyleId, Ty};
 use contract_syntax::{Attr, Expr, Span};
 
-fn request(style: &str, name: &str, kind: u32, span: Span) -> Result<(u32, u32), LowerError> {
-    let mut dst = vec![0; style.len() + name.len() + 256];
-    let code = cl_ffi::cl_styles_paint(style.as_bytes(), name.as_bytes(), kind, &mut dst).unwrap();
-    crate::tags::record("decoration_paint");
+fn decision(code: u64, dst: &[u8], span: Span) -> Result<(u32, u32), LowerError> {
     assert_ne!(code, u64::MAX);
     let response = (code >> 32) as u32;
     if response == 5 {
@@ -26,22 +23,33 @@ fn request(style: &str, name: &str, kind: u32, span: Span) -> Result<(u32, u32),
     Ok((response, code as u32))
 }
 
-pub fn expand(style: &str, attr: &Attr) -> Result<(StyleId, Expr, Ty), LowerError> {
+pub fn expand(style: &str, attr: &Attr, state: &mut [u32], rows: &mut Vec<u8>) -> Result<(StyleId, Expr, Ty), LowerError> {
     let mut value = attr.value.clone();
-    let mut phase = 0;
+    let mut dst = vec![0; style.len() + attr.name.len() + 256];
     loop {
-        let kind = match value {
-            Expr::Str(..) => 1,
-            Expr::Number(..) => 2,
-            _ => 0,
+        let (kind, text, bits) = match &value {
+            Expr::Str(text, _) => (1, text.as_str(), 0),
+            Expr::Number(number, _) => (2, "", number.to_bits()),
+            _ => (0, "", 0),
         };
-        let (op, row) = request(style, &attr.name, phase + kind, attr.span)?;
+        rows.resize(state[0] as usize + text.len() + 10, 0);
+        let code = cl_ffi::cl_styles_paint_append(
+            style.as_bytes(),
+            attr.name.as_bytes(),
+            text.as_bytes(),
+            kind,
+            bits,
+            state,
+            rows,
+            &mut dst,
+        ).unwrap();
+        crate::tags::record("decoration_append");
+        let (op, row) = decision(code, &dst, attr.span)?;
         let ty = match op {
             1 => Ty::String,
             2 => Ty::Number,
-            3 if phase == 0 => {
+            3 => {
                 value = crate::shorthands::component(&value, &attr.name, row as usize)?;
-                phase = 3;
                 continue;
             }
             _ => panic!("unexpected decoration response"),
@@ -51,6 +59,9 @@ pub fn expand(style: &str, attr: &Attr) -> Result<(StyleId, Expr, Ty), LowerErro
 }
 
 pub fn publish(style: &str, phase: u32, span: Span) -> Result<(), LowerError> {
-    assert_eq!(request(style, "", phase, span)?, (4, 0));
+    let mut dst = vec![0; style.len() + 256];
+    let code = cl_ffi::cl_styles_paint(style.as_bytes(), b"", phase, &mut dst).unwrap();
+    crate::tags::record("decoration_paint");
+    assert_eq!(decision(code, &dst, span)?, (4, 0));
     Ok(())
 }

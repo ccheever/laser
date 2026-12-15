@@ -34,6 +34,35 @@ fn cl_component_pick(name: Slice[u8], op, index: u32) -> u32:
   if op==11: return index%3
   return index
 
+// Repurpose the traversal stack once every parent has been closed.
+// Word zero reports the maximum number of live expression loans.
+// A constructor replaces its first input. Binary constructors consume
+// the second slot and free it for the next leaf.
+fn cl_component_slots(plan: Slice[u32], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=plan.len/3
+  if count==0 or plan.len%3!=0 or count>stack.len/2: return false
+  var live: u32=0
+  var peak: u32=0
+  for i in 0..<count:
+    let op=plan[i*3+1]
+    if op>16: return false
+    var second=CL_NONE
+    if op<14:
+      live+=1
+      if live>peak: peak=live
+    else if op==16:
+      if live==0: return false
+    else:
+      if live<2: return false
+      live-=1
+      second=live
+    stack[i*2]=second
+    stack[i*2+1]=live-1
+  if live!=1: return false
+  stack[0]=peak
+  return true
+
 // Emit a service or copy for every leaf, followed by its completed
 // ancestors. This preserves first-error order without evaluating the
 // unprojected expressions. Each triple is node, opcode, component.
@@ -70,6 +99,7 @@ pub fn cl_styles_component(name, kinds: Slice[u8], values: Slice[u64], index: u3
       n+=3
       depth-=1
   if depth!=0: return CL_NONE
+  if not cl_component_slots(plan: plan.take(n), edit stack:): return CL_NONE
   return n
 
 // A named width stays a string. Other widths have already passed
@@ -93,6 +123,33 @@ pub fn cl_styles_component_width(part: Slice[u8], edit dst: Slice[u64]) -> u32:
   if value.status!=0: return CL_NONE
   dst[0]=f64_to_bits(f64_from_bits(value.bits)*factor)
   return 1
+
+// The border service emits width, style and colour as three counted
+// UTF-8 fields. Validate the entire reply before publishing the borrowed
+// byte range or the converted f64. Only the width admits a number.
+@export_abi
+pub fn cl_styles_border_part(fields: Slice[u8], slot: u32, edit word: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if slot>=3 or word.len==0: return CL_NONE
+  var p: u32=0
+  var start: u32=0
+  var size: u32=0
+  for i in 0..<3:
+    if fields.len-p<4: return CL_NONE
+    let count=fields.read_u32_le(p)
+    p+=4
+    if count>fields.len-p: return CL_NONE
+    if not cl_text(fields.tail(p).take(count)): return CL_NONE
+    if i==slot:
+      start=p
+      size=count
+    p+=count
+  if p!=fields.len: return CL_NONE
+  if slot==0:
+    let op=cl_styles_component_width(part: fields.tail(start).take(size), edit dst: word)
+    if op!=0: return op
+  word[0]=(as_u64(size)<<32)|as_u64(start)
+  return 0
 
 fn cl_component_number(name: Slice[u8], bits: u64, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel

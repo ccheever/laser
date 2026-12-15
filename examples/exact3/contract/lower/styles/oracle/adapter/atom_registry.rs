@@ -28,29 +28,23 @@ impl AtomRegistry {
         keys
     }
     fn gather(&self, names: &str, plan: &[u32]) -> (Vec<u8>, Vec<u8>) {
-        let mut capacity = names.len().saturating_mul(4).max(256);
-        loop {
-            let mut rows = vec![0; capacity];
-            let mut paint = vec![0; capacity];
-            let length = cl_ffi::cl_styles_atom_gather(
-                names.as_bytes(),
-                plan,
-                &self.index,
-                &self.data,
-                &mut rows,
-                &mut paint,
-            )
+        let lengths = cl_ffi::cl_styles_atom_sizes(names.as_bytes(), plan, &self.index, &self.data)
             .unwrap();
-            crate::tags::record("atom_gather");
-            assert_ne!(length, u64::MAX);
-            if length != u64::from(u32::MAX) {
-                rows.truncate((length >> 32) as usize);
-                paint.truncate(length as u32 as usize);
-                return (rows, paint);
-            }
-            let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-            assert!(next > capacity);
-            capacity = next;
-        }
+        crate::tags::record("atom_sizes");
+        assert_ne!(lengths, u64::MAX);
+        let mut rows = vec![0; (lengths >> 32) as usize];
+        let mut paint = vec![0; lengths as u32 as usize];
+        let used = cl_ffi::cl_styles_atom_gather(
+            names.as_bytes(),
+            plan,
+            &self.index,
+            &self.data,
+            &mut rows,
+            &mut paint,
+        )
+        .unwrap();
+        crate::tags::record("atom_gather");
+        assert_eq!(used, lengths);
+        (rows, paint)
     }
 }

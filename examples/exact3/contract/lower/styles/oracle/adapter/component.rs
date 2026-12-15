@@ -49,8 +49,9 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
     .unwrap();
     crate::tags::record("component");
     assert_eq!(n as usize, plan.len());
-    let mut results = Vec::<Expr>::new();
-    for step in plan.chunks_exact(3) {
+    let mut results = vec![None; stack[0] as usize];
+    for (step, loans) in plan.chunks_exact(3).zip(stack.chunks_exact(2)) {
+        let target = loans[1] as usize;
         let at = step[0] as usize;
         let expr = refs[at];
         let span = expr.span();
@@ -90,35 +91,21 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
             8 => columns(text(), span)?[slot].clone(),
             9 => Expr::Str(text_box(name, text(), span)?[slot].clone(), span),
             10 => Expr::Str(decoration(text(), span)?, span),
-            11 => {
-                let part = border(name, text(), span)?[slot].clone();
-                let mut bits = [0];
-                let kind = if slot == 0 {
-                    crate::tags::record("component_width");
-                    cl_ffi::cl_styles_component_width(part.as_bytes(), &mut bits).unwrap()
-                } else {
-                    0
-                };
-                match kind {
-                    0 => Expr::Str(part, span),
-                    1 => Expr::Number(f64::from_bits(bits[0]), span),
-                    _ => panic!("invalid border component"),
-                }
-            }
+            11 => crate::lower_style_k::border_part(name, text(), span, step[2])?,
             14 => {
                 let Expr::Ternary(cond, ..) = expr else {
                     unreachable!()
                 };
-                let b = results.pop().unwrap();
-                let a = results.pop().unwrap();
+                let b = results[loans[0] as usize].take().unwrap();
+                let a = results[target].take().unwrap();
                 Expr::Ternary(cond.clone(), Box::new(a), Box::new(b), span)
             }
             15 => {
                 let Expr::Match { subject, var, .. } = expr else {
                     unreachable!()
                 };
-                let none = results.pop().unwrap();
-                let some = results.pop().unwrap();
+                let none = results[loans[0] as usize].take().unwrap();
+                let some = results[target].take().unwrap();
                 Expr::Match {
                     subject: subject.clone(),
                     var: var.clone(),
@@ -134,14 +121,15 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
                 Expr::Let {
                     name: name.clone(),
                     value: value.clone(),
-                    body: Box::new(results.pop().unwrap()),
+                    body: Box::new(results[target].take().unwrap()),
                     span,
                 }
             }
             _ => unreachable!(),
         };
-        results.push(result)
+        assert!(results[target].replace(result).is_none());
     }
-    assert_eq!(results.len(), 1);
-    Ok(results.pop().unwrap())
+    let root = results[0].take().unwrap();
+    assert!(results.iter().all(Option::is_none));
+    Ok(root)
 }

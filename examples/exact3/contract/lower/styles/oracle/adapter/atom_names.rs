@@ -3,9 +3,15 @@
         let syntax = matches!(values::prop_syntax(&attr.name, PropId::Atoms), values::PropSyntax::Atoms);
         let text = if let Expr::Str(s, _) = &attr.value { Some(s.as_str()) } else { None };
         let names = text.unwrap_or_default();
-        let size = data.len() + scopes.len() + names.len();
-        let mut plan = vec![0; (4 * names.len()).max(size / 8)];
-        let mut message = vec![0; size * 2 + 256];
+        let sizes = cl_ffi::cl_styles_atom_workspace(
+            names.as_bytes(),
+            u32::try_from(data.len()).unwrap(),
+            u32::try_from(scopes.len()).unwrap(),
+        ).unwrap();
+        crate::tags::record("atom_workspace");
+        assert_ne!(sizes, u64::MAX);
+        let mut plan = vec![0; (sizes >> 32) as usize];
+        let mut message = vec![0; sizes as u32 as usize];
         let result=cl_ffi::cl_styles_atom_scoped(names.as_bytes(), &data, &scopes, attr.span.source_id, syntax, text.is_some(), &mut plan, &mut message).unwrap();
         crate::tags::record("atom_scoped");
         let count = result as u32 as usize;

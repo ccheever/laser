@@ -46,8 +46,7 @@ pub(crate) fn choose(
     span: Span,
 ) -> Result<Expr, LowerError> {
     let (refs, nodes, text, reads) = state_inputs(&value, &under);
-    let mut work = vec![0; 4 * refs.len()];
-    let mut plan = vec![0; 4 * refs.len() + 3];
+    let mut plan = vec![0; refs.len() + 3];
     let mut message = [0u8; 256];
     loop {
         let reply = cl_ffi::cl_styles_state_choose(
@@ -55,14 +54,15 @@ pub(crate) fn choose(
             &text,
             &reads,
             matches!(&under, Expr::None(_)),
-            &mut work,
+            false,
+            &mut [],
             &mut plan,
             &mut message,
         )
         .unwrap();
         crate::tags::record("state_choose");
-        if reply == u64::from(u32::MAX) {
-            let next = plan.len().saturating_mul(2).min(u32::MAX as usize);
+        if reply >> 32 == 3 {
+            let next = reply as u32 as usize;
             assert!(next > plan.len());
             plan.resize(next, 0);
             continue;
@@ -78,10 +78,20 @@ pub(crate) fn choose(
         }
         assert_eq!(reply >> 32, 1);
         let base = std::str::from_utf8(message.split(|b| *b == 0).next().unwrap()).unwrap();
-        let mut stack: Vec<Box<Expr>> = vec![];
-        for &word in plan[..count].iter().rev() {
+        let mut slots = vec![0; count];
+        let peak = cl_ffi::cl_styles_state_slots(
+            &plan[..count],
+            refs.len().try_into().unwrap(),
+            &mut slots,
+        )
+        .unwrap();
+        crate::tags::record("state_slots");
+        assert_ne!(peak, 0);
+        let mut results = vec![None; peak as usize];
+        for (&word, &slot) in plan[..count].iter().zip(&slots).rev() {
+            let at = slot as usize;
             let source = refs[(word >> 4) as usize];
-            let mut take = || stack.pop().unwrap();
+            let mut take = |offset: usize| results[at + offset].take().unwrap();
             let expr = match word & 15 {
                 1 => source.clone(),
                 2 => condition.clone(),
@@ -90,7 +100,7 @@ pub(crate) fn choose(
                     let Expr::Ternary(c, _, _, s) = source else {
                         unreachable!()
                     };
-                    Expr::Ternary(c.clone(), take(), take(), *s)
+                    Expr::Ternary(c.clone(), take(1), take(0), *s)
                 }
                 5 => {
                     let Expr::Match {
@@ -102,21 +112,21 @@ pub(crate) fn choose(
                     Expr::Match {
                         subject: subject.clone(),
                         var: var.clone(),
-                        some: take(),
-                        none: take(),
+                        some: take(1),
+                        none: take(0),
                         span: *span,
                     }
                 }
                 6 => Expr::Ident(base.into(), source.span()),
                 7 => Expr::Let {
                     name: base.into(),
-                    value: take(),
-                    body: take(),
+                    value: take(1),
+                    body: take(0),
                     span: source.span(),
                 },
-                8 => Expr::Ternary(take(), take(), take(), span),
-                9 => Expr::Binary(BinOp::And, take(), take(), span),
-                10 => Expr::Unary(contract_syntax::UnOp::Not, take(), span),
+                8 => Expr::Ternary(take(2), take(1), take(0), span),
+                9 => Expr::Binary(BinOp::And, take(1), take(0), span),
+                10 => Expr::Unary(contract_syntax::UnOp::Not, take(0), span),
                 11 => {
                     let Expr::Ternary(c, _, _, _) = source else {
                         unreachable!()
@@ -125,9 +135,9 @@ pub(crate) fn choose(
                 }
                 _ => panic!("invalid state instruction"),
             };
-            stack.push(Box::new(expr));
+            assert!(results[at].replace(Box::new(expr)).is_none());
         }
-        assert_eq!(stack.len(), 1);
-        return Ok(*stack.pop().unwrap());
+        assert!(results[1..].iter().all(Option::is_none));
+        return Ok(*results[0].take().unwrap());
     }
 }
