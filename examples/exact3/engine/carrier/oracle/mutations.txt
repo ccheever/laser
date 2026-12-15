@@ -96,3 +96,7 @@ if stack.len<3: return STYLE_BAD => if false: return STYLE_BAD
 if e[path]!=14: return STYLE_BAD-1 => if e[path]==14: return STYLE_BAD-1
 if j!=path: => if j==path:
 if path!=0 or j!=e[row+10] => if path!=0 and j!=e[row+10]
+if table==0 or e[table]>4: return pos => if table==0 or e[table]>=4: return pos
+if p==STYLE_BAD: return p\n\t\tdep=e[dep+11] => if p!=STYLE_BAD: return p\n\t\tdep=e[dep+11]
+if targets!=0 and e[targets]<=4: => if targets!=0 or e[targets]<=4:
+if patch!=0 and e[patch]<=4: => if patch!=0 or e[patch]<=4:

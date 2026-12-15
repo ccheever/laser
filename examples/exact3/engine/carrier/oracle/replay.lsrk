@@ -414,3 +414,8 @@ pub fn test_ec_cargo_reader() -> bool:
 pub fn test_ec_empty_walk() -> bool:
 	var s: FixedArray[u32, 1]=fixed_new()
 	return ec_walk(edit stack: s.as_mut_slice().tail_mut(1), result: 0, name: b"")==STYLE_BAD
+
+pub fn test_ec_dep_scopes() -> bool:
+	if not ec_cargo_test(s: b"dependencies={a={path='a'},b={path='b'}}", mode: 1, expected: b"a\x00b\x00", error: 0): return false
+	if not ec_cargo_test(s: b"[other.dependencies.a]\npath='skip'", mode: 1, expected: b"", error: 0): return false
+	return ec_cargo_test(s: b"[other.a]\npath='skip'", mode: 1, expected: b"", error: 0)
