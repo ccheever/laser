@@ -61,7 +61,7 @@ fn test_ce_spec_invalid() -> bool:
 """
 
 def join(files):
-    return '\n'.join(P(x+'.lsrk').read_text() for x in files)+'\n'
+    return re.sub('(?m)^from .*\n','', '\n'.join(P(x+'.lsrk').read_text() for x in files)+'\n')
 
 def build(name,files,tests,mutations):
     source=join(files)
@@ -99,6 +99,7 @@ report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin
                    2:dict(commands=['rustc -O spec.rs && ./spec','laser test NAME_test.lsrk (original and mutations)','laser build NAME_test.lsrk --target=wasm32 --lean --release','node oracle/wasm.js NAME_test.wasm'])})
 spec()
 build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
+build('ce_native',P('modules').read_text().split(),P('oracle/private.lsrk').read_text(),{})
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 if 'bench' in sys.argv:
     shutil.copy('oracle/bench.rs',tmp)

@@ -19,6 +19,16 @@
           "approved": 78,
           "residual": 44
         }
+      },
+      "ce_native": {
+        "native64": {
+          "approved": 973,
+          "residual": 747
+        },
+        "wasm32": {
+          "approved": 973,
+          "residual": 747
+        }
       }
     },
     "2": {
@@ -35,6 +45,11 @@
           "delimiter",
           "short"
         ]
+      },
+      "ce_native": {
+        "tests": 8,
+        "wasm": 8,
+        "refused": []
       }
     }
   }
