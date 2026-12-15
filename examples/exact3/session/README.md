@@ -3,6 +3,10 @@
 This is an experimental, incremental port. The table defines the target
 interface. The per-group coverage tables and their evidence track implementation. Rust still runs the resident and the
 unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
+[SEAMS.tsv](SEAMS.tsv) records the affected files and adoption.
+[EXPORTS.md](EXPORTS.md) describes the stable K interface, and
+[LEAD-NOTES.md](LEAD-NOTES.md) maps it to the waiting Rust calls.
+[NEEDS.md](NEEDS.md) lists requests to other crate owners.
 
 ## Public interface
 
@@ -83,14 +87,23 @@ lead also checks the existing Bun cache for the two native packages
 named by the Rust tools version. It links matching executables in
 scratch. The check never downloads a package.
 
-The lead runs other writers' checks in scratch. If a report differs
-from the published bytes, the lead keeps its own copy under `oracle/runs`
+The lead runs other writers' checks in scratch. For the waits sample,
+oracle/wait_replay.py verifies the original 293 mutations against a
+digest covering the implementation, vectors, tests, ledger and shared
+records. It reruns the 14 targeted faults and all other waits checks.
+Changed inputs select the writer's full check instead.
+If a report differs from the published bytes, the lead keeps its own
+copy under `oracle/runs`
 and records both SHA-256 digests in the aggregate. Use
 `./check.sh --collect` to rebuild the index from saved evidence. This
 mode runs no tests. It checks the digest before reusing a reproduction
 and drops it when the writer publishes a different report. Use the
 default command after any implementation or test change.
 
+* `python3 oracle/test_seams.py` checks waiting-line counts, the export
+  list and the mutation sample for each published K file.
+* `python3 checks/oracle/test_install.py` checks the package and
+  link names when a scratch workspace changes the K library or bindings.
 * `python3 oracle/test_index.py` checks report isolation and collection,
   including rejection of altered reproductions and stale joined suites.
 * `python3 oracle/test_combined.py` exercises nested imports and the
@@ -128,11 +141,12 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 912 | 0 | 0 |
-| checks | 766 | 996 | 522 | 579 | 261 | 15 |
-| sources | 441 | 773 | 466 | 390 | 222 | 0 |
+| lead | 308 | 0 | 0 | 1112 | 0 | 0 |
+| shared | 1390 | 36 | 0 | 112 | 933 | 13 |
+| checks | 766 | 996 | 522 | 627 | 261 | 15 |
+| sources | 453 | 858 | 498 | 429 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 318 | 111 | 0 |
-| editing | 259 | 435 | 290 | 301 | 186 | 0 |
+| editing | 286 | 456 | 296 | 316 | 205 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 
