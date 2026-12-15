@@ -374,3 +374,39 @@ def apply(src):
             bytes_copied:report.bytes,
         })''')
     region('rollback','    fn catch_up(', '    fn paused_behind(',shim('attempt'))
+    region('codec','    pub(crate) fn parts(&self)', '    pub fn encode(&self)', '}\n'+shim('parts')+'impl Capsule {\n')
+    region('codec','    let ordinal = r.u64()', '    let mut events = Vec::with_capacity(count);','''    let trust=false;
+    #[cfg(debug_assertions)]
+    let trust=trust||_options.trust_counts;
+    let f=grbindings::ffi::gr_frame_open(bytes,trust).unwrap();
+    let ordinal=f.ordinal;
+    let count=f.events as usize;
+    match f.code{
+        901=>return Err(malformed(data::DecodeError::End{at:f.at as usize})),
+        929=>return Err(refusal::count(count,f.at as usize,bytes.len()-12)),
+        0=>{},
+        _=>unreachable!()
+    }
+    r.take(12).map_err(malformed)?;
+''')
+    swap('codec','if all.last().map(|p| p.tag) != Some(255) && !crate::fault!(_options, TrailingParts) {',
+        'if grbindings::ffi::gr_wire_end(all.last().map_or(0,|p|p.tag as u32),crate::fault!(_options,TrailingParts)).unwrap()!=0 {')
+    region('codec','        data::shared_sort_by(&mut checkpoints', '        let header = Header {','''        let ticks:Vec<_>=checkpoints.iter().map(|(t,_)|t.0).collect();
+        let mut order=vec![0;ticks.len()];
+        let mut work=vec![0;ticks.len()];
+        let sorted=grbindings::ffi::gr_checkpoints(&ticks,&mut order,&mut work).unwrap();
+        #[cfg(all(test,debug_assertions))]
+        if let Some(work)=&_options.checkpoint_work{work.set(work.get()+sorted.comparisons);}
+        if sorted.code==910{return Err(refusal::duplicate_checkpoint());}
+        assert_eq!(sorted.code,0);
+        let mut objects:Vec<_>=checkpoints.into_iter().map(Some).collect();
+        let checkpoints=order.into_iter().map(|i|objects[i as usize].take().unwrap()).collect();
+        let mut index=0;
+        let mut take=|tag:u16|{
+            let field=grbindings::ffi::gr_header_at(&state,index).unwrap();
+            assert_eq!(field as u16,tag);
+            index+=1;
+            if field>65535{return Err(refusal::missing_header(tag));}
+            Ok(headers[field as usize].take().unwrap())
+        };
+''')

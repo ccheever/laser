@@ -67,3 +67,6 @@ event	bits: ordinal)	bits: ordinal+1)
 printed	pos=gr_label(edit dst:, pos:, tag:)	pos=gr_label(edit dst:, pos:, tag: 30)
 identity	pair.code=949	pair.code=945
 identity	if base_compare(a: version, b: b"exact3-capsule-4")!=0	if base_compare(a: version, b: b"exact3-capsule-5")!=0
+emit	q.tag=41	q.tag=40
+checkpoint	q.code=910	q.code=909
+checkpoint	take=ticks[order[a]]<=ticks[order[b]]	take=ticks[order[a]]>=ticks[order[b]]

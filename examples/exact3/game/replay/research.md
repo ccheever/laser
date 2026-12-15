@@ -333,3 +333,16 @@ the codec module for the resulting parts. Every original valid line
 probe now has a reverse probe carrying its part and external event text.
 Seven identity probes include missing and extra fields, overflow, plus
 and whitespace. Both directions passed on all three builds.
+
+### Binary codec
+
+GrEmit requests header and tick fields in canonical order, including
+optional saves, crash and pending markers. GrParts supplies decode actions
+and required header lookups. The host projects the selected values into
+the capsule graph and calls core inspect for save ticks. A bottom-up K
+merge counts comparisons and sorts handles without moving save bodies.
+The debug insertion seed retains its extra work. Six original decodes
+exercise descending and duplicate saves. Four original encode traces
+exercise the part writer. An invalid generator setup first hit the Rust
+assertion "checkpoint spacing must be a multiple of the hash interval".
+The spacing for the valid round trip now equals the hash interval.

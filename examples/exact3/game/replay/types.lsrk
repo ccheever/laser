@@ -239,3 +239,15 @@ record GrTextPart:
 	tick: u64
 	events: u32
 	code: u32
+
+record GrEmit:
+	tag: u32
+	required: u32
+	record_index: u32
+	frame: u32
+	save: u32
+	stage: u32
+
+record GrCheckpoints:
+	code: u32
+	comparisons: u64
