@@ -1,3 +1,4 @@
+mod manifest;
 mod faults;
 mod assets;
 mod host;
@@ -50,6 +51,7 @@ fn main() {
         "record" => record::replay(),
         "host" => host::replay(),
         "assets" => assets::replay(),
+        "manifest" => manifest::replay(),
         "trust" => trust::replay(),
         "signature" => trust::signatures(),
         "collection" => collection::replay(),

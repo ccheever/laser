@@ -51,3 +51,11 @@ faults	b: want_binary): return 2	b: want_binary): return 1
 faults	code==ids[i]	code!=ids[i]
 faults	data: b"ibex offset "	data: b"ibex Offset "
 faults	data: b" at frame "	data: b" on frame "
+manifest	abi!=host_abi	abi==host_abi
+manifest	pair+4	pair+5
+manifest	low<=version	low<version
+manifest	if sizes[other]!=sizes[current]	if sizes[other]==sizes[current]
+manifest	version: written): return i	version: current): return i
+manifest	done==0 and changed	done==1 and changed
+manifest	activation==before	activation!=before
+manifest	done==5 and missing	done==4 and missing

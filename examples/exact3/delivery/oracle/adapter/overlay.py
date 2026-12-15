@@ -105,3 +105,5 @@ def install(rust, dst):
     install_assets(body,here,read,write)
     from faults import install_faults
     install_faults(body,here,read,write)
+    from manifest import install_manifest
+    install_manifest(body,here,read,write)

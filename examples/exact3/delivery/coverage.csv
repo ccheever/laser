@@ -7,9 +7,9 @@ delivery/src/directory.rs,214,src,partial,1,directory.lsrk,K clear and ensure. H
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
 delivery/src/host.rs,553,src,partial,2,host.lsrk,Session lifecycle and status encoding. Rust constructs input and runs downloads.
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk,Streaming verification codec origin metadata and signature policy. Rust JSON envelope and trust projection remain.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk manifest.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
 delivery/src/record.rs,388,src,partial,2,record.lsrk,Replacement framing and publication. Rust owns serde reads and lock implementation.
-delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk,Staging and activation ordering. Rust helper bodies trust migration and session data remain.
+delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk,Staging activation migration recovery and floor advancement. Rust owns initialization and binary change.
 delivery/src/store_tests.rs,380,test,untouched,0,,No replay yet
 delivery/tests/acceptance.rs,1483,test,untouched,0,,No replay yet
 delivery/tests/clean_machine.rs,503,test,untouched,0,,No replay yet
@@ -18,7 +18,7 @@ delivery/tests/common/mod.rs,339,test,untouched,0,,No replay yet
 delivery/tests/evolution.rs,188,test,replayed,3,evolution.lsrk,All five cases intercepted and also run unchanged through adapter
 delivery/tests/faults.rs,148,test,replayed,3,faults.lsrk,Both cases intercepted and run unchanged through adapter
 delivery/tests/fifo/mod.rs,82,test,untouched,0,,No replay yet
-delivery/tests/format7_admission.rs,104,test,untouched,0,,No replay yet
+delivery/tests/format7_admission.rs,104,test,replayed,3,manifest.lsrk evolution.lsrk,Unmodified signed admission test through K envelope and plan contract.
 delivery/tests/host.rs,461,test,untouched,0,,No replay yet
 delivery/tests/launch_work.rs,530,test,untouched,0,,No replay yet
 delivery/tests/repair/mod.rs,1164,test,untouched,0,,No replay yet

@@ -448,6 +448,84 @@
         "wasm32": 12
       }
     },
+    "manifest": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/manifest.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/manifest.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libmanifest.a"
+        ],
+        "approved": 40,
+        "residual": 49,
+        "sha256": "fe20016f35c23b1e67eddf3b36c6a15fb98b5638584ec431c510920cc0d55eb4"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors manifest",
+          "$LASER test $LANE_ROOT/scratch/delivery/manifest_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/manifest_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/manifest.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/manifest.wasm"
+        ],
+        "rejected": [
+          [
+            "abi!=host_abi",
+            "abi==host_abi",
+            9
+          ],
+          [
+            "pair+4",
+            "pair+5",
+            2
+          ],
+          [
+            "low<=version",
+            "low<version",
+            5
+          ],
+          [
+            "if sizes[other]!=sizes[current]",
+            "if sizes[other]==sizes[current]",
+            2
+          ],
+          [
+            "version: written): return i",
+            "version: current): return i",
+            1
+          ],
+          [
+            "done==0 and changed",
+            "done==1 and changed",
+            1
+          ],
+          [
+            "activation==before",
+            "activation!=before",
+            1
+          ],
+          [
+            "done==5 and missing",
+            "done==4 and missing",
+            1
+          ]
+        ],
+        "vectors": 21,
+        "tests": 22,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "13a1b8fad4caf8aa215ccb0a7e2423d109a42c6a6665ba74ef029d6224ae0f85",
+        "wasm32": 22
+      }
+    },
     "assets": {
       "rung1": {
         "commands": [

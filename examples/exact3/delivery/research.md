@@ -151,3 +151,15 @@ location. This can cost more memory and time than the original BTreeMap
 lookups. It also holds typed queue payloads and allocates storage as K
 increases its high water mark. The K checks compare ordinals and summaries.
 Rust tests compare release IDs and exercise the separate telemetry projection.
+
+## Envelope and migration
+
+[observed] The adapter projects strings already ordered by the typed caller.
+K compares both target names, checks ABI, plan, grants, capabilities, schema
+and optional contract in order. A sorted K permutation of digest offsets
+replaces the second BTreeMap. It can require quadratic moves. K selects the
+first intact recovery that can read both versions. Both floor writes are
+sequenced by the acceptance controller. The adapter retains the Rust error
+renderers, decoded manifest, projected identity comparisons, lease slots and
+the I/O for each verification request. The 21 projected cases include a
+duplicate digest with inconsistent length.
