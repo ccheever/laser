@@ -41,4 +41,4 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Scaffolding at interface freeze comprises zero harness and zero adapter lines.
+Harness 166 lines including bench and driver. Adapter 0 lines.

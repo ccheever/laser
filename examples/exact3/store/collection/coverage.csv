@@ -18,7 +18,7 @@ store/collection/src/served_page.rs,568,src,untouched,0,,
 store/collection/src/served_page/checkpoint.rs,251,src,untouched,0,,
 store/collection/src/served_page/space.rs,339,src,untouched,0,,
 store/collection/src/served_page/space_tests.rs,71,test,untouched,0,,
-store/collection/src/storage.rs,415,src,untouched,0,,
+store/collection/src/storage.rs,415,src,partial,2,storage.lsrk,Collection prefix only
 store/collection/src/tickets.rs,246,src,untouched,0,,
 store/collection/src/window/change.rs,244,src,untouched,0,,
 store/collection/src/window/mod.rs,324,src,untouched,0,,

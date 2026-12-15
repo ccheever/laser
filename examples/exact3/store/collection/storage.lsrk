@@ -1,0 +1,15 @@
+fn col_be32(edit dst: Slice[u8], at, value: u32) -> bool:
+	for i in 0..<4:
+		dst[at+i]=as_u8(value>>(24-i*8))
+	return true
+
+fn col_prefix(tag: u8, id: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<6: return 0
+	dst[0]=tag
+	dst[1]=1
+	let done=col_be32(edit dst:, at: 2, value: id)
+	return 6
+
+@export_abi
+pub fn col_collection_prefix(id: u32, edit dst: Slice[u8]) -> u32:
+	return col_prefix(tag: 67, id:, edit dst:)

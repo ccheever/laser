@@ -1,0 +1,44 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "$LASER build $S/col.lsrk --release --lean --target=native64 --emit-abi $S/native --static-lib $S/native/libcol.a",
+        "$LASER verify $S/col.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/col.lsrk --lean --target=wasm32 --json"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 5,
+          "residual": 3,
+          "functions": 3
+        },
+        "wasm32": {
+          "approved": 5,
+          "residual": 3,
+          "functions": 3
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "$LASER test $S/replay.lsrk --target=native64",
+        "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
+        "node oracle/wasm.js",
+        "$LASER test $S/mutant.lsrk --target=native64"
+      ],
+      "three_arm_tests": 1,
+      "wasm_tests": 1,
+      "vectors": 59,
+      "sha256": "9170a54788c0e84fa728330d8dfb67f793c9191d11fc7fac4a466843dc98b2e4",
+      "mutations": 1
+    },
+    "3": {
+      "commands": [],
+      "passed": 0
+    }
+  }
+}
