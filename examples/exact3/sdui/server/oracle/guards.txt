@@ -54,3 +54,52 @@ pub fn test_ss_mathguard_0() -> bool:
 	let _=sw_put(edit b: pool.as_mut_slice(),edit c:,x: 2,n: 4)
 	let _=sw_put(edit b: pool.as_mut_slice(),edit c:,x: 0x7f800000,n: 4)
 	return ss_rule_check(pool.as_slice())==107
+
+pub fn test_ss_planguard_0() -> bool:
+	var p: FixedArray[u64,15]=fixed_new()
+	var links: FixedArray[u32,6]=fixed_new()
+	var names: FixedArray[u64,1]=fixed_new()
+	var aux: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<5:
+		p[i]=6
+	p[5]=15
+	p[6]=SS_NONE
+	p[8]=SS_NONE
+	p[14]=SS_NONE
+	var c=sw_io()
+	if ss_plan_style(s: b"",p: p.as_slice(),a: 6,edit row: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit c:): return false
+	let r=ss_compile_plan_to_screen(s: b"",p: p.as_slice(),edit links: links.as_mut_slice(),edit names: names.as_mut_slice(),edit aux: aux.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(r)==1 and (r>>32)!=0
+
+pub fn test_ss_tx_0() -> bool:
+	var t: FixedArray[u64,5]=fixed_new()
+	let requests=b"\x03\x03\x02\x02\x03\x03\x02\x02\x04\x05\x05\x06\x08\x08\x07\x08\x08\x08\x08\x09\x0a\x0a\x0b\x0c\x08\x0d\x0d\x0d\x08\x0e\x0e\x0e\x0f\x0f\x0f\x0f"
+	for i in 0..<36:
+		if ss_push_start(op: i/4,edit tx: t.as_mut_slice())!=1 or t[4]!=32: return false
+		let r=ss_push_locked(edit tx: t.as_mut_slice(),kind: i%4,base: 19,old: 23,id: 3)
+		if r!=as_u32(requests[i]): return false
+		if r==2:
+			if t[3]!=20 or ss_push_complete(edit tx: t.as_mut_slice(),payload: 23)!=3 or t[2]!=24: return false
+		else if r==3 or i%4==0:
+			if t[2]!=19: return false
+		else if t[2]!=23: return false
+		if i<8 and t[4]!=3-as_u64(i/4): return false
+		if r==6 and ss_push_complete(edit tx: t.as_mut_slice(),payload: 1)!=16: return false
+		if ss_push_complete(edit tx: t.as_mut_slice(),payload: 0)!=0: return false
+	return true
+
+pub fn test_ss_tx_1() -> bool:
+	var t: FixedArray[u64,5]=fixed_new()
+	var ring: FixedArray[u64,132]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ss_push_start(op: 2,edit tx: t.as_mut_slice())!=1: return false
+	if ss_push_locked(edit tx: t.as_mut_slice(),kind: 3,base: 19,old: 23,id: 3)!=6: return false
+	if ss_push_complete(edit tx: t.as_mut_slice(),payload: 0)!=8: return false
+	if ss_push_frame(s: b"abc",edit dst: dst.as_mut_slice())!=7: return false
+	if not sw_eq(b: dst.as_slice(),p: 0,text: b"\x03\x00\x00\x00abc"): return false
+	let e=ss_push_error(request: 4,channel: b"a",edit dst: dst.as_mut_slice())
+	if as_u32(e)!=35 or not sw_eq(b: dst.as_slice(),p: 0,text: b"push channel 'a' is not initializedcall PushHub::attach_session before update_session"): return false
+	if not ss_push_reset(id: 85,seq: 43,edit ring: ring.as_mut_slice()): return false
+	return ring[2]==43 and ring[3]==85

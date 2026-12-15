@@ -47,12 +47,12 @@ shutil.copyfile(base/"math.rs",src/"math.rs")
 d=(src/"diagnostics.rs").read_text()
 (src/"diagnostics.rs").write_text(d[:d.index("pub fn dry_run_widget")]+(base/"preview.rs").read_text()+(base/"messages.rs").read_text())
 (src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
-from push import push
-(src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text()+(base/"hub.rs").read_text())
+(src/"push.rs").write_text((base/"push.rs").read_text()+(base/"channel.rs").read_text()+(base/"hub.rs").read_text())
 raw=ref("template")
 raw=raw[:raw.index("pub struct NodeScope")]+(base/"scope.rs").read_text()+raw[raw.index("/// Top-level declarative"):]
 raw=raw.replace("roots: Vec<ScreenNode>","roots: Forest").replace("roots: Vec::new()","roots: Forest::default()").replace("roots: vec![root]","roots: {let mut f=Forest::default(); f.push(root); f}")
 definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledScreen")]
+definition=definition.replace("    initial_values:","    pub(crate) initial_values:")
 (src/"template.rs").write_text(raw[:raw.index("    /// Lower the nested tree")]+ "}\n"+definition+
     "".join((base/(file+".rs")).read_text() for file in ("template","constants","tree","lower")))
 raw=ref("contract_screen")
@@ -62,7 +62,7 @@ raw=ref("demo")
 sdk=(src/"sdk.rs").read_text()
 sdk=sdk[:sdk.index("impl EnvelopeManifest")]+(base/"caps.rs").read_text()+(base/"from_plan.rs").read_text()+sdk[sdk.index("pub fn validate_first_party_url"):]
 sdk+=(base/"pack.rs").read_text()+(base/"manifest.rs").read_text()
-sdk=sdk[:sdk.index("    pub fn column(")]+sdk[sdk.index("    pub fn try_encode_init("):]
+sdk=sdk[:sdk.index("    pub fn new(",sdk.index("impl ScreenBuilder"))]+sdk[sdk.index("    pub fn try_encode_init("):]
 sdk+=(base/"formula_tape.rs").read_text()+(base/"builder.rs").read_text()
 for name in ("init","slot_delta","skeleton"):
     a=sdk.index("    pub fn try_encode_"+name)
