@@ -1,0 +1,115 @@
+// Merge in first-appearance order. The map stores offsets into the
+// output. Only a winning sheet declaration reaches this copy.
+fn svg_put(key,value: Slice[u8],edit buf: Slice[u8],edit names: Slice[u64],edit pairs: Slice[u32],edit pos: u32,edit n: u32) -> bool:
+	facets no_gc, fuel
+	if key.len>buf.len-pos: return false
+	let a=pos
+	pos=as_u32(num_bytes(edit dst: buf,pos: as_u64(a),s: key))
+	let old=base_map_bytes(edit slots: names,data: buf,at: a,n: key.len,op: 0,value: 0)
+	var index=n
+	if (old>>32)==1:
+		index=as_u32(old)
+	else:
+		if pairs.len-n<4: return false
+		let inserted=base_map_bytes(edit slots: names,data: buf,at: a,n: key.len,op: 1,value: n)
+		if (inserted>>32)!=2: return false
+		n+=4
+	pairs[index]=a
+	pairs[index+1]=pos
+	if value.len>buf.len-pos: return false
+	pairs[index+2]=pos
+	pos=as_u32(num_bytes(edit dst: buf,pos: as_u64(pos),s: value))
+	pairs[index+3]=pos
+	return true
+
+fn svg_attributes(s,data: Slice[u8],rows: Slice[u32],edit parts: Slice[u32],edit buf: Slice[u8],edit names: Slice[u64],edit pairs: Slice[u32],edit pos: u32,edit n: u32) -> bool:
+	facets no_gc, fuel
+	let count=rows.len/6
+	for i in 0..<count:
+		let k=i*6
+		var a=rows[k+2]
+		let b=rows[k+3]
+		let key=s.tail(a).take(b-a)
+		if svg_at(s: key,p: 0,t: b"xmlns"): continue
+		if svg_eq(s: key,t: b"xlink:href"):
+			a+=6
+		else:
+			if svg_find(s: key,i: 0,c: 58)!=key.len: continue
+		let c=rows[k+4]
+		let d=rows[k+5]
+		if svg_eq(s: key,t: b"style"):
+			parts[0]=c
+			parts[1]=d
+			continue
+		if svg_eq(s: key,t: b"class"):
+			parts[2]=c
+			parts[3]=d
+			continue
+		if svg_eq(s: key,t: b"id"):
+			parts[4]=c
+			parts[5]=d
+		if not svg_put(key: s.tail(a).take(b-a),value: data.tail(c).take(d-c),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+	return true
+
+fn svg_put_decl(data: Slice[u8],decl: Slice[u32],k: u32,edit buf: Slice[u8],edit names: Slice[u64],edit pairs: Slice[u32],edit pos: u32,edit n: u32) -> bool:
+	facets no_gc, fuel
+	let key=data.tail(decl[k]).take(decl[k+1]-decl[k])
+	let value=data.tail(decl[k+2]).take(decl[k+3]-decl[k+2])
+	return svg_put(key:,value:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:)
+
+// The parser owns all indices. A storage refusal publishes no budget
+// change. Caller retries with zeroed hashes and larger loans.
+@export_abi
+pub fn svg_cascade(s,data: Slice[u8],rows: Slice[u32],tag,sheet: Slice[u8],rules,decl,ids,buckets,links: Slice[u32],edit lookup: Slice[u32],edit buf: Slice[u8],edit pairs: Slice[u32],edit names: Slice[u64],edit keys: Slice[u32],edit offsets: Slice[u32],edit order: Slice[u32],edit hits: Slice[u32],edit slots: Slice[u64],edit inline_buf: Slice[u8],edit info: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var parts: FixedArray[u32,6]=fixed_new()
+	var pos: u32=0
+	var n: u32=0
+	if not svg_attributes(s:,data:,rows:,edit parts: parts.as_mut_slice(),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+	var progress: FixedArray[u32,2]=fixed_new()
+	progress[0]=info[0]
+	let id=data.tail(parts[4]).take(parts[5]-parts[4])
+	let classes=data.tail(parts[2]).take(parts[3]-parts[2])
+	let rc=svg_match(buf: sheet,rules:,buckets:,links:,tag:,id:,classes:,edit lookup:,edit keys:,edit offsets:,edit order:,edit hits:,edit info: progress.as_mut_slice())
+	if rc!=0: return rc
+	let count=progress[1]
+	if count>keys.len: return 1
+	let _=svg_hit_keys(ids:,hits:,count:,edit keys:)
+	let winners=svg_winners(ids: keys.take(count),edit slots:,edit picks: order)
+	if winners==SVG_NONE: return 1
+	var left=as_u64(info[1])
+	let applied=svg_apply_sheet(sheet:,decl:,order:,hits:,winners:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:,edit left:)
+	if applied!=0: return applied
+	if parts[1]>parts[0]:
+		let style=data.tail(parts[0]).take(parts[1]-parts[0])
+		let end=svg_inline(s: style,edit buf: inline_buf,edit decl: keys)
+		if end==SVG_NONE: return 1
+		if not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+	info[0]=progress[0]
+	info[1]=as_u32(left)
+	info[2]=n
+	info[3]=pos
+	return 0
+
+fn svg_hit_keys(ids,hits: Slice[u32],count: u32,edit keys: Slice[u32]) -> bool:
+	for i in 0..<count:
+		keys[i]=ids[hits[i]]
+	return true
+
+fn svg_apply_sheet(sheet: Slice[u8],decl,order,hits: Slice[u32],winners: u32,edit buf: Slice[u8],edit names: Slice[u64],edit pairs: Slice[u32],edit pos: u32,edit n: u32,edit left: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<winners:
+		let k=hits[order[i]]*4
+		let cost=as_u64(decl[k+1]-decl[k])+as_u64(decl[k+3]-decl[k+2])
+		if cost>left: return 7
+		left-=cost
+		if not svg_put_decl(data: sheet,decl:,k:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+	return 0
+
+fn svg_apply_inline(inline_buf: Slice[u8],keys: Slice[u32],end: u32,edit buf: Slice[u8],edit names: Slice[u64],edit pairs: Slice[u32],edit pos: u32,edit n: u32) -> bool:
+	facets no_gc, fuel
+	var j: u32=0
+	while j<end:
+		if not svg_put_decl(data: inline_buf,decl: keys,k: j,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+		j+=4
+	return true

@@ -5,5 +5,7 @@
 		while words.len>0:
 			words.pop()
 		let status=dash_fixture(gaps:,total:,src:,flags:,params:,edit trace:,edit result: words)
-		if status==0: ready=1
+		if status==0:
+			credit=trace[0]
+			ready=1
 		return status

@@ -1,0 +1,87 @@
+@export_abi
+pub fn core_replay_index(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var index=core_keyed_index_new(seed: 89, debug: true)
+	var snap=core_keyed_index_new(seed: 89, debug: true)
+	var p: u32=0
+	while p<data.len:
+		let op=data[p]
+		let n=as_u32(data[p+1])
+		let key=data.tail(p+2).take(n)
+		p+=2+n
+		let value=data.read_u64_le(p)
+		let expected=data.read_u64_le(p+8)
+		let count=data.read_u64_le(p+16)
+		var got: u64=18446744073709551615
+		if op==0:
+			got=as_u64(core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key:, value:))
+		if op==1:
+			let found=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key:)
+			if found.present: got=found.value
+		if op==2:
+			let removed=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key:)
+			if removed.status!=0: return false
+			if removed.present: got=removed.value
+		if op==3:
+			snap=core_keyed_index_clone(index:, edit nodes:, links:, edit entries:)
+		if op==4:
+			let found=core_keyed_index_lookup(edit index: snap, nodes:, links:, entries:, keys:, key:)
+			if found.present: got=found.value
+			if core_keyed_index_operations(snap)!=count: return false
+		else:
+			if core_keyed_index_operations(index)!=count: return false
+		if got!=expected: return false
+		p+=24
+	let drop=core_keyed_index_drop(edit index:, edit store:, edit nodes:, links:, edit entries:)
+	let drop_snap=core_keyed_index_drop(edit index: snap, edit store:, edit nodes:, links:, edit entries:)
+	if store.dirs.available!=nodes.len: return false
+	let total=entries.len
+	for i in 0..<total:
+		let entry=entries.at(i)
+		if entry.refs!=0: return false
+	return p==data.len
+
+// The Rust test-only forced hash puts distinct last bytes in one bucket.
+// Keep a snapshot through replacement and swap removal in each order.
+pub fn test_core_index_collision() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var index=core_keyed_index_new(seed: 89, debug: false)
+	var other=core_keyed_index_new(seed: 90, debug: false)
+	let hash=core_index_hash(edit index:, key: b"abca")
+	if hash==core_index_hash(edit index: other, key: b"abca"): return false
+	index.forced=true
+	index.forced_hash=hash
+	for i in 0..<2:
+		if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca", value: 19)!=0: return false
+		if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abcb", value: 21)!=0: return false
+		let miss=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"abcc")
+		if miss.present: return false
+		var snap=core_keyed_index_clone(index:, edit nodes:, links:, edit entries:)
+		let changed=core_keyed_index_value_mut(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca", value: 32)
+		if not changed.present or changed.value!=19: return false
+		let found=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"abca")
+		if not found.present or found.value!=32: return false
+		if i==0:
+			let a=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca")
+			let b=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abcb")
+			if not a.present or not b.present or a.value!=32 or b.value!=21: return false
+		else:
+			let b=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abcb")
+			let a=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca")
+			if not a.present or not b.present or a.value!=32 or b.value!=21: return false
+		let original=core_keyed_index_lookup(edit index: snap, nodes:, links:, entries:, keys:, key: b"abca")
+		let second=core_keyed_index_lookup(edit index: snap, nodes:, links:, entries:, keys:, key: b"abcb")
+		if not original.present or original.value!=19 or not second.present or second.value!=21: return false
+		if not core_directory_is_empty(index.buckets): return false
+		let drop=core_keyed_index_drop(edit index: snap, edit store:, edit nodes:, links:, edit entries:)
+	return core_keyed_index_operations(index)==0 and entries.len==4 and keys.len==16

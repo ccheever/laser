@@ -1,0 +1,78 @@
+const GR_CHECKPOINT_CAP: u32=64
+const GR_CHECKPOINT_INTERVAL: u64=64
+
+@export_abi
+pub fn gr_spacing(every: u64) -> u64:
+	if every==0 or every>GR_HASH_INTERVAL_CEILING: return 0
+	return (1+((GR_CHECKPOINT_INTERVAL-1)/every))*%every
+
+@export_abi
+pub fn gr_replay_contract(identity, schema: bool, shape_error: u32, chance, rate: bool) -> u32:
+	if not identity: return 967
+	if not schema: return 968
+	if shape_error!=0: return shape_error
+	if not chance: return 969
+	if not rate: return 970
+	return 0
+
+@export_abi
+pub fn gr_checkpoint_contract(identity, schema, rate, args, seed: bool, tick, start, end: u64) -> u32:
+	if not identity: return 972
+	if not schema or not rate: return 973
+	if tick==start and not args: return 974
+	if not seed or tick<start or tick>end: return 975
+	return 0
+
+// 1 restores a validated checkpoint, 2 continues, 0 is already there.
+// An invalid seek does not clear the latch. A backwards step latches 981.
+@export_abi
+pub fn gr_replay_request(start, end, now, target: u64, halted: u32, seek: bool) -> u32:
+	if not seek and halted!=0: return halted
+	if target<start or target>end: return 979
+	if seek and (halted!=0 or target<now): return 1
+	if target<now: return 981
+	if target>now: return 2
+	return 0
+
+@export_abi
+pub fn gr_replay_step(tick, after: u64, panic: bool, refusal: u32) -> u32:
+	if panic: return 980
+	if refusal!=0: return refusal
+	if tick==after: return 993
+	return 0
+
+@export_abi
+pub fn gr_boundary(has_hash: bool, hash, actual: u64, has_emitted: bool, emitted, observed: u64, checkpoint: bool) -> u32:
+	let different=(has_hash and hash!=actual) or (has_emitted and emitted!=observed)
+	if checkpoint:
+		if not has_hash or not has_emitted or different: return 983
+	else if different:
+		return 982
+	return 0
+
+@export_abi
+pub fn gr_nearest(ticks: Slice[u64], target: u64) -> u32:
+	var low: u32=0
+	var high=ticks.len
+	for step in 0..<33:
+		if low==high: break
+		let mid=low+((high-low)/2)
+		if ticks[mid]<=target:
+			low=mid+1
+		else:
+			high=mid
+	if low==0: return GD_NONE
+	return low-1
+
+// Variant order and fingerprints are checked before comparing payload
+// shapes. Missing names are allowed only when both fingerprints exist.
+@export_abi
+pub fn gr_compatible(before, pos: u32, saved, current: u64, left, right: Slice[u8], mode: u32) -> u32:
+	if pos<before: return 1
+	if saved!=0 and current!=0:
+		if saved!=current and mode!=4: return 2
+	else if left.len==0 or right.len==0:
+		return 510
+	if base_compare(a: left, b: right)==0: return 0
+	if mode!=3 and (left.len==0 or right.len==0): return 0
+	return 3

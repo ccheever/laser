@@ -22,3 +22,73 @@ trace	step=i+1	step=i+2
 trace	let scale: f32=0.1	let scale: f32=0.2
 trace	target)<=ticks	target)>ticks
 rank	|as_u64(indices[i])	|as_u64(~indices[i])
+plan	0x030201	0x030101
+plan	tick+%offsets[i]	tick+%0
+plan	tick=tick+%ticks	tick=tick+%1
+names	if cmp==0: duplicate=true	if cmp==0: duplicate=false
+unit	let scale: f32=64.0	let scale: f32=32.0
+range	b"since the last step"	b"since last step"
+budget_name	b"rows propagated"	b"rows copied"
+budget	values[i]>=values[worst]	values[i]>values[worst]
+wait	if holds: return 0	if holds: return 1
+wait	if status==1 or status==2: return position	if status==2: return position
+rollback	offsets[i]>=ticks	offsets[i]>ticks
+pin	emitted!=want_emitted	emitted==want_emitted
+dimensions	width==0 or height==0	width==0 and height==0
+point	a>=f32_from_bits(w)	a>f32_from_bits(w)
+buffer	if history>=3:	if history>7:
+buffer	pins[i*3+2]=emitted[i]	pins[i*3+2]=world[i]
+example	first+4	first+3
+advance	return count+1	return count+2
+resim	state[0]=6	state[0]=7
+recording	phase==1 and not prepared	phase==1 and prepared
+protocol	if not same: return 15	if not same: return 14
+protocol	if right[i]<t: t=right[i]	if right[i]>t: t=right[i]
+protocol	ticks>byte_limit/row_bytes	ticks>=byte_limit/row_bytes
+protocol	ticks[i]>=start	ticks[i]>start
+protocol	return count-8	return count-7
+protocol	if paused: return 1	if paused: return 2
+protocol	pins.len/3<n	pins.len/3<=n
+geometry	r=sc_max(a: r,b: f32_from_bits(facts[p+2]))	r=sc_min(a: r,b: f32_from_bits(facts[p+2]))
+geometry	and not safe: return 1	and safe: return 1
+geometry	width>=f32_from_bits(facts[7])	width>f32_from_bits(facts[7])
+binding	player==owner and not shaped	player!=owner and not shaped
+caption	if tag==8: return sc_expand(pattern: b"checkpoint, run	if tag==8: return sc_expand(pattern: b"checkpoint, ran
+caption	if tag==13: return sc_expand(pattern: b"expect cue	if tag==13: return sc_expand(pattern: b"expect due
+journal	(not source or same)	(not source or not same)
+journal	b: name)==0: seen+=1	b: name)!=0: seen+=1
+wire	x: logic,n: 8	x: content,n: 8
+wire	x: as_u64(count),n: 4	x: as_u64(count)+1,n: 4
+wire	x: as_u64(pins.len/2),n: 4	x: as_u64(pins.len),n: 4
+pair	bits: as_u64(y),single: true	bits: as_u64(x),single: true
+protocol	if argc!=2: return SC_NONE	if argc<2: return SC_NONE
+protocol	if n>inputs.len-at-12: return SC_NONE	if n>inputs.len-at-8: return SC_NONE
+protocol	if size>as_u64(dst.len): return as_u32(size)	if size>as_u64(dst.len): return 0
+protocol	if not gd_utf8(key) or not gd_utf8(detail)	if not gd_utf8(detail)
+protocol	if channel>3: return SC_NONE	if channel>4: return SC_NONE
+protocol	phase==2 and tick<=goal and paused	phase==2 and tick<goal and paused
+protocol	state[1]>4294967295-as_u64(n)	state[1]>4294967296-as_u64(n)
+protocol	if phase==4 and diverged: return 11	if phase==4 and diverged: return 10
+protocol	if threads==0: return 1	if threads==0: return 0
+protocol	values[worst]>limit	values[worst]>=limit
+why	other>near	other>=near
+geometry	let half: f32=0.5	let half: f32=0.0
+cli	if phase==2: next=10	if phase==2: next=9
+cli	if phase==3: next=9	if phase==3: next=10
+cli	the drive was not read from	the drive was read from
+cli	usage: <drive-example>	usage: <game>
+cli	if success: return 0	if success: return 2
+command	if state[2]<count: next=5	if state[2]+1<count: next=5
+shrink	prev==3 and hit	prev==3 and not hit
+protocol	life[1]=6	life[1]=5
+protocol	b"shrink input refused: "	b"input refused: "
+buffer	st[3]=value	st[3]=value+1
+protocol	if phase==2: return 3	if phase==2: return 0
+protocol	phase==0 or phase==4	phase==0 or phase==9
+example	size>68 or at>=size	size>68 or at>=size-1
+example	return as_u32(buf[at])	return as_u32(buf[0])
+protocol	code==10: return sc_expand(pattern: b"record/replay was not prepared at the scenario start"	code==10: return sc_expand(pattern: b"bad"
+protocol	code==11: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: \x03"	code==11: return sc_expand(pattern: b"bad"
+protocol	code==12: return sc_expand(pattern: b"replay messages or cues differ at tick \x01; reproduce from the capsule"	code==12: return sc_expand(pattern: b"bad"
+protocol	code==13: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: recorded input frames differ"	code==13: return sc_expand(pattern: b"bad"
+protocol	phase==8 and diverged: return 12	phase==8 and diverged: return 0

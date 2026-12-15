@@ -5,7 +5,9 @@ See coverage.csv for the file inventory and evidence.json for the results.
 
 ## Data and ownership
 
-K uses packed values in the canonical little-endian field order of file.rs.
+K converts an offset-based arena of typed values to and from the packed
+little-endian representation in file.rs. The packed form is also used
+for intermediate calls within the K implementation.
 A vector begins with its u64 count, a blob or UTF-8 string with its u64
 byte length, an option with its boolean presence byte. Indices into the
 borrowed storage are u32. K constructs checked views using offsets, so moving
@@ -13,7 +15,9 @@ a packed value requires no pointer repair. K owns traversal, validation,
 working storage, serialization, diagnostics, and the decision to publish.
 The caller owns input and supplies a separate output loan, retains only
 the published prefix and drops those buffers. No persistent references.
-A trap discards the loan. No Rust in the implementation. The Rust oracle
+A trap discards the loan. Duplicate checks need four scratch bytes per
+name for more than 256 entries. They reuse the loan before publication.
+For smaller lists K uses 1,024 stack bytes. The Rust oracle
 in oracle/ is test scaffolding excluded from coverage.
 
 | Rust public item | K counterpart and owner |
@@ -30,17 +34,17 @@ in oracle/ is test scaffolding excluded from coverage.
 | SourceShaderEntry | gm_source, K checks key, wgsl and reflection |
 | binding_kind_compatible, serves | gm_binding_kind_compatible and gm_serves, K predicates on device tags and layouts |
 | SHADER_TRANSLATOR, sha256, shader_text_key, vertex_layouts_digest | GM_SHADER_TRANSLATOR and K hashing operations over bytes, text and packed layouts |
-| encode_metal_manifest, decode_metal_manifest | gm_encode and gm_decode, Metal format, K checks order and entries before publication |
+| encode_metal_manifest, decode_metal_manifest | gm_convert, gm_encode and gm_decode, Metal format, K checks order and entries before publication |
 | dxil::DXIL_SHADER_ABI, SPECIAL_CONSTANTS_SPACE | GM_DXIL_SHADER_ABI, GM_SPECIAL_CONSTANTS_SPACE in K |
 | dxil::container_checksum, check_container | gm_checksum and gm_container, K digest and DXBC reader |
 | dxil::BakedDxilShader, digest, verify | GMRecord over manifest_sha256, reflection, vertex_layouts, interfaces and containers, gm_digest and gm_dxil_verify |
-| encode_dxil_manifest, decode_dxil_manifest | gm_encode and gm_decode, DXIL format |
+| encode_dxil_manifest, decode_dxil_manifest | gm_convert, gm_encode and gm_decode, DXIL format |
 | vulkan::VULKAN_SHADER_ABI, F16_CAPABILITIES | GM_VULKAN_SHADER_ABI and gm_f16 capability set in K |
 | vulkan::spirv_uses_f16, spirv_compute_local_size | gm_uses_f16 and gm_local_size, K reads little-endian words |
 | vulkan::Varying, ScalarKind (Float, Sint, Uint), StageInterface | K packed location, kind (0..2), components and ordered inputs, outputs |
 | StageInterface::feeds, pair | gm_pair checks feeds first, then optional limits and targets |
 | vulkan::BakedVulkanShader, digest, verify, requires_shader_f16 | GMRecord over manifest_sha256, reflection, vertex_layouts, interfaces and modules, gm_digest, gm_vulkan_verify and gm_requires_f16 |
-| encode_vulkan_manifest, decode_vulkan_manifest | gm_encode and gm_decode, Vulkan format |
+| encode_vulkan_manifest, decode_vulkan_manifest | gm_convert, gm_encode and gm_decode, Vulkan format |
 
 The device subset covers ShaderKey, ShaderReflection,
 ShaderEntryReflection, ShaderBindingReflection, Stages, BindingKind,
@@ -57,22 +61,25 @@ returned record values.
 
 ## Running the experiment
 
-From a clean lane with the pinned Exact3 tree, Cargo cache, Laser
-compiler, Lean checker, clang, rust-lld, Node, Python 3 and gzip available,
-run these Bash commands.
+Run from this directory with Bash, Cargo and its offline cache, rustc,
+clang, a Wasm linker, Node, Python 3 and gzip. Supply absolute paths for
+the pinned compiler and checker in `LASER` and `LASER_LEAN_CHECK`, their
+writable cache in `LASER_CACHE_DIR`, and output in `CARGO_TARGET_DIR`.
+Set `RUST_TREE` to the Exact3 checkout containing gpu/Cargo.toml. The
+supplementary Pilot runner builds from the enclosing Laser checkout
+unless `LASER_TREE` names another checkout. The experiment uses compiler
+dc92ac9bdf9c69cb80b57c2959c232341494323a. Set `K_PIN` and `EXACT3_PIN`
+to identify the supplied revisions when running against other pins.
 
-```bash
-source /home/ccheever/k-port/lanes/gpu-manifest/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/gpu/manifest"
-./check.sh
-./check.sh bench
-```
+- `./check.sh build` builds native K with Lean, without an Exact3 checkout.
+- `./check.sh` runs the full comparison, checks the committed escape
+  table against rustc and atomically replaces evidence.json on success.
+- `./check.sh bench` runs the two-entry Metal round trip and reports
+  elapsed nanoseconds and process peak RSS in KiB for each pair.
 
-The first command in the crate creates the joined sources, bindings,
-objects and temporary GPU workspaces under the lane's scratch directory.
-It refreshes evidence.json only on success. Cargo runs offline with the
-lockfile. The second command is the separate two-entry Metal round trip.
-It uses the Linux process high water mark. The GPU driver is never called.
+The joined sources, generated bindings, logs, objects and scratch copies
+of the GPU workspace go under `$CARGO_TARGET_DIR/gpu-manifest`. Cargo
+runs offline with locked dependencies. These checks require no GPU driver.
 
 ## Calling K
 
@@ -108,11 +115,37 @@ vector of those artifacts without a file header.
 | 24, 26, 28 | packed Metal, Vulkan, DXIL bundle | encoded file |
 | 25, 27, 29 | corresponding file | validated packed bundle |
 | 30 | source key, WGSL and reflection | structurally valid byte |
+| 31 | arena, root type in cfg | K-written packed fields |
+| 32 | packed fields, root type in cfg | arena of parsed values |
+| 33 | Metal bundle arena, cfg 75 | ordered pairs of u32 span size and element minimum for corruption tests |
 
 The scalar predicate and raw SHA-256 also have direct K exports.
 All lengths must fit the portable u32 slice ABI. Counts, strides,
 byte offsets and sizes on disk retain their u64 representation.
-Every tag in an input record is checked on the way in.
+Every tag in an input record is checked on the way in. The adapter
+reserves u32::MAX for the short-output sentinel. Each loan, including
+the expanded arena, must fit below that limit. Oversized inputs are
+outside the portable API. The bridge returns errors for failed calls,
+and infallible Rust entry points still unwrap bridge results.
+
+### Value representation
+
+An arena begins at slot zero. Each eight-byte slot holds a scalar, the
+offset to a record's child slots, or a low u32 offset and high u32 count
+for a variable-length sequence. Bytes are contiguous. Option absence
+is u64::MAX, enum ordinals start at one, and record children use adapter
+field indices. For example, a Metal variant's seal occupies slot 6 in
+its record and K writes that field first. Vulkan and DXIL place the seal
+in slot 2 and the payload before the interfaces. K reverses those last
+two fields and writes the seal first. Root types 11, 12 and 13 denote
+Metal, Vulkan and DXIL. A list adds 64 to its element type. See
+values.lsrk for all field widths, offsets, order, option and tag rules.
+
+The integration path for encoding is 31 then 24, 26 or 28. For decoding
+it is 25, 27 or 29 then 32. Raw file framing and validation, key order
+and seals precede the allocation of any Rust result objects. Only K
+reads or writes the packed data in that path. The Rust bridge passes
+the intermediate buffer between K calls.
 
 ## Oracle and integration
 
@@ -128,19 +161,19 @@ three byte strings. The regenerated trace must match byte for byte.
 The million-byte input uses contiguous compression checkpoints in
 `laser test` and separate unsplit comparisons in all arms.
 
-The integration overlay replaces the operation bodies in a scratch
-copy and checks that each test file and the embedded DXIL tests
-remain unchanged. It keeps Rust struct declarations and the Field
-machinery to marshal trusted Rust values and unpack K results. Raw
-file input goes to K first. The Rust mutation fixture traces its own
-spans and counts and asserts its bytes equal K's encoding. The adapter
-makes the Rust callback in the order requested by K. It never calls the
-reference executable during integration. The dependent is exact-gpu-bake
-with default features.
+The recording overlay keeps the original Field machinery to build
+oracle inputs. The separate integration overlay removes it, checks the
+test sources and embedded DXIL tests byte for byte and forwards the
+crate's operations to K. Rust maps typed fields into arena slots, creates
+Rust values from slots, borrows UTF-8 names at K-provided offsets and
+constructs MetalStage from K-provided indices. The host executes the
+sizes closure in K's requested order. The test-only Writer facade
+supplies header fixture bytes and maps K's span lengths to Rust ranges.
+K chooses all record spans and count minima. The dependent is
+exact-gpu-bake with default features.
 
-Scaffolding is excluded from coverage. The 804 lines in oracle/ outside
-adapter/ are the Rust, C, JavaScript, Python and Bash harnesses. The
-178 lines in adapter/ include the shared overlay generator, capture
-transport and native forwarding code. The top-level check.sh has 49
-lines. The mutations table and compressed trace are data. The scratch
-overlays, generated bindings and test batches are build outputs.
+Scaffolding excluded from coverage includes 1,304 lines of harness
+code directly in oracle/, 568 lines in oracle/adapter/ including the
+capture and integration generator, and 61 lines in check.sh. The
+mutations table and compressed trace are data. The scratch overlays,
+generated bindings and test batches are build outputs.

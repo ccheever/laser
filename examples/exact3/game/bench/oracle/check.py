@@ -46,6 +46,8 @@ dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith(
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
 source = "\n".join((here/name).read_text() for name in (here/"modules").read_text().split())
+names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
+assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")
@@ -82,9 +84,14 @@ for target in ("native64","wasm32"):
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
 run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
 evidence["rungs"][1]=lean
+main=(game/crate/"src/main.rs").read_text()
+(out/"verdict.rs").write_text(main[main.index("fn verdict("):main.index("fn joins(")])
+os.environ["VERDICT"]=str(out/"verdict.rs")
 rustc("vectors.rs","record")
 vectors = run(out/"record",cwd=game).stdout
-(here/"oracle/vectors.txt").write_text(vectors)
+(out/"vectors.txt").write_text(vectors)
+if (here/"oracle/vectors.txt").read_bytes()!=vectors.encode():
+    raise SystemExit("Rust answers differ from the committed oracle. Inspect "+str(out/"vectors.txt"))
 tests = source+"\n"+(here/"oracle/replay.lsrk").read_text()
 counts = {}
 for row in vectors.splitlines():
@@ -111,16 +118,17 @@ for entry in (here/"oracle/mutations.tsv").read_text().splitlines():
         sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
     mutants.append(name)
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
-evidence["rungs"][3]=dict(claimed=False)
+evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
 stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
 evidence["stock"]=results(stock.stdout)
-if stock.returncode: evidence["stock"]["output"]=stock.stdout[-1800:]
+if stock.returncode: evidence["stock"]["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",stock.stdout[-1800:])
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
 print(evidence["stock"], lean, counts, mutants)
 (here/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
 rows=list(csv.DictReader((here/"coverage.csv").open()))
-assert len(rows)==len({r["rust_path"] for r in rows})
+actual={str(path.relative_to(root)) for sub in ["src","tests","examples"] for path in (game/crate/sub).rglob("*.rs")}
+assert len(rows)==len(actual) and {r["rust_path"] for r in rows}==actual
 for row in rows:
     assert int(row["rung"])<=2
     for file in row["k_paths"].split(): assert (here/file).is_file()

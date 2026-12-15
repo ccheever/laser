@@ -1,0 +1,23 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/tiles/examples/fixture.rs,10,example,untouched,0,,Pending
+game/tiles/examples/picture_wait_wasm.rs,87,example,untouched,0,,Pending
+game/tiles/src/kept.rs,145,src,untouched,0,,Pending
+game/tiles/src/lib.rs,232,src,partial,2,lib.lsrk text.lsrk types.lsrk,cell edits and text only
+game/tiles/src/picture.rs,377,src,untouched,0,,Pending
+game/tiles/src/query.rs,334,src,partial,2,query.lsrk,one-way overlap ray and box contacts. Source callbacks await integration
+game/tiles/tests/allocations.rs,205,test,untouched,0,,Pending
+game/tiles/tests/character.rs,75,test,untouched,0,,Pending
+game/tiles/tests/common/mod.rs,235,test,untouched,0,,Pending
+game/tiles/tests/comparison_tick.rs,96,test,untouched,0,,Pending
+game/tiles/tests/cutout.rs,189,test,untouched,0,,Pending
+game/tiles/tests/depth.rs,598,test,untouched,0,,Pending
+game/tiles/tests/drawing.rs,174,test,untouched,0,,Pending
+game/tiles/tests/far.rs,206,test,untouched,0,,Pending
+game/tiles/tests/fixture.rs,20,test,untouched,0,,Pending
+game/tiles/tests/gpu.rs,52,test,untouched,0,,Pending
+game/tiles/tests/layer.rs,66,test,untouched,0,,Pending
+game/tiles/tests/picture.rs,319,test,untouched,0,,Pending
+game/tiles/tests/render_lens.rs,199,test,untouched,0,,Pending
+game/tiles/tests/review.rs,245,test,untouched,0,,Pending
+game/tiles/tests/source.rs,243,test,untouched,0,,Pending
+game/tiles/tests/suite.rs,42,test,untouched,0,,Pending

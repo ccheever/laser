@@ -7,3 +7,18 @@ pub fn gcx_frame_at(length, pos, mode: u32, back, crossed: bool, rate: i32, phas
 @export_abi
 pub fn gcx_moving(length, pos, mode: u32, crossed: bool, rate: i32) -> bool:
 	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+
+// Map the distance between two unfolded clock positions before folding.
+// Rounding a fraction first would drop sub-tick travel on long clips.
+@export_abi
+pub fn gcx_snapshot(length, pos, mode: u32, back, crossed: bool, rate: i32, phase: f32, start_lo, start_hi, step_lo, step_hi, den: u64) -> u64:
+	if den==0: return gcx_frame_at(length:, pos:, mode:, back:, crossed:, rate:, phase:)
+	let end=as_u64(length)<<16
+	let part=gcx_fraction(phase)
+	var step=gcx_product(a: step_lo, b: part)
+	step.hi=step.hi+%step_hi*%part
+	let finish=gcx_sum(a: GcxWide(lo: start_lo, hi: start_hi), b: step)
+	let from=gcx_place(lo: start_lo, hi: start_hi, end:, den:)
+	let to=gcx_place(lo: finish.lo, hi: finish.hi, end:, den:)
+	let run=gcx_after(pos: as_u64(pos), end:, mode:, ahead: rate>=0, back:, crossed:, lo: to-from, hi: 0)
+	return run.pos

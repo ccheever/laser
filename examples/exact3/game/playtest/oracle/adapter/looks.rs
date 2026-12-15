@@ -28,7 +28,7 @@ pub fn pack(snap:&LookSnapshot,cap:usize,target:Option<&Owner>)->Vec<u8>{
     for s in &snap.seen {
         key(&mut buf,Some(&s.owner));
         buf.push(s.visible_pixels.is_some() as u8 | ((s.visible_pixels.unwrap_or(0)>0) as u8)<<1
-                 | (s.visible_point_px.is_some() as u8)<<2);
+                 | (s.visible_point_px.is_some() as u8)<<2 | (s.overlay as u8)<<3);
         for x in s.rect_px.into_iter().chain(s.visible_point_px.unwrap_or_default()){
             buf.extend(x.to_le_bytes());
         }

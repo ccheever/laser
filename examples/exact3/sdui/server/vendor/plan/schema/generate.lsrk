@@ -1,0 +1,16 @@
+// Caller provides unpublished scratch. A positive result publishes that
+// many source bytes. Retry a short destination with a fresh cursor.
+@export_abi
+pub fn plan_schema_generate(input: Slice[u8], mode: u32, edit ends: Slice[u32], edit canonical, edit tmp, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=plan_schema_read(input:, edit ends:, edit dst: canonical)
+	if n<0: return n
+	let s=canonical.take(as_u32(n))
+	let status=plan_schema_validate(s:, ends:)
+	if status!=0: return 0-as_i64(status)
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if mode==0:
+		if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+	else:
+		return -2
+	return as_i64(w.pos)

@@ -18,10 +18,7 @@ fn loader_ci(s, pat: Slice[u8]) -> bool:
 
 fn loader_eq(s, pat: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if s.len!=pat.len: return false
-	for i in 0..<s.len:
-		if s[i]!=pat[i]: return false
-	return true
+	return base_compare(a: s, b: pat)==0
 
 fn loader_in(c: u8, set: Slice[u8]) -> bool:
 	facets no_gc, fuel

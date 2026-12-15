@@ -1,0 +1,102 @@
+// Unix paths are byte sequences. Compare components, preserving the original
+// spelling between the first and last components for strip_prefix.
+fn sf_component(b: Arena[u8], p,n,at: u32) -> sfComponent:
+	facets no_gc, fuel
+	var i=at
+	while i<n:
+		if b.at(p+i)==47:
+			if i==0: return sfComponent(kind: 1,first: 0,end: 1)
+			i+=1
+			continue
+		let start=i
+		while i<n and b.at(p+i)!=47:
+			i+=1
+		if b.at(p+start)==46:
+			if i-start==1:
+				if start==0: return sfComponent(kind: 2,first: 0,end: 1)
+				continue
+			if i-start==2 and b.at(p+start+1)==46: return sfComponent(kind: 3,first: start,end: i)
+		return sfComponent(kind: 4,first: start,end: i)
+	return sfComponent(kind: 0,first: n,end: n)
+
+fn sf_bytes_order(b: Arena[u8], p,n,q,m: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if i==m or b.at(p+i)>b.at(q+i): return 2
+		if b.at(p+i)<b.at(q+i): return 0
+	if n<m: return 0
+	return 1
+
+fn sf_cmp_component(b: Arena[u8], p,q: u32, a,d: sfComponent) -> u32:
+	facets no_gc, fuel
+	if a.kind<d.kind: return 0
+	if a.kind>d.kind: return 2
+	if a.kind!=4: return 1
+	return sf_bytes_order(b: b,p: p+a.first,n: a.end-a.first,q: q+d.first,m: d.end-d.first)
+
+fn sf_order(b: Arena[u8], p,n,q,m: u32, paths: bool) -> u32:
+	facets no_gc, fuel
+	if not paths: return sf_bytes_order(b: b,p: p,n: n,q: q,m: m)
+	if n==m and n==SF_NONE: return 1
+	if n==SF_NONE: return 0
+	if m==SF_NONE: return 2
+	var i: u32=0
+	var j: u32=0
+	while i<n or j<m:
+		let a=sf_component(b: b,p: p,n: n,at: i)
+		let d=sf_component(b: b,p: q,n: m,at: j)
+		let v=sf_cmp_component(b: b,p: p,q: q,a: a,d: d)
+		if v!=1 or a.kind==0: return v
+		i=a.end
+		j=d.end
+	return 1
+
+fn sf_parent(b: Arena[u8], p,n: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var parent=SF_NONE
+	while i<n:
+		let a=sf_component(b: b,p: p,n: n,at: i)
+		if a.kind==0: break
+		if a.kind!=1: parent=i
+		i=a.end
+	return parent
+
+fn sf_strip(b: Arena[u8], p,n,q,m: u32) -> sfName:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while j<m:
+		let d=sf_component(b: b,p: q,n: m,at: j)
+		if d.kind==0: break
+		let a=sf_component(b: b,p: p,n: n,at: i)
+		if sf_cmp_component(b: b,p: p,q: q,a: a,d: d)!=1: return sfName(p: 0,n: SF_NONE,id: 0)
+		i=a.end
+		j=d.end
+	let start=sf_component(b: b,p: p,n: n,at: i)
+	i=start.end
+	while i<n:
+		let next=sf_component(b: b,p: p,n: n,at: i)
+		if next.kind==0: break
+		i=next.end
+	return sfName(p: p+start.first,n: i-start.first,id: 0)
+
+// Only the projected suffix is text. Copy one scalar at a time because
+// arena-backed names cannot be borrowed as slices.
+fn sf_suffix_text(b: Arena[u8], p,n: u32) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var i: u32=0
+	while i<n:
+		if b.at(p+i)<128:
+			i+=1
+			continue
+		var size=n-i
+		if size>4: size=4
+		let total=size
+		for j in 0..<total:
+			bytes[j]=b.at(p+i+j)
+		let scalar=base_scalar(s: bytes.as_slice().take(total),at: 0)
+		if as_u32(scalar)==SF_NONE: return false
+		i+=as_u32(scalar>>32)
+	return true

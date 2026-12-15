@@ -1,0 +1,100 @@
+fn gd_compute_begin(edit w: Slice[u32], p: u32) -> u32:
+	facets no_gc, fuel
+	if gd_pass_init(edit w: w, desc: p, compute: true)!=0: return 112
+	for side in 0..<2:
+		let views=w[p+side]
+		let n=w[views]
+		for i in 0..<n:
+			let v=gd_view(edit w: w, h: w[views+1+i])
+			if v==0: return w[15]
+			let h=w[v+2]
+			let d=gd_texture(edit w: w, h: h)
+			if d==0: return w[15]
+			let base=gd_mip(w: w, v: v)
+			let count=gd_count(w: w, v: v)
+			if side==0:
+				if (w[d+2]&4)==0: return 98
+			else:
+				if (w[d+2]&32)==0 or count!=1: return 99
+				if gd_find(w: w, m: w[38], kind: base, key: w[h])!=0: return 100
+				if gd_find(w: w, m: w[37], kind: base, key: w[h])!=0: return 101
+			for j in 0..<count:
+				if gd_insert(edit w: w, m: w[37+side], kind: base+j, key: w[h], value: v, aux: 0)!=0: return 112
+	return 0
+
+fn gd_compute_bind(edit w: Slice[u32], slot, h: u32) -> u32:
+	facets no_gc, fuel
+	let group=gd_get(edit w: w, kind: 6, h: h)
+	if group==0: return w[15]
+	let layout=gd_get(edit w: w, kind: 5, h: w[group+2])
+	if layout==0: return w[15]
+	let kinds=w[gd_entry(w: w, kind: 5, key: w[w[group+2]])+3]
+	let entries=w[group+3]
+	let n=w[entries]
+	for i in 0..<n:
+		let e=w[entries+1+i]
+		let r=w[e+1]
+		if w[r]==1:
+			let v=gd_view(edit w: w, h: w[r+1])
+			if v==0: return w[15]
+			let kind=w[gd_lookup(w: w, m: kinds, kind: 0, key: w[e])+2]
+			let base=gd_mip(w: w, v: v)
+			let count=gd_count(w: w, v: v)
+			let key=w[w[v+2]]
+			if kind>=8 and kind<=10:
+				if gd_find(w: w, m: w[38], kind: base, key: key)==0: return 102
+			else:
+				for j in 0..<count:
+					if gd_find(w: w, m: w[37], kind: base+j, key: key)==0: return 103
+	return gd_insert(edit w: w, m: w[26], kind: 0, key: slot, value: h, aux: 0)
+
+fn gd_dispatch(edit w: Slice[u32], c: u32) -> u32:
+	facets no_gc, fuel
+	if w[25]==0: return 107
+	let d=w[w[25]+2]
+	let layout=gd_get(edit w: w, kind: 7, h: w[d])
+	if layout==0: return w[15]
+	let groups=w[layout+2]
+	let n=w[groups]
+	for slot in 0..<n:
+		let bound=gd_lookup(w: w, m: w[26], kind: 0, key: slot)
+		if bound==0:
+			w[43]=slot
+			return 108
+		let group=gd_get(edit w: w, kind: 6, h: bound)
+		if group==0: return w[15]
+		if not gd_same(w: w, a: w[group+2], b: w[groups+1+slot]): return 109
+	let mark=w[0]
+	let buffers=gd_map(edit w: w, buckets: 32)
+	if buffers==0: return 112
+	if w[c]==36 and w[w[c+1]+1]==w[5]:
+		if gd_insert(edit w: w, m: buffers, kind: 0, key: w[w[c+1]], value: 1, aux: 0)!=0: return 112
+	var alias=false
+	for j in 0..<n:
+		let h=gd_lookup(w: w, m: w[26], kind: 0, key: j)
+		let g=gd_get(edit w: w, kind: 6, h: h)
+		if g==0: return w[15]
+		if gd_get(edit w: w, kind: 5, h: w[g+2])==0: return w[15]
+		let kinds=w[gd_entry(w: w, kind: 5, key: w[w[g+2]])+3]
+		let entries=w[g+3]
+		let m=w[entries]
+		for k in 0..<m:
+			let e=w[entries+1+k]
+			let r=w[e+1]
+			if w[r]==0:
+				let kind=w[gd_lookup(w: w, m: kinds, kind: 0, key: w[e])+2]
+				let key=w[w[r+1]]
+				var rw: u32=0
+				if kind==7: rw=1
+				if rw==1 and gd_find(w: w, m: buffers, kind: rw, key: key)!=0: return 110
+				if gd_find(w: w, m: buffers, kind: 1-rw, key: key)!=0: alias=true
+				if gd_insert(edit w: w, m: buffers, kind: rw, key: key, value: 1, aux: 0)!=0: return 112
+	w[0]=mark
+	if alias: return 111
+	if w[c]==35:
+		for i in 0..<3:
+			if w[c+1+i]==0 or w[c+1+i]>65535: return 104
+		return 0
+	let offset=gd_long(w: w, p: w[c+2])
+	if offset%4!=0: return 105
+	return gd_buffer(edit w: w, h: w[c+1], usage: 64, off: offset, size: 12)

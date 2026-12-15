@@ -1,0 +1,78 @@
+@export_abi
+pub fn seam_request_http_preload(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0: return false
+	for i in 0..<name.len:
+		let c=name[i]
+		if c>=97 and c<=122: continue
+		if i==0: return false
+		if c!=45 and (c<48 or c>57): return false
+	return true
+
+@export_abi
+pub fn seam_request_http_cache_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"default"): return 1
+	if gr_eq(a: s,b: b"no-store"): return 2
+	if gr_eq(a: s,b: b"reload"): return 3
+	if gr_eq(a: s,b: b"no-cache"): return 4
+	if gr_eq(a: s,b: b"force-cache"): return 5
+	if gr_eq(a: s,b: b"only-if-cached"): return 6
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_request_http_cache_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==0 or id==1: return gr_put(edit dst:,p: 0,s: b"default")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"no-store")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"reload")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"no-cache")
+	if id==5: return gr_put(edit dst:,p: 0,s: b"force-cache")
+	if id==6: return gr_put(edit dst:,p: 0,s: b"only-if-cached")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_request_http_redirect_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"follow"): return 0
+	if gr_eq(a: s,b: b"manual"): return 1
+	if gr_eq(a: s,b: b"error"): return 2
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_request_http_redirect_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==0: return gr_put(edit dst:,p: 0,s: b"follow")
+	if id==1: return gr_put(edit dst:,p: 0,s: b"manual")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"error")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_request_http_prefetch(f: u32,method,url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return (f&SEAM_PREFETCH)!=0 and (seam_request_class(f:,method:,url:)&2)==0
+
+fn seam_request_http_set_preload(edit req: SeamHttp,name: Slice[u8],span: SeamSpan) -> bool:
+	facets no_gc, fuel
+	if not seam_request_http_preload(name): return false
+	req.preload=span
+	return true
+
+fn seam_request_http_set_prefetch(edit req: SeamHttp) -> bool:
+	req.flags=req.flags|SEAM_PREFETCH
+	return true
+
+// Absence differs from an explicitly named default only for cache.
+@export_abi
+pub fn seam_request_http_mode(cache,present: bool,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return 0
+	if cache: return seam_request_http_cache_parse(s)
+	return seam_request_http_redirect_parse(s)
+
+@export_abi
+pub fn seam_request_http_error(cache: bool,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return SEAM_NONE
+	if cache: return gr_format(edit dst:,p: 0,fmt: b"invalid cache mode: $",a: s,b: b"")
+	return gr_format(edit dst:,p: 0,fmt: b"redirect: follow, manual or error, not $",a: s,b: b"")

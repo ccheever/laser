@@ -1,4 +1,4 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-exec python3 oracle/run.py "$@"
+exec python3 -B oracle/run.py "$@"

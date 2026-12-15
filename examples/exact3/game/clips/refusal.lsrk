@@ -1,0 +1,84 @@
+// Each low nibble is the next delivery tag. A final 15 ends the list.
+// Text and nested bodies borrow a range in payload, encoded as (len<<32)|at.
+// The nested body is a previously encoded receipt with the leading zero removed.
+fn gcx_signature(code: u32) -> u32:
+	if code==380: return 0xf11 // no_clip
+	if code==381: return 0xf11 // no_space
+	if code==382: return 0xf11 // fade_missing
+	if code==383: return 0xf11 // blend_fraction
+	if code==384: return 0xf113 // play_phase
+	if code==385: return 0xf311 // missing_transform
+	if code==386: return 0xf // sample_empty
+	if code==387: return 0xf3333 // channel_kind
+	if code==388: return 0xf777773 // space_weights
+	if code==389: return 0xf223 // blend_param
+	if code==390: return 0xf22311 // advance_blend_param
+	if code==800: return 0xf53 // clip
+	if code==801: return 0xf3 // flipbook
+	if code==802: return 0xf11 // length
+	if code==803: return 0xf3 // duplicate_channel
+	if code==804: return 0xf3 // empty_channel
+	if code==805: return 0xf513 // key
+	if code==806: return 0xf1 // key_tick
+	if code==807: return 0xf3 // finite
+	if code==808: return 0xf // rotation
+	if code==809: return 0xf // frame
+	if code==810: return 0xf555 // cubic
+	if code==811: return 0xf2222 // vector
+	if code==812: return 0xf7 // cubic_bound
+	if code==813: return 0xf777 // cubic_rotation
+	if code==814: return 0xf13 // marker
+	if code==815: return 0xf // root
+	if code==816: return 0xf53 // space
+	if code==817: return 0xf // points
+	if code==818: return 0xf1 // point_clip
+	if code==819: return 0xf // rising
+	if code==820: return 0xf111 // triangle
+	if code==821: return 0xf7111 // thin_triangle
+	if code==822: return 0xf33 // duplicate
+	if code==823: return 0xf13333 // collision
+	if code==824: return 0xf223 // parameter
+	if code==825: return 0xf51222 // spring
+	if code==826: return 0xf // spring_finite
+	if code==827: return 0xf // spring_rate
+	if code==828: return 0xf // spring_stiffness
+	if code==829: return 0xf // spring_mass
+	if code==830: return 0xf // spring_damping
+	if code==831: return 0xf // spring_swing
+	if code==832: return 0xf // spring_speed
+	if code==833: return 0xf7 // spring_turns
+	return 0
+
+@export_abi
+pub fn gcx_receipt(code: u32, fields: Slice[u64], payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var sig=gcx_signature(code)
+	if sig==0 or dst.len<6: return GD_NONE
+	dst[0]=0
+	dst[1]=69
+	dst[2]=48
+	dst[3]=as_u8(48+code/100)
+	dst[4]=as_u8(48+(code/10)%10)
+	dst[5]=as_u8(48+code%10)
+	var pos: u32=6
+	for i in 0..<fields.len:
+		let tag=sig&15
+		if tag==15: return GD_NONE
+		sig=sig>>4
+		let bits=fields[i]
+		if tag==3 or tag==5:
+			let at=as_u32(bits)
+			let n=as_u32(bits>>32)
+			if at>payload.len or n>payload.len-at: return GD_NONE
+			let v=payload.tail(at).take(n)
+			if tag==3:
+				pos=gd_argument(edit dst:, pos:, tag:, bits: 0, data: v)
+			else:
+				if n<5 or v[0]!=69: return GD_NONE
+				let begin=gd_put(edit dst:, at: pos, kind: 1, bits: 5)
+				pos=gd_copy(edit dst:, at: begin, src: v)
+		else:
+			pos=gd_argument(edit dst:, pos:, tag:, bits:, data: b"")
+		if pos==GD_NONE: return GD_NONE
+	if sig!=15: return GD_NONE
+	return pos

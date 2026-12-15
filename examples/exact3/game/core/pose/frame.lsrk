@@ -1,0 +1,57 @@
+record GcPoseFrame:
+	pose: GcPose
+	has_matrix: bool
+	matrix: GcPoseAffine
+
+fn gc_pose_plain(pose: GcPose) -> GcPoseFrame:
+	let v=gc_pose_math_v3_zero()
+	return GcPoseFrame(pose:, has_matrix: false, matrix: GcPoseAffine(x: v, y: v, z: v, t: v))
+
+fn gc_pose_frame_identity() -> GcPoseFrame:
+	return gc_pose_plain(gc_pose_value(gc_pose_math_pose_identity()))
+
+fn gc_pose_frame_affine(frame: GcPoseFrame) -> GcPoseAffine:
+	if frame.has_matrix: return frame.matrix
+	return gc_pose_affine_of(frame.pose)
+
+fn gc_pose_frame_root(local: GcPose, faults: u32) -> GcPoseFrame:
+	let p=gc_pose_math(local)
+	if (faults&GC_POSE_AS_GIVEN)!=0:
+		return gc_pose_plain(gc_pose_value(gc_pose_math_compose(a: gc_pose_math_pose_identity(), b: p)))
+	return gc_pose_plain(gc_pose_value(gc_pose_math_admitted(p)))
+
+fn gc_pose_frame_child(parent: GcPoseFrame, local: GcPose, present, root: bool, faults: u32) -> GcPoseFrame:
+	facets fuel
+	certify no_alloc
+	if not present: return parent
+	if root: return gc_pose_frame_root(local:, faults:)
+	var p=gc_pose_math(local)
+	if (faults&GC_POSE_AS_GIVEN)==0: p.q=gc_pose_math_q_unit(p.q)
+	let above=gc_pose_math(parent.pose)
+	let s=above.s
+	let even=s.x==s.y and s.y==s.z
+	let exact=not parent.has_matrix and (even or gc_pose_math_q_eq(a: p.q, b: gc_pose_math_identity()))
+	if exact or (faults&GC_POSE_FOR_SHEAR)!=0:
+		return gc_pose_plain(gc_pose_value(gc_pose_math_compose(a: above, b: p)))
+	let matrix=gc_pose_affine_mul(m: gc_pose_frame_affine(parent), o: gc_pose_affine_of(gc_pose_value(p)))
+	let shears=gc_pose_affine_shears(m: matrix, faults:) or (faults&GC_POSE_STRUCTURE)!=0
+	let pose=gc_pose_affine_nearest(m: matrix, faults:)
+	if shears: return GcPoseFrame(pose:, has_matrix: true, matrix:)
+	return gc_pose_plain(pose)
+
+@export_abi
+pub fn gc_pose_compositions(count: u64, present: bool, faults: u32) -> u64:
+	if present or (faults&GC_POSE_UNCOUNTED)==0: return count+1
+	return count
+
+// Ask the world for exactly the columns the current links select.
+@export_abi
+pub fn gc_pose_stored_request(entity, parented: bool) -> u32:
+	if not entity: return 0
+	if not parented: return 1
+	return 2
+
+fn gc_pose_frame_stored(request: u32, local: GcPose, present: bool, stored: GcPoseFrame, faults: u32) -> GcPoseFrame:
+	if request==2: return stored
+	if request==1 and present: return gc_pose_frame_root(local:, faults:)
+	return gc_pose_frame_identity()

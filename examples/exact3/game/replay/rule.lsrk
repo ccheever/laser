@@ -12,14 +12,27 @@ pub fn gr_policy(policy, kind: u32, pause_only: bool) -> u32:
 	if policy!=0 and kind==6: return 965
 	return 0
 
-// The schema walker supplies the checked extent of the boolean field.
+// The schema is the current game's argument record, encoded by game/data.
+// Workspace has eight u64 words per shape node. Each changed field must
+// be the one permitted by the claim. Reject incomplete or extra values.
 @export_abi
-pub fn gr_pause_only(was, now: Slice[u8], pause: u32) -> bool:
-	if was.len!=now.len or pause>=was.len: return false
-	if was[pause]>1 or now[pause]>1: return false
-	for i in 0..<now.len:
-		if i!=pause and now[i]!=was[i]: return false
-	return true
+pub fn gr_pause_only(shape, was, now: Slice[u8], pause: u32, edit nodes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let schema=gd_shape_decode(src: shape, edit nodes:)
+	if schema.code!=0 or schema.pos!=shape.len or nodes.len<8 or nodes[0]!=15: return false
+	var a=gd_reader()
+	var b=gd_reader()
+	let count=as_u32(nodes[2])
+	var pos: u32=8
+	for i in 0..<count:
+		let x=a.pos
+		let y=b.pos
+		if not gd_skip(edit r: a, src: was, nodes:, root: pos): return false
+		if not gd_skip(edit r: b, src: now, nodes:, root: pos): return false
+		if i!=pause:
+			if base_compare(a: was.tail(x).take(a.pos-x), b: now.tail(y).take(b.pos-y))!=0: return false
+		pos=as_u32(nodes[pos+4])
+	return a.pos==was.len and b.pos==now.len
 
 @export_abi
 pub fn gr_supply_new(tick, start: u64) -> GrSupply:

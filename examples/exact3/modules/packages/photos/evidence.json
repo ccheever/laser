@@ -1,0 +1,31 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "7bba7e348fcd1c4935e67b10def3852fb6812cc40aa17e7658ea4165f98b589f",
+  "rung1": {
+    "commands": [
+      "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
+      "$LASER verify corepkg.lsrk --lean --json",
+      "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
+    ],
+    "approved": 7,
+    "residual": 4
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-pkg-photos -q --example vectors",
+      "$LASER test replay.lsrk --json",
+      "$LASER test mutant.lsrk --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 49,
+    "refused": {
+      "return kind": 1
+    }
+  }
+}
