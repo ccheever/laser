@@ -1,0 +1,70 @@
+// Unlike restore, unified diff distinguishes "a" from "a\n" and an empty
+// file from a single empty line. All ranges here include the line ending.
+fn cli_fe_next_line(s: Slice[u8], at: u32) -> u32:
+	let end=cli_fe_eol(s:, start: at, end: s.len)
+	if end<s.len: return end+1
+	return end
+
+fn cli_fe_last_line(s: Slice[u8], end: u32) -> u32:
+	if s[end-1]==10: return cli_fe_bol(s:, end: end-1)
+	return cli_fe_bol(s:, end:)
+
+fn cli_fe_diff_count(s: Slice[u8], head: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	var count: u64=0
+	var first=as_u64(head)
+	if s.len>0:
+		first+=1
+		for i in 0..<s.len:
+			if s[i]==10: count+=1
+		if s[s.len-1]!=10: count+=1
+	if not cli_fe_decimal(edit w:, edit dst:, n: first): return false
+	if not cli_fe_byte(edit w:, edit dst:, x: 44): return false
+	return cli_fe_decimal(edit w:, edit dst:, n: count)
+
+fn cli_fe_diff_lines(s: Slice[u8], sign: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let end=cli_fe_next_line(s:, at: i)
+		if not cli_fe_byte(edit w:, edit dst:, x: sign): return false
+		if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(i).take(end-i)): return false
+		if s[end-1]!=10:
+			if not cli_fe_put(edit w:, edit dst:, bytes: b"\n\\ No newline at end of file\n"): return false
+		i=end
+	return true
+
+@export_abi
+pub fn cli_file_diff(path,a,b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len) or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	var start: u32=0
+	var head: u32=0
+	while start<a.len and start<b.len:
+		let x=cli_fe_next_line(s: a, at: start)
+		let y=cli_fe_next_line(s: b, at: start)
+		if x!=y or not a.eq_at(start,b.tail(start).take(y-start)): break
+		head+=1
+		start=x
+	var ae=a.len
+	var be=b.len
+	while ae>start and be>start:
+		let x=cli_fe_last_line(s: a, end: ae)
+		let y=cli_fe_last_line(s: b, end: be)
+		if ae-x!=be-y or not a.eq_at(x,b.tail(y).take(be-y)): break
+		ae=x
+		be=y
+	let old=a.tail(start).take(ae-start)
+	let fresh=b.tail(start).take(be-start)
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b"--- ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: path)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b"\n+++ ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: path)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b"\n@@ -")
+	let _=cli_fe_diff_count(s: old, head:, edit w:, edit dst:)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b" +")
+	let _=cli_fe_diff_count(s: fresh, head:, edit w:, edit dst:)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b" @@\n")
+	let _=cli_fe_diff_lines(s: old, sign: 45, edit w:, edit dst:)
+	let _=cli_fe_diff_lines(s: fresh, sign: 43, edit w:, edit dst:)
+	return cli_fe_done(w)

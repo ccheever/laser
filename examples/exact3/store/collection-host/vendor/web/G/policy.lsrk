@@ -1,0 +1,144 @@
+// A run projection is length, data length, maximum key, row count,
+// delete count and longest known stretch. At most six are listed.
+// Options and state are level size, ratio, stretch limit, row share,
+// list limit, held flush end, merge start, merge state (0 absent,
+// 1 held with reservation, 2 all), maximum row key, log end, frozen
+// extent and standing charge. The final words hold a test defect,
+// selected job kind, from, to and chosen flag.
+@export_abi
+pub fn sw_level(length, first, ratio: u64) -> u32:
+	if length<first: return 0
+	// The threshold saturates, so MAX always reaches it. Otherwise
+	// division avoids materializing a product outside the u64 range.
+	if length==SW_LIMIT or ratio==0 or length/ratio>=first: return 2
+	return 1
+
+fn sw_small(runs: Slice[u64], free: u32, limit: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<free:
+		let at=i*6
+		if runs[at]>=limit: return i
+	return free
+
+@export_abi
+pub fn sw_place(runs, opt: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if opt.len!=17: return SW_NONE
+	let n=runs.len/6
+	let held=as_u32(opt[6])
+	if held>n: return SW_NONE
+	if opt[12]==1:
+		if n==0: return 0
+		return 1
+	if opt[12]==2:
+		if held>0 and (runs[0]<opt[0] or as_u64(n)==opt[4]): return 1
+		if opt[4]>as_u64(n): return 0
+		return SW_NONE
+	if as_u64(n)<opt[4]: return 0
+	let small=sw_small(runs:, free: held, limit: opt[0])
+	if small==0: return SW_NONE
+	return small
+
+@export_abi
+pub fn sw_job_bound(runs: Slice[u64], begin, end: u32, log, longest: u64) -> u64:
+	facets no_gc, fuel
+	if begin>end or end>runs.len/6: return SW_LIMIT
+	var data=log
+	var key=longest
+	for i in begin..<end:
+		let at=i*6
+		data+=runs[at+1]
+		if key<runs[at+2]: key=runs[at+2]
+	return sw_run_bound(data:, key:)
+
+fn sw_owes_delete(runs, opt: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	if opt[12]==3: return false
+	if opt[12]!=4 and runs[at+5]>opt[2]: return true
+	if opt[12]==5: return false
+	return runs[at+4]>opt[2] and runs[at+4]>runs[at+9]/opt[3]
+
+// Select the oldest pair due before considering the newest join.
+// Output indices are half-open. A caller never installs an output
+// unless the enclosing call accepts it.
+@export_abi
+pub fn sw_merge_job(runs, opt, q: Slice[u64], edit job: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if opt.len!=17 or job.len!=2: return false
+	if opt[13]==2:
+		job[0]=as_u32(opt[14])
+		job[1]=as_u32(opt[15])
+		return true
+	let n=runs.len/6
+	let held=as_u32(opt[5])
+	if n<2 or held>=n or opt[7]!=0 or opt[16]!=0 or opt[12]==1 or opt[3]==0: return false
+	var small: u32=0
+	if held==0 and opt[12]!=2: small=sw_small(runs:, free: n, limit: opt[0])
+	var join=small>=3
+	if opt[12]==8: join=small>=4
+	var last=n-1
+	var from: u32=0
+	var to: u32=0
+	while last>held:
+		last-=1
+		let at=last*6
+		let a=sw_level(length: runs[at], first: opt[0], ratio: opt[1])
+		let b=sw_level(length: runs[at+6], first: opt[0], ratio: opt[1])
+		let leads=last<small and small>1 and opt[12]!=6 and (opt[12]!=7 or last!=0)
+		let owes=sw_owes_delete(runs:, opt:, at:)
+		if (a>=b and last+1>=small) or (owes and not leads):
+			from=last
+			to=last+2
+			break
+		if owes and leads: join=true
+	if to==0:
+		if not join: return false
+		to=small
+	let bound=sw_job_bound(runs:, begin: from, end: to, log: 0, longest: opt[8])
+	if not sw_space_holds(q:, now: opt[11], more: bound, waiting: false): return false
+	job[0]=from
+	job[1]=to
+	return true
+
+@export_abi
+pub fn sw_flush_job(runs, opt, q: Slice[u64], pressed: bool, edit job: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if opt.len!=17 or job.len!=2: return false
+	if opt[13]==1:
+		job[0]=as_u32(opt[14])
+		job[1]=as_u32(opt[15])
+		return true
+	let n=runs.len/6
+	var to=sw_place(runs:, opt:)
+	if to==SW_NONE:
+		if opt[7]!=0 or sw_merge_job(runs:, opt:, q:, edit job:): return false
+		to=n
+	if to!=n:
+		var log=opt[9]
+		if log<opt[10]: log=opt[10]
+		if log<4096: return false
+		let bound=sw_job_bound(runs:, begin: 0, end: to, log: log-4096, longest: opt[8])
+		if (pressed and opt[12]!=9) or not sw_space_holds(q:, now: opt[11], more: bound, waiting: false): to=n
+	job[0]=0
+	job[1]=to
+	return true
+
+// Return a two-bit mask of the routed jobs. Pressure may supersede
+// the running merge only if that merge leaves older files in place.
+@export_abi
+pub fn sw_routed(runs, opt, q: Slice[u64], pressed, owed: bool, edit flush: Slice[u32], edit merge: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if opt.len!=17 or flush.len!=2 or merge.len!=2: return SW_NONE
+	let n=runs.len/6
+	let all=pressed and n>1 and opt[12]!=9
+	let waits=opt[7]!=0 and sw_place(runs:, opt:)==SW_NONE
+	var mask: u32=0
+	if owed and not waits and opt[9]>4096:
+		if sw_flush_job(runs:, opt:, q:, pressed:, edit job: flush): mask=1
+	if opt[7]!=0 and (not all or opt[7]==2): return mask
+	if all:
+		merge[0]=0
+		merge[1]=n
+		return mask+2
+	if sw_merge_job(runs:, opt:, q:, edit job: merge): return mask+2
+	return mask

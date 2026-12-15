@@ -93,7 +93,7 @@ def mirror(name):
 def suite(work, package="exact-layout-flex", *, release=True, env=None):
     settle()
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
-    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref","geosupportref","geopatchref","geosimpleref"):
+    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref","geosupportref","geopatchref","geosimpleref","geoframeref"):
         cmd += ["--jobs","1"]
     if release:
         cmd += ["--release"]
@@ -172,3 +172,15 @@ def harvest():
                  tests=sorted({line.split("\t")[0] for line in lines}))
     print("observed", len(lines), "distinct per test,", len(inputs), "unique")
     return stats
+
+
+def compare_suites(evidence):
+    # Test inventory depends on target, features and build profile.
+    stock = [evidence["stock"], suite(RUST, release=False), suite(RUST, "exact-layout-block")]
+    evidence["stock_debug"], evidence["stock_dependent"] = stock[1:]
+    actual = evidence["rung3"]["suites"]
+    assert len(actual) == len(stock)
+    for a,b in zip(actual,stock):
+        assert b["passed"]>0
+        assert all(a[k]==b[k] for k in ("passed","failed","ignored","command")), (a,b)
+    assert not stock[0]["ignored"] and not stock[1]["ignored"]

@@ -1,0 +1,148 @@
+// The allowance is independent of whether the store has ever
+// counted files. The first figure starts the count. Failed probes
+// discard a private candidate and leave the published five words.
+@export_abi
+pub fn sw_quota_begin(edit q: Slice[u64], edit next: Slice[u64], stated: bool, allowance: u64, refresh: bool) -> u32:
+	facets no_gc, fuel
+	if q.len!=5 or next.len!=5: return SW_NONE
+	if not refresh and (not stated or q[2]!=0):
+		q[0]=0
+		if stated: q[0]=1
+		q[1]=allowance
+		return 0
+	next[0]=1
+	next[1]=allowance
+	if refresh:
+		next[0]=q[0]
+		next[1]=q[1]
+	next[2]=1
+	next[3]=0
+	next[4]=0
+	return 1
+
+@export_abi
+pub fn sw_quota_commit(edit q: Slice[u64], next: Slice[u64], m: Slice[u32], nodes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if q.len!=5 or next.len!=5 or m.len!=4: return false
+	var cursor: FixedArray[u64,35]=fixed_new()
+	var total: u64=0
+	for i in 0..<m[3]:
+		if not sw_map_next(m:, nodes:, edit c: cursor.as_mut_slice()): return false
+		total=sw_space_sat(x: total, y: cursor[2])
+	q[0]=next[0]
+	q[1]=next[1]
+	q[2]=next[2]
+	q[3]=as_u64(m[3])
+	q[4]=total
+	return true
+
+@export_abi
+pub fn sw_quota_retire(edit q: Slice[u64], edit m: Slice[u32], edit nodes: Slice[u64], file: u32, length: u64, forget: bool) -> u32:
+	facets no_gc, fuel
+	if q.len!=5 or m.len!=4: return SW_NONE
+	if q[2]==0: return 0
+	if forget:
+		var old: FixedArray[u64,1]=fixed_new()
+		if sw_map_remove(edit m:, edit nodes:, file:, edit removed: old.as_mut_slice()):
+			if old[0]>q[4]:
+				q[4]=0
+			else:
+				q[4]-=old[0]
+	else:
+		let need=sw_map_put(edit m:, edit nodes:, file:, value: length)
+		if need!=0: return need
+		q[4]=sw_space_sat(x: q[4], y: length)
+	q[3]=as_u64(m[3])
+	return 0
+
+// A missing file contributes no bytes. The two totals are disk and
+// reclaimable. On overflow the whole private result is discarded.
+@export_abi
+pub fn sw_space_total(edit totals: Slice[u64], reclaimable, present: bool, length: u64) -> u32:
+	facets no_gc, fuel
+	if totals.len!=2: return SW_NONE
+	if not present: return 0
+	if length>SW_LIMIT-totals[0]: return SA_FULL
+	if reclaimable:
+		if length>SW_LIMIT-totals[1]: return SA_FULL
+		totals[1]+=length
+	totals[0]+=length
+	return 0
+
+@export_abi
+pub fn sw_space_unit(puts: u64, force, skip: bool) -> bool:
+	return not skip and (force or puts!=0)
+
+@export_abi
+pub fn sw_space_status(q: Slice[u64]) -> bool:
+	return q.len==5 and q[0]!=0
+
+@export_abi
+pub fn sw_space_length(status: u32) -> u32:
+	if status==SF_NOT_FOUND: return 0
+	if status==0: return 1
+	return 2
+
+// Walk finished in the supplied order when the host first states
+// a limit. Refresh walks the previous count in file number order.
+// Deliver a measured length or absence to the private candidate.
+@export_abi
+pub fn sw_quota_probe(finished, m: Slice[u32], nodes: Slice[u64], refresh: bool, edit c: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if refresh: return sw_map_next(m:, nodes:, edit c:)
+	if c.len!=35 or c[0]>=as_u64(finished.len): return false
+	c[1]=as_u64(finished[as_u32(c[0])])
+	c[0]+=1
+	return true
+
+@export_abi
+pub fn sw_quota_reply(edit m: Slice[u32], edit nodes: Slice[u64], c: Slice[u64], present: bool, length: u64) -> u32:
+	facets no_gc, fuel
+	if c.len!=35: return SW_NONE
+	if not present: return 0
+	return sw_map_put(edit m:, edit nodes:, file: as_u32(c[1]), value: length)
+
+// State is the current source and its cursor. Each file contributes
+// once. Finished takes precedence over all earlier sources, even when
+// the host inventory is a stale snapshot. A growth request leaves the
+// cursor at the first number that still needs a node.
+@export_abi
+pub fn sw_space_inventory(edit m: Slice[u32], edit nodes: Slice[u64], edit state: Slice[u32], live, frozen: u32, has_frozen: bool, present, runs, needed, retired, finished: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len!=2: return SW_NONE
+	while state[0]<6:
+		let source=state[0]
+		let at=state[1]
+		var count: u32=3
+		var file: u32=0
+		var flag: u64=0
+		if source==0:
+			if has_frozen: count=4
+			if at==1: file=1
+			if at==2: file=live
+			if at==3: file=frozen
+		if source==1:
+			count=present.len
+			if at<count: file=present[at]
+		if source==2:
+			count=runs.len
+			if at<count: file=runs[at]
+		if source==3:
+			count=needed.len
+			if at<count: file=needed[at]
+		if source==4:
+			count=retired.len
+			if at<count: file=retired[at]
+		if source==5:
+			count=finished.len
+			flag=1
+			if at<count: file=finished[at]
+		if at==count:
+			state[0]+=1
+			state[1]=0
+		else:
+			if at>count: return SW_NONE
+			let need=sw_map_put(edit m:, edit nodes:, file:, value: flag)
+			if need!=0: return need
+			state[1]+=1
+	return 0

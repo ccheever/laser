@@ -1,0 +1,112 @@
+// A process publishes these two bits in order. Bit 0 enables the canvas
+// parser, bit 1 the unclipped motion value. Linking is idempotent.
+@export_abi
+fn motion_color_css_link_wide(state: u32) -> u32:
+	if (state&1)==0: return state|1
+	return state|2
+
+fn motion_color_admitted(space: u32) -> bool:
+	return not color_is_hdr(space) and space!=COLOR_P3_LINEAR
+
+@export_abi
+fn motion_rgba_black() -> MotionRgba:
+	return MotionRgba(r: 0, g: 0, b: 0, a: 1.0)
+
+@export_abi
+fn motion_rgba_operands(c: MotionRgba) -> MotionFour:
+	return MotionFour(x: u32_to_f64(as_u32(c.r)), y: u32_to_f64(as_u32(c.g)), z: u32_to_f64(as_u32(c.b)), w: c.a)
+
+// The canvas accepts the shortest one-, two- or three-place decimal
+// that reads back to the quantized byte. Preserve the public helper's
+// behavior outside the usual [0,1] domain as well.
+fn motion_alpha_write(a: f64, edit dst: Slice[u8], pos: u64) -> u64:
+	facets no_gc, fuel
+	let byte=f64_round(a*255.0)
+	if byte<=0.0: return num_byte(edit dst:, pos:, c: 48)
+	var scale=10.0
+	for i in 0..<3:
+		let v=f64_round(byte/255.0*scale)/scale
+		if f64_round(v*255.0)==byte:
+			var tmp: FixedArray[u8, 320]=fixed_new()
+			let w=num_format(edit dst: tmp.as_mut_slice(), bits: f64_to_bits(v), mode: 3, frac: i+1)
+			var end=w.end
+			while end>0 and tmp[end-1]==48:
+				end-=1
+			if end>0 and tmp[end-1]==46: end-=1
+			return num_bytes(edit dst:, pos:, s: tmp.as_slice().take(end))
+		scale=scale*10.0
+	return num_float(edit dst:, pos:, bits: f64_to_bits(byte/255.0), mode: 3, frac: 3)
+
+@export_abi
+fn motion_color_css_alpha_text(a: f64, edit dst: Slice[u8]) -> NumWrite:
+	facets no_gc, fuel
+	let p=motion_alpha_write(a:, edit dst:, pos: 0)
+	return num_finish(cap: dst.len, at: 0, pos: p)
+
+fn motion_color_hex(edit dst: Slice[u8], pos: u64, v: u8) -> u64:
+	let digits=b"0123456789abcdef"
+	let b=as_u32(v)
+	let p=num_byte(edit dst:, pos:, c: as_u32(digits[b>>4]))
+	return num_byte(edit dst:, pos: p, c: as_u32(digits[b&15]))
+
+fn motion_color_rgb(edit dst: Slice[u8], rgb: u32) -> u64:
+	var p=num_bytes(edit dst:, pos: 0, s: b"rgba(")
+	p=num_unsigned(edit dst:, pos: p, v: as_u64((rgb>>16)&255))
+	p=num_bytes(edit dst:, pos: p, s: b", ")
+	p=num_unsigned(edit dst:, pos: p, v: as_u64((rgb>>8)&255))
+	p=num_bytes(edit dst:, pos: p, s: b", ")
+	p=num_unsigned(edit dst:, pos: p, v: as_u64(rgb&255))
+	return num_bytes(edit dst:, pos: p, s: b", ")
+
+@export_abi
+fn motion_rgba_serialize(c: MotionRgba, edit dst: Slice[u8]) -> NumWrite:
+	facets no_gc, fuel
+	var p=as_u64(0)
+	if f64_round(c.a*255.0)>=255.0:
+		p=num_byte(edit dst:, pos: p, c: 35)
+		p=motion_color_hex(edit dst:, pos: p, v: c.r)
+		p=motion_color_hex(edit dst:, pos: p, v: c.g)
+		p=motion_color_hex(edit dst:, pos: p, v: c.b)
+	else:
+		let rgb=(as_u32(c.r)<<16)|(as_u32(c.g)<<8)|as_u32(c.b)
+		p=motion_color_rgb(edit dst:, rgb:)
+		p=motion_alpha_write(a: c.a, edit dst:, pos: p)
+		p=num_byte(edit dst:, pos: p, c: 41)
+	return num_finish(cap: dst.len, at: 0, pos: p)
+
+// Low byte is 0 invalid, 1 legacy, 2 wide, 3 current. High bits give
+// wide text length. Transport refusal publishes neither pixels nor text.
+fn motion_color_canvas(s: Slice[u8], links: u32, quantize: bool, edit rgba: Slice[f64], edit dst: Slice[u8]) -> u32:
+	let p=color_parse(s)
+	if p.tag==0 or p.tag==3: return p.tag
+	if rgba.len<4: return MOTION_NONE
+	var rgb=p.rgb
+	var alpha=p.alpha
+	var n=0
+	if p.tag==2:
+		if (links&1)==0 or not motion_color_admitted(p.space): return 0
+		let w=color_written(p)
+		let pixel=color_srgb8(w)
+		rgb=pixel.rgb
+		alpha=pixel.alpha
+		n=color_css(v: w, edit output: dst)
+		if n==0 or n>dst.len: return MOTION_NONE
+	rgba[0]=u32_to_f64((rgb>>16)&255)
+	rgba[1]=u32_to_f64((rgb>>8)&255)
+	rgba[2]=u32_to_f64(rgb&255)
+	if quantize: rgba[3]=f64_round(alpha*255.0)/255.0
+	else: rgba[3]=alpha
+	return (n<<8)|p.tag
+
+@export_abi
+fn motion_color_css_parse(s: Slice[u8], links: u32, edit rgba: Slice[f64], edit dst: Slice[u8]) -> u32:
+	return motion_color_canvas(s:, links:, quantize: true, edit rgba:, edit dst:)
+
+@export_abi
+fn motion_color_css_parse_exact(s: Slice[u8], links: u32, edit rgba: Slice[f64], edit dst: Slice[u8]) -> u32:
+	return motion_color_canvas(s:, links:, quantize: false, edit rgba:, edit dst:)
+
+fn motion_color_css_motion_value(w: ColorWide) -> MotionValue:
+	var c=color_components(w)
+	if w.space!=COLOR_OKLAB: c=color_linear_to_oklab(color_linear_srgb(w))
+	return motion_value_oklab(l: c.x, a: c.y, b: c.z, alpha: w.alpha)

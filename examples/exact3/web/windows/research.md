@@ -53,3 +53,79 @@ The independent keyed-stack fixture failure is recorded in
 oracle/failures/keyed-stack.txt. Its PRESS anchor lacks the colons
 present in covered-request.contract, and fails while constructing the
 cases before publication.
+
+## Additional ownership and evidence
+
+[observed] The neutral pass marks return operands and drop-local joins
+backwards. It replaces only result strings. Numeric replacements expand
+the instruction by four bytes, so branches use the count of expansions
+strictly before their destination. A scratch adapter still holds the
+plan's string pool, shared bytecode map and removed binding indices.
+All 76 neutral style names have checks against kernel/tables/schema.json.
+The original ignored grouped publisher wrote 195 files for 76 cases.
+The linked pass matched every recorded SHA-256. A repeated run exposed
+an erroneous reuse of the publication directory in the harness. Fresh
+temporary directories fixed the second run. See the preserved output in
+oracle/failures/published.txt. The missing result_operands call in an
+early adapter build is in grouped-compile.txt. Both display fallback
+and neutral replacement now use the K marks.
+
+[observed] The parser corpus is deterministic. The margin generator
+includes subnormal and overflow inputs, malformed units, changes of
+case, Unicode whitespace, control bytes and invalid UTF-8. The symbol
+generator exercises repeated prefixes and a synthetic node holding
+the two plan facts. The route generator permutes, omits and duplicates
+the six markers and compares exact text including the first refusal.
+Each of these three comparisons ran a million inputs. The transition
+comparison reuses the typed motion adapter to decode K rows, comparing
+a million shorthand strings with exact-motion including error text.
+79,346 were accepted. The first standalone motion observer build
+reported an incompatible panic strategy. Compile that observer with
+-Cpanic=abort to match the Rust release profile.
+
+[observed] The height check compares five spring configurations against
+the private Rust methods, including the segment ceiling, and twenty
+fixed and dynamic JS configurations. The K tests use the 24 displacement
+values in the upstream JSON with its original 1e-9 tolerance. The
+publication test for refusal locations remains Rust. It exercises the
+adapter's target lookup and domain refusals. The source
+language of the keyed fixture changed punctuation before this pin.
+The test's substitution fails with zero matches before a plan exists.
+
+[observed] Each of the 54 generated window and transition-parse bindings
+was made to return the default result before calling K, one per run.
+The same probe first passed without a bypass, then failed for every
+skipped call. This covers the scalar and slice ABI, separate from the
+observed dispatch counts on the web tests. Fifteen additional seeded
+faults have designated failing replay tests on all three engines.
+The kmutate sample is one fault per implementation file. Surviving
+faults led to tests for a negative writer cursor, invalid repeated-block
+target, mixed summary bits, refusal text, the first script comma and
+neutral symbol lead. One initial backwards-jump mutant looped. The
+reproducer now uses an invalid forward target, so a skipped bounds
+check exits successfully and the result assertion fails. Initial runs
+with incomplete motion imports had no valid baseline and are excluded.
+This is sampled evidence. It does not cover every branch or topology.
+
+[observed] Shared WebWindow and WebWindowSelection import unchanged.
+The remaining flags travel in K masks and separate raw floats. A join
+of embed, facts and windows checked as five modules. The full join with
+the other available groups stops on a vendor JSON name conflict even
+with windows excluded. See NOTES.md. The only local dependency
+substitutes are wire-level projections of kernel style metrics and plan
+opcode and binding IDs. The schema checks and linked products constrain
+these. CSS dimension parsing, scoped expression evaluation, node
+discovery and cache installation still depend on Rust. No timings are
+claimed for those operations. The median cold-count observations were
+13,712,873 ns for Rust and 11,554,073 ns for K, both at 14,824 KiB
+peak RSS. They are host observations from one run.
+
+[observed] The repository aggregate hit its 60-second cap. Its four
+components passed separately, including 22 caps cases and 1,901 references
+in 299 LLP documents. The instructions for this fallback are in the
+compiler notes. A shell already reading check.sh reported an unmatched
+quote when I edited the script during that run. The unchanged final
+file passed bash -n and a fresh check.sh k run including 240 test cases.
+The whole-package Cargo command was restarted in batches when linking
+the entire inventory at once would have exceeded free space. Cargo
+metadata enumerates 86 integration targets, plus library and docs.

@@ -1,7 +1,7 @@
 // Fixed seed. Every comparison uses a distinct parser input including its origin.
 // Lexical errors never count as visits to a token-consuming production.
 use std::sync::atomic::Ordering::Relaxed;
-use trial::parser::probes::{CALLED, SKIP};
+use trial::parser::probes::{self, SKIP};
 const SEED: u64 = 0x5ca1_e119_6000_f00d;
 fn next(s: &mut u64) -> u32 {
     *s = s
@@ -41,9 +41,16 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
         "\"a\u{1}b\"",
         "a === b",
         "f(1,2)",
-        "x ?? y"
+        "x ?? y",
+        "x ?? 50%",
+        "a || b && c",
+        "x ?? y || z",
+        "[50%]",
+        "-!x /- y"
     );
-    let op = pick!("+", "%", "??", "===", "!=", "*", "&&", "and", "is", "/");
+    let op = pick!(
+        "+", "%", "??", "===", "!=", "*", "&&", "||", "and", "is", "/"
+    );
     let ty = pick!(
         "T",
         "number",
@@ -56,7 +63,7 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
     );
     let rest = format!(" {id}");
     let end = pick!("", "\n", ";", "\n\n", &rest, ":", " {", " = 0");
-    let expression = || match r % 16 {
+    let expression = || match r % 24 {
         0 => format!("({id} {op} {lit})"),
         1 => format!("f({id}, {lit})"),
         2 => format!("[{lit}, /- {id}]"),
@@ -72,6 +79,14 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
         12 => format!("{id} ? 1 : {i} % a=1"),
         13 => format!("`${{? {i}}}`"),
         14 => format!("`${{`${{length({id})}}${{1 2}}`}}`"),
+        15 => format!("{id} ?? -{i}% web.x=1"),
+        16 => format!("{id} ?? {lit} || {i}"),
+        17 => format!("{id} || {i} && {lit}"),
+        18 => format!("f({id}, [{i}%], 2)"),
+        19 => format!("!{id} /- {lit}"),
+        20 => format!("-{id}.{id} /- {lit}"),
+        21 => format!("`${{{id} ?? {i}%}}`"),
+        22 => format!("{id} {op} {lit} {op} {i}"),
         _ => lit.into(),
     };
     match mode {
@@ -219,6 +234,11 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
             pick!("", "/- ", "x, ", "name = ", "a = 1, ", "style = "),
             pick!(
                 "a)",
+                "style)",
+                "style=s, style)",
+                "style=\"a\", style)",
+                "style, style=s)",
+                "style, style)",
                 "document)",
                 "switch)",
                 "multiple)",
@@ -305,14 +325,20 @@ fn compare(mode: &str, n: u32) {
         let Some(expected) = capture::parser::probes::run(mode, &input, i, r) else {
             continue;
         };
-        CALLED.store(false, Relaxed);
+        probes::reset();
         let actual = trial::parser::probes::run(mode, &input, i, r).unwrap();
-        assert!(CALLED.load(Relaxed), "{mode} {i} {r} {input:?} bypassed K");
+        assert!(
+            probes::visited(),
+            "{mode} {i} {r} {input:?} bypassed K in {:?}",
+            probes::missed()
+        );
         assert_eq!(expected, actual, "{mode} {i} {r} {input:?}");
         if !detected {
+            probes::reset();
             SKIP.store(true, Relaxed);
             let skipped = trial::parser::probes::run(mode, &input, i, r).unwrap();
             SKIP.store(false, Relaxed);
+            assert!(!probes::visited() && probes::missed() == Some(mode));
             detected = expected != skipped;
         }
         i += 1;

@@ -3,7 +3,7 @@ use crate::{
     Seed, Seeds,
 };
 fn field(data: &mut Vec<u8>, s: &str) {
-    data.extend((s.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     data.extend(s.as_bytes());
 }
 
@@ -57,7 +57,7 @@ pub fn record() {
             ] {
                 let answer = nearest(word, list.iter().copied(), &near);
                 field(&mut data, word);
-                data.extend((list.len() as u32).to_le_bytes());
+                data.extend(u32::try_from(list.len()).unwrap().to_le_bytes());
                 for s in list {
                     field(&mut data, s)
                 }
