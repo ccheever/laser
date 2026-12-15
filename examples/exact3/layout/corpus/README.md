@@ -101,8 +101,8 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `property::Track` | `LcValue (Track)` | styles |
 | `property::Track::fixed` | `lc_property_track_fixed` | styles |
 | `property::NonEmpty` | `LcValue (NonEmpty)` | styles |
-| `property::one` | `lc_property_one` | styles |
-| `property::items` | `lc_property_items` | styles |
+| `property::NonEmpty::one` | `lc_property_one` | styles |
+| `property::NonEmpty::items` | `lc_property_items` | styles |
 | `property::Template` | `LcValue (Template)` | styles |
 | `property::Template::tracks` | `lc_property_template_tracks` | styles |
 | `property::Template::lengths` | `lc_property_template_lengths` | styles |
@@ -125,9 +125,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `property::Border` | `LcValue (Border)` | styles |
 | `property::Property::percentage` | `lc_property_percentage` | styles |
 | `property::Property::simpler` | `lc_property_simpler` | styles |
-| `property::Length::inexact_percent` | `lc_property_length_inexact_percent` | styles |
-| `property::Size::inexact_percent` | `lc_property_size_inexact_percent` | styles |
-| `property::Extent::inexact_percent` | `lc_property_extent_inexact_percent` | styles |
+| `property::Property::inexact_percent` | `lc_property_inexact_percent` | styles |
 | `property::Css::css` | `lc_property_css` | styles |
 | `property::Length` | `LcValue (Length)` | styles |
 | `property::Size` | `LcValue (Size)` | styles |

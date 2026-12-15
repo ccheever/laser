@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/corpus/src/box_page.rs,47,src,untouched,0,,Planned page writer and reply decoder
-layout/corpus/src/geometry.rs,441,src,untouched,0,,Planned ordered frame comparison
+layout/corpus/src/geometry.rs,441,src,partial,2,frames/geometry.lsrk,Whole-list unpublished indices only. First difference remains Rust.
 layout/corpus/src/ranges.rs,140,src,untouched,0,,Planned seed and family lookup
 layout/corpus/src/scroll_hosts.rs,165,src,untouched,0,,Planned measurement and bar policy
