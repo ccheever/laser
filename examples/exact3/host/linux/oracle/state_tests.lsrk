@@ -509,3 +509,42 @@ pub fn test_lx_pictures() -> bool:
   if lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"abc"): return false
   ends[2]=0
   return lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
+
+pub fn test_lx_host_choices() -> bool:
+  facets fuel
+  var s: FixedArray[u64,13]=fixed_new()
+  if not lx_boot(edit state: s.as_mut_slice(),w: 0,h: 0): return false
+  if lx_consumed(state: s.as_slice(),include_prevented: true): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 1): return false
+  if not lx_consumed(state: s.as_slice(),include_prevented: true) or lx_consumed(state: s.as_slice(),include_prevented: false): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 0) or lx_consumed(state: s.as_slice(),include_prevented: true): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 2) or not lx_consumed(state: s.as_slice(),include_prevented: false): return false
+  if lx_field(typed: true,published: true,held: true)!=1 or lx_field(typed: false,published: true,held: true)!=2: return false
+  if lx_field(typed: false,published: false,held: true)!=3 or lx_field(typed: false,published: false,held: false)!=0: return false
+  if not lx_declares(chords: b"  F1\tEnter ",key: b"Enter",mask: 0): return false
+  if lx_declares(chords: b"\xff Enter",key: b"Enter",mask: 0) or lx_declares(chords: b"F1\rF2",key: b"F3",mask: 0): return false
+  if lx_shortcut_allowed(key: b"Enter",mask: 0,button: true) or lx_shortcut_allowed(key: b" ",mask: 0,button: true): return false
+  if not lx_shortcut_allowed(key: b"X",mask: 0,button: true) or not lx_shortcut_allowed(key: b" ",mask: 0,button: false): return false
+  if lx_stop(disabled: false,focusable: true,editable: false,negative: false,include_keys: false,has_key: true): return false
+  if not lx_stop(disabled: false,focusable: false,editable: true,negative: false,include_keys: true,has_key: true): return false
+  if lx_stop(disabled: true,focusable: true,editable: true,negative: false,include_keys: true,has_key: false): return false
+  if lx_stop(disabled: false,focusable: true,editable: false,negative: true,include_keys: false,has_key: false): return false
+  return lx_stop(disabled: false,focusable: true,editable: false,negative: false,include_keys: false,has_key: false)
+
+pub fn test_lx_paint_limits() -> bool:
+  let zero: f32=0.0
+  let one: f32=1.0
+  let two: f32=2.0
+  let three: f32=3.0
+  let four: f32=4.0
+  if lx_reveal(top: two,height: one,port_top: one,port: two,offset: two)!=one: return false
+  if lx_reveal(top: three,height: two,port_top: one,port: two,offset: one)!=two: return false
+  if lx_reveal(top: three,height: one,port_top: one,port: two,offset: one)!=one: return false
+  if lx_paint_offset(offset: two,port: four,content: four)!=zero: return false
+  if lx_paint_offset(offset: zero-one,port: two,content: four)!=zero: return false
+  if lx_paint_offset(offset: three,port: two,content: four)!=two: return false
+  if lx_paint_offset(offset: one,port: two,content: four)!=one: return false
+  if lx_round_edge(0xbf000000)!= -1 or lx_round_edge(0x3f000000)!=1: return false
+  if lx_visible_node(covered: true,in_dialog: true,dialog: false): return false
+  if lx_visible_node(covered: false,in_dialog: false,dialog: true): return false
+  return lx_visible_node(covered: false,in_dialog: true,dialog: true) and lx_visible_node(covered: false,in_dialog: false,dialog: false)
