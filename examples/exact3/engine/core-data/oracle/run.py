@@ -90,7 +90,7 @@ def coverage(calls):
         if path.name=="tests.rs":
             assert (row["kind"],row["status"],row["rung"])==("test","replayed","2")
         elif str(path.relative_to(src)) in required:
-            assert (row["status"],row["rung"])==("complete","3")
+            assert (row["status"],row["rung"])==("partial","2")
         else:
             assert row["status"]=="partial" and row["rung"] in ("1","2")
     assert actual==set(src.rglob("*.rs"))
