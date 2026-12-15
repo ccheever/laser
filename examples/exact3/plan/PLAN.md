@@ -1,0 +1,104 @@
+# exact-plan parallel implementation
+
+This split covers the 41 assigned files at fa6a2bcc. The coordinator can
+branch the groups independently. The lead alone edits `types.lsrk` and
+the aggregate README, coverage and research here. Each other writer owns
+a directory named by its group, including its own tests, oracle, notes
+and coverage rows. Merge those rows by Rust path at integration. Never
+mark a build source complete on the strength of frozen output. Keep
+the schema inputs in the pinned Exact3 tree read-only.
+
+## Build and state
+
+Join sources into **one** scratch .lsrk in the order below. K sibling
+imports do not carry records. Begin with types.lsrk then the lead's
+entry.lsrk, reader.lsrk, writer.lsrk and pool.lsrk. Add only the group
+dependencies needed, with constructors before callers. Put tests last.
+Every declaration starts with Plan, PLAN_ or plan_ (test_plan_ for the
+test runner). Private helpers include the group name. Use explicit
+arguments for every store. No module-level mutable state.
+
+The shared file defines copyable descriptors. A descriptor never owns a
+pointer. The K session that creates a store holds its arenas, passes a
+read loan or exclusive edit and drops the arenas at scope exit. For
+persistent calls the same state belongs in one session owner. Capitalized
+store names below are logical bundles of parameters, never records
+containing arenas. Keep cross-file functions usable in a joined module,
+with scalar/slice entry points for standalone testing.
+
+| Store | Contents and publisher | Release and refusal |
+|---|---|---|
+| Input | Caller lends immutable Slice[u8] for one synchronous operation. PlanReader has pos, error and sticky flag. PlanBytes and PlanCode carry distinct offset/len pairs. | Caller retains bytes through every use of a lent span. For a suspended or persistent job materialize bytes in the session first. Never retain a slice in a row. |
+| Writer | One K Arena[u8] per stream. Lead owns append, rollback and extraction. Success publishes its new length. | Preflight arithmetic, pop the entire attempted suffix on failure, leave earlier bytes and permit retry. The creator drops the arena. |
+| Strings | Session owns PlanStrings metadata, Arena[PlanText] by ID and Arena[u8] for owned bytes. Decode publishes after validating count and every UTF-8 span. An explicitly lent text refers to Input. | Refusal discards private suffixes. Materialize before editing pooled contents. Preserve IDs and distinguish empty from absent. Cache identities are session-scoped, expired on replacement. Session drops both arenas. |
+| Schema | Schema compiler owns the JSON tree, canonical byte stream, masks, name and operand tables. Publish only validated, immutable tables. | Build scope discards the entire candidate on refusal. Only the two JSON tables define wire order. |
+| Plan | A PlanHeader, Strings, code and data stores, Arena[PlanTable] in schema order and owned Arena[u64] of cells. A table has first cell, rows, width in cells, optional lent byte range and wire row size. | Decoder or builder owns a separate candidate until validation succeeds. Materialize a lent table in full before first edit. Release candidate on refusal or cancellation. Old publication stays live until all its synchronous readers finish. |
+| Values | PlanValue (two u64 words), shared text and item handles into a K value store. One value owner controls the free list, references, UTF-8, node and byte allowances and child order. | Reserve all links before incrementing references. Roll back adopted children on failure. Release recursively through an explicit work list on last hold. Never persist raw addresses. |
+| Code and builder | Assembler owns its Writer, labels and patches. Builder owns private Plan, intern indices, delayed design strings and type chains. | Resolve patches before publishing a body. Finish interns delayed strings then validates, transfers the plan and drops indices. Discard candidate on failed finish. |
+| Collection | One owner holds an inner Plan plus PlanDeclaration, site, entity, order and pointer arenas, optional served, paging and account records. Only this owner publishes the validated pair or transfers the Plan. | Check framing and name before dependent reads. Keep work counters across refused attempts, including shared site access. Release staging, classification cache and child stores on disposal. |
+| Launch, message, surface | Each derivation owns its own result arena, string copies, lookup indices and work counters. Input Plan is read-only. | Publish only complete rows. Preserve decided gates and charged visits on refusal. Drop the whole launch set on the ninth row per oracle. Release temporary maps and stacks even on cancellation. |
+
+PlanRange is start/len. Cells hold zero-extended wire bits (including i32)
+or a pair with offset/start low and length high. Optional row IDs use
+PLAN_NONE (0xffffffff). Use PlanStrId for interned text and PlanIconPathId
+only for icons.path. Use a typed row at the accessor boundary. Generated
+row projections live with the schema group, common descriptors in types.
+A PlanMask has low and high u64 halves. All wire float payloads travel
+as raw u64. Counts indexing a slice or arena are u32, byte totals and
+credits u64. Prove a range with subtraction before adding. Traversals use
+explicit stacks or bounded cursors in place of recursive closures.
+
+PlanError is a tagged record. Zero means success. Preserve all variant
+payloads, including CodeError, the first offending pc, expected/actual
+digests, row, field, and needed/available. PlanStatus and PlanAdmission
+are closed sums. Data-bearing alternatives use a checked tag plus fields.
+Use a PlanProgress for work with budgets. Each attempt charges at the
+Rust charge point, even when later refused. Return ordinary refusal,
+completed prefix and balance together. On trap throw away the unpublished
+job, treat its charge as unknown and never resume its edited cursor.
+Cancel releases a private job without publishing. A retry gets fresh
+scratch and the last committed version.
+
+## Writers and dependency order
+
+Paths are relative to plan/. The rightmost column is the interface
+provided to later groups. Methods and field names expand in README.md.
+An edit of a store means passing each mutable component with `edit`.
+Groups may implement leaf operations and run fixture tests before a
+prerequisite lands. No second implementations of a prerequisite in the
+integrated source.
+
+| Group | Exclusive Rust paths | Needs | K interface |
+|---|---|---|---|
+| lead | src/entry.rs, src/bytes.rs, src/pool.rs | shared types | plan_entry_identifier(value), plan_utf8(data,offset,len), plan_reader_new(), plan_reader_u32(edit r,data) and peers, plan_writer_u32(edit dst,v) and peers, plan_strings_decode(edit pool,edit spans,edit owned,edit r,data,lent,nonempty), get, push, extend, set and iteration |
+| schema | build.rs, build/digest.rs, build/rows.rs, tests/digest.rs | lead | plan_schema_read and plan_schema_validate over format.json, plan_core_abi_digest and plan_table_digest, typed Plan…Row accessors over the Plan store, enum, opcode and stdlib descriptors. Include strict K JSON and SHA-256. Supply row read, materialize, append and replace before codecs. |
+| envelopes | build/collection.rs, build/account_origin.rs | schema | plan_collection_schema over collection.json and schema. Emit envelope constants, layout offsets, name and site field readers/writers for declaration, served, projected, account and paging blocks. |
+| code | src/asm.rs, src/bytecode.rs, build/check_code.rs, src/unsettled.rs | lead, schema | plan_asm_finish, plan_bytecode_decode(edit r,data), plan_check_code over PlanCode and admitted mask, plan_read_code_in, plan_is_literal. Return PlanInstruction or pc/error. Export instruction walk, page projection and operand checks. |
+| values | src/shared.rs, src/value.rs, src/mismatch.rs, src/page.rs | lead, schema | plan_value_from_bytes_bounded, plan_value_encode, plan_value_conforms, plan_mismatch, plan_page_field. Expose retain/release for shared strings and items. Port exact-num subset locally if needed. |
+| texts | src/strings.rs, src/i18n.rs, src/surface_arguments.rs | lead, schema | plan_validate_texts, plan_fill, plan_compile_message and plan_compiled_message_evaluate, plan_declared, plan_undeclared. Return ordered spans, issues or first error. |
+| semantics | src/lib.rs, src/components.rs | schema, code, values, texts | plan_validate_semantics and plan_validate_components over staged Plan, plan_list_maximum, plan_pagination, source predicates, design edits and lookups. Implement redecode after codec. Lead supplies the shared error/ID layouts. |
+| codec | build/codec.rs | schema, code, semantics | plan_decode_admitted, plan_encode, plan_structure and plan_validate. Expose header/directory scan separately for collection body readers. Invoke semantics last. Preserve static lending, error order and remapping inside overlapping bodies. |
+| builder | src/builder.rs | schema, code, values, codec | plan_builder_new, plan_builder_from_plan, typed append and edit operations, plan_builder_finish. Publish only validated Plan. |
+| format | tests/format.rs, tests/query.rs, tests/list_maxima.rs, tests/support/collection_symbols.rs | builder, codec | K fixture builders, all format pins, malformed cases and selected/unselected link inspection. Share the symbol probe with collection tests. Lead supplies the Reader count differential fixture. |
+| collection | src/collection.rs, src/collection/body.rs, src/collection/write_sites.rs | envelopes, codec | plan_collection_plan_decode and encode, declaration checks, plan_collection_plan_set_fields, body guard and normalized plan transfer. Keep feature-dependent site counters. |
+| account | src/collection/account.rs, src/collection/paging.rs, src/units.rs | collection | plan_collection_plan_decode_with_account, plan_collection_plan_decode_with_paging, plan_resource_sources, plan_units_each_unit. Own form-url decoding in K, cache classification and expose counters. |
+| collection_tests | tests/collection.rs, tests/collection/projected_order.rs, tests/collection_add_id.rs, tests/collection_allocation.rs, tests/served_extended.rs | format, account | collection fixture builders, allocation and work probes, wire mutations, error precedence and symbol assertions |
+| launch | src/launch_set.rs, tests/launch_set.rs | schema, code, values, builder for integration tests | plan_launch_set_derive_by, plan_launch_set_derive, plan_is_readonly_graphql_document, visit counters, kept gates and exact refusal order |
+
+Avoid a cycle by placing table-only helpers (pagination, maxima, source
+lookups) before code and values, then the validators, then the decoder,
+then redecode and builder finish. The schema group invokes the declared
+generation entry points for codecs and envelopes only in a final build
+driver. Per-group checks can consume matched fixture bytes from the Rust
+oracle. Those bytes cannot stand in for a K generator in a complete row.
+
+## Integration checks
+
+Each writer runs the matching pinned Rust tests offline and locked,
+three-arm K tests, seeded negative controls, Rust differential checks,
+Lean and both targets. Include owned and static paths, output sentinels,
+work counters, malformed tails and retry after capacity refusal. Capture
+paired baseline samples before tuning. Report unsupported paths with
+a standalone compiler probe. The lead observed the pinned freestanding
+Wasm backend lacks Arena support. Keep the slice-only portion independently
+buildable. No Rust fallback. Fold evidence by file once at integration.

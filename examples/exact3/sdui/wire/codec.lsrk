@@ -1,0 +1,7 @@
+@export_abi
+pub fn sw_skeleton_id(payload: Slice[u8]) -> u64:
+	facets no_gc
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<payload.len:
+		h=(h^as_u64(payload[i]))*%0x100000001b3
+	return h
