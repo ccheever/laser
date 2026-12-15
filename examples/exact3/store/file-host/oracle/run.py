@@ -164,7 +164,7 @@ def check():
         evidence["rung2"]["rejected"][name] = n
     print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
     info = evidence["rung3"]
-    info.update(scope="A only, bypass src/debt.rs and src/pool.rs in scratch", whole_crate=False)
+    info.update(scope="core pacing only, bypass src/debt.rs and src/pool.rs in scratch", whole_crate=False)
     root = integrate.prepare(work, workspace, run)
     integrate.suite(work, root, False, run, info)
     integrate.suite(work, root, True, run, info)
@@ -191,4 +191,4 @@ if __name__ == "__main__":
             evidence["failure"] = str(e)
             raise
         finally:
-            Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+            Path("core/evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")

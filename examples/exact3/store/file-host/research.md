@@ -169,3 +169,18 @@ modules and the five-case service test file. Feature-gated probes,
 power cuts and the wider ignored schedules have no added coverage.
 A separate K build without any Rust sources produced the identical
 native library after the dependency refresh.
+
+## Shared imports and launcher
+
+At f4712c07 the launch plan combines the completed pacing subset with
+names and faults as core. Every Rust path has one assignment. The
+largest group has 5,948 lines and the smallest has 1,736.
+
+A distinct constructor and field check for each of the 36 sibling
+records passed all three arms. The probe exercises 273 fields. The
+native build used two modules. A three-module variant shared FhRequest
+between two consumers and passed a scalar across that boundary. A
+record-valued argument and a record-valued return each produced LSR0203.
+An explicit target returned `--target requires a standalone K or Beam source file`.
+The native join therefore imports declarations once and joins bodies
+that exchange records. See the lane BLOCKERS.md for reproducers.

@@ -12,4 +12,8 @@ fi
 export TMPDIR="$CARGO_TARGET_DIR/file_host_tmp"
 mkdir -p "$TMPDIR"
 export RUST_TEST_THREADS=2
-exec python3 -B oracle/run.py "$@"
+case "${1:-}" in
+    core) exec python3 -B oracle/run.py ;;
+    bench) exec python3 -B oracle/run.py "$@" ;;
+    *) exec python3 -B oracle/combined.py "$@" ;;
+esac
