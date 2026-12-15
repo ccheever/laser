@@ -181,7 +181,7 @@ def check():
                   ("h[at]=h[at]|mask", "h[at]=h[at]")])
     seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),
                   ("m[la_tree_row(key.index)+3]=epoch", "m[la_tree_row(key.index)+3]=0"),
-                  ("m[6]=1", "m[6]=0"),
+                  ("m[6]=1\n\treturn m[7]", "m[6]=0\n\treturn m[7]"),
                   ("m[r+9]=snap.version", "m[r+9]=0"),
                   ("if rule==4: return class!=1", "if rule==4: return false"),
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
