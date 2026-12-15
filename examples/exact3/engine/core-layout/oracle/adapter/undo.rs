@@ -49,10 +49,10 @@ pub(super) struct UndoLog {
 }
 
 impl UndoLog {
-    fn cursor(&self, op: u32) -> (u32, [u32; 3]) {
+    fn cursor(&self, op: u32) -> (u32, [u64; 3]) {
         let mut result = [0; 3];
         let action = cl_abi::cl_undo_cursor(
-            self.full.len().try_into().unwrap(),
+            self.full.len() as u64,
             self.last.used,
             op,
             &mut result,
@@ -76,7 +76,7 @@ impl UndoLog {
         }
         let (row, old) = encode_record(undo);
         self.last.transfer(1, 0, row, old);
-        self.last.used = next[1];
+        self.last.used = next[1] as u32;
     }
 
     pub(super) fn pop(&mut self) -> Option<DriverUndo> {
@@ -87,13 +87,13 @@ impl UndoLog {
             _ => (),
         }
         let item = self.last.transfer(2, 0, [0; 8], None);
-        self.last.used = next[1];
+        self.last.used = next[1] as u32;
         item
     }
 
     pub(super) fn settle(&mut self) {
         match cl_abi::cl_undo_settle(
-            self.full.len().try_into().unwrap(),
+            self.full.len() as u64,
             self.last.used,
             self.full.capacity() as u64,
         )

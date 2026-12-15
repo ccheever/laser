@@ -68,16 +68,21 @@ pub fn test_cl_chunk_loans() -> bool:
 	return cl_undo_settle(full: 0, last: 0, capacity: 65)==1
 
 pub fn test_cl_cursor_bounds() -> bool:
-	var small: FixedArray[u32, 2]=fixed_new()
-	var exact: FixedArray[u32, 3]=fixed_new()
-	var dst: FixedArray[u32, 6]=fixed_new()
+	var small: FixedArray[u64, 2]=fixed_new()
+	var exact: FixedArray[u64, 3]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
 	if cl_undo_cursor(full: 1, last: 0, op: 2, edit result: small.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 0, last: 0, op: 1, edit result: exact.as_mut_slice())!=0: return false
 	if cl_undo_cursor(full: 1, last: 65, op: 0, edit result: dst.as_mut_slice())!=4: return false
-	if cl_undo_cursor(full: 67108863, last: 64, op: 1, edit result: dst.as_mut_slice())!=4: return false
-	if cl_undo_cursor(full: 67108863, last: 63, op: 1, edit result: dst.as_mut_slice())!=4: return false
+	if cl_undo_cursor(full: 288230376151711743, last: 64, op: 1, edit result: dst.as_mut_slice())!=4: return false
+	if cl_undo_cursor(full: 288230376151711743, last: 63, op: 1, edit result: dst.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 0, last: 0, op: 4, edit result: dst.as_mut_slice())!=4: return false
-	if cl_undo_cursor(full: 67108864, last: 0, op: 0, edit result: dst.as_mut_slice())!=4: return false
-	if cl_undo_cursor(full: 67108863, last: 64, op: 0, edit result: dst.as_mut_slice())!=4: return false
-	if cl_undo_cursor(full: 67108863, last: 63, op: 0, edit result: dst.as_mut_slice())!=0: return false
+	if cl_undo_cursor(full: 288230376151711744, last: 0, op: 0, edit result: dst.as_mut_slice())!=4: return false
+	if cl_undo_cursor(full: 288230376151711743, last: 64, op: 0, edit result: dst.as_mut_slice())!=4: return false
+	if cl_undo_cursor(full: 288230376151711743, last: 63, op: 0, edit result: dst.as_mut_slice())!=0: return false
+	if dst[2]!=18446744073709551615: return false
+	if cl_undo_cursor(full: 67108863, last: 63, op: 1, edit result: dst.as_mut_slice())!=0 or dst[2]!=4294967296: return false
+	if cl_undo_cursor(full: dst[0], last: 64, op: 1, edit result: exact.as_mut_slice())!=1: return false
+	if exact[0]!=67108864 or exact[1]!=1 or exact[2]!=4294967297: return false
+	if cl_undo_cursor(full: 67108864, last: 0, op: 2, edit result: dst.as_mut_slice())!=2: return false
 	return dst[2]==4294967295

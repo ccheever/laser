@@ -6,10 +6,10 @@ def install(source, save, substitute, digest):
     for action, pending in [("drop(item)", "false"), ("self.undo_one(item)", "None")]:
         body = """
         let mut drain = [0; 3];
-        assert!(cl_abi::cl_drain_undo(self.undo.len().try_into().unwrap(),
+        assert!(cl_abi::cl_drain_undo(self.undo.len() as u64,
             budget.remaining, budget.spent, &mut drain).unwrap());
-        budget.remaining = drain[1];
-        budget.spent = drain[2];
+        budget.remaining = drain[1] as u32;
+        budget.spent = drain[2] as u32;
         for _ in 0..drain[0] {
             let item = self.undo.pop().unwrap();
             ACTION;

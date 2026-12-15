@@ -1,16 +1,16 @@
 // One call follows job acceptance. Only records fully covered by the
 // credit may be popped. Preserve spent even when it has saturated.
 @export_abi
-pub fn cl_drain_undo(count, remaining, spent: u32, edit result: Slice[u32]) -> bool:
+pub fn cl_drain_undo(count: u64, remaining, spent: u32, edit result: Slice[u64]) -> bool:
 	if result.len<3: return false
 	var budget=LaBudget(remaining:, spent:)
 	var need=count/32
 	if count%32!=0: need+=1
-	if need>remaining: need=remaining
-	let charged=la_budget_charge(edit budget:, units: need)
+	if need>as_u64(remaining): need=as_u64(remaining)
+	let charged=la_budget_charge(edit budget:, units: as_u32(need))
 	var remove=count
 	if need<=count/32: remove=need*32
 	result[0]=remove
-	result[1]=budget.remaining
-	result[2]=budget.spent
+	result[1]=as_u64(budget.remaining)
+	result[2]=as_u64(budget.spent)
 	return charged

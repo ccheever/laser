@@ -107,9 +107,9 @@ spaces | byte==13 or byte==32 | byte==13 or byte==33
 last line | if end==value.len: count | if end!=value.len: count
 compaction | state[5]=state[5]+128 | state[5]=state[5]+127
 # 11
-drain credit | if need>remaining: need=remaining | if need>remaining: need=0
+drain credit | if need>as_u64(remaining): need=as_u64(remaining) | if need>as_u64(remaining): need=0
 drain partial | if count%32!=0 | if count%32==0
-drain spent | result[2]=budget.spent | result[2]=spent
+drain spent | result[2]=as_u64(budget.spent) | result[2]=as_u64(spent)
 drain count | remove=need*32 | remove=need*31
 drain output | if result.len<3: return false | if result.len<2: return false
 # 12
@@ -123,10 +123,10 @@ root output | if words.len<4: return 4 | if words.len<2: return 4
 # 14
 chunk growth | if k==64: | if k==63:
 chunk recovery | k=64 | k=63
-chunk length | result[2]=n*64+k | result[2]=n*63+k
+chunk length | result[2]=n*64+as_u64(k) | result[2]=n*63+as_u64(k)
 chunk underflow | 			if n==0: return 3 | 			if n==0: return 4
 chunk bounds | last>64 or full | last>65 or full
-cursor saturation | n==67108863 and k==64 | n==67108863 and k==63
+cursor saturation | n==288230376151711743 and k==64 | n==288230376151711743 and k==63
 cursor operation | else if op!=0: return 4 | else if op==0: return 4
 # 15
 absolute native | kind==26 and position==2 | kind==26 and position==1

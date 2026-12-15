@@ -2,14 +2,14 @@
 // chunk directory, then its logical length. Payload drops remain with
 // the session that owns the Rust solver handles.
 @export_abi
-pub fn cl_undo_cursor(full, last, op: u32, edit result: Slice[u32]) -> u32:
-	if result.len<3 or last>64 or full>67108863: return 4
+pub fn cl_undo_cursor(full: u64, last, op: u32, edit result: Slice[u64]) -> u32:
+	if result.len<3 or last>64 or full>288230376151711743: return 4
 	var n=full
 	var k=last
 	var action: u32=0
 	if op==1:
 		if k==64:
-			if n==67108863: return 4
+			if n==288230376151711743: return 4
 			n+=1
 			k=0
 			action=1
@@ -22,10 +22,10 @@ pub fn cl_undo_cursor(full, last, op: u32, edit result: Slice[u32]) -> u32:
 			action=2
 		k-=1
 	else if op!=0: return 4
-	if n==67108863 and k==64: return 4
+	if n==288230376151711743 and k==64: return 4
 	result[0]=n
-	result[1]=k
-	result[2]=n*64+k
+	result[1]=as_u64(k)
+	result[2]=n*64+as_u64(k)
 	return action
 
 // A chunk is 64 stable records. The slot in the external hold table has
@@ -74,7 +74,7 @@ pub fn cl_undo_transfer(mode, used, ordinal: u32, edit chunk: Slice[u32], edit r
 
 // 0 retain, 1 release oversized directory, 2 settle out of order.
 @export_abi
-pub fn cl_undo_settle(full, last: u32, capacity: u64) -> u32:
+pub fn cl_undo_settle(full: u64, last: u32, capacity: u64) -> u32:
 	if full!=0 or last!=0: return 2
 	if capacity>64: return 1
 	return 0
