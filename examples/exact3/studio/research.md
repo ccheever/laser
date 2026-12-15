@@ -93,3 +93,13 @@ Target.createBrowserContext at the first launch by hand. Eight other
 Rust tests passed. The launcher now looks for the installed Chromium
 headless shell in the Playwright cache before falling back to desktop
 Chrome on macOS. CHROME overrides discovery. The timeout stays at 15 s.
+
+[observed] The installed Chromium shell passed the isolated web test
+and the next full stock run's web case. That run failed six engine
+launches before reaching the board. A session first binds an additional
+socket whose name includes the PID and a nanosecond timestamp. Its
+88-byte prefix grew to 104 bytes with a five-digit PID, one byte too
+long on Darwin. The runner uses a short test scratch root to leave
+space for the suffix. All eight non-web cases passed on this path
+against both the original and the replacement. A later stock invocation
+again hit the browser timeout. The measurements include machine load.

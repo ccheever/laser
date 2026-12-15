@@ -197,11 +197,17 @@ def rust_tests(trace,stock=False):
     assert set(binaries)==({'exact_studio'} if stock else {'exact_studio','exact-studio-server','canvas'}),binaries
     public=work/('stock.tsv' if stock else 'port.tsv')
     public.unlink(missing_ok=True)
+    # The session's Unix listener temporarily appends PID and nanoseconds
+    # to exact-sock-<16 hex>. Keep this below Darwin's 104-byte limit.
+    short=target/'st'
+    short.mkdir(exist_ok=True)
+    parent=short if len(os.fsencode(short))<=54 else Path('.')
     failures=[]
     for name,exe in sorted(binaries.items()):
         log=trace.with_name(name+'.log')
         try:
-            result=run(exe,'--test-threads=1',extra=dict(isolated(log),STUDIO_PUBLIC=str(public)))
+            result=run(exe,'--test-threads=1',cwd=short,
+                       extra=dict(isolated(log),STUDIO_PUBLIC=str(public),TMPDIR=str(parent)))
             (work/(name+'.out')).write_text(result)
             passed=re.findall(r'test (\S+) \.\.\. ok',result)
             assert len(passed)>0 and f'ok. {len(passed)} passed; 0 failed' in result
@@ -258,6 +264,16 @@ def bench():
     rows=(work/'samples').read_text()+f'peak_RSS_KiB,{rss}\n'
     (work/'bench.csv').write_text(rows)
     print(rows)
+
+def check_canvas_seeds():
+    predicates=Path('oracle/canvas.lsrk').read_text()
+    cases=Path('oracle/observations.lsrk').read_text()
+    for row in Path('oracle/canvas-seeds.tsv').read_text().splitlines():
+        old,new=row.split('\t')
+        assert predicates.count(old)==1
+        bad=replay_file(tmp,raw,predicates.replace(old,new)+cases)
+        assert bad>0,old
+        section.setdefault('canvas_rejected',[]).append([old,new,bad])
 
 def main():
     global section
@@ -320,6 +336,7 @@ def main():
         assert bad>0,old
         section.setdefault('rejected',[]).append([old,new,bad])
 
+    check_canvas_seeds()
     errors=[report[k]['failure'] for k in ('reference','rung3') if 'failure' in report[k]]
     if errors:
         section=report['integration']={}
