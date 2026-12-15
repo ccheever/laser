@@ -25,6 +25,11 @@ LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 without RUST_TREE. The integration gate additionally uses Cargo, rustup,
 Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
 
+The ha_key_io driver sequences environment and file requests and
+ha_key_error formats failed completions. ha_redactions applies the
+ordered replacements. ha_access selects mutex acquire and release,
+ha_models filters history and ha_image_path creates the PNG filename.
+
 ## Scaffolding
 
 The adapter provides public shapes, environment and file access, storage
@@ -32,6 +37,17 @@ loans, retry, locking and conversion to terminal values. ha_update, ha_has
 and ha_list own the sorted key store. ha_png emits a standalone RGB image.
 ha_complete consumes the result of a requested image or key write.
 
-The Rust reference and benchmark total 331 lines. The adapter totals 654 Rust
-lines. The shell, Python, Node and K test helpers total 299 lines. All of
+The Rust reference and benchmark total 452 lines. The adapter totals 746 Rust
+lines. The shell, Python, Node and K test helpers total 453 lines. All of
 these counts exclude generated vectors and bindings.
+
+## Mutation replay
+
+Run the following from the crate root for each implementation file,
+substituting its name for FILE. The command builds the joined K and runs
+the committed vectors and private tests in the temporary copy. The full
+check also regenerates the vectors and runs three native arms.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
+```

@@ -8,14 +8,15 @@ includes the ABI but excludes setup and cannot establish integrated parity.
 
 ## Transcript and keys
 
-The caller serializes access across clones and lends space for a tentative
+K requests a shared lock and releases it after each operation. The caller
+lends space for a tentative
 copy of the session. K assigns offsets and entry IDs, grows the live prefix,
 moves queued input and retired entries, and records the model for an active
 turn. An insufficient loan discards the copy and retries with larger loans.
 This increases peak storage and does extra copying per event. Slots 16 and
 17 carry pending writes. The host performs each write once after admission.
-A key update affects memory even when a write fails. The shim sequences OS
-permissions and maps OS failures to strings. K owns lookup, trimming, masking,
+A key update affects memory even when a write fails. K sequences OS permission and close requests and formats OS errors. The
+host supplies descriptors, error text and synchronous completions. K owns lookup, trimming, masking,
 ordered insertion and deletion and preservation of unrelated lines.
 
 PNG uses one uncompressed DEFLATE block, base snapshot 003 for CRC and
