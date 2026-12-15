@@ -28,8 +28,8 @@ even where the native, sanitized and Pilot answers agreed. See BLOCKERS.md.
 An explicit bounded comparison fixed the disagreement. Nine mutations
 failed tests. A borrowed PlanText stores two u32s and a flag. A fill
 keeps one descriptor per resolved piece before allocating output.
-Rust holds two machine words per piece. Callback replay repeats scans and
-the Rust adapter copies input. Hour lookup timings cannot establish
+Rust holds two machine words per piece. The initial adapter recopied input and
+repeated scans. The audit follow-up below replaces that protocol. Hour lookup timings cannot establish
 interpolation or whole-plan performance. Retain shipping Rust.
 
 [inferred] Prefer the library comparison while eq_at is investigated.
@@ -194,7 +194,7 @@ Tests ran on macOS Arm64. A second Clang 22 Wasm build of the scalar
 exports also decoded locally. No Linux host was available for a full
 cross-platform rerun.
 
-[observed] [Evidence](evidence.json) covers 1,487 vectors in 85 tests
+[observed] The pre-audit gate covered 1,487 vectors in 85 tests
 on three arms and a second replay through each native ABI. Both linked
 executables scanned their own bytes without finding a spurious marker.
 The native build had 758 approved sites out of 1,165 and 407 residual
@@ -242,7 +242,7 @@ file than the physical newline count.
 
 ## Mutation campaign
 
-[observed] The final seed-1 sample included 40 faults for each of ten
+[observed] The pre-audit seed-1 sample included 40 faults for each of ten
 implementation files. The [results](mutation-results.tsv) record 396
 refusals and four [equivalent changes](mutation-survivors.tsv). Each
 unchanged copy had to pass first. The sample excludes shared files,
@@ -266,3 +266,44 @@ surviving change at line 10 merely makes one extra end check. At
 audit line 17 the preceding equality branch excludes equality. At
 common line 30 base_compare also checks lengths. At surface line 72
 the decimal writer always has enough space for an unsigned byte.
+
+## Independent audit follow-up
+
+[observed] A builder can expose a table before validation. Matching
+the Rust result on unordered keys required matching the midpoint
+sequence and final equality check at the pin. A successful comparison
+at an intermediate midpoint can become a miss. The 84 additional
+cases also distinguish duplicates by row identity. They appeared in
+three failing batches before the fix and passed after it.
+
+[observed] The original interpolation experiment crossed the ABI
+once per callback with a growing prefix of the input and all previous
+replies. Even an equal-cost callback made total work quadratic. A
+five-word cursor now uses 40 bytes on both target widths. The caller
+keeps the same immutable pattern alive across calls. The cursor
+contains integers only. The first scan checks UTF-8 and tracks the
+byte limit without allocating. A second scan builds the resolved
+span list and output. The host retains one input copy with encoded
+replies, a borrowed pending reply, and an exact-size result with a
+one-byte tag. For the large client the pattern is 90,000 bytes, the
+packed request is 170,012 bytes and the tagged output is 80,001
+bytes, before spare vector capacity and K arena storage. The cursor
+probe checks 20,000 piece visits for 20,000 adjacent names. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the integration measurement.
+
+[inferred] The two passes avoid exposing a K arena or allowing host
+callbacks to reenter a live edit. The tradeoff is a second parse and
+an ABI call per name. The work count rules out the old rescan on this
+input. It gives no evidence of parity with optimized Rust, which can
+hold borrows from several strings at once. A future integrated profile
+should separate the cost of calls from packing, copying and parsing.
+The current K slice interface suffices for this fix.
+
+[observed] The lead changed shared sources after the previous run.
+The runner now records each shared digest and the digest of the whole
+join. A separate faults mode reruns the sampled mutations and compares
+all fields except elapsed time. The default gate checks the rows,
+reasons and source locations without requiring kmutate on the replay
+machine. The shared base snapshot still lacks the whitespace helper
+in later snapshots. Native differential tests now check that table
+for each Unicode scalar in the pinned Rust toolchain.
