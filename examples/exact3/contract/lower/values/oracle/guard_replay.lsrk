@@ -40,7 +40,7 @@ pub fn test_cl_values_gap_request() -> bool:
 pub fn test_cl_values_style_requests() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,16]=fixed_new()
-  if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: false, written: true, metric: true, edit dst: dst.as_mut_slice())>>32!=13: return false
+  if (cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: false, written: true, metric: true, edit dst: dst.as_mut_slice())>>32)!=13: return false
   if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: false, written: false, metric: true, edit dst: dst.as_mut_slice())!=0: return false
   if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: true, written: true, metric: false, edit dst: dst.as_mut_slice())!=0: return false
   if cl_values_platform(b"-exact-plat\x00form-color("): return false
