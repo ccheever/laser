@@ -116,6 +116,14 @@ fn main() {
     for op in 0..=6 {
         assert!(cli_k::calls(op) > 0, "no K call for op {op}");
     }
+    #[cfg(check_adapter)]
+    cli_k::check_written(|| {
+        let mut d = Doc::default();
+        let id = d.ty(&T::Named("word".into(), Span::default()));
+        let (out, x, status) = d.run(3, id);
+        assert_eq!(status, 0);
+        out.string(x)
+    });
 }
 fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {
     let mut d = Doc::default();

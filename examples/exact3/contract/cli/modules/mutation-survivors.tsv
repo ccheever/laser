@@ -1,3 +1,4 @@
 file	line	was	became	reason
 calls.lsrk	147	false	true	cli_m_argument creates one entry per platform only on a failed lookup and reuses it thereafter. The final lookup has at most one match in either direction.
 lists.lsrk	16	>=	>	For the first comparison only, n == available makes the second test n >= available - n true even at zero. Larger n still short circuits the subtraction.
+declarations.lsrk	148	d[3]!=0	false	This follows a zero-payload row reservation. Failure leaves fewer than five words and status 2. Continuing can modify only discarded scratch. No row fits, the next write checks status again, and the pass returns the same retry with no published root.
