@@ -1,7 +1,7 @@
 # Exact CLI lead report
 
 The CLI port remains experimental and incomplete. The lead group owns
-the manual, parser, version, help, schemas and operation listing in K. Shipping Rust
+the manual, parser, version, help, schemas operation listing, explanation and part of the table generator in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -9,9 +9,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 55 | 17,696 | 30 source files, build.rs and 24 Rust test files |
-| 1 | 1 | 77 | Operation listing, directed faults pending |
-| 2 | 8 | 1,286 | Seven complete source files and partial schema.rs |
+| 0 | 53 | 17,276 | 29 source files and 24 Rust test files |
+| 1 | 2 | 420 | Explanation and partial build script awaiting combined evidence |
+| 2 | 9 | 1,363 | Eight complete source files and partial schema.rs |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -45,7 +45,7 @@ rung 0. No test file has full replay credit.
   Two differ on an impossible empty JSON result. The grammar literal had
   no automatic mutation sites.
 * The two-module record test passed 13 records and 67 fields in both
-  directions. The joined build approved 1,360 sites with 885 residual.
+  directions. The joined build approved 1,608 sites with 975 residual.
   The parser matched 262 cases on all three arms and 1,137 Wasm calls.
   Its Wasm test export adds one approved site. The generated command
   comparison matched 86,014 successes and 913,986 refusals. The parser
@@ -54,11 +54,12 @@ rung 0. No test file has full replay credit.
   eight of the remaining eleven. The last three leave the result unchanged.
   See parse/mutation-survivors.tsv. The edited words and text cases
   now pass, including preservation of the original token starts.
-* Catalog passed 167 cases on all three arms, 697 Wasm calls and 13
-  directed changes. This includes 52 input and 52 output schemas. The
-  schema panic strings for synthetic invalid data still differ. A
-  further 60 operation calls matched on all three arms and 52 rows
-  matched through the adapter. The expanded combined run is in progress.
+* Catalog passed 227 cases on all three arms, 1,043 Wasm calls and
+  19 directed changes. This includes 52 input and 52 output schemas,
+  60 operation listings and 63 version or help calls. The schema panic
+  strings for synthetic invalid data still differ. A separate trial
+  matched all 69 explanation calls and 30 build-script cases on the
+  three arms. The expanded combined run is pending.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -71,7 +72,7 @@ rung 0. No test file has full replay credit.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The isolated adapter replaced seven implementations on the last completed run and adds
+The isolated adapter replaced nine implementations on the last completed run and adds
 module and build linkage. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
