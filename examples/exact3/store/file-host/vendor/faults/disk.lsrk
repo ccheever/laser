@@ -1,0 +1,209 @@
+const SF_NONE: u32=4294967295
+const SF_FULL: u32=16777216
+const SF_CAP: u32=254
+
+fn sf_num(edit dst: Arena[u8], value: u64, n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(as_u8((value>>as_u64(8*i))&as_u64(255))): return false
+	return true
+
+fn sf_append(edit dst: Arena[u8], b: Arena[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(b.at(p+i)): return false
+	return true
+
+fn sf_find(files: Arena[sfFile], id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<files.len:
+		let f=files.at(i)
+		if f.id==id: return i
+	return SF_NONE
+
+fn sf_add(edit files: Arena[sfFile], id, p, n: u32, stable: bool) -> u32:
+	facets no_gc, fuel
+	var i=files.len
+	let f=sfFile(id: id,live: p,size: n,base: p,durable: n,flushed: stable,removed: false)
+	if not files.push(f): return SF_CAP
+	while i>0:
+		let prev=files.at(i-1)
+		if prev.id<id: break
+		files[i]=prev
+		i-=1
+	files[i]=f
+	return 0
+
+// A new extent is private until all its bytes have been copied.
+fn sf_extent(edit b: Arena[u8], edit f: sfFile, size: u32) -> bool:
+	facets no_gc, fuel
+	let p=b.len
+	if size>SF_NONE-p: return false
+	for i in 0..<size:
+		var v: u8=0
+		if i<f.size: v=b.at(f.live+i)
+		if not b.push(v): return false
+	f.live=p
+	f.size=size
+	return true
+
+fn sf_patch(edit b: Arena[u8], edit f: sfFile, at, p, n: u32, zero: bool) -> bool:
+	facets no_gc, fuel
+	if n==0: return true
+	var size=f.size
+	if at+n>size: size=at+n
+	if not sf_extent(edit b: b, edit f: f, size: size): return false
+	for i in 0..<n:
+		var v: u8=0
+		if not zero: v=b.at(p+i)
+		b[f.live+at+i]=v
+	return true
+
+fn sf_inventory(files: Arena[sfFile], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var count: u64=0
+	for i in 0..<files.len:
+		let f=files.at(i)
+		if not f.removed: count+=1
+	if not sf_num(edit dst: dst, value: count, n: 4): return false
+	for i in 0..<files.len:
+		let f=files.at(i)
+		if not f.removed and not sf_num(edit dst: dst, value: as_u64(f.id), n: 4): return false
+	return true
+
+fn sf_step(edit d: sfDisk, edit b: Arena[u8], edit files: Arena[sfFile], edit ops: Arena[sfOp], q: sfRequest, edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let index=sf_find(files: files, id: q.id)
+	let op=q.op
+	if op==6 or op==9:
+		if index!=SF_NONE: return 4
+		if op==6:
+			d.edits+=1
+			return sf_add(edit files: files, id: q.id, p: 0, n: 0, stable: false)
+		return sf_add(edit files: files, id: q.id, p: q.p, n: q.n, stable: true)
+	if op==8:
+		d.fault=q.at
+		d.status=q.n
+		return 0
+	if op==10:
+		if not sf_inventory(files: files, edit dst: dst): return SF_CAP
+		return 0
+	if op==11:
+		if index==SF_NONE or q.n>=8: return 1
+		let f=files.at(index)
+		if q.at>=as_u64(f.durable): return 1
+		let i=f.base+as_u32(q.at)
+		let v=b.at(i)
+		b[i]=as_u8(as_u32(v)^(as_u32(1)<<q.n))
+		return 0
+	var status: u32=0
+	if op<=5:
+		d.call+=1
+		if op>=3: d.edits+=1
+		if d.fault==d.call: status=d.status
+		if op>=3 and d.next==op:
+			d.next=0
+			status=3
+		if status!=0 and (op!=3 or status!=3 or q.n==0): return status
+	if op==3 and q.n!=0:
+		if q.at>as_u64(SF_FULL) or q.n>SF_FULL-as_u32(q.at): return 3
+	if index==SF_NONE: return 1
+	var f=files.at(index)
+	if f.removed: return 1
+	if op==1:
+		if not sf_num(edit dst: dst, value: as_u64(f.size), n: 8): return SF_CAP
+		return 0
+	if op==2:
+		if q.at>as_u64(f.size) or q.n>f.size-as_u32(q.at): return 2
+		if not sf_append(edit dst: dst, b: b, p: f.live+as_u32(q.at), n: q.n): return SF_CAP
+		return 0
+	if op==3:
+		if q.n==0: return 0
+		let at=as_u32(q.at)
+		var n=q.n
+		if status==3:
+			let cut=((at+n-1)/512)*512
+			n=0
+			if cut>at: n=cut-at
+		if not sf_patch(edit b: b, edit f: f, at: at, p: q.p, n: n, zero: false): return SF_CAP
+		let units=(at+q.n+4095)/4096-at/4096
+		if not ops.push(sfOp(id: q.id,kind: 1,at: at,bytes: q.p,n: q.n,mode: 0,units: units)): return SF_CAP
+	if op==4:
+		if q.at>as_u64(SF_FULL): return 3
+		if not sf_extent(edit b: b, edit f: f, size: as_u32(q.at)): return SF_CAP
+		if not ops.push(sfOp(id: q.id,kind: 2,at: as_u32(q.at),bytes: 0,n: 0,mode: 0,units: 0)): return SF_CAP
+	if op==5:
+		f.base=f.live
+		f.durable=f.size
+		f.flushed=true
+		for i in 0..<ops.len:
+			var w=ops.at(i)
+			if w.id==q.id:
+				w.kind=0
+				ops[i]=w
+	if op==7:
+		d.edits+=1
+		f.removed=true
+	files[index]=f
+	return status
+
+fn sf_crash(files: Arena[sfFile], ops: Arena[sfOp], edit ordered: Arena[sfOp], edit digits: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<files.len:
+		let f=files.at(i)
+		for j in 0..<ops.len:
+			var w=ops.at(j)
+			if w.id==f.id and w.kind!=0:
+				w.mode=digits.len
+				if not ordered.push(w): return false
+				let n=w.units
+				for k in 0..<n:
+					if not digits.push(48): return false
+		if not f.flushed:
+			if not ordered.push(sfOp(id: f.id,kind: 3,at: 0,bytes: 0,n: 0,mode: 0,units: 0)): return false
+		if f.removed:
+			if not ordered.push(sfOp(id: f.id,kind: 4,at: 0,bytes: 0,n: 0,mode: 0,units: 0)): return false
+	return true
+
+fn sf_last(w: sfOp, unit: u32) -> u32:
+	facets no_gc
+	let p=(w.at/4096+unit)*4096
+	var start=w.at
+	if start<p: start=p
+	var end=w.at+w.n
+	if end>p+4096: end=p+4096
+	let cuts=(end-1)/512-start/512
+	if cuts>=2: return 51+cuts
+	return 50+cuts
+
+fn sf_apply(edit b: Arena[u8], edit files: Arena[sfFile], w: sfOp, digits: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let i=sf_find(files: files, id: w.id)
+	var f=files.at(i)
+	if f.removed: return true
+	if w.kind>=3: f.removed=true
+	if w.kind==2 and not sf_extent(edit b: b, edit f: f, size: w.at): return false
+	let units=w.units
+	for j in 0..<units:
+		let mode=as_u32(digits.at(w.mode+j))
+		if mode==48: continue
+		let base=(w.at/4096+j)*4096
+		var start=w.at
+		if start<base: start=base
+		var end=w.at+w.n
+		if end>base+4096: end=base+4096
+		if mode==50:
+			if f.size>end: end=f.size
+			if end>base+4096: end=base+4096
+			if not sf_patch(edit b: b, edit f: f, at: base, p: 0, n: end-base, zero: true): return false
+		else:
+			var stop=end
+			if mode!=49:
+				stop=(start/512+mode-50)*512
+				if stop>=end:
+					stop=(start/512+1)*512
+					let third=stop+512
+					if not sf_patch(edit b: b, edit f: f, at: third, p: w.bytes+third-w.at, n: end-third, zero: false): return false
+			if not sf_patch(edit b: b, edit f: f, at: start, p: w.bytes+start-w.at, n: stop-start, zero: false): return false
+	files[i]=f
+	return true

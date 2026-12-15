@@ -14,3 +14,13 @@ Coverage lists what has been implemented.
 
 Run `./check.sh` in this directory. The benchmark compares construction
 and encoding of scene(1) in alternating order, checking every output.
+
+Both fixture tests run with GPU_WEB_RECORD set. The adapter decodes the
+K recording into the dependent's device types. A zero count maps to the
+original unknown-case panic. A short output loan reports the exact u64
+requirement for retry. The generator requests two writes in order. The
+host stops on a failed write. Run `./check.sh bench` for raw pairs.
+
+Scaffolding comprises 74 lines of Rust vectors, 30 of measurement, 41 of
+adapter including linking and file writes, 154 of Python and 11 of Node.
+The order file joins unchanged device and base sources before local K.

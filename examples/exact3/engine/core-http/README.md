@@ -18,3 +18,10 @@ Run ./check.sh with the lane environment. Use ./check.sh bench for paired sample
 
 Abort unpublished work on trap. Refusal stops consumption and preserves
 the source. Earlier successful sink calls are externally visible.
+
+The implementation uses http_token for the small cursor operations,
+http_room for bounded writes, http_rows for collection and http_resolve
+for moves and deletes. The counter and decoder state are loans. The
+adapter holds typed Rust buffers, iterator and callbacks. See research.md
+for the remaining work and the failed stock test. Rust scaffolding is
+88 lines of harvesting, 51 of benchmarking and 569 of adapter.

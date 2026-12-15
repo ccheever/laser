@@ -1,3 +1,18 @@
 count==1 and same	count==1 or same
 if holds: return 0	if holds: return 1
 if holds: return 2	if holds: return 3
+b"step "	b"step!"
+b" other than at "	b" expected at "
+code=110	code=114
+if phase==0 and c==91:	if phase==0 and c==90:
+if c==123:	if c==120:
+if c==34 or c==39:	if c==35 or c==39:
+as_u8(16+field)	as_u8(15+field)
+if not posted: fields	if posted: fields
+effective=pending	effective=raw
+ack or refuse: n	ack and not refuse: n
+seen.len<want.len	seen.len>want.len
+generation+offset	generation-offset
+b: current.take(length))<0	b: current.take(length))>0
+table[4+3*as_u32(found)]=ticket	table[4+3*as_u32(found)]=0
+name.len>bytes.len-at: return -1	name.len>bytes.len-at: return -2

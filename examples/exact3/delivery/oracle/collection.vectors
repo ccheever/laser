@@ -1,0 +1,11 @@
+del_expect_sweep(count: 0,expected: 0)
+del_expect_sweep(count: 1,expected: 1)
+del_expect_sweep(count: 31,expected: 31)
+del_expect_sweep(count: 32,expected: 32)
+del_expect_sweep(count: 33,expected: 33)
+del_expect_sweep(count: 65,expected: 65)
+del_digest_name(b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==true
+del_digest_name(b"fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")==false
+del_digest_name(b"000000000000000000000000000000000000000000000000000000000000000")==false
+del_digest_name(b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")==false
+del_digest_name(b"0000000000000000000000000000000000000000000000000000000000000000")==true

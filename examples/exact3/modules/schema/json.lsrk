@@ -1,0 +1,108 @@
+fn ms_quoted(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let count=base_quote(s: s.tail(p+5).take(s.read_u32_le(p)-1), edit dst: dst.tail_mut(n))
+	if count<0: return false
+	n+=as_u32(count)
+	return true
+
+fn ms_case_string(tag, index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+	if not ms_case(tag:, index:, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v: b"\x22")
+
+fn ms_scalar(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let tag=as_u32(s[p+4])
+	if tag==0: return ms_put(edit dst:, edit n:, v: b"null")
+	if tag==1: return ms_quoted(s:, p:, edit dst:, edit n:)
+	if tag==3:
+		if s[p+5]==1: return ms_put(edit dst:, edit n:, v: b"true")
+		return ms_put(edit dst:, edit n:, v: b"false")
+	if tag>=100: return ms_case_string(tag:, index: ms_ord(s:, p:), edit dst:, edit n:)
+	let bits=ms_num(s:, p:)
+	var size: i64=0
+	if tag==5:
+		if ((bits>>52)&2047)==2047: return ms_put(edit dst:, edit n:, v: b"null")
+		size=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
+	else:
+		size=base_digits(bits:, is_signed: tag==4, edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	return true
+
+// Find the enclosing frame by skipping whole sibling ranges. No call stack
+// or fixed nesting limit is imposed on a valid TypeRef chain.
+fn ms_parent(s: Slice[u8], root, p: u32) -> u32:
+	facets no_gc, fuel
+	var node=root
+	while node<p:
+		var child=node+5
+		while child<p:
+			let end=ms_next(s:, p: child)
+			if end>p: break
+			child=end
+		if child==p: return node
+		node=child
+	return MS_NONE
+
+fn ms_json_field(s: Slice[u8], owner, index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if index!=0:
+		if not ms_put(edit dst:, edit n:, v: b","): return false
+	let tag=as_u32(s[owner+4])
+	if tag<10: return true
+	var variant: u32=0
+	if tag>=50: variant=ms_variant(s:, p: owner)
+	if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+	if not ms_key(tag:, variant:, index:, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v: b"\x22:")
+
+fn ms_json(s: Slice[u8], root: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var p=root
+	var parent: u32=MS_NONE
+	var index: u32=0
+	while p<s.len:
+		let tag=s[p+4]
+		if parent!=MS_NONE:
+			if not ms_json_field(s:, owner: parent, index:, edit dst:, edit n:): return false
+		if tag>=6 and tag<100:
+			if tag<10:
+				if not ms_put(edit dst:, edit n:, v: b"["): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"{"): return false
+			if s.read_u32_le(p)>1:
+				parent=p
+				index=0
+				p+=5
+				continue
+			if not ms_put(edit dst:, edit n:, v: b"]"): return false
+		else if parent!=MS_NONE and index==0 and s[parent+4]>=50:
+			if not ms_case_string(tag: as_u32(s[parent+4]), index: ms_ord(s:, p:), edit dst:, edit n:): return false
+		else:
+			if not ms_scalar(s:, p:, edit dst:, edit n:): return false
+		while p!=root:
+			let next=ms_next(s:, p:)
+			if next<ms_next(s:, p: parent):
+				p=next
+				index+=1
+				break
+			if s[parent+4]<10:
+				if not ms_put(edit dst:, edit n:, v: b"]"): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"}"): return false
+			p=parent
+			if p==root: return true
+			parent=ms_parent(s:, root:, p:)
+			index=ms_index(s:, list: parent, item: p)
+		if p==root: return true
+	return false
+
+@export_abi
+pub fn ms_schema_json(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	if not ms_json(s:, root: 0, edit dst:, edit n:): return -1
+	return as_i64(n)

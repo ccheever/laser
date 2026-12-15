@@ -1,0 +1,7 @@
+// laser check 40-constructor-order.lsrk -> [LSR0109] expected constructor field `left`, then `right`: labelled constructor arguments must follow declaration order.
+record OrPair:
+	left: u32
+	right: u32
+pub fn test_or_pair() -> bool:
+	let p=OrPair(right: 2, left: 1)
+	return p.left==1

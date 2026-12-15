@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 crate=sys.argv[1]
 src,work=map(Path,sys.argv[2:])
-files=sorted((src/'vendor/base').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))+[src/'oracle/replay.lsrk']
+files=sorted((src/'vendor/base').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))+[src/'oracle/boundaries.lsrk',src/'oracle/replay.lsrk']
 with (work/(crate+'.lsrk')).open('w') as k:
  for f in files:
   print(f.read_text(),file=k)

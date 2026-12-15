@@ -1,0 +1,63 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "2": [
+      {
+        "command": "bash oracle/record.sh",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire",
+        "exit": 0
+      },
+      {
+        "command": "python3 oracle/vectors.py",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire",
+        "exit": 0,
+        "cases": {
+          "seeded_profile_mismatch_and_forbidden_first_party_constructs_refused": 8,
+          "seeded_cycle_duplicate_target_nested_scan_and_non_text_sink_refused": 7,
+          "seeded_nan_formatting_migration_and_skeleton_id_are_deterministic": 16,
+          "seeded_spt1_preset_table_roundtrip_and_raw_sir1_banned_in_x3wd": 23,
+          "seeded_stream_decoder_and_slot_delta_bounds_fail_closed": 481,
+          "seeded_append_node_enforces_stateless_validation_and_item_budget": 10,
+          "boundary_and_seeded": 233
+        },
+        "groups": {
+          "codec": 114,
+          "graph": 32,
+          "format": 75,
+          "style": 21,
+          "stream": 457,
+          "event": 13,
+          "math": 66
+        }
+      }
+    ],
+    "1": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build production.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libwire.a",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
+        "exit": 0,
+        "approved": 1184,
+        "residual": 811
+      }
+    ],
+    "bench": [
+      {
+        "command": "cargo run --offline --locked --release --bin compare -- bench",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/ref",
+        "exit": 0,
+        "workload": "skeleton_id, 4096 calls on 4096 seeded bytes",
+        "samples": [
+          "paired 0 rust_ns=17133189 k_ns=16991341 checksum=7880449657732362240",
+          "paired 1 rust_ns=17038369 k_ns=17014243 checksum=7880449657732362240",
+          "paired 2 rust_ns=16997011 k_ns=17146944 checksum=7880449657732362240"
+        ],
+        "shared_peak_rss": [
+          "paired_process VmHWM:\t    2392 kB"
+        ]
+      }
+    ]
+  },
+  "passed": true
+}

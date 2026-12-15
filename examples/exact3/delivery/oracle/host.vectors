@@ -1,0 +1,13 @@
+del_expect_json(status: false,staged: false,seq: 0,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22embedded\x22}")
+del_expect_json(status: false,staged: true,seq: 0,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22staged\x22,\x22manifest_sha256\x22:\x22bfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbf\x22,\x22sequence\x22:0}")
+del_expect_json(status: false,staged: false,seq: 1,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22embedded\x22}")
+del_expect_json(status: false,staged: true,seq: 1,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22staged\x22,\x22manifest_sha256\x22:\x22bfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbf\x22,\x22sequence\x22:1}")
+del_expect_json(status: false,staged: false,seq: 18446744073709551615,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22embedded\x22}")
+del_expect_json(status: false,staged: true,seq: 18446744073709551615,first: 0,pixel: false,healthy: false,json: b"{\x22kind\x22:\x22staged\x22,\x22manifest_sha256\x22:\x22bfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbf\x22,\x22sequence\x22:18446744073709551615}")
+del_expect_json(status: true,staged: false,seq: 0,first: 999,pixel: false,healthy: false,json: b"{\x22boot_id\x22:null,\x22first_pixel_ms\x22:null,\x22healthy\x22:false,\x22kind\x22:\x22embedded\x22,\x22manifest_sha256\x22:null,\x22sequence\x22:null}")
+del_expect_json(status: true,staged: false,seq: 0,first: 999,pixel: true,healthy: false,json: b"{\x22boot_id\x22:null,\x22first_pixel_ms\x22:999,\x22healthy\x22:false,\x22kind\x22:\x22embedded\x22,\x22manifest_sha256\x22:null,\x22sequence\x22:null}")
+del_expect_json(status: true,staged: false,seq: 0,first: 999,pixel: true,healthy: true,json: b"{\x22boot_id\x22:null,\x22first_pixel_ms\x22:999,\x22healthy\x22:true,\x22kind\x22:\x22embedded\x22,\x22manifest_sha256\x22:null,\x22sequence\x22:null}")
+del_host_input(now: 0,bytes: 0,bundle: false)==1
+del_host_input(now: 0,bytes: 262145,bundle: false)==1
+del_host_input(now: 1,bytes: 262144,bundle: false)==0
+del_host_input(now: 1,bytes: 262145,bundle: false)==2

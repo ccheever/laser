@@ -1,0 +1,112 @@
+@export_abi
+pub fn gcx_fraction(phase: f32) -> u64:
+	let v=f32_to_f64(phase)
+	if v>=1.0: return 65536
+	if not (v>0.0): return 0
+	return as_u64(f64_to_i64_sat(v*65536.0))
+
+fn gcx_speed(rate: i32) -> u64:
+	if rate<0: return as_u64(as_u32(0)-%as_u32(rate))
+	return as_u64(rate)
+
+@export_abi
+pub fn gcx_done(pos, end: u64, mode: u32, ahead, crossed: bool) -> bool:
+	if mode!=0 or not crossed: return false
+	if ahead: return pos==end
+	return pos==0
+
+// Exact arrival at a loop seam still shows the end of the preceding
+// lap. Only a positive distance past it starts a new lap.
+@export_abi
+pub fn gcx_after(pos, end: u64, mode: u32, ahead, back, crossed: bool, lo, hi: u64) -> GcxRun:
+	let initial=GcxRun(pos:, back:, crossed:)
+	if (lo==0 and hi==0) or gcx_done(pos:, end:, mode:, ahead:, crossed:): return initial
+	var start=pos
+	if not ahead: start=end-pos
+	if back: start=(end<<1)-start
+	let s=gcx_add(a: GcxWide(lo:, hi:), b: start)
+	var x=s.lo
+	var reverse=false
+	var hit=false
+	if mode==0:
+		if s.hi!=0 or x>=end:
+			x=end
+			hit=true
+	else:
+		var period=end
+		if mode==2: period=end<<1
+		x=gcx_mod(a: s, period:)
+		if x==0: x=period
+		if x>end:
+			x=period-x
+			reverse=true
+	if not ahead: x=end-x
+	return GcxRun(pos: x, back: reverse, crossed: hit)
+
+fn gcx_partition(ticks: Slice[u32], at: u64, inclusive: bool) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=ticks.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let pos=as_u64(ticks[m])<<16
+		if pos<at or (not inclusive and pos==at):
+			lo=m+1
+		else:
+			hi=m
+	return lo
+
+// The caller publishes only a successful event prefix. On a short
+// destination discard scratch and retry from the returned original state.
+@export_abi
+pub fn gcx_travel(ticks: Slice[u32], edit events: Slice[u32], pos, end, distance: u64, mode: u32, ahead, back, crossed: bool) -> GcxTravel:
+	facets fuel
+	let bad=GcxTravel(pos:, back:, crossed:, markers: 0, status: 1)
+	if end==0 or pos>end or mode>2: return bad
+	var at=pos
+	var reverse=back
+	var hit=crossed
+	var left=distance
+	var fresh=not hit
+	var n: u32=0
+	while left>0:
+		let up=ahead!=reverse
+		var room=at
+		if up: room=end-at
+		let reaches=left>room or (left==room and mode==0)
+		var take=left
+		if take>room: take=room
+		var to=at
+		if up:
+			to+=take
+		else:
+			to-=take
+		var first: u32=0
+		var past: u32=0
+		if up:
+			first=gcx_partition(ticks:, at:, inclusive: fresh)
+			past=gcx_partition(ticks:, at: to, inclusive: not reaches)
+		else:
+			first=gcx_partition(ticks:, at: to, inclusive: reaches)
+			past=gcx_partition(ticks:, at:, inclusive: not fresh)
+		for j in first..<past:
+			if n>=events.len: return bad
+			var index=j
+			if not up: index=past-1-(j-first)
+			events[n]=index
+			n+=1
+		at=to
+		hit=false
+		if not reaches: break
+		left-=room
+		if mode==0:
+			hit=true
+			break
+		if mode==1:
+			at=end
+			if up: at=0
+			fresh=true
+		else:
+			reverse=not reverse
+			fresh=false
+	return GcxTravel(pos: at, back: reverse, crossed: hit, markers: n, status: 0)
