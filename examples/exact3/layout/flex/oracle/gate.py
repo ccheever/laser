@@ -12,6 +12,8 @@ from workspace import FLEX, HERE, LASER, OUT, RUST, harvest, run, rust_flags, su
 
 from review import axes_blocks, line_blocks, weight_blocks, mutate_axes, mutate_rounds, test, wasm
 from adapter.integrate import integrated
+import geo_gate
+from link import link
 
 SOURCES = ["shared.lsrk", "core/alignment.lsrk", "core/distribution.lsrk"]
 PIN = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -100,12 +102,19 @@ def replay(data):
 
 
 def gate(e):
+    combined = link(checks=True)
+    encoded = json.dumps(combined, indent=2) + "\n"
+    Path("vendor/link.json").write_text(encoded)
+    e["combined"] = dict(command="./check.sh", report="vendor/link.json", sha256=sha(encoded.encode()),
+                         checks=combined["checks"], targets={key: entry["symbols"] for key, entry in combined["targets"].items()},
+                         schema=combined["imports"]["passed"], projections=combined["projections"]["passed"])
     e["rust_files_sha256"] = scope()
     e["source"] = dict(paths=SOURCES, sha256=sha(source().encode()))
     e["rung1"] = dict(commands=["laser build distribution.lsrk --release --lean --emit-abi imports --json",
                                   "laser verify flex.lsrk --target=<target> --lean --json",
                                   "laser build flex.lsrk --target=<target> --release --lean --json"],
                        targets=verify())
+    e["rung1"]["geometry_library"] = geo_gate.library()
     e["stock"] = suite(RUST)
     e["observed"] = harvest()
     assert e["observed"]["passed"] == e["stock"]["passed"] and e["stock"]["ignored"] == 0
@@ -122,15 +131,24 @@ def gate(e):
                                  "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
                                  "laser test axis_seed_N.lsrk --target=native64 --json",
                                  "rebuild two weakened alignment contracts and eight direct guards for oracle/offers.mjs"], **replay(data))
-    e["rung3"] = dict(scope=SOURCES, suites=integrated())
+    e["rung2"]["geometry"] = geo_gate.differential()
+    geometry = e["rung2"]["geometry"]
+    assert geometry["observation"]["passed"] == e["stock"]["passed"] + geometry["supplemental"]
+    assert geometry["observation"]["ignored"] == 0
+    e["rung3"] = dict(scope=SOURCES + ["core/geometry.lsrk", "core/lengths.lsrk", "core/metrics.lsrk"],
+                      suites=integrated())
     e["rung3"]["adapter"] = "oracle/adapter/integrate.py using clang -O3 -ffp-contract=off and llvm-ar for native and wasm32"
-    assert e["rung3"]["suites"][0]["passed"] == e["stock"]["passed"]
+    release, debug, dependent = e["rung3"]["suites"]
+    assert release["passed"] == e["stock"]["passed"] == 67 and debug["passed"] == 68
+    assert release["ignored"] == debug["ignored"] == 0
+    assert dependent["passed"] >= 155 and dependent["ignored"] <= 20
     e["ok"] = True
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["build"]:
         verify()
+        geo_gate.library()
         sys.exit(0)
     pin = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
     compiler = pin.read_text().strip() if pin.exists() else os.environ.get(

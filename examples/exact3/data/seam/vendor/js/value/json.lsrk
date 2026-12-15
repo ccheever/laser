@@ -136,6 +136,13 @@ fn jv_insert(edit t: Arena[JvNode], edit pool: Arena[u8], root: u32, key: Slice[
 	child.next=p
 	let id=t.len
 	if not t.push(child): return JV_END
+	if child.tag==JV_OBJECT or child.tag==JV_ARRAY:
+		var item=child.first
+		let n=child.count
+		for i in 0..<n:
+			let member=t[item]
+			t[item].parent=id
+			item=member.next
 	if old==JV_END:
 		obj.count=obj.count+1
 	else:

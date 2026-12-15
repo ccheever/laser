@@ -1,0 +1,119 @@
+pub fn gr_under(host,suffix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if gr_empty_label(host) or gr_empty_label(suffix) or host.len<=suffix.len: return false
+	let i=host.len-suffix.len
+	return i>1 and host[i-1]==46 and gr_eq(a: host.tail(i),b: suffix)
+
+fn gr_target_covers(w,n: gr_Grant,a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.kind==4:
+		if n.kind==4: return w.port==1 or n.port==0
+		if not gr_family_scheme(f: w.f,id: n.scheme): return false
+		if n.kind==1: return gr_is_local_network(s: b,loopback: w.port==1)
+		if n.kind!=2 or gr_empty_label(b): return false
+		var end=b.len
+		if b[end-1]==46: end-=1
+		return gr_eq(a: b.take(end),b: b"local") or (end>=6 and gr_eq(a: b.tail(end-6).take(6),b: b".local"))
+	if n.kind==4 or w.scheme!=n.scheme: return false
+	if w.kind==3: return true
+	if n.kind==3 or w.port!=n.port: return false
+	if w.kind==1: return n.kind==1 and gr_eq(a:,b:)
+	return (n.kind==2 and gr_eq(a:,b:)) or gr_under(host: b,suffix: a)
+
+fn gr_contains_op(ops,op: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<ops.len:
+		let len=gr_find(s: ops.tail(p),c: 44)
+		if gr_eq(a: ops.tail(p).take(len),b: op): return true
+		p+=len
+		if p<ops.len: p+=1
+	return false
+
+fn gr_grant_covers(w,n: gr_Grant,wt,nt: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.f!=n.f: return false
+	let a=wt.tail(w.a).take(w.b-w.a)
+	let b=nt.tail(n.a).take(n.b-n.a)
+	if w.f<=2:
+		if w.mask!=128 and (n.mask&w.mask)!=n.mask: return false
+		return gr_target_covers(w:,n:,a:,b:)
+	if gr_path_family(w.f): return gr_covers(a:,b:)
+	if not gr_eq(a:,b:): return false
+	if w.f!=9 or w.mask==128: return true
+	if n.mask==128: return false
+	var p=n.b
+	while p<n.c:
+		let len=gr_find(s: nt.tail(p).take(n.c-p),c: 44)
+		if not gr_contains_op(ops: wt.tail(w.b).take(w.c-w.b),op: nt.tail(p).take(len)): return false
+		p+=len
+		if p<n.c: p+=1
+	return true
+
+fn gr_set_covers_grant(rows: Slice[u32],count: u32,wt,nt: Slice[u8],n: gr_Grant) -> bool:
+	facets no_gc, fuel
+	var covered: u32=0
+	var plain: u32=0
+	var secure: u32=0
+	for i in 0..<count:
+		let w=gr_get(rows:,i:)
+		if w.f!=n.f: continue
+		if gr_grant_covers(w:,n:,wt:,nt:): return true
+		if w.f>2: continue
+		var bits=w.mask
+		if bits==128: bits=255
+		if gr_target_covers(w:,n:,a: wt.tail(w.a).take(w.b-w.a),b: nt.tail(n.a).take(n.b-n.a)): covered=covered|bits
+		if n.kind==4 and w.kind==3 and gr_family_scheme(f: n.f,id: w.scheme):
+			if (w.scheme&1)==1:
+				plain=plain|bits
+			else:
+				secure=secure|bits
+	if n.f<=2: return ((covered|(plain&secure))&n.mask)==n.mask
+	if n.f!=9 or n.mask==128: return false
+	var p=n.b
+	while p<n.c:
+		let len=gr_find(s: nt.tail(p).take(n.c-p),c: 44)
+		var found=false
+		for i in 0..<count:
+			let w=gr_get(rows:,i:)
+			if w.f==9 and gr_eq(a: wt.tail(w.a).take(w.b-w.a),b: nt.tail(n.a).take(n.b-n.a)):
+				if w.mask==128 or gr_contains_op(ops: wt.tail(w.b).take(w.c-w.b),op: nt.tail(p).take(len)):
+					found=true
+					break
+		if not found: return false
+		p+=len
+		if p<n.c: p+=1
+	return true
+
+fn gr_set_covers(wr,nr: Slice[u32],wc,nc: u32,wt,nt: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nc:
+		if not gr_set_covers_grant(rows: wr,count: wc,wt:,nt:,n: gr_get(rows: nr,i:)): return false
+	return true
+
+fn gr_permits(rows: Slice[u32],count: u32,t: Slice[u8],f,scheme,port,method: u32,name,op: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=gr_blank(f:,a: 0)
+	n.b=name.len
+	n.kind=1
+	n.scheme=scheme
+	n.port=port
+	if method>7: return false
+	if method!=0: n.mask=1<<(method-1)
+	for i in 0..<count:
+		let g=gr_get(rows:,i:)
+		if g.f!=f: continue
+		if f==9:
+			if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and (g.mask==128 or gr_contains_op(ops: t.tail(g.b).take(g.c-g.b),op:)): return true
+		else:
+			if gr_grant_covers(w: g,n:,wt: t,nt: name): return true
+	return false
+
+// Typed adapter input comes from constructors. One row is eight words.
+pub fn gr_compare(wr,nr: Slice[u32],wt,nt: Slice[u8],single: bool) -> bool:
+	facets no_gc, fuel
+	if wr.len%8!=0 or nr.len%8!=0 or not gr_utf8(wt) or not gr_utf8(nt): return false
+	if single:
+		if wr.len!=8 or nr.len!=8: return false
+		return gr_grant_covers(w: gr_get(rows: wr,i: 0),n: gr_get(rows: nr,i: 0),wt:,nt:)
+	return gr_set_covers(wr:,nr:,wc: wr.len/8,nc: nr.len/8,wt:,nt:)

@@ -2,7 +2,7 @@
 // (slot, byte length). A released owner has no buffer and no legal loans.
 @export_abi
 pub fn ga_owner_open(b: Slice[u8], slot: u32, edit state: Slice[u32], edit pairs: Slice[u32]) -> u32:
-	if slot==GA_NONE or pairs.len<28: return 838
+	if state[0]!=GA_NONE or slot==GA_NONE or pairs.len<28: return 838
 	var spans: FixedArray[u32,15]=fixed_new()
 	let err=ga_animation(b:, edit spans: spans.as_mut_slice())
 	if err!=0: return err

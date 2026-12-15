@@ -7,7 +7,7 @@ vendor/style_api/style.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
 vendor/plan/reader.lsrk
-layout.lsrk
+vendor/plan/layout.lsrk
 vendor/plan/decode.lsrk
 property.lsrk
 trace.lsrk

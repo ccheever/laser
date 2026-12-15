@@ -29,3 +29,9 @@ pub fn test_op_path_bytes() -> bool:
 	if n!=6 or dst[2]!=255: return false
 	let m=op_path(cwd: b"", path: bytes, display: true, edit dst: dst.as_mut_slice())
 	return m==7 and dst[0]==239 and dst[5]==189 and dst[6]==120
+
+pub fn test_op_empty_path() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=op_path(cwd: b"a", path: b"", display: false, edit dst: dst.as_mut_slice())
+	let m=op_path(cwd: b"", path: b"\xf0\x90", display: true, edit dst: dst.as_mut_slice())
+	return n==2 and m==3 and dst[0]==239 and dst[2]==189

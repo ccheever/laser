@@ -13,7 +13,8 @@ operations and converts units, options and the one-segment Vec. Block frame
 scheduling, text, styles, the graph and other file groups still run in Rust.
 Only bands.rs earns rung 3. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
-including the child constraint transform, margin and style predicates.
+including the child constraint transform, margin and style predicates,
+plus Metrics construction and dimension resolution.
 Both rows remain partial. No standalone test file earns replay credit.
 
 ## Public interface
@@ -101,7 +102,7 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,133 source lines
+The differential, build and measurement harness under oracle has 1,135 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

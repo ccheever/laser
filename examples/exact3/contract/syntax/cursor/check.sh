@@ -8,11 +8,20 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/cursor.XXXXXXXX")
 echo "$here"
 cd "$here"
+rustc --version >rustc
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+    cp "$KPORT/compiler-pin" compiler-pin
+    cp "$KPORT/exact3-pin" exact3-pin
+else
+    printf '%s\n' "${K_PIN:?}" >compiler-pin
+    printf '%s\n' "${EXACT3_PIN:?}" >exact3-pin
+fi
 python3 "$src/oracle/join.py" "$here" lex cursor
 cp joined.lsrk syntax.lsrk
 source "$group_src/oracle/prepare.sh"
 python3 -B "$group_src/oracle/pack.py"
-cat syntax.lsrk keywords.lsrk "$group_src/tests.lsrk" "$group_src/oracle/repair_replay.lsrk" repairs.lsrk "$group_src/oracle/replay.lsrk" trees.lsrk >cursor_tests.lsrk
+python3 -B "$src/oracle/audit.py" cursor --compare
+cat syntax.lsrk keywords.lsrk "$group_src/tests.lsrk" "$group_src/oracle/control_replay.lsrk" "$group_src/oracle/repair_replay.lsrk" repairs.lsrk "$group_src/oracle/replay.lsrk" trees.lsrk >cursor_tests.lsrk
 "$LASER" test cursor_tests.lsrk | tee parity.log
 python3 -B "$group_src/oracle/negative.py" | tee negative.log
 "$LASER" verify syntax.lsrk --lean --target=native64 >verify.log
