@@ -37,9 +37,9 @@ and the Override Data derive. K supplies ordered names, IDs, field numbers,
 widths and values. The adapter projects the returned schema onto the
 shared Rust traits. Game data still supplies generic cursor planning for
 a save with different fields and step for its skipped values. The wire
-comparison tests that dependency explicitly. Rust still provides the
-remaining 11 groups, core look registration machinery, typed carriers and the
-renderer. The replay and the integration cover different boundaries.
+comparison tests that dependency explicitly. In the joined run, Rust provides core look registration, typed
+carriers, the renderer and the external device callbacks. The other
+twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU

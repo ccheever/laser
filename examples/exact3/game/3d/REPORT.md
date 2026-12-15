@@ -1389,3 +1389,14 @@ Lean recorded 4,476 approvals and 3,564 residual checks per target.
 All three original local-shadow cases included K traces. The unchanged
 release suites passed 232 3D tests and five sky tests, with 31 ignored.
 The later standalone atlas receipt includes two more boundary batches.
+
+## Producer boundary audit
+
+The first independent seed-1 sweep of config.lsrk refused 34 of 40
+edits. Two changed the maximum counters, one removed the fit guard,
+one reinterpreted integer keys as floats, one narrowed a capacity
+limit and one rejected an exact mesh loan. The added cases exercise
+both possible operand positions for equal limits. An invalid fit
+count with a matching first row detects a missing guard without
+depending on a trap. The complete native library rejected all 438
+early returns in the separate binding check.

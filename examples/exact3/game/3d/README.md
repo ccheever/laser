@@ -182,8 +182,9 @@ comparison with Rust. Seeded native checks also generate one million
 inputs per text reader, per wire read mode and for development edits.
 The auxiliary wire example is added
 only after the unchanged tests finish. See [research.md](research.md)
-for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
-development-profile failure.
+for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the registration and paused-owner failures. Both are also checked
+in the adapter workspace. The gate records those failures separately
+from passing tests.
 
 The default gate tests up to ten faults per compiler invocation. The original
 suite runs unchanged. The extra tests clone the edited function and

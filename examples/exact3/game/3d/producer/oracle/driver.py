@@ -205,4 +205,12 @@ mutations += [
  ('indices[first+i]=ix[i]','indices[first+i]=0'),
  ('bank[p+2]=m.base_b','bank[p+2]=m.base_g'),
  ('m.pattern_scale=bank[p+23]','m.pattern_scale=bank[p+22]'),
+ ('ix.len>0xffffffff-first','ix.len>=0xffffffff-first'),
+ ('n>0x7fffffff-vertex','n>=0x7fffffff-vertex'),
+ ('if key.len<21 or fits.len<1 or fits[0]>(fits.len-1)/71:', 'if false:'),
+ ('j==0 or j>=19','false'),
+ ('state[3]>0xffffffff/26','state[3]>=0xffffffff/26'),
+ ('state[5]>0xffffffff/28','state[5]>=0xffffffff/28'),
+ ('v.len/7>state[5]','v.len/7>=state[5]'),
+ ('ix.len>state[4]','ix.len>=state[4]'),
 ]

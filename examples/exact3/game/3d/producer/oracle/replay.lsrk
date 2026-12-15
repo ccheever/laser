@@ -512,3 +512,53 @@ pub fn test_g3_solids_bank() -> bool:
 		if indices[j]!=0 or indices[3+j]!=13+j: return false
 	s[3]=0xffffffff/26+1
 	return g3_solids_capacity(s.as_slice()).status==1
+
+// A first mesh can exactly fill each loan. The logical counts also
+// admit their last representable value without allocating a huge bank.
+@export_abi
+pub fn test_g3_solids_capacity_edges() -> bool:
+	facets fuel
+	var s: FixedArray[u32,11]=fixed_new()
+	var words: FixedArray[u32,7]=fixed_new()
+	var ix: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,28]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	words[4]=0x3f800000
+	if g3_solids_shape(v: words.as_slice(), ix: ix.as_slice(), edit state: s.as_mut_slice()).status!=0: return false
+	if not g3_solids_mesh(state: s.as_slice(), v: words.as_slice(), ix: ix.as_slice(), edit vertices: dst.as_mut_slice(), edit indices: indices.as_mut_slice()): return false
+	if dst.as_slice().read_u32_le(16)!=0x3f800000: return false
+	s[3]=0xffffffff/26
+	s[5]=0xffffffff/28
+	if g3_solids_capacity(s.as_slice()).status!=0: return false
+	s[5]+=1
+	if g3_solids_capacity(s.as_slice()).status!=1: return false
+	s[4]=0xfffffffc
+	s[5]=0x7ffffffe
+	if g3_solids_shape(v: words.as_slice(), ix: ix.as_slice(), edit state: s.as_mut_slice()).status!=0: return false
+	if s[4]!=0xffffffff or s[5]!=0x7fffffff: return false
+	if g3_solids_shape(v: words.as_slice(), ix: ix.as_slice(), edit state: s.as_mut_slice()).status!=7: return false
+	s[4]=0
+	return g3_solids_shape(v: words.as_slice(), ix: ix.as_slice(), edit state: s.as_mut_slice()).status==7 and s[4]==0
+
+@export_abi
+pub fn test_g3_solids_fit_key_types() -> bool:
+	facets fuel
+	var fits: FixedArray[u32,72]=fixed_new()
+	var key: FixedArray[u32,21]=fixed_new()
+	// The first slot matches. A missing count check can report
+	// success without ever reading the ill-formed second slot.
+	fits[0]=2
+	fits[1]=1
+	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).status!=1: return false
+	fits[0]=0
+	if g3_solids_fit(view: 1, key: key.as_slice().take(20), again: false, edit fits: fits.as_mut_slice()).status!=1 or fits[0]!=0: return false
+	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=1: return false
+	// Signed zeros compare equal for camera floats. The two width
+	// words are integers and must compare every bit.
+	key[18]=0x80000000
+	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=0: return false
+	key[19]=0x80000000
+	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=1: return false
+	key[20]=0x7fc00000
+	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=1: return false
+	return g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed==0
