@@ -79,7 +79,8 @@ pub(super) fn message(e: &AuthSessionError) -> String {
         },
         _ => (0, "", ""),
     };
-    let mut dst = vec![0; 96 + 6 * (a.len() + b.len())];
+    let mut dst =
+        vec![0; super::abi_size(&[a.len(), b.len()], 6, 96).expect("message exceeds K capacity")];
     let n = k::au_message(tag(e), kind, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
     assert!(n > 0);
     dst.truncate(n as usize);
@@ -90,7 +91,15 @@ pub(super) fn message(e: &AuthSessionError) -> String {
 pub(super) fn project(r: &AuthSessionResult) -> AuthSessionResult {
     let code = r.code.as_deref().unwrap_or_default();
     let error = r.error.as_deref().unwrap_or_default();
-    let mut bytes = vec![0; r.callback_url.len() + r.state.len() + code.len() + error.len()];
+    let mut bytes = vec![
+        0;
+        super::abi_size(
+            &[r.callback_url.len(), r.state.len(), code.len(), error.len()],
+            1,
+            0
+        )
+        .expect("result exceeds K capacity")
+    ];
     let mut ends = [0; 6];
     assert!(k::au_publish(
         r.callback_url.as_bytes(),
