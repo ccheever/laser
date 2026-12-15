@@ -1,0 +1,99 @@
+fn ct_ck_quoted(s: Slice[u8],sep: bool,pos: u32,edit dst: Slice[u8]) -> u32:
+	var n=pos
+	if sep: n=ct_ag_put(edit dst:,pos: n,s: b", ")
+	n=ct_ag_put(edit dst:,pos: n,s: b"`")
+	n=ct_ag_put(edit dst:,pos: n,s:)
+	return ct_ag_put(edit dst:,pos: n,s: b"`")
+
+fn ct_ck_contains(ends: Slice[u32],pool,key: Slice[u8],start,end: u32) -> bool:
+	for i in start..<end:
+		let at=ct_ck_start(ends:,i:)
+		if ct_ag_eq(a: key,b: pool.tail(at).take(ends[i]-at)): return true
+	return false
+
+// Prop candidates must still be missing. A unique case-only correction
+// takes priority over a unique edit at distance one.
+fn ct_ck_match(ends: Slice[u32],pool,name: Slice[u8],count,pass: u32) -> u32:
+	var prev: u32=0
+	var size: u32=0
+	var found=false
+	var best: u32=0xffffffff
+	for i in 0..<count:
+		let start=ct_ck_start(ends:,i:)
+		let word=pool.tail(start).take(ends[i]-start)
+		if ct_ag_eq(a: word,b: name): continue
+		if ct_ck_contains(ends:,pool:,key: word,start: count,end: ends.len): continue
+		var fits=cs_tree_case_eq(a: word,b: name)
+		if pass==1: fits=cs_one_spelling_edit(a: name,b: word)
+		if fits:
+			if found and not ct_ag_eq(a: pool.tail(prev).take(size),b: word): return 0xfffffffe
+			prev=start
+			size=word.len
+			found=true
+			best=i
+	return best
+
+fn ct_ck_hint(ends: Slice[u32],pool,name: Slice[u8],count,pos: u32,edit dst: Slice[u8]) -> u32:
+	var best=ct_ck_match(ends:,pool:,name:,count:,pass: 0)
+	if best==0xffffffff: best=ct_ck_match(ends:,pool:,name:,count:,pass: 1)
+	if best>=count: return pos
+	let start=ct_ck_start(ends:,i: best)
+	let n=ct_ag_put(edit dst:,pos:,s: b"; did you mean ")
+	let j=ct_ck_quoted(s: pool.tail(start).take(ends[best]-start),sep: false,pos: n,edit dst:)
+	return ct_ag_put(edit dst:,pos: j,s: b"?")
+
+fn ct_ck_primitive(s: Slice[u8]) -> bool:
+	return ct_ag_eq(a: s,b: b"number") or ct_ag_eq(a: s,b: b"string") or ct_ag_eq(a: s,b: b"bool") or ct_ag_eq(a: s,b: b"unit") or ct_ag_eq(a: s,b: b"action")
+
+fn ct_ck_names(ends: Slice[u32],pool: Slice[u8],types: bool,start: u32,edit dst: Slice[u8]) -> u32:
+	var pos=start
+	for i in 0..<ends.len:
+		let offset=ct_ck_start(ends:,i:)
+		let word=pool.tail(offset).take(ends[i]-offset)
+		if types and ct_ck_primitive(s: word): continue
+		pos=ct_ck_quoted(s: word,sep: types or i!=0,pos:,edit dst:)
+	return pos
+
+fn ct_ck_props(ends: Slice[u32],pool,name: Slice[u8],n: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var count: u32=0
+	for i in n..<ends.len:
+		let at=ct_ck_start(ends:,i:)
+		if ct_ck_contains(ends:,pool:,key: pool.tail(at).take(ends[i]-at),start: 0,end: i): continue
+		if count>=h.len: return 0xffffffffffffffff
+		h[count]=i
+		count+=1
+	var pos=ct_ck_quoted(s: name,sep: false,pos: 0,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" has no prop")
+	if count!=1: pos=ct_ag_put(edit dst:,pos:,s: b"s")
+	pos=ct_ag_put(edit dst:,pos:,s: b" ")
+	for j in 0..<count:
+		let i=h[j]
+		let at=ct_ck_start(ends:,i:)
+		pos=ct_ck_quoted(s: pool.tail(at).take(ends[i]-at),sep: j!=0,pos:,edit dst:)
+	if n==0: pos=ct_ag_put(edit dst:,pos:,s: b"; this component declares no props")
+	else:
+		pos=ct_ag_put(edit dst:,pos:,s: b"; available props: ")
+		pos=ct_ck_names(ends: ends.take(n),pool:,types: false,start: pos,edit dst:)
+	if count==1:
+		let i=h[0]
+		let at=ct_ck_start(ends:,i:)
+		pos=ct_ck_hint(ends:,pool:,name: pool.tail(at).take(ends[i]-at),count: n,pos:,edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+@export_abi
+pub fn ct_checks_unknown(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2: return ct_ck_props(ends: p.tail(2),pool: b,name: a,n: p[1],edit h:,edit dst:)
+	let ends=p.tail(1)
+	if p[0]==0:
+		var n=ct_ag_put(edit dst:,pos: 0,s: b"unknown type ")
+		n=ct_ck_quoted(s: a,sep: false,pos: n,edit dst:)
+		if ct_ag_eq(a:,b: b"boolean"): n=ct_ag_put(edit dst:,pos: n,s: b": write `bool` instead")
+		n=ct_ag_put(edit dst:,pos: n,s: b"; known named types: `number`, `string`, `bool`, `unit`, `action`")
+		return ct_ag_result(code: 0,n: ct_ck_names(ends:,pool: b,types: true,start: n,edit dst:))
+	var pos=ct_ck_quoted(s: c,sep: false,pos: 0,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" has no field ")
+	pos=ct_ck_quoted(s: a,sep: false,pos:,edit dst:)
+	if ends.len==0: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos:,s: b"; this shape declares no fields"))
+	pos=ct_ag_put(edit dst:,pos:,s: b"; available fields: ")
+	pos=ct_ck_names(ends:,pool: b,types: false,start: pos,edit dst:)
+	return ct_ag_result(code: 0,n: ct_ck_hint(ends:,pool: b,name: a,count: ends.len,pos:,edit dst:))

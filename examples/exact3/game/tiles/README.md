@@ -78,18 +78,28 @@ ported lines. The adapter has significant storage and conversion costs.
 Set `RUST_TREE` to the Exact3 root and provide `LASER`, `LASER_LEAN_CHECK`,
 `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and the pinned Rust toolchain.
 Supply `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN` in the environment.
-The harness also fingerprints
-the executed binary and queries rustc. Cargo uses offline locked builds.
+The harness fingerprints the executed binary and queries rustc.
+Cargo uses offline locked builds with release LTO disabled for direct
+rustc links. Before building, check.sh validates vendor/base against
+the newest published snapshot in the same checkout. It prints every
+matching revision for each file and rejects stale or edited copies.
 
 | Command | Scope |
 |---|---|
 | `./check.sh build` | Join the files listed in modules, Lean verification and release ABI plus static library. No Rust input |
 | `./check.sh replay` | Reharvest against stock Rust, check committed bytes, run native optimized, forced-check sanitizers, Pilot and wasm32 in Node |
 | `./check.sh generated` | Compare seeded text, spelling, save and Cell cases with stock Rust, including malformed inputs and error offsets |
+| `./check.sh skips` | Compare the stock witness and examples with the adapter and disable each K call individually. Uses library targets only, without the GPU test dependencies or wasm linker |
 | `./check.sh harvest` | Deliberately refresh oracle/vectors.lsrk and replay it |
 | `./check.sh` | Build, replay, mutation survey, seeded three-arm faults, stock and adapter Cargo tests, examples and evidence.json. Exits nonzero on integration failure, timeout or unexplained survivor |
 | `./check.sh seeds` | Additional kmutate survey on each local K file. Results under the target directory's sibling tiles/seeds. Raw exit includes equivalent mutants |
 | `./check.sh bench` | Alternate optimized Rust and K on 930,000 crossing decisions per sample and compare checksums. Raw paired nanoseconds and input bytes |
+
+For a limited offline registry, replay and harvest also link the stock
+fixture directly against Cargo library artifacts. They still require the
+wasm linker and Node. The full command always runs the unfiltered Cargo
+suite, the Cargo examples and the separate fault build. Only that command
+writes evidence.json.
 
 The overlay replaces all four Rust source files in scratch. It appends
 private-field transport methods to scratch copies of collide, render-core,

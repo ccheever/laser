@@ -135,3 +135,62 @@ pub fn test_space_graph_full_width() -> u32:
 	let result=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b: query)
 	if result.status!=0 or result.required!=1 or hits[0]!=7: return 4
 	return 0
+
+// A box touching any face on the inside is contained. One representable
+// step beyond that face is outside, including a negative subnormal at zero.
+pub fn test_space_shared_faces() -> u32:
+	facets no_gc
+	let lo=game_space_zero()
+	let hi=SpacePoint3(x: 2.0, y: 2.0, z: 2.0)
+	let mid=SpacePoint3(x: 1.0, y: 1.0, z: 1.0)
+	for axis in 0..<3:
+		for side in 0..<2:
+			for step in 0..<3:
+				var a=mid
+				var b=mid
+				var lower: f32=0.0
+				var upper: f32=2.0
+				if step==1:
+					lower=f32_from_bits(1)
+					upper=f32_from_bits(0x3fffffff)
+				if step==2:
+					lower=f32_from_bits(0x80000001)
+					upper=f32_from_bits(0x40000001)
+				if side==0:
+					if axis==0: a.x=lower
+					if axis==1: a.y=lower
+					if axis==2: a.z=lower
+				else:
+					if axis==0: b.x=upper
+					if axis==1: b.y=upper
+					if axis==2: b.z=upper
+				if game_space_contains(lo:, hi:, other_lo: a, other_hi: b)!=(step!=2): return 1+axis*6+side*3+step
+	return 0
+
+pub fn test_space_retained_envelope() -> u32:
+	facets no_gc
+	var grid: FixedArray[u32, 512]=fixed_new()
+	var hits: FixedArray[u64, 2]=fixed_new()
+	var rows: FixedArray[u32, 22]=fixed_new()
+	var edges: FixedArray[u32, 8]=fixed_new()
+	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 2.0, coarse: 8): return 1
+	let zero=game_space_zero()
+	let old=SpaceBox3(lo: zero, hi: SpacePoint3(x: 2.0, y: 2.0, z: 2.0))
+	let other=SpacePoint3(x: 4.0, y: 0.0, z: 1.0)
+	let point=SpacePoint3(x: 1.0, y: 0.0, z: 1.0)
+	let margin=SpacePoint3(x: 5.0, y: 5.0, z: 5.0)
+	let a=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 0, id: 0, generation: 7, b: old, margin: zero)
+	let b=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: a.used, id: 1, generation: 7, b: SpaceBox3(lo: other, hi: other), margin: zero)
+	if a.status!=0 or b.status!=0 or b.used!=0: return 2
+	let keep=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: b.used, id: 0, generation: 7, b: SpaceBox3(lo: point, hi: point), margin:)
+	if keep.status!=0 or keep.used!=0 or rows[9]!=0 or rows[20]!=0: return 3
+	// A changed generation must replace the envelope. Alternate overlap
+	// and erase under an exact eight-word loan with no growth allowed.
+	var used: u32=0
+	for i in 0..<256:
+		let join=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used:, id: 0, generation: 8+i, b: SpaceBox3(lo: point, hi: point), margin:)
+		if join.status!=0 or join.used!=8 or rows[9]!=1 or rows[20]!=1: return 4
+		used=join.used
+		if not game_space_graph_erase(edit grid: grid.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), id: 0): return 5
+		if grid[2]!=1 or rows[20]!=0: return 6
+	return 0

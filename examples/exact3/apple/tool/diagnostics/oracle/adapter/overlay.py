@@ -30,9 +30,9 @@ def install():
         path = m+"_tests.rs"
         assert (src/path).read_bytes()==(reference/path).read_bytes()
 
-def test(package,flags,log):
+def test(package,flags,log,library=work,bindings=work/"abi/diagnostics.rs"):
     cmd = ["cargo","test","--offline","--locked","-p",package,*flags]
-    env = dict(os.environ,DIAG_PROBE_ONLY="1",DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"abi/diagnostics.rs"))
+    env = dict(os.environ,DIAG_PROBE_ONLY="1",DIAG_ROOT=str(library),DIAG_BINDINGS=str(bindings))
     if os.environ.get("LANE_ROOT"):
         env["TMPDIR"] = str(Path(os.environ["LANE_ROOT"])/"scratch")
     env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))

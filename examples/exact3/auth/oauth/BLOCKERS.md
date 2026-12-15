@@ -13,7 +13,7 @@
 
 ## Platform coverage
 
-The one remaining capability for the four partial files is a Linux
+The missing capability for the four partial test files is a Linux
 host with the public Exact3 OAuth file-store backend. The pinned source
 exports both types on Apple. Calling `LoggedFileBackend::oauth_store`
 there returns `Err(Unavailable("OAuth requires a leased device-only
@@ -99,8 +99,8 @@ data across calls. A portable owned byte bank with a generated Rust ABI
 would avoid host backing allocations. K uses packed cursor/length values
 and controls each live span. The host lends and grows the vectors and
 presents the borrowed snapshot. K record imports cannot import private
-helpers or change the rule above. Wasm and the exported ABI rule out an
-Arena for the shared owner. A bank and its scratch must each fit u32.
+helpers or change the rule above. The exported ABI still uses borrowed slices for this
+owner. Compiler update 4 supports local arenas on Wasm. A bank and its scratch must each fit u32.
 There is no claim of parity on multi-gigabyte inputs or allocator failure.
 
 ## Host work after the port
@@ -136,3 +136,25 @@ the K overlay at run time. Only a subset is harvested as standalone
 portable vectors. The named seeds and kmutate samples leave untested
 branches. Equal-length state comparison reduces the whole input, but
 a constant-time guarantee for the compiler output is unverified.
+
+## Configuration and frame size
+
+The exported [minimal slice](repro/slice_capacity.lsrk) has a u32 length.
+The generated Rust wrapper returns `OverflowTrap` on a 2^32-byte slice.
+The old configuration adapter unwrapped this error. The revised adapter
+uses K sizing before allocation, fallible reservations and streamed client
+and scope validation. The public probe splits multi-byte text at a 64 KiB
+boundary and exercises invalid fields on both sides. K tests use u64
+lengths to exercise exact fit, overflow by one and wraparound inputs.
+No multi-gigabyte String was allocated.
+
+Two source rows remain partial at this limit. For `config.rs`, an oversized
+URL that requires more scratch than fits in one slice can be refused even
+if Rust accepts it. For `session.rs`, the controller bank cannot retain an
+arbitrarily large valid configuration. `new` reports Storage for such a
+bank after validating the fields. Other calls still assume representable
+inputs and enough space for their frames. The largest supported sizes
+depend on scratch expansion, so this can matter below 4 GiB. A segmented
+URL and frame representation would be needed for full parity. The
+executable examples are `test_oa_config_slice_limits` and
+`test_oa_frame_limits` in [the boundary suite](oracle/boundaries.lsrk).

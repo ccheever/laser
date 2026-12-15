@@ -680,3 +680,12 @@ is recorded as a dash and an empty element as a zero-length entry.
 The private test retries both exact capacity and one word short. The
 first reruns detected every seeded change in uses and kept. In warnings
 they left two equivalent changes documented in the group ledger.
+
+On compiler 9d7587d8 the complete reader and application group run
+passed 1,455 three-mode cases. Six bypasses produced the expected
+differences from Rust. The ten implementation samples covered 400
+changes, with 390 refusals, ten documented equivalents and zero
+timeouts. This includes all 538 application tests, 1,138 filesystem
+comparisons and 2,246 warnings. Application and directory generators
+each processed one million inputs. An unmodified CLI and dependent
+suite over this adapter is still needed for integration.

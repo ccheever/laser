@@ -72,17 +72,32 @@ def install(code,body,scratch):
         p=code.index('pub(super) fn '+name+'(')
         visit=f'fields_bindings::ce_fields_side_visit({op},{want},R::TABLE as u32,R::BY_NODE,'
         if key:
+            erase=('fields_bindings::ce_remove_table_key(&mut loan,self.1,self.2)' if op==0 else
+                   'fields_bindings::ce_remove_rows(&mut loan,&[R::TABLE as u32],self.1 as u32)')
             call=f'''            if {visit}false,false,false,false,false,&[],&[]).unwrap()==1 {{
-                R::of_mut(self.0).remove(&{key});
+                let rows=R::of_mut(self.0);
+                if let Some((&candidate,_))=rows.range({key}..).next() {{
+                    let mut loan=[1,R::TABLE as u64,candidate,1];
+                    assert_eq!({erase}.unwrap(),0);
+                    if loan[0]==0 {{rows.remove(&candidate);}}
+                }}
             }}'''
         else:
-            call=f'''            let rows=R::of_mut(&mut self.1);
+            call='''            let rows=R::of_mut(&mut self.1);
             let held=R::of_mut(self.0);
-            match {visit}held.is_empty(),rows.is_empty(),false,false,false,&[],&[]).unwrap() {{
-                0=>(),
-                2=>*held=core::mem::take(rows),
-                3=>held.extend(core::mem::take(rows)),
-                _=>unreachable!()
-            }}'''
+            for (key,payload) in core::mem::take(rows) {
+                // The two handles refer to the predecessor image and incoming
+                // row in this one table. Publish only the selected new handle.
+                let current=held.range(key..).next().map_or([0;4],|(&id,_)|[1,R::TABLE as u64,id,1]);
+                let incoming=[1,R::TABLE as u64,key,2];
+                let mut dst=[0;7];
+                assert_eq!(fields_bindings::ce_merge_sides(&current,&incoming,&mut dst).unwrap(),0);
+                for row in dst[1..1+dst[0] as usize*3].chunks_exact(3) {
+                    if row[2]==2 {
+                        held.insert(row[1],payload);
+                        break;
+                    }
+                }
+            }'''
         code=code[:p]+body(code[p:],'side<R:',call)
     return code

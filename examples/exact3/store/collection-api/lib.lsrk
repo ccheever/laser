@@ -108,3 +108,8 @@ fn ca_utf8(s: Slice[u8]) -> bool:
 fn ca_require(condition: bool, code: u32) -> u32:
 	if condition: return 0
 	return code
+
+// Host panics are explicit outcomes. Preserve the bounds for the adapter.
+const CA_INDEX: u32=14
+const CA_PREFIX: u32=15
+const CA_NO_END: u32=16

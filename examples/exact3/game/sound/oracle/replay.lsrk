@@ -49,3 +49,16 @@ pub fn test_command_capacity() -> bool:
 	if not snd_room(stream: stream.as_slice(),count: 1,edit request: room.as_mut_slice()): return false
 	stream[6]=2147483646
 	return not snd_room(stream: stream.as_slice(),count: 1,edit request: room.as_mut_slice())
+
+@export_abi
+pub fn test_reused_storage() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	for i in 0..<10: s[i]=123
+	for i in 0..<6: c[i]=123
+	if snd_init(edit s: s.as_mut_slice(),edit counts: c.as_mut_slice(),token: 42)!=10: return false
+	for i in 1..<10:
+		if s[i]!=0: return false
+	for i in 0..<6:
+		if c[i]!=0: return false
+	return snd_reader(s: s.as_slice())==42

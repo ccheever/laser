@@ -75,26 +75,54 @@ The ABI is for trusted adapters. It is not a wire format for clients.
 Run from this directory with the port environment in scope. The reference
 tree is the directory containing game, and both tool pins must refer to
 the checked out versions. Cargo is offline and locked. The default run
-generates a new directory under CARGO_TARGET_DIR and leaves its logs
-there, including failures and negative controls. Node runs the Wasm path
+prints the new scratch directory under CARGO_TARGET_DIR on the first
+line. All outputs stay there, including command logs, failures and negative
+controls. Review new receipts before copying them to the checkout. Node runs the Wasm path
 comparison. The Darwin compiler driver uses the SDK linker.
 
 * `./check.sh k` checks the vendor copies and builds Lean native and Wasm
   without the Rust tree.
 * `./check.sh replay` tests all committed vectors in the three Laser arms.
-* `./check.sh record` regenerates the vectors intentionally. Review changes.
+* `./check.sh record` regenerates and replays the vectors under scratch vectors/.
 * `./check.sh diff` checks regenerated Rust answers, generated families,
   replay, and targeted mutations without integrating.
 * `./check.sh measurements` runs the two explicitly ignored release tests
-  separately. A successful run writes oracle/measurements.json.
+  separately. A successful run writes measurements.json in scratch.
 * `./check.sh` adds a fresh scratch integration of scene-text and Lantern
-  Isle, records actual calls and negative controls, and writes evidence.json.
-  It includes the separate measurement receipt when pins and K source match.
+  Isle, checks binding bypasses and runs both release measurements. It
+  writes evidence.json and measurements.json in the scratch directory.
 * `./check.sh bench` prints seven optimized Rust/K pairs for the path workload.
 
-The 3,645 lines of differential and build scaffolding include check.sh,
+The directed mutation step is serial by default. ST_MUTATION_JOBS
+accepts 1 through 3. Each change has a separate directory, command
+and log. The scratch differential.json saves these results before Cargo
+integration. Only the complete run produces a new evidence.json.
+
+To sample a module with kmutate, start in this directory and run
+`kmutate value.lsrk --root . --run 'python3 -B oracle/mutate.py value'`.
+Replace value in both places with the stem of another local module.
+The driver joins the changed file with the declarations needed by its
+callers, runs boundary probes and replays their committed answers through
+a native ABI harness. A compiler rejection, runtime error or mismatch
+all produce a nonzero exit. A runner exceeding twelve seconds is
+inconclusive. See [mutation-survivors.tsv](mutation-survivors.tsv) for
+equivalent changes across samples.
+
+The numeric grammar rejects named NaNs and infinities by class before
+conversion. Decimal conversion cannot produce a NaN. Compare accepted
+values bit for bit, including signed zeros. Conversion overflow has its
+own refusal. The quaternion computation in Rust is outside this claim.
+
+The full check validates the inventory against the source bytes and
+requires runtime traces for the replay counts. It also blocks each
+observed binding in turn and requires a test failure. The checked-in
+required.txt prevents silent loss of entries. st_is_ident, st_candidate
+and st_field_start run inside other K calls in the integrated suite.
+st_default has standalone replay coverage only.
+
+The 4,080 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,029 lines in oracle/adapter and 157 lines of vendored core adapter
+adds 2,129 lines in oracle/adapter including the required binding list and 157 lines of vendored core adapter
 source. These counts exclude generated bindings, vectors, logs, provider
 implementations and documents. None is credited as ported Rust.
 
