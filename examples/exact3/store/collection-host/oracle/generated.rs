@@ -432,6 +432,8 @@ fn replacement(keys: impl IntoIterator<Item = u64>, case: u32) -> Batch {
         },
         hi: if case == 2 {
             Cut::Before(at())
+        } else if case == 6 {
+            Cut::After(at())
         } else {
             Cut::High
         },
@@ -474,6 +476,9 @@ fn page_vectors() {
         (vec![1], 3),
         (vec![1], 4),
         (vec![1], 5),
+        (vec![3], 2),
+        (vec![3], 6),
+        (vec![4], 6),
     ] {
         let batch = replacement(keys, case);
         let valid = batch.validate(&schema::SCHEMA).is_ok();
