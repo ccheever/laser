@@ -166,3 +166,40 @@ handle under PLAN.md. No language or syntax change proposed. The
 compiler and storage boundaries, the remaining time regression and
 the failing stock contract target preclude adoption. The lane brief
 prohibits independent review, so the three seats remain open.
+
+## Differential and integration evidence
+
+[observed] 105 receipt vectors, 32 configuration rows, eight captured
+headers, 16 private probes and two tests from the original scene
+dependency passed in optimized native, checked native with sanitizers,
+Pilot and Wasm. Lean approved 216 of 308 sites on each target. The
+92 residual checks per target remain. The test pass includes all 46
+selected faults being refused in a separate negative run. After the
+extra maximum-offset, short-loan and generation probes, kmutate refused
+two final samples of 40 with no timeouts. See oracle/mutation for the
+earlier holes. The native bridge traces only successful K returns. With
+the Rust originals in every adapter position, the same 17 cases passed
+on their assertions alone. The trace rejected each missing invocation.
+
+[observed] Stock and adapted Cargo captures both passed three cases
+and matched all eight committed header rows. The 89 library tests
+include seven kept schedules and refusal tests, four generated cases
+and two internal publisher tests. The seed module supplies test-only
+helpers and has no standalone case. Each named test called K. The
+actual tests keep their original assertions. Their Rust reference
+data, projection, solver, session and fully typed scene application
+are outside the differential claim. The entire engine cannot be
+reconstructed from these vectors alone.
+
+[observed] The unchanged contract fixture prevented the aggregate
+Cargo run from reaching its tests. The bridge also still performs
+part of the publication work. Both prevent rung 3. See REPORT.md for
+the separate target results and the failure output.
+
+[observed] On exact_native with exact_typography, six kept tests and
+all four row-pair cases ran through the bridge. A native kept case
+uses the scene producer in place of the hostless Publisher. The traces
+include the K base, walk, stage, direct installation and covered-header
+decisions. The ten native cases are configuration repeats. The Cargo
+dependent passed 21 cases. The 15:05 Pacific local integration refresh
+brought no additional projection source or shared declarations.
