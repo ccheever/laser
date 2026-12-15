@@ -1,0 +1,178 @@
+// Chrome is a last-write-wins record. Even a discarded item writes the
+// local record. Only parser side tables are isolated in the reference.
+fn cs_p_parse_chrome_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"chrome")
+    if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"chrome", edit f:, edit dst:)
+    let opened=cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+    if opened.status!=0: return opened
+    if rows.len<4: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    for i in 0..<3: rows[i]=CS_NONE
+    rows[3]=0
+    f[11]=0
+  while true:
+    if f[0]==1:
+      let end=cs_p_item_end(edit p:, tokens:, text:)
+      if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+    if action==0: break
+    let key=cs_p_ident(edit p:, tokens:, text:)
+    if key.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_view_expected(p:, tokens:, text:, word: b"=", edit f:, edit dst:)
+    let t=cs_token_at(tokens:, idx: key.value)
+    let rest=text.tail(t.text.start)
+    let field=cs_table_index(table: b"title\x00tab-bar\x00bar\x00scroll-edge\x00", word: rest.take(t.text.end-t.text.start))
+    f[0]=1
+    if field<3:
+      rows[field]=f[11]
+      f[11]+=1
+      return CsResult(status: CS_VIEW_EXPR, value: action)
+    if field!=3:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"unknown `chrome` field `")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: key.value), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"`: expected `title`, `tab-bar`, `bar`, or `scroll-edge`")
+      return cs_view_error(edit f:, status: CS_VIEW_CHROME_FIELD, id: key.value, size: n)
+    let val=cs_p_ident(edit p:, tokens:, text:)
+    if val.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    if not cs_token_word(t: cs_token_at(tokens:, idx: val.value), text:, word: b"primary"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"`scroll-edge` expects `primary`")
+      return cs_view_error(edit f:, status: CS_VIEW_CHROME_VALUE, id: val.value, size: n)
+    rows[3]=1
+  let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+  if closed.status!=0: return closed
+  return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 19, value: f[11], edit events:)
+
+// The continuation flag spans all four clauses. An unrecognized word must
+// leave both the newline and any following indent available to the caller.
+fn cs_view_clause(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8], edit f: Slice[u32]) -> bool:
+  var q=p
+  if cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE:
+    q.pos=p.pos+1
+    if f[13]==0 and not cs_view_indent(edit p: q, tokens:): return false
+  if not cs_p_at_ident(p: q, tokens:, text:, word:): return false
+  if p.pos!=q.pos: f[13]=1
+  p.pos=q.pos+1
+  return true
+
+// The binding's accumulator starts with the source child. Each subsequent
+// request supplies the next argument of filter, sortBy or slice.
+fn cs_p_parse_query_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"query", edit f:, edit dst:)
+    if name.status!=0: return name
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_view_expected(p:, tokens:, text:, word: b"=", edit f:, edit dst:)
+    f[13]=0
+    if not cs_view_clause(edit p:, tokens:, text:, word: b"from", edit f:):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"expected `from <var> in <source>` in `query`")
+      return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+    let binder=cs_p_ident(edit p:, tokens:, text:)
+    if binder.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    f[14]=binder.value
+    let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"in")
+    if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"in", edit f:, edit dst:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_EXPR, value: 0)
+  if f[0]==1 and cs_view_clause(edit p:, tokens:, text:, word: b"where", edit f:):
+    f[0]=2
+    f[15]=p.pos-1
+    return CsResult(status: CS_VIEW_EXPR, value: 1)
+  if f[0]<=2 and cs_view_clause(edit p:, tokens:, text:, word: b"order", edit f:):
+    f[0]=3
+    f[16]=p.pos-1
+    let by=cs_p_expect_word(edit p:, tokens:, text:, word: b"by")
+    if by.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"by", edit f:, edit dst:)
+    return CsResult(status: CS_VIEW_EXPR, value: 2)
+  if f[0]==3 and (cs_p_at_ident(p:, tokens:, text:, word: b"desc") or cs_p_at_ident(p:, tokens:, text:, word: b"asc")):
+    if cs_p_at_ident(p:, tokens:, text:, word: b"desc"): f[17]=1
+    let dir=cs_p_next(edit p:, tokens:)
+  if f[0]<=3 and cs_view_clause(edit p:, tokens:, text:, word: b"limit", edit f:):
+    f[0]=4
+    f[18]=p.pos-1
+    return CsResult(status: CS_VIEW_EXPR, value: 3)
+  let line=cs_p_item_end(edit p:, tokens:, text:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  if f[13]==1 and cs_p_peek_kind(p:, tokens:)==CS_T_DEDENT:
+    let dedent=cs_p_next(edit p:, tokens:)
+  return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 18, value: f[10], edit events:)
+
+// Return the token of the component-local parameter name. Parameter rows
+// hold name and type-child IDs. A trailing comma is legal in both forms.
+fn cs_view_params(optional: bool, edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  while true:
+    if f[0]==1 and not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    if cs_p_at_punct(p:, tokens:, text:, word: b")") or cs_p_peek_kind(p:, tokens:)==CS_T_EOF: break
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    if f[11]>=rows.len/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    let off=f[11]*2
+    rows[off]=name.value
+    rows[off+1]=CS_NONE
+    f[11]+=1
+    f[0]=1
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+      rows[off+1]=f[13]
+      f[13]+=1
+      return CsResult(status: CS_VIEW_TYPE, value: name.value)
+    if not optional: return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: f[11])
+
+fn cs_p_parse_fragment_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==2:
+    if f[7]!=0:
+      let name=cs_token_at(tokens:, idx: f[10])
+      let tail=text.tail(name.text.start)
+      return cs_view_repeat_decl(what: b"fragment", name: tail.take(name.text.end-name.text.start), edit f:, edit dst:)
+    return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 17, value: f[11], edit events:)
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"fragment", edit f:, edit dst:)
+    if name.status!=0: return name
+  if f[0]==1 or cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+    let param=cs_view_params(optional: true, edit p:, tokens:, text:, edit f:, edit rows:, edit dst:)
+    if param.status!=0: return param
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    let n=cs_bytes(edit dst:, pos: 0, src: b"braced `fragment ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `fragment name(...):` with an indented body")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  let line=cs_view_line(edit p:, tokens:, text:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  f[0]=2
+  return CsResult(status: CS_VIEW_CHILDREN, value: f[10])
+
+fn cs_p_parse_data_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"data", edit f:, edit dst:)
+    if name.status!=0: return name
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_TYPE, value: name.value)
+  if f[0]==1:
+    f[0]=2
+    return CsResult(status: CS_VIEW_REFINEMENT, value: f[10])
+  if f[0]==2:
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+      f[0]=3
+      f[11]=CS_NONE
+      return CsResult(status: CS_VIEW_EXPR, value: 0)
+    let from_word=cs_p_expect_word(edit p:, tokens:, text:, word: b"from")
+    if from_word.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"from", edit f:, edit dst:)
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"expected a relative file path in quotes after `from`, found ")
+      n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+      return cs_view_error(edit f:, status: CS_VIEW_PATH, id: p.pos, size: n)
+    f[11]=p.pos
+    let path=cs_p_next(edit p:, tokens:)
+  let end=cs_p_newline(edit p:, tokens:)
+  if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if f[7]!=0:
+    let name=cs_token_at(tokens:, idx: f[10])
+    let tail=text.tail(name.text.start)
+    return cs_view_repeat_decl(what: b"data", name: tail.take(name.text.end-name.text.start), edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: f[11])

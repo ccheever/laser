@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/baked.rs,33,src,untouched,0,,Pending differential
+game/render-core/src/keyed.rs,189,src,untouched,0,,Pending differential
+game/render-core/src/keys.rs,216,src,untouched,0,,Pending differential
+game/render-core/src/shader.rs,177,src,untouched,0,,Pending differential
+game/render-core/src/snippet.rs,309,src,untouched,0,,Pending differential
+game/render-core/tests/baked_warnings.rs,588,test,untouched,0,,Pending differential
+game/render-core/tests/key_refusals.rs,225,test,untouched,0,,Pending differential
+game/render-core/tests/keys.rs,216,test,untouched,0,,Pending differential
+game/render-core/tests/support/selections.rs,291,test,untouched,0,,Pending differential
+game/render-core/tests/track_text.rs,169,test,untouched,0,,Pending differential

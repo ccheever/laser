@@ -57,8 +57,8 @@ if sys.argv[1:] == ['harvest']:
 data = '' if sys.argv[1:] == ['bench'] else vectors.read_text()
 if not sys.argv[1:]:
     assert harvest()==data, 'reference vectors changed, inspect reference.log'
-parts = ['regions']
-source = library()+'\n'+'\n'.join((src/(p+'.lsrk')).read_text() for p in parts)
+parts = (src/'sources.txt').read_text().splitlines()
+source = library()+'\n'+'\n'.join((src/p).read_text() for p in parts)
 tests, counts = replay(data)
 def parity(body, name, refusal=False):
     (work/(name+'.lsrk')).write_text(body+tests)
@@ -68,6 +68,15 @@ if sys.argv[1:] == ['bench']:
     (work/'sites.lsrk').write_text(source)
     run('native',laser,'build','sites.lsrk','--release','--lean','--static-lib','libsites.a','--emit-abi','abi')
     measure(run,work,oracle)
+    sys.exit(0)
+if sys.argv[1:] == ['join']:
+    (work/'sites.lsrk').write_text(source)
+    (work/'parity.lsrk').write_text(source+tests)
+    sys.exit(0)
+if sys.argv[1:] == ['integration']:
+    from adapter.run import integrate
+    result = integrate(work,run)
+    (work/'integration.json').write_text(json.dumps(result,indent=2))
     sys.exit(0)
 log = parity(source,'parity')
 print(log,flush=True)
@@ -79,6 +88,20 @@ approved,all_sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify)
 build = 'build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi'.split()
 run('native',laser,*build)
 mutations=[('owners==regions','owners!=regions'),('spans==regions','spans!=regions')]
+mutations.extend([
+    ('if owner==CL_NONE: owner=tagged','if owner!=CL_NONE: owner=tagged'),
+    ('if end==CL_NONE: end=span','if end!=CL_NONE: end=span'),
+    ('if tag!=4: mask+=2','if tag==4: mask+=2'),
+    ('if tag!=4: return CL_NONE','if tag!=3: return CL_NONE'),
+    ('part: b"class:"','part: b"Class:"'),
+    ('parent+=base','parent+=0'),
+    ('if not capture: span=CL_NONE','if capture: span=CL_NONE'),
+    ('part: b"#else"','part: b"#Else"'),
+    ('id>=256: continue','id>256: continue'),
+    ('dst[2]=instance','dst[2]=parent'),
+    ('if not handlers: break','if handlers: break'),
+    ('if not literal_props and','if literal_props and'),
+])
 for i,(old,new) in enumerate(mutations):
     assert source.count(old)==1
     parity(source.replace(old,new),'fault'+str(i),True)

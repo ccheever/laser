@@ -1,0 +1,414 @@
+// Packed hull: radius bits, solid, vertex count, edge count, face count,
+// then xyz triples, edge pairs and [count, outward xyz, indices...] faces.
+// All offsets are in u64 words. A hull is published only after construction.
+fn pc_vertex(hull: Slice[u64], i: u32) -> PcPoint:
+	let k=5+%i*%3
+	return PcPoint(x: f64_from_bits(hull[k]), y: f64_from_bits(hull[k+%1]), z: f64_from_bits(hull[k+%2]))
+
+fn pc_edge(hull: Slice[u64], i: u32) -> u32:
+	return 5+%as_u32(hull[2])*%3+%i*%2
+
+fn pc_first_face(hull: Slice[u64]) -> u32:
+	return pc_edge(hull:, i: as_u32(hull[3]))
+
+fn pc_next_face(hull: Slice[u64], at: u32) -> u32:
+	return at+%4+%as_u32(hull[at])
+
+fn pc_vertex_at(hull: Slice[u64], k: u32) -> PcPoint:
+	return pc_vertex(hull:, i: as_u32(hull[k]))
+
+fn pc_outward(hull: Slice[u64], at: u32) -> PcPoint:
+	return PcPoint(x: f64_from_bits(hull[at+%1]), y: f64_from_bits(hull[at+%2]), z: f64_from_bits(hull[at+%3]))
+
+fn pc_face_header(edit dst: Slice[u64], at, count: u32, n: PcPoint) -> u32:
+	dst[4]=dst[4]+%1
+	dst[at]=as_u64(count)
+	dst[at+%1]=f64_to_bits(n.x)
+	dst[at+%2]=f64_to_bits(n.y)
+	dst[at+%3]=f64_to_bits(n.z)
+	return at+%4
+
+// K chooses output capacity. Topology contains edge pairs, then
+// length-prefixed faces. Spatial sheets need both windings.
+@export_abi
+pub fn pc_hull_size(kind, vertices, topology: u32) -> u64:
+	let v=as_u64(vertices)
+	let t=as_u64(topology)
+	if kind==2: return 5+%v*%3+%t*%4
+	return 19+%v*%11
+
+@export_abi
+pub fn pc_convex(kind: u32, vertices: Slice[u64], radius: f64, edges: u32, topology: Slice[u32], solid: bool, edit dst: Slice[u64]) -> u32:
+	facets fuel, no_gc
+	let count=vertices.len/3
+	if vertices.len%3!=0 or kind>2: return 0
+	if pc_hull_size(kind:, vertices: count, topology: topology.len)>as_u64(dst.len): return 0
+	dst[0]=f64_to_bits(radius)
+	dst[1]=0
+	dst[2]=as_u64(count)
+	dst[3]=0
+	dst[4]=0
+	for i in 0..<vertices.len: dst[5+%i]=vertices[i]
+	let start=5+%vertices.len
+	if kind!=2:
+		var sides: u32=0
+		if count==2 and not pc_point_eq(a: pc_vertex(hull: dst, i: 0), b: pc_vertex(hull: dst, i: 1)):
+			dst[3]=1
+			dst[start]=0
+			dst[start+%1]=1
+			if kind==1: sides=2
+		if kind==1 and count>=3:
+			dst[1]=1
+			dst[3]=as_u64(count)
+			sides=count
+		var at=pc_first_face(dst)
+		let n=sides
+		for i in 0..<n:
+			var j=i+%1
+			if j==count: j=0
+			let e=start+%i*%2
+			if count>=3:
+				dst[e]=as_u64(i)
+				dst[e+%1]=as_u64(j)
+			let axis=pc_point_sub(a: pc_vertex(hull: dst, i: j), b: pc_vertex(hull: dst, i: i))
+			var normal=pc_point_unit(PcPoint(x: axis.y, y: -axis.x, z: 0.0))
+			if count==2 and i==1: normal=pc_point_neg(pc_outward(hull: dst, at: start+%2))
+			let pos=pc_face_header(edit dst:, at:, count: 2, n: normal)
+			dst[pos]=as_u64(i)
+			dst[pos+%1]=as_u64(j)
+			at=pos+%2
+		return at
+	dst[0]=0
+	if solid: dst[1]=1
+	dst[3]=as_u64(edges)
+	if edges>topology.len/2: return 0
+	let slots=edges*%2
+	for i in 0..<slots:
+		if topology[i]>=count: return 0
+		dst[start+%i]=as_u64(topology[i])
+	var cursor=slots
+	var used=start+%slots
+	while cursor<topology.len:
+		let len=topology[cursor]
+		cursor=cursor+%1
+		if len<3 or len>topology.len-%cursor: return 0
+		for i in 0..<len:
+			if topology[cursor+%i]>=count: return 0
+		let a=pc_vertex(hull: dst, i: topology[cursor])
+		let b=pc_vertex(hull: dst, i: topology[cursor+%1])
+		let c=pc_vertex(hull: dst, i: topology[cursor+%2])
+		let n=pc_point_unit(pc_point_cross(a: pc_point_sub(a: b, b: a), b: pc_point_sub(a: c, b: a)))
+		if not pc_point_eq(a: n, b: pc_point_zero()):
+			if not solid:
+				let reverse=pc_face_header(edit dst:, at: used, count: len, n: pc_point_neg(n))
+				for i in 0..<len: dst[reverse+%i]=as_u64(topology[cursor+%len-%1-%i])
+				used=reverse+%len
+			let pos=pc_face_header(edit dst:, at: used, count: len, n:)
+			for i in 0..<len: dst[pos+%i]=as_u64(topology[cursor+%i])
+			used=pos+%len
+		cursor=cursor+%len
+	return used
+
+fn pc_has(hull: Slice[u64], at: u32, p: PcPoint, edit work: PcQueryWork) -> bool:
+	facets no_gc, fuel
+	let count=as_u32(hull[at])
+	let first=at+%4
+	if count==2:
+		let a=pc_vertex_at(hull:, k: first)
+		let axis=pc_point_sub(a: pc_vertex_at(hull:, k: first+%1), b: a)
+		let dot=pc_point_dot(a: pc_point_sub(a: p, b: a), b: axis)
+		return 0.0<=dot and dot<=pc_point_length_squared(axis)
+	let normal=pc_outward(hull:, at:)
+	for i in 0..<count:
+		work.feature_tests+=1
+		var j=i+%1
+		if j==count: j=0
+		let a=pc_vertex_at(hull:, k: first+%i)
+		let b=pc_vertex_at(hull:, k: first+%j)
+		let edge=pc_point_sub(a: b, b: a)
+		let relative=pc_point_sub(a: p, b: a)
+		let side=pc_point_dot(a: pc_point_cross(a: edge, b: relative), b: normal)
+		if not (side>=-1.7763568394002505e-15*pc_point_length(edge)*pc_point_length(relative)): return false
+	return true
+
+fn pc_contains(hull: Slice[u64], p: PcPoint, edit work: PcQueryWork) -> bool:
+	facets fuel, no_gc
+	if hull[1]==0: return false
+	var at=pc_first_face(hull)
+	let faces=as_u32(hull[4])
+	for i in 0..<faces:
+		work.feature_tests+=1
+		let delta=pc_point_sub(a: p, b: pc_vertex_at(hull:, k: at+%4))
+		if not (pc_point_dot(a: delta, b: pc_outward(hull:, at:))<=0.0): return false
+		at=pc_next_face(hull:, at:)
+	return true
+
+fn pc_choose(best: PcClosest, a, b: PcPoint) -> PcClosest:
+	let squared=pc_point_length_squared(pc_point_sub(a:, b:))
+	if squared<best.squared: return PcClosest(squared:, a:, b:)
+	return best
+
+fn pc_closest_core(hull: Slice[u64], p: PcPoint, edit work: PcQueryWork) -> PcPoint:
+	facets fuel, no_gc
+	if pc_contains(hull:, p:, edit work:): return p
+	let first=pc_vertex(hull:, i: 0)
+	var best=PcClosest(squared: pc_point_length_squared(pc_point_sub(a: p, b: first)), a: p, b: first)
+	let vertices=as_u32(hull[2])
+	for i in 1..<vertices:
+		work.feature_tests+=1
+		best=pc_choose(best:, a: p, b: pc_vertex(hull:, i:))
+	let edges=as_u32(hull[3])
+	for i in 0..<edges:
+		work.feature_tests+=1
+		let k=pc_edge(hull:, i:)
+		let a=pc_vertex_at(hull:, k:)
+		let axis=pc_point_sub(a: pc_vertex_at(hull:, k: k+%1), b: a)
+		let len=pc_point_length_squared(axis)
+		if len>0.0:
+			var t=pc_point_dot(a: pc_point_sub(a: p, b: a), b: axis)/len
+			if t<0.0: t=0.0
+			if t>1.0: t=1.0
+			best=pc_choose(best:, a: p, b: pc_point_add(a:, b: pc_point_mul(a: axis, k: t)))
+	let faces=as_u32(hull[4])
+	var at=pc_first_face(hull)
+	for i in 0..<faces:
+		work.feature_tests+=1
+		let n=pc_outward(hull:, at:)
+		let delta=pc_point_sub(a: p, b: pc_vertex_at(hull:, k: at+%4))
+		let projected=pc_point_sub(a: p, b: pc_point_mul(a: n, k: pc_point_dot(a: delta, b: n)))
+		if pc_has(hull:, at:, p: projected, edit work:): best=pc_choose(best:, a: p, b: projected)
+		at=pc_next_face(hull:, at:)
+	return best.b
+
+pub fn pc_nearest(hull: Slice[u64], p: PcPoint, edit work: PcQueryWork) -> PcWitness:
+	facets fuel, no_gc
+	let core=pc_closest_core(hull:, p:, edit work:)
+	let d=pc_point_sub(a: p, b: core)
+	let len=pc_point_length(d)
+	let radius=f64_from_bits(hull[0])
+	if len<=radius: return PcWitness(found: true, travel: 0.0, point: p, normal: pc_point_zero())
+	let n=pc_point_div(a: d, k: len)
+	return PcWitness(found: true, travel: len-radius, point: pc_point_add(a: core, b: pc_point_mul(a: n, k: radius)), normal: n)
+
+fn pc_edge_pair(a, b: Slice[u64], i, j: u32) -> PcEdgePair:
+	let k=pc_edge(hull: a, i:)
+	let l=pc_edge(hull: b, i: j)
+	let p=pc_vertex_at(hull: a, k:)
+	let q=pc_vertex_at(hull: b, k: l)
+	let u=pc_point_sub(a: pc_vertex_at(hull: a, k: k+%1), b: p)
+	let v=pc_point_sub(a: pc_vertex_at(hull: b, k: l+%1), b: q)
+	var n=pc_point_cross(a: u, b: v)
+	let denom=pc_point_length_squared(n)
+	if denom!=0.0: n=pc_point_div(a: n, k: f64_sqrt(denom))
+	return PcEdgePair(a: p, b: q, u:, v:, n:, uu: pc_point_length_squared(u), vv: pc_point_length_squared(v), uv: pc_point_dot(a: u, b: v), denom:)
+
+fn pc_between(x: f64) -> bool:
+	return x>=0.0 and x<=1.0
+
+fn pc_edge_closest(pair: PcEdgePair, delta: PcPoint) -> PcClosest:
+	let a=pc_point_add(a: pair.a, b: delta)
+	let gap=pc_point_sub(a:, b: pair.b)
+	let d=pc_point_dot(a: pair.u, b: gap)
+	let e=pc_point_dot(a: pair.v, b: gap)
+	let t=(pair.uv*e-pair.vv*d)/pair.denom
+	let s=(pair.uu*e-pair.uv*d)/pair.denom
+	if not pc_between(t) or not pc_between(s): return PcClosest(squared: -1.0, a:, b: pair.b)
+	let p=pc_point_add(a:, b: pc_point_mul(a: pair.u, k: t))
+	let q=pc_point_add(a: pair.b, b: pc_point_mul(a: pair.v, k: s))
+	return PcClosest(squared: pc_point_length_squared(pc_point_sub(a: p, b: q)), a: p, b: q)
+
+fn pc_piercings(one, other: Slice[u64], initial: PcClosest, edit work: PcQueryWork) -> PcClosest:
+	facets fuel, no_gc
+	var best=initial
+	let edges=as_u32(one[3])
+	let faces=as_u32(other[4])
+	for i in 0..<edges:
+		let k=pc_edge(hull: one, i:)
+		let p=pc_vertex_at(hull: one, k:)
+		let d=pc_point_sub(a: pc_vertex_at(hull: one, k: k+%1), b: p)
+		var at=pc_first_face(other)
+		for j in 0..<faces:
+			work.feature_tests+=1
+			let n=pc_outward(hull: other, at:)
+			let speed=pc_point_dot(a: n, b: d)
+			if speed!=0.0:
+				let gap=pc_point_sub(a: pc_vertex_at(hull: other, k: at+%4), b: p)
+				let t=pc_point_dot(a: gap, b: n)/speed
+				if pc_between(t):
+					let point=pc_point_add(a: p, b: pc_point_mul(a: d, k: t))
+					if pc_has(hull: other, at:, p: point, edit work:): best=pc_choose(best:, a: point, b: point)
+			at=pc_next_face(hull: other, at:)
+	return best
+
+fn pc_closest_cores(a, b: Slice[u64], edit work: PcQueryWork) -> PcClosest:
+	facets fuel, no_gc
+	let zero=pc_point_zero()
+	var best=PcClosest(squared: f64_from_bits(0x7ff0000000000000), a: zero, b: zero)
+	let na=as_u32(a[2])
+	let nb=as_u32(b[2])
+	let ea=as_u32(a[3])
+	let eb=as_u32(b[3])
+	for i in 0..<na:
+		work.feature_tests+=1
+		let p=pc_vertex(hull: a, i:)
+		best=pc_choose(best:, a: p, b: pc_closest_core(hull: b, p:, edit work:))
+	for i in 0..<nb:
+		work.feature_tests+=1
+		let p=pc_vertex(hull: b, i:)
+		best=pc_choose(best:, a: pc_closest_core(hull: a, p:, edit work:), b: p)
+	for i in 0..<ea:
+		for j in 0..<eb:
+			work.feature_tests+=1
+			let pair=pc_edge_pair(a:, b:, i:, j:)
+			if pair.denom!=0.0:
+				let row=pc_edge_closest(pair:, delta: zero)
+				if row.squared>=0.0 and row.squared<best.squared: best=row
+	best=pc_piercings(one: a, other: b, initial: best, edit work:)
+	return pc_piercings(one: b, other: a, initial: best, edit work:)
+
+fn pc_quadratic(p, velocity: PcPoint, radius: f64) -> PcRoots:
+	let speed=pc_point_length_squared(velocity)
+	let miss=PcRoots(valid: false, first: 0.0, second: 0.0)
+	if speed==0.0: return miss
+	let mid=-pc_point_dot(a: p, b: velocity)/speed
+	let at=pc_point_add(a: p, b: pc_point_mul(a: velocity, k: mid))
+	let radial=radius*radius-pc_point_length_squared(at)
+	if radial<0.0: return miss
+	let reach=f64_sqrt(radial/speed)
+	return PcRoots(valid: true, first: mid-reach, second: mid+reach)
+
+fn pc_valid_time(s: PcSweep, t: f64) -> bool:
+	return pc_between(t) and (not s.best.found or t<s.best.travel)
+
+fn pc_hit(s: PcSweep, t: f64, a, b, normal: PcPoint) -> PcWitness:
+	var n=normal
+	if pc_point_eq(a: n, b: pc_point_zero()): n=pc_point_unit(pc_point_sub(a:, b:))
+	if pc_point_eq(a: n, b: pc_point_zero()): n=pc_point_neg(pc_point_unit(s.delta))
+	return PcWitness(found: true, travel: t, point: pc_point_add(a: b, b: pc_point_mul(a: n, k: s.target)), normal: n)
+
+fn pc_side_hit(s: PcSweep, t: f64, a, b, n, v, shift: PcPoint, reverse: bool) -> PcWitness:
+	if reverse: return pc_hit(s:, t:, a: pc_point_sub(a: b, b: shift), b: v, normal: pc_point_neg(n))
+	return pc_hit(s:, t:, a:, b:, normal: n)
+
+fn pc_vertex_faces(initial: PcSweep, a, b: Slice[u64], reverse: bool, edit work: PcQueryWork) -> PcSweep:
+	facets fuel, no_gc
+	var s=initial
+	var delta=s.delta
+	if reverse: delta=pc_point_neg(delta)
+	let vertices=as_u32(a[2])
+	let faces=as_u32(b[4])
+	for i in 0..<vertices:
+		let v=pc_vertex(hull: a, i:)
+		var at=pc_first_face(b)
+		for j in 0..<faces:
+			work.feature_tests+=1
+			let n=pc_outward(hull: b, at:)
+			let speed=pc_point_dot(a: delta, b: n)
+			if speed<0.0:
+				let gap=pc_point_sub(a: v, b: pc_vertex_at(hull: b, k: at+%4))
+				let t=(s.radius-pc_point_dot(a: gap, b: n))/speed
+				if pc_valid_time(s:, t:):
+					let shift=pc_point_mul(a: delta, k: t)
+					let p=pc_point_add(a: v, b: shift)
+					let q=pc_point_sub(a: p, b: pc_point_mul(a: n, k: s.radius))
+					if pc_has(hull: b, at:, p: q, edit work:): s.best=pc_side_hit(s:, t:, a: p, b: q, n:, v:, shift:, reverse:)
+			at=pc_next_face(hull: b, at:)
+	return s
+
+fn pc_perp(v, axis: PcPoint) -> PcPoint:
+	return pc_point_sub(a: v, b: pc_point_mul(a: axis, k: pc_point_dot(a: v, b: axis)))
+
+fn pc_vertex_edges(initial: PcSweep, a, b: Slice[u64], reverse: bool, edit work: PcQueryWork) -> PcSweep:
+	facets fuel, no_gc
+	var s=initial
+	var delta=s.delta
+	if reverse: delta=pc_point_neg(delta)
+	let vertices=as_u32(a[2])
+	let edges=as_u32(b[3])
+	for i in 0..<vertices:
+		let v=pc_vertex(hull: a, i:)
+		for j in 0..<edges:
+			work.feature_tests+=1
+			let k=pc_edge(hull: b, i: j)
+			let p=pc_vertex_at(hull: b, k:)
+			let edge=pc_point_sub(a: pc_vertex_at(hull: b, k: k+%1), b: p)
+			let axis=pc_point_unit(edge)
+			let velocity=pc_perp(v: delta, axis:)
+			let roots=pc_quadratic(p: pc_perp(v: pc_point_sub(a: v, b: p), axis:), velocity:, radius: s.radius)
+			if roots.valid:
+				for side in 0..<2:
+					var t=roots.first
+					if side==1: t=roots.second
+					if pc_valid_time(s:, t:):
+						let shift=pc_point_mul(a: delta, k: t)
+						let x=pc_point_add(a: v, b: shift)
+						let d=pc_point_dot(a: pc_point_sub(a: x, b: p), b: axis)
+						if 0.0<=d and d<=pc_point_length(edge):
+							let y=pc_point_add(a: p, b: pc_point_mul(a: axis, k: d))
+							var n=pc_point_zero()
+							if not (s.radius>0.0): n=pc_point_neg(pc_point_unit(velocity))
+							s.best=pc_side_hit(s:, t:, a: x, b: y, n:, v:, shift:, reverse:)
+	return s
+
+fn pc_edge_edges(initial: PcSweep, a, b: Slice[u64], edit work: PcQueryWork) -> PcSweep:
+	facets fuel, no_gc
+	var s=initial
+	let ea=as_u32(a[3])
+	let eb=as_u32(b[3])
+	for i in 0..<ea:
+		for j in 0..<eb:
+			work.feature_tests+=1
+			let pair=pc_edge_pair(a:, b:, i:, j:)
+			if pair.denom==0.0: continue
+			let speed=pc_point_dot(a: s.delta, b: pair.n)
+			if speed==0.0: continue
+			var normal=pair.n
+			if speed>=0.0: normal=pc_point_neg(normal)
+			let gap=pc_point_sub(a: pair.a, b: pair.b)
+			let t=(s.radius-pc_point_dot(a: gap, b: normal))/pc_point_dot(a: s.delta, b: normal)
+			if pc_valid_time(s:, t:):
+				let row=pc_edge_closest(pair:, delta: pc_point_mul(a: s.delta, k: t))
+				if row.squared>=0.0: s.best=pc_hit(s:, t:, a: row.a, b: row.b, normal:)
+	return s
+
+fn pc_miss() -> PcWitness:
+	return PcWitness(found: false, travel: 0.0, point: pc_point_zero(), normal: pc_point_zero())
+
+pub fn pc_sweep(a, b: Slice[u64], delta: PcPoint, edit work: PcQueryWork) -> PcWitness:
+	facets fuel, no_gc
+	let radius=f64_from_bits(a[0])+f64_from_bits(b[0])
+	let closest=pc_closest_cores(a:, b:, edit work:)
+	if closest.squared<=radius*radius:
+		let normal=pc_point_unit(pc_point_sub(a: closest.a, b: closest.b))
+		var point=pc_point_add(a: closest.b, b: pc_point_mul(a: normal, k: f64_from_bits(b[0])))
+		if a[2]==1 and f64_from_bits(a[0])==0.0: point=pc_vertex(hull: a, i: 0)
+		return PcWitness(found: true, travel: 0.0, point:, normal:)
+	if pc_point_eq(a: delta, b: pc_point_zero()): return pc_miss()
+	var s=PcSweep(delta:, radius:, target: f64_from_bits(b[0]), best: pc_miss())
+	s=pc_vertex_faces(initial: s, a:, b:, reverse: false, edit work:)
+	s=pc_vertex_faces(initial: s, a: b, b: a, reverse: true, edit work:)
+	s=pc_edge_edges(initial: s, a:, b:, edit work:)
+	s=pc_vertex_edges(initial: s, a:, b:, reverse: false, edit work:)
+	s=pc_vertex_edges(initial: s, a: b, b: a, reverse: true, edit work:)
+	let na=as_u32(a[2])
+	let nb=as_u32(b[2])
+	for i in 0..<na:
+		let p=pc_vertex(hull: a, i:)
+		for j in 0..<nb:
+			work.feature_tests+=1
+			let q=pc_vertex(hull: b, i: j)
+			let roots=pc_quadratic(p: pc_point_sub(a: p, b: q), velocity: delta, radius:)
+			let t=roots.first
+			if roots.valid and pc_valid_time(s:, t:):
+				let x=pc_point_add(a: p, b: pc_point_mul(a: delta, k: t))
+				s.best=pc_hit(s:, t:, a: x, b: q, normal: pc_point_zero())
+	return s.best
+
+// Merge a completed feature walk into the caller's query counters.
+pub fn pc_feature_count(debug: bool, prior, delta: PcQueryWork, single: bool) -> PcQueryWork:
+	var r=prior
+	if debug:
+		r.feature_tests+=delta.feature_tests
+		r.parts+=delta.parts
+		if single: r.feature_tests+=1
+	return r

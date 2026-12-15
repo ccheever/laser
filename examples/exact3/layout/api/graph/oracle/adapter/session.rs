@@ -6,22 +6,24 @@ struct Graph {
     fifo: Vec<u64>,
     flags: Vec<u64>,
     columns: Vec<u64>,
-    records: alloc::collections::BTreeMap<u32, Rc<ColumnRecord>>,
-    cursor: u32,
-    payloads: alloc::collections::BTreeMap<u32, Release>,
+    records: crate::pages::Pages<Rc<ColumnRecord>>,
+    cursor: [u32; 1],
+    payloads: crate::pages::Pages<Release>,
 }
 impl Default for Graph {
     fn default() -> Self {
-        Self {
+        let mut state = Self {
             slots: vec![0; 4],
             rows: vec![],
             fifo: vec![0; 9],
             flags: vec![],
             columns: vec![],
             records: Default::default(),
-            cursor: 0,
+            cursor: [0],
             payloads: Default::default(),
-        }
+        };
+        assert!(k::la_graph_init(&mut state.slots, &mut state.fifo).unwrap());
+        state
     }
 }
 impl Graph {
@@ -36,8 +38,8 @@ impl Graph {
         }
     }
     fn handle(&mut self) -> u32 {
-        let handle = self.cursor;
-        self.cursor = self.cursor.checked_add(1).unwrap();
+        let handle = k::la_graph_handle(&mut self.cursor).unwrap();
+        assert_ne!(handle, u32::MAX);
         handle
     }
     fn bind(&mut self, work: Release) -> u32 {
@@ -123,15 +125,17 @@ impl Storage {
             .collect();
         let g = &mut self.graph;
         let directory = hi(g.copy(id)[4]) as u32;
-        assert!(k::la_graph_dispatch(
-            &mut g.slots,
-            &g.rows,
-            &mut g.fifo,
-            id.0,
-            opt(following),
-            &inline
-        )
-        .unwrap());
+        assert!(
+            k::la_graph_dispatch(
+                &mut g.slots,
+                &g.rows,
+                &mut g.fifo,
+                id.0,
+                opt(following),
+                &inline
+            )
+            .unwrap()
+        );
         if g.slot(1, id) == 0 {
             let (f, _) = self.fragments.remove(&id).unwrap();
             if f.children.len() > INLINE_LIST_CAP {
@@ -208,12 +212,13 @@ impl ReleaseQueue {
         k::la_graph_next(&self.0.store.borrow().graph.fifo, 1).unwrap() == 0
     }
     pub fn drain(&mut self, limit: usize) -> usize {
-        for i in 0..limit {
+        let mut spent = [0];
+        loop {
             let steps = {
                 let mut s = self.0.store.borrow_mut();
-                let request = k::la_graph_next(&s.graph.fifo, (limit - i) as u64).unwrap();
+                let request = k::la_graph_request(&s.graph.fifo, &mut spent, limit as u64).unwrap();
                 if request == 0 {
-                    return i;
+                    return spent[0] as usize;
                 }
                 s.graph.reserve(8);
                 s.service(request)
@@ -232,7 +237,6 @@ impl ReleaseQueue {
                 }
             }
         }
-        limit
     }
 }
 
@@ -264,6 +268,30 @@ impl Storage {
                 }
                 5 => self.lines.as_mut().unwrap().retain(id),
                 _ => unreachable!(),
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct ChunkWalk {
+    meta: Vec<u64>,
+    pool: Vec<u64>,
+}
+impl ChunkWalk {
+    fn first(&mut self, family: u64, slot: u32) -> bool {
+        if self.meta.is_empty() {
+            self.meta.resize(192, 0);
+        }
+        loop {
+            let code =
+                k::la_graph_first_chunk(&mut self.meta, &mut self.pool, family, slot).unwrap();
+            let minimum = code as u32 as usize;
+            match code >> 32 {
+                0 => return code != 0,
+                2 => self.meta.resize(minimum.max(self.meta.len() * 2), 0),
+                3 => self.pool.resize(minimum.max(self.pool.len() * 2), 0),
+                _ => panic!("cannot reserve a chunk directory"),
             }
         }
     }

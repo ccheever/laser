@@ -1,0 +1,4 @@
+record EoClocks:
+	wall: bool
+	elapsed: bool
+	wake: bool

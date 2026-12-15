@@ -84,3 +84,5 @@ impl Residual{
     /// The CSS representation produced by K.
     pub fn css(&self)->String{String::from_utf8(self.request(13,0.)).unwrap()}
 }
+pub(crate) fn forma_packet(r:&Residual)->Vec<u8>{Packet::pack([r]).bytes}
+pub(crate) fn forma_unpack(b:&[u8])->crate::Length{crate::Length::Base(unpack(b))}

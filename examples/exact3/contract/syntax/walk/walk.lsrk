@@ -1,0 +1,304 @@
+record CsWalkCursor:
+  root: u32
+  mode: u32
+  front: u32
+  back: u32
+  offset: u32
+
+// slot is a cell or edge index, independent of the child ID. Missing
+// immutable padding is an item with value CS_NONE and no slot.
+record CsWalkItem:
+  present: bool
+  value: u32
+  slot: u32
+  edge: bool
+  single: u32
+  binds: CsBinds
+
+fn cs_walk_blank() -> CsWalkItem:
+  return CsWalkItem(present: false, value: CS_NONE, slot: CS_NONE, edge: false, single: CS_NONE, binds: CsBinds(names: CS_NONE, index: CS_NONE))
+
+fn cs_walk_cell(slot: u32, cells: Slice[u64]) -> CsWalkItem:
+  var item=cs_walk_blank()
+  item.present=true
+  item.slot=slot
+  item.value=as_u32(cells[slot])
+  return item
+
+fn cs_walk_edge(slot: u32, edges: Slice[u32]) -> CsWalkItem:
+  var item=cs_walk_blank()
+  item.present=true
+  item.slot=slot
+  item.value=edges[slot]
+  item.edge=true
+  return item
+
+fn cs_walk_start(id: u32, rows: Slice[u32]) -> u32:
+  return rows[id*4+2]
+
+fn cs_walk_tag(id: u32, rows: Slice[u32]) -> u32:
+  return rows[id*4+1]
+
+fn cs_walk_len(id: u32, ranges: Slice[u32]) -> u32:
+  if id==CS_NONE: return 0
+  return ranges[id*2+1]-ranges[id*2]
+
+fn cs_walk_arm(arm: u32, rows: Slice[u32], cells: Slice[u64]) -> CsWalkItem:
+  let start=cs_walk_start(id: arm, rows:)
+  let pattern=as_u32(cells[start])
+  var child=cs_walk_cell(slot: start+1, cells:)
+  if cs_walk_tag(id: pattern, rows:)==0:
+    let at=cs_walk_start(id: pattern, rows:)
+    child.binds=CsBinds(names: as_u32(cells[at+2]), index: CS_NONE)
+  return child
+
+pub fn cs_scoped_child_lists(root: u32, mutable: bool, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> CsWalkCursor:
+  let tag=cs_walk_tag(id: root, rows:)
+  var n: u32=2
+  if tag==6:
+    let start=cs_walk_start(id: root, rows:)
+    n=cs_walk_len(id: as_u32(cells[start+3]), ranges:)
+  else:
+    if mutable and tag!=3 and tag!=5:
+      n=1
+      if tag==2 or tag==7 or tag==8 or tag==12: n=0
+  return CsWalkCursor(root:, mode: 0, front: 0, back: n, offset: 0)
+
+fn cs_walk_list(root, at: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  let tag=cs_walk_tag(id: root, rows:)
+  let s=cs_walk_start(id: root, rows:)
+  if tag==6:
+    let arms=as_u32(cells[s+3])
+    return cs_walk_arm(arm: edges[ranges[arms*2]+at], rows:, cells:)
+  if tag==3: return cs_walk_cell(slot: s+2+at, cells:)
+  if tag==5:
+    if at==1: return cs_walk_cell(slot: s+3, cells:)
+    let pair=cs_walk_start(id: as_u32(cells[s+2]), rows:)
+    var some=cs_walk_cell(slot: pair+1, cells:)
+    some.single=as_u32(cells[pair])
+    return some
+  if at==0:
+    if tag==0 or tag==11: return cs_walk_cell(slot: s+3, cells:)
+    if tag==1: return cs_walk_cell(slot: s+2, cells:)
+    if tag==10: return cs_walk_cell(slot: s+1, cells:)
+    if tag==4:
+      var body=cs_walk_cell(slot: s+5, cells:)
+      body.single=as_u32(cells[s+1])
+      body.binds=CsBinds(names: CS_NONE, index: as_u32(cells[s+2]))
+      return body
+    if tag==9:
+      var bound=cs_walk_cell(slot: s+2, cells:)
+      bound.single=as_u32(cells[s])
+      return bound
+  var pad=cs_walk_blank()
+  pad.present=true
+  return pad
+
+pub fn cs_children(root: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> CsWalkCursor:
+  var cur=cs_scoped_child_lists(root:, mutable: true, rows:, cells:, ranges:)
+  cur.mode=1
+  return cur
+
+pub fn cs_node_exprs(root: u32) -> CsWalkCursor:
+  return CsWalkCursor(root:, mode: 2, front: 0, back: 0, offset: 0)
+
+pub fn cs_scoped_operands(root: u32) -> CsWalkCursor:
+  return CsWalkCursor(root:, mode: 3, front: 0, back: 0, offset: 0)
+
+fn cs_walk_gate(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  if id==CS_NONE: return CS_NONE
+  let slot=cs_walk_start(id:, rows:)+2
+  if as_u32(cells[slot])==CS_NONE: return CS_NONE
+  return slot
+
+fn cs_walk_node_expr(root, i: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  let s=cs_walk_start(id: root, rows:)
+  let t=cs_walk_tag(id: root, rows:)
+  var attrs: u32=CS_NONE
+  var skip: u32=0
+  if t==0:
+    let args=as_u32(cells[s+1])
+    skip=cs_walk_len(id: args, ranges:)
+    if i<skip: return cs_walk_edge(slot: ranges[args*2]+i, edges:)
+    attrs=as_u32(cells[s+2])
+  if t==1 or t==11: attrs=as_u32(cells[s+1])
+  if t==10: attrs=as_u32(cells[s])
+  if t==11 and as_u32(cells[s+2])!=CS_NONE:
+    if i==0: return cs_walk_cell(slot: s+2, cells:)
+    skip=1
+  if t==4 and i<2: return cs_walk_cell(slot: s+3+i, cells:)
+  if t==3 or t==5 or t==6 or t==9:
+    if i==0: return cs_walk_cell(slot: s+1, cells:)
+    if t==6 and i==1:
+      let gate=cs_walk_gate(id: as_u32(cells[s+2]), rows:, cells:)
+      if gate!=CS_NONE: return cs_walk_cell(slot: gate, cells:)
+  if i-skip<cs_walk_len(id: attrs, ranges:):
+    let attr=edges[ranges[attrs*2]+(i-skip)]
+    return cs_walk_cell(slot: cs_walk_start(id: attr, rows:)+1, cells:)
+  return cs_walk_blank()
+
+fn cs_walk_operand(edit cur: CsWalkCursor, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  facets no_gc, fuel
+  let s=cs_walk_start(id: cur.root, rows:)
+  let t=cs_walk_tag(id: cur.root, rows:)
+  let i=cur.front
+  if t==2:
+    let parts=as_u32(cells[s])
+    let n=cs_walk_len(id: parts, ranges:)
+    while cur.front<n:
+      let part=edges[ranges[parts*2]+cur.front]
+      if cs_walk_tag(id: part, rows:)==1:
+        return cs_walk_cell(slot: cs_walk_start(id: part, rows:), cells:)
+      cur.front+=1
+    return cs_walk_blank()
+  if t==5 or t==9 or t==10 or t==17:
+    var list_slot=s+1
+    var skip: u32=0
+    if t==5: list_slot=s
+    if t==17: list_slot=s+2
+    if t==9:
+      if i==0: return cs_walk_cell(slot: s, cells:)
+      skip=1
+    let list=as_u32(cells[list_slot])
+    if i-skip<cs_walk_len(id: list, ranges:):
+      return cs_walk_edge(slot: ranges[list*2]+(i-skip), edges:)
+  if i==0:
+    if t==6 or t==8 or t==20 or t==23: return cs_walk_cell(slot: s, cells:)
+    if t==11 or t==12: return cs_walk_cell(slot: s+1, cells:)
+    if t==16: return cs_walk_cell(slot: s+2, cells:)
+    if t==21:
+      var arrow=cs_walk_cell(slot: s+1, cells:)
+      arrow.binds=CsBinds(names: as_u32(cells[s]), index: CS_NONE)
+      return arrow
+  if t==13 and i<2: return cs_walk_cell(slot: s+1+i, cells:)
+  if t==14 and i<3: return cs_walk_cell(slot: s+i, cells:)
+  if t==15 and i<3:
+    if i==0: return cs_walk_cell(slot: s, cells:)
+    var branch=cs_walk_cell(slot: s+1+i, cells:)
+    if i==1: branch.single=as_u32(cells[s+1])
+    return branch
+  if t==22 and i<2:
+    var child=cs_walk_cell(slot: s+1+i, cells:)
+    if i==1: child.single=as_u32(cells[s])
+    return child
+  if t==18:
+    if i==0: return cs_walk_cell(slot: s, cells:)
+    let gate=cs_walk_gate(id: as_u32(cells[s+1]), rows:, cells:)
+    var at=i-1
+    if gate!=CS_NONE:
+      if at==0: return cs_walk_cell(slot: gate, cells:)
+      at=at-1
+    let arms=as_u32(cells[s+2])
+    if at<cs_walk_len(id: arms, ranges:):
+      return cs_walk_arm(arm: edges[ranges[arms*2]+at], rows:, cells:)
+  return cs_walk_blank()
+
+// Only the list cursors are double ended. Empty lists still consume a
+// position there, whereas the flattened cursor skips them.
+pub fn cs_walk_next(edit cur: CsWalkCursor, reverse: bool, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  facets no_gc, fuel
+  if cur.mode==0:
+    if cur.front>=cur.back: return cs_walk_blank()
+    var i=cur.front
+    if reverse:
+      cur.back=cur.back-1
+      i=cur.back
+    else:
+      cur.front+=1
+    return cs_walk_list(root: cur.root, at: i, rows:, cells:, ranges:, edges:)
+  if cur.mode==1:
+    while cur.front<cur.back:
+      let list=cs_walk_list(root: cur.root, at: cur.front, rows:, cells:, ranges:, edges:)
+      if cur.offset<cs_walk_len(id: list.value, ranges:):
+        let slot=ranges[list.value*2]+cur.offset
+        cur.offset+=1
+        return cs_walk_edge(slot:, edges:)
+      cur.offset=0
+      cur.front+=1
+    return cs_walk_blank()
+  var item=cs_walk_blank()
+  if cur.mode==2:
+    item=cs_walk_node_expr(root: cur.root, i: cur.front, rows:, cells:, ranges:, edges:)
+  else:
+    item=cs_walk_operand(edit cur:, rows:, cells:, ranges:, edges:)
+  if item.present: cur.front+=1
+  return item
+
+// A stack word holds a pending row ID. On failure discard the
+// unpublished stack, including the popped slot. End is OK with CS_NONE.
+pub fn cs_node_walk(root: u32, ranges, edges: Slice[u32], edit stack: Slice[u32]) -> CsWalk:
+  facets no_gc, fuel
+  let n=cs_walk_len(id: root, ranges:)
+  if n>stack.len: return CsWalk(stack: CS_NONE)
+  for i in 0..<n:
+    stack[n-1-i]=edges[ranges[root*2]+i]
+  return CsWalk(stack: n)
+
+pub fn cs_expr_walk(root: u32, edit stack: Slice[u32]) -> CsWalk:
+  if stack.len==0: return CsWalk(stack: CS_NONE)
+  stack[0]=root
+  return CsWalk(stack: 1)
+
+pub fn cs_walk_advance(edit walk: CsWalk, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  if walk.stack==CS_NONE: return CsResult(status: CS_STACK_FULL, value: CS_NONE)
+  if walk.stack==0: return CsResult(status: CS_OK, value: CS_NONE)
+  let base=walk.stack-1
+  let root=stack[base]
+  var cur=cs_scoped_operands(root)
+  if rows[root*4]==54: cur=cs_children(root:, rows:, cells:, ranges:)
+  var n=base
+  while true:
+    let item=cs_walk_next(edit cur:, reverse: false, rows:, cells:, ranges:, edges:)
+    if not item.present: break
+    if n>=stack.len:
+      walk.stack=CS_NONE
+      return CsResult(status: CS_STACK_FULL, value: CS_NONE)
+    stack[n]=item.value
+    n+=1
+  let half=(n-base)/2
+  for i in 0..<half:
+    let temp=stack[base+i]
+    stack[base+i]=stack[n-1-i]
+    stack[n-1-i]=temp
+  walk.stack=n
+  return CsResult(status: CS_OK, value: root)
+
+// Direct modes 0/1 lists, 2 children, 3 expressions, 4 operands.
+// Batch output words are ID, singleton, names, index, slot, edge flag.
+// Modes 5 and 6 emit just node or expression preorder IDs.
+@export_abi
+pub fn cs_walk_collect(mode, root: u32, reverse: bool, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  if mode>=5:
+    var walk=CsWalk(stack: 0)
+    if mode==5:
+      walk=cs_node_walk(root:, ranges:, edges:, edit stack:)
+    else:
+      walk=cs_expr_walk(root:, edit stack:)
+    while true:
+      let step=cs_walk_advance(edit walk:, rows:, cells:, ranges:, edges:, edit stack:)
+      if step.status!=CS_OK: return CS_NONE
+      if step.value==CS_NONE: return n
+      if n>=dst.len: return CS_NONE
+      dst[n]=step.value
+      n+=1
+  var cur=cs_scoped_operands(root)
+  if mode==3: cur=cs_node_exprs(root)
+  if mode==2: cur=cs_children(root:, rows:, cells:, ranges:)
+  if mode<=1: cur=cs_scoped_child_lists(root:, mutable: mode==1, rows:, cells:, ranges:)
+  while true:
+    let item=cs_walk_next(edit cur:, reverse:, rows:, cells:, ranges:, edges:)
+    if not item.present: return n
+    if dst.len-n<6: return CS_NONE
+    let binds=item.binds
+    dst[n]=item.value
+    dst[n+1]=item.single
+    dst[n+2]=binds.names
+    dst[n+3]=binds.index
+    dst[n+4]=item.slot
+    dst[n+5]=0
+    if item.edge: dst[n+5]=1
+    n+=6
+  return n

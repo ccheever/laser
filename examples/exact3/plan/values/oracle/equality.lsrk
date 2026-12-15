@@ -1,0 +1,12 @@
+fn plan_values_equalities(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	while r.pos<data.len:
+		if plan_reader_u32(edit r:, data:)!=17: return false
+		let a=plan_value_number(plan_reader_u64(edit r:, data:))
+		let b=plan_value_number(plan_reader_u64(edit r:, data:))
+		let expected=plan_reader_u8(edit r:, data:)!=0
+		if plan_value_eq(slots:, cells:, a:, b:)!=expected: return false
+	return r.pos==data.len and not plan_sticky_failed(r)
