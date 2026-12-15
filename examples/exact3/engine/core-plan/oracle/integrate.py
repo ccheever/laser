@@ -94,6 +94,8 @@ def integrated(work, rust, target, records):
         for package in ["exact-core-plan", "exact-core-cost"]:
             cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast",
                    "-p", package, "--", "--test-threads=2"]
+            if package == "exact-core-cost":
+                cmd.append("--show-output")
             log = work / f"{mode}-{package}.log"
             print(mode, package, flush=True)
             with log.open("w") as stream:
@@ -105,6 +107,13 @@ def integrated(work, rust, target, records):
             entry = dict(command=" ".join(cmd), cwd="$RUST_TREE" if mode == "stock" else "$BUILD/overlay",
                          exit=proc.returncode, passed=passed, failed=failed, ignored=ignored,
                          failures=[name for name, result in tests if result == "FAILED"])
+            held = re.search(r"HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row", output)
+            if held:
+                entry["first_revision_bytes"] = dict(zip(("one", "ten_thousand", "per_row"), map(int, held.groups())))
+            if proc.returncode:
+                errors = [line for line in output.splitlines() if line.startswith("error[") or "panicked at" in line]
+                if errors:
+                    entry["errors"] = errors[:8]
             if package == "exact-core-plan" and census.is_file():
                 entry["census_sha256"] = hashlib.sha256(census.read_bytes()).hexdigest()
                 for line in output.splitlines():

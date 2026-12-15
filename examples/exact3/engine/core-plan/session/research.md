@@ -148,3 +148,12 @@ private tests. All 26 passed on three arms. Verification certified 308
 sites with 152 residual checks. The portable projection retained its 61
 matching operations in Node with 355 certified sites and no residuals.
 All 43 mutations failed replay, including each partition boundary.
+
+After correcting the four-argument install signature, the compact
+owner passed the unmodified cost phases test binary, 4 passed and 1
+ignored, using --test-threads=1 --show-output. The one-row cost was
+154,008 bytes. The 10,000-row cost was 81,682,092 bytes. The slope
+remained 8,153 bytes per additional row. This leaves 992 bytes of
+headroom on the development build and 4,408 bytes over stock at one
+row. The Rust counting allocator only sees Rust allocations, including
+the generated owner slot. The figures do not measure every K allocation.
