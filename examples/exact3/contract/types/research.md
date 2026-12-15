@@ -633,3 +633,41 @@ rebuild the whole index and still return the same contents. The
 semantic replay does not detect that extra work. The audit does not
 establish a bound on all inputs. Run `./check.sh audit` to regenerate
 the audit independently of the directed changes.
+
+## Vocabulary measurements
+
+[observed] The [post-merge samples](oracle/bench-vocabulary.txt)
+cover the same ten workloads after adopting Plan's spelling lookup.
+The medians below are nanoseconds per call or batch, followed by the
+median paired percentage changes and their bootstrap 95% intervals.
+The interval calculation uses ratios within each triple. The raw
+medians need not give that ratio. All allocator counts and bytes match
+the preceding table, including frame setup.
+
+| Workload | Rust ns | K adapter ns | K change % [95% interval] | Rust repeat % [95% interval] |
+|---|---:|---:|---:|---:|
+| mixed-url-admission | 26.0 | 128.8 | +397.40 [+391.85, +420.37] | −0.15 [−0.32, −0.02] |
+| frame-find-64 | 11.5 | 19.2 | +65.93 [+61.32, +67.86] | +1.83 [−1.45, +3.61] |
+| diagnostics-24 | 2,374.0 | 16,441.1 | +591.87 [+591.09, +594.05] | −0.18 [−0.38, +0.22] |
+| literals-8 | 954.3 | 1,255.9 | +34.39 [+30.64, +51.53] | −0.54 [−0.94, −0.14] |
+| shadows-8 | 1,202.8 | 5,603.8 | +373.28 [+344.57, +389.99] | −1.02 [−3.07, +1.38] |
+| strings-8 | 915.4 | 4,768.6 | +420.09 [+416.72, +434.40] | −0.77 [−1.40, +0.04] |
+| placeholders-5 | 1,562.5 | 6,669.3 | +328.02 [+318.61, +333.52] | −0.47 [−1.20, +0.17] |
+| checker-actions-32 | 35,171.2 | 49,895.8 | +41.08 [+40.21, +42.21] | +0.01 [−0.38, +0.55] |
+| wide-128 | 57,354.2 | 80,846.3 | +40.18 [+39.18, +41.83] | −0.37 [−0.94, +0.04] |
+| field-129 | 6,936.2 | 7,214.8 | +4.26 [+3.03, +4.89] | −0.24 [−0.54, +0.02] |
+
+[observed] The checker took 41.08% longer and requested 44,760
+additional bytes per call. The adapter lost on all ten inputs.
+The earlier apparent tie for a prepared probe did not persist.
+Both probe arms remained allocation-free in the measured trace.
+No evidence supports switching to K at this boundary.
+
+[inferred] The shadow batch has a larger regression than before.
+Plan compares each candidate until it finds a match. The former
+local loop first compared lengths. Cold projections and host noise
+also differ between runs. These are separate comparisons against
+Rust, with no paired isolating measurement between the K versions.
+Keep the shared implementation, profile the complete subsystem, then
+test whether a length check in the common provider helps while preserving
+the exact name order and duplicate policy. No language change requested.

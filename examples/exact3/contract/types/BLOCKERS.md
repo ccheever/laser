@@ -336,8 +336,8 @@ field index. No lead source needs a local copy of a shared type.
 ## Adoption
 
 The adapter lost time on the nine section measurements and the
-integrated checker. The checker took 36.30% longer, with a paired 95%
-interval of +19.07% to +37.72%. Requested bytes rose from 166,300 to
+integrated checker. The checker took 41.08% longer, with a paired 95%
+interval of +40.21% to +42.21%. Requested bytes rose from 166,300 to
 211,060 per check. See research.md for repeat controls, workload
-limits and the [paired samples](oracle/bench-lead.txt). Keep Rust.
+limits and the [paired samples](oracle/bench-vocabulary.txt). Keep Rust.
 The lane brief excludes reviewers. The coordinator owns rung 4.
