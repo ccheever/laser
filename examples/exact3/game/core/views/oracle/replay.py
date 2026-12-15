@@ -6,6 +6,8 @@ for row in open(sys.argv[1]):
     groups[op].append(struct.pack('<'+'I'*len(args),*map(int,args)))
     if op=="lens" and args[0] in ("2","3") and "--publication" in sys.argv:
         groups["publication"].append(groups[op][-1])
+if "audit" in groups and "--publication" in sys.argv:
+    groups["findings"]=groups["audit"]
 for op,rows in groups.items():
     chunk={"around":10,"rig":2,"batch":2,"rollback":1,"rewind":1,"boundary":1,"edited":1}.get(op,64)
     for i in range(0,len(rows),chunk):

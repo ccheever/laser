@@ -51,3 +51,38 @@ pub fn gc_views_run_mode(prepare, attach: bool) -> u32:
 	if not prepare: return 2
 	if attach: return 1
 	return 0
+
+// Advance the view callback only with a live read guard. Interrupted
+// operations return Abort. The guard owner also releases on unwind.
+// A prepare on a ready attachment ends before taking the read loan.
+@export_abi
+pub fn gc_views_visit(phase: u32, prepare, attached, interrupted: bool) -> u32:
+	if interrupted: return 9
+	if phase==0: return 1
+	if phase==1: return 2
+	if phase==2:
+		let plan=gc_views_run_mode(prepare:, attach: attached)
+		if plan==0: return 8
+		if plan==1: return 3
+		return 4
+	if phase==3 or phase==4: return 5
+	if phase==5: return 6
+	if phase==6: return 7
+	if phase==7: return 8
+	return 9
+
+// The caller lends a schema name or an empty range with known=false.
+// The numeric fallback includes the prefix and all leading zeros.
+@export_abi
+pub fn gc_views_look_name(known: bool, name: Slice[u8], id: u64, edit dst: Slice[u8]) -> u32:
+	if known:
+		if name.len>dst.len or not gd_utf8(name): return 4294967295
+		return gd_copy(edit dst:, at: 0, src: name)
+	if dst.len<18: return 4294967295
+	dst[0]=48
+	dst[1]=120
+	let n=gd_hex16(edit dst: dst.tail_mut(2), n: id)
+	return n+2
+
+fn gc_sim_presented(since: u64) -> u64:
+	return since

@@ -110,3 +110,55 @@ pub fn test_gc_views_around_readers() -> bool:
 	if gc_views_readers(last: true, only_last: false, paused: true, duplicate: false, effective: 2)!=1: return false
 	if gc_views_readers(last: true, only_last: false, paused: false, duplicate: true, effective: 2)!=1: return false
 	return gc_views_readers(last: true, only_last: true, paused: true, duplicate: true, effective: 2)==3
+
+fn gc_views_replay_findings(data: Slice[u8]) -> bool:
+	facets fuel
+	let n=data.len/68
+	var columns: FixedArray[u64, 512]=fixed_new()
+	var findings: FixedArray[u64, 512]=fixed_new()
+	for i in 0..<n:
+		let at=i*68
+		for j in 0..<4: columns[i*8+j]=as_u64(data.read_u32_le(at+j*4))
+		for j in 0..<4: columns[i*8+4+j]=data.read_u64_le(at+16+j*8)
+	findings[0]=77
+	if gc_views_findings(columns: columns.as_slice().take(7), edit findings: findings.as_mut_slice())!=4294967295: return false
+	if gc_views_findings(columns: columns.as_slice().take(8), edit findings: findings.as_mut_slice().take_mut(7))!=4294967295 or findings[0]!=77: return false
+	let count=gc_views_findings(columns: columns.as_slice().take(n*8), edit findings: findings.as_mut_slice().take_mut(n*8))
+	var seen: u32=0
+	for i in 0..<n:
+		let at=i*68
+		let mask=data.read_u32_le(at+64)
+		for j in 0..<2:
+			let kind=j+1
+			if (kind&mask)==0: continue
+			if seen>=count or findings[seen*4]!=as_u64(i) or findings[seen*4+1]!=as_u64(kind): return false
+			if j==0 and findings[seen*4+2]!=data.read_u64_le(at+48): return false
+			if findings[seen*4+3]!=as_u64(data.read_u32_le(at+56+j*4)): return false
+			seen+=1
+	return seen==count
+
+pub fn test_gc_views_around_progress() -> bool:
+	// Resume with stale completion words. Preparing a fresh batch must
+	// clear both flags before yielding its first effect.
+	var c: FixedArray[u64, 5]=fixed_new()
+	c[0]=2
+	c[3]=7
+	c[4]=8
+	if gc_sim_advance_around(edit cursor: c.as_mut_slice(), effective: 3, tick: 0, paused: false, proceed: true)!=3: return false
+	if c[3]!=0 or c[4]!=0: return false
+	if gc_sim_advance_around(edit cursor: c.as_mut_slice(), effective: 3, tick: 0, paused: false, proceed: false)!=6 or c[4]!=1: return false
+	if gc_sim_advance_around(edit cursor: c.as_mut_slice(), effective: 3, tick: 0, paused: false, proceed: false)!=7 or c[3]!=1: return false
+	// A paused batch with an existing report must not report it twice.
+	c[1]=0
+	c[4]=0
+	if gc_views_iteration(edit cursor: c.as_mut_slice(), tick: 0, paused: true)!=9 or c[4]!=1: return false
+	c[3]=0
+	c[4]=0
+	if gc_views_iteration(edit cursor: c.as_mut_slice(), tick: 1, paused: false)!=6 or c[4]!=1: return false
+	// Refusal with a prior report and work left never offers another hook.
+	c[0]=3
+	c[1]=2
+	c[3]=1
+	c[4]=0
+	if gc_sim_advance_around(edit cursor: c.as_mut_slice(), effective: 3, tick: 1, paused: false, proceed: false)!=9: return false
+	return gc_views_readers(last: false, only_last: true, paused: true, duplicate: true, effective: 2)==2
