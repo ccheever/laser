@@ -10,6 +10,9 @@ loaded.lsrk	41	<	<=	At equality the assignment sets start to its existing value.
 loaded.lsrk	49	<	<=	At equality assigning engine_before to oldest leaves oldest unchanged.
 loaded.lsrk	55	<	<=	At equality keep is already total minus one.
 loaded.lsrk	145	<	<=	With two header words the record capacity is zero. The following capacity test always returns false before writing.
+query.lsrk	17	>=	>	At exactly two remaining quotes the input ends in the opening triple. Block mode finds no close. Ordinary mode consumes an empty pair and rejects the remaining single quote. Both reject.
+terms.lsrk	129	<	<=	At equality a Field or LoadLocal operand fills the remainder. Neither opcode returns or branches. The original reaches end without Return and rejects the expression, discarding the private frame. The edit rejects it immediately.
+top.lsrk	89	true	false	loader_table initializes an empty redirect list at a[6] on line 19. No redirect is supplied by the loader. loc_check_redirects reads checked only inside the loop over this empty list.
 url.lsrk	3	false	true	The bad authority always has path zero. Both callers reject path zero before inspecting secure.
 url.lsrk	92	end==s.len	false	The last segment has already been processed. Advancing to len+1 exits the loop with identical output. The destination length check reserves at least 16 bytes so len+1 fits.
 url.lsrk	140	>	>=	At p==root+1 the extra check reads the slash just written at dst[root]. The loop cannot decrement past it.
