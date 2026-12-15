@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 3 | 2,343 |
-| 1 | 0 | 0 |
+| 0 | 2 | 846 |
+| 1 | 1 | 1,497 |
 | 2 | 0 | 0 |
 | 3 | 64 | 24,380 |
 | 4 | 0 | 0 |
@@ -1428,3 +1428,19 @@ check. It then logged `caps tests: spawnSync ... ETIMEDOUT`,
 `issues: spawnSync ... ETIMEDOUT` and `LLP references and metadata:
 spawnSync python3 ETIMEDOUT`, followed by `4 check(s) failed in
 60.04s`. Individual checks pending. The lead now owns the driver.
+
+The four checks from the timed-out gate passed separately. The
+budget suite inspected seven categories and the caps tests passed
+22/22. Issue format passed. Reference validation checked 328 LLP
+documents and 2,169 references across 49,242 files, with zero errors
+or unchecked references. A twelve-group archive with all Rust files
+removed built native and Wasm, both with 7,819 approved sites and
+7,069 retained checks.
+
+## Driver scope
+
+The first two driver exports build on both targets. Native proof
+approved 121 sites and retained 111 checks. The Rust scope harness
+matched 966 observations through the adapter, including repeated
+write sites, empty regions and rebasing item and bound references.
+The next work covers signatures, type predicates and inference.
