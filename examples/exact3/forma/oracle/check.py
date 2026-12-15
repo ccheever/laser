@@ -1,5 +1,6 @@
 """Compile the lane's libraries and replay stock answers in scratch."""
 import csv
+import design
 import hashlib
 import json
 import os
@@ -142,7 +143,7 @@ def library():
     number = Path("vendor/base/number.lsrk").read_text()
     digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]
     parts = [schema, utf, digits]
-    for entry in ["name", "selectors", "lex", "budget", "conditions"]:
+    for entry in ["name", "selectors", "lex", "budget", "conditions", "grammar", "fmt"]:
         module = Path(f"core/{entry}.lsrk").read_text()
         parts.append(re.sub(r"(?m)^from .*\n", "", module))
     body = "\n".join(parts) + "\n"
@@ -160,6 +161,10 @@ def private_inputs(stock):
     diagnostic = lib[lib.index("/// A refusal, at a line"):lib.index("/// The most a diagnostic")]
     write(dest / "diagnostic.rs", "use exact_forma::bounded_words;\n" + diagnostic)
     write(dest / "project.rs", (oracle / "project.rs").read_text())
+    write(dest / "fmt_cases.rs", design.cases((stock / "forma/tests/it/fmt.rs").read_text()))
+    syntax = (oracle / "syntax.rs").read_text()
+    inputs = syntax[syntax.index("fn inputs()"):syntax.index("fn main()")]
+    write(dest / "design_inputs.rs", inputs.replace("inputs/fmt_cases.rs", "fmt_cases.rs"))
     budget = (src / "budget.rs").read_text().split("#[cfg(test)]")[1]
     charges = re.findall(r"(?:begin|measured|spend)\((\d+)", budget)
     assert len(charges) == 10
@@ -185,6 +190,12 @@ def vectors(stock):
         assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
         stage["vectors"][entry] = len(raw.splitlines())
         tests += blob(key, bytes.fromhex(raw)) + (oracle / f"{entry}.lsrk").read_text()
+    for entry, key, reader in [("syntax", "DESIGN", "forma_read_design"), ("fmt", "LAYOUT", "forma_read_layout")]:
+        write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
+        raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
+        assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
+        stage["vectors"][entry] = len(raw.splitlines())
+        tests += (oracle / f"{entry}.lsrk").read_text() + design.chunks(raw, key, reader, blob)
     return tests
 
 
@@ -198,7 +209,12 @@ def replay(body, tests):
         src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
         assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
         mutant = work / (label + ".lsrk")
-        write(mutant, body.replace(src, src.replace(before, after)) + tests)
+        # Exercise each mutant with its complete replay suite, including all
+        # original vectors. Omit independent downstream suites from earlier modules.
+        split = tests.index("fn forma_read_design")
+        fmt = tests.index("fn forma_read_layout")
+        suite = {"grammar": tests[split:fmt], "fmt": tests[fmt:]}.get(module, tests[:split])
+        write(mutant, body.replace(src, src.replace(before, after)) + suite)
         result = json.loads(run(laser, "test", mutant, "--json", reject=True))
         assert result["arms"] == arms and result["failed"] and not result["ok"], result
         stage["refused"].append(label)
@@ -209,7 +225,7 @@ def wasm():
     for name in ["forma", "replay"]:
         dest = work / (name + ".wasm")
         data = json.loads(run(laser, "build", work / (name + ".lsrk"), "--release", "--lean",
-                              "--target=wasm32", "-o", dest, "--json"))
+                              "--target=wasm32", "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest, "--json"))
         assert data["ok"]
         stage[name+"_bytes"] = data["wasm_bytes"]
     stage["tests"] = json.loads(run("node", oracle / "wasm.mjs", work / "replay.wasm"))
@@ -285,10 +301,15 @@ def integrate(stock):
           + constants + code[code.index("#[cfg(test)]"):])
     syntax = src / "syntax.rs"
     text = syntax.read_text()
-    write(syntax, text[:text.index("/// A param's name as the")]
-          + (oracle / "adapter/conditions.rs").read_text()
-          + text[text.index("/// A block's lines, one entry"):])
-    stage["partial"] = {"syntax.rs": ["param_name", "role_spelling", "same_conds", "conds_key"]}
+    write(syntax, text[:text.index("impl DialKind {")]
+          + text[text.index("/// `accent: color"):text.index("/// Parse a `.forma`")]
+          + (oracle / "adapter/syntax.rs").read_text()
+          + (oracle / "adapter/conditions.rs").read_text())
+    component = src / "component.rs"
+    text = component.read_text()
+    write(component, "use crate::syntax::At;\n"
+          + text[text.index("/// `component MapCard` and its params."):text.index("fn refused(")])
+    write(src / "fmt.rs", (oracle / "adapter/fmt.rs").read_text())
     for base in ["forma", "contract/lower"]:
         for path in (rust / base / "tests").rglob("*"):
             if path.is_file():
@@ -314,7 +335,7 @@ fn main() {
             packages[i] = package.replace(' "libc",', ' "laser-forma",\n "libc",')
     packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
     write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
-    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs"]
+    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs", "syntax.rs", "component.rs", "fmt.rs"]
     original_counts = suites(stock)
     integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
     assert original_counts == integrated_counts

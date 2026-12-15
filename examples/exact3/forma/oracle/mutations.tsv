@@ -46,3 +46,33 @@ conditions	role_prefix	b"-exact-"	b"-other-"
 conditions	param_file	b!=47 and b!=64	b!=47 and b!=33
 conditions	stable_key	cmp==1 and a>b	cmp==1 and a<b
 conditions	same_conds	if first>=split: return false	if first>=split: return true
+grammar	header_name	if forma_is_ident(name):	if not forma_is_ident(name):
+grammar	duplicate_block	seen=seen|(1<<block)	seen=seen|0
+grammar	component_name	s.len<10 or not s.eq_at	s.len<10 or s.eq_at
+grammar	duplicate_param	start: offset, stop: pos, tag: 9	start: offset, stop: pos, tag: 12
+grammar	param_when	indent>entry and s.len>=5	indent<entry and s.len>=5
+grammar	axis_scheme	size!=11 or not tmp.eq_at	size!=12 or not tmp.eq_at
+grammar	range_start	j==0 or j+2>=size	j!=0 or j+2>=size
+grammar	dial_names	if kind==1: return forma_add	if kind==11: return forma_add
+grammar	dial_kind	if dial and forma_kind(kind)==3	if dial and forma_kind(kind)!=3
+grammar	token_label	if not meta: end=i+1	if not meta: end=i
+grammar	conditions_order	at=forma_skip(s: tmp, start: at, stop: size)	at=size
+grammar	export_name	not forma_is_name(s) and not forma_role_spelling(s)	forma_is_name(s) and not forma_role_spelling(s)
+grammar	diagnostic_bound	if size>1024:	if size>2048:
+grammar	header_errors	if lines[p]==0: continue	if lines[p]!=0: continue
+grammar	deeper_indent	deeper!=0 and deeper!=indent	deeper!=0 and deeper==indent
+grammar	token_col	pos: n, v: col+start)	pos: n, v: col+start+1)
+grammar	value_col	v: col+eq+1+first	v: col+eq+2+first
+grammar	meta_decode	if (decoded>>32)==1:	if (decoded>>32)==0:
+grammar	publish_errors	if dst.read_u32_le(from+4)>=100	if dst.read_u32_le(from+4)<100
+fmt	axis_separator	b" | "	b" / "
+fmt	when_spaces	s: b"when")	s: b"when ")
+fmt	replace_value	if replace:	if not replace:
+fmt	metadata_spaces	if i<count: n=forma_add	if i>count: n=forma_add
+fmt	range_spacing	b"  in "	b" in "
+fmt	comment_indent	indent>entry: level=2	indent>entry: level=1
+fmt	blank_lines	blank and not opened	blank and opened
+fmt	header_layout	s: b"forma ")	s: b"forma  ")
+fmt	validate_first	(parsed>>32)==1	(parsed>>32)==2
+fmt	line_endings	n=forma_add(edit dst:, pos: n, s: b"\n")	n=forma_add(edit dst:, pos: n, s: b"\r")
+fmt	validate_layout	(checked>>32)==1	(checked>>32)==0

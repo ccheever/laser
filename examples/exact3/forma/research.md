@@ -129,8 +129,8 @@ exercise has a K implementation.
 
 ## Timing with all three substitutions available
 
-The [second measurement](baseline.json) uses the same K library digest
-as the combined [verification run](evidence.json). Each of its 27
+The [second measurement](oracle/core-baseline.json) uses the same K library digest
+as the combined verification run at 1fab8c3a. Each of its 27
 processes returned checksum 3011914679949512704 for 1,466,368 calls to
 `is_name`. Nine paired rounds gave the following results.
 
@@ -180,3 +180,45 @@ now identifies one module and still must match exactly once there.
 All 48 mutations were rejected, and both integrated suites retained
 their 279 and 205 passes with three upstream ignores. The parser and
 formatter were still Rust at this checkpoint.
+
+## Design grammar and layout
+
+The parser writes the order, names, values, locations, ranges,
+metadata, component relationships and refusals into one caller loan.
+It tracks block repetition, matching indentation and component names.
+It compacts diagnostics in source order, preserving the original early
+return for a missing header. On short storage K publishes no result.
+The adapter owns the growth loop and reconstructs public Rust values.
+Most lines require a shallow scan, while duplicate components and
+params can still take a quadratic number of comparisons. Both the
+transfer tape and Rust copies are live during conversion.
+
+The formatter classifies comments independently, carries blank and
+group state forward, and validates the complete candidate before
+returning text. An indented comment preceding the first entry always
+resolves to one level. The next code is a first entry or a top-level
+line, whose minimum level for that rule is one. An absent next line
+also gives one. Thus this case needs no reverse pass. Value replacement
+shares the token and dial writer. The Rust edit path still chooses the
+line and replacement. Its full decisions belong to the edit group.
+
+The oracle uses every .forma fixture in the three formatter directories
+and all 17 distinct newline-containing literals from tests/it/fmt.rs.
+It adds malformed blocks, ranges, labels, Unicode, names, repeated
+declarations, seed-derived designs and the reference formatter's
+outputs. Replaying 132 parse rows initially trapped on 38 short literal
+windows. Explicit bounds before eq_at fixed all 38. Nine parser tests
+passed on all three arms. Seven layout tests matched 132 format calls
+and 40 single-line replacements. All 19 parser and 11 formatter
+mutations failed their respective suites. The formatter's first
+standalone Rust harvest encountered E0277 from distinct Diagnostic
+types. The private reader now includes its original syntax provider.
+
+The [grammar build baseline](baseline.json) retains the original public
+predicate workload to isolate the effect of linking the larger library.
+Nine paired rounds of 1,466,368 calls each gave median times of
+10.802 ms in K, 21.139 ms in Rust and 20.683 ms in the repeat Rust
+control. Median paired ratios were 0.545 for K (0.449–0.595) and
+0.947 for the control (0.818–1.158). All three median process RSS
+values were 2,162,688 bytes. The control variation limits comparisons
+across runs. No grammar timing claim follows from these numbers.
