@@ -1,3 +1,7 @@
+from "types.lsrk" import CpColumnLink
+from "text.lsrk" import base_scalar, base_validate
+from "number.lsrk" import base_float
+
 // The catalogue, terminal and optional column callbacks are separate.
 // Return a dispatch decision before invoking a lower-priority operation.
 @export_abi
@@ -33,9 +37,10 @@ fn cp_links_columns(tabbed: bool) -> CpColumnLink:
 	return CpColumnLink(store: 0, kind: 0, flags: 0, state: 0, admit:, publish: 0)
 
 fn cp_links_view_number(s: Slice[u8]) -> u32:
-	let d=base_read_decimal(s:, single: true)
-	let bits=as_u32(d.bits)
-	if d.status!=0 or (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
+	var pair: FixedArray[u64, 1]=fixed_new()
+	if base_float(s:, single: true, edit dst: pair.as_mut_slice())!=0: return 0xffffffff
+	let bits=as_u32(pair[0])
+	if (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
 	return bits
 
 fn cp_links_sep(c: u8) -> bool:
@@ -68,11 +73,13 @@ pub fn cp_links_view_box(s: Slice[u8]) -> u64:
 // Output tags 0..4 are clear, boolean, number, text and other.
 @export_abi
 pub fn cp_links_operand(outer, inner: u32) -> u32:
-	var tag=outer
-	if tag==6: tag=inner
-	if tag==5: return 0
-	if tag>4: return 4
-	return tag
+	if outer==5: return 0
+	if outer==6:
+		if inner==0 or inner>6: return 255
+		if inner>=5: return 4
+		return inner
+	if outer>6: return 255
+	return outer
 
 // After set_column succeeds, command 1 sets SVG intrinsic size, 2 rows,
 // 3 column span and 4 row span. An absent value clears the corresponding
@@ -84,6 +91,7 @@ pub fn cp_publish(column, operand: u32, accepted: bool, bits: u64, text: Slice[u
 	var present: u32=0
 	var a: u32=0
 	var b: u32=0
+	if operand==3 and base_validate(text)!=as_u64(text.len): return 1
 	if column==122:
 		command=1
 		if accepted and operand==3:
@@ -140,6 +148,13 @@ fn cp_links_bit(prop, tag: u32, text: Slice[u8]) -> u32:
 			if cp_links_word(text:, word: b"off"): return 2048
 	return 0
 
+// White_Space from base snapshot 004. The lead join supplies the UTF-8 reader.
+fn cp_links_whitespace(x: u32) -> bool:
+	if x<=32: return x==32 or (x>=9 and x<=13)
+	if x<=0x1680: return x==0x85 or x==0xa0 or x==0x1680
+	if x<=0x200a: return x>=0x2000
+	return x==0x2028 or x==0x2029 or x==0x202f or x==0x205f or x==0x3000
+
 fn cp_links_trim(text: Slice[u8]) -> u32:
 	var lo=text.len
 	var hi: u32=0
@@ -147,7 +162,7 @@ fn cp_links_trim(text: Slice[u8]) -> u32:
 	while at<text.len:
 		let scalar=base_scalar(s: text, at:)
 		if as_u32(scalar)==0xffffffff: return 0xffffffff
-		if not base_whitespace(as_u32(scalar)):
+		if not cp_links_whitespace(as_u32(scalar)):
 			if lo==text.len: lo=at
 			hi=as_u32(scalar>>32)
 		at=as_u32(scalar>>32)

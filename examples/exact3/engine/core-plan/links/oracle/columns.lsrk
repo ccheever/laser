@@ -1,0 +1,56 @@
+fn cp_links_bad_state(data: Slice[u8]) -> bool:
+	var buf: FixedArray[u32, 3]=fixed_new()
+	buf[0]=77
+	return cp_links_state(data:, flags: 0, focusable: 1, disabled: 2, edit dst: buf.as_mut_slice())==1 and buf[0]==77
+
+pub fn test_cp_links_bad_set() -> bool:
+	if not cp_links_bad_state(b"\x00"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x00\x00\x00\x00"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x00\x01\x00\x00\x00"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x00\x01\x00\x00\x00\xff"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x01"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x01\x02"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x02\x00\x00\x00\x00\x00\x00\x00"): return false
+	if not cp_links_bad_state(b"\x01\x00\x02\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if not cp_links_bad_state(b"\x02\x00\x05\x00\x01\x01\x05\x00\x01\x00"): return false
+	return cp_links_bad_state(b"\x00\x00\x00")
+
+pub fn test_cp_links_lowering_priority() -> bool:
+	if cp_links_rule_of(supported: true, terminal: true)!=0: return false
+	if cp_links_rule_of(supported: false, terminal: true)!=1: return false
+	if cp_links_rule_of(supported: false, terminal: false)!=2: return false
+	if cp_column(prop: false, linked: true, kind: 1) or cp_column(prop: true, linked: false, kind: 0): return false
+	if not cp_column(prop: true, linked: true, kind: 3) or cp_column(prop: true, linked: true, kind: 4): return false
+	if not cp_links_authored(has_rule: true, carried: false, dynamic: true): return false
+	if not cp_links_authored(has_rule: true, carried: true, dynamic: false): return false
+	if cp_links_authored(has_rule: false, carried: true, dynamic: true): return false
+	if cp_links_authored(has_rule: true, carried: false, dynamic: false): return false
+	if not cp_links_needs_columns(windowed: true, authored: false, range_control: false): return false
+	if not cp_links_needs_columns(windowed: false, authored: false, range_control: true): return false
+	if cp_links_needs_columns(windowed: false, authored: false, range_control: false): return false
+	if cp_links_admit(tabbed: false, authored: false, deferred: 7, unwrapped: 3)!=0: return false
+	if cp_links_admit(tabbed: true, authored: true, deferred: 7, unwrapped: 3)!=12884901895: return false
+	if cp_links_admit(tabbed: true, authored: false, deferred: 2, unwrapped: 1)!=4294967296: return false
+	let normal=cp_links_columns(false)
+	let tabbed=cp_links_columns(true)
+	return normal.admit==0 and tabbed.admit==1 and normal.store==tabbed.store and normal.kind==0 and normal.state==0 and normal.flags==0 and normal.publish==0
+
+pub fn test_cp_links_write_refusals() -> bool:
+	var dst: FixedArray[u32, 4]=fixed_new()
+	dst[0]=40
+	if cp_publish(column: 65536, operand: 0, accepted: true, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=1: return false
+	if cp_publish(column: 0, operand: 5, accepted: true, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=1: return false
+	if cp_publish(column: 0, operand: 3, accepted: true, bits: 0, text: b"\xfe", edit dst: dst.as_mut_slice())!=1: return false
+	if cp_publish(column: 1, operand: 2, accepted: true, bits: 0, text: b"", edit dst: dst.as_mut_slice().take_mut(3))!=1: return false
+	if cp_links_operand(outer: 6, inner: 7)!=255 or cp_links_operand(outer: 7, inner: 1)!=255: return false
+	if cp_links_operand(outer: 6, inner: 0)!=255: return false
+	if cp_links_state(data: b"\x00\x00", flags: 0, focusable: 0, disabled: 0, edit dst: dst.as_mut_slice().take_mut(2))!=1: return false
+	if dst[0]!=40: return false
+	return cp_links_state(data: b"\x00\x00", flags: 0, focusable: 0, disabled: 0, edit dst: dst.as_mut_slice().take_mut(3))==0
+
+pub fn test_cp_links_capacity_exact() -> bool:
+	var dst: FixedArray[u32, 4]=fixed_new()
+	if cp_publish(column: 65535, operand: 4, accepted: true, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cp_links_trim(b"\xff")!=0xffffffff: return false
+	return cp_links_flags(flags: 0, focusable: 8, disabled: 1, focus: 1, off: 0, index_tag: 0)==8

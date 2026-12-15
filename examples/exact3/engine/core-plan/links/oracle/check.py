@@ -26,7 +26,11 @@ types = Path(os.environ.get("CP_TYPES","../types.lsrk")).resolve()
 
 def run(n, *args, cwd=work, refusal=False, **meta):
     cmd = list(map(str, args))
-    result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    env=os.environ.copy()
+    if cmd[:2]==[str(laser),"test"] and platform.system()=="Darwin":
+        # The system SDK includes arm64e.x1, unknown to lld 21.
+        env["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
+    result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=env)
     label = shlex.join(cmd)
     for path, name in [(laser,"LASER"),(work,"BUILD"),(target,"CARGO_TARGET_DIR"),(root,"GROUP"),(rust,"RUST_TREE")]:
         label = label.replace(str(path), "$"+name)
@@ -34,7 +38,7 @@ def run(n, *args, cwd=work, refusal=False, **meta):
     if n:
         rungs[str(n)].append(entry)
     log = result.stdout + result.stderr
-    lean = re.search(r'(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)',log)
+    lean = re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)',log)
     if lean:
         a,b = [int(x) for x in lean.groups() if x]
         entry.update(approved=a,residual=b-a)
@@ -57,56 +61,63 @@ def public():
     build = run(2,"cargo","build",*cargo,"-p","exact-core-plan","--message-format=json",cwd=rust)
     libs = [Path(f) for line in build.splitlines() for f in json.loads(line).get("filenames",[])
             if f.endswith((".rlib",".so",".dylib"))]
-    core, = [p for p in libs if p.name.startswith("libexact_core_plan")]
-    run(2,"rustc","--edition=2024","--extern",f"exact_core_plan={core}",
+    extern=[]
+    for name in ("exact_core_plan","exact_core","exact_plan"):
+        lib, = [p for p in libs if p.name.startswith(f"lib{name}-") or p.name==f"lib{name}.rlib"]
+        extern.extend(["--extern",f"{name}={lib}"])
+    run(2,"rustc","--edition=2024",*extern,
         *sorted({f"-Ldependency={p.parent}" for p in libs}),root/"oracle/public.rs","-o","public")
     return run(2,"./public")
 
 
-def blob(data):
-    return 'b"'+''.join(f'\\x{n:02x}' for n in data)+'"'
+from replay import replay
+from source import implementation
+from harvest import copy_tree, install
 
+def identify():
+    return dict(compiler=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
+                compiler_sha256=hashlib.sha256(laser.read_bytes()).hexdigest(),
+                rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"],
+                host=platform.platform())
 
-def replay(data):
-    lines=[]
-    for row in data.splitlines():
-        kind,*fields=row.split("\t")
-        if kind=="source":
-            i,ops,page,sched=fields
-            lines.append(f'cp_links_sources(preset: {i}, operations: {blob(map(int,ops))}, edit dst: buf.as_mut_slice())==0 and buf[3]=={page} and buf[10]=={sched}')
-        else:
-            raise ValueError(row)
-    body=''
-    for i in range(0,len(lines),12):
-        body+=f'\npub fn test_cp_links_{i}() -> bool:\n\tvar buf: FixedArray[u32, 11]=fixed_new()\n'
-        body+=''.join(f'\tif not ({s}): return false\n' for s in lines[i:i+12])
-        body+='\treturn true\n'
-    return body
+def build(source):
+    (work/"production.lsrk").write_text(source)
+    run(1,laser,"build","production.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/liblinks.a")
 
+def suite(group="all",seed=None):
+    data=Path("oracle/vectors.tsv").read_text()
+    src=implementation(types,group)
+    if seed:
+        old,new=seed
+        assert src.count(old)==1,old
+        src=src.replace(old,new)
+    test=replay(data,group)
+    (work/"suite.lsrk").write_text(src+test)
+    run(2,laser,"test","suite.lsrk",refusal=bool(seed),group=group,mutation=seed)
+    return test
 
 def main():
-    shutil.copy(types,work/"types.lsrk")
-    shutil.copy("links.lsrk",work)
-    source=types.read_text()+Path("links.lsrk").read_text().split("\n",1)[1]
-    suite=replay(Path("oracle/vectors.tsv").read_text())
-    (work/"suite.lsrk").write_text(source+suite)
-    if sys.argv[1:]==["replay"]:
-        run(2,laser,"test","suite.lsrk")
+    args=sys.argv[1:]
+    if args[:1]==["replay"]:
+        suite(*args[1:])
         return
-    evidence.update(compiler=run(0,"git","-C",laser.parent,"rev-parse","HEAD").strip(),
-                    compiler_sha256=hashlib.sha256(laser.read_bytes()).hexdigest(),
-                    rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"])
-    run(1,laser,"build","links.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/liblinks.a")
-    data=public()
-    assert data==Path("oracle/vectors.tsv").read_text()
-    run(1,laser,"verify","suite.lsrk","--lean")
-    run(2,laser,"test","suite.lsrk",vectors=len(data.splitlines()))
-    for old,new in [("preset>=3","preset>3"),("v.page=1","v.page=0")]:
-        assert source.count(old)==1
-        (work/"fault.lsrk").write_text(source.replace(old,new)+suite)
-        run(2,laser,"test","fault.lsrk",refusal=True,seed=old)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-
+    source=implementation(types)
+    build(source)
+    if args==["build"]: return
+    pins=identify()
+    if args==["bench"]:
+        from bench import measure
+        return measure(run,rust,work,pins)
+    evidence.update(pins)
+    evidence["darwin_native_linker"]="CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
+    from gates import check
+    check(args,source,sys.modules[__name__])
 
 if __name__=="__main__":
-    main()
+    try:
+        main()
+    finally:
+        if sys.argv[1:]==["replay"] or sys.argv[1:2]==["replay"]:
+            shutil.rmtree(work)
+        elif sys.argv[1:] in ([],["differential"]):
+            Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

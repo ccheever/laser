@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/columns.rs,300,src,untouched,0,,Interface only
-engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,Two contract fixtures
-engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,Source preset page and schedule predicates
-engine/core-plan/src/regions.rs,242,src,untouched,0,,Interface only
+engine/core-plan/src/columns.rs,300,src,partial,1,catalogue.lsrk columns.lsrk,K owns carried kinds and effects. Pending mutation evidence and integration.
+engine/core-plan/src/columns_tests.rs,85,test,replayed,1,oracle/probes.rs oracle/vectors.tsv,Both Contract cases. Nine mounted property sets.
+engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,Source presets and schedule. Rust holds Arc and callback bindings.
+engine/core-plan/src/regions.rs,242,src,partial,1,regions.lsrk,Selections and binding decisions. Pending mutation evidence.
