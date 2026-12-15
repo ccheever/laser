@@ -1,5 +1,6 @@
 // Compile this same client against the untouched and the integrated crate.
 use exact_collection_api::*;
+mod limits;
 #[allow(dead_code, unused_imports)]
 mod source_client {
     include!("views.rs");
@@ -100,6 +101,7 @@ fn main() {
         "{:?}",
         origin::check_catalog(&Descriptor::default(), "a", "b", false).map(|c| c.id)
     );
+    limits::exercise();
     source_client::exercise();
     ports_client::exercise();
 }

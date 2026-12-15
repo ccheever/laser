@@ -44,20 +44,40 @@ fn encode(body: &Row, apart: &[Summary], bytes: &mut Vec<u8>) -> Result<(), Inva
 fn decode(bytes: &mut &[u8]) -> Result<(Row, Vec<Summary>), Invalid> {
     read_typed(bytes, 43)
 }
+// K decides whether an index operation would panic. Restore observable
+// writes and iterator position before unwinding through the public API.
+fn bounds(code: u64, len: u64, index: u64) {
+    match code {
+        14 => panic!("index out of bounds: the len is {len} but the index is {index}"),
+        15 => panic!("range end index {index} out of range for slice of length {len}"),
+        16 => panic!("called `Option::unwrap()` on a `None` value"),
+        _ => {}
+    }
+}
 fn call(h: &mut Words, spec: &[u32], op: u32, args: &[u64]) -> u64 {
     let mut packed = [0; 5];
     for (out, &v) in packed.iter_mut().zip(args) {
-        *out = v as u32;
+        *out = u32::try_from(v).expect("storage argument exceeds the K ABI");
     }
     let top = h.len();
     h.resize(top + spec.len() * 3 + 128, 0);
     loop {
-        let v = ca_boundary::ffi::ca_storage(op, top as u32, spec, &packed, h).unwrap();
+        let v = ca_boundary::ffi::ca_storage(
+            op,
+            u32::try_from(top).expect("storage offset"),
+            spec,
+            &packed,
+            h,
+        )
+        .unwrap();
         if h[1] == 13 {
             h.resize(h.len() * 2, 0);
             continue;
         }
         h.resize(h[0] as usize, 0);
+        if !matches!(op, 12 | 13 | 21 | 22) {
+            bounds(h[1], h[2], h[3]);
+        }
         return v.into();
     }
 }
@@ -204,6 +224,7 @@ fn serve(
             None => Operation::Delete(key),
         });
     }
+    bounds(h[1], h[2], h[3]);
     checked(h)?;
     Ok(u32::try_from(h[17]).ok())
 }
@@ -333,6 +354,7 @@ fn fill_row(
     if let Some((r, _)) = record {
         *r = Row::lift(&h, body);
     }
+    bounds(h[1], h[2], h[3]);
     ok != 0
 }
 fn complete(
@@ -353,6 +375,7 @@ fn complete(
     ];
     let answer = call(&mut h, &c.spec(), 13, &args);
     *body = Row::lift(&h, args[0]);
+    bounds(h[1], h[2], h[3]);
     [Some(false), Some(true), None][answer as usize]
 }
 fn same(old: &Row, held: &[Summary], row: &Row, sums: &[Summary]) -> bool {
