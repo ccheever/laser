@@ -260,3 +260,67 @@ fn contact_token(e:&InputEvent)->u64{
     view as u64 | ((player.0 as u64)<<32) | (slot.map_or(0,|i|i as u64+1)<<40)
 }
 ''')
+section('live.rs','        match self.restored {', '    #[cfg(debug_assertions)]\n    fn release_at_tick', '''
+        match crate::ffi::gs_live_resume(2,self.restored.is_some(),false,self.seeded(Seed::RestoreCallsNobody)).unwrap(){
+            5=>self.restored.unwrap()(self,turn),
+            _=>Ok(())
+        }
+    }
+    fn resume_if(&mut self,late:bool)->Result<(),Refusal>{
+        match crate::ffi::gs_live_resume(1,self.resume.is_some(),late,false).unwrap(){
+            1=>{let (resume,held)=self.resume.take().unwrap();resume(self,held)}
+            _=>Ok(())
+        }
+    }
+    fn run_resume(&mut self)->Result<(),Refusal>{self.resume_if(false)}
+    pub(crate) fn run_resume_before_input(&mut self)->Result<(),Refusal>{
+        self.resume_if(self.seeded(Seed::LiveResumeAtTick))
+    }
+''')
+replace('live.rs','if self.seeded(Seed::LiveResumeDoesNothing) {','if crate::ffi::gs_live_release(1,false,self.seeded(Seed::LiveResumeDoesNothing)).unwrap()==0 {')
+section('live.rs','            let kind = match event.kind {','            self.queue(InputEvent', '''
+            let tag=match &event.kind{K::Pressed(_)=>1,K::Released(_)=>2,K::Axis(..)=>3,_=>4};
+            let cancel=event.kind.cancelled_pointer();
+            let kind=match (crate::ffi::gs_live_release(tag,cancel.is_some(),false).unwrap(),event.kind){
+                (0,_)=>continue,
+                (1,K::Pressed(name)|K::Released(name))=>K::Released(name),
+                (2,K::Axis(name,_))=>K::Axis(name,[0.;2]),
+                (3,_)=>cancel.unwrap(),
+                _=>unreachable!()
+            };
+''')
+section('live.rs','            if let Some(rules) = s.restored','            Ok(())\n        })', '''
+            match crate::ffi::gs_live_resume(0,s.restored.is_some(),s.seeded(Seed::LiveResumeAtTick),false).unwrap(){
+                2=>return s.restored.unwrap()(s,devices::DeviceTurn::Replace),
+                3=>s.resume=Some((Self::release_saved,s.sim.as_ref().unwrap().holding())),
+                #[cfg(debug_assertions)]
+                4=>s.resume=Some((Self::release_at_tick,vec![])),
+                _=>unreachable!()
+            }
+''')
+for marker in ['            let draw = s.wanting();','            Ok(Turn {']:
+    section('live.rs',marker,'\n        })', '''
+            let draw=s.wanting();
+            let t=crate::ffi::gs_turn(&s.clock.state,ticks,phase.to_bits(),draw).unwrap();
+            Ok(Turn{ticks:t.ticks,phase:f32::from_bits(t.phase),draw:t.draw!=0})''')
+replace('live.rs','let moving = owed || self.nudged || self.wants();','let check=!crate::ffi::gs_moving(owed,self.nudged,false).unwrap(); let moving=crate::ffi::gs_moving(owed,self.nudged,check && self.wants()).unwrap();')
+section('live.rs','            if !(0.0..=1.0).contains(&phase)', '            #[cfg(debug_assertions)]\n            s.visit_view();','''
+            let phase=match crate::ffi::gs_draw_request(false,phase,s.arriving,s.seeded(Seed::ShowsArriving),s.seeded(Seed::WallPhase)).unwrap(){
+                4=>return Err(refusal::invalid_frame_phase()),
+                6=>return Err(refusal::arriving()),
+                3=>wall_phase(),
+                1=>phase,
+                _=>unreachable!()
+            };
+''')
+section('live.rs','            if let Some(slots) = s\n', '            let bytes = drawn.bytes;', '''
+            let slots=s.view_slots.indexed_mut().and_then(|index|index.0.as_mut());
+            let plan=crate::ffi::gs_drawn(s.pending.len().try_into().unwrap(),drawn.commands.len().try_into().unwrap(),slots.is_some()).unwrap();
+            if plan.dirty!=0 {slots.unwrap().dirty(at);}
+            let mut commands=std::mem::take(&mut s.pending);
+            let made=plan.prefix as usize;
+            commands.extend(drawn.commands);
+            assert_eq!(commands.len() as u64,plan.total);
+''')
+replace('live.rs','if !(0.0..=1.0).contains(&phase) {','if crate::ffi::gs_draw_request(true,phase,false,false,false).unwrap()==5 {')
+replace('live.rs','now.map_or(0, |t| t.subsec_nanos()) as f32 / 1e9','crate::ffi::gs_wall_phase(now.map_or(0, |t| t.subsec_nanos())).unwrap()')

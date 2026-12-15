@@ -460,3 +460,15 @@ device handles stay with their providers. A fallible fixture records the
 original Rust tape and untape methods with a prior recorder, factory
 failure, failed reattachment, supplied inputs, blindness and poisoning.
 The failed reattachment must win over the earlier construction error.
+
+## Live operations
+
+Clock and advance drive both split and combined turns. K gives the
+resume callback priority, checks draw and report phases, preserves the
+arrival gate and issues a wall-clock sample request only for the debug
+fault. The renderer owns the opaque frame and view loans. The original
+frame and report checks run over 160 cases, including NaN, signed zero
+and an adjacent value above 1. Both advance and live have independent
+copied-tree mutation runs. K uses a typed single-precision denominator
+for the clock conversion. A mismatched argument label failed LSR0109
+and was corrected before any run was accepted.

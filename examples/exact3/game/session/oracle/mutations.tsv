@@ -119,7 +119,7 @@ live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
 live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
 release-order	order[kept+i]=at+i	order[kept+i]=0
 incoming-order	order[at]=n	order[at]=0
-rebind-installed	if installed: return 2	if installed: return 1
+rebind-installed	if installed: return 2\n\t\treturn 1	if installed: return 1\n\t\treturn 1
 restore-atomic	if failed: return 4	if failed: return 3
 commit-keys	if made: return keep+4	if made: return keep+3
 keys-origin	if made: return keep+1	if made: return keep+4
@@ -147,3 +147,5 @@ content-code	p.tag=3	p.tag=2
 tape-restore	if old: return 4	if old: return 5
 tape-clears	if supplying and not keep: return 6	if supplying and keep: return 6
 detach-poison	if not poisoned: plan=plan|8	if poisoned: plan=plan|8
+invalid-phase	phase>=zero and phase<=one	phase>zero and phase<=one
+frame-gate	arriving and not show: return 6	arriving and show: return 6

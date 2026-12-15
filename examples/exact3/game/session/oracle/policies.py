@@ -18,6 +18,10 @@ def harvest(src,w):
     def body(text,start):
         return span(text,start,'\n'+' '*(len(start)-len(start.lstrip()))+'}')+'\n}\n'
     level(src,w)
+    live=file('live')
+    frame=span(live[live.index('    pub fn frame('):],'if !(0.0..=1.0)', '            #[cfg(debug_assertions)]')
+    report=span(live[live.index('    fn report_of('):],'if !(0.0..=1.0)', '        let (renderer, sim)')
+    (w/'live.rs').write_text('fn frame(s:&Live,phase:f32)->Result<u32,u32>{'+frame+'Ok(if phase<0.{3}else{1})}\nfn check_report(phase:f32)->Result<u32,u32>{'+report+'Ok(2)}\n')
     (w/'supplied.rs').write_text(body(file('origin'),'pub(crate) fn supplied('))
     views=file('views')
     code=body(views,'fn validate_safe_area(')

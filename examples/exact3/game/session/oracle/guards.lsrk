@@ -370,3 +370,39 @@ pub fn test_gs_tape_contacts() -> bool:
 		let d=(i&8)!=0
 		if gs_suspend(old: a, supplied: b, world: c, restored: d)!=((a!=b) and c and d): return false
 	return true
+
+pub fn test_gs_live_transition() -> bool:
+	var clock=gs_clock_rated(60)
+	clock.settled=0
+	let open=gs_turn(clock:, ticks: 4294967297, phase: 1056964608, draw: false)
+	if open.ticks!=4294967297 or open.phase!=1056964608 or open.draw!=0: return false
+	clock.settled=1
+	let rest=gs_turn(clock:, ticks: 0, phase: 0, draw: true)
+	if rest.ticks!=0 or rest.phase!=1065353216 or rest.draw!=1: return false
+	if f32_to_bits(gs_wall_phase(500000000))!=1056964608 or f32_to_bits(gs_wall_phase(0))!=0: return false
+	let frame=gs_drawn(pending: 4294967295, drawn: 22, indexed: true)
+	if frame.prefix!=4294967295 or frame.total!=4294967317 or frame.dirty!=1: return false
+	let plain=gs_drawn(pending: 0, drawn: 0, indexed: false)
+	if plain.prefix!=0 or plain.total!=0 or plain.dirty!=0: return false
+	for i in 0..<8:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		if gs_moving(owed: a, nudged: b, wants: c)!=(i!=0): return false
+		var expected: u32=3
+		if b: expected=4
+		if a: expected=2
+		if gs_live_resume(op: 0, installed: a, late: b, disabled: c)!=expected: return false
+		expected=0
+		if a and not b: expected=1
+		if gs_live_resume(op: 1, installed: a, late: b, disabled: c)!=expected: return false
+		expected=0
+		if a and not c: expected=5
+		if gs_live_resume(op: 2, installed: a, late: b, disabled: c)!=expected: return false
+	if gs_live_resume(op: 3, installed: true, late: false, disabled: false)!=0: return false
+	if gs_live_release(tag: 1, cancel: false, skip: false)!=1: return false
+	if gs_live_release(tag: 2, cancel: false, skip: false)!=1: return false
+	if gs_live_release(tag: 3, cancel: false, skip: false)!=2: return false
+	if gs_live_release(tag: 4, cancel: true, skip: false)!=3: return false
+	if gs_live_release(tag: 4, cancel: false, skip: false)!=0: return false
+	return gs_live_release(tag: 1, cancel: false, skip: true)==0
