@@ -91,7 +91,7 @@ def coverage():
         path=files[row['rust_path']]
         lines=path.read_bytes().count(b'\n')
         assert int(row['rust_lines'])==lines,path
-        is_test=path.name=='tests.rs' or 'tests' in path.relative_to(root).parts
+        is_test=path.name=='tests.rs' or path.name.endswith('_tests.rs') or 'tests' in path.relative_to(root).parts
         assert (row['status']=='replayed')==is_test,path
         assert all(Path(file).is_file() for file in row['k_paths'].split())
         sums[row['status']]=sums.get(row['status'],0)+lines
