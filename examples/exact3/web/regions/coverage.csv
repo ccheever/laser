@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/literal_regions.rs,431,src,untouched,0,,pending
+web/src/region_cold.rs,541,src,untouched,0,,pending
+web/src/region_drafts.rs,601,src,untouched,0,,pending
+web/src/regions.rs,759,src,untouched,0,,pending
+web/src/regions/eligibility.rs,306,src,untouched,0,,pending
+web/src/regions/loader.rs,126,src,untouched,0,,pending
+web/src/regions/name_guards.rs,209,src,untouched,0,,pending
+web/src/regions_continuation_tests.rs,190,test,untouched,0,,pending
+web/src/regions_tests.rs,173,test,untouched,0,,pending
+web/src/scalar_region.rs,315,src,untouched,0,,pending
+web/src/scalar_region_tests.rs,117,test,untouched,0,,pending
+web/src/shared_document_tests.rs,133,test,untouched,0,,pending
+web/tests/cold-entries.rs,240,test,untouched,0,,pending
