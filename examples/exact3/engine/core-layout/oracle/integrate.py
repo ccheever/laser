@@ -35,7 +35,7 @@ from adapter.driver import install
 install(source, save, substitute, digest)
 t=source("templates.rs")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
-save("templates.rs",t.replace("resolve_tracks(tracks, rem)","k_tracks(tracks, rem)"))
+save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())

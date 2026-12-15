@@ -9,7 +9,7 @@ import tempfile
 from tree import orphan_source
 
 modules = {
-    (1,): ["vendor/layout/api/shared", "types", "templates"],
+    (1,20): ["vendor/layout/api/shared", "types", "templates","oracle/columns_replay"],
     (2, 3): ["table"],
     (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],

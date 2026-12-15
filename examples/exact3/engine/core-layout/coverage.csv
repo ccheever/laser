@@ -12,7 +12,7 @@ engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Scroll bounds. Rust
 engine/core-layout/src/observations.rs,599,src,partial,2,observations.lsrk,"Keyboard depth and shift. Rust owns observations, allocation and expansion."
 engine/core-layout/src/state.rs,202,src,partial,2,state.lsrk,Root presence and fields. Rust retains node metadata and root allocation.
 engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse group spans and line placement. Rust owns DOM and solver.
-engine/core-layout/src/templates.rs,100,src,partial,2,templates.lsrk types.lsrk,Breadth and repeat resolution. Rust owns installation and map.
+engine/core-layout/src/templates.rs,100,src,complete,2,templates.lsrk types.lsrk,Installation and immutable ID directory with resolver. Adapter lends storage and converts typed values.
 engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
 engine/core-layout/src/text_edit.rs,310,src,partial,2,text_edit.lsrk,"Long comparison and copy, UTF-8 histogram and compaction. Rust owns allocation, guards, short edits and retirement."
 engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle

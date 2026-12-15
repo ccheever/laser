@@ -156,3 +156,15 @@ refresh | if not caption and not tier2 | if not caption and tier2
 select padding | let required=widest+2560 | let required=widest+2559
 select minimum | if required>minimum | if required<minimum
 select saturation | if widest>2147481087: return 2147483647 | if widest>2147481087: return 2147483646
+# 20
+template admission | if not core_driver | if core_driver
+directory sort | plan[p]<=plan[p-2] | plan[p]<plan[p-2]
+directory shape | if next!=plan.len | if next==plan.len
+directory length | next+=5*size | next+=4*size
+directory offset | cursor+=5*size | cursor+=4*size
+directory lower bound | if key<id: lo=mid+1 | if key<=id: lo=mid+1
+unknown key | plan[1+lo*2]!=id | plan[1+lo*2]==id
+directory position | return 2+lo*2 | return 2+lo
+directory output | let required=3+len/5*7 | let required=4+len/5*7
+directory bounds | if start<1+2*plan[0] | if start<=1+2*plan[0]
+directory end | end>plan.len: return 1 | end>=plan.len: return 1

@@ -93,7 +93,7 @@ put(src/"templates.rs", (original/"templates.rs").read_text()+"""
 pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoRepeat>) {
     resolve_tracks(t, rem)
 }
-""")
+"""+join(["oracle/columns.rs"]))
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
@@ -128,7 +128,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+orphan_source()+join(["oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
+suite=production+"\n"+orphan_source()+join(["oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 common=suite
 cases=collections.defaultdict(list)
 counts=collections.Counter()
