@@ -290,6 +290,7 @@ pub fn test_verify0() -> bool:
 	return si_verify_assertion_nonce(raw: b"fresh-random-nonce-0123456789", expected: b"0000000000000000000000000000000000000000000000000000000000000000")==4
 pub fn test_verify1() -> bool:
 	return si_verify_assertion_nonce(raw: b"fresh-random-nonce-0123456789", expected: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")==0
+
 pub fn test_revocation() -> bool:
 	var a: FixedArray[u8,5]=fixed_new()
 	var b: FixedArray[u8,5]=fixed_new()
@@ -430,6 +431,7 @@ pub fn test_assertion_quote() -> bool:
 
 pub fn test_empty_field() -> bool:
 	return si_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
 pub fn test_sheet_steps() -> bool:
 	var params: FixedArray[u32,2]=fixed_new()
 	if si_scenario(step: 0, edit params: params.as_mut_slice())!=0 or params[1]!=15: return false
