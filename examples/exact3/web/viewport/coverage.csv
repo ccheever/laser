@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/viewport_list.rs,346,src,untouched,0,,Interface only
+web/src/viewport_pointer.rs,515,src,untouched,0,,Interface only
+web/src/viewport_rows.rs,794,src,untouched,0,,Interface only
+web/src/viewport_topology.rs,311,src,untouched,0,,Interface only
+web/tests/support/repeated.rs,117,test,untouched,0,,Interface only
+web/tests/viewport.rs,921,test,untouched,0,,Interface only
+web/tests/viewport_copies.rs,373,test,untouched,0,,Interface only
