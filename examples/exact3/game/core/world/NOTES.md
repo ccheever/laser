@@ -48,3 +48,8 @@ games run their own clear, tick and rebuild callbacks, hash and history
 creation. Keep the two test files untouched until those inputs can run
 through complete K simulations. Limits 15 to 17 in WORKAROUNDS.md cover
 open traits and callbacks. No K call falls through to Rust.
+
+[observed] The expanded World check compared 3,153 ordered events per
+arm. All seven native tests and both Wasm traces passed, and the 43
+seeded changes each failed a test. Lean approved 88/251 production
+sites per target. The remaining 163 checks still run.

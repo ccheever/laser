@@ -10,7 +10,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "e0962e20a4e7caba320b2a88f03ef5bb21f911706624b51ade43cd6626adc443",
+  "library_sha256": "47259a9ca707c76e7c37794cf0e3bc7a927cbeef457938fce8241552aad7c311",
   "rungs": {
     "1": {
       "commands": [
@@ -19,14 +19,14 @@
         "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
       ],
       "native64": {
-        "approved": 51,
-        "residual": 105,
-        "total": 156
+        "approved": 88,
+        "residual": 163,
+        "total": 251
       },
       "wasm32": {
-        "approved": 51,
-        "residual": 105,
-        "total": 156
+        "approved": 88,
+        "residual": 163,
+        "total": 251
       }
     },
     "2": {
@@ -38,6 +38,8 @@
       ],
       "commands": [
         "bash oracle/record.sh $out",
+        "bash oracle/scratch/record.sh $out",
+        "python3 oracle/scratch/vectors.py",
         "python3 oracle/assemble.py",
         "laser test tests.lsrk --target=native64",
         "python3 oracle/mutate.py",
@@ -89,21 +91,40 @@
           "6": 24
         }
       },
-      "events_per_arm": 2164,
+      "events_per_arm": 3153,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
-        "game/core/tests/staged.rs"
+        "game/core/tests/staged.rs",
+        "game/core/src/scratch.rs"
       ],
       "fixture_cases": 4,
-      "mutations_rejected": 26,
+      "mutations_rejected": 43,
       "mutations_survived": 0,
-      "native_tests": 4,
+      "native_tests": 7,
       "partial": [
         "game/core/src/world.rs",
-        "game/core/src/staged.rs"
+        "game/core/src/staged.rs",
+        "game/core/src/scratch.rs"
       ],
       "rejected": [
+        "epoch",
+        "exhaustion",
+        "busy",
+        "slot_limit",
+        "ticket_limit",
+        "clear_limit",
+        "nested",
+        "retry",
+        "ticket",
+        "stale_loan",
+        "retained",
+        "repeat",
+        "fresh",
+        "charges",
+        "proof_open",
+        "proof_load",
+        "used",
         "size",
         "column",
         "count",
@@ -131,8 +152,132 @@
         "immutable",
         "abort"
       ],
-      "scope": "empty bundles and Transform staging, leaf removal and break queue",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison",
+      "scratch_events": 989,
+      "scratch_rust": {
+        "ignored": 1,
+        "passed": 10
+      },
+      "scratch_traces": {
+        "content_initialisers::seeded_scratch_setup_is_refused": {
+          "events": {
+            "begin": 1
+          },
+          "keys": {},
+          "worlds": 1
+        },
+        "scratch::clearing_cost_is_one_per_used_type_and_zero_when_unused": {
+          "events": {
+            "begin": 32,
+            "give": 64,
+            "take": 64
+          },
+          "keys": {
+            "suite::scratch::Buffer": 1
+          },
+          "worlds": 4
+        },
+        "scratch::delayed_proof::seeded_cancelling_derived_leak_is_refused": {
+          "events": {
+            "begin": 10,
+            "diff": 1,
+            "give": 6,
+            "same": 1,
+            "take": 6
+          },
+          "keys": {
+            "suite::scratch::Leaking": 1
+          },
+          "worlds": 9
+        },
+        "scratch::delayed_proof::seeded_delayed_derived_leak_is_refused": {
+          "events": {
+            "begin": 15,
+            "diff": 1,
+            "give": 9,
+            "same": 2,
+            "take": 9
+          },
+          "keys": {
+            "suite::scratch::Leaking": 1
+          },
+          "worlds": 13
+        },
+        "scratch::proof_accepts_cleared_scratch_and_names_the_leaking_seed": {
+          "events": {
+            "begin": 50,
+            "diff": 1,
+            "give": 66,
+            "same": 9,
+            "take": 66
+          },
+          "keys": {
+            "suite::scratch::Buffer": 1,
+            "suite::scratch::Leaking": 2
+          },
+          "worlds": 42
+        },
+        "scratch::scratch_clears_once_and_survives_restore_load_and_separate_sims": {
+          "events": {
+            "begin": 40,
+            "give": 76,
+            "take": 76
+          },
+          "keys": {
+            "suite::scratch::Buffer": 1
+          },
+          "worlds": 3
+        },
+        "scratch_boundaries::caught_callback_and_clear_panics_return_the_slot_and_retry_clearing": {
+          "events": {
+            "begin": 6,
+            "give": 7,
+            "take": 7
+          },
+          "keys": {
+            "suite::scratch_boundaries::Buffer": 2,
+            "suite::scratch_boundaries::Panics": 1
+          },
+          "worlds": 2
+        },
+        "scratch_boundaries::edits_and_rebuilds_start_clear_after_steps_loads_and_restores": {
+          "events": {
+            "begin": 17,
+            "give": 16,
+            "take": 16
+          },
+          "keys": {
+            "suite::scratch_boundaries::Buffer": 1
+          },
+          "worlds": 4
+        },
+        "scratch_boundaries::escaping_scratch_panic_poisons_the_simulation": {
+          "events": {
+            "begin": 1,
+            "give": 1,
+            "take": 1
+          },
+          "keys": {
+            "suite::scratch_boundaries::Buffer": 1
+          },
+          "worlds": 1
+        },
+        "scratch_nested_seed": {
+          "events": {
+            "begin": 32,
+            "give": 120,
+            "take": 160
+          },
+          "keys": {
+            "scratch_seed::A": 1,
+            "scratch_seed::B": 2
+          },
+          "worlds": 1
+        }
+      },
+      "scratch_vectors_sha256": "70ae19d8e77a10c1485ea6368bc8bc7ea36cc10cc0d0c8ac3e6f17df57c623f9",
       "seeded_worlds": 24,
+      "staging_events": 2164,
       "vectors_sha256": "8fe146e544c60aaa9faa3badbc26c67fe0c704b8cfecde6a65d868c16f581fdc"
     }
   }
