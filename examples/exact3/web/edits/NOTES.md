@@ -6,17 +6,21 @@ the originals. No shared type change is needed.
 The older mixed indentation diagnostic and the obsolete duplicate
 declaration failure are in oracle/failures/intermediate.txt.
 
-At 513a16a27, calling the lead's oracle/join.py assemble with all 42
-landed groups reports duplicate NumWidth in edits/vendor/num/records.lsrk
-and modes/vendor/modes_join.lsrk. The combined mode visitor and edits
-both need exact-num. There are 28 declarations in common. All match
-after removing line comments and trimming blank lines at the edges of
-each declaration, with annotations attached to the following declaration.
-For this combination please include those 28 definitions once from
-edits/vendor/num, omitting their verified duplicates in the scratch
-modes_join unit. Keep checking unrelated duplicates. There are also
-overlapping motion units in styles, edits and windows. Without edits
-the first collision is base_SHA256_K_ROM in lower and records.
+The assembler at 7ed7c602a resolves the earlier numeric duplicate.
+Embed, modes and edits assemble together. The 39 groups remaining
+after oracle/held.tsv still pull styles back in through peers().
+The import of web_styles_html_css from escape.lsrk on the first line
+of css/attributes.lsrk causes that addition. The resulting nine motion
+conflicts start with motion_easing_validate in styles/support/printer.lsrk
+and edits/vendor/motion/linked.lsrk. The latter matches the unchanged
+upstream declaration, checked on every run by oracle/motion.py.
+
+To reproduce, pass the landed groups minus the held keys from
+oracle/combined.py to oracle/join.py assemble. The log's peer_groups
+contains styles. Excluding css as a diagnostic assembles 38 groups.
+For the 39-group build, resolve the escape import from styles/escape.lsrk
+without adding the entire styles printer while the styles hold remains.
+No shared edits type change is needed.
 
 Design pins the accepted publication. K indexes its one-based handles,
 writes the retained CSS and binding ranges and chooses the update tag.

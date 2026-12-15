@@ -97,8 +97,9 @@ left both the production source and the replay source byte-identical.
 The original lexer inputs are listed in order. The lead's unmodified
 build of embed and edits verified 2,490 sites with 1,559 residual checks
 per target. Both builds exposed all 46 public edits functions and ten
-embed functions. The lead wasm probe made 189 calls. At 513a16a27 the 42-group assembly
-encounters duplicate exact-num declarations. See NOTES.md.
+embed functions. The lead wasm probe made 189 calls. The assembler at 7ed7c602a
+handles the duplicate exact-num declarations. Its CSS dependency still
+pulls the held styles printer into the wider join. See NOTES.md.
 
 Update 5 compiled the joined code without unknown or duplicate symbols.
 All dynamic byte comparisons go through checked windows. Tests cover
