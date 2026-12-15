@@ -245,6 +245,7 @@ fn nested_traps() {
             slot: 0,
             typed: false,
         },
+        Trap::NonFiniteSourceArgument {pc:Some(7),argument:0},
         Trap::NonFiniteSourceArgument {
             pc: Some(u32::MAX as usize),
             argument: 0,
@@ -479,10 +480,10 @@ fn audit_debug() {
 #[test]
 fn audit_pc() {
     let p=Plan::default();
-    for pc in [None,Some(u32::MAX as usize)] {
+    for pc in [None,Some(u32::MAX as usize),Some(usize::MAX)] {
         let t=Trap::NonFiniteSourceArgument {pc,argument:0};
         let mut expected="source argument 1 contains a non-finite number".to_owned();
-        if pc.is_some(){expected.push_str(" at byte 4294967295");}
+        if let Some(pos)=pc {expected.push_str(&format!(" at byte {pos}"));}
         assert_eq!(t.message(&p),expected);
         assert_eq!(t.request_message(&p),expected);
     }

@@ -4,7 +4,8 @@ import re
 import sys
 from pathlib import Path
 
-builtins = set("""as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8 clz32 clz64
+builtins = set("""as_i32 i32_to_f64 u32_to_f64 f64_to_i32_sat f64_round f32_from_bits f32_to_f64 f32_sqrt f64_sqrt
+as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8 clz32 clz64
 f32_to_bits f64_from_bits f64_to_bits f64_to_f32 f64_to_i64_sat fixed_new
 i64_to_f64 read_u16_le read_u32_le read_u64_le tail take""".split())
 for filename in sys.argv[1:]:
