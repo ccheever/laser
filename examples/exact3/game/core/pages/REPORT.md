@@ -73,8 +73,9 @@ store projection for the relevant comparisons and supported text.
 Cargo ran offline and locked with the unmodified test sources.
 An edit to the running check script caused Bash to print
 `./check.sh: line 86: -a: command not found` after Cargo. The mutation
-and receipt steps were run against those finished logs. The fresh
-run uses the final script from the beginning.
+and receipt steps were run against those finished logs. A clean rerun
+of the final script produced a byte-identical evidence.json. It exited
+1 after the two core suite failures below.
 
 | Package | Profile | Passed | Failed | Ignored |
 |---|---|---:|---:|---:|
