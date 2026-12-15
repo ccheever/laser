@@ -1,4 +1,5 @@
 """Rebuild the library from K alone, harvest the pin in a scratch workspace."""
+from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -35,7 +36,8 @@ def run(*args, reject=False):
     section.setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=workspace if args[0]=="cargo" else here,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (work/"last.log").write_text(p.stdout)
+    log = Path(args[2]).with_suffix(".log") if reject else work/"last.log"
+    log.write_text(p.stdout)
     if bool(p.returncode) != reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
@@ -99,14 +101,24 @@ def test():
     # Mutants and wasm use only package-local outputs. Release the Rust workspace.
     clean()
     fcntl.flock(lock, fcntl.LOCK_UN)
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+    def check_fault(item):
+        index,line=item
         old,new=line.split("\t")
         assert old in raw,old
-        mutant=work/"mutant.lsrk"
+        mutant=work/f"mutant_{index:02}.lsrk"
         mutant.write_text(raw.replace(old,new,1)+vectors)
         result=json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"]
-        section["rejected"].append([old,new,result["failed"]])
+        return [old,new,result["failed"]]
+    faults=Path("oracle/mutations.tsv").read_text().splitlines()
+    jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
+    assert jobs in (1,2)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        section["rejected"]=list(pool.map(check_fault,enumerate(faults)))
+    # Command starts can race. Keep the same order as the mutation table.
+    commands=section["commands"]
+    commands[-len(faults):]=sorted(commands[-len(faults):])
+    section["mutation_jobs"]=jobs
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)

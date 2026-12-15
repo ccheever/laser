@@ -46,7 +46,7 @@ launch snapshots, paths and construction of typed requests and responses. See re
 for remaining policy. No shipping Rust has been removed.
 
 Scaffolding outside the port includes 62 lines of Rust oracle code, 32
-benchmark lines, 202 Python runner and trace lines plus 22 replay lines, 11 Wasm driver lines,
+benchmark lines, 214 Python runner and trace lines plus 22 replay lines, 11 Wasm driver lines,
 1,141 adapter lines including the installer and 218 private K test lines.
 The optional combined runner adds 83 Python lines.
 
@@ -86,3 +86,8 @@ them to oracle/vectors.lsrk and adds private tests before replay. For a
 mutation run from this directory use
 `kmutate effects.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 The command uses the K and vectors in each isolated copy.
+
+The default is one directed mutation at a time. Set
+`SESSION_MUTATION_JOBS=2` to test two independent mutants at once.
+Each has its own source path and log. Both modes require a positive
+failed-test count for every mutation and preserve the table order.
