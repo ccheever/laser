@@ -1,8 +1,8 @@
 use super::*;
-pub(super) fn args(w: &[u32], fault: u32) -> Vec<Argument> {
+pub(super) fn args(w: &[u32], len: u32) -> Vec<Argument> {
     let mut v = vec![];
     let mut i = w[10] as usize;
-    let end = i + k::gi_fragment(w, fault).unwrap() as usize;
+    let end = i + len as usize;
     while i < end {
         let j = i + 2 + w[i + 1] as usize;
         v.push(match w[i] {
@@ -29,8 +29,16 @@ pub(super) fn fragment(w: &[u32], fault: u32) -> Fragment {
     Fragment::new(
         rendered(|d| k::gi_display(w, d, false, fault).unwrap()),
         code(w),
-        args(w, fault),
+        args(w, k::gi_fragment(w, fault).unwrap()),
     )
+}
+pub(super) fn deliver(w: &[u32]) -> ! {
+    use exact_game_core::data::refusal::{raise_refusal, Refusal};
+    let len = k::gi_delivery_args(w, cfg!(exact_input_seed_refusal)).unwrap();
+    raise_refusal(Refusal {
+        code: code(w),
+        arguments: args(w, len),
+    })
 }
 fn make(tag: u32, x: u64, y: u64, s: [&str; 4], fault: u32) -> Fragment {
     let [a, b, c, d] = s.map(str::as_bytes);
@@ -57,12 +65,16 @@ impl BindingError {
 }
 impl fmt::Display for BindingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let fragment = self.fragment(0);
         #[cfg(any(exact_delivery_refusals, exact_input_delivery_refusals))]
-        if matches!(self, Self::UnknownControl(_)) {
-            exact_game_core::data::refusal::raise_refusal(fragment.data)
+        if let Self::UnknownControl(s) = self {
+            let mut w = vec![0; 320 + s.len()];
+            assert_eq!(
+                k::gi_refuse(&mut w, 402, 0, 0, s.as_bytes(), &[], &[], &[]).unwrap(),
+                402
+            );
+            deliver(&w)
         }
-        fragment.fmt(f)
+        self.fragment(0).fmt(f)
     }
 }
 impl std::error::Error for BindingError {}

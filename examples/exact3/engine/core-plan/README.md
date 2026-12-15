@@ -18,12 +18,86 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
+The lead index group has three partial files at rung 2. The remaining
+112 paths belong to other writers. Both the stock and adapted plan
+suites fail the pinned census check. See [the report](REPORT.md) for
+counts, [evidence](evidence.json) for the recorded commands and
+[blockers](BLOCKERS.md) for reproductions.
+
 ## Reproduction
 
-Set RUST_TREE to the pinned workspace, LASER and LASER_LEAN_CHECK to the
-compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch.
+Set LASER and LASER_LEAN_CHECK to the compiler and verifier, and
+CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch. Use absolute environment
+paths. Run `./build.sh` for the native CpSizeIndex library, C header and
+bindings under `$CARGO_TARGET_DIR/core_plan_index/abi`. This build reads
+only the local K sources and the Python join. For differential checks
+and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
+
+The default check first verifies fresh Rust answers byte for byte,
+replays them with K and builds the persistent library. It tests mutated
+source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
+failure, including the stock census discrepancy documented in research.
+Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
+evidence.json. Failures retain logs under the printed build directory.
+
+## Running index interface
+
+`index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
+owns and releases all nodes, key bytes, generations, journal preimages and
+segment storage. Send operation 0 once before use. The joined implementation
+has the same entry point, cp_index_message, for K callers with private
+storage. See oracle/trace.py for source order. The names in the public
+inventory are the logical operations. Use the entries below to invoke them.
+The owner dispatches `send(op, key, ends, edit msg)`. The first nine u64
+words of msg transport arguments and results, with raw f64 bits, 0xffffffff
+for missing indices and ranges packed as start << 32 | end. The tenth
+word counts logical work. Status 0 means success, 1–7 follow IndexError
+in declaration order, 8 means malformed input. Keys are UTF-8. Replacement
+takes concatenated keys and exclusive byte ends. Other operations borrow
+their inputs synchronously. An arm retains the first checkpoint until
+disarm or rollback. The caller rolls back an armed turn on refusal.
+
+| Operation | Rust meaning |
+|---|---|
+| 0–3 | new, arm, disarm, rollback |
+| 4–8 | replace_keys, push_back, push_front, pop_back, pop_front |
+| 9 | splice_keys with start and end, plus pairs of key byte end and old position or missing |
+| 10–12 | len, position, row with height, token, key bounds and is_measured_at |
+| read_key | copy key bytes for a row into a caller buffer |
+| 13–17 | prefix, totals with padding and gap, range_measured, row_at, max_offset |
+| 18–19 | noise_at with denoised, padded_extent_definitely_fits |
+| 20–22 | set_measured_height_at, invalidate_all, invalidate_row |
+| 23–26 | set_leading, set_trailing, spread_estimates, resize |
+| 27 | preview_heights with row indices and little-endian f64 payloads, returns preview total |
+| 28–29 | keyed token and measured status, set_measured_height by key |
+| 30–32 | capture_anchor, retarget_anchor, restore_anchor |
+| 33–35 | window_led, indexed segment of last window, raw tree projection |
+| 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
+| format_error | required byte count, write IndexError text only when space suffices |
+
+The window shorthand supplies the viewport as both leads to operation
+33. The index stores a canonical position map, rebuilt internally on
+replace. Call 11 for each present pin before a window. An anchor uses
+the six CpAnchor fields in declaration order. Pass the caller's survivor
+index in word 6 for retarget, or the viewport and resolved position in
+words 6 and 7 for restore. Missing positions use the sentinel. For full
+wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/README.md)
+lists the exact arguments and answers.
+
+The Rust adapter retains a cache for borrowed key strings,
+converts statuses, invokes caller-supplied resolvers and aggregates
+test-only counters per thread. Fingerprints format K projections in Rust.
+It exposes the subset used by this workspace's tests. The stock crate
+continues to supply the remaining plan and session behavior.
+
+Scaffolding outside the port includes 1,261 lines in the oracle excluding
+the vector data and adapter. Of those, 691 lines are Rust harvesting,
+58 are Rust benchmarking, 96 are K replay and private checks, 407 are
+Python and 9 are JavaScript. The thin Rust adapter adds 357 lines.
+The check launcher adds 4 lines and the K build launcher adds 18.
+Generated bindings stay in the build tree.
 
 ## Public interface by defining file
 
@@ -375,29 +449,29 @@ Oracle scaffolding and adapter are excluded from coverage.
 | `SizeIndex` | `CpSizeIndex` | index |
 | `SizeIndex::new` | `cp_size_index_new` | index |
 | `SizeIndex::replace_keys` | `cp_size_index_replace_keys` | index |
-| `SizeIndex::push_back` | `cp_size_index_push_back` | index |
-| `SizeIndex::push_front` | `cp_size_index_push_front` | index |
-| `SizeIndex::pop_back` | `cp_size_index_pop_back` | index |
-| `SizeIndex::pop_front` | `cp_size_index_pop_front` | index |
-| `SizeIndex::len` | `cp_size_index_len` | index |
+| `SizeIndex::push_back` | `CpSizeIndex.send` 5 | index |
+| `SizeIndex::push_front` | `CpSizeIndex.send` 6 | index |
+| `SizeIndex::pop_back` | `CpSizeIndex.send` 7 | index |
+| `SizeIndex::pop_front` | `CpSizeIndex.send` 8 | index |
+| `SizeIndex::len` | `CpSizeIndex.send` 10 | index |
 | `SizeIndex::key` | `cp_size_index_key` | index |
-| `SizeIndex::position` | `cp_size_index_position` | index |
-| `SizeIndex::height` | `cp_size_index_height` | index |
+| `SizeIndex::position` | `CpSizeIndex.send` 11 | index |
+| `SizeIndex::height` | `CpSizeIndex.send` 12 | index |
 | `SizeIndex::prefix` | `cp_size_index_prefix` | index |
 | `SizeIndex::total_height` | `cp_size_index_total_height` | index |
-| `SizeIndex::measurement_token_at` | `cp_size_index_measurement_token_at` | index |
-| `SizeIndex::is_measured_at` | `cp_size_index_is_measured_at` | index |
-| `SizeIndex::range_measured` | `cp_size_index_range_measured` | index |
-| `SizeIndex::invalidate_all` | `cp_size_index_invalidate_all` | index |
+| `SizeIndex::measurement_token_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::is_measured_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::range_measured` | `CpSizeIndex.send` 15 | index |
+| `SizeIndex::invalidate_all` | `CpSizeIndex.send` 21 | index |
 | `SizeIndex::invalidate_row` | `cp_size_index_invalidate_row` | index |
-| `SizeIndex::set_measured_height_at` | `cp_size_index_set_measured_height_at` | index |
-| `SizeIndex::window` | `cp_size_index_window` | index |
+| `SizeIndex::set_measured_height_at` | `CpSizeIndex.send` 20 | index |
+| `SizeIndex::window` | `CpSizeIndex.send` 33 with viewport leads | index |
 | `SizeIndex::window_led` | `cp_size_index_window_led` | index |
 | `SizeIndex::capture_anchor` | `cp_size_index_capture_anchor` | index |
 | `SizeIndex::restore_anchor` | `cp_size_index_restore_anchor` | index |
-| `SizeIndex::arm` | `cp_size_index_arm` | index |
-| `SizeIndex::disarm` | `cp_size_index_disarm` | index |
-| `SizeIndex::rollback` | `cp_size_index_rollback` | index |
+| `SizeIndex::arm` | `CpSizeIndex.send` 1 | index |
+| `SizeIndex::disarm` | `CpSizeIndex.send` 2 | index |
+| `SizeIndex::rollback` | `CpSizeIndex.send` 3 | index |
 
 ### `src/lists/index/sum_tree.rs`
 

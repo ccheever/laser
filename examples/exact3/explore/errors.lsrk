@@ -1,0 +1,26 @@
+// The low two digits select the original error. Detail 52 in the
+// app law means unknown scenario. In RecordReplay, 52..99 name codec errors.
+const EX_DETAILS: Slice[u8]=b"|A synchronous member did not drain its runnable prefix.|The wait chain differs from the turn record.|A synchronous call invented earlier input.|Input has no record.|Record disagrees with the input or verdict.|An ordering barrier has no ticket that can finish it.|A retired identity was revived.|A paused queued call was lost.|The release ledger lost or rewrote issued work.|Paused held work escaped.|Conflicting work escaped before the earlier send finished.|Reload retained unissued UI work from the old generation.|Reload did not record exactly its held UI cancellations.|A terminal outcome changed.|Foreign authority was not rejected without changing the session.|The door did not return its required refusal.|Stale transport left an ordering barrier.|A refused continuation changed accepted replies.|A refusal at the door changed the session.|Drop did not close admitted transport without running a continuation.|A refused commit left its completion deliverable.|A refused commit changed its checkpoint or hid its cause.|Recorded reads differ from a fresh evaluation.|A valid turn has the wrong commit verdict.|Proposal differs from fresh evaluation.|Committed state differs from this turn's delta.|Revision did not follow changed state.|Accepted intents were neither held nor issued exactly once.|The app refusal was not preserved.|Work was released before acceptance.|An effect was released twice.|Released work has no capability.|Request has neither held nor issued work.|Subscription applied a noncontiguous sequence.|A logical one-shot applied more than once.|Recovery left an obsolete attempt live.|Recovery reissued an acknowledged operation.|Recovery silently lost a pending operation.|Recovery lost held durable work.|Restoration lost acknowledged durable state.|Cancellation left held work.|Cancellation left a queued call.|Cancellation left continuation authority.|Trace round-trip changed its records.|A request's latest ticket is absent from its issuing record.|Decoded trace inputs did not reproduce the trace and observations.|A settled press differs by mode.|Restoration lost acknowledged durable state.|A settled press differs by mode.|A press differs behind earlier input.|The fixture's declared state slots must remain present.|Unknown scenario; use 0 through 9.|"
+
+fn ex_detail_text(edit dst: Slice[u8], table: Slice[u8], index: u32) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var ordinal: u32=0
+	for i in 0..<table.len:
+		if table[i]==124:
+			if index==ordinal:
+				let len=i-start
+				if len<=dst.len:
+					for j in 0..<len:
+						dst[j]=table[start+j]
+				return len
+			start=i+1
+			ordinal+=1
+	return 0
+
+pub fn explore_detail(edit dst: Slice[u8], issue: u32) -> u32:
+	facets no_gc, fuel
+	let index=issue%100
+	if issue/100==12 and index>=52:
+		return ex_detail_text(edit dst:, table: MODEL_ERRORS, index: index-50)
+	return ex_detail_text(edit dst:, table: EX_DETAILS, index:)

@@ -1,0 +1,44 @@
+// One cache per statement. Reusing a derive expansion is safe when
+// every prior write is possible under the same guards. Checking every
+// write is conservative compared with prefiltering by dependency slot.
+fn ca_hidden(x: Slice[u8], w: Slice[u32], guard,depth: u32) -> bool:
+	facets no_gc, fuel
+	let h=w[x.len+1]
+	if ca_excludes(x:, w:, left: guard, right: w[h], mode: 1): return true
+	var j: u32=0
+	while j<depth:
+		if ca_conditional(x:, w:, guard:, node: w[j]): return true
+		j+=4
+	return false
+
+fn ca_reused(x: Slice[u8], edit w: Slice[u32], def,site,field,depth: u32) -> u32:
+	facets no_gc, fuel
+	let h=w[x.len+1]
+	let cursor=w[x.len]
+	let row=ca_reserve(x:, edit w:, n: 4)
+	if row==0: return CA_FULL
+	var i=w[h+1]
+	while i!=0:
+		let item=ca_reserve(x:, edit w:, n: 1)
+		if item==0: return CA_FULL
+		w[item]=0
+		if ca_hidden(x:, w:, guard: w[i+1], depth:): w[item]=1
+		i=w[i+2]
+	let head=x.len+6
+	var prev=w[head]
+	while prev!=0:
+		if w[prev]==def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field)):
+			let size=w[x.len]-row
+			var equal=true
+			for j in 4..<size:
+				if w[prev+j]!=w[row+j]: equal=false
+			if equal:
+				w[x.len]=cursor
+				return 1
+		prev=w[prev+3]
+	w[row]=def
+	w[row+1]=ca_span(x:, i: site)
+	w[row+2]=field
+	w[row+3]=w[head]
+	w[head]=row
+	return 0

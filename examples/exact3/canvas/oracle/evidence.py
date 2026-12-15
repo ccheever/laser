@@ -12,30 +12,20 @@ for target in ['native64','wasm32']:
  sites[target]={'approved':d['lean_approved_sites'],'residual':d['lean_total_sites']-d['lean_approved_sites']}
 n=int(re.search(r'(\d+)/\1 passed',(work/'test.log').read_text())[1])
 assert n>0
-refused=[]
-for line in (src/'oracle/mutations.tsv').read_text().splitlines():
- name,old,new=line.split('\t')
- assert old in k and old!=new,name
- path=work/'mutant.lsrk'
- path.write_text(k.replace(old,new,1))
- p=subprocess.run([os.environ['LASER'],'test',path,'--target=native64'],capture_output=True,text=True)
- result=p.stdout+p.stderr
- (work/(name+'.log')).write_text(result)
- if not p.returncode or 'FAIL test_'+crate not in result:
-  raise SystemExit(name+' did not produce a failing test\n'+result[:800])
- refused.append(name)
- print(name,'refused',flush=True)
+sys.dont_write_bytecode=True
+from witness import mutations
+refused=mutations(src,work,k)
 evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
  'compiler_pin':os.environ['PIN'],
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},
- '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64'],
+ '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)'],
  'vectors':counts,'vectors_sha256':hashlib.sha256(ref).hexdigest(),'three_arm_tests':n,'wasm_tests':int((work/'wasm.log').read_text().split()[0]),'native_differential':(work/'diff.log').read_text().splitlines(),'mutations_refused':refused},
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
 if os.environ.get('KPORT'): assert (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()==evidence['compiler_pin'], "compiler changed during check"
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'outline.rs', 'path2d.rs (SVG path parsing)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer and text scan)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'lib.rs (composite extent, causes, error display, CSS parse and serialization in context)', 'context/image.rs (array validation, image clipping and put including sRGB and P3)', 'context/text.rs (position after host measurement)', 'outline.rs', 'path2d.rs (SVG path parsing)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer, records, text, validation, diagnostics and describe)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')

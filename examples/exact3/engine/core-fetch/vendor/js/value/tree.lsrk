@@ -72,3 +72,50 @@ fn jv_project_source(spec, body: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if not jv_source(a: spec, b: body, edit dst: buf): return JV_END
 	if buf.len>dst.len: return buf.len
 	return jv_flush(buf:, edit dst:)
+
+// Clone a store without retaining a loan from the source. Conversion to
+// the native JSON domain maps a non-finite payload to null.
+fn jv_clone(t: Arena[JvNode], pool: Arena[u8], native: bool, edit nodes: Arena[JvNode], edit bytes: Arena[u8]) -> bool:
+	if nodes.len!=0 or bytes.len!=0: return false
+	for i in 0..<t.len:
+		var v=t[i]
+		if native and v.tag==JV_FLOAT and (v.bits&0x7ff0000000000000)==0x7ff0000000000000:
+			v.tag=JV_NULL
+			v.bits=0
+		if not nodes.push(v): return false
+	return jv_copy(edit buf: bytes, pool:, at: 0, n: pool.len)
+
+fn jv_same(a, b: Arena[u8], x, y, n: u32) -> bool:
+	for i in 0..<n:
+		if a[x+i]!=b[y+i]: return false
+	return true
+
+fn jv_equal(a, b: Arena[JvNode], left, right: Arena[u8], x, y: u32) -> bool:
+	facets fuel, no_gc
+	var pairs: Arena[JvFrame]=arena_new(0)
+	if not pairs.push(jv_frame(ty: x, id: y, field: JV_END)): return false
+	var at: u32=0
+	while at<pairs.len:
+		invariant at<=pairs.len
+		let pair=pairs[at]
+		at+=1
+		let u=a[pair.ty]
+		let v=b[pair.id]
+		if u.tag!=v.tag or u.count!=v.count: return false
+		if u.tag==JV_FLOAT:
+			if f64_from_bits(u.bits)!=f64_from_bits(v.bits): return false
+		else:
+			if u.bits!=v.bits: return false
+		if u.tag==JV_STR and not jv_same(a: left, b: right, x: u.off, y: v.off, n: u.count): return false
+		if u.tag==JV_ARRAY or u.tag==JV_OBJECT:
+			var i=u.first
+			var j=v.first
+			let count=u.count
+			for k in 0..<count:
+				let l=a[i]
+				let r=b[j]
+				if l.size!=r.size or not jv_same(a: left, b: right, x: l.key, y: r.key, n: l.size): return false
+				if not pairs.push(jv_frame(ty: i, id: j, field: JV_END)): return false
+				i=l.next
+				j=r.next
+	return true

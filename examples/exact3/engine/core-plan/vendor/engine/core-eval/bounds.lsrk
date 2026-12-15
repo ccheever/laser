@@ -82,3 +82,16 @@ pub fn ce_budget(edit state: Slice[u64], op: u32, value: Slice[u8]) -> u32:
 	state[3]=16777216-size.nodes
 	state[4]=67108864-size.bytes
 	return 0
+
+pub fn ce_budget_add(edit state: Slice[u64], child: Slice[u64]) -> u32:
+	if state.len<5 or child.len<5: return CE_SPACE
+	var parent=CeSize(nodes: state[0], bytes: state[1], depth: as_u32(state[2]), err: 0)
+	let item=CeSize(nodes: child[0], bytes: child[1], depth: as_u32(child[2]), err: 0)
+	let err=ce_add(edit parent:, child: item)
+	if err!=0: return err
+	state[0]=parent.nodes
+	state[1]=parent.bytes
+	state[2]=as_u64(parent.depth)
+	state[3]=16777216-parent.nodes
+	state[4]=67108864-parent.bytes
+	return 0

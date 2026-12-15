@@ -4,10 +4,10 @@ use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-#[allow(dead_code)]
-mod original;
 #[path = "abi/excerpt.rs"]
 mod kernel;
+#[allow(dead_code)]
+mod original;
 
 struct Meter;
 static CALLS: AtomicU64 = AtomicU64::new(0);
@@ -41,7 +41,11 @@ fn sample(k: bool, text: &str, expected: &str) -> (u128, u64, u64) {
     for _ in 0..2000 {
         assert_eq!(render(k, black_box(text)), expected);
     }
-    (start.elapsed().as_nanos(), CALLS.load(Relaxed), BYTES.load(Relaxed))
+    (
+        start.elapsed().as_nanos(),
+        CALLS.load(Relaxed),
+        BYTES.load(Relaxed),
+    )
 }
 
 fn main() {
@@ -54,7 +58,11 @@ fn main() {
     for i in 0..9 {
         let first = sample(i % 2 == 1, &text, &expected);
         let second = sample(i % 2 == 0, &text, &expected);
-        let (r, k) = if i % 2 == 0 { (first, second) } else { (second, first) };
+        let (r, k) = if i % 2 == 0 {
+            (first, second)
+        } else {
+            (second, first)
+        };
         println!("{i},{},{},{},{},{},{}", r.0, k.0, r.1, k.1, r.2, k.2);
     }
 }

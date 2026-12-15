@@ -8,11 +8,13 @@ def integrate(run,work,rust,oracle,env):
     src=tree/'plan/src'
     adapter=oracle/'adapter'
     (src/'strings').mkdir(exist_ok=True)
+    shutil.copy(adapter/'wasm.rs',src/'strings')
+    shutil.copy(work/'program.rs',src/'strings')
     (src/'strings/wire.rs').write_text((oracle/'wire.rs').read_text().replace('use exact_plan::','use crate::'))
     env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
     run(3,env['PLAN_RUSTC'],'--edition=2021',adapter/'constants.rs','-L.','-lstatic=texts','-o','constants')
     constants=run(3,'./constants')
-    maximum,constants=constants.strip().split("\n")
+    maximum,constants,marker=constants.strip().split("\n")
     for name in ['strings','i18n','surface_arguments']:
         path=src/(name+'.rs')
         original=path.read_text()
@@ -28,10 +30,9 @@ def integrate(run,work,rust,oracle,env):
                 ('/// Compile-time catalog diagnostic','/// Audit all declared')])
             body=body.replace('// TYPES',decls+constants)
         if name=='surface_arguments':
-            # These generic const constructors cannot call a foreign library.
-            prefix=original[original.index('/// What begins'):original.index('/// Every record')]
-            view=original[original.index('/// What a canvas'):original.index('/// What the canvases')]
-            body=body.replace('// CONST_AND_VIEW',prefix+view)
+            view=original[original.index('/// What a canvas'):original.index('impl Undeclared')]
+            decls='/// Record prefix.\n'+marker+'\n'+view+(adapter/'records.rs').read_text()
+            body=body.replace('// CONST_AND_VIEW',decls)
         path.write_text(body+'\n'+tests)
         assert path.read_text().endswith(tests)
     run(3,env['PLAN_RUSTC'],'--edition=2021','--crate-name=plan_k','--crate-type=rlib',
@@ -43,3 +44,7 @@ def integrate(run,work,rust,oracle,env):
     env["RUSTDOCFLAGS"]=env["RUSTFLAGS"]
     for package in ['exact-plan','exact-core-eval']:
         run(3,'cargo','test','--offline','--locked','-p',package,cwd=tree)
+    clients=tree/'plan/tests'
+    clients.mkdir(exist_ok=True)
+    shutil.copy(oracle/'const_client.rs',clients/'plan_texts_const.rs')
+    run(3,'cargo','test','--offline','--locked','-p','exact-plan','--test','plan_texts_const',cwd=tree)

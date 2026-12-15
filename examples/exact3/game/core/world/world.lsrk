@@ -47,7 +47,7 @@ fn gc_world_alive(store: Slice[u32], entity: GcEntity) -> bool:
 	facets no_gc
 	if entity.index>=store[1]: return false
 	let slot=gc_world_slot(entity.index)
-	return store[slot+1]!=0 and store[slot]==entity.generation
+	return gs_allocator_matches(stored: store[slot], expected: entity.generation, alive: store[slot+1]!=0)
 
 fn gc_world_has(store: Slice[u32], entity: GcEntity) -> bool:
 	facets no_gc
@@ -59,12 +59,13 @@ fn gc_world_despawn(edit store: Slice[u32], entity: GcEntity) -> bool:
 	facets no_gc
 	if store[3]!=0 or not gc_world_alive(store:, entity:): return false
 	let slot=gc_world_slot(entity.index)
-	let generation=entity.generation+1
+	var pool=GsAllocator(generations: 0, alive: 1, len: store[1], free: store[1]-store[0], retired: store[5], lowest: 0)
+	let generation=gs_allocator_despawn(edit a: pool, index: entity.index, generation: entity.generation, keep: false)
 	store[slot]=generation
 	store[slot+1]=0
 	store[slot+2]=0
 	store[0]-=1
-	if generation==GC_WORLD_RETIRED: store[5]+=1
+	store[5]=pool.retired
 	return true
 
 fn gc_world_teleport(edit store: Slice[u32], entity: GcEntity) -> bool:

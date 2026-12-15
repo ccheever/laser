@@ -26,7 +26,7 @@ limits	4>s.read_u32_le(0)	4>s.read_u32_le(0)+8
 version	GM_MANIFEST_VERSION: u32=5	GM_MANIFEST_VERSION: u32=6
 target	!=(cfg&255)	==(cfg&255)
 compiler	s.at(policy-1)==0	s.at(policy-1)!=0
-reflection	a.stage==e.stage and gm_same(s:, a: a.name, b: e.name)	a.stage!=e.stage and gm_same(s:, a: a.name, b: e.name)
+reflection	if e.name==duplicate:	if e.name!=duplicate:
 layout-seal	if not gm_eq(s:, p: v.base+64	if gm_eq(s:, p: v.base+64
 callback	at:, v: as_u64(slot), n: 1	at:, v: as_u64(slot+1), n: 1
 sizes	if size>4294967295: size=4294967295	if size>4294967295: size=0
@@ -41,7 +41,7 @@ size-field	slot<256 and slots.at(slot)==0	slot<256 and slots.at(slot)==1
 maxima	if maximum!=as_u32	if maximum==as_u32
 workgroup	a.stage==3 and axis==0	a.stage==3 and axis==1
 namespace	s.read_u64_le(q)!=s.read_u64_le(b.base)	s.read_u64_le(q)==s.read_u64_le(b.base)
-function	if gm_same(s:, a: a.msl	if not gm_same(s:, a: a.msl
+function	if a.msl==duplicate:	if a.msl!=duplicate:
 maps	j>=count: return gm_names	j==0: return gm_names
 file-order	n: width)!=0: ordered=false	n: width)==0: ordered=false
 counts	count>as_u64((s.len-r.p)/min)	count>as_u64((s.len-r.p)/min)+1
@@ -58,3 +58,48 @@ quote	c=110	c=111
 unicode	if c<128: return c<32	if c>127: return false
 library-unknown	kind=255	kind=1
 a-import-count6	count<6 or not gm_eq	count<5 or not gm_eq
+a-count-trunc	count=s.read_u64_le(p)	count=as_u64(s.read_u32_le(p))
+a-blob-trunc	size=s.read_u64_le(p)	size=as_u64(s.read_u32_le(p))
+a-room-fields	if not gm_room(s:, edit r:, left: count-i, min: 1): break	if r.err!=0: break
+a-lib-name-utf8	if not gm_utf8(s:, p: text, n: size):	if size>n:
+a-sizes-slot-29	GM_SIZES_BUFFER_SLOT: u32=30	GM_SIZES_BUFFER_SLOT: u32=29
+a-metal-key-width	width=64	width=32
+a-room-libs	if not gm_room(s:, edit r:, left: n-i, min: 8): break	if r.err!=0: break
+a-layout-bound	for i in 0..<n:\n\t\tlet q=p+8+i*32	for i in 0..<n-1:\n\t\tlet q=p+8+i*32
+a-pair-limit-swap	*%4>s.read_u32_le(4)	*%4>s.read_u32_le(0)
+a-pair-checked-in	(s.read_u32_le(inputs+8+(n-1)*9)+%1)*%4>s.read_u32_le(4)	(as_u64(s.read_u32_le(inputs+8+(n-1)*9))+1)*4>as_u64(s.read_u32_le(4))
+a-pair-checked-out	(s.read_u32_le(outputs+8+(count-1)*9)+%1)*%4>s.read_u32_le(0)	(as_u64(s.read_u32_le(outputs+8+(count-1)*9))+1)*4>as_u64(s.read_u32_le(0))
+a-part-offset-edge	offset>n-8	offset>=n-8
+a-part-count-edge	count>(n-32)/4	count>=(n-32)/4
+a-cap-51	c!=51	c!=52
+a-lib-trailing	if q!=end:	if q>end:
+a-lib-name-nul	length==0 or s.at(q+5+length)!=0	length==0
+a-pulling-needs	(a.stage!=0 or not needs)	a.stage!=0
+a-compute-outputs	(inputs!=0 or outputs!=0)	inputs!=0
+a-binding-equal	s.read_u32_le(q-14)>=s.read_u32_le(q+4)	s.read_u32_le(q-14)>s.read_u32_le(q+4)
+a-stage-entry-stage	e.stage==stage and gm_same	gm_same
+a-format-tag-6	max: 5, error: 9	max: 6, error: 9
+a-localsize-count	count==6 and s.read_u32_le(p+8)	count>=6 and s.read_u32_le(p+8)
+a-entry-nul	stage and actual<(count-3)*4 and actual==name	stage and actual==name
+a-dx-sig-partial	for i in 0..<16:\n\t\tif s.at(p+4+i)	for i in 0..<15:\n\t\tif s.at(p+4+i)
+a-vk-name-nul	if s.at(e.name+8+i)==0:	if i+1<n and s.at(e.name+8+i)==0:
+arena-seal-order	if t==11:\n\t\tif i==0: return 6	if t==11:\n\t\tif i==0: return 5
+arena-vulkan-payload	if i==3: return 4\n\t\treturn 3	if i==3: return 3\n\t\treturn 4
+arena-tag-read	if t>=27: x+=1	if t>=27: x+=2
+arena-optional	var present=x!=0xffffffffffffffff	var present=x==0
+arena-blob-prefix	if t!=5: v=v|(as_u64(n)<<32)	if t!=5: v=v|(as_u64(n)<<31)
+arena-minimum	if t==75: return 201	if t==75: return 200
+arena-trace	if parent==23:	if parent==22:
+heap-name	previous<duplicate and gm_same	previous>duplicate and gm_same
+heap-stage	if functions or s.at(gm_end	if not functions or s.at(gm_end
+heap-function-order	if a.msl==duplicate:	if a.msl>duplicate:
+spv-header-bound	s.read_u32_le(p+12)==0 or s.read_u32_le	s.read_u32_le(p+12)!=0 or s.read_u32_le
+spv-stage-combined	if e.stage==2: return gm_spv_error	if e.stage==4: return gm_spv_error
+local-entry	if compute==0:	if compute==1:
+local-mode-id	s.read_u32_le(compute)!=s.read_u32_le(size)	s.read_u32_le(compute)==s.read_u32_le(size)
+local-axis-x	s.read_u32_le(size+8)==0	s.read_u32_le(size+8)==1
+local-axis-y	s.read_u32_le(size+12)==0	s.read_u32_le(size+12)==1
+local-axis-z	s.read_u32_le(size+16)==0	s.read_u32_le(size+16)==1
+binding-tag	max: 12, error: 10	max: 13, error: 10
+target-tag	max: 6, error: 6	max: 7, error: 6
+varying-order	s.read_u32_le(a-9)>=s.read_u32_le(a)	s.read_u32_le(a-9)>s.read_u32_le(a)

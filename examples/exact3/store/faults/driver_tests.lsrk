@@ -52,3 +52,32 @@ pub fn test_sf_checkpoint() -> bool:
 	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=3: return false
 	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=1: return false
 	return sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: true,edit selected: selected.as_mut_slice())==2
+
+// Immutable queries must give the same refusal as a live disk. An
+// undersized host buffer cannot publish even the status byte.
+pub fn test_sf_view_read() -> bool:
+	facets no_gc, fuel
+	var request: FixedArray[u8,37]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	for i in 0..<37: request[i]=0
+	request[0]=9
+	request[1]=4
+	request[13]=3
+	request[17]=42
+	request[18]=43
+	request[19]=44
+	request[20]=2
+	request[21]=4
+	request[25]=1
+	request[33]=2
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=3 or dst[0]!=0 or dst[1]!=43 or dst[2]!=44: return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	tiny[0]=107
+	if sf_driver(input: request.as_slice(),edit output: tiny.as_mut_slice())!=3 or tiny[0]!=107: return false
+	request[33]=3
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=2: return false
+	request[21]=6
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	request[21]=4
+	request[20]=1
+	return sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())==9 and dst[0]==0 and dst[1]==3

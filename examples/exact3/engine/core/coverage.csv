@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/build.rs,118,build,untouched,0,,E1 fonts
 engine/core/examples/text_plan_size.rs,18,example,untouched,0,,G vm
-engine/core/src/codec.rs,509,src,partial,1,types.lsrk,C wire descriptors. Operations remain in Rust.
+engine/core/src/codec.rs,509,src,partial,2,storage/wire.lsrk storage/index.lsrk storage/table.lsrk storage/oracle/wire_tests.lsrk storage/oracle/index_tests.lsrk storage/oracle/table_tests.lsrk,"Storage K descriptor codec, keyed index and byte rows. Rust still provides physically aligned row borrows."
 engine/core/src/demand.rs,496,src,partial,1,types.lsrk,"H ID, typed value, phase and sample. Graph, expressions and evaluation remain in Rust."
 engine/core/src/demand/bindings.rs,306,src,untouched,0,,H demand
 engine/core/src/demand/edges.rs,367,src,untouched,0,,H demand
 engine/core/src/demand/phases.rs,596,src,untouched,0,,H demand
-engine/core/src/directory.rs,325,src,untouched,0,,B storage
+engine/core/src/directory.rs,325,src,partial,2,storage/directory.lsrk storage/oracle/directory_tests.lsrk,"Storage K persistent u64 radix tree and resumable drop. Rust still owns typed borrows and async callback dispatch."
 engine/core/src/document.rs,132,src,untouched,0,,M session
 engine/core/src/door.rs,474,src,partial,1,types.lsrk,F Identity and verdict types. Ticket state and admission remain in Rust.
 engine/core/src/journal.rs,875,src,partial,1,types.lsrk,"F Clocks, limits and watermark data. Undo, reserves and outcome protocol remain in Rust."
@@ -32,7 +32,7 @@ engine/core/src/layout_seam/tests.rs,877,test,untouched,0,,J layout
 engine/core/src/lib.rs,1418,src,partial,1,types.lsrk,M Fault and verdict data plus fault status conversion. Session and turn execution remain in Rust.
 engine/core/src/order_tree.rs,622,src,untouched,0,,D order
 engine/core/src/order_tree/storage.rs,700,src,untouched,0,,D order
-engine/core/src/ordered.rs,396,src,untouched,0,,B storage
+engine/core/src/ordered.rs,396,src,partial,2,storage/ordered.lsrk storage/oracle/ordered_tests.lsrk,"Storage K persistent AVL word keys and payloads. Generic comparison and typed payload ownership remain in Rust."
 engine/core/src/scene_delta.rs,1411,src,partial,1,types.lsrk,"K Text identity and child splice fields. Text ownership, projections, deltas and publication remain in Rust."
 engine/core/src/scene_delta_columns.rs,228,src,untouched,0,,I fields
 engine/core/src/scene_delta_host.rs,95,src,untouched,0,,K scene
@@ -41,7 +41,7 @@ engine/core/src/scene_delta_styles.rs,269,src,untouched,0,,I fields
 engine/core/src/scene_names.rs,540,src,untouched,0,,K scene
 engine/core/src/scene_names/navigation.rs,273,src,untouched,0,,K scene
 engine/core/src/scene_names/navigation/tests.rs,69,test,untouched,0,,K scene
-engine/core/src/shared.rs,232,src,untouched,0,,B storage
+engine/core/src/shared.rs,232,src,partial,2,storage/shared.lsrk storage/oracle/shared_tests.lsrk storage/oracle/retention_tests.lsrk,"Storage K word handles and page refusal. Generic value destruction and physical page return still need owner integration."
 engine/core/src/slot.rs,343,src,partial,2,types.lsrk lead/column.lsrk lead/slot.lsrk,"A K allocation, quarantine, rollback and u64 columns. Generic stable addresses and session journal integration remain in Rust."
 engine/core/src/splices.rs,533,src,partial,1,types.lsrk,"D Scene base and D2 splice fields. Rope, coalescing and edit logic remain in Rust."
 engine/core/src/stepped.rs,644,src,untouched,0,,M session

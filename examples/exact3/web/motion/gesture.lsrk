@@ -4,17 +4,35 @@ fn wm_dsl(text: Slice[u8], edit a: Slice[u64]) -> bool:
 	if not num_utf8(text): return false
 	let sub=text.tail(wm_left(t: text,i: 0))
 	let t=sub.take(wm_right(sub))
-	if t.len<3 or t[t.len-1]!=41: return false
+	if t.len<3: return false
 	var p=0
 	while p<t.len and t[p]!=40: p+=1
-	if p>=t.len: return false
+	if p<t.len and t[t.len-1]!=41: return false
 	let name=t.take(p)
 	a[5]=f64_to_bits(0.2)
-	if name.eq_at(0,b"detents") and p==7: a[3]=1
-	else if name.eq_at(0,b"swipe") and p==5:
+	if p==3 and name.eq_at(0,b"tap"):
+		a[3]=5
+		a[4]=1
+		a[5]=f64_to_bits(4.0)
+		a[6]=f64_to_bits(0.35)
+		a[7]=f64_to_bits(0.3)
+	else if p==10 and name.eq_at(0,b"long-press"):
+		a[3]=6
+		a[5]=f64_to_bits(10.0)
+		a[6]=f64_to_bits(0.4)
+	else if p==3 and name.eq_at(0,b"pan"):
+		a[3]=7
+		a[5]=f64_to_bits(4.0)
+	else if p==11 and name.eq_at(0,b"height-drag"):
+		a[3]=1
+		a[4]=4
+		a[23]=1
+		a[25]=f64_to_bits(600.0)
+	else if p==7 and name.eq_at(0,b"detents"): a[3]=1
+	else if p==5 and name.eq_at(0,b"swipe"):
 		a[3]=2
 		a[6]=f64_to_bits(64.0)
-	else if name.eq_at(0,b"photo-transform") and p==15:
+	else if p==15 and name.eq_at(0,b"photo-transform"):
 		a[3]=3
 		a[5]=0
 		a[6]=f64_to_bits(1.0)
@@ -33,10 +51,39 @@ fn wm_dsl(text: Slice[u8], edit a: Slice[u64]) -> bool:
 		while e<w.len and w[e]!=61: e+=1
 		if e<w.len:
 			let key=w.take(e)
-			let num=wm_trim_number(w.tail(e+1))
+			let suffix=w.tail(e+1)
+			if motion_equal_ascii(a: key,b: b"scroll"):
+				let scroll=motion_word_lookup(word: suffix,table: b"\x05yield\x05block\x0csimultaneous\x0bdirectional\x07handoff")
+				if scroll==MOTION_NONE: return false
+				a[26]=1+as_u64(scroll)
+				p=j+1
+				index+=1
+				continue
+			if a[23]!=0 and motion_equal_ascii(a: key,b: b"detents"):
+				var u=wm_left(t: suffix,i: 0)
+				while u<suffix.len:
+					var v=u
+					while v<suffix.len and not wm_space(suffix[v]): v+=1
+					let num=motion_word_number(suffix.tail(u).take(v-u))
+					if not num.present or a[6]>=16: return false
+					a[7+as_u32(a[6])]=f64_to_bits(num.value)
+					a[6]+=1
+					u=wm_left(t: suffix,i: v)
+				p=j+1
+				index+=1
+				continue
+			let num=wm_trim_number(suffix)
 			if not num.present: return false
 			let val=f64_to_bits(num.value)
-			if motion_equal_ascii(a: key,b: b"resistance") and a[3]!=3: a[5]=val
+			if a[23]!=0 and motion_equal_ascii(a: key,b: b"min"): a[24]=val
+			else if a[23]!=0 and motion_equal_ascii(a: key,b: b"max"): a[25]=val
+			else if a[3]==5 and motion_equal_ascii(a: key,b: b"taps"):
+				a[4]=wm_node_from_f64(num.value)
+				if a[4]<1 or a[4]>5: return false
+			else if a[3]>=5 and motion_equal_ascii(a: key,b: b"slop"): a[5]=val
+			else if a[3]==5 and motion_equal_ascii(a: key,b: b"gap"): a[7]=val
+			else if (a[3]==5 and motion_equal_ascii(a: key,b: b"max-duration")) or (a[3]==6 and motion_equal_ascii(a: key,b: b"duration")): a[6]=val
+			else if motion_equal_ascii(a: key,b: b"resistance") and a[3]<=2: a[5]=val
 			else if a[3]==2 and motion_equal_ascii(a: key,b: b"knee"): a[6]=val
 			else if a[3]==2 and motion_equal_ascii(a: key,b: b"commit"):
 				a[7]=1
@@ -54,6 +101,10 @@ fn wm_dsl(text: Slice[u8], edit a: Slice[u64]) -> bool:
 				if not num.present or a[6]>=16: return false
 				a[7+as_u32(a[6])]=f64_to_bits(num.value)
 				a[6]+=1
+		else if a[3]==7 and index==0:
+			if motion_equal_ascii(a: w,b: b"x"): a[4]=1
+			else if motion_equal_ascii(a: w,b: b"y"): a[4]=2
+			else if not motion_equal_ascii(a: w,b: b"any"): return false
 		else if a[3]==2 and index==0:
 			if motion_equal_ascii(a: w,b: b"right") or motion_equal_ascii(a: w,b: b"positive"): a[4]=0
 			else if motion_equal_ascii(a: w,b: b"left") or motion_equal_ascii(a: w,b: b"negative"): a[4]=1
@@ -66,7 +117,7 @@ fn wm_dsl(text: Slice[u8], edit a: Slice[u64]) -> bool:
 
 fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 	let kind=a[3]
-	if kind<1 or kind>4 or s[56]>=4294967295: return 0
+	if kind<1 or kind>7 or s[56]>=4294967295: return 0
 	if kind<3:
 		let r=f64_from_bits(a[5])
 		if not (r>=0.001 and r<=1.0): return 0
@@ -86,13 +137,18 @@ fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 		for i in 4..<8:
 			if not motion_finite(f64_from_bits(a[i])): return 0
 		if f64_from_bits(a[6])<=0.0 or f64_from_bits(a[6])>f64_from_bits(a[7]): return 0
-	for h in 0..<3:
-		let g=node+4+h*64
-		if s[g]!=0: continue
-		for i in 0..<64:
+	if kind>=5 and (not motion_finite(f64_from_bits(a[5])) or f64_from_bits(a[5])<0.0): return 0
+	if a.len>25 and a[23]==1 and kind==1:
+		if f64_from_bits(a[24])<0.0 or f64_from_bits(a[25])<f64_from_bits(a[24]): return 0
+	if s[58]<256:
+		let g=wm_program(s:,i: as_u32(s[58]))
+		s[58]+=1
+		for i in 0..<WM_PROGRAM:
 			s[g+i]=0
 		s[56]+=1
 		s[g]=s[56]
+		s[g+63]=s[node]
+		if a.len>26 and a[0]==0: s[g+62]=a[26]
 		s[g+1]=kind
 		if kind==1:
 			s[g+2]=a[4]
@@ -103,6 +159,10 @@ fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 				s[g+5+i]=a[7+i]
 			s[g+42]=a[7]
 			s[g+43]=a[6+n]
+			if a.len>25 and a[23]==1:
+				s[g+42]=a[24]
+				s[g+43]=a[25]
+				s[g+48]=1
 		else if kind==2:
 			s[g+3]=a[5]
 			s[g+4]=2
@@ -177,7 +237,8 @@ fn wm_drag(edit s: Slice[u64],node,g,q: u32,now,raw: f64,edit b: Slice[u64]) -> 
 		for j in 0..<count:
 			s[g+21+j]=wm_side(v: caught,t: wm_f(s:,i: g+5+j))
 	else:
-		let delta=raw-wm_f(s:,i: g+40)
+		var delta=raw-wm_f(s:,i: g+40)
+		if s[g+48]!=0: delta= -delta
 		let caught=wm_f(s:,i: g+41)
 		var origin=caught
 		if caught<lo: origin=lo-(lo-caught)/r
@@ -265,9 +326,11 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 	b[0]=2
 	if not motion_finite(now) or now<wm_f(s:,i: 57) or phase>4: return 1
 	if not motion_finite(x) or not motion_finite(y): return 1
+	if not (f64_from_bits(a[6])>=0.0 and f64_from_bits(a[7])>=0.0): return 1
 	s[57]=a[2]
 	b[0]=1
-	if a[0]==34: return 1
+	let triggered=wm_timers(edit s:,now:,edit b:)
+	if a[0]==34: return triggered
 	if phase==0:
 		if a[8]>as_u64(a.len-9):
 			b[0]=2
@@ -277,22 +340,39 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 			let id=a[9+j]
 			let node=wm_find(s:,id:)
 			if node>=WM_HEADER+as_u32(s[0])*WM_ROW or s[node]!=id: continue
-			for i in 0..<3:
-				let g=node+4+i*64
+			let programs=as_u32(s[58])
+			for i in 0..<programs:
+				let g=wm_program(s:,i:)
+				if s[g+63]!=s[node]: continue
 				if s[g]==0: continue
-				if s[g+1]==2 and f64_from_bits(a[6])<20.0: continue
+				if s[g+61]!=0: continue
+				if s[g+1]==2 and f64_from_bits(a[6])<=20.0: continue
+				if s[g+37]==3: s[g+37]=0
 				if s[g+37]!=0: continue
 				s[g+37]=1
 				s[g+38]=a[1]
 				s[g+39]=a[4]
 				s[g+40]=a[5]
-		return 1
+				if s[g+1]==5 or s[g+1]==6: s[g+49]=f64_to_bits(now+wm_f(s:,i: g+44))
+				if s[g+1]==7:
+					s[g+64]=0
+					let seeded=wm_push(edit s:,at: g+64,time: now,x: 0.0,y: 0.0)
+		return triggered
+	let entries=as_u32(s[58])
+	for i in 0..<entries:
+		let g=wm_program(s:,i:)
+		if (s[g+1]==5 or s[g+1]==6) and s[g+37]!=0 and s[g+38]==a[1]:
+			let result=wm_tap(edit s:,g:,a:,edit b:)
+			if result>1: return result
+	let time=color_larger(a: now,b: wm_f(s:,i: 2))
 	let n=as_u32(s[0])
 	for j in 0..<n:
 		let node=WM_HEADER+j*WM_ROW
-		for i in 0..<3:
-			let g=node+4+i*64
-			if s[g]==0 or s[g+37]==0 or s[g+38]!=a[1]: continue
+		let programs=as_u32(s[58])
+		for i in 0..<programs:
+			let g=wm_program(s:,i:)
+			if s[g+63]!=s[node]: continue
+			if s[g]==0 or s[g+37]==0 or s[g+38]!=a[1] or s[g+1]==5 or s[g+1]==6: continue
 			let q=wm_slot(node:,p: as_u32(s[g+2]))
 			let swipe=s[g+1]==2
 			var raw=y
@@ -303,22 +383,37 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 					continue
 				let dx=color_magnitude(x-wm_f(s:,i: g+39))
 				let dy=color_magnitude(y-wm_f(s:,i: g+40))
-				if dx<=4.0 and dy<=4.0: continue
-				if (swipe and dy>dx) or (not swipe and dx>dy):
+				var threshold=4.0
+				if s[g+1]==7: threshold=wm_f(s:,i: g+43)
+				if f64_sqrt(dx*dx+dy*dy)<threshold:
+					if s[g+1]==7:
+						let pushed=wm_push(edit s:,at: g+64,time: now,x: x-wm_f(s:,i: g+39),y: y-wm_f(s:,i: g+40))
+					continue
+				if (swipe and dy>dx+1.0e-9) or (s[g+1]==1 and dx>dy+1.0e-9):
 					s[g+37]=0
 					continue
+				if s[g+1]==7: s[q]=1
 				if s[q]==0:
 					s[g+37]=0
 					b[0]=3
 					b[1]=s[node]
 					b[2]=s[g+2]
 					return 3
-			if wm_seek(edit s:,now:,strict: true)!=1:
+			if wm_seek(edit s:,now: time,strict: true)!=1:
 				b[0]=2
 				return 1
-			if phase==1: return wm_drag(edit s:,node:,g:,q:,now:,raw:,edit b:)
-			return wm_end_drag(edit s:,node:,g:,q:,now:,cancel: phase!=2,edit b:)
-	return 1
+			if s[g+1]==3 or s[g+1]==4: return wm_photo(edit s:,node:,g:,q:,a:,now: time,edit b:)
+			if s[g+1]==7: return wm_recognized_pan(edit s:,node:,g:,q:,a:,now: time,edit b:)
+			if phase==1:
+				s[g+51]=a[4]
+				s[g+52]=a[5]
+				return wm_drag(edit s:,node:,g:,q:,now: time,raw:,edit b:)
+			if phase==2 and (s[g+51]!=a[4] or s[g+52]!=a[5]):
+				let pos=wm_drag(edit s:,node:,g:,q:,now: time,raw:,edit b:)
+				let end=wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: false,edit b: b.tail_mut(pos-1))
+				return pos+end-1
+			return wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: phase!=2,edit b:)
+	return triggered
 
 fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:
 	let op=a[0]
@@ -326,9 +421,12 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 	if op==30 or op==31:
 		var id: u64=0
 		if op==31:
-			var program: FixedArray[u64, 24]=fixed_new()
-			if wm_dsl(text:,edit a: program.as_mut_slice()):
-				id=wm_register(edit s:,node:,a: program.as_slice())
+			let saved=s[58]
+			let last=s[56]
+			let ids=wm_clauses(edit s:,node:,text:,edit b:)
+			if ids!=0: return ids+1
+			s[58]=saved
+			s[56]=last
 		else: id=wm_register(edit s:,node:,a:)
 		if id==0:
 			b[0]=0
@@ -338,32 +436,63 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 	if op==32:
 		var bits: u64=63
 		if node!=0:
-			for i in 0..<3:
-				let g=node+4+i*64
+			let programs=as_u32(s[58])
+			for i in 0..<programs:
+				let g=wm_program(s:,i:)
+				if s[g+63]!=s[node]: continue
 				if s[g]==0: continue
-				if s[g+1]==1: bits=bits&19
-				else if s[g+1]==2: bits=bits&28
-				else: bits=0
+				let scroll=s[g+62]
+				let kind=s[g+1]
+				if kind==5 and s[g+42]>=2:
+					bits=bits&31
+					continue
+				if scroll==1 or scroll==3: continue
+				if kind==5 or kind==6:
+					if scroll==2 or (scroll==0 and kind==6): bits=0
+				else if kind==3 or kind==4: bits=0
+				else if scroll==2 or (scroll==0 and s[g+48]==1 and kind==1):
+					if kind==7 and s[g+42]==0: bits=0
+					else: bits=bits&16
+				else if kind==1 or (kind==7 and s[g+42]==2): bits=bits&19
+				else if kind==2 or (kind==7 and s[g+42]==1): bits=bits&28
+				else: bits=bits&16
 		b[1]=bits
 		return 2
 	if op==33 or op==34: return wm_pointer(edit s:,a:,edit b:)
 	if op==35:
-		b[1]=f64_to_bits( -1.0)
+		b[1]=f64_to_bits(wm_deadline(s))
 		return 2
 	var pos=1
 	let count=as_u32(s[0])
 	for j in 0..<count:
 		let base=WM_HEADER+j*WM_ROW
 		if op!=36 and node!=base: continue
-		for i in 0..<3:
-			let g=base+4+i*64
+		let programs=as_u32(s[58])
+		for i in 0..<programs:
+			let g=wm_program(s:,i:)
+			if s[g+63]!=s[base]: continue
 			if s[g]==0 or (op==36 and s[g]!=a[1]): continue
-			if s[g+37]==2:
+			if s[g+37]==2 and s[g+1]!=6:
 				let q=wm_slot(node: base,p: as_u32(s[g+2]))
 				if s[q+9]==s[g+47]:
 					for c in 0..<4:
 						s[q+21+c]=0
 					let ended=wm_finish(edit s:,q:,fallback: false)
+				if (s[g+1]==3 or s[g+1]==4) and s[q+WM_SLOT+9]==s[g+48]:
+					for c in 0..<4:
+						s[q+WM_SLOT+21+c]=0
+					let ended=wm_finish(edit s:,q: q+WM_SLOT,fallback: false)
 				pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[base],prop: s[g+2],k: 3)
 			s[g]=0
+	let n=as_u32(s[58])
+	var kept=0
+	for i in 0..<n:
+		let g=wm_program(s:,i:)
+		if s[g]==0: continue
+		if kept!=i:
+			let dst=wm_program(s:,i: kept)
+			for k in 0..<WM_PROGRAM:
+				s[dst+k]=s[g+k]
+		kept+=1
+	s[58]=as_u64(kept)
 	return pos

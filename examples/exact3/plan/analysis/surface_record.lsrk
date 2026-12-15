@@ -1,5 +1,5 @@
 const PA_SURFACE_SOURCE: Slice[u8]=b"exactSurface"
-const PA_SURFACE_MAX_BYTES: u64=16777216
+const PA_SURFACE_MAX_BYTES: u64=SEAM_MAX_HOST_WORK_BYTES
 const PA_SURFACE_HOST_FIELDS: Slice[u8]=b"presented"
 
 fn pa_oversize(bytes: u64, edit d: Slice[u8]) -> u32:

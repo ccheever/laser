@@ -1,0 +1,3 @@
+@export_abi
+pub fn gc_read_before(now, threshold: u64) -> bool:
+	return now<threshold

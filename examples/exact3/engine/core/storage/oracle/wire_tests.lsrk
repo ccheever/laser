@@ -1,0 +1,104 @@
+fn core_test_wire_kind(tag: u8) -> CoreWireKind:
+	facets no_gc
+	if tag==1: return CoreWireKind.Bool
+	if tag==2: return CoreWireKind.U32
+	if tag==3: return CoreWireKind.I64
+	if tag==4: return CoreWireKind.Bytes
+	if tag==5: return CoreWireKind.Utf8
+	return CoreWireKind.Null
+
+fn core_test_wire_value(data: Slice[u8], pos: u32) -> CoreFieldValue:
+	facets no_gc
+	let tag=data[pos]
+	let kind=core_test_wire_kind(tag)
+	let at=pos+5
+	let size=data.read_u32_le(pos+1)
+	var bits: u64=0
+	if tag==1: bits=as_u64(data[at])
+	if tag==2: bits=as_u64(data.read_u32_le(at))
+	if tag==3: bits=data.read_u64_le(at)
+	return CoreFieldValue(kind:, bits:, bytes: CoreSpan(offset: at, count: size))
+
+fn core_test_wire_equal(v: CoreFieldValue, bytes, expected: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let want=core_test_wire_value(data: expected, pos: p)
+	let tag=core_codec_tag(v.kind)
+	if tag!=as_u32(expected[p]) or v.bits!=want.bits: return false
+	if tag==4 or tag==5:
+		let n=want.bytes.count
+		if v.bytes.count!=n: return false
+		for i in 0..<n:
+			if bytes[v.bytes.offset+i]!=expected[want.bytes.offset+i]: return false
+	return true
+
+fn core_test_wire_encode(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], input, expected: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	var pos: u32=0
+	while pos<input.len:
+		let v=core_test_wire_value(data: input, pos:)
+		if not values.push(v): return false
+		pos+=5+v.bytes.count
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<512:
+		dst[i]=165
+	let result=core_binary_codec_encode(desc:, fields:, values:, payload: input, edit dst: dst.as_mut_slice())
+	if result.completed!=expected.len or dst[expected.len]!=165: return false
+	if not ok: return result.status==CORE_MALFORMED_RECORD
+	if result.status!=0: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	var short: FixedArray[u8,1]=fixed_new()
+	short[0]=255
+	let refusal=core_binary_codec_encode(desc:, fields:, values:, payload: input, edit dst: short.as_mut_slice())
+	return refusal.status==CORE_ALLOCATION_REFUSED and refusal.remaining==expected.len-1 and short[0]==255
+
+fn core_test_wire_decode(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], input, expected: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var codec=CoreBinaryCodec(fields_decoded: 123, debug: true)
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	let view=core_binary_codec_validate(desc:, fields:, bytes: input)
+	let status=core_binary_codec_decode(edit codec:, desc:, fields:, bytes: input, edit result: values)
+	if status!=view.status: return false
+	if not ok:
+		return status==CORE_MALFORMED_RECORD and values.len==0 and core_binary_codec_fields_decoded(codec)==123
+	let n=desc.fields.count
+	if status!=0 or values.len!=n or view.count!=n: return false
+	if core_binary_codec_fields_decoded(codec)!=123+as_u64(n): return false
+	var p: u32=0
+	for i in 0..<n:
+		let v=values.at(i)
+		if not core_test_wire_equal(v:, bytes: input, expected:, p:): return false
+		let field=core_record_view_fields(view:, bytes: input, i:)
+		if not core_test_wire_equal(v: field, bytes: input, expected:, p:): return false
+		p+=5+expected.read_u32_le(p+1)
+	return p==expected.len
+
+@export_abi
+pub fn core_replay_wire(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let size=data.read_u32_le(pos+4)
+		let want=data.read_u32_le(pos+8)
+		let flags=data.read_u32_le(pos+12)
+		let span=CoreSpan(offset: fields.len, count: n)
+		let pair=data.read_u32_le(pos+16)
+		let desc=CoreTypeDesc(tag: pair&65535, version: pair>>16, fields: span)
+		pos+=20
+		for i in 0..<n:
+			let id=data.read_u32_le(pos)&65535
+			let kind=core_test_wire_kind(data[pos+2])
+			let f=CoreFieldDesc(id:, wire_kind: kind, offset: data.read_u32_le(pos+4), max_len: data.read_u32_le(pos+8))
+			if not fields.push(f): return false
+			pos+=12
+		let input=data.tail(pos).take(size)
+		let expected=data.tail(pos+size).take(want)
+		if flags<2:
+			if not core_test_wire_encode(desc:, fields:, input:, expected:, ok: flags==1): return false
+		else:
+			if not core_test_wire_decode(desc:, fields:, input:, expected:, ok: flags==3): return false
+		pos+=size+want
+	return pos==data.len and pos!=0
