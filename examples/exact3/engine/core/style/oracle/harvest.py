@@ -2,7 +2,6 @@ from join import sources
 dependencies = ["vendor/base/"+f for f in ("text","fields","radix","ascii","number")] + sources("fonts") + ["storage/wire"]
 required = ["core_style_validate_operand","core_style_length","core_sir_validate"]
 focus_keys = {"admission":["matrix","units"]}
-native_cases = []
 def prepare(rust, group, generated, run):
     from pathlib import Path
     import shutil
@@ -39,31 +38,25 @@ def prepare(rust, group, generated, run):
         let _=run(child,Some(&p),&mut data);
         if seed==8 {std::fs::write("paths.bin",&data).unwrap();}
     }}""")
-native_cases.append("record_budget")
-focus_keys["wire"]=["rules","malformed","programs"]
-focus_keys["encode"]=["rules","record_budget"]
-focus_keys["program"]=["record_budget"]
-native_cases.extend(["ordered","sort_budget"])
-focus_keys["sort"]=["ordered","sort_budget"]
-focus_keys["program"]+=["ordered","sort_budget"]
-native_cases.append("abi")
-focus_keys["bridge"]=["abi"]
-required+=["core_style_translate","core_style_binary"]
-native_cases.extend(["tokens","paths","chains","token_budget"])
-focus_keys["tokens"]=["paths","token_budget"]
-required.append("core_style_tokens_export")
-native_cases.append("token_bridge")
-focus_keys["tokens"].append("token_bridge")
-focus_keys["border"]=["grid","sides"]
-focus_keys["admitted"]=["admitted_rows"]
-required+=["core_style_grid_resolve","core_style_painted_width","core_style_side"]
-native_cases+=["selectors","inline","edit_budget"]
-focus_keys["selector"]=["selectors","inline","edit_budget"]
-native_cases+=["computed","sample_styles"]
-focus_keys["cascade"]=["sample_styles"]
-focus_keys["computed"]=["sample_styles"]
-native_cases.append("draft")
-focus_keys["draft"]=["draft"]
-focus_keys["cascade"].append("draft")
-required.remove("core_style_tokens_export")
-required.append("core_style_compute")
+
+native_cases = ["record_budget", "ordered", "sort_budget", "abi",
+                "tokens", "paths", "chains", "token_budget", "token_bridge",
+                "selectors", "inline", "edit_budget", "computed", "sample_styles",
+                "draft", "subscribed"]
+focus_keys.update({
+    "wire":["rules","malformed","programs"],
+    "encode":["rules","record_budget"],
+    "program":["record_budget","ordered","sort_budget"],
+    "sort":["ordered","sort_budget"],
+    "bridge":["abi"],
+    "tokens":["paths","token_budget","token_bridge"],
+    "border":["grid","sides","boundary"],
+    "admitted":["admitted_rows","boundary"],
+    "selector":["selectors","inline","edit_budget"],
+    "cascade":["sample_styles","draft"],
+    "computed":["sample_styles"],
+    "views":["sample_styles"],
+    "draft":["draft"],
+})
+required+=["core_style_translate","core_style_binary","core_style_grid_resolve",
+           "core_style_painted_width","core_style_side","core_style_compute"]

@@ -39,6 +39,21 @@ fn core_style_case(data: Slice[u8], edit pos: u32, parent: Slice[u32], inherited
 		if e.id!=data.read_u32_le(pos) or e.value.tag!=data.read_u32_le(pos+4): return false
 		if e.value.a!=data.read_u32_le(pos+8) or e.value.b!=data.read_u32_le(pos+12) or e.value.c!=data.read_u32_le(pos+16): return false
 		pos+=20
+	if not core_style_layout_equal(a: fields, b: fields, left: tokens, right: tokens, native_field: false): return false
+	if parent.len==0:
+		if data.read_u32_le(pos)!=0 or data.read_u32_le(pos+4)!=1: return false
+	else:
+		if data.read_u32_le(pos)!=core_style_inherited_changes(a: fields, b: parent, left: tokens, right: inherited, decorate: env[11]!=0): return false
+		if (data.read_u32_le(pos+4)!=0)!=core_style_layout_equal(a: fields, b: parent, left: tokens, right: inherited, native_field: false): return false
+	if data.read_u32_le(pos+8)!=core_style_text_flags(fields): return false
+	if data.read_u32_le(pos+12)!=core_style_alignment(presence: fields[3], alignment: fields[9], direction: fields[15]): return false
+	if data.read_u32_le(pos+16)!=core_style_scene_weight(weight: fields[4], fallback: fields[5], heading: false): return false
+	if data.read_u32_le(pos+20)!=core_style_scene_weight(weight: fields[4], fallback: fields[5], heading: true): return false
+	if data.read_u32_le(pos+24)!=core_style_snap(tokens) or data.read_u32_le(pos+28)!=core_style_grid_rem(tokens): return false
+	if data.read_u32_le(pos+32)!=core_style_interactive(tokens): return false
+	for i in 0..<4:
+		if data.read_u32_le(pos+36+4*i)!=core_style_window_padding(fields:, tokens:, edge: i): return false
+	pos+=52
 	return true
 
 fn core_style_child_case(data: Slice[u8], edit pos: u32, parent: Slice[u32], inherited: Arena[CoreStyleEntry]) -> bool:
@@ -61,11 +76,11 @@ fn core_style_cases(data: Slice[u8], count: u32) -> bool:
 
 fn core_style_computed(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_style_cases(data:, count: 387)
+	return core_style_cases(data:, count: 394)
 
 fn core_style_sample_styles(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_style_cases(data:, count: 22)
+	return core_style_cases(data:, count: 29)
 
 pub fn test_core_style_draft() -> bool:
 	facets no_gc, fuel

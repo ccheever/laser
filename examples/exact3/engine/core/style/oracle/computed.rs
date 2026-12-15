@@ -84,7 +84,7 @@ fn math(id: u32, _: [f32; 2], _: f32, _: f32) -> Option<FontCalculation> {
         _ => None,
     }
 }
-fn rule(p: u16, v: V) -> StyleRule {
+pub(super) fn rule(p: u16, v: V) -> StyleRule {
     StyleRule {
         selector: Selector::default(),
         specificity: 1,
@@ -174,6 +174,19 @@ fn emit(
     data.push(code);
     if let Ok(ref s) = style {
         project(s, data);
+        let before = parent.unwrap_or(s);
+        data.extend([
+            s.inherited_changes(before).into(),
+            s.layout_equal(before) as u32,
+            s.text.flags().into(),
+            s.text.alignment(s.direction),
+            s.text.scene_weight(false).into(),
+            s.text.scene_weight(true).into(),
+            s.snap().into(),
+            s.grid_rem().to_bits(),
+            s.interactive().map_or(2, u32::from),
+        ]);
+        data.extend(s.window_inset_padding().map(|n| n as u32));
     }
     style.ok()
 }
@@ -323,6 +336,26 @@ pub fn collect() {
             3.,
             4,
             false,
+            Some(&parent),
+        );
+    }
+    for (p, v) in [
+        (65, V::Keyword(4)),
+        (66, V::Keyword(8)),
+        (15, V::Keyword(6)),
+        (3, V::Color(0x15)),
+        (63, V::Keyword(1)),
+        (62, V::Keyword(2)),
+        (32770, V::Length(111)),
+    ] {
+        emit(
+            &mut d,
+            alloc::vec![rule(p, v)],
+            None,
+            K::Text,
+            3.,
+            7,
+            true,
             Some(&parent),
         );
     }

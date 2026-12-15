@@ -73,3 +73,7 @@ for name,link in [("BODY_READERS",4),("NAMED_STYLES",5),("LENGTHS_ONLY",6),("WIT
     assert s.count(signature)==1
     s=s.replace(signature,signature+f"\n    k_link: {link},")
 named.write_text(s+"\nimpl FontColumn {pub(super) fn k_link(self)->u32{self.1.map_or(0,|v| v.k_link)}}\n")
+s=p.read_text()
+s=body(s,"pub fn alignment(self, direction:",'''        core_k::core_style_alignment(self.presence.into(),self.alignment.into(),direction as u32).unwrap()''')
+s=body(s,"pub fn scene_weight(self, heading:",'''        core_k::core_style_scene_weight(self.weight.into(),self.start.weight.into(),heading).unwrap() as u16''')
+p.write_text(s)

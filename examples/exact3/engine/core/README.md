@@ -143,12 +143,19 @@ The production join includes each staffed group with committed K.
 
 Run `./order/check.sh` or `./order/check.sh mutate`. The [order
 notes](order/NOTES.md) describe the B+ tree, versions and release
-protocol. The driver and oracle have 1,114 lines excluding 59 lines
+protocol. The driver and oracle have 1,208 lines excluding 59 lines
 of adapter setup. The Rust adapter delegates only admission,
 visibility and splice predicates. The differential harness exercises
 the K trees and ropes, including private allocation and drop tests.
 Rust keeps the original fault-injecting allocator in the integration
 tests. None of these rows claims a full replacement.
+
+### Style
+
+Run `./style/check.sh` for the program, selector, cascade and paint
+checks. See [style ownership and evidence](style/README.md) for the
+draft layout, callback protocol and remaining Rust work. The group
+driver and oracle have 1,976 lines outside the 495 adapter lines.
 
 ## Interface contract
 

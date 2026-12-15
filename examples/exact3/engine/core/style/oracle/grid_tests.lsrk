@@ -41,3 +41,13 @@ fn core_style_sides(data: Slice[u8]) -> bool:
 					if data.read_u32_le(pos+4)!=role or data.read_u64_le(pos+8)!=pair[0]: return false
 					pos+=16
 	return true
+
+pub fn test_core_style_boundary() -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64, 1]=fixed_new()
+	if core_style_side(side: 4, kind: 2, bits: 1, presence: 0, light: 0, dark: 0, edit colours: pair.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	if core_style_admitted(native_field: true, edit dst: empty.as_mut_slice())!=1680: return false
+	if empty[0]!=0: return false
+	if not core_style_same(a: core_style_candidate(21), b: core_style_word(tag: 8, a: 0)): return false
+	return core_style_grid_resolve(scale: 0x3f800347, tag: 13, bits: 0x4afff973)==0x4afff973

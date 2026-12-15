@@ -4,6 +4,8 @@ fn core_style_vector(data: Slice[u8], pos: u32) -> CoreStyleValue:
 fn core_style_matrix(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if data.len!=243*36: return false
+	if core_style_tag_valid(tag: 6, a: 2) or core_style_tag_valid(tag: 8, a: 2): return false
+	if not core_style_validate_operand(p: 1, form: 10, token: 32767, tag: 0, a: 0, b: 0, c: 0): return false
 	for i in 0..<243:
 		let pos=i*36
 		let v=core_style_vector(data:, pos:)

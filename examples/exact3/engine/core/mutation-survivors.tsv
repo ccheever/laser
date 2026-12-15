@@ -34,3 +34,4 @@ order/balance.lsrk	97	>	>=	At equality the additional adoption range n to n is e
 order/balance.lsrk	99	<	<=	At equality the additional adoption range zero to zero is empty.
 style/border.lsrk	17	<	<=	The extra assignment sets the integer one to one.
 style/border.lsrk	26	(presence&16)!=0	false	The only caller filters out role ink before passing the presence word to this private helper.
+style/admission.lsrk	115	>=	>	The only different input is binary32 negative zero. Its rounded absolute fixed value is the integer zero, unchanged by negation.

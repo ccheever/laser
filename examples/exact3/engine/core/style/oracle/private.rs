@@ -144,8 +144,60 @@ fn inline() {
     save("inline", data);
 }
 pub fn collect() {
+    subscribed();
     sides();
     selectors();
     inline();
     super::computed::collect();
+}
+
+fn subscribed() {
+    use crate::layout_seam::LayoutKind;
+    let mut last = super::computed::rule(2, V::Length(200));
+    last.selector.last_child = true;
+    let mut attr = super::computed::rule(2, V::Length(300));
+    attr.order = 1;
+    attr.selector.attribute = Some((7, 9));
+    attr.selector.focus = true;
+    let ir = StyleIr::compile(&[last, attr]).unwrap();
+    let mut data = Vec::new();
+    let bytes = ir.encode().unwrap();
+    data.push(bytes.len() as u32);
+    data.extend(bytes.into_iter().map(u32::from));
+    let site = StyleSite::new(ir);
+    let mut state = SelectorState::default();
+    for (code, v) in [
+        (2, 1),
+        (2, 65536),
+        (65543, 9),
+        (1, 1),
+        (65543, 10),
+        (2, 1),
+        (2, 1),
+        (65543, 9),
+        (1, 65536),
+    ] {
+        let change = match code {
+            2 => site.last(&mut state, v != 65536),
+            1 => site.event(&mut state, StateChange::Focus(v != 65536)),
+            _ => site.event(&mut state, StateChange::Attribute(7, Some(v as u16))),
+        }
+        .unwrap();
+        let style = site
+            .compute(
+                &state,
+                &InlineStyle::default(),
+                None,
+                named::FontColumn::default(),
+                LayoutKind::Text,
+                BodyFont::default(),
+                &TokenWork::default(),
+                None,
+                None,
+            )
+            .unwrap();
+        data.extend([code, v, change as u32]);
+        data.extend(super::k_values::words(style.height));
+    }
+    save("subscribed", data);
 }
