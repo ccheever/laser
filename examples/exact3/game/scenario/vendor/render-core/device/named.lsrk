@@ -1,0 +1,18 @@
+// Bit 0 reuse prior, bit 1 allocate depth, bit 2 track colour size.
+@export_abi
+pub fn rc_named_plan(colour,depth,known,attachment: bool, width,height,fmt,w,h,f: u32) -> u32:
+	let reuse=known and width==w and height==h and fmt==f
+	var plan: u32=0
+	if reuse: plan=1
+	if colour:
+		if not reuse: plan+=4
+		if depth and not (reuse and attachment): plan+=2
+	return plan
+
+@export_abi
+pub fn rc_named_sample(depth,want_depth: bool) -> bool:
+	return depth==want_depth
+
+@export_abi
+pub fn rc_named_retire(colour,attached,depth: bool) -> bool:
+	return colour or (attached and depth)
