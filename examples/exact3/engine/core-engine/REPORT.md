@@ -1001,3 +1001,9 @@ the diagnostic run. It is also excluded from current evidence. The
 new 083fae14e aggregate has 10,669 approvals and 6,749 residuals on
 both targets. The latest output bridge compared 101,981 encodings
 with the stock Rust method. All 59 tests passed per native arm.
+
+At a44147f83 the 59 cases also passed on Wasm and the 16 targeted
+image changes were all rejected. Native64 and wasm32 each had
+939 approvals and 618 residuals on the engine graph. See
+engine/oracle/encoding-comparison.json. The 083fae14e full run
+predates writing saved images through the K bridge.
