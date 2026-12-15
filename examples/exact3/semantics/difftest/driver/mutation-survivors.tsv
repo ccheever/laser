@@ -1,0 +1,3 @@
+file	line	was	became	reason
+driver/printer.lsrk	21	false	true	The first quote byte can fail only on a full destination. At top level this gives zero bytes either way. Nested printing still needs a comma or closing byte and that fails in unwind.
+driver/printer.lsrk	33	false	true	The change sets upper on the high nibble of a control code below 32. The only possible digits are 0 and 1, which never change case.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+driver/printer.lsrk	7	1	word.len>dst.len-used	false	refused	3	if word.len>dst.len-used: return false
+driver/printer.lsrk	13	1	>=	>	refused	3	if used>=dst.len: return false
+driver/printer.lsrk	13	1	false	true	refused	3	if used>=dst.len: return false
+driver/printer.lsrk	20	1	base_validate(s)!=as_u64(s.len)	false	refused	0	if base_validate(s)!=as_u64(s.len): return false
+driver/printer.lsrk	21	1	false	true	SURVIVED	3	if not dt_print_char(c: 34, edit dst:, edit used:): return false
+driver/printer.lsrk	24	1	or	and	refused	2	if c==34 or c==92 or c==10 or c==13 or c==9:
+driver/printer.lsrk	24	1	or	and	refused	4	if c==34 or c==92 or c==10 or c==13 or c==9:
+driver/printer.lsrk	25	1	not	(removed)	refused	3	if not dt_print_char(c: 92, edit dst:, edit used:): return false
+driver/printer.lsrk	27	1	c==10	true	refused	4	if c==10: x=110
+driver/printer.lsrk	28	1	c==13	true	refused	2	if c==13: x=114
+driver/printer.lsrk	29	1	c==9	true	refused	3	if c==9: x=116
+driver/printer.lsrk	30	1	not dt_print_char(c: x, edit dst:, edit used:)	true	refused	3	if not dt_print_char(c: x, edit dst:, edit used:): return false
+driver/printer.lsrk	31	1	c<32	false	refused	2	else if c<32:
+driver/printer.lsrk	32	1	false	true	refused	3	if not dt_print_piece(word: b"\\u00", edit dst:, edit used:): return false
+driver/printer.lsrk	32	1	not dt_print_piece(word: b"\\u00", edit dst:, edit used:)	false	refused	3	if not dt_print_piece(word: b"\\u00", edit dst:, edit used:): return false
+driver/printer.lsrk	32	1	not dt_print_piece(word: b"\\u00", edit dst:, edit used:)	true	refused	3	if not dt_print_piece(word: b"\\u00", edit dst:, edit used:): return false
+driver/printer.lsrk	33	1	false	true	SURVIVED	3	if not dt_print_char(c: base_hex_digit(n: as_u32(c)>>4, upper: false), edit dst:, edit used:): return false
+driver/printer.lsrk	42	1	not	(removed)	refused	3	if not dt_print_char(c: 110, edit dst:, edit used:): return false
+driver/printer.lsrk	43	1	false	true	refused	3	let end=base_padded(x:, hex: true, upper: false, width: 16, at: used, edit dst:)
+driver/printer.lsrk	44	1	false	true	refused	4	if end<0: return false
+driver/printer.lsrk	52	1	depth>0	false	refused	3	while depth>0:
+driver/printer.lsrk	57	1	not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:)	false	refused	4	if not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:): return false
+driver/printer.lsrk	57	1	not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:)	true	refused	3	if not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:): return false
+driver/printer.lsrk	76	1	==	!=	refused	4	else if tag==1:
+driver/printer.lsrk	78	1	==	!=	refused	3	else if tag==2:
+driver/printer.lsrk	84	1	n>tape.len-at	true	refused	2	if n>tape.len-at: return 0
+driver/printer.lsrk	85	1	not dt_print_quote(s: tape.tail(at).take(n), edit dst:, edit used:)	true	refused	3	if not dt_print_quote(s: tape.tail(at).take(n), edit dst:, edit used:): return 0
+driver/printer.lsrk	87	1	tag==4	false	refused	3	else if tag==4:
+driver/printer.lsrk	87	1	tag==4	true	refused	4	else if tag==4:
+driver/printer.lsrk	88	1	not dt_print_piece(word: b"()", edit dst:, edit used:)	true	refused	2	if not dt_print_piece(word: b"()", edit dst:, edit used:): return 0
+driver/printer.lsrk	90	1	not dt_print_piece(word: b"none", edit dst:, edit used:)	false	refused	3	if not dt_print_piece(word: b"none", edit dst:, edit used:): return 0
+driver/printer.lsrk	90	1	not dt_print_piece(word: b"none", edit dst:, edit used:)	true	refused	2	if not dt_print_piece(word: b"none", edit dst:, edit used:): return 0
+driver/printer.lsrk	94	1	==	!=	refused	3	if tag==6:
+driver/printer.lsrk	95	1	not	(removed)	refused	3	if not dt_print_piece(word: b"some(", edit dst:, edit used:): return 0
+driver/printer.lsrk	97	1	or	and	refused	4	if tag>8 or tape.len-at<4: return 0
+driver/printer.lsrk	97	1	<	<=	refused	5	if tag>8 or tape.len-at<4: return 0
+driver/printer.lsrk	101	1	tag==8	true	refused	3	if tag==8: close=125
+driver/printer.lsrk	110	1	depth==0	false	refused	3	if depth==0:
+driver/printer.lsrk	111	1	at!=tape.len	false	refused	2	if at!=tape.len: return 0
+driver/printer.lsrk	111	1	!=	==	refused	4	if at!=tape.len: return 0
