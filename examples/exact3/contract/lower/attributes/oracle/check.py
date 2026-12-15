@@ -51,9 +51,11 @@ if mode==['harvest']:
 if not mode:
     assert harvest()==vectors.read_text(),'Rust observations changed'
 parts=(src/'sources.txt').read_text().splitlines()
+vendor=[src/p for p in parts if p.startswith('vendor/')]
+parts=[p for p in parts if not p.startswith('vendor/')]
 body='\n'.join(join.joined(src/p) for p in parts)
 shutil.copy(root/'types.lsrk',work/'types.lsrk')
-deps=prefix(root,body+(here/'tests.lsrk').read_text(),join)
+deps=prefix(root,body+(here/'tests.lsrk').read_text(),join,vendor)
 def library(body):
     return join.import_records(deps+'\n'+body)
 source=library(body)
@@ -81,7 +83,8 @@ for group,rows in groups.items():
 (work/'suite.lsrk').write_text(source+tests)
 if mode[:1]==['sweep']:
     from mutate import sweep
-    sweep(work,deps,tests,mode[1:] or parts)
+    audit=sweep(work,deps,tests,mode[1:] or parts)
+    assert all(r['result']=='refused' for r in audit)
     sys.exit(0)
 parity=run('parity',laser,'test','suite.lsrk')
 print(parity[-250:],flush=True)
@@ -91,6 +94,9 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('request[1]=given','request[1]=count','arity'),
+    ('b"lower-handler-arity','b"lower-wrong-arity','aritymsg'),
+    ('if inferred==1:','if inferred!=1:','subject'),
     ('b"P!?D!1aFb"','b"P!?D!1aTb"','pattern'),
     ('b"~U5e-Zf"','b"~U5e-Ff"','binding'),
     ('b"row"','b"roW"','div'),
@@ -128,11 +134,17 @@ run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
 if mode: sys.exit(0)
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
+from mutate import sweep
+audit=sweep(work,deps,tests,parts)
+assert all(row['result']=='refused' for row in audit)
+commands[2].append('python3 -B oracle/check.py sweep')
 def digest(b): return hashlib.sha256(b).hexdigest()
 result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
-    pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(laser).read_bytes()),
+    pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
+    types_sha256=digest((work/"types.lsrk").read_bytes()),
     source_sha256=digest(source.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
-    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total),
+    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
+        kmutate=dict(seed=1153,maximum=8,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

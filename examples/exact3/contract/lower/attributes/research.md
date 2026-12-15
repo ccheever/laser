@@ -43,3 +43,19 @@ last code range. The tag gate runs twice to preserve which error wins
 around the shorthand and control producers. A sampled sweep now refuses
 all eight faults in each of the four revised modules. The earlier guard
 extent, handler UTF-8 and missing arm boundary survivors have direct tests.
+
+The pattern and load replay compares actual resolved Plan bytes, including
+the target of each conditional branch, with a scratch Rust assembler.
+A sample fault that forced all inferred subjects to the tagged path
+survived. The regression checks every inferred class, scope mismatch
+and mutation success. During the 96-test pass all three default-ignored
+operand tests also passed when run explicitly.
+
+Type checking already had a K event service under contract/types/events.
+This group vendors the unchanged roster, payload, message, algebra support,
+ids and escape sources. The parent supplies syntax typed_event and the base
+text and number writers. The oracle adapts the event group's message_input.rs
+to the lower crate's Ty import. Parameter names, signature selection,
+arity, payload errors and progress are in K. Only failures request the
+type display pool. The adapter still gets the action map, expression
+compiler and diagnostic argument inference from the live Rust scope.

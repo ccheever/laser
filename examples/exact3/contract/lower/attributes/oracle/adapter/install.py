@@ -46,7 +46,9 @@ def install(lower):
 """+code[stop:])
     code=handlers.read_text()
     code=code[:code.index('        let (name, args)')]+(here/'action.rs').read_text()+code[code.index('        let valid = contract_analyze'):]
-    code=code.replace('if ai < self.root.actions.len()', 'if reply[1]==1')
+    code=code[:code.index('        let valid = contract_analyze')]+(here/'arity.rs').read_text()+code[code.index('        // Then optionally'):]
+    shutil.copy(here/'message_input.rs',lower/'message_input.rs')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
     code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
     code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
     handlers.write_text(code)
@@ -70,6 +72,10 @@ def probes(lower):
 #[cfg(test)]
 pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_plan::RenderPolicy,exact_plan::ActivatePolicy,exact_plan::PaintPolicy),LowerError>{route_policy(row)}
 ''')
+    handlers=lower/'handlers.rs'
+    if 'fn argument_name(' not in handlers.read_text():
+        with handlers.open('a') as f:
+            f.write('\n#[cfg(test)] pub(crate) fn argument_name(i:usize)->String {format!("arg{i}")}\n')
     # Keep the real action, payload and view from the lower regression.
     fixture=(lower.parent/'tests/llp1245_regressions.rs').read_text()
     fixture=fixture.split('fn virtualized_reorderdrop_refuses_non_string_row_keys()',1)[1]

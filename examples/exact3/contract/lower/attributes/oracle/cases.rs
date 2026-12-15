@@ -232,6 +232,16 @@ fn live(){
 }
 pub(crate) fn observe(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
     bytecode(l,scope);
+    for i in [0,1,9,10,100,u32::MAX as usize]{
+        assert_eq!(handlers::argument_name(i),format!("arg{i}"));
+    }
+    for event in ["press","keydown","navigate"]{
+        let mut a=attrs("press=?").pop().unwrap();
+        a.value=Expr::Ident("moved".to_owned(),a.span);
+        let err=l.handler("button",event,None,&a,scope,0,&mut Vec::new()).unwrap_err();
+        assert_eq!(err.id,"lower-handler-arity");
+        answer("aritymsg",format!("cl_attributes_arity_error(event:{},msg:{})",lit(event),diag(Some(err))));
+    }
     let before=std::mem::take(&mut l.inherited_styles);
     let mut outer=attrs("color=red|color-scheme=dark|direction=ltr|accent-color=red|font-size=#10|font-family=a|font-style=italic|font-weight=#700|line-height=#1|letter-spacing=#2|text-align=center|width=#3");
     let mut inner=attrs("color=blue|direction=rtl|direction=ltr");
@@ -324,4 +334,20 @@ fn bytecode(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
         answer("binding",format!("cl_attributes_asm(kind:{i},pattern:4,variant:b\"\",gate:false,id:0,expected:{})",lit(asm.finish())));
     }
     l.resources.pop();l.mutations.pop();l.mutation_slots.pop();
+}
+
+#[test]
+fn arity(){
+    use contract_types::Ty;
+    for (event,control) in [("press",""),("beforeinput","field"),("selectionchange","markdown"),("navigate","iframe"),("navigate",""),("pan",""),("reorderdrop",""),("keydown","")] {
+        for (ty,last,value) in [(0,"",Ty::String),(12,"",Ty::Unknown),(10,"KeyboardEvent",Ty::Record("KeyboardEvent".into()))]{
+            for count in 0..=4{
+                for given in 0..=1 {
+                    let p=vec![value.clone();count];
+                    let good=contract_analyze::handler_accepts(contract_syntax::typed_event(event,Some(control)),given,&p);
+                    answer("arity",format!("cl_attributes_arity_case(event:{},control:{},last:{},given:{given},count:{count},ty:{ty},expected:{})",lit(event),lit(control),lit(last),u32::from(!good)));
+                }
+            }
+        }
+    }
 }

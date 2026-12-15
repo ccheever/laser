@@ -52,6 +52,7 @@ pub fn cl_handlers_action(name: Slice[u8], form,ai,actions,root,prop: u32, typed
   reply[1]=sc_flag(on:ai<root,mask:1)
   return 0
 
+@export_abi
 pub fn cl_handlers_param_name(i: u32,edit dst: Slice[u8]) -> u32:
   let n=cl_put(edit dst:,pos:0,part:b"arg")
   if n==CL_NONE: return CL_NONE
@@ -82,3 +83,34 @@ pub fn cl_handlers_step(count,action,ordinal,offset,length: u32,edit row: Slice[
   let next=cl_handlers_next(count:,completed:row[0])
   if next==CL_NONE: row[1]=action
   return next
+
+// The syntax provider remaps events at field and iframe controls. The
+// types provider checks the optional trailing record. A refusal asks for
+// argument types and parameter names, without compiling any expressions.
+@export_abi
+pub fn cl_handlers_arity(event,control,last: Slice[u8],given,count,ty: u32,edit typed: Slice[u8]) -> u32:
+  if not cl_text(last): return CL_NONE
+  let n=cs_typed_event(event:,control:,edit dst:typed)
+  if n>typed.len: return CL_NONE
+  var request: FixedArray[u32,5]=fixed_new()
+  request[0]=3
+  request[1]=given
+  request[2]=0
+  request[3]=count
+  request[4]=ty
+  var reply: FixedArray[u8,1]=fixed_new()
+  let r=ct_ev_handler(p:request.as_slice(),a:typed.take(n),b:b"",c:last,d:b"",edit dst:reply.as_mut_slice())
+  if r==0: return 1
+  if r==0x100000000: return 0
+  return CL_NONE
+
+// Rows and pool are the checked projection from the type provider.
+// Its returned length excludes the lower diagnostic identifier.
+@export_abi
+pub fn cl_handlers_message(rows: Slice[u32],event,control,name,pool: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+  let n=cl_put(edit dst:,pos:0,part:b"lower-handler-arity\x00")
+  if n>dst.len: return CL_TAGS_BAD
+  let size=ct_ev_message(p:rows,a:event,b:control,c:name,d:pool,edit dst:dst.tail_mut(n))
+  if size>as_u64(dst.len-n): return CL_TAGS_BAD
+  return as_u64(n)+size

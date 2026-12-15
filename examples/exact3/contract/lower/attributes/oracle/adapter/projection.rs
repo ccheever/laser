@@ -19,6 +19,7 @@ pub fn error(data: &[u8], span: Span) -> LowerError {
         "lower-attr-tag" => "lower-attr-tag",
         "lower-layout-pan-cancel" => "lower-layout-pan-cancel",
         "lower-handler-tag" => "lower-handler-tag",
+        "lower-handler-arity" => "lower-handler-arity",
         "lower-handler" => "lower-handler",
         "lower-handler-type" => "lower-handler-type",
         "lower-unknown-action" => "lower-unknown-action",

@@ -14,3 +14,9 @@
         Ok(())
     }
 }
+
+pub(crate) fn argument_name(i:usize)->String{
+    let mut dst=[0;13];
+    let n=cl_ffi::cl_handlers_param_name(i.try_into().unwrap(),&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
