@@ -32,6 +32,9 @@ if proof['2'].get('transform_operations') == 360:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform.lsrk',
         notes.replace('Transform bundles', 'Transform bundles, reads, replacements, removals and queries'))
+if proof['2'].get('fallback_rows') == 16380:
+    changes['tests/dense.rs'] = ('oracle/fallback/replay.lsrk oracle/fallback/cost.lsrk',
+        'Summing order and first divergence, four ticks of WorldPose reads and three copy and propagation cost cases. Readers, watch, checkpoint and poison remain Rust.')
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',

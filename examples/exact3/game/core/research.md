@@ -673,3 +673,21 @@ rows give exactly 166 distinct paths. Directly comparing status and
 rung on every row to the generated report found no differences.
 Six groups use historical 378c10b8 receipts. Eleven use 2f0700f0.
 The combined run has yet to confirm those receipts on one pin.
+
+[observed] Merge aa1a78cb3 supplied 172 sources for the combined
+production build at 0d92ac9e1. Lean approved 5,959 of 10,838 sites
+on each target with 4,879 residual. Wasm size was 713,396 bytes.
+The 11:38 run completed Schema including the 178 replay tests on
+native and Wasm, 134 mutations, the 887 core and 16 Drift tests
+and its separate Camp replay. The combined run advanced to Pages.
+
+[observed] The [fallback driver](world/oracle/fallback) reads 4,095
+handles from the first observed frame of dense.rs. Slot 1,101 was
+reused with generation one. The child at 589 references 588. K
+matches all 16,380 ten-word WorldPose results using the production
+Pose functions. The second driver joins World Copy with Tree's
+propagation decision. A checkpoint forced 8 and 64 copies on
+4,096 and 32,768 marks respectively. Only the seeded walk visited
+4,096 roots. The original Rust tests passed all three cases.
+Four pose batches and one cost test passed three arms and Wasm.
+The two Wasm builds approved 427/511 and 66/166 sites.

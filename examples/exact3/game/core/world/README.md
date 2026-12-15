@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 7,028 lines of oracle code include the Rust observers, K replay driver,
+Its 7,336 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -429,3 +429,24 @@ one past each returned index to gc_world_query. The u32 maximum ends
 the scan. Use the returned handle with gc_world_get. The cursor has
 no retained pointer. This specialization copies values and has no
 write guard, revision clock or general query planner.
+
+## Dense WorldPose reads
+
+The [fallback replay](oracle/fallback) depends on Pose, Tree and the
+World Copy column. It takes the first local pose and optional parent
+per row, then adds one to the local y coordinate at each tick. Each
+parentless read copies the ten local words. The fixture has one
+depth-one edge. It requires the preceding row to have the exact
+parent handle and uses Pose to compose both frames. The original
+test compares both query and page-run order against the walked world.
+K checks the resulting sequence, including signed zero and infinity.
+Rust supplies initialization, raw local inputs and the two read paths.
+
+For the counter cases the owner reuses two banks of 512 ten-word rows.
+The live and captured banks remain distinct until all writes to that
+page finish. Each page starts with y equal to three, as in the
+checkpoint after two ticks. The Tree propagation decision selects an
+early return or the injected full walk. This test tracks visits,
+marked rows, prepared pages and copies. Parentless reads use no
+derived values or presence writes. This specialization does not
+retain the entire 64-page simulation in memory at once.

@@ -552,3 +552,11 @@ fixture command used transform_test.lsrk. Correcting it to the emitted
 transform_tests.lsrk gave two three-arm passes, the same answers on
 Wasm and 14 rejected edits. The second test checks short loans and
 exclusive staging. This remains a partial World specialization.
+
+[observed] The three parentless fixtures passed. K matched 4,095
+poses per tick for four ticks and all three cost samples. The cost
+test ran 40,960 writes across 80 held pages. Both Wasm replays and
+five three-arm tests passed. Each of 16 targeted mutations built
+and returned a mismatch. The observer retains Rust's original
+query versus page and fallback versus walk assertions. K compares
+a single resulting sequence and a separate counter replay.
