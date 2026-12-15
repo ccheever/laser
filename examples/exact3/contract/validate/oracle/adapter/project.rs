@@ -258,8 +258,15 @@ fn report_input(r: &PlanValidationReport, op: u32) -> Vec<u8> {
     t.finish()
 }
 impl Tape {
+    // A public NodeId is a usize: low and high words.
+    fn id(x: dag::NodeId) -> [u32; 2] {
+        let n = x.0 as u64;
+        [n as u32, (n >> 32) as u32]
+    }
     fn refs(&mut self, ids: &[dag::NodeId]) -> u32 {
-        self.list(ids.iter().map(|x| x.0.try_into().unwrap()))
+        let a = self.list(ids.iter().flat_map(|x| Self::id(*x)));
+        self.cells[a as usize] = u32::try_from(ids.len()).unwrap();
+        a
     }
     fn dag_node(&mut self, v: &dag::DagNode) -> u32 {
         use dag::DagNode::*;
@@ -288,7 +295,10 @@ impl Tape {
     fn writes(&mut self, m: &std::collections::BTreeMap<u32, dag::NodeId>) -> u32 {
         let rows = m
             .iter()
-            .map(|(k, id)| self.row(&[*k, id.0 as u32]))
+            .map(|(k, id)| {
+                let [lo, hi] = Self::id(*id);
+                self.row(&[*k, lo, hi])
+            })
             .collect::<Vec<_>>();
         self.list(rows)
     }
@@ -304,12 +314,15 @@ impl Tape {
                     Command(n, xs) => (1, 0, self.text(n), self.refs(xs)),
                     Refresh(id) => (2, *id, 0, 0),
                 };
-                self.row(&[pc.0 as u32, k, x, name, vs])
+                let [lo, hi] = Self::id(*pc);
+                self.row(&[lo, hi, k, x, name, vs])
             })
             .collect::<Vec<_>>();
         let fx = self.list(rows);
+        let [lo, hi] = Self::id(a.return_val);
         self.row(&[
-            a.return_val.0 as u32,
+            lo,
+            hi,
             writes,
             fx,
             a.write_allowlist_ok as u32,

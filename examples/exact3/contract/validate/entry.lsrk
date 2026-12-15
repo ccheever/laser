@@ -34,6 +34,7 @@ fn vl_body(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8],pos,src,row: u32,ac
 		let code=t.tail(h[63]+h[row+1]).take(h[row+2])
 		let vm=vl_vm(edit h:, data: code)
 		if h[2]!=0: return 4294967295
+		if h[19]!=0: return vl_panic(h:, edit d:)
 		detail=h[3]
 		if detail==0:
 			detail=vl_compare(edit h:, ast:, vm:, writes:, effects:)
@@ -80,6 +81,7 @@ pub fn vl_run(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 				let row=vl_item(h:, a: table, i: idx)
 				n=vl_body(t:, edit h:, edit d:, pos: n, src:, row:, action: pass==1)
 				if h[2]!=0 or n==4294967295: return 4294967295
+				if h[19]!=0: return n
 				h[1]=mark
 				h[3]=0
 	return n
