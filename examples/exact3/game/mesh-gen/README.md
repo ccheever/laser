@@ -12,7 +12,7 @@
 | finish | mg_finish | Consumes builder. Publishes validated shape or first error and discards loans |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, RUST_TREE, CARGO_TARGET_DIR
-and LASER_CACHE_DIR set. The test overlay uses exact-game-greybox.
+and LASER_CACHE_DIR set. The test overlay uses exact-game-storm.
 Run `./check.sh bench` for six alternating optimized pairs measuring oriented box
 with matching checksums and process peak RSS. Compare medians descriptively.
 See coverage.csv for implementation status. A trap discards unpublished work.

@@ -1,0 +1,6 @@
+// The session retains ownership of its reader. Only its token is visible here.
+@export_abi
+pub fn snd_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<src.len: return 0
+	for i in 0..<src.len: dst[i]=src[i]
+	return src.len

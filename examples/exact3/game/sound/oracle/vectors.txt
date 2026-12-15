@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_bank() -> bool:
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if snd_copy(src: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: buf.as_mut_slice())!=8: return false
+	if buf[0]!=0: return false
+	if buf[1]!=0: return false
+	if buf[2]!=0: return false
+	if buf[3]!=0: return false
+	if buf[4]!=0: return false
+	if buf[5]!=0: return false
+	if buf[6]!=0: return false
+	if buf[7]!=0: return false
+	return true
