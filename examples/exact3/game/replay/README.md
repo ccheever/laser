@@ -82,6 +82,18 @@ copy. No mode writes to tracked files.
   game/core. It should fail when a provider lands so its use can be
   reviewed. See [research](research.md) for limitations and earlier runs.
 
+[Generated inputs](oracle/generated.rs) exercise Capsule::decode and
+Capsule::from_text a million times each. The harness compares serialised
+bytes and the full debug representation of accepted capsules. For errors
+it compares both displayed text and the complete Fragment, including
+nested arguments. It also probes a capsule at the binary limit and one
+byte over it. The seed is fixed and the first mismatch reports the input.
+
+[Negative controls](oracle/adapter/controls.py) rerun a passing test or
+the example with one binding returning an error before calling K. Each
+run must fail with the injected error. The required list prevents a
+missing call from disappearing from both the trace and the controls.
+
 The integration trace records successful entry points once per test
 thread. Neither the fault switch nor generic width conversion counts
 as per-test evidence. The inventory records actual ABI calls for each
@@ -101,7 +113,7 @@ The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
 cover 40 mutations per implementation file, including partial files.
 [Equivalent changes](mutation-survivors.tsv) also include earlier samples.
-The separate 118 targeted controls in check.sh
+The separate 119 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
@@ -113,8 +125,8 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 3,903 lines (1,937 Rust, 1,308 K tests,
-529 Python, 11 JavaScript and 118 mutation specifications). The adapter
-has 2,525 lines (1,852 Rust and 673 Python). check.sh adds 31 lines.
+The differential harness has 4,160 lines (2,175 Rust, 1,326 K tests,
+529 Python, 11 JavaScript and 119 mutation specifications). The adapter
+has 2,598 lines (1,862 Rust and 736 Python). check.sh adds 31 lines.
 The 1,643 vector rows, mutation outcomes, generated bindings, overlay
 and all harness code are excluded from the port count.
