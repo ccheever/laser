@@ -230,3 +230,23 @@ Four isolated sends capture successful native returns. For each, the
 writer must reproduce the real line, then a different line when just
 the payload or the framed line changes. See AUDIT-RESPONSE.md for
 the discarded-output counterexample and the seed 491 mutation replay.
+
+## Third audit and compiler update 5
+
+The old Value visitor reprinted floats after a second conversion. The
+new visitor uses the unmodified base index for validation and key order
+and copies the scalar spans. The 127-slot array holds one resume point
+for each open container within the strict reader's budget. Serialized
+output beyond that budget uses the existing input-sized destination
+loan. The original Rust serializer still supplies the outbound bytes,
+and Serde converts the retained tokens into consumer types on receive.
+
+At compiler 91ed8193 the new join has 1,863 approvals and 779 retained
+checks. The implementation and compiler both changed since the previous
+measurement. The 283 cases include two Rust displays for absent and
+zero completion tickets. The direct generator matched one million exact
+token records. The installed sweeps matched one million sends and one
+million receives, in addition to the prior delivery error sweep.
+All 62 directed changes failed tests. The new reader check verifies
+that an altered K record changes the actual returned value. Both
+foreign visitor fallbacks remain listed in AUDIT-RESPONSE.md.

@@ -80,6 +80,18 @@ See oracle/initial593.tsv for the superseded sample and
 oracle/review593.tsv for the final samples. A kmutate refusal may
 include a compiler failure. Each directed fault must fail a test.
 
+### Current verification
+
+Run ./check.sh build with RUST_TREE unset, then ./check.sh with it
+pointing to the Rust export. The clean run on compiler 91ed8193
+passed 283 cases per native build, Pilot and wasm32. All 62 directed
+changes caused test failures. The installed API matched 254 Rust
+answers, the reply limit test and all 14 engine tests. All 12 global
+and 26 entry-specific skips were detected. The four isolated readers
+and four writers passed the unchanged and modified return checks.
+The paired installation passed 51 tests. The coordinator plans to
+rerun the independent generators at the freeze.
+
 ## Round 2 history
 
 The independent reviewer refuted the previous revision. These repairs
