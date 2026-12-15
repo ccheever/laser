@@ -345,3 +345,18 @@ prevents rung 3. No shared type changes requested or needed.
 The session still requires a mounted core graph for reading properties
 and submitting writes. Maintain the caller-supplied facts and the
 generation acquire and release protocol until that graph lands.
+
+### display
+
+At 9a723f226 the combined run passed 457 plan tests and failed the
+same census. The adapted exact-engine-origin passed 176 with two
+ignored. Both doc tests failed with E0463. The first is lib.rs:44,
+missing exact_core_data. A separate check also used the shared target.
+The lead runner now allocates one Cargo target per group. No change
+to the group requested pending an isolated replay.
+
+### All group runners
+
+The next combined command runs each group with its own empty Cargo
+target. Maintain isolation within your own group between build scripts
+with different outputs. This also applies to standalone checks.

@@ -72,9 +72,9 @@
         "native",
         "session"
       ],
-      "sha256": "06ac2ab87c135ee8e7e5c77dcfd3957d5be16ef24bd37fecdd814c38528dd280",
-      "lean_approved": 4672,
-      "lean_residual": 4595
+      "sha256": "5e2f064eb187f6c759d111c8f8b459d56a126c69b07387878002a738b110bc23",
+      "lean_approved": 4745,
+      "lean_residual": 4663
     },
     {
       "step": "library",

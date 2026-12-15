@@ -775,3 +775,14 @@ The first focused session replay returned 101 in Cargo after a lock
 wait on the target used by display. The harness truncated the
 diagnostic to the opening compiler-artifact lines and the final
 build-finished success false. Retrying under a separate stock target.
+
+All nine joined stages passed at f871cbfb9 including both native
+owners and the forced full link. The combined source has 4,745
+approvals in 9,408 sites. Display under 9a723f226 passed 114/114
+on native and wasm32. Its adapted exact-engine-origin passed 176
+with two ignored. Both doctest targets failed with E0463 for missing
+exact_core_data, exact_core_regions, exact_core_engine, exact_core_plan,
+exact_origin_state and exact_core_fetch. A stock session compile used
+the same target after the display cargo test released the build lock.
+The combined runner now scopes Cargo targets by combined work directory
+and group. Session failures also retain the full failed command output.

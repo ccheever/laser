@@ -56,7 +56,10 @@ combined library alone. The default `./check.sh` runs the lead index,
 then landed group checks in manifest order on scratch copies, then the
 combined library even when an earlier suite fails. See combined-evidence.json
 for the individual exits, and joined-evidence.json after a joined-only run.
-For binary installs outside the coordinated environment set LASER_COMMIT
+Each group runs with a separate Cargo target under the combined work
+directory. This isolates build script outputs across adapted source
+trees. The caller's stock Cargo target stays available for single-group
+work. For binary installs outside the coordinated environment set LASER_COMMIT
 and EXACT3_PIN to the full revisions.
 
 The index check first verifies fresh Rust answers byte for byte,
@@ -149,8 +152,8 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,137 lines and the index Rust adapter has 545. The
-session oracle has 2,722 lines and its adapter has 649 lines of Rust
+root oracle has 3,143 lines and the index Rust adapter has 545. The
+session oracle has 2,723 lines and its adapter has 649 lines of Rust
 and 286 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 

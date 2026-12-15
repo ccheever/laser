@@ -48,11 +48,11 @@ layout turns still use Rust. See the two group READMEs.
 | Session owner | 61/61 | 1,648 operations in 43 traces plus 18 private tests |
 | Session portable subset | Node passed | 74 launch and modal cases |
 | Native session adapter | 1,648/1,648 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 9/9 | All ten landed groups, including journal snapshots |
+| Joined graph | 9/9 | All ten landed groups, through resource visibility |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
 Lean certified 565/1,161 sites on the index trace, 1,046/1,667 on the
-session trace and 4,672/9,267 on the joined helpers. Focused replay evidence is separate from the
+session trace and 4,745/9,408 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. The earlier 1,059-call command slice
@@ -95,7 +95,11 @@ produced a byte-identical candidate. Links passed 142/142 with 877
 Rust vectors. Both plan suites passed 457 and failed the census with
 identical output. Both cost suites passed 25 and ignored six. Display
 passed 114/114 on native and wasm32. Its stock plan run passed 457
-and failed the census.
+and failed the census. Its adapted suite repeated that count and passed
+176 exact-engine-origin tests with two ignored. Both doctest targets
+also failed with E0463 for missing dependencies. A separate Cargo
+build used the shared target during this run. The new combined runner
+isolates the Cargo target for every group.
 
 The first focused session replay after the merge stopped at Cargo
 exit 101 after waiting on the shared target. The truncated diagnostic

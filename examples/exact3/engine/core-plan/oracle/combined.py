@@ -175,6 +175,12 @@ def execute(log, label, command, cwd, **details):
     if group:
         # Only the disposable replica may lose its previous evidence.
         assert cwd.is_relative_to(Path(env["TMPDIR"]) / "port")
+        # Groups patch different workspaces with the same package names.
+        # A target from another copy can select a stale build script or
+        # replace an rlib while rustdoc is still reading its dependencies.
+        target = Path(env["TMPDIR"]) / "cargo" / label.split("/")[0]
+        target.mkdir(parents=True, exist_ok=True)
+        env["CARGO_TARGET_DIR"] = str(target)
         proof.unlink(missing_ok=True)
         print("Running", label, flush=True)
     with logfile.open("wb") as stream:
