@@ -136,3 +136,20 @@ fn audit_hooks() -> bool:
 	var w=kin_bump(w: kin_reset_work(), counter: 1, delta: 1)
 	w=kin_bump(w:, counter: 4, delta: 3)
 	return w.visited==1 and w.published==3 and w.written==0 and w.pairs==0
+
+fn audit_example_states() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if kin_print(value: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if kin_bench_query(op: 0, i: 1).action!=3: return false
+	if kin_bench_query(op: 1, i: 2).action!=4: return false
+	if kin_bench_query(op: 2, i: 3).action!=5: return false
+	var samples: FixedArray[u64, 30]=fixed_new()
+	var r=KinRun(action: 0, batch: 0, index: 0, op: 0)
+	r=kin_run(prev: r, seconds: 0.0, edit samples: samples.as_mut_slice())
+	if r.action!=1 or r.op!=0: return false
+	r.action=4
+	r=kin_run(prev: r, seconds: 0.0, edit samples: samples.as_mut_slice())
+	if r.action!=1 or r.op!=1: return false
+	r.action=4
+	r.op=2
+	return kin_run(prev: r, seconds: 0.0, edit samples: samples.as_mut_slice()).action==5
