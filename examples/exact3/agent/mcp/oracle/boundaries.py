@@ -87,6 +87,12 @@ def controls():
         ('/n/a',{},['x'*256]*16,5)]):
         ctx=dict(active_route=path,query_params=params,selection=selection)
         result(f'context_{i}',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 9, {edit})',code)
+    for size in (4096,4097):
+        ctx=dict(active_route='/n/a',query_params={},selection=['x'*240]*16+[''])
+        overhead=len(as_json(dict(ctx,available=True,commit_epoch=9)))
+        ctx['selection'][-1]='z'*(size-overhead)
+        assert 1<=len(ctx['selection'][-1])<=256
+        result(f'context_bytes_{size}',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 9, {edit})',0 if size==4096 else 5)
     base=dict(name='beta',params=['id'],types=[1],reads=[7,0,7,1])
     for i,(reg,q,code) in enumerate([
         ({'name':' '},False,1),({'name':'a'},False,2),({'params':[]},False,3),

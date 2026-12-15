@@ -121,3 +121,13 @@ fn mcp_bytes(n: u32, buf, expected: Slice[u8]) -> bool:
 
 fn mcp_check_action(value: u64, expected: Slice[u8], code: u32, buf: Slice[u8]) -> bool:
 	return as_u32(value>>32)==code and mcp_bytes(n: as_u32(value), buf:, expected:)
+
+pub fn test_mcp_limit_boundaries() -> bool:
+	if mcp_audit(len: 127, commits: true): return false
+	if not mcp_audit(len: 128, commits: true): return false
+	if mcp_audit(len: 129, commits: true): return false
+	if mcp_page_limit(s: b" {}", args: 1)!=8192: return false
+	let c=McpCall(req: 0, events: 0, cfg: 0, args: 1, name: 0, dev: false, epoch: 0)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let r=mcp_probe(s: b" {\x22candidates\x22:[{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}}]}", c:, edit dst: dst.as_mut_slice())
+	return (r>>32)==13
