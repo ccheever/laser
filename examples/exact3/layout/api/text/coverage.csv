@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/lines.rs,579,src,untouched,0,shared.lsrk,text group. Shared declarations only. Rust owns behavior.
+layout/api/src/shaper.rs,461,src,untouched,0,shared.lsrk,text group. Shared declarations only. Rust owns behavior.
+layout/api/tests/line_records.rs,233,test,untouched,0,,text group. Rust owns the file.
