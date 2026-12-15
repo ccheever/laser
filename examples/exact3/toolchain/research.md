@@ -1550,3 +1550,56 @@ and 120 forward recovery calls in the direct trial. The adapter retains
 the actual file descriptors and owns the outer choice of whether a
 root or checkpoint has been exposed. Immutable linking, replacement of
 witness files and timestamp unlink still run in Rust.
+
+### Independent test and mutation observations
+
+The archive collector now launches all compiled cases separately.
+It compares every test source with the pin and checks the test module
+through end of file for local, HTTP and qualification. This distinction
+matters when an overlay replaces production functions earlier in the
+same file. Appending a line to each of those modules, payload_tests
+and tests/archive in a disposable copy triggered five refusals.
+
+On macOS, fifteen cases supplement the earlier 81. They are the nine
+payload cases, the loopback fetch, three local tests and two HTTP tests.
+The trust-store remedy case in http.rs requires Linux. The working
+directory test in local.rs requires Windows. The collector checks the
+number of declared tests and the number of executable tests separately.
+All 96 cases in seventeen suites reached the linked K library in the
+individual run. The sum of those call counts was 89,244. The ordinary
+parallel test run recorded 89,229 calls. In particular the live FIFO
+reader polls until a deadline. Two runs of the HTTP cases had 141
+and 151 calls. The gate checks the results, selected operation counts
+and which bindings were reached. It does not require identical totals
+for a variable number of polls.
+
+The nine implementation groups have 1,411 distinct mutation selectors
+within their respective graphs. Seven further mutations target rotation
+traces. The independent kmutate run sampled six edits in each of 84 K
+files. At compiler 335a4d45 it found 492 refusals and twelve equivalent
+changes. The corresponding mutation-survivors.tsv rows explain the
+two PE changes, one target policy change, two storage changes, two
+transport changes, two archive changes, one origin change and two
+qualification changes. The sweep logs include the original source line
+and the modified expression. No malformed build counts as a successful
+targeted comparison.
+
+Storage through publish now share a fault runner. Each job copies the
+private modules too, since some changes target the catalog sibling and
+the signing graph needs its private test functions. A change with a
+previously observed input must fail the same numbered assertion, looked
+up by the SHA-256 of the current input row. Everything else runs the
+whole replay. The two workers have private source and Wasm directories.
+A negative trial rejected a build failure, a different assertion and a
+surviving change. A two-edit trial in each of eight groups then matched
+the expected sixteen refusals, including a catalog sibling edit.
+The combined driver also compares the actual compiler and checker
+binaries between groups to detect a deployment during a long run.
+
+A second [seven-pair run](oracle/bench-335a4d45-origin.txt) after the
+origin changes measured 9.607 ms for K, 5.334 ms for Rust and 5.429 ms
+for the Rust control per 500,000 checks. Median peak process RSS was
+6,062,080 bytes in K and 6,045,696 in each Rust arm. Other checks were
+active on the shared host. The Rust control varied from 3.064 to
+9.061 ms. The difference between the two baseline runs is too noisy
+to attribute to the origin changes.
