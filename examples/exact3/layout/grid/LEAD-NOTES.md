@@ -47,3 +47,12 @@ height lengths with a size/min/max reads_basis mask and
 gd_apply_container_inline_keywords. The clamp and fit functions take
 LaResolvedLength replies until the API length resolver lands. The caller
 propagates padding failures before asking either function for a decision.
+
+## Merge a4758abd
+
+No new grid group directories or requests landed. Vendor now has the
+updated API shared file, the lengths group's percentage.lsrk and unit
+types.lsrk, lib.lsrk and distribution.lsrk in order. The last unit file
+uses Arena. Omit it for standalone geometry on Wasm. Include it for the
+full native join. I renamed geometry's gd_keyword to gd_intrinsic_value
+after the join caught a conflict with the identifier parser.

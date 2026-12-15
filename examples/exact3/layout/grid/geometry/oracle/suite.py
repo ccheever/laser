@@ -20,7 +20,7 @@ def build():
     if shutil.which("llvm-ar"):
         (work/'ar').symlink_to(shutil.which('llvm-ar'))
         os.environ['PATH']=str(work)+os.pathsep+os.environ['PATH']
-    prod=groups.production([group],Path('shared.lsrk').read_text())
+    prod=groups.production([group],Path('shared.lsrk').read_text(),distribution=False)
     prod+='\n'+(oracle/'boundary.lsrk').read_text()
     src=work/'geo.lsrk'
     src.write_text(prod)

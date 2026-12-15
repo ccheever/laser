@@ -220,3 +220,14 @@ mutations were rejected. The 8,437 total includes the earlier 8,037.
 The arithmetic for SizeKeyword evaluation, specified border size, gutter
 extent and length tag checks in limits.lsrk substitutes for API lengths,
 views and tree helpers. Replace these local equivalents as they land.
+
+At a4758abd the joined build stopped with `duplicate declarations in
+grid join: gd_keyword`. The two isolated groups had passed independently.
+I renamed geometry's helper to gd_intrinsic_value. The native join then
+passed with 727 approved and 242 residual sites. The expanded unit
+dependency failed the geometry Wasm build with `call to undeclared
+function 'laser_arena_fill_sized'`. Unit distribution contains two arena
+users. Geometry uses only types and lib, so its standalone builds now
+select those files on both targets. The native crate join includes all
+three. The percentage source and the appended API storage records are
+unchanged upstream files. The 8,437 Wasm comparisons passed again.

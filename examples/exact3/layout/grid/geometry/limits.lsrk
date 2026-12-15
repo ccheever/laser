@@ -24,7 +24,7 @@ fn gd_stretch(value: LaLengthValue) -> bool:
 fn gd_zero_minimum(value: LaLengthValue) -> bool:
 	return value.tag==LA_LENGTH_VALUE_AUTO or (value.tag==LA_LENGTH_VALUE_PX and (value.word&0x7fffffff)==0)
 
-fn gd_keyword(value: LaLengthValue, sizes: LaMinMaxSizes, has_offer: bool, offer: i32) -> i32:
+fn gd_intrinsic_value(value: LaLengthValue, sizes: LaMinMaxSizes, has_offer: bool, offer: i32) -> i32:
 	if value.word==LA_SIZE_KEYWORD_MIN_CONTENT: return sizes.min_content
 	if value.word==LA_SIZE_KEYWORD_MAX_CONTENT or not has_offer: return sizes.max_content
 	return gd_clamp_unit(value: offer, low: sizes.min_content, high: sizes.max_content)
@@ -35,9 +35,9 @@ fn gd_apply_container_inline_keywords(preferred, minimum, maximum: LaLengthValue
 	if limits.second!=LU_MAX: high=lu_add(a: limits.second, b: edges)
 	if not ignore_bounds:
 		if gd_intrinsic(minimum):
-			low=gd_larger(a: low, b: gd_keyword(value: minimum, sizes: raw, has_offer: false, offer: 0))
+			low=gd_larger(a: low, b: gd_intrinsic_value(value: minimum, sizes: raw, has_offer: false, offer: 0))
 		if gd_intrinsic(maximum):
-			high=gd_smaller(a: high, b: gd_keyword(value: maximum, sizes: raw, has_offer: false, offer: 0))
+			high=gd_smaller(a: high, b: gd_intrinsic_value(value: maximum, sizes: raw, has_offer: false, offer: 0))
 	high=gd_larger(a: high, b: low)
 	let a=gd_clamp_unit(value: raw.min_content, low:, high:)
 	let b=gd_clamp_unit(value: raw.max_content, low:, high:)
@@ -114,15 +114,15 @@ fn gd_clamp_stretch(minimum, maximum: LaLengthValue, min_reply, max_reply: LaRes
 
 fn gd_resolve_fit_inline_width(preferred, minimum, maximum: LaLengthValue, pref_reply, min_reply, max_reply: LaResolvedLength, sizing: u32, edges, gutter, offer: i32, sizes: LaMinMaxSizes) -> LaResolvedLength:
 	var lo=gd_bound(authored: minimum, reply: min_reply, sizing:, edges:, gutter:, lower: true)
-	if gd_intrinsic(minimum): lo=gd_some(gd_keyword(value: minimum, sizes:, has_offer: true, offer:))
+	if gd_intrinsic(minimum): lo=gd_some(gd_intrinsic_value(value: minimum, sizes:, has_offer: true, offer:))
 	if not lo.ok: return lo
 	var hi=gd_bound(authored: maximum, reply: max_reply, sizing:, edges:, gutter:, lower: false)
-	if gd_intrinsic(maximum): hi=gd_some(gd_keyword(value: maximum, sizes:, has_offer: true, offer:))
+	if gd_intrinsic(maximum): hi=gd_some(gd_intrinsic_value(value: maximum, sizes:, has_offer: true, offer:))
 	if not hi.ok: return hi
 	let upper=gd_larger(a: hi.value.raw, b: lo.value.raw)
 	var size=gd_clamp_unit(value: offer, low: sizes.min_content, high: sizes.max_content)
 	if gd_intrinsic(preferred):
-		size=gd_keyword(value: preferred, sizes:, has_offer: true, offer:)
+		size=gd_intrinsic_value(value: preferred, sizes:, has_offer: true, offer:)
 	else:
 		if not pref_reply.ok: return pref_reply
 		if pref_reply.value.present:

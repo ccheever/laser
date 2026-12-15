@@ -32,8 +32,9 @@ single-file Wasm, join once in this order, omitting imports resolved by the join
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
    implementation files needed by the group, each once. This snapshot
-   includes vendor/layout/unit/lib.lsrk and vendor/layout/api/core/
-   types, ratio, host and budget. Follow the API plan for later groups.
+   includes vendor/layout/unit/{types,lib,distribution}.lsrk and
+   vendor/layout/api/core/{types,ratio,host,budget}.lsrk, followed by
+   vendor/layout/api/lengths/percentage.lsrk. Follow the API plan for later groups.
    Do not duplicate them in group sources.
 2. Required base snapshot files once, then grid `shared.lsrk`.
 3. Production groups in table order, then the adapter entry points or tests.

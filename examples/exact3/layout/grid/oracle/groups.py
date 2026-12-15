@@ -65,9 +65,13 @@ def sources(groups):
             files.extend(sorted(group.glob('*.lsrk')))
     return files
 
-def production(groups, names):
-    files = [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/unit/lib.lsrk")]
+def production(groups, names, distribution=True):
+    files = [Path("vendor/layout/api/shared.lsrk")]
+    files += [Path("vendor/layout/unit", name+".lsrk") for name in ("types","lib")]
+    if distribution:
+        files.append(Path("vendor/layout/unit/distribution.lsrk"))
     files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
+    files.append(Path("vendor/layout/api/lengths/percentage.lsrk"))
     text = "\n".join(f.read_text() for f in files)+"\n"+names
     for file in sources(groups):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
