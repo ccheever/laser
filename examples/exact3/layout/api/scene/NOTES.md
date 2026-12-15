@@ -1,6 +1,15 @@
 ## For the lead
 
-No shared changes requested. Scene uses the graph fragment payload and lists space layout.
+At e1c90be60 the lead's combined build stops at duplicate base_compare.
+tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk have the same
+SHA-256 (bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc).
+Please include this base text provider once in the combined manifest.
+No shared record changes requested.
+
+A scratch join with one copy included 70 files and 1,792 symbols. Lean
+approved 4,755 of 8,484 sites on each target. Both the native archive and
+the standalone Wasm module built. The producer list in the group gate
+already contains one copy of each required source.
 
 ## Joining
 
