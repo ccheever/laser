@@ -33,4 +33,7 @@ fn at_symbols_replay(op: u32, s: Slice[u8], x, y: u64, expected: Slice[u8]) -> b
 		if not bytes.push(165): return false
 	let n=at_symbols_invoke(op:,s:,x:,y:,edit dst: bytes.as_mut_slice())
 	if n!=as_i64(expected.len): return false
-	return at_symbols_eq(a: bytes.as_slice(),b: expected)
+	// Keep the oracle independent of the production comparison helpers.
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected[i]: return false
+	return true

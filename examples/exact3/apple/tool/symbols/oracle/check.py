@@ -49,6 +49,7 @@ def names(flags):
     for _ in range(25):
         x = "".join(rng.choices("azAZ09_/:",k=rng.randrange(1,12)))
         inputs.append(rng.choice(["__ZN","__RC","__RCs5_"])+str(len(x))+x)
+    inputs.append("__XC3std")  # A valid root following a non-Rust prefix.
     return run(["./reference"],data="\n".join(inputs)+"\n")
 
 def literal(data):
