@@ -14,10 +14,17 @@ def install():
     replace('lib.rs','Self::Source(e)','Self::foreign(Some(e),None)')
     replace('lib.rs','Self::Physics(e)','Self::foreign(None,Some(e))')
     f='revise.rs'
+    for name in ('binding','motion'):
+        body(f,'pub fn '+name+'(&self)',f"""match (self.tag(),self) {{
+            (0,Self::TileSource(s))=>s.{name}(),(1,Self::HeightSource(s))=>s.{name}(),
+            (2,Self::Tiles{{{name},..}})|(3,Self::Heights{{{name},..}})=>*{name},
+            _=>unreachable!()
+        }}""")
+
     body(f,'pub fn binding(\n    w:',(root/'adapter/binding.rs').read_text())
     span(f,'fn within(', '/// Check the declared','')
     body(f,'pub fn revise(',(root/'adapter/revise.rs').read_text())
-    replace(f,'self.dirty || w.try_resource::<R::Store>().is_none()', 'k::ps_commit(self.dirty,w.try_resource::<R::Store>().is_some()).unwrap()')
+    body(f,'pub fn commit(',(root/'adapter/publish.rs').read_text())
     replace(f,'Charge, Endpoint, Window','Charge, Window')
     f=crate/'src/kind.rs'
     f.write_text(f.read_text().split('fn read<',1)[0]+(root/'adapter/kind.rs').read_text())

@@ -35,8 +35,5 @@
         at=parent.unwrap();
     }
     let target=w.get::<KinematicTarget>(root).and_then(|t|(t.active!=0).then(||pose(t.pose)));
-    let code=match (b.root,m){
-        (None,SourceMotion::Fixed)|(Some(_),SourceMotion::Advance{..}|SourceMotion::Jump{..})=>kind(root).map_or(256,u32::from),
-        _=>256,
-    };
+    let code=if k::ps_needs_kind(b.root.is_some(),wire[0]).unwrap(){kind(root).map_or(256,u32::from)}else{256};
     if k::ps_agrees(b.root.is_some(),code,&current,target.as_ref().map_or(&[][..],|a|a.as_slice()),&wire).unwrap(){Ok(())}else{check(9)}

@@ -81,5 +81,7 @@
             changes,replaced,input:idx,
         });
     }
-    let removed=was.iter().filter(|p|k::ps_lookup(&keys,entity(p.binding.collider)).unwrap() as usize==keys.len()).cloned().collect();
+    let mut omitted=vec![0;owners.len()];
+    let count=k::ps_omitted(&keys,&owners,&mut omitted).unwrap() as usize;
+    let removed=omitted[..count].iter().map(|&i|was[i as usize].clone()).collect();
     Ok(Self{revisions,removed,budget,dirty:state[7]!=0})
