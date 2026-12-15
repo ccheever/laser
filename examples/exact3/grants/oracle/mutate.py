@@ -1,6 +1,7 @@
 """Apply one source mutation and demand a real vector failure on laser test."""
 from pathlib import Path
 import os,re,subprocess,sys
+from audit import audit
 S=Path(os.environ['GR_WORK'])
 tests=(S/'test.lsrk').read_text()
 cases=Path('oracle/mutations.tsv').read_text().splitlines()
@@ -27,6 +28,10 @@ def focused(source,tag):
     vendor,source=(source[:source.index("record gr_")],source[source.index("record gr_"):])
     data=re.findall(r'(?m)^const gr_(?:UCD|COMPOSE|EXPANSION):.*$',source)
     source=re.sub(r'(?m)^const gr_(?:UCD|COMPOSE|EXPANSION):.*$','',source)
+    # Constants do not belong to the preceding function. Keeping that
+    # function without its callees used to leave unresolved K calls.
+    constants=re.findall(r'(?m)^const gr_.*$',source)
+    source=re.sub(r'(?m)^const gr_.*$','',source)
     blocks=re.split(r'(?m)(?=^(?:pub )?fn \w+\()',source)
     funcs={re.match(r'(?:pub )?fn (\w+)\(',b)[1]:b for b in blocks[1:]}
     keep=set()
@@ -37,7 +42,7 @@ def focused(source,tag):
         keep.add(k)
         pending.extend(x for x in re.findall(r'\b(gr_\w+)\(',funcs[k]) if x in funcs)
     if 'gr_ucd_row' not in keep: data=[]
-    return vendor+'\n'.join(data)+'\n'+blocks[0]+''.join(b for k,b in funcs.items() if k in keep or '\nconst ' in b)
+    return vendor+'\n'.join(data+constants)+'\n'+blocks[0]+''.join(b for k,b in funcs.items() if k in keep)
 
 fail=[]
 for i,line in enumerate(cases,1):
@@ -48,7 +53,9 @@ for i,line in enumerate(cases,1):
     candidate=tests.replace(body,body.replace(src,dst,1),1)
     assert candidate!=tests
     p=S/f'mut{i}.lsrk'
-    p.write_text(focused(candidate,tag))
+    reduced=focused(candidate,tag)
+    audit(reduced,verbose=False)
+    p.write_text(reduced)
     result=subprocess.run([os.environ['LASER'],'test',str(p),'--target=native64'],capture_output=True,text=True)
     log=result.stdout+result.stderr
     (S/f'mut{i}.log').write_text(log)

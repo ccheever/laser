@@ -75,3 +75,15 @@ unicode	if label[i]==8205: return false	if label[i]==8205: return true	origin
 typed	optional	optional!	typed
 typed	narrow!=(cat==3)	narrow!=(cat==1)	typed
 subsumes	if g.mask!=256:	if g.mask!=256 or g.mask==256:	rawop
+origin	b"localhost"	b"localhosx"	origin
+origin	if file and status==0	if not file and status==0	origin
+origin	if gr_empty_label(host): return 5	if false: return 5	origin
+origin	if result==10: return 16	if result==10: return 10	origin
+parse	dst[n]=gr_lower(s[i])	dst[n]=s[i]	origin
+executor	state[0]=1	state[0]=2	executor
+executor	state[3]=reported	state[3]=reported+1	executor
+executor	port=port*10	port=port*9	executor
+typed	values[i]>limits[i]	values[i]>=limits[i]	ceiling
+typed	i<3	i<4	diffhas
+sets	if cmp==1: return gr_NONE	if cmp==2: return gr_NONE	position
+sets	if cmp!=1: return cmp	if cmp!=1: return 1	position

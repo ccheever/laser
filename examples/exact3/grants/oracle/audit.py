@@ -2,7 +2,7 @@
 import re
 from collections import Counter
 
-def audit(source):
+def audit(source,verbose=True):
     # Strip strings before comments since URLs include double slashes.
     code=re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*',lambda m:'b""' if m[0][0]=='b' else '',source)
     names=Counter(re.findall(r'^(?:pub )?(?:fn|const|sum|owner|record) +(\w+)',code,re.M))
@@ -16,4 +16,4 @@ def audit(source):
         size=sum(int(b)//8*int(c) for b,c in re.findall(r'var \w+: *FixedArray\[[ui](\d+), *(\d+)\]',f))
         largest=max(largest,size)
         assert size<32768, f.partition('(')[0]
-    print('checked',len(names),'joined symbols, largest local array total',largest)
+    if verbose: print('checked',len(names),'joined symbols, largest local array total',largest)

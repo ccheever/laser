@@ -11,7 +11,14 @@ fn gr_origin_reason(code: u32,s: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	if code==9: return gr_put(edit dst:,p:,s: b"invalid IPv4 address")
 	if code==10: return gr_put(edit dst:,p:,s: b"invalid domain character")
 	if code==11: return gr_put(edit dst:,p:,s: b"`*` is allowed only as the whole leftmost label")
-	if code==12: return gr_format(edit dst:,p:,fmt: b"no default port for `$`",a: s.take(gr_find(s:,c: 58)),b: b"")
+	if code==12:
+		var n=gr_put(edit dst:,p:,s: b"no default port for `")
+		let end=gr_find(s:,c: 58)
+		for i in 0..<end:
+			if n>=dst.len: return gr_NONE
+			dst[n]=gr_lower(s[i])
+			n+=1
+		return gr_put(edit dst:,p: n,s: b"`")
 	if code==14: return gr_put(edit dst:,p:,s: b"expected `scheme://*.domain`")
 	if code==17: return gr_put(edit dst:,p:,s: b"origin has no host")
 	if code==16: return gr_put(edit dst:,p:,s: b"invalid international domain name")

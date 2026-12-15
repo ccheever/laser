@@ -1,6 +1,7 @@
 // Run this program unchanged against the pinned crate and the K-backed API.
 use exact_grants::{policy::*, Grant, GrantSet, Policy, Presence};
 fn main() {
+    origins();
     let budgets = [None, Some(0), Some(1), Some(u64::MAX)];
     for v in budgets {
         for w in budgets {
@@ -71,5 +72,20 @@ fn main() {
             validate_ota_ceiling(&StoreCeiling::default(), &b),
             b.grants_for_principal("missing")
         );
+    }
+}
+
+// Replay all URL-test inputs as plain requests, exactly as origin_of sees
+// them. A base URL and the dataset's own expected answers are not used.
+fn origins() {
+    use std::{fs, io::Write, path::Path};
+    let mut output = fs::File::create(std::env::var_os("GR_ORIGINS").unwrap()).unwrap();
+    let work = std::env::var_os("GR_WORK").unwrap();
+    let source = fs::read(Path::new(&work).join("urltestdata.json")).unwrap();
+    let data: serde_json::Value = serde_json::from_slice(&source).unwrap();
+    for case in data.as_array().unwrap() {
+        if let Some(s) = case.get("input").and_then(|v| v.as_str()) {
+            writeln!(output, "{:?}", exact_grants::origin_of(s)).unwrap();
+        }
     }
 }
