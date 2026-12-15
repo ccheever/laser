@@ -91,3 +91,5 @@ if sys.argv[1]=="parity":
     install(dst, False)
     from metric_overlay import metrics
     metrics(dst, False)
+    from trim_overlay import trim
+    trim(dst, False)

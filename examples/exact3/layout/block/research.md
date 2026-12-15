@@ -225,3 +225,24 @@ The final check rejects all 26. An isolated stock run supplied 192 block
 tests and the sizing driver added one test. The native joined adapter
 passed the same 436 tests with Metrics::new now delegated to K. The
 remaining frame methods on geometry.rs still execute in Rust.
+
+## Margin trimming
+
+The native shim replaces the entire Rust traversal, including collect.
+K decides visit order, skip and stop conditions, collapse groups and the
+first fixed-height cutoff. It requests and allocates logical slots in two
+caller-backed buffers, clearing the draft length on terminal failure.
+The host supplies named tree reads, physical capacity and the returned Vec.
+The caller can cancel by dropping the private buffers. This arrangement
+keeps the same algorithm on Wasm and native. K tests include a stale child,
+a crossed traversal and a retry at short capacity.
+
+The two unmodified feature tests and the extra driver (seed 0xd39f12a7)
+yielded 914 resolutions with 5,215 visits and 5,870 edges. Of these,
+553 succeeded. There were 75 container, 111 flow, 172 layout and three
+length refusals. All 103 tests passed on three arms and all 29 mutations
+were caught. Lean approved 634/779 sites in the replay. Each Wasm build
+made 230 midwalk growth requests. Every short request preserved state
+and the entire drafted edge buffer byte for byte. The block and parity
+suites passed with the native shim. The resumed feature test also runs
+unported Rust control flow. Its replay credit covers the trim calls only.

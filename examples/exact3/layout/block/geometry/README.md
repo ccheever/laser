@@ -22,5 +22,26 @@ the input bytes and 21 u32 result words, starting with the diagnostic.
 The sizing oracle covers fixed and intrinsic dimensions, both automatic
 minimums, all comparison forms, arithmetic, transfer and invalid units.
 
-The 972 lines of harness code and 156 adapter lines in oracle are excluded
-from the port. The other source files in this group remain in progress.
+## Margin trimming
+
+The K resolver allocates and retires stack frames and edge slots from two
+exclusive u32 buffers. Begin with zero-filled storage, pass the container
+row, and keep both buffers private until completion. K picks the next
+parent key and child ordinal. The bridge fetches that exact child and
+echoes the request with its fields. Rejection of a stale reply or a short
+loan preserves the pending request. A capacity return names the required
+word count in both buffers. Extend and zero the tails before resubmitting.
+Only a successful return publishes the edge length. Failure publishes
+nothing. Dropping the two loans cancels a traversal. The physical buffers
+and final Rust Vec belong to the caller. See [trim.lsrk](trim.lsrk) for
+the protocol and [the bridge](oracle/adapter/trim.rs) for a consumer.
+
+The fixture preserves the request order and complete edge list of each
+resolution, including duplicate visits. It covers the two feature tests,
+a directed matrix and seeded trees. Each row has a request triple, node
+metadata and borrowed style bytes. The Wasm driver checks each credential
+and the entire live state before and after a capacity refusal. The native
+private test interleaves opposite traversals and retries a short loan.
+
+The 1,451 lines of harness code and 191 adapter lines in oracle are excluded
+from the port. The remaining geometry and logical bodies are in progress.

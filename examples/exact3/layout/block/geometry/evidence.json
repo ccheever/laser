@@ -1,5 +1,5 @@
 {
-  "scope": "21 geometry and logical operations plus Metrics construction",
+  "scope": "21 geometry and logical operations plus Metrics construction and margin trimming",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -73,7 +73,45 @@
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
-    "laser test $TMPDIR/geometry/sizechange.lsrk --json"
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --lib --test features trim -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/trimming.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/trimming.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/trimming.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/trim_release.wasm --json",
+    "node geometry/oracle/trim.mjs $TMPDIR/geometry/trim_release.wasm $TMPDIR/trim.bin",
+    "laser build $TMPDIR/geometry/trimming.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/trim_forced.wasm --json",
+    "node geometry/oracle/trim.mjs $TMPDIR/geometry/trim_forced.wasm $TMPDIR/trim.bin",
+    "laser test $TMPDIR/geometry/trim.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json"
   ],
   "stock_with_one_extra": {
     "passed": 193,
@@ -443,6 +481,202 @@
       "length keyword error": {
         "before": "return lb_invalid(LU_NEEDS_INTRINSIC)",
         "after": "return lb_invalid(LU_NAN_INPUT)",
+        "failed": 1
+      }
+    }
+  },
+  "trim": {
+    "stock_with_one_extra": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "resolutions": 914,
+    "sha256": "8d0d07cd27edb6af81d543dc20e3feac0161f38e6b220a6060bcb8e9cdc453cf",
+    "visits": 5215,
+    "edges": 5870,
+    "status": {
+      "2": 75,
+      "0": 553,
+      "4": 172,
+      "3": 111,
+      "5": 3
+    },
+    "native64": {
+      "approved": 634,
+      "total": 779
+    },
+    "wasm32": {
+      "approved": 634,
+      "total": 779
+    },
+    "release": {
+      "lean_approved": 634,
+      "lean_total": 779,
+      "wasm_bytes": 55250,
+      "checks_emitted": 144,
+      "midwalk_retries": 230
+    },
+    "forced": {
+      "lean_approved": 634,
+      "lean_total": 779,
+      "wasm_bytes": 55771,
+      "checks_emitted": 272,
+      "midwalk_retries": 230
+    },
+    "tests": {
+      "passed": 103,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": {
+      "container": {
+        "before": " or text or leaf:",
+        "after": " or leaf:",
+        "failed": 1
+      },
+      "container leaf": {
+        "before": " or text or leaf:",
+        "after": " or text:",
+        "failed": 1
+      },
+      "child leaf": {
+        "before": " or leaf or s.mode",
+        "after": " or s.mode",
+        "failed": 2
+      },
+      "column count": {
+        "before": "count: has_count,width: has_width,replaced:) or text",
+        "after": "count: false,width: has_width,replaced:) or text",
+        "failed": 1
+      },
+      "column width": {
+        "before": "count: has_count,width: has_width,replaced:) or text",
+        "after": "count: has_count,width: false,replaced:) or text",
+        "failed": 1
+      },
+      "flow root": {
+        "before": " and display!=LA_DISPLAY_FLOW_ROOT and display!=LA_DISPLAY_INLINE_BLOCK",
+        "after": " and display!=LA_DISPLAY_INLINE_BLOCK",
+        "failed": 3
+      },
+      "clear": {
+        "before": "clear!=LA_CLEAR_SIDE_NONE or ",
+        "after": "",
+        "failed": 1
+      },
+      "sticky": {
+        "before": "position==LA_POSITION_STICKY or ",
+        "after": "",
+        "failed": 10
+      },
+      "hidden": {
+        "before": "display==LA_DISPLAY_NONE or ",
+        "after": "",
+        "failed": 11
+      },
+      "positioned": {
+        "before": "lb_positioned(position) or ",
+        "after": "",
+        "failed": 3
+      },
+      "float": {
+        "before": " or float_side!=LA_FLOAT_SIDE_NONE:",
+        "after": ":",
+        "failed": 11
+      },
+      "ratio": {
+        "before": "if text or s.has_ratio:",
+        "after": "if text:",
+        "failed": 2
+      },
+      "minimum": {
+        "before": " and not lb_zero_px(s.minimum.second):",
+        "after": ":",
+        "failed": 1
+      },
+      "maximum": {
+        "before": "if s.maximum.second.tag!=LA_LENGTH_VALUE_AUTO:",
+        "after": "if s.maximum.second.tag==LA_LENGTH_VALUE_AUTO:",
+        "failed": 25
+      },
+      "padding": {
+        "before": "return lb_trim_px(lb_length_side(s: s.padding,i: as_u32(indices.block_start))) and ",
+        "after": "return ",
+        "failed": 2
+      },
+      "pixel domain": {
+        "before": "v.word<0x7f800000",
+        "after": "v.word<0x7f800001",
+        "failed": 1
+      },
+      "invalid length": {
+        "before": "status: LB_TRIM_INVALID",
+        "after": "status: LB_TRIM_LAYOUT",
+        "failed": 1
+      },
+      "skip mode": {
+        "before": " or s.mode!=state[2]:",
+        "after": ":",
+        "failed": 1
+      },
+      "separate": {
+        "before": "if lb_separate(display:",
+        "after": "if false and lb_separate(display:",
+        "failed": 13
+      },
+      "direction": {
+        "before": "state[8]=count-1-cursor",
+        "after": "state[8]=cursor",
+        "failed": 11
+      },
+      "near edge": {
+        "before": "let near=state[10]",
+        "after": "let near=state[11]",
+        "failed": 23
+      },
+      "far edge": {
+        "before": "let side=state[11]",
+        "after": "let side=state[10]",
+        "failed": 17
+      },
+      "cut": {
+        "before": "state[5]=limit",
+        "after": "state[5]=state[5]",
+        "failed": 3
+      },
+      "collapse": {
+        "before": "if state[p+4]==0:",
+        "after": "if state[p+4]!=0:",
+        "failed": 21
+      },
+      "second end": {
+        "before": "or state[1]!=2:",
+        "after": "or state[1]==2:",
+        "failed": 18
+      },
+      "generation": {
+        "before": "buf[p+1]=edge.generation",
+        "after": "buf[p+1]=edge.generation+1",
+        "failed": 23
+      },
+      "refusal": {
+        "before": "if status==LB_TRIM_PUBLISH:",
+        "after": "if status!=LB_TRIM_CHILD:",
+        "failed": 18
+      },
+      "stale child": {
+        "before": "or row.read_u32_le(8)!=state[8]:",
+        "after": ":",
+        "failed": 1
+      },
+      "short loan": {
+        "before": "if need<32: return 32",
+        "after": "if need<32: return 33",
         "failed": 1
       }
     }

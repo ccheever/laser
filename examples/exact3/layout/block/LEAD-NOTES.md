@@ -36,3 +36,10 @@ LaLengthSides, LaOptionalUnit and the same loan. lb_block_margins adds a
 u8 trim bitset after the length sides. Helpers with public records are
 in geometry/metrics.lsrk. The local resolver will follow the API service
 once the lengths writer publishes it.
+
+## Margin trimming
+
+lb_block_margin_trim_resolve borrows the tree through a request and reply
+loop. The K entry takes a u32 tag, a byte row and two editable u32 slices.
+The frozen LbTrimEdge layout stays unchanged. The full protocol and a
+consumer are under geometry/README.md and geometry/oracle/adapter/trim.rs.

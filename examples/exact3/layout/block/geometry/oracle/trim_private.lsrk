@@ -1,0 +1,31 @@
+// One short owner must leave the request entirely unconsumed. Two
+// simultaneous resolutions must not share a cursor. A stale completion
+// cannot change the next requested child or publish partial results.
+fn lb_trim_retry(owner, first, later: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tiny: FixedArray[u32,8]=fixed_new()
+	var left: FixedArray[u32,32]=fixed_new()
+	var right: FixedArray[u32,32]=fixed_new()
+	var answer: FixedArray[u32,32]=fixed_new()
+	var other: FixedArray[u32,32]=fixed_new()
+	if lb_block_margin_trim_resolve(tag: 0,row: owner,edit state: tiny.as_mut_slice(),edit edges: answer.as_mut_slice())!=32: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: owner,edit state: left.as_mut_slice(),edit edges: tiny.as_mut_slice())!=1: return false
+	if lb_block_margin_trim_resolve(tag: 1,row: owner,edit state: right.as_mut_slice(),edit edges: other.as_mut_slice())!=1: return false
+	if left[8]!=0 or right[8]==0: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: later,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=6: return false
+	if lb_block_margin_trim_resolve(tag: 1,row: first,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=6: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: first,edit state: left.as_mut_slice(),edit edges: tiny.as_mut_slice())!=32: return false
+	if left[8]!=0 or left[9]!=0 or tiny[0]!=0: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: first,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=1: return false
+	if left[8]!=1 or right[8]==0: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: first,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=6: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: later,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=1: return false
+	if left[8]!=2 or left[9]!=0: return false
+	left[4]=300000001
+	left[8]=1
+	if lb_block_margin_trim_resolve(tag: 0,row: later,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=7: return false
+	if lb_block_margin_trim_resolve(tag: 0,row: owner,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=6: return false
+	left[0]=0
+	left[4]=0
+	if lb_block_margin_trim_resolve(tag: 0,row: owner.take(491),edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())!=6: return false
+	return lb_block_margin_trim_resolve(tag: 3,row: owner,edit state: left.as_mut_slice(),edit edges: answer.as_mut_slice())==6

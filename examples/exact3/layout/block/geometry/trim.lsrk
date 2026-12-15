@@ -1,0 +1,183 @@
+from "shared.lsrk" import LbTrimEdge
+
+// A resolver owns two logical tables backed by exclusive word loans. K
+// determines capacity, allocates each slot, orders requests and publishes
+// an edge count only on success. Drop both loans to cancel a pending walk.
+// Status 0 publishes, 1 requests a child, 2..5 denote the Rust refusals,
+// 6 rejects a stale or malformed reply, 7 signals exhaustion. A result
+// >= 16 requests that many words in both buffers, with no progress made.
+const LB_TRIM_PUBLISH: u32=0
+const LB_TRIM_CHILD: u32=1
+const LB_TRIM_CONTAINER: u32=2
+const LB_TRIM_FLOW: u32=3
+const LB_TRIM_LAYOUT: u32=4
+const LB_TRIM_INVALID: u32=5
+const LB_TRIM_STALE: u32=6
+const LB_TRIM_LIMIT: u32=7
+
+// Header words: phase, tag, writing, end, depth, draft length, requested
+// parent index, generation and child ordinal, published length, near, far.
+// Frames are node index, generation, child count, consumed, through, cut.
+fn lb_trim_store(edit buf: Slice[u32], index: u32, edge: LbTrimEdge) -> void:
+	let p=index*3
+	buf[p]=edge.node
+	buf[p+1]=edge.generation
+	buf[p+2]=edge.side
+
+fn lb_trim_append(edit state: Slice[u32], edit edges: Slice[u32], index,generation,side: u32) -> void:
+	let pos=state[5]
+	let _=lb_trim_store(edit buf: edges,index: pos,edge: LbTrimEdge(node: index,generation:,side:))
+	state[5]=pos+1
+
+fn lb_trim_push(edit state: Slice[u32], index,generation,children: u32, through,fixed: bool) -> void:
+	let p=12+6*state[4]
+	state[p]=index
+	state[p+1]=generation
+	state[p+2]=children
+	state[p+3]=0
+	state[p+4]=as_u32(lb_flag(through))
+	state[p+5]=0
+	if fixed: state[p+5]=state[5]
+	state[4]=state[4]+1
+
+fn lb_trim_finish(edit state: Slice[u32], status: u32) -> u32:
+	state[0]=2
+	state[4]=0
+	state[9]=0
+	if status==LB_TRIM_PUBLISH: state[9]=state[5]
+	state[5]=0
+	return status
+
+fn lb_trim_poll(edit state: Slice[u32],edit edges: Slice[u32], halted: bool) -> u32:
+	facets no_gc, fuel
+	var stop=halted
+	while state[4]!=0:
+		let depth=state[4]
+		if stop:
+			// A solid descendant cannot carry the end margin out of
+			// the outermost fixed zero-height ancestor.
+			for i in 0..<depth:
+				let limit=state[12+i*6+5]
+				if limit!=0:
+					state[5]=limit
+					break
+			if state[3]!=0 or state[1]!=2: return lb_trim_finish(edit state:,status: LB_TRIM_PUBLISH)
+			state[3]=1
+			state[4]=1
+			state[15]=0
+			let swap=state[10]
+			state[10]=state[11]
+			state[11]=swap
+			stop=false
+			continue
+		let p=12+6*(depth-1)
+		let count=state[p+2]
+		let cursor=state[p+3]
+		let node=state[p]
+		let generation=state[p+1]
+		if cursor<count:
+			state[6]=node
+			state[7]=generation
+			state[8]=cursor
+			if state[3]!=0: state[8]=count-1-cursor
+			state[p+3]=cursor+1
+			return LB_TRIM_CHILD
+		// If the whole container collapsed, both ends share the same
+		// group. Do not walk it a second time.
+		if depth==1: return lb_trim_finish(edit state:,status: LB_TRIM_PUBLISH)
+		state[4]=depth-1
+		if state[p+4]==0:
+			stop=true
+		else:
+			let side=state[11]
+			let _=lb_trim_append(edit state:,edit edges:,index: node,generation:,side:)
+	return LB_TRIM_STALE
+
+fn lb_trim_px(v: LaLengthValue) -> bool:
+	if v.tag!=LA_LENGTH_VALUE_PX: return false
+	return (v.word&0x7fffffff)==0 or v.word<0x7f800000
+
+fn lb_trim_static(s: LbSizing, text: bool) -> bool:
+	if text or s.has_ratio: return false
+	if s.size.second.tag!=LA_LENGTH_VALUE_AUTO and not lb_trim_px(s.size.second): return false
+	if s.minimum.second.tag!=LA_LENGTH_VALUE_AUTO and not lb_zero_px(s.minimum.second): return false
+	if s.maximum.second.tag!=LA_LENGTH_VALUE_AUTO: return false
+	let indices=lb_axis_side_indices(s.mode)
+	return lb_trim_px(lb_length_side(s: s.padding,i: as_u32(indices.block_start))) and lb_trim_px(lb_length_side(s: s.padding,i: as_u32(indices.block_end)))
+
+// First three words identify the request being answered. The next thirteen
+// give the node key, child count, display, position, float, alignment, clear,
+// column count/width presence, replaced, text and leaf flags. Style follows.
+@export_abi
+pub fn lb_block_margin_trim_resolve(tag: u32, row: Slice[u8], edit state: Slice[u32], edit edges: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if tag>2 or row.len<492: return LB_TRIM_STALE
+	if state.len<12: return 32
+	let phase=state[0]
+	if phase>1: return LB_TRIM_STALE
+	if phase==1:
+		if tag!=state[1] or state[4]==0: return LB_TRIM_STALE
+		if row.read_u32_le(0)!=state[6] or row.read_u32_le(4)!=state[7] or row.read_u32_le(8)!=state[8]: return LB_TRIM_STALE
+	let depth=state[4]
+	let draft=state[5]
+	if phase==0 and (depth!=0 or draft!=0): return LB_TRIM_STALE
+	if depth>300000000 or draft>400000000: return LB_TRIM_LIMIT
+	// A single response may unwind every active level. Reserve once
+	// before changing the live cursor, even for the worst such response.
+	let stack_words=12+(depth+1)*6
+	let edge_words=(draft+depth+2)*3
+	if state.len<stack_words or edges.len<edge_words:
+		var need=stack_words
+		if edge_words>need: need=edge_words
+		if need<32: return 32
+		if need<1073741824: return need*2
+		return need
+	let index=row.read_u32_le(12)
+	let generation=row.read_u32_le(16)
+	let count=row.read_u32_le(20)
+	let display=row.read_u32_le(24)
+	let position=row.read_u32_le(28)
+	let float_side=row.read_u32_le(32)
+	let align=row.read_u32_le(36)
+	let clear=row.read_u32_le(40)
+	let has_count=row.read_u32_le(44)!=0
+	let has_width=row.read_u32_le(48)!=0
+	let replaced=row.read_u32_le(52)!=0
+	let text=row.read_u32_le(56)!=0
+	let leaf=row.read_u32_le(60)!=0
+	let input=row.tail(64)
+	let s=lb_wire_style(input)
+	if phase==0:
+		if (display!=LA_DISPLAY_BLOCK and display!=LA_DISPLAY_FLOW_ROOT and display!=LA_DISPLAY_INLINE_BLOCK) or lb_columns(display:,count: has_count,width: has_width,replaced:) or text or leaf:
+			return lb_trim_finish(edit state:,status: LB_TRIM_CONTAINER)
+		let axis=lb_axis_side_indices(s.mode)
+		state[0]=1
+		state[1]=tag
+		state[2]=s.mode
+		state[3]=as_u32(lb_flag(tag==1))
+		state[9]=0
+		state[10]=as_u32(axis.block_start)
+		state[11]=as_u32(axis.block_end)
+		if tag==1:
+			state[10]=as_u32(axis.block_end)
+			state[11]=as_u32(axis.block_start)
+		let _=lb_trim_push(edit state:,index:,generation:,children: count,through: false,fixed: false)
+		return lb_trim_poll(edit state:,edit edges:,halted: false)
+	if display==LA_DISPLAY_NONE or lb_positioned(position) or float_side!=LA_FLOAT_SIDE_NONE:
+		return lb_trim_poll(edit state:,edit edges:,halted: false)
+	if clear!=LA_CLEAR_SIDE_NONE or position==LA_POSITION_STICKY or (display!=LA_DISPLAY_BLOCK and display!=LA_DISPLAY_FLOW_ROOT and display!=LA_DISPLAY_GRID and display!=LA_DISPLAY_FLEX):
+		return lb_trim_finish(edit state:,status: LB_TRIM_FLOW)
+	let near=state[10]
+	let _=lb_trim_append(edit state:,edit edges:,index:,generation:,side: near)
+	if lb_separate(display:,position:,float_side:,align_content: align,overflow_inline: s.overflow.first,overflow_block: s.overflow.second,count: has_count,width: has_width,replaced:) or leaf or s.mode!=state[2]:
+		return lb_trim_poll(edit state:,edit edges:,halted: true)
+	if not lb_trim_static(s:,text:): return lb_trim_finish(edit state:,status: LB_TRIM_LAYOUT)
+	let space=lb_empty_space(writing: LaWriting(mode: 0,direction: 0),env: 0)
+	let r=lb_metrics_for(s:,sp: space,calc: input.tail(420))
+	if r.diagnostic!=0: return lb_trim_finish(edit state:,status: LB_TRIM_INVALID)
+	let empty=lb_metrics_empty(r.metrics)
+	let fixed=state[3]!=0 and not lb_metrics_can_collapse_end(r.metrics)
+	if (state[3]==0 and r.metrics.start_y!=0) or (fixed and not empty):
+		return lb_trim_poll(edit state:,edit edges:,halted: true)
+	let _=lb_trim_push(edit state:,index:,generation:,children: count,through: empty,fixed:)
+	return lb_trim_poll(edit state:,edit edges:,halted: false)
