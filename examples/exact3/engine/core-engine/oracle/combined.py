@@ -12,6 +12,7 @@ import subprocess
 import sys
 import traceback
 import records
+import shared
 import base_vendor
 import carrier
 import ce_providers
@@ -78,6 +79,10 @@ def assemble(groups, order):
                 add(dependency)
                 imports.extend((relative, x.strip()) for x in names.split(','))
             else:
+                # A sibling may borrow an arena inside a linked call.
+                # Flattening must not export that loan through the host ABI.
+                if relative.startswith('shared/') and line.startswith('pub fn ') and 'Arena[' in line:
+                    line = line.removeprefix('pub ')
                 body.append(line)
         append(relative, body)
         working.remove(key)
@@ -134,6 +139,8 @@ def assemble(groups, order):
            ce_providers.bytecode('\n'.join(chunks)).splitlines())
     append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', ce_providers.panel_tabs().splitlines())
     add(Path('types.lsrk'))
+    for path in inputs(Path('shared')):
+        add(path)
     for path in production:
         add(path)
     if 'engine' in selected:
@@ -241,6 +248,7 @@ def check(c, full):
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
+        result['shared'] = shared.probe(c)
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
         table = c.scratch / 'srgb.bin'
         table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))

@@ -21,6 +21,18 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+Import `CeInputRing`, `ce_ring_new`, `ce_ring_vacancy`, `ce_ring_slot`,
+`ce_ring_append` and `ce_ring_remove` from shared/posted.lsrk, and
+`CeQueuedInput` directly from types.lsrk. Replace VecDeque<QueuedInput>
+in src/lib.rs with an empty ring and a fresh arena. Append the descriptor
+once admission succeeds, borrow the first row via slot zero, then remove
+it before dispatch. The ABI adapter uses ce_ring_post, ce_ring_read and
+ce_ring_take over the same typed layout for calls with separate lifetimes.
+The lifecycle count and front wake now follow that ring in src/lifecycle.rs.
+This removes the Rust queue of engine descriptors from two rows (1,928
+lines). Both still require the API payload and session work in NEEDS.md.
+
+
 The lead owns the engine group. Its first slice covers lifecycle admission,
 ordering and retirement. Input and publication keep ownership of their
 event payloads and revision tables. The adapter can provide these loans
@@ -35,6 +47,14 @@ carrier and fence metadata. The lifecycle owner reads posted counts on
 each run, so direct drains between resize requests are supported.
 
 ## state
+
+For the joined adapter, use the logical slots of shared/posted.lsrk in
+src/clock_arm.rs. ce_ring_slot(ring:,offset:i) gives the carrier grant
+at logical position i. After take or restore remap payload handles to
+the new live slots. Leave the existing count-first carrier and fence
+arithmetic intact. The standalone state worker still tests the earlier
+two-word FIFO interface. No state coverage change is requested.
+
 
 Keep the items handle and the two clock presence bits as described in
 NOTES.md. The carrier begins with the count. The root check uses the

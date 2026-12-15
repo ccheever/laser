@@ -75,7 +75,7 @@ def install(package):
     lifecycle(package / 'src/lifecycle.rs')
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
-                  Path('oracle/adapter/queue.rs').read_text())
+                  Path('oracle/adapter/typed_queue.rs').read_text())
     src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
                  Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;\nmod ce_image;')

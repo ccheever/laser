@@ -1342,3 +1342,40 @@ the viewport verdict and yielded six blocked groups. Eight synthetic
 controls covered missing and invalid evidence, process errors, true
 success and explicit failure. This reporting change does not alter
 the production build or the overall failure.
+
+## Shared interfaces, Update 6
+
+SEAMS.tsv lists 80 Rust-held interfaces across seven partial rows. It
+counts a waiting file once per interface using the owning ledger. The
+group counts for the two snapshot files omit their final newlines.
+The two largest engine rows hold 1,928 lines together. Do not add row
+counts across interfaces. The owning crates and their outstanding K
+operations are in NEEDS.md.
+
+The joined engine now posts and releases CeQueuedInput records through
+shared/posted.lsrk. The Rust payload slots retain only Event, Arrival and
+the armed deadline with its reading. Storage loans remain live between
+FFI calls. Inside K the arena implementation uses the same slot order.
+The K cursor controls all requests. The standalone state worker keeps
+its two-word grant interface for its own comparison. No row promotion
+follows from replacing the queue alone.
+
+The first sweep caught 34 of 40 mutations. Six weakened cursor contracts
+survived. I isolated slot calculations from the public checks and added
+malformed cursor calls in Rust and Wasm. The next sweep rejected 40 of
+40, with no timeouts. Five Rust adapter omissions also failed in a
+1,088-transfer control with real Event, Arrival and stamp objects. The
+first joined Wasm build rejected public arena parameters after flattening.
+The assembler now keeps borrowed-arena functions internal to the combined
+module. The sibling modules retain their published signatures.
+
+The native integration run with the typed queue matched 551 engine
+observations and passed 41 worker tests and 90 library tests, with four
+ignored. The stock and adapted contract targets still fail with E0063
+in core-link/tests/fixtures/body.expr because Links.clipboard is missing.
+
+`./check.sh seams` passed on 335a4d4504 for 131 joined inputs. Both
+targets had 10,820 Lean-approved and 6,805 residual sites. All 68 layout
+checks, the state carrier test and three sibling queue tests passed.
+Both joined targets replayed 99 queue cases. The narrower check writes
+shared/evidence.json without replacing the full check's evidence.
