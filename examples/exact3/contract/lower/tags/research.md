@@ -65,3 +65,22 @@ to the same bytes. It excludes plan assembly, contention control and any
 measurement of the independent memory footprint. Mutation jobs ran
 during sampling. The shared host and small sample limit inference.
 Reproduce with `./tags/check.sh bench` at the crate root.
+
+## Wider mutation checks
+
+Run `tags/oracle/mutate.sh` at the crate root with the same environment
+as check.sh. The first five files use the full three-arm driver. For
+the three visitor files an additional Wasm driver runs all six families
+that consume the attribute stream and syntax topology plus boundary
+tests. Each copy compiles with Lean. The main check still requires
+three-arm refusal of its seeded mutations and replays the entire suite
+in optimized Wasm.
+
+The lookup audit found a real prefix collision. At the pin the shortened
+tag feMorpholo hashes into the probe chain for feMorphology. Requiring
+both family and length prevents a false match. A separate capacity
+case checks that a short style descriptor leaves the lent byte unchanged.
+Spelling probes include the nonletter state separator, a last-byte
+mismatch, the short-name filter and ambiguity inherited from an earlier
+token. The length prefilter in the style loop duplicates the first guard
+in the edit test. See [equivalent mutations](../mutation-survivors.tsv).
