@@ -236,3 +236,32 @@ first replay 31/32 passed. Duplicate arguments get rejected by Contract's
 shape parser first, with the earlier field offset. After correcting the
 message all 32 passed. Full check reached 483 answers, 103 mutations and
 both unmodified suites. npm run check passed all 22 cap tests and ref-check.
+
+## Imports
+
+The workspace compiler issues a read request for the next contract. It
+uses completion rows to traverse imports in declaration order, identify
+cycles and missing types, and propagate transitive origins. Cache and
+pending reference storage belong to K. The 22 new cases include the
+request traces. The full suite reached 505, with 108 mutations refused.
+The overlay initially stopped at "ValueError: substring not found" while
+searching for a type annotation absent from read_inputs. Repaired the
+anchor and reran integration after checking both evidence hashes. All
+34 schema and 6 receipts tests passed.
+
+## Filesystem requests and declarations
+
+K requests existence, metadata, listing, readlink and nested alias checks.
+Discovery replays the ordered replies with a 65-slot stack, records selected
+sources separately from consulted inputs, and returns the latter even for a
+failed scan. This avoids reading through untrusted links. Replay plus stable
+selection is expensive on large directory trees. The host still unions
+published path batches to hand back the requested Rust BTreeSet order.
+The initial web-directory fix checks a selected directory after its children.
+Local declarations now include full published values, defaults and origins.
+The first full run stopped at "AssertionError: newline: true, edit dst:"
+after splitting the declaration writer. Retargeted that seed at the new
+newline condition. 581 vectors and 120 seeds passed with both test suites.
+The machine changed compiler pins during this check, so use the subsequent
+rerun for final evidence. The schema generator's eq_at entry is classified
+as a false alarm in SILENT-FINDINGS.md. It always emits literal bytes.

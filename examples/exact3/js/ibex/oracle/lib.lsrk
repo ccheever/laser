@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_ibx_init_errors() -> bool:
+	if ibx_cache(failed: false,thrown: false,contained: true,micro: true,draws: 1,reads: 1,calls: 1)!=3: return false
+	if ibx_cache(failed: false,thrown: false,contained: false,micro: true,draws: 0,reads: 0,calls: 0)!=2: return false
+	if ibx_cache(failed: true,thrown: false,contained: false,micro: false,draws: 0,reads: 1,calls: 0)!=3: return false
+	return ibx_cache(failed: false,thrown: false,contained: false,micro: false,draws: 0,reads: 0,calls: 1)==2
+
+@export_abi
+pub fn test_ibx_settle() -> bool:
+	if ibx_promise(promise: false,state: 1,fulfilled: 1,rejected: 2)!=0: return false
+	if ibx_promise(promise: true,state: 1,fulfilled: 1,rejected: 2)!=1: return false
+	if ibx_promise(promise: true,state: 2,fulfilled: 1,rejected: 2)!=2: return false
+	return ibx_promise(promise: true,state: 9,fulfilled: 1,rejected: 2)==3

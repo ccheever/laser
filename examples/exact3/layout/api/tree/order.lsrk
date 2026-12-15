@@ -14,7 +14,7 @@ fn la_simple_tree_child_index(m: Slice[u64], child: LaNodeKey) -> u32:
 	let r=la_tree_row(child.index)
 	if m[r+2]==0: return LA_TREE_NONE
 	let anchor=la_tree_group(m:, r:)
-	return anchor.start+as_u32(m[r+24])
+	return la_tree_project_index(parent: true, at: as_u32(m[r+22]), length: as_u32(m[r+23]), offset: as_u32(m[r+24]), anchor: anchor.start)
 
 fn la_tree_number(edit m: Slice[u64], h: Slice[u64], base, start, end: u32) -> void:
 	facets fuel
@@ -92,6 +92,20 @@ fn la_tree_insert_at(edit m: Slice[u64], edit h: Slice[u64], r, i: u32, key: LaN
 		if n!=0:
 			let last=la_tree_group(m:, r: la_tree_child(h:, base:, i: n-1))
 			if last.count<128: g=last
+	if i==n:
+		var head: u32=0
+		if g.count!=0: head=as_u32(h[base+g.start])
+		var plan: FixedArray[u32, 4]=fixed_new()
+		let _=la_tree_project_append(end: n, head:, start: g.start, length: g.count, edit dst: plan.as_mut_slice())
+		h[base+n]=la_tree_pack(key)
+		m[r+18]=as_u64(n+1)
+		let slot=la_tree_row(key.index)
+		m[slot+22]=as_u64(plan[0])
+		m[slot+23]=as_u64(plan[1])
+		m[slot+24]=as_u64(plan[2])
+		if plan[3]!=0: m[la_tree_row(head)+23]=as_u64(plan[3])
+		m[9]=m[9]+1
+		return b
 	var j=n
 	while j>i:
 		h[base+j]=h[base+j-1]
@@ -187,3 +201,33 @@ fn la_tree_move_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKe
 		let prev=la_tree_group(m:, r: la_tree_child(h:, base:, i: z-1))
 		let _=la_tree_split(edit m:, h:, base:, start: prev.start, end:)
 	return b
+
+// Rust's Ordinal stores a slot number in a follower and an absolute
+// index in a head. The adapter lends both candidate coordinates.
+@export_abi
+pub fn la_tree_project_index(parent: bool, at, length, offset, anchor: u32) -> u32:
+	if not parent: return LA_TREE_NONE
+	if length==0: return anchor+offset
+	return at+offset
+
+@export_abi
+pub fn la_tree_project_anchor(at, length, index: u32) -> u32:
+	if length==0: return at
+	return index
+
+// Only the new ordinal and the tail head can change on an append.
+// Supply the head absolute start and the old length of this group.
+@export_abi
+pub fn la_tree_project_append(end, head, start, length: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	dst[0]=end
+	dst[1]=1
+	dst[2]=0
+	dst[3]=0
+	if length!=0 and length<128:
+		dst[0]=head
+		dst[1]=0
+		dst[2]=end-start
+		dst[3]=length+1
+	return true
+

@@ -1,0 +1,94 @@
+// The typed schema boundary lends each row as little-endian field length,
+// codec length, one flag byte, then both UTF-8 strings. A failed result
+// publishes no bytes. A capacity result encodes the exact size as -2-size.
+fn ks_schema_codec(s: Slice[u8]) -> u32:
+	if s.len>=5 and s.eq_at(0,b"enum:"): return 42
+	if sc_eq(a: s, b: b"current-color"): return 9
+	return sc_word_index(list: SC_CODECS, s:)
+
+fn ks_schema_pascal(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=pos
+	var upper=true
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==95 or c==45 or ks_space(c):
+			upper=true
+		else:
+			if upper and c>=97 and c<=122: c=c-32
+			upper=false
+			if n<as_u64(dst.len): dst[as_u32(n)]=c
+			n+=1
+	return n
+
+// @ inserts a StyleId suffix. $ selects the storage field.
+fn ks_schema_line(edit dst: Slice[u8], pos: u64, pattern, field: Slice[u8], rare: bool) -> u64:
+	facets no_gc, fuel
+	var n=pos
+	for i in 0..<pattern.len:
+		if pattern[i]==64:
+			n=ks_schema_pascal(edit dst:, pos: n, s: field)
+		else if pattern[i]==36:
+			if rare: n=ks_append(edit dst:, pos: n, word: b"rare.")
+			n=ks_append(edit dst:, pos: n, word: field)
+		else:
+			if n<as_u64(dst.len): dst[as_u32(n)]=pattern[i]
+			n+=1
+	return n
+
+fn ks_schema_guard(edit dst: Slice[u8], pos: u64, field: Slice[u8], codec, flags: u32) -> u64:
+	facets no_gc, fuel
+	let rare=(flags&1)!=0
+	var n=pos
+	if codec==1:
+		return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) && !self.$.is_valid() { return Err(StyleDomainError::InvalidLineHeight); }\x0a", field:, rare:)
+	if codec==0:
+		if (flags&16)==0:
+			n=ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) && matches!(self.$, Dimension::Auto) { return Err(StyleDomainError::AutoNotAdmitted(StyleId::@)); }\x0a", field:, rare:)
+		if (flags&32)!=0:
+			n=ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) && self.$.has_percent() { return Err(StyleDomainError::PercentNotAdmitted(StyleId::@)); }\x0a", field:, rare:)
+	if codec==11:
+		return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) && !self.$.is_valid() { return Err(StyleDomainError::InvalidGridTrack(StyleId::@)); }\x0a", field:, rare:)
+	if codec==12:
+		return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) && !self.$.is_valid() { return Err(StyleDomainError::InvalidGridSpan(StyleId::@)); }\x0a", field:, rare:)
+	if codec==13:
+		return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) { self.$.validate().map_err(StyleDomainError::InvalidTransition)?; }\x0a", field:, rare:)
+	if codec==14:
+		if (flags&64)!=0:
+			return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) { self.$.validate_ending().map_err(StyleDomainError::InvalidAnimation)?; }\x0a", field:, rare:)
+		return ks_schema_line(edit dst:, pos: n, pattern: b"        if self.mask.has(StyleId::@) { self.$.validate().map_err(StyleDomainError::InvalidAnimation)?; }\x0a", field:, rare:)
+	return n
+
+@export_abi
+fn ks_write_validate_domain(rows: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=ks_append(edit dst:, pos: 0, word: b"    /// Validate every masked row against the schema's closed value domain.\x0a    pub fn validate_domain(&self) -> Result<(), StyleDomainError> {\x0a        self.check_finite().map_err(StyleDomainError::NonFinite)?;\x0a")
+	var p: u32=0
+	while p<rows.len:
+		if rows.len-p<9: return -1
+		let a=rows.read_u32_le(p)
+		let b=rows.read_u32_le(p+4)
+		let flags=as_u32(rows[p+8])
+		if flags>127: return -1
+		p+=9
+		if a>rows.len-p: return -1
+		let rest=rows.tail(p)
+		let field=rest.take(a)
+		p+=a
+		if b>rows.len-p: return -1
+		let value=rows.tail(p)
+		let code=value.take(b)
+		if not num_utf8(field) or not num_utf8(code): return -1
+		let codec=ks_schema_codec(code)
+		if codec==SC_NONE:
+			// Only the diagnostic prefix is published. Discard the earlier rows.
+			let left=ks_append(edit dst:, pos: 0, word: b"schema: unknown codec `")
+			let next=ks_append(edit dst:, pos: left, word: code)
+			let len=ks_append(edit dst:, pos: next, word: b"`")
+			if len>as_u64(dst.len): return -2-as_i64(len)
+			return 4294967296+as_i64(len)
+		n=ks_schema_guard(edit dst:, pos: n, field:, codec:, flags:)
+		p+=b
+	n=ks_append(edit dst:, pos: n, word: b"        Ok(())\x0a    }\x0a")
+	if n>as_u64(dst.len): return -2-as_i64(n)
+	return as_i64(n)

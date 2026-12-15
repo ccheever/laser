@@ -1,0 +1,92 @@
+// ABI loans. Descriptor words contain tag and version, then four
+// words per field. A value occupies kind, bits, byte offset and count.
+fn core_bridge_kind(code: u32) -> CoreWireKind:
+	facets no_gc
+	if code==1: return CoreWireKind.Bool
+	if code==2: return CoreWireKind.U32
+	if code==3: return CoreWireKind.I64
+	if code==4: return CoreWireKind.Bytes
+	if code==5: return CoreWireKind.Utf8
+	return CoreWireKind.Null
+
+fn core_bridge_fields(schema: Slice[u32], edit fields: Arena[CoreFieldDesc]) -> u32:
+	facets no_gc, fuel
+	if schema.len<2 or schema.len%4!=2: return CORE_MALFORMED_RECORD
+	let n=schema.len/4
+	for i in 0..<n:
+		let at=2+4*i
+		let tag=schema[at+1]
+		if tag==0 or tag>6: return CORE_MALFORMED_RECORD
+		let f=CoreFieldDesc(id: schema[at], wire_kind: core_bridge_kind(tag), offset: schema[at+2], max_len: schema[at+3])
+		if not fields.push(f): return CORE_ALLOCATION_REFUSED
+	return 0
+
+fn core_bridge_type(schema: Slice[u32]) -> CoreTypeDesc:
+	facets no_gc
+	return CoreTypeDesc(tag: schema[0], version: schema[1], fields: CoreSpan(offset: 0, count: schema.len/4))
+
+@export_abi
+pub fn core_wire_encode(schema: Slice[u32], words: Slice[u64], payload: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	let status=core_bridge_fields(schema:, edit fields:)
+	if status!=0: return as_u64(status)
+	if words.len%4!=0: return as_u64(CORE_MALFORMED_RECORD)
+	let n=words.len/4
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	for i in 0..<n:
+		let p=i*4
+		if words[p]==0 or words[p]>6: return as_u64(CORE_MALFORMED_RECORD)
+		let kind=core_bridge_kind(as_u32(words[p]))
+		let span=CoreSpan(offset: as_u32(words[p+2]), count: as_u32(words[p+3]))
+		let v=CoreFieldValue(kind:, bits: words[p+1], bytes: span)
+		if not values.push(v): return as_u64(CORE_ALLOCATION_REFUSED)
+	let result=core_binary_codec_encode(desc: core_bridge_type(schema), fields:, values:, payload:, edit dst:)
+	return (as_u64(result.completed+result.remaining)<<32)|as_u64(result.status)
+
+@export_abi
+pub fn core_wire_validate(schema: Slice[u32], bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	let status=core_bridge_fields(schema:, edit fields:)
+	if status!=0: return as_u64(status)
+	let view=core_binary_codec_validate(desc: core_bridge_type(schema), fields:, bytes:)
+	return (as_u64(view.start)<<32)|as_u64(view.status)
+
+fn core_bridge_value(v: CoreFieldValue, edit dst: Slice[u64], p: u32) -> unit:
+	facets no_gc
+	dst[p]=as_u64(core_codec_tag(v.kind))
+	dst[p+1]=v.bits
+	dst[p+2]=as_u64(v.bytes.offset)
+	dst[p+3]=as_u64(v.bytes.count)
+
+@export_abi
+pub fn core_wire_field(bytes: Slice[u8], start, count, i: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc
+	if dst.len!=4 or i>=count: return CORE_MALFORMED_RECORD
+	let view=CoreRecordView(status: 0, start:, count:)
+	let v=core_record_view_fields(view:, bytes:, i:)
+	let sent=core_bridge_value(v:, edit dst:, p: 0)
+	return 0
+
+@export_abi
+pub fn core_wire_count(count: u64, debug: bool) -> u64:
+	facets no_gc
+	return core_binary_codec_fields_decoded(CoreBinaryCodec(fields_decoded: count, debug:))
+
+@export_abi
+pub fn core_wire_decode(schema: Slice[u32], bytes: Slice[u8], before: u64, debug: bool, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	let checked=core_bridge_fields(schema:, edit fields:)
+	if checked!=0: return checked
+	if dst.len!=schema.len-1: return CORE_ALLOCATION_REFUSED
+	var codec=CoreBinaryCodec(fields_decoded: before, debug:)
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	let status=core_binary_codec_decode(edit codec:, desc: core_bridge_type(schema), fields:, bytes:, edit result: values)
+	if status!=0: return status
+	let n=values.len
+	for i in 0..<n:
+		let sent=core_bridge_value(v: values.at(i), edit dst:, p: 1+i*4)
+	dst[0]=core_binary_codec_fields_decoded(codec)
+	return 0

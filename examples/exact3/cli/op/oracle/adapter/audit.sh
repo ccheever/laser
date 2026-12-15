@@ -1,7 +1,6 @@
 set -eu
-source "$LANE_ROOT/lane-env.sh"
-driver="$LANE_ROOT/laser/examples/exact3/engine/wire/oracle"
-here="$LANE_ROOT/laser/examples/exact3/cli/op/oracle/adapter"
+driver="$EXACT3_DIR/engine/wire/oracle"
+here="$EXACT3_DIR/cli/op/oracle/adapter"
 run_suites() {
   cargo test --offline --locked --release --doc -p exact-op -p exact-governs
   cargo test --offline --locked --release --no-run --message-format=json-render-diagnostics -p exact-op -p exact-governs >bins.jsonl
@@ -15,7 +14,7 @@ if [ "$status" != 0 ]; then
   cd "$K_ABI"
   if [ ! -e original/.git/index ]; then
     mkdir -p original
-    cp -cR "$LANE_ROOT/rust/." original/
+    cp -R "$RUST_TREE/." original/
     git -C original init -q
     git -C original add -f -- .
   fi

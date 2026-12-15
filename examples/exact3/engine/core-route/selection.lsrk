@@ -79,12 +79,21 @@ pub fn cr_run(op, v, arg: u32, id: u64, edit h: Slice[u32]) -> u32:
   if op==5: return cr_return(stack:, rooted: arg!=0, edit h:)
   return cr_back(stack:, group: arg!=0, root: id, edit h:)
 
-// The host supplies allocation identity and keeps the actual callback
-// result. Recheck identity after calling a potentially reentrant spell.
+// A slot owns a router offset (including a cached refusal at zero)
+// and spelling validity. The host pins the key, region and optional text.
+// Look up, publish a read, request a spelling, then commit it only if
+// the same allocation is still current after the callback.
 @export_abi
-pub fn cr_cache(record, same, spelled, action: u32) -> u32:
-  if record==0: return 0
-  if action==0 and same==0: return 2
-  if same==0: return 0
-  if action==1 and spelled==0: return 0
+pub fn cr_cache(tag, same, action, router: u32, edit slot: Slice[u32]) -> u32:
+  if tag==0: return 0
+  if action==1:
+    slot[0]=1
+    slot[1]=router
+    slot[2]=0
+    return 2
+  if same==0 or slot[0]==0: return 0
+  if action==0: return 1
+  if slot[1]==0: return 0
+  if action==2 and slot[2]==0: return 0
+  if action==3: slot[2]=1
   return 1
