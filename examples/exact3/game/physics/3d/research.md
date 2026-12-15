@@ -213,3 +213,10 @@ radius rounds the two values to the same number. The frame now
 distinguishes the witness at each end. A second triangle on that square
 also exposes the difference between a canonical face and an internal
 edge ordinal.
+
+At compiler 9d7587d8 a further nine benchmark pairs of 1,000,012
+friction solves each returned checksum 9023018492475661485. The median
+time was 6,112,607 ns for Rust and 5,331,228 ns for K, with a median
+peak of 21,045,248 bytes in each process. The same workload has moved
+substantially between samples on the shared host. The baseline is local
+to that operation and is insufficient to infer step throughput.

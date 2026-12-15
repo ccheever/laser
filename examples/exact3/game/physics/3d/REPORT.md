@@ -38,8 +38,8 @@ the tag, owns the solve and carries unrounded momentum across the step.
   all three. The first sweep used 633 vectors for friction, including
   the full set of 122 friction cases. Both later modules used 634.
 * All nine pairs of 1,000,012 friction solves matched checksums. Median
-  elapsed times were 8.71 ms Rust and 8.78 ms K. Median process peak
-  memory was 20,979,712 bytes each. The shared host produced wide
+  elapsed times were 6.11 ms Rust and 5.33 ms K. Median process peak
+  memory was 21,045,248 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
 * The repository gate passed, including 22 policy tests. The five-group check
   used compiler 9d7587d8 throughout. Both targets certified the join
