@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+input_scroll.lsrk	7	1	and	or	refused	1	return windows and mounted and resolved
+input_scroll.lsrk	11	1	or	and	refused	1	return ((x==2 or x==3) and (y==0 or y==1 or y==4)) or (flex and row)
+input_scroll.lsrk	11	1	==	!=	refused	1	return ((x==2 or x==3) and (y==0 or y==1 or y==4)) or (flex and row)
+input_scroll.lsrk	20	1	<	<=	refused	2	if dst.len<2: return 0
+input_scroll.lsrk	22	1	!=	==	refused	2	while slash<text.len and text[slash]!=47: slash+=1
+input_scroll.lsrk	49	1	<	<=	refused	0	for i in 0..<edges.len:
+input_scroll.lsrk	53	1	maximum>0.0	false	refused	1	if maximum>0.0: return maximum
+input_scroll.lsrk	60	1	dst.len==0 or not ce_input_finite(f64_to_bits(at))	true	refused	1	if dst.len==0 or not ce_input_finite(f64_to_bits(at)): return 0
+input_scroll.lsrk	63	1	native and actions	false	refused	1	if native and actions:
+input_scroll.lsrk	68	1	native and appkit	true	refused	1	if native and appkit:
+input_scroll.lsrk	69	1	and	or	refused	1	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	69	1	==	!=	refused	1	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	69	1	not	(removed)	refused	1	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	69	1	completed and limit>0.0 and offset==limit and not edges	false	refused	1	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	76	1	false	true	refused	1	if dst.len<2: return false
+input_scroll.lsrk	76	1	<	<=	refused	1	if dst.len<2: return false
+input_scroll.lsrk	79	1	before!=after	false	refused	1	if before!=after:
+input_scroll.lsrk	81	1	<	<=	refused	1	if limit<0.0: limit=0.0
+input_scroll.lsrk	96	1	horizontal	false	refused	1	if horizontal:
+input_scroll.lsrk	114	1	==	!=	refused	1	if next.len==0 or target>3 or attempt>=10000: return 16
+input_scroll.lsrk	116	1	edge and mode==3	true	refused	1	if edge and mode==3: mode=1
+input_scroll.lsrk	118	1	==	!=	refused	1	if mode==2: value=maximum
+input_scroll.lsrk	118	1	mode==2	false	refused	1	if mode==2: value=maximum
+input_scroll.lsrk	119	1	mode==3 and not measured	true	refused	1	if mode==3 and not measured:
+input_scroll.lsrk	119	1	mode==3 and not measured	false	refused	1	if mode==3 and not measured:
+input_scroll.lsrk	122	1	==	!=	refused	1	if not edge and measured and value==prior and maximum==limit:
+input_scroll.lsrk	125	1	attempt==9999	true	refused	1	if attempt==9999: return 16
+input_scroll.lsrk	131	1	!=	==	refused	1	if recovering or not present or reported!=actual: return false
+input_scroll.lsrk	132	1	!=	==	refused	1	return revision==held or (scroll and revision!=0 and revision==ack)
+input_scroll.lsrk	132	1	==	!=	refused	1	return revision==held or (scroll and revision!=0 and revision==ack)
+input_scroll.lsrk	132	1	==	!=	refused	1	return revision==held or (scroll and revision!=0 and revision==ack)
+input_scroll.lsrk	137	1	phase>3	true	refused	1	if phase>3: return 4
+input_scroll.lsrk	137	1	phase>3	false	refused	1	if phase>3: return 4
+input_scroll.lsrk	138	1	==	!=	refused	1	if kind==1 or kind==4:
+input_scroll.lsrk	139	1	capture	true	refused	1	if capture: return 32
+input_scroll.lsrk	141	1	(kind==1 and phase<2) or phase==2	false	refused	1	if (kind==1 and phase<2) or phase==2: return 0
+input_scroll.lsrk	141	1	(kind==1 and phase<2) or phase==2	true	refused	1	if (kind==1 and phase<2) or phase==2: return 0
+input_scroll.lsrk	143	1	==	!=	refused	1	if kind==0: return 0
+input_scroll.lsrk	143	1	kind==0	false	refused	1	if kind==0: return 0
+input_scroll.lsrk	148	1	==	!=	refused	1	if phase==2: return 0

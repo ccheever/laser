@@ -19,3 +19,6 @@ def native():
             if name=='ce_native_local_drop': code+='@export_abi\n'
             code+=select(text,name)+'\n'
     return code
+
+def scene():
+    return select(P('vendor/scene/types.lsrk').read_text(),'SceneReorderDropPayload')+'\n'+P('vendor/scene/reorder_payload.lsrk').read_text().split('fn scene_parse_case')[0]

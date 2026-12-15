@@ -5,3 +5,5 @@ gesture_commit.lsrk
 input.lsrk
 submit.lsrk
 input_scroll.lsrk
+reorder.lsrk
+host_commands.lsrk

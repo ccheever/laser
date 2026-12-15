@@ -40,3 +40,115 @@ def replay(rows):
         if j%12==11: tests.append('\treturn true')
     if tests[-1]!='\treturn true': tests.append('\treturn true')
     return '\n'.join(tests)+'\n'
+
+def domains(tree,work):
+    src=tree/'engine/core-engine/src'
+    scroll=(src/'input_scroll.rs').read_text()
+    size=(src/'submit.rs').read_text()
+    host=(src/'host_commands.rs').read_text()
+    data=(src/'input.rs').read_text()
+    def cut(body,a,b):
+        start=body.index(a)
+        return body[start:body.index(b,start)]
+    key=cut(data,'fn check_key_bytes','\n}')+'\n}'
+    password=cut(data,'fn secure(control:','\n}')+'\n}'
+    scroll=cut(scroll,'let finite = |s:', 'let completed = record.phase')
+    size=cut(size,'if request != 0 || value.len() > 64','let Some(id) = self.displayed')
+    scheme=cut(host,'match raw.trim()', '};').replace('_ => continue','_ => 255')+'}'
+    (work/'bodies.rs').write_text(key+'\n'+password+'\n'+
+        'fn scroll(text:&str)->Result<(f64,Option<f64>),Verdict>{let mut out=None;let v=(||{'+scroll+'out=Some((offset,maximum));Verdict::Accepted})();out.ok_or(v)}\n'+
+        'fn native_size(request:u64,value:&str)->Result<Option<(f32,f32)>,Verdict>{let mut out=None;let v=(||{'+size+'out=Some(size);Verdict::Accepted})();out.ok_or(v)}\n'+
+        'fn scheme(raw:&str)->u8{'+scheme+'}\n')
+    cases=['','0','-0','0/-0','/','1/0','-9/1','2/','/3','4/0/1','1,0','1,2','-0,0',
+       '0,0','0,1','1e39,1','1,1e39','1e-46,2','1e-45,2','1,2,','1.25,2e5','0'*61+'1,1','0'*62+'1,1',
+       'light',' dark ','SyStEm','AUTO','\u2002DARK\t','\u00a0','white','darkx','password','PaSsWoRd','Password1','passwOrd ']
+    cases+=re.findall(r'"([+0-9./eNaInf-]+)"',(src.parent/'tests/scroll_speed_1250.rs').read_text())
+    cases+=re.findall(r'r#"(\[.*?\])"#',(src/'reorder.rs').read_text())+['{bad']
+    (work/'domains.txt').write_text('\n'.join(dict.fromkeys(cases))+'\n')
+
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
+
+def domain_tests(rows):
+    tests=['''fn ce_input_check_text(s:Slice[u8],request,code,x,y,status,w,h,scheme,secure,valid,before:u64) -> bool:
+	var a:FixedArray[u64,2]=fixed_new()
+	var b:FixedArray[u32,2]=fixed_new()
+	var c:FixedArray[u8,1024]=fixed_new()
+	var d:FixedArray[u32,5]=fixed_new()
+	a[0]=91
+	a[1]=91
+	b[0]=92
+	b[1]=92
+	if as_u64(ce_report_scroll(text:s,edit dst:a.as_mut_slice()))!=code or a[0]!=x or a[1]!=y: return false
+	if as_u64(ce_input_size(request:,value:s,edit size:b.as_mut_slice()))!=status: return false
+	if as_u64(b[0])!=w or as_u64(b[1])!=h: return false
+	if as_u64(ce_input_scheme(s))!=scheme or ce_input_password(s)!=(secure!=0): return false
+	if as_u64(scene_parse_reorder_drop_payload(raw:s,edit dst:c.as_mut_slice(),edit ends:d.as_mut_slice()))!=valid: return false
+	return as_u64(d[4])==before
+''']
+    for i,line in enumerate(rows.splitlines()):
+        if i%10==0:
+            tests.append(f'@export_abi\npub fn test_ce_input_domains_{i}() -> bool:')
+        tag,a,b,c=line.split('\t')
+        if tag=='key':
+            tests.append(f'\tif ce_key_payload_bound(kind:{a},bytes:{b})!={c}: return false')
+        else:
+            params=','.join(f'{name}:{v}' for name,v in zip('code x y status w h scheme secure valid before'.split(),json.loads(c)))
+            tests.append(f'\tif not ce_input_check_text(s:{literal(bytes.fromhex(b))},request:{a},{params}): return false')
+        if i%10==9: tests.append('\treturn true')
+    if tests[-1]!='\treturn true':tests.append('\treturn true')
+    return '\n'.join(tests)+'\n'
+
+def captures(rows):
+    result=[]
+    nav=[]
+    seen=set()
+    for line in rows.splitlines():
+        case,tag,*v=line.split('\t')
+        if tag=='nav':
+            nav.append(v)
+            continue
+        if tag=='reorder' and line in seen: continue
+        seen.add(line)
+        test=[f'@export_abi\npub fn test_ce_input_trace_{len(result)}() -> bool:']
+        def array(name,ty,vals):
+            test.append(f'var {name}:FixedArray[{ty},{len(vals)}]=fixed_new()')
+            for i,n in enumerate(vals):
+                if n: test.append(f'{name}[{i}]={n}')
+        if tag=='height':
+            prop,rows,expected=v
+            array('rows','u32',json.loads(rows))
+            test.append(f'return ce_input_height_release_allowed(prop:{prop},rows:rows.as_slice())=={expected}')
+        elif tag=='reorder':
+            a,b=map(json.loads,v)
+            array('rows','u64',a)
+            test.extend([f'var work:FixedArray[u32,{len(a)//3}]=fixed_new()',
+                f'var dst:FixedArray[u32,{len(a)//12*30}]=fixed_new()',
+                f'if ce_input_publish_reorder(rows:rows.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(b)//10}: return false'])
+            for i,n in enumerate(b):test.append(f'if dst[{i}]!={n}: return false')
+            test.append('return true')
+        elif tag=='admit':
+            k,r,t,g,h,answer=v
+            call=f'ce_input_admit(kind:{k},revision:{r},reported:{t},generation:{g},actual:{h},key:false,hover:false,'
+            test.append(f'var op={call}step:0,allowed:false)')
+            for i,(kind,ok) in enumerate(nav,1):
+                assert kind==(k if i==1 else '35')
+                test.append(f'if op!={35-i}: return false')
+                test.append(f'op={call}step:{i},allowed:{ok})')
+            test.append(f'if op==32: op+={35 if len(nav)>1 else k}')
+            test.append(f'return op=={answer}')
+            nav=[]
+        elif tag in ('drag','retry'):
+            k,request,answer=v
+            test.append(f'return ce_input_drag(kind:{k},request:{request},retry:{str(tag=="retry").lower()})=={answer}')
+        elif tag=='payload':
+            pool,accept,reject,wire,event,fields=v
+            expected=json.loads(fields)
+            test.append('var field:FixedArray[u64,11]=fixed_new()')
+            test.append(f'if ce_native_local_drop(pool:{literal(json.loads(pool))},accept:{accept},reject:{reject},wire:{literal(json.loads(wire))},event:{event},edit dst:field.as_mut_slice())!={0 if expected else 5}: return false')
+            for i,n in enumerate(expected):test.append(f'if field[{i}]!={n}: return false')
+            test.append('return true')
+        else: raise ValueError(tag)
+        result.append('\n\t'.join(test))
+    assert not nav
+    return '\n'.join(result)+'\n'

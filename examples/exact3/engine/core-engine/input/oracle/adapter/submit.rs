@@ -1,6 +1,7 @@
         let target = Target::new(record.revision, record.node, record.node_generation);
-        let held=self.receiver.composing.get(&record.node);
-        let same=held.is_some_and(|(g,i,_)|(*g,*i)==(target.generation,record.interaction));
+        let rows=&self.receiver.composing;
+        let held=input_k::ce_input_lookup(rows,record.node).unwrap().checked_sub(1);
+        let same=held.is_some_and(|i|rows[i as usize+1]==target.generation&&rows[i as usize+2]==record.interaction);
         let id=self.displayed(target,exact_scene::Snapshot::accepts_target);
         let scene=self.view.scene.snapshot();
         let change=scene.item(record.node).is_some_and(|i| i.node.kind==exact_scene::Kind::Field as u32
@@ -10,14 +11,24 @@
             id.is_some(),scene.inert(record.node),change,record.value_offset,text.len() as u32,value
         ).unwrap();
         if op==32 {
-            self.receiver.composing.entry(record.node).or_insert_with(|| {
-                let held=scene.row::<Text>(record.node).map(|(_,value)|value.clone());
-                (target.generation,record.interaction,held)
-            });
+            let text=scene.row::<Text>(record.node).map(|(_,value)|value.as_bytes());
+            let bytes=text.unwrap_or_default();
+            let rows=&mut self.receiver.composing;
+            let pool=&mut self.receiver.pool;
+            let (n,used)=(rows.len(),pool.len());
+            rows.resize(n+4,0);
+            if text.is_some(){pool.resize(used+4+bytes.len(),0)}
+            let result=input_k::ce_input_overlay(rows,record.node,target.generation,record.interaction,
+                pool,used as u32,text.is_some(),bytes).unwrap();
+            if result!=1{
+                rows.truncate(n);
+                pool.truncate(used);
+                if result!=2{return Verdict::Dropped}
+            }
             return Verdict::Accepted;
         }
         if matches!(op,35..=37) {
-            self.receiver.composing.remove(&record.node);
+            self.receiver.ce_release(&[record.node]);
             self.view.status.changed(true);
         }
         match op {

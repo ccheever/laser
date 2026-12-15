@@ -1,7 +1,8 @@
-from providers import native
+from providers import native,scene
+import mutate
 import os,sys,platform,hashlib,subprocess,re,shutil,json,resource,csv,tempfile
 from pathlib import Path as P
-from cases import replay,gesture_inputs
+from cases import replay,gesture_inputs,domains,domain_tests,captures
 
 laser=os.environ['LASER']
 work=P(os.environ['TMPDIR']).resolve()
@@ -31,7 +32,7 @@ def build():
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
     abi.mkdir(exist_ok=True)
-    src.write_text(production()+native())
+    src.write_text(production()+native()+scene())
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:
         args=['-o',work/'input.wasm'] if arch=='wasm32' else ['--emit-abi',abi,'--static-lib',abi/'libinput.a']
@@ -57,16 +58,18 @@ def oracle(cargo):
     (work/'parser.rs').write_text(body[body.index('pub(super) fn parse_core_gesture_commit'):body.index('#[cfg(test)]')])
     (work/'cases.tsv').write_text(gesture_inputs(tree))
     shutil.copy('oracle/gesture.rs',work)
+    domains(tree,work)
+    shutil.copy('oracle/domains.rs',work)
     args=[]
     for parent in sorted(set(p.parent for p in libs.values())):
         args+=['-L','dependency='+str(parent)]
-    for name in ['exact_core_engine','exact_plan','exact_scene']:
+    for name in ['exact_core_engine','exact_plan','exact_scene','exact_engine_api']:
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','--cfg','exact_host_appkit','gesture.rs','-L','abi','-lstatic=input',*args,cwd=work)
     return work/'gesture'
 
 def replay_source():
-    return production()+native()+replay(P('oracle/gesture.tsv').read_text())+P('oracle/private.lsrk').read_text()
+    return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()
 
 def test():
     probe=work/'test.lsrk'
@@ -85,7 +88,10 @@ def test():
         old,new=line.split('\t')
         assert code.count(old)==1,old
         mutant=work/'mutant.lsrk'
-        mutant.write_text(code.replace(old,new))
+        change={k for k,v in mutate.definitions(code).items() if old in v}
+        probe_code=mutate.slice_for(code,change)
+        assert old in probe_code,old
+        mutant.write_text(probe_code.replace(old,new))
         run(laser,'test',mutant,negative=True)
         stage['refused'].append(line)
 
@@ -94,7 +100,9 @@ def main():
     if 'mutate' in sys.argv:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             path=P(tmp)/'mutation.lsrk'
-            path.write_text(replay_source())
+            subset=mutate.mutant(replay_source(),P(os.environ['CE_HOME']),os.environ['CE_SOURCE'])
+            if not subset: return
+            path.write_text(subset)
             run(laser,'test',path)
         return
     stage=report['rungs'][1]={}
@@ -121,8 +129,30 @@ def main():
         count,valid,invalid=map(int,run(exe,'campaign').split())
         assert count>=1000000 and valid and invalid
         stage['gesture']=dict(compared=count,accepted=valid,invalid_utf8=invalid)
+        values=run(exe,'domains')
+        path=P('oracle/domains.tsv')
+        if 'record' in sys.argv: path.write_text(values)
+        assert path.read_text()==values
+        stage['domain_vectors']=len(values.splitlines())
+        n,invalid,*hits=map(int,run(exe,'mixed').split())
+        assert n>=1000000 and invalid and len(hits)==5 and min(hits)>0
+        stage['mixed']=dict(per_entry=n,invalid_utf8=invalid,accepted=dict(zip(['scroll','size','scheme','password','reorder'],hits)))
+        import integrate
+        integrate.harvest(tree,work,flags,stage,'record' in sys.argv)
     test()
-    report.update(passed=True,verified_rung=2)
+    report.update(verified_rung=2)
+    if 'k' in sys.argv: return
+    stock=stage['stock_native']
+    stage=report['rungs'][3]={}
+    integrate.exercise(tree,work,flags,abi,stage)
+    assert stage['native_targets']==stock
+    if stock['exit']:
+        assert stock['failed']==1 and 'navigationDetent' in stock['diagnostics']
+    integrate.bypass(work,flags,stage)
+    report.update(passed=stage['passed'])
+    if not stage['passed']:
+        print('Rung 3 blocked. See stock_contract and stock_native diagnostics.')
+
 
 if __name__=='__main__':
     try: main()

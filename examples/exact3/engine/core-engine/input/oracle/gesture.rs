@@ -1,3 +1,4 @@
+mod domains;
 extern crate exact_core_engine;
 use exact_plan::Value;
 use exact_scene::NativeEvent;
@@ -106,6 +107,8 @@ fn bench() {
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("bench") => bench(),
+        Some("domains") => domains::vectors(),
+        Some("mixed") => domains::campaign(),
         Some("campaign") => campaign(),
         _ => for (tag, bytes) in inputs() {
             let (code, dst) = reference(tag, &bytes);

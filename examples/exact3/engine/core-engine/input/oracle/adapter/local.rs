@@ -29,3 +29,13 @@ fn ce_local_drop(props:&exact_core::scene_delta::Properties,wire:&str,event:exac
          Value::Bool(a[4]!=0),Value::Bool(a[5]!=0),Value::Bool(a[6]!=0),num(7),num(8),
          Value::list(vec![Value::str(kind)]),Value::list(items)]))
 }
+
+#[cfg(exact_native)]
+pub(super) fn ce_reorder_parse(value:&str)->Option<exact_scene::ReorderDropPayload> {
+    let mut text=[0u8;1024];
+    let mut end=[0u32;5];
+    if input_k::scene_parse_reorder_drop_payload(value.as_bytes(),&mut text,&mut end).unwrap()!=1 {return None}
+    let s=|a:u32,b:u32|core::str::from_utf8(&text[a as usize..b as usize]).unwrap().to_owned();
+    Some(exact_scene::ReorderDropPayload{item_key:s(0,end[0]),before_key:(end[4]!=0).then(||s(end[0],end[1])),
+        from_list_id:s(end[1],end[2]),to_list_id:s(end[2],end[3])})
+}

@@ -209,3 +209,80 @@ pub fn ce_input_native_flags(initial:u32,view,hover,appkit,suppress:bool,handler
 		if e==3: flags=flags|4096
 		if e==4: flags=flags|8192
 	return (preview<<32)|as_u64(flags)
+
+// A receiver uses two backing loans. Rows are ordered by node, strings
+// are length-prefixed in acquisition order. Empty text has a nonzero
+// handle. Freeing a hold closes its byte gap and rebases later handles.
+@export_abi
+pub fn ce_input_lookup(rows:Slice[u32],node:u32) -> u32:
+	let n=rows.len/4
+	let i=ce_input_lower(rows:,count:n,node:)
+	if i==n or rows[i*4]!=node: return 0
+	return i*4+1
+
+fn ce_input_word(s:Slice[u8],i:u32) -> u32:
+	return as_u32(s[i])|(as_u32(s[i+1])<<8)|(as_u32(s[i+2])<<16)|(as_u32(s[i+3])<<24)
+
+@export_abi
+pub fn ce_input_overlay(edit rows:Slice[u32],node,generation,interaction:u32,edit pool:Slice[u8],used:u32,present:bool,text:Slice[u8]) -> u32:
+	if rows.len<4 or rows.len%4!=0 or used>pool.len: return 0
+	var handle:u32=0
+	if present:
+		if pool.len-used<4 or text.len>pool.len-used-4: return 4
+		handle=used+1
+	let result=ce_input_hold_text(edit rows:,count:rows.len/4-1,node:,generation:,interaction:,text:handle)
+	if result!=1 or not present: return result
+	for i in 0..<4: pool[used+i]=as_u8((text.len>>(8*i))&255)
+	for i in 0..<text.len: pool[used+4+i]=text[i]
+	return 1
+
+@export_abi
+pub fn ce_input_release(edit rows:Slice[u32],edit pool:Slice[u8],retired:Slice[u32]) -> u64:
+	var used=pool.len
+	var n=rows.len/4
+	for i in 0..<retired.len:
+		let at=ce_input_lower(rows:,count:n,node:retired[i])
+		if at==n or rows[at*4]!=retired[i]: continue
+		let handle=rows[at*4+3]
+		if handle!=0:
+			let start=handle-1
+			let width=ce_input_word(s:pool,i:start)+4
+			used-=width
+			for j in start..<used: pool[j]=pool[j+width]
+			for j in 0..<n:
+				if rows[j*4+3]>handle: rows[j*4+3]-=width
+		n=ce_input_retire(edit rows:,count:n,retired:retired.tail(i).take(1))
+	return (as_u64(used)<<32)|as_u64(n*4)
+
+// Scan one body, appending each unsettled derive at most once to the
+// work list. The reader supplies the requested body or signals absence.
+// u32::MAX is malformed, MAX-1 asks for more work space.
+@export_abi
+pub fn ce_input_literal(code:Slice[u8],edit queue:Slice[u32],count:u32) -> u32:
+	var n=count
+	if n>queue.len: return 4294967294
+	var i:u32=0
+	while i<code.len:
+		let op=code[i]
+		i+=1
+		var size:u32=0
+		if op==0:
+			size=8
+		else if op==1:
+			size=1
+		else if op==2 or op==7:
+			size=4
+		else if op!=3 and op!=4 and op!=5 and op!=40:
+			return 4294967295
+		if size>code.len-i: return 4294967295
+		if op==7:
+			let index=ce_input_word(s:code,i:)
+			var found=false
+			for j in 0..<n:
+				if queue[j]==index: found=true
+			if not found:
+				if n==queue.len: return 4294967294
+				queue[n]=index
+				n+=1
+		i+=size
+	return n

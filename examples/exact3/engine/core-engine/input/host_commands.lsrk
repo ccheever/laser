@@ -1,0 +1,120 @@
+fn ce_input_eq(s,word:Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+// Zero leaves the command for another consumer, 255 drains an
+// unsupported overload. Other results are HostCommand tags plus one.
+@export_abi
+pub fn ce_collect_host_commands(name:Slice[u8],arity:u32,ios,appkit,reveals:bool) -> u32:
+	if ce_input_eq(s:name,word:b"setScheme"):
+		if arity==0: return 255
+		return 1
+	if ce_input_eq(s:name,word:b"focus"):
+		if arity>0: return 2
+		if appkit: return 4
+		return 255
+	if ce_input_eq(s:name,word:b"blur"): return 3
+	if (ios or appkit) and ce_input_eq(s:name,word:b"share"): return 10
+	if ios and arity==3 and ce_input_eq(s:name,word:b"scrollBy"): return 11
+	if ios and arity==1 and ce_input_eq(s:name,word:b"openURL"): return 12
+	if reveals and ce_input_eq(s:name,word:b"scrollIntoView"):
+		if arity==4 or arity==7: return 9
+		return 255
+	if appkit:
+		if ce_input_eq(s:name,word:b"hideWindow"):
+			if arity==0: return 5
+			return 255
+		if ce_input_eq(s:name,word:b"setWindowOpacity"):
+			if arity==1: return 6
+			return 255
+		if ce_input_eq(s:name,word:b"exitFullscreen"):
+			if arity==0: return 7
+			return 255
+	return 0
+
+@export_abi
+pub fn ce_input_scheme(raw:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i:u32=0
+	var start=raw.len
+	var end:u32=0
+	for step in 0..<raw.len:
+		if i>=raw.len: break
+		let scalar=base_scalar(s:raw,at:i)
+		let x=as_u32(scalar)
+		if x==4294967295: return 255
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(x):
+			if start==raw.len: start=i
+			end=next
+		i=next
+	if start==raw.len: return 0
+	if end-start>6: return 255
+	var name:FixedArray[u8,6]=fixed_new()
+	let n=end-start
+	for j in 0..<n:
+		let c=raw[start+j]
+		name[j]=c
+		if c>=65 and c<=90: name[j]=c+32
+	let word=name.as_slice().take(n)
+	if ce_input_eq(s:word,word:b"light"): return 1
+	if ce_input_eq(s:word,word:b"dark"): return 2
+	if ce_input_eq(s:word,word:b"system") or ce_input_eq(s:word,word:b"auto"): return 0
+	return 255
+
+@export_abi
+pub fn ce_input_opacity(bits:u64) -> u32:
+	let x=f64_from_bits(bits)
+	if x>=0.0 and x<=1.0: return f32_to_bits(f64_to_f32(x))
+	return 0x7fc00000
+
+@export_abi
+pub fn ce_input_share_file(id:Slice[u8]) -> bool:
+	return id.len>1 and id[0]==35 and base_validate(id)==as_u64(id.len)
+
+@export_abi
+pub fn ce_input_share(arity,kind,count:u32) -> bool:
+	return arity==4 and (kind==0 or (kind==1 and count!=0))
+
+fn ce_input_align(s:Slice[u8],fallback:u32) -> u32:
+	if ce_input_eq(s:,word:b"start"): return 0
+	if ce_input_eq(s:,word:b"center"): return 1
+	if ce_input_eq(s:,word:b"end"): return 2
+	if ce_input_eq(s:,word:b"nearest"): return 3
+	return fallback
+
+@export_abi
+pub fn ce_input_reveal(block,inline_axis,behavior:Slice[u8],offset:u32,bits:u64) -> u64:
+	if offset==1 and ce_input_pixel(bits): return 0x100000000|as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+	if offset!=0: return 0x200000000
+	let a=ce_input_align(s:block,fallback:0)
+	let b=ce_input_align(s:inline_axis,fallback:3)
+	var packed=a|(b<<8)
+	if ce_input_eq(s:behavior,word:b"smooth"): packed=packed|65536
+	return as_u64(packed)
+
+@export_abi
+pub fn ce_input_reveal_insets(target,scroll,held:bool,t,r,b,l:i32) -> bool:
+	return (target or scroll) and held and (t!=0 or r!=0 or b!=0 or l!=0)
+
+// A projected name can resolve to the first node for focus and still
+// be ambiguous for sharing. Return the one-based preorder position.
+@export_abi
+pub fn ce_input_resolve_host_commands(ids:Slice[u32],id:u32,picture:bool) -> u32:
+	var found:u32=0
+	for i in 0..<ids.len:
+		if ids[i]!=id: continue
+		if found!=0: return 0
+		found=i+1
+		if not picture: break
+	return found
+
+// Reserve the complete batch before transferring an acknowledged
+// prefix. A mismatched acknowledgement retains the entire flight.
+@export_abi
+pub fn ce_input_drain_commands(take_flight:bool,flight,resolved:Slice[u32],edit dst:Slice[u32]) -> u32:
+	var n:u32=0
+	if take_flight: n=flight.len
+	if n>dst.len or resolved.len>dst.len-n: return 1
+	for i in 0..<n: dst[i]=flight[i]
+	for i in 0..<resolved.len: dst[n+i]=resolved[i]
+	return 0

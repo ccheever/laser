@@ -33,3 +33,85 @@ pub fn test_ce_input_height() -> bool:
 	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
 	if ce_input_height_release_allowed(prop:2,rows:a.as_slice()): return false
 	return ce_input_height_release_allowed(prop:0,rows:a.as_slice())
+
+@export_abi
+pub fn test_ce_input_hold_order() -> bool:
+	var a:FixedArray[u32,8]=fixed_new()
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:0,node:5,generation:2,interaction:0,text:9)!=1: return false
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:1,node:0,generation:0,interaction:1,text:0)!=1: return false
+	if a[0]!=0 or a[2]!=1 or a[4]!=5 or a[7]!=9: return false
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:2,node:5,generation:2,interaction:0,text:3)!=2: return false
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:2,node:5,generation:1,interaction:0,text:9)!=3: return false
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:2,node:5,generation:2,interaction:1,text:9)!=3: return false
+	if ce_input_hold_text(edit rows:a.as_mut_slice(),count:2,node:6,generation:2,interaction:0,text:9)!=4: return false
+	var retired:FixedArray[u32,2]=fixed_new()
+	if ce_input_retire(edit rows:a.as_mut_slice(),count:2,retired:retired.as_slice())!=1: return false
+	if a[0]!=5 or a[1]!=2 or a[3]!=9: return false
+	return ce_input_needs_text_comparison(held:true,count:0) and not ce_input_needs_text_comparison(held:false,count:0)
+
+@export_abi
+pub fn test_ce_input_composition() -> bool:
+	if ce_input_field_observation(composition:true,phase:0,held:false,same:false,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=32: return false
+	if ce_input_field_observation(composition:true,phase:2,held:true,same:true,displayed:false,inert:true,change:false,offset:0,size:0,value:b"")!=36: return false
+	if ce_input_field_observation(composition:true,phase:3,held:true,same:false,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=4: return false
+	if ce_input_field_observation(composition:true,phase:2,held:true,same:true,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=35: return false
+	if ce_input_field_observation(composition:true,phase:3,held:true,same:true,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=37: return false
+	if ce_input_field_observation(composition:false,phase:3,held:false,same:false,displayed:true,inert:false,change:true,offset:1,size:1,value:b"ab")!=34: return false
+	if ce_input_field_observation(composition:false,phase:3,held:false,same:false,displayed:true,inert:false,change:true,offset:1,size:1,value:b"aa")!=0: return false
+	return ce_input_field_observation(composition:false,phase:3,held:false,same:false,displayed:true,inert:false,change:true,offset:1,size:1,value:b"\xffx")==4
+
+@export_abi
+pub fn test_ce_input_ranges() -> bool:
+	var next:FixedArray[u64,1]=fixed_new()
+	if ce_input_settle(attempt:9998,target:3,edge:true,measured:false,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=33 or next[0]!=f64_to_bits(2.0): return false
+	if ce_input_settle(attempt:9999,target:3,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=0: return false
+	if ce_input_settle(attempt:9999,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:10000,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:5.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:6.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=35 or next[0]!=f64_to_bits(5.0): return false
+	if ce_input_window(at:7.0,maximum:5.0,limit:6.0,end:false,native:true,actions:true,appkit:true,completed:true,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=770 or next[0]!=f64_to_bits(6.0): return false
+	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:true,actions:false,appkit:true,completed:true,edges:true,remeasures:true,edit dst:next.as_mut_slice())!=3: return false
+	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:false,actions:false,appkit:false,completed:false,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=1: return false
+	if ce_input_edge(start:true,end:true)!=18 or ce_input_edge(start:false,end:true)!=19: return false
+	return ce_input_motion(tag:2,amount:3.0,old:4.0,limit:5.0)==7.0
+
+@export_abi
+pub fn test_ce_input_reorder_index() -> bool:
+	if ce_dispatch_native_reorder_drop(found:true,before:true,has_before:true,same:true,unchanged:true,duplicate:true)!=4: return false
+	if ce_dispatch_native_reorder_drop(found:true,before:true,has_before:true,same:true,unchanged:false,duplicate:true)!=32: return false
+	if ce_dispatch_native_reorder_drop(found:true,before:false,has_before:false,same:false,unchanged:true,duplicate:false)!=33: return false
+	if ce_dispatch_native_reorder_drop(found:true,before:false,has_before:false,same:false,unchanged:false,duplicate:true)!=4: return false
+	if ce_dispatch_native_reorder_drop(found:true,before:true,has_before:false,same:false,unchanged:false,duplicate:false)!=4: return false
+	if ce_dispatch_native_reorder_drop(found:false,before:false,has_before:false,same:false,unchanged:false,duplicate:false)!=4: return false
+	var a:FixedArray[u32,3]=fixed_new()
+	a[0]=7
+	a[1]=15
+	if ce_input_unique_list(a.as_slice())!=2: return false
+	a[2]=15
+	if ce_input_unique_list(a.as_slice())!=0: return false
+	if ce_input_reorder_source(authored:b"a",to_id:b"b",from_id:b"b",group:b"z")!=0: return false
+	if ce_input_reorder_source(authored:b"b",to_id:b"b",from_id:b"a",group:b"")!=0: return false
+	if ce_input_reorder_source(authored:b"a",to_id:b"a",from_id:b"a",group:b"")!=1: return false
+	return ce_input_reorder_source(authored:b"b",to_id:b"b",from_id:b"a",group:b"board")==2
+
+@export_abi
+pub fn test_ce_input_commands() -> bool:
+	if ce_collect_host_commands(name:b"focus",arity:0,ios:false,appkit:false,reveals:false)!=255: return false
+	if ce_collect_host_commands(name:b"focus",arity:0,ios:false,appkit:true,reveals:false)!=4: return false
+	if ce_collect_host_commands(name:b"focus",arity:1,ios:false,appkit:false,reveals:false)!=2: return false
+	if ce_collect_host_commands(name:b"share",arity:3,ios:false,appkit:false,reveals:true)!=0: return false
+	if ce_collect_host_commands(name:b"share",arity:3,ios:true,appkit:false,reveals:true)!=10: return false
+	if ce_collect_host_commands(name:b"scrollBy",arity:3,ios:true,appkit:false,reveals:true)!=11: return false
+	if ce_collect_host_commands(name:b"scrollBy",arity:2,ios:true,appkit:false,reveals:true)!=0: return false
+	if ce_collect_host_commands(name:b"scrollIntoView",arity:7,ios:false,appkit:false,reveals:true)!=9: return false
+	if ce_input_reveal(block:b"center",inline_axis:b"",behavior:b"smooth",offset:0,bits:0)!=66305: return false
+	if ce_input_reveal(block:b"",inline_axis:b"end",behavior:b"",offset:1,bits:f64_to_bits(-7.0))!=0x1c0e00000: return false
+	if ce_input_opacity(f64_to_bits(1.0))!=0x3f800000 or ce_input_opacity(0x3ff0000000000001)!=0x7fc00000: return false
+	if ce_input_share_file(b"#") or not ce_input_share_file(b"#a"): return false
+	var ids:FixedArray[u32,3]=fixed_new()
+	ids[0]=1
+	ids[1]=0
+	ids[2]=1
+	if ce_input_resolve_host_commands(ids:ids.as_slice(),id:1,picture:true)!=0: return false
+	if ce_input_resolve_host_commands(ids:ids.as_slice(),id:1,picture:false)!=1: return false
+	if ce_input_resolve_host_commands(ids:ids.as_slice(),id:0,picture:true)!=2: return false
+	return ce_take_acknowledged_host_commands(selected:true,present:true,session:1,revision:2,generation:0,held:1,stamp:3,epoch:0)==2
