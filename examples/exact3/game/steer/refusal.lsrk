@@ -69,3 +69,26 @@ pub fn st_receipt(args: Slice[u8],edit dst: MutSlice[u8]) -> u32:
 		if p==GD_NONE: return GD_NONE
 	if p==0: return GD_NONE
 	return p
+
+// Closed diagnostic table. Slots are the names below, independent of code order.
+@export_abi
+pub fn st_diagnostic(slot,arity: u32) -> u32:
+	if slot==0 and arity==2: return 345 // arrive_slow_radius
+	if slot==1 and arity==2: return 351 // blend_weight
+	if slot==2 and arity==6: return 350 // cand_facing
+	if slot==3 and arity==5: return 349 // cand_vel
+	if slot==4 and arity==0: return 346 // follow_empty
+	if slot==5 and arity==2: return 347 // follow_idx
+	if slot==6 and arity==4: return 348 // follow_waypoint
+	if slot==7 and arity==1: return 340 // hz_zero
+	if slot==8 and arity==2: return 342 // negative_scalar
+	if slot==9 and arity==4: return 343 // non_finite_translation
+	if slot==10 and arity==4: return 341 // non_finite_vec
+	if slot==11 and arity==5: return 344 // non_unit_rotation
+	if slot==12 and arity==0: return 352 // priority_empty
+	if slot==13 and arity==3: return 354 // priority_plane
+	if slot==14 and arity==3: return 353 // priority_speed
+	if slot==15 and arity==6: return 355 // priority_tilt
+	if slot==16 and arity==2: return 356 // school_len
+	if slot==17 and arity==3: return 357 // school_missing_pose
+	return 0

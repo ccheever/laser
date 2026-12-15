@@ -20,3 +20,4 @@ if keep_order: keys[i]=as_u64(i)	if not keep_order: keys[i]=as_u64(i)
 pos: p,tag:,bits:,data: b""	pos: p,tag:,bits: 0,data: b""
 if r<= -st_pi	if r< -st_pi
 st_one-z*z	st_one+z*z
+slot==0 and arity==	slot==99 and arity==

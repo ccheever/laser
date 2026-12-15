@@ -3,6 +3,9 @@ include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
     receipt::cases();
+    for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
+        println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");
+    }
     moves();
     for roll in [0x1fffe00000000000_u64,0x613456789abcdef0,0xd555555555555555] {
         let s=wander(exact_game_math::Pose::IDENTITY,|i|if i==0 {0} else {roll},Limits::new(4.,2.,10));

@@ -113,3 +113,9 @@ t=t[:t.index('use crate::motion::')]+'''use crate::motion::{check_ge0,check_pose
 for sig in ['fn clamp_lead_finite(','fn unit_roll(','fn check_wp(']:
     t=t.replace(item(t,sig),'')
 p.write_text(t)
+
+p=src/'refusal.rs'
+t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![$($arg.into()),*];raise(diagnostic(stringify!($name),args.len()),args);}')
+t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::new(format!($message),diagnostic(stringify!($name),args.len()),args)}')
+t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
+p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())

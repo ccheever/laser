@@ -32,3 +32,7 @@ Path(os.environ['S'],'wrap.rs').write_text(extract_item(motion,motion.index('fn 
 
 school=(tests.parent/'src/school.rs').read_text()
 Path(os.environ['S'],'coincident.rs').write_text(extract_item(school,school.index('fn coincident_dir(')).replace('return p.project(p.dir(angle) * sign);','unreachable!();'))
+
+decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').read_text()
+records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))
+Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) if args else 0,int(code)) for i,(_,args,code) in enumerate(records)]))
