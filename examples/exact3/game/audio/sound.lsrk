@@ -298,3 +298,37 @@ pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64]
 	info[2]=as_u64((nb+1)*GA_ROW)
 	info[3]=as_u64(ns*GA_ROW)
 	return 0
+
+// Constructors share the registration layout, even before the name and
+// PCM offsets are bound. Leave raw sample ownership with the provider.
+@export_abi
+pub fn ga_source_defaults(edit a: Slice[u64], rate, channels: u32, low, high: f32) -> u32:
+	for i in 0..<GA_ROW:
+		a[i]=0
+	if channels==2: a[2]=1
+	a[3]=as_u64(rate)
+	a[10]=ga_bits(1.0)
+	a[12]=ga_bits(low)
+	a[13]=ga_bits(high)
+	a[15]=ga_bits(1.0)
+	a[16]=ga_bits(1.0)
+	return GA_ROW
+
+@export_abi
+pub fn ga_bank_room(op, used, size, name, samples: u32, edit request: Slice[u64]) -> bool:
+	request[0]=as_u64(used)
+	request[1]=as_u64(size)
+	if op<2:
+		request[0]=request[0]+as_u64(GA_ROW)
+		request[1]=request[1]+as_u64(name)+2*as_u64(samples)
+	return request[0]<=4294967295 and request[1]<=4294967295
+
+@export_abi
+pub fn ga_bank_capacity(cap: u32) -> u32:
+	if cap==0: return 16*GA_ROW
+	if cap>2147483647: return 0
+	return cap*2
+
+@export_abi
+pub fn ga_bank_bytes(buses, sounds, bytes: u32) -> u64:
+	return 8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))

@@ -1,0 +1,64 @@
+// Tiny values magnify accidental promotions to binary64. The direct
+// conversion probes fail when a builtin call silently returns zero.
+@export_abi
+pub fn test_ga_precision() -> bool:
+	let one: f32=1.0
+	let small=f32_from_bits(0x33000000)
+	if f32_to_bits((one+small)-one)!=0: return false
+	if ga_real(4294967295)!=f32_from_bits(0x4f800000): return false
+	if ga_as_float(0x8000008000000001)!=f32_from_bits(0x5f000001): return false
+	if ga_trunc(17.75)!=17: return false
+	if f32_sqrt(4.0)!=ga_real(2) or f64_sqrt(9.0)!=3.0: return false
+	if clz32(1)!=31 or clz64(1)!=63: return false
+	return ga_bits(ga_float(0x3f800001))==0x3f800001
+
+@export_abi
+pub fn test_ga_ring_storage() -> bool:
+	var m: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var pcm: FixedArray[f32,4]=fixed_new()
+	var dst: FixedArray[f32,1]=fixed_new()
+	if ga_ring_request(0)!=2 or ga_ring_request(2147483648)!=0: return false
+	if not ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 2): return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 3): return false
+	if m[0]!=2: return false
+	m[2]=2
+	if ga_ring_output(ring: m.as_slice(), back: GA_MAX, count: GA_MAX, edit request: r.as_mut_slice())!=0: return false
+	if ga_ring_output(ring: m.as_slice(), back: 1, count: GA_MAX, edit request: r.as_mut_slice())!=2: return false
+	return ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: r[0], count: r[1], edit dst: dst.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_ga_ledger_storage() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var w: FixedArray[u64,5]=fixed_new()
+	var key: FixedArray[u64,5]=fixed_new()
+	var patch: FixedArray[u64,7]=fixed_new()
+	let capacity=ga_ledger_init(edit state: state.as_mut_slice(), seed: 0)
+	key[0]=9
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=1: return false
+	if patch[2]!=9: return false
+	key[0]=4
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=8: return false
+	if ga_ledger_snapshot(edit state: state.as_mut_slice(), rows: w.as_slice(), edit snapshot: key.as_mut_slice())!=5: return false
+	return state[0]==1 and state[3]==5 and key[0]==9
+
+@export_abi
+pub fn test_ga_findings_storage() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var short_buf: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	if ga_master_index(ids.as_slice())!=GD_NONE: return false
+	ids[1]=gd_fnv1a(b"master")
+	ids[2]=ids[1]
+	if ga_master_index(ids.as_slice())!=1: return false
+	e[0]=48
+	f[12]=9
+	f[13]=4
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: short_buf.as_mut_slice(), edit spans: spans.as_mut_slice())!=GD_NONE: return false
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
+	return spans[0]==0 and spans[1]==spans[2] and dst[spans[2]]==52

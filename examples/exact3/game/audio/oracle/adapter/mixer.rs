@@ -122,13 +122,13 @@ impl Mixer {
         }
     }
     pub fn queued(&self) -> usize {
-        (self.m[15] - self.m[16]) as usize
+        k::ga_count(&self.m, 0).unwrap() as usize
     }
     pub fn frames_mixed(&self) -> u64 {
-        self.m[17]
+        k::ga_count(&self.m, 1).unwrap()
     }
     pub fn filter_reads(&self) -> u64 {
-        self.m[18]
+        k::ga_count(&self.m, 2).unwrap()
     }
     pub fn shift(&mut self, frames: i64) -> Result<(), Refused> {
         returned(k::ga_shift(&mut self.m, frames).unwrap(), &[0; 7])
@@ -138,7 +138,8 @@ impl Mixer {
         for c in &b.commands {
             self.incoming.extend(rows::row(c))
         }
-        let need = room(0, self.queued() + b.commands.len(), 0, 0)[2];
+        let need =
+            k::ga_queue_room(&self.m, b.commands.len().try_into().unwrap()).unwrap() as usize;
         if self.q.len() < need {
             self.q.resize(need, 0)
         }

@@ -350,3 +350,17 @@ pub fn ga_render(edit m: Slice[u64], bank, q: Slice[u64], data: Slice[u8], edit 
 	m[11]=end
 	m[8]=to
 	return 0
+
+@export_abi
+pub fn ga_count(m: Slice[u64], field: u32) -> u64:
+	if field==0: return m[15]-m[16]
+	if field==1: return m[17]
+	return m[18]
+
+@export_abi
+pub fn ga_bus_match(id, target: u64) -> bool:
+	return id==target
+
+@export_abi
+pub fn ga_queue_room(m: Slice[u64], count: u32) -> u64:
+	return (ga_count(m:, field: 0)+as_u64(count))*as_u64(GA_CMD)
