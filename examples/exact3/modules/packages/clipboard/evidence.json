@@ -9,10 +9,10 @@
       "$LASER build clipboard.lsrk --lean --release --emit-abi $WORK --static-lib libclipboard.a",
       "$LASER verify clipboard.lsrk --lean --json"
     ],
-    "source_sha256": "d8397df0d7d4caea7195e15fa09da5a3ad8181dc620644ce9e4de5c474013264",
+    "source_sha256": "40b6cc9dc3ff31d23f2a4f0109d9f03f455d721281a602aa45e81dcfb5fb2462",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 330,
-    "residual": 208
+    "approved": 359,
+    "residual": 234
   },
   "rung2": {
     "commands": [
@@ -44,21 +44,31 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
-    "vectors": 247,
-    "vectors_sha256": "01a620689870c1537771d46a1b8cbefe964e12ad16b00651efad838320b47b34",
+    "vectors": 274,
+    "vectors_sha256": "05d129d1257f01b2e3949075923ee9096895f0624553dbdd75b8713346f0cca4",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 250,
+    "passed": 280,
     "refused": {
       "castagnoli: false": 20,
-      "size>chunk.len-12": 13,
+      "size>chunk.len-12": 20,
       "chunk[4]<=90": 3,
-      "p==8 and not": 11,
+      "p==8 and not": 18,
       "0x500000000": 2,
       "@exact/clipboard": 1,
       "size<=CLIP_LIMIT": 1,
@@ -67,7 +77,7 @@
       "if not safe: return true": 22,
       "v>0x10ffff": 1,
       "tag.href==0": 9,
-      "n>0 and dst[n-1]!=10": 28,
+      "n>0 and dst[n-1]!=10": 29,
       "b\"<!--\"": 1,
       "0x900000000": 4,
       "state[3]+=1": 7,
@@ -79,8 +89,18 @@
       "rows[at+1]=time": 1,
       "if op<=1: return op": 4,
       "if not array: return 6": 1,
-      "\\x22session\\x22": 1
+      "\\x22session\\x22": 1,
+      "generation!=current": 2,
+      "expected!=actual": 3,
+      "queue[0]+=2": 1,
+      "edge[1]=as_u64(event)": 12,
+      "last==1 and completion!=0": 1,
+      "edge[3]>=16": 1,
+      "if last==8: next=7": 1,
+      "size>cap": 1,
+      "if status==0: return 7": 1,
+      "hello exact": 1
     },
-    "wasm_passed": 250
+    "wasm_passed": 280
   }
 }

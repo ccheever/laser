@@ -5,3 +5,5 @@ types entities tags
 html
 writer apple_writer ffi
 tracker reducer
+spill native
+publication

@@ -47,3 +47,26 @@ expiry and order in K. Rust projects platform Path components and holds
 PathBuf handles, preserving the first spelling on equal keys. Replacement,
 missing discard, below and at expiry, and repeated destroy are covered.
 The 250-case checkpoint passed with 25 named mutations refused.
+
+## Host requests and replay scope
+
+The first native checkpoint compared 274 Rust-derived rows and six private
+checks, with 35 named faults refused. Rust supplied observations from a
+held lease, a replaced generation, a directory failure followed by a retry,
+and the canonical scenario. The portable replay uses the observed request,
+lease, cancellation, resulting item and filename suffix. It normalizes OS
+entropy and the host error string. The real tests exercise the filesystem,
+borrowed-image copy counter, injected response predicate, same-tag collision
+and deliberately faulty host variants. Rust still implements ModuleDoor.
+The private serial writer has no externally shared state and specializes
+the closed subset of that protocol. No vendored types were changed.
+
+The packet ABI uses explicit loan sizes, byte counts and result slots. K
+owns the table positions and operation order. Rust keeps typed PathBuf,
+Op, Json, DoorError and lease payloads alive, supplies the random session
+nonce and performs the requested host operations. Application-facing
+error strings are materialized in the Rust type conversion. The two spill
+fault seeds exist only in the test adapter. The public C status table
+uses static C strings projected from K data, selected at run time by K.
+The adapter projects package literals, tags and numeric limits into Rust
+constants at build time. The complete schema is returned by K at run time.
