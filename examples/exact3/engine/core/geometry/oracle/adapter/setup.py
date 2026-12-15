@@ -168,3 +168,10 @@ s=method(s,"LayoutRefusalKey","pub fn fix(","""match core_k::core_refusal_fix(se
             _=>"repair the plan or launch URL, or regenerate its evaluator links"
         }""")
 p.write_text(s)
+p=src/"vm.rs"
+s=method(p.read_text(),"Admission","pub fn count(","""let mut pair=[self.used.get(&key).copied().unwrap_or(0) as u64,
+                      self.missing.get(&key).copied().unwrap_or(0) as u64];
+        assert_eq!(core_k::core_admission_add(count as u64,supported,&mut pair).unwrap(),0);
+        if pair[1]!=0 {self.missing.insert(key.clone(),pair[1] as usize);}
+        if pair[0]!=0 {self.used.insert(key,pair[0] as usize);}""")
+p.write_text(s)

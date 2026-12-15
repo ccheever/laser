@@ -26,7 +26,7 @@ def generated(lib,run):
 focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
 dependents=["exact-core-layout"]
 focus_keys["points"]=["collapsed","receipt","lines","line_overflow"]
-focus_keys["eligibility"]=["tree","gaps","paint"]
+focus_keys["eligibility"]=["tree","gaps","paint","paths"]
 required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]
 native_cases.append("compiled")
 focus_keys["compile"]=["compiled","pool"]
@@ -44,3 +44,5 @@ def example():
         assert match and int(match[1])>0,name
         calls[name]=int(match[1])
     return dict(command="cargo run --offline --locked -p exact-core --example text_plan_size",exit=0,calls=calls)
+focus_keys["admission"]=["admission","count_limit"]
+required_calls.append(("exact-core-plan","core_admission_add"))

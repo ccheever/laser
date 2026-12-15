@@ -91,3 +91,15 @@ lines	total+=lines	total+=1
 lines	lines=lines<<1	lines=lines<<2
 line_overflow	if lines>9223372036854775807	if false
 line_overflow	if lines>18446744073709551615-total	if lines>=18446744073709551615-total
+admission	if count==0: return CORE_OK	if count==1: return CORE_OK
+admission	if not supported:	if supported:
+admission	if missing==0 and pair[1]!=0	if missing==0 or pair[1]!=0
+admission	if size==key.len: return 0	if size!=key.len: return 0
+count_limit	if count>18446744073709551615-pair[0]	if count>=18446744073709551615-pair[0]
+count_limit	if used>=(book.len-2)/3: return CORE_ALLOCATION_REFUSED	if used>=(book.len-2)/3: return CORE_OUT_OF_BOUNDS
+paths	position!=2 and rows[at+1]!=2	position!=2 or rows[at+1]!=2
+paths	position!=2 and rows[at+1]!=2	false
+paths	if rows[at+7]==0: return 0	if false: return 0
+paths	if (rows[ancestor+9]&2)!=0	if true
+paths	if (rows[j*CORE_BOX_WORDS+10]&1)!=0	if true
+paths	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0

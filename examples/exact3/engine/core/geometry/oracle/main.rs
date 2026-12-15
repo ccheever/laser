@@ -24,6 +24,7 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    admission::collect();
     refusal::collect();
     gaps::collect();
     points::collect();
@@ -223,3 +224,4 @@ mod environment;
 mod gaps;
 mod points;
 mod refusal;
+mod admission;
