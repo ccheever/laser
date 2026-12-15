@@ -55,7 +55,7 @@ selected by RUSTUP_TOOLCHAIN. Point RUST_TREE at the reference checkout.
 When a lane environment is available its rust directory is the default.
 The join reads the modules list and uses scratch under CARGO_TARGET_DIR.
 The compiler, checker, cache and kmutate are supplied by the environment.
-The audit rerun used K 9d7587d8 and rustc 1.100.1. The evidence
+The audit rerun used K 91ed8193 and rustc 1.100.1. The evidence
 includes both source pins, the compiler binary digest and rustc version.
 
 * `./check.sh` builds, checks against the committed vectors, runs

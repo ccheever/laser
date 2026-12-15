@@ -251,6 +251,14 @@ impl AutosaveTracker {
         let mut dst = vec![0; small.as_bytes().len() + parts.len() * 4 + 16];
         let n = gc::gc_archives_small(small.as_bytes(), &parts, op.content != 0, digest, &mut dst)
             .unwrap();
+        record(|w| {
+            w.push(2);
+            w.push(u8::from(op.content != 0));
+            w.extend(digest.to_le_bytes());
+            bytes(w, small.as_bytes());
+            words32(w, &parts);
+            bytes(w, &dst[..n as usize]);
+        });
         data.raw(&dst[..n as usize]);
         AutosaveDelta {
             desc,
@@ -260,4 +268,34 @@ impl AutosaveTracker {
             data: data.into_bytes(),
         }
     }
+}
+
+// Test evidence only. With GC_AR_WRITES set, each successful small-section
+// and root write appends its K inputs and results, so the K replay can redo
+// the call and compare with what the store received. Unset, nothing is kept.
+pub(super) fn record(fill: impl FnOnce(&mut Vec<u8>)) {
+    let Some(path) = std::env::var_os("GC_AR_WRITES") else {
+        return;
+    };
+    let mut w = Vec::new();
+    fill(&mut w);
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .unwrap();
+    std::io::Write::write_all(&mut f, &u32::try_from(w.len()).unwrap().to_le_bytes()).unwrap();
+    std::io::Write::write_all(&mut f, &w).unwrap();
+}
+pub(super) fn bytes(w: &mut Vec<u8>, v: &[u8]) {
+    w.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
+    w.extend(v);
+}
+pub(super) fn words32(w: &mut Vec<u8>, v: &[u32]) {
+    w.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
+    v.iter().for_each(|x| w.extend(x.to_le_bytes()));
+}
+pub(super) fn words64(w: &mut Vec<u8>, v: &[u64]) {
+    w.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
+    v.iter().for_each(|x| w.extend(x.to_le_bytes()));
 }

@@ -4,37 +4,85 @@
 // one means captured without a fill, and fill + 2 names a retained outlet.
 const CR_NONE: u32=4294967295
 
-// Reachability through fills depends on which definitions already render
-// their outlet. Flood up the arm graph, with one visit per arm. Cycles
-// without a concrete path to an outlet cannot bootstrap each other.
-fn cr_reaches(start, target: u32, parents, uses: Slice[u32], edit rows, edit work: Slice[u32], defs: u32) -> bool:
+// work holds waiting-list heads per definition (CR_NONE once open),
+// caller heads per arm, then hash heads for visited (definition, arm)
+// pairs. Links are one-based. No search scans unrelated calls.
+record CrPath:
+	id: u32
+	arm: u32
+	link: u32
+
+fn cr_path_bucket(id, arm, count: u32) -> u32:
+	let key=(as_u64(id)<<32)|as_u64(arm)
+	let mixed=(key^(key>>30))*%0xbf58476d1ce4e5b9
+	return as_u32((mixed^(mixed>>27))%as_u64(count))
+
+fn cr_outlets(defs, parents, uses, slots: Slice[u32], edit rows, edit work: Slice[u32]) -> bool:
 	facets fuel
-	if start>=parents.len: return false
-	for i in 0..<parents.len:
-		work[defs+i]=0
-	let base=defs+parents.len
-	work[base]=start
-	work[defs+start]=1
-	var count: u32=1
-	while count>0:
-		count-=1
-		let arm=work[base+count]
-		if arm==target: return true
+	let base=defs.len+parents.len
+	let slot_count=slots.len/2
+	for i in defs.len..<base+parents.len:
+		work[i]=0
+	var links: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len:
+		let tag=rows[i]
+		var head: u32=0
+		if tag>1:
+			let at=defs.len+(tag-2)
+			head=work[at]
+			work[at]=i+1
+		if not links.push(head): return false
+	var pending: Arena[CrPath]=arena_new(0)
+	var nodes: Arena[CrPath]=arena_new(0)
+	for i in 0..<slot_count:
+		let id=slots[2*i]
+		let arm=slots[2*i+1]
+		if arm>=parents.len: continue
+		if not pending.push(CrPath(id:, arm:, link: 0)): return false
+	while pending.len>0:
+		let step=pending[pending.len-1]
+		pending.pop()
+		let id=step.id
+		let arm=step.arm
+		if work[id]==CR_NONE: continue
+		if arm==defs[id]:
+			// Open once and resume just the paths waiting on this definition.
+			var deferred=work[id]
+			work[id]=CR_NONE
+			while deferred!=0:
+				let saved=nodes[deferred-1]
+				if not pending.push(saved): return false
+				deferred=saved.link
+			continue
+		let bucket=base+cr_path_bucket(id:, arm:, count: parents.len)
+		var prior=work[bucket]
+		while prior!=0:
+			let item=nodes[prior-1]
+			if item.id==id and item.arm==arm: break
+			prior=item.link
+		if prior!=0: continue
+		if not nodes.push(CrPath(id:, arm:, link: work[bucket])): return false
+		work[bucket]=nodes.len
 		let parent=parents[arm]
 		if parent!=CR_NONE:
-			if parent<parents.len and work[defs+parent]==0:
-				work[defs+parent]=1
-				work[base+count]=parent
-				count+=1
+			if parent<parents.len:
+				if not pending.push(CrPath(id:, arm: parent, link: 0)): return false
 			continue
-		for j in 0..<rows.len:
-			if rows[j]!=arm+2 or work[uses[j*2]]==0: continue
+		var caller=work[defs.len+arm]
+		while caller!=0:
+			let j=caller-1
+			caller=links[j]
+			let through=uses[j*2]
 			let next=uses[j*2+1]
-			if next<parents.len and work[defs+next]==0:
-				work[defs+next]=1
-				work[base+count]=next
-				count+=1
-	return false
+			if next>=parents.len: continue
+			if work[through]==CR_NONE:
+				if not pending.push(CrPath(id:, arm: next, link: 0)): return false
+			else:
+				if not nodes.push(CrPath(id:, arm: next, link: work[through])): return false
+				work[through]=nodes.len
+	for i in 0..<defs.len:
+		if work[i]!=CR_NONE: work[i]=0
+	return true
 
 @export_abi
 pub fn cr_component_scopes(defs, parents, uses, frames, captured, slots: Slice[u32], edit rows, edit work: Slice[u32]) -> bool:
@@ -63,15 +111,7 @@ pub fn cr_component_scopes(defs, parents, uses, frames, captured, slots: Slice[u
 		let arm=frames[i*2+1]
 		rows[at]=1
 		if arm!=CR_NONE: rows[at]=arm+2
-	var changed=true
-	while changed:
-		changed=false
-		for i in 0..<slot_count:
-			let id=slots[2*i]
-			if work[id]!=0: continue
-			if cr_reaches(start: slots[2*i+1], target: defs[id], parents:, uses:, edit rows:, edit work:, defs: defs.len):
-				work[id]=1
-				changed=true
+	if not cr_outlets(defs:, parents:, uses:, slots:, edit rows:, edit work:): return false
 	for i in 0..<rows.len:
 		if rows[i]>1 and work[uses[i*2]]==0: rows[i]=1
 	for i in 0..<captured.len:

@@ -82,9 +82,15 @@ impl PictureRecord<'_> {
         k::ga_pixel_bytes(self.width, self.height).unwrap() as usize
     }
     pub fn pixels_into(&self, dst: &mut [u8]) -> Result<(), Refused> {
-        match k::ga_pixels(self.data, &self.fields(), 0, self.height, 0, &[], dst).unwrap() {
+        match k::ga_pixels(self.data, &self.fields(), 0, self.height, 2, &[], dst).unwrap() {
             841 if cfg!(overflow_checks) => panic!("attempt to multiply with overflow"),
             841 => Err(Refused::Length),
+            842 => panic!(
+                "copy_from_slice: source slice length ({}) does not match destination slice length ({})",
+                k::ga_picture_body(self.data).unwrap(),
+                dst.len()
+            ),
+            843 => panic!("chunk size must be non-zero"),
             code => result(code),
         }
     }

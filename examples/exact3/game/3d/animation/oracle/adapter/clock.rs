@@ -53,6 +53,9 @@ impl ClockPair {
         );
         flags & 4 != 0
     }
+    pub(super) fn sample_flags(&self) -> u32 {
+        self.flags(self.tick)
+    }
     pub fn active(&self) -> bool {
         self.flags(self.tick) & 1 != 0
     }

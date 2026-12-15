@@ -1,8 +1,9 @@
 {
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "lean_checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -136,221 +137,291 @@
       "log": "log25"
     },
     {
-      "command": "$LASER test seeds256.lsrk",
+      "command": "$LASER test seeds272.lsrk",
       "exit": 1,
       "log": "log26"
     },
     {
-      "command": "$LASER test seeds240.lsrk",
+      "command": "$LASER test seeds256.lsrk",
       "exit": 1,
       "log": "log27"
     },
     {
-      "command": "$LASER test seeds224.lsrk",
+      "command": "$LASER test seeds240.lsrk",
       "exit": 1,
       "log": "log28"
     },
     {
-      "command": "$LASER test seeds208.lsrk",
+      "command": "$LASER test seeds224.lsrk",
       "exit": 1,
       "log": "log29"
     },
     {
-      "command": "$LASER test seeds192.lsrk",
+      "command": "$LASER test seeds208.lsrk",
       "exit": 1,
       "log": "log30"
     },
     {
-      "command": "$LASER test seeds176.lsrk",
+      "command": "$LASER test seeds192.lsrk",
       "exit": 1,
       "log": "log31"
     },
     {
-      "command": "$LASER test seeds160.lsrk",
+      "command": "$LASER test seeds176.lsrk",
       "exit": 1,
       "log": "log32"
     },
     {
-      "command": "$LASER test seeds144.lsrk",
+      "command": "$LASER test seeds160.lsrk",
       "exit": 1,
       "log": "log33"
     },
     {
-      "command": "$LASER test seeds128.lsrk",
+      "command": "$LASER test seeds144.lsrk",
       "exit": 1,
       "log": "log34"
     },
     {
-      "command": "$LASER test seeds112.lsrk",
+      "command": "$LASER test seeds128.lsrk",
       "exit": 1,
       "log": "log35"
     },
     {
-      "command": "$LASER test seeds96.lsrk",
+      "command": "$LASER test seeds112.lsrk",
       "exit": 1,
       "log": "log36"
     },
     {
-      "command": "$LASER test seeds80.lsrk",
+      "command": "$LASER test seeds96.lsrk",
       "exit": 1,
       "log": "log37"
     },
     {
-      "command": "$LASER test seeds64.lsrk",
+      "command": "$LASER test seeds80.lsrk",
       "exit": 1,
       "log": "log38"
     },
     {
-      "command": "$LASER test seeds48.lsrk",
+      "command": "$LASER test seeds64.lsrk",
       "exit": 1,
       "log": "log39"
     },
     {
-      "command": "$LASER test seeds32.lsrk",
+      "command": "$LASER test seeds48.lsrk",
       "exit": 1,
       "log": "log40"
     },
     {
-      "command": "$LASER test seeds16.lsrk",
+      "command": "$LASER test seeds32.lsrk",
       "exit": 1,
       "log": "log41"
     },
     {
-      "command": "$LASER test seeds0.lsrk",
+      "command": "$LASER test seeds16.lsrk",
       "exit": 1,
       "log": "log42"
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass -O bypass.rs -Lnative=. -lstatic=g2 -o bypass",
-      "exit": 0,
+      "command": "$LASER test seeds0.lsrk",
+      "exit": 1,
       "log": "log43"
     },
     {
-      "command": "./bypass",
+      "command": "rustc --edition=2021 -Copt-level=0 --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log44"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_f7c5c60f501ea831 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_f7c5c60f501ea831.rlib",
+      "command": "./extrema",
       "exit": 0,
       "log": "log45"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_f7c5c60f501ea831.rlib $work/adapter/constants.rs -o constants",
+      "command": "rustc --edition=2021 -Copt-level=1 --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log46"
     },
     {
-      "command": "./constants",
+      "command": "./extrema",
       "exit": 0,
       "log": "log47"
     },
     {
-      "command": "rustc --edition=2021 --cfg probe -O negative.rs -Lnative=. -lstatic=g2 -o negative",
+      "command": "rustc --edition=2021 -Copt-level=2 --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log48"
     },
     {
-      "command": "./negative",
+      "command": "./extrema",
       "exit": 0,
       "log": "log49"
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-2d --test g2_host -- --nocapture",
+      "command": "rustc --edition=2021 -Copt-level=3 --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log50"
     },
     {
-      "command": "bun --version",
+      "command": "./extrema",
       "exit": 0,
       "log": "log51"
     },
     {
-      "command": "bun --version",
+      "command": "rustc --edition=2021 -Copt-level=s --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log52"
     },
     {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "command": "./extrema",
       "exit": 0,
       "log": "log53"
     },
     {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d --test lantern_sparks --test particle_timing -- --ignored --test-threads=1",
+      "command": "rustc --edition=2021 -Copt-level=z --extern k=libg2_native.rlib extrema.rs -o extrema",
       "exit": 0,
       "log": "log54"
     },
     {
-      "command": "cargo build --offline --locked --message-format=json -p exact-game-2d --example text_layout_hash",
+      "command": "./extrema",
       "exit": 0,
       "log": "log55"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/text_layout_hash",
+      "command": "rustc --edition=2021 --cfg bypass -O bypass.rs -Lnative=. -lstatic=g2 -o bypass",
       "exit": 0,
       "log": "log56"
     },
     {
-      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small",
+      "command": "./bypass",
       "exit": 0,
       "log": "log57"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/a34140428375a668/out/g2_arrival-a34140428375a668",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_0842feb7e6250158 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_0842feb7e6250158.rlib",
       "exit": 0,
       "log": "log58"
     },
     {
-      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small --cfg exact_picture_wait --cfg exact_particles_report --cfg exact_particles_arrival",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_0842feb7e6250158.rlib $work/adapter/constants.rs -o constants",
       "exit": 0,
       "log": "log59"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/de7cd48ac7fe01ba/out/g2_arrival-de7cd48ac7fe01ba",
+      "command": "./constants",
       "exit": 0,
       "log": "log60"
     },
     {
-      "command": "./reference",
+      "command": "rustc --edition=2021 --cfg probe -O negative.rs -Lnative=. -lstatic=g2 -o negative",
       "exit": 0,
       "log": "log61"
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "./negative",
       "exit": 0,
       "log": "log62"
     },
     {
-      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release --wasm-ld-arg -zstack-size=1048576",
+      "command": "cargo rustc --offline --locked -p exact-game-2d --lib -- --emit=mir=$work/overlay.mir -Copt-level=0",
       "exit": 0,
       "log": "log63"
     },
     {
-      "command": "node $crate/oracle/wasm.mjs",
+      "command": "cargo test --offline --locked -p exact-game-2d --test g2_host -- --nocapture",
       "exit": 0,
       "log": "log64"
     },
     {
-      "command": "$LASER build tests.lsrk --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576",
+      "command": "bun --version",
       "exit": 0,
       "log": "log65"
     },
     {
-      "command": "node $crate/oracle/wasm.mjs",
+      "command": "bun --version",
       "exit": 0,
       "log": "log66"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "exit": 0,
+      "log": "log67"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d --test lantern_sparks --test particle_timing -- --ignored --test-threads=1",
+      "exit": 0,
+      "log": "log68"
+    },
+    {
+      "command": "cargo build --offline --locked --message-format=json -p exact-game-2d --example text_layout_hash",
+      "exit": 0,
+      "log": "log69"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/text_layout_hash",
+      "exit": 0,
+      "log": "log70"
+    },
+    {
+      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small",
+      "exit": 0,
+      "log": "log71"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/dece416395c25c27/out/g2_arrival-dece416395c25c27",
+      "exit": 0,
+      "log": "log72"
+    },
+    {
+      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small --cfg exact_picture_wait --cfg exact_particles_report --cfg exact_particles_arrival",
+      "exit": 0,
+      "log": "log73"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/bd322627957cba44/out/g2_arrival-bd322627957cba44",
+      "exit": 0,
+      "log": "log74"
+    },
+    {
+      "command": "./reference",
+      "exit": 0,
+      "log": "log75"
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0,
+      "log": "log76"
+    },
+    {
+      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0,
+      "log": "log77"
+    },
+    {
+      "command": "node $crate/oracle/wasm.mjs",
+      "exit": 0,
+      "log": "log78"
+    },
+    {
+      "command": "$LASER build tests.lsrk --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0,
+      "log": "log79"
+    },
+    {
+      "command": "node $crate/oracle/wasm.mjs",
+      "exit": 0,
+      "log": "log80"
     }
   ],
   "rungs": {
     "1": {
-      "approved": 975,
-      "residual": 514,
+      "approved": 984,
+      "residual": 505,
       "functions": 191,
-      "source_sha256": "e6ce1158b96875d58fbc94c21e8f9a5abaf87216c17e257c6eab4b16c200d817"
+      "source_sha256": "eddfad2d9a67383e83b4b57386541c80463efd1261c5e3d0f45cc0d3338fc628"
     },
     "2": {
-      "tests": 248,
-      "wasm": 248,
+      "tests": 251,
+      "wasm": 251,
       "vectors": {
         "inline": 5,
         "install": 12,
@@ -358,7 +429,7 @@
         "example": 1,
         "packet": 21,
         "sprite": 4,
-        "zeroproj": 6,
+        "zeroproj": 7,
         "project": 3,
         "roundtie": 4,
         "zerotext": 4,
@@ -394,6 +465,7 @@
         "place": 12,
         "hudbase": 256,
         "zeroanchor": 7,
+        "centering": 5,
         "anchor": 18,
         "hudkey": 25,
         "hudvalid": 72,
@@ -415,6 +487,10 @@
         "shader": 20
       },
       "refused": [
+        "dst.len<7+text.len*12",
+        "a==b and f32_to_bits(b)==0x80000000",
+        "a==b and f32_to_bits(b)==0:",
+        "let status=g2_validate_text(size:, gap:)\n\tif status!=0: return status",
         "pair[1]=factor",
         "x*turn.cosine-y*turn.sine",
         "if blend!=0 or depth: return 1",
@@ -429,14 +505,15 @@
         "b<a or a!=a",
         "end<before or end!=end or",
         "return even",
-        "left=g2_minimum(a: left, b: px, last_zero:)",
+        "left=g2_minimum(a: left, b: px)",
+        "(end-before-length)",
         "w>0xffffffff-x",
         "h>0xffffffff-y",
         "if seed: depth=z",
         "if snap: snapping=1",
         "plan: u32=0x0b0a",
         "plan=plan|0x40000",
-        "top=g2_minimum(a: top, b: py, last_zero:)",
+        "top=g2_minimum(a: top, b: py)",
         "if left<prev or",
         "if debug!=0: words[11]=13",
         "if not enabled: return false",
@@ -630,7 +707,7 @@
         "replaced=replaced+1",
         "width=width+k",
         "pen=pen+f32_from_bits(kerns",
-        "right=g2_maximum(a: right, b: x1, last_zero:)",
+        "right=g2_maximum(a: right, b: x1)",
         "0xcbf29ce484222325",
         "g2_positive(a): return 205",
         "hx=x+y*half",
@@ -690,12 +767,20 @@
     },
     "3": {
       "console": "0x9afd835fcfb32ef0",
+      "result_flow": {
+        "calls": 162,
+        "bindings": 141
+      },
       "adapter_probes": {
         "rekey_calls": 244,
         "hud_calls": 48,
         "removed_rejected": 244,
         "nonnegative_rejected": 136,
-        "clip_rejected": 24
+        "clip_rejected": 24,
+        "anchor_calls": 54,
+        "discard_rejected": 27,
+        "rekey_result": 3,
+        "validation_result": 4
       },
       "bypass_entries": 162,
       "packages": {
@@ -715,7 +800,7 @@
         "optional_gpu": []
       },
       "timing_passed": 2,
-      "archive_sha256": "0a689009c162da45e34697129c32c74247b4a93be41e04586835b0c5d9002037",
+      "archive_sha256": "e7089864ead61abdb0afaa0577dd5d34633e21fb378a7193dde5fa9a790b3ba6",
       "visits": {
         "2d_cases": 238,
         "2d_visits": 235,
@@ -1162,20 +1247,58 @@
     "floats": 19456
   },
   "shader_byte_comparisons": 20,
+  "extrema": {
+    "0": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    },
+    "1": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    },
+    "2": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    },
+    "3": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    },
+    "s": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    },
+    "z": {
+      "anchors": 2000000,
+      "projections": 1000000,
+      "anchor_zero_diffs": 0,
+      "projection_zero_diffs": 0
+    }
+  },
   "captured": {
-    "tests": 87,
-    "wasm": 87,
+    "tests": 89,
+    "wasm": 89,
     "vectors": 181
   },
   "unoptimized_wasm": {
-    "tests": 260,
+    "tests": 263,
     "stack_bytes": 1048576
   },
   "files": {
-    "vectors.txt": "97062f30d88e89803aa5a7e7e6cb19a88e4ed5bb6e74ce54d50f1f9f90262dbb",
-    "captured.txt": "59e172433afd00d04d9f650b5a4f67534a4350d4419eb50e714bd629238a6ed8",
+    "vectors.txt": "47719c91e849fdefcff6dc9844507aa2859b4e89e12e4a8141cb1f0afb18bdc5",
+    "captured.txt": "53a05e4776c3afb755c7f805e4836c61db09a6b78bd491ea829a3a87a8c9fec3",
     "visits.tsv": "b866ee0572b0fb749dff8e491ab1b894db1b73534e2814eb600076342c7cc19e",
     "sites.tsv": "4884b6124566cf9fd488162a2ab6a8ba4856a308c13a351f376f4d348f27150c",
-    "mutations.tsv": "8fbd7516a90a5eece547d6c1489cd07af0d5012854a55bf54b80ea639aeae5b6"
+    "mutations.tsv": "43911530bb3c2c179ce7630b6d5442e81a4f36365a191ac9a385835671454ca9"
   }
 }

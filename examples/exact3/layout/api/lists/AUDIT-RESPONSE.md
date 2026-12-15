@@ -1,5 +1,38 @@
 # Lists audit response
 
+## F9 · Out-of-range ChildList indexing at 0b618a2e6
+
+The reviewer reproduced the earlier gate and found one new difference.
+The old adapter emitted the failed equality, both operands and the
+message when Rust emitted just `a child`. I marked child_list.rs partial
+in 663fbf195. Before changing the adapter I recorded the reference
+outputs in abdc6b8e8 and reproduced the failure on the old adapter for
+C81 (five children at index five) and C82 (three at index three).
+
+The adapter now uses a boolean assertion with Rust's exact message.
+It still calls K's point lookup, checks the returned offsets against
+the typed projection on success, and refuses an invalid read before
+accessing that projection.
+
+* [flags.rs](oracle/flags.rs) compares immutable and mutable indexing
+  at the end of lists of lengths 0, 3, 4, 5, 32 and 33 and at usize::MAX.
+  It checks the last valid point in each nonempty list. All fourteen
+  failures must match [the Rust transcript](oracle/flags.txt) byte for
+  byte on both release arms with unwinding enabled.
+* `test_la_lists_child_limits_index` checks the actual K view call
+  at lengths zero through 33. It requires both refusals to leave the
+  destination unchanged, then reads the last valid point when present.
+  The two focused faults force the K lookup to report success or make
+  its caller return success on a missing point.
+
+I also tested C81 and C82 in separate aborting processes. Both arms
+printed `a child` before SIGABRT, and each last valid read succeeded.
+The updated mutation sample refused all 55 edits to child_list.lsrk.
+
+The rerun uses the live compiler specified in the updated lead notes,
+91ed8193. The parent and group pins match. The earlier audit ran on
+9d7587d8. The shared table still matches snapshot 006.
+
 ## macOS audit at 3b547634
 
 I lowered all three claims in 202ba08b3. Before editing the K paths I
