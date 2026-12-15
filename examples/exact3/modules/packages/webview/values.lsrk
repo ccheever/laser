@@ -1,0 +1,60 @@
+// Public fields may have changed between calls. Rebuild the sorted
+// declaration map from the current loan and publish only on success.
+@export_abi
+pub fn wv_style(rows,name,value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if wv_css(name:,value:)!=0:
+		if not ms_put(edit dst:,edit n:,v: name): return -1
+		if not ms_put(edit dst:,edit n:,v: b": "): return -1
+		if not ms_put(edit dst:,edit n:,v: value): return -1
+		return -1-as_i64(n)
+	var p: u32=0
+	var end: u32=0
+	while p<rows.len:
+		let v=ms_text(s: rows,p:)
+		if v==0: return -1
+		let e=ms_text(s: rows,p: v)
+		if e==0: return -1
+		let cmp=base_compare(a: name,b: rows.tail(p+4).take(v-p-4))
+		if cmp<0: break
+		end=e
+		if cmp==0: break
+		p=e
+	if not ms_put(edit dst:,edit n:,v: rows.take(p)): return -1
+	if not wv_frame(edit dst:,edit n:,v: name): return -1
+	if not wv_frame(edit dst:,edit n:,v: value): return -1
+	if not ms_put(edit dst:,edit n:,v: rows.tail(end)): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn wv_sheet_id(detent: u32, id: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if detent==0: return 0
+	if detent>2 or not wv_valid(id): return -1
+	var n: u32=0
+	if not wv_frame(edit dst:,edit n:,v: id): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn wv_admin_error(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if not wv_valid(detail): return 0
+	if code==0:
+		if not ms_put(edit dst:,edit n:,v: b"unsupported webview operation \x60"): return 0
+		if not ms_put(edit dst:,edit n:,v: detail): return 0
+		if not ms_put(edit dst:,edit n:,v: b"\x60"): return 0
+		return n
+	if code==1:
+		if not ms_put(edit dst:,edit n:,v: b"GrantDenied("): return 0
+	else:
+		if code==2:
+			if not ms_put(edit dst:,edit n:,v: b"InvalidIdentifier("): return 0
+		else:
+			if not ms_put(edit dst:,edit n:,v: b"Io("): return 0
+	let size=door_debug(s: detail,edit dst: dst.tail_mut(n))
+	if size==MS_NONE: return 0
+	n+=size
+	if not ms_put(edit dst:,edit n:,v: b")"): return 0
+	return n

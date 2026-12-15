@@ -1,5 +1,10 @@
 vendor/base/text.lsrk
 vendor/schema/wire.lsrk
+vendor/base/codec.lsrk
+vendor/doubles/wire.lsrk
+vendor/schema/rows.lsrk
+vendor/schema/unicode.lsrk
+vendor/schema/debug.lsrk
 types.lsrk
 text.lsrk
 artifact_jail.lsrk
@@ -8,3 +13,6 @@ store.lsrk
 reducer.lsrk
 session.lsrk
 navigation.lsrk
+native.lsrk
+vendor/door/schema_bridge.lsrk
+values.lsrk

@@ -219,8 +219,14 @@ impl PartitionStore {
             }
             3 => return Err(GrantDenied(GRANT_ATTACH)),
             4 => return Err(GrantDenied(GRANT_ADMIN)),
-            5 => return Err(InvalidIdentifier(format!("invalid app_id: {app:?}"))),
-            6 => return Err(InvalidIdentifier(format!("invalid partition_id: {id:?}"))),
+            5 | 6 => {
+                let value = if request == 5 { app } else { id };
+                let mut dst = vec![0; value.len() * 10 + 32];
+                let n = wv_invalid(request == 5, value.as_bytes(), &mut dst).unwrap();
+                assert_ne!(n, 0);
+                dst.truncate(n as usize);
+                return Err(InvalidIdentifier(String::from_utf8(dst).unwrap()));
+            }
             11 | 12 => (),
             _ => panic!("store ABI refusal {request}"),
         }

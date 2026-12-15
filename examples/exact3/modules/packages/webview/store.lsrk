@@ -68,7 +68,7 @@ pub fn wv_names(rows,name: Slice[u8], unique,lower: bool, edit dst: Slice[u8]) -
 				cmp=1
 				break
 			var c=name[i]
-			if lower: c=wv_fold(c)
+			if lower: c=db_lower(c)
 			if c<old[i]:
 				cmp=-1
 				break
@@ -85,6 +85,19 @@ pub fn wv_names(rows,name: Slice[u8], unique,lower: bool, edit dst: Slice[u8]) -
 		if not wv_frame(edit dst:,edit n:,v: name): return -1
 		if lower:
 			for i in p+4..<n:
-				dst[i]=wv_fold(dst[i])
+				dst[i]=db_lower(dst[i])
 	if not ms_put(edit dst:,edit n:,v: rows.tail(p)): return -1
 	return as_i64(n)
+
+// Rust Debug quoting is shared with the schema lane.
+@export_abi
+pub fn wv_invalid(app: bool, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if not wv_valid(value): return 0
+	if app:
+		if not ms_put(edit dst:,edit n:,v: b"invalid app_id: "): return 0
+	else:
+		if not ms_put(edit dst:,edit n:,v: b"invalid partition_id: "): return 0
+	if not ms_debug(edit dst:,edit n:,v: value): return 0
+	return n

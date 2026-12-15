@@ -61,3 +61,23 @@ are u64 but the packed image and count are bounded by u32. The Rust
 adapter caches decoded projections to support borrowed return values.
 The reducer scans compact JSON from typed values and preserves arbitrary
 nested subtrees verbatim. It does not accept arbitrary JSON source text.
+
+## Native integration
+
+The scratch workspace replaces lib.rs, native.rs and artifact_jail.rs.
+No original WebView body is linked. The binding presents the same Rust
+types, executes OS and ModuleDoor requests and marshals borrowed values.
+All twelve enabled tests passed. Registry passed 41 with 23 ignored.
+Both suites ran without test filters. Repeating the oracle against the
+adapter produced identical answers. The Swift and Kotlin source inspections
+remain Rust tests. K also replays byte offsets on the files and seeded edits.
+That is weaker evidence than compiling those adapters or running a device.
+
+The integration merge brought base 004, doubles wire helpers and door
+debug projection. Removed the unused native door row snapshot. The port
+uses the actual caller-supplied ModuleDoor, never a stand-in admission
+engine. Doubles framing, ASCII comparison and numeric port parsing now
+come from the shared lane. Schema wire and debug helpers and base text
+and codec are copied unchanged. WebView's own compact JSON scanner
+keeps ranges for nested values. No independent JSON input parser is
+needed at this typed ABI.

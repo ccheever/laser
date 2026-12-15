@@ -19,9 +19,17 @@ if bench:
     crate = tree/'modules/packages/webview'
     src = d/'wv.lsrk'
 commands = []
-report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+def pin(env, filename):
+    if os.environ.get(env):
+        return os.environ[env]
+    return (Path(os.environ["KPORT"])/filename).read_text().strip()
+
+report = dict(rust_pin=pin('EXACT3_PIN','exact3-pin'),
+              compiler_pin=pin('LASER_PIN','compiler-pin'),
+              compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
               host=platform.platform(),setup=commands)
+assert report['rustc'].startswith('rustc 1.100.1 ')
 if not shutil.which('wasm-ld'):
     sysroot = subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()
     lld = next(Path(sysroot).glob('lib/rustlib/*/bin/rust-lld'))
@@ -67,6 +75,8 @@ examples = crate/'examples'
 examples.mkdir(exist_ok=True)
 if not bench:
     shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
+    (examples/'native_cases').mkdir(exist_ok=True)
+    shutil.copyfile(oracle/'native_cases.rs',examples/'native_cases/mod.rs')
     vectors = cargo('run','--quiet','-p',pkg,'--example','vectors').expandtabs(2)
     (oracle/'vectors.txt').write_text(vectors)
     count = vectors.count('pub fn test_')
@@ -90,7 +100,7 @@ if not bench:
     fail=json.loads(run(laser,'test',mutant,'--json',mutant=True))
     if fail['failed']!=len(seeds) or fail['passed']:
         p=subprocess.run([laser,'test',mutant],cwd=d,capture_output=True,text=True)
-        found=set(map(int,re.findall(r'FAIL test_seed_(\\d+)',p.stdout+p.stderr)))
+        found=set(map(int,re.findall(r'FAIL test_seed_(\d+)',p.stdout+p.stderr)))
         raise RuntimeError('Survived: '+repr([s for i,s in enumerate(seeds) if i not in found]))
     two['refused']=seeds
     one = report['rung1'] = dict(commands=[])
@@ -121,3 +131,27 @@ if bench:
                pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
     print(json.dumps(stats,indent=2))
     (oracle/'baseline.json').write_text(json.dumps(stats,indent=2)+'\n')
+
+if not bench:
+    three=report['rung3']=dict(commands=[])
+    commands=three['commands']
+    for path in (oracle/'adapter').glob('*.rs'):
+        shutil.copyfile(path,crate/'src'/path.name)
+        three[path.name]=sha(path.read_bytes())
+    shutil.copyfile(d/'wv.rs',crate/'src/k.rs')
+    (crate/'build.rs').write_text('fn main() { println!("cargo:rustc-link-search=native={}",std::env::var("WV_LIB").unwrap()); println!("cargo:rustc-link-lib=static=wv"); println!("cargo:rerun-if-changed={}/libwv.a",std::env::var("WV_LIB").unwrap()); }\n')
+    os.environ['WV_LIB']=str(d)
+    for path in ['modules/packages/webview/src/tests.rs','modules/packages/webview/src/adapter_tests.rs','modules/registry/src/tests.rs']:
+        assert (tree/path).read_bytes()==(rust/path).read_bytes()
+        three[path]=sha((tree/path).read_bytes())
+    replayed=cargo('run','--quiet','-p',pkg,'--example','vectors').expandtabs(2)
+    assert replayed==(oracle/'vectors.txt').read_text()
+    three['oracle_rechecked']=two['vectors']
+    for name in [pkg,'exact-module-registry']:
+        result=cargo('test','-p',name)
+        counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',result)
+        tests=re.findall(r'^test (\S+) \.\.\. ok$',result,re.M)
+        assert len(tests)==sum(int(c[0]) for c in counts)>0
+        three[name]=dict(passed=len(tests),ignored=sum(int(c[2]) for c in counts),tests=tests)
+        print(name,len(tests),'passed',three[name]['ignored'],'ignored',flush=True)
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

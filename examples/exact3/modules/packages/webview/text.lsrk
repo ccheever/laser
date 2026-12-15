@@ -9,17 +9,10 @@ fn wv_same(a,b: Slice[u8]) -> bool:
 fn wv_alnum(b: u8) -> bool:
 	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122)
 
-fn wv_ci(a,b: Slice[u8]) -> bool:
-	facets fuel
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if wv_fold(a[i])!=wv_fold(b[i]): return false
-	return true
-
 fn wv_contains(s,needle: Slice[u8]) -> bool:
 	facets fuel
 	for i in 0..<s.len:
-		if wv_fold(s[i])==needle[0] and wv_prefix(s: s.tail(i),prefix: needle): return true
+		if db_lower(s[i])==needle[0] and wv_prefix(s: s.tail(i),prefix: needle): return true
 	return false
 
 fn wv_space(s: Slice[u8], p: u32) -> u32:
@@ -77,6 +70,7 @@ fn wv_put32(edit dst: Slice[u8], at, word: u32) -> bool:
 
 fn wv_frame(edit dst: Slice[u8], edit n: u32, v: Slice[u8]) -> bool:
 	facets fuel
-	if not wv_put32(edit dst:,at: n,word: v.len): return false
-	n+=4
-	return ms_put(edit dst:,edit n:,v:)
+	let end=db_put(edit dst:,p: n,value: v)
+	if end==DB_FULL: return false
+	n=end
+	return true

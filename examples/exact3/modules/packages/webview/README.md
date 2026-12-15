@@ -34,7 +34,7 @@ output is unpublished and retryable. A trap discards the invocation.
 | ArtifactSessionController {allowed_actions,active_sheet_artifact_id,active_detent,viewport_height_px,last_resize_ms,clamped_height_px,events_in_window,forma_vars,attribution_label}::new, live_in_row_webviews, attempt_mount_in_chat_row, open_detent_sheet, dismiss_sheet | sheet owns defaults, detent, reset and dismissal. Public fields are caller-editable between calls |
 | inject_forma_css_var, handle_resize_request, receive_widget_event | css, resize and event decide admission and commit updates only on success |
 
-## Verification plan
+## Verification
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE set. The integration target is
@@ -42,4 +42,4 @@ exact-module-registry. Benchmark the iOS subresource decision with a
 fixed mix of raster and refused requests. Compare total elapsed ns for
 equal batches and peak process RSS in alternating pairs.
 
-Scaffolding at the first checkpoint includes 238 harness lines and no adapter.
+Scaffolding includes 1,774 harness lines and 1,341 adapter lines. Generated bindings and recorded vectors are excluded.
