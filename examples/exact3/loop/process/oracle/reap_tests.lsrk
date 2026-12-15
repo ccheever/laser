@@ -48,3 +48,13 @@ pub fn test_lo_process_reaper() -> u32:
 	if lo_process_trial_reap(limit: zero, ps: b"now token", expected: b"<=>?@AD")!=68: return 4
 	if lo_process_trial_reap(limit:, ps: b"", expected: b"<=>?@ABDE?C")!=0: return 5
 	return 0
+
+pub fn test_lo_process_bad_records() -> bool:
+	facets no_gc, fuel
+	if lo_process_record(ps: b"live", meta: b"stale\x09now\x0a\xff")!=2: return false
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	state[21]=5
+	buf[0]=2
+	let op=lo_process_next_name(edit s: state.as_mut_slice(), edit b: buf.as_mut_slice())
+	return op==0 and state[15]==60

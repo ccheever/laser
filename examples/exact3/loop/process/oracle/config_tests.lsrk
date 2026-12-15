@@ -1,0 +1,49 @@
+fn lo_process_test_config(doc, expected: Slice[u8], child: bool, err: u64) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var response: FixedArray[u64,6]=fixed_new()
+	var hash: FixedArray[u8,32]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let r=response.as_mut_slice()
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00/r/h"
+	var op=lo_process_step(action: 0, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	var read: u32=0
+	var saw=false
+	for j in 0..<32:
+		if op==0: break
+		let pos=as_u32(s[9])
+		let offset=as_u32(s[7])
+		let n=as_u32(s[8])
+		r[0]=s[1]
+		r[2]=0
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		if s[4]==80:
+			if n!=14 or not b.eq_at(offset,b"/h/config.toml"): r[2]=1
+		if s[4]==81:
+			if n==14 and b.eq_at(offset,b"/h/config.toml"):
+				r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b"/h/config.toml")-pos)
+			else:
+				if n==4 and b.eq_at(offset,b"/h/f"):
+					r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b"/h/f")-pos)
+				else:
+					r[2]=1
+		if s[4]==82:
+			read+=1
+			if read==1:
+				r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: doc)-pos)
+			else:
+				if not child or read!=2: return 1
+				r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b"include='config.toml'")-pos)
+		if s[4]==89:
+			if base_sha256(s: b.tail(offset).take(n), edit dst: hash.as_mut_slice())!=32: return 2
+			r[5]=as_u64(lo_process_put(edit dst: b, at: 0, src: hash.as_slice()))
+			saw=true
+		op=lo_process_step(action: 1, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	if op!=0 or s[15]!=err: return 3
+	if err!=0: return 0
+	if not saw or s[12]!=64 or not b.eq_at(0,expected): return 4
+	return 0

@@ -85,6 +85,22 @@ fn lo_process_vectors() {
     for name in ["", "0", "42", "1234", "2147483647","2147483648","-1","+1","01"," 42","42 ", "42x", "é"] {
         rows.push(json!(["pid",name,name.parse::<i32>().ok().filter(|n|*n>0).unwrap_or(0)]));
     }
+    for (doc,child,err) in [("",false,0),("[build]\nrustflags=['x']",false,0),
+        ("include='f'",true,0),("include=['missing','f']",true,0),
+        ("[[include]]\npath='f'\noptional=true",true,0),
+        ("include=7",false,84),("bad=",false,83)] {
+        let mut parts=Vec::new();
+        let mut entry=|tag,path,data| parts.extend([tag,path,data]);
+        entry("path","/h/config.toml","");
+        entry("file","/h/config.toml",doc);
+        if child {
+            entry("path","/h/f","");
+            entry("file","/h/f","include='config.toml'");
+            entry("path","/h/config.toml","");
+        }
+        let hash=crate::tree::digest(parts.iter().map(|s|s.as_bytes()));
+        rows.push(json!(["config",doc,child,err,hash]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }

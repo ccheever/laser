@@ -44,3 +44,16 @@ a nonzero signal. The fixed scratch allowance in the test driver bounds
 the directory snapshot. A large read refuses reuse. Missing leader behavior
 relies on trusted records as in the original. Failure in the wide ps test
 still reproduces through the K identity predicate.
+
+## Cargo configuration
+
+[observed] The real adapter runs the three pinned configuration tests with
+the original bodies replaced. Fixed digest vectors compare K framing, iteration,
+cycle handling and SHA-256 with Rust tree::digest. The reader is base 006
+with its own event layout. A traversal that copied a path prefix with a
+mutable end failed Lean. Passing the length as a helper parameter succeeded.
+The ABI for SHA-256 remains separate so the original vendored module keeps
+its indentation. This costs one extra call per digest. Error text for TOML
+syntax and unusual path encodings, relative roots, normalized components
+and inputs over storage bounds are weaker than Rust. The harness does not
+establish parity for arbitrary Cargo configurations.

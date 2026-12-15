@@ -13,10 +13,13 @@ def install(dest,d):
     shutil.copy('oracle/adapter/lease.rs',src/'lease.rs')
     shutil.copy(d/'abi/process.rs',src/'process_k.rs')
     shutil.copy(d/'libprocess.a',dest/'loop')
+    shutil.copy(d/'digest_abi/digest.rs',src/'digest_k.rs')
+    shutil.copy(d/'libdigest.a',dest/'loop')
     build=dest/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    println!("cargo:rustc-link-lib=static=process");'''))
+    println!("cargo:rustc-link-lib=static=process");
+    println!("cargo:rustc-link-lib=static=digest");'''))
     p=src/'process.rs'
     body=p.read_text()+'\n#[path="process_k.rs"] pub(crate) mod k;\n'
     body=replace(body,'scrubbed','k::ffi::lo_process_scrubbed(name.as_bytes()).unwrap()')
@@ -30,4 +33,8 @@ def install(dest,d):
     match k::ffi::lo_process_identity(&out.stdout,token.as_bytes(),lstart.as_bytes()).unwrap() {
         0=>None,1=>Some(false),2=>Some(true),_=>unreachable!(),
     }""")
+    body=replace(body,'configuration_digest',Path('oracle/adapter/configuration.rs').read_text())
+    first=body.index('fn configuration_file(')
+    end=body.index('\n}',first)+2
+    body=body[:first]+body[end:]+'\n#[path="digest_k.rs"] mod digest_k;\n'
     p.write_text(body)

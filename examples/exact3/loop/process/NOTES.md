@@ -48,3 +48,14 @@ return elapsed nanoseconds, 66 requests group termination, 67 unlinks and
 69 sleeps. The adapter only runs with private test directories. A missing
 leader retains the original's unknown-identity branch. Never supply an
 untrusted directory. The deadline refusal starts at word 9's offset.
+
+Operation 5 takes root length and home length followed by both byte strings.
+The current projection accepts an absolute root and optional home. K walks
+the ancestors and processes include frames. The driver answers stat 80,
+canonicalize 81 (op 37), read 82 and nested SHA-256 callback 89. For 89
+the adapter calls base_sha256 in an independent K library built unchanged
+from vendor/base/digest.lsrk. Please stage this dependency separately
+for the complete adapter. Its indentation differs from the group's source.
+The 006 TOML and JSON files are already in order. K keeps bounded regions
+for frames, seen paths, hash input and replies. Current adapter provisions
+64 KiB each. Reader text is 8192 bytes with 8192 event words.

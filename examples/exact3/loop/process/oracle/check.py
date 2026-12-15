@@ -53,6 +53,9 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='config':
+            lines.append(f'\tif lo_process_test_config(doc: {literal(s)}, expected: {literal(v[2])}, child: {str(v[0]).lower()}, err: {v[1]})!=0: return {i+1}')
+            continue
         if kind=='lossy':
             lines.append(f'\tif not lo_process_test_lossy(src: {literal(bytes(v[0]))}, expected: {literal(v[1])}): return {i+1}')
             continue
@@ -90,7 +93,7 @@ def tests():
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
 def exercise(src,fail=False):
-    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+Path('oracle/reap_tests.lsrk').read_text()+'\n'+tests())
+    (d/'replay.lsrk').write_text('from "digest.lsrk" import base_sha256\n'+src+'\n'+Path('oracle/config_tests.lsrk').read_text()+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+Path('oracle/reap_tests.lsrk').read_text()+'\n'+tests())
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
@@ -108,6 +111,11 @@ def build():
         report=json.loads(run(cmd,d))
         assert report['ok'] and report['verification_mode']=='lean4'
         info[name]=dict(command='laser '+' '.join(cmd[1:]),approved=report['lean_approved'],
+                        residual=report['lean_total']-report['lean_approved'])
+    cmd=[laser,'build','digest.lsrk','--release','--lean','--emit-abi','digest_abi','--static-lib','libdigest.a','--json']
+    report=json.loads(run(cmd,d))
+    assert report['ok'] and report['verification_mode']=='lean4'
+    info['digest']=dict(command='laser '+' '.join(cmd[1:]),approved=report['lean_approved'],
                         residual=report['lean_total']-report['lean_approved'])
     return info
 
@@ -160,6 +168,7 @@ def integration():
     return dict(command=' '.join(cmd),tests=logs,established=False,dependents=[])
 
 def main():
+    shutil.copy('vendor/base/digest.lsrk',d)
     shutil.copy(os.environ.get('LO_TYPES','../types.lsrk'),d)
     if mode=='integration':
         build()
@@ -174,18 +183,24 @@ def main():
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()
+    result=run(['node','oracle/wasm.js',d/'process.wasm',vectors])
+    evidence['wasm']=dict(command='node oracle/wasm.js process.wasm oracle/vectors.json',comparisons=int(result))
     replay=exercise(source)
     faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
     faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
+    faults.extend([('tag: b"path", start: pos','tag: b"Path", start: pos')])
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1
         exercise(source.replace(old,new,1),True)
     evidence['rung2']=dict(replay=replay,refused=faults)
-    evidence['rung3']=dict(dependents=[],established=False)
-    evidence['passed']=True
+    evidence['rung3']=integration()
+    evidence['rung3']['matched_stock']=evidence['rung3']['tests']['stock']['failed']==evidence['rung3']['tests']['adapter']['failed']
+    evidence['passed']=all(x['exit']==0 for x in evidence['rung3']['tests'].values())
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(evidence)
+    if not evidence['passed']:
+        raise SystemExit(1)
 
 if mode!='fault':
     tree=Path(os.environ['RUST_TREE']).resolve()
