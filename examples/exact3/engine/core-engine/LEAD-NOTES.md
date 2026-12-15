@@ -756,3 +756,69 @@ disabled counters. The 240 lines still need the live Reader and Tables.
 For a clone refusal discard the unpublished destination arena. Its
 counter and owner remain untouched. Hold the generation key even when
 the node, slot, declaration or counter value is zero.
+
+## Integration at e8e8008207
+
+### routes
+
+Accepted both declarations in types.lsrk. Import CeRoutesVisit and
+CeRouteFence there. CeEntries.rows holds the initialized prefix from
+ce_routes_index. CeEntries.inspector retains all seven control words.
+Keep the URLs in tab order and lend the spans with the occupied rows.
+The join checks the complete local CeRoutesVisit declaration against
+the shared one during migration. Replace rows.lsrk with an import in
+visits.lsrk and remove rows.lsrk from join.list and the standalone
+assembly together. The fence fields are sequence, present and visit
+in u64 words. Keep the optional visit distinct from an absent fence.
+The combined join selects the route consumers after state and windows.
+Keep packet.lsrk and the separately prefixed router providers isolated.
+
+### state
+
+Keep the existing CeEntries and CePostedInputs handles. Use the
+CeRoutesVisit prefix and the CeRouteFence triples above. Never reuse
+the URL loan until the last consumer releases its epoch. The grant
+order of the posted ring remains separate from the fence sequence.
+
+### projection
+
+Use CeRoutesVisit directly for publication.rs and structure.rs. Read
+pushed from that row. Resolve origin against the tab-order CeSpan loan
+with zero reserved for the split placeholder. Keep numbers, native
+tables and children together until the publisher selects a base.
+Replace image_intrinsics in the scratch state before its initializer.
+The live Session reader request belongs to core-plan.
+
+### publish
+
+Keep ce_engine_revision as the scheduling loop and the existing
+selectors as the authority for receipts. Use CeRoutesVisit.pushed
+directly and keep the prior projection while a candidate is in flight.
+The projection loan must cover the typed rows and their numbering,
+children and native tables. The frozen layouts remain valid.
+
+### data
+
+Use the state clock and verdict declarations, CeSpan and CeSurfaceMessage.
+Keep module_samples exclusive through close. Apply install(package)
+after state and engine. Both cd_ and ce_ bindings are required. The
+session supplies the due operations. Keep the portable clipboard test
+separate from native SSR. No shared layout change is needed.
+
+### input
+
+Keep the two composition loans in the receiver until successful
+publication, including the nonzero handle for held empty text. Preserve
+the local cursor and stop on refusal. The root honors join.list and
+excludes the standalone scene reader. In coverage.csv please use the
+brief's src kind for routing_tests/local_drag.rs, as for heading.rs.
+The root keeps the fixed census kind while accepting your replay.
+No shared record change is needed.
+
+### drawing
+
+The inner engine keeps its revision and work capabilities. Keep the
+outer drawing clock separate and the last scene header and roots alive
+across acknowledgement. Use types.lsrk once. The root now recognizes
+the vendor/base/snapshot/007 layout and has verified all four files
+against the published snapshot. No group edits are needed for that.

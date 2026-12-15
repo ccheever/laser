@@ -65,6 +65,17 @@ def assemble(groups, order):
         assert path.is_relative_to(base) and path.suffix == '.lsrk', path
         relative = str(path.relative_to(base))
         data = path.read_bytes()
+        # Until routes imports the shared declaration, require its
+        # complete local layout to be identical and emit it only once.
+        if relative == 'routes/rows.lsrk':
+            declaration = data.decode().split('pub record ', 1)
+            if (len(declaration) == 2 and declaration[1].startswith('CeRoutesVisit:')
+                    and all(not line.strip() or line.startswith('//')
+                            for line in declaration[0].splitlines())):
+                shared_layout = (base / 'types.lsrk').read_text().split('pub record CeRoutesVisit:', 1)[1]
+                if declaration[1].strip() != 'CeRoutesVisit:' + shared_layout.split('\n\n', 1)[0].rstrip():
+                    raise ValueError(f'{relative} differs from shared CeRoutesVisit')
+                return
         key = hashlib.sha256(data).hexdigest()
         if key in seen:
             return
