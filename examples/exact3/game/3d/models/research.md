@@ -60,3 +60,21 @@ dependency, all four injected faults, a previously resident layer and
 normal publication. Another 32 cases select every picture-slot subset
 for the private payload encoder. They exercise the encoder in isolation,
 without asserting that every such assignment passes group admission.
+
+## Rigid replacement oracle
+
+The harness extracts the pinned sync, stand count, material index and
+shader patch bodies into the observer. Its recorder returns the requested
+payload ID and captures the operation, key and both words. The 384
+updates vary old and new models, absence, stand-ins, readiness, casts,
+override ownership, winding, pose changes, owner kind and the missing
+stand fault. A second observer extracts the socket method and compares
+all 16 words after traversing two parent links. The input matrices are
+asymmetric and have binary-exact fractional elements.
+
+The native test overlay still stores typed renderer handles and motion
+objects with the original Rust lifetimes. It translates K actions to
+renderer calls. The actual texture allocation and renderer implementation
+are provider operations. The slice API is synchronous and retains no
+borrow on return. Model draw and animated synchronization remain separate
+groups in the manifest.

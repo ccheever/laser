@@ -28,12 +28,12 @@ function call(name, args, capacity, expected, helperBits, flags) {
         if(a.length===12 || a.length===8) ptr=(ptr+3)&~3
         a.copy(ram, ptr)
         const addr=slice(a.length)
-        if ((name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
+        if ((name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
         return addr
     })
     const start = ptr
     const dst = slice(capacity)
-    const result = heap + 48
+    const result = heap + 80
     ram.fill(0xa5, start, ptr + 1)
     ram.writeBigInt64LE(-99n, result)
     assert.equal(k["laser_web_" + name](...inputs, dst, result), 0, name)
@@ -128,6 +128,8 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
             compare("dataset_error",[t,BigInt(code),a[0]])
         }
     }
+    if(op==="merge") compare("expr_merge",[...a,0,t&7,(t>>3)&7,t>>6,Buffer.alloc(12)],expected.subarray(3))
+    if(op==="literal") compare("expr_literal",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?-4:expected)
     if(op==="scalar") compare("dataset_text",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?(String(expected)==="omit"?-4:-5):expected)
     if(op==="script") compare("expr_script",a)
     if(op==="finite") compare("expr_finite_helper",[t])

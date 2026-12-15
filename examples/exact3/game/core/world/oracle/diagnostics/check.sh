@@ -7,7 +7,7 @@ mkdir "$out/diagnostics"
 cd "$out/diagnostics"
 cat "$world/../vendor/game/data/text.lsrk" "$world/vendor/game/data/escape.lsrk" "$world/scratch_text.lsrk" > message.lsrk
 "$LASER" build message.lsrk --lean --release --target=native64 --emit-abi message_abi --static-lib libmessage.a > build.log
-cp "$here/message.rs" .
+cp "$here/message.rs" "$here/recursive.rs" .
 d="$PWD"
 mapfile -t libs < <(python3 - "$out/order/libs.jsonl" <<'PY'
 import json, sys
@@ -19,11 +19,12 @@ PY
 )
 (
     cd "$RUST_TREE/game"
-    rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
+    rustc --crate-name bypass --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
         --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
         "${libs[@]}" -Lnative="$d" -lstatic=message "$d/message.rs" -o "$d/checkmessage"
 )
 ./checkmessage | tee native.log
+cmp busy.txt "$here/busy.txt"
 cmp message.bin "$here/message.bin"
 python3 "$here/vectors.py"
 "$LASER" test message_tests.lsrk --target=native64 | tee tests.log

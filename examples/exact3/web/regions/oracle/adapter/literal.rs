@@ -6,8 +6,7 @@
         && regions_k::web_regions_literal_route(plan.str(r.name).as_bytes(),plan.str(r.pattern).as_bytes(),r.notfound).unwrap()
     };
     let alias=|d:&exact_plan::DerivesRow|{
-        d.owner.is_none() && !d.unsettled &&
-        matches!(code(plan,d.body).as_slice(),[input,top,end] if load_router(plan,input) && call(top,Stdlib::Top) && end.op==Op::Return)
+        regions_k::web_regions_alias(router.0,d.owner.is_some(),d.unsettled,&opcodes(d.body)).unwrap()
     };
     let action=|a:&exact_plan::ActionsRow,event:Option<EventKind>| {
         let writes=a.writes.iter().map(|id|plan.write(id).slot.0).collect::<Vec<_>>();

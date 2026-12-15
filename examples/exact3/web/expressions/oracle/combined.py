@@ -3,7 +3,7 @@ from pathlib import Path
 import json,os,subprocess,sys
 
 def combined(work,stage):
-    groups=['facts','lower','expressions']
+    groups=['sanitize','facts','lower','expressions']
     dest=work/'webjoin'
     dest.mkdir(exist_ok=True)
     stage['groups']=groups

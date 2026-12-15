@@ -1,0 +1,581 @@
+file	line	class	was	became	initial	result
+buffers.lsrk	29	1	<	<=	timeout	refused
+buffers.lsrk	43	1	false	true	SURVIVED	refused
+buffers.lsrk	43	1	not col_buf_valid(h:,data:,stride: 3)	true	refused	refused
+buffers.lsrk	61	1	!=	==	refused	refused
+buffers.lsrk	61	1	col_buf_cmp(data:,pos: h[at],key: prefix)!=0	true	refused	refused
+buffers.lsrk	78	1	lower==4294967295	false	refused	refused
+buffers.lsrk	91	1	end==first	false	refused	refused
+buffers.lsrk	93	1	i>at	false	refused	refused
+buffers.lsrk	116	1	<	<=	refused	refused
+buffers.lsrk	124	1	check.status!=0	true	refused	refused
+buffers.lsrk	126	1	==	!=	refused	refused
+buffers.lsrk	128	1	==	!=	refused	refused
+buffers.lsrk	128	1	or	and	refused	refused
+buffers.lsrk	169	1	==	!=	refused	refused
+buffers.lsrk	187	1	h[1]!=0	false	refused	refused
+buffers.lsrk	192	1	op<=5	false	refused	refused
+buffers.lsrk	193	1	or	and	refused	refused
+buffers.lsrk	193	1	==	!=	refused	refused
+buffers.lsrk	196	1	op==7	false	refused	refused
+buffers.lsrk	200	1	arg>18446744073709551615-price.submitted	true	refused	refused
+bytes.lsrk	5	1	not data.push(as_u8(key.len>>(8*i)))	true	refused	refused
+bytes.lsrk	5	1	not data.push(as_u8(key.len>>(8*i)))	false	refused	refused
+bytes.lsrk	5	1	not	(removed)	refused	refused
+bytes.lsrk	7	1	not data.push(key[i])	false	refused	refused
+bytes.lsrk	7	1	false	true	refused	refused
+bytes.lsrk	7	1	not data.push(key[i])	true	refused	refused
+bytes.lsrk	7	1	not	(removed)	refused	refused
+bytes.lsrk	8	1	true	false	refused	refused
+bytes.lsrk	12	1	<	<=	refused	refused
+bytes.lsrk	14	1	<	<=	refused	refused
+bytes.lsrk	15	1	>=	>	refused	refused
+bytes.lsrk	15	1	i>=key.len	false	refused	refused
+bytes.lsrk	15	1	i>=key.len	true	refused	refused
+bytes.lsrk	17	1	byte<key[i]	true	refused	refused
+bytes.lsrk	17	1	byte<key[i]	false	refused	refused
+bytes.lsrk	18	1	byte>key[i]	false	refused	refused
+bytes.lsrk	18	1	>	>=	refused	refused
+bytes.lsrk	18	1	byte>key[i]	true	refused	refused
+bytes.lsrk	19	1	n<key.len	false	refused	refused
+bytes.lsrk	19	1	<	<=	refused	refused
+checkpoint.lsrk	7	1	state.len<6 or rows.len!=32	true	refused	refused
+checkpoint.lsrk	7	1	or	and	SURVIVED	refused
+checkpoint.lsrk	7	1	state.len<6 or rows.len!=32	false	SURVIVED	refused
+checkpoint.lsrk	11	1	not	(removed)	refused	refused
+checkpoint.lsrk	14	1	id==0 or page==0 or src[17]>1	false	refused	refused
+checkpoint.lsrk	17	1	extended	true	refused	refused
+checkpoint.lsrk	23	1	staging<=active	false	refused	refused
+checkpoint.lsrk	23	1	<=	<	refused	refused
+checkpoint.lsrk	39	1	extended and dst.len<58	true	refused	refused
+checkpoint.lsrk	41	1	state[i]>=COL_NONE	false	SURVIVED	refused
+checkpoint.lsrk	76	1	offset==4294967295	true	refused	refused
+checkpoint.lsrk	83	1	!=	==	refused	refused
+checkpoint.lsrk	100	1	>	>=	refused	refused
+checkpoint.lsrk	107	1	==	!=	refused	refused
+checkpoint.lsrk	108	1	==	!=	refused	refused
+checkpoint.lsrk	147	1	dst.len!=32 or holding>2 or fields.len%4!=0 or order.len%2!=0	true	refused	refused
+checkpoint.lsrk	147	1	or	and	refused	refused
+checkpoint.lsrk	147	1	or	and	refused	refused
+checkpoint.lsrk	157	1	>	>=	refused	refused
+checkpoint.lsrk	157	1	and	or	refused	refused
+coverage.lsrk	5	1	src.len!=9 or dst.len==0 or src[0]>1	true	refused	refused
+coverage.lsrk	27	1	not col_eq(a: prefix, b: wanted)	false	SURVIVED	refused
+coverage.lsrk	30	1	<	<=	refused	refused
+coverage.lsrk	37	1	or	and	SURVIVED	refused
+coverage.lsrk	45	1	<	<=	refused	refused
+coverage.lsrk	49	1	at==0	true	refused	refused
+coverage.lsrk	68	1	v==0	true	refused	refused
+coverage.lsrk	68	1	v==0	false	SURVIVED	refused
+coverage.lsrk	102	1	==	!=	refused	refused
+coverage.lsrk	119	1	<	<=	refused	refused
+coverage.lsrk	163	1	!=	==	refused	refused
+coverage.lsrk	184	1	or	and	refused	refused
+coverage.lsrk	185	1	false	true	refused	refused
+coverage.lsrk	192	1	>	>=	refused	refused
+coverage.lsrk	218	1	step==0	false	refused	refused
+coverage.lsrk	231	1	hole	true	refused	refused
+coverage.lsrk	232	1	state[2]==18446744073709551615	false	refused	refused
+coverage.lsrk	253	1	pair.len<2 or p<2 or p+7>=h.len	false	refused	refused
+coverage.lsrk	311	1	failed	true	refused	refused
+coverage.lsrk	315	1	mode==4	true	refused	refused
+engine.lsrk	11	1	and	or	refused	refused
+engine.lsrk	22	1	or	and	refused	refused
+engine.lsrk	34	1	not ca_init(edit h:)	true	refused	refused
+engine.lsrk	42	1	false	true	refused	refused
+engine.lsrk	48	1	mode==2	true	refused	refused
+engine.lsrk	59	1	and	or	refused	refused
+engine.lsrk	64	1	and	or	refused	refused
+engine.lsrk	69	1	count!=2 or (not head and state)	false	refused	refused
+engine.lsrk	82	1	==	!=	refused	refused
+engine.lsrk	89	1	==	!=	refused	refused
+engine.lsrk	89	1	step==0	false	refused	refused
+engine.lsrk	90	1	step==1	true	refused	refused
+engine.lsrk	92	1	==	!=	refused	refused
+engine.lsrk	110	1	not polled	true	refused	refused
+engine.lsrk	114	1	drain	true	refused	refused
+engine.lsrk	159	1	step==0	false	refused	refused
+engine.lsrk	160	1	step==1 and local	true	refused	refused
+engine.lsrk	176	1	>	>=	refused	refused
+engine.lsrk	179	1	mode!=0	false	refused	refused
+engine.lsrk	188	1	prepared==1	true	refused	refused
+job.lsrk	18	1	not point	false	refused	refused
+job.lsrk	34	1	index.len<13 or words.len<3	false	refused	refused
+job.lsrk	41	1	src.len-at<8	false	refused	refused
+job.lsrk	56	1	at==0	false	SURVIVED	refused
+job.lsrk	80	1	or	and	refused	refused
+job.lsrk	84	1	has_position	false	SURVIVED	refused
+job.lsrk	95	1	has_point	false	refused	refused
+job.lsrk	127	1	or	and	refused	refused
+job.lsrk	142	1	i==p	true	refused	refused
+job.lsrk	156	1	==	!=	refused	refused
+job.lsrk	169	1	replace	true	refused	refused
+job.lsrk	186	1	<	<=	SURVIVED	SURVIVED
+job.lsrk	187	1	or	and	refused	refused
+job.lsrk	193	1	false	true	refused	refused
+job.lsrk	199	1	==	!=	refused	refused
+job.lsrk	215	1	h[p]!=as_u64(id) or h[p+1]<=after	true	refused	refused
+job.lsrk	228	1	<	<=	SURVIVED	SURVIVED
+job.lsrk	264	1	state.len<3 or lo.len<7 or hi.len<7	false	SURVIVED	refused
+job.lsrk	271	1	false	true	refused	refused
+job.lsrk	287	1	false	true	SURVIVED	refused
+layout.lsrk	20	1	!=	==	refused	refused
+layout.lsrk	29	1	total>SAPI_MAX_BATCH_BYTES	false	refused	refused
+layout.lsrk	35	1	==	!=	refused	refused
+layout.lsrk	37	1	==	!=	refused	refused
+layout.lsrk	41	1	==	!=	refused	refused
+layout.lsrk	43	1	<	<=	refused	refused
+layout.lsrk	49	1	blob==0	false	SURVIVED	refused
+layout.lsrk	53	1	a.stored==0	false	SURVIVED	refused
+layout.lsrk	57	1	==	!=	refused	refused
+layout.lsrk	62	1	!=	==	refused	refused
+layout.lsrk	62	1	!=	==	refused	refused
+layout.lsrk	64	1	h[list]>=h[as_u32(h[11])]	false	SURVIVED	refused
+layout.lsrk	68	1	present	true	refused	refused
+layout.lsrk	70	1	==	!=	refused	refused
+layout.lsrk	70	1	p==0	false	SURVIVED	refused
+layout.lsrk	70	1	false	true	SURVIVED	refused
+layout.lsrk	82	1	failure!=0	true	refused	refused
+layout.lsrk	87	1	ca_is_paged(h:,bytes: stored)	false	refused	refused
+layout.lsrk	89	1	!=	==	refused	refused
+layout.lsrk	101	1	!=	==	refused	refused
+origin.lsrk	6	1	next.len==0	false	SURVIVED	refused
+origin.lsrk	9	1	seq==18446744073709551615	true	refused	refused
+origin.lsrk	10	1	and	or	refused	refused
+origin.lsrk	10	1	and	or	refused	refused
+origin.lsrk	10	1	head.len==24 and col_u64(src: head, at: 8)==epoch and col_u64(src: head, at: 16)==counter	true	refused	refused
+origin.lsrk	11	1	>	>=	refused	refused
+origin.lsrk	50	1	not	(removed)	refused	refused
+origin.lsrk	52	1	!=	==	refused	refused
+origin.lsrk	57	1	failure==0	true	refused	refused
+origin.lsrk	61	1	failure==10 or failure==11	false	refused	refused
+origin.lsrk	61	1	or	and	refused	refused
+origin.lsrk	74	1	has_catalog	true	refused	refused
+origin.lsrk	90	1	<	<=	refused	refused
+origin.lsrk	106	1	not creating and failure==7	true	refused	refused
+origin.lsrk	112	1	damaged	true	refused	refused
+origin.lsrk	113	1	true	false	refused	refused
+origin.lsrk	134	1	completed==0	false	refused	refused
+origin.lsrk	137	1	==	!=	refused	refused
+origin.lsrk	141	1	==	!=	refused	refused
+origin.lsrk	141	1	kind==3 and completed==14	false	refused	refused
+origin_records.lsrk	32	1	true	false	refused	refused
+origin_records.lsrk	36	1	>	>=	refused	refused
+origin_records.lsrk	74	1	h[p]!=as_u64(s.len)	true	refused	refused
+origin_records.lsrk	108	1	==	!=	refused	refused
+origin_records.lsrk	108	1	not ca_init(edit h:) or ca_alloc(edit h:,n: 18)==0	true	refused	refused
+origin_records.lsrk	151	1	p==0	false	SURVIVED	refused
+origin_records.lsrk	185	1	<	<=	refused	refused
+origin_records.lsrk	203	1	pair==0	true	refused	refused
+origin_records.lsrk	236	1	or	and	SURVIVED	refused
+origin_records.lsrk	245	1	!=	==	refused	refused
+origin_records.lsrk	301	1	and	or	refused	refused
+origin_records.lsrk	331	1	status==CA_FULL	true	refused	refused
+origin_records.lsrk	354	1	h[p+4]!=1	false	refused	refused
+origin_records.lsrk	357	1	==	!=	refused	refused
+origin_records.lsrk	401	1	>=	>	SURVIVED	refused
+origin_records.lsrk	419	1	h[p+1]==0	false	refused	refused
+origin_records.lsrk	427	1	!=	==	SURVIVED	refused
+origin_records.lsrk	432	1	<	<=	SURVIVED	refused
+origin_records.lsrk	437	1	reverse	false	refused	refused
+origin_records.lsrk	461	1	==	!=	refused	refused
+pages.lsrk	5	1	<	<=	refused	refused
+pages.lsrk	15	1	not ca_init(edit h:) or n>2147483643	false	refused	refused
+pages.lsrk	15	1	or	and	SURVIVED	refused
+pages.lsrk	19	1	<	<=	refused	refused
+pages.lsrk	34	1	p==0	false	refused	refused
+pages.lsrk	36	1	h[0]+2+as_u64(key.len)/8>as_u64(h.len)	false	SURVIVED	refused
+pages.lsrk	53	1	d==0	false	refused	refused
+pages.lsrk	71	1	or	and	refused	refused
+pages.lsrk	106	1	==	!=	refused	refused
+pages.lsrk	107	1	==	!=	refused	refused
+pages.lsrk	122	1	present and stamp>capture	true	refused	refused
+pages.lsrk	124	1	==	!=	refused	refused
+pages.lsrk	127	1	protected	false	refused	refused
+pages.lsrk	149	1	==	!=	refused	refused
+pages.lsrk	151	1	code==1	true	refused	refused
+pages.lsrk	153	1	code==3 or code==4	false	refused	refused
+pages.lsrk	154	1	code==5	false	refused	refused
+pages.lsrk	159	1	code==3	false	refused	refused
+pages.lsrk	163	1	done!=0	false	refused	refused
+pages.lsrk	179	1	==	!=	refused	refused
+point.lsrk	9	1	<	<=	refused	refused
+point.lsrk	24	1	not price.probe	false	SURVIVED	refused
+point.lsrk	25	1	!=	==	refused	refused
+point.lsrk	30	1	<	<=	SURVIVED	refused
+point.lsrk	43	1	==	!=	refused	refused
+point.lsrk	45	1	!=	==	refused	refused
+point.lsrk	58	1	check.status!=0	false	refused	refused
+point.lsrk	74	1	<	<=	refused	refused
+point.lsrk	76	1	false	true	refused	refused
+point.lsrk	113	1	true	false	refused	refused
+point.lsrk	120	1	price.probe and size>bound	true	refused	refused
+point.lsrk	141	1	false	true	refused	refused
+point.lsrk	141	1	>	>=	refused	refused
+point.lsrk	147	1	packet	false	refused	refused
+point.lsrk	165	1	!=	==	refused	refused
+point.lsrk	165	1	pair.len!=2 or index>=entries.len	false	refused	refused
+point.lsrk	176	1	not keys_only and value.len!=row.size	false	refused	refused
+point.lsrk	176	1	not keys_only and value.len!=row.size	true	refused	refused
+point.lsrk	179	1	not	(removed)	refused	refused
+point.lsrk	180	1	<	<=	refused	refused
+point_apply.lsrk	11	1	or	and	refused	refused
+point_apply.lsrk	13	1	table==0	false	SURVIVED	refused
+point_apply.lsrk	14	1	<	<=	refused	refused
+point_apply.lsrk	18	1	==	!=	refused	refused
+point_apply.lsrk	59	1	error!=0	true	refused	refused
+point_apply.lsrk	70	1	meta.len<3 or meta[2]>4294967295 or meta[2]*2!=as_u64(meta.len-3)	true	refused	refused
+point_apply.lsrk	94	1	position and length	true	refused	refused
+point_apply.lsrk	95	1	number	false	refused	refused
+point_apply.lsrk	153	1	old==0	false	refused	refused
+point_apply.lsrk	163	1	!=	==	refused	refused
+point_apply.lsrk	197	1	==	!=	refused	refused
+point_apply.lsrk	199	1	h[21]==0	true	refused	refused
+point_apply.lsrk	201	1	h[9]!=0 and (h[10]==0 or h[16]!=0)	false	refused	refused
+point_apply.lsrk	204	1	!=	==	refused	refused
+point_apply.lsrk	213	1	>	>=	refused	refused
+point_apply.lsrk	228	1	not put	true	refused	refused
+point_apply.lsrk	234	1	not	(removed)	refused	refused
+point_apply.lsrk	243	1	kind==1 or kind==2	true	refused	refused
+point_apply.lsrk	262	1	done	false	refused	refused
+point_apply.lsrk	265	1	==	!=	refused	refused
+positions.lsrk	9	1	n==0	false	SURVIVED	SURVIVED
+positions.lsrk	10	1	n>0 and hi[n-1]==255	false	refused	refused
+positions.lsrk	20	1	false	true	refused	refused
+positions.lsrk	28	1	pos>=src.len	false	SURVIVED	refused
+positions.lsrk	31	1	src.len-pos<8	true	refused	refused
+positions.lsrk	54	1	>	>=	refused	refused
+positions.lsrk	66	1	kind==5 and not ca_utf8(plain.take(len))	true	refused	refused
+positions.lsrk	94	1	not locator and src.len==1	true	refused	refused
+positions.lsrk	99	1	c==0	false	refused	refused
+positions.lsrk	133	1	<	<=	SURVIVED	SURVIVED
+positions.lsrk	133	1	or	and	SURVIVED	refused
+positions.lsrk	135	1	not	(removed)	refused	refused
+positions.lsrk	140	1	==	!=	refused	refused
+positions.lsrk	160	1	<	<=	SURVIVED	refused
+positions.lsrk	170	1	==	!=	refused	refused
+positions.lsrk	196	1	pos==0	false	refused	refused
+positions.lsrk	198	1	h[as_u32(h[root+1])]!=h[c]	true	refused	refused
+positions.lsrk	215	1	not present	true	refused	refused
+positions.lsrk	221	1	present	true	SURVIVED	refused
+positions.lsrk	255	1	host_failure or not outer_failed	false	refused	refused
+primary.lsrk	21	1	>	>=	refused	refused
+primary.lsrk	34	1	meta.len<3	false	SURVIVED	refused
+primary.lsrk	41	1	fields==0	true	refused	refused
+primary.lsrk	66	1	count>(meta.len-i-3)/4 or meta.len-i-3!=4*count	true	refused	refused
+primary.lsrk	66	1	!=	==	refused	refused
+primary.lsrk	80	1	only_row	false	refused	refused
+primary.lsrk	91	1	not ca_write_identity(h:,edit dst:,edit w:,v: h[root+1])	true	refused	refused
+primary.lsrk	91	1	not ca_write_identity(h:,edit dst:,edit w:,v: h[root+1])	false	refused	refused
+primary.lsrk	92	1	not ca_write_position(h:,edit dst:,edit w:,v: h[root+2])	false	refused	refused
+primary.lsrk	93	1	not ca_write_int(edit dst:,edit w:,v: h[root+3],width: 8)	false	refused	refused
+primary.lsrk	98	1	not	(removed)	refused	refused
+primary.lsrk	100	1	p==0	false	refused	refused
+primary.lsrk	118	1	src[0]==1	false	refused	refused
+primary.lsrk	148	1	key==0	false	SURVIVED	SURVIVED
+primary.lsrk	158	1	>	>=	SURVIVED	refused
+primary.lsrk	158	1	or	and	SURVIVED	refused
+primary.lsrk	161	1	prefix==0	false	refused	refused
+primary.lsrk	163	1	==	!=	refused	refused
+primary.lsrk	175	1	cut==0	true	refused	refused
+primary.lsrk	192	1	cur[0]!=meta.len or cur[1]!=bytes.len	false	SURVIVED	refused
+probe_drive.lsrk	32	1	backend==CA_NONE	false	refused	refused
+probe_drive.lsrk	52	1	"argc==7 and col_eq(a: word,b: b""read"")"	true	refused	refused
+probe_drive.lsrk	55	1	"argc==7 and col_eq(a: word,b: b""sync"")"	false	refused	refused
+probe_drive.lsrk	76	1	==	!=	refused	refused
+probe_drive.lsrk	91	1	>	>=	refused	refused
+probe_drive.lsrk	106	1	and	or	refused	refused
+probe_drive.lsrk	129	1	>=	>	refused	refused
+probe_drive.lsrk	144	1	or	and	refused	refused
+probe_drive.lsrk	144	1	versions.len<4 or value.len<3	true	refused	refused
+probe_drive.lsrk	155	1	<	<=	refused	refused
+probe_drive.lsrk	196	1	arrival<high	false	refused	refused
+probe_drive.lsrk	209	1	<	<=	SURVIVED	refused
+probe_drive.lsrk	232	1	==	!=	refused	refused
+probe_drive.lsrk	232	1	rows==0 or keys.len<3 or head!=pages or tokens.len!=8	true	refused	refused
+probe_drive.lsrk	241	1	!=	==	refused	refused
+probe_drive.lsrk	268	1	done<2	false	refused	refused
+probe_drive.lsrk	279	1	<	<=	SURVIVED	refused
+probe_drive.lsrk	280	1	done==0	false	SURVIVED	refused
+probe_drive.lsrk	280	1	==	!=	refused	refused
+probe_drive.lsrk	302	1	done==6	false	refused	refused
+probe_output.lsrk	4	1	>	>=	refused	refused
+probe_output.lsrk	4	1	seconds>18446744073 or (seconds==18446744073 and nanos>709551615)	false	refused	refused
+probe_output.lsrk	14	1	totals.len<5 or given.len<5	false	SURVIVED	refused
+probe_output.lsrk	14	1	totals.len<5 or given.len<5	true	refused	refused
+probe_output.lsrk	65	1	at==dst.len	true	refused	refused
+probe_output.lsrk	68	1	or	and	refused	refused
+probe_output.lsrk	74	1	kind==1	true	refused	refused
+probe_output.lsrk	88	1	kind==15	false	refused	refused
+probe_output.lsrk	89	1	==	!=	refused	refused
+probe_output.lsrk	89	1	kind==16	false	refused	refused
+probe_output.lsrk	92	1	==	!=	refused	refused
+probe_output.lsrk	108	1	value.len==0 or gets>18446744073709551615-ranges	false	refused	refused
+probe_output.lsrk	120	1	kind==1	true	refused	refused
+probe_output.lsrk	128	1	kind==3	true	refused	refused
+probe_output.lsrk	138	1	==	!=	refused	refused
+probe_output.lsrk	139	1	rank==1	false	refused	refused
+probe_output.lsrk	153	1	or	and	SURVIVED	refused
+probe_output.lsrk	155	1	state[1]==18446744073709551615	true	refused	refused
+probe_output.lsrk	186	1	>=	>	SURVIVED	refused
+probe_output.lsrk	193	1	==	!=	refused	refused
+probe_rows.lsrk	5	1	==	!=	refused	refused
+probe_rows.lsrk	16	1	>	>=	refused	refused
+probe_rows.lsrk	16	1	or	and	refused	refused
+probe_rows.lsrk	17	1	==	!=	refused	refused
+probe_rows.lsrk	24	1	==	!=	refused	refused
+probe_rows.lsrk	34	1	n<0	false	refused	refused
+probe_rows.lsrk	43	1	!=	==	refused	refused
+probe_rows.lsrk	71	1	width==0 or width>4294967296 or header.len<3	false	refused	refused
+probe_rows.lsrk	71	1	width==0 or width>4294967296 or header.len<3	true	refused	refused
+probe_rows.lsrk	83	1	==	!=	refused	refused
+probe_rows.lsrk	83	1	group==0	true	refused	refused
+probe_rows.lsrk	84	1	==	!=	refused	refused
+probe_rows.lsrk	89	1	==	!=	refused	refused
+probe_rows.lsrk	92	1	tag==1	false	refused	refused
+probe_rows.lsrk	93	1	tag==2	true	refused	refused
+probe_rows.lsrk	94	1	tag==3	false	refused	refused
+probe_rows.lsrk	94	1	tag==3	true	refused	refused
+probe_rows.lsrk	95	1	==	!=	refused	refused
+probe_rows.lsrk	103	1	<	<=	refused	refused
+probe_rows.lsrk	106	1	col_eq(a: word,b: name.as_slice().take(n))	false	refused	refused
+probe_store.lsrk	9	1	and	or	refused	refused
+probe_store.lsrk	9	1	and	or	refused	refused
+probe_store.lsrk	22	1	or	and	refused	refused
+probe_store.lsrk	22	1	>	>=	SURVIVED	refused
+probe_store.lsrk	22	1	or	and	refused	refused
+probe_store.lsrk	34	1	<	<=	refused	refused
+probe_store.lsrk	71	1	small	true	refused	refused
+probe_store.lsrk	74	1	reply	true	refused	refused
+probe_store.lsrk	74	1	reply	false	refused	refused
+probe_store.lsrk	79	1	==	!=	refused	refused
+probe_store.lsrk	79	1	step==3	false	refused	refused
+probe_store.lsrk	92	1	reply	true	refused	refused
+probe_store.lsrk	107	1	state[0]!=0	false	refused	refused
+probe_store.lsrk	110	1	==	!=	refused	refused
+probe_store.lsrk	134	1	offer and not commit	false	refused	refused
+probe_store.lsrk	134	1	true	false	refused	refused
+probe_store.lsrk	136	1	sample[i]>18446744073709551615-total[i]	true	refused	refused
+probe_store.lsrk	155	1	sqlite	true	refused	refused
+probe_store.lsrk	168	1	and	or	refused	refused
+probe_store.lsrk	169	1	completed==3	false	refused	refused
+reclaim.lsrk	6	1	>	>=	refused	refused
+reclaim.lsrk	10	1	or	and	refused	refused
+reclaim.lsrk	43	1	!=	==	refused	refused
+reclaim.lsrk	84	1	!=	==	refused	refused
+reclaim.lsrk	84	1	i[8]!=0	false	refused	refused
+reclaim.lsrk	93	1	>	>=	SURVIVED	refused
+reclaim.lsrk	93	1	false	true	refused	refused
+reclaim.lsrk	99	1	h.len<31 or (fallback and h[5]==0)	true	refused	refused
+reclaim.lsrk	118	1	>	>=	refused	refused
+reclaim.lsrk	144	1	false	true	refused	refused
+reclaim.lsrk	145	1	n==0	true	refused	refused
+reclaim.lsrk	170	1	false	true	refused	refused
+reclaim.lsrk	175	1	h[19]==0	false	SURVIVED	refused
+reclaim.lsrk	193	1	h.len<31 or h[22]!=0	true	refused	refused
+reclaim.lsrk	219	1	h[8]==5	false	refused	refused
+reclaim.lsrk	244	1	or	and	refused	refused
+reclaim.lsrk	270	1	record==0	true	refused	refused
+reclaim.lsrk	278	1	<	<=	refused	refused
+reclaim.lsrk	288	1	h.len<31 or h[17]==0 or h[0]>=1000	true	refused	refused
+reclaim.lsrk	319	1	overflow	true	refused	refused
+served_page.lsrk	30	1	>	>=	refused	refused
+served_page.lsrk	90	1	h[c+7]!=0	true	refused	refused
+served_page.lsrk	100	1	!=	==	refused	refused
+served_page.lsrk	154	1	==	!=	refused	refused
+served_page.lsrk	161	1	state[1]>state[8]	false	refused	refused
+served_page.lsrk	168	1	failure!=0	true	refused	refused
+served_page.lsrk	171	1	opening and (code==7 or code==21)	true	refused	refused
+served_page.lsrk	200	1	part and flags[1]!=0	false	refused	refused
+served_page.lsrk	215	1	!=	==	refused	refused
+served_page.lsrk	228	1	load==3	true	refused	refused
+served_page.lsrk	232	1	and	or	refused	refused
+served_page.lsrk	234	1	!=	==	refused	refused
+served_page.lsrk	235	1	!=	==	refused	refused
+served_page.lsrk	243	1	==	!=	refused	refused
+served_page.lsrk	255	1	not	(removed)	refused	refused
+served_page.lsrk	258	1	seq.len==0	true	refused	refused
+served_page.lsrk	264	1	as_u64(fields.len)+4+as_u64(saved.len)!=as_u64(dst.len)	false	SURVIVED	refused
+served_page.lsrk	264	1	!=	==	refused	refused
+served_page.lsrk	279	1	==	!=	refused	refused
+served_page.lsrk	296	1	<	<=	refused	refused
+space.lsrk	22	1	and	or	refused	refused
+space.lsrk	25	1	a	false	refused	refused
+space.lsrk	30	1	>=	>	SURVIVED	SURVIVED
+space.lsrk	32	1	has_high and base_compare(a: high, b: key.as_slice())<=0	true	refused	refused
+space.lsrk	32	1	<=	<	SURVIVED	SURVIVED
+space.lsrk	55	1	kind==3	false	refused	refused
+space.lsrk	64	1	==	!=	refused	refused
+space.lsrk	69	1	base_compare(a: cursor, b: first.take(n))<0	true	refused	refused
+space.lsrk	80	1	state.len<5 or state[3]!=0 or state[0]>4294967296000	true	refused	refused
+space.lsrk	84	1	>	>=	refused	refused
+space.lsrk	84	1	or	and	refused	refused
+space.lsrk	84	1	and	or	refused	refused
+space.lsrk	89	1	not held	false	refused	refused
+space.lsrk	102	1	state[0]<=4047	false	refused	refused
+space.lsrk	116	1	prefix.len!=6 or dst.len<6	false	refused	refused
+space.lsrk	119	1	not	(removed)	refused	refused
+space.lsrk	128	1	<	<=	refused	refused
+space.lsrk	130	1	false	true	SURVIVED	refused
+space.lsrk	160	1	or	and	refused	refused
+space.lsrk	186	1	<	<=	SURVIVED	refused
+spans.lsrk	11	1	<	<=	SURVIVED	SURVIVED
+spans.lsrk	12	1	==	!=	refused	refused
+spans.lsrk	14	1	<	<=	refused	refused
+spans.lsrk	15	1	skip	true	refused	refused
+spans.lsrk	23	1	false	true	refused	refused
+spans.lsrk	24	1	==	!=	refused	refused
+spans.lsrk	27	1	<=	<	refused	refused
+spans.lsrk	28	1	<	<=	refused	refused
+spans.lsrk	34	1	end<cuts.len	false	refused	refused
+spans.lsrk	42	1	end>first	true	refused	refused
+spans.lsrk	46	1	col_compare(data:, pos: b.hi, key: hi)>=0	false	refused	refused
+spans.lsrk	47	1	==	!=	refused	refused
+spans.lsrk	47	1	true	false	refused	refused
+spans.lsrk	50	1	end==first	false	refused	refused
+spans.lsrk	50	1	==	!=	refused	refused
+spans.lsrk	57	1	and	or	refused	refused
+spans.lsrk	61	1	==	!=	refused	refused
+spans.lsrk	63	1	data.len>base	false	refused	refused
+spans.lsrk	66	1	end==first	true	refused	refused
+spans.lsrk	68	1	>	>=	refused	refused
+storage.lsrk	7	1	<	<=	refused	refused
+storage.lsrk	20	1	true	false	refused	refused
+storage.lsrk	24	1	<	<=	refused	refused
+storage.lsrk	30	1	<	<=	refused	refused
+storage.lsrk	35	1	>	>=	refused	refused
+storage.lsrk	35	1	or	and	refused	refused
+storage.lsrk	36	1	<	<=	refused	refused
+storage.lsrk	38	1	true	false	refused	refused
+storage.lsrk	41	1	a.len!=b.len	true	refused	refused
+storage.lsrk	41	1	a.len!=b.len	false	refused	refused
+storage.lsrk	42	1	<	<=	refused	refused
+storage.lsrk	43	1	false	true	refused	refused
+storage.lsrk	44	1	true	false	refused	refused
+storage.lsrk	48	1	and	or	refused	refused
+storage.lsrk	51	1	not ordered	true	refused	refused
+storage.lsrk	56	1	or	and	refused	refused
+storage.lsrk	71	1	and	or	refused	refused
+storage.lsrk	71	1	>	>=	refused	refused
+storage.lsrk	72	1	dst.len<13+name.len	false	refused	refused
+storage.lsrk	79	1	or	and	refused	refused
+tickets.lsrk	41	1	dst.len>=12	false	refused	refused
+tickets.lsrk	46	1	as_u64(end)+size>as_u64(dst.len)	false	SURVIVED	refused
+tickets.lsrk	73	1	not	(removed)	refused	refused
+tickets.lsrk	73	1	query	false	refused	refused
+tickets.lsrk	101	1	col_u32(src: edits,at: i+4)==id	false	refused	refused
+tickets.lsrk	104	1	col_ticket_cuts(src: edits,at: i,prefix: src.tail(p+4).take(pn),lo: src.tail(l+4).take(ln),hi: src.tail(h+4).take(hn),query: false,forward: false)	true	refused	refused
+tickets.lsrk	115	1	col_u64(src:,at: i+16)!=grant	false	refused	refused
+tickets.lsrk	138	1	==	!=	refused	refused
+tickets.lsrk	138	1	mode==1	false	refused	refused
+tickets.lsrk	156	1	index.len<2	true	refused	refused
+tickets.lsrk	170	1	<	<=	refused	refused
+tickets.lsrk	182	1	i>=2+col_stamp_count(index:)	false	refused	refused
+tickets.lsrk	191	1	<	<=	refused	refused
+tickets.lsrk	195	1	>	>=	refused	refused
+tickets.lsrk	201	1	j>i	false	refused	refused
+tickets.lsrk	207	1	true	false	refused	refused
+tickets.lsrk	227	1	true	false	refused	refused
+tickets.lsrk	255	1	true	false	refused	refused
+tickets.lsrk	267	1	!=	==	refused	refused
+tickets.lsrk	270	1	<	<=	refused	refused
+window.lsrk	28	1	or	and	refused	refused
+window.lsrk	41	1	<	<=	refused	refused
+window.lsrk	49	1	!=	==	refused	refused
+window.lsrk	53	1	session.len<3 or not col_notice_end(has:,grant:,current: session[1])	true	refused	refused
+window.lsrk	53	1	<	<=	refused	refused
+window.lsrk	69	1	false	true	refused	refused
+window.lsrk	84	1	h.len<15	true	refused	refused
+window.lsrk	94	1	and	or	refused	refused
+window.lsrk	105	1	==	!=	refused	refused
+window.lsrk	105	1	and	or	refused	refused
+window.lsrk	113	1	reuse	false	refused	refused
+window.lsrk	119	1	==	!=	refused	refused
+window.lsrk	121	1	explicit or h[8]==0 or not same	false	refused	refused
+window.lsrk	122	1	not	(removed)	refused	refused
+window.lsrk	144	1	h.len<15 or h[4]==0	true	refused	refused
+window.lsrk	144	1	==	!=	refused	refused
+window.lsrk	169	1	changed	true	refused	refused
+window.lsrk	179	1	a[3]==2 and not payload	true	refused	refused
+window.lsrk	180	1	==	!=	refused	refused
+window.lsrk	191	1	done!=2 and (plan&8)!=0	true	refused	refused
+window_change.lsrk	21	1	>	>=	refused	refused
+window_change.lsrk	41	1	!=	==	refused	refused
+window_change.lsrk	55	1	<	<=	refused	refused
+window_change.lsrk	61	1	col_compare_field(data:, a: fields[4*row+2],b: fields[4*fresh+2])==0	false	refused	refused
+window_change.lsrk	86	1	work[i]<old and col_compare_field(data:,a: fields[4*work[i]+3],b: fields[4*(old+i)+3])!=0	false	refused	refused
+window_change.lsrk	148	1	and	or	refused	refused
+window_change.lsrk	159	1	not checked	false	refused	refused
+window_change.lsrk	159	1	not checked	true	refused	refused
+window_change.lsrk	166	1	<=	<	SURVIVED	refused
+window_change.lsrk	170	1	not	(removed)	refused	refused
+window_change.lsrk	170	1	not put or key.len<19 or prefix.len>key.len-19	false	refused	refused
+window_change.lsrk	171	1	or	and	refused	refused
+window_change.lsrk	181	1	or	and	refused	refused
+window_change.lsrk	198	1	==	!=	refused	refused
+window_change.lsrk	217	1	or	and	refused	refused
+window_change.lsrk	217	1	not	(removed)	refused	refused
+window_change.lsrk	217	1	==	!=	refused	refused
+window_change.lsrk	241	1	affected	false	refused	refused
+window_change.lsrk	251	1	not ca_init(edit h:)	true	refused	refused
+window_change.lsrk	281	1	==	!=	refused	refused
+window_origin.lsrk	5	1	as_u64(family.len)*2+as_u64(cut.len)+1>as_u64(dst.len)	false	refused	refused
+window_origin.lsrk	24	1	reverse	true	refused	refused
+window_origin.lsrk	31	1	not ca_init(edit h:)	true	refused	refused
+window_origin.lsrk	35	1	!=	==	refused	refused
+window_origin.lsrk	65	1	length!=0 or key.len<19	true	refused	refused
+window_origin.lsrk	65	1	!=	==	refused	refused
+window_origin.lsrk	81	1	!=	==	refused	refused
+window_origin.lsrk	95	1	==	!=	refused	refused
+window_origin.lsrk	104	1	not	(removed)	refused	refused
+window_origin.lsrk	115	1	<	<=	refused	refused
+window_origin.lsrk	118	1	first!=7 or last!=7	true	refused	refused
+window_origin.lsrk	135	1	<	<=	refused	refused
+window_origin.lsrk	135	1	cursor.len<3 or h.len<8 or not ok	false	refused	refused
+window_origin.lsrk	137	1	count>h.len-8	true	refused	refused
+window_origin.lsrk	138	1	completed==9	true	refused	refused
+window_origin.lsrk	141	1	completed==10	false	refused	refused
+window_origin.lsrk	141	1	completed==10	true	refused	refused
+window_origin.lsrk	142	1	==	!=	refused	refused
+window_origin.lsrk	142	1	or	and	refused	refused
+window_origin.lsrk	147	1	>	>=	SURVIVED	SURVIVED
+window_read.lsrk	7	1	>	>=	refused	refused
+window_read.lsrk	25	1	not	(removed)	refused	refused
+window_read.lsrk	49	1	n==0	false	refused	refused
+window_read.lsrk	60	1	h[0]==4	false	refused	refused
+window_read.lsrk	62	1	not	(removed)	refused	refused
+window_read.lsrk	66	1	h[0]==0	false	refused	refused
+window_read.lsrk	67	1	!=	==	refused	refused
+window_read.lsrk	69	1	col_eq(a: at,b: lo)	false	refused	refused
+window_read.lsrk	73	1	not loaded	true	refused	refused
+window_read.lsrk	82	1	h[1]!=0	true	refused	refused
+window_read.lsrk	94	1	or	and	refused	refused
+window_read.lsrk	94	1	>	>=	refused	refused
+window_read.lsrk	96	1	h[9]+12+as_u64(suffix.len)>as_u64(data.len)	false	refused	refused
+window_read.lsrk	124	1	not	(removed)	refused	refused
+window_read.lsrk	129	1	==	!=	refused	refused
+window_read.lsrk	129	1	status==CA_FULL	true	refused	refused
+window_read.lsrk	137	1	part==0	true	refused	refused
+window_read.lsrk	156	1	deleted	false	refused	refused
+window_read.lsrk	162	1	<	<=	refused	refused
+window_read.lsrk	182	1	<	<=	refused	refused
+window_run.lsrk	43	1	>	>=	refused	refused
+window_run.lsrk	47	1	<	<=	refused	refused
+window_run.lsrk	48	1	left[i]>18446744073709551615-bytes	true	refused	refused
+window_run.lsrk	65	1	forward	true	refused	refused
+window_run.lsrk	77	1	not ca_init(edit h:)	true	refused	refused
+window_run.lsrk	79	1	==	!=	refused	refused
+window_run.lsrk	81	1	not ca_write_identity(h:,edit dst:,edit w:,v: h[p+1])	true	refused	refused
+window_run.lsrk	110	1	count==0	true	refused	refused
+window_run.lsrk	112	1	low_end	true	SURVIVED	refused
+window_run.lsrk	115	1	high_end	true	SURVIVED	refused
+window_run.lsrk	120	1	high_end	true	SURVIVED	refused
+window_run.lsrk	139	1	fallback	true	refused	refused
+window_run.lsrk	150	1	n>256	true	refused	refused
+window_run.lsrk	150	1	n>256	false	refused	refused
+window_run.lsrk	169	1	limited	false	refused	refused
+window_run.lsrk	178	1	open and available<aim	true	refused	refused
+window_run.lsrk	194	1	i==1	false	refused	refused
+window_run.lsrk	198	1	requested!=4294967295	true	refused	refused
+window_run.lsrk	198	1	!=	==	refused	refused
+window_run.lsrk	235	1	slot[0]==count	false	refused	refused

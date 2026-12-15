@@ -50,7 +50,7 @@ def focused(which,source,replay,test):
     elif which=='attempt':
         src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
         src+=Path('attempt.lsrk').read_text()
-        src+=replay([r for r in rows if r.startswith(('attempt ','retry ','message '))],False)
+        src+=replay([r for r in rows if r.startswith(('attempt ','retry ','message ','remaining '))],False)
         tests=Path('oracle/private.lsrk').read_text()
         src+=tests[tests.index('pub fn test_ao_attempt_misuse'):tests.index('pub fn test_ao_directory()')]
         src+=tests[tests.index('pub fn test_ao_message_atomic'):tests.index('pub fn test_ao_zero_span')]

@@ -30,6 +30,11 @@ The guard_payload check compares LoadItem and LoadBound in an Each region
 at depths 0, 1 and usize::MAX. It requires fresh calls to both 13 and 14,
 without and with a fill table.
 
+As a separate check, the reviewer's edits were applied to two exported
+copies of the production adapters. The quick check with SKIP2 exited 1
+at `./audit entry guard_payload`. The quick check with SKIP3, changing
+only measures_typography, exited 1 at `./audit entry measures_typography`.
+
 ### F2. Reusing one scope across component modes
 
 The [mixed regression](oracle/audit.rs) came first in 060b38388.
@@ -78,6 +83,12 @@ suites is required for exit 0. [Fourteen control cases](oracle/integration_test.
 include the two extra failures seen with SKIP2, both with and without
 a failing stock census. These are checks of the gate itself. Cargo
 results are recorded separately.
+
+On compiler 9d7587d8 the full run exited 1 with only the stock census
+failure. The adapter passed 457 plan tests and 177 dependent tests,
+with two ignored. Both 1,356-packet replays passed. The 503-change
+sample had the same 499 refusals and four documented survivors. See
+[the report](REPORT.md) for scope and benchmark limits.
 
 ## First audit at aa1a78cb3
 

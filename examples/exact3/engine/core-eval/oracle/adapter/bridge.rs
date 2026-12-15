@@ -379,7 +379,7 @@ fn drive(
     depth: usize,
     locals: &[Value],
 ) -> Result<Value, Trap> {
-    let mut state = [0; 22];
+    let mut state = [0; 23];
     state[2] = depth as u64;
     execute(
         steps,
@@ -413,14 +413,14 @@ pub fn run_marked<F>(
 where
     F: FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap>,
 {
-    execute(steps, p, scope, &[], &mut [0; 22], code, markers, &mut at)
+    execute(steps, p, scope, &[], &mut [0; 23], code, markers, &mut at)
 }
 fn execute(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
     locals: &[Value],
-    state: &mut [u64; 22],
+    state: &mut [u64; 23],
     wire: &[u8],
     markers: &[u32],
     at: &mut Marker<'_>,
@@ -458,6 +458,7 @@ fn execute(
     }
     code.extend(positions);
     state[1] = steps.len() as u64;
+    state[22] = u64::from(cfg!(debug_assertions));
 
     let mut io = Storage {
         mem: vec![0; 1024],
@@ -495,7 +496,7 @@ struct Storage {
     handles: Handles,
 }
 impl Storage {
-    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 22]) -> u32 {
+    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 23]) -> u32 {
         // Retry only the pure interval after the last effect. K copies and
         // relocates the active words. The response stays borrowed throughout.
         let mut before = *state;
@@ -535,7 +536,7 @@ fn dispatch(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
-    state: &mut [u64; 22],
+    state: &mut [u64; 23],
     at: &mut Marker<'_>,
     markers: &[u32],
     code: &[u64],
@@ -590,7 +591,7 @@ fn dispatch(
                 Some(row) => match scope.component_prop(p, arg, pc, state[2] as usize)? {
                     Some(v) => v,
                     None => {
-                        let mut child = [0; 22];
+                        let mut child = [0; 23];
                         let e = k::ce_enter(state, cut(scope, row.owner), &mut child).unwrap();
                         if e != 0 {
                             return Err(trap(e, pc, op, 0));
@@ -745,6 +746,7 @@ fn dispatch(
                 reply.clear();
                 continue;
             }
+            26 => panic!("attempt to add with overflow"),
             e => return Err(trap(e, pc, op, arg)),
         };
         reply = val(&response);

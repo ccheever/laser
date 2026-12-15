@@ -1,0 +1,66 @@
+// Postorder rows: kind, interned name, left, right, type reply. Reply is
+// 0 for other, 1 for text, 2 for mixed branches, 3 for a clearing literal.
+// A binding stores the scope before its declaration. Only successful
+// checks need memoizing because the first offending arm ends the walk.
+@export_abi
+pub fn cl_values_computed_string_arm(rows: Slice[u32], edit work: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if rows.len==0 or rows.len%5!=0: return CL_TAGS_BAD
+  let n=rows.len/5
+  if work.len/4<n: return CL_TAGS_BAD
+  for i in 0..<n:
+    let p=i*5
+    let k=rows[p]
+    if k>5 or rows[p+4]>3: return CL_TAGS_BAD
+    if k>=2 and rows[p+2]>=i: return CL_TAGS_BAD
+    if k>=2 and k<=4 and rows[p+3]>=i: return CL_TAGS_BAD
+    work[4*i+1]=0
+  var top: u32=0
+  var id=n-1
+  var scope=CL_NONE
+  var visits: u32=0
+  while true:
+    if visits==n: return CL_TAGS_BAD
+    visits+=1
+    let p=id*5
+    let kind=rows[p]
+    let reply=rows[p+4]
+    if kind==2 or kind==3:
+      if kind==3 and reply==2: return (as_u64(visits)<<32)|as_u64(id)
+      if top==n: return CL_TAGS_BAD
+      work[top*4+2]=rows[p+3]
+      work[top*4+3]=scope
+      top+=1
+      if kind==3:
+        work[id*4]=scope
+        scope=id
+      id=rows[p+2]
+      continue
+    if kind==4:
+      work[id*4]=scope
+      scope=id
+      id=rows[p+3]
+      continue
+    if kind==5:
+      id=rows[p+2]
+      continue
+    var resolved=false
+    if kind==1:
+      var binding=scope
+      while binding!=CL_NONE:
+        if rows[binding*5+1]==rows[p+1]:
+          if rows[binding*5]==4: resolved=true
+          break
+        binding=work[binding*4]
+      if resolved and work[binding*4+1]==0:
+        work[binding*4+1]=1
+        id=rows[binding*5+2]
+        scope=work[binding*4]
+        continue
+    if not resolved and (reply==1 or (kind==0 and reply==2)):
+      return (as_u64(visits)<<32)|as_u64(id)
+    if top==0: break
+    top-=1
+    id=work[top*4+2]
+    scope=work[top*4+3]
+  return (as_u64(visits)<<32)|as_u64(CL_NONE)

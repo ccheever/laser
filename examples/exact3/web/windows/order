@@ -1,3 +1,5 @@
+vendor/base/fields.lsrk
+vendor/base/number.lsrk
 vendor/base/text.lsrk
 vendor/base/libm/binary.lsrk
 vendor/base/libm/cube.lsrk
@@ -57,3 +59,6 @@ restore.lsrk
 pitch.lsrk
 height_style.lsrk
 neutral.lsrk
+index.lsrk
+literal.lsrk
+specialize.lsrk

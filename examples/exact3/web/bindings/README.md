@@ -18,21 +18,21 @@ successful deltas. No pointer or slice survives that generation.
 |---|---|---|
 | bindings length, live_length, fixed_style | length, live_length, fixed_style | Style classification over borrowed binding and activity facts |
 | changing_slots, fixed_slot, fixed_value, constant_value | changing_slots, fixed_slot, fixed_value, constant_value | Writer union, fixed cache by code range and isolated evaluation stack |
-| dead_length_arms, dead_length_site, containing_node, reachable_length | dead_length_arms, dead_length_site, containing_node, reachable_length | Dead set and parent walk, facts retains the set |
-| selection, selection_by, graph_controls, scoped | selection, graph_controls, scoped | Binding graph selector over control, route, derive and region facts |
+| dead_length_arms, dead_length_site, containing_node, reachable_length | dead_arm, reachable_length, planned dead_length_site and containing_node | Dead set and parent walk, facts retains the set |
+| selection, selection_by, graph_controls, scoped | selection | Binding graph selector over control, route, derive and region facts |
 | EQUALITY, RUNTIME, data_attr_step, data_resource_patch | WEB_BINDINGS_EQUALITY, WEB_BINDINGS_RUNTIME, data_attr_step, data_resource_patch | Immutable embedded JS and private patch buffer |
 | runtime_id, value, keep, options | runtime_id, value, keep, options | Skipped indices and wrapper bytes, census owns callbacks |
 | inputs, subtree_inputs, codes, row_plan, hidden | inputs, subtree_inputs, codes, row_plan, hidden | Ordered dependency set, visit exclusions and retained view expression |
 | rollback, cache_turn, cache_declarations, cache_runtime, dom | web_bindings_emit, dom | Ordered, counted hook substitutions and diagnostic bytes |
 | runtime, region_store, scope_runtime, scope_wire | web_bindings_emit, scope_runtime | JS selection and scope lifecycle patches |
-| constants evaluate | evaluate | Cycle guard and private slot and derive values, core evaluator owns execution |
-| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, visit, visit_codes, tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
-| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | web_binding_stops_read, collect, for_binding, binds_numeric_state, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
+| constants evaluate | constant, pure | Cycle guard and private slot and derive values, core evaluator owns execution |
+| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
+| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
 | styles live_choice, numeric | style | Immutable style categories |
 | styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts | Per-node declarations, tokens, ink and paint offsets transfer to projection |
-| styles Site {scope, tuples, tag, ink, demand, node_site, shaped, declares_defaults, omitted_color, root_background, document_root}, binding | style_binding | Site borrows mode and node facts, appends to parts and emits census deltas |
-| binding_elide RowPlan {deps, fast, key, dominated}, new, enter_row, row_with | row_plan, enter_row, row_with | Row owns dependencies, fast slots and optional enclosing key, caller owns scope |
-| elide_value_binding, is_proven_o1_scalar_leaf, passive_lists | elide_value_binding, scalar_leaf, passive_lists | Bounded abstract machine owns stack, locals, saved branches and joins |
+| styles Site {scope, tuples, tag, ink, demand, node_site, shaped, declares_defaults, omitted_color, root_background, document_root}, binding | style_action, css, planned style_binding | Site borrows mode and node facts, appends to parts and emits census deltas |
+| binding_elide RowPlan {deps, fast, key, dominated}, new, enter_row, row_with | row_action, row | Row owns dependencies, fast slots and optional enclosing key, caller owns scope |
+| elide_value_binding, is_proven_o1_scalar_leaf, passive_lists | row_action, scalar_leaf, passive | Bounded abstract machine owns stack, locals, saved branches and joins |
 
 ## Checks
 
@@ -48,6 +48,9 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh harvest` | Refresh the Rust fixtures when adding inputs and run the differential checks. |
 | `./check.sh combined` | Exercise the lead join order and preserve the full join error even if the smaller builds pass. |
 | `./check.sh bench` | Measure owned DOM and rollback results against the original optimized Rust functions. |
+| `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
+| `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics. |
+| `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
 | `./oracle/audit.sh` | Run kmutate on each implementation, up to 40 seeds per file, one job. |
 | `TMPDIR="$CARGO_TARGET_DIR/webbindings" python3 -B oracle/recheck.py` | Retry each prior survivor, including ambiguous operators, on the current tests. |
 
@@ -62,7 +65,11 @@ scaffolding. The original Rust oracle tree stays untouched.
 
 ### Implemented calls
 
-The assembly sequence is in `order`. Call web_bindings_emit with a u32
+The assembly sequence is in `order`. Base files must match snapshot
+006 byte for byte. [The manifest](oracle/vendor.json) pins the remaining
+29 copies to the Exact3 K sources at 74a884c05. Check each hash against
+the corresponding path under examples/exact3 at that revision, removing
+the vendor/ prefix. Call web_bindings_emit with a u32
 operation and flags. A negative length means capacity (-1), malformed
 UTF-8 (-2) or invalid selector (-3). With a nonnegative length the first
 status word distinguishes output (0) from diagnostic (5). Flags are
@@ -111,17 +118,69 @@ builds a private draft and copies the result only on success. Reusing
 the replies permits a destination retry without repeating the callback.
 All public emitters borrow only for the duration of a call.
 
-### Scaffolding and limits
+### Evaluator and plans
 
-The adapter has 70 Rust lines and 151 Python installer lines. The
-probe, timing, comparison and audit harnesses have 1,651 lines in
-check.sh and the top-level oracle scripts, Rust and K tests. This
-excludes vectors, diagnostics and generated bindings. No scaffolding
-counts as ported source. Run the full command once per scratch tree
-at a time because it temporarily patches the disposable copy.
+`web_bindings_constant` consumes a code blob, serialized pool sizes,
+type widths, string values and triples of offset, length and policy.
+The first triple is the root. Slots, derives and strings follow in plan
+order. Policy zero forbids a dependency, one admits it and two records
+an unsettled derive without an executable. The DFS holds at most 64
+active code ranges. Memo entries are biased byte offsets into an arena
+owned by K. Unit slots are evaluated again on demand. Repeated derive
+reads share a settled value. The core evaluator takes a new frame per
+body and can request a slot, derive or string. The caller supplies the
+working slices, retries capacity failures and decodes the successful
+tagged result. Zero is a refused evaluation. No Rust evaluator is
+available in the installed constant module.
 
-See [coverage](coverage.csv) for the six partial sources and the
-test inputs replayed. [Research](research.md) separates the original
-full-suite attempt from the focused rerun with the extended ABI.
-[Notes](NOTES.md) identify the outstanding dependencies and assembly
-errors. The complete group has no integrated or parity claim.
+`web_bindings_visit_answer` supplies a two-field visit item only at
+the declared depth. It returns absent, false or true as 0, 1 or 2.
+`web_bindings_stop_next` requests the initializer with -10 and the
+next writer with -11. It returns a positive distinct count or the
+negative refusal index. The original Rust source and symbol resolver
+remain in the partial stop module.
+
+`web_bindings_row_action` chooses scope normalization, leaf proof,
+list admission and callback requests. `web_bindings_passive` follows
+biased parent and arm ids across the borrowed node and region tables.
+It calls the unmodified core-regions functions for resource reads and
+key ownership. The renderer writes either a structural kept row or a
+leaf with its ordered slot list. The host retains the inter-call
+RowPlan and the view-function census. The six-group join independently
+passes the shapes module's normalized bytes into K for comparison.
+
+`web_bindings_selection` returns derive, graph, graph-controls and
+scoped flags in ascending bit order. Its derive access ranges index
+the read table. `web_bindings_dead_arm` discriminates booleans,
+empty lists and options. `web_bindings_style_action` uses its low
+three bits for the next style step. Its high bits request background,
+motion, pixel checks, transition folding or ink treatment.
+`web_bindings_css` checks literal admission using the base JSON
+string decoder and independently checks translation words and percent
+signs. A rejected byte sequence sets neither bit.
+
+### Evidence and limits
+
+The actual build, current differential and full suite results are in
+[evidence.json](evidence.json). The earlier focused run, standalone
+differential and initial rollback timings in focused.json,
+differential.json and rollback-baseline.json are historical checkpoints.
+Each new direct test uses the original Rust body to produce its inputs
+and answers. Some policy probes compose original helper results in
+Rust. These test the decision table and do not establish full Site
+equivalence. Generated bytecode which is malformed goes only to
+fallible readers. For private guards whose Rust contract unwraps the
+decoder the generator supplies well-formed instructions.
+
+The Wasm harness replaces each public bindings export in turn with
+an early return that leaves the result untouched. A missing assertion
+fails the check. The additional mutation tests in oracle/boundaries.lsrk
+exercise internal representation limits separately from the main
+replay. The complete test suite, the test-only Rust probe and each
+benchmark have separate scratch directories or run sequentially.
+
+See [coverage](coverage.csv) for the five partial sources and the
+historical fixture, [research](research.md) for the comparison and
+[notes](NOTES.md) for missing producer operations. Rust retains the
+unported parts of each partial module. Adoption still requires passing
+integrated tests and paired performance evidence on primary workloads.
