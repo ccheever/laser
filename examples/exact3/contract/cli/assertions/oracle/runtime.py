@@ -68,7 +68,24 @@ def controls(work,env,report,run,results):
     # Cargo printed the exact test binaries it ran. Reuse those same
     # binaries and the package's working directory, including on macOS.
     tested={}
-    for label,(target,case,required) in CASES.items():
+    cases=CASES.copy()
+    # Enumerate the unmodified file. Cases that never call this group
+    # are still run and reported, but never counted as K replays.
+    file=tree/'contract/cli/tests/it/static_data_pages.rs'
+    assigned=['static_data_pages::'+n for n in re.findall(r'#\[test\]\s+fn (\w+)\(',file.read_text())]
+    seen={case for _,case,_ in cases.values()}
+    reached=[]
+    for case in assigned:
+        if case in seen: continue
+        name=case.split('::')[-1]
+        required={
+            'seeded_static_data_root_state_init_never_uses_late_or_load_derive':['cli_assert_cache','cli_payload_put'],
+            'seeded_static_data_multifile_use_source_graph_and_1000_record_sharing':['cli_pages_step'],
+            'seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':['cli_pages_step'],
+            'check_refuses_overlapping_siblings':['cli_pages_step'],
+        }.get(name,[])
+        cases['assigned_'+name]=('tests/it/main.rs',case,required)
+    for label,(target,case,required) in cases.items():
         pattern=r'^\s*Running '+re.escape(target)+r' \((.*)\)$'
         paths=[tree/m[1] for line in lines if (m:=re.match(pattern,line)) and 'exact-agent-mcp' not in line and 'exact_agent_mcp' not in line]
         if len(paths)!=1 or not paths[0].is_file():
@@ -80,6 +97,7 @@ def controls(work,env,report,run,results):
         hit=observed(directory)
         entry=report['rungs']['3'][-1]
         entry['returned_from_k']=hit
+        if case in assigned and hit: reached.append(case)
         entry['required']=required
         if not (set(required)<=set(hit)<=set(actual)) or 'test result: ok. 1 passed' not in out:
             report['failed_steps'].append('missing K returns '+label)
@@ -96,7 +114,8 @@ def controls(work,env,report,run,results):
         entry['omitted']=name
         if name in observed(directory):
             report['failed_steps'].append('unexpected return '+name)
-    report['suite_control_counts']=dict(observed=len(actual),omissions=len(tested),
+    report['suite_control_counts']=dict(assigned=len(assigned),assigned_with_k=len(reached),
+        assigned_without_k=sorted(set(assigned)-set(reached)),observed=len(actual),omissions=len(tested),
         outside_focused_tests=sorted(set(actual)-set(tested)))
 
     if set(actual)-set(tested):

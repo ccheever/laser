@@ -426,3 +426,13 @@ The only changed first line among the 116 panic reports was the
 elapsed time for the worst-case write budget. Both exceeded the budget,
 with 12.142509 ms on stock and 10.144601 ms on the adapted run.
 The adapted build reported an unused icu_casemap dependency.
+
+## Assigned integration cases on update 6
+
+Each named test in `static_data_pages.rs` now runs in its own adapted
+process with a fresh post-FFI record. Six cases reach the group. Four
+cannot qualify as replayed through this adapter. The JSON-pointer and
+path-validation tests stop before this group's passes, the syntax test
+calls the CST parser and formatter directly, and the editor test uses
+other providers. The case names and actual binding sets are in the
+suite report. The test file remains untouched at rung 0.
