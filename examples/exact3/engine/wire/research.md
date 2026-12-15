@@ -30,3 +30,11 @@ Rust/K nanosecond pairs with 694111 acceptances each.
 
 Peak RSS was 2064384 bytes for both processes. K was slower in all pairs,
 with an external ABI call versus inline Rust. Neither path allocates per check.
+
+The K table reader targets the bare keys, single-digit ids, quoted arrays
+and ASCII of the pinned table. K generates field layouts in place of Rust
+struct source. The ES reader template preserves the literal from build.rs.
+A byte comparison covers the whole generated ES module. A loop over span
+fields failed with "generator.function 4 failed Lean cutpoint check".
+Binding both endpoints locally restored certification. Generator Lean
+approved 189/218 on both targets, leaving 29 runtime checks each.

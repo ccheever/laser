@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-engine/wire/build.rs,594,untouched,,,Interface specified
+engine/wire/build.rs,594,partial,generate.lsrk,test_wire_generator and PAGE_MODULE comparison,K emits layouts and ES module. Runtime codecs pending
 engine/wire/src/budget.rs,299,complete,budget.lsrk,5 tests and 40000 comparisons,All checks and cumulative charges with portable u64 counters
 engine/wire/src/lib.rs,11,untouched,,,Interface specified
 engine/wire/tests/actor_v2.rs,202,untouched,,,Interface specified
