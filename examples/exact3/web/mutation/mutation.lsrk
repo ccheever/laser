@@ -1,0 +1,21 @@
+@export_abi
+pub fn web_mutation_route_turn(source: Slice[u8], visit, local, keyed: u8, edit dst: Slice[u8]) -> i64:
+	if visit>1 or local>1 or keyed>1: return -3
+	if not web_mutation_valid(source): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: source)
+	let prepare=b"const visit=routeState();"
+	let sync=b"sync();gates();"
+	if local==1:
+		n=web_mutation_patch(edit dst:, size: n, hook: b"/*route.prepare*/", value: prepare.take(as_u32(visit)*prepare.len), fault: -22)
+	else if keyed==1:
+		if visit==1: n=web_mutation_patch(edit dst:, size: n, hook: sync, value: b"const visit=routeState();sync();gates();", fault: -23)
+		else: n=web_mutation_patch(edit dst:, size: n, hook: sync, value: sync, fault: -23)
+	else:
+		if visit==1: n=web_mutation_patch(edit dst:, size: n, hook: sync, value: b"const visit=routeState();sync();routeGates();", fault: -23)
+		else: n=web_mutation_patch(edit dst:, size: n, hook: sync, value: b"sync();routeGates();", fault: -23)
+	let commit=b"commitView();"
+	if visit==1: n=web_mutation_patch(edit dst:, size: n, hook: commit, value: b"commitView(visit);", fault: -24)
+	else: n=web_mutation_patch(edit dst:, size: n, hook: commit, value: commit, fault: -24)
+	n=web_mutation_patch(edit dst:, size: n, hook: b"function commitView(){patch(r,prepared);}", value: b"function commitView(){patch(r,prepared);routeCommit();}", fault: -25)
+	n=web_mutation_patch(edit dst:, size: n, hook: b"return {slots:read(),", value: b"return {navigation:nav,slots:read(),", fault: -26)
+	return web_mutation_patch(edit dst:, size: n, hook: b"restore(saved.slots);", value: b"restore(saved.slots);nav=saved.navigation;", fault: -27)
