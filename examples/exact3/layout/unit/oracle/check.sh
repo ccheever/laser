@@ -5,7 +5,7 @@ export TMPDIR="$LANE_ROOT/scratch" OUT_DIR="$LANE_ROOT/scratch/u"
 d="$OUT_DIR"
 bash oracle/reference.sh
 cat lib.lsrk distribution.lsrk >"$d/lib.lsrk"
-cat "$d/lib.lsrk" arithmetic.lsrk distribution_tests.lsrk >"$d/check.lsrk"
+cat "$d/lib.lsrk" arithmetic.lsrk distribution_tests.lsrk seeded_float_sum.lsrk >"$d/check.lsrk"
 "$LASER" test "$d/check.lsrk" --target=native64 --json
 "$LASER" build "$d/lib.lsrk" --release --lean --target=native64 --emit-abi "$d" --json >"$d/build.json"
 clang -O3 -ffp-contract=off -c "$d/lib.c" -o "$d/lib.o"

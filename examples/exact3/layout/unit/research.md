@@ -27,3 +27,7 @@ K stack arrays for the three allocation sites. LLVM requested __multi3 at
 link time. wasm_runtime.lsrk provides multiplication by shift and add.
 oracle/wasm_abi.c adapts only the compiler return convention. The source
 and test sizes on Wasm stay within 4,096 rows. This is a portability limit.
+
+The floating defect fixture keeps the inferred local, square root and
+wide intermediate for the diagonal in K. The actual audit still requires
+the original Rust source and its typed dump as input.
