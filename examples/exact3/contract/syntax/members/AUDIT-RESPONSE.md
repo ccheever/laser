@@ -1,122 +1,99 @@
-# Response to the independent members audit
+# Second independent audit of members
 
-The audit covered the nine members files at 513a16a27. The fixes are in
-e6ebcc35b and 4e5b06b00. The compiler and Rust version used for the
-rerun are recorded in [evidence.json](evidence.json).
+The reviewer refuted the rung 3 evidence at 549c1a092f. The K answers
+matched Rust. I put all nine files back at partial rung 2 while fixing
+the test. The [first response](AUDIT-RESPONSE-1.md) records the previous
+run. Its dispatch test established only that the calls occurred.
 
-## F1 · Argument numbers above 32 bits
+## F1 · Does the adapter use the result?
 
-I added the input to the reference driver first. At 2^32 the old adapter
-failed with `argument index exceeds u32: TryFromIntError(PosOverflow)`.
-The previous oversize panic expectation was wrong and has been removed.
-Release Rust produced both diagnostics below.
+The normal run still compares output bytes and layout counts against
+the unmodified release Rust crate. It records successful K calls in a
+test copy of the bindings. The Rust control records none. This includes
+all 22 runtime entries, with distinct keys for the two failure families,
+47 step tags and 91 row layouts. Constants come directly from K data.
+
+The [driver](oracle/vectors.rs) repeats a public call with the same
+inputs. [Instrumentation](oracle/routes.py) changes a result only after
+the named native call succeeds. The [probe](oracle/challenge.rs) requires
+exactly one such call during that repetition. An unchanged public answer
+fails the test. Probe calls cannot contribute to the normal trace.
+The final comparison requires a positive probe count for each route.
+
+* Strings receive alternate bytes. Static words receive another member
+  of their vocabulary. Booleans flip. Lookups switch between an existing
+  index and absence. Empty tables have only one legal answer and remain
+  ordinary parity cases. Populated tables exercise both hits and misses.
+* The [editor cases](oracle/edits.rs) observe the returned marks and
+  the retained attribute count separately. They also observe a changed
+  callable bit, a cut and a swap within one state list. Each run starts
+  with an independent copy for destructive edits.
+* A scalar cell changes the reconstructed Rust payload. Where every
+  field is a borrowed handle, substitution must trip the matching handle
+  assertion. A unit variant has no cells, so its row tag is corrupted
+  and the row check must fail. The driver checks the panic reason.
+  These last two cases test validation, the only operation on those
+  identities. Rust retains the source objects.
+* The parameter string buffer now has room for one byte even for empty
+  input, so the check can substitute a nonempty result. The ordinary
+  return length still comes from K.
+
+I seeded the reviewer's three faults individually in a disposable
+adapter. Each called K, saved its result and returned the original Rust
+body. I used wrapping_add for the release behavior of argument in the
+debug test build. With probes off, all three answer files matched the
+release reference byte for byte. With probes on, the driver failed
+each time and identified the ignored result.
 
 ~~~text
-argument 4294967297 of `foo`
-argument 4294967296 of `.trim(…)`
+adapter ignored K result: cs_argument
+adapter ignored K result: cs_param_attr
+adapter ignored K result: cs_param_text
 ~~~
 
-The argument ordinal now travels as a u64 through the adapter and
-cs_argument. This value is printed, never used to index storage. K adds
-one with unsigned wrapping for a free function, matching the release
-profile at usize::MAX. Method and length diagnostics use the original
-ordinal. Fifteen new Rust vectors cover foo, trim and length at 2^32,
-2^32+1, 2^63, 2^64−2 and 2^64−1. The targeted suite also narrows one
-ordinal back to u32 and requires the test to fail. The idioms row was
-partial for the failing reproduction and is complete after comparison.
+As a separate control I kept the successful call count but suppressed
+the result change for one key at a time in the scratch binding.
+All 160 runs exited unsuccessfully and named the selected key.
+The tests cover the exercised inputs and outputs. They do not prove
+the behavior of every possible conditional fallback.
 
-## F2 · Proving runtime dispatch
+## F2 · Reproducing the build
 
-[The route check](oracle/routes.py) instruments the scratch Rust
-bindings immediately after successful K status checks. The driver
-collects calls independently from the adapter body being tested.
-The stock and adapted Rust drivers run the same inputs and their answer
-bytes must match. The stock Rust control must miss every required route.
-The adapted driver must hit all 22 ABI entries. Separate keys distinguish
-the two families of failure names and words, all 47 step kinds and all
-91 payload layouts. That gives 160 required routes. Only Rust constants
-use data extracted at build time.
+The old label assertion failed locally. The lead's SNAPSHOT file said
+006 while fields, number, radix and text already matched 007 byte for
+byte. [The base check](oracle/base.py) reports the label difference and
+checks each file against the newest published snapshot. Substitution of
+text.lsrk from 003 in scratch failed with
+`text.lsrk differs from base snapshot 007`. No lead-owned file changed.
 
-I repeated the reviewer's fault in a disposable copy. Restoring the Rust
-method_fix with nearest_method, take_marks with walk, and attr preserved
-the Rust answers. The new check exited nonzero and printed the following.
+## G1 · Limits
 
-~~~text
-missing successful K calls: cs_method_fix, cs_param_attr, cs_take_marks
-~~~
+The coverage notes now give the shared u32 loan and index domain.
+A text result has at most 2^32−2 bytes because CS_NONE occupies the
+last value. The checked adapter can panic on an oversized actual loan
+or projection. No 4 GiB fixture was allocated. A diagnostic ordinal
+is a u64, independent of these limits. The release Rust comparison
+includes the wrap to zero for a free function at u64::MAX.
 
-The clean adapter produced all 160 routes and the release Rust control
-produced zero. In a second scratch test I deleted each of the 160 keys
-individually. Every omission failed verification with the right name
-despite identical answer files. A K symbol in the executable alone
-cannot satisfy this test. No serde decoder, platform I/O or parser
-has moved into the adapter. Rust continues to own the AST objects behind
-borrowed handles, the projection into loaned slices and application of
-the retention mask and returned permutation.
+## G2 · A second test per thin boundary
 
-## F3 · Document and loan sizes
+The [new cases](tests.lsrk) exercise a different free function at
+u64::MAX with exactly 19 output bytes and a component with one inject
+and no other declarations. The 32 standalone tests passed. In scratch,
+changing +%1 to checked addition failed test_cs_mem_idiom_wrap with an
+overflow. Changing group<2 to group<1 failed test_cs_mem_names_inject.
+Each mutant passed the remaining 31 standalone tests.
 
-The coordinated [syntax plan](../PLAN.md) defines document indices,
-slice lengths and IDs as u32. A byte count and a scalar used in a
-diagnostic can be wider. The test adapter caps an overestimated output
-capacity at the largest non-sentinel length. A plain parameter string
-now requests exactly its length. This avoids rejecting a representable
-output just because the worst-case escape estimate exceeded a loan.
+The compiler upgrade leaves the K implementation and archived vectors
+unchanged. The focused cases changed for idioms and members. For the
+other five files, [the sweep record](oracle/sweep.json) preserves
+the original compiler pin, an SHA-256 of the module and its transitive
+focused cases, and a digest of the sampled results. A mismatch triggers
+a fresh sweep. The standard seed is 41 with at most 12 edits per file.
+See [evidence](evidence.json) for the pins and counts.
 
-A single input or packed projection larger than the shared u32 slice
-limit still cannot cross the ABI. The largest text result is 2^32−2
-bytes because CS_NONE denotes refusal. Checked conversions prevent
-truncation. The Rust test adapter can panic beyond that domain. I did
-not allocate a 4 GiB fixture. Coverage describes the shared document
-domain. Unbounded native buffers would require a coordinated interface
-change. The scalar cases above exercise the 32-bit boundary without
-allocating a large document.
+## Host
 
-## F4 · Mutation sensitivity
-
-The focused sweep now includes every captured view batch. Independent
-K tests exercise the order of two roots, a component containing only
-tasks, and equal then reversed range ends at u32::MAX. The negative
-suite repeats M5, M6 and M7 against those cases. The other seven audit
-mutations already failed against the existing vectors.
-
-The [additional sample](oracle/review.tsv) ran kmutate on all seven
-files with seed 73 and up to 20 edits per file. Of 140 edits, 138 were
-refused and two were equivalent. Both are in
-[mutation-survivors.tsv](mutation-survivors.tsv) at params.lsrk line 33.
-The number renderer returns a positive byte length or −1, whose low
-32 bits already equal CS_NONE. The default seed-41 check runs separately.
-
-## Reproduction and remaining observations
-
-Run `./check.sh` with the environment in [README.md](README.md).
-The check verifies the four shared base files against the newest
-snapshot before joining. The merged vendor files already matched 006.
-Substituting text.lsrk from 003 in scratch failed this check.
-The root ledger now excludes the nine group rows. The check takes the
-compiler pin from the active environment, verifies the compiler binary
-hash at both ends of the run and checks the Rust version. It no longer
-uses a global pin file that can describe a different installed compiler.
-
-[The seeded differential](oracle/generated.rs) compares K directly with
-the release Rust library for one million cases per text input operation.
-It exercises method names and repairs, wide argument ordinals, parameter
-values and first-match lookups, sequence options, failure names and
-lines, declaration and tool text, and mark extraction. It also checks
-128 malformed single-byte inputs at the K boundary. The first differing
-case reports its input and generator state. The batch runs separately
-from the adapted driver so it cannot satisfy any runtime route check.
-
-
-The fresh archive produced 137,307 calls and 1,394 distinct projections.
-Both drivers agreed on 1,941 answer rows. Adding the 91 layout cases
-gave 2,032 vectors. All 585 cases passed in native, sanitizer, Pilot and
-Wasm runs. The 72 negative tests include 42 targeted faults. The adapter
-passed all 167 syntax tests, one dependent test and both bad-cut panic
-probes. The 23-source join built for both targets with RUST_TREE unset.
-These checks ran on macOS arm64. Linux x86-64 remains unverified.
-
-The standard sweep rejected 84 of 84 edits without timeouts. The
-archive of the syntax tree and published base snapshots at 4e5b06b00
-retained the same 631 file paths, modification times and SHA-256
-hashes. The new evidence was copied from scratch after the check.
+The reviewer needed a clang workaround on a different SDK. This run
+used the toolchain in the lane environment on macOS arm64. The scripts
+make no linker substitution. Linux x86-64 remains unverified.
