@@ -281,9 +281,12 @@ pub fn ply_storage(rate, hz: u32, commands, block: u64) -> PlyStorage:
 pub fn ply_decode_words(src: Slice[u8]) -> u32:
 	if src.len<32: return 0
 	let count=src.read_u32_le(28)
-	if count>src.len-32: return 0
+	return ply_decode_credit(count:, size: src.len)
+
+fn ply_decode_credit(count, size: u32) -> u32:
+	if size<32 or count>size-32: return 0
 	var rows=count
-	if count>src.len/13+1: rows=src.len/13+1
+	if count>size/13+1: rows=size/13+1
 	if rows>134217727: return 0
 	return rows*32
 

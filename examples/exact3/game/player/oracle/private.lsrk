@@ -158,3 +158,30 @@ fn audit_queue_saturation() -> bool:
 	q.dropped=18446744073709551615
 	let full=ply_admit(q:, bytes: 1, commands: 0)
 	return full.status==3 and full.dropped==q.dropped and full.count==1
+
+fn audit_gain_modes() -> bool:
+	var data: FixedArray[f32, 4]=fixed_new()
+	for i in 0..<4:
+		data[i]=1.0
+	let g=ply_set_volume(g: ply_gain_new(), rate: 400, level: 0, stopped: false)
+	if ply_set_volume(g:, rate: 400, level: 1000, stopped: true).remaining!=0: return false
+	if ply_apply(g:, edit data: data.as_mut_slice(), interleaved: false).remaining!=0: return false
+	if f32_to_bits(data.at(1))!=0 or f32_to_bits(data.at(2))!=0x3f000000: return false
+	if ply_ramp(edit data: data.as_mut_slice(), limit: 2, rising: true)!=2 or f32_to_bits(data.at(0))!=0: return false
+	let m=PlyMix(digest: gd_hasher(), level: 1.0, head: 2, frame: 3)
+	let start=ply_mix_begin(m:, drained: false)
+	if start.head!=2 or start.frame!=0: return false
+	var counts: FixedArray[u64, 34]=fixed_new()
+	var fifo: FixedArray[f32, 4]=fixed_new()
+	let paused=ply_mix(m: start, fifo: fifo.as_slice(), edit dst: data.as_mut_slice(), edit counts: counts.as_mut_slice(), rate: 1000, quiet: true, resumed: false)
+	return f32_to_bits(paused.level)==0 and paused.frame==2
+
+fn audit_storage_refusals() -> bool:
+	if ply_decode_credit(count: 134217727, size: 4294967295)!=4294967264: return false
+	if ply_decode_credit(count: 134217728, size: 4294967295)!=0: return false
+	if ply_reserve(rate: 3, hz: 0)!=30: return false
+	if ply_bank(plain: true, seeded: true, failed: true)!=4: return false
+	if not ply_ready(present: true, refusals: 0) or ply_ready(present: true, refusals: 1): return false
+	if ply_stopped(stopped: false, level: 1.0, frames: 1): return false
+	if not ply_stopped(stopped: false, level: 0.0, frames: 1): return false
+	return ply_stopped(stopped: false, level: 1.0, frames: 0)
