@@ -36,7 +36,13 @@ fn page(){
 mod device;
 fn put(b:&mut Vec<u8>,s:&str){b.extend((s.len()as u32).to_le_bytes());b.extend(s.as_bytes())}
 mod delivery;
-fn main(){delivery::harvest();device::harvest();page();viewport();}
+mod wire{include!("adapter/plan.rs");}
+mod scans;
+mod values;
+mod tool_wire{include!("adapter/tool_wire.rs");}
+mod tools;
+mod surface;
+fn main(){surface::harvest();tools::harvest();values::harvest();scans::harvest();delivery::harvest();device::harvest();page();viewport();}
 fn viewport(){
     use facts::*;
     use a::viewport::*;
