@@ -126,3 +126,49 @@ pub fn test_la_text_record_flags() -> bool:
 	var left: u32=123
 	if la_lines_hash_add_glyphs(edit state:, data: row.as_slice(), at: 0, edit left:): return false
 	return left==123 and state.glyphs==1
+
+// A missing extension leaves three inactive payload words. No other
+// header word is optional, even when comparing a forced collision.
+pub fn test_la_text_headers() -> bool:
+	var row: FixedArray[u32, 19]=fixed_new()
+	var store: FixedArray[u32, 53]=fixed_new()
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	if a!=1 or b!=27: return false
+	for i in 0..<19:
+		var job=la_line_intern_of(a)
+		job.other=b+LA_LINE_META
+		store[b+LA_LINE_META+i]=1
+		var left: u32=1
+		let cmp=la_line_compare(edit job:, store: store.as_slice(), p: b, edit left:)
+		if left!=0: return false
+		if i>=11 and i<=13:
+			if cmp!=2: return false
+		else:
+			if cmp!=1: return false
+		store[b+LA_LINE_META+i]=0
+	store[a+LA_LINE_META+10]=1
+	store[b+LA_LINE_META+10]=1
+	store[b+LA_LINE_META+13]=1
+	var lookup=la_line_intern_of(a)
+	lookup.other=b+LA_LINE_META
+	var credit: u32=1
+	if la_line_compare(edit job: lookup, store: store.as_slice(), p: b, edit left: credit)!=1: return false
+	store[b+2]=0
+	return la_line_compare(edit job: lookup, store: store.as_slice(), p: b, edit left: credit)==1
+
+pub fn test_la_text_atomic_tail() -> bool:
+	var row: FixedArray[u32, 27]=fixed_new()
+	row[18]=1
+	var store: FixedArray[u32, 69]=fixed_new()
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	row[26]=1
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	var job=la_line_intern_of(a)
+	job.other=b+LA_LINE_META
+	var credit: u32=2
+	if la_line_compare(edit job:, store: store.as_slice(), p: b, edit left: credit)!=1 or credit!=0: return false
+	store[a+3]=0xffffffff
+	store[a+4]=1
+	if not la_line_add_hold(edit store: store.as_mut_slice(), p: a): return false
+	return store[a+3]==0 and store[a+4]==2

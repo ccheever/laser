@@ -37,3 +37,6 @@ debug.lsrk	21	dst.len<2	false	debug_prefix
 debug.lsrk	31	end-at>dst.len-n	false	debug_prefix
 debug.lsrk	31	>	>=	debug_prefix
 debug.lsrk	54	>	>=	debug_prefix
+intern.lsrk	139	field<=g+r	true	atomic_tail
+intern.lsrk	148	<=	<	headers
+intern.lsrk	162	store[p+4]==0xffffffff	true	atomic_tail

@@ -205,12 +205,12 @@ No other group's Rust bodies are substituted.
 | Scope | Lines |
 |---|---:|
 | Rust reference, refusal probes, fixture capture, packer, Debug table reproducer and benchmark | 728 |
-| Rust adapter bodies | 464 |
+| Rust adapter bodies | 469 |
 | Adapter installer and suite runner | 166 |
-| Python gate, replay generator and mutations | 385 |
-| K ABI bridges | 368 |
-| K differential helpers and graph tests | 688 |
-| Node Wasm replay and mutation checks and mutation checks | 98 |
+| Python gate, replay generator and mutations | 394 |
+| K ABI bridges | 373 |
+| K differential helpers and graph tests | 734 |
+| Node Wasm replay and mutation checks and mutation checks and mutation checks and mutation checks | 98 |
 
 The counts exclude generated bindings, vectors, the shell entry point,
 and the unchanged snapshot 002 base text helper. Scaffolding earns
