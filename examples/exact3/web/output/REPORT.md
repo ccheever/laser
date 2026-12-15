@@ -10,26 +10,57 @@ Experimental. Keep shipping Rust. No reviewer was convened under the brief.
 | 3 or 4 | 0 | 0 | 0 |
 | All | 5 | 3 | 2370 |
 
-The generated local continuation check is complete for the pinned template.
-Four production files remain partial. One Rust test file is replayed. Five
-of six cases in output_tests reach K. The bake-only case returns earlier.
-The browser delivery file needs a local IP server and hourly browser runs.
+The local delivery checker is complete for generated continuations at the pin.
+Four production files remain partial. The agent manifest test is replayed.
+Both other test files have uncovered cases.
 
-The 256 Rust vectors and eleven private cases pass optimized native, sanitizer,
-Pilot and wasm. Each build approves 1053 Lean checks and retains 701 at
-runtime. Native generated pairs agree on one million scripts, one million
-HTML documents, 100000 generated file indexes and all 59218 browser module bytes. The adapter tests
-reject 24 of 24 default-result substitutions. On 335a4d45 the sweep refused 29 of 30 mutations.
-The other change is equivalent. See mutation-survivors.tsv.
-The five-group join passes with 63 sources and no diagnostics.
+## Current verification
 
-All 455 enabled library tests passed on 335a4d45 with 117 ignored.
-This includes the source guard and all 11 focused tests.
-The first library run failed the source lint. The delivery suite passed
-three, failed one at its loopback bind after the signed builds, and ignored
-two browser tests. The mixed suite is still running. Thirty-nine of the initial web
-failures also reproduce on unmodified Rust, including provenance and
-counter bytes. See BLOCKERS.md for the remaining ownership gaps.
+Laser 335a4d45, Exact3 fa6a2bcc, rustc 1.100.1. Reproduce with
+`./check.sh` after sourcing the lane environment. See evidence.json for
+the complete pins, commands and counts. The current evidence combines
+the standalone run with a repeat of the integration step after two
+adapter fixes. The first failed build and two link failures are preserved.
+
+All 256 Rust vectors and 11 private cases passed on optimized native,
+the sanitized build, Pilot and Wasm. Native64 and wasm32 each approved
+1,053 Lean checks and retained 701 runtime checks. Native generated
+pairs agreed on one million scripts, one million HTML documents, 100,000
+file indexes and 59,218 browser module bytes. The checks caught 24 of 24
+default-result substitutions. They refused 29 of 30 seeded mutations.
+The other change is equivalent. See mutation-survivors.tsv. The five
+groups joined with 63 sources and no diagnostics.
+
+| Cargo package | Passed | Failed | Ignored | Traced K calls | Exit |
+|---|---:|---:|---:|---:|---:|
+| exact-static-web | 1,038 | 46 | 250 | 366,284 | 101 |
+| exact-web-routes-check | 85 | 6 | 21 | 10,146 | 101 |
+
+The web count includes the passing doc test. All 455 enabled library
+tests passed, including the style guard and 11 focused output cases.
+Five of six cases in output_tests reached K. The bake-only case returned
+earlier. The agent sidecar test made 85 calls. Delivery passed three,
+failed once at a loopback bind after the signed builds and ignored two
+hourly browser cases. Its JavaScript mutation case runs the script
+directly. The six routes failures match stock at their panic location
+and first diagnostic line. Logs are in oracle/exact-static-web.txt and
+oracle/exact-web-routes-check.txt.
+
+All 46 failing web cases also failed on stock. The normalized diagnostics
+matched in 45. The last, seeded_text_geometry, hit the same 60-second
+Bun hook timeout with different build messages and timing. See
+oracle/control-comparison.json and oracle/stock-controls-7.txt.
+These failures still count against integration.
+
+## Remaining work
+
+Rung 3 remains blocked. See BLOCKERS.md for the Rust owners of compression,
+worker results, file payloads, staged receipts, image state, diagnostics,
+typed delivery decoding, URL validation and build planning. The next
+integration pass needs live handles from the build and receipt owners,
+a matching Brotli implementation, and a permitted browser test host.
+The full suites also need the upstream failures resolved or explained.
+The reference files, upstream budgets and ignored tests are unchanged.
 
 ## First complete suite run
 
@@ -37,8 +68,8 @@ At compiler 91ed8193 the unmodified web targets recorded 1035 passes,
 48 failures and 250 ignores across 87 test binaries. The doc-test step
 could not find several compiled dependencies. The routes dependent recorded
 85 passes, 6 failures and 21 ignores. Both runs reached K and returned
-101. See oracle/91ed/evidence.json. A fresh run on 335a4d45 adds the K
-publication index and is tracked separately.
+101. See oracle/91ed/evidence.json. The current run above adds the K
+publication index and retains the earlier evidence separately.
 
 ## Measurements and checks
 

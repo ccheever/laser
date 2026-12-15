@@ -1,7 +1,7 @@
 # Web output study
 
 **Type:** Research
-**Status:** Draft
+**Status:** Recorded, partial port
 **Systems:** Exact3, Language, Interop, Verification
 **Author:** Codex
 **Date:** 2026-12-15
@@ -297,3 +297,39 @@ and this separate measurement in the study.
 again. Its four commands passed individually. They checked seven
 budget categories, 22 cap tests, issue format and 2,171 references in
 328 LLP documents and the rest of the tree. See oracle/gate-current.txt.
+
+## Integrated results on 335a4d45
+
+[observed] Repeating integration after the adapter repairs ran 87 test
+binaries and one doc test. The 1,038 passes include the doc test, all
+19 shadow tests and the repaired source guard. There were 46 failures
+and 250 ignored tests. The dependent routes target passed 85, failed six
+and ignored 21. All six also failed on stock at the same panic locations
+with the same next diagnostic line. Both commands returned 101.
+
+[observed] The web trace contained 366,284 completed K calls, including
+6,837 invocations of the publication index. The dependent recorded
+10,146 calls, including 112 to the index. The delivery test for configured
+sites made 324 calls and failed at the IP bind at delivery.rs line 360.
+The case that mutates the browser script reads JavaScript directly.
+The ignored cases never ran. The three assigned test files matched the
+pin byte for byte. None of these results establishes rung 3.
+
+[inferred] The remaining barriers are specific to the implementation,
+the host and the test fixtures. Live receipt and cache handles have to
+flow across the group boundary before K can own the build state. The
+codec needs exact bytes under the pinned quality and window. Decoding a
+valid configuration does not establish diagnostic equivalence. No new
+compiler change or language sub-RFC is proposed. The lane excludes
+independent reviewers. No adoption decision follows from the timings.
+
+[observed] All 46 failing web cases also failed on the unmodified
+workspace. The comparison strips thread IDs, backtrace hints, workspace
+roots and temporary directory names. It matched 45 diagnostics. The other
+case, seeded_text_geometry, failed at browser_fixture.rs line 790 after
+Bun's 60-second hook timeout in both runs. Nested build output and elapsed
+times differed. The unfiltered diagnostic comparison counts this as a
+mismatch. The last seven stock controls used the same IP restriction
+and returned 101. See oracle/stock-controls-7.txt and
+oracle/control-comparison.json. This evidence identifies shared
+failures. It leaves equivalence on the blocked paths unresolved.

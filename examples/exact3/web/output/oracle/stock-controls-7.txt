@@ -1,0 +1,205 @@
+Compiling exact-svg-parse v0.1.0 ($STOCK/svg-parse)
+   Compiling contract-lower v0.1.0 ($STOCK/contract/lower)
+   Compiling exact-diag v0.1.0 ($STOCK/diag)
+   Compiling exact-kernel-style v0.1.0 ($STOCK/kernel/style)
+   Compiling exact-trust v0.1.0 ($STOCK/trust)
+   Compiling exact-delivery v0.1.0 ($STOCK/delivery)
+   Compiling exact-svg-file v0.1.0 ($STOCK/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($STOCK/plan/kernel-helpers)
+   Compiling exact-core-link v0.1.0 ($STOCK/engine/core-link)
+   Compiling exact-session-host v0.1.0 ($STOCK/session/host)
+   Compiling contract v0.1.0 ($STOCK/contract/cli)
+   Compiling exact-op v0.1.0 ($STOCK/cli/op)
+   Compiling exact-core-engine v0.1.0 ($STOCK/engine/core-engine)
+   Compiling exact-style v0.1.0 ($STOCK/engine/style)
+   Compiling exact-static-web v0.1.0 ($STOCK/web)
+    Finished `test` profile [unoptimized] target(s) in 1m 49s
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f48201d759ab79f/out/browser_fixture-9f48201d759ab79f)
+
+running 4 tests
+test seeded_active_browser_steps ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (1032461930) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.4.2 (744846f84)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 3.93s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (1032462318) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($STOCK/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($STOCK/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($STOCK/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [3955.31ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($STOCK/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [2.52ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [4.25s]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
+
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (1032465824) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (1032465894) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (1032465895) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.4.2 (744846f84)
+
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($STOCK/trust)
+   Compiling exact-delivery v0.1.0 ($STOCK/delivery)
+   Compiling exact-static-web v0.1.0 ($STOCK/web)
+killed 1 dangling process
+(fail) (unnamed) [60002.07ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.07s]
+
+  left: false
+ right: true
+
+
+failures:
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 7 filtered out; finished in 64.50s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+     Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b7c37d78654283c/out/cold_entries-1b7c37d78654283c)
+
+running 2 tests
+test cold_entries_match_full_publications_in_chromium ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($STOCK/web/tests/cold-entries/compare.mjs:82:22)
+      at $STOCK/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.4.2 (macOS arm64)
+FAILED
+test cold_entry_browser_subset ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($STOCK/web/tests/cold-entries/compare.mjs:82:22)
+      at $STOCK/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.4.2 (macOS arm64)
+FAILED
+
+failures:
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (1032525248) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cold_entry_browser_subset stdout ----
+
+thread 'cold_entry_browser_subset' (1032525466) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+
+
+failures:
+    cold_entries_match_full_publications_in_chromium
+    cold_entry_browser_subset
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.28s
+
+error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
+     Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8dd0b9b25f9d7255/out/delivery-8dd0b9b25f9d7255)
+
+running 1 test
+test opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite ... FAILED
+
+failures:
+
+---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
+
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1032532270) panicked at web/tests/delivery.rs:360:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.48s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery`
+error: 3 targets failed:
+    `-p exact-static-web --test browser_fixture`
+    `-p exact-static-web --test cold-entries`
+    `-p exact-static-web --test delivery`
