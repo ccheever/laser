@@ -31,6 +31,7 @@ for (const [i, column] of columns.entries()) {
     const status = k.laser_tt_roundtrip(i + 1, slice(0, inputOffset, column.length),
         slice(8, aliasOffset, aliases.length), slice(16, 32, points), base + 24);
     assert.equal(status, 0, files[i]);
-    assert.equal(view.getUint32(24, true), points, files[i]);
+    const actual = view.getUint32(24, true);
+    assert.equal(actual, points, files[i] + ' returned 0x' + actual.toString(16));
 }
 console.log('Wasm K matched 13 properties on all 1,112,064 scalars and rejected 13 seeds');

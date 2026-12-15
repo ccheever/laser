@@ -45,15 +45,17 @@ pub fn ga_ceil64(hi, lo, d: u64) -> GaWide:
 	return ga_wide_add(x: answer, y: GaWide(hi: 0, lo: 1))
 
 fn ga_sample(tick, rate: u64, hz: u32, after: bool) -> GaWide:
-	let high=(tick>>32)*rate
-	let low=(tick&4294967295)*rate
+	// Both tick limbs and the admitted rate fit u32, so each product fits u64.
+	let high=(tick>>32)*%rate
+	let low=(tick&4294967295)*%rate
 	var product=ga_wide_add(x: GaWide(hi: high>>32, lo: high<<32), y: GaWide(hi: 0, lo: low))
 	if after: product=ga_wide_add(x: product, y: GaWide(hi: 0, lo: rate))
 	return ga_div32(hi: product.hi, lo: product.lo, divisor: hz)
 
 @export_abi
 pub fn ga_tick_length(tick, rate, hz: u64) -> u64:
-	return ((((tick%hz)*rate)%hz)+rate)/hz
+	if rate>4294967295 or hz>4294967295 or hz==0: return 0
+	return ((((tick%hz)*%rate)%hz)+rate)/hz
 
 // state = history, origin, rate, hz, next, last, placed, undo, seed.
 // A batch can record at most one undo per input plus all previous places.

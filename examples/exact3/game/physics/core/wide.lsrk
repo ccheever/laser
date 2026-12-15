@@ -1,0 +1,168 @@
+// Products and sums stay in binary64 until explicit narrowing.
+pub fn pc_point_zero() -> PcPoint:
+	return PcPoint(x: 0.0, y: 0.0, z: 0.0)
+
+pub fn pc_point_from(v: GMV3) -> PcPoint:
+	return PcPoint(x: f32_to_f64(v.x), y: f32_to_f64(v.y), z: f32_to_f64(v.z))
+
+pub fn pc_point_to_vec(p: PcPoint) -> GMV3:
+	return GMV3(x: pc_norm_zero(f64_to_f32(p.x)), y: pc_norm_zero(f64_to_f32(p.y)), z: pc_norm_zero(f64_to_f32(p.z)))
+
+pub fn pc_point_eq(a, b: PcPoint) -> bool:
+	return a.x==b.x and a.y==b.y and a.z==b.z
+
+pub fn pc_point_add(a, b: PcPoint) -> PcPoint:
+	return PcPoint(x: a.x+b.x, y: a.y+b.y, z: a.z+b.z)
+
+pub fn pc_point_sub(a, b: PcPoint) -> PcPoint:
+	return PcPoint(x: a.x-b.x, y: a.y-b.y, z: a.z-b.z)
+
+pub fn pc_point_neg(a: PcPoint) -> PcPoint:
+	return PcPoint(x: -a.x, y: -a.y, z: -a.z)
+
+pub fn pc_point_mul(a: PcPoint, k: f64) -> PcPoint:
+	return PcPoint(x: a.x*k, y: a.y*k, z: a.z*k)
+
+pub fn pc_point_div(a: PcPoint, k: f64) -> PcPoint:
+	return PcPoint(x: a.x/k, y: a.y/k, z: a.z/k)
+
+pub fn pc_point_dot(a, b: PcPoint) -> f64:
+	return a.x*b.x+a.y*b.y+a.z*b.z
+
+pub fn pc_point_cross(a, b: PcPoint) -> PcPoint:
+	return PcPoint(x: a.y*b.z-a.z*b.y, y: a.z*b.x-a.x*b.z, z: a.x*b.y-a.y*b.x)
+
+pub fn pc_point_length_squared(a: PcPoint) -> f64:
+	return pc_point_dot(a:, b: a)
+
+pub fn pc_point_length(a: PcPoint) -> f64:
+	return f64_sqrt(pc_point_length_squared(a))
+
+pub fn pc_point_unit(a: PcPoint) -> PcPoint:
+	let d=pc_point_length(a)
+	if d==0.0: return pc_point_zero()
+	return pc_point_div(a:, k: d)
+
+pub fn pc_turn(q: GMQuat, v: PcPoint) -> PcPoint:
+	if gm_q_eq(a: q, b: gm_identity()): return pc_point_add(a: v, b: pc_point_zero())
+	let u=pc_point_from(GMV3(x: q.x, y: q.y, z: q.z))
+	let t=pc_point_mul(a: pc_point_cross(a: u, b: v), k: 2.0)
+	let a=pc_point_add(a: v, b: pc_point_mul(a: t, k: f32_to_f64(q.w)))
+	return pc_point_add(a:, b: pc_point_cross(a: u, b: t))
+
+pub fn pc_rotate_unit(q: GMQuat, v: PcPoint) -> PcPoint:
+	if gm_q_eq(a: q, b: gm_identity()): return pc_point_add(a: v, b: pc_point_zero())
+	let u=pc_point_from(GMV3(x: q.x, y: q.y, z: q.z))
+	let s=f32_to_f64(q.w)
+	let t=pc_point_cross(a: u, b: v)
+	let shift=pc_point_add(a: pc_point_mul(a: t, k: s), b: pc_point_cross(a: u, b: t))
+	return pc_point_add(a: v, b: pc_point_mul(a: shift, k: 2.0/(s*s+pc_point_length_squared(u))))
+
+pub fn pc_advance_origin(start: GMPose, end: GMQuat, centre, v: GMV3, h: f32) -> GMV3:
+	if gm_v3_eq(a: centre, b: gm_v3_zero()) or gm_q_eq(a: start.q, b: end):
+		return gm_v3_add(a: start.t, b: gm_v3_scale(a: v, k: h))
+	let offset=pc_point_from(centre)
+	let rotation=pc_point_sub(a: pc_rotate_unit(q: start.q, v: offset), b: pc_rotate_unit(q: end, v: offset))
+	let d=pc_point_add(a: pc_point_mul(a: pc_point_from(v), k: f32_to_f64(h)), b: rotation)
+	return pc_point_to_vec(pc_point_add(a: pc_point_from(start.t), b: d))
+
+fn pc_min64(a, b: f64) -> f64:
+	if b<a or a!=a: return b
+	return a
+
+fn pc_max64(a, b: f64) -> f64:
+	if b>a or a!=a: return b
+	return a
+
+pub fn pc_from_segment(p, a, b: GMV3) -> GMV3:
+	let d=pc_point_sub(a: pc_point_from(b), b: pc_point_from(a))
+	let r=pc_point_sub(a: pc_point_from(p), b: pc_point_from(a))
+	var t=0.0
+	if not pc_point_eq(a: d, b: pc_point_zero()):
+		t=pc_min64(a: pc_max64(a: pc_point_dot(a: r, b: d)/pc_point_length_squared(d), b: 0.0), b: 1.0)
+	return pc_point_to_vec(pc_point_sub(a: r, b: pc_point_mul(a: d, k: t)))
+
+pub fn pc_support_axis_new(pose: GMPose, origin: GMV3, n: PcPoint) -> PcSupportAxis:
+	let direction=pc_rotate_unit(q: gm_q_inverse(pose.q), v: n)
+	let delta=pc_point_sub(a: pc_point_from(pose.t), b: pc_point_from(origin))
+	return PcSupportAxis(direction:, offset: pc_point_dot(a: delta, b: n), length: pc_point_length(n))
+
+pub fn pc_support_axis_through(axis: PcSupportAxis, local: GMPose) -> PcSupportAxis:
+	let offset=axis.offset+pc_point_dot(a: axis.direction, b: pc_point_from(local.t))
+	let direction=pc_rotate_unit(q: gm_q_inverse(local.q), v: axis.direction)
+	return PcSupportAxis(direction:, offset:, length: axis.length)
+
+@export_abi
+pub fn pc_lower(value: f64) -> f32:
+	let rounded=f64_to_f32(value)
+	if f32_to_f64(rounded)>value:
+		let bits=f32_to_bits(rounded)
+		if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)
+		if (bits>>31)!=0: return f32_from_bits(bits+%1)
+		return f32_from_bits(bits-%1)
+	return rounded
+
+pub fn pc_anchor_new(owner_pose, mobile: GMPose, at: f32, round, translating: bool) -> PcAnchor:
+	var offset=pc_point_sub(a: pc_point_from(mobile.t), b: pc_point_from(owner_pose.t))
+	if not translating: offset=pc_rotate_unit(q: gm_q_inverse(owner_pose.q), v: offset)
+	let zero: f32=0.0
+	return PcAnchor(offset:, translating:, rotation: mobile.q, owner_rotation: owner_pose.q, at:, round:, normal: pc_point_zero(), gap: 0.0, depth: zero)
+
+fn pc_abs64(x: f64) -> f64:
+	if x<0.0: return -x
+	return x
+
+fn pc_sign(x: f64) -> f64:
+	if x!=x: return x
+	if (f64_to_bits(x)>>63)!=0: return -1.0
+	return 1.0
+
+pub fn pc_anchor_principal(v: PcPoint) -> PcPoint:
+	var a=pc_point_zero()
+	var largest=pc_abs64(v.x)
+	var i: u32=0
+	if pc_abs64(v.y)>largest:
+		largest=pc_abs64(v.y)
+		i=1
+	if pc_abs64(v.z)>largest: i=2
+	if i==0: a.x=pc_sign(v.x)
+	if i==1: a.y=pc_sign(v.y)
+	if i==2: a.z=pc_sign(v.z)
+	return a
+
+fn pc_excess_at(base, depth, d: f64) -> f64:
+	let gap=base+d
+	let low=pc_min64(a: base, b: -depth)-gap
+	let high=gap-pc_max64(a: base, b: depth)
+	return pc_max64(a: pc_max64(a: low, b: high), b: 0.0)
+
+fn pc_corner(x: f64, upper: bool) -> f64:
+	if upper: return f32_to_f64(-pc_lower(-x))
+	return f32_to_f64(pc_lower(x))
+
+pub fn pc_anchor_position(anchor: PcAnchor, pose: GMPose) -> GMV3:
+	let n=pc_rotate_unit(q: pose.q, v: anchor.normal)
+	var d=anchor.offset
+	if not anchor.translating: d=pc_rotate_unit(q: pose.q, v: d)
+	let ideal=pc_point_add(a: pc_point_from(pose.t), b: d)
+	let depth=f32_to_f64(anchor.depth)
+	var point=pc_point_to_vec(ideal)
+	let error=pc_point_sub(a: pc_point_from(point), b: ideal)
+	if pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0: return point
+	var best=f64_from_bits(0x7ff0000000000000)
+	var distance=best
+	for mask in 0..<8:
+		let q=PcPoint(x: pc_corner(x: ideal.x, upper: (mask&1)!=0), y: pc_corner(x: ideal.y, upper: (mask&2)!=0), z: pc_corner(x: ideal.z, upper: (mask&4)!=0))
+		let delta=pc_point_sub(a: q, b: ideal)
+		let excess=pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: delta, b: n))
+		let squared=pc_point_length_squared(delta)
+		if excess<best or (excess==best and squared<distance):
+			best=excess
+			distance=squared
+			point=pc_point_to_vec(q)
+	return point
+
+pub fn pc_anchor_orientation(anchor: PcAnchor, q: GMQuat) -> GMQuat:
+	if gm_q_eq(a: q, b: anchor.owner_rotation): return anchor.rotation
+	let relative=gm_q_mul(a: q, b: gm_q_inverse(anchor.owner_rotation))
+	return gm_q_normalize(gm_q_mul(a: relative, b: anchor.rotation))

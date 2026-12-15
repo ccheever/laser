@@ -13,15 +13,17 @@ import sys
 import tempfile
 
 root = Path.cwd()
-lane = Path(os.environ["LANE_ROOT"])
-rust = lane / "rust"
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 src = rust / "contract/types/src"
 target = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
-work = Path(tempfile.mkdtemp(prefix="ct-", dir=lane/"scratch"))
+work = Path(tempfile.mkdtemp(prefix="ct-", dir=os.environ["TMPDIR"]))
 laser = os.environ["LASER"]
 print(work)
+pin_file = Path(os.environ.get("KPORT", "."))/"compiler-pin"
+pin = pin_file.read_text().strip() if pin_file.is_file() else os.environ.get(
+    "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+              compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), entry="./check.sh", commands=[])
 stage = report
 
@@ -31,7 +33,9 @@ def sha(p):
 def run(*args, cwd=work, reject=False):
     cmd = shlex.join(list(map(str, args)))
     info = (f"(cd {cwd} && {cmd})").replace(str(work), "$WORK").replace(laser,"$LASER")
-    stage["commands"].append(info.replace(str(lane), "$LANE_ROOT"))
+    for path, key in [(root, "."), (rust, "$RUST_TREE"), (target.parent, "$CARGO_TARGET_DIR")]:
+        info = info.replace(str(path),key)
+    stage["commands"].append(info)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(p.returncode) != reject:
         (work/"failure.log").write_text(info+"\n"+p.stdout)
@@ -39,10 +43,13 @@ def run(*args, cwd=work, reject=False):
         raise RuntimeError(f"unexpected exit {p.returncode}")
     return p.stdout
 
-def compile_rust(name, *link):
+def dependencies():
     paths = [target/"deps", *sorted(target.glob("build/*/*/out"))]
+    return ["-Ldependency="+str(d) for d in paths if d.exists()]
+
+def compile_rust(name, *link):
     run("rustc", "--edition=2021", "-O", "-Clto=thin", "-Cpanic=abort", root/f"oracle/{name}.rs",
-        *["-Ldependency="+str(d) for d in paths if d.exists()],
+        *dependencies(),
         "--extern", f"contract_types={target}/libcontract_types.rlib",
         *link, "-o", work/name, cwd=rust)
 
@@ -75,10 +82,33 @@ def step(name):
     stage = report[name] = {"commands":[]}
     return stage
 
-def check():
-    run("cargo","build","--release","--offline","--locked","-p","contract-types",cwd=rust)
-    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),Path("lead/url.lsrk")]:
+def stage_sources():
+    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),*sorted(Path("lead").glob("*.lsrk"))]:
         shutil.copy(p,work/p.name)
+    (work/"abi").mkdir()
+
+def build_native():
+    for module,archive in [("url","ct"),("frames","frames")]:
+        log=run(laser,"build",module+".lsrk","--lean","--release","--emit-abi",work/"abi",
+                "--static-lib",work/f"lib{archive}.a")
+        print(log.splitlines()[0])
+
+def build_only():
+    # All data comes from committed K. No fixture, Rust checkout or adapter.
+    stage_sources()
+    build_native()
+    paths=["text","shared","url","frame","frames"]
+    code="\n".join((work/(name+".lsrk")).read_text() for name in paths)
+    joint=re.sub(r"(?m)^from .*\n","",code)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",joint)
+    assert len(set(names))==len(names)
+    (work/"ct.lsrk").write_text(joint)
+    print("Production Wasm Lean",verify("ct.lsrk","--target=wasm32"))
+    run(laser,"build","ct.lsrk","--target=wasm32","--lean","--release","-o","ct.wasm")
+
+def check():
+    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
     case = work/"case.rs"
@@ -115,7 +145,6 @@ def check():
     l = step("rung1")
     l["url"] = verify("url.lsrk")
     abi = work/"abi"
-    abi.mkdir()
     log = run(laser,"build","url.lsrk","--lean","--release","--emit-abi",abi,"--static-lib",work/"libct.a")
     a,total = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     l["native_graph"]=dict(approved=a,residual=total-a)
@@ -129,34 +158,75 @@ def check():
     w["passed"]=int(run("node",root/"oracle/wasm.js","ct.wasm"))
     assert w["passed"]==verdict["passed"]
     print("Wasm",w["passed"])
-    Path("oracle/url.tsv").write_text(vectors)
+    assert Path("oracle/url.tsv").read_text()==vectors
     report["hashes"]={str(p):sha(p) for p in [Path("shared.lsrk"),Path("lead/url.lsrk"),Path("oracle/url.tsv")]}
+    import frame_check
+    frame_check.check(sys.modules[__name__])
+    for name in ["lead/frame.lsrk","lead/frames.lsrk","oracle/frame.tsv"]:
+        report["hashes"][name] = sha(Path(name))
     from integrate import integrate
     integration = step("rung3")
-    integration["bypassed"]=["src/url.rs"]
+    integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]
     bindings()
     integrate(run,rust,root,work,integration)
-    report["rust_inputs"] = {p.name:sha(p) for p in [src/"url.rs",rust/"contract/lower/src/fetches.rs"]}
+    inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
+    inputs.append(rust/"contract/lower/src/fetches.rs")
+    report["rust_inputs"]={str(p.relative_to(rust)):sha(p) for p in inputs}
+    for p in [Path("vendor/base/text.lsrk"), *sorted(Path("oracle/adapter").glob("*.rs"))]:
+        report["hashes"][str(p)]=sha(p)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bindings():
-    os.environ["CT_CASE"] = str(work/"case.rs")
+    code = 'include!("abi/url.rs");\n'
+    libraries = ["-lstatic=ct"]
+    if (work/"libframes.a").exists():
+        for mod in ["frame","frames"]:
+            code+=f'pub mod {mod} {{ include!("abi/{mod}.rs"); }}\n'
+        libraries+=["-lstatic=frames"]
+    (work/"ffi.rs").write_text(code)
     run("rustc","--edition=2021","-O","--crate-name","ct_ffi","--crate-type=rlib",
-        work/"abi/url.rs","-Lnative="+str(work),"-lstatic=ct","-o",work/"libct_ffi.rlib",cwd=rust)
+        work/"ffi.rs","-Lnative="+str(work),*libraries,"-o",work/"libct_ffi.rlib",cwd=rust)
 
 def bench():
-    from random import Random
-    from statistics import median
-    run("cargo","build","--release","--offline","--locked","-p","contract-types",cwd=rust)
-    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),Path("lead/url.lsrk")]:
-        shutil.copy(p,work/p.name)
-    (work/"abi").mkdir()
-    run(laser,"build","url.lsrk","--lean","--release","--emit-abi",work/"abi","--static-lib",work/"libct.a")
+    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    stage_sources()
+    build_native()
     bindings()
+    import frame_check
+    frame_check.harvest(src,work)
     link = ["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
     compile_rust("bench",*link)
-    samples = run("./bench")
-    print("mixed-url-admission ns / 65536 calls. Rust, Rust control, K adapter")
+    summarize("mixed-url-admission",run("./bench"))
+    summarize("frame-find-64",run("./bench","frame"))
+    compile_rust("bench",*link,"--cfg","trace")
+    print(run("./bench"),end="")
+    print(run("./bench","frame"),end="")
+
+    integrated_bench()
+
+def integrated_bench():
+    from integrate import overlay
+    shadow = overlay(run, rust, root, work)
+    crates = ["contract-syntax","exact-num","exact-route","exact-plan","exact-stdlib"]
+    run("cargo","build","--release","--offline","--locked","-p","contract-types",
+        *[arg for c in crates for arg in ("-p",c)],cwd=rust)
+    libs = [c.replace("-","_") for c in crates]
+    external = [arg for c in libs for arg in ("--extern",f"{c}={target}/lib{c}.rlib")]
+    lib=work/"libadapted_types.rlib"
+    run("rustc","--edition=2021","--crate-type=rlib","--crate-name","adapted_types",
+        "-O","-Ccodegen-units=1","-Cpanic=abort","-Cembed-bitcode=yes","-Cdebug-assertions=no",
+        shadow/"contract/types/src/lib.rs",*dependencies(),*external,
+        "--extern",f"ct_ffi={work}/libct_ffi.rlib","-o",lib,cwd=rust)
+    args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*external[:2]]
+    compile_rust("checker",*args)
+    summarize("checker-actions-32",run("./checker"),64)
+    compile_rust("checker",*args,"--cfg","trace")
+    print(run("./checker"),end="")
+
+def summarize(name,samples,count=65536):
+    from random import Random
+    from statistics import median
+    print(name,f"ns / {count} calls. Rust, Rust control, K adapter")
     print(samples,end="")
     pairs = [list(map(int,line.split())) for line in samples.splitlines()]
     assert len(pairs)==21
@@ -165,10 +235,10 @@ def bench():
         rng = Random(243)
         boot = sorted(median(rng.choices(ratios,k=21)) for _ in range(10000))
         print(f"arm {i} change {median(ratios):+.2f}% 95% interval [{boot[249]:+.2f}, {boot[9749]:+.2f}]")
-    compile_rust("bench",*link,"--cfg","trace")
-    print(run("./bench"),end="")
 
 if __name__=="__main__":
-    if sys.argv[1:]==["bench"]: bench()
+    if sys.argv[1:]==["build"]: build_only()
+    elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
+    elif sys.argv[1:]==["bench"]: bench()
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench]")
+    else: raise SystemExit("usage: ./check.sh [bench|build]")

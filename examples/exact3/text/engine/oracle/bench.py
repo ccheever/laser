@@ -1,23 +1,30 @@
 """Keep paired raw times and peak live allocation measurements."""
 import json
+import os
+from workspace import prepare
 from statistics import median
 from integrate import link
 from assemble import scratch, here, assemble
 
 
 def bench(run, release):
-    stock = __import__("workspace").prepare("stock")
+    stock = prepare("stock")
     run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text", cwd=stock)
     assemble()
-    run(__import__("os").environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
+    run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
     link(run)
+    # Same Rust predicates, same sliding lookahead and checked destination as K.
+    raw = (stock / "text/engine/src/linebreak.rs").read_text()
+    stream = raw[:raw.index("async fn tokens(")] + raw[raw.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]"):raw.index("pub struct Opportunity")].rsplit("#[derive", 1)[0]
+    (scratch / "stream.rs").write_text(stream[stream.index("#[cfg("):] + (here / "oracle/stream.rs").read_text())
     result = {"before":run("uptime").strip(), "cases":{}}
     for kind in ("ns", "peak_bytes"):
         extra = ["--cfg", "meter"] if kind == "peak_bytes" else []
         run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
             "-L", f"dependency={release}/deps", "-L", "native=.", "--extern", "engine_k=libengine_k.rlib",
-            "--extern", f"exact_text={release}/libexact_text.rlib", here / "oracle/bench.rs",
+            "--extern", f"exact_text={release}/libexact_text.rlib", "--extern",
+            f"exact_text_tables={release}/libexact_text_tables.rlib", here / "oracle/bench.rs",
             *extra, "-o", "bench")
         output = run("./bench")
         print(kind, "case,i,rust,k,control")

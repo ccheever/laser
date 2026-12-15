@@ -1,0 +1,120 @@
+// Accumulate the bounded significand as in base snapshot 002, stopping
+// before overflow. A selected spelled number only needs grammar checks.
+fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
+	let neg=s[r.at]==45
+	if neg: r.at=r.at+1
+	var value: u64=0
+	var scale: i64=0
+	var full=false
+	for part in 0..<2:
+		if part==1:
+			if r.at==s.len or s[r.at]!=46: break
+			r.at=r.at+1
+			full=false
+		let first=r.at
+		while r.at<s.len:
+			let c=s[r.at]
+			if c<48 or c>57: break
+			r.at=r.at+1
+			if convert:
+				let digit=as_u64(c)-48
+				if full or value>(0xffffffffffffffff-digit)/10:
+					full=true
+					if part==0: scale+=1
+				else:
+					value=value*10+digit
+					if part==1: scale-=1
+			if part==0 and first==r.at-1 and c==48: break
+		if first==r.at:
+			r.err=1
+			return 0
+	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+		r.at=r.at+1
+		let minus=r.at<s.len and s[r.at]==45
+		if minus or (r.at<s.len and s[r.at]==43): r.at=r.at+1
+		let first=r.at
+		var power: i64=0
+		while r.at<s.len and s[r.at]>=48 and s[r.at]<=57:
+			if power<=2147483647: power=power*10+(as_i64(s[r.at])-48)
+			r.at=r.at+1
+		if first==r.at:
+			r.err=1
+			return 0
+		if minus: power=0-power
+		scale+=power
+	r.numbers=r.numbers+1
+	if not convert: return 0
+	r.converted=r.converted+1
+	if value!=0 and scale>308:
+		r.err=1
+		return 0
+	var f: f64=0.0
+	if value!=0 and scale>= -632:
+		if (value>>63)==0:
+			f=i64_to_f64(as_i64(value))
+		else:
+			f=i64_to_f64(as_i64((value>>1)|(value&1)))*2.0
+		while scale< -308:
+			f=f/base_power10(308)
+			scale+=308
+		if scale<0: f=f/base_power10(as_u32(0-scale))
+		if scale>0: f=f*base_power10(as_u32(scale))
+	let bits=f64_to_bits(f)
+	if bits>=0x7ff0000000000000: r.err=1
+	if neg: return bits|0x8000000000000000
+	return bits
+
+fn fetch_kind(c: u8) -> u32:
+	if c==110: return FETCH_UNIT
+	if c==116 or c==102: return FETCH_BOOL
+	if c==34: return FETCH_STR
+	if c==91: return FETCH_LIST
+	if c==123: return FETCH_REC
+	if c==45 or (c>=48 and c<=57): return FETCH_NUM
+	return 0
+
+fn fetch_word(s, word: Slice[u8], edit r: FetchWork) -> bool:
+	for i in 0..<word.len:
+		if r.at==s.len: return false
+		r.at=r.at+1
+		if s[r.at-1]!=word[i]: return false
+	return true
+
+// Strings in ignored subtrees need no storage. Cap key scratch at the
+// metadata length, since a longer key cannot be selected.
+fn fetch_text(s: Slice[u8], edit r: FetchWork, edit b: Slice[u8], limit: u32, charge: bool) -> u32:
+	let start=r.end
+	r.at=r.at+1
+	var n: u32=0
+	while r.at<s.len:
+		let unit=base_unit(s:, at: r.at)
+		if unit==0 or as_u32(unit>>32)<=r.at:
+			r.at=r.at+1
+			break
+		r.at=as_u32(unit>>32)
+		if as_u32(unit)==0: return n
+		let x=as_u32(unit)-1
+		var width: u32=1
+		var lead: u32=0
+		if x>=128:
+			width=2
+			lead=192
+		if x>=2048:
+			width=3
+			lead=224
+		if x>=65536:
+			width=4
+			lead=240
+		if charge and not fetch_charge(edit r:, n: 0, size: width): return 0
+		n+=width
+		if n<=limit:
+			if n>b.len-start:
+				r.err=2
+				return 0
+			var v=x
+			for i in 1..<width:
+				b[start+n-i]=as_u8(128|(v&63))
+				v=v>>6
+			b[start+n-width]=as_u8(lead|v)
+	r.err=1
+	return 0

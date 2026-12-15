@@ -1,0 +1,11 @@
+fn del_expect_encoded(fields,digests,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u64,30]=fixed_new()
+  for i in 0..<30:
+    v[i]=as_u64(del_word(s: fields,i: i*8))|(as_u64(del_word(s: fields,i: i*8+4))<<32)
+  var dst: FixedArray[u8,1024]=fixed_new()
+  let n=del_encode_boot(v: v.as_slice(),digests:,edit dst: dst.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if dst[i]!=expected[i]: return false
+  return true

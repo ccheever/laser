@@ -16,3 +16,7 @@ vendor/location/store.lsrk
 vendor/location/url.lsrk
 vendor/operation/sha256.lsrk
 dependencies.lsrk
+vendor/manifest/bytes.lsrk
+vendor/manifest/quote.lsrk
+vendor/collection/lib.lsrk
+vendor/collection/remedy.lsrk

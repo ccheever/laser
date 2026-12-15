@@ -1,0 +1,134 @@
+{
+let exact_scene::Sides {
+texts,
+labels,
+roles,
+fonts,
+slops,
+entries,
+sites,
+paints,
+stacking,
+colours,
+clips,
+headings,
+typography,
+#[cfg(exact_canvas_images)] images,
+#[cfg(exact_canvas_images)] imagery,
+#[cfg(exact_native)] fields,
+#[cfg(exact_native)] dialogs,
+#[cfg(exact_native)] dialogparts,
+#[cfg(exact_native)] invocations,
+#[cfg(exact_native)] effects,
+#[cfg(exact_native)] snapports,
+#[cfg(exact_native)] snapareas,
+#[cfg(exact_native)] hrefs,
+#[cfg(exact_native)] gestures,
+#[cfg(exact_native)] reorders,
+#[cfg(exact_native)] chrome,
+#[cfg(exact_native)] chrome_items,
+#[cfg(exact_native)] viewports,
+#[cfg(exact_native)] covered,
+#[cfg(exact_native)] videos,
+#[cfg(exact_native)] native_views,
+#[cfg(exact_native)] materials,
+#[cfg(exact_native)] tab_bars,
+#[cfg(exact_native)] tab_bar_accessories,
+#[cfg(exact_native)] tab_bar_items,
+#[cfg(exact_native)] shadows,
+#[cfg(exact_native)] transforms,
+#[cfg(exact_native)] menu_commands,
+#[cfg(exact_native)] form_controls,
+#[cfg(exact_native)] shortcuts,
+#[cfg(exact_native)] context_menus,
+#[cfg(exact_scene_admission)] titles,
+#[cfg(exact_scene_admission)] scopes,
+#[cfg(exact_vectors)] vectors,
+scroll_extents,
+#[cfg(exact_tier2_text)] glyph_lines,
+#[cfg(exact_native)] field_insets,
+#[cfg(exact_native)] webview_sources,
+#[cfg(exact_native)] advisory_titles,
+#[cfg(exact_native)] pointer_targets,
+#[cfg(exact_native)] drag_offers,
+#[cfg(exact_native)] drop_targets,
+#[cfg(exact_native)] press_cues,
+#[cfg(exact_native)] foreground_blurs,
+#[cfg(exact_native)] scroll_edges,
+#[cfg(exact_native)] refreshes,
+#[cfg(exact_native)] press_feedback,
+#[cfg(exact_native)] keyframe_anims,
+#[cfg(exact_native)] gradients,
+#[cfg(exact_native)] text_selections,
+#[cfg(exact_native)] keyboard_hints,
+#[cfg(not(any(target_os = "ios", exact_no_scene_colours)))] colour_roles,
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] row_templates,
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] runtime_vectors,
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] vector_hit_targets,
+} = sides;
+add::<exact_scene::Text>(scene, identities, texts);
+add::<exact_scene::Label>(scene, identities, labels);
+add::<exact_scene::Authored>(scene, identities, roles);
+add::<exact_scene::Font>(scene, identities, fonts);
+add::<exact_scene::Slop>(scene, identities, slops);
+add::<exact_scene::Entry>(scene, identities, entries);
+add::<exact_scene::Site>(scene, identities, sites);
+add::<exact_scene::Paint>(scene, identities, paints);
+add::<exact_scene::PaintOrder>(scene, identities, stacking);
+add::<exact_scene::TextColour>(scene, identities, colours);
+add::<exact_scene::ClipRect>(scene, identities, clips);
+add::<exact_scene::Heading>(scene, identities, headings);
+add::<exact_scene::TextStyle>(scene, identities, typography);
+#[cfg(exact_canvas_images)] add::<exact_scene::ImageSource>(scene, identities, images);
+#[cfg(exact_canvas_images)] add::<exact_scene::ImageStyle>(scene, identities, imagery);
+#[cfg(exact_native)] add::<exact_scene::FieldHints>(scene, identities, fields);
+#[cfg(exact_native)] add::<exact_scene::Dialog>(scene, identities, dialogs);
+#[cfg(exact_native)] add::<exact_scene::DialogPart>(scene, identities, dialogparts);
+#[cfg(exact_native)] add::<exact_scene::Invocation>(scene, identities, invocations);
+#[cfg(exact_native)] add::<exact_scene::Effect>(scene, identities, effects);
+#[cfg(exact_native)] add::<exact_scene::SnapPort>(scene, identities, snapports);
+#[cfg(exact_native)] add::<exact_scene::SnapArea>(scene, identities, snapareas);
+#[cfg(exact_native)] add::<exact_scene::Href>(scene, identities, hrefs);
+#[cfg(exact_native)] add::<exact_scene::Gesture>(scene, identities, gestures);
+#[cfg(exact_native)] add::<exact_scene::Reorder>(scene, identities, reorders);
+#[cfg(exact_native)] add::<exact_scene::Chrome>(scene, identities, chrome);
+#[cfg(exact_native)] add::<exact_scene::ChromeItem>(scene, identities, chrome_items);
+#[cfg(exact_native)] add::<exact_scene::ViewportFit>(scene, identities, viewports);
+#[cfg(exact_native)] add::<exact_scene::Covered>(scene, identities, covered);
+#[cfg(exact_native)] add::<exact_scene::VideoMedia>(scene, identities, videos);
+#[cfg(exact_native)] add::<exact_scene::NativeViewData>(scene, identities, native_views);
+#[cfg(exact_native)] add::<exact_scene::Material>(scene, identities, materials);
+#[cfg(exact_native)] add::<exact_scene::TabBar>(scene, identities, tab_bars);
+#[cfg(exact_native)] add::<exact_scene::TabBarAccessory>(scene, identities, tab_bar_accessories);
+#[cfg(exact_native)] add::<exact_scene::TabBarItem>(scene, identities, tab_bar_items);
+#[cfg(exact_native)] add::<exact_scene::BoxShadow>(scene, identities, shadows);
+#[cfg(exact_native)] add::<exact_scene::Transform>(scene, identities, transforms);
+#[cfg(exact_native)] add::<exact_scene::MenuCommand>(scene, identities, menu_commands);
+#[cfg(exact_native)] add::<exact_scene::FormControl>(scene, identities, form_controls);
+#[cfg(exact_native)] add::<exact_scene::Shortcut>(scene, identities, shortcuts);
+#[cfg(exact_native)] add::<exact_scene::ContextMenu>(scene, identities, context_menus);
+#[cfg(exact_scene_admission)] add::<exact_scene::DocumentTitle>(scene, identities, titles);
+#[cfg(exact_scene_admission)] add::<exact_scene::ColourScope>(scene, identities, scopes);
+#[cfg(exact_vectors)] add::<exact_scene::VectorPaint>(scene, identities, vectors);
+add::<exact_scene::ScrollExtent>(scene, identities, scroll_extents);
+#[cfg(exact_tier2_text)] add::<exact_scene::GlyphLines>(scene, identities, glyph_lines);
+#[cfg(exact_native)] add::<exact_scene::FieldInsets>(scene, identities, field_insets);
+#[cfg(exact_native)] add::<exact_scene::WebViewSource>(scene, identities, webview_sources);
+#[cfg(exact_native)] add::<exact_scene::AdvisoryTitle>(scene, identities, advisory_titles);
+#[cfg(exact_native)] add::<exact_scene::PointerTarget>(scene, identities, pointer_targets);
+#[cfg(exact_native)] add::<exact_scene::DragOffer>(scene, identities, drag_offers);
+#[cfg(exact_native)] add::<exact_scene::DropTarget>(scene, identities, drop_targets);
+#[cfg(exact_native)] add::<exact_scene::PressCue>(scene, identities, press_cues);
+#[cfg(exact_native)] add::<exact_scene::ForegroundBlur>(scene, identities, foreground_blurs);
+#[cfg(exact_native)] add::<exact_scene::ScrollEdge>(scene, identities, scroll_edges);
+#[cfg(exact_native)] add::<exact_scene::Refresh>(scene, identities, refreshes);
+#[cfg(exact_native)] add::<exact_scene::PressFeedback>(scene, identities, press_feedback);
+#[cfg(exact_native)] add::<exact_scene::KeyframeAnim>(scene, identities, keyframe_anims);
+#[cfg(exact_native)] add::<exact_scene::LinearGradient>(scene, identities, gradients);
+#[cfg(exact_native)] add::<exact_scene::TextSelection>(scene, identities, text_selections);
+#[cfg(exact_native)] add::<exact_scene::KeyboardHints>(scene, identities, keyboard_hints);
+#[cfg(not(any(target_os = "ios", exact_no_scene_colours)))] add::<exact_scene::ColourRoles>(scene, identities, colour_roles);
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] add::<exact_scene::RowTemplate>(scene, identities, row_templates);
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] add::<exact_scene::RuntimeVector>(scene, identities, runtime_vectors);
+#[cfg(all(not(any(target_os = "ios", exact_no_scene_colours)), any(not(target_os = "android"), exact_sdui)))] add::<exact_scene::VectorHitTarget>(scene, identities, vector_hit_targets);
+}

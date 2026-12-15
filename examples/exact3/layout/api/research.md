@@ -212,3 +212,39 @@ function taking a successfully imported LaNodeKey failed with LSR0203.
 The same held for a result of that type. A standalone Wasm build cannot
 load a sibling provider. The declaration list and actual errors appear
 in evidence.json. Retain the single shared file and joined build.
+
+## Core storage operations
+
+Two separate runs produced byte-identical key, write, mark and page input
+streams. Preserve ordering within each table via an observation-only owner
+ID, then sort entire streams. Page values are opaque, so the differential
+generator assigns an independent u32 payload handle at each write. Capturing
+the pages operations does not establish parity for the directory.
+
+At 58e0944f, 388,398 vectors include 200,944 key encodings and 29,034 hash
+writes. The hash corpus includes private resumed states from instrumented
+Rust and stock public writes split at different lengths. An additional
+83,218 ordered NodeMarks operations cover 950 tables. For a long Pilot test
+the next batch reconstructs the tree from successful insertions in original
+order since the last clear. No query or duplicate insert changes the shape.
+Native and Wasm replay each table from start to finish, without checkpoints.
+
+776 K tests passed, including 729 vector batches, 41 mark batches and six
+private checks. Both release targets and both forced builds agree. All 65
+mutants were detected. Lean approved 218 of 273 core sites and 510 of 704
+including transport at both widths. The stock and observed suites passed
+112 checks each, and 112 plus 67 passed through the adapter. Three appended
+integer records raise the native declaration result to 36 of 137. The
+existing group layouts are unchanged. The portable mark set takes a
+caller loan rather than a native Arena. Its reclamation result specifies
+the pending chunk count. The adapter holds its contiguous backing vector
+to the end of those steps, so its physical release timing differs from
+Rust's individually allocated chunks.
+
+## Pages development
+
+The first native directory replay ran 1,740,718 operations over 1,614
+tables, including three orders of removal on the 65,536-page test.
+This pass checks the handles, iteration order, lazy insertion and live
+counts. Retirement is still a reset in this initial replay. The full
+directory is excluded from the PageKey and NodeMarks rung 3 claim.

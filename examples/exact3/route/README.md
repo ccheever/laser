@@ -1,7 +1,7 @@
 # exact-route in Laser K
 
 Experimental K port of Exact3 fa6a2bcc. Shipping Rust stays in place.
-[Coverage](coverage.csv) credits only cumulative rung 1. See the
+See [coverage](coverage.csv) and the
 [run record](evidence.json) for the independent integration and differential results.
 
 ## Interface and ownership
@@ -80,14 +80,40 @@ bash check.sh bench
 ```
 
 The first command after setup rebuilds the Rust reference, generates vectors,
-checks K, runs mutations and integration, then writes evidence.json. It exits
-2 after recording the known LSR0102 failure in full three-arm replay. Other
-errors stop the run. The separate bench mode measures corpus-navigation.
+checks K, runs mutations and integration, then writes evidence.json. Each
+step must succeed. The separate bench mode measures corpus-navigation.
 The compressed Rust pairs in oracle/vectors.jsonl.gz are checked against
 the regenerated stream. Generated bindings, native code, Cargo targets, mutation
 builds and the disposable integration workspace live under lane scratch.
 oracle/join.sh assembles the K modules in fixed order. Tests for private
 invariants are appended only to the replay source.
+
+## Differential coverage
+
+The standard word-based K library runs every original input under optimized
+native, forced ASan/UBSan and Wasm32. The CLI also runs 30 representative
+vectors and four K tests under laser test. For exhaustive replay, a Rust
+driver lends slices to the unmodified Pilot interpreter linked from the
+pinned compiler sources. It checks every response byte. Its four workers
+share only the verified module and immutable input data.
+
+The interpreter copies each slice at every call. oracle/pack.py expands
+workspace loads and stores to four little-endian byte accesses per word.
+All application decisions come from the joined K sources. Both native arms
+also compile and run this same packed K, with the full corpus plus all
+extra pieces. The adapter uses the ordinary word-based library.
+
+For each 4,096-deep case, oracle/pieces.py partitions the shared prefix
+into 512 consecutive groups of eight segments. Each group keeps both
+terminal paths. Rust supplies every group answer. The harness checks the
+aggregate node visits and the original match order. The protocol and
+search tests use a one-byte nonempty query payload in Pilot. Both native
+arms retain all 16,384 payload bytes. The three 200-screen inputs run
+unchanged with 100 million Pilot fuel units each. All other calls have
+five million units. The evidence writer checks the complete set of
+vector and piece identifiers, including duplicate inputs.
+
+## Rust integration
 
 The adapter preserves the Rust data types, derived traits, serde glue, error
 formatting, borrow lifetimes, debug atomic aggregation and loc namespace.
@@ -103,6 +129,6 @@ Rust integration test. The adapter leaves those tests and the dependent
 unchanged. It installs the original inline test tails beside forwarding
 functions in a scratch copy and removes the original router body.
 
-Scaffolding excluded from coverage comprises 1,066 lines directly in oracle/
-(323 Rust) and 550 under oracle/adapter/ (500 Rust), counted with wc -l.
+Scaffolding excluded from coverage comprises 1,352 lines directly in oracle/
+(392 Rust) and 550 under oracle/adapter/ (500 Rust), counted with wc -l.
 Generated code and the copied original types and tests are excluded.

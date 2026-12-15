@@ -1,6 +1,4 @@
 pub mod blob {
-    include!(concat!(env!("INTL_WORK"), "/blob.rs"));
+    include!(concat!(env!("INTL_WORK"), "/format.rs"));
 }
-pub mod catalogue {
-    include!(concat!(env!("INTL_WORK"), "/catalogue.rs"));
-}
+pub use blob as catalogue;

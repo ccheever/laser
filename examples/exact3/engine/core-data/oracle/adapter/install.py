@@ -1,0 +1,67 @@
+"""Overlay only tested entry points in scratch. No changes to the reference tree."""
+from pathlib import Path
+import os, shutil, re
+
+def install(src):
+    def replace(file,old,new):
+        p=src/file
+        s=p.read_text()
+        assert s.count(old)==1,old
+        p.write_text(s.replace(old,new))
+    def body(file,fn,code):
+        p=src/file
+        s=p.read_text()
+        start=s.index('{',s.index('fn '+fn+'('))
+        end=start+1
+        depth=1
+        while depth:
+            depth+=(s[end]=='{')-(s[end]=='}')
+            end+=1
+        p.write_text(s[:start+1]+'\n'+code+'\n'+s[end-1:])
+    replace("lib.rs","extern crate alloc;","extern crate alloc;\nextern crate cd_bridge as k;")
+    body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
+        let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
+        Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
+    body("pages/projection.rs","within_steps","crate::k::cd_within_steps(pages.try_into().unwrap(),items.try_into().unwrap()).unwrap()")
+    body("pages/projection.rs","length_index","crate::k::cd_length_index(field.is_some(),field.unwrap_or(0).try_into().unwrap()).unwrap() as usize")
+    body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots.try_into().ok()?,cell.try_into().ok()?).unwrap();
+        (v!=u32::MAX).then_some(v as usize)''')
+    body("pages.rs","cell","crate::k::cd_cell(slots.try_into().unwrap(),resources.try_into().unwrap(),0,ordinal.try_into().unwrap(),part as u32).unwrap() as usize")
+    replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
+    replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
+    replace("pages.rs","capped: more && count == self.max","capped: flags==2")
+    shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
+    body("polls.rs","beat_after",'''f64::from_bits(crate::k::cd_beat_after(nominal.to_bits(),period.to_bits(),cutoff.to_bits()).unwrap())''')
+    replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
+    replace("mutations.rs",'''*count = count
+                    .checked_add_signed(delta)
+                    .ok_or(CoreFault::InvalidPlan)?;
+                if ended.is_some_and(|landed| landed || *count == 0)''','''let next=crate::k::cd_adjust((*count).try_into().map_err(|_|CoreFault::InvalidPlan)?,delta>0,ended.is_some(),ended==Some(true)).unwrap();
+                if next>>32==2 {return Err(CoreFault::InvalidPlan);}
+                *count=next as u32 as usize;
+                if next>>32==1''')
+    replace("lib.rs","count(work, q.early.len() + 1);","count(work,k::cd_release_count(q.early.len().try_into().unwrap(),0,true).unwrap() as usize);")
+
+def integrated(run,work,crate,reference,scratch):
+    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    run("rustc","--edition=2021","--crate-type=rlib","--crate-name=cd_bridge",
+        Path("oracle/adapter/bridge.rs").resolve(),"-O","-L",scratch,"-lstatic=cd","-lstatic=owner",
+        "-o",scratch/"libcd_bridge.rlib",cwd=work)
+    for example in ["core_clocks","core_vectors"]:
+        (crate/"examples"/(example+".rs")).unlink(missing_ok=True)
+    src=crate/"src"
+    counts={}
+    try:
+        install(src)
+        for f in (reference/"src").rglob("tests.rs"):
+            assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
+        (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}/scratch",env!("LANE_ROOT"));}\n')
+        for package in ("exact-core-data","exact-core-fetch"):
+            log=run("cargo","test","--offline","--locked","-p",package,cwd=work)
+            (scratch/(package+".log")).write_text(log)
+            counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
+            assert counts[package]>0
+    finally:
+        (crate/"build.rs").unlink(missing_ok=True)
+        shutil.copytree(reference/"src",src,dirs_exist_ok=True)
+    return counts
