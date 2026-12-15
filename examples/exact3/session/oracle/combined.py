@@ -35,14 +35,50 @@ def dependency(path,dest,seen):
     target.write_bytes(content)
 
 
+def waits_module(group,dest,groups):
+    """Keep the wait compiler's private closure with one copy of base."""
+    chunks=[]
+    for rel in (group/"sources.order").read_text().split():
+        path=group/rel
+        source=path.read_text()
+        if rel.startswith("vendor/base/"):
+            dependency(path,dest,set())
+            continue
+        if "checks" in groups and rel.startswith("vendor/syntax/") and path.name!="lex_raw.lsrk":
+            other=Path("checks/vendor/contract/syntax")
+            if path.name!="shared.lsrk": other=other/"lex"
+            if path.read_bytes()!=(other/path.name).read_bytes():
+                raise ValueError(f"{path} differs from checks syntax provider")
+            continue
+        if rel.startswith("vendor/"):
+            source=source.replace("@export_abi\n","")
+            source=source.replace("pub fn plan_code_iter(","@export_abi\npub fn plan_code_iter(")
+            source=re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),source,flags=re.M)
+        chunks.append(IMPORT.sub("",source))
+    shared='from "types.lsrk" import SesSpan, SesRevisions, SesRequest, SesCompletion, SesObservation'
+    return "\n".join([shared,*chunks])
+
+
 def module(group, dest, groups):
     name=group.name
+    if name=="waits":
+        return waits_module(group,dest,groups)
+    if name=="carriers":
+        dependency(group/"vendor/base/text.lsrk",dest,set())
     stage=group/"oracle/stage.py"
     if name in ("checks","sources","editing") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)
-            return runpy.run_path("oracle/stage.py")["stage"](dest,"joined",{})
+            source=runpy.run_path("oracle/stage.py")["stage"](dest,"joined",{})
+            if name=="checks" and "waits" in groups:
+                # The raw lexer lends a private CsRawToken and constants.
+                # Place the shared syntax closure in this root module.
+                provider=dest/"cs.lsrk"
+                body=re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),provider.read_text(),flags=re.M)
+                provider.unlink()
+                source=body+"\n"+re.sub(r'^from "cs.lsrk" import .*$',"",source,flags=re.M)
+            return source
         finally:
             os.chdir(cwd)
     order=group/"sources.order"
@@ -54,8 +90,10 @@ def module(group, dest, groups):
         raise ValueError(f"{name} has no K implementation yet")
     source=[]
     seen=set()
+    if name=="archive":
+        source.append((group/"vendor/studio/board.lsrk").read_text())
     for f in files:
-        if f.relative_to(group).parts[0]=="vendor":
+        if f.relative_to(group).parts[0]=="vendor" and name!="archive":
             dependency(f,dest,seen)
     files=[f for f in files if f.relative_to(group).parts[0]!="vendor"]
     local={f.resolve() for f in files if f.name!="types.lsrk"}
@@ -105,6 +143,18 @@ def assemble(groups,dest,report):
                 if symbol.strip() not in imports[leaf]:
                     imports[leaf].append(symbol.strip())
         bodies.append("// "+name+"\n"+"\n".join(body))
+    if "waits" in groups:
+        # Plan's certify no_alloc follows base_validate only within the
+        # same K module. Preserve every certification and share private
+        # decoder helpers by placing each matched base file here once.
+        base=[]
+        for name in ("fields","text","radix","number","pull","json","ignore","digest"):
+            provider=dest/(name+".lsrk")
+            if provider.exists():
+                imports.pop(provider.name,None)
+                code=IMPORT.sub("",provider.read_text()).replace("@export_abi\n","")
+                base.append(re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),code,flags=re.M))
+        bodies[:0]=base
     src="".join(f'from "{file}" import {", ".join(names)}\n' for file,names in imports.items())
     src+="\n".join(bodies)+"\n"
     report["modules"]=exports

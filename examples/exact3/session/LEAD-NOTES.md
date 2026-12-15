@@ -68,3 +68,35 @@ The lead reserved this row after fetching 49a000de2. Use the frozen
 SesEdit for edit handles. The writer protocol and byte range interfaces
 are in [editing](editing/README.md). Neither the held file nor the
 private continuation can be reused after commit or cancellation.
+
+## Coordinator merge 74a884c05
+
+No shared layout changes requested. The root check runs every published
+implementation in GROUPS.tsv order. The joined suite includes all six
+sets of frozen cases. Use the exact browser package from the workspace
+or existing local Bun cache when available. Do not fetch it.
+
+### archive
+
+Keep the Studio member table once in the joined module. The retained
+loan and pool follow the protocol in archive/NOTES.md. Grow only the
+nonzero requests, preserving contents. Project a displaced chain before
+another retain, and invalidate borrowed views across a suspension. The
+root adapter uses the group's store and value projections over the same
+ses_bindings archive as checks, sources and editing.
+
+### waits
+
+Keep SesRevisions, SesObservation and the existing request and completion
+fields. One ticket lasts through a matched receive. Publish the names
+and augmented plan only together. The Plan reader requires base_validate
+in its module for certify no_alloc. The shared assembly deduplicates
+syntax and the base snapshot. The evaluator, route and codec images
+remain separate in the group's own check.
+
+### carriers
+
+The runnable slice supersedes the earlier interface-only entry. Keep
+the mailbox storage private to a generation and invoke callbacks after
+unlocking. Preserve the timeout from the repeated answers test in both
+the stock and adapted controls. Its partial coverage remains at rung 1.

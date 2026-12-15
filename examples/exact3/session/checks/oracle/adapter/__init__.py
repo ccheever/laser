@@ -4,9 +4,12 @@ import re
 import os
 from pathlib import Path
 import runpy
+import shutil
+from .browser import browser
 
 
 def integrated(run,tree,dest,report,stock=False):
+    report["browser"]=browser(tree)
     if not stock:
         joined=os.environ.get("SES_JOINED")
         install(tree,Path(joined) if joined else dest)
@@ -19,7 +22,15 @@ def integrated(run,tree,dest,report,stock=False):
                 runpy.run_path("oracle/adapter/install.py")["install"](tree)
             finally:
                 os.chdir(cwd)
-            report["joined_groups"]=["checks","sources","editing"]
+            store=tree/"session/src/abandoned.rs"
+            original=store.read_text()
+            tests=original[original.index("#[cfg(test)]\nmod tests {"):]
+            src=Path("../archive/oracle/adapter")
+            adapter=(src/"store.rs").read_text().replace("use archive_ffi as k;","use ses_bindings as k;")
+            store.write_text(adapter+"\n"+tests)
+            store.with_suffix("").mkdir(exist_ok=True)
+            shutil.copyfile(src/"values.rs",store.with_suffix("")/"values.rs")
+            report["joined_groups"]=["checks","archive","sources","editing"]
     run("cargo","build","--offline","--locked","-p","exact-cli","--bins",cwd=tree)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
@@ -33,6 +44,8 @@ def integrated(run,tree,dest,report,stock=False):
         counts[package]["cases_failed"]=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",p.stdout,re.M))
         counts[package]["fault_cases"]=re.findall(r"^test (.*test_faults.*) \.\.\. ok$",p.stdout,re.M)
         counts[package]["driver_cases"]=re.findall(r"^test (test_driver::tests::.*?) \.\.\. ok$",p.stdout,re.M)
+        counts[package]["edit_cases"]=re.findall(r"^test (edit::.*?) \.\.\. ok$",p.stdout,re.M)
+        counts[package]["archive_cases"]=re.findall(r"^test (abandoned::.*?) \.\.\. ok$",p.stdout,re.M)
         counts[package]["pinned_cases"]=re.findall(r"^test (a_checkout_pin_is_outside_.*) \.\.\. ok$",p.stdout,re.M)
         print(package,"including nested summaries",counts[package],flush=True)
         if p.returncode or not values:
