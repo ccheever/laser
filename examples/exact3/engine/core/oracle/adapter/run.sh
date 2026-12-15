@@ -4,7 +4,7 @@ src="$CORE"
 export BRIDGE="$PWD"
 CORE_RUSTC=$(cd "$RUST_TREE" && rustup which rustc)
 export CORE_RUSTC
-cp -a --reflink=auto "$RUST_TREE" workspace
+cp -a "$RUST_TREE" workspace
 python3 "$src/oracle/adapter/setup.py"
 for dir in engine/core/tests engine/core-eval engine/core-layout engine/core-plan engine/core-http engine/core-data sdui/host; do
     diff -qr "workspace/$dir" "$RUST_TREE/$dir"
@@ -18,8 +18,13 @@ cat index.lsrk "$src/oracle/adapter/index_tests.lsrk" > index_tests.lsrk
 # Count calls in the generated C without altering the code under test.
 clang -std=c11 -O3 -ffp-contract=off -fprofile-instr-generate -c bridge/bridge.c -o instrumented.o
 clang -std=c11 -O3 -ffp-contract=off -fprofile-instr-generate -c index/index.c -o instrumented-index.o
-runtime="$(clang -print-resource-dir)/lib/linux/libclang_rt.profile-$(uname -m).a"
-ld -r -u __llvm_profile_runtime instrumented.o instrumented-index.o "$runtime" -o bridge.o
+# The driver selects the profiling archive for its target. Resolve it
+# before rustc supplies the system libraries to the final executable.
+clang -r -nostdlib -fprofile-instr-generate instrumented.o instrumented-index.o -o bridge.o
+profdata=(llvm-profdata)
+if ! command -v llvm-profdata >/dev/null && command -v xcrun >/dev/null; then
+    profdata=(xcrun llvm-profdata)
+fi
 ar rcs libbridge.a bridge.o
 "$CORE_RUSTC" --edition 2021 --crate-name core_k --crate-type rlib -C opt-level=3 -L native=. -l static=bridge core_k.rs
 cp "$src/oracle/adapter/probe.rs" probe.rs
@@ -43,8 +48,8 @@ for package in exact-core exact-sdui-host exact-core-eval exact-core-data exact-
     status=0
     cargo test --offline --locked --no-fail-fast -p "$package" > "$BRIDGE/$package.log" 2>&1 || status=$?
     echo "$status" > "$BRIDGE/$package.exit"
-    llvm-profdata merge "$BRIDGE/$package-"[0-9]*.profraw -o "$BRIDGE/$package.profdata"
-    llvm-profdata show --all-functions --counts "$BRIDGE/$package.profdata" > "$BRIDGE/$package.counts"
+    "${profdata[@]}" merge "$BRIDGE/$package-"[0-9]*.profraw -o "$BRIDGE/$package.profdata"
+    "${profdata[@]}" show --all-functions --counts "$BRIDGE/$package.profdata" > "$BRIDGE/$package.counts"
     grep 'test result:' "$BRIDGE/$package.log"
 done
 # check.py reads every exit status, including supplementary failures.

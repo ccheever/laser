@@ -21,6 +21,16 @@ compiler=tool("rustup","which","rustc")
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+def cpu_model():
+    info=Path("/proc/cpuinfo")
+    if info.is_file():
+        for line in info.read_text().splitlines():
+            if line.startswith("model name"): return line.split(":",1)[-1].strip()
+    if platform.system()=="Darwin":
+        model=subprocess.run(["sysctl","-n","machdep.cpu.brand_string"],capture_output=True,text=True)
+        if model.returncode==0: return model.stdout.strip()
+    return platform.processor() or platform.machine()
+
 evidence={
     "crate":"exact-core",
     "scope":"common declarations, lead A, landed group checks and native production join",
@@ -28,7 +38,7 @@ evidence={
     "exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
-                cpu=next(line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")),
+                cpu=cpu_model(),
                 rust=tool(compiler,"--version"),clang=tool("clang","--version").splitlines()[0],
                 node=tool("node","--version")),
     "rungs":{str(i):[] for i in [1,2,3]},
@@ -212,7 +222,7 @@ def integration():
     entry["clone_probe"]={"snapshots":4,"steps":16,"cell_lookups":256,"exhaustion_snapshots":2,"exhaustion_steps":3}
     entry["required_suites"]=["exact-core","exact-sdui-host"]
     entry["supplementary_suites"]=["exact-core-eval","exact-core-data","exact-core-http","exact-core-layout","exact-core-plan"]
-    entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
+    entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, clang -r -nostdlib -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
     entry["bypassed"]=["src/window2d.rs","src/table_work.rs","src/vm/action.rs"]
     entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads","KeyedIndex"]}
     entry["mode"]="debug assertions, profiled optimized K, unmodified Rust tests"

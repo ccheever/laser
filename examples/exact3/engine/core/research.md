@@ -635,3 +635,16 @@ host. This long replay checks both roots after the alternating updates
 and removals. During release it compares both the payloads and every
 checkpoint marker before verifying that all nodes are available again.
 The short 96-key input remains the per-mutation control.
+
+## Native harness portability
+
+A trial linking the profiling runtime at the final Rust link reported
+an undefined reference to `atexit`. The driver now asks Clang for a
+relocatable instrumented object before linking the Rust binaries. This
+removes the Linux archive path. The generated index probe still recorded
+87 calls to the work counter through the compiler wrapper. All Rust
+binary vectors and bounds were byte-identical after switching to the
+portable argument array in the harvest script. Linux paired checksums
+and the heap totals were unchanged. The Darwin path uses the system
+profiler through xcrun when necessary and skips the GNU linker heap
+probe. I have only exercised the Linux path.

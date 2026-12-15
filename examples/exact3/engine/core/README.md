@@ -26,7 +26,9 @@ intermediate reports in the printed scratch directory and replaces
 the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
-sticky-window workload, its paired samples and a heap probe.
+sticky-window workload and paired samples. The Linux heap probe uses
+the linker --wrap option. The script reports this probe as skipped on
+Darwin. The measurements in this checkout are from Linux x86-64.
 
 Run `./check.sh mutate` with `kmutate` on PATH for the additional
 fault survey of the 15 implementation files in the lead and storage
@@ -121,8 +123,8 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,301 lines of harness and measurement
-code outside `oracle/adapter/`, which has 1,068 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 2,315 lines of harness and measurement
+code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,829 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
