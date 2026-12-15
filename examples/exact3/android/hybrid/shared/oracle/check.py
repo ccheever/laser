@@ -103,11 +103,14 @@ frame["native"]=dict(comparisons=n,short=short,cancelled=cancelled,growths=growt
 error,(n,short,kinds)=build("error","error_compare.rs")
 assert n>=1000000 and short>0 and kinds==79
 error["native"]=dict(comparisons=n,short=short,kinds=kinds)
+rows,(n,erased,clears,growths,empty)=build("rows","rows_compare.rs")
+assert n>=1000000 and min(erased,clears,growths,empty)>0
+rows["native"]=dict(comparisons=n,erased=erased,clears=clears,growths=growths,empty=empty)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

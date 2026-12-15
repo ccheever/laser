@@ -255,3 +255,32 @@ Import `shared/error_api.lsrk`. In jni.rs lend only the
 `ah_message_view` prefix to new_jstring. Copy before the next write.
 This removes the Rust-owned error string behind the current getter.
 The VM owns the Java allocation.
+
+## Gesture style cache
+
+### Motion
+
+Import `shared/rows_api.lsrk` for gestures.rs. Use `ah_index_get`
+to lend the previous mask and six raw float words. After
+`ah_gesture_tail` emits a style, commit those seven words with
+`ah_index_set`. A removal uses its erase bit. This replaces
+prev_gesture_styles. The engine handle and pending payloads remain.
+
+### Delta
+
+Import `shared/rows_store.lsrk` for delta.rs. Lend the style directory
+and packed values to the gesture writer. Keep the two loans separate
+from the outgoing frame. `ah_rows_edit` invalidates outstanding
+ranges when a value changes size.
+
+### Flight
+
+Import `shared/rows_api.lsrk`. In flight.rs invalidate the gesture
+cache with `ah_index_reset` on refusal. The next frame must publish
+each style before consulting it again.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Call `ah_rows_create` for
+prev_gesture_styles. Preserve the two loans between frames and drop
+both at session release. This removes one Rust map from the session.

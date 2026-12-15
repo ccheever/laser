@@ -936,3 +936,33 @@ but cannot supply a consistent pin for Lean totals. The mixed
 receipts were excluded from the published evidence. A new
 combined run with the next store includes the writer again
 and recomputes all groups under the new pin.
+
+## Ordered gesture style cache on compiler update 6
+
+The gesture cache uses a shared directory of increasing node IDs
+and cumulative value ends. The payload bank packs each style as
+the mask followed by six unchanged f32 bit patterns. A binary
+lower bound determines the row or insertion point. K moves the
+suffix in the appropriate direction before committing the new
+end positions. Lookup is logarithmic. A change in length can
+move the entire remaining bank. No row lookup retains a pointer
+across a mutation. The smoke fixture removes one gesture, checks
+the untouched bit patterns of a second and clears the whole cache.
+
+A first attempt used a division in a cross-file precondition
+and a checked directory access in a local contract. They produced
+LSR0203 and LSR0107. The public precondition now requires a
+count word and the body checks pair capacity. Names for both
+the header and returned range must be imported. The second sweep
+caught 288 of 299 faults. The eleven equivalent edits are listed
+with the other shared reviews. The initial Rust adapter passed
+45 tests with one ignored and rejected all three cache bypasses.
+One million native edits matched a BTreeMap, including 99,557
+successful deletions, 9,906 resets, 109 growth requests and 61,401
+writes of present empty values. The host still lends gesture
+payloads and the motion engine. No new complete row is claimed.
+
+The joined build first reported LSR0102 when the row module
+shared a filename with the delta encoder. The published module
+uses rows_store.lsrk. The fresh sweep on both renamed inputs
+confirmed the same 288 refusals and eleven equivalent changes.

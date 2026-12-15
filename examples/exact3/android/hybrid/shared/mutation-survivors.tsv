@@ -18,3 +18,14 @@ shared/error_api.lsrk	53	2	3	Starting at three instead of two leaves one unused 
 shared/error_api.lsrk	89	0	1	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
 shared/error_api.lsrk	89	1	0	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
 shared/error_api.lsrk	89	1	2	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/rows_store.lsrk	15	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	21	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	22	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	27	2	3	The alternate pivot is inside the same half-open interval. Either update still preserves the lower bound and shortens the search.
+shared/rows_store.lsrk	48	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	49	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	66	>	>=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	end<r.after	true	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	<	<=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_api.lsrk	6	0	1	The header check computes its size with zero payload. Both zero and one are sufficient for that check.
+shared/rows_api.lsrk	9	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
