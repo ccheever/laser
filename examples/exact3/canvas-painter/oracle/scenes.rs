@@ -106,5 +106,28 @@ fn main() {
             (FillRect, &[0., 0., 1., 1.]),
         ],
     );
+    // A 0.3 radius moves both far centres by one ulp.
+    draw(
+        &mut fresh(),
+        &[
+            (LineCap, &[1.]),
+            (LineWidth, &[0.6]),
+            (MoveTo, &[1., 1.]),
+            (LineTo, &[1., 1.]),
+            (Stroke, &[]),
+        ],
+    );
+    for width in [0.12, 0.6, 2.3] {
+        draw(
+            &mut fresh(),
+            &[
+                (LineWidth, &[width]),
+                (MoveTo, &[-3., 0.]),
+                (LineTo, &[0., 0.]),
+                (LineTo, &[3., 4.]),
+                (Stroke, &[]),
+            ],
+        );
+    }
 }
 use Op::Image as ImageOp;

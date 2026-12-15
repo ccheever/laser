@@ -81,3 +81,29 @@ pub fn test_cp_error_buffer() -> bool:
 	if cp_display(tag: 1,reason: b"test",cap: 0,edit dst: small.as_mut_slice())!=4294967295: return false
 	if cp_display(tag: 1,reason: b"test",cap: 0,edit dst: rendered.as_mut_slice())!=29: return false
 	return rendered.as_slice().eq_at(0,b"painter does not support test")
+
+pub fn test_cp_circle_rounding() -> bool:
+	facets no_gc, fuel
+	var path: Arena[gp_Verb]=arena_new(0)
+	let r: f32=0.3
+	let origin: f32=gp_one-r
+	if not cp_circle(edit verbs: path,x: origin,y: origin,r:): return false
+	let center=path.at(4).a
+	return f32_to_bits(center.x)==1065353215 and f32_to_bits(center.y)==1065353215
+
+pub fn test_cp_ramp_rounding() -> bool:
+	let a=f32_from_bits(1059812212)
+	let b=f32_from_bits(1067938052)
+	return f32_to_bits(gp_ramp(a:,b:,pixel: 0))==1063919940
+
+pub fn test_cp_event_rounding() -> bool:
+	facets no_gc, fuel
+	var edges: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(0)
+	var events: Arena[gp_Event]=arena_new(0)
+	let x: f32=0.01
+	let y: f32=0.7
+	if not edges.push(gp_Edge(a: cp_p(x:,y: gp_zero),b: cp_p(x:,y:),dir: 1)): return false
+	if not cuts.push(gp_zero) or not cuts.push(y): return false
+	if not gp_events(edges:,cuts:,width: 1,rule: 0,edit events:): return false
+	return f32_to_bits(events.at(0).partial)==1060202611
