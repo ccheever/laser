@@ -265,4 +265,5 @@ def install(lane,work):
     change_native(src)
     change_journal(src)
     change_log(src)
+    shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

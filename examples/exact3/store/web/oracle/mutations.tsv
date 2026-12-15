@@ -104,3 +104,23 @@ charge	charge_all	n+=sw_slot_charge(b: b.tail(i*4096)	n+=sw_slot_charge(b: b.tai
 readwork	read_work	totals[form]+=bytes	totals[form]+=bytes+1
 corrupt	bad_table	tables[at]=tables[at]^1	tables[at]=tables[at]^2
 finish	finish_sum	return ~raw	return raw
+room	room_floor	if full<4096: full=4096	if full<4096: full=2048
+room	room_own	if as_u64(size)>=full/8	if as_u64(size)>=full/2
+room	room_keep	size<=available	size>available
+puts	put_bytes	return 6+as_u64(key)+as_u64(value)	return 5+as_u64(key)+as_u64(value)
+puts	put_key	counts[key]+=1	counts[key]+=2
+puts	max_key	return length-1	return length
+split	seek	cmp<0 or (cmp==0 and after)	cmp>0 or (cmp==0 and after)
+split	match_key	return sa_compare(a: key, b: found)==0	return sa_compare(a: key, b: found)!=0
+split	split_leaf	handles[4*dst+i]=handles[4*src+i]	handles[4*dst+i]=handles[4*src]
+split	insert_at	handles[4*index+i]=row[i]	handles[4*index+i]=row[0]
+split	front	if ends[1]==leaves[2*ends[0]+1]	if ends[1]>leaves[2*ends[0]+1]
+split	back	ends[3]=leaves[2*ends[2]+1]	ends[3]=1
+order	apply_key	let at=sa_copy(edit dst:, pos: 0, src: key)	let at=sa_copy(edit dst:, pos: 0, src: key.take(0))
+order	handle_offset	row[1]=pos	row[1]=0
+order	gather_prefix	prefix=prefix<<8	prefix=prefix<<7
+order	run_order	if cmp>=0:	if cmp>0:
+order	newer	if cmp==0 and not stale: continue	if cmp==0 and stale: continue
+order	tie_key	return sa_compare(a:, b:)	return sa_compare(a: b, b: a)
+order	put_histogram	counts[key]+=1	counts[key]+=0
+order	ordered_charge	bytes+=sw_rows_charge(key: row[2], value: row[3])	bytes+=sw_rows_charge(key: row[2], value: 0)
