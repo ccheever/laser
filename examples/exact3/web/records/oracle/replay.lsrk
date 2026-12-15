@@ -175,3 +175,14 @@ pub fn test_web_records_reader_guards_status() -> bool:
 	if not dst.as_slice().eq_at(0,b"invalid number at line 2 column 1"): return false
 	if web_records_syntax(s: text,pos: 2,code: 28,edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0,b"invalid unicode code point at line 2 column 1")
+
+@export_abi
+pub fn test_web_records_path_needles() -> bool:
+	facets no_gc, fuel
+	let both=b"prefix/letter"
+	let needle=both.tail(7)
+	if not web_records_eq(a: needle,b: b"letter"): return false
+	if web_records_eq(a: needle,b: b"lettEr"): return false
+	if web_records_eq(a: needle,b: b"lette"): return false
+	if web_records_path(app: b"pre/x/letter",path: b"pre//x/lettEr/y",display: false)!=-1: return false
+	return web_records_path(app: b"pre/x/letter",path: b"pre//x/letter/y",display: false)==14
