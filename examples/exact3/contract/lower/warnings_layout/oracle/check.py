@@ -2,16 +2,18 @@ import os,sys,subprocess,re,json,shutil,hashlib,platform
 from pathlib import Path
 here=Path(__file__).resolve().parent
 root=here.parent
-sys.path.insert(0,str(root.parent/'oracle'))
+lower=Path(os.environ.get('WL_LOWER',root.parent))
+sys.path.insert(0,str(lower/'oracle'))
 import join
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
+if sys.argv[1:2]==["sample"]:work=work/"sample"/"trial"
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else ''
 source=join.import_records(join.library()+'\n'+'\n'.join(join.joined(root/f).expandtabs(2) for f in (root/'sources.txt').read_text().split()))
-shutil.copyfile(root.parent/'types.lsrk',work/'types.lsrk')
+shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
 (work/'layout.lsrk').write_text(source)
 if mode=='build':
     sys.exit(subprocess.call([laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a'],cwd=work))
@@ -35,6 +37,7 @@ def stage():
     shutil.copyfile(here/'adapter/projection.rs',w/'projection.rs')
     shutil.copyfile(here/'adapter/view.rs',w/'view.rs')
     with (src/'warnings.rs').open('a') as f:f.write('\nmod projection;\n')
+    shutil.copyfile(here/'adapter/checked.rs',w/'checked.rs')
     return ref,src,w
 
 def harvest():
@@ -49,7 +52,8 @@ def harvest():
     for name,op in [('width::width_padding',2),('container::flex_on_block',3),('scroll_bound::scroll_grows',4)]:
         calls=calls.replace(name+'(',f'harvest::visit({op},')
     path.write_text(calls.replace('width::text_px_width(', 'harvest::text(').replace('fixed_beside::fixed_beside(', 'harvest::fixed('))
-    out=work/'capture.tsv' 
+    path.write_text(path.read_text().replace('rows::row_lookup(', 'harvest::row(').replace('geometry::unnamed(', 'harvest::geo(').replace('transform::owners(', 'harvest::owners(').replace('transform_drag::check(', 'harvest::visit(12,'))
+    out=work/'capture.tsv'
     out.unlink(missing_ok=True)
     env['WL_CAPTURE']=str(out)
     log=run(cargo,'reference',ref)
@@ -60,7 +64,7 @@ def harvest():
     return raw
 
 vectors=here/'vectors.tsv'
-if mode not in ('k','replay'):
+if mode not in ('k','replay','faults','sample'):
     raw=harvest()
     if mode=='record': sys.exit()
     assert raw==vectors.read_text(),'Reference drift'
@@ -86,6 +90,9 @@ def suite(raw):
         tests+=f'\npub fn test_cl_wl_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_wl_batch({lit(data.hex())})\n'
     return tests,counts
 
+if mode=="sample":
+    raw=''.join(line for line in raw.splitlines(True) if line.startswith(sys.argv[2]+'\t'))
+    assert raw
 tests,counts=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
@@ -93,7 +100,7 @@ log=run(test,'tests')
 print(log[-300:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert passed==total>0 and '3-arm parity' in log
-if mode=='replay':sys.exit()
+if mode in ('replay','sample'):sys.exit()
 build=[laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a']
 native=run(build,'build')
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())

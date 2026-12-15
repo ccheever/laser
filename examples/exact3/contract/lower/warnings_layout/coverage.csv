@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/warnings/container.rs,190,src,complete,2,warnings_layout/container.lsrk,Tag and columns service replies. K selects and formats the ordered properties
 contract/lower/src/warnings/fixed_beside.rs,262,src,complete,2,warnings_layout/fixed_beside.lsrk,K owns metadata and scroller walk over ordered lists
-contract/lower/src/warnings/geometry.rs,110,src,untouched,0,,Interface only
+contract/lower/src/warnings/geometry.rs,110,src,complete,1,warnings_layout/geometry.lsrk,K owns read selection and spelling over projected statement roots
 contract/lower/src/warnings/line_height.rs,39,src,complete,2,warnings_layout/line_height.lsrk warnings_layout/tree.lsrk,Ordered arms with exact decimal bytes
-contract/lower/src/warnings/own_list.rs,242,src,untouched,0,,Interface only
-contract/lower/src/warnings/rows.rs,489,src,untouched,0,,Interface only
+contract/lower/src/warnings/own_list.rs,242,src,complete,1,warnings_layout/own_list.lsrk,K owns scoped receiver propagation over borrowed inference replies
+contract/lower/src/warnings/rows.rs,489,src,complete,1,warnings_layout/rows.lsrk,K owns table walks and key reads. Type and tag producers supply replies
 contract/lower/src/warnings/scroll_bound.rs,501,src,complete,2,warnings_layout/scroll_bound.lsrk,K owns wrapper and size decisions. Flex components are service replies
 contract/lower/src/warnings/transform.rs,662,src,untouched,0,,Interface only
 contract/lower/src/warnings/transform_drag.rs,402,src,untouched,0,,Interface only

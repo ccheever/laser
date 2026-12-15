@@ -60,7 +60,9 @@ impl Tree {
             for (j,(list,names)) in n.scoped_child_lists().enumerate(){
                 self.open(14,"",n.span(),word(j),0);
                 for name in names.iter(){self.leaf(15,name,n.span(),0,0)}
+                let saved=self.child_scope(n,j);
                 self.nodes(list,lowered);
+                if let Some(old)=saved {self.scope.as_mut().unwrap().0=old;}
                 self.close();
             }
             self.close();
@@ -88,6 +90,11 @@ impl Tree {
         use exact_kernel_style::style::relative::{parse,Unit};
         let at=a.span;
         let e=&a.value;
+        let name=contract_syntax::state::state_of(&a.name).map_or(a.name.as_str(),|x|x.1);
+        let bare=name.strip_prefix("-exact-").unwrap_or(name);
+        let event=exact_plan::EventKind::from_name(bare).is_some();
+        let handler=matches!(crate::tags::attr(bare),Some(crate::tags::AttrTarget::Handler(_)));
+        if event||handler||name!=a.name {self.leaf(60,name,at,event.into(),handler.into());}
         match a.name.as_str(){
             "flex"=>if let Some((g,s,b))=crate::values::flex_longhands(e) {
                 self.open(50,"",at,0,0);

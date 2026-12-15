@@ -42,5 +42,14 @@
       "text_width",
       "axis"
     ]
+  },
+  "checkpoint": {
+    "command": "./check.sh k",
+    "source": "5407e1523721c9920b4d4be2683ea53dca5211578d859b560c20f561d44fe33f",
+    "approved": 1473,
+    "residual": 552,
+    "tests": "3-arm parity test tests.lsrk: 215/215 passed (Native -O3 == ASan/UBSan == Pilot) in 38604.28 ms",
+    "wasm": "215 Wasm tests passed",
+    "vectors": "aef559b46d123ba4c8587b3c393a30b1c8f540f86307cd12d9304fdbb9f8802a"
   }
 }

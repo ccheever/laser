@@ -175,3 +175,82 @@ fn view_cases(){
         }
     }
 }
+
+pub(super) fn geo(checked:&Checked<'_>,out:&mut Vec<LowerError>){
+    let before=out.len();
+    geometry::unnamed(checked,out);
+    save(6,Tree::checked(checked,6),&out[before..]);
+}
+pub(super) fn row(checked:&Checked<'_>)->Vec<LowerError>{
+    let out=rows::row_lookup(checked);
+    save(8,Tree::checked(checked,8),&out);
+    out
+}
+pub(super) fn owners(checked:&Checked<'_>,out:&mut Vec<LowerError>){
+    let before=out.len();
+    transform::owners(checked,out);
+    save(11,Tree::checked(checked,11),&out[before..]);
+}
+#[test]
+fn checked_cases(){
+    let file=contract_syntax::parse(r#"type Item = {
+  id: number,
+}
+fn takeRows(xs: Item[]) -> Item[] = xs.slice(0, 1)
+fn relay(xs: Item[]) -> Item[] = takeRows(xs)
+component App:
+  state items: Item[] = [Item(id=1)]
+  state other: Item[32] = []
+  action refresh:
+    items = []
+  view:
+    text "hi"
+"#).unwrap();
+    let mut c=contract_types::check(&file,crate::tags::style).unwrap();
+    let at=Span::at(5,2,6,8);
+    let id=|name:&str|Expr::Ident(name.into(),at);
+    for read in ["frame","measure","rangeFrame","Frame","unknown"]{
+        for name in ["hero","Hero","heor","heron","her","hers","hé", "","banner","absent"]{
+            let call=Expr::Call(read.into(),vec![Expr::Str(name.into(),at)],at);
+            c.expanded.root.actions[0].body=vec![Stmt::Let{name:"x".into(),expr:Expr::List(vec![call.clone(),call],at),span:at}];
+            c.expanded.root.view=vec![node("view",&[("id","hero"),("testId","banner")],vec![],1)];
+            geo(&c,&mut vec![]);
+            c.expanded.root.view.push(node("view",&[("id","herx")],vec![],2));
+            geo(&c,&mut vec![]);
+            c.expanded.root.view.push(node("view",&[("id","@x")],vec![],2));
+            geo(&c,&mut vec![]);
+        }
+    }
+    let each=|list:&str,body|Node::Each{tag:3,var:"item".into(),index:Some("i#123".into()),list:id(list),key:id("i#123"),body,span:at};
+    for call in ["filter","map","includes","indexOf","join","concat","slice","sortBy","takeRows","relay","unknown"]{
+        for list in ["items","other","item"]{
+            let v=Expr::Call(call.into(),vec![id(list)],at);
+            let a=Attr{name:"text".into(),value:v.clone(),span:at,written:true};
+            let text=element("text",vec![a],vec![],2);
+            c.expanded.root.view=vec![each("items",vec![text.clone(),text.clone()])];
+            row(&c);
+            c.expanded.root.view=vec![each("items",vec![Node::Let{name:"items".into(),value:id("other"),body:vec![text],span:at}])];
+            row(&c);
+        }
+    }
+    for tag in ["input","text","button","view"]{
+        for name in ["color","press","overflow-y","transition-duration","animation","tabindex","-exact-scroll-snap-align","filter-effect",":hover overflow-x"]{
+            let n=node(tag,&[(name,"auto")],vec![],2);
+            c.expanded.root.view=vec![each("items",vec![n.clone(),each("other",vec![n])])];
+            row(&c);
+        }
+    }
+    for name in ["doc","@x","", "wrong"] {
+        let handle=node("view",&[("transformDragFor",name),("transformgeometry","@foo"),("transformrelease","@bar")],vec![],4);
+        let target=node("box",&[("id","doc")],vec![handle],2);
+        let mut b=target.clone();
+        if let Node::Element{children,..}=&mut b {
+            if let Node::Element{attrs,..}=&mut children[0]{attrs[0].span=Span::point(22,4);}
+        }
+        let guard=|cond|Node::When{tag:6,cond,then:vec![target.clone()],otherwise:vec![b.clone()],span:at};
+        for v in [vec![target.clone()],vec![target.clone(),b.clone()],vec![each("items",vec![target.clone()])],vec![guard(id("x"))],vec![guard(Expr::Bool(false,at)),target.clone()]] {
+            c.expanded.root.view=v;
+            owners(&c,&mut vec![]);
+        }
+    }
+}

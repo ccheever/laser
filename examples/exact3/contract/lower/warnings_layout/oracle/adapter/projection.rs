@@ -13,6 +13,7 @@ pub(super) struct Tree {
     rows: Vec<[u32;12]>,
     text: Vec<u8>,
     parent: usize,
+    scope: Option<(Scope, Shapes)>,
 }
 fn word(n:usize)->u32 { n.try_into().unwrap() }
 impl Tree {
@@ -84,9 +85,21 @@ impl Tree {
                 }
             }
         } else {
-            for x in e.operands() {self.expr(x)}
+            for (x,names) in e.scoped_operands() {
+                let first=self.rows.len();
+                self.expr(x);
+                if !names.is_empty(){
+                    let outer=self.parent;
+                    self.parent=first;
+                    for name in names.iter(){self.leaf(59,name,x.span(),0,0)}
+                    self.close();
+                    assert_eq!(self.parent,outer);
+                }
+            }
         }
+        self.type_info(e);
         self.close();
     }
 }
 include!("view.rs");
+include!("checked.rs");

@@ -1,0 +1,20 @@
+"""One reproducible kmutate sample per production module."""
+import os,sys,subprocess,csv,json
+from pathlib import Path
+src=Path(__file__).resolve().parents[1]
+work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'warning_layout'/'sample'
+work.mkdir(exist_ok=True,parents=True)
+os.environ.update(TMPDIR=str(work),WL_LOWER=str(src.parent))
+prefix='. "$LANE_ROOT/lane-env.sh" && ' if os.environ.get('LANE_ROOT') else ''
+targets={'tree':'1','access':'3','line_height':'1','width':'2','text_width':'7','container':'3',
+         'fixed_beside':'5','scroll_bound':'4','geometry':'6','rows':'8','own_list':'8',
+         'transform':'11','transform_drag':'12','dispatch':'1'}
+for f in sys.argv[1:] or [p.stem for p in src.glob('*.lsrk')]:
+    op=targets[f]
+    path=work/(f+'.tsv')
+    path.unlink(missing_ok=True)
+    cmd=['kmutate',f+'.lsrk','--root','.', '--max','1','--seed','1116','--out',str(path),
+         '--run',prefix+'python3 -B oracle/check.py sample '+op]
+    p=subprocess.run(cmd,cwd=src,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    if not path.exists():sys.exit(p.stdout[-1000:])
+    print(path.read_text().strip(),flush=True)

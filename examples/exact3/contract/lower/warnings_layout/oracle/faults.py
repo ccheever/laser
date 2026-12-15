@@ -6,6 +6,9 @@ edits=[
     (4,'scroll_bound','if scroll==2 and flex.grow==2','if scroll==2 and flex.grow==1'),
     (5,'fixed_beside','<=48.0','<48.0'),
     (7,'text_width','if limit>0.0','if limit>=0.0'),
+    (6,'geometry','if near!=0:', 'if near==0:'),
+    (8,'own_list','if cl_wl_walk(d:, i:): return arg==0', 'if cl_wl_walk(d:, i:): return arg!=0'),
+    (8,'rows','if cl_wl_kind(d:, i:)!=4: continue', 'if cl_wl_kind(d:, i:)==4: continue'),
     (13,'axis','if v==2: v=cl_wl_axis_word','if v==1: v=cl_wl_axis_word'),
 ]
 def refuse(work,laser,source,raw,suite):

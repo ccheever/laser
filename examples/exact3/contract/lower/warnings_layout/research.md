@@ -26,3 +26,10 @@ forward pass to preserve the first scroller and prior warning spans.
 Raw flex, tag, calc, font and relative-unit replies come from the same
 services as the caller. The contract syntax spelling and lexical modules
 are unchanged copies. No change to the frozen record set was needed.
+
+Geometry and row analysis add projected action expressions from theme
+scan, binding edges from syntax, and component-scope type replies. K
+matches the same ID case before trying an ASCII spelling edit. Receiver
+propagation memoizes one bit per parameter per remaining call depth.
+The 215-batch run passed three arms and Wasm. Its results are in the
+checkpoint entry until the mutation and integration runs replace it.
