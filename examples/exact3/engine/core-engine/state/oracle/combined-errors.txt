@@ -1,14 +1,12 @@
-  [LSR0102] Error line 4356:2 (410930..410984): unknown K function `base_fnv64`
-  [LSR0102] Error line 5101:2 (435942..435996): unknown K function `base_sha256`
-  [LSR0102] Error line 5549:2 (451155..451238): unknown K function `base_padded`
-  [LSR0102] Error line 5585:2 (452503..452573): unknown K function `sc_rel_has`
-  [LSR0102] Error line 5619:2 (453579..453628): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5620:2 (453630..453704): unknown K function `sc_symbol`
-  [LSR0102] Error line 5621:2 (453706..453738): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5622:2 (453740..453822): unknown K function `base_padded`
-  [LSR0102] Error line 5623:2 (453824..453849): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5647:2 (454666..454696): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5652:3 (454844..454868): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5656:3 (455005..455035): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5674:3 (455626..455667): unknown identifier `SC_SHORT`
-  [LSR0102] Error line 5730:6 (457409..457433): unknown identifier `SC_SHORT`
+Integration revision 57ddbe47c
+./check.sh combined
+FileNotFoundError: [Errno 2] No such file or directory: 'vendor/base/002/text.lsrk'
+
+After substituting the identical windows/vendor/base/text.lsrk for the missing path
+ValueError: BASE_HEX declared in fields/oracle (selected dependencies) and fields/vendor/base/004/codec.lsrk
+
+The first diagnostic selection also omitted two core-plan modules.
+  [LSR0102] Error line 14008:2 (1358923..1358994): unknown K function `cp_native_tables_appkit_settings_shortcut`
+  [LSR0102] Error line 14189:2 (1365360..1365385): unknown K function `cp_clock_minutes`
+  [LSR0102] Error line 14190:2 (1365387..1365429): unknown identifier `CP_SITES_NONE`
+./check.sh combined --vendors keeps both core-plan modules. See combined.json.

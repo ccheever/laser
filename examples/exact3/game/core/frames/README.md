@@ -25,6 +25,6 @@ in the first column are Rust items in game/core/src/present.
 
 Use `RUST_TREE=/path/to/exact3 ./check.sh` with the coordinator's
 compiler, Lean checker, cache and Cargo environment. The build mode
-uses only K. Bench measures repeated scope selection with identical
+uses only K. Bench measures target ordering with identical
 inputs on optimized Rust and K and reports raw pairs, including the
 boundary cost. No shipping decision follows from a single workload.

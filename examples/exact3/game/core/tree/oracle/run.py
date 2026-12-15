@@ -21,10 +21,7 @@ def run(*cmd, cwd=None, save=None):
 
 def sources(folder, manifest="join"):
     return "".join((folder/p).read_text().rstrip()+"\n" for p in (folder/manifest).read_text().splitlines() if p)
-pre = sources(core,"base/join")+sources(core/"world")+sources(core/"pose")
-if "fn gd_reader(" not in pre:
-    delivery=core/"delivery"
-    pre+=(delivery/"reader.lsrk").read_text()+"\n"+(delivery/"vendor/game/data/codec.lsrk").read_text()+"\n"
+pre = sources(core,"base/join")+sources(core,"base/data.join")+sources(core/"world")+sources(core/"pose")
 source = sources(tree)
 full = pre+source
 names = re.findall(r"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",full,re.M)
@@ -43,7 +40,9 @@ for target in ["native64","wasm32"]:
 if mode=="build":
     sys.exit(0)
 pin = Path(os.getenv("KPORT","."))/"compiler-pin"
-receipt = dict(host=platform.platform(),exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+exact = pin.with_name("exact3-pin")
+receipt = dict(host=platform.platform(),
+    exact3=exact.read_text().strip() if exact.is_file() else os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     compiler=pin.read_text().strip() if pin.exists() else os.environ.get("COMPILER_PIN",hashlib.sha256(Path(laser).read_bytes()).hexdigest()),
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
@@ -70,6 +69,24 @@ history=(game/"core/tests/hier/history.rs").read_text()
 Path("broken.rs").write_text(re.search(r"type Forged = .*",history)[0]+"\n"+history[history.index("const BROKEN:"):history.index("\n];")+3])
 Path("validation.rs").write_text((here/"validation.rs").read_text())
 Path("trace.rs").write_text((here/"trace.rs").read_text())
+breaks=(game/"core/tests/hier/breaks.rs").read_text()
+Path("breaks.rs").write_text(breaks[breaks.index("type Between ="):])
+Path("between.rs").write_text((here/"between.rs").read_text())
+Path("registration.rs").write_text((here/"registration.rs").read_text())
+reads=(game/"core/tests/hier/reads.rs").read_text()
+a=reads.index("#[test]\nfn every_free_function")
+b=reads.index("/// An entity detached",a)
+guards=reads[a:b].replace("#[test]\nfn ","pub(super) fn ").replace("free_functions_are_listed(","record_signatures(")
+Path("reads.rs").write_text(reads[:a]+guards+reads[b:]+"\n"+(here/"inspection.rs").read_text())
+follow=(game/"core/tests/hier/follow.rs").read_text()
+# Capture both registrations without changing their makers, assertions or arguments.
+parts=follow.rsplit("#[test]",1)
+case=parts[1].replace("fn a_capability_cannot_register_the_cores_list_or_another_capabilitys()", "pub(super) fn observe()")
+for game_type in ["Claims","Twice"]:
+    line=next(l for l in case.splitlines() if f"Sim::new::<{game_type}>" in l)
+    case=case.replace(line,line+f"\n    registry_case(&refused,{game_type}::registration().lists());")
+Path("follow.rs").write_text(parts[0]+case)
+os.environ["CARGO_MANIFEST_DIR"]=str(game/"core")
 compile_driver("record")
 vectors=run("./record",save="vectors.txt").splitlines()
 rows=[r for r in vectors if r[0].isdigit()]
@@ -80,6 +97,21 @@ def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
 data=b''.join(struct.pack("<7Q",*map(int,r.split())) for r in rows)
 tests="const GC_TREE_CURSORS: Slice[u8]="+literal(data)+"\n"+(here/"replay.lsrk").read_text()
+from math_cases import between
+turns=[r for r in vectors if r.startswith("b ")]
+blob=literal(b"".join(struct.pack("<33I",*map(int,r.split()[1:])) for r in turns))
+tests+=between(tree)+"const GC_TREE_BETWEEN: Slice[u8]="+blob+"\n"+(here/"between.lsrk").read_text()
+tests+=(core/"schema/registry.lsrk").read_text()+"\n"+(here/"registration.lsrk").read_text()
+registrations=[r.split()[1:] for r in vectors if r.startswith("l ")]
+for i,(code,index,*ids) in enumerate(registrations):
+    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in ids))
+    tests+=f"\npub fn test_gc_tree_registration_{i}() -> bool:\n\treturn gc_tree_registration(v: {blob}, code: {code}, index: {index})\n"
+tests+=(here/"inspection.lsrk").read_text()
+signatures=[r.split()[1:] for r in vectors if r.startswith("s ")]
+assert len(signatures)==3
+for i,(status,count,found,raw) in enumerate(signatures):
+    blob=literal(bytes.fromhex(raw))
+    tests+=f"\npub fn test_gc_tree_signatures_{i}() -> bool:\n\treturn gc_tree_inspect(bytes: {blob}, count: {count}, found: {found})=={status}\n"
 tests+=(here/"private.lsrk").read_text()
 tests+=(here/"branches.lsrk").read_text()
 for i,case in enumerate(saved):
@@ -160,11 +192,24 @@ for name,opts,part in [("wide",["--test","suite"],"hier::"),("unit",["--lib"],"h
     results=run("cargo","test","--offline","--locked","-p","exact-game-core",*opts,"--",part,"--include-ignored",cwd=game,save="original-"+name+".log")
     cases+=re.findall(r"^test (hier(?:_tests)?::\S+) \.\.\. ok$",results,re.M)
 assert sorted(cases)==(here/"cases.txt").read_text().splitlines()
-from mutate import check
+from mutate import check, survivors
+edits.extend(survivors(here))
 check(laser,full,tests,edits)
-receipt["rung2"]=dict(commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),edits=60,mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
+count=tests.count("pub fn test_gc_")
+assert f"{count}/{count} passed" in output
+receipt["rung2"]=dict(
+    commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
+    cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
+    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=60,
+    mutants=[e[0] for e in edits],tests=count,
+    vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
+    test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())
+if pin.is_file():
+    assert receipt["compiler"]==pin.read_text().strip()
+Path("replay.json").write_text(json.dumps(receipt,indent=2)+"\n")
+if mode=="replay":
+    sys.exit(0)
 log.clear()
 run("python3",here/"adapter/run.py",save="integrated.log")
-receipt["rung3"]=json.loads(Path("integration.json").read_text())
-print(json.dumps(receipt["rung3"],indent=2))
-(tree/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")
+from evidence import write
+write(Path.cwd(), Path.cwd())

@@ -1,0 +1,85 @@
+// Open a borrowed path, read to EOF or read one 128-bit identity, close.
+// Reissue with the same history after growing a loan. Only the initialized
+// prefix advances, even when an interruption follows a short transfer.
+const FH_WHOLE: u32=104
+const FH_RANDOM: u32=105
+const FH_READ: u32=12
+const FH_WINDOW: u64=4096
+const FH_LOAN: u64=4294967295
+
+fn fh_read_room(random: bool, done: u64) -> u64:
+	if random:
+		if done>=16: return 0
+		return 16-done
+	if done>=FH_LOAN: return 0
+	if FH_LOAN-done<FH_WINDOW: return FH_LOAN-done
+	return FH_WINDOW
+
+// A full u32 loan has no remaining byte to probe for EOF. Keep the
+// prefix private and tell the host why K cannot finish this read.
+fn fh_read_result(random: bool, n, done: u64) -> u32:
+	if n==0:
+		if random: return 2
+		return 0
+	if random and done==16: return 0
+	if done==FH_LOAN: return 8
+	return FH_READ
+
+fn fh_read_error(errno: u64) -> u32:
+	if errno==2: return 1
+	return fh_core_error(errno)
+
+@export_abi
+pub fn fh_read_step(request: FhIo, completions: Slice[u64], bytes: Slice[u8]) -> FhIo:
+	facets no_gc, fuel
+	certify no_alloc
+	let random=request.op==FH_RANDOM
+	if (not random and request.op!=FH_WHOLE) or completions.len%6!=0:
+		return fh_core_terminal(code: 6, done: 0, remaining: 0, index: 0)
+	let completed=completions.len/6
+	var op=FH_OPEN
+	var fd: u64=0
+	var done: u64=0
+	var code: u32=0
+	for i in 0..<completed:
+		if op==0: return fh_core_terminal(code: 6, done:, remaining: 0, index: i)
+		if (request.flags&1)!=0 and request.index==i and op!=FH_CLOSE:
+			if op==FH_OPEN: return fh_core_terminal(code: 6, done:, remaining: 0, index: i)
+			code=7
+			op=FH_CLOSE
+		let n=completions[6*i]
+		let errno=completions[6*i+1]
+		if op==FH_CLOSE:
+			op=0
+		else:
+			if op==FH_OPEN:
+				if errno!=0:
+					code=fh_read_error(errno)
+					op=0
+				else:
+					fd=n
+					op=FH_READ
+			else:
+				let room=fh_read_room(random:, done:)
+				if done+room>as_u64(bytes.len): return fh_core_terminal(code: 6, done:, remaining: 0, index: i)
+				if errno!=0:
+					if errno!=4:
+						code=fh_read_error(errno)
+						op=FH_CLOSE
+				else:
+					if n>room: return fh_core_terminal(code: 6, done:, remaining: 0, index: i)
+					done=done+n
+					let outcome=fh_read_result(random:, n:, done:)
+					if outcome!=FH_READ:
+						code=outcome
+						op=FH_CLOSE
+	if (request.flags&1)!=0 and request.index==completed and op!=0 and op!=FH_CLOSE:
+		code=7
+		if op==FH_OPEN: op=0
+		else: op=FH_CLOSE
+	if op==0: return fh_core_terminal(code:, done:, remaining: 0, index: completed)
+	if op==FH_OPEN: return FhIo(op:, a: 0, b: 0, handle: 0, at: 0, flags: 0, index: completed)
+	if op==FH_CLOSE: return fh_core_next(op:, fd:, at: 0, n: 0, pos: 0, index: completed)
+	let room=fh_read_room(random:, done:)
+	if done+room>as_u64(bytes.len): return fh_core_next(op: 1, fd:, at: 0, n: 0, pos: done+room, index: completed)
+	return fh_core_next(op:, fd:, at: 0, n: room, pos: done, index: completed)

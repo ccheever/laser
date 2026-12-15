@@ -139,6 +139,7 @@ pub fn record(w: &mut impl Write) {
         0.,
         half,
         below,
+        1.25 / 64.,
         1.5 / 64.,
         -half,
         -below,

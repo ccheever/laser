@@ -40,7 +40,7 @@ impl FrameStack {
             frame.solver_id as u32,
             kind,
             space,
-            frame.shaping.len().try_into().unwrap(),
+            crate::job::job_count(frame.shaping.len()),
         ];
         let slot = loop {
             let token = jobs_k::ffi::la_jobs_push(

@@ -1,0 +1,187 @@
+// Each occupied sparse slot contains the three signed coordinates and
+// its stable row number. In a dense slot the high word is the layer union.
+@export_abi
+pub fn game_space_table_size(words, live: u32) -> u32:
+	facets no_gc
+	if words/4>live: return 0
+	if words<16: return 16
+	return words
+
+@export_abi
+pub fn game_space_table_get(slots: Slice[u64], key: SpaceGridKey) -> u32:
+	facets no_gc
+	let at=game_space_probe(slots:, key:)
+	if at==0xffffffff: return at
+	return as_u32(slots[2*at+1]>>32)
+
+fn game_space_table_write(edit slots: Slice[u64], at: u32, key: SpaceGridKey, place: u32) -> unit:
+	facets no_gc
+	slots[at*2]=game_space_key_xy(key:)
+	slots[at*2+1]=(as_u64(place)<<32)|as_u64(as_u32(key.z))
+
+@export_abi
+pub fn game_space_rehash(old: Slice[u64], edit slots: Slice[u64]) -> bool:
+	facets no_gc
+	let n=slots.len/2
+	if n<old.len or n==0 or (n&(n-1))!=0 or (old.len&1)!=0: return false
+	for i in 0..<n:
+		slots[i*2+1]=0xffffffff00000000
+	let count=old.len/2
+	for i in 0..<count:
+		let a=old[2*i]
+		let b=old[2*i+1]
+		let place=as_u32(b>>32)
+		if place==0xffffffff: continue
+		let key=SpaceGridKey(x: as_i32(as_u32(a)), y: as_i32(as_u32(a>>32)), z: as_i32(as_u32(b)))
+		let at=game_space_probe(slots:, key:)
+		if at==0xffffffff: return false
+		let saved=game_space_table_write(edit slots:, at:, key:, place:)
+	return true
+
+fn game_space_window_at(key: SpaceGridKey, window: SpaceCellSpan) -> u64:
+	facets no_gc
+	if window.ok==0: return 0xffffffffffffffff
+	return game_space_dense(key:, lo: window.lo, hi: window.hi)
+
+@export_abi
+pub fn game_space_table_open(edit slots: Slice[u64], key: SpaceGridKey, held, free: u32, window: SpaceCellSpan) -> SpaceSlotAction:
+	facets no_gc
+	let at=game_space_probe(slots:, key:)
+	var answer=SpaceSlotAction(place: 0xffffffff, made: false, reuse: false, stale: false, dense: 0xffffffffffffffff)
+	if at==0xffffffff: return answer
+	answer.place=as_u32(slots[at*2+1]>>32)
+	if answer.place!=0xffffffff: return answer
+	answer.place=held
+	if free!=0xffffffff:
+		answer.place=free
+		answer.reuse=true
+	answer.made=true
+	answer.dense=game_space_window_at(key:, window:)
+	answer.stale=answer.dense==0xffffffffffffffff
+	let write=game_space_table_write(edit slots:, at:, key:, place: answer.place)
+	return answer
+
+@export_abi
+pub fn game_space_table_remove(edit slots: Slice[u64], edit dense: Slice[u64], window: SpaceCellSpan, key: SpaceGridKey, forget: bool) -> u32:
+	facets no_gc
+	let at=game_space_probe(slots:, key:)
+	if at==0xffffffff: return at
+	let place=as_u32(slots[at*2+1]>>32)
+	if place==0xffffffff: return place
+	if forget: slots[at*2+1]=0xffffffff00000000
+	else if not game_space_close(edit slots:, hole: at): return 0xffffffff
+	let d=game_space_window_at(key:, window:)
+	if d<as_u64(dense.len): dense[as_u32(d)]=0xffffffff
+	return place
+
+@export_abi
+pub fn game_space_dense_set(edit dense: Slice[u64], at, place, mask, omit: u32) -> bool:
+	facets no_gc
+	if at>=dense.len: return false
+	dense[at]=as_u64(place)|(as_u64(mask&(~omit))<<32)
+	return true
+
+@export_abi
+pub fn game_space_layout(bounds: SpaceCellSpan, held, laid: u64, stale, probe, remember, revived, unmasked: bool) -> SpaceLayout:
+	facets no_gc
+	let called=bounds.ok!=0 and not probe and game_space_dense_limit(volume: game_space_volume(span: bounds), held:)
+	var plan=SpaceLayout(action: 0, window: bounds, clear_slots: laid!=0 or not revived, omit: 0, count: 0)
+	if not stale and laid!=0 and laid<=2*(held*4+4096) and (called or remember): return plan
+	plan.action=1
+	if not called: return plan
+	plan.action=2
+	if unmasked: plan.omit=1
+	let lo=bounds.lo
+	let hi=bounds.hi
+	let x=(hi.x-lo.x)/8
+	let y=(hi.y-lo.y)/8
+	let z=(hi.z-lo.z)/8
+	let wide=SpaceCellSpan(lo: SpaceGridKey(x: lo.x-x, y: lo.y-y, z: lo.z-z), hi: SpaceGridKey(x: hi.x+x, y: hi.y+y, z: hi.z+z), ok: 1)
+	if game_space_dense_limit(volume: game_space_volume(span: wide), held:): plan.window=wide
+	plan.count=game_space_volume(span: plan.window)
+	return plan
+
+@export_abi
+pub fn game_space_tile(window: SpaceCellSpan, key: SpaceGridKey) -> u64:
+	facets no_gc
+	let lo=window.lo
+	let hi=window.hi
+	let x=as_u64(game_space_upper(a: lo.x, b: game_space_lower(a: hi.x, b: key.x))-lo.x)
+	let y=as_u64(game_space_upper(a: lo.y, b: game_space_lower(a: hi.y, b: key.y))-lo.y)
+	let rows=as_u64(hi.y-lo.y+1)
+	return (((x>>3)*rows+y)<<3)+(x&7)
+
+@export_abi
+pub fn game_space_rows(dense: Slice[u64], window, span: SpaceCellSpan, start: u32) -> SpaceVisit:
+	facets no_gc
+	let lo=span.lo
+	let hi=span.hi
+	let count=as_u32(game_space_volume(span:))
+	let ny=as_u32(hi.y-lo.y+1)
+	let nz=as_u32(hi.z-lo.z+1)
+	for i in start..<count:
+		let key=SpaceGridKey(x: lo.x+as_i32(i/nz/ny), y: lo.y+as_i32(i/nz%ny), z: lo.z+as_i32(i%nz))
+		let at=game_space_window_at(key:, window:)
+		if at>=as_u64(dense.len): break
+		let slot=dense[as_u32(at)]
+		if as_u32(slot)!=0xffffffff: return SpaceVisit(key:, slot:, next: i+1, found: true)
+	return SpaceVisit(key: lo, slot: 0, next: count, found: false)
+
+@export_abi
+pub fn game_space_tables_match(slots, dense: Slice[u64], live: u32, rebuilt, stale: bool) -> bool:
+	facets no_gc
+	if (dense.len!=0)!=rebuilt: return false
+	var count: u32=0
+	let n=slots.len/2
+	for i in 0..<n:
+		if (slots[2*i+1]>>32)!=0xffffffff: count+=1
+	if count!=live: return false
+	if dense.len==0: return true
+	if stale: return false
+	count=0
+	for i in 0..<dense.len:
+		if as_u32(dense[i])!=0xffffffff: count+=1
+	return count==live
+
+@export_abi
+pub fn game_space_slot_matches(place, actual, layers: u32, here, rebuilt: u64, laid: bool) -> bool:
+	facets no_gc
+	if place!=actual: return false
+	if not laid: return true
+	return as_u32(here)==place and as_u32(here>>32)==layers and as_u32(rebuilt)!=0xffffffff and as_u32(rebuilt>>32)==layers
+
+fn game_space_which_key(keys: Slice[u32], i: u32) -> SpaceGridKey:
+	facets no_gc
+	let p=i*3
+	return SpaceGridKey(x: as_i32(keys[p]), y: as_i32(keys[p+1]), z: as_i32(keys[p+2]))
+
+fn game_space_key_sift(keys: Slice[u32], edit order: Slice[u32], root, end: u32) -> unit:
+	facets no_gc
+	var at=root
+	for level in 0..<32:
+		if at>=end/2: break
+		var child=at*2+1
+		if child+1<end and game_space_earlier(a: game_space_which_key(keys:, i: order[child]), b: game_space_which_key(keys:, i: order[child+1])): child+=1
+		let prev=order[at]
+		if not game_space_earlier(a: game_space_which_key(keys:, i: prev), b: game_space_which_key(keys:, i: order[child])): break
+		order[at]=order[child]
+		order[child]=prev
+		at=child
+
+@export_abi
+pub fn game_space_key_order(keys: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc
+	let n=keys.len/3
+	if keys.len%3!=0 or order.len<n: return false
+	for i in 0..<n:
+		order[i]=i
+	let mid=n/2
+	for i in 0..<mid:
+		let built=game_space_key_sift(keys:, edit order:, root: mid-1-i, end: n)
+	for i in 0..<n:
+		let end=n-1-i
+		let last=order[end]
+		order[end]=order[0]
+		order[0]=last
+		let fixed=game_space_key_sift(keys:, edit order:, root: 0, end:)
+	return true

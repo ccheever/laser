@@ -1,0 +1,11 @@
+// A seeded fault flips only the y row. Multiplication preserves signed zeros.
+@export_abi
+pub fn rc_mirrored(edit m: Slice[u32], flip: bool) -> bool:
+	facets no_gc, fuel
+	if m.len<16: return false
+	var factor: f32=1.0
+	if flip: factor=-factor
+	for col in 0..<4:
+		let i=col*4+1
+		m[i]=f32_to_bits(f32_from_bits(m[i])*factor)
+	return true

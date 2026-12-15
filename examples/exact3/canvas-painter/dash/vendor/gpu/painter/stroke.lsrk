@@ -19,7 +19,7 @@ fn gp_patch(ps: Arena[gp_P],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs
 fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,miter: f32,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
 	facets no_gc, fuel
 	let scalar_one=gp_one
-	let scalar_two=gp_two
+	let scalar_two: f32=gp_two
 	let n=line.len
 	if n<2: return true
 	var segments=n
@@ -88,7 +88,8 @@ fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,mite
 				if not gp_arc(edit pts: ps, o:, a: tip, b:, t:, edit left:): return false
 		else:
 			if join==0 and denom>gp_zero:
-				let m=gp_times(p: sum, k: scalar_two*half*half/denom)
+				let square: f32=scalar_two*half*half
+				let m=gp_times(p: sum, k: square/denom)
 				let limit=half*miter
 				if gp_norm(m)<=limit*limit:
 					if not ps.push(gp_add(a: o, b: m)): return false

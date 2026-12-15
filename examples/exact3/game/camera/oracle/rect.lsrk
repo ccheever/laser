@@ -1,0 +1,10 @@
+fn cam_rect_vectors(v: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<(v.len/52):
+		let base=i*52
+		for j in 0..<6: a[j]=v.read_u32_le(base+j*4)
+		if cam_rect(edit words: a.as_mut_slice())!=v.read_u32_le(base+48): return false
+		for j in 0..<6:
+			if a[j]!=v.read_u32_le(base+24+j*4): return false
+	return true

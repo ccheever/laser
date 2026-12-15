@@ -43,7 +43,7 @@ def generate():
     raw=run(s/'stock')
     if bench:
         print(raw,end='')
-        Path('oracle/bench.csv').write_text(raw)
+        (s/'bench.csv').write_text(raw)
         return
     (s/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'stock replay vectors changed'
@@ -178,4 +178,4 @@ if __name__=='__main__':
         evidence['passed']=True
     finally:
         if not bench and "build" not in sys.argv:
-            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

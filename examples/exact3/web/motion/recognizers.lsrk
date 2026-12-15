@@ -3,6 +3,9 @@ fn wm_deadline(s: Slice[u64]) -> f64:
 	let n=as_u32(s[58])
 	for i in 0..<n:
 		let g=wm_program(s:,i:)
+		if s[g+118]!=0:
+			let limit=wm_f(s:,i: g+118)
+			if next<0.0 or limit<next: next=limit
 		if (s[g+1]==5 or s[g+1]==6) and (s[g+37]==1 or s[g+37]==3):
 			let end=wm_f(s:,i: g+49)
 			if next<0.0 or end<next: next=end
@@ -13,6 +16,9 @@ fn wm_timers(edit s: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
 	var pos=1
 	for i in 0..<n:
 		let g=wm_program(s:,i:)
+		if s[g+118]!=0 and now>=wm_f(s:,i: g+118):
+			s[g+118]=0
+			s[g+37]=0
 		if s[g+1]<5 or s[g+1]>6 or s[g+37]==0 or now<wm_f(s:,i: g+49): continue
 		if s[g+1]==5:
 			s[g+37]=0
@@ -25,7 +31,7 @@ fn wm_timers(edit s: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
 			pos=wm_event(edit b:,pos:,tag: 3,pid: 0,id: node,prop: 0,k: 6)
 			for j in 0..<n:
 				let h=wm_program(s:,i: j)
-				if s[h+61]==s[g]:
+				if s[h+61]==s[g] and s[h+117]==0:
 					s[h+37]=1
 					s[h+38]=s[g+38]
 					s[h+39]=s[g+39]
@@ -40,7 +46,9 @@ fn wm_tap(edit s: Slice[u64],g: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
 	if a[3]>=3 or f64_sqrt(x*x+y*y)>wm_f(s:,i: g+43):
 		s[g+37]=0
 		s[g+50]=0
+		s[g+118]=0
 	else if a[3]==2:
+		s[g+118]=0
 		s[g+37]=0
 		if s[g+1]==5:
 			s[g+50]+=1
@@ -160,6 +168,7 @@ fn wm_recognized_pan(edit s: Slice[u64],node,g,q: u32,a: Slice[u64],now: f64,edi
 	for c in 0..<4:
 		s[q+1+c]=0
 	let finished=wm_finish(edit s:,q:,fallback: true)
+	let unlocked=wm_sequence_end(edit s:,g:,now:)
 	let next=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 2)
 	b[pos+5]=3
 	b[pos+8]=vx
