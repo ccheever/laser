@@ -28,6 +28,8 @@ assert tests==n==calls+3 and windows*5==Path('clauses.bin').stat().st_size
 assert limits>calls and (group/'oracle/capacity.sha256').read_text().strip() in Path('replay.log').read_text()
 seen,distinct=match('harvest',r'harvest (\d+) parser calls (\d+) distinct')
 assert match('corpus',r'Full corpus matched (\d+)')==(distinct,)
+seeded,designed=match('semantic',r'Semantic mutations refused (\d+) of (\d+)')
+assert seeded==designed and designed>0
 syntax=cargo_tests('capture')
 total_tests=cargo_tests('integrated')
 assert syntax==167 and total_tests==syntax+1
@@ -59,12 +61,13 @@ result={
         "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./clauses",
                         "python3 oracle/harvest.py","source oracle/diff.sh","python3 oracle/corpus.py",
                         "python3 oracle/frozen.py","node oracle/wasm.js","laser test tests.lsrk",
-                        "source oracle/mutate.sh"],
+                        "source oracle/mutate.sh","python3 oracle/semantic.py"],
              "harvest_tests":syntax,"parser_calls":seen,"distinct_parser_sources":distinct,
              "focused_sources":len(Path('expected').read_bytes().splitlines()),
              "tests":tests,"trace_calls":calls,"clause_windows":windows,
              "wasm_calls":calls+windows,"wasm_capacity":limits,
-             "mutations_refused":len(mutations),"mutations":mutations},
+             "mutations_refused":len(mutations)+seeded,"semantic_seeds":seeded,
+             "kmutate_files":len(mutations),"mutations":mutations},
         "3":{"commands":["source oracle/adapter/run.sh",
                          "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"],
              "contract-syntax":syntax,"contract-validate":total_tests-syntax}

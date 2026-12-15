@@ -254,6 +254,7 @@ fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     while cs_p_block_more(edit p:, tokens:):
       let sm=p.pos
       let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+      if discard: a[10]=sm
       if a[root+4]==CS_NONE and cs_p_at_ident(p:, tokens:, text:, word: b"requires") and not cs_decl_second(p:, tokens:, text:, word: b"=") and not cs_decl_second(p:, tokens:, text:, word: b"("):
         let req_result=cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
         if req_result.status!=CS_OK: return req_result
@@ -268,6 +269,7 @@ fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
         a[item+3]=stmt
         let link203=cs_decl_append(edit a:, head: root+4, item: item)
       if discard:
+        a[10]=CS_NONE
         let disabled=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
         if disabled==CS_NONE: return cs_decl_full()
         a[disabled+3]=sm

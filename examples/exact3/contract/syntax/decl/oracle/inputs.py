@@ -141,6 +141,12 @@ inputs.add(component("provide:\n  x ="))
 inputs.add("routes root:\n  redirect \"x\" -> home:\n")
 inputs.add("routes root:\n  tab 1\n")
 inputs.add("routes root:\n  if \"/\"\n")
+# Keep real composite collection reads, including the second field.
+for s in Path('harvest.bin').read_bytes().split(b'\0'):
+    if b'collection items: Product key (' in s and b'for item in items' in s:
+        inputs.add(s.decode())
+inputs.add(component("action a:\n  /- requires ok\n  /- write items.add(x)\n  x = 1"))
+inputs.add(component("props:\n  /- gone: list<string>\n  value: option<T>"))
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)

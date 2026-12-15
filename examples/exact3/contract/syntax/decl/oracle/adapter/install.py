@@ -27,6 +27,6 @@ decl="pub(super) const ORDER_DIRECTIONS:&[(Option<&str>,bool)]=&["+",".join(f"({
 p.write_text("#[cfg(test)] use super::*;\n"+decl+"\n"+s[s.index("#[cfg(test)]"):])
 if os.environ.get("CS_DECL_TRACE"):
     d=parser/"decl_k.rs"
-    s=d.read_text().replace("d.publish(p);","record(&d,op,&replies,&dst,r.status,r.value);\n            d.publish(p);")
+    s=d.read_text().replace("p.pos = d.base + d.a[1] as usize;", "record(&d,op,&replies,&dst,r.status,r.value);\n            p.pos = d.base + d.a[1] as usize;")
     s=s.replace("// RECORD_LOOKUP","record(self,op,replies,&dst,r.status,r.value);")
     d.write_text(s+"\n"+(path/"record.rs").read_text())

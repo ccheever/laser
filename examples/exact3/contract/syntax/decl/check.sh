@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${1:-}" in
+    ""|build|bench) ;;
+    *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
+esac
 group=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$group/.." && pwd)
 export TMPDIR="$CARGO_TARGET_DIR/decl"
@@ -8,7 +12,7 @@ here=$(mktemp -d "$TMPDIR/check.XXXXXXXX")
 echo "$here"
 cd "$here"
 python3 "$src/oracle/join.py" "$here" lex cursor members decl
-if [[ $# == 0 ]]; then
+if [[ -z ${1:-} ]]; then
     python3 "$group/oracle/seed_vectors.py"
     (here="$here/faults"; source "$group/oracle/mutate.sh") &
     faults=$!
@@ -43,6 +47,7 @@ python3 "$group/oracle/frozen.py"
 DECL_LIMITS="$group/oracle/capacity.sha256" node "$group/oracle/wasm.js" | tee replay.log
 cat joined.lsrk cases.lsrk "$group/oracle/replay.lsrk" vectors.lsrk >tests.lsrk
 "$LASER" test tests.lsrk | tee test.log
+python3 "$group/oracle/semantic.py" | tee semantic.log
 source "$group/oracle/adapter/run.sh"
 wait "$faults" || { tail -15 faults/mutations.log; exit 1; }
 python3 "$group/oracle/evidence.py"

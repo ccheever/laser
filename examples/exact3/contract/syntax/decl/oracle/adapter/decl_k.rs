@@ -286,7 +286,7 @@ impl Rows {
                             let v = {
                                 let read =
                                     |q: &mut Parser| if child == 1 { q.expr() } else { q.parse_duration_expr() };
-                                if matches!(op, 52 | 105 | 201..=204) && d.a[10] != NONE {
+                                if matches!(op, 49 | 52 | 105 | 201..=204) && d.a[10] != NONE {
                                     p.discarding(read)?
                                 } else {
                                     read(p)?
@@ -304,7 +304,9 @@ impl Rows {
                             d.targets.len() - 1
                         }
                         5 => {
-                            d.stmts.push(p.stmt(owner)?);
+                            let stmt =
+                                if d.a[10] != NONE { p.discarding(|q| q.stmt(owner))? } else { p.stmt(owner)? };
+                            d.stmts.push(stmt);
                             d.stmts.len() - 1
                         }
                         9 => d.attr_child(p, &mut data)?,

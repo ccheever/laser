@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
-const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("joined.wasm"))).exports
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2] || "joined.wasm"))).exports
 const heap = api.memory.grow(64)*65536
 const mem = Buffer.from(api.memory.buffer)
 const result = heap+64
@@ -36,7 +36,7 @@ while(pos<trace.length){
   const message=take(b)
   const output=loan(3,(a+512)*4,true)
   const diag=loan(4,Math.max(1,b),false)
-  assert.equal(api.laser_cs_decl_parse(op,tok,text,rep,output,diag,result),0)
+  assert.equal(api[process.argv[3] || "laser_cs_decl_parse"](op,tok,text,rep,output,diag,result),0)
   assert.equal(mem.readUInt32LE(result),status,`call ${count} op ${op}`)
   assert.equal(mem.readUInt32LE(result+4),value)
   for(const [ptr,expected] of [[output,rows],[diag,message]]){
@@ -50,7 +50,7 @@ while(pos<trace.length){
     for(let cap=11;cap<a;cap++){
       mem.fill(0,from,from+4*a)
       mem.writeUInt32LE(cap,output+4)
-      assert.equal(api.laser_cs_decl_parse(op,tok,text,rep,output,diag,result),0)
+      assert.equal(api[process.argv[3] || "laser_cs_decl_parse"](op,tok,text,rep,output,diag,result),0)
       assert.equal(mem.readUInt32LE(result),3,`row limit ${cap}, call ${count}, op ${op}`)
       hash.update(mem.subarray(from,from+4*cap))
       limits++
@@ -58,7 +58,7 @@ while(pos<trace.length){
     mem.writeUInt32LE(a+512,output+4)
     if(b>0){
       mem.writeUInt32LE(b-1,diag+4)
-      assert.equal(api.laser_cs_decl_parse(op,tok,text,rep,output,diag,result),0)
+      assert.equal(api[process.argv[3] || "laser_cs_decl_parse"](op,tok,text,rep,output,diag,result),0)
       assert.equal(mem.readUInt32LE(result),6,`text limit, call ${count}`)
       limits++
     }
