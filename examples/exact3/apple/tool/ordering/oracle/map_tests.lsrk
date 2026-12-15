@@ -1,0 +1,11 @@
+pub fn test_ordering_duplicates() -> bool:
+	var spans: FixedArray[u32,8]=fixed_new()
+	for i in 0..<4:
+		spans[i*2]=i
+		spans[i*2+1]=1
+	var d: FixedArray[u64,4]=fixed_new()
+	let map=b"# Symbols:\n0x1\t\t]a\n0x2\t\t]e\n0x3\t\t]a"
+	if at_verify_link_map_order(data: map, names: b"aaea", spans: spans.as_slice(), edit detail: d.as_mut_slice())!=2: return false
+	if d[0]!=3 or d[1]!=1 or d[2]!=2 or d[3]!=2: return false
+	if at_verify_link_map_order(data: map, names: b"aaaa", spans: spans.as_slice(), edit detail: d.as_mut_slice())!=0: return false
+	return d[3]==1

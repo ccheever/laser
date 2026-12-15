@@ -67,6 +67,7 @@ fn at_ordering_live(line, names: Slice[u8], heads: Arena[u32], edit rows: Arena[
 			row.live=true
 			row.address=addr
 			rows[slot]=row
+			return
 		link=row.next
 	return
 
@@ -80,6 +81,8 @@ pub fn at_verify_link_map_order(data, names: Slice[u8], spans: Slice[u32], edit 
 	if n==0: return 0
 	var heads: Arena[u32]=arena_new(0)
 	var rows: Arena[AtOrderingEntry]=arena_new(0)
+	// One address per distinct name, one lookup per original position.
+	var slots: Arena[u32]=arena_new(0)
 	for i in 0..<n:
 		if not heads.push(0): return 4
 	for i in 0..<n:
@@ -90,8 +93,17 @@ pub fn at_verify_link_map_order(data, names: Slice[u8], spans: Slice[u32], edit 
 		if base_validate(names.take(end).tail(start))!=as_u64(size): return 3
 		let bucket=at_ordering_hash(s: names, start:, end:)%n
 		let next=heads.at(bucket)
-		if not rows.push(AtOrderingEntry(start:, end:, next:, live: false, address: 0)): return 4
-		heads[bucket]=i+1
+		var link=next
+		while link!=0:
+			let prior=rows.at(link-1)
+			if base_compare(a: names.take(end).tail(start), b: names.take(prior.end).tail(prior.start))==0: break
+			link=prior.next
+		if link==0:
+			if not rows.push(AtOrderingEntry(start:, end:, next:, live: false, address: 0)): return 4
+			link=rows.len
+			heads[bucket]=link
+		if not slots.push(link-1): return 4
+	if detail.len>3: detail[3]=as_u64(rows.len)
 	var pos: u32=0
 	var live=false
 	while pos<data.len:
@@ -107,7 +119,7 @@ pub fn at_verify_link_map_order(data, names: Slice[u8], spans: Slice[u32], edit 
 		pos=last+1
 	var prev: u64=0
 	for i in 0..<n:
-		let row=rows.at(i)
+		let row=rows.at(slots.at(i))
 		if not row.live:
 			detail[0]=as_u64(i)
 			return 1

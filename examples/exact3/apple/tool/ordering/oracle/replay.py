@@ -49,7 +49,7 @@ def portable(name,body,count):
     return dict(build=result,command=commands[-1],passed=int(out.split()[0]))
 
 def cases():
-    return production()+"\n".join(Path("oracle/"+p+".lsrk").read_text() for p in ["private","frames","stage_tests","vectors"])
+    return production()+"\n".join(Path("oracle/"+p+".lsrk").read_text() for p in ["private","frames","stage_tests","vectors","map_tests"])
 
 def replay(name,body):
     status=native(name,body)
