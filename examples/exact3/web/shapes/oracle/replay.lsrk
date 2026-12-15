@@ -46,3 +46,7 @@ pub fn test_web_shapes_missing_resource_projection() -> bool:
 	let got=web_shapes_emit(op: 42, a: facts.as_slice(), e: ends.as_slice(), t: b"", edit d: dst.as_mut_slice())
 	let expected=b"Elist is not a direct resource field path"
 	return got==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+pub fn test_web_shapes_internal_index() -> bool:
+	facets fuel
+	return web_shapes_missing()== -3

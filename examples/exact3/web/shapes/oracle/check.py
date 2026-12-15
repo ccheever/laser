@@ -44,7 +44,7 @@ def words(s):
 
 def replay():
     out=work/'replay.lsrk'
-    body=[src.read_text(), Path('oracle/replay.lsrk').read_text()]
+    body=[src.read_text(), Path('oracle/private.lsrk').read_text(), Path('oracle/replay.lsrk').read_text()]
     counts=Counter()
     for i,line in enumerate(vectors.read_text().splitlines()):
         op,a,e,t,w,length=line.split('\t')

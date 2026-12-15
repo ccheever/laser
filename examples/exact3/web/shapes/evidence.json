@@ -115,6 +115,7 @@
     "row_markdown_refuses_other_row_content": 112,
     "row_markdown_requires_a_row_key_field": 28
   },
+  "calls": 20946,
   "native64": {
     "approved": 892,
     "residual": 493
@@ -123,10 +124,10 @@
     "approved": 892,
     "residual": 493
   },
-  "wasm_vectors": 1293,
+  "wasm_vectors": 1299,
   "tests": {
     "ok": true,
-    "passed": 1295,
+    "passed": 1302,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -136,7 +137,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15700.199
+    "elapsed_ms": 22946.182
   },
   "vectors": {
     "1": 150,
@@ -163,9 +164,9 @@
     "58": 12,
     "59": 6,
     "20": 12,
-    "33": 66
+    "33": 72
   },
-  "wasm_refusals": 67,
+  "wasm_refusals": 72,
   "bypass_refused_ops": 25,
   "mutant_refused_ops": [
     1,
@@ -196,7 +197,7 @@
   ],
   "differential": true,
   "joined": {
-    "wasm": 1293,
+    "wasm": 1299,
     "ratchets": 90
   }
 }

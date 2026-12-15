@@ -1,0 +1,8 @@
+@export_abi
+pub fn web_shapes_missing() -> i64:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var p: i64=0
+	web_shapes_field(edit p:, edit d: dst.as_mut_slice(), e: ends.as_slice(), t: b"", i: 0)
+	return p

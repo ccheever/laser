@@ -80,3 +80,16 @@ distinct from the uninstrumented stock controls.
 
 The handwritten Rust, Python staging and test harness are scaffolding.
 Only the production K files named in coverage.csv count toward the port.
+
+The ten production K files total 1,172 lines, excluding vendors. The Rust
+adapter directory has 205 lines, including the bypass test and decoder.
+The Rust oracle and benchmark have 983 more. Python holds the staging
+scripts, including injected Rust fragments, and Node drives the Wasm
+comparisons. These counts exclude generated ABI bindings. The staging
+scripts contain substantive Rust logic and are part of the reason for
+the partial classification.
+
+Use `./check.sh focused` for the 17 assigned linked cases after a
+differential build. The default check runs the full suites and the
+mutation sample. For the latter, `python3 -B oracle/audit.py` also
+compares every survivor to the explanations in mutation-survivors.tsv.

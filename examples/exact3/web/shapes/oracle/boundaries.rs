@@ -405,9 +405,12 @@ fn metrics() {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
         cases.push(state);
     }
-    for &bits in &cases {
+    for (bits,offset) in cases.iter().map(|&b|(b,b)).chain([
+        (0x3f800000,0x7f800001),(0x3f800000,0x40800000),(0x3f99999a,0),
+        (0xbf800000,0x41700000),(0x3f800000,0),(0x00000000,0x3f800000)
+    ]) {
         let scale = f32::from_bits(bits);
-        let indent = scale;
+        let indent = f32::from_bits(offset);
         let style = if scale != 1.0 {
             format!("font-size:{scale}em;")
         } else {
@@ -427,6 +430,6 @@ fn metrics() {
                 .trim_start_matches("display:block;padding-left:")
                 .trim_end_matches("px;")
         );
-        observe::record(33, &[bits, bits], &[], &value);
+        observe::record(33, &[bits, offset], &[], &value);
     }
 }

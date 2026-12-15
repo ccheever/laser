@@ -5,7 +5,7 @@ base="$CARGO_TARGET_DIR/shape-audit"
 mkdir -p "$base/src/oracle"
 export TMPDIR="$base"
 cp *.lsrk ../types.lsrk vendor/base/*.lsrk "$base/src/"
-cp oracle/{mutate.py,wasm.mjs,vectors.tsv,refusals.tsv} "$base/src/oracle/"
+cp oracle/{mutate.py,private.lsrk,wasm.mjs,vectors.tsv,refusals.tsv} "$base/src/oracle/"
 status=0
 for src in "$@"; do
     kmutate "$base/src/$src" --root "$base/src" --seed 41 --jobs 1 --timeout 45 \

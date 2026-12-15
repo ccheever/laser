@@ -15,6 +15,10 @@ for (const line of readFileSync("oracle/refusals.tsv","utf8").trim().split("\n")
     check(op,a,e,t??"","",+code)
 }
 check(42,"1,0,0,0,0,1,4,0,0","0,0,0","",Buffer.from("Elist is not a direct resource field path").toString("hex"))
+if (process.argv[3]==="private") {
+    assert.equal(k.laser_web_shapes_missing(base+32),0)
+    assert.equal(Number(Buffer.from(k.memory.buffer).readBigInt64LE(base+32)),-3)
+}
 function check(op,a,e,t,want,code) {
     const words = s => s ? Uint32Array.from(s.split(","),Number) : new Uint32Array()
     const data = [words(a),words(e),Buffer.from(t,"hex"),Buffer.from(want,"hex")]

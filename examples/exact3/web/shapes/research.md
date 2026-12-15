@@ -88,3 +88,63 @@ checks and map ownership. No integrated performance claim follows.
 [inferred] A checked library primitive for emitting framed strings could
 reduce the repeated decimal backfill and capacity branches. Test a local
 helper first. This does not warrant a language change yet.
+
+## Numeric presentation and linking
+
+[observed] The final metric writer takes two raw binary32 words. It
+omits a scale of exactly one and accepts only strictly positive indents.
+The base 006 display routine supplies Rust-compatible decimal bytes,
+including subnormal numbers. The adapter splits the two results and
+borrows them for subsequent rendering. There is an extra ABI call per
+piece. The whole-suite attempt began before this change. Its result
+cannot establish integration of this final writer.
+
+[observed] The chunks probe assembles shapes through the lead joiner
+with the K ratchet body and the two shared record imports. It checks
+the sizes of emitted factory declarations at the measured chunk size
+and both sides of the ratio limit, with the nested flag on and off.
+These synthetic boundaries supplement the real OXC checks in the
+component tests. The probe does not parse JavaScript. The standalone
+K archive does not need the Rust tree to build.
+
+[observed] The [repeat](baseline.json) ran 64 batches of 400
+declarations per process. Across nine alternating pairs, median times
+were 9.58 ms in K and 5.27 ms in Rust. The median paired ratio was 1.60
+[1.15, 2.48]. The process RSS medians were 3,014,656 and 2,899,968 bytes
+respectively. The fastest pair reversed the ordering. This machine
+was shared with other builds. The measurement includes the actual
+per-declaration bridge, but neither the entire publication pipeline nor
+the Rust caller's other work. The 25,600 calls and the output checksum
+agree. There is no integrated cost or parity result.
+
+[inferred] Move declarations in batches and measure the allocation
+counts and bytes copied before changing language or compiler policy.
+Profile both the final caller and a Rust control using the same framing.
+The optimized shipping method remains the adoption comparison. Platform-sized integers
+are unnecessary here. The width and capacity checks fit the u32 plan.
+
+## Boundaries and friction
+
+[observed] WebSpan imports work directly from the shared types module.
+The field endpoints and fixed-width facts are still separate ABI slices.
+K numbers, validates and lends each span on demand. The local helpers
+cover sticky writes, decimal indices and length backfill. The cross-file
+record support removed the need to copy the WebSpan declaration.
+Mutable vectors of borrowed strings and maps of JSON values have no
+representation in this ABI. The local replacement for dynamic strings
+is a caller-sized byte buffer with cumulative endpoints, and the local
+replacement for sibling sorting is an arena of indices.
+
+[observed] A loop with a compound bound and a previous-index expression
+failed the Lean cutpoint check. Keeping the loop bound simple and
+breaking on the predicate restored the build. Zero-length and exact
+capacity cases are useful here. A writer can return a negative status
+after scribbling on the draft, so the adapter must discard that prefix.
+The K private test attacks an index at the end of the span table. The
+mutation harness includes this private test through a test-only export.
+
+[inferred] The most useful immediate improvements are precise diagnostics
+for loop cutpoints and a standard length-prefixed writer with separate
+borrow and publication steps. Existing K can express the latter without
+changing the language. No language change or sub-RFC proposed. These
+findings have not had independent review.
