@@ -1,3 +1,6 @@
 file	line	was	became	reason
 gestures.lsrk	6	<=	<	The only different branch is for exactly one rounded tick. Its integer conversion is also one.
 encode.lsrk	51	<	<=	base_digits returns -1 or a decimal length starting at one, so count cannot be zero.
+types.lsrk	39	16	17	available starts at 15. Union only adds bits, so bit zero is already set.
+types.lsrk	40	32	33	available starts at 15. Union only adds bits, so bit zero is already set.
+types.lsrk	41	64	65	available starts at 15. Union only adds bits, so bit zero is already set.
