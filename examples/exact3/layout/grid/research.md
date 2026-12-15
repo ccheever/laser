@@ -956,3 +956,104 @@ Of the two additional ignored tests run explicitly, cancellation passed
 and incremental reuse failed at uncached seed 1 in both implementations.
 The [agreement on the tree dump](tracks/oracle/uncached-seed-1.txt)
 does not resolve that failure.
+
+## Incremental lanes on 2f0700f0
+
+[observed] A clean build of cd60d8fde reproduced the previous
+[eight-module evidence](oracle/baselines/pre-updates/evidence.json).
+The 04:41 Pacific fetch found no new changes. The lead then reserved
+lane_updates, which supplies simple and frame. Patch also supplies
+both. The lanes and support adapters already exposed the input needed
+for a checkpointed solve.
+
+The [continuation](lane_updates/trial.lsrk) owns 240 signed words for
+one synchronous trial. The host supplies a stack loan, 1,920 bytes.
+K keeps up to 64 depths, widths and track origins and consumes typed
+replies one at a time. The API stores the child list, checkpoint
+directory, lane records, fragment arena and observation sink. K selects
+the dirty interval, validates the prefix and overlay geometry, restores
+the saved depths, and either asks for a child or moves a clean child.
+A matching cursor, occupancy mask and all depths permit early exit
+after the dirty range. K returns the charge and controls publication
+and retry. No draft record becomes the previous record on a decline.
+
+### Failures and regression tests
+
+The first native append attempt failed in the arena. Reading a child
+list with FragmentArena.with and calling clone_prefix inside that
+closure tried to retain children while the arena was still borrowed.
+
+```text
+tx_append_one_is_o1_and_matches_cold_layout_bit_for_bit
+layout/api/src/fragment.rs:715:20
+RefCell already borrowed
+layout/api/src/fragment.rs:774:20
+RefCell already borrowed
+```
+
+The adapter now clones the shared list handle, ends the read loan and
+then asks the API to retain the prefix. The unmodified append, overlay
+and rollback tests passed. The adapter also asks K to check record
+identity before looking up the old space. It reads a prior serial
+only when observations are enabled.
+
+The [initial sample](lane_updates/oracle/step-before.tsv) missed a
+change from conjunction to disjunction in the containment transition.
+An initial fixed fault also inverted the proof test without failing.
+The original trace checked both flags only after accepting a second,
+unproved child that overflowed. The first child's intermediate state
+now has explicit checks. The containment mutation failed on replay.
+Changing the lower clamp to include equality only reassigns the same
+integer. The [equivalence table](mutation-survivors.tsv) records it.
+
+### Transaction measurements
+
+The [driver](lane_updates/oracle/bench.rs) runs the same case twice
+with shipping Rust and once with the replacement, alternating which
+comes first across 15 pairs. All builds use optimized Rust with thin
+LTO and the same API in each comparison. For the section only
+lanes/incremental.rs changes. In the joined build nine source modules
+and the selected geometry calls use K. The section and joined runs
+were made separately.
+
+For each workload the correctness pass checks 16 trees for an initial
+solve plus 32 edits. It compares canonical trees, spent credit and
+child-question counts after every commit or rollback. It includes
+32- and 33-item appends. Timing covers the 256 individual edits of
+eight trees starting with 31 to 400 children. Every seventh edit rolls
+back. Setup, initial solve, output hashing and the canonical check are
+outside the timed interval. Median batch times divided by the number
+of edits or solves give ns per operation. Changes are median paired
+ratios with ranks 4 and 12. RSS is the median peak in bytes from three
+separate process launches per arm.
+
+| Workload | Rust ns | K ns | Change | Ranks 4 and 12 | Rust control | RSS Rust / K |
+|---|---:|---:|---:|---:|---:|---:|
+| [Section append](lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
+| [Section resize](lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
+| [Joined append](lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
+| [Joined resize](lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
+| [Joined ordinary solve](oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
+| [Joined one credit](oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
+| [Joined full budget](oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
+
+[inferred] Keep shipping Rust. In particular the section append range
+includes improvements and regressions. The upper rank for the section
+resize control was +28.03%. Load varied and the runs do not isolate
+the incremental effect by subtraction. The measured joined regressions
+still leave parity unproved. The next profile should separate the
+per-item ABI crossings, list operations and child layouts. The current
+picker copies the occupied prefix into two fixed arrays per call.
+
+### Language and API considerations
+
+Signed slices work for synchronous functions and allow unit values to
+cross the boundary unchanged. Numbered words in a writable loan leave
+the compiler unable to check that the response matches the command.
+The dispatcher checks the current action and length. An imported
+mutable record that supports fixed arrays could express those field
+names and lengths directly. A second proposal for the compiler team
+is a scoped read loan whose lifetime ends before a retaining API call.
+Both would need a differential over refusals and a cost comparison
+before use. The lane brief excludes reviewers and changes outside the
+crate. No language proposal was adopted.
