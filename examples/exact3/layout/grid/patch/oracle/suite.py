@@ -40,9 +40,11 @@ def compare(abi,flags,src,raw):
     x=path.read_text()
     assert x.count('    res.map(|id| Ok(FrameAnswer::Layout(id)))')==1
     x=x.replace('    res.map(|id| Ok(FrameAnswer::Layout(id)))','    println!("published {}",res.is_some() as u8);\n    res.map(|id| Ok(FrameAnswer::Layout(id)))')
-    path.write_text(x)
+    import traces
+    path.write_text(traces.observe(x))
     run('rustc',src/'lib.rs',*flags,'--extern=gd_native='+str(native),'-o',work/'adapter',cwd=rust)
     actual=run(work/'adapter').splitlines()
+    actual,evidence["trace_coverage"]=traces.pack(actual,raw)
     expected=[s for s in raw if s.startswith(('published ','snapshot ')) or s=='extra']
     assert len(actual)==len(expected),(len(actual),len(expected))
     for i,(a,b) in enumerate(zip(actual,expected)):
@@ -110,12 +112,14 @@ def replay(rows):
     tests={}
     for op,lines in cases.items():
         tests[op]=[f'pub fn test_gd_patch_{op}_{i}() -> bool:\n\tfacets fuel\n'+'\n'.join(lines[i:i+20])+'\n\treturn true\n' for i in range(0,len(lines),20)]
+    traces=(oracle/'traces.tsv').read_text().splitlines()
+    tests['7']=[f'pub fn test_gd_patch_trial_{i}() -> bool:\n\tfacets fuel\n\treturn gd_patch_trace('+literal(raw)+')==1\n' for i,raw in enumerate(traces)]
     return tests
 
 def check_rows(rows):
     src=work/'replay.lsrk'
     tests=replay(rows)
-    helper=(oracle/'replay.lsrk').read_text()
+    helper=(oracle/'replay.lsrk').read_text()+'\n'+(oracle/'trace.lsrk').read_text()
     src.write_text(source()+'\n'+helper+'\n'.join(s for items in tests.values() for s in items))
     result=json.loads(run(laser,'test',src,'--json'))
     print(result,flush=True)
@@ -143,7 +147,8 @@ def main():
     wasm=work/'patch.wasm'
     run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm)
     count=int(run('node',oracle/'wasm.js',wasm))
-    assert count==len(rows)
+    assert count==len(rows)+len(tests["7"])
+    evidence["trace_coverage"]["sha256"]=hashlib.sha256((oracle/"traces.tsv").read_bytes()).hexdigest()
     rejected=[]
     for row in (oracle/'mutations.tsv').read_text().splitlines():
         op,old,new=row.split('\t')

@@ -1,0 +1,32 @@
+@export_abi
+fn gd_patch_trace(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<32: return 0
+	let n=bytes.read_u32_le(0)
+	let m=bytes.read_u32_le(8)
+	let steps=bytes.read_u32_le(16)
+	let published=bytes.read_u32_le(24)
+	if n>256 or m>256 or bytes.len<32+8*(n+m): return 0
+	var input: FixedArray[i64,256]=fixed_new()
+	var placed: FixedArray[i64,256]=fixed_new()
+	var state: FixedArray[i64,192]=fixed_new()
+	var answer: FixedArray[i64,33]=fixed_new()
+	for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(32+8*i))
+	for i in 0..<m: placed[i]=as_i64(bytes.read_u64_le(32+8*(i+n)))
+	var op=gd_patch_begin(a: input.as_slice().take(n),edit s: state.as_mut_slice())
+	var p=32+8*(n+m)
+	for i in 0..<steps:
+		if p+24>bytes.len: return 0
+		if op!=bytes.read_u32_le(p) or state[30]!=as_i64(bytes.read_u64_le(p+8)): return 0
+		let size=bytes.read_u32_le(p+16)
+		p=p+24
+		if size>33 or p+8*size>bytes.len: return 0
+		for j in 0..<33: answer[j]=0
+		for j in 0..<size: answer[j]=as_i64(bytes.read_u64_le(p+8*j))
+		p=p+8*size
+		op=gd_patch_step(op:,a: answer.as_slice(),cells: placed.as_slice().take(m),edit s: state.as_mut_slice())
+	if p!=bytes.len: return 0
+	if op==31:
+		if published!=1 or state[29]!=state[156]*3+3: return 0
+	else if published!=0: return 0
+	return 1

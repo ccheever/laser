@@ -437,3 +437,13 @@ rejects any disagreement on ownership, count, status, rung or notes.
 The old parent sample for tracks is retired. The audit checks the
 group's 288 samples and all ten equivalence explanations directly,
 including the two separate comparisons at math.lsrk line 108.
+
+### patch
+
+The root now assembles patch after support, sizing and lane_updates.
+The only external entry is the same simple grid trial. GdCell stays
+unchanged. Placement lends packed cells to one 192-word continuation.
+The typed adapter has no body from either original patch module. Its
+separate comparison matched 89 decisions and 84 snapshots, including
+the 41 trials where Rust published a patch. The group stays with the
+lead pending combined results and mutation checks.

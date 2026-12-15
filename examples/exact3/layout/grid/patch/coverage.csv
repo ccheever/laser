@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/simple_inline/patch.rs,1368,src,partial,2,patch/place.lsrk patch/env.lsrk support/columns.lsrk shared.lsrk,"K handles placement, samples and clean width recovery. Rust still drives column verification, trial and row edits."
+layout/grid/src/simple_inline/patch.rs,1368,src,partial,2,patch/place.lsrk patch/env.lsrk patch/columns.lsrk patch/rows.lsrk patch/step.lsrk support/columns.lsrk shared.lsrk,"K owns the patch trial, column and row proofs, suffix changes and rollback. Rust supplies typed layout operations. Combined and mutation checks pending."
 layout/grid/src/simple_inline/patch_env.rs,637,src,partial,2,patch/env.lsrk lane_updates/policy.lsrk vendor/layout/unit/lib.lsrk vendor/layout/api/shared.lsrk,"K decides eligibility, recovery, relative offsets, reuse, proof checks and observations. Standalone native overlay drives measured and final children. Joined tests pending."
 layout/grid/tests/grid_solver/incremental_patch.rs,368,test,untouched,0,,patch group. Rust owns all behavior.

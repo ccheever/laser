@@ -12,4 +12,13 @@ for (const row of fs.readFileSync('patch/oracle/vectors.tsv','utf8').trim().spli
   if (w.laser_gd_patch_replay(p,p+8) || view.getUint32(p+8,true)!==1) throw Error(row)
   count++
 }
+for (const row of fs.readFileSync('patch/oracle/traces.tsv','utf8').trim().split('\n')) {
+  const data = Buffer.from(row, 'hex')
+  new Uint8Array(w.memory.buffer).set(data, p+16)
+  view.setUint32(p, p+16, true)
+  view.setUint32(p+4, data.length, true)
+  view.setUint32(p+8, 0, true)
+  if (w.laser_gd_patch_trace(p,p+8) || view.getUint32(p+8,true)!==1) throw Error(row)
+  count++
+}
 console.log(count)
