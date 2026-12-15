@@ -180,3 +180,113 @@ pub fn test_gc_pages_header_space() -> bool:
 	let exact=gc_paged_map_decode(edit p: p.as_mut_slice(), src: b, layout: 0, set_only: false)
 	if exact.status!=0 or exact.at!=4: return false
 	return gc_pages_drop(edit p: p.as_mut_slice(), m: GcPagedMap(index: exact.index, rows: exact.rows)) and p[0]==p[2]
+
+// Audit seed 20, round 6. Move key 8 from the last row to slot 0.
+// The dead slot still spells 8 and must not absorb its next two writes.
+pub fn test_gc_pages_dead_hint() -> bool:
+	var p: FixedArray[u64, 1444]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 9, value: 9)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 4, value: 4)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 3, value: 3)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 5, value: 5)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 8, value: 8)
+	let _=gc_paged_map_remove(edit p: p.as_mut_slice(), m:, key: 9)
+	var edits: FixedArray[u64, 39]=fixed_new()
+	edits[0]=8
+	edits[1]=2565807837
+	edits[2]=0
+	edits[3]=8
+	edits[4]=251800906
+	edits[5]=0
+	edits[6]=4
+	edits[7]=1077711985
+	edits[8]=1
+	edits[9]=4
+	edits[10]=2132353413
+	edits[11]=1
+	edits[12]=3
+	edits[13]=548145595
+	edits[14]=2
+	edits[15]=3
+	edits[16]=1560797602
+	edits[17]=2
+	edits[18]=3
+	edits[19]=133126858
+	edits[20]=2
+	edits[21]=8
+	edits[22]=3787522885
+	edits[23]=4
+	edits[24]=8
+	edits[25]=604510146
+	edits[26]=4
+	edits[27]=4
+	edits[28]=1328486368
+	edits[29]=6
+	edits[30]=0
+	edits[31]=4260003197
+	edits[32]=25
+	edits[33]=5
+	edits[34]=2764484702
+	edits[35]=38
+	edits[36]=2
+	edits[37]=4029008959
+	edits[38]=41
+	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: edits.as_slice())!=13: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 8).slot!=604510146: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 4).slot!=1328486368: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 3).slot!=133126858: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 0).slot!=4260003197: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 5).slot!=2764484702: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 2).slot!=4029008959: return false
+	if gc_paged_map_len(p: p.as_slice(), h: m.index)!=6: return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
+
+pub fn test_gc_pages_probe_init() -> bool:
+	var p: FixedArray[u64, 1156]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	var path: FixedArray[u32, 40]=fixed_new()
+	let short=gc_pages_probe(p: p.as_slice(), m:, edit path: path.as_mut_slice().take_mut(39), start: true, key: 7)
+	let empty=gc_pages_probe(p: p.as_slice(), m:, edit path: path.as_mut_slice(), start: true, key: 7)
+	if short.kind!=3 or empty.kind!=0: return false
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return false
+	let stale=gc_pages_probe(p: p.as_slice(), m:, edit path: path.as_mut_slice(), start: true, key: 7)
+	return stale.kind==3 and p[0]==p[2]
+
+pub fn test_gc_pages_cross_guard() -> bool:
+	var p: FixedArray[u64, 1444]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	for i in 0..<33:
+		let r=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: as_u64(i), value: i)
+		if r.status!=0: return false
+	var edits: FixedArray[u64, 9]=fixed_new()
+	edits[1]=91
+	edits[3]=31
+	edits[4]=92
+	edits[5]=31
+	edits[6]=32
+	edits[7]=93
+	edits[8]=32
+	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: edits.as_slice())!=3: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 0).slot!=91: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 31).slot!=92: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 32).slot!=93: return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
+
+// Enough credit for one guard, not a second keyed edit. A hint
+// with the same low five bits must not reuse the first leaf.
+pub fn test_gc_pages_hint_alias() -> bool:
+	var p: FixedArray[u64, 1156]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 7, value: 2)
+	var edits: FixedArray[u64, 6]=fixed_new()
+	edits[0]=7
+	edits[1]=50
+	edits[3]=7
+	edits[4]=90
+	edits[5]=32
+	if gc_pages_hints(edit p: p.as_mut_slice().take_mut(364), m:, edits: edits.as_slice())!=1: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 7).slot!=50: return false
+	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: edits.as_slice())!=2: return false
+	if gc_paged_map_get(p: p.as_slice(), m:, key: 7).slot!=90: return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
