@@ -61,7 +61,7 @@ pub fn validate_expr(
     *scans = a.p as _;
     ok(a.err)
 }
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct WidgetCellGraph {
     pub cells: Vec<CellDef>,
     pub tables: Vec<StaticTable>,
@@ -104,6 +104,11 @@ impl WidgetGraphMutableState {
             calc: self.calc.clone(),
             points: self.points.clone(),
         }
+    }
+}
+impl Default for WidgetCellGraph {
+    fn default() -> Self {
+        Self::build(vec![], vec![], vec![], vec![]).unwrap()
     }
 }
 impl WidgetCellGraph {
@@ -165,7 +170,8 @@ impl WidgetCellGraph {
             tables,
             calcs,
             series,
-            ..Default::default()
+            last_turn_ops: 0,
+            s: WidgetGraphMutableState::default(),
         };
         g.publish(17, 0, Tape::default())?;
         Ok(g)
