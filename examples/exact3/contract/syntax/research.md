@@ -1479,3 +1479,10 @@ and checks both text ranges after the cursor imports the expression
 log. All 16 joint tests passed across the three builds. The three
 new route mutations were rejected. Standalone verification approved
 6,971 of 10,979 sites with 4,008 residual.
+
+The five targeted window mutations failed on both the 87-test
+snapshot and the 88-test one. The five bound mutations failed
+on the 16-test join. Preparation resolved all 433 cursor and 45
+joint selectors. The cursor slice with expression effects approved
+1,915/3,106 sites, leaving 1,191 checked at runtime. See
+lead-evidence.json for the program hashes and selected failures.

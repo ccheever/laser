@@ -895,3 +895,9 @@ three parser files to complete at rung 3. The combined ledger has
 (1,430) and 40 untouched (23,317). The group ledger and evidence for
 that change are in expr/. The lead's four partial files remain lib.rs,
 parser.rs, parser/blocks.rs and parser/migration.rs.
+
+The focused run at d36774249 adds expression side records, default
+arm repairs and malformed token windows. The cursor passed 88 tests
+and rejected 13 new mutations. The 16 joint tests at 746a1a017
+exercise the lexer, typed bounds and retired arm text together.
+These two entries in lead-evidence.json give the scope of each run.

@@ -2999,5 +2999,60 @@
       "tree": 0,
       "walk": 0
     }
+  },
+  "expression_effects": {
+    "revision": "d36774249",
+    "base": "006",
+    "commands": [
+      "laser test cursor_tests.lsrk",
+      "laser verify syntax.lsrk --lean --target=native64",
+      "laser build syntax.lsrk --release --lean with cursor/check.sh exports",
+      "node cursor/oracle/wasm.js",
+      "targeted cursor/oracle/negative.py"
+    ],
+    "tests": 88,
+    "test_sha256": "84823781994c04413fccc77ae041954d346ef3ba432d7cdcdb9ab6ad17a29a73",
+    "source_sha256": "932fc3de03d7e11b7cda4acc8e6320778b67f6ff359effafa9b25b8aab980e7e",
+    "verification": "LEAN CHECKED (1374.49 ms, 1915/3106 sites Lean-certified, fail-closed mask applied)",
+    "wasm_effects": 12,
+    "wasm_short": 6,
+    "mutations": [
+      "effect_block rejected",
+      "effect_kind rejected",
+      "effect_binder rejected",
+      "effect_repair rejected",
+      "effect_clear rejected",
+      "effect_map rejected",
+      "effect_tag rejected",
+      "effect_calls rejected",
+      "window_kind rejected",
+      "window_text rejected",
+      "window_early rejected",
+      "window_match rejected",
+      "window_map rejected"
+    ]
+  },
+  "list_and_repair": {
+    "revision": "746a1a017",
+    "commands": [
+      "laser test assembled.lsrk",
+      "laser verify joined.lsrk --lean --target=native64",
+      "targeted oracle/assembly.py"
+    ],
+    "approved": 6971,
+    "sites": 10979,
+    "residual": 4008,
+    "tests": 16,
+    "test_sha256": "b9fac2191eea7f5b5798fb53571f435cdba6cd7e4273bade8afbcc7d7e2fb8c7",
+    "mutations": [
+      "route_prior rejected",
+      "route_edit rejected",
+      "route_clear rejected",
+      "loan_rows rejected",
+      "loan_number rejected",
+      "loan_digits rejected",
+      "loan_offsets rejected",
+      "loan_short rejected"
+    ]
   }
 }
