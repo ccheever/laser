@@ -45,7 +45,7 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     vectors=harvest(d,run,rustc,host,env,root)
     import json
     assert vectors==json.loads(Path("oracle/traces.json").read_text())
-    code="".join(Path(f+".lsrk").read_text() for f in ["types","price","queue"])
+    code="".join(Path(f+".lsrk").read_text() for f in ["types","price","native_store","queue"])
     src=d/"queue.lsrk"
     src.write_text(code+Path("owner.lsrk").read_text())
     proof=verify(src)

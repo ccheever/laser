@@ -25,7 +25,7 @@ def build(d):
     subprocess.run([os.environ["LASER"],"test",gate],check=True)
     for name,code in [
         ("admission",admission_code()),
-        ("queue",sources(["types","price","queue","owner"])),
+        ("queue",sources(["types","price","native_store","queue","owner"])),
         ("worker",sources(["lib","slab","wasm","backend"])),
         ("source",source_code()),
     ]:
@@ -40,3 +40,10 @@ def build(d):
 
 if __name__=="__main__":
     build(Path(sys.argv[1]))
+
+
+def packed_queue():
+    # The two storage implementations agree on all nine primitive
+    # operations. Only their storage types differ at the call sites.
+    algorithm=sources(["queue"]).replace("Arena[ChNode]","Slice[u32]").replace("Arena[ChWord]","Slice[u64]")
+    return sources(["types","price","packed"])+algorithm+sources(["session"])
