@@ -22,3 +22,17 @@ The message and cue streams use canonical bytes as their keys and
 payloads, avoiding a second persistent payload store. A drain compacts
 only streams with a nonempty confirmed prefix. Measurements and the
 full-size fixture runs are still pending.
+
+The load path reconstructs offsets and validates both lists on detached
+storage before installation. The frozen GcCue and GcMessage hold ranges
+into those stores. The data port supplies codec.lsrk and shape.lsrk
+unchanged, with GDReader projected from types.lsrk. The base already
+owns GDSip. No local hash, UTF-8 library or allocator dependency is needed.
+
+A Rust stable const fn cannot directly call a Laser export (E0015). The
+test adapter uses the installed nightly's const_eval_select for the
+runtime branch. Constants remain declarations using game/data's const
+fnv1a. The generic Rust Data implementation materializes validated bytes.
+K handles its shape, length and scalar admission. Arbitrary custom Rust
+decoders, the caller's lifetime Rc, store and confirmation logic remain
+outside the port. No independent review in this lane.

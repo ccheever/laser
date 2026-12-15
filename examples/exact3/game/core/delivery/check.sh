@@ -26,6 +26,7 @@ done
 "$LASER" build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a > build.log
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
+if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
 cd "$RUST_TREE/game"
 export CARGO_PROFILE_DEV_DEBUG=0
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/libs.jsonl"
@@ -38,7 +39,7 @@ CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" --extern exact_
 rustc --version > "$out/rust-version"
 cd "$out"
 ./record > vectors.lsrk
-cat gc.lsrk "$d/oracle/replay.lsrk" vectors.lsrk > replay.lsrk
+cat gc.lsrk "$d/oracle/replay.lsrk" "$d/oracle/private.lsrk" vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk --target=native64 | tee replay.log
 python3 "$d/oracle/evidence.py" > receipt
 cp receipt "$d/evidence.json"
