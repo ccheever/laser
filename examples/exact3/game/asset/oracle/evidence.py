@@ -15,5 +15,5 @@ t=(d/'test.log').read_text()
 n,total=map(int,re.search(r'(\d+)/(\d+) passed',t).groups())
 assert n==total and n>0
 report['2']=dict(commands=['cargo build --offline --locked -p exact-game-asset -p exact-game-core','rustc oracle/vectors.rs + run','python3 oracle/replay.py','laser test suite.lsrk --target=native64','node oracle/wasm.mjs','python3 oracle/mutate.py'],vectors=load('counts'),parity_tests=n,wasm=(d/'wasm.log').read_text().strip(),mutations=(d/'mutations.log').read_text().splitlines())
-report['3']={'commands':[],'passed':0}
+report['3']=dict(commands=['cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)','bash oracle/adapter/run.sh (same Cargo tests in source overlay)','python3 oracle/integrated.py'],packages=load('integration'))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

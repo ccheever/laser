@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "77468bf49dacf85acc2e1e250d89b5a5dcbd6546c3d0e113fce9f8b7ac883a82",
+  "source_sha256": "115123e2cbf2d144570bfb5c8e313dd604ca9675d2de0239081e39e62bc40739",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,14 +10,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 591,
-      "residual": 720,
-      "functions": 124
+      "approved": 897,
+      "residual": 1254,
+      "functions": 169
     },
     "wasm32": {
-      "approved": 591,
-      "residual": 720,
-      "functions": 124
+      "approved": 897,
+      "residual": 1254,
+      "functions": 169
     }
   },
   "2": {
@@ -52,7 +52,22 @@
     ]
   },
   "3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)",
+      "bash oracle/adapter/run.sh (same Cargo tests in source overlay)",
+      "python3 oracle/integrated.py"
+    ],
+    "packages": {
+      "exact-game-asset": {
+        "passed": 60,
+        "ignored": 2,
+        "case_sha256": "2350b696e3e8d703b5ea6723633e383f107f922da54c9a6482dfb66caf71f656"
+      },
+      "exact-game-clips": {
+        "passed": 99,
+        "ignored": 4,
+        "case_sha256": "bc4008dbd677a3b97c117d1644c25aa2c91f86341b660a00c1a1e19e9e265722"
+      }
+    }
   }
 }

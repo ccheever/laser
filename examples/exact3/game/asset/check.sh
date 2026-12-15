@@ -38,4 +38,9 @@ done
 "$LASER" build "$S/suite.lsrk" --target=wasm32 --lean --release --wasm-ld-arg "$(rustc --print sysroot)"/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
 python3 oracle/mutate.py | tee "$S/mutations.log"
+for package in exact-game-asset exact-game-clips; do
+    (cd "$R"; cargo test --offline --locked -p "$package") > "$S/stock-$package.log"
+done
+bash oracle/adapter/run.sh
+python3 oracle/integrated.py | tee "$S/integration.json"
 python3 oracle/evidence.py
