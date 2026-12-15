@@ -969,3 +969,23 @@ were refused. Both interfaces reproduced all one million Rust results,
 including complete failure payloads. Additional host comparisons forced
 wide arrays, dense visitor output, an 8 KiB invalid feature and 64 KiB of
 leading whitespace. No data above the previous size ceiling was allocated.
+
+## Pending counts on custom engines
+
+[observed] The built-in input ring has a bound of 16. CoreLifecycle
+also lets a publisher supply a usize count. The earlier adapter narrowed
+this value with try_into().unwrap() and the earlier K drain packed its
+progress marker into bit 40. A 64-bit count could not survive this path.
+The private queue now retains 68 u64 words, an increase of 272 bytes per
+wrapper. A direct drain borrows a pair of u64 words for the previous
+viewport and event counts. Each count can only fall while draining a
+viewport prefix. A change to either count establishes progress without
+adding the counts or reserving any high bits.
+
+The public probe retains its 96 low-count read traces and adds 116
+high-count traces, including 2^32, 2^40 and usize::MAX minus 16 on
+native64. Direct cases at these counts exercise suspension and stalled
+producers. Successful drains with billions of independent publisher
+calls are excluded. Single-step runs include producers that consume
+one event. A private test crosses the 32-bit boundary with two
+viewports and a large external drain.

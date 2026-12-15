@@ -16,7 +16,7 @@ to time the posted event ring.
   pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
   must be filled before the next operation. Read a live grant by offset
   with ce_queue_at. On teardown drain in FIFO order.
-* A lifecycle wrapper retains 68 u32 words. The first four contain the
+* A lifecycle wrapper retains 68 u64 words. The first four contain the
   suspended and presented flags, number of viewport samples and count
   of pending events ahead of them. Each of the sixteen four-word rows
   stores three raw f32 payloads and its own earlier event count. K
@@ -133,11 +133,16 @@ effect. A saved-image fallback starts another open with fresh loans.
 Check suspension before asking the wrapped engine for any event count.
 After a publisher call, ce_lifecycle_recount indicates whether a queued
 viewport makes a second count necessary. For a direct sync or resize,
-start ce_lifecycle_drain with a zero token and count. Return its complete
-token on the next call. The low three bits request a run on 1, an event
+start ce_lifecycle_drain with a zero token, a zero count and a mutable
+loan of two u64 words. Keep the same loan and return the token on the
+next call. The token requests a run on 1, an event
 count on 2 and a stalled return on 3. Execute the direct operation only
 on 0. A viewport prefix uses its own progress measure. A scoped input
-drain reuses the last count and requires a strict decrease.
+drain reuses the last count and requires a strict decrease. The two
+words hold the previous viewport and event counts. Both survive a
+suspension of the drain without consuming any bits of the counts.
+This also supports a custom CoreLifecycle reporting a posted length
+above the u32 range on a native64 host.
 
 ## Native widget measurements
 

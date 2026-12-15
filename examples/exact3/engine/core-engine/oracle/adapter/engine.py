@@ -17,7 +17,7 @@ def lifecycle(path):
     src = replace(path.read_text(), 'use alloc::collections::{BTreeSet, VecDeque};',
                   'use ce_bindings as k;')
     src = splice(src, '    activity: SessionActivity,', 'impl<E> Lifecycle<E>', '''
-    queue: [u32; 68],
+    queue: [u64; 68],
     log: Vec<u64>,
     cursor: u32,
     records: Vec<SessionRecord>,

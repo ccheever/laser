@@ -427,3 +427,24 @@ changes rejected. The adapter matched four new storage cases as well
 as all eight configurations of the actual catalogue, 25 synthetic
 examples, 26 payloads and four host failures. See
 oracle/loan-comparison.json. The build file stays partial.
+
+## Differential check at 354792f6a and subsequent retries
+
+The 105-input run frozen before the posting fix passed the seven
+differential suites with 240 tests per arm and Wasm and 126 targeted
+mutations refused. It then exited 1 with the same E0308 in the first
+post arm. See oracle/join-354792f6a.json. Its combined K hash matches
+the corrected adapter run recorded above.
+
+The longer group run frozen at 8e7a0926d completed state and windows.
+Their native and Wasm suites passed 321 and 117 tests respectively.
+Both checks exited 1 on the missing clipboard field. Windows also
+passed eight assigned cases, 41 worker cases and 248 other engine
+tests with six ignored.
+
+The new engine capture retained every previous row and added 116
+count traces for a total of 519. The first replay failed three times
+with `[LSR0102] unknown K function ce_lifecycle_advanced` in the
+validation probe. The test now checks the same invalid state, empty
+progress and changed prefix directly through ce_lifecycle_drain.
+The corrected 27 tests passed all three native arms.

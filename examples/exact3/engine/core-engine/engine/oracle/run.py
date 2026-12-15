@@ -44,7 +44,7 @@ def suite(text):
             tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
                       f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
         elif kind == 'reads':
-            reads.extend(struct.pack('<IIIQ', *args))
+            reads.extend(struct.pack('<IQIQ', *args))
         elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
@@ -81,20 +81,20 @@ def suite(text):
     tests += f'\treturn ce_life_trace({literal(data)})\n'
     tests += f'\n@export_abi\nfn test_ce_posted_queue() -> bool:\n\tfacets fuel\n\treturn ce_test_queue({literal(queue)})\n'
     tests += '\n@export_abi\nfn test_ce_life_samples() -> bool:\n\tfacets fuel\n'
-    tests += '\tvar q: FixedArray[u32,68]=fixed_new()\n'
+    tests += '\tvar q: FixedArray[u64,68]=fixed_new()\n'
     for width, height, font, expected in samples:
         tests += (f'\tif ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,'
                   f'width:{width},height:{height},font:{font})!={expected}: return false\n')
     tests += '\treturn q[2]==16\n'
-    assert len(reads) == 96 * 20
+    assert len(reads) == 212 * 24
     tests += f"""
 @export_abi
 fn test_ce_life_read_effects() -> bool:
 	facets fuel
 	let data={literal(reads)}
-	for i in 0..<96:
-		let at=i*20
-		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u32_le(at+4),expected:data.read_u32_le(at+8),order:data.read_u64_le(at+12)): return false
+	for i in 0..<212:
+		let at=i*24
+		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
     return tests + measure.tests() + post.tests() + clock.tests()
@@ -153,9 +153,9 @@ def mutations():
         ('layout refused', 'if not success: return 1\n\treturn 4', 'if success: return 1\n\treturn 4'),
         ('skip recount', 'return ce_life_valid(q) and q[2]!=0', 'return ce_life_valid(q) and q[2]==0'),
         ('unscoped read', 'if scoped: return 2', 'if not scoped: return 2'),
-        ('scoped read', 'return (prior<<3)|2', 'return (prior<<3)|1'),
-        ('retain prior', 'if prior!=0 and not ce_lifecycle_advanced', 'if prior==0 and not ce_lifecycle_advanced'),
-        ('stalled prefix', 'prior:,pending:0): return 3', 'prior:,pending:0): return 0'),
+        ('scoped read', 'if prior[0]==0: return 2', 'if prior[0]==0: return 1'),
+        ('retain prior', 'prior[1]!=0 and pending', 'prior[1]==0 and pending'),
+        ('stalled prefix', 'q[3]==prior[1]: return 3', 'q[3]==prior[1]: return 0'),
         ('navigate handler', 'if start==5: return 1', 'if start==5: return 3'),
         ('journal before verdict', 'if prior==2 or prior==3: return 4', 'if prior==2 or prior==3: return 6'),
         ('rooted boot', 'if routes and rooted: return 8', 'if rooted: return 8'),
@@ -194,7 +194,7 @@ def mutations():
         ('nested submit', 'if nested_submit: return 3', 'if nested_submit: return 8'),
         ('fence', 'not has_top or want!=top','has_top or want!=top'),
         ('admission', 'activity==1 and q[1]==0', 'activity==1 and q[1]!=0'),
-        ('duplicate', 'if q[0]==activity: return 0', 'if q[0]==activity: return 256'),
+        ('duplicate', 'if q[0]==as_u64(activity): return 0', 'if q[0]==as_u64(activity): return 256'),
         ('suspension', 'if q[0]!=0: return 3', 'if q[0]==0: return 3'),
         ('limit', 'if q[2]==16: return 4', 'if q[2]==15: return 4'),
         ('invalid sample', 'if status!=0: return status', 'if status!=0: return 4'),
@@ -204,7 +204,10 @@ def mutations():
         ('minimum dimension', 'n>=1.0 and n<', 'n>1.0 and n<'),
         ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
         ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
-        ('progress', 'pending<as_u32(prior)', 'pending<=as_u32(prior)'),
+        ('wide pending', 'q[3]=pending', 'q[3]=as_u64(as_u32(pending))'),
+        ('wide prefix', 'var left=count', 'var left=as_u64(as_u32(count))'),
+        ('wide progress', 'prior[1]=pending', 'prior[1]=as_u64(as_u32(pending))'),
+        ('progress', 'pending>=prior[1]', 'pending>prior[1]'),
         ('wake owner', 'return present and owner_gone', 'return present and not owner_gone'),
         ('scheduled', 'if not scheduled or', 'if scheduled or'),
         ('commit refusal', 'not accepted and not commit_refused', 'not accepted or not commit_refused'),
