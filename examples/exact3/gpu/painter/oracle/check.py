@@ -50,7 +50,8 @@ e["compiler_command"]="K_PIN"
 def test(body, name, reject=False):
     file = s/(name+".lsrk")
     file.write_text(body)
-    result = run(laser,"test",file,reject=reject)
+    args=["--pilot-fuel","200000000"] if name=="geometry" else []
+    result = run(laser,"test",file,*args,reject=reject)
     counts = re.search(r": (\d+)/(\d+) passed ",result)
     if not counts:
         sys.exit("Missing test count in "+name)
@@ -128,8 +129,19 @@ cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
+# Give Lean one replay entry per mode so it can check the loop cutpoints.
+# The same rows drive the full native dispatcher and the Wasm entries.
+modes={int(line.split()[0]) for line in lines}
+joined,names=mutations.focus(mutations.geometry(modes,lines))
+assert len(names)==len(cases)
+(s/"geometry_wasm.lsrk").write_text(joined)
+run(laser,"build",s/"geometry_wasm.lsrk","--lean","--release","--target=wasm32","-o",s/"geometry.wasm")
+run("node","oracle/engine_wasm.js",len(cases),"geometry")
+e["rung2"]["geometry_wasm"]=len(cases)
+e["wasm"]+=len(cases)
 assert lines[384].startswith("18 ") and lines[386].startswith("2 99 ")
 for j,(old,new,idx) in enumerate([
+    ("half<=gp_zero","half<gp_zero",next(i for i,row in enumerate(lines) if row.startswith("27 "))),
     ("left=left-n","left=left",0),
     ("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),
     ("sum.y+err+f","gp_z",40),
@@ -162,7 +174,7 @@ for j,(old,new,idx) in enumerate([
     ("k: square/denom","k: square",386),
     ("if sigma<=gp_half:", "if sigma<gp_half:",next(i for i,row in enumerate(lines) if row.startswith("7 0 0 000000083f000000"))),
     ("sigma<=gp_limit","sigma<gp_limit",389),
-    ("width>0 and height>gp_unavailable/width","false and height>gp_unavailable/width",388),
+    ("width>0 and height>0 and height-1>(gp_unavailable-width)/width","false and height>0 and height-1>(gp_unavailable-width)/width",388),
     ("gp_norm(m)<=limit*limit","gp_norm(m)<limit*limit",391),
     ("v.tag>=2 and v.tag<=4","v.tag>=3 and v.tag<=4",393),
     ("let w=f64_from_bits(base_exp(f64_to_bits(-kd*kd*inv)))","let w=gp_z",394),

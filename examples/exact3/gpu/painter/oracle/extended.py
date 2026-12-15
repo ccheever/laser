@@ -10,11 +10,16 @@ def check(s,r,target,run,test,e,laser,math_deps):
         test(body,'boundary_'+name)
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
-    for name,before,after in [('path','item.depth>=18','item.depth>=17'),
-                              ('resources','offset>4294967295-base','false and offset>4294967295-base')]:
+    for index,(name,before,after) in enumerate([
+                              ('path','item.depth<16','item.depth<15'),
+                              ('blur','left>=4294967295-right','left>4294967295-right'),
+                              ('blur','if not gp_image_fits(width:,height:):','if false:'),
+                              ('blur','gp_max(a: w, b: h)>4294967295-2*r','false'),
+                              ('path','item.depth>=18','item.depth>=17'),
+                              ('resources','offset>4294967295-base','false and offset>4294967295-base')]):
         body,_=boundaries.cases(name)
         assert before in body
-        test(body.replace(before,after,1),'audit_seed_'+name,True)
+        test(body.replace(before,after,1),f'audit_seed_{name}_{index}',True)
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_k",s/"abi/painter.rs",
         "-L",s,"-lstatic=gp","-o",s/"libgp_k.rlib")
     run('rustc','--edition=2024','-O','oracle/generated.rs',*math_deps,

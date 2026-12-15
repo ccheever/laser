@@ -91,3 +91,12 @@ pub fn test_gp_touching_edges() -> bool:
 		if not strip.push(gp_Edge(a: gp_P(x: vertical,y: gp_zero),b: gp_P(x: vertical,y: gp_one),dir: -1)): return false
 		if not gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:): return false
 	return true
+
+pub fn test_gp_adjacent_spans() -> bool:
+	facets no_gc, fuel
+	var spans: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not bytes.push(71): return false
+	if not spans.push(gp_Span(x: 0,y: 2,width: 1,offset: gp_solid)): return false
+	if not spans.push(gp_Span(x: 1,y: 2,width: 1,offset: 0)): return false
+	return gp_coverage(spans:,data: bytes,x: 0,y: 2)==255 and gp_coverage(spans:,data: bytes,x: 1,y: 2)==71

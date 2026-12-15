@@ -53,3 +53,26 @@ pub fn test_gp_blur_short_storage() -> bool:
 	if gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 1,left: 1,right: 1,taps:): return false
 	var scratch: FixedArray[u32,1]=fixed_new()
 	return not gp_box_pass(edit pixels: src.as_mut_slice(),edit line: scratch.as_mut_slice(),base: 6,stride: 1,left: 1,right: 1,debug: false,edit steps: count)
+
+pub fn test_gp_blur_overflow() -> bool:
+	facets no_gc, fuel
+	var pixels: FixedArray[u32,1]=fixed_new()
+	var line: FixedArray[u32,1]=fixed_new()
+	var steps: u64=0
+	if not gp_box_pass(edit pixels: pixels.as_mut_slice(),edit line: line.as_mut_slice(),base: 0,stride: 1,left: 4294967293,right: 1,debug: true,edit steps:): return false
+	if gp_box_pass(edit pixels: pixels.as_mut_slice(),edit line: line.as_mut_slice(),base: 0,stride: 1,left: 4294967294,right: 1,debug: true,edit steps:): return false
+	if steps!=1: return false
+	var empty: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,10]=fixed_new()
+	if gp_blur(src: empty.as_slice(),rule: 0,sigma: gp_zero,w: 4294967289,h: 1,debug: false,edit dst: dst.as_mut_slice())!=10: return false
+	if gp_blur(src: empty.as_slice(),rule: 0,sigma: gp_zero,w: 4294967290,h: 1,debug: false,edit dst: dst.as_mut_slice())!=gp_unavailable: return false
+	if not gp_image_fits(width: 65535,height: 65537): return false
+	if gp_image_fits(width: 65536,height: 65536): return false
+	var src: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	for i in 0..<2:
+		if not src.push(gp_Span(x: i*65535,y: i*65535,width: 1,offset: gp_solid)): return false
+	return not gp_shadow(src:,bytes:,w: 65536,h: 65536,d: 0,r: 0,sigma: gp_zero,edit spans:,edit data:,edit stats:)
