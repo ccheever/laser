@@ -107,7 +107,11 @@ both with and without @export_abi. I keep the public scalar work call in
 the native sibling graph and take only private helpers into the owner.
 I would like unused non-owner exports to be excluded by the owner build.
 
-### Arena budget disagrees across execution modes
+### Arena budget discrepancy resolved on 378c10b8
+
+The previous failure below is retained for comparison. The exact same
+probe now reports 1/1 passed on the three arms. The engine still checks
+its logical capacity. Both native static archives built with system ar.
 
 text/engine/src/work.rs Parts::push and bounded gather rely on refusal
 before publication. This is oracle/budget_probe.lsrk.

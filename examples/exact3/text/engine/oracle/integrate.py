@@ -49,6 +49,8 @@ def link(run):
 def stage(name):
     dest = prepare(name)
     engine = dest / "text/engine/src"
+    import runpy
+    runpy.run_path(str(here.parent / "flow/oracle/stage.py"))["stage"](engine)
     g = engine / "grapheme.rs"
     original = g.read_text()
     tests = original[original.index("#[cfg(test)]"):]

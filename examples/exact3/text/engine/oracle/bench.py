@@ -8,13 +8,14 @@ import retire
 from statistics import median
 from integrate import link
 from layout_bench import layout
-from assemble import scratch, here, assemble
+from assemble import scratch, here, assemble, integrated
 
 
 def bench(run, release):
     stock = prepare("stock")
     deps = dependency_paths(run, stock)
     engine = assemble()
+    integrated()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
     retire.build(run)

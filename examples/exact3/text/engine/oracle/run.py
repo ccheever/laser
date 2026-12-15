@@ -7,7 +7,7 @@ import platform
 import re
 import subprocess
 import sys
-from assemble import assemble, here, scratch
+from assemble import assemble, here, scratch, integrated
 from workspace import prepare, dependency_paths
 from integrate import integrate
 import line_cases
@@ -191,6 +191,7 @@ def main():
         mutants[name] = test(tests.replace(old, new), name, True)
     replay_commands = commands.copy()
     commands.clear()
+    integrated()
     lean = build()
     lean["retirement"] = retire.build(run)
     lean["owner"] = parts.owner(run)
@@ -223,6 +224,7 @@ def main():
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
+                                "whitespace mode policies, phase_two and collapse_normal",
                                 "page accounting and addressing", "table chunk sizes and charges",
                                 "inline or queued page retirement"]),
         })

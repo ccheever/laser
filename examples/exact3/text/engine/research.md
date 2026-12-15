@@ -365,3 +365,17 @@ the joint unit and compiles its C output. Separate owner builds retain
 the closed allocation and destruction boundary. The initial joint unit
 had 951 symbols and no counterexamples. The FIFO selector now accounts
 for the export annotation added by layout. No layout code was forked.
+
+## Single-line flow
+
+[observed] On Rust 1.100.1 and K 378c10b8, both test functions in
+collapse_normal.rs supplied 31 cases, including the borrowed fast path.
+The oracle captured 154 additional strings and six mode answers. The
+first mutation exposed a missing leading-only space case. Ten small
+edge inputs now isolate leading, trailing, adjacent, segment and control
+decisions. Eight tests passed per arm and in Wasm, with 13 mutations
+rejected. The same file also built with native sibling imports for
+TeTrailing and base_scalar. A loop over a modified cursor failed the
+Lean cutpoint gate until the end was bound to a local. The returned
+count or borrow marker belongs to K. The Rust caller supplies storage
+for the owning Cow on request. This path currently rescans dirty text.

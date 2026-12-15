@@ -1,0 +1,45 @@
+fn te_flow_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u8, 512]=fixed_new()
+	let dst: MutSlice[u8]=slots.as_mut_slice()
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let size=data.read_u32_le(p+4)
+		let borrowed=data[p+8]==1
+		p+=9
+		let tail=data.tail(p)
+		let text=tail.take(n)
+		p+=n
+		let written=te_collapse_normal(text:, edit dst:)
+		if borrowed:
+			if written!=-3 or n!=size: return false
+			for i in 0..<n:
+				if text[i]!=data[p+i]: return false
+		else:
+			if written!=as_i64(size): return false
+			for i in 0..<size:
+				if dst[i]!=data[p+i]: return false
+		p+=size
+	return p==data.len
+
+fn te_flow_modes(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if te_collapses(i)!=(data[i*3]==1): return false
+		if te_wraps(i)!=(data[i*3+1]==1): return false
+		if te_phase_two(i)!=as_u32(data[i*3+2]): return false
+	return true
+
+@export_abi
+fn test_te_normal_refusal() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u8, 3]=fixed_new()
+	let dst: MutSlice[u8]=slots.as_mut_slice()
+	dst[0]=44
+	if te_collapse_normal(text: b" \xff", edit dst:)!=-1: return false
+	if te_collapse_normal(text: b"\xff", edit dst:)!=-1: return false
+	if te_collapse_normal(text: b" ab ", edit dst:)!=-2: return false
+	if te_collapse_normal(text: b"abcde", edit dst:)!=-3: return false
+	if dst[0]!=44: return false
+	return te_collapse_normal(text: b"a b", edit dst:)==-3 and te_collapse_normal(text: b"a  ", edit dst:)==1
