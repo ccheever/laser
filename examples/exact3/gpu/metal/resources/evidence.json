@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "command": "rustc --edition=2024 -O -C overflow-checks=yes $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
       "exit": 0
     },
     {
@@ -52,6 +52,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -62,7 +70,7 @@
   },
   "rung2": {
     "vectors": {
-      "resources": 217
+      "resources": 221
     },
     "generated": {
       "byte_sequences": 1000000,
@@ -71,17 +79,19 @@
     "refused": {
       "h>>59 -> h>>58": 4,
       "0..<data.len -> 0..<data.len-1": 4,
-      "lengths[i]>=n -> lengths[i]>n": 13,
+      "lengths[i]>=n -> lengths[i]>n": 11,
       "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
-      "bytes<=capacity-cursor -> bytes<capacity-cursor": 1,
-      "stride=4 -> stride=3": 1
+      "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
+      "stride=4 -> stride=3": 2,
+      "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
+      "reply[1]=0 -> reply[2]=0": 2
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 22,
+    "passed": 23,
     "failed": 0
   }
 }

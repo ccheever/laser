@@ -16,3 +16,5 @@ def source(root):
 faults=[("h>>59","h>>58"),("0..<data.len","0..<data.len-1"),
         ("lengths[i]>=n","lengths[i]>n"),("bytes>lengths[smallest]","bytes>=lengths[smallest]"),
         ("bytes<=capacity-cursor","bytes<capacity-cursor"),("stride=4","stride=3")]
+flags=["-C","overflow-checks=yes"]
+faults += [("bytes>0xfffffffffffff000","bytes>=0xfffffffffffff000"),("reply[1]=0","reply[2]=0")]

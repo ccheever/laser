@@ -30,7 +30,7 @@ mod rust {
             Ok(buf(n, 3))
         }
     }
-    #[derive(Clone,Copy)]
+    #[derive(Clone, Copy)]
     enum IndexFormat {
         Uint16,
         Uint32,
@@ -103,6 +103,31 @@ mod rust {
                 println!("gm_resources_word(h: {x}, value: {w})=={}", orig.finish());
             }
         }
+        let old = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        for bytes in [
+            usize::MAX - 4096,
+            usize::MAX - 4095,
+            usize::MAX - 4094,
+            usize::MAX,
+        ] {
+            let attempt = std::panic::catch_unwind(|| {
+                IndirectClamp { free: vec![] }
+                    .acquire(
+                        &ProtocolObject(std::marker::PhantomData),
+                        bytes,
+                        &mut MetalCounters,
+                    )
+                    .unwrap()
+                    .length()
+            });
+            let (status, needed) = match attempt {
+                Ok(n) => (3, n),
+                Err(_) => (5, 0),
+            };
+            println!("gm_test_round(bytes: {bytes}, code: {status}, needed: {needed})");
+        }
+        std::panic::set_hook(old);
         let mut device = Device {
             indirect: IndirectClamp { free: vec![] },
             raw: ProtocolObject(std::marker::PhantomData),

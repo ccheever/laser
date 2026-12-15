@@ -38,6 +38,10 @@ gm_resources_bytes(h: 18446744073709551615, data: b"\x61\x62\x63\x64\x65\x66\x67
 gm_resources_word(h: 9537497933453146959, value: 1077606965)==1803448595994031017
 gm_resources_bytes(h: 9798739007360307796, data: b"\x61\x62\x63\x64\x65\x66\x67\x68")==17831463148028793374
 gm_resources_word(h: 17831463148028793374, value: 3393233537)==3495324556020212299
+gm_test_round(bytes: 18446744073709547519, code: 3, needed: 18446744073709547520)
+gm_test_round(bytes: 18446744073709547520, code: 3, needed: 18446744073709547520)
+gm_test_round(bytes: 18446744073709547521, code: 5, needed: 0)
+gm_test_round(bytes: 18446744073709551615, code: 5, needed: 0)
 gm_resources_limit(wide: true, size: 0)==0
 gm_resources_limit(wide: true, size: 1)==0
 gm_resources_limit(wide: true, size: 2)==0
