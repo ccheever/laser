@@ -23,7 +23,7 @@ scene/src/producer.rs,411,untouched,,,Rust only
 scene/src/read.rs,781,untouched,,,Rust only
 scene/src/record_layout.rs,18,untouched,,,Rust only
 scene/src/reorder_payload.rs,192,untouched,,,Rust only
-scene/src/revision.rs,187,untouched,,,Rust only
+scene/src/revision.rs,187,partial,revision.lsrk,oracle/main.rs,Mask key and order only. Rust retains table packing traits and presentation
 scene/src/row_pairs.rs,736,untouched,,,Rust only
 scene/src/row_pairs_tests.rs,467,untouched,,,Rust only
 scene/src/sides.rs,341,untouched,,,Rust only

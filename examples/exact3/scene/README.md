@@ -50,3 +50,19 @@ A trap discards the unpublished call and leaves its charge unknown.
 | C_HEADER, SWIFT and TYPOGRAPHY_, NATIVE_, NATIVE_IMAGES_, VECTORS_, VECTORS_TYPOGRAPHY_, VECTORS_NATIVE_ variants, ACCESSIBILITY_SWIFT, SYMBOL_INK_SWIFT | SCENE_ + constant | Build owns C and Swift artifacts |
 | ADMISSION_HEADERS, VECTORS_HEADERS, VECTORS_ADMISSION_HEADERS, TIER2_HEADERS, TIER2_IMAGES_HEADERS, TIER2_VECTORS_HEADERS, EXGL_SWIFT, SHADOW_SWIFT, MOTION_SWIFT, EXGL_KOTLIN, SHADOW_KOTLIN, Android reader exports | SCENE_ + constant | Build owns variant selection and emitted readers |
 | native_build::generate, vector_build::{select,headers}, codegen_layout::{Field,Layout,Layout::rust,records,rust_catalogue}, codegen_{exgl,kotlin,motion,shadow}::generate | scene_ + module + function, SceneField, SceneLayout | Build owns table parsing and output staging, host provides files |
+
+## Replay
+
+From the lane root in Bash, with the supplied environment and pinned checkouts, run
+
+```bash
+source ./lane-env.sh
+cd laser/examples/exact3/scene
+bash oracle/check.sh
+(cd ../../.. && npm run check)
+```
+
+The check joins K files in the order in oracle/check.sh under scratch,
+tests the joined program, verifies both targets with Lean and runs the
+Rust and Node drivers. oracle/main.rs links generated bindings to the
+unmodified release rlib. oracle/mutate.py only edits scratch copies.
