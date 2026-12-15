@@ -98,3 +98,4 @@ The VM or platform supplies the actual completion.
 | driver_state.lsrk | TuiDriverStateRow | tui_driver_state_create, tui_driver_state_find, tui_driver_state_edit | phase, swap, sequence, generation, requests, started, deadline, report |
 | kernel_history.lsrk | TuiKernelHistoryRow | tui_kernel_history_create, tui_kernel_history_find, tui_kernel_history_edit | name, generation, artifact, previous |
 | kernel_stage_outcome.lsrk | TuiKernelStageOutcomeRow | tui_kernel_stage_outcome_create, tui_kernel_stage_outcome_find, tui_kernel_stage_outcome_edit | TuiKernelStage |
+| pending_swap.lsrk | TuiPendingSwapRow | tui_pending_swap_create, tui_pending_swap_find, tui_pending_swap_edit | sequence, generation, requests, started, staged_plan, effective_plan, plan_bytes, ibc_bytes, has_ts, rollback, cause |

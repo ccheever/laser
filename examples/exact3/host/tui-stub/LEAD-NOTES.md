@@ -217,3 +217,4 @@ not free the rest of a source file.
 | DriverState | driver_state.lsrk | tui_driver_state | dev_driver.rs |
 | KernelHistory | kernel_history.lsrk | tui_kernel_history | dev_driver.rs |
 | KernelStageOutcome | kernel_stage_outcome.lsrk | tui_kernel_stage_outcome | dev_driver.rs |
+| PendingSwap | pending_swap.lsrk | tui_pending_swap | dev_driver.rs |

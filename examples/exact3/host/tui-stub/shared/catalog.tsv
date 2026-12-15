@@ -46,3 +46,4 @@ ServeJsContext	serve_js_context	TuiServeJsContextRow
 DriverState	driver_state	TuiDriverStateRow
 KernelHistory	kernel_history	TuiKernelHistoryRow
 KernelStageOutcome	kernel_stage_outcome	TuiKernelStageOutcomeRow
+PendingSwap	pending_swap	TuiPendingSwapRow
