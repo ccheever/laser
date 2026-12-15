@@ -273,3 +273,18 @@ are in the local Bun cache. The lead exposes these through scratch
 links without installing packages. The stock collection launcher test
 also constructs ../../runner from engine/js-carrier. That directory
 and the exact-runner package are absent from this Rust pin.
+
+
+## Carrier reproduction on 335a4d45
+
+The current adapter and stock control each passed 53 of 54 unfiltered
+JavaScript carrier tests. The earlier mismatch in module-only symbols
+did not recur. Both still fail at hostless_ibex.rs line 1143 because
+the runner directory is missing. Both Caltrain runs passed six cases
+and failed the case at calls_tests.rs line 343. defaultLocation
+reported no app carrier. Both hourly runs failed at calls_cli.rs line
+145 with empty station-name text. The 16 session failures in each
+carrier run include the five child-output failures described above.
+[The fresh control](oracle/runs/stock_children.json) and
+[the linked check](oracle/runs/rung3_children.json) restored those
+five under the parent-only flag. The package check remains red.

@@ -425,3 +425,16 @@ on that workspace returned `workspace`. The unmodified group output
 retains its original label. Subsequent staging copies the helper into
 place alongside the archive directory. oracle/test_index.py checks
 that the helper is present and the lead evidence is absent.
+
+## Carrier rerun on 335a4d45
+
+The audit revision at 7ed7c602af, merged with compiler update 6,
+matched all 19 public observations. With the same tool links the
+JavaScript carrier test passed 53 of 54 cases on each path. The raw
+[carrier report](oracle/runs/carriers.json) includes the missing
+runner, Caltrain and hourly diagnostics. The [package
+totals](oracle/runs/carrier_totals.json) retain the passing module
+and login test lines for both binaries. This run changed both the
+compiler and the adapter since 513a16a27. It cannot isolate the cause
+of the earlier symbol count. The concurrency issue still reproduces
+and the supplementary targets gave the same counts as before.

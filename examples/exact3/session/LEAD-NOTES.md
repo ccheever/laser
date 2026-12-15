@@ -257,3 +257,18 @@ Slot zero at arm requests a K-managed payload. Save the word and
 body, then append header pairs under the same exclusive borrow.
 Drain any diagnostic before returning the retired slot to the K free
 list. Do not retain a byte view past that release.
+
+### carriers on 335a4d45
+
+The launch and inline slice passed all 19 public observations on the
+lead's rerun. Both JavaScript paths now pass the module-only symbol
+assertion and the account runtime assertion. Keep both tests. Each
+failed only the collection launcher at hostless_ibex.rs line 1143 on
+the missing runner. Stock and linked both failed defaultLocation at
+calls_tests.rs line 343 and station-name at calls_cli.rs line 145.
+
+The parent-only concurrency change is still needed. The unfiltered
+runs each reported 431 passes and 17 failures in your parser, including
+four passing and one failing filtered child. The whole-target totals
+are 427 and 16. The two supplementary runs again restored all three
+close and two notebook cases. Keep the 11 independent stock failures.

@@ -22,8 +22,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 ## Update 6 in progress
 
 The 335a4d45 library linked with all six groups and the new stored
-responses. Checks, archive, sources and waits have run again.
-The carrier and editing checks are still in progress.
+responses. Editing is the last check in progress.
 
 ## Results
 
@@ -60,6 +59,19 @@ The carrier and editing checks are still in progress.
   together reported 446 passes, 11 failures and 73 ignored. Both
   hourly web cases passed separately. The failure list matched the
   stock control. See [the waits run](oracle/runs/waits.json).
+
+* Carriers passed 24 cases on all four arms. It detected 14 seeded
+  faults and 21 skipped adapter calls. One million generated inputs
+  yielded 534,673 valid and 465,327 invalid cases. All 19 public
+  observations matched. The group still reports two partial files
+  at rung 1. See [the carrier run](oracle/runs/carriers.json).
+* Stock and carrier-linked session each had 427 passes, 16 failures
+  and 73 ignored after excluding filtered child summaries. In both
+  runs, setting concurrency only on the parent restored three close
+  and two notebook cases. JavaScript carrier passed 53 of 54 cases
+  on each path. The module-only assertion and login case now pass.
+  The missing runner, one Caltrain assertion and one hourly station
+  assertion failed on both. See [whole-package totals](oracle/runs/carrier_totals.json).
 
 ### Lead checks and benchmarks
 

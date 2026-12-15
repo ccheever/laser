@@ -55,7 +55,15 @@ def summaries(target,evidence):
         for name in ("exact-session","exact-engine-js-carrier"):
             raw=report[phase][name]
             log=target/"carriers/adapter"/(phase+"_"+name+".log")
-            counts=totals(log.read_text(errors="replace"))
+            transcript=log.read_text(errors="replace")
+            counts=totals(transcript)
+            if name=="exact-engine-js-carrier":
+                # Both cases differed between stock and linked on the
+                # previous provider. Retain their actual libtest lines.
+                cases=("carrier_work_is_one_build_and_one_runtime_per_login",
+                       "the_module_only_entry_runs_without_writer_symbols")
+                counts["regression_lines"]=[line for line in transcript.splitlines()
+                    if any(line.startswith("test "+case+" ... ") for case in cases)]
             counts["exit"]=raw["exit"]
             counts["command"]=raw["command"]
             # The carrier writer may already exclude filtered children.
