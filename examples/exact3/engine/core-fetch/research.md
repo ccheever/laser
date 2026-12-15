@@ -52,10 +52,16 @@ original hostile suite checks the observed peak on a 256 KiB stack.
   strict authority rule before preprocessing. URL normalization tests
   include width mapping, decomposed text, malformed labels, ports,
   slashes and escaping. This is a fetch-specific parser. Unusual schemes
-  and large inputs do not have comprehensive differential coverage.
-  The grants implementation uses bounded label workspaces. Host mapping
-  has 8,192 bytes of scratch, and the exceptional preprocessing path
-  with backslash or embedded tabs or newlines has 16,384 bytes.
+  and their combination with control characters remain less exercised
+  than HTTP and HTTPS. URL preprocessing and host normalization now
+  borrow separate input-sized slices. The old 8,192 byte host buffer
+  and 16,384 byte clean buffer could reject larger requests. The
+  differential includes a long percent-decoded ASCII name, a long
+  path with a backslash and labels with 1,000 and 1,001 code points.
+  The grants label limit corresponds to the Rust IDNA implementation's
+  PUNYCODE_ENCODE_MAX_INPUT_LENGTH of 1,000 for non-ASCII labels.
+  The wire format still uses u32 indices. Multi-gigabyte inputs,
+  adversarial Unicode expansion and allocation failure remain unproved.
 * The bridge assigns an index once per heap allocation. K compares those
   indices, inline bytes or scalar bits. The private equality test uses
   the same K code. Injected test policies identify the paths that scan
@@ -71,6 +77,16 @@ original hostile suite checks the observed peak on a 256 KiB stack.
   laser_base_validate`. Making a declaration private still emitted
   that symbol. The native join now namespaces the base symbols and
   leaves the copied files unchanged.
+* All 62 vendored K files matched the corresponding files at the
+  coordinator merge f2ef2f336, using base/snapshot/005 for the base
+  modules. The new grants snapshot checks mapped ACE prefixes. Joining
+  the whole policy module failed with “fetch.gr_origin ... Lean cutpoint
+  check failed. Function not proved” and the same for gr_origin_of.
+  Fetch never calls either policy. The join imports the seven address
+  codecs it uses verbatim. An initial join expression reported
+  “re.error: missing ), unterminated subpattern at position 22”.
+  Correcting its escapes fixed the import. The smaller verification
+  count follows from excluding the unused policy functions.
 
 ## Evidence and misses
 
@@ -139,6 +155,39 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
  --> engine/core-link/tests/fixtures/products/unread.expr:1:1
 ```
 
+## Generated comparisons and repairs
+
+The generator advances a 32-bit LCG from 0x9e3779b9. It constructs
+rows, errors, numeric spellings, invalid bytes, depth boundaries,
+string escapes, held values, page budgets, cursor tokens, Links and
+requests. The Rust executable links the unmodified reference rlib and
+the adapted K libraries. Each iteration calls both on the same input.
+The public counters that disappear outside test builds are checked
+by the separate fixture replay. The generated inputs vary data within
+two saved plan shapes. They do not sample all possible plan graphs.
+
+Two earlier generated runs reported differences.
+
+```text
+DIFFERENCE page row 171986 seed 4180347942
+{"ignored":4180347942,"items":
+DIFFERENCE spelled row 54 seed 1536846746
+<custom://[:::]/1536846746>; rel=next
+```
+
+The first body has a newline after the opening brace and ends at the
+colon. Rust charged the reached page leaf before reading its value.
+With zero credit the limit wins over the malformed JSON. The new
+reader probe checks that order and the reverse outcome with credit.
+The second case exercised the custom-scheme origin parser. Invalid
+IPv6 returns zero, which must be checked along with output overflow.
+The opaque-authority probe includes both valid and malformed literals.
+
+For bypass testing the generator builds a second adapter in scratch.
+A separate environment switch returns early from one entry at a time.
+The harness checks that an unmodified run of that build succeeds and
+that every switch produces a reported difference with exit status 2.
+
 ## Timing and memory
 
 Both trials use eight alternating pairs and compare every result.
@@ -163,8 +212,9 @@ The current record importer supports scalar declarations only. The reader
 needs mutable records and boolean fields. Repeating edit before each
 slice avoids inferring a read-only parameter. A nonzero-start for loop
 following edits to its lower bound failed the Lean cutpoint check. A
-fresh while cursor passed. The compiler can also accept a duplicate
-name until C emission, so joined helper names need particular care.
+fresh while cursor passed. Earlier compilers accepted a duplicate
+name until C emission. The current pin rejects duplicate functions at
+the declaration. The generator also checks all top-level names.
 
 ## Reproduction notes
 

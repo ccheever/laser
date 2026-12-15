@@ -51,7 +51,14 @@ expected result. The harness regenerates the large frames in packed.bin.
   inputs. It compares compact results in optimized native, sanitizer and
   Pilot builds. Native and Wasm replay every selection frame. It checks
   independently mutated call graphs, then runs the untouched fetch and
-  engine-origin suites against generated native bindings.
+  engine-origin suites against generated native bindings. It compares
+  each suite with a stock control. The generated driver and the Rust
+  reference share plan and value types. The driver also compiles a
+  separate copy of the adapter with an early-return switch for each
+  public decoder and callback. It checks each switch independently.
+  The differential uses a million iterations with seed 0x9e3779b9.
+  The driver prints the entry, row, state and failing input on a mismatch.
+  Three independent comparisons run concurrently after the Cargo harvest.
 * `./check.sh bench` prints eight alternating pairs as CSV. Arm 0 is
   optimized Rust and arm 1 is optimized K. Each round visits urls.tsv
   500 times. The dash in the second column represents refusal.
@@ -75,6 +82,14 @@ and conformance with statuses 1–5. Only status 2 permits a capacity retry.
 The adapter sums the first seven counters across attempts. It lends all
 scratch and frees it when the synchronous call returns. The native
 diagnostic unit owns and drops its own arenas.
+
+URL and Link callers lend separate byte slices for preprocessing, host
+normalization and the result. K checks the original authority before
+removing whitespace. The URL parser works on the cleaned spelling.
+K resolves anchor parameters against the current request and applies
+the origin restriction against the first request. The address codecs
+come from the grants snapshot. They are imported without its grant
+policy functions.
 
 The Rust bridge interns borrowed allocations by address. Only integer
 indices enter K. The same allocation reached along two paths has the
@@ -103,12 +118,16 @@ are checked against vectors.jsonl before use. Private probes exercise
 state and capacity boundaries. The full gate also runs these probes
 on all three arms. See mutation-survivors.tsv for equivalent changes.
 The separate 40 targeted changes in check.sh require explicit false
-results on all three arms.
+results on all three arms. The full mutation script validates the reports
+against the source lines and equivalent-change ledger with oracle/record.py.
+An individual module invocation returns the raw kmutate exit status.
 
 ## Size accounting
 
-The eleven local implementation files have 1,918 K lines. The adapter
-has 1,102 Rust lines. The oracle includes 897 other Rust lines, 594
+The eleven local implementation files have 1,970 K lines. The adapter
+has 1,108 Rust lines. The oracle includes 1,222 other Rust lines, 740
 Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
-points and handwritten K probes are scaffolding too. Counts exclude
-vendored files, generated bindings and generated vector data.
+points have 35 lines. The handwritten K harness has 635 lines of private
+probes and 107 lines of replay and refusal code. The two compiler
+reproducers add 10 lines. Counts exclude vendored files, generated
+bindings and generated vector data.
