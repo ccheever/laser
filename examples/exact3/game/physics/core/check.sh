@@ -16,4 +16,5 @@ if [ "${1:-}" != k-only ]; then
     : "${RUST_TREE:="${EXACT3_BASE:?set RUST_TREE or EXACT3_BASE}"}"
     export RUST_TREE="$(cd "$RUST_TREE" && pwd -P)"
 fi
+python3 oracle/base.py
 exec python3 oracle/stage.py "$@"
