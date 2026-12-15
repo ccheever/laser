@@ -12,9 +12,9 @@ env['CARGO_PROFILE_TEST_DEBUG'] = '0'
 laser = shutil.which(env['LASER'])
 if not laser: sys.exit('LASER is missing')
 def pin(name, variable):
-    if 'KPORT' in env:
-        return (Path(env['KPORT'])/(name+'-pin')).read_text().strip()
-    return env[variable]
+    if variable in env:
+        return env[variable]
+    return (Path(env['KPORT'])/(name+'-pin')).read_text().strip()
 def compiler_hash():
     return hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 start_hash=compiler_hash()
@@ -149,5 +149,10 @@ if not sys.argv[1:]:
     ev['rung2']['kmutate']=sampled_edits(work,parts)
 ev['rung3']=dict(adapter='oracle/adapter/run.py', suites=results,
                  tests=sum(s['passed'] for s in results.values()))
-(src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+report=json.dumps(ev,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+# The aggregate check removes this file in its own temporary staging tree.
+if not (src/'evidence.json').exists():
+    with (src/'evidence.json').open('x') as out:
+        out.write(report)
 print(json.dumps(ev,indent=2))

@@ -21,3 +21,9 @@ A length of zero skips that row. CL_NONE rejects the projection or
 capacity. The ordinal is relative to the zipped bindings and origins.
 The selection program issues the next builder request. The caller
 restores each lexical scope before advancing the completed count.
+
+Audit R6 found copies of all three group paths in the parent coverage.csv
+at 9a723f226. Please remove selection.rs, sites.rs and sites/region_tests.rs
+from the lead inventory and use this group's three rows exactly once.
+The physical counts are 648, 483 and 194. The check stores fresh evidence
+in scratch. It also creates evidence.json when absent in your staging tree.

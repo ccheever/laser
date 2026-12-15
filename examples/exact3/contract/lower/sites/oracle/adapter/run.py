@@ -12,7 +12,7 @@ def integrate(work,run):
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower = overlay/'contract/lower/src'
     os.environ.update(CL_SITES_LIB=str(work), RUSTC_WRAPPER=str(here/'wrapper.py'),
-                      RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
+                      CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib']))
     run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024',
         '-O','abi/sites.rs','-L','.','-l','static=sites')
     install(lower)
