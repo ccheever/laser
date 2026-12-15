@@ -119,3 +119,5 @@ Use vendor/data at a04b82624 with vendor/base/006. The aggregate already provide
 The [contracts](EXPORTS.md) include the files to vendor. Counts below cover overlapping consumer paths from the [inventory](SEAMS.tsv). Integration into core belongs to that lead.
 
 * PreparedMap<K,V> uses [shared/core/banks.lsrk](shared/core/banks.lsrk) for 4,197 waiting lines. At publication the cumulative graph passed 3 tests on each native arm and 3 Wasm exports.
+
+* Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,532 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.

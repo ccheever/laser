@@ -63,3 +63,14 @@ Vendor [shared/core/banks.lsrk](shared/core/banks.lsrk) beside the consumer. The
 | gs_banks_commit, gs_banks_abort, gs_banks_settle | Commit swaps bank roles without allocating. Abort leaves committed rows visible. Settle replays the journal or rebuilds after an abandoned edit or journal overflow. The state includes peak occupancy and cumulative replay work. |
 
 Both banks stay allocated. Enumerate committed rows at 3 × i + active for i below held. The spare uses 1 minus active and staged. Re-read offsets after each edit. A sorted array shifts rows on insertion. This is a concrete K implementation for ordered scalar projections and immutable byte keys. Other comparators and ownership of values stored by handle remain with their defining modules.
+
+## Capture and Column for game/core
+
+Vendor [shared/core/versions.lsrk](shared/core/versions.lsrk). The [client](shared/core/versions_test.lsrk) uses typed row and page arenas, a u32 link arena and two retained directories. Use the existing gs_capture_match on the registry and fallbacks before assigning a shared schema identity. The final two columns are generation and live state.
+
+* GsColumnValue stores presence, generation, two 64-bit payload words and a range of immutable bytes. gs_column_zero creates an absent value. Preserve the backing byte pool for every retained version. GsColumnPage stores a registered kind, column and page numbers, version, row extent and reference count.
+* gs_column_allocate reserves a disjoint 64 or 512 row extent and returns an arena id, or u32 maximum on failure. gs_column_write requires a single owner and advances its version. gs_column_run returns a GsColumnRun with the next contiguous local span. Resume at first plus count. Zero count ends the page. gs_version_equal compares live page identities and versions.
+* Initialize GsCaptureState with gs_capture_empty. Each allocated page contributes its first reference to a directory. Append ids in strictly increasing (column, page) order, set first and count, copy len, free and retired, then set held to one. gs_capture_pin duplicates a directory and rolls back its prefix on refusal. A zero held field means failure.
+* Pass a separately pinned candidate to gs_capture_restore. It preflights the schema, widths and both directories. It swaps the allocator and columns, advances the live revision, preserves its cumulative copies and returns the number of changed component page slots. A u64 maximum refuses before mutation. The displaced directory moves to candidate. Use gs_capture_release exactly once after the rest of the restore has installed, or to discard a detached candidate.
+
+The owner maintains unique extents, kind bindings, immutable directories and the lifetimes of referenced storage. Zero references retire a page. The arena retains its space until the owner releases it. A raw Rust allocation with arbitrary alignment or drop glue cannot be substituted for these value records.

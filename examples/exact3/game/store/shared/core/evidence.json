@@ -3,19 +3,23 @@
   "command": "./check.sh providers",
   "sources": {
     "shared/core/banks.lsrk": "0d21f4768ad7fe33d243876f2697b64b3ea86b50ee4c225d90a956b49fda5a63",
-    "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd"
+    "shared/core/versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+    "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd",
+    "shared/core/versions_test.lsrk": "bf0ddd74fb779225d9d729c1291dbe335d383a16475a4cac03807d16208f2db5"
   },
-  "client_sha256": "ec64be19829abbd2af28add7c328997cf70c495d4b931b64cf4e2d3851a13ce2",
+  "client_sha256": "589ae6b974c87d8f764de6316b30cd3c007ce213865f297b63840b302aa912fb",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",
-    "test_gs_banks_order"
+    "test_gs_banks_order",
+    "test_gs_capture_runs",
+    "test_gs_restore_detached"
   ],
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 3,
-  "wasm_tests": 3
+  "passed": 5,
+  "wasm_tests": 5
 }
