@@ -114,3 +114,24 @@ tables show 8 byte, 4 route, 2 control, 2 page and 2 document faults
 rejected with no timeouts. Those 18 samples use kmutate's individual
 runs. The default command separately tests 11 witness names under a
 single set of edits. Neither set covers every possible mutation.
+
+The 8 byte, 4 route and 2 control samples ran during the 91ed8193
+checks. The 2 page samples and the final 2 document samples ran with
+335a4d45. The time log and surrounding gates identify the pins. The
+older kmutate output itself does not include a compiler hash. One route
+fault changed the range syntax and was rejected before execution.
+The timed repository gate hit ETIMEDOUT on the shared host twice,
+including with Node 24.18.0. The four underlying checks passed when
+run separately. The timeout remains a failure of the combined command.
+
+## Linking
+
+Cargo releases its build lock before the standalone stock driver
+invokes rustc. Starting the copied-workspace tests in that gap removed
+two libraries from the search path while clang was linking. The first
+message was "no such file or directory" for libexact_diag and
+libexact_svg_parse, followed by E0460 ("found possibly newer version
+of crate exact_svg_parse") on immediate retry. Use separate targets
+when checking in parallel, or run mixed only after the full command has
+returned. The isolated retry uses an independent Cargo build directory
+and the static archive from the final 29-test run.
