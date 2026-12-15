@@ -38,10 +38,12 @@ changed. The lead and comparison library has 1,336 verified sites and
   observations and 108 comparisons on 54 scripts.
 - See [the lead study](research.md) and [the comparison study](compare/research.md)
   for supplementary mutation samples, timeouts, survivors and retests.
-- The unmodified recorded gate matched 17 programs and 24 cases.
-  Four default gate unit tests and the opt-in fresh derivation refusal
-  passed. The live Lean state-path comparison and all 14 tests of the
-  real development dependent, exact-core-difftest, also passed.
+- Both the unmodified recorded gate and a fresh Lean derivation agreed
+  on 17 programs and 24 cases. The new JSON writer reproduced all
+  60,909 bytes of the recording. The four default gate unit tests and
+  the opt-in refusal of an edited record passed. The live Lean state-path
+  comparison and all 14 tests of the real development dependent,
+  exact-core-difftest, also passed.
 - The benchmark alternated nine measured pairs after warmup. One
   million bounded draws took 2.22 ms median in Rust and 7.28 ms in K.
   Both reached 1,536 KiB peak RSS. The sample includes one FFI call

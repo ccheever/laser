@@ -250,3 +250,12 @@ repeat rejected 33 of 40 faults. The seven remaining cases are in
 but subsequent helpers preserve the failure without touching storage.
 The final writer suite runs 35 tests on each target and rejects all
 19 selected changes, including the two changes to the offset check.
+
+The live adapter logged dt_record, dt_gate_same and dt_gate_checksum
+during a successful fresh derivation. The unmodified CLI printed
+
+    difftest gate: 17 programs, 24 cases agree with fresh Lean observations
+
+The recorded gate passed independently. The integration ran no
+refresh command. The only default failure remains the stock Caltrain
+suggestion in the properties group.
