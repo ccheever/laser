@@ -1,0 +1,18 @@
+from "builders.lsrk" import lc_solver_builder
+
+pub fn test_lc_builder_table() -> bool:
+	facets fuel
+	var plan: FixedArray[u32,3]=fixed_new()
+	let counts=b"$,\x14<<\x14\x04"
+	let last=b"\x03\x05\x02\x00\x07\x01\x08"
+	for f in 0..<7:
+		let n=as_u32(counts[f])
+		for i in 0..<n:
+			if not lc_solver_builder(family: f, index: i, edit plan: plan.as_mut_slice()): return false
+			if f==1 and plan[1]*22+plan[2]+(plan[0]-4)*18!=i: return false
+			if f==4 and plan[1]*10+plan[2]+(plan[0]-6)*6!=i: return false
+			if f==6 and plan[2]*2+plan[1]!=i: return false
+			if f!=1 and f!=4 and f!=6 and (plan[2]!=i or plan[1]!=0): return false
+		if lc_solver_builder(family: f, index: n, edit plan: plan.as_mut_slice()): return false
+		if plan[0]!=as_u32(last[f]): return false
+	return not lc_solver_builder(family: 7, index: 0, edit plan: plan.as_mut_slice())

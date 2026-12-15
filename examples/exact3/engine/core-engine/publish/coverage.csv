@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/kept_tests.rs,707,test,untouched,0,,Cold projection comparisons
+engine/core-engine/src/kept_tests/generated.rs,317,src,untouched,0,,Test-only module in the source inventory
+engine/core-engine/src/publish.rs,620,src,partial,1,publish.lsrk,Receipt and row-pair decisions plus staging and freeze selectors. Projection transfer remains Rust
+engine/core-engine/src/publisher.rs,703,src,partial,1,publisher.lsrk,Revision and flight transitions plus diff and fold and layout. Rust holds typed rows and snapshot
+engine/core-engine/src/seed_tests.rs,119,test,untouched,0,,Test helpers
+engine/core-engine/tests/row_pairs.rs,433,test,untouched,0,,Opt-in replacement traces

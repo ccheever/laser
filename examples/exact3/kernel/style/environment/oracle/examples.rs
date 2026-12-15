@@ -4,6 +4,9 @@ use exact_kernel_style::{
     Dimension, Env, Rect, SegmentVar, StyleId, StyleValue,
 };
 fn emit(tag: u32, args: &[u32], s: &str, answer: &str) {
+    emit_bytes(tag, args, s.as_bytes(), answer)
+}
+fn emit_bytes(tag: u32, args: &[u32], s: &[u8], answer: &str) {
     let mut bytes = vec![];
     for v in [tag, s.len() as u32, answer.len() as u32]
         .iter()
@@ -12,7 +15,7 @@ fn emit(tag: u32, args: &[u32], s: &str, answer: &str) {
         bytes.extend(v.to_le_bytes());
     }
     bytes.resize(52, 0);
-    bytes.extend(s.as_bytes());
+    bytes.extend(s);
     bytes.extend(answer.as_bytes());
     print!("environment ");
     for b in bytes {
@@ -71,7 +74,7 @@ fn row(i: StyleId, s: &str, text: bool) {
                     _ => panic!("{expected}"),
                 },
                 0,
-                String::new(),
+                expected.to_owned(),
             )
         }
         other => panic!("{other:?}"),
@@ -90,7 +93,9 @@ fn row(i: StyleId, s: &str, text: bool) {
     );
 }
 fn main() {
+    emit(12, &[cells::COLUMN.to_bits(), cells::ROW.to_bits()], "", "");
     spaces();
+    comparison_spaces();
     rule("env(safe-area-inset-xx)");
     names();
     for linked in [false, true] {
@@ -456,6 +461,79 @@ fn spaces() {
                     "",
                     "",
                 )
+            }
+        }
+    }
+}
+
+fn comparison_spaces() {
+    use exact_kernel_style::wire::codec::Writer;
+    fn tag(d: &Dimension) -> (u32, u32, u32) {
+        match d {
+            Dimension::Points(v) => (2, v.to_bits(), 0),
+            Dimension::Calc(p, x) => (4, p.to_bits(), x.to_bits()),
+            Dimension::Percent(v) => (3, v.to_bits(), 0),
+            Dimension::Auto => (0, 0, 0),
+            Dimension::Intrinsic(_) => (1, 0, 0),
+            Dimension::Env(..) => (5, 0, 0),
+            Dimension::Region(..) => (6, 0, 0),
+            Dimension::Segment(..) => (7, 0, 0),
+            Dimension::Viewport(..) => (8, 0, 0),
+            Dimension::Compare(_) => (9, 0, 0),
+        }
+    }
+    let mut dims = vec![
+        Dimension::Calc(0., 14.),
+        Dimension::Calc(-0., -14.),
+        Dimension::Calc(50., 8.),
+        Dimension::Percent(12.),
+        Dimension::Points(15.),
+        Dimension::Auto,
+        Dimension::Env(exact_kernel_style::Edge::Top, 13.),
+    ];
+    for expr in [
+        "min(12%, 32px)",
+        "max(0%, 14px)",
+        "max(0%, -14px)",
+        "max(2vw, 0%)",
+        "min(1%, 4vw)",
+        "calc(0% + 14px + 0vw)",
+        "calc(50% + 8px + 0vw)",
+        "clamp(14px, 20%, 14px)",
+        "min(0.001%, 10px)",
+        "max(2vh, 0%)",
+        "min(0%, -15px)",
+        "min(1%, 50000000px)",
+    ] {
+        dims.push(Dimension::parse_calc(expr).unwrap_or_else(|| panic!("{expr}")));
+    }
+    for enabled in [false, true] {
+        let mut env = Env::default().with_cell_spaces(enabled);
+        env.viewport_width = 320.;
+        env.viewport_height = 640.;
+        env.root_font_size = 18.;
+        for d in &dims {
+            let resolved = d.resolve(&env);
+            let mut w = Writer::new();
+            if let Dimension::Compare(c) = &resolved {
+                c.encode(&mut w)
+            }
+            let (t, a, b) = tag(&resolved);
+            for cell in [8f32, 16f32] {
+                let expected = d.spaced(&env, cell);
+                let (op, bits) = match expected {
+                    Dimension::Points(v) if enabled => (0, v.to_bits()),
+                    _ => {
+                        assert_eq!(&expected, d);
+                        (1, 0)
+                    }
+                };
+                emit_bytes(
+                    11,
+                    &[enabled as u32, cell.to_bits(), tag(d).0, t, a, b, op, bits],
+                    w.as_slice(),
+                    "",
+                );
             }
         }
     }

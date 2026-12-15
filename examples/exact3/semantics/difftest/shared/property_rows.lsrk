@@ -1,0 +1,404 @@
+from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure, DtPredicate
+
+// property::Report. Group the per-property counters, failures and judged map.
+pub fn dt_property_report_find(rows: Arena[DtReport], counts: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.counts==counts: return i
+	return 0xffffffff
+
+pub fn dt_property_report_add(edit rows: Arena[DtReport], value: DtReport, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_report_set(edit rows: Arena[DtReport], id: u32, value: DtReport) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// property::Count. Retain checked, counted and false totals independently at full width.
+pub fn dt_property_count_find(rows: Arena[DtCount], checked: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.checked==checked: return i
+	return 0xffffffff
+
+pub fn dt_property_count_add(edit rows: Arena[DtCount], value: DtCount, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_count_set(edit rows: Arena[DtCount], id: u32, value: DtCount) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// suggest::Precision. Retain drop counts and details together with counters and original time bits.
+pub fn dt_suggest_precision_find(rows: Arena[DtPrecision], observed: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.observed==observed: return i
+	return 0xffffffff
+
+pub fn dt_suggest_precision_add(edit rows: Arena[DtPrecision], value: DtPrecision, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_suggest_precision_set(edit rows: Arena[DtPrecision], id: u32, value: DtPrecision) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// Report.judged. Insert or replace a property, line and step result in tuple order.
+pub record DtJudgment:
+	property_id: u32
+	line: u32
+	step: u32
+	holds: u8
+
+pub fn dt_judged_find(rows: Arena[DtJudgment], property_id: u32, line: u32, step: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.property_id==property_id and row.line==line and row.step==step: return i
+	return 0xffffffff
+
+pub fn dt_judged_put(edit rows: Arena[DtJudgment], value: DtJudgment, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.holds>1: return 0xffffffff
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.property_id==value.property_id and row.line==value.line and row.step==value.step:
+			rows[i]=value
+			return i
+		if (row.property_id>value.property_id) or (row.property_id==value.property_id and row.line>value.line) or (row.property_id==value.property_id and row.line==value.line and row.step>value.step):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// property::Failure. Retain the failing step, observed text and optional prior text.
+pub fn dt_property_failure_find(rows: Arena[DtFailure], property: u32, line: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.property==property and row.line==line: return i
+	return 0xffffffff
+
+pub fn dt_property_failure_add(edit rows: Arena[DtFailure], value: DtFailure, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_failure_set(edit rows: Arena[DtFailure], id: u32, value: DtFailure) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// suggest::Suggestions. Retain independent value and writer maps with script and step counts.
+pub record DtSuggestions:
+	values: u32
+	frames: u32
+	scripts: u64
+	steps: u64
+
+pub fn dt_suggestions_find(rows: Arena[DtSuggestions], values: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.values==values: return i
+	return 0xffffffff
+
+pub fn dt_suggestions_add(edit rows: Arena[DtSuggestions], value: DtSuggestions, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_suggestions_set(edit rows: Arena[DtSuggestions], id: u32, value: DtSuggestions) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// property::Step. Hold original lines, label, ran triples, configuration and omission flags.
+pub record DtPropertyStep:
+	lines: u32
+	label: u32
+	ran: u32
+	config: u8
+	omitted: u8
+
+pub fn dt_property_step_find(rows: Arena[DtPropertyStep], label: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.label==label: return i
+	return 0xffffffff
+
+pub fn dt_property_step_add(edit rows: Arena[DtPropertyStep], value: DtPropertyStep, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.config>1 or value.omitted>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_step_set(edit rows: Arena[DtPropertyStep], id: u32, value: DtPropertyStep) -> bool:
+	requires id<rows.len
+	if value.config>1 or value.omitted>1: return false
+	rows[id]=value
+	return true
+
+// property::slots. Keep one observation per slot name in key order.
+pub record DtSlotValue:
+	slot: u32
+	value: u32
+
+pub fn dt_slot_value_find(rows: Arena[DtSlotValue], slot: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slot==slot: return i
+	return 0xffffffff
+
+pub fn dt_slot_value_put(edit rows: Arena[DtSlotValue], value: DtSlotValue, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.slot==value.slot:
+			rows[i]=value
+			return i
+		if (row.slot>value.slot):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// A property precedes every refusal. The absence of an action sorts
+// before every Some action even though its representation is all ones.
+fn dt_pred_before(a: DtPredicate, b: DtPredicate) -> bool:
+	if a.tag!=b.tag: return a.tag<b.tag
+	if a.first!=b.first: return a.first<b.first
+	if a.tag==1:
+		if b.second==0xffffffff: return false
+		if a.second==0xffffffff: return true
+	return a.second<b.second
+
+pub fn dt_pred_rank(rows: Arena[DtPredicate], value: DtPredicate) -> u32:
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.tag==value.tag and row.first==value.first and row.second==value.second: return i
+	return 0xffffffff
+
+pub fn dt_pred_insert(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>1: return 0xffffffff
+	let known=dt_pred_rank(rows:, value:)
+	if known!=0xffffffff: return known
+	let n=rows.len
+	if n==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	var at=n
+	while at>0:
+		let prior=rows.at(at-1)
+		if not dt_pred_before(a: value, b: prior): break
+		rows[at]=prior
+		at-=1
+	rows[at]=value
+	return at
+
+// finding::Predicate. Distinguish property and refusal identities and retain optional action.
+pub fn dt_finding_predicate_find(rows: Arena[DtPredicate], tag: u32, first: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag and row.first==first: return i
+	return 0xffffffff
+
+pub fn dt_finding_predicate_add(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=2: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_finding_predicate_set(edit rows: Arena[DtPredicate], id: u32, value: DtPredicate) -> bool:
+	requires id<rows.len
+	if value.tag>=2: return false
+	rows[id]=value
+	return true
+
+// property::ObsVal. Distinguish numbers, booleans, decoded strings and raw observations.
+pub record DtObservedValue:
+	tag: u32
+	bits: u64
+	text: u32
+
+pub fn dt_observed_value_find(rows: Arena[DtObservedValue], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_observed_value_add(edit rows: Arena[DtObservedValue], value: DtObservedValue, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=4: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_observed_value_set(edit rows: Arena[DtObservedValue], id: u32, value: DtObservedValue) -> bool:
+	requires id<rows.len
+	if value.tag>=4: return false
+	rows[id]=value
+	return true
+
+// Precision.dropped. Replace the count for a ranked rule name without creating another entry.
+pub record DtDropCount:
+	rule: u32
+	count: u64
+
+pub fn dt_drop_count_find(rows: Arena[DtDropCount], rule: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.rule==rule: return i
+	return 0xffffffff
+
+pub fn dt_drop_count_put(edit rows: Arena[DtDropCount], value: DtDropCount, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.rule==value.rule:
+			rows[i]=value
+			return i
+		if (row.rule>value.rule):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// Suggestions.frames. Keep trigger counts and changed-slot sets by handler name rank.
+pub record DtFrame:
+	name: u32
+	count: u64
+	changed: u32
+
+pub fn dt_frame_row_find(rows: Arena[DtFrame], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_frame_row_put(edit rows: Arena[DtFrame], value: DtFrame, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// Suggestions.values. Update observed values, writers and transition sets for a ranked slot name.
+pub record DtSuggestionValues:
+	name: u32
+	kind: u32
+	enum_values: u32
+	seen: u32
+	writers: u32
+	not_some: u8
+	after_boot: u64
+	broken_stays: u32
+	became: u32
+
+pub fn dt_suggest_values_find(rows: Arena[DtSuggestionValues], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_suggest_values_put(edit rows: Arena[DtSuggestionValues], value: DtSuggestionValues, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.not_some>1: return 0xffffffff
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at

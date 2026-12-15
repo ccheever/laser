@@ -42,6 +42,16 @@ for op in required:
     refused.append(op)
     print('refused stock substitution',op)
 
+# Give each required return its own omission control while keeping
+# the other returns and the full Rust answer intact.
+omissions=0
+for op, names in required.items():
+    for name in names:
+        trial=dict(linked)
+        trial[op]=[item for item in linked[op] if item!=name]
+        assert missing(trial)==[op],(op,name)
+        omissions+=1
+print('refused individual K return omissions',omissions)
 observed=verify(Path('probe.log').read_text())
 try:
     verify(Path('stock.calls').read_text())
@@ -65,7 +75,7 @@ def allocations(side):
         values[kind]=sizes
     return values
 
-result=dict(operations=linked,stock_substitutions_refused=refused,
+result=dict(operations=linked,return_omissions_refused=omissions,stock_substitutions_refused=refused,
             original_test_returns=observed,
             bytes_per_edit={side:allocations(side) for side in ['stock','linked']})
 Path('dispatch.json').write_text(json.dumps(result,indent=2)+'\n')

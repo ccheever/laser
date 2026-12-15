@@ -98,6 +98,17 @@ let whole=data[0]!=0;let removed=data[2..len].to_vec();
         a=s.index("                let font_size =")
         b=s.index("                #[cfg(exact_canvas_images)]\n                let object_fit",a)
         s=s[:a]+s[b:]
+        import re
+        # The external writer receives a temporary section. The session
+        # owns the frame store across deltas and never lends a mutable
+        # pointer to its header or to an earlier section.
+        pat=r"(crate::[a-z0-9_]+::encode_[a-z_]+\()\s*&mut buf,(.*?)\);"
+        s,n=re.subn(pat,r"buf.section(|draft| \1draft,\2));",s,flags=re.S)
+        assert n==9,n
+        lib=pkg/"src/lib.rs"
+        text=lib.read_text().replace("delta_buf: Vec<u8>", "delta_buf: delta::Frame")
+        text=text.replace("delta_buf: Vec::with_capacity(16 * 1024)", "delta_buf: delta::Frame::new()")
+        lib.write_text(text)
         s=s.replace("let object_fit = self.snapshot","let _ = self.snapshot")
         s=s.replace("s.fit.saturating_sub(1) as u8","0u8")
     path.write_text(s+"\nmod loan {\n"+(oracle/"adapter/loan.rs").read_text()+"\n}\n")
@@ -116,7 +127,10 @@ def trace_counts(work):
 
 def extra(pkg,oracle):
     with (pkg/"src/delta.rs").open("a") as out:
-        out.write("\n"+(oracle/"boundaries.rs").read_text())
+        tests=(oracle/"boundaries.rs").read_text()
+        if 'pub(crate) struct Frame {' in (pkg/"src/delta.rs").read_text():
+            tests=tests.replace('let mut b = vec![42];','let mut b=Frame::default(); b.extend(&[42]);')
+        out.write("\n"+tests)
 
 def install(pkg,oracle):
     change(pkg,oracle,False)
@@ -125,6 +139,11 @@ def install(pkg,oracle):
     scroll=("regressions_1241","horizontal_scroll_container")
     value=("regressions_1241","wave3_accessibility_states")
     return {
+        "ah_buffer_begin":("true",*compact),
+        "ah_buffer_reserve":("0",*compact),
+        "ah_buffer_finish":("true",*compact),
+        "ah_buffer_view":("0",*compact),
+        "ah_buffer_write":("true",*value),
         "ah_delta_revision":("0",*compact),
         "ah_delta_removed_mask":("0","exact_android","ah_delta_removal"),
         "ah_delta_wire_role":("255",*boundary),

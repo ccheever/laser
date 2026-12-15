@@ -1,0 +1,44 @@
+from pathlib import Path
+import sys,os
+root=Path(__file__).resolve().parents[2]
+here=Path(__file__).resolve().parent
+sys.path.insert(0,str(root/'oracle'))
+
+def tests():
+    vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    text=(here/'replay.lsrk').read_text()
+    i=0
+    while i<len(vectors):
+        end=i+1
+        raw=vectors[i]
+        while end<min(i+24,len(vectors)) and len(raw)+len(vectors[end])<12000:
+            raw+=vectors[end]
+            end+=1
+        word=''.join('\\x%02x'%c for c in raw)
+        text+=f'\n@export_abi\nfn test_ks_tree_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_tree(b"{word}")\n'
+        i=end
+    return text
+
+def code():
+    from focus import focus
+    import re,runpy
+    def source(files):
+        return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
+    base="vendor/base/snapshot/007/"
+    body=source([base+"text",base+"libm/integral","types","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
+    main=source(["tree/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    return focus(body+main,main,tests())
+
+if __name__=='__main__' and sys.argv[1:]==['--joined']:
+    sys.argv.pop()
+    import check as c, writers, json
+    c.work.mkdir(parents=True,exist_ok=True)
+    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    result['commands']=c.stage['commands']
+    (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(result['tests'],len(result['refused']))
+elif __name__=='__main__':
+    path=Path(os.environ['KMUTATE_ROOT'])/'tree_replay.lsrk'
+    path.write_text(code()+'\n'+tests())
+    os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

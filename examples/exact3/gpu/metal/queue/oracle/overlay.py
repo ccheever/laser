@@ -4,7 +4,8 @@ from overlay_tools import binding, section, controls
 
 def overlay(tree):
     p=tree/"metal/src/lib.rs"
-    p.write_text(p.read_text()+binding("queue"))
+    p.write_text(p.read_text()+binding("queue")+binding("counts"))
+    section(p,"macro_rules! counters {", "/// Counts from the last submit.", Path("shared/adapter/counts.rs").read_text())
     def read(name):
         return Path("queue/oracle/adapter/"+name+".rs").read_text()
     section(p,"    fn preflight(", "    fn run(",read("scan"))
@@ -21,7 +22,10 @@ def overlay(tree):
 
 
 def bypass(tree,cargo,run):
-    return controls(tree,cargo,run,"queue",[
+    return controls(tree,cargo,run,"counts",[
+        ("lib.rs","        gm_counts::gm_counts_add(self, 3,","        return;","surface","layer_presents_on_the_frame_command_buffer"),
+        ("lib.rs","        gm_counts::gm_counts_since(","        return delta;","parity","repeated_native_binds_cost_one_pass_state_change")
+    ])+controls(tree,cargo,run,"queue",[
         ("lib.rs","        let mut state = [0; 6];","        return Ok(FrameScan::default());","surface","double_present_and_detached_surface_are_refused"),
         ("lib.rs","            let serial=match gm_queue::gm_queue_serial",'            return Err(fail("skip admission".into()));',"lib","fourth_frame_refuses_without_publishing_until_completion_is_observed"),
         ("lib.rs","        let old = self.next_poll.get();","        return None;","lib","a_direct_client_keeps_no_poll_deadline")])

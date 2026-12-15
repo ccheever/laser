@@ -1,0 +1,2129 @@
+{
+  "group": "J",
+  "needs": [
+    "E",
+    "G",
+    "I"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "J/budget.lsrk",
+    "J/spare.lsrk",
+    "J/write.lsrk",
+    "J/clean.lsrk",
+    "J/slice.lsrk",
+    "J/hold.lsrk",
+    "J/relocate.lsrk",
+    "J/victim.lsrk",
+    "J/transfer.lsrk",
+    "J/walk.lsrk",
+    "J/walking.lsrk",
+    "J/registry.lsrk",
+    "J/jobpins.lsrk",
+    "J/append.lsrk",
+    "J/cleaning.lsrk",
+    "J/publish.lsrk",
+    "J/holder.lsrk",
+    "J/reserve.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/native/runs/budget.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/clean.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/hold.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/relocate.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/slice.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/spare.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/walk.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/runs/write.rs",
+      "status": "partial",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "appendcost": 3,
+      "appendplaces": 32,
+      "cleanpage": 40,
+      "cleanstep": 1,
+      "cleanturn": 54,
+      "filljob": 48,
+      "fillrows": 24,
+      "heldalloc": 12,
+      "heldcopy": 72,
+      "heldreserve": 30,
+      "holderjob": 5,
+      "holdfailure": 8,
+      "holdroot": 64,
+      "holdstep": 90,
+      "jobpin": 56,
+      "listledger": 7,
+      "mccopy": 96,
+      "mvcharge": 97,
+      "mvchoice": 97,
+      "mvplan": 97,
+      "nativejobs": 105,
+      "nativeworkcover": 7,
+      "nativeworkmerge": 7,
+      "nativeworkmove": 34,
+      "nativeworkoverlap": 7,
+      "nativeworkplan": 6,
+      "nativeworkqueue": 11,
+      "placement": 20,
+      "publishcharge": 16,
+      "publishpaths": 10,
+      "publishturn": 24,
+      "readbudget": 112,
+      "reclaimboundary": 14,
+      "reclaimclean": 80,
+      "reclaimslice": 9,
+      "recording": 10,
+      "registry": 16,
+      "slicecopy": 32,
+      "slicetail": 8,
+      "staging": 32,
+      "walkresume": 1,
+      "walkstop": 5,
+      "walkstopgrid": 72,
+      "walkturn": 775,
+      "walkwriter": 6
+    },
+    "tests": 2352,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 2352,
+    "rejected": [
+      {
+        "name": "heap_sift",
+        "suite": "heap",
+        "failed": 5
+      },
+      {
+        "name": "gather_next",
+        "suite": "gather",
+        "failed": 1
+      },
+      {
+        "name": "append_sequence",
+        "suite": "append",
+        "failed": 15
+      },
+      {
+        "name": "native_stream",
+        "suite": "nativejobs",
+        "failed": 5
+      },
+      {
+        "name": "native_middle",
+        "suite": "nativejobs",
+        "failed": 46
+      },
+      {
+        "name": "stage_take",
+        "suite": "staging",
+        "failed": 15
+      },
+      {
+        "name": "stage_identity",
+        "suite": "staging",
+        "failed": 24
+      },
+      {
+        "name": "stage_absent",
+        "suite": "staging",
+        "failed": 24
+      },
+      {
+        "name": "stage_due",
+        "suite": "staging",
+        "failed": 16
+      },
+      {
+        "name": "stage_need",
+        "suite": "staging",
+        "failed": 4
+      },
+      {
+        "name": "stage_plan",
+        "suite": "staging",
+        "failed": 24
+      },
+      {
+        "name": "stage_order",
+        "suite": "staging",
+        "failed": 23
+      },
+      {
+        "name": "stage_ahead",
+        "suite": "staging",
+        "failed": 23
+      },
+      {
+        "name": "stage_limit",
+        "suite": "staging",
+        "failed": 1
+      },
+      {
+        "name": "stage_latch",
+        "suite": "staging",
+        "failed": 6
+      },
+      {
+        "name": "stage_slot",
+        "suite": "staging",
+        "failed": 23
+      },
+      {
+        "name": "stage_id",
+        "suite": "staging",
+        "failed": 23
+      },
+      {
+        "name": "room_start",
+        "suite": "readbudget",
+        "failed": 80
+      },
+      {
+        "name": "room_hard",
+        "suite": "readbudget",
+        "failed": 33
+      },
+      {
+        "name": "room_remaining",
+        "suite": "readbudget",
+        "failed": 80
+      },
+      {
+        "name": "room_header",
+        "suite": "readbudget",
+        "failed": 112
+      },
+      {
+        "name": "room_admit",
+        "suite": "readbudget",
+        "failed": 10
+      },
+      {
+        "name": "room_first",
+        "suite": "readbudget",
+        "failed": 13
+      },
+      {
+        "name": "room_small",
+        "suite": "readbudget",
+        "failed": 6
+      },
+      {
+        "name": "room_prefix",
+        "suite": "readbudget",
+        "failed": 4
+      },
+      {
+        "name": "room_take",
+        "suite": "readbudget",
+        "failed": 21
+      },
+      {
+        "name": "room_at",
+        "suite": "readbudget",
+        "failed": 8
+      },
+      {
+        "name": "room_complete",
+        "suite": "readbudget",
+        "failed": 53
+      },
+      {
+        "name": "stage_use",
+        "suite": "staging",
+        "failed": 32
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "writerFirst",
+        "suite": "walkwriter",
+        "failed": 6
+      },
+      {
+        "name": "writerRows",
+        "suite": "walkwriter",
+        "failed": 6
+      },
+      {
+        "name": "writerMax",
+        "suite": "walkwriter",
+        "failed": 6
+      },
+      {
+        "name": "writerDeletes",
+        "suite": "walkwriter",
+        "failed": 4
+      },
+      {
+        "name": "writerStretch",
+        "suite": "walkwriter",
+        "failed": 4
+      },
+      {
+        "name": "writerLead",
+        "suite": "walkwriter",
+        "failed": 4
+      },
+      {
+        "name": "writerTrail",
+        "suite": "walkwriter",
+        "failed": 5
+      },
+      {
+        "name": "writerDetached",
+        "suite": "walkwriter",
+        "failed": 3
+      },
+      {
+        "name": "writerMask",
+        "suite": "walkwriter",
+        "failed": 2
+      },
+      {
+        "name": "observeRestore",
+        "suite": "observeread",
+        "failed": 9
+      },
+      {
+        "name": "observeFile",
+        "suite": "observewrite",
+        "failed": 10
+      },
+      {
+        "name": "cleanTail",
+        "suite": "reclaimclean",
+        "failed": 72
+      },
+      {
+        "name": "cleanHeader",
+        "suite": "reclaimclean",
+        "failed": 72
+      },
+      {
+        "name": "cleanUsed",
+        "suite": "reclaimclean",
+        "failed": 70
+      },
+      {
+        "name": "cleanLive",
+        "suite": "reclaimclean",
+        "failed": 70
+      },
+      {
+        "name": "cleanExclude",
+        "suite": "reclaimclean",
+        "failed": 72
+      },
+      {
+        "name": "cleanPinned",
+        "suite": "reclaimclean",
+        "failed": 8
+      },
+      {
+        "name": "cleanQuarter",
+        "suite": "reclaimclean",
+        "failed": 3
+      },
+      {
+        "name": "cleanSealed",
+        "suite": "reclaimclean",
+        "failed": 27
+      },
+      {
+        "name": "cleanRatio",
+        "suite": "reclaimclean",
+        "failed": 38
+      },
+      {
+        "name": "cleanAge",
+        "suite": "reclaimclean",
+        "failed": 3
+      },
+      {
+        "name": "cleanDensity",
+        "suite": "reclaimclean",
+        "failed": 38
+      },
+      {
+        "name": "cleanStop",
+        "suite": "reclaimclean",
+        "failed": 2
+      },
+      {
+        "name": "cleanQuiet",
+        "suite": "reclaimclean",
+        "failed": 3
+      },
+      {
+        "name": "cleanEnough",
+        "suite": "reclaimclean",
+        "failed": 2
+      },
+      {
+        "name": "cleanOver",
+        "suite": "reclaimclean",
+        "failed": 1
+      },
+      {
+        "name": "sliceKey",
+        "suite": "reclaimboundary",
+        "failed": 3
+      },
+      {
+        "name": "sliceLimit",
+        "suite": "reclaimslice",
+        "failed": 6
+      },
+      {
+        "name": "sliceFrozen",
+        "suite": "reclaimslice",
+        "failed": 9
+      },
+      {
+        "name": "sliceFrom",
+        "suite": "reclaimslice",
+        "failed": 9
+      },
+      {
+        "name": "sliceTo",
+        "suite": "reclaimslice",
+        "failed": 9
+      },
+      {
+        "name": "holdCut",
+        "suite": "nativeworkqueue",
+        "failed": 11
+      },
+      {
+        "name": "holdValue",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdPrior",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdCopy",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdFile",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdAt",
+        "suite": "nativeworkqueue",
+        "failed": 2
+      },
+      {
+        "name": "holdSize",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdCapacity",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdBytes",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdMemory",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdPushed",
+        "suite": "nativeworkqueue",
+        "failed": 1
+      },
+      {
+        "name": "holdFront",
+        "suite": "nativeworkqueue",
+        "failed": 10
+      },
+      {
+        "name": "holdDrop",
+        "suite": "nativeworkqueue",
+        "failed": 10
+      },
+      {
+        "name": "holdCover",
+        "suite": "nativeworkcover",
+        "failed": 1
+      },
+      {
+        "name": "holdEnd",
+        "suite": "nativeworkcover",
+        "failed": 2
+      },
+      {
+        "name": "holdStart",
+        "suite": "nativeworkcover",
+        "failed": 3
+      },
+      {
+        "name": "moveSlice",
+        "suite": "nativeworkplan",
+        "failed": 5
+      },
+      {
+        "name": "moveLength",
+        "suite": "nativeworkplan",
+        "failed": 4
+      },
+      {
+        "name": "moveEnd",
+        "suite": "nativeworkplan",
+        "failed": 1
+      },
+      {
+        "name": "moveReset",
+        "suite": "nativeworkplan",
+        "failed": 3
+      },
+      {
+        "name": "moveTotal",
+        "suite": "nativeworkplan",
+        "failed": 5
+      },
+      {
+        "name": "moveAlign",
+        "suite": "nativeworkmove",
+        "failed": 30
+      },
+      {
+        "name": "moveReserve",
+        "suite": "nativeworkmove",
+        "failed": 34
+      },
+      {
+        "name": "moveSlack",
+        "suite": "nativeworkmove",
+        "failed": 2
+      },
+      {
+        "name": "moveLight",
+        "suite": "nativeworkmove",
+        "failed": 2
+      },
+      {
+        "name": "moveRest",
+        "suite": "nativeworkmove",
+        "failed": 28
+      },
+      {
+        "name": "moveScale",
+        "suite": "nativeworkmove",
+        "failed": 14
+      },
+      {
+        "name": "moveEligible",
+        "suite": "nativeworkmove",
+        "failed": 2
+      },
+      {
+        "name": "moveBusy",
+        "suite": "nativeworkmove",
+        "failed": 34
+      },
+      {
+        "name": "mergeOrder",
+        "suite": "nativeworkmerge",
+        "failed": 2
+      },
+      {
+        "name": "mergeOlder",
+        "suite": "nativeworkmerge",
+        "failed": 3
+      },
+      {
+        "name": "mergeExact",
+        "suite": "nativeworkmerge",
+        "failed": 7
+      },
+      {
+        "name": "mergeTouch",
+        "suite": "nativeworkoverlap",
+        "failed": 2
+      },
+      {
+        "name": "stageRequest",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageKind",
+        "suite": "registry",
+        "failed": 8
+      },
+      {
+        "name": "stageCount",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageMade",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageTotal",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageFirst",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageId",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageHead",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "stageValue",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "nativeFullLimit",
+        "suite": "nativejobs",
+        "failed": 12
+      },
+      {
+        "name": "stageNumber",
+        "suite": "registry",
+        "failed": 16
+      },
+      {
+        "name": "readInitial",
+        "suite": "readbudget",
+        "failed": 112
+      },
+      {
+        "name": "readStart",
+        "suite": "readbudget",
+        "failed": 112
+      },
+      {
+        "name": "readProgress",
+        "suite": "readbudget",
+        "failed": 45
+      },
+      {
+        "name": "readSticky",
+        "suite": "readbudget",
+        "failed": 112
+      },
+      {
+        "name": "pinInsert",
+        "suite": "jobpin",
+        "failed": 56
+      },
+      {
+        "name": "pinComparator",
+        "suite": "jobpin",
+        "failed": 24
+      },
+      {
+        "name": "pinLink",
+        "suite": "jobpin",
+        "failed": 3
+      },
+      {
+        "name": "pinRehash",
+        "suite": "jobpin",
+        "failed": 2
+      },
+      {
+        "name": "pinPush",
+        "suite": "jobpin",
+        "failed": 56
+      },
+      {
+        "name": "pinChecksum",
+        "suite": "jobpin",
+        "failed": 50
+      },
+      {
+        "name": "pinLevel",
+        "suite": "jobpin",
+        "failed": 50
+      },
+      {
+        "name": "pinPeek",
+        "suite": "jobpin",
+        "failed": 42
+      },
+      {
+        "name": "pinDuplicate",
+        "suite": "jobpin",
+        "failed": 12
+      },
+      {
+        "name": "pinRoom",
+        "suite": "jobpin",
+        "failed": 16
+      },
+      {
+        "name": "pinPause",
+        "suite": "jobpin",
+        "failed": 38
+      },
+      {
+        "name": "pinPop",
+        "suite": "jobpin",
+        "failed": 24
+      },
+      {
+        "name": "reqCount",
+        "suite": "pointbatch",
+        "failed": 5
+      },
+      {
+        "name": "reqSort",
+        "suite": "pointbatch",
+        "failed": 4
+      },
+      {
+        "name": "appendAlign",
+        "suite": "appendplaces",
+        "failed": 20
+      },
+      {
+        "name": "appendSeal",
+        "suite": "appendplaces",
+        "failed": 24
+      },
+      {
+        "name": "appendFresh",
+        "suite": "appendplaces",
+        "failed": 4
+      },
+      {
+        "name": "appendTake",
+        "suite": "appendplaces",
+        "failed": 24
+      },
+      {
+        "name": "appendIdentity",
+        "suite": "appendplaces",
+        "failed": 24
+      },
+      {
+        "name": "appendSpare",
+        "suite": "appendplaces",
+        "failed": 24
+      },
+      {
+        "name": "appendOverrun",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "appendRefused",
+        "suite": "appendplaces",
+        "failed": 1
+      },
+      {
+        "name": "appendUsed",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "appendCause",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "appendTouch",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "appendWritten",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "costHeader",
+        "suite": "appendcost",
+        "failed": 3
+      },
+      {
+        "name": "costBoundary",
+        "suite": "appendcost",
+        "failed": 3
+      },
+      {
+        "name": "costIndex",
+        "suite": "appendcost",
+        "failed": 3
+      },
+      {
+        "name": "costBlock",
+        "suite": "appendcost",
+        "failed": 3
+      },
+      {
+        "name": "costSum",
+        "suite": "appendcost",
+        "failed": 3
+      },
+      {
+        "name": "cleanPrevious",
+        "suite": "cleanturn",
+        "failed": 20
+      },
+      {
+        "name": "cleanDead",
+        "suite": "cleanturn",
+        "failed": 11
+      },
+      {
+        "name": "cleanStream",
+        "suite": "cleanturn",
+        "failed": 27
+      },
+      {
+        "name": "cleanLoads",
+        "suite": "cleanturn",
+        "failed": 45
+      },
+      {
+        "name": "cleanRewind",
+        "suite": "cleanturn",
+        "failed": 45
+      },
+      {
+        "name": "cleanRunEnd",
+        "suite": "cleanturn",
+        "failed": 21
+      },
+      {
+        "name": "cleanBudget",
+        "suite": "cleanturn",
+        "failed": 2
+      },
+      {
+        "name": "cleanPartCharge",
+        "suite": "cleanturn",
+        "failed": 1
+      },
+      {
+        "name": "cleanPartFile",
+        "suite": "cleanturn",
+        "failed": 45
+      },
+      {
+        "name": "cleanCopies",
+        "suite": "cleanturn",
+        "failed": 39
+      },
+      {
+        "name": "cleanReuse",
+        "suite": "cleanturn",
+        "failed": 4
+      },
+      {
+        "name": "cleanVisit",
+        "suite": "cleanturn",
+        "failed": 14
+      },
+      {
+        "name": "cleanReached",
+        "suite": "cleanturn",
+        "failed": 19
+      },
+      {
+        "name": "cleanRewrite",
+        "suite": "cleanturn",
+        "failed": 39
+      },
+      {
+        "name": "cleanRetire",
+        "suite": "cleanturn",
+        "failed": 23
+      },
+      {
+        "name": "cleanStall",
+        "suite": "cleanturn",
+        "failed": 13
+      },
+      {
+        "name": "cleanTotals",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanTurns",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanEmptied",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanSlices",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanLargest",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanRows",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "cleanBytes",
+        "suite": "cleanstep",
+        "failed": 1
+      },
+      {
+        "name": "listResetHash",
+        "suite": "listledger",
+        "failed": 7
+      },
+      {
+        "name": "pubEnd",
+        "suite": "publishpaths",
+        "failed": 10
+      },
+      {
+        "name": "pubClosed",
+        "suite": "publishpaths",
+        "failed": 8
+      },
+      {
+        "name": "pubLimit",
+        "suite": "publishpaths",
+        "failed": 6
+      },
+      {
+        "name": "pubDensity",
+        "suite": "publishpaths",
+        "failed": 3
+      },
+      {
+        "name": "pubUse",
+        "suite": "publishturn",
+        "failed": 22
+      },
+      {
+        "name": "pubOpen",
+        "suite": "publishturn",
+        "failed": 24
+      },
+      {
+        "name": "pubFrozen",
+        "suite": "publishturn",
+        "failed": 12
+      },
+      {
+        "name": "pubValues",
+        "suite": "publishturn",
+        "failed": 18
+      },
+      {
+        "name": "pubParts",
+        "suite": "publishturn",
+        "failed": 16
+      },
+      {
+        "name": "pubSync",
+        "suite": "publishturn",
+        "failed": 22
+      },
+      {
+        "name": "pubClear",
+        "suite": "publishcharge",
+        "failed": 16
+      },
+      {
+        "name": "pubIndex",
+        "suite": "publishcharge",
+        "failed": 14
+      },
+      {
+        "name": "pubEarlier",
+        "suite": "publishcharge",
+        "failed": 14
+      },
+      {
+        "name": "pubMissing",
+        "suite": "publishcharge",
+        "failed": 7
+      },
+      {
+        "name": "pubKind",
+        "suite": "publishcharge",
+        "failed": 15
+      },
+      {
+        "name": "pubTotal",
+        "suite": "publishcharge",
+        "failed": 8
+      },
+      {
+        "name": "pubPage",
+        "suite": "publishcharge",
+        "failed": 16
+      },
+      {
+        "name": "slicePlaces",
+        "suite": "slicecopy",
+        "failed": 24
+      },
+      {
+        "name": "sliceHashFile",
+        "suite": "slicecopy",
+        "failed": 16
+      },
+      {
+        "name": "sliceHashOffset",
+        "suite": "slicecopy",
+        "failed": 16
+      },
+      {
+        "name": "sliceWhole",
+        "suite": "slicecopy",
+        "failed": 24
+      },
+      {
+        "name": "sliceOldest",
+        "suite": "slicecopy",
+        "failed": 4
+      },
+      {
+        "name": "sliceKeepReader",
+        "suite": "slicecopy",
+        "failed": 20
+      },
+      {
+        "name": "sliceTailReader",
+        "suite": "slicecopy",
+        "failed": 4
+      },
+      {
+        "name": "sliceTailRange",
+        "suite": "slicecopy",
+        "failed": 4
+      },
+      {
+        "name": "sliceOldOutput",
+        "suite": "slicecopy",
+        "failed": 24
+      },
+      {
+        "name": "sliceNewOutput",
+        "suite": "slicecopy",
+        "failed": 12
+      },
+      {
+        "name": "sliceResumeEmpty",
+        "suite": "slicecopy",
+        "failed": 12
+      },
+      {
+        "name": "sliceKept",
+        "suite": "slicecopy",
+        "failed": 8
+      },
+      {
+        "name": "sliceStopped",
+        "suite": "slicetail",
+        "failed": 6
+      },
+      {
+        "name": "sliceInputLimit",
+        "suite": "slicetail",
+        "failed": 1
+      },
+      {
+        "name": "sliceStartLimit",
+        "suite": "slicetail",
+        "failed": 2
+      },
+      {
+        "name": "sliceNext",
+        "suite": "slicetail",
+        "failed": 3
+      },
+      {
+        "name": "sliceRead",
+        "suite": "slicetail",
+        "failed": 3
+      },
+      {
+        "name": "sliceBlocked",
+        "suite": "slicetail",
+        "failed": 1
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "pageIoRead",
+        "suite": "runpageio",
+        "failed": 12
+      },
+      {
+        "name": "pageIoRetain",
+        "suite": "runpageio",
+        "failed": 4
+      },
+      {
+        "name": "frameReaches",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "extentSkip",
+        "suite": "runcheck",
+        "failed": 64
+      },
+      {
+        "name": "extentPin",
+        "suite": "runcheck",
+        "failed": 12
+      },
+      {
+        "name": "holderAppend",
+        "suite": "holdstep",
+        "failed": 90
+      },
+      {
+        "name": "holderWrites",
+        "suite": "holdstep",
+        "failed": 39
+      },
+      {
+        "name": "holderCalls",
+        "suite": "holdstep",
+        "failed": 33
+      },
+      {
+        "name": "holderWait",
+        "suite": "holdstep",
+        "failed": 9
+      },
+      {
+        "name": "holderYield",
+        "suite": "holdstep",
+        "failed": 30
+      },
+      {
+        "name": "holderSync",
+        "suite": "holdstep",
+        "failed": 28
+      },
+      {
+        "name": "holderFlush",
+        "suite": "holdstep",
+        "failed": 18
+      },
+      {
+        "name": "holderEmpty",
+        "suite": "holdstep",
+        "failed": 23
+      },
+      {
+        "name": "holderAbort",
+        "suite": "holdstep",
+        "failed": 25
+      },
+      {
+        "name": "rootDirty",
+        "suite": "holdroot",
+        "failed": 32
+      },
+      {
+        "name": "rootSlot",
+        "suite": "holdroot",
+        "failed": 56
+      },
+      {
+        "name": "rootManifest",
+        "suite": "holdroot",
+        "failed": 40
+      },
+      {
+        "name": "rootLayout",
+        "suite": "holdroot",
+        "failed": 40
+      },
+      {
+        "name": "rootLate",
+        "suite": "holdroot",
+        "failed": 12
+      },
+      {
+        "name": "rootWritten",
+        "suite": "holdroot",
+        "failed": 20
+      },
+      {
+        "name": "rootRetire",
+        "suite": "holdroot",
+        "failed": 10
+      },
+      {
+        "name": "rootFree",
+        "suite": "holdroot",
+        "failed": 10
+      },
+      {
+        "name": "rootGive",
+        "suite": "holdroot",
+        "failed": 20
+      },
+      {
+        "name": "holderSpare",
+        "suite": "holdfailure",
+        "failed": 4
+      },
+      {
+        "name": "holderSeal",
+        "suite": "holdfailure",
+        "failed": 4
+      },
+      {
+        "name": "holderKeep",
+        "suite": "holdfailure",
+        "failed": 4
+      },
+      {
+        "name": "holderSlice",
+        "suite": "holderjob",
+        "failed": 1
+      },
+      {
+        "name": "holderStall",
+        "suite": "holderjob",
+        "failed": 5
+      },
+      {
+        "name": "reserveLimit",
+        "suite": "heldreserve",
+        "failed": 9
+      },
+      {
+        "name": "reserveFind",
+        "suite": "heldreserve",
+        "failed": 12
+      },
+      {
+        "name": "reserveCount",
+        "suite": "heldreserve",
+        "failed": 27
+      },
+      {
+        "name": "reserveLargest",
+        "suite": "heldreserve",
+        "failed": 3
+      },
+      {
+        "name": "reserveBytes",
+        "suite": "heldreserve",
+        "failed": 3
+      },
+      {
+        "name": "reserveReady",
+        "suite": "heldreserve",
+        "failed": 9
+      },
+      {
+        "name": "reserveWrite",
+        "suite": "heldreserve",
+        "failed": 1
+      },
+      {
+        "name": "reserveReported",
+        "suite": "heldreserve",
+        "failed": 9
+      },
+      {
+        "name": "reserveMark",
+        "suite": "heldreserve",
+        "failed": 9
+      },
+      {
+        "name": "reserveLength",
+        "suite": "heldreserve",
+        "failed": 9
+      },
+      {
+        "name": "reserveBlock",
+        "suite": "heldreserve",
+        "failed": 2
+      },
+      {
+        "name": "reserveSource",
+        "suite": "heldcopy",
+        "failed": 8
+      },
+      {
+        "name": "reserveHeader",
+        "suite": "heldcopy",
+        "failed": 25
+      },
+      {
+        "name": "reserveCredit",
+        "suite": "heldcopy",
+        "failed": 11
+      },
+      {
+        "name": "reservePending",
+        "suite": "heldcopy",
+        "failed": 49
+      },
+      {
+        "name": "reservePay",
+        "suite": "heldcopy",
+        "failed": 13
+      },
+      {
+        "name": "reserveLater",
+        "suite": "heldcopy",
+        "failed": 72
+      },
+      {
+        "name": "reserveMemory",
+        "suite": "heldcopy",
+        "failed": 14
+      },
+      {
+        "name": "reservePushed",
+        "suite": "heldcopy",
+        "failed": 14
+      },
+      {
+        "name": "reserveAllocation",
+        "suite": "heldalloc",
+        "failed": 5
+      },
+      {
+        "name": "reserveMax",
+        "suite": "heldalloc",
+        "failed": 12
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      },
+      {
+        "name": "mtMerge",
+        "suite": "mtstep",
+        "failed": 16
+      },
+      {
+        "name": "rwRows",
+        "suite": "rwrow",
+        "failed": 21
+      },
+      {
+        "name": "rwDeletes",
+        "suite": "rwrow",
+        "failed": 9
+      },
+      {
+        "name": "cleanVictimLive",
+        "suite": "reclaimclean",
+        "failed": 67
+      },
+      {
+        "name": "cleanActiveLive",
+        "suite": "reclaimclean",
+        "failed": 11
+      },
+      {
+        "name": "cleanReach",
+        "suite": "cleanpage",
+        "failed": 22
+      },
+      {
+        "name": "cleanRootOnly",
+        "suite": "cleanpage",
+        "failed": 12
+      },
+      {
+        "name": "cleanMoving",
+        "suite": "cleanpage",
+        "failed": 40
+      },
+      {
+        "name": "cleanHandle",
+        "suite": "cleanturn",
+        "failed": 39
+      },
+      {
+        "name": "cleanHandleOrder",
+        "suite": "cleanturn",
+        "failed": 39
+      },
+      {
+        "name": "fillEnd",
+        "suite": "fillblock",
+        "failed": 24
+      },
+      {
+        "name": "fillLimit",
+        "suite": "fillblock",
+        "failed": 12
+      },
+      {
+        "name": "fillChunk",
+        "suite": "filljob",
+        "failed": 24
+      },
+      {
+        "name": "fillRowsPush",
+        "suite": "fillrows",
+        "failed": 24
+      },
+      {
+        "name": "queryNext",
+        "suite": "iqbatch",
+        "failed": 16
+      },
+      {
+        "name": "queryMultiple",
+        "suite": "iqbatch",
+        "failed": 24
+      },
+      {
+        "name": "victimHalf",
+        "suite": "mvchoice",
+        "failed": 77
+      },
+      {
+        "name": "victimSeal",
+        "suite": "mvchoice",
+        "failed": 27
+      },
+      {
+        "name": "victimPad",
+        "suite": "mvchoice",
+        "failed": 23
+      },
+      {
+        "name": "victimScore",
+        "suite": "mvchoice",
+        "failed": 8
+      },
+      {
+        "name": "victimDead",
+        "suite": "mvchoice",
+        "failed": 1
+      },
+      {
+        "name": "victimTie",
+        "suite": "mvchoice",
+        "failed": 4
+      },
+      {
+        "name": "victimMark",
+        "suite": "mvchoice",
+        "failed": 57
+      },
+      {
+        "name": "victimFile",
+        "suite": "mvchoice",
+        "failed": 92
+      },
+      {
+        "name": "victimBound",
+        "suite": "mvchoice",
+        "failed": 92
+      },
+      {
+        "name": "victimForce",
+        "suite": "mvchoice",
+        "failed": 15
+      },
+      {
+        "name": "victimNormal",
+        "suite": "mvchoice",
+        "failed": 81
+      },
+      {
+        "name": "victimRetire",
+        "suite": "mvcharge",
+        "failed": 92
+      },
+      {
+        "name": "victimActive",
+        "suite": "mvcharge",
+        "failed": 10
+      },
+      {
+        "name": "victimRewrite",
+        "suite": "mvcharge",
+        "failed": 24
+      },
+      {
+        "name": "victimExpected",
+        "suite": "mvcharge",
+        "failed": 96
+      },
+      {
+        "name": "victimDone",
+        "suite": "mvcharge",
+        "failed": 96
+      },
+      {
+        "name": "victimBit",
+        "suite": "mvplan",
+        "failed": 22
+      },
+      {
+        "name": "victimInclude",
+        "suite": "mvplan",
+        "failed": 70
+      },
+      {
+        "name": "victimEnd",
+        "suite": "mvplan",
+        "failed": 88
+      },
+      {
+        "name": "victimOne",
+        "suite": "mvplan",
+        "failed": 34
+      },
+      {
+        "name": "victimValue",
+        "suite": "mvplan",
+        "failed": 36
+      },
+      {
+        "name": "transferInline",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferInvalid",
+        "suite": "mccopy",
+        "failed": 9
+      },
+      {
+        "name": "transferOther",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferStopped",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferBudget",
+        "suite": "mccopy",
+        "failed": 8
+      },
+      {
+        "name": "transferLarge",
+        "suite": "mccopy",
+        "failed": 6
+      },
+      {
+        "name": "transferLatch",
+        "suite": "mccopy",
+        "failed": 42
+      },
+      {
+        "name": "transferChecksum",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferSource",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferTarget",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferCount",
+        "suite": "mccopy",
+        "failed": 96
+      },
+      {
+        "name": "transferKeep",
+        "suite": "mccopy",
+        "failed": 87
+      },
+      {
+        "name": "walkFinishTop",
+        "suite": "walkturn",
+        "failed": 2
+      },
+      {
+        "name": "walkDrainStop",
+        "suite": "walkturn",
+        "failed": 775
+      },
+      {
+        "name": "walkStopPause",
+        "suite": "walkturn",
+        "failed": 775
+      },
+      {
+        "name": "walkStepDrain",
+        "suite": "walkturn",
+        "failed": 768
+      },
+      {
+        "name": "walkPauseYield",
+        "suite": "walkturn",
+        "failed": 66
+      },
+      {
+        "name": "walkStepTop",
+        "suite": "walkturn",
+        "failed": 768
+      },
+      {
+        "name": "walkComponentRow",
+        "suite": "walkturn",
+        "failed": 739
+      },
+      {
+        "name": "walkNextClose",
+        "suite": "walkturn",
+        "failed": 714
+      },
+      {
+        "name": "walkNextDelete",
+        "suite": "walkturn",
+        "failed": 265
+      },
+      {
+        "name": "walkDeleteKeeps",
+        "suite": "walkturn",
+        "failed": 739
+      },
+      {
+        "name": "walkKeepsDrop",
+        "suite": "walkturn",
+        "failed": 82
+      },
+      {
+        "name": "walkDropRow",
+        "suite": "walkturn",
+        "failed": 82
+      },
+      {
+        "name": "walkWriteDrain",
+        "suite": "walkturn",
+        "failed": 739
+      },
+      {
+        "name": "walkCloseFlag",
+        "suite": "walkturn",
+        "failed": 714
+      },
+      {
+        "name": "walkPlanFinish",
+        "suite": "walkresume",
+        "failed": 1
+      },
+      {
+        "name": "walkPlanMove",
+        "suite": "walkturn",
+        "failed": 628
+      },
+      {
+        "name": "walkPlanOpen",
+        "suite": "walkturn",
+        "failed": 739
+      },
+      {
+        "name": "walkMoveStep",
+        "suite": "walkturn",
+        "failed": 628
+      },
+      {
+        "name": "walkOpenFlag",
+        "suite": "walkturn",
+        "failed": 739
+      },
+      {
+        "name": "walkLastDrain",
+        "suite": "walkturn",
+        "failed": 483
+      },
+      {
+        "name": "walkDone",
+        "suite": "walkturn",
+        "failed": 483
+      },
+      {
+        "name": "walkTakeKeep",
+        "suite": "walkturn",
+        "failed": 738
+      },
+      {
+        "name": "walkEnterReset",
+        "suite": "walkturn",
+        "failed": 775
+      },
+      {
+        "name": "walkStopEqual",
+        "suite": "walkstopgrid",
+        "failed": 8
+      },
+      {
+        "name": "walkStopOutputs",
+        "suite": "walkstopgrid",
+        "failed": 15
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-J.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-J.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-J.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-J.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-heap_sift.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-gather_next.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-append_sequence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-native_stream.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-native_middle.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_take.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_absent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_due.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_need.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_plan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_ahead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_latch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_slot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_id.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_hard.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_remaining.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_header.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_admit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_small.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_take.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_at.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-room_complete.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stage_use.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerFirst.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerMax.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerStretch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerLead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerTrail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerDetached.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-writerMask.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-observeRestore.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-observeFile.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanTail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanHeader.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanUsed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanLive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanExclude.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanPinned.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanQuarter.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanSealed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRatio.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanAge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanDensity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanStop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanQuiet.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanEnough.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanOver.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceKey.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceFrozen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceFrom.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceTo.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdCut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdValue.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdPrior.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdCopy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdFile.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdAt.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdSize.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdCapacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdBytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdMemory.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdPushed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdFront.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdDrop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdCover.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holdStart.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveSlice.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveLength.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveReset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveTotal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveAlign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveReserve.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveSlack.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveLight.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveRest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveScale.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveEligible.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-moveBusy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mergeOrder.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mergeOlder.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mergeExact.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mergeTouch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageRequest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageKind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageMade.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageTotal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageFirst.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageId.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageHead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageValue.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-nativeFullLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-stageNumber.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-readInitial.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-readStart.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-readProgress.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-readSticky.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinInsert.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinComparator.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinLink.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinRehash.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinPush.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinChecksum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinLevel.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinPeek.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinDuplicate.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinRoom.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinPause.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pinPop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reqCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reqSort.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendAlign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendSeal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendFresh.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendTake.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendIdentity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendSpare.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendOverrun.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendRefused.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendUsed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendCause.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendTouch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-appendWritten.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-costHeader.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-costBoundary.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-costIndex.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-costBlock.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-costSum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanPrevious.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanDead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanStream.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanLoads.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRewind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRunEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanBudget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanPartCharge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanPartFile.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanCopies.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanReuse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanVisit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanReached.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRewrite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRetire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanStall.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanTotals.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanTurns.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanEmptied.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanSlices.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanLargest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanBytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-listResetHash.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubClosed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubDensity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubUse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubOpen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubFrozen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubValues.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubParts.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubSync.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubClear.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubIndex.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubEarlier.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubMissing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubKind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubTotal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pubPage.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-slicePlaces.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceHashFile.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceHashOffset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceWhole.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceOldest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceKeepReader.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceTailReader.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceTailRange.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceOldOutput.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceNewOutput.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceResumeEmpty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceKept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceStopped.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceInputLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceStartLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceNext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceRead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-sliceBlocked.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pageIoRead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-pageIoRetain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-frameReaches.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-extentSkip.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-extentPin.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderAppend.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderWrites.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderCalls.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderWait.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderYield.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderSync.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderFlush.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderEmpty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderAbort.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootDirty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootSlot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootManifest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootLayout.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootLate.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootWritten.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootRetire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootFree.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rootGive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderSpare.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderSeal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderKeep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderSlice.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-holderStall.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveFind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveLargest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveBytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveReady.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveWrite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveReported.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveMark.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveLength.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveBlock.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveSource.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveHeader.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveCredit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reservePending.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reservePay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveLater.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveMemory.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reservePushed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveAllocation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-reserveMax.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mtShortFull.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-mtMerge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rwRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-rwDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanVictimLive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanActiveLive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanReach.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanRootOnly.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanMoving.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanHandle.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-cleanHandleOrder.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-fillEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-fillLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-fillChunk.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-fillRowsPush.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-queryNext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-queryMultiple.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimHalf.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimSeal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimPad.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimScore.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimDead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimTie.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimMark.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimFile.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimBound.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimForce.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimNormal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimRetire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimActive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimRewrite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimExpected.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimDone.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimBit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimInclude.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimOne.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-victimValue.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferInline.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferInvalid.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferOther.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferStopped.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferBudget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferLarge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferLatch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferChecksum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferSource.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferTarget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-transferKeep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkFinishTop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkDrainStop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkStopPause.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkStepDrain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkPauseYield.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkStepTop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkComponentRow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkNextClose.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkNextDelete.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkDeleteKeeps.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkKeepsDrop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkDropRow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkWriteDrain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkCloseFlag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkPlanFinish.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkPlanMove.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkPlanOpen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkMoveStep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkOpenFlag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkLastDrain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkDone.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkTakeKeep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkEnterReset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkStopEqual.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/J-walkStopOutputs.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {}
+  }
+}

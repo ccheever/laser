@@ -45,17 +45,39 @@ def harvest():
     stage_sources(tree/'toolchain/src',oracle,work)
     (work/'reference.rs').write_text(extract(tree/'toolchain/src'))
     shutil.copyfile(tree/'toolchain/src/origin.rs',work/'live_original.rs')
-    for name in ('backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    publish=(tree/'toolchain/src/publish.rs').read_text()
+    start=publish.index('    fn record_path(&self,')
+    (work/'record_method.rs').write_text('impl Signer {\n'+publish[start:publish.index('\n    }',start)+6]+'\n}\n')
+    for name in ('check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=publish'])
     exe=target/'release/xtc-publish-oracle'
-    assert run(2,[exe,'live-stage']).strip()=='16 live origin pairs'
-    report['rungs']['2']['live_stage']=16
-    print('16 live origin pairs',flush=True)
+    live=run(2,[exe,'live-stage']).strip()
+    pairs=int(re.fullmatch(r'(\d+) live origin pairs',live)[1])
+    assert pairs==16
+    report['rungs']['2']['live_stage']=pairs
+    print(live,flush=True)
+    controls=[]
+    for kind in ('clean','skip','replace'):
+        for binding in ('step','name','text'):
+            label=kind+'-'+binding
+            child=subprocess.run([exe,'stage-control'],cwd=work,capture_output=True,text=True,
+                                 env=dict(os.environ,XTC_STAGE_CONTROL=label))
+            entry=dict(command='XTC_STAGE_CONTROL='+label+' '+str(exe)+' stage-control',exit=child.returncode)
+            report['rungs']['2']['commands'].append(entry)
+            if kind=='clean':
+                assert not child.returncode,child.stderr[-800:]
+            else:
+                expected={'step':'fault_stage.rs:', 'name':'stage_host.rs:', 'text':'stage_host.rs:'}[binding]
+                assert child.returncode and expected in child.stderr and 'assertion' in child.stderr,child.stderr[-800:]
+                entry['control']='wrong operation or argument'
+                controls.append(label)
+    report['rungs']['2']['stage_controls']=controls
+    print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)
@@ -98,6 +120,10 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('publish Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/checkpoint/check.sh'])
+        report['checkpoint_sha256']=sha((root/'shared/checkpoint/evidence.json').read_bytes())
+        run(2,[root/'shared/paths/check.sh'])
+        report['paths_sha256']=sha((root/'shared/paths/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

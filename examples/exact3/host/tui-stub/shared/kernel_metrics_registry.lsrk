@@ -1,0 +1,30 @@
+pub record TuiKernelMetricsRegistryRow:
+	owner: u64
+	token: u64
+	name: u32
+	entry: u32
+	ordinal: u32
+	readers: u32
+	retired: u32
+
+pub fn tui_kernel_metrics_registry_create(edit rows: Arena[TuiKernelMetricsRegistryRow],item: TuiKernelMetricsRegistryRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_kernel_metrics_registry_find(rows: Arena[TuiKernelMetricsRegistryRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_kernel_metrics_registry_edit(edit rows: Arena[TuiKernelMetricsRegistryRow],slot: u32,item: TuiKernelMetricsRegistryRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

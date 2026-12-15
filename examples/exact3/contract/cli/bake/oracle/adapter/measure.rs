@@ -1,13 +1,12 @@
-        Ok(measured(&crate::measure_loan::pack(
-            known,
-            m.width,
-            m.height,
-            false,
-            Some((
-                [min_m.width, min_m.height, max_m.width, max_m.height],
-                m.first_baseline,
-            )),
-        )))
+struct TextLeaf {
+    input: Vec<u8>,
+}
+impl MeasureLeaf for TextLeaf {
+    fn measure(&self, known: [Option<LayoutUnit>; 2]) -> Result<LeafMetrics, LeafFailure> {
+        let input = crate::text_loan::offer(self.input.clone(), known);
+        let mut d = [0; 44];
+        assert_eq!(cli_k::cli_layout_text(&input, &mut d).unwrap(), 44);
+        Ok(unpack_metrics(&d))
     }
 }
 
@@ -30,6 +29,9 @@ impl MeasureLeaf for FixedLeaf {
 fn measured(s: &[u8]) -> LeafMetrics {
     let mut d = [0; 44];
     assert_eq!(cli_k::cli_layout_measure(s, &mut d).unwrap(), 44);
+    unpack_metrics(&d)
+}
+fn unpack_metrics(d: &[u8]) -> LeafMetrics {
     let at = |i: usize| LayoutUnit::from_raw(i32::from_le_bytes(d[i..i + 4].try_into().unwrap()));
     LeafMetrics {
         size: [at(0), at(4)],

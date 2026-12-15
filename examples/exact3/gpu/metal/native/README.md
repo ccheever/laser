@@ -6,9 +6,9 @@ interfaces. Consult [coverage.csv](coverage.csv) before using an operation.
 
 | Rust boundary | K operation | Ownership |
 |---|---|---|
-| EncoderScope::open, Encoding::end and Drop, FailedEncoding::close and Drop | gm_encoding_open, gm_encoding_close | K records a close before the native call, orders retries, retains a failed pair through recovery and decides final quarantine. Host holds both Objective-C objects. |
+| EncoderScope::open, Encoding::end and Drop, FailedEncoding::close and Drop | gm_scope_open, gm_scope_event, gm_encoding_open, gm_encoding_close | K records a close before the native call, orders retries, retains a failed pair through recovery and decides final quarantine. Host holds both Objective-C objects. |
 | native, error_text, command_buffer_error, consumed_payload_refusal, os_build, host_time_ns | gm_native_message, gm_native_background, gm_native_step, gm_native_os_build, gm_report_ns | K owns exception diagnostics, domain and code classification, bounded error traversal, build identifier length and clock conversion. SDK owns raw exceptions, error objects and clock. |
-| Layer, Claim, swap_claim | gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
+| Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
 | texture, write, read, draw, sizes, pass_color, pipeline_color | gm_native_texture, gm_native_span, gm_native_rows, gm_native_draw, gm_native_inline, gm_native_color | K selects shape, usage, count, offset and valid buffer ranges. Host binds descriptors, lends bytes and issues encoder calls. |
 | read_bytes, private_buffer, load_clamp_pipeline, compute_sizes, compute_set_bytes | gm_native_span, gm_native_scratch, gm_native_clamp, gm_native_inline | K checks bounds and decides allocation and pipeline order. SDK owns the library, buffer, function and actual dispatch. |
 | on_presented, record_presented, presenting_completion, on_completed, session_state | gm_native_handler, gm_native_presented, gm_native_session | K chooses delivery mode and eligibility to publish the first picture and classifies session observations. Host registers and retains blocks and owns the atomic flag. |
@@ -33,12 +33,12 @@ limits, encoding, errors, present, host or draw. Only `harvest` and
 The group [evidence](evidence.json) records differential checks.
 [Parent evidence](../evidence.json) supplies the integration results.
 The parent stages a single release library, runs Metal and painter and
-temporarily bypasses nine native paths. The three tests in ffi_faults.rs
+temporarily bypasses ten native paths. The three tests in ffi_faults.rs
 exercise pipeline exception delivery, two failed closes and first
 picture publication. Each of the three must pass normally and fail when
 its K path is skipped. The build script, host layer doubles and source,
 header and dependency audits are platform work with no K claim.
 
-The group has 1,232 Rust oracle lines, 457 Rust adapter lines, 411
+The group has 1,232 Rust oracle lines, 460 Rust adapter lines, 427
 Python lines including overlay edits, 133 K replay lines and 18 shell
 lines. Counts exclude vectors, generated bindings and production K.

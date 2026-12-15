@@ -1,0 +1,31 @@
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find, gv_surface_store, gv_surface_install
+
+@export_abi
+pub fn test_gv_surface_table() -> bool:
+	facets fuel
+	var rows: Arena[GvSurfaceEntry]=arena_new(0)
+	var item=GvSurfaceEntry(view: 15, native: 4294967401, width: 17, height: 18, format: 19, chain: 20, retired: 21, readback: 22, status: 2)
+	if not gv_surface_store(edit rows:, item:): return false
+	let alt0=GvSurfaceEntry(view: 1, native: 4294967401, width: 17, height: 18, format: 19, chain: 20, retired: 21, readback: 22, status: 2)
+	if not gv_surface_store(edit rows:, item: alt0): return false
+	if gv_surface_find(rows:, view: alt0.view)!=1: return false
+	item.status=0
+	if not gv_surface_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_surface_find(rows:, view: item.view)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.status!=0 or other.status!=2: return false
+	if gv_surface_install(edit row: item, chain: 9): return false
+	item.retired=4294967295
+	item.status=2
+	if gv_surface_install(edit row: item, chain: 9): return false
+	item.status=1
+	if not gv_surface_install(edit row: item, chain: 9): return false
+	return item.chain==9 and item.retired==20 and item.status==0
+
+@export_abi
+pub fn reject_3_surface(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvSurfaceEntry]=arena_new(0)
+	let item=GvSurfaceEntry(view: 15, native: 4294967401, width: 17, height: 18, format: 19, chain: 20, retired: 21, readback: 22, status: n)
+	return gv_surface_store(edit rows:, item:)

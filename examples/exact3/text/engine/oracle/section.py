@@ -135,6 +135,9 @@ def main(name, mode):
     tests = integrate(plan)
     import runtime_calls
     extra = runtime_calls.extra(run,scratch/"stock",scratch/"integrated",True) if name=="itemize" else {}
+    if (folder/"faults.py").exists():
+        from integrate import flags_for
+        extra["faults"] = runpy.run_path(str(folder/"faults.py"))["check"](run,commands,scratch/"integrated",flags_for(True))
     integration = dict(extra=extra,native=runtime_calls.audit([name]),commands=commands.copy(),tests=tests,bypassed=plan["bypassed"])
     assert compiler_pin()==pin
     if mode=="full":

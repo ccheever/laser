@@ -42,6 +42,8 @@ diff=dict(commands=[
     refused=len(mutations), mutations=mutations)
 if id=='gdur':
     diff['commands'].append('bash -eu -o pipefail game/durable/oracle/names.sh')
+    archive=json.loads(read('archives.json'))
+    diff['archive_session']=archive['passed'] if archive else 'skipped (game/core absent)'
     diff['extra_name_pairs']=int(re.search(r'(\d+) name comparisons', read('names.log'))[1])
 report=dict(crate='/'.join(d.parts[-2:]),rust_pin=os.environ['EXACT3_PIN'],
     compiler_pin=os.environ['K_PIN'],

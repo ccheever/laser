@@ -1,0 +1,59 @@
+pub fn test_ce_routes_direct() -> bool:
+	var h: FixedArray[u32,4096]=fixed_new()
+	var w: FixedArray[u64,32]=fixed_new()
+	var output: FixedArray[u64,22]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	let bytes=b"x/xxx/xx/x"
+	w[0]=600
+	w[8]=1
+	w[9]=1
+	w[10]=1
+	w[12]=1
+	w[15]=2
+	w[16]=1
+	w[17]=1
+	w[18]=1
+	w[19]=2
+	w[21]=1
+	w[22]=1
+	w[23]=1
+	w[26]=1
+	w[27]=1
+	w[28]=1
+	w[29]=1
+	if ce_routes_apply(op: 0, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if output[0]!=1 or output[1]!=0 or output[2]!=2 or output[3]!=0 or output[4]!=0 or output[5]!=2: return false
+	for i in 0..<2:
+		let p=6+i*8
+		if output[p]!=as_u64(i) or output[p+1]!=1 or output[p+2]!=1 or output[p+3]!=as_u64(i): return false
+		for j in 4..<8:
+			if output[p+j]!=0: return false
+	for i in 0..<11:
+		if ce_routes_apply(op: 5, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice().take_mut(i), edit dst: dst.as_mut_slice())!=0: return false
+	if ce_routes_apply(op: 5, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice().take_mut(11), edit dst: dst.as_mut_slice())!=2: return false
+	if output[0]!=2 or output[5]!=0 or output[9]!=0 or output[10]!=0: return false
+	for i in 1..<9:
+		if i!=5 and output[i]!=1: return false
+	if not dst.as_slice().eq_at(0,b"xxx/x"): return false
+	if ce_routes_apply(op: 5, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	if ce_routes_apply(op: 0, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice().take_mut(21), edit dst: dst.as_mut_slice())!=0: return false
+	if ce_routes_apply(op: 0, src: w.as_slice(), bytes:, edit h: h.as_mut_slice().take_mut(15), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if ce_routes_apply(op: 8, src: w.as_slice(), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ce_routes_apply(op: 5, src: w.as_slice().take(31), bytes:, edit h: h.as_mut_slice(), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ce_routes_apply(op: 5, src: w.as_slice(), bytes: bytes.take(9), edit h: h.as_mut_slice(), edit output: output.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return true
+
+pub fn test_ce_routes_verbs() -> bool:
+	var h: FixedArray[u32,256]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	for i in 0..<8:
+		let a=ce_routes_verb(op: i, queries: 0, edit h: h.as_mut_slice())
+		if i==1 and not rtIs(a:, s: b"go", h: h.as_slice()): return false
+		if i==2 and not rtIs(a:, s: b"replace", h: h.as_slice()): return false
+		if i==3 and not rtIs(a:, s: b"reset", h: h.as_slice()): return false
+		if i==4 and not rtIs(a:, s: b"select", h: h.as_slice()): return false
+		if i==5 and not rtIs(a:, s: b"back", h: h.as_slice()): return false
+		if i==6 and not rtIs(a:, s: b"dismiss_group", h: h.as_slice()): return false
+		if i==7 and not rtIs(a:, s: b"dismiss", h: h.as_slice()): return false
+	let b=ce_routes_verb(op: 2, queries: 1, edit h: h.as_mut_slice())
+	return rtIs(a: b, s: b"replace_entity", h: h.as_slice())

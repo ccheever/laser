@@ -1,0 +1,54 @@
+// Pick a full log with the frozen one first. Zero means neither.
+@export_abi
+pub fn sw_worker_records(frozen, live, limit: u64) -> u64:
+	if frozen>limit: return frozen
+	if live>limit: return live
+	return 0
+
+@export_abi
+pub fn sw_worker_owed(frozen, held, due, pressed, finished, merge, tails, stage, relocate, clean: bool, end: u64) -> bool:
+	return frozen or held or due or (pressed and end>4096) or finished or merge or tails or stage or relocate or clean
+
+// Stop at the first piece of work. Ask for the job only after
+// counting tails and pruning retired files. A read stall and a
+// successful freeze both leave work for another call.
+// 1 keep counting, 2 prune, 3 freeze, 4 step a holder, 5 stage,
+// 6 ask for a flush, 7 ask for a merge, 8 run the chosen job,
+// 9 ask about relocation, 10 relocate, 11 ask about cleaning,
+// 12 clean, 13 idle. Reply supplies the preceding request's result.
+@export_abi
+pub fn sw_worker_call(op: u32, yes, frozen, force, due, pressed, held, stage: bool, end: u64) -> u32:
+	if op==0:
+		if yes: return 2
+		return 1
+	if op==2:
+		if not frozen and (force or due or pressed) and end>4096: return 3
+		if held: return 4
+		if stage: return 5
+		if frozen: return 6
+		return 7
+	if op==6:
+		if yes: return 8
+		return 7
+	if op==7:
+		if yes: return 8
+		if frozen: return SW_NONE
+		return 9
+	if op==9:
+		if yes: return 10
+		return 11
+	if op==11:
+		if yes: return 12
+		return 13
+	return SW_NONE
+
+@export_abi
+pub fn sw_worker_unstaged(prior, full: bool) -> bool:
+	return prior and not full
+
+@export_abi
+pub fn sw_worker_present(file: u32, present: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<present.len:
+		if present[i]==file: return true
+	return false

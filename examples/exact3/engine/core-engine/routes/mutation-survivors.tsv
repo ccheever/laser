@@ -1,0 +1,5 @@
+file	line	change	reason
+cache.lsrk	9	> to >=	Returning 2 for input 2 equals returning the unmodified size.
+cache.lsrk	36	<= to <	Shifting equal u64 words before inserting an identical word leaves every bit unchanged.
+actions.lsrk	22	<= to <	Zero divided by 64 gives the same zero as the early return.
+actions.lsrk	58	drop>0 to true	When drop is zero the copy writes each word to its own index.

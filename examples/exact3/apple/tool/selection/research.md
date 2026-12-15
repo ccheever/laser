@@ -1336,3 +1336,26 @@ the written break-word rule, corner shape defaults, and a heading
 property after a nonzero first binding. It varies each Web-metric bit
 without relying on the upstream catalogue to enable that combination.
 These are protocol checks in addition to the recorded Rust rows.
+
+## Spelling ownership
+
+A reference-only Rust table contains the schema spellings. The harness
+checks its text against the pinned schema. The linked copy has no such
+table. For each of the 256 schema bits K reads field from the matching
+ROM row. K supplies the three diagnostic names and the four clock
+openers. Static lifetime storage belongs to the Rust caller. The census
+now also rejects a restored spelling table or fixed opener literal.
+
+Every valid style ID is replayed. The C checker also tries six invalid
+IDs, every truncated name capacity and a missing slot. Each byte after
+the loan and the word beyond the slot must be unchanged. The name guard
+and exact row lookup intentionally overlap for the dense pinned schema.
+Both occurrences of the change from zero to one on line 69 are tracked.
+
+The parent case with a nonzero starting offset originally left equal
+values on opposite sides of the cursor. Starting at binding two maps
+the erroneous subtraction to a distinct preceding field. The stamp
+sweep now finds only the 14 documented equivalents. The origin sweep
+also tested the argument writer and all four opener spellings. Growing
+the scratch name by one and changing a value overwritten on all paths
+have no observable effect.

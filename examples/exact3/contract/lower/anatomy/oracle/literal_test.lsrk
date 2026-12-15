@@ -1,0 +1,4 @@
+fn cl_anatomy_test_literal(text,bindings: Slice[u8],want: u32) -> bool:
+  facets no_gc, fuel
+  var frames: FixedArray[u32,48]=fixed_new()
+  return cl_anatomy_library_literal(text:,bindings:,edit frames: frames.as_mut_slice())==want

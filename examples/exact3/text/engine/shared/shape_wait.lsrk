@@ -1,0 +1,42 @@
+// Only the layout owner interprets ticket and payload IDs.
+pub record TeShapeWait:
+	ticket: u32
+	action: u32
+	reply: u32
+	phase: u32
+
+sum TeReplyAction:
+	Validate
+	Project
+	Refuse
+
+fn te_reply_action(action: u32) -> TeReplyAction:
+	if action==0: return TeReplyAction.Validate
+	if action==1: return TeReplyAction.Project
+	return TeReplyAction.Refuse
+
+fn te_shape_ticket(id: u32) -> bool:
+	return id!=0xffffffff
+
+fn te_accept_ticket(id: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(id)
+
+pub fn te_wait_new(ticket, action: u32) -> TeShapeWait:
+	requires action<=1 and ticket<4294967295
+	return TeShapeWait(ticket:, action:, reply: 0xffffffff, phase: 0)
+
+pub fn te_wait_reply(edit job: TeShapeWait, ticket, reply: u32) -> bool:
+	if ticket!=job.ticket or job.phase!=0: return false
+	if not te_accept_ticket(reply, te_shape_ticket): return false
+	let choice=te_reply_action(job.action)
+	match choice:
+		TeReplyAction.Validate: job.phase=1
+		TeReplyAction.Project: job.phase=2
+		TeReplyAction.Refuse: return false
+	job.reply=reply
+	return true
+
+pub fn te_wait_cancel(edit job: TeShapeWait) -> bool:
+	if job.phase!=0: return false
+	job.phase=3
+	return true

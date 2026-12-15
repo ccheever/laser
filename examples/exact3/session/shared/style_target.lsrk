@@ -1,0 +1,26 @@
+from "types.lsrk" import SesSite
+
+pub record SesStyleTarget:
+	test_id: u32
+	place: u32
+	expect: u32
+	revision: u32
+	component: u32
+	caller: u32
+
+pub fn ses_style_named(test_id: u32) -> SesStyleTarget:
+	requires test_id!=0
+	return SesStyleTarget(test_id:,place: 0,expect: 0,revision: 0,component: 0,caller: 0)
+
+pub fn ses_style_select(edit target: SesStyleTarget, site: SesSite, expect: u32) -> bool:
+	requires target.test_id!=0
+	if site.place==0: return false
+	target.place=site.place
+	target.expect=expect
+	target.revision=site.revision
+	target.component=site.component
+	target.caller=site.caller
+	return true
+
+pub fn ses_style_current(target: SesStyleTarget, observed: u32) -> bool:
+	return target.place==0 or target.revision==0 or target.revision==observed

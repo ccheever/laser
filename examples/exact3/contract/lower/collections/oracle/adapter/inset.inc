@@ -8,8 +8,8 @@
             };
             match k::cl_col_inset_value(kind,text.as_bytes()).unwrap(){
                 0=>{},
-                1=>return err("lower-collection-flow", format!("`{}` on a virtualized list is a length: a percentage resolves against the containing block's width, which the list's windowing does not follow; write points or `env(safe-area-inset-*)`", a.name), a.span),
-                2=>return err("lower-collection-flow", format!("a computed `{}` on a virtualized list is a number (points): a computed string could be a percentage, which the list's windowing does not follow; choose between literal lengths instead", a.name), a.span),
+                1=>return err("lower-collection-flow",message(33,false,&a.name,"","",0,0),a.span),
+                2=>return err("lower-collection-flow",message(34,false,&a.name,"","",0,0),a.span),
                 _=>unreachable!()
             }
         }

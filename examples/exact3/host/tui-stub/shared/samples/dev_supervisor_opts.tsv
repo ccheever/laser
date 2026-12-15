@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+dev_supervisor_opts.lsrk	11	1	rows.push(item)	true	refused
+dev_supervisor_opts.lsrk	11	1	rows.push(item)	false	refused
+dev_supervisor_opts.lsrk	12	3	0xffffffff	0x100000000	refused
+dev_supervisor_opts.lsrk	12	3	0xffffffff	0xfffffffe	refused
+dev_supervisor_opts.lsrk	17	1	i!=0	false	refused
+dev_supervisor_opts.lsrk	17	1	!=	==	refused
+dev_supervisor_opts.lsrk	17	3	0	1	refused
+dev_supervisor_opts.lsrk	18	3	1	0	refused
+dev_supervisor_opts.lsrk	18	3	1	2	refused
+dev_supervisor_opts.lsrk	20	1	r.owner==owner and r.token==token	false	refused
+dev_supervisor_opts.lsrk	20	1	==	!=	refused
+dev_supervisor_opts.lsrk	20	1	r.owner==owner and r.token==token	true	refused
+dev_supervisor_opts.lsrk	20	1	and	or	refused
+dev_supervisor_opts.lsrk	20	1	==	!=	refused
+dev_supervisor_opts.lsrk	21	3	0xffffffff	0xfffffffe	refused
+dev_supervisor_opts.lsrk	21	3	0xffffffff	0x100000000	refused
+dev_supervisor_opts.lsrk	24	1	<	<=	SURVIVED
+dev_supervisor_opts.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	true	refused
+dev_supervisor_opts.lsrk	26	1	false	true	refused
+dev_supervisor_opts.lsrk	26	1	!=	==	refused
+dev_supervisor_opts.lsrk	26	1	or	and	refused
+dev_supervisor_opts.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	false	refused
+dev_supervisor_opts.lsrk	26	1	!=	==	refused
+dev_supervisor_opts.lsrk	28	1	true	false	refused

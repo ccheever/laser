@@ -3,3 +3,4 @@ ramp.lsrk
 placed.lsrk
 grammar.lsrk
 prelude.lsrk
+publish.lsrk

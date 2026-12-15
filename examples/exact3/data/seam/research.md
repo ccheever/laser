@@ -2,7 +2,7 @@
 
 The latest results follow the historical checkpoints below. See the
 [independent audit response](AUDIT-RESPONSE.md) and the section on
-compiler 91ed8193 for the current code and test boundaries.
+compiler 335a4d45 for the current code and test boundaries.
 
 ## First slice
 
@@ -748,8 +748,69 @@ for a claim about which implementation is faster.
 | Grant validation | 10,000 | 4.666 | 4.087 |
 | Grant validation | 20,000 | 19.730 | 12.072 |
 
-The [current preload benchmark](oracle/bench-91ed8193.txt) ran 550,000
+The [91ed8193 preload benchmark](oracle/bench-91ed8193.txt) ran 550,000
 validations per arm per iteration with 200,000 accepted in each.
 K took less time in seven of nine post-warmup pairs. The peak RSS for
 the combined process was 2,097,152 bytes. This measures the two paths
 in oracle/bench.rs and includes the caller's temporary string.
+
+## Shared DataSource and Store on compiler 335a4d45
+
+The CLI bake loop checks app IDs, supplies an empty Store, selects a
+ready source, saves per-call read and entropy deltas and revisits host
+facts with the original arguments. The interface in
+[shared/data.lsrk](shared/data.lsrk) owns the call and result rows.
+It covers this synchronous subset. A K caller supplies a named driver,
+keeps the arenas alive and supplies the Plan encoding and type checks.
+[EXPORTS.md](EXPORTS.md) records the tags, required trust in snapshot
+decisions and single-invocation lifetime.
+
+I used public nested records and sibling arena loans for this caller.
+The build copies one file verbatim beside an independent caller.
+The caller dispatches by driver and operation, reads the snapshot,
+completes the active ticket and updates host facts without an app call.
+No K join, Rust adapter or imported host function participates in this
+test. The original joined library still supplies the integrated Rust ABI.
+Open trait implementations, retained captured callbacks and the full
+transactional Store remain separate work. The compiler probes still
+give the diagnostics in [repro](repro/README.md).
+
+The new Rust collector calls the stock trait, including the default
+query wrapper, and reads a real Store. It checks three reserved prefixes,
+an absent key, invalid text, a locked name, entropy and an external read.
+It emits 15 rows. Placeholder and flag expectations encode the branches
+in contract/cli/src/bake/mod.rs in the collector. These expectations
+model those branches. The CLI itself stays outside the test. The test request
+uses its URL as the payload. The K interface carries arbitrary payload
+bytes. The probe uses text arguments and does not test a full Plan codec.
+
+The initial import probe reported LSR0202 for unused imports and then
+LSR0102 when the refresh import was omitted. Importing just the required
+set fixed it. The first standalone Rust link reported “could not parse
+bitcode object file”. Matching the stock thin LTO settings fixed it.
+The first 40-fault sweep missed six edits. The final caller separately
+checks the shorter and longer prefix of a name and bad span bounds. A
+second copy with only the pool ceiling reduced from u32::MAX to eight
+bytes forces capacity refusal on payload, reason and placeholder. It
+checks the old row and ticket after each failure. This exercises the
+ceiling calculation and failure paths without testing actual allocator
+exhaustion. A duplicated block during that harness edit gave a Python
+NameError for root. I removed it and reran the checks.
+
+The 18 ordinary tests comprise 15 stock cases and three direct K tests.
+They passed under optimized native, ASan/UBSan, Pilot and Wasm. The
+capacity probe runs on the first three. Evidence for this interface is
+reported separately under `shared`. No original Rust file changes rung.
+
+Using the stock dependencies, ABI and release archive from the full
+check under 335a4d45, I reran [the same preload benchmark](oracle/bench-335a4d45.txt)
+while the checks were active. Each batch accepted 200,000 of 550,000
+names on each side. K took less elapsed time in four of nine measured
+pairs. The combined process peaked at 2,129,920 bytes RSS. The variation
+between runs and shared-machine load preclude a speed claim.
+
+The rerun of `./oracle/audit.sh shared/data` rejected all 40 edits
+with seed 1 and no timeouts. The 30 unchanged modules retain the
+91ed8193 sweep (1,153 refused of 1,175 with 22 explained survivors).
+[The combined sample](oracle/kmutate.tsv) identifies the module for
+each change. Only shared/data.lsrk was sampled under 335a4d45.

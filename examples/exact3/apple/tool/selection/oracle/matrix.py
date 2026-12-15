@@ -146,6 +146,9 @@ def checker():
         if "svg_roots" in r:
             lines.extend(svg_tests.comparison(r))
             continue
+        if "label_id" in r:
+            isolated_case("label",ruling_tests.label_comparison(r))
+            continue
         if "unit_counts" in r:
             isolated_case("pairs",unit_tests.comparison(r))
             continue

@@ -3,6 +3,7 @@ mod alignment {
     include!(concat!(env!("RUST_TREE"), "/layout/flex/src/alignment.rs"));
 }
 mod bench_round;
+mod bench_targets;
 mod compact;
 mod packing;
 mod geometry {
@@ -103,4 +104,5 @@ fn main() {
     }
     paired("before", |a| offsets(a, &before));
     bench_round::run();
+    bench_targets::run();
 }

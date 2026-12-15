@@ -41,6 +41,19 @@ record ClDrBranch:
   lo: u32
   hi: u32
 
+fn cl_dr_extend(text: Slice[u8],expr,classes: Slice[u32],lo,hi: u32,old: ClDrBranch,edit ids: Arena[u32],edit branches: Arena[ClDrBranch]) -> bool:
+  for k in lo..<hi:
+    let q=k*3
+    if expr[q]!=1 and expr[q]!=2: continue
+    let first=ids.len
+    for r in old.lo..<old.hi:
+      let id=ids.at(r)
+      if not ids.push(id): return false
+    let names=text.take(expr[q+2]).tail(expr[q+1])
+    if not cl_dr_given(text:,words: names,classes:,edit ids:): return false
+    if not branches.push(ClDrBranch(lo: first,hi: ids.len)): return false
+  return true
+
 // Branches are persistent ranges into ids. Extend the previous layer
 // once per alternative. An opaque class resets to one empty branch.
 fn cl_control_roles_rows(text: Slice[u8], attrs,expr,classes: Slice[u32], lo,hi: u32, edit ids: Arena[u32], edit branches: Arena[ClDrBranch]) -> u32:
@@ -53,16 +66,7 @@ fn cl_control_roles_rows(text: Slice[u8], attrs,expr,classes: Slice[u32], lo,hi:
     let end=branches.len
     for j in start..<end:
       let old=branches.at(j)
-      for k in attrs[p+2]..<attrs[p+3]:
-        let q=k*3
-        if expr[q]!=1 and expr[q]!=2: continue
-        let first=ids.len
-        for r in old.lo..<old.hi:
-          let id=ids.at(r)
-          if not ids.push(id): return CL_NONE
-        let names=text.take(expr[q+2]).tail(expr[q+1])
-        if not cl_dr_given(text:,words: names,classes:,edit ids:): return CL_NONE
-        if not branches.push(ClDrBranch(lo: first,hi: ids.len)): return CL_NONE
+      if not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:): return CL_NONE
     start=end
     if branches.len==end:
       if not branches.push(ClDrBranch(lo: 0,hi: 0)): return CL_NONE

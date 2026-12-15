@@ -1174,3 +1174,43 @@ upload.lsrk	86	1	status==5	false	refused	1	"if status==5: return gr_put(edit dst
 upload.lsrk	86	1	status==5	true	refused	1	"if status==5: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a GET or HEAD request sends no body"")"
 upload.lsrk	87	1	status==6	false	refused	1	"if status==6: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: an upload follows its redirects"")"
 upload.lsrk	87	1	status==6	true	refused	1	"if status==6: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: an upload follows its redirects"")"
+shared/data.lsrk	59	1	s.len>4294967295-pool.len	false	refused	5	if s.len>4294967295-pool.len: return false
+shared/data.lsrk	66	1	or	and	refused	3	if span.start>pool.len or span.size>pool.len-span.start or span.size>dst.len: return false
+shared/data.lsrk	66	1	span.start>pool.len or span.size>pool.len-span.start or span.size>dst.len	false	refused	2	if span.start>pool.len or span.size>pool.len-span.start or span.size>dst.len: return false
+shared/data.lsrk	68	1	true	false	refused	2	return true
+shared/data.lsrk	72	1	span.size!=name.len or span.start>pool.len or span.size>pool.len-span.start	false	refused	2	if span.size!=name.len or span.start>pool.len or span.size>pool.len-span.start: return false
+shared/data.lsrk	78	1	true	false	refused	3	if name.len>=11 and seam_data_equal(a: name.take(11),b: b"exact.kept."): return true
+shared/data.lsrk	79	1	true	false	refused	3	if name.len>=12 and seam_data_equal(a: name.take(12),b: b"exact.state."): return true
+shared/data.lsrk	80	1	and	or	refused	3	return name.len>=15 and seam_data_equal(a: name.take(15),b: b"exact.presence.")
+shared/data.lsrk	92	1	or	and	refused	3	if status<1 or status>3 or seam_data_reserved(name): return false
+shared/data.lsrk	112	1	store.draws==18446744073709551615	true	refused	3	if store.draws==18446744073709551615: return false
+shared/data.lsrk	120	1	seam_data_reserved(name)	true	refused	3	if seam_data_reserved(name): return 0
+shared/data.lsrk	122	1	i!=4294967295 and rows[i].status==3	false	refused	3	if i!=4294967295 and rows[i].status==3:
+shared/data.lsrk	124	1	false	true	refused	3	if not seam_data_observe(edit store:,entropy: false): return 4
+shared/data.lsrk	125	1	i==4294967295	false	refused	2	if i==4294967295: return 1
+shared/data.lsrk	127	1	row.status==3 and not seam_data_copy(pool:,span: row.value,edit dst:)	true	refused	3	if row.status==3 and not seam_data_copy(pool:,span: row.value,edit dst:): return 4
+shared/data.lsrk	135	1	not seam_data_append(edit pool:,s: source)	true	refused	3	if not seam_data_append(edit pool:,s: source): return 4294967295
+shared/data.lsrk	135	1	not seam_data_append(edit pool:,s: source)	false	refused	3	if not seam_data_append(edit pool:,s: source): return 4294967295
+shared/data.lsrk	142	1	not answers.push(row)	true	refused	3	if not answers.push(row): return 4294967295
+shared/data.lsrk	153	1	data.query_only	true	refused	3	if data.query_only: store.op=2
+shared/data.lsrk	169	1	==	!=	refused	3	if store.op==0 or store.serial!=ticket or store.resource>=answers.len: return false
+shared/data.lsrk	169	1	store.op==0 or store.serial!=ticket or store.resource>=answers.len	true	refused	2	if store.op==0 or store.serial!=ticket or store.resource>=answers.len: return false
+shared/data.lsrk	170	1	==	!=	refused	2	if kind==0 or kind>10 or (store.op==3)!=(kind==5): return false
+shared/data.lsrk	170	1	kind==0 or kind>10 or (store.op==3)!=(kind==5)	true	refused	3	if kind==0 or kind>10 or (store.op==3)!=(kind==5): return false
+shared/data.lsrk	171	1	==	!=	refused	2	if store.op==2 and kind==2: return false
+shared/data.lsrk	171	1	==	!=	refused	2	if store.op==2 and kind==2: return false
+shared/data.lsrk	172	1	==	!=	refused	3	if kind==4:
+shared/data.lsrk	173	1	or	and	refused	3	if code<1 or code>6: return false
+shared/data.lsrk	177	1	>	>=	refused	3	if has_placeholder and (kind<2 or kind>5): return false
+shared/data.lsrk	177	1	has_placeholder and (kind<2 or kind>5)	false	refused	3	if has_placeholder and (kind<2 or kind>5): return false
+shared/data.lsrk	188	1	warning	false	refused	3	if warning: row.flags=row.flags|32
+shared/data.lsrk	194	1	false	true	refused	6	if not seam_data_append(edit pool:,s: payload): return false
+shared/data.lsrk	195	1	==	!=	refused	3	if kind==1:
+shared/data.lsrk	201	1	not seam_data_append(edit pool:,s: reason)	false	refused	2	if not seam_data_append(edit pool:,s: reason): return false
+shared/data.lsrk	201	1	false	true	refused	6	if not seam_data_append(edit pool:,s: reason): return false
+shared/data.lsrk	204	1	not seam_data_append(edit pool:,s: placeholder)	true	refused	2	if not seam_data_append(edit pool:,s: placeholder): return false
+shared/data.lsrk	204	1	false	true	refused	4	if not seam_data_append(edit pool:,s: placeholder): return false
+shared/data.lsrk	206	1	kind!=4	false	refused	5	if kind!=4: row.flags=row.flags|4
+shared/data.lsrk	217	1	!=	==	refused	4	if store.op!=0 or id>=answers.len: return false
+shared/data.lsrk	225	1	<	<=	refused	0	for i in 0..<value.len: pool[row.value.start+i]=value[i]
+shared/data.lsrk	231	1	true	false	refused	3	return true

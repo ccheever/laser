@@ -63,3 +63,52 @@ pub(crate) fn args(types: &[crate::Ty]) -> Vec<u8> {
     }
     v
 }
+
+// Convert the K projection into the borrowed API's return type. Each
+// row has already been selected and decoded by K, including arities.
+pub(crate) fn materialize(data: &[u8], rows: &[u32]) -> Box<[crate::Ty]> {
+    use crate::Ty;
+    use contract_syntax::IdCarrier;
+    let mut types: Vec<Ty> = Vec::new();
+    let mut names = Vec::new();
+    for r in rows.chunks_exact(4).rev() {
+        let start = r[1] as usize;
+        let n = r[2] as usize;
+        let text = || {
+            std::str::from_utf8(&data[start..start + n])
+                .unwrap()
+                .to_owned()
+        };
+        let t = match r[0] {
+            0 => Ty::Enum((0..n).map(|_| names.pop().unwrap()).collect()),
+            1 => Ty::Id(
+                text(),
+                match r[3] {
+                    0 => IdCarrier::String,
+                    1 => IdCarrier::Number,
+                    _ => unreachable!(),
+                },
+            ),
+            2 => Ty::TaggedEnum(text()),
+            3 => Ty::Number,
+            4 => Ty::String,
+            5 => Ty::Bool,
+            6 => Ty::Unit,
+            7 => Ty::Option(Box::new(types.pop().unwrap())),
+            8 => Ty::List(Box::new(types.pop().unwrap())),
+            9 => Ty::BoundedList(Box::new(types.pop().unwrap()), r[3]),
+            10 => Ty::Record(text()),
+            11 => Ty::Action((r[3] != 0).then(|| (0..n).map(|_| types.pop().unwrap()).collect())),
+            12 => Ty::Unknown,
+            13 => {
+                names.push(text());
+                continue;
+            }
+            _ => unreachable!(),
+        };
+        types.push(t);
+    }
+    assert!(names.is_empty());
+    types.reverse();
+    types.into_boxed_slice()
+}

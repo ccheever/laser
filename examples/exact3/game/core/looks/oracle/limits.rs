@@ -15,10 +15,13 @@ enum Panel { Empty, Open {first: Payload, last: Payload} }
 fn check<T: Data>(key: &'static str, value: T) {
     let v=Publish::new(Publication::named(key),&value);
     let mut d=Declaration::default();
-    d.emit(&T::shape(),"");
+    d.emit(&T::shape(),"",0);
     let (path,n,cap,unit)=v.refusal().map_or(("-",0,0,4),|r|(&*r.0,r.1,r.2,r.3));
     let words=d.nodes.iter().map(|w|w.to_string()).collect::<Vec<_>>().join(",");
-    let fields=d.fields.join(",");
+    let fields=d.fields.iter().map(|f| {
+        let from=f.first as usize;
+        std::str::from_utf8(&d.names[from..from+f.size as usize]).unwrap()
+    }).collect::<Vec<_>>().join(",");
     let bytes=v.bytes().iter().map(|b|format!("{b:02x}")).collect::<String>();
     println!("P {words} [{fields}] {bytes} {path} {n} {cap} {unit}");
 }

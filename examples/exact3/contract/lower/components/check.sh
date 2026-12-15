@@ -18,4 +18,19 @@ if [[ $(uname -s) == Linux ]]; then
     export PATH="$CARGO_TARGET_DIR/lower_components/bin:$PATH"
   fi
 fi
+if [[ ${1:-} == sweep ]]; then
+  mapfile -t files < sources.txt
+  python3 -B oracle/sweep.py "${files[@]%.lsrk}"
+  python3 -B - <<'SWEEP'
+from pathlib import Path
+import sys, os
+sys.path.insert(0, 'oracle')
+from ledger import verify
+verify(Path(os.environ['CARGO_TARGET_DIR'])/'lower_components')
+SWEEP
+  exit
+fi
+if [[ ${1:-full} == full ]]; then
+  python3 -B oracle/ledger.py
+fi
 exec python3 -B oracle/check.py "$@"
