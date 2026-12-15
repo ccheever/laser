@@ -949,3 +949,23 @@ pub fn test_pt_parse_line_limit() -> bool:
 	if pt_parse(s: b"12",edit tape: t.as_mut_slice().tail_mut(1),edit text: small.as_mut_slice())!=24: return false
 	if pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice().tail_mut(1))!=24: return false
 	return pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())==0
+
+@export_abi
+pub fn test_pt_request_reader_edges() -> bool:
+	var args: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: b"{\"kind\":\"press\",\"action\":\"a\",\"player\":255}",edit dst: args.as_mut_slice())!=1: return false
+	if args[2]!=255: return false
+	if pt_request_line(v: b"{\"kind\":\"unknown\",\"player\":256,\"gesture_id\":0}",edit dst: args.as_mut_slice())!=0 or args[0]!=15: return false
+	if pt_request_line(v: b"{\"kind\":\"drag\",\"to\":[1,2]}",edit dst: args.as_mut_slice())!=0 or args[0]!=3850: return false
+	var t: FixedArray[u64,65]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	if pt_parse(s: b"{\"to\":[1,2]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	args[0]=0
+	if not pt_flick_args(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: args.as_mut_slice()): return false
+	if args[16]!=0x3f800000 or args[48]!=0x40000000: return false
+	if pt_parse(s: b"{}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_flick_args(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: args.as_mut_slice()): return false
+	if args[0]!=25: return false
+	for op in 1..<14:
+		if pt_changed_command(op)!=(op>1 and op<7): return false
+	return true
