@@ -1,0 +1,80 @@
+// Fixed result words carry the complete diagnostic on failure. Two
+// measured lengths request scratch before a retry. The flat payload
+// is published only on success and contains no serialized plan.
+fn plan_adapter_result(e: PlanError, edit result: Slice[u64]) -> u32:
+	facets no_gc
+	result[0]=as_u64(e.table)
+	result[1]=as_u64(e.row)
+	result[2]=as_u64(e.field)
+	result[3]=e.x
+	result[4]=e.y
+	let cause=e.code
+	result[5]=as_u64(cause.tag)
+	result[6]=as_u64(cause.pc)
+	result[7]=as_u64(cause.name)
+	result[8]=as_u64(cause.value)
+	if e.tag==PLAN_CAPACITY: result[9]=e.x
+	return e.tag
+
+fn plan_adapter_span(at, len: u32) -> u64:
+	facets no_gc
+	return as_u64(at)|(as_u64(len)<<32)
+
+@export_abi
+pub fn plan_adapter_decode(data: Slice[u8], low, high: u64, mode: u32, entry: Slice[u8], lent: bool, edit scratch: Slice[u32], edit result, edit payload: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<24+PLAN_TABLE_COUNT*3: return PLAN_INVALID
+	result[9]=0
+	result[10]=0
+	var tables: Arena[PlanTable]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var view=plan_codec_view()
+	let admitted=PlanMask(low:, high:)
+	let e=plan_decode_admitted(data:, admitted:, mode:, entry:, lent:, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if e.tag!=0: return plan_adapter_result(e:, edit result:)
+	let needed=as_u64(spans.len)+as_u64(cells.len)
+	if needed>as_u64(payload.len):
+		result[10]=needed
+		return PLAN_CAPACITY
+	let h=view.header
+	result[11]=h.kernel_schema_digest
+	result[12]=h.compiler_identity
+	result[13]=as_u64(h.router)
+	result[14]=as_u64(h.locale)
+	result[15]=as_u64(h.format)
+	result[16]=as_u64(h.snapshot_refresh)
+	result[17]=plan_adapter_span(at: h.app_id.offset, len: h.app_id.len)
+	result[18]=plan_adapter_span(at: h.snapshot_entry.offset, len: h.snapshot_entry.len)
+	result[19]=plan_adapter_span(at: h.surface.offset, len: h.surface.len)
+	result[20]=plan_adapter_span(at: view.code.offset, len: view.code.len)
+	result[21]=plan_adapter_span(at: view.bytes.offset, len: view.bytes.len)
+	result[22]=as_u64(spans.len)
+	result[23]=0
+	if spans.len!=0:
+		let start=spans.at(0).offset-4
+		let last=spans.at(spans.len-1)
+		result[23]=plan_adapter_span(at: start, len: last.offset+last.len-start)
+		for i in 0..<spans.len: payload[i]=as_u64(spans.at(i).offset-start)
+	for i in 0..<cells.len: payload[spans.len+i]=cells.at(i)
+	for id in 0..<tables.len:
+		let t=tables.at(id)
+		let p=24+id*3
+		result[p]=as_u64(t.rows)
+		result[p+1]=as_u64(spans.len+t.first)
+		result[p+2]=plan_adapter_span(at: t.source.offset, len: t.source.len)
+	return PLAN_OK
+
+@export_abi
+pub fn plan_adapter_validate(fields: Slice[u64], data, text, bytes, code: Slice[u8], low, high: u64, edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if fields.len!=6 or result.len<10: return PLAN_INVALID
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	if not plan_adapter_load(data:, edit tables:): return PLAN_INVALID
+	var h=plan_codec_empty_header()
+	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return PLAN_INVALID
+	let admitted=PlanMask(low:, high:)
+	let e=plan_validate_admitted(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, admitted:, edit scratch:)
+	return plan_adapter_result(e:, edit result:)

@@ -1,0 +1,22 @@
+// Expose the production constants to the scratch Cargo build. A name
+// lookup and a digest lookup in the built crate both call K directly.
+fn plan_adapter_pair(mask: PlanMask, at: u32, edit words: Slice[u64]) -> unit:
+	facets no_gc
+	words[at]=mask.low
+	words[at+1]=mask.high
+
+@export_abi
+pub fn plan_adapter_catalog(edit words: Slice[u64]) -> u32:
+	facets no_gc
+	if words.len<17: return 0
+	words[0]=as_u64(PLAN_MAX_TABLE_ROWS)
+	words[1]=as_u64(PLAN_HEADER_EXT_FEATURES)
+	words[2]=as_u64(PLAN_HEADER_COMPILER_IDENTITY)
+	plan_adapter_pair(mask: plan_schema_base_mask(), at: 3, edit words:)
+	plan_adapter_pair(mask: plan_schema_component_mask(), at: 5, edit words:)
+	plan_adapter_pair(mask: plan_schema_frames_mask(), at: 7, edit words:)
+	plan_adapter_pair(mask: plan_schema_paginated_mask(), at: 9, edit words:)
+	plan_adapter_pair(mask: plan_schema_core_mask(), at: 11, edit words:)
+	plan_adapter_pair(mask: plan_schema_optional_mask(), at: 13, edit words:)
+	plan_adapter_pair(mask: plan_schema_all_mask(), at: 15, edit words:)
+	return PLAN_TABLE_COUNT

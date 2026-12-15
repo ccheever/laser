@@ -135,26 +135,11 @@ def ids():
     (work/'boundaries.bin').rename(extra/'boundaries.bin')
     vectors=run(2,'./ids')
     assert vectors==(oracle/'ids.txt').read_text()
-    lines=vectors.splitlines()
-    assert len(lines)==264
     code=join('types schema/wire generated/constants codec/layout codec/tables')
     build('tables',code,'native64')
     build('tables',code,'wasm32')
-    test=['pub fn test_plan_codec_constants() -> bool:', '\tfacets no_gc']
-    for key,value in zip(['TABLE_COUNT','MAX_TABLE_ROWS','HEADER_EXT_FEATURES','HEADER_COMPILER_IDENTITY'],lines[0].split()):
-        test.append(f'\tif PLAN_{key}!={value}: return false')
-    for name,row in zip('base component frames paginated core optional all'.split(),lines[1:8]):
-        low,high=row.split()
-        test.append(f'\tif not plan_mask_equal(a: plan_schema_{name}_mask(), b: PlanMask(low: {low}, high: {high})): return false')
-    test.append('\treturn true')
-    for line in lines[8:]:
-        i,name,digest=line.split()
-        test.extend([f'pub fn test_plan_codec_id_{i}() -> bool:', '\tfacets no_gc',
-                     '\tvar buf: FixedArray[u8,64]=fixed_new()',
-                     f'\tif plan_table_name(id: {i}, edit dst: buf.as_mut_slice())!={len(name)}: return false',
-                     f'\tif not buf.as_slice().eq_at(0,b"{name}"): return false',
-                     f'\treturn plan_codec_table_digest({i})=={digest}'])
-    replay('ids',code+'\n'.join(test)+'\n',[
+    from lookups import tests
+    replay('ids',code+tests(vectors),[
         ('name_offset','name.offset+i','name.offset+i+1'),
         ('unknown_name','let unknown=b"unknown"','let unknown=b"Unknown"'),
         ('digest','pos: 5+12*id','pos: 4+12*id')])
@@ -239,13 +224,14 @@ def runtime(flags):
 def integrated():
     from source import source
     adapter=oracle/'adapter'
-    build('image',source((adapter/'encode.lsrk').read_text()),'native64')
+    entry='\n'.join((adapter/(name+'.lsrk')).read_text() for name in ['encode','decode','catalog'])
+    build('image',source(entry,['plan_table_name','plan_codec_table_digest']),'native64')
     run(3,'python3',adapter/'overlay.py')
     bypass=json.loads(run(3,'python3',adapter/'bypass.py'))
-    assert len(bypass)==2 and all(bypass.values())
+    assert len(bypass)==7 and all(bypass.values())
     flags=f'--extern plan_codec_k={work}/libplan_codec_k.rlib -L dependency={work}'
     env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
-    evidence['adapter']=dict(bypassed='write_encode_and_structure',binding_refusals=bypass,
+    evidence['adapter']=dict(bypassed=['write_table_ids','write_encode_and_structure','write_decode_and_validate'],binding_refusals=bypass,
                              rustflags=flags.replace(str(work),'$WORK'))
     for package,args in [('exact-plan',['--release']),('contract-lower',['--test','attr_cuts'])]:
         output=run(3,'cargo','test','--offline','--locked','-p',package,*args,'--','--show-output',cwd=work/'overlay')
@@ -253,9 +239,10 @@ def integrated():
         rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
         passed=sum(int(x) for x,_ in rows)
         ignored=sum(int(y) for _,y in rows)
-        calls=output.count('K plan image returned')
-        assert passed and calls and len(re.findall(r'^test .+ \.\.\. (?:ok|ignored)\b',output,re.M))==passed+ignored
-        evidence['rungs']['3'][-1].update(passed=passed,ignored=ignored,observed_image=calls)
+        calls={name:output.count(f'K plan {name} returned') for name in ['image','decode','validation']}
+        assert calls['image'] and (package!='exact-plan' or all(calls.values())),(package,calls)
+        assert passed and len(re.findall(r'^test .+ \.\.\. (?:ok|ignored)\b',output,re.M))==passed+ignored
+        evidence['rungs']['3'][-1].update(passed=passed,ignored=ignored,observed=calls)
         print(package,passed,ignored,calls,flush=True)
 
 if sys.argv[1:]!=["emit"]:

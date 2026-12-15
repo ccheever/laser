@@ -76,19 +76,42 @@ header mask, extension digest, sparse directory, pools and typed body.
 Use a real builder source for snapshots requiring refresh. A snapshot
 entry without that source or an activity exercises WrongEntry.
 
-## Encoder integration
+## Cargo integration
 
-The adapter replaces write_encode_and_structure in a disposable Cargo
-tree. Rust lends table counts, row fields, header fields, strings and
-the two binary pools. The projection uses the semantics group's field
-mapper and the public IconPathId accessor. K computes the table masks,
+The adapter replaces build/codec.rs in a disposable Cargo tree.
+K supplies the declarations' values through plan_adapter_catalog and
+plan_table_name. Rust formats the constants and interns K label bytes.
+The two constant functions in the Rust reference become ordinary
+runtime functions in this test build. Both call K on every lookup.
+The scratch build targets the standard library. The shipping crate
+and the generated const API in that crate remain unchanged.
+
+Rust projects typed rows into flat fields in schema order and lends
+the header, text, data and code columns. K computes populated masks,
 optional digests, complete encoding, design marks and structure bytes.
-The initial call measures the output. The second call copies it into
-the Rust Vec. Rust still generates table constants and owns its decode
-and validation methods in this overlay. The independent K decoder is
-tested through the differential driver.
+K also admits tables, validates rows, selects the first diagnostic,
+indexes the string pool and chooses which rows can borrow static
+storage. It measures scratch and output capacity before the caller
+retries. Rust reconstructs only the accepted carrier types or a
+matching PlanError. Its generated field mapper uses the public
+IconPathId accessor. Static nodes and bindings borrow the input.
+Ordinary decoding copies from the validated positions.
 
-Run `codec/check.sh integration` to exercise this substitution alone.
-The oracle has 1,318 lines of source and an 11-line launcher. The
-adapter has 119 Rust, 86 Python and 78 K lines. Generated bindings
+Run `codec/check.sh integration` for the Cargo substitution and the
+early-return checks alone. The main command reruns both after the
+differential checks. An independent binding substitutes an early
+return for each of the seven calls. The comparison must fail in all
+seven runs, with the corresponding omission marker and a panic.
+
+For extra mutation testing export PLAN_CODEC_VECTORS as the work
+directory printed by a successful codec check. From the plan root
+run the following for each implementation file, changing f as needed.
+
+```bash
+f=codec/header.lsrk
+kmutate "$f" --root . --run "python3 -B codec/oracle/fault.py $f" --timeout 150
+```
+
+The oracle has 1,399 lines of source and an 11-line launcher. The
+adapter has 458 Rust, 162 Python and 185 K lines. Generated bindings
 and field projections are scratch outputs. No adapter counts as a port.
