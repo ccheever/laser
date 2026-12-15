@@ -21,3 +21,6 @@ fragments
 members
 memo
 text_leaf
+session
+live
+projection

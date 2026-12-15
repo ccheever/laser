@@ -16,7 +16,10 @@ for i,name in enumerate(names,1):
 pub fn {name}(s:&[u8],d:&mut [u8])->Result<i64,LaserError>{{
     #[cfg(seed_missing_k)]
     if SKIP.load(std::sync::atomic::Ordering::Relaxed)=={i} {{return Ok(0);}}
-    raw::{name}(s,d{scratch})
+    let n=raw::{name}(s,d{scratch})?;
+    #[cfg(seed_missing_k)]
+    if SKIP.load(std::sync::atomic::Ordering::Relaxed)=={i+len(names)} && n>0 {{d[0]^=1;}}
+    Ok(n)
 }}
 '''
 Path('bridge.rs').write_text(source)

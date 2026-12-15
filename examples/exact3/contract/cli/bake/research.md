@@ -536,3 +536,33 @@ samples](oracle/update6-bench.csv) have median elapsed times of
 checks. Packing precedes timing. The Rust allocator counted zero
 bytes in both loops. The K call borrows 441 input bytes and 256 output
 bytes. This result measures one diagnostic path only.
+
+## Adoption of the shared bake modules
+
+I merged 3dfd1fda9d and started with the 1,421-line session file. The
+group stages the lead's current shared.lsrk and seven modules alongside
+the entry. The compiler checks the imports on both targets. No group
+copy of a shared declaration is needed. A mutation sandbox locates
+these modules with BAKE_CLI, set by the campaign and recheck scripts.
+
+The session transfer contains a 48-byte header, 16 bytes per resource
+and 12 bytes per derive. The first two words are status and next
+resource. The remaining fields in order are viewport dimensions,
+epoch and offset as f64, font bits and the resource count. Resource
+and derive words follow the shared field order. K restores the typed
+arenas, updates them, and returns a replacement transfer. The host
+keeps one loan per living typed value and executable. Reset and save
+are K operations. A failed refresh retains earlier writes and the
+previous derive results. Successful completion clears derives.
+The index of the next provider request comes from cli_refresh_fact.
+
+For the frame stack, K restores the shared frames and cells from
+28-byte events. Tags 0 through 3 push a frame. Tags 4 through 6 set a
+slot, argument code or precomputed argument value on the top frame.
+Map IDs come from the frame position. Popping or selecting a prefix
+removes its suffix before a sibling can reuse an ID. The adapter holds
+typed Code and Value loans behind handles. It does not keep a second
+binding map. cli_bake_dispatch handles slots, properties and derives.
+Only the supplied live prefix is visible to an argument evaluation.
+The old memo, slot and scope byte entry points retain their original
+regression suites. Live evaluation now uses the shared operation path.

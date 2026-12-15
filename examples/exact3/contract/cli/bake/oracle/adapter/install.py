@@ -87,7 +87,7 @@ s=s[:a]+'''
                     continue;
                 }
                 if round!=last {
-                    eval.cached_derives.borrow_mut().fill(None);
+                    eval.reset();
                     last=round;
                 }
                 let row=&plan.resources[i];
@@ -149,45 +149,6 @@ layout_rs=src/'bake/layout.rs'
 s=layout_rs.read_text()
 layout_rs.write_text(s[:s.index('fn lower_dim(')]+(here/'dimension.rs').read_text()+'\n'+s[s.index('fn lower_overflow('):])
 
-loan('scope_loan')
-s=session.read_text()
-a=s.index('    fn component_arg(')
-b=s.index('\n}',a)
-s=s[:a]+(here/'scope.rs').read_text()+s[b:]
-a=s.index('    fn cut(')
-b=s.index('\n}',a)
-session.write_text(s[:a]+(here/'scope_read.rs').read_text()+s[b:])
-
-s=session.read_text()
-a=s.index('    fn resource(&mut self,')
-b=s.index('    fn executable(',a)
-session.write_text(s[:a]+'''
-    fn resource(&mut self,index:u32,part:ResourcePart,_pc:usize)->Result<Value,Trap>{
-        self.read_part(index as usize,part as u8)
-    }
-    fn resource_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,9)}
-    fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
-    fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
-'''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
-
-loan('slot_loan')
-s=tree_rs.read_text()
-a=s.index('                    let found = frames')
-b=s.index('                    if let Some((use_idx, Some(fill_arm)))',a)
-tree_rs.write_text(s[:a]+'''
-                    let input=crate::slot_loan::pack(frames,sl.def.0);
-                    let mut d=[0;8];
-                    let found=match cli_k::cli_tree_slot(&input,&mut d).unwrap(){
-                        0=>None,
-                        8=>{
-                            let pos=u32::from_le_bytes(d[..4].try_into().unwrap());
-                            let arm=u32::from_le_bytes(d[4..].try_into().unwrap());
-                            Some((pos as usize,(arm!=u32::MAX).then_some(ArmsId(arm))))
-                        }
-                        _=>panic!("invalid K slot"),
-                    };
-'''+s[b:])
-
 s=layout_rs.read_text()
 a=s.index('    let leaf_sizing = match node.node_type')
 b=s.index('    let mut size = [',a)
@@ -206,7 +167,7 @@ s=s[:a]+'''    catalog: Vec<u8>,
 '''+s[b:]
 a=s.index('        let resources = eval.resources.clone();')
 b=s.index('        let mut session = Self {',a)
-s=s[:a]+'''        let input=crate::catalog_loan::publish(&plan,[&resource_is_placeholder,&resource_reads_store,&resource_draws_entropy,&eval.pending_resources]);
+s=s[:a]+'''        let input=crate::catalog_loan::publish(&plan,[&resource_is_placeholder,&resource_reads_store,&resource_draws_entropy,&eval.pending_column()]);
         let mut catalog=vec![0;input.len()];
         let n=cli_k::cli_bake_catalog(&input,&mut catalog).unwrap();
         catalog.truncate(usize::try_from(n).expect("invalid publication"));
@@ -249,7 +210,7 @@ s=s[:a]+'''    fn init_arm_slots(&mut self, arm: ArmsId, frames: &mut Vec<BakeFr
             let sid=SlotsId(u32::from_le_bytes(word.try_into().unwrap()));
             let s=self.plan.slot(sid);
             if let Ok(v)=self.eval.eval_in(self.plan,s.init,frames) {
-                if let Some(top)=frames.last_mut(){top.slots_mut().insert(sid.0,v);}
+                frames.bind(4,sid.0,v);
             }
         }
     }
@@ -268,28 +229,6 @@ tree_rs.write_text(s[:a]+'''        let owner=self.members(2,Some(node_id),None)
         let region_id=RegionsId(u32::from_le_bytes(owner.try_into().unwrap()));
 '''+s[b:])
 
-s=session.read_text().replace('cached_derives: RefCell<Vec<Option<Value>>>','cached_derives: RefCell<DeriveLoan>')
-s=s.replace('cached_derives: RefCell::new(vec![None; plan.derives.len()])','cached_derives: RefCell::new(DeriveLoan::new(plan.derives.len()))')
-s=s.replace('cached_derives.borrow_mut().fill(None);','cached_derives.borrow_mut().reset();')
-a=s.index('        if let Some(Some(v)) = self.cached_derives')
-b=s.index('        let steps =',a)
-s=s[:a]+'''        let d = &plan.derives[index];
-        if let Some(v)=self.cached_derives.borrow_mut().get(index,d.owner.is_some()){return Ok(v);}
-'''+s[b:]
-a=s.index('        if d.owner.is_none()',a)
-b=s.index('        Ok(v)',a)
-s=s[:a]+'''        self.cached_derives.borrow_mut().publish(index,d.owner.is_some(),&v);
-'''+s[b:]
-a=s.index('        if row.owner.is_none()',s.index('    fn derive(&mut self'))
-b=s.index('        let steps =',a)
-s=s[:a]+'''        if let Some(v)=self.state.cached_derives.borrow_mut().get(i,row.owner.is_some()){return Ok(v);}
-'''+s[b:]
-a=s.index('        if row.owner.is_none()',a)
-b=s.index('        Ok(val)',a)
-s=s[:a]+'''        self.state.cached_derives.borrow_mut().publish(i,row.owner.is_some(),&val);
-'''+s[b:]
-session.write_text(s+'\n'+(here/'memo.rs').read_text())
-
 loan('text_loan')
 s=layout_rs.read_text()
 s=s.replace('use exact_kernel_style::mono_text::{AxisOffer, FromStyleRows as _, Monospace, Paragraph, TextRun};','')
@@ -302,3 +241,62 @@ b=s.index('            } else {',s.index('Rc::new(TextLeaf',a))
 layout_rs.write_text(s[:a]+'''                let textarea=node.props.str(PropId::SemanticTag)==Some("textarea");
                 Rc::new(TextLeaf { input: crate::text_loan::pack(&text,node.style,em,textarea) })
 '''+s[b:])
+
+# Loan only the VM objects. K selects the handle and caller prefix.
+import re
+s=session.read_text()
+a=s.index('#[derive(Clone)]\npub(super) enum BakeFrame')
+b=s.index('impl BakedSession {',a)
+s=s[:a]+(here/'eval.rs').read_text()+(here/'live.rs').read_text()+s[b:]
+a=s.index('        let mut eval = BakeEval {')
+b=s.index('        // 1. Initialize',a)
+s=s[:a]+'''        let mut eval=BakeEval::new(&plan,&options,routes,derives);
+'''+s[b:]
+s=s.replace('s.init, &[])','s.init, &LiveFrames::default())').replace('.expr, &[])','.expr, &LiveFrames::default())')
+s=s.replace('&eval.resources,','&eval.snapshot(),')
+s=s.replace('eval.resources[i]=Some(Value::list(Vec::new()));','eval.put(i,Some(Value::list(Vec::new())),0,None);')
+s=s.replace('eval.cached_derives.borrow_mut().fill(None);','eval.reset();')
+def resource_write(m):
+    value,other,pending,current,failure=m.groups()
+    flags=int(pending=='true')+2*int(current=='true')
+    return f'eval.put(i,{value},{flags},{failure or "None"});'+other
+s,count=re.subn(r'eval\.resources\[i\] = (.*?);(.*?)\s*eval\.pending_resources\[i\] = (true|false);\s*eval\.current_resources\[i\] = (true|false);(?:\s*eval\.failed_resources\[i\] = (.*?);)?',resource_write,s,flags=re.S)
+assert count==9,count
+a=s.index('    epoch_at_zero:',s.index('pub(crate) struct BakedSession'))
+b=s.index('    eval: BakeEval',a)
+s=s[:a]+s[b:]
+a=s.index('            epoch_at_zero: options.epoch_at_zero,')
+b=s.index('            eval,',a)
+s=s[:a]+s[b:]
+a=s.index('    #[cfg(test)]\n    pub(crate) fn set_viewport')
+b=s.index('    pub(crate) fn plan(',a)
+s=s[:a]+(here/'turn.rs').read_text()+s[b:]
+s=s.replace('if (self.root_font_size - 16.0)', 'let font=f32::from_bits(word(&self.eval.state.borrow(),40));\n        if (font - 16.0)').replace('tree.set_root_font_size(self.root_font_size)','tree.set_root_font_size(font)')
+session.write_text(s)
+
+s=tree_rs.read_text().replace('use super::{BakeEval, BakeFrame};','use super::{BakeEval, LiveFrames};')
+s=s.replace('Vec<BakeFrame>','LiveFrames').replace('let mut frames = Vec::new();','let mut frames = LiveFrames::new(self.eval);')
+a=s.index('                    let mut args = HashMap::new();')
+b=s.index('                    self.init_arm_slots(def.arm',a)
+s=s[:a]+'''                    let slot_arm=self.plan.use_frame(cid).and_then(|uf|uf.slot_arm);
+                    let mut child=frames.clone();
+                    child.add([3,u.def.0,carrier_region,slot_arm.map_or(!0,|a|a.0),0]);
+                    for (arg_idx,arg_id) in u.args.iter().enumerate(){
+                        let arg=self.plan.arg(arg_id);
+                        if let Some(prop_id)=def.props.iter().nth(arg_idx){
+                            child.arg(prop_id.0,arg.expr);
+                            if let Ok(v)=self.eval.eval_in(self.plan,arg.expr,frames){
+                                child.bind(6,prop_id.0,v);
+                            }
+                        }
+                    }
+                    let frames=&mut child;
+'''+s[b:]
+a=s.index('                    let found = frames')
+b=s.index('                        let children =',a)
+s=s[:a]+'''                    if let Some(i)=frames.query(9,sl.def.0,!0) {
+                        let Some(arm)=frames.query(10,i as u32,!0) else {continue;};
+                        let fill_arm=ArmsId(arm as u32);
+                        let mut caller_frames=frames.prefix(i as u32);
+'''+s[b:]
+tree_rs.write_text(s)

@@ -132,6 +132,19 @@ fn main() {
     bake::probe_measure();
     bake::layout::probe_text();
     settle_cases();
+    let mut seams=memo_session();
+    for x in [4,19,64,124] { for op in 0..3 { bake::live_case(&mut seams,x,x%3,op); } }
+    let edge=[-0.,0.,1.,-1.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),f64::from_bits(0x8000000000000001),f64::MAX,17.25];
+    for (i,&a) in edge.iter().enumerate(){
+        for op in 0..3{bake::settings(&mut seams,op,a,edge[(i+4)%edge.len()]);}
+    }
+    for i in 0..12u32{
+        let x=i.wrapping_mul(1234567891);
+        let y=17*i+2;
+        for op in 3..13 {bake::turn_case(&mut seams,x,y,op);}
+        for op in 0..11 {bake::live_case(&mut seams,x,y,op);}
+        for op in 0..8 {bake::projection_case(&mut seams,x,y,op);}
+    }
     let mut memo=memo_session();
     for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {
         for turns in 0..9 {bake::memo_case(&mut memo,x,turns);}
