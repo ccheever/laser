@@ -50,6 +50,9 @@ sites=set(map(int,re.findall(r'FAIL test_cs_view_op(\d+)_',read('changes.log')))
 assert sites==set(range(1,31)) and 'FAIL test_cs_view_extent' in read('mutant.log')
 assert 'FAIL test_cs_view_op20_' in read('mutations/M4.log')
 assert 'FAIL test_cs_view_op30_' in read('mutations/M5.log')
+refused,former=map(int,re.fullmatch(r'(\d+) of (\d+) former survivors refused',read('mutations/survivors.log').splitlines()[-1]).groups())
+assert refused==former>0
+equivalent=len(read(root/'mutation-survivors.tsv').splitlines())-1
 base_match=re.search(r': (\d+) files match (\d{3}), copied 0$',read('base.log').splitlines()[-1])
 assert base_match and int(base_match[1])==4
 base_snapshot=base_match[2]
@@ -82,14 +85,14 @@ rungs={
         'source oracle/compare.sh','source oracle/scale.sh','python3 oracle/edges.py','node oracle/wasm.js','node oracle/wasm.js graph.wasm',
         'source oracle/generate.sh','./generate 1000000','python3 oracle/limits.py',
         'laser test tests.lsrk','laser test requests.lsrk','laser test mutant.lsrk',
-        'laser test changes.lsrk','python3 -B oracle/audit.py','kmutate FILE --root . --run "python3 -B oracle/trial.py" --max 1 --seed 1139'],
+        'laser test changes.lsrk','python3 -B oracle/audit.py','python3 -B oracle/survivors.py','kmutate FILE --root . --run "python3 -B oracle/trial.py" --max 1 --seed 1139'],
         harvest=read('harvest.txt'),stock_tests=stock,extent_vectors=lines('extents.txt'),
         harvested_raw=lines('stock.out'),extra_raw_and_cst=lines('expected.out'),
         additional_raw=len(zlib.decompress((root/'oracle/edges.zlib').read_bytes()).splitlines()),
         rust_without_result=json.loads(read('limits.json')),
         three_arm_checks=n+parity('parity.log'),wasm=wasm,graph_wasm=read('graph-test.log').splitlines(),frames=traces,
         boundaries=tight,guard_tests=guards,generated=generated,
-        base_snapshot=base_snapshot,scale=scale,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,
+        base_snapshot=base_snapshot,scale=scale,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,former_survivors_refused=refused,equivalent_survivors=equivalent,
         operation_mutations=len(sites),kmutate=mutations),
     3:dict(commands=['python3 oracle/adapter/install.py',
         'cargo test --offline --locked -p contract-syntax -p contract-validate'],

@@ -14,6 +14,7 @@ mv "$VIEW_WORK/joined.lsrk" "$VIEW_WORK/prefix.lsrk"
 cp oracle/extents.txt "$VIEW_WORK"
 (cd "$VIEW_WORK" && python3 "$view/oracle/replay.py" > replay.lsrk)
 python3 -B oracle/audit.py
+python3 -B oracle/survivors.py | tee "$VIEW_WORK/survivors.log"
 
 # Test two files at a time. Every command uses its own kmutate copy.
 view_mutation() {

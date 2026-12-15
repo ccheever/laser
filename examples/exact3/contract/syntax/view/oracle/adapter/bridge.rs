@@ -244,6 +244,9 @@ impl Loan {
         let checkpoint = self.f;
         let initial_rows = std::env::var_os("CS_VIEW_TRACE").map(|_| self.rows.clone());
         let r = loop {
+            let attempt = initial_rows
+                .as_ref()
+                .map(|_| (self.rows.clone(), self.dst.len(), self.events.len()));
             let r = view_ffi::cs_view_packed_step(
                 checked.get(),
                 op,
@@ -270,6 +273,21 @@ impl Loan {
                     4 if n > self.rows.len() => self.rows.resize(n, 0),
                     6 if n > self.dst.len() => self.dst.resize(n, 0),
                     _ => return Err(refused(r.status, p.tokens[p.pos].span)),
+                }
+                if let Some((rows, dst, events)) = attempt {
+                    if let Some(t) = Trace::begin(
+                        op,
+                        view_index(p.pos),
+                        &self.tokens,
+                        &self.text,
+                        &checkpoint,
+                        &rows,
+                        &self.keys,
+                        &self.names,
+                        self.context.as_bytes(),
+                    ) {
+                        t.refused(dst, events, r.status)
+                    }
                 }
                 checked.set(true);
                 self.f = checkpoint;

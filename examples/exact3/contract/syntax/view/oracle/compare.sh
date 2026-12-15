@@ -8,6 +8,7 @@ source "$view/oracle/observe.sh"
 rustc --edition 2021 --crate-name adapted --crate-type rlib -C opt-level=2 --cfg cs_view_audit -C panic=abort work/contract/syntax/src/lib.rs "${deps[@]}" --extern "$motion" -L "$here" --extern "view_ffi=$here/libview_ffi.rlib" -o libadapted.rlib
 rustc --edition 2024 -C panic=abort "$view/oracle/compare.rs" "${deps[@]}" -L "$here" --extern "contract_syntax=$here/libadapted.rlib" -o integrated
 : > calls.bin
+: > refusals.bin
 CS_VIEW_TRACE=1 ./integrated cases.bin > traced.out 2> offsets.txt
 cmp expected.out traced.out
 ./integrated inputs.bin > actual.out
