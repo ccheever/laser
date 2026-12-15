@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 motion/src/animation.rs,680,src,complete,3,animation.lsrk types.lsrk,"Timing, lists, validation, tracks and sampling"
-motion/src/animation/parse.rs,885,src,untouched,0,,Group 09 animation
+motion/src/animation/parse.rs,885,src,complete,3,animation_parse.lsrk parse.lsrk property.lsrk color.lsrk,"Rules, keyframe grammar, patches, name requests, CSS and errors. Host publishes the link bit"
 motion/src/animation/schedule.rs,96,src,complete,3,animation_schedule.lsrk animation.lsrk,Next step or iteration change including reversed steps
-motion/src/animation/tests.rs,506,test,partial,0,oracle/animation.rs,First eleven cases harvested for sampling. Grammar and diagnostics remain
+motion/src/animation/tests.rs,506,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs,All 18 original cases including shorthand and keyframe grammar
 motion/src/color.rs,80,src,complete,3,color.lsrk property.lsrk vendor/color vendor/num,Unclipped animation colors and spelling
 motion/src/color/css.rs,259,src,complete,3,color_css.lsrk vendor/color vendor/num,Canvas and animation link steps. Host performs atomic access only
 motion/src/easing.rs,394,src,complete,3,easing.lsrk types.lsrk vendor/num,Sampling validation diagnostics and CSS. Adapter packs stop pairs
@@ -45,7 +45,7 @@ motion/tests/it/cadence.rs,61,test,untouched,0,,Group 11 playback
 motion/tests/it/clock.rs,310,test,untouched,0,,Group 11 playback
 motion/tests/it/culling_and_cause.rs,366,test,untouched,0,,Group 10 engine
 motion/tests/it/descriptor.rs,146,test,untouched,0,,Group 12 tracks
-motion/tests/it/easing.rs,315,test,partial,0,oracle/easing.rs,Progress and validation harvested. Full transition and animation grammar still Rust
+motion/tests/it/easing.rs,315,test,replayed,3,oracle/easing.rs oracle/animation_parse.rs,"All nine cases integrated. Progress, validation and animation arguments also harvested"
 motion/tests/it/engine.rs,635,test,untouched,0,,Tracker calls harvested. Other engine logic still Rust
 motion/tests/it/first_frame.rs,514,test,untouched,0,,Group 11 playback
 motion/tests/it/gesture/commit.rs,484,test,untouched,0,,Group 14 programs
@@ -57,7 +57,7 @@ motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reord
 motion/tests/it/height.rs,198,test,untouched,0,,Group 10 engine
 motion/tests/it/hold.rs,465,test,untouched,0,,Group 13 holds
 motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration
-motion/tests/it/paint.rs,412,test,partial,0,oracle/color.rs oracle/property.rs,Property and color operations integrated. Engine tracks and CSS declarations still Rust
+motion/tests/it/paint.rs,412,test,partial,0,oracle/color.rs oracle/property.rs oracle/animation_parse.rs,"Paint, colors and keyframe declarations integrated. Engine still Rust"
 motion/tests/it/path.rs,142,test,partial,0,oracle/path.rs,Command values replayed. Transition engine and removal still Rust
 motion/tests/it/played.rs,198,test,untouched,0,,Group 12 tracks
 motion/tests/it/presence.rs,239,test,untouched,0,,Group 10 engine

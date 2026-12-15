@@ -32,7 +32,7 @@ impl std::fmt::Display for ParseError {
         f.write_str(&msg)
     }
 }
-fn error(code: u32, s: &str) -> ParseError {
+pub(crate) fn error(code: u32, s: &str) -> ParseError {
     use ParseError::*;
     match code {
         2 => UnknownProperty(s.into()),
@@ -47,7 +47,7 @@ fn error(code: u32, s: &str) -> ParseError {
         _ => unreachable!("unexpected parse status {code}"),
     }
 }
-fn timing(r: &[f64]) -> TimingFunction {
+pub(crate) fn timing(r: &[f64]) -> TimingFunction {
     use Easing::*;
     TimingFunction::Easing(match r[3] as u32 {
         0 => Linear,

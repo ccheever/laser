@@ -34,6 +34,19 @@ def fixture(d, entry):
         actions="".join(n+"();\n" for n in names)
         (d/"parse_cases.rs").write_text(body[:body.rindex("}")]+"pub fn run(){\n"+actions+"}\n}\n")
         return
+    if entry=="animation_parse":
+        root=d/"stock/motion"
+        cases=(root/"src/animation/tests.rs").read_text()
+        easing=(root/"tests/it/easing.rs").read_text()
+        cases+="\n#[test]\n"+easing[easing.index("fn steps_takes_at_most_two_arguments"):]
+        names=re.findall(r"#\[test\]\s+fn (\w+)\(",cases)
+        assert len(names)==19
+        cases=cases.replace("#[test]","").replace("Animations::parse(","observe_list(")
+        cases=cases.replace("Keyframes::parse(","observe_frames(").replace(".set_longhand(",".capture_field(")
+        cases=cases.replace("Slots::default()", "CaptureSlots::default()").replace("is_easing(","capture_easing(")
+        (d/"animation_parse_cases.rs").write_text("mod cases {\n"+cases+
+            "\npub fn run(){\n"+"".join(n+"();\n" for n in names)+"}\n}\n")
+        return
     if entry=="animation":
         root=d/"stock/motion"
         private=(root/"src/animation/tests.rs").read_text()

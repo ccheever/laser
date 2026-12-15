@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
@@ -93,16 +93,36 @@ def suites(folder, env=None):
     return results
 
 
+def stock_libraries():
+    log=cargo("stock","build","-p","exact-motion","--message-format=json")
+    libs={}
+    for line in log.splitlines():
+        if line.startswith("{"):
+            item=json.loads(line)
+            if item.get("reason")=="compiler-artifact":
+                for filename in item["filenames"]:
+                    if filename.endswith(".rlib"):
+                        libs[item["target"]["name"]]=Path(filename)
+    assert set(libs)=={"exact_num","libm","exact_color","exact_motion"}, libs
+    return libs
+
+
+def dependencies(libs):
+    flags=["--extern", "stock="+str(libs["exact_motion"])]
+    for path in sorted({p.parent for name,p in libs.items() if name!="exact_motion"}):
+        flags.extend(["-L","dependency="+str(path)])
+    return flags
+
+
 def vectors(entry, lib):
     fixture(d, entry)
-    if entry=="animation": shutil.copy(oracle/"anim_rows.rs",d)
+    if entry in ("animation","animation_parse"): shutil.copy(oracle/"anim_rows.rs",d)
     src=shutil.copy(oracle/(entry+".rs"),d)
     extras=[]
     if entry in ["spring","uikit"]:
-        libm, = (lib/"deps").glob("liblibm-*.rlib")
+        libm = lib["libm"]
         extras=["--extern","libm="+str(libm)]
-    call("rustc","--edition=2021",src,*extras,"--extern","stock="+str(lib/"libexact_motion.rlib"),
-         "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
+    call("rustc","--edition=2021",src,*extras,*dependencies(lib),"-o",d/("harvest_"+entry))
     raw = call(d/("harvest_"+entry))
     packed=oracle/(entry+".bin.gz")
     if packed.exists():
@@ -115,12 +135,10 @@ def vectors(entry, lib):
 
 
 def harvest():
-    cargo("stock", "build", "-p", "exact-motion")
-    lib = target/"stock/debug"
+    lib=stock_libraries()
     shutil.copy(oracle/"velocity.rs", d)
     shutil.copy(rust/"motion/tests/it/engine.rs", d)
-    call("rustc","--edition=2021","--test",d/"velocity.rs","--extern",
-         "stock="+str(lib/"libexact_motion.rlib"), "-L", "dependency="+str(lib/"deps"),
+    call("rustc","--edition=2021","--test",d/"velocity.rs",*dependencies(lib),
          "-o",d/"harvest")
     log = call(d/"harvest","--nocapture","--test-threads=1")
     assert totals(log) == 22
@@ -196,6 +214,7 @@ def replay(body):
             "path": num+["velocity"],
             "transition": num+color+["velocity","word","easing","math","spring","property"],
             "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
+            "animation_parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","color_css","color","parse","animation","animation_schedule"],
             "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
             "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
         }[entry]
@@ -292,6 +311,12 @@ def integrate():
             decl+='\nconst NAMES:&str="'+names+'";\n'
             assert "fn " not in decl
             impl=impl.replace("// DECLARATIONS",decl).replace("// ROWS",(oracle/"anim_rows.rs").read_text())
+        if entry=="animation_parse":
+            decl=declarations(original,["Role","Slots"])
+            decl+=original[original.index("/// The eight longhands"):original.index("impl Animation {")]
+            decl+=original[original.index("/// The most axes"):]
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="parse":
             decl=declarations(original,["ParseError"])
             decl+=original[original.index("///",original.index("pub(crate) fn time")):original.index("pub(crate) fn easing")]
