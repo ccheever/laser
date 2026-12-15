@@ -326,3 +326,22 @@ and 166 passes. Neither result advances the rung.
 The isolated graph received 1,494 Lean approvals and 764 residual
 checks. All 60 targeted Wasm edits failed a comparison. The cumulative
 sample now has 76 refused edits and two equivalents out of 78.
+
+## DLL and file selection comparisons
+
+The binary generator adds one million DLL inputs to the original nine
+million, preserving the earlier generator sequence. The Unix directory
+oracle still tests DLL fixtures through verify_directory. For the
+generated cases, the harness extracts verify_windows_image and its
+helpers unedited into a private Rust test module, so the million cases
+need no filesystem writes. Rust and K agreed on 368,338 successes and
+631,662 refusals including code, text and remedy.
+
+An additional million generated file selections run the exact match
+from verify_walk over borrowed path, bytes and metadata. The Rust
+oracle intercepts calls to the downstream parsers to report which one
+was selected. It invokes the original metadata, native magic, managed
+command and executable helpers. K returns the corresponding selection
+or rejection through xtc_file. All ten parsers, metadata skip and the
+four direct file refusals occurred. This is a branch comparison only.
+The separate live tests still cover directory enumeration and errors.

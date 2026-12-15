@@ -66,3 +66,23 @@ def fixtures(tree, work):
     end = tests.index('#[test]', start)
     pe = tests[tests.index("    let mut pe ="):tests.index("    for (component, entry)")]
     (work/'fixtures.rs').write_text(tests[start:end]+'fn images() -> ([u8; 1024],[u8; 1024]) {\n'+pe+'    (pe,dll)\n}\n')
+
+    # Oracle-only extraction. Never link this fixture into the overlay.
+    payload=(tree/'toolchain/src/payload.rs').read_text()
+    lib=(tree/'toolchain/src/lib.rs').read_text()
+    def body(text, name):
+        i=text.index('fn '+name+'(')
+        return text[i:text.index('\n}',i)+2]+'\n'
+    dll=''.join(body(payload,n) for n in ('bad','u16_le','u32_le','verify_windows_image'))
+    (work/'dll_reference.rs').write_text(dll)
+    (work/'mode_reference.rs').write_text(body(lib,'archive_executable'))
+    files=payload[payload.index('const METADATA_EXTENSIONS:'):payload.index('fn bad(')]
+    files+=''.join(body(payload,n) for n in ('has_native_magic','is_metadata_path','is_android_so_path','is_dev_host_metadata_path','has_code_signature_component','managed_command'))
+    start=payload.index('        match component {',payload.index('fn verify_walk('))
+    end=payload.index('\n    }\n    Ok(())',start)
+    files+="""
+fn choose(component: Component,rel:&str,target:&str,strict_host:bool,meta:&fs::Metadata,bytes:&[u8])->Choice{
+    let path=Path::new(rel);
+    let verified_mobile=&mut 0;
+"""+payload[start:end]+'\n    Ok(())\n}\n'
+    (work/'file_reference.rs').write_text(files)
