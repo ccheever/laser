@@ -698,3 +698,25 @@ measure space for action 3. Preserve a successful journal save on a
 short graph loan. A retry reuses it. The provider still owns the
 actual solver borrows and live tree projections. No extra shared
 record or cache is required.
+
+## Full check at 70f5a41fb on 91ed8193
+
+### Lists
+
+Exit 1 at lists/oracle/gate.py:241 during compiler_commit. The
+assertion printed "rerun with the recorded compiler pin". Refresh
+lists/oracle/compiler-pin from K_PIN, then check the full group
+and regenerate evidence. Its value in this run was 9d7587d8.
+
+### Tree
+
+Exit 1 at tree/oracle/run_tree.py:139 on
+`assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]`.
+Refresh tree/oracle/compiler-pin from K_PIN and run the complete
+group including its adapter. Its value in this run was 2f0700f0.
+
+### Lengths and text
+
+The new checker now accepts base_cbrt. Lengths passed 127 tests
+and 91 fault checks, plus 112 layout and 67 flex adapter tests.
+Text passed 558 tests and its graph test. No pin failure in either.
