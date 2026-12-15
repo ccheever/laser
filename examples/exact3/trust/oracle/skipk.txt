@@ -3,13 +3,13 @@ public|trust_sha256_bytes|    dst[i]=h[i]<NL>  return 32|    dst[i]=h[i]^1<NL>  
 public|trust_sha256_hex|  let h=sha256_digest(msg: data)<NL>  return trust_encode(|  let h=sha256_digest(msg: b"poison")<NL>  return trust_encode(
 public|trust_key_id|  return trust_sha256_hex(data: key,edit dst:)|  return trust_sha256_hex(data: key.take(31),edit dst:)
 public|trust_ed25519|edit dst: digest.as_mut_slice())<NL>  return trust_ed25519_finish(|edit dst: digest.as_mut_slice())<NL>  return not trust_ed25519_finish(
-public|trust_valid_origin_url|  return trust_dns(s:,start:,end:)|  return not trust_dns(s:,start:,end:)
-public|trust_parse|  if err!=0: return err<NL>  for i in 0..<32:|  if err!=0: return err+1<NL>  for i in 0..<32:
+public|trust_parse|    meta[i]=m[i]<NL>  for i in 0..<3168:|    meta[i]=m[i]<NL>  meta[1]=meta[1]-%1<NL>  for i in 0..<3168:
 public|trust_serialize_root|value: m[12])|value: m[12]+%1)
 public|trust_serialize_targets|name: b"\x0amanifest_bytes ",value: m[23])|name: b"\x0amanifest_bytes ",value: m[23]+%1)
 public|trust_serialize_timestamp|name: b"\x0atargets_sequence ",value: m[23])|name: b"\x0atargets_sequence ",value: m[23]+%1)
 public|trust_encode_rows|  p=trust_put(edit dst:,p:,text: b"\x0a---\x0a")<NL>  p=trust_write_entries(|  p=trust_put(edit dst:,p:,text: b"\x0a--\x0a")<NL>  p=trust_write_entries(
 public|trust_dispatch|  return trust_publish(status:,data:|  return trust_publish(status: status^1,data:
+long|trust_valid_origin_url|  return trust_dns(s:,start:,end:)|  return not trust_dns(s:,start:,end:)
 long|trust_path_part|    else if x==37:<NL>      left=2|    else if x==37:<NL>      left=1
 long|trust_sha256_part|  return trust_sha256_run(edit state:,data:,before:,last: false)|  let ok=trust_sha256_run(edit state:,data:,before:,last: false)<NL>  state[0]=state[0]^1<NL>  return ok
 long|trust_sha256_last|    dst[i]=as_u8(state[i>>2]>>((as_u32(3)-(i&3))*8))|    dst[i]=as_u8(state[i>>2]>>((as_u32(3)-(i&3))*8))^1
