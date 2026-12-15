@@ -747,3 +747,9 @@ for a claim about which implementation is faster.
 | Grant validation | 5,000 | 2.786 | 1.825 |
 | Grant validation | 10,000 | 4.666 | 4.087 |
 | Grant validation | 20,000 | 19.730 | 12.072 |
+
+The [current preload benchmark](oracle/bench-91ed8193.txt) ran 550,000
+validations per arm per iteration with 200,000 accepted in each.
+K took less time in seven of nine post-warmup pairs. The peak RSS for
+the combined process was 2,097,152 bytes. This measures the two paths
+in oracle/bench.rs and includes the caller's temporary string.
