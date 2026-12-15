@@ -107,6 +107,7 @@ fn gr_check_supply(row: Slice[u8]) -> bool:
 	let s=gr_supply_new(tick: 0, start: 0)
 	let a=gr_supply_before(state: s, tick:, end: 8)
 	let b=gr_supply_before(state: a, tick:, end: 8)
+	if (a.queue==1)!=(row.read_u64_le(16)==0): return false
 	var counts: FixedArray[u32, 3]=fixed_new()
 	counts[0]=2
 	counts[2]=1
