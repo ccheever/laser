@@ -374,14 +374,22 @@ exchange only.
 
 | Themes scaffolding | Handwritten lines |
 |---|---:|
-| Rust boundary and callback adapter | 492 |
-| Input packets, Rust examples and stress tests | 1018 |
-| K replay | 470 |
-| Python setup, case transcripts and binding checks | 399 |
+| Rust boundary and callback adapter | 530 |
+| Input packets, Rust examples and stress tests | 1066 |
+| K replay | 495 |
+| Python setup, case transcripts and binding checks | 412 |
 | Shell launcher | 14 |
 
 Themes uses the exchange packets and checker design loan. The table
 counts the additional source under themes only.
+
+| Shared interface tests | Handwritten lines |
+|---|---:|
+| K sibling probes | 71 |
+| Verification and shell launcher | 48 |
+
+See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
+[SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

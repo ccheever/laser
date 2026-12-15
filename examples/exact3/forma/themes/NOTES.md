@@ -86,3 +86,23 @@ It retains every theme function and the transitive lower-level
 functions used by the group and its tests. The normal check uses
 the full join for the three native arms, targeted changes, Lean,
 WebAssembly and integrated suites.
+
+## Source directories
+
+The Astryx carry operation and the two CSS reviews now hand their
+source groups to [shared/origins.lsrk](../shared/origins.lsrk).
+K identifies the end of each group list before the adapter returns
+immediate reports. While a checker callback runs, the backing bytes
+stay live. The adapter supplies the two lists in separate slices.
+K joins the typed list followed by the colour list into one directory
+for the existing exchange settlement operation. It reads the resulting
+decisions in order, emits retained token indices, and copies the first
+three fields of each moved report before replacing token and reason.
+
+The Rust example observes both landing and settlement over the same
+input, varying the split between the lists and the number of tokens.
+The included sources repeat a name, include a derived entry and use
+an old token that must be overwritten. The replay lends a short
+directory, action stream and lookup table in addition to the exact
+answer and the one-byte-short output. The skip check also corrupts
+the returned movement count after a real settlement call.

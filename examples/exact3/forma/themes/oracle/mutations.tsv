@@ -211,3 +211,10 @@ expand	substitution_tag	take(size-4),tag: 1	take(size-4),tag: 0
 compose	type_join_limit	if s.read_u32_le(head)==2 and forma_twpast(size)	if false
 memo	cache_depth	return 71+16*(id-1)+depth	return 71+16*(id-1)+0
 memo	error_cache	if at==FORMA_SHORT: return at	if true: return at
+settlement	source_prefix	return forma_origins_span(s:)	return 0
+settlement	source_directory	if at==0: return false	if at!=0: return false
+settlement	source_count	let root=forma_write(edit dst: pkt,pos: 84,v: book.start)	let root=forma_write(edit dst: pkt,pos: 84,v: 0)
+settlement	source_why	mask[i]=as_u8(flag)	mask[i]=0
+settlement	source_substitution	let b=forma_write(edit dst:,pos: a,v: 1)	let b=forma_write(edit dst:,pos: a,v: 0)
+settlement	source_kept	kept+=1	kept+=2
+settlement	source_capacity	n>(tab.len-3)/7	n>=(tab.len-3)/7

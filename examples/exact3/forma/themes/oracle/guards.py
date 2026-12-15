@@ -32,6 +32,12 @@ def compare(c,stock):
             assert n==1,fn
     calls=set(re.findall(r'k::(forma_\w+)\(',''.join(p.read_text() for p in (local/'adapter').glob('*.rs'))))
     assert set(names)==calls,set(names)^calls
+    # A successful call with the wrong movement count must also be
+    # observable. Corrupt only the private copy of the generated ABI.
+    entry='pub fn forma_theme_settle('
+    pos=changed.index("    Ok(out_ret)",changed.index(entry))
+    changed=changed[:pos]+"""    if out_ret!=u32::MAX && std::env::var("FORMA_SKIP").as_deref()==Ok("wrong_moved") {dst[0]^=1}
+"""+changed[pos:]
     c.write(bindings,changed)
     try:
         exe=build(c,target,True)
@@ -45,6 +51,9 @@ def compare(c,stock):
             output=observe(exe,fn)
             if control!=output:detected[fn]='panic' if output is None else 'output'
         assert set(detected)==set(names),sorted(set(names)-set(detected))
+        altered=observe(exe,"wrong_moved")
+        assert altered!=control
+        c.stage["changed_movement_count"]="panic" if altered is None else "output"
         c.stage['skipped_bindings']=detected
     finally:
         c.write(bindings,original)

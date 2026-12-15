@@ -397,3 +397,27 @@ pub fn test_forma_theme_cached_error() -> bool:
 	if forma_twabort(at: 3,edit memo: memo.as_mut_slice())!=3: return false
 	if memo[72]!=3 or memo[87]!=3: return false
 	return memo[71]==0 and memo[88]==0 and memo[70]==0
+
+fn forma_test_origins(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tab: FixedArray[u32,38]=fixed_new()
+	var pkt: FixedArray[u8,2048]=fixed_new()
+	var mask: FixedArray[u8,4]=fixed_new()
+	var actions: FixedArray[u8,256]=fixed_new()
+	let at=forma_theme_source_span(s:)
+	if at==0: return FORMA_SHORT-2
+	let second=s.tail(at)
+	if second.len>0 and forma_theme_source_span(s: second)!=second.len: return FORMA_SHORT-2
+	let n=x.read_u32_le(0)
+	let replies=x.tail(4)
+	let first=s.take(at)
+	for pass in 0..<4:
+		var words: u32=38
+		var bytes: u32=2048
+		var space: u32=256
+		if pass==0: words=37
+		if pass==1: bytes=99
+		if pass==2: space=3
+		let got=forma_theme_settle(first:,second:,replies:,edit pkt: pkt.as_mut_slice().take_mut(bytes),edit mask: mask.as_mut_slice().take_mut(n),edit tab: tab.as_mut_slice().take_mut(words),edit actions: actions.as_mut_slice().take_mut(space),edit dst:)
+		if pass==3: return got
+		if got!=FORMA_SHORT: return FORMA_SHORT-2
+	return FORMA_SHORT-2
