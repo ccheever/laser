@@ -15,3 +15,9 @@ pub fn test_gn_poll_surface() -> bool:
 	if gn_poll_surface(edit tags: tags.as_mut_slice().take_mut(2),lost: false,shown: true)!=1: return false
 	if gn_poll_surface(edit tags: tags.as_mut_slice(),lost: false,shown: true)!=2 or tags[1]!=4: return false
 	return gn_poll_surface(edit tags: tags.as_mut_slice(),lost: true,shown: true)==3 and tags[1]==5
+
+pub fn test_gn_commit_alone() -> bool:
+	var tag: FixedArray[u8, 1]=fixed_new()
+	if gn_poll_surface(edit tags: tag.as_mut_slice(),lost: false,shown: true)!=0: return false
+	tag[0]=2
+	return gn_poll_surface(edit tags: tag.as_mut_slice(),lost: true,shown: true)==1
