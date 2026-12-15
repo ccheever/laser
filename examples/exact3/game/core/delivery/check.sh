@@ -9,7 +9,14 @@ export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpa
 out=$(mktemp -d "$CARGO_TARGET_DIR/delivery.XXXXXXXX")
 export TMPDIR="$out"
 echo "Results in $out"
-if [[ ${1:-check} != build ]]; then export RUST_TREE=$(realpath "${RUST_TREE:?}"); fi
+case ${1:-check} in
+    check|bench)
+        : "${RUST_TREE:?point RUST_TREE at Exact3}"
+        export RUST_TREE=$(realpath "$RUST_TREE")
+        test -f "$RUST_TREE/game/core/src/outbox.rs" ;;
+    build) ;;
+    *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
+esac
 cd "$out"
 if [[ -f ${KPORT:-.}/compiler-pin ]]; then
     cp "$KPORT/compiler-pin" "$KPORT/exact3-pin" .
@@ -26,6 +33,7 @@ done
 "$LASER" build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a > build.log
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
+if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
 cd "$RUST_TREE/game"
 export CARGO_PROFILE_DEV_DEBUG=0
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/libs.jsonl"
@@ -38,7 +46,16 @@ CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" --extern exact_
 rustc --version > "$out/rust-version"
 cd "$out"
 ./record > vectors.lsrk
-cat gc.lsrk "$d/oracle/replay.lsrk" vectors.lsrk > replay.lsrk
+cat gc.lsrk "$d/oracle/replay.lsrk" "$d/oracle/private.lsrk" vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk --target=native64 | tee replay.log
+bash "$d/oracle/fixtures.sh" "$out" stock
+python3 "$d/oracle/folds.py" | tee folds.log
+bash "$d/oracle/wasm.sh"
+python3 "$d/oracle/mutate.py" | tee mutations.log
+bash "$d/oracle/adapter/test.sh" "$out"
+if [[ -f ${KPORT:-.}/compiler-pin ]]; then
+    cmp compiler-pin "$KPORT/compiler-pin"
+    cmp exact3-pin "$KPORT/exact3-pin"
+fi
 python3 "$d/oracle/evidence.py" > receipt
 cp receipt "$d/evidence.json"
