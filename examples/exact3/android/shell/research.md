@@ -172,12 +172,12 @@ typed as Box<str> do not enter a separate text parser. Rust and K agree
 on repeated takes and oversized tail returns with debug assertions
 enabled and disabled, including the queue state after catching a panic.
 
-The gate injects 118 directed changes. A separate ledger covers 740
+The gate injects 126 directed changes. A separate ledger covers 757
 kmutate changes in 19 local files. It samples 40 per file except clock,
-which has 20 candidates. The 12 survivors are equivalent and justified
+which has 37 candidates. The 11 survivors are equivalent and justified
 individually in mutation-survivors.tsv. The two sets overlap. The
-default gate checks the recorded source lines and outcomes. The audit
-mode reruns the samples in copies with the committed corpus.
+default gate and audit mode rerun the samples on copies with the
+committed corpus and require the recorded edits and verdicts to match.
 
 Additional probes now distinguish device zero, an absent token removed
 before the first entry, replacing the only move, a negative density,
@@ -267,29 +267,55 @@ infinity.
 The eight post header words count toward the u32 slice bound. K
 checks the returned tail against the remaining addressable length
 before addition, after handling closure. The adapter checks the
-refusal before resizing or moving a pin. Pad loans request pairs
-only while the extended word count fits. The K probes exercise the
+refusal before resizing or moving a pin. The post probes exercise the
 last representable size and the first refusal without allocating
-multi-gigabyte fixtures. Oversized input, full capacity and closure
+multi-gigabyte fixtures. The pad directory now uses separate loans
+of at most 514 words for each 256-device range. Oversized input, full capacity and closure
 are tested together. A repeated take and an excessive return also
 run against the stock queue in both assertion modes.
 
 The stock runs bypass every K body. The mixed gate checks successful
 binding returns, including each named top-level crossing test and
-the child wait for each saturated-pipe parent. Removing one required
-binding at a time tests the trace validator. These omissions simulate
-lost calls and do not inject a separate compiled adapter per binding.
+the child wait for each saturated-pipe parent. A separate executable
+runs the stock and mixed public union method. Replacing the adapter
+with Rust maxima produced the correct values and failed the completed
+call requirement. The earlier trace-deletion count has been removed.
 Build-time JNI declarations and the hash are constant data. Live
 registration, handler and publication calls have separate traces.
 
-On macOS arm64 the full check from a Git archive of 137c9c526
+Before independent review, the macOS check from an archive of 137c9c526
 left the SHA-256 hashes of all 82 crate files unchanged. It passed
 242 shell cases, 80 dependent cases and 30 additional thermal cases.
 The 110 required calls in the main suites include ash_retain and
 ash_register from the dependent. Both stock runs lacked the required
-calls. The standard and supplemental traces rejected 119 omissions.
-The check has yet to run on Linux x86-64.
+calls. The independent Linux audit subsequently reached the shell suite
+but lacked ALSA metadata for the dependent.
 
 The nine clock samples in that archive had matching checksums.
 A million translations took 0.382–0.393 ms in Rust and 0.808–0.829 ms
 through K, with two 16-byte carriers and no allocation in the loop.
+
+## Independent review fixes
+
+The [response](AUDIT-RESPONSE.md) covers F1 through F7. A release
+return of 129 posts exposed a wake hidden by a debug-only status.
+Checking occupancy alone missed that observable effect. The corrected
+test records both notification counts and a subsequent admission result.
+The haptic test now overwrites the transfer buffer before reading the
+ring. It varies sharpness even across batches. Arithmetic NaN results
+compare by class, while an opaque payload keeps every bit.
+
+The earlier sorted pair table moved the entire suffix on a descending
+insert. The new path uses three sparse directory levels. The low byte
+limits the number of pairs per leaf. The host allocates and reclaims
+pages and preserves snapshots. A mutation of the zero-device guard
+and a mutation treating every button as an axis survived the first
+sample. A zero path and a low-word mask assertion catch them now.
+An exact lower rounding boundary also needed a direct quantizer input.
+
+The Linux link helper follows the runtime discovery approach of
+Exact3 game save-check. Its isolated pkg-config test on macOS used a
+simulated runtime. The actual Linux build remains to be verified.
+The previous assumption that integration meant complete ownership was
+too broad. Seven files retain Rust state or decisions and now report
+partial status with the remaining operations named.

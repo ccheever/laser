@@ -1,0 +1,117 @@
+# Android shell audit response
+
+The shell remains a partial port. The [coverage table](coverage.csv)
+separates implementation ownership from the highest evidence rung.
+The [gate record](evidence.json) identifies the compiler, Rust toolchain,
+host, replay results and runtime calls. The coordinator owns the next
+independent review.
+
+## F1. Oversized return dropped the release wake
+
+I reproduced the failure before changing K. With a fresh queue, a wake
+counter and 129 returned items, the release reference produced one wake,
+129 occupied slots, Full on the next push and still one wake. The adapter
+produced zero wakes on both observations. The K replay failed in
+`test_ash_post_growth` on all three arms.
+
+`ash_post` now prepares the wake before returning the over-capacity
+status. The adapter installs the returned payloads and checks the debug
+assertion before it unlocks and calls the wake. A debug panic leaves
+the tail in the queue and calls no wake. Release execution honors rearm.
+
+`./check.sh generated` runs [the contract comparison](oracle/post-contract.rs)
+with debug assertions enabled and disabled. It compares 0, 1, 127, 128,
+129 and 186 returned items with both rearm settings, including panics,
+occupancy, push status and wake counts. The replay checks both oversized
+examples. A directed fault suppresses the wake above capacity.
+
+## F2. A public union could bypass K
+
+`./check.sh public`, `./check.sh integrate` and the full gate run
+[the public probe](oracle/public.rs) against the actual adapter and the
+stock library. The trace must show a completed `ash_union` call from that
+executable. A separate stock-only invocation returns the correct answer
+and must fail the same call requirement. The two Cargo suites retain
+their own binding requirements. The probe cannot supply missing calls
+for either suite.
+
+I also substituted Rust per-side maxima in a scratch copy of
+`oracle/adapter/view.rs`. The integration check failed with
+`ValueError: ['ash_union']`. The previous synthetic trace-deletion count
+has been removed. The default check now runs kmutate on every local
+implementation and compares results with the committed sample, excluding
+wall times. Only `./check.sh sample` checks the saved ledger alone.
+
+## F3. Missing haptic sharpness went undetected
+
+The Rust harvester now varies the sharpness bits by batch and cue,
+including distinct NaN payloads. It overwrites the transfer buffer before
+each drain. These words are transported unchanged, so the comparison
+uses exact bits. Dropping word three from the copy loop now fails
+`test_ash_haptic` under `./check.sh replay`. The full gate seeds m07.
+
+## F4. Nanosecond overflow went undetected
+
+`ash_nanos` returns distinct multiplication and addition refusals without
+writing the destination. The adapter converts each refusal back to the
+Rust panic. The public probe compares the pinned Rust arithmetic with
+overflow checks enabled. The replay covers the last fitting timestamp,
+one nanosecond past it, the first overflowing second and simultaneous
+overflow. Replacing the guarded calculation with wrapping arithmetic
+fails `test_ash_requests`. The full gate seeds this version of m15.
+
+The audit’s m14 distance mutation is listed separately from the 11
+sampled survivors in [the equivalence table](mutation-survivors.tsv). At exactly 2147483647.5
+the changed branch rounds to 2147483648, the same out-of-range marker
+that the original branch returns. The signed holder vectors encode
+negative values as hexadecimal words through `ash_signed_token`.
+[The harvester](oracle/contacts.rs) includes −1, −257 and both i64 extrema.
+
+## F5. Linux ALSA build dependency
+
+[The Linux helper](oracle/audio.py) first uses system ALSA metadata.
+When only the runtime is installed, it resolves the installed
+`libasound.so.2`, reads its version and creates a linker symlink and
+`alsa.pc` under the run's scratch directory. It verifies the result with
+pkg-config before Cargo runs. Both the stock and mixed dependent suites
+remain mandatory. A missing runtime or an unresolved link still fails.
+
+On macOS I tested discovery with a simulated runtime, an isolated package
+directory and the real pkg-config client. It returned the expected version,
+library search directory and `-lasound`. The full Linux x86-64 build and
+test run remains unverified here.
+
+## F6. Quadratic device insertion
+
+K splits each nonnegative i32 device ID into three directory indices
+and an eight-bit leaf position. Each leaf holds at most 256 sorted
+device/mask pairs. A descending insertion can move at most 255 pairs.
+There is no single u32 loan spanning all devices. Rust lends sparse
+copy-on-write pages and reclaims empty branches. K controls mask changes,
+removal credit, growth requests and spare-count overflow.
+
+The public probe compares descending admissions for 20,000, 40,000 and
+80,000 devices, ordered enumeration, counts, removal and a retained
+snapshot. It checks the largest backing page against 514 words. Separate
+cases cross each radix boundary, reach i32::MAX, reject a negative device
+and compare a release at usize::MAX spare with Rust's checked addition.
+These are structural and differential checks. No timing threshold is used.
+
+## F7. Overstated ownership
+
+Seven source rows now say `partial`. Rung 3 applies to the integrated K
+paths in each row. The following work is still in Rust.
+
+| File under src | Retained work |
+| --- | --- |
+| post.rs | Mutex and callback lifetime, text and cue storage, payload transfers and wake invocation |
+| input.rs | Typed queues, held-pointer counters, last removal timestamp and physical page storage |
+| crossing.rs | Snapshot cloning, atomic state, completion and ordering, invalidation and lifecycle_with branches |
+| crossing/lifecycle.rs | Variant unpacking, callback state and pinned payloads |
+| crossing/publication.rs | begin_frame_help, ArcSwap state and compare-and-swap loops |
+| crossing/windows.rs | Owner pins, receipt and release lists and owner transfers |
+| boundary/handlers.rs | destroyed, holder removal and clearing the created and window roles |
+
+The coverage check verifies the Rust file set, physical newline counts
+and test classifications. Unmodified Cargo tests and successful binding
+traces establish integration. They cannot establish complete ownership.

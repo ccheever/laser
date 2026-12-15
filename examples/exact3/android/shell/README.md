@@ -1,8 +1,10 @@
 # Android shell in Laser K
 
-K owns the portable queue, publication, window, lifecycle, clock,
-view and Activity policies. This crate remains a mixed build. The
-Android runtime and Linux descriptor worker still need native runs.
+This partial port uses K for clock conversion, view projection, JNI
+registration and parts of the input, post, publication, window and
+lifecycle paths. Rust still owns parts of the branching logic and
+state in seven integrated files. The [audit response](AUDIT-RESPONSE.md)
+lists those boundaries. Android and Linux still need native verification.
 [Coverage](coverage.csv) records each file's evidence. Names in the
 table omit the K prefix `ash_`. Where a callback or object must
 outlive a K call, the adapter retains it and lends K a slot or handle.
@@ -14,7 +16,7 @@ outlive a K call, the adapter retains it and lends K a slot or handle.
 | Insets, union, RawViewFacts, derive, ViewFacts | union, extent, derive. Caller lends four rectangles, dimensions and density. K validates and publishes pixels, density, points and safe area together. |
 | INPUT_CAPACITY, Phase, PointerSample, points, strays_farther | points, farther, pointer, move_slot, plan, append, previous and spare. K owns quantization, admission, slot credit and order. The host pins typed samples and lends the anchor coordinates. |
 | KeySample, PadButtonSample, PadAxisSample, Input (Pointer, Key, PadButton, PadAxis, PadRemoved, Cancel, Focus) | press, held, key, pad, pointer, focus. K owns the key table, device masks and focus actions. dispatch, settle, record and cancel govern delivery through pinned payloads. |
-| PadReservations (Default), count, devices, admit, remove | pad with operations for button, axis and removal. Sorted device and mask slots. K books and releases control and device credit. |
+| PadReservations (Default), count, devices, admit, remove | pad_path selects a leaf for pad operations on buttons, axes and removals. Rust lends sparse copy-on-write pages. K books and releases control and device credit. |
 | MAX_POSTS, MAX_POST_BYTES, PostStatus (Accepted, Full, Oversized, Closed), PostInbox (Default, Clone), new, try_push, push, close, set_wake, take_batch, finish_batch, occupied | post, post_grow, return_stamp and inbox_io. Shared inbox owns queue order, 128 credits including in-flight items, 65536-byte bound, closure and wake requests. Host holds validated Box<str> payloads and calls wakes outside the lock. |
 | MAX_PENDING_HAPTICS, HapticCue, HapticInbox (Default, Clone), new, with_notify, push_batch, drain_into, len, is_empty | haptic. K owns the 32-place FIFO and batch count. Host invokes notification after unlocking. |
 | RecordSink, ShapeLineFn, RasterizeGlyphFn, OsTextCallbacks (shape_line, rasterize_glyph) | Host record, shape and raster requests. Java owns fonts, callbacks and byte arrays. |
@@ -43,7 +45,7 @@ owner. They are experimental and have no public untrusted-input ABI.
 | Post and haptics | 136 u64 words for valid batches and 98 u32 words. A malformed oversize return can request more space before its debug panic. Opaque text and wake slots remain host objects. |
 | Pending lifecycle | 270 u64 words and a 265-word transfer buffer. Two indices address 64 pinned stamps. A separate 193-word loan records deferred focus. |
 | Windows | 34 u64 words and a seven-word transfer. Drop an owner before signaling its completion. |
-| Keys, pad devices and pending moves | 193 i32 words, sorted u64 pairs after two header words, 131 u32 link words. A batch lends at most 32 action codes. Two counters index the 64 settled pins. |
+| Keys, pad devices and pending moves | 193 i32 words, up to 256 sorted u64 pairs after two header words per page, 131 u32 link words. A batch lends at most 32 action codes. Two counters index the 64 settled pins. |
 | Holder tokens | Sorted i64 loan with matching opaque slots. The low bit of lookup indicates presence. |
 | Diagnostics and thermal | Two-word request state for each of the fd and retry protocols. Thermal doubles exercise registration and retry. Linux descriptor replies are simulated here. |
 
@@ -54,7 +56,10 @@ the Exact3 checkout and JAVA_HOME pointing to a complete JDK 17 or newer.
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN, K_PIN (or LASER_PIN) and RUSTUP_TOOLCHAIN through the
 environment. Keep build directories outside the checkout. The gate
-uses Python 3, Node, the native linker and locked offline Cargo. On
+uses Python 3, Node, kmutate, the native linker and locked offline Cargo.
+Linux also needs pkg-config and the ALSA runtime. When the system lacks
+alsa.pc, the driver resolves the installed library and supplies local
+link metadata in scratch. On
 Darwin, native builds use the Apple linker. A successful run prints
 the path of its evidence.json under CARGO_TARGET_DIR/ash-tmp. Review
 the result before copying it into the checkout.
@@ -67,35 +72,38 @@ bit for bit. The libm reference and system hypot comparison are separate.
 
 The default gate joins committed K sources, verifies with Lean,
 reharvests and compares the Rust corpus, runs all replay groups on
-three K builds and Node WebAssembly, checks the sampled fault ledger,
-injects the directed faults and runs both Cargo suites. The scratch
+three K builds and Node WebAssembly, injects the directed faults,
+reruns the sampled mutations and runs both Cargo suites. The scratch
 overlay copies the reference, adds the generated ABI and library,
 replaces selected bodies and compares the test files byte for byte.
 After a successful ABI return each binding records its first call
 on that thread. The gate compares the stock and mixed test names,
 rejects a stock-only run as a bypass, and checks the required binding
-list separately from the build-time constant generator. It also removes
-each required binding from the captured trace in turn and checks that
-the omission fails. The additional Darwin thermal run enables the
+list separately from the build-time constant generator. A separate
+public probe calls Insets::union through the actual adapter, compares
+the result with Rust and requires a successful ash_union return.
+The additional Darwin thermal run enables the
 original mock manager tests and supplies Darwin clock reads. It does not certify Linux signal or fd behavior.
 
 * `./check.sh k` verifies the native library and runs all three test arms
   and Node WebAssembly with RUST_TREE unset.
-* `./check.sh audit` also produces a fresh mutations.tsv beside the new
-  evidence. It runs kmutate on each implementation file in a separate
-  copy and checks survivor explanations.
+* `./check.sh audit` runs the same full gate. Both modes regenerate
+  mutations.tsv under scratch and compare the edits and results with the
+  saved sample. `./check.sh sample` validates the saved ledger alone.
+* `./check.sh public` compares direct union calls, clock overflow and
+  paged device reservations with Rust, including large descending runs.
 * `./check.sh replay` uses committed vectors without Rust sources.
   An optional module name restricts fault runs to relevant groups.
 * `./check.sh capture` prints the scratch directory containing fresh Rust vectors.
-* `./check.sh integrate` runs the mixed suites alone.
+* `./check.sh integrate` runs the public probe and the stock and mixed suites.
 * `./check.sh bench` prints paired raw launch-clock samples.
   [Recorded samples](oracle/bench.csv) are the initial baseline.
 * `./check.sh generated` compares one million cases per input path
   and runs the debug and release batch misuse checks.
 
-Scaffolding includes 1,492 lines of Rust oracle and benchmark code,
-889 lines of drivers and private K checks, 1,262 lines of handwritten
-Rust adapters and 934 lines of overlay construction. These counts
+Scaffolding includes 1,621 lines of Rust oracle and benchmark code,
+1,026 lines of drivers and private K checks, 1,316 lines of handwritten
+Rust adapters and 928 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
-the 1,448 local K implementation lines. The Rust tests stay at the pin.
+the 1,461 local K implementation lines. The Rust tests stay at the pin.
 See [research](research.md) for coverage gaps and observed failures.
