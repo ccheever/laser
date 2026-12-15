@@ -210,3 +210,13 @@ and the base file matched their sources byte for byte. Building from a
 directory containing only the join script and K sources succeeded for
 both libraries. The integration constants are exported by K, compared
 with the Rust constants and copied to the adapter at build time.
+
+The current replay includes 166 vectors, two K-only misuse tests and a
+separate schema test. All 169 passed across the three builds. All 57
+mutations produced a named runtime failure, including the 13 audit
+changes that alter behavior. For the three additional arc vectors,
+`bash oracle/reference.sh replay-arcs` exited 1. Its result was 0/3
+passed on optimized native, sanitizer and Pilot. The failing tests are
+test_svg_arc_0, test_svg_arc_1 and test_svg_arc_2 in table order.
+They are outside the 169 passing tests. The main gate runs that separate
+set through the native API and records the differences and failure exit.
