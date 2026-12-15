@@ -11,7 +11,10 @@ pkg,dependent=('id-pass', 'playtest')
 def run(*args,cwd=here):
     r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if r.returncode:
-        print((r.stdout+r.stderr)[-5000:])
+        # Cargo can print a many-kilobyte rustdoc command after the error.
+        # Preserve the full diagnostic and keep the error in the short log.
+        (s/'adapter-failure.log').write_text(r.stdout+r.stderr)
+        print('\n'.join(line[:300] for line in (r.stdout+r.stderr).splitlines())[-2800:])
         raise SystemExit(r.returncode)
     return r.stdout+r.stderr
 if not (game/'Cargo.lock').is_file():
