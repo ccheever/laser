@@ -24,3 +24,14 @@ publication requires its own measurements before any switch.
 
 The lane brief prohibits other agents, reviewers and remote commands. Astra
 6.3, Fable and Neon seats are open. No independent review or adoption claim.
+
+## Reader join
+
+[observed] The unmodified private Reader definition compiled with the
+standalone harness supplies 289 ordered combinations including index
+zero and u32::MAX. All three arms agree and reject changing equality
+to Mixed. The packed reader occupies 8 bytes versus Rust's 16. No heap
+storage is needed for one join. The input table uses 6,936 bytes. The first
+21 pairs in baseline.json measured +29.9% [20.3,30.3] with Rust repeat
+0.0% [-0.14,0.91]. K includes the checked ABI and Rust can inline.
+This is not evidence of an algorithm cost. No syntax change proposed.

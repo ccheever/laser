@@ -1,0 +1,41 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER verify $TMPDIR/controls.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/controls.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libcontrols.a",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --target=wasm32 -o $TMPDIR/controls.wasm"
+    ],
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader",
+      "$TMPDIR/reader",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "joins": 289,
+    "passed": 289,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "join"
+    ]
+  }
+}
