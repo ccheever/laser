@@ -19,7 +19,20 @@ source=re.sub(r"^from .*$","", "\n".join(Path(p).read_text() for p in
 assert (i.work/'packages.lsrk').read_text()==source
 assert (i.src/'packages.rs').read_bytes()==(i.work/'abi/packages.rs').read_bytes()
 for case in sys.argv[1:]:
-    report=i.launch(i.cargo+['exact-apple-tool',*suite[case]],case)
+    if case=="appkit":
+        report=i.launch(i.cargo+['exact-macos','--test','ibex','--','--ignored','--test-threads=1',
+                        'local_packages_deliver_', 'embedded_framework_drives_and_retires_a_pdf_view',
+                        'cold_protocol_link_reaches_the_routed_provider'],case)
+    elif case=="device-direct":
+        # Cargo adjusts the dynamic loader environment of a test executable.
+        # Use the same binary and the publisher's original environment.
+        output=(i.work/'device.log').read_text()
+        binary=re.search(r'Running tests/native_input_links.rs \(([^)]+)\)',output).group(1)
+        os.environ["EXACT_APPLE_CATALOGUE_CACHE"]=str(i.work/'home/catalogue')
+        report=i.launch([binary,'--ignored','--test-threads=1'],case)
+        report["command"]=report["command"].replace(binary,'$NATIVE_INPUT_LINKS_BINARY')
+    else:
+        report=i.launch(i.cargo+['exact-apple-tool',*suite[case]],case)
     report['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
     report['compiler_pin']=os.environ['K_PIN']
     report['rust_pin']=os.environ['EXACT3_PIN']

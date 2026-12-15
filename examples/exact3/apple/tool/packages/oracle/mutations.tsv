@@ -62,3 +62,7 @@ provider.lsrk	80	1	not at_packages_cases(s:, id:, module:, views:, commands: fal
 provider.lsrk	88	1	<	<=	refused	13	while row<ms_next(s:, p: files):
 provider.lsrk	106	1	not ms_write(edit dst:, edit n:, s:, p: id)	false	refused	9	if not ms_write(edit dst:, edit n:, s:, p: id): return false
 provider.lsrk	108	1	not ms_write(edit dst:, edit n:, s:, p: name)	false	refused	8	if not ms_write(edit dst:, edit n:, s:, p: name): return false
+images.lsrk	10	1	<	<=	refused	11	if mark<0:
+images.lsrk	15	1	not mac and (os.len<3 or not os.eq_at(0,b"ios"))	false	refused	12	if not mac and (os.len<3 or not os.eq_at(0,b"ios")):
+images.lsrk	37	1	and	or	refused	13	while p<s.len and s[p]!=10:
+images.lsrk	55	1	true	false	SURVIVED	9	return true

@@ -1,2 +1,3 @@
 file	line	mutation	reason
 sdk.lsrk	191	> to >=	The stage starts at 512 and only doubles. It cannot equal 2147483647 before the overflow guard.
+images.lsrk	55	true to false	The only caller forwards this result to two discarded bindings. Both passes use the updated cursor and bytes alone.
