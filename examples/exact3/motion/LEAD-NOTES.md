@@ -17,3 +17,19 @@ The follow-up merge of f871cbfb9 contains the published manifest and all motion 
 ## Group directories
 
 The lead organized the twelve completed groups in dependency order. No published row changed. Each Rust path appears once, in its owning group’s table. Use the [group index](README.md#group-ledgers) to find the check and evidence. A standalone group invocation exercises the same combined library as the root invocation. The original lead files now refer to base snapshot 006.
+
+## Update 6 audit
+
+At b6a8643bd all twelve groups were done. The ledgers had no partial rows,
+no group-specific blockers or notes and no other assigned writers.
+[SEAMS.tsv](SEAMS.tsv) records two additional findings from reviewing
+private storage under the new rule. The old integration tests established
+that K chose the insertions and lookups. They still left the timeline
+payloads and the named clock origins in private Rust collections. Each
+entry counts the entire affected Rust source once. The lead will revisit
+each row in order, retaining its prior test rung during the work.
+
+The engine's slot and table projections serve Rust references. The
+gesture stores already use K-managed buffers. The caller supplies captured
+closures at the Rust API boundary. The stored link choices have K tags.
+None of the groups reports a waiting callback or an external type.
