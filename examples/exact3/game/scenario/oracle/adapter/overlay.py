@@ -79,9 +79,39 @@ def overlay(src):
     code=p.read_text()
     code=body(code,'pub fn named(name:', '''
         Self::ALL.get(scenario_k::sc_history(name.as_bytes()).unwrap() as usize).copied()''')
-    code=code.replace('if history == History::Restarted {','if scenario_k::sc_histories(history as u32).unwrap()==2 {')
+    code=body(code,'pub fn name(self)',"""
+        let mut bytes=[0;16];
+        let n=scenario_k::sc_history_name(self as u32,&mut bytes).unwrap();
+        match &bytes[..n as usize] {
+            b"uninterrupted"=>"uninterrupted",b"loaded"=>"loaded",b"restarted"=>"restarted",_=>unreachable!()
+        }""")
+    a=code.index('    if history == History::Restarted')
+    code=code[:a]+'''    let mut result=Ok(Vec::new());
+    let mut count=0;
+    loop {
+        let cmd=scenario_k::sc_open_drive(history as u32,count,result.is_ok()).unwrap();
+        match cmd {
+            0|4=>return result,
+            1|2=>result=start().and_then(|sim|continue_drive(sim,&drive,(cmd==2).then_some(load))),
+            _=>unreachable!(),
+        }
+        count+=1;
+    }
+'''+code[code.index('\n}',a):]
+    code=body(code,'pub fn drive_from_save<G:',"""
+    let drive=data::decode::<Drive>(bytes).map_err(|e|e.to_string())?;
+    let mut result=Ok(Vec::new());
+    let mut finished=0;
+    loop {
+        match scenario_k::sc_open_drive(3,finished,result.is_ok()).unwrap(){
+            0|4=>return result,
+            3=>result=Sim::load_with::<G>(save,source).map_err(|e|e.to_string()).and_then(|sim|continue_drive(sim,&drive,None)),
+            _=>unreachable!(),
+        }
+        finished+=1;
+    }""")
     code=body(code,'fn continue_drive(', (here/'drive.rs').read_text())
-    p.write_text(code[:code.index('fn enqueue(')])
+    p.write_text(code[:code.index('fn enqueue(')]+(here/'drive_message.rs').read_text())
 
 def integrated(s,r,run,ev):
     dest=workspace(s/'adapter',r.parents[1])

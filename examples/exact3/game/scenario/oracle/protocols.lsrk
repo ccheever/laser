@@ -293,3 +293,48 @@ pub fn test_sc_protocol_workers() -> bool:
 	var next: FixedArray[u64,1]=fixed_new()
 	if not sc_sample(start: 8,done: 2,ticks: 3,edit next: next.as_mut_slice()): return false
 	return next[0]==11 and not sc_sample(start: 8,done: 3,ticks: 3,edit next: next.as_mut_slice())
+
+@export_abi
+pub fn test_sc_protocol_drive_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_drive_message(code: 1,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=56: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 56,expected: b"scenario has no start; construct it with `Scenario::new`")!=0: return false
+	if sc_drive_message(code: 2,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=62: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 62,expected: b"portable drive needs a new-world start; use arguments and seed")!=0: return false
+	if sc_drive_message(code: 3,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=50: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 50,expected: b"portable drive cannot wait; use a fixed tick count")!=0: return false
+	if sc_drive_message(code: 4,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=18: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 18,expected: b"view 123 is absent")!=0: return false
+	if sc_drive_message(code: 5,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=48: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 48,expected: b"the save made at tick 123 did not load back: one")!=0: return false
+	if sc_drive_message(code: 10,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=61: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 61,expected: b"drive pins must be nonempty and increasing; add ordered ticks")!=0: return false
+	if sc_drive_message(code: 11,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=62: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 62,expected: b"drive inputs must be ordered by enqueue tick; order the script")!=0: return false
+	if sc_drive_message(code: 12,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=60: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 60,expected: b"drive pin input cursor is invalid; encode the scenario again")!=0: return false
+	if sc_drive_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=31: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 31,expected: b"drive skipped input at tick 123")!=0: return false
+	if sc_drive_message(code: 14,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=35: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 35,expected: b"drive paused at tick 123; resume it")!=0: return false
+	if sc_drive_message(code: 16,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=63: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 63,expected: b"drive pin precedes one of its inputs; encode the scenario again")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_opens() -> bool:
+	let modes=b"\x01\x02\x01\x03"
+	for i in 0..<4:
+		if sc_open_drive(history: i,finished: 0,ok: true)!=as_u32(modes[i]): return false
+		if sc_open_drive(history: i,finished: 1,ok: false)!=4: return false
+		let next=sc_open_drive(history: i,finished: 1,ok: true)
+		if i==2:
+			if next!=1 or sc_open_drive(history: i,finished: 2,ok: true)!=0: return false
+		else if next!=0: return false
+	if sc_start_drive(present: false,new_world: true)!=1: return false
+	if sc_start_drive(present: true,new_world: false)!=2: return false
+	if sc_start_drive(present: true,new_world: true)!=0: return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[1]=5
+	ids[2]=5
+	return sc_view_index(ids: ids.as_slice(),id: 5)==1 and sc_view_index(ids: ids.as_slice(),id: 6)==SC_NONE

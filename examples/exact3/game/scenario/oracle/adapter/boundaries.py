@@ -5,6 +5,13 @@ def boundaries(src,body):
     p=src/'drive.rs'
     code=p.read_text()
     code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
+    a=code.index("        let start = self")
+    code=code[:a]+'''        let start=self.start.as_ref();
+        let status=scenario_k::sc_start_drive(start.is_some(),matches!(start.map(|s|&s.origin),Some(Origin::New{..}))).unwrap();
+        if status!=0 {return Err(sc_drive_message(status,0,"",""))}
+        let start=start.unwrap();
+        let Origin::New{arguments,seed,identity}=&start.origin else {unreachable!()};
+'''+code[code.index('        let mut drive = Drive',a):]
     start=code.index('        let mut tick = Tick(0);')
     p.write_text(code[:start]+(here/'plan.rs').read_text()+code[code.index('        Ok(drive)',start):])
     p=src/'start.rs'

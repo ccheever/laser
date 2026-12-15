@@ -108,3 +108,16 @@ protocol	code==9: return sc_expand(pattern: b"fork refused: \x03"	code==9: retur
 protocol	st[1]+as_u64(stride)	st[1]+1
 protocol	pages-st[2]	pages+st[2]
 protocol	start+done+1	start+done
+protocol	code==1: return sc_expand(pattern: b"scenario has no start; construct it with `Scenario::new`"	code==1: return sc_expand(pattern: b"bad"
+protocol	code==2: return sc_expand(pattern: b"portable drive needs a new-world start; use arguments and seed"	code==2: return sc_expand(pattern: b"bad"
+protocol	code==3: return sc_expand(pattern: b"portable drive cannot wait; use a fixed tick count"	code==3: return sc_expand(pattern: b"bad"
+protocol	code==4: return sc_expand(pattern: b"view \x01 is absent"	code==4: return sc_expand(pattern: b"bad"
+protocol	code==5: return sc_expand(pattern: b"the save made at tick \x01 did not load back: \x03"	code==5: return sc_expand(pattern: b"bad"
+protocol	code==10: return sc_expand(pattern: b"drive pins must be nonempty and increasing; add ordered ticks"	code==10: return sc_expand(pattern: b"bad"
+protocol	code==11: return sc_expand(pattern: b"drive inputs must be ordered by enqueue tick; order the script"	code==11: return sc_expand(pattern: b"bad"
+protocol	code==12: return sc_expand(pattern: b"drive pin input cursor is invalid; encode the scenario again"	code==12: return sc_expand(pattern: b"bad"
+protocol	code==13: return sc_expand(pattern: b"drive skipped input at tick \x01"	code==13: return sc_expand(pattern: b"bad"
+protocol	code==14: return sc_expand(pattern: b"drive paused at tick \x01; resume it"	code==14: return sc_expand(pattern: b"bad"
+protocol	code==16: return sc_expand(pattern: b"drive pin precedes one of its inputs; encode the scenario again"	code==16: return sc_expand(pattern: b"bad"
+protocol	if history==1: return 2	if history==1: return 1
+protocol	if ids[i]==id: return i	if ids[i]!=id: return i
