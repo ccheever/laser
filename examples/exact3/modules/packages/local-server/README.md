@@ -145,7 +145,7 @@ supply the same inputs to the K-backed implementation.
 ## Physical source lines
 
 The local implementation has 1,070 K lines. Unchanged vendor files add
-10,298 K lines. Scaffolding is excluded from coverage.
+10,390 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|

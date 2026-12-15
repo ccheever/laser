@@ -222,7 +222,7 @@ server.lsrk:61   family==6 -> false
 The first changed the tie break for two empty header names with equal
 end offsets. The new Rust vector sends a nonempty value followed by an
 empty one, then Host. The last empty value wins. The second adds a
-self-copy, documented in mutation-survivors.tsv. The third substituted
+self-copy. When at equals j all three offsets are copied in place. The third substituted
 the IPv4 origin width for IPv6. The new direct preflight test exercises
 both limits and one byte past each. The repeated samples rejected
 both behavior changes.
