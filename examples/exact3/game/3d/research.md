@@ -437,3 +437,20 @@ length checks. The separate rig sweep started on a copy made before
 the pairing and cache tests were added. It rejected 17 of 40. A repeat
 must use the expanded replay, including the exact 80-byte material
 and 64-byte weight destinations.
+
+## Named attachments and pose admission
+
+A host change from the world must pass through root admission. A drawn
+pair already contains those endpoints. Admitting it again changes a
+near-unit quaternion in the turning-parent test. The replay records
+both inputs, both retained endpoints, the revision, the pending and
+moving bits and the composed matrix. It compares the words of all
+128 rows, including signed zeros, same-tick changes, backwards ticks
+and wraparound. The provider functions for pose admission, pose lerp,
+matrix formation and multiplication are copied unchanged.
+
+A node with a zero-byte name is still a match. In the arm record that
+node is index 2. The search retains the first exact byte match and
+distinguishes a pending model, a rigid arrival and an absent name.
+Reversing every winding class preserves the comparison of two classes.
+A direct parity test was needed to detect that change independently.

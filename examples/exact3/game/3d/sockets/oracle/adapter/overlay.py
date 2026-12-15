@@ -3,16 +3,21 @@ from pathlib import Path
 import os,re,shutil
 here=Path(__file__).resolve().parent
 
-def install(src):
+def install(src,registry,entries):
     path=src/'sockets.rs'
     s=path.read_text()
     s=s[:s.index('impl AtJoint {')]+(here/'joint.rs').read_text()+s[s.index('components!'):]
+    reg=registry([('look',key,name) for kind,key,name in entries if kind=='joint'])
+    reg=reg.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_socket_list(')
+    s=s.replace('components! { looks: [AtJoint] }',reg).replace('components, math::Pose','math::Pose')
     path.write_text(s)
     path=src/'socket_motion.rs'
     s=path.read_text()
     old='row.words[1] & !(1 << 29) | (u32::from(attached) << 29)'
     assert s.count(old)==1
     s=s.replace(old,'g3_native::g3_socket_words(row.words[1],attached).unwrap()')
+    s=s[:s.index('    fn pose_pair(')]+'}\n'+(here/'resolve.rs').read_text()+s[s.index('#[path = "socket_draw.rs"]'):]
+    s=s.replace('use exact_game_core::math::{Lerp, Vec3};','use exact_game_core::math::Vec3;')
     path.write_text(s)
     path=src/'socket_draw.rs'
     s=path.read_text()
@@ -38,5 +43,5 @@ def scenes(run,work,game):
         test,entry=line.split('\t')
         entries[test].add(entry)
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_socket_words','g3_at_joint_new','g3_at_joint_offset','g3_at_joint_in_view','g3_socket_encode'}<=set().union(*entries.values())
+    assert {'g3_socket_words','g3_at_joint_new','g3_at_joint_offset','g3_at_joint_in_view','g3_socket_encode','g3_socket_list','g3_socket_pose','g3_socket_evaluate','g3_socket_sample','g3_socket_node','g3_socket_matrix','g3_socket_changed'}<=set().union(*entries.values())
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)})

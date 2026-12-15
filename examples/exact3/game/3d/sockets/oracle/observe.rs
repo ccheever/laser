@@ -7,7 +7,19 @@ struct Row { words:[u32;2] }
 include!("scene.rs");
 include!("socket.rs");
 
+mod motion;
 fn main() {
+    motion::harvest();
+    std::fs::write("arm.bin",animation_scene::record()).unwrap();
+    std::fs::write("wrist.bin",wrist().as_bytes()).unwrap();
+    let mut ids=Vec::new();
+    for l in [exact_game_3d::animation_list(),exact_game_3d::socket_list()] {
+        assert_eq!(l.looks.len(),1);
+        ids.extend(l.id.0.to_le_bytes());
+        ids.extend(l.looks[0].id.to_le_bytes());
+        println!("{} {}",l.name,l.looks[0].name);
+    }
+    std::fs::write("listing.bin",ids).unwrap();
     let mut out = Vec::new();
     for i in 0..32u32 {
         let a=Args{count:13,chain:if i&1==0 {0}else{2},shared_host:i&2!=0,wrong_scope:i&4!=0,

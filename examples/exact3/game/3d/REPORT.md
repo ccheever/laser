@@ -8,11 +8,28 @@ Animation was reserved at 09:01 and sockets at 09:59.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 49 | 13,609 | 10 sources, 35 tests and four examples |
+| Awaiting evidence | 42 | 11,940 | 10 sources, 28 tests and four examples |
 | 1 only | 3 | 182 | Animated browser export, palette stages and the timing test |
-| 2 only | 8 | 1,848 | Animated drawing and model sync, cluster slack, the model setup example and four partial socket files |
+| 2 only | 15 | 3,517 | Animated drawing and model sync, cluster slack, the model setup example and 11 socket files |
 | 3, integrated | 82 | 21,734 | 26 sources (8,105), 54 test files (13,575) and two examples (54). Includes three partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Attachment resolution
+
+At 10:18 the socket gate passed nine batches, including 128 host pose
+updates and exact matrix products. Both targets had 275 approvals and
+130 residual sites. All 48 directed mutations were caught. In the
+first run, reversing winding classification on both sides of the
+transition left the comparison unchanged. Testing classification
+directly caught edit 44. A preliminary name test assumed a missing
+empty name, but the fixture actually gives node 2 an empty name.
+
+The native scratch overlay passed all 32 socket cases and rejected
+317 individual early returns. All 32 reached the list and draw flags,
+31 also reached pose and refusal decisions, 27 resolved names and 26
+sampled and composed matrices. The 10:16 merge was already current at
+513a16a27 with no new notes or groups. Its joined check includes the
+first socket stage. Resolution is staged for the next one.
 
 ## First socket comparison
 

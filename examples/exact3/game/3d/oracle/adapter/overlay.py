@@ -198,7 +198,7 @@ path = "lib.rs"
     from animation.oracle.adapter.overlay import install as animation_install
     local.extend(animation_install(src))
     from sockets.oracle.adapter.overlay import install as sockets_install
-    local.extend(sockets_install(src))
+    local.extend(sockets_install(src,registry,entries))
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()

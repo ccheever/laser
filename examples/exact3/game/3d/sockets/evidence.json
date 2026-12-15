@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding",
       "exit": 0
     },
     {
@@ -162,7 +162,7 @@
           ]
         }
       ],
-      "passed": 12,
+      "passed": 19,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -227,9 +227,421 @@
           "cases": [
             "test_g3_socket_rows"
           ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_socket_list",
+          "mutation": [
+            "gd_fnv1a(b\"AtJoint\")",
+            "gd_fnv1a(b\"atJoint\")"
+          ],
+          "cases": [
+            "test_g3_socket_registry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_socket_name",
+          "mutation": [
+            "name: b\"AtJoint\", edit dst:",
+            "name: b\"atJoint\", edit dst:"
+          ],
+          "cases": [
+            "test_g3_socket_registry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "if reset or revision==0 or tick<last",
+            "if (reset and revision==0) or tick<last"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "or revision==0 or tick<last",
+            "or revision!=0 or tick<last"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "or tick<last: a=b",
+            "or tick<=last: a=b"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
         }
       ],
-      "passed": 7,
+      "passed": 19,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "else if tick>last: a=next",
+            "else if tick>=last: a=next"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "serial=serial+%1",
+            "serial=serial+%2"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "action=action|2",
+            "action=action|4"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "changed=not gm_pose_eq(a:, b: old) or",
+            "changed=not gm_pose_eq(a:, b: old) and"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if not gm_finite(m[i]): return 1",
+            "if gm_finite(m[i]): return 1"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "host_scope!=0 and host_scope!=scope",
+            "host_scope!=0 or host_scope!=scope"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if same: return 3",
+            "if not same: return 3"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if chained: return 4",
+            "if not chained: return 4"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if not found: return 5",
+            "if found: return 5"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if refused: return 6",
+            "if not refused: return 6"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        }
+      ],
+      "passed": 19,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_30.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "child and (blended or",
+            "child or (blended or"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "blended or (not arrived and stand)",
+            "blended and (not arrived and stand)"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "(not arrived and stand)",
+            "(arrived and stand)"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if arrived: return G3Progress(status: 9",
+            "if not arrived: return G3Progress(status: 9"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if size!=name.len: continue",
+            "if size==name.len: continue"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if b[names+first+j]!=name[j]",
+            "if b[names+first+j]==name[j]"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if equal: return G3Progress(status: 0, detail: 1",
+            "if not equal: return G3Progress(status: 0, detail: 1"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "if at!=tick: phase=0x3f800000",
+            "if at==tick: phase=0x3f800000"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "if still: stamp=0",
+            "if not still: stamp=0"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[0]==revision",
+            "cached[0]!=revision"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        }
+      ],
+      "passed": 19,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_40.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[1]==as_u64(key)",
+            "cached[1]!=as_u64(key)"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[2]==pose_revision",
+            "cached[2]!=pose_revision"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[3]==as_u64(stamp)",
+            "cached[3]!=as_u64(stamp)"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_socket_matrix",
+          "mutation": [
+            "if g3_joint_mirror(a.s)!=g3_joint_mirror(b.s)",
+            "if g3_joint_mirror(a.s)==g3_joint_mirror(b.s)"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_joint_mirror",
+          "mutation": [
+            "((s.x<zero)!=(s.y<zero))",
+            "((s.x<zero)==(s.y<zero))"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion",
+            "test_g3_socket_winding"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_socket_matrix",
+          "mutation": [
+            "return ga_times(a: tmp.as_slice(), b: local.as_slice(), edit dst:)",
+            "return ga_times(a: local.as_slice(), b: tmp.as_slice(), edit dst:)"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_socket_changed",
+          "mutation": [
+            "if before!=after or old.len!=next.len",
+            "if before==after or old.len!=next.len"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_socket_changed",
+          "mutation": [
+            "if old[i]!=next[i]: return true",
+            "if old[i]==next[i]: return true"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        }
+      ],
+      "passed": 17,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -240,18 +652,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 158,
-        "residual": 55
+        "approved": 275,
+        "residual": 130
       },
       "wasm32": {
-        "approved": 158,
-        "residual": 55
+        "approved": 275,
+        "residual": 130
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 2,
+        "passed": 9,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -261,9 +673,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 2
+        "wasm": 9
       },
-      "mutations_refused": 15
+      "mutations_refused": 48
     }
   },
   "base_snapshots": {
@@ -288,11 +700,16 @@
       "sockets"
     ],
     "sources": [
-      "sockets/joint.lsrk"
+      "sockets/joint.lsrk",
+      "sockets/resolve.lsrk"
     ]
   },
   "vectors": {
     "attach": 32,
-    "packed": 65
+    "packed": 65,
+    "moves": 128,
+    "wrist": 1,
+    "arm": 1,
+    "listing": 2
   }
 }
