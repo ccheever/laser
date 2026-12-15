@@ -15,6 +15,7 @@ fn gr_check_chain(row: Slice[u8]) -> bool:
 	return good.code==0 and bad.code==923 and write.write==expected and good.chain==expected
 
 fn gr_check_event(row: Slice[u8]) -> bool:
+	if not gr_event_edges(): return false
 	var reason: FixedArray[u8, 192]=fixed_new()
 	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice())!=760: return false
 	if not gd_match(src: reason.as_slice(), pat: b"E0760", at: 0): return false
@@ -1020,3 +1021,42 @@ fn gr_rollback_edges() -> bool:
 	for i in 0..<3:
 		early=gr_confirmed(state: early, refused: 0)
 	return early.request==4 and early.staged==1
+
+fn gr_event_edges() -> bool:
+	if gr_event_alias(b"Pressed")!=1 or gr_event_alias(b"Released")!=2: return false
+	if gr_event_alias(b"Arguments")!=3 or gr_event_alias(b"Message")!=4 or gr_event_alias(b"Axis")!=0: return false
+	if gr_event_option(b"some")!=1 or gr_event_option(b"none")!=0 or gr_event_option(b"")!=GD_NONE: return false
+	if gr_event_width(4)!=8 or gr_event_width(11)!=0: return false
+	if not gr_event_space(used: GR_MAX_CAPSULE_BYTES, written: 0, extra: 0): return false
+	if gr_event_space(used: GR_MAX_CAPSULE_BYTES+1, written: 0, extra: 0): return false
+	if gr_event_space(used: GR_MAX_CAPSULE_BYTES, written: 1, extra: 0): return false
+	if gr_event_space(used: GR_MAX_CAPSULE_BYTES-1, written: 1, extra: 1): return false
+	if gr_name_cost(b"%%%")!=5 or gr_name_cost(b"%20")!=5: return false
+	if gr_event_stamp(b"@7:x")!=2 or gr_event_stamp(b"@7")!=GD_NONE: return false
+	if gr_name_pair(first: b"", second: b"b", same: false)!=938: return false
+	if gr_name_pair(first: b"a", second: b"b", same: false)!=0: return false
+	if gr_name_pair(first: b"a", second: b"b", same: true)!=932: return false
+	if gr_name_pair(first: b"a", second: b"a", same: true)!=1: return false
+	if gr_variant_read(src: b"abcd\x01\x00\x00\x00\xff", pos: 0, printed: false).code==0: return false
+	var table: FixedArray[u64, 16]=fixed_new()
+	var seen: FixedArray[u64, 1]=fixed_new()
+	table[0]=17
+	table[3]=4
+	table[4]=8
+	if gr_variant_at(nodes: table.as_slice().take(8), pos: 0)!=4: return false
+	if gr_variant_after(nodes: table.as_slice().take(8), pos: 0)!=8: return false
+	if gr_variant_at(nodes: table.as_slice().take(7), pos: 0)!=GD_NONE: return false
+	table[0]=16
+	table[1]=1
+	table[4]=16
+	if gr_enum_next(nodes: table.as_slice().take(8), seen: seen.as_slice(), start: 0)!=GD_NONE: return false
+	if gr_enum_next(nodes: table.as_slice(), seen: seen.as_slice(), start: 0)!=0: return false
+	let empty=gr_walk_begin(shape: b"\x10abcdefgh\x00\x00\x00\x00", edit nodes: table.as_mut_slice())
+	if empty.kind!=16 or empty.code!=0: return false
+	if gr_walk_next(edit nodes: table.as_mut_slice(), state: empty, value: 9).code!=940: return false
+	let seq=gr_walk_begin(shape: b"\x0c\x0fabcdefgh\x00\x00\x00\x00", edit nodes: table.as_mut_slice())
+	if seq.kind!=12 or seq.empty!=1: return false
+	if gr_sequence(word: b"4294967296", left: GD_NONE, empty: true).code!=936: return false
+	if gr_sequence(word: b"1", left: 0, empty: true).code!=956: return false
+	if gr_sequence(word: b"0", left: 0, empty: true).code!=0: return false
+	return gr_sequence(word: b"4294967295", left: GD_NONE, empty: false).written==GD_NONE
