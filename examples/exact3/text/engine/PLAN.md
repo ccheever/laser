@@ -61,7 +61,7 @@ checks tags and bounds before constructing or accepting any private state.
 * Native scalar/slice exports can import their schema directly. Stage the
   unmodified base text module alongside them. For tests and record, edit,
   arena or sum calls, join once in scratch. Order is base text, Unicode ROM
-  and table functions (vendor/tables/assemble.py), vendor/layout/shared.lsrk
+  and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
   Remove only resolved sibling imports. Layout's nested types and sums
   still require the join. No duplicate La or Te definitions or edited vendor.

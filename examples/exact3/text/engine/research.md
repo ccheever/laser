@@ -114,3 +114,60 @@ Before measuring, compare gathering u32 IDs after 513 pushes including
 the final partial page, with and without the output Vec. Apply the same
 timing and memory rule. Measure the scheduler separately from the storage
 pass. A host Vec or destructor remains host work wherever used.
+
+[observed] The local integration branch published the pinned Unicode
+ROM in 87a9c7b1. The engine now joins the committed gen_lb, gen_bidi,
+gen_grapheme and gen_script declarations and all five lookup modules
+in upstream order. The previous transcription step has been removed.
+There is no Rust input to assembly. The earlier timings predate this
+change. Shared layout declarations and snapshot 002 text still match.
+
+[observed] The unguarded tiny arena test failed before the owner was
+integrated. The first disagreement and the reduced compiler probe are
+shown below. The native inline storage allowed a fifth u32. Pilot
+honored the requested budget. The implementation uses an explicit logical
+limit and checks every physical append separately. Test both a refusal
+inside the inline buffer and a real spill past 1,024 bytes. The compiler
+probe remains separate from the implementation results.
+
+```text
+FAIL test_te_parts_rollback: pilot=Ok(1) arm1=`test_te_parts_rollback 0 0` arm2=`test_te_parts_rollback 0 0`
+FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`
+```
+
+A signed shift in the extra position assertion failed with LSR0117.
+Check non-negativity then split the unsigned packed index. The native
+paged build uses the existing llvm-ar in scratch because Darwin ar
+rejected the D flag. Sharing a public scalar function in the same build
+failed with "paged owners have a private ABI". Compile the scalar
+adapter and the owner separately. The native pager does not target Wasm.
+Only the cursor, addressing and table algorithms are portable.
+
+[observed] The [work samples](work-baseline.json) include 21 ordered pairs
+for 513 operations. The timer repeats each gather 1,000 times and each
+scheduler pass 3,000 times. The untimed meter counts peak live requested
+heap above the caller's baseline, including Rust allocations, the generated
+session, the C directory and page storage. It intercepts malloc, free and
+realloc in the emitted owner alone. A nonzero final live delta fails the
+run. This excludes stack, allocator overhead and the resident ROM.
+
+| Workload | K change, 5th / median / 17th (%) | Control median (%) | Rust bytes | K bytes |
+|---|---|---|---|---|
+| Scheduled charges | 336.71 / 351.65 / 385.22 | -0.12 | 0 | 0 |
+| Borrowed gather | 79.17 / 96.80 / 103.19 | 0.02 | 3168 | 3192 |
+| Allocated gather | 89.18 / 90.77 / 94.64 | 0.00 | 5220 | 5244 |
+
+The scheduled loop crosses the scalar ABI per call. The Rust compiler can
+inline its reference. The borrowed Rust variant uses stock Parts push and
+copies full pages and the tail to a slice. The allocated Rust comparison
+executes shipping gather. K uses one append, drains its ID pages, and
+retires every block. These results cannot establish parity. K pages do
+not yet own the generic Rust payloads in preparation.
+
+## Next comparison
+
+Repeat both Unicode workloads with K owning all unpublished pages until
+final publication. Compare both kernels with the matched writers and
+also time the generated session plus publication, conversion and retirement
+against the shipping public calls. Include the same independent byte meter.
+Test the small pages, a chunk split at CRLF and refusal followed by retry.

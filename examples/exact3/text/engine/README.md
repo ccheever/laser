@@ -255,10 +255,23 @@ K owns both Unicode scans, UTF-8 admission, token normalization, break
 histories, work charges, pause and retry. The caller lends scratch space,
 discards it on cancellation and publishes only on success. Rust allocates
 the output buffers and supplies the CSS strictness callback. The integrated
-adapter replaces the entire grapheme and linebreak modules except the
-separate CSS submodule, plus the two Work charge operations. Rust still
-owns generic parts, futures and all other modules. See [research.md](research.md)
-for the scope of the measurements and [evidence.json](evidence.json) for
-the checks. The counts include 426 lines of Rust recording, 251 of timing
-and allocation measurement and 211 of Rust adapter code. Generated bindings
-and copied tests are excluded.
+adapter replaces grapheme, linebreak except its CSS submodule, the Work
+charge operations, batch sizing, page transitions, addressing and page
+charges. Rust keeps its generic payloads, vectors, drop handlers, iterator
+and future polling. A native K owner stores row IDs and handles admission,
+gather and discard. Its paged binding has independent tests.
+
+For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
+LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
+revision if different from the recorded default. Use the pinned compiler
+and the locked offline registry. For a standalone K build run
+`TMPDIR="$scratch" python3 oracle/assemble.py` with an existing absolute
+scratch directory and build engine.lsrk there. No Rust checkout is needed
+for that assembly. The full check records the exact commands, input
+digests, both pins and the outstanding tiny-arena probe in evidence.json.
+
+Scaffolding counts exclude generated bindings, locks and copied tests.
+There are 653 lines of Rust recording and owner tests, 370 of Rust timing
+and allocation measurement and 339 in the Rust adapter. The remaining
+scaffolding comprises 506 Python lines, 353 K replay and probe lines,
+38 C and 17 JavaScript lines, plus check.sh.

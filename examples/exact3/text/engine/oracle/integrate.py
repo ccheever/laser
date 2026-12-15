@@ -48,11 +48,13 @@ def integrate(run):
     before = w.read_text()
     w.write_text(before[:before.index("    #[inline]")].replace("    steps: u8,", "    pub(crate) steps: u8,")
                  + (adapter / "work.rs").read_text() + before[before.index("\n}\n\npub(crate) async fn checkpoint"):])
+    w.write_text(w.read_text().split("/// The elements one charge")[0]
+                 + (adapter / "collections.rs").read_text())
     for f in (src / "text/engine/tests").rglob("*"):
         if f.is_file():
             assert f.read_bytes() == (dest / f.relative_to(src)).read_bytes()
     result = {}
-    for package in ("exact-text", "exact-text-balance"):
+    for package in ("exact-text", "exact-text-balance", "exact-text-typeset"):
         reference = suite(run, scratch / "stock", package)
         observed = suite(run, dest, package, True)
         assert reference == observed

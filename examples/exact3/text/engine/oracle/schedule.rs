@@ -9,9 +9,11 @@ mod work;
 mod grapheme;
 
 mod token_probe;
+mod collections;
 
 fn main() {
     token_probe::harvest();
+    collections::harvest();
     let mut data = vec![];
     let mut count = 0;
     for steps in [0, 1, 127, 254, 255] {
