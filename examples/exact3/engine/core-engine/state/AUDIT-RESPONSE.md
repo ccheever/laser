@@ -31,7 +31,8 @@ The exhaustive Unicode interval test covers a different path.
 * A new Rust observation at list depth 65 exposed a journal mismatch.
   The original K writer failed `test_ce_state_journal_18` in all three
   native modes, leaving 45 of 46 passing. With a growable K arena of
-  sibling counts, all 46 passed. Depth 64 remains a control. The journal
+  sibling counts, all 46 passed. A 47th test now covers every short output capacity
+  for a nested list and the exact fit. Depth 64 remains a control. The journal
   still uses the shared evaluator's atom and number writers.
 * `oracle/generated.rs` exercises Debug strings and the decimal
   navigation-key parser against Rust. `oracle/value_stream.rs` emits

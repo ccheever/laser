@@ -131,9 +131,9 @@ bit for bit, including signed zero. Raw input and passthrough bits keep
 their full payload. Scaled measurements compare to libm 0.2.16 and
 separately record platform differences in evidence.json.
 
-The four implementation modules contain 1,369 K lines. The harness has
-1,207 lines (603 Rust), the adapter has 1,482 lines (994 Rust), and
-K tests have 871 lines. Counts exclude the shell entry point, generated
+The four implementation modules contain 1,399 K lines. The harness has
+1,508 lines (886 Rust), the adapter has 1,598 lines (994 Rust), and
+K tests have 882 lines. Counts exclude the shell entry point, generated
 bindings, vendor copies, support tables and reproductions. Coverage
 counts only the four Rust source paths. The unmodified engine contract
 and four Lean reference cases remain blocked as recorded in BLOCKERS.md.
