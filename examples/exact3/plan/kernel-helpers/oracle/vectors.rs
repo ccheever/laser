@@ -46,9 +46,13 @@ fn main(){
     decoration_cases();
     design_cases();
     bridge_cases();
+    heads::all();
 }
 
 mod pack;
+mod views;
+mod heads;
+use kh::head;
 mod edit;
 use kh::design;
 use exact_plan::{Plan,BindingsRow,BindingKind,asm::Asm,builder::PlanBuilder};

@@ -4,7 +4,7 @@ grant:13	mask=mask|(as_u64(1)<<29)	mask=mask
 grant:14	mask=mask|(as_u64(1)<<26)	mask=mask
 panel:18	arm=kh_get(p:,t:5,i:r*2+1)	arm=KH_NO
 panel:18	p.read_u32_le(next+8)==0	p.read_u32_le(next+8)!=0
-panel:2	b"tabpanel"	b"tabpAnel"
+panel:2	a:kh_literal(p:,at:role),text:b"tabpanel"	a:kh_literal(p:,at:role),text:b"tabpAnel"
 panel:5	prop:KH_PropId_Wakelock	prop:KH_PropId_Accept
 panel:1	id:KH_PropId_NavigationBack	id:KH_PropId_NavigationKey
 cap:0	return bits|(as_u64(1)<<cap)	return bits
@@ -22,7 +22,7 @@ styles:0	return slot	return KH_NO
 decode:1	exponent<1023	exponent<1025
 decode:10	exponent>=1055: return KH_NO	exponent>=1055: return 0
 decode:0	key:b"spans"	key:b"span"
-decode:2	return 0x500000000	return 0x600000000
+decode:2	kh_bad_float(start): return 0x500000000	kh_bad_float(start): return 0x600000000
 decode:9	return 0x600000000	return 0x500000000
 value:3	kh_bad_float(start) or kh_bad_float(end)	kh_bad_float(end)
 value:1	if not kh_record(p:,a:,n:2): return 0x100000000	if not kh_record(p:,a:,n:2): return 0x200000000
@@ -52,3 +52,11 @@ older:2	q:p,b:at): return true	q:p,b:at): return false
 json:0	s:b"null")	s:b"NULL")
 parse:0	j[tokens]!=2	j[tokens]==2
 parse:11	b"forma-snapshot"	b"forma-snap"
+head:1	depth>=depths[i]	depth>depths[i]
+head:1	edited-1	edited
+head:4	status<=65535	status<65535
+head:6	if skip: continue	if not skip: continue
+inactive:1	if not shown and not kh_beside	if not shown and kh_beside
+inactive:5	return block!=0 and p.read_u32_le(block+16)!=0	return block!=0 and p.read_u32_le(block+16)==0
+tabs:13	text:b"tablist"	text:b"list"
+tabs:13	q[6*m+used]=q[9*m+k]	q[6*m+used]=q[9*m]

@@ -11,13 +11,13 @@ evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
                 host=platform.platform(), runs=[])
 def run(*args, cwd=work, reject=False):
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK")
     evidence["runs"].append(dict(command=label, exit=p.returncode))
-    if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in p.stdout):
-        print(p.stdout[-3000:])
+    if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in (p.stdout+p.stderr)):
+        print(p.stdout[-3000:],p.stderr[-3000:])
         raise RuntimeError(label)
-    return p.stdout
+    return p.stdout if args[0]=="cargo" else p.stdout+p.stderr
 
 def corpus():
     # Keep both the oracle package and its workspace lock untouched.
@@ -26,7 +26,7 @@ def corpus():
         shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
-    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs")]:
+    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs"),Path("oracle/adapter/views.rs")]:
         shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
@@ -43,7 +43,30 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag in ("pins","pairs","symbol"):
+        if tag in ("head","inactive","tabs"):
+            mode=("head","inactive","tabs").index(tag)
+            pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            exp=bytes.fromhex(expected)
+            def word():
+                nonlocal exp
+                v=int.from_bytes(exp[:4],"little")
+                exp=exp[4:]
+                return v
+            if tag=="head":
+                value=7
+                for index in range(5):
+                    n=word()
+                    if n==4294967295: pre+=f'if slots[{index}]!=0: return false\n\t'
+                    else:
+                        pre+=f'if slots[{index}]==0 or not kh_is(p:,a:slots[{index}],text:{literal(exp[:n].hex())}): return false\n\t'
+                        exp=exp[n:]
+                for index in (5,6):
+                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+            if tag=="tabs":
+                for index in range(int(value)):
+                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+            call='result'
+        elif tag in ("pins","pairs","symbol"):
             pre=f'let data={literal(data)}\n\tlet size=data.read_u32_le(0)\n\tlet p=data.tail(4+size)\n\tlet s=data.tail(4).take(size)\n\t'
             if tag=="symbol":
                 pre+=dst+'let n=kh_icon_source(p:,id:1,text:s,edit dst:dst.as_mut_slice())\n\t'

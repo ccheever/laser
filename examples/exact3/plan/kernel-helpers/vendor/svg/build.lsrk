@@ -1,0 +1,128 @@
+// JSON for the pinned schema. Walk unrelated values without materializing
+// them. The selected keys and identifier strings are unescaped ASCII.
+fn svg_blank(s: Slice[u8], i: u32) -> u32:
+	for p in i..<s.len:
+		if not svg_space(s[p]): return p
+	return s.len
+
+fn svg_quoted(s: Slice[u8], i: u32) -> u32:
+	facets fuel
+	if i>=s.len or s[i]!=34: return s.len
+	var p=i+1
+	while p<s.len:
+		if s[p]==34: return p
+		if s[p]<32: return s.len
+		if s[p]==92:
+			p+=1
+			if p==s.len: break
+		p+=1
+	return s.len
+
+// Return the delimiter following one value, respecting nested arrays,
+// objects and escaped quotes inside comments.
+fn svg_skip_value(s: Slice[u8], i: u32) -> u32:
+	facets fuel
+	var p=i
+	var depth: u32=0
+	while p<s.len:
+		let c=s[p]
+		if depth==0 and (c==44 or c==93 or c==125): return p
+		if c==34:
+			p=svg_quoted(s:,i: p)
+			if p==s.len: break
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125: depth-=1
+		p+=1
+	return s.len
+
+fn svg_key(s: Slice[u8], obj: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=s.len or s[obj]!=123: return s.len
+	var p=obj
+	while p<s.len:
+		let lo=svg_blank(s:,i: p+1)
+		let hi=svg_quoted(s:,i: lo)
+		if hi==s.len: break
+		let colon=svg_blank(s:,i: hi+1)
+		if colon==s.len or s[colon]!=58: break
+		let value=svg_blank(s:,i: colon+1)
+		if hi-lo-1==name.len and svg_equal(s:,i: lo+1,word: name): return value
+		p=svg_skip_value(s:,i: value)
+		if p==s.len or s[p]!=44: break
+	return s.len
+
+fn svg_identifier(s: Slice[u8], i: u32, pascal,role: bool,edit dst: Slice[u8], pos: u32) -> u32:
+	let hi=svg_quoted(s:,i:)
+	if hi==s.len or hi<=i+1: return SVG_BAD
+	var upper=pascal
+	var p=pos
+	for j in i+1..<hi:
+		var b=s[j]
+		if pascal and (b==95 or b==45 or svg_space(b)):
+			upper=true
+			continue
+		if not ((b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==95 or (role and b==45)): return SVG_BAD
+		if upper and b>=97 and b<=122: b=b-32
+		upper=false
+		if p>=dst.len: return SVG_BAD
+		dst[p]=b
+		p+=1
+	return p
+
+fn svg_table(s: Slice[u8], table,prefix,lookup,name,key: Slice[u8],limit: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets fuel
+	let obj=svg_blank(s:,i: 0)
+	let array=svg_key(s:,obj:,name: table)
+	if array>=s.len or s[array]!=91: return SVG_BAD
+	var seen: FixedArray[u8,8192]=fixed_new()
+	var max: u32=0
+	var p=pos
+	let roles=limit==0
+	if roles: p=svg_put(edit dst:,pos: p,text: b"const SVG_ROLES: Slice[u8]=b\"")
+	var i=svg_blank(s:,i: array+1)
+	while i<s.len and s[i]!=93:
+		if roles:
+			if s[i]!=91: return SVG_BAD
+			p=svg_identifier(s:,i: svg_blank(s:,i: i+1),pascal: false,role: true,edit dst:,pos: p)
+			p=svg_put(edit dst:,pos: p,text: b"|")
+		else:
+			let lo=svg_key(s:,obj: i,name: key)
+			var j=lo
+			var id: u32=0
+			while j<s.len and s[j]>=48 and s[j]<=57:
+				id=id*10+(as_u32(s[j])-48)
+				if id>limit: return SVG_BAD
+				j+=1
+			if j==lo or ((as_u32(seen[id>>3])>>(id&7))&1)!=0: return SVG_BAD
+			let end=svg_blank(s:,i: j)
+			if end==s.len or (s[end]!=44 and s[end]!=125): return SVG_BAD
+			seen[id>>3]=seen[id>>3]|as_u8(as_u32(1)<<(id&7))
+			if id>max: max=id
+			p=svg_put(edit dst:,pos: p,text: prefix)
+			p=svg_identifier(s:,i: svg_key(s:,obj: i,name:),pascal: key.len==3 or limit==65535,role: false,edit dst:,pos: p)
+			p=svg_put(edit dst:,pos: p,text: b": u32=")
+			let rest=s.tail(lo)
+			p=svg_put(edit dst:,pos: p,text: rest.take(j-lo))
+			p=svg_put(edit dst:,pos: p,text: b"\n")
+		if p==SVG_BAD: return p
+		i=svg_skip_value(s:,i:)
+		if i<s.len and s[i]==44: i=svg_blank(s:,i: i+1)
+	if i==s.len: return SVG_BAD
+	if not roles:
+		p=svg_put(edit dst:,pos: p,text: lookup)
+		let count=max+1
+		for j in 0..<count:
+			if p>=dst.len: return SVG_BAD
+			dst[p]=as_u8(((as_u32(seen[j>>3])>>(j&7))&1)+48)
+			p+=1
+	return svg_put(edit dst:,pos: p,text: b"\"\n")
+
+@export_abi
+fn svg_generate(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	certify no_alloc
+	if not num_utf8(s): return SVG_BAD
+	var p=svg_table(s:,table: b"nodeTypes",prefix: b"const SVG_NODE_",lookup: b"const SVG_NODES: Slice[u8]=b\"",name: b"name",key: b"id",limit: 255,edit dst:,pos: 0)
+	p=svg_table(s:,table: b"props",prefix: b"const SVG_PROP_",lookup: b"const SVG_PROPS: Slice[u8]=b\"",name: b"name",key: b"id",limit: 65535,edit dst:,pos: p)
+	p=svg_table(s:,table: b"styles",prefix: b"const SVG_STYLE_",lookup: b"const SVG_STYLES: Slice[u8]=b\"",name: b"field",key: b"bit",limit: 255,edit dst:,pos: p)
+	return svg_table(s:,table: b"colors",prefix: b"",lookup: b"",name: b"",key: b"",limit: 0,edit dst:,pos: p)

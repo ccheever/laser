@@ -22,6 +22,8 @@ def overlay(rust,work):
             if f.stem=='activation':
                 source=source[:source.index('/// Whether the plan holds')]
             s=source.rstrip()+'\n'+s
+        elif f.stem=='head':
+            s=source[:source.index('/// Whether `id` lies')]+s
         elif f.stem=='design':
             s=source[source.index('/// One token'):source.index('impl Scrub')]+s
         elif f.stem=='uses':
@@ -37,10 +39,26 @@ def overlay(rust,work):
 def integrate(rust,work,run):
     tmp=overlay(rust,work)
     os.environ['KH_DIR']=str(work)
+    # Harness modules live below one binary, including on repeated runs.
+    examples=Path("plan/kernel-helpers/examples")
+    installed=tmp/examples
+    installed.mkdir(exist_ok=True)
+    for f in (work/"stock"/examples).glob("*.rs"):
+        (installed/f.name).unlink(missing_ok=True)
+    program=installed/"vectors"
+    program.mkdir(exist_ok=True)
+    for f in (work/"stock"/examples).glob("*.rs"):
+        if f.stem!="bench":
+            shutil.copyfile(f,program/("main.rs" if f.stem=="vectors" else f.name))
     counts={}
     for pkg in ['exact-plan-kernel-helpers','exact-apple-stamp']:
         log=run('cargo','test','--offline','--locked','-p',pkg,cwd=tmp)
         (work/(pkg+'.log')).write_text(log)
         counts[pkg]=sum(int(n) for n in re.findall(r'test result: ok\. (\d+) passed',log))
         assert counts[pkg]==(9 if pkg.endswith('helpers') else 21),counts
+    data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=tmp)
+    (work/"integrated.tsv").write_text(data)
+    if data!=Path("oracle/vectors.tsv").read_text():
+        raise ValueError("adapter results changed, inspect $WORK/integrated.tsv")
+    counts["adapter_vectors"]=len(data.splitlines())
     return counts
