@@ -176,3 +176,14 @@ The measured K path took 2.30 times as long and used 229,376 additional
 bytes at the median. The host was shared and busy. The driver includes
 FFI calls, owner creation and temporary column copies. This experiment
 does not separate those costs.
+
+## Private Rust test access
+
+The first focused build after the storage change stopped with E0609.
+The unchanged test at gestures.rs:1101 reads
+`session.pending_commits.iter()` to compare node IDs before detach.
+The owner binding now has that field name. Under cfg(test) its iterator
+projects a node at a time by calling read_commit with an empty byte grant.
+It stops at the owner's first invalid index. It neither maintains a
+mirror nor consumes a pending row. The three gesture tests and the
+foreign visitor passed in the focused native driver after this fix.

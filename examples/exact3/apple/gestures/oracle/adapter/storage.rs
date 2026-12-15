@@ -123,3 +123,22 @@ impl CommitStorage {
         }
     }
 }
+
+// The pinned unit test observes pending_commits.iter().map(|c| c.node).
+// Read the live prefix from the owner without consuming it or caching it.
+#[cfg(test)]
+struct PendingNode {
+    node: u64,
+}
+#[cfg(test)]
+impl host::Session {
+    fn iter(&mut self) -> impl Iterator<Item = PendingNode> + '_ {
+        (0..u32::MAX).map_while(|i| {
+            let mut words = [0; 8];
+            match self.read_commit(0, i, &mut words, &mut []).unwrap() {
+                -1 => None,
+                _ => Some(PendingNode { node: words[0] }),
+            }
+        })
+    }
+}

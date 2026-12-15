@@ -93,7 +93,7 @@ use the same toolchain for the isolated cases and Cargo workspace.
 * `./check.sh bench` prints alternating pairs and writes baseline.json.
   One warmup pair is excluded from the seven stored pairs.
 
-The oracle directory is scaffolding. The adapter has 1,112 Rust lines.
+The oracle directory is scaffolding. The adapter has 1,141 Rust lines.
 The rest has 484 Rust lines, 700 Python lines, 14 JavaScript lines and
 466 K test lines. The launcher has eight shell lines. There are 184
 recorded rows. The 656 local implementation lines exclude the unchanged
