@@ -267,7 +267,8 @@ def patch_crossing(src,adapter):
     data=data.replace('        while !self.completed() {','        while ash::ash_wait(true,true,self.completed(),false,true,false).unwrap()==2 {')
     data=data.replace('        if id.end.wait(deadline) {','        let on_time=id.end.wait(deadline);\n        if ash::ash_wait(true,true,true,true,on_time,false).unwrap()==3 {')
     data=data.replace('        if !id.end.timed_out.swap(true, Ordering::Relaxed) {','        let charged=id.end.timed_out.swap(true,Ordering::Relaxed);\n        if ash::ash_wait(true,true,false,true,false,charged).unwrap()==4 {')
-    path.write_text(data)
+    from . import frame
+    path.write_text(frame.patch(data,replace))
     path=src/'crossing/publication.rs'
     from . import publication
     path.write_text(publication.patch(path.read_text(),replace))

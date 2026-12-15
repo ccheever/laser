@@ -91,3 +91,12 @@ ash_roles
 ash_report
 ash_resize
 ash_fallback
+ash_admit
+ash_repeat
+ash_can_drain
+ash_signal
+ash_defer
+ash_frame
+ash_drop
+ash_close_edge
+ash_density

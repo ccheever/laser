@@ -99,3 +99,7 @@ handlers	if not owner: return 3	if not owner: return 0
 handlers	if active: return 2	if active: return 3
 handlers	if changed: return 3	if changed: return 2
 handlers	if step==1: return 2	if step==1: return 3
+crossing	if loss: return 6	if loss: return 7
+crossing	if inputs>64	if inputs>=64
+crossing	return posted or applied	return posted and applied
+crossing	if full: return 2	if full: return 3

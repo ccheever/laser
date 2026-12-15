@@ -1,16 +1,4 @@
 file	line	class	was	became	result	seconds	source
-crossing.lsrk	4	1	<	<=	refused	1	if left<right: return -1
-crossing.lsrk	4	1	left<right	true	refused	1	if left<right: return -1
-crossing.lsrk	12	1	!=	==	refused	1	if seconds!=0: return 1000000000
-crossing.lsrk	19	1	not	(removed)	refused	1	if not local: return 6
-crossing.lsrk	21	1	not completed and not expired	false	refused	1	if not completed and not expired: return 2
-crossing.lsrk	23	1	not charged	false	refused	1	if not charged: return 4
-crossing.lsrk	30	1	not	(removed)	refused	1	if not stable: return 0
-crossing.lsrk	31	1	not	(removed)	refused	1	if not changed: return 1
-crossing.lsrk	32	1	wake	true	refused	1	if wake: return 3
-crossing.lsrk	47	1	==	!=	refused	1	if posted==2: return 1
-crossing.lsrk	48	1	pending	true	refused	1	if pending: return 2
-crossing.lsrk	54	1	!=	==	refused	1	if revision!=current: return 0
 platform.lsrk	13	1	phase==1	true	refused	6	if phase==1:
 platform.lsrk	14	1	<	<=	refused	7	if status<0: return 2
 platform.lsrk	17	1	attempt>=3	false	refused	6	if attempt>=3: return 6
@@ -123,6 +111,46 @@ contacts.lsrk	67	1	count>=tokens.len	true	refused	1	if count>=tokens.len: return
 contacts.lsrk	67	1	count>=tokens.len	false	refused	1	if count>=tokens.len: return 0xffffffffffffffff
 contacts.lsrk	69	1	i>pos	false	refused	1	while i>pos:
 contacts.lsrk	69	1	>	>=	refused	1	while i>pos:
+crossing.lsrk	5	1	left>right	true	refused	1	if left>right: return 1
+crossing.lsrk	5	1	>	>=	refused	1	if left>right: return 1
+crossing.lsrk	6	1	<	<=	refused	1	if a<b: return -1
+crossing.lsrk	7	1	>	>=	refused	1	if a>b: return 1
+crossing.lsrk	12	1	seconds!=0	false	refused	1	if seconds!=0: return 1000000000
+crossing.lsrk	12	1	!=	==	refused	1	if seconds!=0: return 1000000000
+crossing.lsrk	20	1	and	or	refused	1	if not completed and not registered: return 1
+crossing.lsrk	21	1	not	(removed)	refused	1	if not completed and not expired: return 2
+crossing.lsrk	23	1	not	(removed)	refused	1	if not charged: return 4
+crossing.lsrk	31	1	not changed	false	refused	1	if not changed: return 1
+crossing.lsrk	39	1	receipt	true	refused	1	if receipt: return 1
+crossing.lsrk	40	1	active	false	refused	1	if active: return 2
+crossing.lsrk	45	1	posted==3	false	refused	1	if posted==3: return 7
+crossing.lsrk	45	1	posted==3	true	refused	1	if posted==3: return 7
+crossing.lsrk	46	1	posted==1	true	refused	1	if posted==1: return 6
+crossing.lsrk	54	1	revision!=current	true	refused	1	if revision!=current: return 0
+crossing.lsrk	62	1	closed	false	refused	1	if closed: return 0
+crossing.lsrk	62	1	closed	true	refused	1	if closed: return 0
+crossing.lsrk	63	1	not	(removed)	refused	1	if not probed: return 1
+crossing.lsrk	64	1	full	false	refused	1	if full: return 2
+crossing.lsrk	69	1	not revoked and held	true	refused	1	if not revoked and held: return 1
+crossing.lsrk	69	1	not	(removed)	refused	1	if not revoked and held: return 1
+crossing.lsrk	69	1	not revoked and held	false	refused	1	if not revoked and held: return 1
+crossing.lsrk	70	1	>	>=	refused	1	if repeats>0: return 2
+crossing.lsrk	87	1	not focused	false	refused	1	if not focused:
+crossing.lsrk	89	1	>	>=	refused	1	if inputs>64 or action==3: action=action|4
+crossing.lsrk	89	1	inputs>64 or action==3	true	refused	1	if inputs>64 or action==3: action=action|4
+crossing.lsrk	97	1	step==0	false	refused	1	if step==0: return 1
+crossing.lsrk	98	1	step==1	false	refused	1	if step==1: return 2
+crossing.lsrk	100	1	pending	false	refused	1	if pending: return 3
+crossing.lsrk	100	1	pending	true	refused	1	if pending: return 3
+crossing.lsrk	102	1	step==3	false	refused	1	if step==3: return 5
+crossing.lsrk	102	1	==	!=	refused	1	if step==3: return 5
+crossing.lsrk	103	1	==	!=	refused	1	if step==4:
+crossing.lsrk	104	1	loss	false	refused	1	if loss: return 6
+crossing.lsrk	106	1	==	!=	refused	1	if step==5: return 8
+crossing.lsrk	112	1	release	false	refused	1	if release: return 2
+crossing.lsrk	118	1	step==1	false	refused	1	if step==1: return 2
+crossing.lsrk	118	1	step==1	true	refused	1	if step==1: return 2
+crossing.lsrk	119	1	step==2	true	refused	1	if step==2: return 3
 events.lsrk	4	1	code==97	true	refused	1	if code==97: return 1
 events.lsrk	5	1	code==99	false	refused	1	if code==99: return 2
 events.lsrk	7	1	code==102	false	refused	1	if code==102: return 4

@@ -15,7 +15,7 @@ def sampled(modules, work, run, refresh):
         if name.startswith('vendor/'):
             continue
         path = Path(name+'.lsrk')
-        sample = {'clock':20, 'platform':12, 'crossing':12}.get(name,40)
+        sample = {'clock':20, 'platform':12}.get(name,40)
         if refresh:
             output = work/(name+'.tsv')
             run('kmutate',path,'--root','.','--max',sample,'--run','./check.sh replay '+name,'--out',output)
