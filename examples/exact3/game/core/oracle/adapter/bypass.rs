@@ -53,3 +53,15 @@ mod recursive;
 fn nested_scratch() {
     assert_eq!(recursive::observe(), include_str!("busy.txt"));
 }
+
+mod pending_breaks;
+#[test]
+fn break_publication() {
+    assert_eq!(pending_breaks::observe(), include_str!("pending_breaks.txt"));
+}
+
+mod ordinals;
+#[test]
+fn staging_ordinals() {
+    assert_eq!(ordinals::observe(), include_str!("ordinals.txt"));
+}

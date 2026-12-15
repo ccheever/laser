@@ -65,6 +65,12 @@ def integrate(run,report):
         assert any(v['passed'] for v in package_info.values())
     if mac: os.environ['PATH']=os.environ['PATH'].split(os.pathsep,1)[1]
     bypass(run,info,crate,mac)
+    exports=set(report['rung1']['exports'])
+    skipped=set(info['bypass_rejected'])
+    if not mac:
+        # The recording framework still exercises the Security K on Linux.
+        exports-={'aa_security','aa_sec_step','aa_sec_success'}
+    assert exports<=skipped, ('unexercised adapter exports',exports-skipped)
 
 def bypass(run,info,crate,mac):
     # Isolate a skipped binding in a second scratch binary. No skipped
@@ -76,6 +82,7 @@ def bypass(run,info,crate,mac):
         'aa_read':('22','keychain','only_item_not_found'),
         'aa_refusal':('25','keychain','only_item_not_found'),
         'aa_namespace':('26','keychain','items_are_scoped'),
+        'aa_text_room':('0','keychain','items_are_scoped'),
         'aa_text':('0','keychain','every_handle_for_an_app'),
         'aa_record_step':('21','keychain','values_round_trip'),
         'aa_same':('false','keychain','a_failed_write'),
@@ -89,6 +96,13 @@ def bypass(run,info,crate,mac):
         checks['aa_sec_step']=('99','exact_apple_auth','an_update_keeps')
         checks['aa_security']=('0','exact_apple_auth','an_update_keeps')
         checks['aa_sec_success']=('false','exact_apple_auth','an_update_keeps')
+    # Keep the negative suite in lockstep with every runtime import.
+    files=Path('oracle/adapter').glob('*.rs')
+    used=set()
+    for src in files:
+        if not mac and src.name=='security.rs': continue
+        used.update(re.findall(r'(?:ffi|k)::((?:aa_|sec_)\w+)\(',src.read_text()))
+    assert used==set(checks),('missing or stale bypass',used.symmetric_difference(checks))
     binding=Path(os.environ['AA_BINDING'])
     raw=binding.read_text()
     for key,(bad,_,_) in checks.items():

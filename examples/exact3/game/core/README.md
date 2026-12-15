@@ -29,11 +29,12 @@ covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The individual ledger includes the World run at b7979ac57,
 including all cases in scratch_boundaries.rs.
-The 17:18 merge moved input/contacts.rs to partial and registry.rs
-to rung 2. Delivery, Pages, Content, Looks, Queue, Frames, History,
-Views and World have 9d7587d8 receipts. Eight groups report
+The 17:58 merge restored registry.rs to rung 3 after Schema
+exercised the typed reader route. The file remains partial.
+Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
+Views and World have 9d7587d8 receipts. Seven groups report
 2f0700f0. The current compiler is 91ed8193. The highest rungs
-from zero through three contain 12, 0, 54 and 100 files respectively.
+from zero through three contain 12, 0, 53 and 101 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
@@ -987,13 +988,12 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,491 lines of oracle/base code and 1,082 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 639
-lines forward Rust calls, 49 exercise the adapter and 394 prepare
+The 1,506 lines of oracle/base code and 1,206 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 715
+lines bridge Rust calls, 67 exercise the adapter and 424 prepare
 and run the overlay and bypass checks.
-Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
-oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 165 lines in oracle/ledger.py
+Another 299 lines in oracle/ build and diagnose the join, probe imports,
+verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -1004,16 +1004,19 @@ to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
-the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0)
-and the current pin. Before the root check writes a new receipt,
+the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0),
+Update 4 (9d7587d8) and the current pin. Before the root check writes a new receipt,
 [the collector](oracle/base/receipts.py) requires a receipt for each
 executed group with the same compiler and Exact3 revision. The
-strict ledger then checks all receipt hashes against that run.
+root check verifies the active compiler and checker before each
+capture. The collector checks any reported tool digests both at
+capture and before publication. The strict ledger then checks all receipt hashes against that run.
 The combined output keeps fresh receipts under `receipts/<group>/`.
 Use `python3 oracle/ledger.py --receipts "$out/receipts"` to verify
 them against the combined record. The collector looks first in
 the group's private build directory and otherwise accepts only a
 receipt written by the group during that check. An older file in
 the checkout cannot substitute for a missing result.
-These counts exclude retained vectors,
-two CSV timing files, the root check.sh and generated build output.
+Run `python3 oracle/lines.py` to recount the lead scaffolding.
+These counts exclude retained vectors, timing CSV files, vendored
+dependencies, the root check.sh and generated build output.

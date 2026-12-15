@@ -42,7 +42,17 @@ fn observe(pair: &clocks::ClockPair, previous: FrameClips, current: FrameClips) 
         put(id(a) | id(b) << 1 | u32::from(p.previous.is_some()) << 2 | flags(&p) << 3);
     }
 }
+mod text;
+mod draw;
+mod slots;
+mod rig;
+mod pose;
 fn main() {
+    let list=exact_game_3d::animation_list();
+    assert_eq!(list.looks.len(),1);
+    std::fs::write("listing.bin",[list.id.0.to_le_bytes(),list.looks[0].id.to_le_bytes()].concat()).unwrap();
+    slots::run();
+    pose::run();
     stage::harvest();
     clocks::tests::every_mode_fade_and_blend_has_the_current_ticks_exact_endpoint();
     clocks::tests::a_replaced_clip_and_a_started_fade_keep_the_previous_interval();

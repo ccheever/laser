@@ -95,6 +95,20 @@ impl AutosaveTracker {
             if r.root != u32::MAX {
                 dst.truncate(r.root as usize);
                 delta.truncate(r.blob as usize);
+                capture::record(|w| {
+                    w.push(1);
+                    w.extend(d.desc.page_rows.to_le_bytes());
+                    w.extend(s.generation.to_le_bytes());
+                    w.extend(s.attempt.to_le_bytes());
+                    capture::words64(w, &d.meta);
+                    capture::words64(w, &d.entries);
+                    capture::words32(w, &d.pages);
+                    capture::bytes(w, &d.data);
+                    capture::bytes(w, b);
+                    capture::words32(w, index);
+                    capture::bytes(w, &dst);
+                    capture::bytes(w, &delta);
+                });
                 return (
                     Root::parse(dst).expect("K root failed self-validation"),
                     delta,

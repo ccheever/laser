@@ -1,3 +1,5 @@
+import traces
+import motion
 import sheet
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path as P
@@ -28,6 +30,8 @@ def source():
     print(run("python3", "../../base/refresh.py", "vendor/base"))
     for f in list(P("vendor/base").glob("*.lsrk"))+[P("../types.lsrk")]:
         shutil.copyfile(f, work/f.name)
+    import providers
+    providers.stage(work)
     imports, body = {}, []
     for path in sorted(P(".").glob("*.lsrk")):
         for line in path.read_text().splitlines():
@@ -56,6 +60,8 @@ def harvest():
     rust = P(env["RUST_TREE"])/"web/src"
     css = (rust/"css_sheet.rs").read_text()
     if mode != "bench":
+        stage["generated_sheet"]=traces.harvest(P(env["RUST_TREE"]),work,run,vectors,mode=="check")
+        motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
         sheet.normal(css, work, run, vectors, mode=="check")
         if mode=="check": stage["generated_normalizations"]=1000000
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
@@ -72,14 +78,18 @@ def vectors(name, data):
     if mode == "harvest":
         dest.write_text(data)
     assert dest.read_text() == data, name
-    stage[name] = len(data.splitlines())
+    stage[name] = len(data.split("\n")[:-1])
 
 
 def replay():
     lines = [P("oracle/replay.lsrk").read_text()]
-    for i, row in enumerate(P("oracle/numbers.txt").read_text().splitlines()):
+    for i, row in enumerate(P("oracle/numbers.txt").read_text().split("\n")[:-1]):
         bits, want = row.split()
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
+    lines.append(P("oracle/motion.lsrk").read_text())
+    lines.append(P("oracle/traces.lsrk").read_text())
+    traces.tests(lines)
+    motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"
 
@@ -114,9 +124,17 @@ if mode == "harvest":
 test(src)
 if mode == "k":
     sys.exit()
+stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"webcss.wasm"))
 stage["refused"] = []
-for old, new in [("f32_to_f64(f)==x", "f32_to_f64(f)!=x"), ("dst[0]=48", "dst[0]=49")]:
-    assert src.count(old) == 1
-    test(src.replace(old, new), reject=True)
+for old, new in [("f32_to_f64(f)==x", "f32_to_f64(f)!=x"), ("dst[0]=48", "dst[0]=49"),
+                 ("prev.order<=order","prev.order<order"), ("(ready&15)==15","(ready&15)!=15"),
+                 ("kind==85","kind==84"), ("prop==241","prop==240"),
+                 ("b\"rotate\"","b\"rotateX\""), ("if photo:","if not photo:")]:
+    assert old in src, old
+    path=work/"fault.lsrk"
+    path.write_text(src.replace(old,new,1))
+    run(laser,"build",path,"--lean","--release","--target=wasm32","-o",work/"fault.wasm")
+    result=run("node","oracle/wasm.mjs",work/"fault.wasm",reject=True)
+    assert "AssertionError" in result, result
     stage["refused"].append(old)
 P("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")

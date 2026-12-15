@@ -142,7 +142,15 @@ fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit po
 	n=med_put(edit dst:, at: n, v: b"}]")
 	if count<cap: return n
 	n=med_before(s:, edit pos:, key: b"pendingGap", edit dst:, at: n)
-	let first=med_get(s:, start: gap, key: b"first", fallback: lost)
+	if gap<s.len and s[gap]==123:
+		// A resumed gap may contain additional checkpoint fields. Only last changes.
+		var cursor=gap+1
+		let base=med_put(edit dst:, at: n, v: b"{")
+		n=med_fields(s:, edit pos: cursor, key: b"last", edit dst:, at: base, begin: base)
+		n=med_num(edit dst:, at: n, x: lost)
+		n=med_fields(s:, edit pos: cursor, key: b"", edit dst:, at: n, begin: base)
+		return med_put(edit dst:, at: n, v: b"}")
+	let first=lost
 	n=med_put(edit dst:, at: n, v: b"{\"first\":")
 	n=med_num(edit dst:, at: n, x: first)
 	n=med_put(edit dst:, at: n, v: b",\"last\":")

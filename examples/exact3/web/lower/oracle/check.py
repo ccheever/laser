@@ -96,17 +96,20 @@ def replay(source):
 
 
 try:
-    if mode not in ('k','check','seeds','bench','harvest'):
+    if mode not in ('k','check','seeds','bench','harvest','finite'):
         raise RuntimeError('Unknown check mode '+mode)
     source=build()
     stage=evidence['rung2']=dict(commands=[])
-    if mode not in ('k','seeds'): roster()
+    if mode not in ('k','seeds','finite'): roster()
+    if mode in ('harvest','finite'):
+        from fixture import fixture
+        evidence['finite']=fixture(work,rust,work,clean,mode=='harvest')
     if mode in ("check","harvest"):
         from verify import verify
         verify(work,rust,stage,run,mode)
         from stress import native
         native(work,rust,stage,run)
-    if mode!='bench': replay(source)
+    if mode not in ('bench','finite'): replay(source)
     if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
         from combined import combined
@@ -123,6 +126,9 @@ try:
         evidence['stock']=control
         evidence['stock_web']=stock(work,rust,clean,True)
         Path('oracle/web-stock.json').write_text(json.dumps(evidence['stock_web'],indent=2)+'\n')
+        from fixture import fixture
+        evidence['finite']=fixture(work,rust,work,clean)
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         evidence['mutation_sweep']=summary(work,True)
         if failed: sys.exit(1)
 except Exception as error:
