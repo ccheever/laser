@@ -1,3 +1,10 @@
+fn forma_fold_probe(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var pool: FixedArray[u8,8192]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var work: FixedArray[u64,1536]=fixed_new()
+	var frames: FixedArray[u32,128]=fixed_new()
+	return forma_color(s:,x:,edit frames: frames.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+
 fn forma_parameter_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if op==4: return forma_write(edit dst:,pos: 0,v: forma_param_short(s))
 	if op==5:
@@ -31,7 +38,9 @@ fn forma_color_replay(data: Slice[u8]) -> bool:
 		var work: FixedArray[u32,2048]=fixed_new()
 		var tmp: FixedArray[u8,4096]=fixed_new()
 		var actual: u32=0
-		if op>=4: actual=forma_parameter_probe(op:,s:,x:,edit dst: dst.as_mut_slice())
+		if op==17: actual=forma_fold_probe(s:,x:,edit dst: dst.as_mut_slice())
+		else if op>=10: actual=forma_color_view(op:,s:,edit dst: dst.as_mut_slice())
+		else if op>=4: actual=forma_parameter_probe(op:,s:,x:,edit dst: dst.as_mut_slice())
 		else: actual=forma_icons(op:,s:,edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
 		if actual!=want: return false
 		for i in 0..<want:
@@ -95,3 +104,10 @@ pub fn test_forma_placement_capacity() -> bool:
 	if forma_param_join(s:,own: 0,n: 0,joined: 0,m: 1,tag: 0,edit tab: exact.as_mut_slice(),edit dst: dst.as_mut_slice(),pos: 0)!=8: return false
 	if forma_param_maps(s:,index: exact.as_slice(),defs: 0,n: 0,m: 0,edit tab: five.as_mut_slice(),edit tmp: dst.as_mut_slice())!=FORMA_SHORT: return false
 	return forma_param_maps(s:,index: exact.as_slice(),defs: 0,n: 0,m: 0,edit tab: six.as_mut_slice(),edit tmp: dst.as_mut_slice())==6
+
+@export_abi
+pub fn test_forma_hex_loans() -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 1)!=FORMA_SHORT: return false
+	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 0)!=9: return false
+	return forma_hex(rgb: 1,alpha: 0.0,edit dst: dst.as_mut_slice(),pos: FORMA_SHORT)==FORMA_SHORT

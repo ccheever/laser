@@ -2,3 +2,8 @@ index.lsrk
 icon.lsrk
 params.lsrk
 placement.lsrk
+view.lsrk
+fold.lsrk
+arithmetic.lsrk
+channels.lsrk
+mix.lsrk

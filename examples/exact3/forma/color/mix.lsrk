@@ -1,0 +1,137 @@
+const FORMA_MIX_SHAPE: Slice[u8]=b"`color-mix([in <space>,] <colour> [<percentage>], \xe2\x80\xa6)`"
+
+fn forma_method(s: Slice[u8],start,stop: u32) -> u32:
+	facets no_gc, fuel
+	var fields: FixedArray[u32,8]=fixed_new()
+	var n: u32=0
+	var i=start
+	while i<stop:
+		if n>=4 or s.read_u32_le(i)!=0: return 0
+		fields[2*n]=i+24
+		fields[2*n+1]=s.read_u32_le(i+16)
+		n+=1
+		i=s.read_u32_le(i+4)
+	let packed=color_interpolation(first: b"in",space: s.tail(fields[2]).take(fields[3]),method: s.tail(fields[4]).take(fields[5]),last: s.tail(fields[6]).take(fields[7]))
+	if (packed>>8)!=n: return 0
+	return packed
+
+fn forma_mix_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
+	let t=forma_channels(w:,space:,bytes: false,mixing: true)
+	return ColorEndpoint(x: t.x,y: t.y,z: t.z,alpha: t.alpha,chroma: 0.0,source: w.space,missing: t.missing)
+
+// A borrowed hue stays meaningful after the first non-gray end. The
+// written bit survives only while every accumulated end was written.
+fn forma_mix_step(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorEndpoint:
+	let alpha=a.alpha+(b.alpha-a.alpha)*t
+	let written=a.source==space and b.source==space
+	var source=FORMA_SHORT
+	if written: source=space
+	let ax=color_fill(v: a.x,other: b.x,missing: a.missing,prior: b.missing,bit: 1)
+	let bx=color_fill(v: b.x,other: a.x,missing: b.missing,prior: a.missing,bit: 1)
+	let az=color_fill(v: a.z,other: b.z,missing: a.missing,prior: b.missing,bit: 4)
+	let bz=color_fill(v: b.z,other: a.z,missing: b.missing,prior: a.missing,bit: 4)
+	let x=color_blend(x: ax,y: bx,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: space==16 or space==17)
+	let y=color_blend(x: a.y,y: b.y,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: false)
+	let z=color_blend(x: az,y: bz,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: space==10 or space==12)
+	return ColorEndpoint(x:,y:,z:,alpha:,chroma: 0.0,source:,missing: a.missing&b.missing)
+
+fn forma_mix_value(x: Slice[u8],work: Slice[u64],row,space: u32,dark: bool) -> ColorEndpoint:
+	let data=x.tail(as_u32(work[416+row*2]))
+	let at=forma_half_side(value: data,dark:)
+	return forma_mix_endpoint(w: forma_read_wide(data.tail(at+16)),space:)
+
+fn forma_mix_side(x: Slice[u8],work: Slice[u64],n,space,method: u32,dark: bool,multiplier: f64) -> ColorWide:
+	facets no_gc, fuel
+	var acc=forma_mix_value(x:,work:,row: 0,space:,dark:)
+	var total=f64_from_bits(work[417])
+	var i: u32=1
+	while i<n:
+		let weight=f64_from_bits(work[417+2*i])
+		total+=weight
+		var t=0.5
+		if total>0.0: t=weight/total
+		let next=forma_mix_value(x:,work:,row: i,space:,dark:)
+		acc=forma_mix_step(a: acc,b: next,t:,space:,method:)
+		i+=1
+	let c=ColorTriple(x: acc.x,y: acc.y,z: acc.z)
+	return forma_wide_from(space:,c:,alpha: acc.alpha*multiplier)
+
+fn forma_mix_weights(edit w: Slice[u64],n,missing: u32,specified: f64) -> f64:
+	facets no_gc, fuel
+	var share=0.0
+	if missing>0: share=color_larger(a: 100.0-specified,b: 0.0)/i64_to_f64(as_i64(missing))
+	var sum=0.0
+	for i in 0..<n:
+		let p=417+2*i
+		if f64_from_bits(w[p])<0.0: w[p]=f64_to_bits(share)
+		sum+=f64_from_bits(w[p])
+	if sum<=0.0: return 0.0
+	for j in 0..<n:
+		let p=417+2*j
+		w[p]=f64_to_bits(f64_from_bits(w[p])/sum)
+	return color_smaller(a: sum/100.0,b: 1.0)
+
+fn forma_color_mix(s,text,x: Slice[u8],start,stop: u32,edit w: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=start
+	var how: u32=11
+	if at<stop and s.read_u32_le(at)==0 and forma_vword(s: s.tail(at+24).take(s.read_u32_le(at+16)),word: b"in"):
+		let end=forma_carg_end(s:,start: at)
+		how=forma_method(s:,start: at,stop: end)
+		if how==0: return forma_cerr(edit dst:,tag: 2,msg: FORMA_MIX_SHAPE)
+		at=end+24
+	if at>=stop:
+		return forma_qerror(edit dst:,id: 2,a: b"`",b: text,c: b"`: ",d: FORMA_MIX_SHAPE,e: b" takes at least one colour")
+	if w.len<418: return FORMA_SHORT
+	w[0]=0
+	var n: u32=0
+	var missing: u32=0
+	var specified=0.0
+	var sides: u32=1
+	var host=FORMA_SHORT
+	while at<stop:
+		let slot=416+n*2
+		if slot+1>=w.len: return FORMA_SHORT
+		var child=FORMA_SHORT
+		var pct=FORMA_SHORT
+		let end=forma_carg_end(s:,start: at)
+		while at<end:
+			let tag=s.read_u32_le(at)
+			if tag==3 or (tag==6 and forma_qfunc(s.tail(at+24).take(s.read_u32_le(at+16)))<=4):
+				if pct!=FORMA_SHORT: return forma_cerr(edit dst:,tag: 2,msg: FORMA_MIX_SHAPE)
+				pct=at
+			else:
+				if child!=FORMA_SHORT: return forma_cerr(edit dst:,tag: 2,msg: FORMA_MIX_SHAPE)
+				child=at
+			at=s.read_u32_le(at+4)
+		if child==FORMA_SHORT: return forma_cerr(edit dst:,tag: 2,msg: FORMA_MIX_SHAPE)
+		if pct==FORMA_SHORT:
+			missing+=1
+			w[slot+1]=f64_to_bits(-1.0)
+		else:
+			let err=forma_channel(s:,x:,at: pct,ch: forma_no_channels(),slot: -1.0,edit w:,edit dst:)
+			if err!=0: return err
+			let weight=f64_from_bits(w[2])
+			if weight<0.0 or weight>100.0: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: percentages are 0\xe2\x80\x93100%")
+			w[slot+1]=w[2]
+			specified+=weight
+		let reply=as_u32(w[0])
+		if reply==x.len: return forma_child(at: child,edit dst:)
+		let tag=x.read_u32_le(reply+8)
+		if tag>2 and host==FORMA_SHORT: host=reply+8
+		if tag==2: sides=2
+		w[slot]=as_u64(reply+8)
+		w[0]+=8+as_u64(x.read_u32_le(reply+4))
+		n+=1
+		at=end+24
+	if host!=FORMA_SHORT: return forma_color_host(value: x.tail(host),text:,pair: false,edit dst:)
+	let multiplier=forma_mix_weights(edit w:,n:,missing:,specified:)
+	let space=how&31
+	let method=(how>>5)&3
+	var pos=forma_qreturn(edit dst:,tag: sides,data: b"")
+	var side: u32=0
+	while side<sides:
+		let result=forma_mix_side(x:,work: w,n:,space:,method:,dark: side==1,multiplier:)
+		pos=forma_half_wide(w: result,edit dst:,pos:)
+		side+=1
+	return pos

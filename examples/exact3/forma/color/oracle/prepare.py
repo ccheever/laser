@@ -7,6 +7,10 @@ def cases(c,stock,name,values):
 
 def prepare(c,stock):
     local=c.root/'color/oracle'
+    parity=(stock/'forma/tests/it/parity.rs').read_text()
+    literals=re.findall(r'"[^"]*"',parity.split('const LITERALS:')[1].split('= &[')[1].split('];')[0])
+    assert len(literals)==24
+    cases(c,stock,'color_literals',[json.loads(s) for s in literals])
     params=(stock/'forma/src/params.rs').read_text().split('#[cfg(test)]')[1]
     designs=[json.loads(s) for s in re.findall(r'"(?:[^"\\]|\\.)*"',params) if s.startswith('"forma t')]
     assert len(designs)==2
@@ -27,6 +31,10 @@ def prepare(c,stock):
     cases(c,stock,'icon_designs',designs)
 
 def instrument(c,dst,example):
+    local=c.root/'color/oracle'
+    q=(c.root/'values/oracle/qpack.rs').read_text().split('fn qlength(')[0]
+    example=example.replace('mod bound;',(c.root/'values/oracle/depth.rs').read_text()).replace('mod samples {','mod samples {\n'+q)
+    c.write(dst.parent/'inputs/folds.txt',(local/'folds.txt').read_text())
     p=dst/'icon.rs'
     c.write(p,p.read_text()+'\npub(crate) fn source_probe(s:&str)->Result<[Option<String>;3],String>{sources(s)}\n')
     return example
@@ -45,4 +53,42 @@ def bypass(c,src,group):
             +code[code.index('/// No params:'):code.index("/// A component's name in its identity")]
             +(local/'parampack.rs').read_text()+(local/'adapter/params.rs').read_text()
             +code[code.index('#[cfg(test)]'):])
-    return ['icon.rs','params.rs']
+    fold=src/'fold.rs'
+    code=fold.read_text()
+    pack=(c.root/'values/oracle/qpack.rs').read_text().split('fn qlength(')[0]
+    c.write(fold,code[:code.index("impl Half {")]+pack+(local/'colorpack.rs').read_text()+
+            (local/'adapter/fold.rs').read_text())
+    c.write(src/'color_fn.rs','// Color operations are part of the K fold interpreter.\n')
+    return ['icon.rs','params.rs','fold.rs','color_fn.rs']
+
+def stress(c,stock):
+    src=(stock/'forma/src/icon.rs').read_text()
+    reader=src[src.index('fn sources(value:'):src.index('/// A `theme` token')]
+    work=c.work/'icon-stress'
+    c.write(work/'main.rs','#![allow(dead_code)]\nmod k;\n'+reader+(c.root/'color/oracle/icon_stress.rs').read_text())
+    c.write(work/'k.rs',(c.abi/'forma.rs').read_text())
+    c.run('rustc','--edition=2021','-O','main.rs','-Lnative='+str(c.abi),'-lstatic=forma','-o','compare',cwd=work)
+    count=int(c.run(work/'compare').strip())
+    assert count>=1_000_000
+    c.stage['stress']={'seed':87917,'icon_inputs':count}
+    fold_stress(c,stock)
+
+def fold_stress(c,stock):
+    import shutil
+    local=c.root/'color/oracle'
+    src=stock/'forma/src'
+    target=stock/'forma/examples/color_stress'
+    if target.exists(): shutil.rmtree(target)
+    shutil.copytree(src,target)
+    lib=(src/'lib.rs').read_text().replace('mod bound;',(c.root/'values/oracle/depth.rs').read_text())
+    wire=(local/'wire.rs').read_text().split('fn row(')[0]
+    q=(c.root/'values/oracle/qpack.rs').read_text().split('fn qlength(')[0]
+    tests=(local/'folding.rs').read_text().split('fn folds()')[0]
+    stress=(local/'fold_stress.rs').read_text()
+    c.write(target/'main.rs',lib+'\nmod k;\nmod samples {\n'+wire+q+(local/'colorpack.rs').read_text()+tests+stress+'}\nfn main(){samples::stress()}\n')
+    c.write(target/'k.rs',(c.abi/'forma.rs').read_text())
+    c.cargo(stock,'rustc','-p','exact-forma','--example','color_stress','--',
+            '-Lnative='+str(c.abi),'-lstatic=forma')
+    count=int(c.run(c.target_dir/'release/examples/color_stress').strip())
+    assert count>=1_000_000,count
+    c.stage.setdefault('stress',{}).update(fold_seed=5729,fold_inputs=count)
