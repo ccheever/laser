@@ -64,10 +64,16 @@ fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
                 dst.truncate(usize::try_from(result).unwrap());
                 return dst;
             }
-            2 => panic!(
-                "tables/diagnostics.toml does not parse at byte {}",
-                u32::try_from(result & u64::from(u32::MAX)).unwrap()
-            ),
+            3 => {
+                let size = usize::try_from(result & u64::from(u32::MAX)).unwrap();
+                eprintln!("error: {}", std::str::from_utf8(&dst[..size]).unwrap());
+                std::process::exit(1);
+            }
+            2 => {
+                let offset = u32::try_from(result & u64::from(u32::MAX)).unwrap();
+                eprintln!("error: tables/diagnostics.toml does not parse at byte {offset}");
+                std::process::exit(1);
+            }
             _ => panic!("diagnostic build request {op} refused"),
         }
     }
@@ -81,9 +87,12 @@ fn main() {
     println!("cargo:rerun-if-changed=fixtures");
     let mut inventory = vec![];
     for item in fs::read_dir(fixtures).unwrap() {
-        part(&mut inventory, item.unwrap().file_name().as_encoded_bytes());
+        let item = item.unwrap();
+        part(&mut inventory, item.file_name().as_encoded_bytes());
+        inventory.push(u8::from(item.path().join("record.json").is_file()));
+        inventory.push(u8::from(!tree(&item.path().join("input")).is_empty()));
     }
-    build(&table, 22, &inventory);
+    build(&table, 28, &inventory);
     let schedule = build(&table, 24, &[]);
     let mut requests = schedule.as_slice();
     let mut wire = vec![];
