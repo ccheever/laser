@@ -1,0 +1,40 @@
+@export_abi
+pub fn test_fetch_equal_records() -> bool:
+	var w: FixedArray[u32, 96]=fixed_new()
+	let b=b"aab"
+	for i in 0..<2:
+		let p=16+20*i
+		w[p]=FETCH_REC
+		w[p+2]=1
+		w[p+3]=p+5
+		w[p+5]=i
+		w[p+6]=1
+		w[p+7]=p+11
+		w[p+11]=FETCH_LIST
+		w[p+12]=p+16
+		w[p+16]=FETCH_BOOL
+	if not fetch_same_shape(w: w.as_slice(), b:, left: 16, right: 36): return false
+	w[52]=FETCH_UNIT
+	if fetch_same_shape(w: w.as_slice(), b:, left: 16, right: 36): return false
+	w[52]=FETCH_BOOL
+	w[41]=2
+	return not fetch_same_shape(w: w.as_slice(), b:, left: 16, right: 36)
+
+@export_abi
+pub fn test_fetch_fields_refusal() -> bool:
+	var w: FixedArray[u32, 96]=fixed_new()
+	var b: FixedArray[u8, 8]=fixed_new()
+	var r=fetch_work(top: 89, end: 1, flags: 0, nodes: 0, bytes: 0)
+	b[0]=97
+	if fetch_path(edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit r:, root: 56, at: 0, size: 1, role: 4, literal: true)!=0 or r.err!=2 or w[56]!=0 or w[6]!=0: return false
+	w[2]=16
+	w[9]=1
+	w[16]=FETCH_OPT
+	w[17]=21
+	w[21]=FETCH_REC
+	w[23]=1
+	w[24]=26
+	w[27]=1
+	r.err=0
+	r.top=64
+	return not fetch_fields(edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit r:, root: 40)

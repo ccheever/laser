@@ -1,24 +1,37 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 export POSE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
+export LASER="$(command -v "$LASER")" LASER_LEAN_CHECK="$(command -v "$LASER_LEAN_CHECK")"
+if [[ ${1:-check} != build ]]; then export RUST_TREE="$(cd "${RUST_TREE:?}" && pwd -P)"; fi
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)" LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/pose.XXXXXXXX")" PYTHONDONTWRITEBYTECODE=1
 echo "$TMPDIR"
 export CARGO_PROFILE_DEV_DEBUG=0
 cd "$POSE"
 python3 oracle/project.py | cmp math.lsrk -
-mapfile -t parts < join
-cat ../types.lsrk ../vendor/game/data/digest.lsrk "${parts[@]}" > "$TMPDIR/pose.lsrk"
+python3 oracle/join.py production > "$TMPDIR/pose.lsrk"
 cd "$TMPDIR"
-if [[ -f ${KPORT:-}/compiler-pin ]]; then cat "$KPORT/compiler-pin" > compiler-pin
-else echo "${COMPILER_PIN:-$(sha256sum "$LASER" | cut -d' ' -f1)}" > compiler-pin; fi
+compiler_pin() {
+    if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then cat "$KPORT/compiler-pin"
+    elif [[ -n ${COMPILER_PIN:-} ]]; then printf '%s\n' "$COMPILER_PIN"
+    else git -C "$(dirname "$LASER")" log -1 --format=%H -- :/crates; fi
+}
+if [[ ${1:-check} == check ]]; then
+    compiler_pin > compiler-pin
+    grep -Eq '^[0-9a-f]{40}$' compiler-pin || { echo 'Set COMPILER_PIN to the compiler commit' >&2; exit 1; }
+    if [[ -n ${KPORT:-} && -f "$KPORT/exact3-pin" ]]; then cat "$KPORT/exact3-pin" > exact3-pin
+    elif [[ -n ${EXACT3_PIN:-} ]]; then printf '%s\n' "$EXACT3_PIN" > exact3-pin
+    else git -C "$RUST_TREE" rev-parse HEAD > exact3-pin; fi
+    (cd "$RUST_TREE/game" && rustc --version) > rustc-version
+fi
 if [[ ${1:-check} != build ]]; then
     cd "${RUST_TREE:?}/game"
     cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/cargo.jsonl"
-    mapfile -t libs < <(python3 "$POSE/oracle/libs.py" "$TMPDIR/cargo.jsonl")
+    python3 "$POSE/oracle/libs.py" "$TMPDIR/cargo.jsonl" > "$TMPDIR/dependencies"
+    libs=()
+    while IFS= read -r lib; do libs+=("$lib"); done < "$TMPDIR/dependencies"
     sed -n '/^fn bits(/,/^}/p; /^fn cases(/,/^}/p' core/tests/fallback_contract.rs > "$TMPDIR/cases.rs"
     cp "$POSE/oracle/roots.rs" "$TMPDIR"
     rustc --edition 2021 "$TMPDIR/roots.rs" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "${libs[@]}" -o "$TMPDIR/roots"
@@ -48,5 +61,6 @@ node "$POSE/oracle/wasm.mjs" | tee wasm.log
 bash "$POSE/oracle/world.sh"
 python3 "$POSE/oracle/mutate.py" | tee mutations.log
 bash "$POSE/oracle/adapter/check.sh"
-if [[ -f ${KPORT:-}/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi
+cmp compiler-pin <(compiler_pin)
+cmp rustc-version <(cd "$TMPDIR/integrated/game" && rustc --version)
 python3 "$POSE/oracle/evidence.py"

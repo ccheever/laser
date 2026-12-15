@@ -1,0 +1,215 @@
+// The host completes requests in K's order. Binary file contents use
+// length-prefixed frames so even invalid UTF-8 and embedded zeros survive.
+fn dg_reader() -> DgReader:
+	facets no_gc, fuel
+	return DgReader(i: 0, bad: false)
+
+fn dg_part(s: Slice[u8], edit r: DgReader) -> u64:
+	facets no_gc, fuel
+	if r.bad or r.i>s.len or s.len-r.i<4:
+		r.bad=true
+		return 0
+	let n=s.read_u32_le(r.i)
+	r.i+=4
+	if n>s.len-r.i:
+		r.bad=true
+		return 0
+	let start=r.i
+	r.i+=n
+	return dg_span(lo: start, hi: r.i)
+
+fn dg_size(edit w: DgWriter, edit dst: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let ok603=dg_byte(edit w:, edit dst:, x: as_u8(n>>(8*i)))
+	return not w.full
+
+fn dg_frame(edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let ok775=dg_size(edit w:, edit dst:, n: dg_len(a))
+	return dg_write(edit w:, edit dst:, b:, a:)
+
+fn dg_patch(edit w: DgWriter, edit dst: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	if w.full: return false
+	let end=w.pos
+	w.pos=pos
+	let ok1005=dg_size(edit w:, edit dst:, n: end-pos-4)
+	w.pos=end
+	return true
+
+fn dg_decimal(edit w: DgWriter, edit dst: Slice[u8], n: u64) -> bool:
+	facets no_gc, fuel
+	let pos=w.pos
+	let ok1178=dg_size(edit w:, edit dst:, n: 0)
+	let ok1213=dg_number(edit w:, edit dst:, high: 0, low: n)
+	return dg_patch(edit w:, edit dst:, pos:)
+
+// Slot 8 is a stable file-order link. Slot 9 links sorted replacements.
+fn dg_group(edit t: Slice[u64], b: Slice[u8], head, files: u32) -> bool:
+	facets no_gc, fuel
+	var f=dg_first(t:, n: files)
+	while f!=0:
+		let name=dg_val(t:, b:, n: f, key: b"file")
+		t[f+10]=name
+		var link=head+8
+		while t[link]!=0:
+			let j=as_u32(t[link])
+			if dg_cmp(b:, a: name, z: t[j+10])==0: break
+			link=j+8
+		t[f+8]=t[link]
+		t[link]=as_u64(f)
+		f=dg_next(t:, n: f)
+	return true
+
+fn dg_insert(edit t: Slice[u64], b: Slice[u8], group, n: u32) -> bool:
+	facets no_gc, fuel
+	let a=dg_val(t:, b:, n:, key: b"start")
+	let z=dg_val(t:, b:, n:, key: b"end")
+	let text=dg_val(t:, b:, n:, key: b"text")
+	t[n+10]=a
+	t[n+11]=z
+	t[n+12]=text
+	var link=group+9
+	while t[link]!=0:
+		let j=as_u32(t[link])
+		if a<t[j+10] or a==t[j+10] and z<t[j+11]: break
+		if a==t[j+10] and z==t[j+11] and dg_cmp(b:, a: text, z: t[j+12])==1: return false
+		link=j+9
+	t[n+9]=t[link]
+	t[link]=as_u64(n)
+	return true
+
+fn dg_digest(edit w: DgWriter, edit dst: Slice[u8], bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,71]=fixed_new()
+	let count=dg_revision(bytes:, edit dst: hash.as_mut_slice())
+	let ok2478=dg_size(edit w:, edit dst:, n: count)
+	return dg_put(edit w:, edit dst:, v: hash.as_slice())
+
+fn dg_same_file(t: Slice[u64], b: Slice[u8], first, n: u32) -> bool:
+	facets no_gc, fuel
+	return n!=0 and dg_cmp(b:, a: t[first+10], z: t[n+10])==1
+
+fn dg_plan_file(edit t: Slice[u64], b: Slice[u8], first: u32, bytes: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let name=t[first+10]
+	var hash: FixedArray[u8,71]=fixed_new()
+	let count=dg_revision(bytes:, edit dst: hash.as_mut_slice())
+	var f=first
+	while dg_same_file(t:, b:, first:, n: f):
+		let rev=dg_val(t:, b:, n: f, key: b"revision")
+		if not dg_eq(b:, a: rev, v: hash.as_slice()):
+			let ok3148=dg_put(edit w:, edit dst:, v: b"S")
+			let ok3187=dg_frame(edit w:, edit dst:, b:, a: name)
+			let ok3232=dg_frame(edit w:, edit dst:, b:, a: rev)
+			let ok3276=dg_size(edit w:, edit dst:, n: count)
+			let ok3317=dg_put(edit w:, edit dst:, v: hash.as_slice())
+			return false
+		f=as_u32(t[f+8])
+	let utf=dg_utf(bytes)
+	var valid=true
+	f=first
+	while dg_same_file(t:, b:, first:, n: f):
+		var j=dg_list(t:, b:, n: f, key: b"replacements")
+		while j!=0:
+			let a=dg_val(t:, b:, n: j, key: b"start")
+			let z=dg_val(t:, b:, n: j, key: b"end")
+			if a>z or z>as_u64(bytes.len) or (utf and (not dg_boundary(s: bytes, i: as_u32(a)) or not dg_boundary(s: bytes, i: as_u32(z)))):
+				let ok3779=dg_put(edit w:, edit dst:, v: b"R")
+				let ok3819=dg_frame(edit w:, edit dst:, b:, a: name)
+				let ok3865=dg_decimal(edit w:, edit dst:, n: a)
+				let ok3906=dg_decimal(edit w:, edit dst:, n: z)
+				let ok3947=dg_decimal(edit w:, edit dst:, n: as_u64(bytes.len))
+				valid=false
+			else:
+				let ok4029=dg_insert(edit t:, b:, group: first, n: j)
+			j=dg_next(t:, n: j)
+		f=as_u32(t[f+8])
+	var i=as_u32(t[first+9])
+	while i!=0 and t[i+9]!=0:
+		let j=as_u32(t[i+9])
+		if t[i+11]>t[j+10] or (t[i+10]==t[i+11] and t[j+10]==t[j+11] and t[i+10]==t[j+10]):
+			let ok4280=dg_put(edit w:, edit dst:, v: b"O")
+			let ok4319=dg_frame(edit w:, edit dst:, b:, a: name)
+			let ok4364=dg_decimal(edit w:, edit dst:, n: t[i+10])
+			let ok4410=dg_decimal(edit w:, edit dst:, n: t[i+11])
+			let ok4456=dg_decimal(edit w:, edit dst:, n: t[j+10])
+			let ok4502=dg_decimal(edit w:, edit dst:, n: t[j+11])
+			valid=false
+		i=j
+	return valid
+
+fn dg_publish(t: Slice[u64], b: Slice[u8], first: u32, bytes: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok4725=dg_put(edit w:, edit dst:, v: b"P")
+	let ok4762=dg_frame(edit w:, edit dst:, b:, a: t[first+10])
+	let ok4812=dg_digest(edit w:, edit dst:, bytes:)
+	let after=w.pos
+	let ok4868=dg_size(edit w:, edit dst:, n: 71)
+	for i in 0..<71:
+		let ok4922=dg_byte(edit w:, edit dst:, x: 0)
+	let pos=w.pos
+	let ok4973=dg_size(edit w:, edit dst:, n: 0)
+	var at: u32=0
+	var j=as_u32(t[first+9])
+	while j!=0:
+		let ok5062=dg_write(edit w:, edit dst:, b: bytes, a: dg_span(lo: at, hi: as_u32(t[j+10])))
+		let ok5144=dg_write(edit w:, edit dst:, b:, a: t[j+12])
+		at=as_u32(t[j+11])
+		j=as_u32(t[j+9])
+	let ok5231=dg_write(edit w:, edit dst:, b: bytes, a: dg_span(lo: at, hi: bytes.len))
+	if not dg_patch(edit w:, edit dst:, pos:): return false
+	var hash: FixedArray[u8,71]=fixed_new()
+	if true:
+		let tail=dst.tail(pos+4)
+		let result=tail.take(w.pos-pos-4)
+		let size=dg_revision(bytes: result, edit dst: hash.as_mut_slice())
+	for i in 0..<71:
+		dst[after+4+i]=hash[i]
+	return true
+
+fn dg_plan_edits(edit t: Slice[u64], b: Slice[u8], head: u32, reads: Slice[u8], requests: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	var valid=true
+	var f=as_u32(t[head+8])
+	while f!=0:
+		let first=f
+		if requests:
+			let ok5869=dg_frame(edit w:, edit dst:, b:, a: t[f+10])
+		else:
+			let path=dg_part(s: reads, edit r:)
+			if r.bad or r.i>=reads.len: return false
+			let tail=reads.tail(as_u32(path))
+			let file=tail.take(dg_len(path))
+			if not dg_eq(b:, a: t[f+10], v: file): return false
+			let failed=reads[r.i]!=0
+			r.i+=1
+			let content=dg_part(s: reads, edit r:)
+			if r.bad: return false
+			t[f+13]=content
+			if failed:
+				let ok6275=dg_put(edit w:, edit dst:, v: b"U")
+				let ok6315=dg_frame(edit w:, edit dst:, b:, a: t[f+10])
+				let ok6364=dg_frame(edit w:, edit dst:, b: reads, a: content)
+				valid=false
+			else:
+				let data=reads.tail(as_u32(content))
+				let bytes=data.take(dg_len(content))
+				if not dg_plan_file(edit t:, b:, first:, bytes:, edit w:, edit dst:): valid=false
+		while dg_same_file(t:, b:, first:, n: f):
+			f=as_u32(t[f+8])
+	if requests: return true
+	if r.i!=reads.len: return false
+	if not valid: return true
+	f=as_u32(t[head+8])
+	while f!=0:
+		let first=f
+		let content=t[f+13]
+		let tail=reads.tail(as_u32(content))
+		let bytes=tail.take(dg_len(content))
+		let ok6910=dg_publish(t:, b:, first:, bytes:, edit w:, edit dst:)
+		while dg_same_file(t:, b:, first:, n: f):
+			f=as_u32(t[f+8])
+	return true

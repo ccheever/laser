@@ -1,0 +1,125 @@
+pub fn test_plan_schema_missing_keys() -> bool:
+	facets no_gc, fuel
+	let s=b"{\x22A\x22:[{}],\x22B\x22:0}"
+	var idx: FixedArray[u32,24]=fixed_new()
+	if not plan_schema_index(s:, edit ends: idx.as_mut_slice()): return false
+	let ends=idx.as_slice()
+	if plan_schema_kind(s:, ends:, p: s.len)!=0: return false
+	if plan_schema_lookup(s:, ends:, arr: 0, name: b"B")!=1: return false
+	if plan_schema_lookup(s:, ends:, arr: 5, name: b"A")!=PLAN_NONE: return false
+	if plan_schema_lookup(s:, ends:, arr: s.len, name: b"A")!=PLAN_NONE: return false
+	if plan_schema_lookup(s:, ends:, arr: 1, name: b"A")!=PLAN_NONE: return false
+	if plan_schema_count(s:, ends:, arr: 0)!=2 or plan_schema_count(s:, ends:, arr: 1)!=0: return false
+	if plan_schema_nth(s:, ends:, arr: 0, i: 1)!=10: return false
+	if plan_schema_nth(s:, ends:, arr: 1, i: 0)!=s.len: return false
+	if plan_schema_name(s:, ends:, arr: 0, i: 2)!=s.len: return false
+	return plan_schema_name(s:, ends:, arr: 0, i: 1)==10
+
+pub fn test_plan_schema_descriptor_limits() -> bool:
+	facets no_gc, fuel
+	let s=b"{\x22locale\x22:true,\x22operands\x22:[\x22u8\x22,\x22enum:K\x22,\x22idx:t\x22],\x22optional\x22:[\x22Number.MAX_VALUE\x22,\x22Number.MAX_VALUE\x22],\x22params\x22:[\x22number\x22,\x22number\x22,\x22number\x22]}"
+	var idx: FixedArray[u32,200]=fixed_new()
+	if not plan_schema_index(s:, edit ends: idx.as_mut_slice()): return false
+	let ends=idx.as_slice()
+	let u=plan_opcode_operands(s:, ends:, op: 0, i: 0)
+	let e=plan_opcode_operands(s:, ends:, op: 0, i: 1)
+	let t=plan_opcode_operands(s:, ends:, op: 0, i: 2)
+	let z=plan_opcode_operands(s:, ends:, op: 0, i: 3)
+	if u.kind!=1 or u.name!=PLAN_NONE or z.kind!=0 or z.name!=PLAN_NONE: return false
+	if e.kind!=6 or s[e.name]!=75 or t.kind!=7 or s[t.name]!=116: return false
+	if plan_stdlib_arity(s:, ends:, entry: 0)!=4 or plan_stdlib_min_arity(s:, ends:, entry: 0)!=1: return false
+	let a=plan_stdlib_omitted(s:, ends:, entry: 0, given: 0)
+	let b=plan_stdlib_omitted(s:, ends:, entry: 0, given: 2)
+	let c=plan_stdlib_omitted(s:, ends:, entry: 0, given: 4)
+	if a.start!=0 or a.len!=2 or b.start!=1 or b.len!=1 or c.start!=2 or c.len!=0: return false
+	let d=plan_stdlib_defaults(s:, ends:, entry: 0, i: 2)
+	return not d.is_text and d.bits==0
+
+pub fn test_plan_schema_scratch_limits() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	if plan_schema_read(input: b"123", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if plan_schema_read(input: b"\x22a\x22", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if plan_schema_read(input: b"123", edit ends: ends.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=-1: return false
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst: dst.as_mut_slice(), edit w:, text: b"abc"): return false
+	if plan_schema_put(edit dst: dst.as_mut_slice(), edit w:, text: b"x"): return false
+	if plan_schema_put(edit dst: dst.as_mut_slice(), edit w:, text: b""): return false
+	return w.pos==3 and w.error==1 and dst[2]==99
+
+pub fn test_plan_schema_number_fields() -> bool:
+	facets no_gc, fuel
+	let s=b"[\x22n\x22,\x22x\x22,\x22f64\x22,\x22i32\x22]"
+	var ends: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not plan_schema_index(s:, edit ends: ends.as_mut_slice()): return false
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	var v=PlanSchemaSlot(name: 1, field: 5, codec: 9, i: 0)
+	if not plan_schema_k_field(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit w:, v:, read: true): return false
+	if not plan_schema_k_field(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit w:, v:, read: false): return false
+	v.codec=15
+	var writer=PlanSchemaCursor(pos: 0, error: 0)
+	var ty: FixedArray[u8,8]=fixed_new()
+	if not plan_schema_field_type(s:, ends: ends.as_slice(), edit dst: ty.as_mut_slice(), edit w: writer, v:): return false
+	if base_compare(a: ty.as_slice().take(writer.pos), b: b"i32")!=0: return false
+	if not plan_schema_k_field(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit w:, v:, read: true): return false
+	return base_compare(a: dst.as_slice().take(w.pos), b: b"x: r[0]\x09r[0]=value.x\x0ax: as_i32(as_u32(r[0]))")==0
+
+pub fn test_plan_schema_template_boundaries() -> bool:
+	facets no_gc, fuel
+	let s=b"[\x22types\x22,\x22matches\x22,\x22match\x22,\x22refs\x22,\x22fns\x22,\x22mods\x22,\x22_\x22]"
+	var tape: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not plan_schema_index(s:, edit ends: tape.as_mut_slice()): return false
+	let ends=tape.as_slice()
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	var v=PlanSchemaSlot(name: 1, field: 1, codec: 1, i: 0)
+	for i in 0..<6:
+		v.name=plan_schema_nth(s:, ends:, arr: 0, i:)
+		if not plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice(), edit w:, v:, pattern: b"$s,"): return false
+	if base_compare(a: dst.as_slice().take(w.pos), b: b"type_,matche,match_,ref_,fn_,mod_,")!=0: return false
+	v.name=plan_schema_nth(s:, ends:, arr: 0, i: 6)
+	if not plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice(), edit w:, v:, pattern: b"$P"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	v.name=1
+	if plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"x"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	if plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"$i"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	if plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"$P"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	if plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"$s"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	if plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"$f"): return false
+	w=PlanSchemaCursor(pos: 0, error: 0)
+	v.name=s.len+1
+	return not plan_schema_emit(s:, ends:, edit dst: dst.as_mut_slice().take_mut(0), edit w:, v:, pattern: b"$n")
+
+pub fn test_plan_schema_descriptor_edges() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	let empty=b"{\x22tables\x22:[],\x22params\x22:[],\x22optional\x22:[\x22\\\x22\\\x22\x22]}"
+	if not plan_schema_index(s: empty, edit ends: tape.as_mut_slice()): return false
+	let mask=plan_schema_mask(s: empty, ends: tape.as_slice(), group: 6)
+	if mask.low!=0 or mask.high!=0: return false
+	var it=PlanRowsIter(front: 0, back: 0)
+	if plan_schema_visit(s: empty, ends: tape.as_slice(), edit cursor: it, code: true): return false
+	if it.front!=0 or it.back!=0: return false
+	if plan_stdlib_arity(s: empty, ends: tape.as_slice(), entry: 0)!=0: return false
+	let d=plan_stdlib_defaults(s: empty, ends: tape.as_slice(), entry: 0, i: 0)
+	if not d.is_text or d.text.lent or d.text.len!=0: return false
+	let wide=b"{\"tables\":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]}"
+	if not plan_schema_index(s: wide, edit ends: tape.as_mut_slice()): return false
+	let all=plan_schema_mask(s: wide, ends: tape.as_slice(), group: 6)
+	return all.low==0xffffffffffffffff and all.high==1
+
+pub fn test_plan_schema_empty_header() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let s=b"[]"
+	if not plan_schema_index(s:, edit ends: ends.as_mut_slice()): return false
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_rust_fields(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit w:, name: 0, fields: 0, project_row: false): return false
+	return w.pos==0

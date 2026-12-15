@@ -1,0 +1,62 @@
+// Initial log unit and segment engine views. A CRC-32 charge belongs to
+// the session. A segment receives a fresh logical page before publication.
+const SW_MISSING_LOG: u32=131099
+const SW_INVALID_LOG: u32=131100
+const SW_EXPECT_LOG: u32=131101
+const SW_OTHER_LOG: u32=131102
+const SW_SHORT_ENGINE: u32=131103
+const SW_ENGINE_EXTRA: u32=131104
+
+@export_abi
+pub fn sw_log_first(lo, hi, file: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=4096: return false
+	let head=sw_make_header(edit dst:, version: 4, kind: 2, tear: 12)
+	let reserved=sw_clear(edit dst:, pos: 16, end: 36)
+	let a=sw_put64(edit dst:, pos: 36, n: lo)
+	let b=sw_put64(edit dst:, pos: a, n: hi)
+	let c=sw_put64(edit dst:, pos: b, n: file)
+	let pad=sw_clear(edit dst:, pos: c, end: 4092)
+	return sw_seal(edit dst:, end: 4092, enclosing: true)==4096
+
+@export_abi
+pub fn sw_log_view(b: Slice[u8], lo, hi, file: u64) -> u32:
+	facets no_gc, fuel
+	if b.len<4096: return SW_MISSING_LOG
+	if b.read_u32_le(4092)!=sw_crc_eight(prior: 0, bytes: b.take(4092)): return SW_INVALID_LOG
+	let kind=sw_version_kind(b:, version: SW_VERSION)
+	if kind>255: return kind
+	if kind!=2: return SW_EXPECT_LOG
+	if sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=file: return SW_OTHER_LOG
+	if not sw_zero(b:, pos: 16, end: 36) or not sw_zero(b:, pos: 60, end: 4092): return SW_INVALID_LOG
+	return 0
+
+@export_abi
+pub fn sw_segment_data(number: u32, engine: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if engine.len<36: return SW_SHORT_ENGINE
+	if not sw_zero(b: engine, pos: 36, end: engine.len): return SW_ENGINE_EXTRA
+	if dst.len!=SW_HOST: return SW_NONE
+	let pad=sw_clear(edit dst:, pos: 1, end: SW_HOST)
+	dst[0]=1
+	let n=sa_word(edit dst:, pos: 24, n: number)
+	let end=sa_copy(edit dst:, pos: 32, src: engine.take(36))
+	return 0
+
+@export_abi
+pub fn sw_segment_empty(epoch, first: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=4096: return false
+	let head=sw_header(kind: 2, edit dst:)
+	let a=sw_put64(edit dst:, pos: 16, n: epoch)
+	let b=sw_put64(edit dst:, pos: a, n: first)
+	let sum=sw_checksum(prior: 0, bytes: dst.tail(16).take(16))
+	let c=sa_word(edit dst:, pos: b, n: sum)
+	return sw_clear(edit dst:, pos: c, end: 4096)
+
+@export_abi
+pub fn sw_segment_read(b: Slice[u8], number: bool) -> u64:
+	var pos: u32=16
+	if number: pos=24
+	if b.len<pos+8: return 0
+	return sw_u64_at(b:, pos:)

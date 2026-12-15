@@ -45,35 +45,29 @@ pub fn mcp_cli(s: Slice[u8], stage: u32, edit dst: Slice[u8]) -> u64:
 	n=mcp_put(edit dst:, at: n, text: b"` (expected manifest|public|mcp|webmcp|apple|android)")
 	return mcp_done(tag: 2, n:)
 
-// The projection is canonical compact JSON. Indent outside quoted strings.
-@export_abi
-pub fn mcp_pretty(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	facets fuel
-	var n: u32=0
-	var depth: u32=0
-	var quoted=false
-	var escaped=false
-	for i in 0..<s.len:
-		let ch=s[i]
-		if not quoted and (ch==125 or ch==93):
-			depth-=1
-			if i>0 and s[i-1]!=123 and s[i-1]!=91:
-				n=mcp_indent(edit dst:, at: n, depth:)
-		n=mcp_put(edit dst:, at: n, text: s.tail(i).take(1))
-		if quoted:
-			if not escaped and ch==34: quoted=false
-			escaped=not escaped and ch==92
-			continue
-		if ch==34: quoted=true
-		if ch==58: n=mcp_put(edit dst:, at: n, text: b" ")
-		if ch==44: n=mcp_indent(edit dst:, at: n, depth:)
-		if ch==123 or ch==91:
-			depth+=1
-			if i+1<s.len and s[i+1]!=125 and s[i+1]!=93: n=mcp_indent(edit dst:, at: n, depth:)
-	return n
 
-fn mcp_indent(edit dst: Slice[u8], at, depth: u32) -> u32:
-	var n=mcp_put(edit dst:, at:, text: b"\n")
-	for i in 0..<depth:
-		n=mcp_put(edit dst:, at: n, text: b"  ")
-	return n
+// Return a path component for Path::join only on the directory completion.
+@export_abi
+pub fn mcp_cli_suffix(directory: bool, edit dst: Slice[u8]) -> u32:
+	if directory: return mcp_put(edit dst:, at: 0, text: b"app.contract")
+	return 0
+
+@export_abi
+pub fn mcp_exit(stage: u32, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var n=mcp_put(edit dst:, at: 0, text: b"exact-agent-mcp: ")
+	var tag: u32=2
+	if stage==1: n=mcp_put(edit dst:, at: n, text: b"cannot open workspace `")
+	if stage==2: n=mcp_put(edit dst:, at: n, text: b"failed to compile `")
+	if stage==1 or stage==2:
+		n=mcp_put(edit dst:, at: n, text: path)
+		n=mcp_put(edit dst:, at: n, text: b"`: ")
+	if stage==3: n=mcp_put(edit dst:, at: n, text: b"failed to derive agent manifest: ")
+	if stage==4:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"stdio error: ")
+	if stage==5:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"failed to write output: ")
+	if stage==6: n=mcp_put(edit dst:, at: n, text: b"failed to serialize JSON output: ")
+	n=mcp_put(edit dst:, at: n, text: error)
+	return mcp_done(tag:, n:)

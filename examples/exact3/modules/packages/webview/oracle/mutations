@@ -1,7 +1,7 @@
 313|if quarantined: return 14|if quarantined: return 0
 311|if main_frame: return 0|if main_frame: return 6
 282|url.len==11|url.len>=11
-275|return b+32|return b
+275|db_lower(s[i])!=prefix[i]|s[i]!=prefix[i]
 285|if s.len<prefix.len: return false|if s.len<prefix.len: return true
 108|if a.scheme!=8|if a.scheme==8
 117|port>65535|port>=65535
@@ -63,3 +63,26 @@ private|if z<25: z=25|if z<25: z=24
 private|if z>500: z=500|if z>500: z=499
 private|1<<value|2<<value
 private|state[29]!=0 and persistent|state[29]!=0 and not persistent
+447|let host=as_u32(sep)+3|let host=as_u32(sep)+4
+365|if not wv_member(rows: origins|if wv_member(rows: origins
+384|if https:|if not https:
+398|s.len>4096|s.len>=4096
+390|if p==host or user|if p==host and user
+419|if p<queued.len and queued.read_u64_le(p)==id|if p<queued.len and queued.read_u64_le(p)!=id
+421|if event==3 and flag|if event==3 and not flag
+422|if queued.len!=0|if queued.len==0
+424|if op==1: return 6|if op==1: return 7
+425|if op==2: return 7|if op==2: return 6
+426|if flag: return 3|if not flag: return 3
+426|if event==4 and flag|if event==4 and not flag
+427|if event==0:|if event==6:
+426|if flag: return 11|if flag: return 12
+image_edges|if op==1:|if op==0:
+432|if wv_css(name:,value:)!=0|if wv_css(name:,value:)==0
+435|if cmp==0: break|if cmp!=0: break
+429|if detent==0: return 0|if detent==1: return 0
+439|if app:|if not app:
+444|GrantDenied(|grantDenied(
+465|if not (cap>=48.0)|if cap>=48.0
+467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110
+470|if obj[p]!=125:|if obj[p]==125:

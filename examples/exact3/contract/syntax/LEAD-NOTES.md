@@ -30,3 +30,12 @@ or type request had landed. The 20 production files for lex and cursor
 built on both targets with 951 of 1,805 sites certified. Update 2
 rejects unresolved K calls. The root join also checks cs_ calls before
 invoking the compiler. See PLAN.md for block, refusal and use APIs.
+
+## Fourth merge at ff3c572c6
+
+The 20 lex and cursor sources built on both targets without Rust.
+Lean certified 1,011 of 1,890 sites. There were no other syntax
+groups or requests for schema changes in the merge. Cursor now exposes
+cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
+Each takes the offending token ID and returns the byte length written
+or CS_NONE for an insufficient loan. The combined run is in progress.

@@ -78,3 +78,6 @@ oracle_examples = stage.parent / "oracle/examples"
 oracle_examples.mkdir(exist_ok=True)
 for directory in [examples, oracle_examples]:
     shutil.copy("oracle/adapter/public.inc",directory/"public.rs")
+for directory in [stage/"grants/tests",stage.parent/"oracle/tests"]:
+    directory.mkdir(exist_ok=True)
+    shutil.copy("oracle/adapter/boundaries.inc",directory/"boundaries.rs")

@@ -57,10 +57,10 @@ pub fn test_plan_code_reads() -> bool:
 		let arm_slice=arms.as_slice()
 		var region=PLAN_NONE
 		for i in 0..<visits:
-			if plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region:, edit cursor: cursor.as_mut_slice())!=1: return false
+			if plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region: as_u64(region), edit cursor: cursor.as_mut_slice())!=1: return false
 			region=frames[cursor[4]]
 			if region!=plan_reader_u32(edit r:, data:): return false
-		let status=plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region:, edit cursor: cursor.as_mut_slice())
+		let status=plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region: as_u64(region), edit cursor: cursor.as_mut_slice())
 		let length=plan_reader_u32(edit r:, data:)
 		if length==PLAN_NONE:
 			if status!=2: return false
@@ -103,6 +103,9 @@ pub fn test_plan_code_orders() -> bool:
 		let row=plan_reader_u32(edit r:, data:)
 		let dep=plan_reader_u32(edit r:, data:)
 		if result.tag!=tag: return false
+		var details: FixedArray[u32,2]=fixed_new()
+		if plan_code_order(rows: rows.take(count), pool: pool.take(span.len), edit dst: details.as_mut_slice())!=tag: return false
+		if tag!=0 and (details[0]!=row or details[1]!=dep): return false
 		if tag!=0 and (result.row!=row or result.x!=as_u64(dep)): return false
 		if tag==14 and (result.table!=7 or result.field!=3): return false
 	return true

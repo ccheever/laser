@@ -1,11 +1,15 @@
 #!/bin/bash
-source /Users/ccheever/k-port/lanes/data-seam/lane-env.sh
+if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/data/seam"
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$TMPDIR/bin"
-ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
-export PATH="$TMPDIR/bin:$PATH"
+cd "$(dirname "$0")"
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
+export TMPDIR="${CARGO_TARGET_DIR:?}/seam-check" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR"
 # Xcode's SDK has architectures unknown to ld64.lld 21.
 export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld
-exec python3 -u oracle/run.py "$@"
+python3 -u oracle/run.py "$@"
+if [[ $# -eq 0 ]]; then
+    python3 oracle/dependents.py
+fi

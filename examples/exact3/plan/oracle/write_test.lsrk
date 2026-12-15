@@ -76,3 +76,32 @@ pub fn test_plan_writer_refusal() -> bool:
 	enough[6]=43
 	if not plan_writer_into_vec(edit dst:, edit result: enough.as_mut_slice()): return false
 	return dst.len==0 and enough[5]==102 and enough[6]==43
+
+pub fn test_plan_writer_limits() -> bool:
+	facets no_gc, fuel
+	if not plan_writer_fits(mark: 4294967287, width: 8, limit: PLAN_NONE): return false
+	if plan_writer_fits(mark: 4294967288, width: 8, limit: PLAN_NONE): return false
+	var dst: Arena[u8]=arena_new(5)
+	if not dst.push(88): return false
+	if plan_writer_word(edit dst:, v: 99, width: PLAN_NONE): return false
+	if dst.len!=1: return false
+	if plan_writer_bytes_within(edit dst:, b: b"", limit: 0): return false
+	if not plan_writer_bytes_within(edit dst:, b: b"", limit: 1): return false
+	if plan_writer_bytes_within(edit dst:, b: b"ab", limit: 2): return false
+	if dst.len!=1 or dst.at(0)!=88: return false
+	if not plan_writer_bytes_within(edit dst:, b: b"ab", limit: 3): return false
+	if plan_writer_string(edit dst:, s: b""): return false
+	if dst.len!=3 or dst.at(2)!=98: return false
+	var dst2: Arena[u8]=arena_new(2)
+	if plan_writer_clone(src: dst, edit dst: dst2): return false
+	if dst2.len!=0: return false
+	if not dst2.push(1): return false
+	if plan_writer_clone(src: dst, edit dst: dst2): return false
+	if dst2.len!=1 or dst2.at(0)!=1: return false
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if not plan_writer_into_vec(edit dst:, edit result: exact.as_mut_slice()): return false
+	if dst.len!=0 or exact[0]!=88 or exact[1]!=97 or exact[2]!=98: return false
+	var r=plan_reader_new()
+	let bad=plan_reader_string(edit r:, data: b"\x03\x00\x00\x00a", edit dst: dst2)
+	let err=r.error
+	return bad.len==0 and bad.offset==1 and r.pos==4 and err.tag==PLAN_BAD_COUNT and dst2.len==1

@@ -122,7 +122,7 @@ fn gr_ent_order(j: Slice[u32],d: Slice[u8],a,b: u32) -> u32:
 	let v=gr_field(j:,d:,i: b,key: b"target")
 	return gr_cmp(a: d.tail(j[u+6]).take(j[u+7]),b: d.tail(j[v+6]).take(j[v+7]),sep: 0)
 
-fn gr_ent_next(j: Slice[u32],d: Slice[u8],app,prev: u32) -> u32:
+pub fn gr_ent_next(j: Slice[u32],d: Slice[u8],app,prev: u32) -> u32:
 	facets no_gc, fuel
 	var chosen: u32=0
 	var v=j[app+2]
@@ -133,7 +133,7 @@ fn gr_ent_next(j: Slice[u32],d: Slice[u8],app,prev: u32) -> u32:
 		v=j[v+3]
 	return chosen
 
-fn gr_presence_value(j: Slice[u32],d: Slice[u8],app: u32,name: Slice[u8]) -> u32:
+pub fn gr_presence_value(j: Slice[u32],d: Slice[u8],app: u32,name: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var v=j[app+2]
 	var result: u32=0

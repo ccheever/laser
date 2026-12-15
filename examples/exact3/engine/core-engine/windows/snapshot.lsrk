@@ -1,0 +1,177 @@
+// EXNV fields travel as u64 words in declaration order. Strings use a
+// length in the high half and a byte offset in the low half. Decode borrows
+// the input until the caller has transferred the successful word prefix.
+const CE_NAV_SNAPSHOT_SCHEMA: u32=1
+const CE_WINDOWS_MAGIC: u32=3
+const CE_WINDOWS_TRUNCATED: u32=4
+const CE_WINDOWS_UTF8: u32=5
+const CE_WINDOWS_TRAILING: u32=6
+
+record CeWindowsCursor:
+	pos: u32
+	used: u32
+	error: u32
+
+fn ce_windows_read(src: Slice[u8], edit words: Slice[u64], edit c: CeWindowsCursor, size: u32) -> u64:
+	facets no_gc, fuel
+	if c.error!=0: return 0
+	let at=c.pos
+	if src.len-at<size:
+		c.error=CE_WINDOWS_TRUNCATED
+		return 0
+	var x=as_u64(src.read_u32_le(at))
+	c.pos+=size
+	if size==8:
+		x=x|(as_u64(src.read_u32_le(at+4))<<32)
+	if size==0:
+		// The four length bytes were checked separately by the text reader.
+		c.pos+=4
+		let n=as_u32(x)
+		if n>src.len-c.pos:
+			c.error=CE_WINDOWS_TRUNCATED
+			return 0
+		if base_validate(src.tail(c.pos).take(n))!=x:
+			c.error=CE_WINDOWS_UTF8
+			return 0
+		x=(x<<32)|as_u64(c.pos)
+		c.pos+=n
+	if c.used==words.len:
+		c.error=1
+		return 0
+	words[c.used]=x
+	c.used+=1
+	return x
+
+fn ce_windows_string(src: Slice[u8], edit words: Slice[u64], edit c: CeWindowsCursor) -> u64:
+	facets no_gc, fuel
+	if c.error==0 and src.len-c.pos<4: c.error=CE_WINDOWS_TRUNCATED
+	return ce_windows_read(src:, edit words:, edit c:, size: 0)
+
+// Params is an ordered map. Replacing a key leaves the original position,
+// and subsequent records overwrite the uncommitted duplicate pair.
+fn ce_windows_param(src: Slice[u8], edit words: Slice[u64], edit c: CeWindowsCursor, start: u32) -> bool:
+	facets no_gc, fuel
+	let key=ce_windows_string(src:, edit words:, edit c:)
+	let value=ce_windows_string(src:, edit words:, edit c:)
+	if c.error!=0: return false
+	let end=c.used-2
+	var p=end
+	while p>start:
+		let prev=words[p-2]
+		let cmp=base_compare(a: src.tail(as_u32(prev)).take(as_u32(prev>>32)), b: src.tail(as_u32(key)).take(as_u32(key>>32)))
+		if cmp<0: break
+		if cmp==0:
+			words[p-1]=value
+			c.used-=2
+			return true
+		p-=2
+	var q=end
+	while q>p:
+		words[q]=words[q-2]
+		words[q+1]=words[q-1]
+		q-=2
+	words[p]=key
+	words[p+1]=value
+	return true
+
+// High word is an error code. Only a zero high word publishes a count.
+@export_abi
+pub fn ce_nav_snapshot_decode(src: Slice[u8], edit words: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if src.len<4 or not src.eq_at(0,b"EXNV"): return as_u64(CE_WINDOWS_MAGIC)<<32
+	var c=CeWindowsCursor(pos: 4, used: 0, error: 0)
+	let schema=ce_windows_read(src:, edit words:, edit c:, size: 4)
+	let digest=ce_windows_read(src:, edit words:, edit c:, size: 8)
+	let epoch=ce_windows_read(src:, edit words:, edit c:, size: 8)
+	let tab=ce_windows_string(src:, edit words:, edit c:)
+	let next=ce_windows_read(src:, edit words:, edit c:, size: 8)
+	let tabs=as_u32(ce_windows_read(src:, edit words:, edit c:, size: 4))
+	for i in 0..<tabs:
+		let name=ce_windows_string(src:, edit words:, edit c:)
+		let count=as_u32(ce_windows_read(src:, edit words:, edit c:, size: 4))
+		if c.error!=0: break
+		for j in 0..<count:
+			let id=ce_windows_read(src:, edit words:, edit c:, size: 8)
+			for f in 0..<4:
+				let field=ce_windows_string(src:, edit words:, edit c:)
+			let params=as_u32(ce_windows_read(src:, edit words:, edit c:, size: 4))
+			if c.error!=0: break
+			let start=c.used
+			for k in 0..<params:
+				if not ce_windows_param(src:, edit words:, edit c:, start:): break
+			if c.error!=0: break
+			words[start-1]=as_u64((c.used-start)/2)
+		if c.error!=0: break
+	if c.error!=0: return as_u64(c.error)<<32
+	if c.pos!=src.len: return as_u64(CE_WINDOWS_TRAILING)<<32
+	return as_u64(c.used)
+
+fn ce_windows_write(words: Slice[u64], text: Slice[u8], edit dst: Slice[u8], edit c: CeWindowsCursor, size: u32) -> u32:
+	facets no_gc, fuel
+	if c.error!=0: return 0
+	if c.used>=words.len:
+		c.error=2
+		return 0
+	let x=words[c.used]
+	c.used+=1
+	var number=x
+	var width=size
+	if size==0:
+		number=x>>32
+		width=4
+	if width>dst.len-c.pos:
+		c.error=1
+		return 0
+	for j in 0..<width:
+		dst[c.pos]=as_u8(number>>(j*8))
+		c.pos+=1
+	if size==0:
+		let at=as_u32(x)
+		let n=as_u32(number)
+		if at>text.len or n>text.len-at:
+			c.error=2
+			return 0
+		if base_validate(text.tail(at).take(n))!=number:
+			c.error=CE_WINDOWS_UTF8
+			return 0
+		if n>dst.len-c.pos:
+			c.error=1
+			return 0
+		for j in 0..<n:
+			dst[c.pos]=text[at+j]
+			c.pos+=1
+	return as_u32(number)
+
+@export_abi
+pub fn ce_nav_snapshot_encode(words: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len<4: return 4294967296
+	let magic=b"EXNV"
+	for i in 0..<4:
+		dst[i]=magic[i]
+	var c=CeWindowsCursor(pos: 4, used: 0, error: 0)
+	let schema=ce_windows_write(words:, text:, edit dst:, edit c:, size: 4)
+	let digest=ce_windows_write(words:, text:, edit dst:, edit c:, size: 8)
+	let epoch=ce_windows_write(words:, text:, edit dst:, edit c:, size: 8)
+	let tab=ce_windows_write(words:, text:, edit dst:, edit c:, size: 0)
+	let next=ce_windows_write(words:, text:, edit dst:, edit c:, size: 8)
+	let tabs=ce_windows_write(words:, text:, edit dst:, edit c:, size: 4)
+	for i in 0..<tabs:
+		let name=ce_windows_write(words:, text:, edit dst:, edit c:, size: 0)
+		let count=ce_windows_write(words:, text:, edit dst:, edit c:, size: 4)
+		if c.error!=0: break
+		for j in 0..<count:
+			let id=ce_windows_write(words:, text:, edit dst:, edit c:, size: 8)
+			for f in 0..<4:
+				let field=ce_windows_write(words:, text:, edit dst:, edit c:, size: 0)
+			let params=ce_windows_write(words:, text:, edit dst:, edit c:, size: 4)
+			if c.error!=0: break
+			for k in 0..<params:
+				let key=ce_windows_write(words:, text:, edit dst:, edit c:, size: 0)
+				let value=ce_windows_write(words:, text:, edit dst:, edit c:, size: 0)
+				if c.error!=0: break
+			if c.error!=0: break
+		if c.error!=0: break
+	if c.error!=0: return as_u64(c.error)<<32
+	if c.used!=words.len: return 8589934592
+	return as_u64(c.pos)

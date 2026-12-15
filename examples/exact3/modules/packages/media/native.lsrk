@@ -135,3 +135,45 @@ pub fn med_text(code: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
 	if code==28: n=med_put(edit dst:, at: 0, v: b"temp write error: ")
 	return med_put(edit dst:, at: n, v: arg)
+
+// Canonical actions. The caller invokes the selected door or edge
+// operation and advances only after it succeeds. 4 closes the scenario.
+@export_abi
+pub fn med_scenario(step: u32, edit args: Slice[u64]) -> u32:
+	args[0]=1
+	args[1]=0
+	if step==0:
+		args[1]=100
+		return 0
+	if step==1: return 1
+	if step==2:
+		args[1]=600
+		return 2
+	if step==3: return 3
+	return 4
+
+@export_abi
+pub fn med_bridge(edit state: Slice[u64], op: u32) -> u32:
+	if op==4:
+		state[0]=1
+		return 0
+	if op==5: return as_u32(state[0])
+	if op==6 or op==7: return 0
+	return med_unbound(dead: state[0]!=0, op:)
+
+// Error projection distinguishes platform messages and Rust Debug values.
+@export_abi
+pub fn med_message(status: u32, detail, debug_text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==12: return med_text(code: 22, arg: b"", edit dst:)
+	if status==14: return med_text(code: 23, arg: b"", edit dst:)
+	if status==13 or status==15: return med_text(code: 29, arg: detail, edit dst:)
+	return med_text(code: 29, arg: debug_text, edit dst:)
+
+// Returns the requested foreground flag and the codec tag for an audio start.
+@export_abi
+pub fn med_admission(op: u32, foreground: bool, edit codec: Slice[u8]) -> bool:
+	codec[0]=0
+	if op==0: return true
+	if op==1: return false
+	return foreground

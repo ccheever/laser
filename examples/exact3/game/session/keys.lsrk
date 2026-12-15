@@ -1,0 +1,5 @@
+// Transition to recording is legal only before the renderer exists.
+// Prepare and install require a renderer.
+@export_abi
+pub fn gs_keys(made, record: bool) -> bool:
+	return made!=record

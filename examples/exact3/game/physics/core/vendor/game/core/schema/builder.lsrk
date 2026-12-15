@@ -1,0 +1,97 @@
+// Slot zero is the core list. Handles index the immutable list and
+// specialization tables selected by the game. A capability may have
+// no list. Never consume a list slot unless its maker also fits.
+record GcSchemaBuilder:
+	lists: u32
+	makers: u32
+	hooks: u32
+	pause: u32
+	one_map: bool
+
+fn gc_schema_builder() -> GcSchemaBuilder:
+	return GcSchemaBuilder(lists: 1, makers: 0, hooks: 0, pause: GC_SCHEMA_NONE, one_map: false)
+
+fn gc_registration_seed_one_map_identity(edit b: GcSchemaBuilder) -> bool:
+	b.one_map=true
+	return true
+
+fn gc_registration_pause(edit b: GcSchemaBuilder, index: u32, name: Slice[u8]) -> bool:
+	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
+	b.pause=index
+	return true
+
+fn gc_registration_list(edit b: GcSchemaBuilder, edit lists: Slice[u32], item: u32) -> bool:
+	if item==GC_SCHEMA_NONE or b.lists>=lists.len: return false
+	lists[b.lists]=item
+	b.lists+=1
+	return true
+
+fn gc_registration_lists(b: GcSchemaBuilder, lists: Slice[u32], index: u32) -> u32:
+	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
+	if index==0: return 0
+	return lists[index]
+
+fn gc_registration_capability_with_boundary(edit b: GcSchemaBuilder, edit lists: Slice[u32], edit caps: Slice[u32], item, maker, hook: u32) -> bool:
+	if maker==GC_SCHEMA_NONE or b.makers>=caps.len/3: return false
+	var slot=GC_SCHEMA_NONE
+	if item!=GC_SCHEMA_NONE:
+		slot=b.lists
+		if not gc_registration_list(edit b:, edit lists:, item:): return false
+	let at=b.makers*3
+	caps[at]=slot
+	caps[at+1]=maker
+	caps[at+2]=hook
+	b.makers+=1
+	if hook!=GC_SCHEMA_NONE: b.hooks+=1
+	return true
+
+fn gc_registration_capability(edit b: GcSchemaBuilder, edit lists: Slice[u32], edit caps: Slice[u32], item, maker: u32) -> bool:
+	return gc_registration_capability_with_boundary(edit b:, edit lists:, edit caps:, item:, maker:, hook: GC_SCHEMA_NONE)
+
+fn gc_schema_next_hook(b: GcSchemaBuilder, caps: Slice[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
+	let n=b.makers
+	for i in start..<n:
+		if caps[i*3+2]!=GC_SCHEMA_NONE: return i
+	return GC_SCHEMA_NONE
+
+// One sealed schema retains all its immutable tables as a single unit.
+// Exhausted generations cannot be recycled. An unsuccessful retain
+// leaves the reference balance unchanged.
+record GcSchemaRoot:
+	generation: u32
+	refs: u32
+
+fn gc_schema_seal(edit root: GcSchemaRoot, result: GcSchemaResult) -> bool:
+	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+	root.generation+=1
+	root.refs=1
+	return true
+
+fn gc_schema_retain(edit root: GcSchemaRoot, gen: u32) -> bool:
+	if root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE: return false
+	root.refs+=1
+	return true
+
+// Return 1 for a live root and 2 for the last release. Only the latter
+// permits the backing tables to be used for a new registration.
+fn gc_schema_release(edit root: GcSchemaRoot, gen: u32) -> u32:
+	if root.generation!=gen or root.refs==0: return 0
+	root.refs-=1
+	if root.refs==0: return 2
+	return 1
+
+// Tuple admission is specialized to the declared writer and operation.
+// Term 0 reads, 1 reads optionally, 2 writes. A bundle writes all terms.
+fn gc_schema_game_terms(writers, terms: Slice[u8], bundle: bool) -> bool:
+	facets no_gc, fuel
+	if writers.len!=terms.len: return false
+	if bundle:
+		if terms.len>8: return false
+	else:
+		if terms.len==0 or terms.len>6: return false
+	for i in 0..<terms.len:
+		if writers[i]>1 or terms[i]>2: return false
+		if (bundle or terms[i]==2) and writers[i]!=0: return false
+	return true

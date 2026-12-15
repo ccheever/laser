@@ -168,3 +168,29 @@ fn ec_surface(name: Slice[u8], arity: u64, first: bool, edit dst: Slice[u8]) -> 
 	p=style_write(edit dst:, p:, s: b",")
 	p=ec_digits(n: arity, edit dst:, p:)
 	return style_write(edit dst:, p:, s: b"]")
+
+// One peer per stream. No completion after a terminal event may
+// publish another failure. 0 read, 1 deliver answer, 2 writer failure,
+// 3 output closed, 4 invalid answer, 5 already terminal.
+@export_abi
+fn ec_stream(previous, event: u32, success: bool) -> u32:
+	if previous>=2: return 5
+	if event==1:
+		if not success: return 2
+		return 0
+	if event==2:
+		if not success: return 4
+		return 1
+	if not success: return 3
+	return 0
+
+@export_abi
+fn ec_io_error(tag: u32, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if tag==9: return style_write(edit dst:, p:, s: b"the carrier's writer has stopped")
+	if tag==2: p=style_write(edit dst:, p:, s: b"the carrier does not read: ")
+	if tag==3: return style_write(edit dst:, p:, s: b"its output closed")
+	if tag==4: p=style_write(edit dst:, p:, s: b"it wrote an answer that does not decode: ")
+	if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")
+	if tag==11: p=style_write(edit dst:, p:, s: b"the carrier read a line that is not a call: ")
+	return style_write(edit dst:, p:, s: why)

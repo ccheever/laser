@@ -1,0 +1,108 @@
+// The API style is borrowed. The conversion outputs a fixed local view.
+// Only the issuing frame interprets the shared slot numbers.
+fn fx_side_array(s: LaLayoutSides, edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	dst[0]=as_u32(s.top)
+	dst[1]=as_u32(s.right)
+	dst[2]=as_u32(s.bottom)
+	dst[3]=as_u32(s.left)
+	return true
+
+fn fx_outer(src: Slice[u32]) -> LaLayoutSides:
+	requires src.len>=4
+	return LaLayoutSides(top: as_i32(src[0]), right: as_i32(src[1]), bottom: as_i32(src[2]), left: as_i32(src[3]))
+
+fn fx_cross_alignment(parent,item: LaBoxStyle, cross: u32) -> FxAlignment:
+	requires cross<2
+	var mask: u32=0
+	let margins=item.host.margin
+	if margins.top.tag==LA_LENGTH_VALUE_AUTO: mask=mask|1
+	if margins.right.tag==LA_LENGTH_VALUE_AUTO: mask=mask|2
+	if margins.bottom.tag==LA_LENGTH_VALUE_AUTO: mask=mask|4
+	if margins.left.tag==LA_LENGTH_VALUE_AUTO: mask=mask|8
+	var value=item.host.size.first
+	if cross==1: value=item.host.size.second
+	let preferred=(as_u32(item.flex_item_keywords.bits)>>(cross*2))&3
+	return fx_cross_style(parent: parent.align_items, item: item.align_self, cross:, mode: item.writing.mode, size_tag: value.tag, keyword: value.word, preferred:, auto_margin: mask)
+
+fn fx_write_length(v: LaLengthValue, at: u32, edit dst: Slice[u32]) -> bool:
+	if at>dst.len or dst.len-at<4: return false
+	dst[at]=v.tag
+	if v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+		dst[at+1]=v.percent.coeff_lo
+		dst[at+2]=v.percent.coeff_hi
+		dst[at+3]=as_u32(v.percent.exponent)
+	else:
+		dst[at+1]=v.word
+		dst[at+2]=0
+		dst[at+3]=0
+	return true
+
+fn fx_flags(a,b: bool) -> u32:
+	var mask: u32=0
+	if a: mask=1
+	if b: mask=mask|2
+	return mask
+
+fn fx_style_words(s: LaBoxStyle, basis: LaBasis, inline_basis: LaOptionalUnit, include_gutter, comparisons: bool, edit d: Slice[u32]) -> bool:
+	if d.len<100: return false
+	d[0]=s.writing.mode
+	d[1]=s.writing.direction
+	d[2]=s.host.box_sizing
+	d[3]=s.display
+	d[4]=s.flex_direction
+	d[5]=s.flex_wrap
+	d[6]=fx_flags(a: s.has_aspect_ratio, b: false)
+	d[7]=s.aspect_ratio.width
+	d[8]=s.aspect_ratio.height
+	d[9]=fx_flags(a: s.aspect_ratio_content_box, b: false)
+	d[10]=s.overflow.first
+	d[11]=s.overflow.second
+	d[12]=as_u32(s.trimmed_margins)
+	d[13]=fx_flags(a: include_gutter, b: false)
+	d[14]=0
+	d[15]=fx_flags(a: comparisons, b: false)
+	if not fx_side_array(s: s.host.border, edit dst: d.tail_mut(16)): return false
+	if not fx_side_array(s: s.scrollbar_gutter, edit dst: d.tail_mut(20)): return false
+	if not fx_write_length(v: s.host.padding.top, at: 24, edit dst: d): return false
+	if not fx_write_length(v: s.host.padding.right, at: 28, edit dst: d): return false
+	if not fx_write_length(v: s.host.padding.bottom, at: 32, edit dst: d): return false
+	if not fx_write_length(v: s.host.padding.left, at: 36, edit dst: d): return false
+	if not fx_write_length(v: s.host.margin.top, at: 40, edit dst: d): return false
+	if not fx_write_length(v: s.host.margin.right, at: 44, edit dst: d): return false
+	if not fx_write_length(v: s.host.margin.bottom, at: 48, edit dst: d): return false
+	if not fx_write_length(v: s.host.margin.left, at: 52, edit dst: d): return false
+	if not fx_write_length(v: s.min_size.first, at: 56, edit dst: d): return false
+	if not fx_write_length(v: s.min_size.second, at: 60, edit dst: d): return false
+	if not fx_write_length(v: s.host.size.first, at: 64, edit dst: d): return false
+	if not fx_write_length(v: s.host.size.second, at: 68, edit dst: d): return false
+	if not fx_write_length(v: s.host.max_size.first, at: 72, edit dst: d): return false
+	if not fx_write_length(v: s.host.max_size.second, at: 76, edit dst: d): return false
+	if not fx_write_length(v: s.gap.first, at: 80, edit dst: d): return false
+	if not fx_write_length(v: s.gap.second, at: 84, edit dst: d): return false
+	d[88]=as_u32(basis.first.raw)
+	d[89]=as_u32(basis.second.raw)
+	d[90]=fx_flags(a: basis.first.present, b: basis.second.present)
+	if inline_basis.present: d[90]=d[90]|4
+	d[91]=as_u32(inline_basis.raw)
+	return true
+
+fn fx_container_words(s: LaBoxStyle, space: LaConstraintSpace, comparisons: bool, edit d: Slice[u32]) -> bool:
+	if not fx_style_words(s:, basis: space.percent_basis, inline_basis: space.percent_basis.first, include_gutter: true, comparisons:, edit d:): return false
+	d[92]=fx_flags(a: space.ignore_own_size.x, b: space.ignore_own_size.y)
+	d[93]=fx_flags(a: space.ignore_own_bounds.x, b: space.ignore_own_bounds.y)
+	d[94]=as_u32(space.fixed_inline.raw)
+	d[95]=as_u32(space.fixed_block.raw)
+	d[96]=fx_flags(a: space.fixed_inline.present, b: space.fixed_block.present)
+	d[97]=fx_flags(a: space.fixed_inline.definite, b: space.fixed_block.definite)
+	d[98]=fx_flags(a: space.available.first.tag==LA_AVAILABLE_DEFINITE, b: false)
+	d[99]=as_u32(space.available.first.raw)
+	return true
+
+fn fx_box_metrics(m: Slice[u32], padding, border, ratio: u32) -> FxBoxMetrics:
+	requires m.len>=33
+	return FxBoxMetrics(padding:, border:, edge_inline: as_i32(m[8]), edge_block: as_i32(m[9]), size_inline: as_i32(m[12]), size_block: as_i32(m[13]), has_size: as_u8(m[16]), min_inline: as_i32(m[10]), min_block: as_i32(m[11]), max_inline: as_i32(m[14]), max_block: as_i32(m[15]), has_max: as_u8(m[17]), has_ratio: as_u8(m[20]), ratio:, ratio_edge_inline: as_i32(m[18]), ratio_edge_block: as_i32(m[19]))
+
+fn fx_container(m: Slice[u32], metrics, writing: u32) -> FxContainer:
+	requires m.len>=33
+	return FxContainer(metrics:, inner_inline: as_i32(m[21]), inner_block: as_i32(m[22]), has_inner: as_u8(m[23]), definite: as_u8(m[24]), ratio_axes: as_u8(m[25]), main: m[26], reverse: as_u8(m[27]), flex_reverse: as_u8(m[28]), gap_inline: as_i32(m[29]), gap_block: as_i32(m[30]), writing:)

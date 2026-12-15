@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_fetch_query_edges() -> bool:
+	var a: FixedArray[u8,10]=fixed_new()
+	let chars=b"09AZaz-._~"
+	if fetch_encode(s: chars, edit dst: a.as_mut_slice(), at: 0)!=10 or not a.as_slice().eq_at(0,b"09AZaz-._~"): return false
+	if fetch_encode(s: b"&", edit dst: a.as_mut_slice(), at: 8)!=FETCH_NONE: return false
+	if fetch_append(s: b"", edit dst: a.as_mut_slice(), at: 10)!=10: return false
+	if fetch_append(s: b"x", edit dst: a.as_mut_slice(), at: 10)!=FETCH_NONE: return false
+	if fetch_append(s: b"x", edit dst: a.as_mut_slice(), at: 9)!=10: return false
+	if fetch_cursor(base: b"https://", key: b"k", token: b"v", edit dst: a.as_mut_slice())!=0: return false
+	if fetch_cursor(base: b"http://", key: b"k", token: b"v", edit dst: a.as_mut_slice())!=0: return false
+	var t: FixedArray[u64,24]=fixed_new()
+	t[7]=5
+	return fetch_page(v: 0, t: t.as_slice(), report: true)==4

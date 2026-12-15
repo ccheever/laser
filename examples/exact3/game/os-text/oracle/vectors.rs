@@ -67,7 +67,7 @@ fn packets() {
     for (face, gid) in [(0, 65), (1, 900)] {
         record(&bridge.rasterize_glyph(face, gid, 20.).unwrap());
     }
-    for (width, height) in [(254, 1), (1, 254), (0, 1), (1, 255)] {
+    for (width, height) in [(254, 1), (1, 254), (0, 1), (1, 255), (255, 1), (1, 0)] {
         record(&encode_rasterized_glyph(&GlyphBitmap {
             width,
             height,
@@ -77,6 +77,11 @@ fn packets() {
             pixels: vec![42; (width * height) as usize],
         }));
     }
+    // Match the byte length an unchecked two-bit format shift would expect.
+    let mut invalid_format = bytes.clone();
+    invalid_format[16] = 2;
+    invalid_format.resize(20 + 4 * 4 * 16, 0);
+    record(&invalid_format);
     emit("got_bitmap", n, &data);
     let mut data = vec![];
     let mut n = 0;
@@ -112,6 +117,13 @@ fn packets() {
         }
         n += 1;
     };
+    record(&encode_shaped_line(&DecodedShapedLine {
+        ascent: 0.,
+        descent: 0.,
+        leading: 0.,
+        total_advance: 0.,
+        glyphs: vec![],
+    }));
     let valid = encode_shaped_line(&DecodedShapedLine {
         ascent: 16.,
         descent: 4.,

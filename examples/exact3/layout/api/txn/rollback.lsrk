@@ -1,0 +1,74 @@
+// The producer completes exactly one requested effect before the next call.
+// A partial restore (children, patched chain or detach) keeps its record.
+const LA_TXN_YIELD: u32=0
+const LA_TXN_RETIRE: u32=1
+const LA_TXN_EVICT: u32=2
+const LA_TXN_DISCARD: u32=3
+const LA_TXN_RESTORE: u32=4
+const LA_TXN_DIRTY: u32=5
+const LA_TXN_SOURCE: u32=6
+const LA_TXN_CALC: u32=7
+const LA_TXN_DRAIN: u32=8
+const LA_TXN_ADVANCE: u32=9
+const LA_TXN_DONE: u32=10
+
+record LaTxnEnd:
+	commit: bool
+	replayed: u32
+	records: u32
+	ancestors: u32
+	done: bool
+
+fn la_layout_job_commit_txn() -> LaTxnEnd:
+	return LaTxnEnd(commit: true, replayed: 0, records: 0, ancestors: 0, done: false)
+
+fn la_layout_job_rollback_txn(undo: u32) -> LaTxnEnd:
+	return LaTxnEnd(commit: false, replayed: undo, records: 0, ancestors: 0, done: false)
+
+// A charge covers at most 32 operations. Wide reorders require a fresh
+// charge even when the preceding walk ended exactly at the boundary.
+@export_abi
+pub fn la_txn_end_action(commit: bool, records,ancestors: u32, pending,wide,retiring,removed,undo,dirty,saved,calc: bool) -> u32:
+	if records==0: return LA_TXN_YIELD
+	if commit:
+		if retiring: return LA_TXN_RETIRE
+		if removed: return LA_TXN_EVICT
+		if undo: return LA_TXN_DISCARD
+		if dirty: return LA_TXN_DIRTY
+		if saved: return LA_TXN_SOURCE
+	else:
+		if pending: return LA_TXN_ADVANCE
+		if undo:
+			if wide and (records!=32 or ancestors!=64): return LA_TXN_YIELD
+			return LA_TXN_RESTORE
+		if dirty: return LA_TXN_DIRTY
+		if retiring: return LA_TXN_RETIRE
+		if calc: return LA_TXN_CALC
+	return LA_TXN_DRAIN
+
+fn la_txn_next(edit cursor: LaTxnEnd, edit budget: LaBudget, pending,wide,retiring,removed,undo,dirty,saved,calc: bool) -> u32:
+	if cursor.done: return LA_TXN_DONE
+	var action=la_txn_end_action(commit: cursor.commit, records: cursor.records, ancestors: cursor.ancestors, pending:, wide:, retiring:, removed:, undo:, dirty:, saved:, calc:)
+	if action==LA_TXN_YIELD:
+		cursor.records=0
+		if not la_budget_charge(edit budget:, units: 1): return LA_TXN_YIELD
+		cursor.records=32
+		cursor.ancestors=64
+		action=la_txn_end_action(commit: cursor.commit, records: 32, ancestors: 64, pending:, wide:, retiring:, removed:, undo:, dirty:, saved:, calc:)
+	if action!=LA_TXN_ADVANCE: cursor.records=cursor.records-1
+	if action==LA_TXN_DRAIN or (wide and action==LA_TXN_RESTORE): cursor.records=0
+	return action
+
+// ABI cursor [remaining, spent, records left, ancestor allowance].
+// The caller handles the returned operation, then lends back the cursor.
+@export_abi
+pub fn la_txn_end_poll(edit state: Slice[u32], commit,pending,wide,retiring,removed,undo,dirty,saved,calc: bool) -> u32:
+	if state.len<4: return 11
+	var b=LaBudget(remaining: state[0], spent: state[1])
+	var c=LaTxnEnd(commit:, replayed: 0, records: state[2], ancestors: state[3], done: false)
+	let a=la_txn_next(edit cursor: c, edit budget: b, pending:, wide:, retiring:, removed:, undo:, dirty:, saved:, calc:)
+	state[0]=b.remaining
+	state[1]=b.spent
+	state[2]=c.records
+	state[3]=c.ancestors
+	return a

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/engine/src/items.rs,788,src,partial,2,flow/items.lsrk flow/paragraph.lsrk,Run splitting and virtual scalars. UTF-16 map and cell queries. Host retains typed payloads and views
+text/engine/src/whitespace.rs,344,src,partial,2,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk,K owns cells and edges through publication. Plain fast path pending. Rust materializes output Flow
+text/engine/tests/collapse_normal.rs,66,test,replayed,3,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants

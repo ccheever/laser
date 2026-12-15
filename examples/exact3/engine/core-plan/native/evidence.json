@@ -1,0 +1,130 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tools": {
+    "LASER": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+    "LASER_LEAN_CHECK": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build words.lsrk --release --lean --emit-abi words --static-lib words/libwords.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "source_sha256": "86fc3b51bf5fc78a3400459c6478c06fb9e6b5499f98b5f32d085b4acca73265",
+        "approved": 70,
+        "residual": 38
+      },
+      {
+        "command": "$LASER verify words_suite.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 203,
+        "residual": 38
+      },
+      {
+        "command": "$LASER build words_suite.lsrk --target=wasm32 --release --lean -o words.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+        "cwd": "$BUILD",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2024 -O --crate-name exact_core_plan --crate-type=rlib leaf.rs",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --extern exact_core_plan=libexact_core_plan.rlib $PORT/oracle/words.rs -o scan",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./scan",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 113,
+        "passed": 16,
+        "tests": 16
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js words.wasm 16",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 113,
+        "tests": 16
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "separator",
+        "passed": 5,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "window",
+        "passed": 2,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "role",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "popover",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "action",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "root",
+        "passed": 14,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test words_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "close",
+        "passed": 14,
+        "tests": 16,
+        "refused": true
+      }
+    ],
+    "3": []
+  }
+}

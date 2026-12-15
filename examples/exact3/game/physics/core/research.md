@@ -145,8 +145,7 @@ The 301 comparisons also cover near-parallel planes, the full positive
 binary32 inverse-mass range, support states, clocks and closing faces.
 Projection uses dense scratch sized for all planes, which can require
 more memory than Rust's incremental active set. No performance parity
-is claimed. Query filter and leaf choices are integrated but graded
-conservatively pending their own differential evidence.
+is claimed. The final vectors also exercise query filter and leaf choices.
 
 ### Saved rows and authoring
 Thirty-three layouts use raw scalar leaf words in declaration order.
@@ -158,8 +157,7 @@ contract. Pose comparison uses numeric equality and canonical signs. The
 primitive collider stand-in follows collide's sphere, capsule and half-box
 variants and defaults (layer 1, touches all). The vendored collide K has
 placement math and filters but no typed Collider constructor. The shared
-identical-write tests execute in both tiers. The profile, manifests and
-remaining cold traversal are separate steps.
+identical-write tests execute in both tiers. The following section describes the profile, manifests and cold traversal.
 
 ### Registration, profiles and cold traversal
 K emits and validates the shared, dimension and rolling list commands
@@ -210,11 +208,142 @@ a Rust-free world, steady-state allocation bounds, or tick-by-tick
 agreement on every host. The native machine and Node Wasm replay are
 the only platform executions here.
 
-The newest imported K sources were copied at a4758abd. Base order
-snapshot 003 supplies the mover permutation. K owns compound-key sorting,
+The newest imported K sources were copied at e1c90be60. Base order
+snapshot 004 supplies the mover permutation. K owns compound-key sorting,
 total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
-The hand-written K implementation has 3,086 lines excluding vendor
+The hand-written K implementation has 3,091 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.
+
+### Dependency refresh at e1c90be60
+
+The second refresh brought 159 game dependency files, including the
+updated game/data about implementation. The optional GDOrder index
+cursor is outside the fixed-row codec join. Base snapshot 004 has the
+same order implementation. The refreshed production join has exactly
+the same SHA-256 as the one verified on compiler 378c10b8. The record
+import limits still require a join. All vendor files are byte copies.
+One upstream file, game/core/tree/index_types.lsrk, has an extra blank
+line at EOF reported by git diff --check. The copy preserves it.
+
+Game/core now offers an unsigned 64-bit numeric key and u32 values in
+pages/map.lsrk. A contact pair needs 128 key bits and a manifold needs
+192. Replacing the key with a truncated word or a digest would change
+total order and identity. World boundary exposes tick frequency and
+duration. Typed marks, typed registration and the retained compound
+map remain outstanding. Game/collide offers a contact validator and
+sorter. Physics computes the ordered difference of two sets before
+publication. Its own Pair constructor accepts a different error and
+writes both endpoints. The typed Collider constructors and defaults
+are still host entries in the collide interface.
+
+### Independent mutations and replay
+
+The main collector yielded 2,535 comparisons and the gate rejected 107
+hand-selected changes. A second pass used kmutate seed 1, four faults
+per implementation file with candidates. The shared types file had
+none. The [first sample](oracle/audit-first.json) rejected 64 of 96. The 32 survivors included
+missing ABI refusal cases, inactive release counters, the cold seek at
+the end of a subshape row, an exact zero gap between crossing edges,
+the witness for an initial overlap, and the angle between opposite
+representations of one quaternion. One fast clamp test had also been
+selected for a different module. Its actual owner is held.lsrk.
+
+The [second pass](oracle/audit.json) used the same 96 file, line and substitution triples.
+Adding 15 private-state and boundary tests and selecting the fast
+clamp vectors for held.lsrk caused all 96 to be rejected. The per-file
+audit uses laser run. The 15 tests themselves passed the three native
+arms and Node Wasm. The sample is finite. It gives no assurance about
+faults outside its scope. No equivalent survivors were waived.
+
+On compiler 378c10b8, Lean approved 1,049 of 1,623 sites for each
+target. The other 574 remain checked. The latest alternating benchmark
+recorded 656,625 ns for Rust and 1,937,958 ns for K after warm-up,
+both medians of seven. Peak RSS for the combined process was 1,998,848
+bytes. Raw [samples](oracle/bench.txt) show the spread under shared
+machine load. This is the 500,000-charge workload only. Full steps
+also allocate at the FFI boundary. For example the first 3D optimized
+allocation suite took 125.04 seconds with the adapter and 10.28 seconds
+in Rust. These are single test-suite durations, with no load control.
+
+### Which tests enter the K library
+
+An extra build records a test thread's first successful return from
+each generated binding. This leaves the normal test executables and
+allocation checks uninstrumented. The first census failed the runtime
+condition for physics-sources even though its two Rust tests passed.
+It had no call to K. The slots case stores manifold keys. K already
+had the canonical codec for that row, but derived Rust code was still
+writing those bytes. The overlay now routes all six fields through
+pc_row_encode and pc_row_decode, including the reader's error position.
+The same unmodified case now records both calls. Its negative import
+doctest remains a compile-time check.
+
+The core run showed 30 test threads crossing into K. Three page-class
+cases use Rust storage, two sibling tests exercise other packages,
+one case checks the collide-owned Contacts codec and one doctest
+expects compilation to fail. None of these seven is counted as runtime
+proof. A file with even one Rust-only case stays uncredited. In the
+shared query oracle, two spatial-only tests return immediately in 2D.
+The 3D run supplies the actual inputs for both.
+
+The profile initially returned a single boolean on failure. That lost
+the phase needed by the negative solver tests. K now distinguishes
+the manifold and point totals, then selects the failing phase in
+substep-major order. The Rust collector captures this order on the
+pinned implementation with a scripted clock. Rust still obtains
+Instant readings, supplies backing storage and formats the messages.
+
+### Downstream failures at the Rust pin
+
+Both final full commands exited 101 on both builds. All 425 planar
+outcomes and 626 spatial outcomes matched, including every sorted test
+name and the complete assertion text. Extended mode deliberately
+returns this failure. The two stock suites had the same failures before
+introducing the ManifoldKey binding. No fixture was rewritten.
+
+| Package | Passed | Failed | Ignored | Failed case and output |
+|---|---:|---:|---:|---|
+| 2D | 305 | 1 | 119 | earlier_rows.rs:48, raw_worlds_continue_as_the_earlier_tree_stepped_them. The first differing text at offset 24 is Invalid("reserved_body_flags") for resting reserved [0, 1]. The fixture expects 857c737db5c9ef56. |
+| 3D | 459 | 2 | 165 | shared/durable_save.rs:132, the_earlier_builds_hull_save_continues_each_tick. The left and right arrays contain 5,318 and 5,733 bytes. First difference at offset 1,788. |
+| 3D | | | | observe.rs:553, saved_worlds_continue_with_the_pinned_observations. The generated-4 loaded boundary arrays contain 5,143 and 5,544 bytes. First difference at offset 882. |
+
+Offsets are zero-based. The [paired logs](oracle/extended.json) preserve
+the complete assertion strings. The extra query and layout targets ran
+12 and one ignored case respectively per tier. Neither this comparison
+nor the sampled tick hashes establishes cross-platform determinism for
+a full native or Wasm game. The host here is Apple silicon. Wasm ran
+the vector suite and the private tests in Node.
+
+The separate [kept-scene run](oracle/drawn.json) enabled the ignored
+tests in drawn/kept.rs. It returned 101 for each package. Stock and
+adapter matched for all 26 tests per tier. In 2D, 24 passed and
+two failed. In 3D, 25 passed and one failed. The planar chain-end
+judge returned `[]` at kept.rs:670. The warm-start assertion at
+kept.rs:449 returned `284057.25 after 0.0000000105355866253376`
+in 2D and `384018.8125 after 0.000000018655555322766304` in 3D.
+These are additional known failures outside the default Rust run.
+The full wide draw, service loop, and sweep-product matrix have no
+coverage claim.
+
+### Final coverage
+
+All 22 source rows have runtime evidence at rung 3 for the K operations
+listed in coverage.csv. Two are complete and 20 remain partial.
+There are 36 replayed test files at rung 3 and 29 uncredited test
+files. The final [binding census](oracle/observed.json) saw K return
+successfully in 149 of 154 selected 2D test threads and 151 of 154
+selected 3D threads. The two independent candidate-shape cases and a
+sleep-judge case stay entirely in Rust. The two spatial-only cases
+return early in 2D. Each of the 12 included sweep-path cases called K
+in both tiers. The unmodified profile negative controls passed in both
+dimensions under physics_profile.
+
+The ledger is deliberately narrower than a count of passing tests.
+The paired extended commands ran on an alternate scratch checkout as
+well as the lane source. The final run included the ManifoldKey codec.
+The additional mutation, boundary and kept-scene passes were also run
+separately while integrating them into check.sh. Their individual
+commands, counts and failed assertions are recorded in the receipts.
