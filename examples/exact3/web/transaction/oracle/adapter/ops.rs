@@ -46,3 +46,30 @@ fn tx_gate(gates:&[String],initial:&str)->String{
     crate::tx_patch::write_tx(initial.len(),|dst|transaction_k::web_mutation_gate(0,gates.len() as u32,
         get(0),get(1),initial.as_bytes(),dst)).unwrap()
 }
+
+// The plan provider resolves STATIC_PAGES and decodes its argument Value.
+// K tests the patterns, selects roots, orders them and quotes the names.
+fn tx_nav_rows(plan:&Plan, emit:bool)->(Vec<u8>,Vec<u32>,[u8;2]){
+    let mut rows=Vec::new();
+    let mut text=Vec::new();
+    for r in &plan.routes{
+        for s in [plan.str(r.name),plan.str(r.pattern)]{
+            text.extend_from_slice(s.as_bytes());
+            rows.push(u32::try_from(text.len()).unwrap());
+        }
+        let pages=!emit && plan.route_static_pages(r).is_some();
+        rows.extend([u32::from(r.notfound),u32::from(r.parent.is_some()),u32::from(pages)]);
+    }
+    let mut ends=vec![0;plan.routes.len()];
+    let mut flags=[0;2];
+    let mut size=text.len()+64;
+    loop{
+        let mut dst=vec![0;size];
+        let count=transaction_k::web_transaction_nav_rows(&text,&rows,emit,&mut ends,
+            &mut flags,&mut vec![0;size],&mut dst).unwrap();
+        if count==-1{size*=2;continue}
+        ends.truncate(usize::try_from(count).unwrap());
+        dst.truncate(ends.last().copied().unwrap_or(0) as usize);
+        return (dst,ends,flags);
+    }
+}

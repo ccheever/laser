@@ -35,3 +35,5 @@ eligibility.lsrk
 folding.lsrk
 pruning.lsrk
 region_errors.lsrk
+navigation_errors.lsrk
+nav_rows.lsrk

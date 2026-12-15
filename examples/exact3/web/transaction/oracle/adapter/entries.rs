@@ -42,8 +42,7 @@
         is_embed,split,!plan.resources.is_empty(),!plan.route_guards.is_empty(),!plan.redirects.is_empty(),
         !plan.query_params.is_empty(),needs_boot_url_parse(plan),
         crate::routes::codec::CodecSpec::from_plan(plan).has_typed_params(),
-        plan.routes.iter().any(|r|plan.str(r.pattern).contains(':') &&
-            (r.parent.is_some()||plan.route_static_pages(r).is_none()))).unwrap()
+        tx_nav_rows(plan,false).2[1]!=0).unwrap()
 // tx_opt prune_dead_mutation_runtime
     let modes=tx_modes(plan);
     crate::tx_patch::write_tx(runtime.len(), |dst| transaction_k::web_tx_opt(runtime.as_bytes(),
@@ -51,8 +50,8 @@
         !plan.resources.is_empty(),crate::routes::visit_state(plan),plan.nodes.len() as u32,&modes,dst)).unwrap()
 // tx_opt extract_scope_key
     match transaction_k::web_transaction_span(4,full_session.as_bytes()).unwrap(){
-        4=>Err("defer_nav: missing scopeKey".into()),
-        5=>Err("defer_nav: unterminated scopeKey".into()),
+        code @ 4..=5=>Err(crate::tx_patch::write_tx(0,|dst|
+            transaction_k::web_transaction_navigation_errors(code as i64,dst)).unwrap()),
         x=>Ok(&full_session[(x>>32) as usize..x as u32 as usize])
     }
 // region_tx extract_tx_script
@@ -206,18 +205,11 @@
      fetches.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
      pairs.iter().enumerate().filter_map(|(i,&v)|v.checked_sub(1).map(|j|(i,j as usize))).collect())
 // tx_opt cold_nav_core
-    let mut roots=Vec::new();
-    let mut ends=Vec::new();
-    for row in &plan.routes {
-        if !row.notfound && row.parent.is_none(){
-            roots.extend(crate::resource::quote(plan.str(row.name)).as_bytes());
-            ends.push(u32::try_from(roots.len()).unwrap());
-        }
-    }
-    let dynamic=plan.routes.iter().any(|r|plan.str(r.pattern).contains(':'));
+    let (roots,ends,flags)=tx_nav_rows(plan,true);
     crate::tx_patch::write_tx(full_session.len(),|dst|transaction_k::web_transaction_cold_nav_core(
-        full_session.as_bytes(),&roots,&ends,crate::routes::expanded(plan),dynamic,dst))
-        .map_err(|e|if e==-4{"defer_nav: missing scopeKey".into()}else{"defer_nav: unterminated scopeKey".into()})
+        full_session.as_bytes(),&roots,&ends,crate::routes::expanded(plan),flags[0]!=0,dst))
+        .map_err(|e|crate::tx_patch::write_tx(0,|dst|
+            transaction_k::web_transaction_navigation_errors(-e,dst)).unwrap())
 // tx_opt cold_nav_intercept
     let authored=plan.handlers.iter().any(|h|h.event==exact_plan::EventKind::Navigate);
     Ok(crate::tx_patch::write_tx(0,|dst|transaction_k::web_transaction_cold_nav_intercept(authored,dst)).unwrap())
@@ -229,14 +221,8 @@
         let mut tmp=vec![0;dst.len()];
         transaction_k::web_transaction_build_nav_module(full.as_bytes(),prelude.as_bytes(),
             href.as_deref().unwrap_or("").as_bytes(),dst,&mut tmp)
-    }).map_err(|e|{
-        if e>=-11{
-            let part=["scopeKey","routeMove","let nav","writeRecord","routeAddress","stamp","boot try","routeFocus"];
-            return format!("nav_module: missing {}",part[(-4-e) as usize])
-        }
-        let anchor=["function routeCommit(){","navigation.addEventListener('currententrychange',(","});addEventListener('pageshow'"][(-12-e) as usize];
-        format!("event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam")
-    })?;
+    }).map_err(|e|crate::tx_patch::write_tx(0,|dst|
+        transaction_k::web_transaction_navigation_errors(e,dst)).unwrap())?;
     href?;
     Ok(generated)
 // tx_opt mutation_row
