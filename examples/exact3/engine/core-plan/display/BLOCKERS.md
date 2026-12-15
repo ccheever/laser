@@ -137,3 +137,14 @@ An initial standalone build using bare mktemp on macOS allocated outside
 the explicit TMPDIR. I moved those files into scratch and changed the
 launcher to pass a template rooted at TMPDIR. A new clean export built
 with no Rust directory and all outputs under the requested scratch root.
+
+The first 503-change run after adding boundary cases found one more
+observable change beyond the five equivalent substitutions.
+
+    SURVIVED blocks.lsrk:47  `and` -> `or`   if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+    RuntimeError: mutation check incomplete or survivor ledger differs
+
+The old panel was safe even with the erroneous choice. Two new cases
+supply an unsafe panel with no block candidate. Repeating the substitution
+in scratch now fails with `packet 410 rejected (status 0)`. The correct K
+passes both cases. No ledger exception was added for this mutation.

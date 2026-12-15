@@ -69,7 +69,7 @@ Only scratch copies receive the observer or replacements.
   See [research.md](research.md) for timing and memory limits.
 
 Scaffolding excluded from coverage totals 960 Rust adapter lines, 466 other
-Rust harness lines and 894 lines of check scripts, probes and K replay code.
+Rust harness lines and 898 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
 
 The standalone replay reserves 128 KiB of wasm stack. The library takes
