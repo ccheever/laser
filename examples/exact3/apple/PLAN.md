@@ -25,7 +25,7 @@ handle means absent, while node, slot and offset zero are valid.
 
 Stage types.lsrk unchanged beside each consumer in scratch. Import the
 needed names in **both** the calling module and the defining module, for
-example `from "types.lsrk" import AppleRegistry`. Compiler 2f0700f0 supports
+example `from "types.lsrk" import AppleRegistry`. Compiler 9d7587d8 supports
 read-only records as values across contract-free module calls, including
 record returns. Use imports for those calls instead of concatenating
 sources. The aggregate check generates a relay and a caller with reversed
@@ -36,7 +36,8 @@ any public layout or name.
 
 The native owner driver still requires a standalone module. Join private
 owner methods, helpers with arena parameters or edited records, and
-private float, nested or sum declarations that cannot be imported. Put
+private nested or sum declarations that cannot be imported. Flat
+numeric declarations can now contain floats. Keep our frozen bit fields. Put
 the unmodified shared declarations at the front once, followed by the
 private definitions in dependency order and tests last. Do not join
 another copy of imported records. Prefix functions apple_, types Apple

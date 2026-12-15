@@ -4,6 +4,11 @@ use exact_motion::{
     Easing, Keyframes, LinearStop, Property, StepPosition, Value, animation::Keyframe,
 };
 
+// Motion stores counts and offsets in the same numeric cells as values.
+fn count(cell: f64) -> usize {
+    assert!(cell.fract() == 0. && (0.0..=f64::from(u32::MAX)).contains(&cell));
+    cell as usize
+}
 fn curve(row: &[f64]) -> Easing {
     use Easing::*;
     match row[0] as u32 {
@@ -19,11 +24,11 @@ fn curve(row: &[f64]) -> Easing {
             y2: row[6],
         },
         6 => Steps {
-            count: row[1] as u16,
+            count: count(row[1]).try_into().unwrap(),
             position: StepPosition::ALL[row[2] as usize],
         },
         7 => PiecewiseLinear(
-            row[8..8 + 2 * row[7] as usize]
+            row[8..8 + 2 * count(row[7])]
                 .chunks_exact(2)
                 .map(|pair| LinearStop {
                     input: pair[0],
@@ -78,12 +83,12 @@ pub fn parse(text: &str) -> Option<Keyframes> {
         .map(|row| {
             let at = row[1] as usize;
             let first = row[2] as usize;
-            let dark = first + 6 * row[3] as usize;
+            let dark = first + 6 * count(row[3]);
             Keyframe {
                 offset: row[0],
                 easing: (at != 0).then(|| curve(&curves[at..])),
                 values: entries(&values[first..dark]),
-                dark: entries(&values[dark..dark + 6 * row[4] as usize]),
+                dark: entries(&values[dark..dark + 6 * count(row[4])]),
             }
         })
         .collect();

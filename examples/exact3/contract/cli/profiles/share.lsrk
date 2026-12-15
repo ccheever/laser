@@ -1,0 +1,74 @@
+fn cli_share_parts(pat, parts, n: u32, h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rtLen(a: pat, h:)!=n: return false
+	var good=true
+	for j in 0..<n:
+		let segment=rtAt(a: pat, i: j, h:)
+		let value=rtAt(a: parts, i: j, h:)
+		if rtWild(part: segment, h:):
+			if rtLen(a: value, h:)==0: good=false
+		else if not rtEq(a: segment, b: value, h:): good=false
+	return good
+
+// Contract route rows have no allowed-values domain. Match the canonical
+// segments with the route library, excluding fallback and a trailing slash.
+fn cli_share_match(s: Slice[u8], action: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not rtInit(edit h:): return 2
+	let raw=rtStr(s: action, edit h:)
+	let url=rtCanonical(a: raw, edit h:)
+	if h[5]!=0: return 2
+	let end=rtFind(a: url, pos: 0, c: 63, h:)
+	if end>1 and rtAt(a: url, i: end-1, h:)==47: return 0
+	let parts=rtParts(path: url, query: true, edit h:)
+	if h[5]!=0: return 2
+	let mark=h[4]
+	let n=rtLen(a: parts, h:)
+	var i: u32=0
+	while i<s.len:
+		let row=i
+		i=cli_pr_first(s:, i:)
+		if cli_pr_kind(s:, i: row)!=CLI_PR_ROUTE or cli_pr_get(s:, parent: row, kind: 28, key: b"")!=s.len: continue
+		h[4]=mark
+		let pattern=rtStr(s: s.tail(row+13).take(cli_pr_len(s:, i: row)), edit h:)
+		let full=rtCanonical(a: pattern, edit h:)
+		if h[5]!=0: return 2
+		let pat=rtParts(path: full, query: false, edit h:)
+		if h[5]!=0: return 2
+		if cli_share_parts(pat:, parts:, n:, h:): return 1
+	return 0
+
+fn cli_picker_share(s, m: Slice[u8], edit h: Slice[u32], edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let share=cli_picker_field(m:, obj: 0, key: b"share_target")
+	let a=cli_picker_field(m:, obj: share, key: b"action")
+	if cli_pr_kind(s: m, i: a)!=22: return p
+	let action=m.tail(a+13).take(cli_pr_len(s: m, i: a))
+	let status=cli_share_match(s:, action:, edit h:)
+	if status==1: return p
+	if status==2: return CLI_PR_FULL
+	var q=cli_pr_start(edit dst:, p:, span: 0, id: b"bake-share-target")
+	q=cli_pr_put(edit dst:, p: q, text: b"share_target.action `")
+	q=cli_pr_put(edit dst:, p: q, text: action)
+	q=cli_pr_put(edit dst:, p: q, text: b"` matches none of the app's routes (")
+	var any=false
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ROUTE and cli_pr_get(s:, parent: i, kind: 28, key: b"")==s.len:
+			if any: q=cli_pr_put(edit dst:, p: q, text: b", ")
+			q=cli_pr_copy(s:, i:, edit dst:, p: q)
+			any=true
+		i=cli_pr_first(s:, i:)
+	if not any: q=cli_pr_put(edit dst:, p: q, text: b"it declares none")
+	q=cli_pr_put(edit dst:, p: q, text: b"): a share arrives as that location")
+	var end: u32=0
+	while end<action.len and action[end]!=63 and action[end]!=35: end+=1
+	if end>1 and action[end-1]==47:
+		let bare=action.take(end-1)
+		let again=cli_share_match(s:, action: bare, edit h:)
+		if again==2: return CLI_PR_FULL
+		if again==1:
+			q=cli_pr_put(edit dst:, p: q, text: b"; a path ending in `/` matches no route, so write `")
+			q=cli_pr_put(edit dst:, p: q, text: bare)
+			q=cli_pr_put(edit dst:, p: q, text: b"`")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)

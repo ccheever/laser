@@ -1,0 +1,49 @@
+// The stack holds pairs of depth and complete SlotId bits. Reserve
+// before replacing the top so a failed step can be retried.
+fn cp_session_children(edit walk: Arena[u64], base: u32, depth: u64, children: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let want=as_u64(base)+2*as_u64(children.len)
+	if want>0xffffffff: return false
+	if want>as_u64(walk.len):
+		let mark=walk.len
+		if not cp_session_gap(edit rows: walk, at: mark, width: as_u32(want)-mark): return false
+	while as_u64(walk.len)>want: walk.pop()
+	for i in 0..<children.len:
+		let at=base+2*i
+		walk[at]=depth
+		walk[at+1]=children[children.len-1-i]
+	return true
+
+fn cp_session_scene(edit walk: Arena[u64], op: u32, text: Slice[u8], children: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<4: return 8
+	if op==61:
+		if not cp_session_children(edit walk:, base: 0, depth: 0, children:): return 6
+		msg[0]=0
+		msg[2]=0
+	else:
+		let n=walk.len
+		if n<2 or msg[0]!=walk.at(n-1) or msg[1]>0x100000000 or msg[3]>1: return 8
+		let depth=walk.at(n-2)
+		let skip=msg[2]
+		let peek=msg[3]!=0
+		var site: u64=0xffffffff
+		if msg[1]!=0: site=msg[1]-1
+		if not peek:
+			if not cp_session_children(edit walk:, base: n-2, depth: depth+1, children:): return 6
+		for i in 3..<msg.len: msg[i]=0
+		var cursor=cp_session_emit(edit dst: msg, skip:, cursor: 0, bits: depth, width: 4)
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: site, width: 4)
+		if text.len==0:
+			cursor+=1
+		else:
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: 1, width: 1)
+			cursor=cp_session_fragment(text:, pos: 0, width: text.len, skip:, cursor:, edit msg:)
+		msg[0]=0
+		if not peek: msg[0]=2
+		msg[2]=cursor
+	msg[1]=0
+	if walk.len!=0:
+		msg[0]+=1
+		msg[1]=walk.at(walk.len-1)
+	return 0

@@ -32,14 +32,43 @@ def project(src, pattern):
                 queue.append(ref)
     return ''.join(body for name,body in declarations.items() if name in wanted)
 
+suites = {
+    'wire': 'wire_|kind|bad_|slot|anchor|stale',
+    'contacts': 'contact_|slot|anchor|trim',
+    'state': 'state_|admit',
+    'development': 'topics|cap|dev',
+    'commands': 'cap|dev',
+    'store': 'store_|stale|kind',
+    'admit': 'admit|retry',
+    'pending': 'pending_|save|validate',
+    'snapshot': 'snapshot_|digest',
+    'queue': 'queue_|insert|limit',
+    'player': 'player_|press',
+    'loans': 'loan_|kind',
+    'projections': 'projection_|kind',
+}
+
+
+def probe(group):
+    files = ['replay','vectors','private','pending_cases','admissions']
+    inputs = [root/'oracle'/(f+'.lsrk') for f in files]
+    inputs += sorted((root/'oracle').glob('*_limits.lsrk'))
+    src = library()+''.join(p.read_text() for p in inputs)
+    program = project(src, suites[group])
+    tests = re.findall(r'^pub fn (test_\w+)\(', program, re.M)
+    assert tests, group
+    program += 'pub fn gc_events_probe() -> u32:\n'
+    for i, test in enumerate(tests):
+        program += f'\tif not {test}(): return {i+1}\n'
+    return program+'\treturn 0\n'
+
+
 if __name__=='__main__':
-    group=sys.argv[1]
-    suite={'loan':'loan_|kind','wire':'wire_|kind|bad_|slot|anchor|stale','state':'state_|admit','contacts':'contact_|slot|anchor|trim','development':'topics|cap|dev','commands':'cap|dev'}[group]
-    files=['replay','vectors']
-    if group=='state': files.append('admissions')
-    files.append({'contacts':'contact','commands':'development'}.get(group,group)+'_limits')
-    src=library()+''.join((root/'oracle'/(f+'.lsrk')).read_text() for f in files)
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/'probe.lsrk'
-        path.write_text(project(src,suite))
-        sys.exit(subprocess.call([os.environ['LASER'],'test',path],cwd=work))
+        path.write_text(probe(sys.argv[1]))
+        result=subprocess.run([os.environ['LASER'],'run',str(path),'--entry','gc_events_probe'],
+                              cwd=work,stdout=subprocess.PIPE,text=True)
+        if result.returncode or result.stdout.strip() != '0':
+            print(result.stdout)
+            sys.exit(1)

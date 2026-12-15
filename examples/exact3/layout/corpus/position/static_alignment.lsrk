@@ -1,0 +1,209 @@
+// static_alignment.rs, space. Fastest axis last.
+@export_abi
+pub fn lc_position_space(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, own. Fastest axis last.
+@export_abi
+pub fn lc_position_own(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, place. Fastest axis last.
+@export_abi
+pub fn lc_position_place(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=14 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, align. Fastest axis last.
+@export_abi
+pub fn lc_position_align(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=5 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, axis. Fastest axis last.
+@export_abi
+pub fn lc_position_axis(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, size. Fastest axis last.
+@export_abi
+pub fn lc_position_size(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, justify. Fastest axis last.
+@export_abi
+pub fn lc_position_justify(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=5 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, block. Fastest axis last.
+@export_abi
+pub fn lc_position_block(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=5 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, directions. Fastest axis last.
+@export_abi
+pub fn lc_position_directions(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, midpoint. Fastest axis last.
+@export_abi
+pub fn lc_position_midpoint(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=10 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, safe. Fastest axis last.
+@export_abi
+pub fn lc_position_safe(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=14 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, cross. Fastest axis last.
+@export_abi
+pub fn lc_position_cross(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, flex. Fastest axis last.
+@export_abi
+pub fn lc_position_flex(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, both. Fastest axis last.
+@export_abi
+pub fn lc_position_both(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, contents. Fastest axis last.
+@export_abi
+pub fn lc_position_contents(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=252 or row.len<4: return false
+	row[0]=as_i32((index/63))
+	row[1]=as_i32((index/21)%3)
+	row[2]=as_i32((index/3)%7)
+	row[3]=as_i32(index%3)
+	return true
+
+// static_alignment.rs, between. Fastest axis last.
+@export_abi
+pub fn lc_position_between(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=240 or row.len<4: return false
+	row[0]=as_i32((index/120))
+	row[1]=as_i32((index/30)%4)
+	row[2]=as_i32((index/6)%5)
+	row[3]=as_i32(index%6)
+	return true
+
+// static_alignment.rs, wrapped. Fastest axis last.
+@export_abi
+pub fn lc_position_wrapped(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=16 or row.len<3: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/4)%2)
+	row[2]=as_i32(index%4)
+	return true
+
+// static_alignment.rs, wrapper. Fastest axis last.
+@export_abi
+pub fn lc_position_wrapper(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=80 or row.len<5: return false
+	row[0]=as_i32((index/40))
+	row[1]=as_i32((index/20)%2)
+	row[2]=as_i32((index/4)%5)
+	row[3]=as_i32((index/2)%2)
+	row[4]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, held. Fastest axis last.
+@export_abi
+pub fn lc_position_held(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, after. Fastest axis last.
+@export_abi
+pub fn lc_position_after(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// static_alignment.rs, sequence. Fastest axis last.
+@export_abi
+pub fn lc_position_sequence(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=960 or row.len<5: return false
+	row[0]=as_i32((index/480))
+	row[1]=as_i32((index/60)%8)
+	row[2]=as_i32((index/6)%10)
+	row[3]=as_i32((index/2)%3)
+	row[4]=as_i32(index%2)
+	return true
+
+// static_alignment.rs, end. Fastest axis last.
+@export_abi
+pub fn lc_position_end(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=384 or row.len<7: return false
+	row[0]=as_i32((index/192))
+	row[1]=as_i32((index/96)%2)
+	row[2]=as_i32((index/48)%2)
+	row[3]=as_i32((index/24)%2)
+	row[4]=as_i32((index/8)%3)
+	row[5]=as_i32((index/2)%4)
+	row[6]=as_i32(index%2)*(-140)+200
+	return true
+
+fn lcp_end(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,7]=fixed_new()
+	if not lc_position_end(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let _=lcp_style(edit w:, root:, dir: p[0], ws: p[1]*3, width: p[6])
+	let prefix=b"XXX "
+	let _=lcg_text(edit w:, id: root, s: prefix.take(3+as_u32(p[3])), copies: 1)
+	let child=lcp_absolute(edit w:, element: 1-p[2])
+	var parent=root
+	if p[4]!=0:
+		parent=lcg_node(edit w:)
+		let _=lcg_put(edit w:, id: parent, key: 0, t: 14, a: 0)
+		if p[4]==2:
+			let _=lcg_text(edit w:, id: parent, s: b"YY ", copies: 1)
+		let _=lcg_attach(edit w:, parent: root, child: parent)
+	let _=lcg_attach(edit w:, parent: parent, child: child)
+	if p[5]==1:
+		let block=lcp_block(edit w:)
+		let _=lcg_attach(edit w:, parent: root, child: block)
+	if p[5]>1:
+		let suffix=b" ZZ"
+		let z=lcp_span(edit w:, s: suffix.tail(as_u32(3-p[5])))
+		let _=lcg_attach(edit w:, parent: root, child: z)
+	return root

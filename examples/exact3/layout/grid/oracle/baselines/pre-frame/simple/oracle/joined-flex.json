@@ -1,0 +1,24 @@
+{
+  "workload": "joined-flex",
+  "pairs": 15,
+  "k_change_percent": [
+    91.29,
+    100.76,
+    131.5
+  ],
+  "rust_control_change_percent": [
+    -3.01,
+    -0.04,
+    22.12
+  ],
+  "rust_rss_bytes": [
+    5160960,
+    4931584,
+    5472256
+  ],
+  "k_rss_bytes": [
+    5488640,
+    5390336,
+    5423104
+  ]
+}

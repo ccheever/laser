@@ -1,5 +1,16 @@
-fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==68:
+		if not s.mounted or msg.len!=10: return 8
+		return cp_session_failure_visit(edit msg:)
+	if op==67:
+		if not s.mounted or msg.len!=10 or msg[0]>64 or msg[1]>0xffffffff or msg[2]>1: return 8
+		msg[0]=cp_session_enter(depth: as_u32(msg[0]), remaining: as_u32(msg[1]), present: msg[2]!=0)
+		return 0
+	if op==66:
+		if not s.mounted or msg.len==0 or msg[0]>0xffffffff: return 8
+		msg[0]=cp_session_argument(ranges: args, derive: as_u32(msg[0]))
+		return 0
 	if op==65:
 		if not s.mounted or msg.len!=10 or msg[4]>1: return 8
 		let hit=cp_session_observe(target: msg[0], wanted: msg[1], event: msg[2], index: msg[3], hit: msg[4]!=0)
@@ -12,9 +23,9 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==63:
 		if not s.ready or not s.mounted: return 8
 		return cp_session_canonical_data(bytes: key, facts: args, edit msg:)
-	if op==61 or op==62:
+	if op==61 or op==62 or op==69:
 		if not s.ready: return 8
-		return cp_session_scene(edit walk:, op:, text: key, children: args, edit msg:)
+		return cp_session_scene(edit walk:, bottom: s.anchor_end, op:, text: key, children: args, edit msg:)
 	if op==60:
 		if not s.ready or not s.mounted: return 8
 		return cp_session_canonical_routes(text: key, facts: args, edit msg:)
@@ -59,7 +70,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 			msg[0]=0
 			return 0
 		if op==3 and msg[1]>0xffffffff: return 8
-		return cp_session_anchor(edit anchors:, op:, edit msg:)
+		return cp_session_anchor(edit s:, edit walk:, op:, edit msg:)
 	if op>=42 and op<=46: return cp_session_effect(edit s:, op:, name: key, visits: args, edit msg:)
 	if op==36:
 		if msg[0]>1: return 8

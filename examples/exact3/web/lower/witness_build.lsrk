@@ -1,0 +1,113 @@
+from "types.lsrk" import WebBodyWitness, WebLoweringWitness
+from "text.lsrk" import base_validate
+
+// Build the expression string for a successfully lowered candidate.
+// The reverse-linked writes are visited oldest first and retain repeats.
+@export_abi
+pub fn web_lower_witness_js(graph: Slice[u64], action: bool, text: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if graph.len<8 or graph.len%8!=0: return -3
+	if not action or graph[1]==0: return web_lower_js(graph:, text:, spans:, edit dst:)
+	var writes: Arena[u32]=arena_new(0)
+	var p=as_u32(graph[1])
+	while p!=0:
+		if p>=graph.len/8 or graph[p*8]!=16: return -3
+		let item=as_u32(graph[p*8+2])
+		let next=as_u32(graph[p*8+3])
+		if item>=p or item==0 or next>=p or graph[item*8]!=17: return -3
+		if not writes.push(item): return -1
+		p=next
+	var empty: FixedArray[u32,1]=fixed_new()
+	var pos: i64=0
+	while writes.len>0:
+		let at=writes.at(writes.len-1)*8
+		writes.pop()
+		if pos!=0: pos=web_lower_put(edit dst:, pos:, s: b";")
+		pos=web_lower_put(edit dst:, pos:, s: b"s")
+		pos=web_lower_uint(edit dst:, pos:, value: as_u32(graph[at+1]))
+		pos=web_lower_put(edit dst:, pos:, s: b"=")
+		if pos<0: return pos
+		let size=web_lower_js_at(graph:, root: as_u32(graph[at+2]), text:, spans:, proposed: empty.as_slice().take(0), edit dst: dst.tail_mut(as_u32(pos)))
+		if size<0: return size
+		pos+=size
+	return pos
+
+fn web_lower_span_ok(store: Slice[u8], start, count: u32) -> bool:
+	return start<=store.len and count<=store.len-start
+
+// Each row holds three WebSpans for name, original bytecode and JS. A JS
+// offset of UINT32_MAX denotes a refused lowering. The output header is
+// the artifact digest, recipe, admitted count and unknown count. Each
+// admitted body then takes six words. Unknowns take two words at the end.
+// Refusal never publishes the draft or any of its internal handles.
+fn web_lower_witness(store: Slice[u8], rows: Slice[u32], derives: u32, recipe: Slice[u8], edit dst: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%6!=0 or derives>rows.len/6: return -3
+	if base_validate(recipe)!=as_u64(recipe.len): return -2
+	if index.len<6: return -1
+	var bodies: u32=0
+	for i in 0..<rows.len/6:
+		if rows[i*6+4]!=0xffffffff: bodies+=1
+	let unknown=rows.len/6-bodies
+	if rows.len-unknown*4>index.len-6: return -1
+	let witness=WebLoweringWitness(artifact_sha256: 0, build_recipe_sha256: 64, bodies:, unvalidated: unknown)
+	index[0]=witness.artifact_sha256
+	index[1]=64
+	index[2]=witness.build_recipe_sha256
+	index[3]=recipe.len
+	index[4]=witness.bodies
+	index[5]=witness.unvalidated
+	var ok: u32=6
+	var skipped=6+bodies*6
+	var pos=web_lower_put(edit dst:, pos: 64, s: recipe)
+	if pos<0: return pos
+	for i in 0..<rows.len/6:
+		let at=i*6
+		let start=rows[at]
+		let len=rows[at+1]
+		if not web_lower_span_ok(store:, start:, count: len): return -3
+		let name=store.tail(start).take(len)
+		if base_validate(name)!=as_u64(len): return -2
+		let label=as_u32(pos)
+		if i<derives: pos=web_lower_put(edit dst:, pos:, s: b"derive ")
+		else: pos=web_lower_put(edit dst:, pos:, s: b"action ")
+		pos=web_lower_put(edit dst:, pos:, s: name)
+		if pos<0: return pos
+		let js=rows[at+4]
+		if js==0xffffffff:
+			index[skipped]=label
+			index[skipped+1]=as_u32(pos)-label
+			skipped+=2
+			continue
+		let code=rows[at+2]
+		let n=rows[at+3]
+		let count=rows[at+5]
+		if not web_lower_span_ok(store:, start: code, count: n): return -3
+		if not web_lower_span_ok(store:, start: js, count:): return -3
+		let source=store.tail(js).take(count)
+		if base_validate(source)!=as_u64(count): return -2
+		if web_lower_sha256(data: store.tail(code).take(n), edit dst: dst.tail_mut(as_u32(pos)))!=64: return -1
+		let row=WebBodyWitness(body: label, plan_code_sha256: as_u32(pos), emitted_js: as_u32(pos)+64)
+		index[ok]=row.body
+		index[ok+1]=row.plan_code_sha256-label
+		index[ok+2]=row.plan_code_sha256
+		index[ok+3]=64
+		index[ok+4]=row.emitted_js
+		index[ok+5]=count
+		ok+=6
+		pos=web_lower_put(edit dst:, pos: pos+64, s: source)
+		if pos<0: return pos
+	return pos
+
+@export_abi
+pub fn web_build_witness(artifact, recipe, store: Slice[u8], rows: Slice[u32], derives: u32, edit dst: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	if web_lower_sha256(data: artifact, edit dst:)!=64: return -1
+	return web_lower_witness(store:, rows:, derives:, recipe:, edit dst:, edit index:)
+
+@export_abi
+pub fn web_build_witness_for_files(files: Slice[u8], spans: Slice[u32], recipe, store: Slice[u8], rows: Slice[u32], derives: u32, edit dst: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	let n=web_canonical_artifact_digest(store: files, spans:, edit dst:)
+	if n<0: return n
+	return web_lower_witness(store:, rows:, derives:, recipe:, edit dst:, edit index:)

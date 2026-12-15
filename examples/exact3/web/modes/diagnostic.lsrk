@@ -1,0 +1,141 @@
+// Value facts arrive in preorder. Each container gives its arity before
+// the children. The private stack stores remaining children, KH_NO marks
+// the sole child of Some. There is no preset nesting limit.
+fn web_modes_debug_value(value: Slice[u8], start: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pending: Arena[u32]=arena_new(0)
+	var pos=start
+	var i: u32=0
+	while i<value.len:
+		let tag=value[i]
+		i+=1
+		let rest=value.tail(i)
+		if tag==0:
+			if rest.len<8: return -3
+			pos=ks_append(edit dst:,pos:,word:b"Number(")
+			pos=num_float(edit dst:,pos:,bits:rest.read_u64_le(0),mode:4,frac:0)
+			pos=num_byte(edit dst:,pos:,c:41)
+			i+=8
+		else if tag==1:
+			pos=ks_append(edit dst:,pos:,word:b"Bool(false)")
+		else if tag==2:
+			pos=ks_append(edit dst:,pos:,word:b"Bool(true)")
+		else if tag==3:
+			if rest.len<4: return -3
+			let size=rest.read_u32_le(0)
+			if size>rest.len-4: return -3
+			let s=rest.tail(4).take(size)
+			if not web_modes_valid(s): return -2
+			pos=ks_append(edit dst:,pos:,word:b"Str(")
+			pos=ks_debug_str(edit dst:,pos:,value:s)
+			pos=num_byte(edit dst:,pos:,c:41)
+			i+=4+size
+		else if tag==4:
+			pos=ks_append(edit dst:,pos:,word:b"Unit")
+		else if tag==5:
+			pos=ks_append(edit dst:,pos:,word:b"Option(None)")
+		else if tag==6:
+			pos=ks_append(edit dst:,pos:,word:b"Option(Some(")
+			if not pending.push(KH_NO): return -1
+			continue
+		else if tag==7 or tag==8:
+			if rest.len<4: return -3
+			let count=rest.read_u32_le(0)
+			if count>rest.len-4: return -3
+			i+=4
+			if tag==7: pos=ks_append(edit dst:,pos:,word:b"List([")
+			else: pos=ks_append(edit dst:,pos:,word:b"Record([")
+			if count!=0:
+				if not pending.push(count): return -1
+				continue
+			pos=ks_append(edit dst:,pos:,word:b"])")
+		else:
+			return -3
+		while pending.len!=0:
+			let top=pending.len-1
+			let left=pending.at(top)
+			if left==KH_NO:
+				pos=ks_append(edit dst:,pos:,word:b"))")
+			else if left==1:
+				pos=ks_append(edit dst:,pos:,word:b"])")
+			else:
+				pending[top]=left-1
+				pos=ks_append(edit dst:,pos:,word:b", ")
+				break
+			pending.pop()
+		if pending.len==0:
+			if i!=value.len: return -3
+			return as_i64(pos)
+	return -3
+
+fn web_modes_style_error(tag, row: u32, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let formats=KS_FMT_STYLEVALUEERROR
+	var i: u32=0
+	for index in 0..<tag:
+		let rest=formats.tail(i)
+		let n=gr_find(s:rest,c:124)
+		if n==rest.len: return -3
+		i+=n+1
+	var pos=ks_append(edit dst:,pos:0,word:b"Style(")
+	while i<formats.len:
+		let c=formats[i]
+		i+=1
+		if c==124: break
+		if c!=37:
+			pos=num_byte(edit dst:,pos:,c:as_u32(c))
+		else:
+			if formats[i]==83:
+				pos=ks_error_symbol(names:KS_NAME_STYLEID,value:as_u64(row),pos:,edit dst:)
+				if pos>4294967295: return -3
+			else:
+				pos=ks_debug_str(edit dst:,pos:,value:reason)
+			i+=1
+	pos=num_byte(edit dst:,pos:,c:41)
+	if pos>as_u64(dst.len): return -1
+	return as_i64(pos)
+
+// BridgeError declaration order. Only BadEnv and BadComparison use the
+// attempted text. Other failures retain compact structural Debug.
+@export_abi
+pub fn web_modes_bridge(kind, detail, row: u32, name, reason, payload: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(reason): return -2
+	if kind==4:
+		if detail==8 or detail==9:
+			return web_modes_message(style:name,debug:payload,reason:,shape:0,edit dst:)
+		return web_modes_style_error(tag:detail,row:,reason:,edit dst:)
+	var pos: u64=0
+	if kind==0 or kind==1:
+		if kind==0: pos=ks_append(edit dst:,pos:,word:b"UnknownProp(")
+		else: pos=ks_append(edit dst:,pos:,word:b"UnknownStyle(")
+		pos=num_unsigned(edit dst:,pos:,v:as_u64(row))
+		pos=num_byte(edit dst:,pos:,c:41)
+	else if kind==3:
+		pos=ks_append(edit dst:,pos:,word:b"Unset(")
+		pos=ks_error_symbol(names:KS_NAME_PROPID,value:as_u64(row),pos:,edit dst:)
+		if pos>4294967295: return -3
+		pos=num_byte(edit dst:,pos:,c:41)
+	else if kind==6:
+		if payload.len!=8: return -3
+		pos=ks_append(edit dst:,pos:,word:b"FontStack { index: ")
+		pos=num_unsigned(edit dst:,pos:,v:as_u64(row))
+		pos=ks_append(edit dst:,pos:,word:b", stacks: ")
+		pos=num_unsigned(edit dst:,pos:,v:payload.read_u64_le(0))
+		pos=ks_append(edit dst:,pos:,word:b" }")
+	else if kind==2 or kind==5:
+		if kind==2:
+			pos=ks_append(edit dst:,pos:,word:b"PropKind { prop: ")
+			pos=ks_error_symbol(names:KS_NAME_PROPID,value:as_u64(row),pos:,edit dst:)
+		else:
+			pos=ks_append(edit dst:,pos:,word:b"StyleKind { style: ")
+			pos=ks_error_symbol(names:KS_NAME_STYLEID,value:as_u64(row),pos:,edit dst:)
+		if pos>4294967295: return -3
+		pos=ks_append(edit dst:,pos:,word:b", value: ")
+		let end=web_modes_debug_value(value:payload,start:pos,edit dst:)
+		if end<0: return end
+		pos=ks_append(edit dst:,pos:as_u64(end),word:b" }")
+	else:
+		return -3
+	if pos>as_u64(dst.len): return -1
+	return as_i64(pos)

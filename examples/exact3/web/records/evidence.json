@@ -5,20 +5,61 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "python3 ../../base/refresh.py vendor/base",
+    "cargo test --offline --locked -p exact-static-web --lib web_records_harvest",
     "$LASER test $TMPDIR/records.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
     "node oracle/wasm.js $TMPDIR/records.wasm",
     "$LASER test $TMPDIR/broken.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
-    "rustc --version"
+    "rustc --version",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
+    "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
+    "python3 ../../base/refresh.py vendor/base",
+    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
+    "node oracle/wasm.js $TMPDIR/records.wasm",
+    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
+    "$TMPDIR/negative",
+    "$TMPDIR/negative web_records_build_refusal",
+    "$TMPDIR/negative web_records_sidecar",
+    "$TMPDIR/negative web_build_record_why",
+    "$TMPDIR/negative web_records_io",
+    "$TMPDIR/negative web_records_catalog",
+    "$TMPDIR/negative web_records_refusal",
+    "$TMPDIR/negative web_records_diagnostic",
+    "$TMPDIR/negative web_usage",
+    "$TMPDIR/negative web_records_compiler_file",
+    "$TMPDIR/negative web_records_compiler_refusal",
+    "$TMPDIR/negative web_records_input_error",
+    "$TMPDIR/negative web_records_inputs",
+    "$TMPDIR/negative web_records_path",
+    "$TMPDIR/negative web_records_consulted",
+    "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_why",
+    "$TMPDIR/negative web_records_location",
+    "$TMPDIR/negative web_records_lines",
+    "$TMPDIR/negative web_records_indexed",
+    "$TMPDIR/negative web_records_binding",
+    "$TMPDIR/negative web_records_write_key",
+    "$TMPDIR/negative web_records_expression",
+    "$TMPDIR/negative web_records_site_css",
+    "$TMPDIR/negative web_records_origin",
+    "$TMPDIR/negative web_records_sites",
+    "$TMPDIR/negative web_records_stage"
   ],
   "native": {
-    "ir_hash": "0ddd921c08fb4b750d9cee31aa0078245e22db563552588c5eb8ef8b933612fc",
+    "ir_hash": "1561bdfe43ed0a705138a267bdd4a3d0ae72ae69eab63ac077983f3437f6bde3",
     "verification_mode": "lean4",
-    "lean_approved": 183,
-    "lean_total": 318,
+    "lean_approved": 639,
+    "lean_total": 1198,
     "ok": true,
-    "residual": 135
+    "residual": 559
   },
   "wasm": {
     "ok": true,
@@ -26,17 +67,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 195,
-    "checks_emitted": 90,
-    "wasm_bytes": 83000,
-    "elapsed_ms": 1630.826,
-    "lean_approved": 386,
-    "lean_total": 532,
-    "passed": 55
+    "checks_elided": 757,
+    "checks_emitted": 336,
+    "wasm_bytes": 231856,
+    "elapsed_ms": 5120.983,
+    "lean_approved": 1407,
+    "lean_total": 1979,
+    "passed": 206
   },
   "replay": {
     "ok": true,
-    "passed": 55,
+    "passed": 206,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -46,7 +87,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2750.224
+    "elapsed_ms": 8041.395
   },
   "faults": [
     "c=47",
@@ -55,8 +96,119 @@
     "No site is published.",
     "\"usage\\\",\\\"exit_code",
     "pointer=as_u32(split)",
-    "No build record was read."
+    "No build record was read.",
+    "if v.bits!=1:",
+    "if steps!=1:",
+    "if app_mode==1 and",
+    "-build-",
+    "if kind==0 and not dg_utf(data):",
+    "if had_wasm!=has_wasm",
+    "if urls.len!=0:",
+    "if line==0 or not dg_utf(text):",
+    "if display:",
+    "b\".forma\"",
+    "bit==166",
+    "JSON.stringify({",
+    "component_default",
+    "if session:",
+    "is outside the app directory",
+    "if timed:"
   ],
-  "rejected_tests": 23,
-  "vectors": 53
+  "rejected_tests": 102,
+  "vectors": 192,
+  "integration": {
+    "provenance": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1,
+      "calls": {
+        "web_records_indexed": 2632,
+        "web_records_key": 1904,
+        "web_records_lines": 24,
+        "web_records_origin": 636,
+        "web_records_path": 1884,
+        "web_records_site_css": 2890,
+        "web_records_sites": 626
+      },
+      "observed": [
+        "provenance::tests::a_declaration_covers_its_last_token_on_one_line_and_several",
+        "provenance::tests::indexed_positions_match_diagnostic_ranges_at_every_byte",
+        "provenance::tests::mapped_style_choices_stay_with_their_node_in_both_profiles",
+        "provenance::tests::nested_inputs_use_their_publication_names",
+        "provenance::tests::release_lowering_collects_zero_omission_records",
+        "provenance::tests::seeded_a_multiline_range_ending_on_its_first_line_is_refused",
+        "provenance::tests::seeded_a_range_one_token_short_is_refused",
+        "provenance::tests::source_paths_in_a_site_use_slashes_on_every_host",
+        "provenance::tests::token_edits_keep_the_publications_omission_selection"
+      ],
+      "all_cases_reached_k": true
+    },
+    "differential": {
+      "exit": 0,
+      "targets": 0,
+      "seed": 24301,
+      "each": 1000000,
+      "matched": {
+        "key": 1000000,
+        "why": 1000000,
+        "build_record_why": 1000000
+      }
+    },
+    "exact-static-web": {
+      "passed": 1033,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "targets": 87,
+      "output": "oracle/failures/exact-static-web.txt"
+    },
+    "exact-static-web-doc-retry": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1
+    },
+    "exact-sdui-server": {
+      "passed": 39,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "targets": 12,
+      "output": "oracle/failures/exact-sdui-server.txt"
+    }
+  },
+  "negative_controls": {
+    "passed": 26,
+    "rejected": [
+      "web_records_build_refusal",
+      "web_records_sidecar",
+      "web_build_record_why",
+      "web_records_io",
+      "web_records_catalog",
+      "web_records_refusal",
+      "web_records_diagnostic",
+      "web_usage",
+      "web_records_compiler_file",
+      "web_records_compiler_refusal",
+      "web_records_input_error",
+      "web_records_inputs",
+      "web_records_path",
+      "web_records_consulted",
+      "web_records_key",
+      "web_why",
+      "web_records_location",
+      "web_records_lines",
+      "web_records_indexed",
+      "web_records_binding",
+      "web_records_write_key",
+      "web_records_expression",
+      "web_records_site_css",
+      "web_records_origin",
+      "web_records_sites",
+      "web_records_stage"
+    ]
+  }
 }

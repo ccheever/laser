@@ -25,7 +25,7 @@ mod projection {
             for j in 0..29 {
                 if j==5 {continue}
                 if matches!(j,7|8|9|12|13|18|19|27) && x[j]!=NIL {
-                    assert_eq!(span(input,a[j]),span(&bytes,x[j]));
+                    assert_eq!(span(input,a[j]),span(&bytes,x[j]),"{input:?}");
                 } else if !matches!(j,10|15|16|17) || x[j]!=NIL {assert_eq!(a[j],x[j],"column {j} input {input:?}");}
             }
         }
@@ -91,6 +91,11 @@ fn main(){
         ("cos",f64::cos,libm::cos,k::base_cos),
         ("tan",f64::tan,libm::tan,k::base_tan)]{
         let (mut changed,mut max)=(0,0);
+        for x in [f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(0x7ff0000000000042)] {
+            let a=f64::from_bits(laser(x.to_bits()).unwrap());
+            let b=portable(x);
+            assert!(a.is_nan() && b.is_nan(),"{name} {x:?}");
+        }
         for _ in 0..65536{
             let x=sample(&mut seed) as f64/u64::MAX as f64*8.-2.;
             let y=portable(x).to_bits();
@@ -112,4 +117,49 @@ fn main(){
         assert_eq!(p.hit_targets_wire.as_bytes(),&dst[..(a>>32) as usize]);
     }
     println!("120 portable pie records and hit strings matched");
+    traces();
+    grammar();
+    ledgers();
+}
+
+// Run after the parser and libm comparisons so their seed sequence stays stable.
+fn traces(){
+    let mut seed=0x73bf99881;
+    let mut region=RemoteRegion::new(exact_core::sub_arena::SubArenaId(1),42,[],[]);
+    let mut state=[0;9];
+    state[0]=1;
+    let mut accepted=0;
+    let mut handles=[0u32;128];
+    let mut live=std::collections::BTreeSet::new();
+    let targets:Vec<_>=(0..120).map(|i|ChartHitTarget{x:((i/3) as f32-16.)*2.,y:0.0,series_idx:0,point_idx:i,
+        raw_x:0.,raw_y:0.,label:String::new()}).collect();
+    let xs:Vec<_>=targets.iter().map(|x|x.x).collect();
+    for i in 0..1000000 {
+        let op=1+(sample(&mut seed)%3) as u32;
+        let id=(i as u64/3).saturating_sub((sample(&mut seed)%8) as u64);
+        let epoch=sample(&mut seed) as u64;
+        let expected=match op{
+            1=>region.begin_push_connection(id,epoch).err().map_or(0,|e|e as u32+1),
+            2=>{region.cancel_stream(id);0}
+            _=>{region.reset_push_stream();0}
+        };
+        if op==1 && expected==0 {accepted+=1;}
+        assert_eq!(k::sh_stream(op,id,epoch,&mut state).unwrap(),expected);
+        assert_eq!((state[0],state[1]),(region.active_stream_id,region.active_stream_gen));
+        let key=(sample(&mut seed)%128) as u32;
+        let n=live.len();
+        let idx=live.range(..key).count() as u32;
+        let request=match op {
+            1 if live.insert(key)=>2,
+            2 if live.remove(&key)=>3,
+            _=>live.contains(&key) as u64
+        };
+        assert_eq!(k::sh_index(key,n as _,op%3,&mut handles).unwrap(),if request!=0 {(request<<32)|idx as u64}else{0});
+        assert_eq!(k::sh_lookup(key,live.len() as _,&handles).unwrap(),if live.contains(&key){idx}else{u32::MAX});
+        let p=if i%2==0 {f32::from_bits(sample(&mut seed) as u32)}else{(sample(&mut seed)%1200) as f32/10.-60.};
+        let size=sample(&mut seed)%121;
+        let want=scrub_nearest(&targets[..size],p).map_or(u32::MAX,|x|x.point_idx);
+        assert_eq!(k::sh_scrub(&xs[..size],p).unwrap(),want);
+    }
+    println!("1000000 stream requests ({accepted} successful begins), 1000000 handle updates and lookups, 1000000 scrub queries matched seed 0x73bf99881");
 }

@@ -5,6 +5,7 @@ pub fn pa_values(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -
 	if op==6: return pa_byte(edit d:, p: 0, v: pa_orientation(s))
 	if op==7: return pa_word(edit d:, p: 0, v: PA_TIMER_FIRE_LIMIT)
 	let id=s.read_u32_le(92)
+	if (op==0 or op==3) and id>=pa_count(s:, t: 2): return PA_RANGE
 	if op==0: return pa_canvas(s:, id:, edit d:)
 	if op==1: return pa_zero(s:, id:, edit d:, edit w:)
 	if op==2: return pa_placeholder(s:, edit d:, edit w:)

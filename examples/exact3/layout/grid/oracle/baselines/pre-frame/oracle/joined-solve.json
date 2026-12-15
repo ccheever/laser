@@ -1,0 +1,24 @@
+{
+  "workload": "joined-solve",
+  "pairs": 15,
+  "k_change_percent": [
+    37.47,
+    39.7,
+    41.17
+  ],
+  "rust_control_change_percent": [
+    -3.22,
+    0.67,
+    1.29
+  ],
+  "rust_rss_bytes": [
+    3883008,
+    3883008,
+    3883008
+  ],
+  "k_rss_bytes": [
+    4063232,
+    3932160,
+    4014080
+  ]
+}

@@ -1,0 +1,135 @@
+const CLI_M_ANSWERS: Slice[u8]=b"contract-module-answers"
+const CLI_M_KIND: Slice[u8]=b"contract-module-kind"
+
+fn cli_m_answers(edit d: Slice[u64], edit b: Slice[u8], m, meta, args, shape, name, span: u32) -> unit:
+	facets fuel
+	var answer=cli_m_get(d:, id: m, i: 7)
+	let by=cli_m_lookup(d:, b:, obj: meta, key: b"answersBy")
+	if cli_m_tag(d:, id: by)==0:
+		for i in 0..<cli_m_len(d:, id: args):
+			let arg=cli_m_get(d:, id: args, i:)
+			if cli_m_tag(d:, id: arg)==11 and cli_m_equal(d:, b:, x: cli_m_get(d:, id: arg, i: 0), y: by):
+				let v=cli_m_get(d:, id: arg, i: 1)
+				if cli_m_tag(d:, id: v)==1:
+					answer=cli_m_two(edit d:, kind: 38, tag: 2, a: cli_m_get(d:, id: v, i: 0), c: cli_m_last(d:, id: v))
+					break
+	if answer!=CLI_M_NONE and not cli_module_same(d:, b:, left: shape, right: answer):
+		let expected=cli_module_written(edit d:, edit b:, ty: answer)
+		cli_m_report(edit d:, edit b:, code: CLI_M_ANSWERS, span:, fmt: b"`$1` reads `$2`, which answers `$3`: write `as shape $3`", a: name, c: cli_m_get(d:, id: m, i: 1), e: expected, f: CLI_M_NONE)
+
+// Syntax resources and send statements share their first three fields.
+// Commands have no target and take their span at index two.
+fn cli_m_site(edit d: Slice[u64], edit b: Slice[u8], site, modules, subs, mutations, shapes, surfaces: u32) -> unit:
+	facets fuel
+	let resource=cli_m_kind(d:, id: site)==42
+	if resource:
+		let placeholder=cli_m_get(d:, id: site, i: 5)
+		let fallback=cli_m_get(d:, id: placeholder, i: 0)
+		if placeholder!=CLI_M_NONE and cli_m_find(d:, b:, items: modules, name: fallback, reverse: true)!=CLI_M_NONE:
+			cli_m_report(edit d:, edit b:, code: b"contract-module-placeholder", span: cli_m_get(d:, id: placeholder, i: 2), fmt: b"`$1` is answered on the device, never at build: write `else empty()`", a: fallback, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+	var pos: u32=1
+	if not resource and cli_m_tag(d:, id: site)==2: pos=0
+	let source=cli_m_get(d:, id: site, i: pos)
+	let span=cli_m_last(d:, id: site)
+	let args=cli_m_get(d:, id: site, i: pos+1)
+	var m: u32=CLI_M_NONE
+	var meta: u32=CLI_M_NONE
+	for i in 0..<cli_m_len(d:, id: modules):
+		let item=cli_m_get(d:, id: modules, i:)
+		if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: source):
+			m=item
+			meta=cli_m_get(d:, id: subs, i:)
+	if m==CLI_M_NONE: return
+	let k=cli_m_get(d:, id: m, i: 4)
+	let declared=cli_m_get(d:, id: m, i: 1)
+	let package=cli_m_get(d:, id: m, i: 2)
+	if k==2:
+		cli_m_report(edit d:, edit b:, code: CLI_M_KIND, span:, fmt: b"`$1` is an event of `$2`: the root hears it, `$3=action` on the root component's outermost node", a: declared, c: package, e: source, f: CLI_M_NONE)
+		return
+	if resource:
+		if k==1:
+			cli_m_report(edit d:, edit b:, code: CLI_M_KIND, span:, fmt: b"`$1` is a send of `$2`: a mutation sends it, `send m = $3(…)`", a: declared, c: package, e: source, f: CLI_M_NONE)
+			return
+		cli_m_answers(edit d:, edit b:, m:, meta:, args:, shape: cli_m_get(d:, id: site, i: 4), name: cli_m_get(d:, id: site, i: 0), span:)
+		if cli_m_get(d:, id: site, i: 3)!=CLI_M_NONE:
+			cli_m_report(edit d:, edit b:, code: b"contract-module-with", span:, fmt: b"`$1` takes no `with` context", a: declared, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+	else if k==0:
+		cli_m_report(edit d:, edit b:, code: CLI_M_KIND, span:, fmt: b"`$1` is a source of `$2`: a resource reads it, `resource r = $3(…) as shape …`", a: declared, c: package, e: source, f: CLI_M_NONE)
+		return
+	else if pos==0:
+		if cli_m_get(d:, id: m, i: 7)!=CLI_M_NONE:
+			cli_m_report(edit d:, edit b:, code: CLI_M_KIND, span:, fmt: b"`$1` answers: a mutation sends it, `send m = $2(…)`", a: declared, c: source, e: CLI_M_NONE, f: CLI_M_NONE)
+			return
+	else:
+		if cli_m_get(d:, id: m, i: 7)==CLI_M_NONE:
+			cli_m_report(edit d:, edit b:, code: CLI_M_ANSWERS, span:, fmt: b"`$1` answers nothing: call it as a statement, `$2(…)`", a: declared, c: source, e: CLI_M_NONE, f: CLI_M_NONE)
+			return
+		let target_name=cli_m_get(d:, id: site, i: 0)
+		let mutation=cli_m_find(d:, b:, items: mutations, name: target_name, reverse: true)
+		if mutation!=CLI_M_NONE: cli_m_answers(edit d:, edit b:, m:, meta:, args:, shape: cli_m_get(d:, id: mutation, i: 1), name: target_name, span:)
+	let rewritten=cli_m_call(edit d:, edit b:, m:, meta:, args:, span:, shapes:, surfaces:)
+	cli_m_set(edit d:, id: site, i: pos+1, value: rewritten)
+
+const CLI_M_RESERVED: Slice[u8]=b"slots derives resources mutationFailures mutationRequests device writes failed pending streams watches faults background tasks queued sounds transport midi extensions wakelock orientationlock head focus language storage keyboard navigation media mediaSession window canvas surfaceRefusals reorder scrollIntoView presence hatches store delivery logic collections clock wake epoch incarnation error "
+
+fn cli_m_reserved(d: Slice[u64], b: Slice[u8], id: u32) -> bool:
+	facets fuel
+	let s=CLI_M_RESERVED
+	var start: u32=0
+	for i in 0..<s.len:
+		if s[i]==32:
+			let rest=s.tail(start)
+			if cli_m_is(d:, b:, id:, word: rest.take(i-start)): return true
+			start=i+1
+	return false
+
+fn cli_m_agent_states(edit d: Slice[u64], edit b: Slice[u8], modules, subs: u32) -> unit:
+	facets fuel
+	let owners=cli_m_json(edit d:, event: 3)
+	for i in 0..<cli_m_len(d:, id: modules):
+		let m=cli_m_get(d:, id: modules, i:)
+		let meta=cli_m_get(d:, id: subs, i:)
+		let package=cli_m_get(d:, id: m, i: 2)
+		for j in 0..<2:
+			var group=cli_m_lookup(d:, b:, obj: meta, key: b"list")
+			if j==1: group=cli_m_lookup(d:, b:, obj: meta, key: b"set")
+			let state=cli_m_lookup(d:, b:, obj: group, key: b"state")
+			if cli_m_tag(d:, id: state)!=0: continue
+			let prior=cli_m_keyed(d:, b:, obj: owners, key: state)
+			if cli_m_reserved(d:, b:, id: state):
+				cli_m_report(edit d:, edit b:, code: b"contract-module-state", span: cli_m_get(d:, id: m, i: 20), fmt: b"`$1` declares the agent's state `$2`, which is the agent's own: name it another way", a: package, c: state, e: CLI_M_NONE, f: CLI_M_NONE)
+			else if prior!=CLI_M_NONE and not cli_m_equal(d:, b:, x: prior, y: package):
+				cli_m_report(edit d:, edit b:, code: b"contract-module-state", span: cli_m_get(d:, id: m, i: 20), fmt: b"`$1` and `$2` both declare the agent's state `$3`", a: package, c: prior, e: state, f: CLI_M_NONE)
+			else: cli_m_insert(edit d:, b:, obj: owners, key: state, value: package)
+
+fn cli_m_expand(edit d: Slice[u64], edit b: Slice[u8], file, scopes: u32) -> unit:
+	facets fuel
+	let modules=cli_m_get(d:, id: file, i: 22)
+	if cli_m_len(d:, id: modules)==0: return
+	let shapes=cli_m_get(d:, id: file, i: 5)
+	let comps=cli_m_get(d:, id: file, i: 26)
+	let subs=cli_m_list(edit d:)
+	let bodies=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: modules):
+		let m=cli_m_get(d:, id: modules, i:)
+		cli_module_records(edit d:, edit b:, m:, shapes:)
+		let meta=cli_m_sub(edit d:, edit b:, module: m)
+		cli_m_push(edit d:, id: subs, value: meta)
+		if d[3]!=0: return
+	for i in 0..<cli_m_len(d:, id: comps):
+		let body=cli_m_walk(edit d:, component: cli_m_get(d:, id: comps, i:), view: false)
+		cli_m_push(edit d:, id: bodies, value: body)
+	cli_m_declare(edit d:, edit b:, modules:, bodies:, subs:)
+	let placed=cli_m_surfaces(edit d:, b:, comps:)
+	cli_tool_inputs(edit d:, edit b:, modules:, bodies:, shapes:, subs:)
+	if d[3]!=0: return
+	for i in 0..<cli_m_len(d:, id: comps):
+		let comp=cli_m_get(d:, id: comps, i:)
+		let resources=cli_m_get(d:, id: comp, i: 8)
+		for j in 0..<cli_m_len(d:, id: resources):
+			cli_m_site(edit d:, edit b:, site: cli_m_get(d:, id: resources, i: j), modules:, subs:, mutations: CLI_M_NONE, shapes:, surfaces: placed)
+		let body=cli_m_get(d:, id: bodies, i:)
+		for j in 0..<cli_m_len(d:, id: body):
+			cli_m_site(edit d:, edit b:, site: cli_m_get(d:, id: body, i: j), modules:, subs:, mutations: cli_m_get(d:, id: comp, i: 9), shapes:, surfaces: placed)
+	cli_m_bind_events(edit d:, edit b:, file:, scopes:)
+	cli_m_agent_states(edit d:, edit b:, modules:, subs:)

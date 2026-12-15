@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+call_failures.lsrk	6	1	job.len<6	true	refused	2	if job.len<6: return 0
+call_failures.lsrk	6	1	job.len<6	false	refused	3	if job.len<6: return 0
+call_failures.lsrk	6	1	<	<=	refused	4	if job.len<6: return 0
+call_failures.lsrk	8	1	(a and b) or (not a and c)	true	refused	2	if (a and b) or (not a and c):
+call_failures.lsrk	8	1	and	or	refused	3	if (a and b) or (not a and c):
+call_failures.lsrk	13	1	event==1	false	refused	5	if event==1:
+call_failures.lsrk	13	1	event==1	true	refused	3	if event==1:
+call_failures.lsrk	14	1	a	false	refused	2	if a: return 3
+call_failures.lsrk	14	1	a	true	refused	3	if a: return 3
+call_failures.lsrk	17	1	event==2	false	refused	4	if event==2:
+call_failures.lsrk	17	1	event==2	true	refused	3	if event==2:
+call_failures.lsrk	18	1	n==0	false	refused	3	if n==0: return 5
+call_failures.lsrk	19	1	==	!=	refused	2	if n==1: return 6
+call_failures.lsrk	20	1	and	or	refused	3	if n==2 or (n==3 and a): return 7
+call_failures.lsrk	20	1	==	!=	refused	5	if n==2 or (n==3 and a): return 7
+call_failures.lsrk	22	1	event==3	true	refused	3	if event==3:
+call_failures.lsrk	23	1	not	(removed)	refused	2	if not a: return 8
+call_failures.lsrk	23	1	not a	false	refused	3	if not a: return 8
+call_failures.lsrk	28	1	event==4	false	refused	3	if event==4:
+call_failures.lsrk	28	1	event==4	true	refused	3	if event==4:
+call_failures.lsrk	30	1	or	and	refused	5	if not a or b: return 11
+call_failures.lsrk	30	1	not a or b	true	refused	3	if not a or b: return 11
+call_failures.lsrk	34	1	==	!=	refused	4	if event==5:
+call_failures.lsrk	37	1	==	!=	refused	3	if event==6:
+call_failures.lsrk	38	1	not	(removed)	refused	3	if not a and not c: return 14
+call_failures.lsrk	38	1	not	(removed)	refused	2	if not a and not c: return 14
+call_failures.lsrk	38	1	not a and not c	true	refused	3	if not a and not c: return 14
+call_failures.lsrk	38	1	and	or	refused	2	if not a and not c: return 14
+call_failures.lsrk	39	1	a and b	true	refused	3	if a and b: return 15
+call_failures.lsrk	45	1	op==8	true	refused	2	if op==8: return vfy_append(edit dst:,at: 0,data: b"the call did not replay")
+call_failures.lsrk	46	1	op==9	true	refused	3	if op==9: return vfy_append(edit dst:,at: 0,data: b"the replay did not leave the same call live")
+call_failures.lsrk	50	1	op==14	true	refused	3	if op==14:
+call_failures.lsrk	54	1	<	<=	refused	3	if op<4 or op>7: return 0
+call_failures.lsrk	54	1	op<4 or op>7	false	refused	18	if op<4 or op>7: return 0
+call_failures.lsrk	64	1	op==5	false	refused	3	if op==5: p=vfy_append(edit dst:,at: p,data: b" with UnknownSource after ")
+call_failures.lsrk	64	1	==	!=	refused	3	if op==5: p=vfy_append(edit dst:,at: p,data: b" with UnknownSource after ")
+call_failures.lsrk	64	1	op==5	true	refused	4	if op==5: p=vfy_append(edit dst:,at: p,data: b" with UnknownSource after ")
+call_failures.lsrk	65	1	op==6	false	refused	5	if op==6: p=vfy_append(edit dst:,at: p,data: b" with BadArguments after ")
+call_failures.lsrk	66	1	op==7	false	refused	3	if op==7: p=vfy_append(edit dst:,at: p,data: b" with Unavailable after ")
+call_failures.lsrk	66	1	op==7	true	refused	3	if op==7: p=vfy_append(edit dst:,at: p,data: b" with Unavailable after ")
