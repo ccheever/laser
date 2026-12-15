@@ -1,1 +1,8 @@
 crc	castagnoli: false	castagnoli: true
+png	size>chunk.len-12	size>=chunk.len-12
+png	chunk[4]<=90	chunk[4]<65
+png	p==8 and not	p!=8 and not
+png	0x500000000	0x400000000
+identity	@exact/clipboard	@exact/clipboarD
+limit	size<=CLIP_LIMIT	size<CLIP_LIMIT
+schema	ClipboardText	ClipboardTexT

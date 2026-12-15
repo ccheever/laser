@@ -9,10 +9,10 @@
       "$LASER build clipboard.lsrk --lean --release --emit-abi $WORK --static-lib libclipboard.a",
       "$LASER verify clipboard.lsrk --lean --json"
     ],
-    "source_sha256": "dedbc4a024ada8f131ccc684fc895409dc7b0e1dd1a20585d87050d3da3cbf89",
+    "source_sha256": "eca1eb6cae5b7557906d3ae7fbe868944af26e3c8279e37f76e00e0cc16c94b0",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 5,
-    "residual": 2
+    "approved": 169,
+    "residual": 87
   },
   "rung2": {
     "commands": [
@@ -20,19 +20,33 @@
       "$LASER test replay.lsrk --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
       "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
-    "vectors": 21,
-    "vectors_sha256": "01883ee265595982e142c250519a6b7f5e5fe90d91a8235e22a58e8eaf6ae6e3",
+    "vectors": 70,
+    "vectors_sha256": "6826c20c2aeede085901306121ada6e2c97c11b6c480e2fd0d47686aa23669eb",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 21,
+    "passed": 70,
     "refused": {
-      "castagnoli: false": 20
+      "castagnoli: false": 20,
+      "size>chunk.len-12": 13,
+      "chunk[4]<=90": 3,
+      "p==8 and not": 11,
+      "0x500000000": 2,
+      "@exact/clipboard": 1,
+      "size<=CLIP_LIMIT": 1,
+      "ClipboardText": 1
     },
-    "wasm_passed": 21
+    "wasm_passed": 70
   }
 }

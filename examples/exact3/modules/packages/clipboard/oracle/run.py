@@ -30,10 +30,7 @@ def cargo(action,*args,pkg="exact-pkg-clipboard"):
 def literal(b):
     if isinstance(b,str): b=b.encode()
     return 'b"'+''.join('\\x%02x'%x for x in b)+'"'
-def replay(rows):
-    for i,(op,v,expected) in enumerate(rows):
-        assert op=="crc"
-        yield f'pub fn test_clip_{op}_{i}() -> bool:\n  facets fuel\n  return clip_crc({literal(v)})=={expected}\n'
+from replay import replay
 stage("rung1")
 body="\n".join(Path(f+".lsrk").read_text() for f in Path("order").read_text().split())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
@@ -47,8 +44,8 @@ assert proof["ok"] and proof["lean_certify_ok"]
 data.update(approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"])
 print("Lean",data["approved"],"approved",data["residual"],"residual",flush=True)
 if mode==["build"]: sys.exit()
-if tree.exists(): shutil.rmtree(tree)
-shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: [".git","target"] if Path(p)==rust else [])
+if tree.exists() and mode!=["capture"]: shutil.rmtree(tree)
+if not tree.exists(): shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: [".git","target"] if Path(p)==rust else [])
 examples=crate/"examples"
 examples.mkdir(exist_ok=True)
 if mode==["bench"]:

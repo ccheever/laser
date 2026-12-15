@@ -1,1 +1,3 @@
-vendor/base/checksum crc
+vendor/base/checksum vendor/base/text vendor/base/radix vendor/base/ascii
+vendor/schema/wire crc identity png
+schema
