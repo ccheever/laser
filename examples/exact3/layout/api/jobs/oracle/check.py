@@ -4,7 +4,8 @@ from pathlib import Path
 here = Path.cwd()
 api = Path(os.environ.get("LA_API", here.parent)).resolve()
 out = Path(os.environ["TMPDIR"]).resolve()
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.environ.get("RUST_TREE") or ".").resolve()
+if os.environ.get("RUST_TREE"): os.environ["RUST_TREE"]=str(rust)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 files = Path("SOURCES").read_text().split()
@@ -18,7 +19,7 @@ if not focus: inputs.append(api/"core/types.lsrk")
 if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
-    if focus!="shaping.lsrk": inputs=[p for p in inputs if "text" not in p.parts]
+    if focus!="shaping.lsrk": inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
@@ -122,7 +123,9 @@ def main():
     if mode in ("check","harvest"):
         run(*reference(),here/"oracle/main.rs","-o","make_vectors")
         actual=run("./make_vectors")
-        if mode=="harvest": vectors.write_text(actual)
+        if mode=="harvest":
+            vectors=out/"vectors.txt"
+            vectors.write_text(actual)
         assert actual==vectors.read_text()
     lines=vectors.read_text().splitlines()
     tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+Path("oracle/shaping.lsrk").read_text()+"\n"+replay(lines)
@@ -225,6 +228,13 @@ pub fn test_la_jobs_text_suspension() -> bool:
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
                 rung2=dict(tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites),commands=commands)
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    report_path=out/"evidence.json"
+    report_path.write_text(json.dumps(report,indent=2)+"\n")
+    # The lead deliberately removes the report in its disposable group copy.
+    # In the checkout only the target directory receives build products.
+    if here.is_relative_to(out.parent) and not (here/"evidence.json").exists():
+        with (here/"evidence.json").open("x") as f:
+            f.write(report_path.read_text())
+    print("Jobs evidence",report_path)
 
 main()
