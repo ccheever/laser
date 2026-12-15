@@ -5,7 +5,7 @@ diag/fixtures/governs.ungoverned/input/src/lib.rs,2,fixture,complete,3,catalog.l
 diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/src/apply.rs,229,src,complete,3,apply.lsrk bridge.lsrk,Ordered requests and completions. Group and single-file checks in K
-diag/src/catalog.rs,134,src,partial,3,catalog.lsrk build.lsrk,All pinned entries. Custom metadata pending
+diag/src/catalog.rs,134,src,complete,3,catalog.lsrk build.lsrk,All pinned entries plus caller metadata and malformed record fallback
 diag/src/lib.rs,303,src,complete,3,json.lsrk parse.lsrk pool.lsrk record.lsrk bridge.lsrk types.lsrk api_dg.lsrk,JSON and builders including explicit Id. Rust adapter retains derived traits for transport
 diag/src/render.rs,148,src,complete,3,render.lsrk,Three render cases and nested diagnostic rendering
 diag/src/revision.rs,27,src,complete,3,sha.lsrk revision.lsrk,Empty digest and 1000 inputs

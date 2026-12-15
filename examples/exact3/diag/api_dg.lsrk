@@ -45,7 +45,7 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 		return dg_json(t:, b:, root: n, edit w:, edit dst:)
 	let list=dg_catalog(edit p:, edit t:, edit b:, table: DG_TABLE)
 	if list==0: return false
-	if op==7 or op==8 or op==9 or op==15: return dg_archive(edit p:, edit t:, edit b:, list:, op:, data: s, edit w:, edit dst:)
+	if op==7 or op==8 or op==9 or op==15: return dg_archive(edit p:, edit t:, edit b:, list:, op:, data: s, metadata: aux, edit w:, edit dst:)
 	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
 	if op==16: return dg_metadata(t:, b:, list:, edit w:, edit dst:)
 	if op==20:

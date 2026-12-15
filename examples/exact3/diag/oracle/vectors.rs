@@ -341,4 +341,26 @@ fn builders() {
     let item = rust::catalog::find(id).unwrap();
     let index = ENTRIES.iter().position(|e| e.id == item.id).unwrap();
     send(20, id.as_bytes(), b"", index.to_string().as_bytes());
+    let entry = Entry {
+        id: custom,
+        layer: "mine",
+        rule: "custom rule",
+        input: &[],
+        record: "{invalid}  ",
+        repaired: &[],
+    };
+    let metadata = serde_json::to_vec(&(
+        custom.class,
+        custom.severity,
+        custom.title,
+        entry.layer,
+        entry.rule,
+    ))
+    .unwrap();
+    send(
+        9,
+        &archive(std::slice::from_ref(&entry)),
+        &metadata,
+        entry.explain().as_bytes(),
+    );
 }

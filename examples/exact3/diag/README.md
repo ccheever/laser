@@ -33,7 +33,7 @@ and `dg_revision` writes the 71-byte digest directly. See LLP 0041.
 |---|---|
 | 1, 2, 3, 5 | Bytes for SHA-256 or JSON for argv, rendering and record normalization |
 | 12, 4, 13 | File-edit JSON, then ordered completions or a single path and file |
-| 7, 8, 9, 15 | Entry archive for fixture checks, reference, explanation and checked id emission |
+| 7, 8, 9, 15 | Entry archive and optional caller metadata for fixture checks, reference, explanation and checked id emission |
 | 10, 11, 16 | Constant names and indices, schema and catalogue metadata |
 | 14, 23 | New record by catalogue name or by explicit name, class and severity |
 | 17–22 | File display, doc anchor, applicability, lookup, tree ordering and inventory check |
@@ -66,5 +66,5 @@ The first command rebuilds the Rust oracle, harvests tests and fixture
 archives, checks K and the exact-op integration, then writes evidence.json.
 The second prints one paired revision workload. Disposable workspaces,
 vectors, joined sources and generated bindings stay under scratch.
-Scaffolding comprises 764 lines in check.sh and oracle's top-level files
-plus 392 in oracle/adapter. These are excluded from coverage.
+Scaffolding comprises 787 lines in check.sh and oracle's top-level files
+plus 399 in oracle/adapter. These are excluded from coverage.

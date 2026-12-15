@@ -24,3 +24,4 @@ custom	t[entry+9]=t[sev+2]	t[entry+9]=t[cls+2]	200
 read_order	requests: op==12	requests: op!=12	201
 schema	v: DG_SCHEMA	v: DG_TABLE	151
 lookup	while row!=found:	while row==found:	206
+entry	if op==9 and metadata.len!=0:	if op==9 and metadata.len==1:	207

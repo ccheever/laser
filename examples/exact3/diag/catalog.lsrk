@@ -151,7 +151,7 @@ fn dg_reference(edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 
 // Rewind document storage after each record. The validated catalogue and
 // output prefix survive the rewind, including on a bad JSON fallback.
-fn dg_archive(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, data: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+fn dg_archive(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, data, metadata: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let saved=p
 	var r=dg_reader()
@@ -173,7 +173,18 @@ fn dg_archive(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: 
 		let ft=data.tail(as_u32(fixed))
 		let repaired=ft.take(dg_len(fixed))
 		let key=dg_copy(edit p:, edit b:, v: id)
-		let entry=dg_find(t:, b:, list:, id: key)
+		var entry=dg_find(t:, b:, list:, id: key)
+		// A caller-created Entry can override metadata without changing
+		// the catalogue used to resolve titles inside the rendered record.
+		if op==9 and metadata.len!=0:
+			entry=dg_parse(edit p:, edit t:, edit b:, s: metadata, code: 29)
+			if entry==0 or dg_count(t:, n: entry)!=5: return false
+			t[entry+7]=key
+			var child=dg_first(t:, n: entry)
+			for slot in 8..<13:
+				t[entry+slot]=t[child+2]
+				child=dg_next(t:, n: child)
+			if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
 		if entry==0: return false
 		if op==8 or op==15:
 			if entry!=expected or input.len==0 or not dg_utf(raw): return false
