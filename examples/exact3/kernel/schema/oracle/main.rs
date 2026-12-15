@@ -1,3 +1,4 @@
+mod vocab;
 mod numbers;
 mod core;
 use exact_schema as r;
@@ -15,4 +16,5 @@ fn main() {
     println!("alert 4096");
     core::check(&mut seed);
     numbers::check(&mut seed);
+    vocab::check();
 }
