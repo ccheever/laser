@@ -30,3 +30,22 @@ The stock oracle emits a rolling hash over each ordered key, generation,
 position and refusal after moves, deletion and reuse. Six widths fit Pilot.
 The two largest sizes run only through the optimized ABI on both targets.
 The test checks credit consumed against actual flag writes.
+
+Storage and edits use private rows because the public LaBoxStyle has
+nested records and bools. [The codec](storage.lsrk) is standalone K.
+One box payload occupies 205 u64 words, one text style 27 and a slot 56.
+This is expensive compared to compact Rust values. The heap reuses free
+blocks whole and can fragment. Counts fit the allocated slot space.
+Tree text entry uses the unchanged base snapshot 002 text module for
+UTF-8 validation. Neither hashbrown nor libm occurs in the assigned bodies.
+The lengths producer now supplies exact decimal raw units. Calc expressions
+in this group use a temporary five-word read projection until its descriptor
+lands. There is no comparison evaluator here.
+
+The stock edit vector hashes eleven public observations including leaf
+hints, keyword reads, ordered child keys, checked removal, text, versions
+and dependency totals. Intermediate observations include two different
+turns. Exact tests for allocator failure and restoration supplement this
+hash. A hash can conceal collisions. The Rust debug rendering includes
+pointer identities. The K dump uses explicit handles and hex fields for
+comparison inside one session.

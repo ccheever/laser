@@ -34,8 +34,9 @@ fn la_calc_expression_reads_basis(e: LaCalcExpression) -> bool:
 	return e.fraction!=0.0 or e.percent.coeff_hi!=0 or e.percent.coeff_lo!=0
 
 // The lengths owner supplies the authored term in raw units.
-fn la_calc_expression_at(e: LaCalcExpression, basis: i32, percent_raw: f64) -> f64:
-	return (e.px*64.0+e.fraction*i32_to_f64(basis)+percent_raw)/64.0
+fn la_calc_expression_at(e: LaCalcExpression, basis: i32) -> f64:
+	facets fuel
+	return (e.px*64.0+e.fraction*i32_to_f64(basis)+la_authored_percentage_raw_units(p: e.percent, basis: basis))/64.0
 
 fn la_tree_expression(h: Slice[u64], table: LaSpan, id: u32) -> LaCalcExpression:
 	if id>=table.count:

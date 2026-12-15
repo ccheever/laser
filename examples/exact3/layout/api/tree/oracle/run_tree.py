@@ -29,8 +29,11 @@ def flags():
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
 def sources():
-    files=[api/n for n in ["shared.lsrk","vendor/layout/unit/lib.lsrk","core/budget.lsrk",
-                           "core/ratio.lsrk","core/types.lsrk","core/host.lsrk"]]
+    import ast
+    recipe=ast.parse((api/"oracle/run.py").read_text())
+    core=next(ast.literal_eval(a.value) for a in recipe.body if isinstance(a,ast.Assign) and getattr(a.targets[0],"id","")=="SOURCES")
+    files=[api/n for n in core]
+    files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
     return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
 
 def vectors():
@@ -41,6 +44,10 @@ def vectors():
     assert raw==Path("oracle/answers.txt").read_text()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
+        if line.startswith("tree"):
+            from fixtures import trace
+            tests.append(trace(line))
+            continue
         if line.startswith("order"):
             from fixtures import order
             _,n,digest=line.split()
@@ -84,7 +91,7 @@ def check():
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
         print(run("./bench"))
         return
-    replay=src+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
+    replay=src+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
@@ -99,7 +106,7 @@ def check():
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
     seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
                   ("shifted=(part<<1)|b.carry", "shifted=part<<2"),
-                  ("m[r+20]=as_u64(j+1)", "m[r+20]=as_u64(j)")])
+                  ("h[at]=h[at]|mask", "h[at]=h[at]")])
     for a,b in seeds:
         assert replay.count(a)==1
         import re

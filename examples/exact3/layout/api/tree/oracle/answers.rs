@@ -1,6 +1,8 @@
+mod tree;
 use exact_layout::*;
 
 fn main() {
+    tree::tree();
     order();
     children();
     // Suspended prefix from style/tests.rs, plus both sides of each part boundary.

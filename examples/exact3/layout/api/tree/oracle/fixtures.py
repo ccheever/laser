@@ -27,3 +27,16 @@ def order(n,digest):
 	var heap: FixedArray[u64, {n*6+64}]=fixed_new()
 	return la_tree_order_trace(edit m: nodes.as_mut_slice(), edit h: heap.as_mut_slice(), n: {n})=={digest}
 """
+
+def trace(line):
+    s="""pub fn test_la_tree_trace() -> u32:
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var seen: FixedArray[u64, 11]=fixed_new()
+	let err=la_tree_trace(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit crossed: c.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if err!=0: return err
+"""
+    for i,x in enumerate(line.split()[1:]):
+        s+=f"\tif seen[{i}]!={x}: return {i+10}\n"
+    return s+"\treturn 0\n"
