@@ -11,7 +11,7 @@ Origin	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/lib.
 Archive	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs	2871	adopted
 parts_by_name	map	toolchain/src/catalog.rs,toolchain/src/lib.rs,toolchain/src/main.rs,toolchain/src/parts.rs,toolchain/src/release.rs	2742	adopted
 OriginFloorState	object	toolchain/src/trust_publish.rs,toolchain/src/trust_publish_origin.rs	2698	adopted
-ValidatedOriginChain	object	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_origin.rs	2686	open
+ValidatedOriginChain	object	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_origin.rs	2686	adopted
 signatures_by_key	map	toolchain/src/catalog.rs,toolchain/src/trust_publish.rs	2681	open
 PreparedCatalog	object	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	open
 catalog::record_of	callback	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	open

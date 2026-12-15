@@ -1946,3 +1946,15 @@ The 1,528 fixed comparisons, three-arm and Wasm probe, three invalid
 loan sizes and six sampled edits per changed module all passed.
 Joined native reported 6,282 approved checks and 3,006 residuals.
 Joined Wasm replay passed.
+
+### ValidatedOriginChain
+
+The overlay lends the verified digest rows to K for lookup. Metadata
+IDs remain handles to exact-trust values. The K view checks list shape,
+predecessor presence and the full version before narrowing to an offset.
+One million cases against the extracted root_digest method include zero,
+first, last, missing and high-word versions. All 11 million generated
+origin comparisons passed and the fixed transcripts were unchanged.
+The standalone test, four invalid calls and two six-edit sweeps passed.
+Joined native reported 6,287 approved checks and 3,010 residuals.
+Joined Wasm replay passed.

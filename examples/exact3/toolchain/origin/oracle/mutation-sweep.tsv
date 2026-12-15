@@ -35,3 +35,9 @@ origin/finish.lsrk	49	1	or	and	refused	3	if op==0 or op>12 or ticket!=job[1] or 
 origin/finish.lsrk	50	1	op>=10	true	refused	3	if op>=10: return xtc_finish_discard(edit job:)
 origin/finish.lsrk	107	1	<	<=	refused	0	for i in 0..<4:
 origin/finish.lsrk	115	1	present==0	false	refused	3	if present==0: n=xtc_origin_put(edit dst:,off: n,text: b" to complete forward recovery")
+origin/chain.lsrk	8	1	dst.len!=32	false	refused	3	if dst.len!=32: return false
+origin/chain.lsrk	11	1	previous	true	refused	3	if previous: prior=2
+origin/chain.lsrk	11	1	previous	false	refused	3	if previous: prior=2
+origin/chain.lsrk	12	1	not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:)	true	refused	0	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false
+origin/chain.lsrk	12	1	not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:)	false	refused	0	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false
+origin/chain.lsrk	12	1	false	true	refused	3	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false

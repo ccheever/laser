@@ -45,6 +45,18 @@ fn xtc_test_stage(flags,cut: u32,trace: Slice[u8],held,tag: u64) -> bool:
 
 pub fn test_xtc_origin_private() -> bool:
 	facets no_gc, fuel
+	var root_bytes: FixedArray[u8,64]=fixed_new()
+	root_bytes[32]=23
+	root_bytes[63]=19
+	var answer: FixedArray[u8,32]=fixed_new()
+	if not xtc_origin_digest(exists: true,previous: true,digests: root_bytes.as_slice(),version: 2,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=23 or answer[31]!=19: return false
+	if xtc_origin_digest(exists: true,previous: true,digests: root_bytes.as_slice(),version: 0x100000002,edit dst: answer.as_mut_slice()): return false
+	if xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice(),version: 1,edit dst: answer.as_mut_slice()): return false
+	if xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice().take(32),version: 1,edit dst: answer.as_mut_slice().take_mut(31)): return false
+	if answer[0]!=23 or answer[31]!=19: return false
+	if not xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice().take(32),version: 1,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=0 or answer[31]!=0: return false
 	if not xtc_finish_private(): return false
 	if not xtc_guard_invalid(): return false
 	if not xtc_test_scan_protocol(): return false

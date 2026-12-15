@@ -40,6 +40,7 @@ def run(*args):
 
 
 invalid = {
+    'chain': [[0, 0], [1, 0], [1, 31], [1, 33]],
     'floor': [[0], [2], [4]],
     'parts': ([[op, n, 1, 1] for op in range(4) for n in (11, 13)] +
               [[op, 12, i, 1] for op in (1, 2, 3) for i in (0, 12)] + [[2, 12, 1, 0]]),

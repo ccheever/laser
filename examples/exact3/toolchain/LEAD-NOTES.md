@@ -563,3 +563,14 @@ and distinguish a missing timestamp from a live sequence of zero.
 Use the returned row in src/trust_publish.rs to supply the timestamp
 sequence and effective clock to metadata construction. Propagate
 the overflow refusal before producing signed bytes.
+
+## Validated origin chain
+
+### origin
+
+Import XtcRootChain, xtc_chain_new, xtc_chain_bind and xtc_chain_digest
+from shared/chain/xtc_chain.lsrk. In src/trust_publish_origin.rs,
+ValidatedOriginChain::root_digest now uses the K operation. The
+src/trust_publish_floor.rs checks read through that method. Keep
+verified digest order starting at root version one. The trust owner
+must still provide authenticated metadata and transition results.

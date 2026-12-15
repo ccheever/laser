@@ -197,3 +197,18 @@ of zero advances to one. On overflow the call returns false without
 changing the previous row. `xtc_floor_read(row, edit state)` requires
 three words and writes the next timestamp sequence, prior floor and
 effective time in that order. Run `./shared/floor/check.sh`.
+
+## shared/chain/xtc_chain.lsrk
+
+XtcRootChain borrows the trust owner's active and predecessor metadata
+slots and a contiguous, authenticated digest list. It records the count
+and whether the active root already exists. Initialize with
+`xtc_chain_new()`. Use `xtc_chain_bind(edit row, active, previous,
+exists, digests)` with a positive active ID. Each version contributes
+32 bytes. A single root has no predecessor. Larger chains require a
+distinct, nonzero predecessor. Bad input preserves the previous binding.
+
+`xtc_chain_digest(row, digests, version, edit dst)` requires a 32-byte
+output. It checks the whole u64 version and the borrowed list size
+before copying. Invalid versions leave the output unchanged. The
+caller must authenticate the input chain. Run `./shared/chain/check.sh`.
