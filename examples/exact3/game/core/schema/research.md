@@ -558,3 +558,41 @@ The [paired lookup samples](oracle/bench.csv) have median times of
 The median of the nine paired K/Rust ratios was 1.49. Every checksum
 was 688,000. The lookup loops had zero heap scratch and used the
 same 960 bytes of K descriptors. Shared-host variation was substantial.
+
+### Independent checks and integrated decisions
+
+I ran kmutate once per source file on Update 5. All six unchanged
+copies passed. The [240 rows](oracle/kmutate.tsv) have the same sites
+and results as the earlier default sample. Only elapsed seconds
+differ. The engine, builder, registry and diagnostics runs rejected
+40 each, layouts 37 and rows 38. Nothing timed out. The five
+survivors match [the written equivalence arguments](mutation-survivors.tsv).
+I also ran a focused batch of the nine new review substitutions.
+All returned false across the three native arms, including the N3
+short-workspace result. A separate batch refused all eight Camp edits.
+
+I exercised the real public registry path with a deliberately
+undercharged K plan. The table shows each return before the Rust
+store runs. The last column stayed identical with both plans.
+
+| Rows | Input bytes | Normal K | K given zero multirow payload | Final result |
+|---:|---:|---|---|---|
+| 64 | 512 | 12 header bytes | 12 header bytes | Ok(512) |
+| 65 | 520 | budget error at 12 | 12 header bytes | budget error at 12 |
+| 16,448 | 16,842,752 | budget error at 12 | 12 header bytes | budget error at 12 |
+| 1 | 65 | 12 header bytes | 12 header bytes | Ok(65) |
+
+An integrated refusal on its own cannot show which layer caught it.
+The new check requires both the ordinary K results and the two
+masked differences. All one million generated saved runs in the
+normal path matched the stock program, including destination bytes.
+Both logs had 92,121,489 bytes and digest
+`cc70301895d49f5c9c6cf90f737e4481a4cbba5eded2d9ae0fab089bf7c87091`.
+
+The live supplied_ids adapter passes all initializer tags and IDs
+in declaration order. It retains the temporary descriptors for the
+lifetime of the iterator and advances the cursor after each index
+K returns. The test game selects Next and Source across Calculated.
+The result fault changes those two IDs to an empty sequence. This
+selection previously ran only in the private tests. Open game types
+and actual initializer execution are still Rust responsibilities.
