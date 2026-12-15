@@ -12,21 +12,25 @@
     "midi.lsrk": "8aca2039ab58892cfcf362ae9a08868dfeed25a722e407f0e7c88c27adcf458d",
     "json.lsrk": "cbebc1e4a6c01dbfe235022efdaae74cb27d371db4c6007b0ace693269e5dda2",
     "requests.lsrk": "c5e7c20de0d50be94eb4fb6b82062e0ecb53fd8f62f782942dc66cfc17cac779",
-    "state.lsrk": "5895d0abbacdc683e354ea62c948d1dddbb078b41d33b368d659f1ec1d01088c",
+    "state.lsrk": "4f6b66802c1598ee586c213ddcf9beb51b4bf3836d7fda9f478a0e3268cba015",
     "gestures.lsrk": "b0d96099888a970037b4e404e6cbad2701fa01597e0f4fdce647fec1833a3230",
     "expect.lsrk": "45f8a4eadf9d2f8c563ef0118d5a37299b7d3fa90dcae2cb8655c7735e93bed0",
     "steps.lsrk": "b57d18755a04aa7f285997dea7dab7a9aca6f2d08a8d56085eb30c52922601e3",
     "fonts.lsrk": "d6e223fed7a68d7cf4d7988d88558a18062e0f375b51c8e39ed0904f7aeb15c0",
     "blocks.lsrk": "c794c2ebdba5986129de7b8a784b0393ecc62744645335d265796070a004d886",
-    "entry.lsrk": "ad61fd374eb6d77eaa6c2538f5e9402fb771be1e4807dc6cb2ac23f0ea88e02b"
+    "entry.lsrk": "8500e799abce602308342f2012bad08e3b44c6fd82f2bd33dc2d8a1973d2a22b"
   },
   "rung1": {
     "commands": [
       "laser verify joined.lsrk --lean --target=native64",
       "laser build {joined,graph}.lsrk --release --lean --target={native64,wasm32}"
     ],
-    "approved": 4214,
-    "residual": 1682,
+    "approved": 4218,
+    "residual": 1681,
+    "imports": "from \"syntax_fields.lsrk\" import CsRange, CsSpan, CsRow, CsDocument, CsResult, CsRawToken, CsRawResult, CsToken, CsLexError, CsLexResult, CsLexer, CsEscape, CsCstToken, CsEditGeometryReport, CsParser",
+    "joined_sha256": "9bdf68f8b7836985c1dea4d9ff49fcce9f2aaf33fe01f462f5240b9b230aeb22",
+    "graph_sha256": "99cdb5acb2a1b7422f9d0238c8df5f0311cc6f9c09316344ca3c62449a59a2ae",
+    "fields_sha256": "b4e3fb2343ef568f42da406633c11483cf7e57ff561f53976cd3624907215d91",
     "modules": [
       "vendor/base/fields.lsrk",
       "vendor/base/text.lsrk",
@@ -99,6 +103,7 @@
       "./vectors",
       "./compare cases.bin",
       "./compare inputs.bin",
+      "cd extra && ../compare cases.bin",
       "./probe",
       "laser test tests.lsrk",
       "laser test checkframes.lsrk --pilot-fuel 200000000",
@@ -106,14 +111,21 @@
       "./generate 1000000",
       "laser test mutant.lsrk",
       "laser test seedtests.lsrk --pilot-fuel 200000000",
-      "kmutate FILE --root . --run \"python3 -B oracle/trial.py\" --seed 1017 --max 1 (2 for gestures)"
+      "node oracle/limits.js {joined,graph}.wasm",
+      "python3 oracle/audit.py"
     ],
     "launch": 36,
-    "frames_and_retry": 1652,
+    "frames_and_retry": 2441,
     "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
     "cases": 676,
     "inputs": 13142,
     "probes": 296,
+    "supplemental": 386,
+    "extra_vectors": {
+      "cases.bin": "5240f0dd7316edf29cf9e03ef604f82199c706ef88acec05491892445fec10df",
+      "expected.out": "c626104ce7793dcfcb42d37c32881903fb433c62e125f5cd8b5c984cc8e47d42",
+      "calls.bin": "30068a3b3a4f62ca1128846f3541177701a1ac1fc0dab74f9e2852d06dcd0077"
+    },
     "wasm": {
       "wasm-test.log": [
         "1652 wasm calls passed",
@@ -121,6 +133,14 @@
       ],
       "graph-test.log": [
         "1652 wasm calls passed",
+        "1296 wasm pairs passed"
+      ],
+      "joined.wasm.extra.log": [
+        "772 wasm calls passed",
+        "1296 wasm pairs passed"
+      ],
+      "graph.wasm.extra.log": [
+        "772 wasm calls passed",
         "1296 wasm pairs passed"
       ]
     },
@@ -138,7 +158,10 @@
     ],
     "launch_fault": 1,
     "tag_and_error_faults": 57,
-    "kmutate_refused": 15,
+    "kmutate_mode": "recorded",
+    "kmutate_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sweep_sha256": "915610c9f2dc66aa21c9de8b512cfc7c6ce63ee515e5c62fd9ad943b4b6747d7",
+    "kmutate_refused": 29,
     "kmutate": [
       {
         "file": "launch.lsrk",
@@ -214,12 +237,75 @@
       },
       {
         "file": "state.lsrk",
-        "line": "191",
+        "line": "9",
         "class": "1",
-        "was": "or",
-        "became": "and",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if numeric and t.kind!=CS_T_IDENT:"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "t.kind!=CS_T_NUMBER or not cs_st_whole(value) or value>4294967295.0",
+        "became": "false",
+        "result": "refused",
+        "source": "if t.kind!=CS_T_NUMBER or not cs_st_whole(value) or value>4294967295.0:"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if p.expression_ranges==CS_NONE:"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "t.kind==CS_T_STR",
+        "became": "false",
+        "result": "refused",
+        "source": "if t.kind==CS_T_STR:"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "cs_p_eat_punct(edit p:, tokens:, text:, word: b\">=\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if cs_p_eat_punct(edit p:, tokens:, text:, word: b\">=\"): comparison=1"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "195",
+        "class": "1",
+        "was": "s.code!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if s.code!=0: return CS_NONE"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "196",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
         "result": "refused",
         "source": "if not cs_st_whole(ms) or ms<1.0 or ms>3600000.0:"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "244",
+        "class": "1",
+        "was": "cs_st_eat(edit p:, tokens:, text:, word: b\"real\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if cs_st_eat(edit p:, tokens:, text:, word: b\"real\"): n=cs_bytes(edit dst: msg, pos: n, src: b\" real\")"
       },
       {
         "file": "gestures.lsrk",
@@ -277,12 +363,75 @@
       },
       {
         "file": "entry.lsrk",
-        "line": "16",
+        "line": "9",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "source": "if s.code==0:"
+        "source": "else if op==2: id=cs_st_font(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if s.code==0: id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "state.len<8",
+        "became": "false",
+        "result": "refused",
+        "source": "if state.len<8: return CsResult(status: CS_STACK_FULL, value: pos)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF",
+        "became": "true",
+        "result": "refused",
+        "source": "if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE: return CsResult(status: CS_UTF8, value: pos)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "else if op==1: r=cs_p_test_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)"
+      },
+      {
+        "file": "entry.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "else if op==2: r=cs_p_font_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)"
       }
     ]
   },
