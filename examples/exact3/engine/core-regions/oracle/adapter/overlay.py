@@ -76,7 +76,7 @@ def apply(src):
     for kind,method in enumerate(["bound","item","index"]):
         start=source.index("        if self.forwards_payload()")
         end=source.index("\n    }",start)
-        source=source[:start]+f"""        match regions_k::ffi::cr_payload(self.region.is_some(),self.value.is_some(),self.index.is_some(),depth as u32,{kind}).unwrap(){{
+        source=source[:start]+f"""        match regions_k::ffi::cr_payload(self.region.is_some(),self.value.is_some(),self.index.is_some(),u32::from(depth),{kind}).unwrap(){{
             0=>Err(Trap::BadScope{{pc,depth}}),
             1=>Ok(self.value.unwrap().clone()),
             2=>Ok(Value::Number(self.index.unwrap() as f64)),
@@ -93,7 +93,7 @@ def apply(src):
             let wanted=region.unwrap_or(u32::MAX);
             let cut=regions_k::ffi::cr_cut(own,wanted,u32::MAX).unwrap();
             if cut==0{return Some(0)}
-            u16::try_from(regions_k::ffi::cr_cut(own,wanted,self.outer.cut(region)? as u32).unwrap()).ok()
+            u16::try_from(regions_k::ffi::cr_cut(own,wanted,u32::from(self.outer.cut(region)?)).unwrap()).ok()
         }
 """+source[end:]
     lib.write_text(source)
@@ -103,7 +103,7 @@ def apply(src):
             Props::Captured(values)=>(values.len(),true,false),
             Props::Lazy{args,cache}=>(args.len(),false,cache.get(index).is_some_and(Option::is_some))
         };
-        let request=regions_k::ffi::cr_prop(self.props_start,derive,len as u32,captured,cached,depth as u64).unwrap();
+        let request=regions_k::ffi::cr_prop(self.props_start,derive,crate::count32(len)?,captured,cached,depth as u64).unwrap();
         match (&mut self.props,request){
             (Props::Captured(values),1)=>Ok(Some(values[index].clone())),
             (Props::Lazy {cache,..},2)=>{
@@ -128,7 +128,7 @@ def apply(src):
 """)
     lib.write_text(lib.read_text().replace("if let Some(v) = self.initializing.get(&id.0) {\n            return Ok(v.clone());",
         "let v=self.initializing.get(&id.0);\n        if regions_k::ffi::cr_slot(v.is_some(),false,false).unwrap()==1 {\n            return Ok(v.unwrap().clone());")
-        .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,depth as u32).unwrap() {\n            self.outside();"))
+        .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,u32::from(depth)).unwrap() {\n            self.outside();"))
     from adapter.walk import install
     install(gated,True)
     template.write_text(template.read_text()+"\n"+snippet("child"))
