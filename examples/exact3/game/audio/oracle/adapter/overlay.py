@@ -52,3 +52,4 @@ c=method(c,'of','''match owner {
     Owner::Instance{scope,key}=>VoiceKey::Instance(k::ga_key_of(scope.0 as _,scope.1 as _,key).unwrap())
 }''')
 put('command',c)
+put('wire',bridge('wire')+tests('wire'))

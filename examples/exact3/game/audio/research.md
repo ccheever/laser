@@ -36,3 +36,13 @@ Modal coefficients are transcribed from modal.rs. The host still exposes the
 const preset slices and formats expectation text. The ledger's Rust view is
 a mirror required by the borrowed slice API. K computes insertion position,
 retention, projection and overflow. Storage and mirror costs remain.
+
+## Wire and sound banks
+
+A shared read/write cursor keeps the first error. For the wire codec the
+adapter lends input and scratch rows, then publishes the decoded prefix.
+The Rust tests for all three track forms and batch capacity reuse passed.
+The bank keeps encoded prefix spans distinct from parameters. This matters
+when a decoded default was explicitly present. The mixer can borrow the
+same little-endian PCM without constructing Arc sample arrays. Repeated
+enlargement on decode is still delegated to the bridge.

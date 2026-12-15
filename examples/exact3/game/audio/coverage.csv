@@ -11,9 +11,9 @@ game/audio/src/mixer/admit.rs,212,src,untouched,0,,
 game/audio/src/modal.rs,334,src,partial,1,modal.lsrk,Host lends storage and translates facade
 game/audio/src/refusal.rs,325,src,untouched,0,,
 game/audio/src/reverse.rs,108,src,partial,2,reverse.lsrk,Host backs K sized storage and read allocation
-game/audio/src/sound.rs,716,src,untouched,0,,
+game/audio/src/sound.rs,716,src,partial,1,sound.lsrk,Registration and codecs built awaiting mixer join
 game/audio/src/voice.rs,640,src,untouched,0,,
-game/audio/src/wire.rs,323,src,untouched,0,,
+game/audio/src/wire.rs,323,src,partial,1,wire.lsrk,Host lends row and byte buffers
 game/audio/tests/audio.rs,962,test,untouched,0,,
 game/audio/tests/common/mod.rs,493,test,untouched,0,,
 game/audio/tests/common/stream.rs,261,test,untouched,0,,
