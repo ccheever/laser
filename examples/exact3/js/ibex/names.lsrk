@@ -10,12 +10,11 @@ fn ibx_key_order(rows: Slice[IbxName], pool, key: Slice[u8], compare: fn(a: Slic
 	facets no_gc, fuel
 	var left: u32=0
 	var right=rows.len
-	for step in 0..<32:
+	for step in 0..<rows.len:
 		if left>=right: break
 		let mid=left+(right-left)/2
 		let row=rows[mid]
 		let order=compare(a: pool.tail(row.at).take(row.size),b: key)
-		if order==0: return mid
 		if order<0: left=mid+1
 		else: right=mid
 	return left
@@ -40,9 +39,8 @@ pub fn ibx_name_add(edit rows: Slice[IbxName], edit pool: Slice[u8], key: Slice[
 	if i>n: return 4294967295
 	for j in 0..<key.len:
 		pool[used+j]=key[j]
-	var pos=n
-	while pos>i:
+	for offset in 0..<n-i:
+		let pos=n-offset
 		rows[pos]=rows[pos-1]
-		pos-=1
 	rows[i]=IbxName(at: used,size: key.len,slot: n)
 	return n

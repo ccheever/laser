@@ -97,7 +97,8 @@ fn new() {
             detail: format!("invalid allowed origin: {raw}"),
         };
         let used = u32::try_from(keys.len()).map_err(|_| invalid())?;
-        let size = u32::try_from(key.len()).ok()
+        let size = u32::try_from(key.len())
+            .ok()
             .and_then(|n| used.checked_add(n))
             .and_then(|n| n.checked_add(4))
             .ok_or_else(invalid)?;

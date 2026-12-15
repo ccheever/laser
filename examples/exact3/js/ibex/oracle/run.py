@@ -177,7 +177,7 @@ def generated():
     observations = re.findall(r"IBX_GENERATED (\w+) (\d+) (\d+)",log)
     compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
     assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end",
-                             "sensitive","app_source","signature","local_op","name_table"}
+                             "sensitive","app_source","signature","local_op","name_table","location"}
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
     granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
     assert granted+denied==sum(compared["origin"].values())
@@ -218,7 +218,7 @@ def integration():
     assert {"ibx_string","ibx_reservation"}<=set(phase["suite_calls"])
     # Exercise projections not reached by stock tests. Regenerate in a
     # distinct file and require byte-for-byte agreement with stock Rust.
-    supplemental=["intl","capsec_carriers"]
+    supplemental=["intl","capsec_carriers","runtime"]
     prepare.extra_harvest(supplemental)
     prepare.local_trace(adapted=True)
     observe.challenge(abi)

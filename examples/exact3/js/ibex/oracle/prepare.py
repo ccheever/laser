@@ -186,6 +186,8 @@ def hosts():
         ('acc.in_flight = acc.in_flight.saturating_sub(1);',
          'assert!(crate::k::ibx_drop_lease(&mut acc.0,self.session_epoch,current,self.holding_concurrency).unwrap());'),
         ('|acc| acc.in_flight','|acc| u32::try_from(acc.0[4]).expect("bounded K gauge")')])
+    change('capsec_carriers',[
+        ('k.eq_ignore_ascii_case(name)', 'if name == "location" {u32::try_from(k.len()).is_ok() && crate::k::ibx_location(k.as_bytes()).unwrap()} else {k.eq_ignore_ascii_case(name)}')])
     change('host',[
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
@@ -381,6 +383,10 @@ pub(crate) fn ibx_stripped(name: &str) -> bool {
     let mut headers = vec![(name.to_owned(), String::new())];
     strip_cross_origin_credentials(&mut headers);
     headers.is_empty()
+}
+#[cfg(test)]
+pub(crate) fn ibx_has_location(name: &str) -> bool {
+    find_header(&[(name.into(),String::new())], "location").is_some()
 }
 """,file=f)
     wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]

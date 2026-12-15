@@ -1,7 +1,15 @@
 // Test-only switches installed on the binding after a successful native return.
 use std::cell::Cell;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Fault { Normal, ReserveZero, WriteZero, Tag, Length, ReserveTrap, WriteTrap }
+pub(crate) enum Fault {
+    Normal,
+    ReserveZero,
+    WriteZero,
+    Tag,
+    Length,
+    ReserveTrap,
+    WriteTrap,
+}
 use Fault::*;
 thread_local! {
     static MODE: Cell<Fault> = const { Cell::new(Normal) };

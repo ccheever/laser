@@ -163,3 +163,12 @@ fn vectors() {
         writeln!(f,"@export_abi\npub fn test_ibx_pair_{b}() -> bool:\n\treturn ibx_digits(minimum: {a},maximum: {b})=={ok}").unwrap();
     }
 }
+
+#[test]
+fn locale_inputs() {
+    let mut vm = Vm::new(ibex_vm::VmConfig::default()).unwrap();
+    let text = JsValue::from_string(vm.alloc_str("de-DE").unwrap());
+    assert_eq!(read_locale_arg(&vm,&[text]),"de-DE");
+    assert_eq!(read_locale_arg(&vm,&[]),"en-US");
+    assert_eq!(read_locale_arg(&vm,&[JsValue::UNDEFINED]),"en-US");
+}

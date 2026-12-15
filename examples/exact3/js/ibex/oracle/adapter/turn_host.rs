@@ -77,9 +77,11 @@ fn cap() {
         loop {
             let answer = match request {
                 1 => {
-                    let op = string_arg(vm,args,0);
-                    let text = string_arg(vm,args,1);
-                    let action = crate::k::ibx_arguments(args.len() as u64,op.is_some(),text.is_some()).unwrap();
+                    let op = string_arg(vm, args, 0);
+                    let text = string_arg(vm, args, 1);
+                    let action =
+                        crate::k::ibx_arguments(args.len() as u64, op.is_some(), text.is_some())
+                            .unwrap();
                     pair = op.zip(text);
                     action == 2
                 }

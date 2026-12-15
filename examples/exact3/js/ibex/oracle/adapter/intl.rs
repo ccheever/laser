@@ -34,12 +34,14 @@ fn read_locale_arg() {
     let mut retry = false;
     loop {
         let direct = current.is_some_and(|v| v.is_string());
-        let object = current.filter(|v| !direct && v.is_object()).and_then(|v| v.as_ptr());
+        let object = current
+            .filter(|v| !direct && v.is_object())
+            .and_then(|v| v.as_ptr());
         let first = !retry && object.is_some_and(|p| array_len(vm, p) != 0);
         match crate::k::ibx_locale(direct, object.is_some(), first, retry).unwrap() {
-            1 => return read_str(vm,current.unwrap()).unwrap_or_else(|| "en-US".into()),
+            1 => return read_str(vm, current.unwrap()).unwrap_or_else(|| "en-US".into()),
             2 => {
-                current = Some(array_get(vm,object.unwrap(),0));
+                current = Some(array_get(vm, object.unwrap(), 0));
                 retry = true;
             }
             3 => return "en-US".into(),

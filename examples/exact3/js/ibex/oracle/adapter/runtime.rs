@@ -29,8 +29,13 @@ fn signatures_from_plan() {
                 include = crate::k::ibx_signature(name.as_bytes()).unwrap();
             }
             2 => {
-                let index = crate::k::ibx_param(source.params.start, source.params.len, cursor[1],
-                    plan.source_params.len() as u64).unwrap();
+                let index = crate::k::ibx_param(
+                    source.params.start,
+                    source.params.len,
+                    cursor[1],
+                    plan.source_params.len() as u64,
+                )
+                .unwrap();
                 let ty = plan.source_params[index as usize].ty;
                 match shapes.shape(ty) {
                     Ok(shape) => args.push(shape),
