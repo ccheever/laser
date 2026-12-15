@@ -163,8 +163,12 @@ def integrate():
     save()
 def generated():
     env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
     run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    length=int(run(work.parent/'debug/examples/door_generate','wide-header'))
+    assert length==int(Path('oracle/wide-header.tsv').read_text().splitlines()[1].split('\t')[2])
+    evidence['wide_header_bytes']=length
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
     assert len(counts)==10 and min(counts)>=1000000
     evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused'],counts))

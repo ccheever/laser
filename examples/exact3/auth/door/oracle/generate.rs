@@ -21,7 +21,37 @@ mod reference {
             | (u32::from(handle.is_some_and(|s| h.iter().any(|(_, v)| v.contains(s)))) << 1)
     }
 }
+// Run stock first, then transfer its unchanged String to the adapter. Keeping
+// just one backing allocation makes the 2^32-byte regression practical.
+fn wide_header() {
+    let mut rows = include_str!("wide-header.tsv").lines().skip(1);
+    let row = rows.next().unwrap();
+    assert!(rows.next().is_none());
+    let fields = row.split('\t').collect::<Vec<_>>();
+    let [name, byte, len, seal, "true", "None", "Ok"] = fields[..] else { panic!("bad wide header vector") };
+    let len = len.parse::<usize>().unwrap();
+    assert_eq!(byte.len(), 1);
+    let input = vec![(name.to_owned(), byte.repeat(len))];
+    let called = std::cell::Cell::new(false);
+    let grant = |_: &str| { called.set(true); true };
+    let read = |_: &str| { called.set(true); Ok(None) };
+    let rust = exact_auth_door::fill(input, seal, grant, read).expect("Rust wide header");
+    assert_eq!(rust[0].1.len(), len);
+    assert!(!called.get());
+    eprintln!("Rust returned Ok with {len} bytes");
+    let k = headers::fill(rust, seal, grant, read).expect("K wide header");
+    assert!(!called.get());
+    assert_eq!(k.len(), 1);
+    assert_eq!(k[0].0, name);
+    assert_eq!(k[0].1.len(), len);
+    assert!(k[0].1.bytes().all(|b| b == byte.as_bytes()[0]));
+    println!("{len}");
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("wide-header") {
+        return wide_header();
+    }
     let mut seed = 0xace31u32;
     let mut draw = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
