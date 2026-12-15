@@ -67,7 +67,7 @@ the original bodies for expected output. The three native test cases
 remain verbatim. The harness adds six versions of a two-route Contract
 and a private side probe. The second harvest matched all four JSONL
 files byte for byte. It recorded 23 navigation and 23 tab calls
-(8 and 9 distinct packets), 17 dialog calls, 8 gestures and 36 drops.
+(8 and 9 distinct packets), 17 dialog calls, 8 gestures and 57 drops.
 The drop probe includes negative zero, decimal overflow, subnormals,
 nonfinite values, malformed coordinates and a seeded coordinate. It
 compares the four raw number fields and refusal. Other checks cover
@@ -75,7 +75,7 @@ policy, item count and rejection. It does not compare the whole
 foreign Value allocation. The gesture probe includes escaped quotes,
 UTF-8 and an incomplete escape.
 
-The integrated adapter keeps payloads in typed Rust cells. In K,
+The initial adapter kept payloads in typed Rust cells. In K,
 ce_native_retain and ce_native_find implement a sorted vector with
 stable slots and a free suffix. Each mutation validates the inverse
 permutation. It can replace a row at capacity and reject insertion
@@ -93,6 +93,45 @@ survived. The tests now pass short and misaligned edit loans, a
 mismatched node and a sentinel slot. The seeded audit samples one
 fault per local implementation file, plus two independent encoder
 faults. This gives no exhaustive mutation guarantee.
+
+## Completion on K 378c10b8
+
+Retained state now consists of a slot index and the K payload format
+in NOTES.md. The adapter lends contiguous buffers. K owns the byte
+offsets, child IDs, entry liveness and allocation within the buffers.
+It preserves child order across partial edits and distinguishes a
+replacement with zero children. Publication resolves child IDs against
+the final sorted rows. This permits a parent edit before the child
+exists. The replay packs and reattaches each captured navigation and
+dialog row, compares relocated strings by bytes and checks child order.
+Reader-only columns stay outside the retained row.
+
+Integer lift pixels round directly to f32. Dividing the magnitude into
+a retained significand, first discarded bit and a flag for any further
+ones avoids double rounding through f64. The tests include a midpoint
+plus one, both directions of ties to even, the minimum i64, signed zero
+and NaN by class. The presentation row orders nine actions. A second
+join checks this sequence with K implementations from fields.
+
+The silent-result audit found a dynamic byte comparison. The packet
+reader now checks the length and compares each byte. Tests include a
+mismatch in the last byte, short descriptors and a truncated body.
+The encoder replay emits literal needles. The join rejects duplicate
+declarations. The group has no arena or i64 slice. The arithmetic
+scale is a typed f32 local. The only engine entry in SILENT-FINDINGS
+was paint/inset.lsrk, already using a typed local at this merge.
+
+One sampled transfer fault allowed an empty suffix after x-exact/.
+The new Rust probe adds seven wires times three events. They include
+the exact prefix, a one-byte suffix, a shorter prefix, a wrong prefix
+and missing or empty fields. In total the Rust harness yields 128
+calls. After deduplicating navigation and tabs only, the 99 replay
+cases, 18 private tests and six vendor
+tests run together. A separate 33 tests cover the two encoders and
+invalid input. The Wasm build initially failed its Lean gate on the
+nested child lookup despite all 123 three-arm tests passing. Binding
+the length alone did not fix it. Passing the length and start to two
+separate checked loops allowed certification.
 
 ## Integration limits
 
@@ -129,6 +168,10 @@ tests on all three builds. The full integration manifest had the same
 32 distinct verification diagnostics with native removed. These include
 missing EaReplyEpoch, CeWriter and route_hinge and a ce_valid slice
 type mismatch. The other groups are outside this lane's edit scope.
+
+At d45a2a5d3 the paint and engine join passed 21 tests and the fields
+join passed nine. The full assembly and the assembly without native
+both yielded the same 41 distinct messages. BLOCKERS.md lists them.
 
 The independent Rust oracle target failed on the unmodified reference
 and in the scratch diagnostic. Three tests panic in mirror.rs:176 with
