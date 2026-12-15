@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.1hews5d5/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.pYbVni8s/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -869,7 +869,7 @@
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rungs": {
     "1": {
       "total_fns": 142,
@@ -1755,7 +1755,7 @@
             62251,
             62272
           ],
-          "site_id": 672,
+          "site_id": 673,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + q <= -2` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, -l + child <= 0, l - child <= 0, -nodes.len + q <= -1",
@@ -1771,7 +1771,7 @@
           "site_id": 676,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
-          "detail": "cannot prove `-nodes.len + q <= -4` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, p - q <= 0, -p + q <= 0",
+          "detail": "cannot prove `-nodes.len + q <= -4` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, -nodes.len + __t7 <= -1, p - q <= 0",
           "hint": "Establish `-nodes.len + q <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
         },
         {
@@ -1784,7 +1784,7 @@
           "site_id": 677,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
-          "detail": "cannot prove `q <= 4294967292` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, p - q <= 0, -p + q <= 0",
+          "detail": "cannot prove `q <= 4294967292` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, -nodes.len + __t7 <= -1, p - q <= 0",
           "hint": "Add a `requires:`, `invariant`, or branch guard establishing `q <= 4294967292`."
         },
         {
@@ -1922,7 +1922,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1938,18 +1938,18 @@
       "cases": {
         "records::payload_run_tests": [
           "first_run_counts_its_free_slot_conversion",
-          "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_hole_search_is_refused",
+          "first_run_preserves_single_allocations_and_their_holes",
+          "seeded_repeated_conversion_is_refused",
           "seeded_split_payload_run_is_refused",
-          "seeded_unzeroed_payload_run_is_refused",
+          "seeded_repeated_hole_search_is_refused",
           "seeded_wrong_payload_offset_is_refused",
-          "seeded_repeated_conversion_is_refused"
+          "seeded_unzeroed_payload_run_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
-          "seeded_dense_pose_sets_are_refused",
           "seeded_scanning_free_runs_is_refused",
+          "seeded_dense_pose_sets_are_refused",
           "sparse_high_index_pose_move_ignores_the_world_size"
         ],
         "pose_partial": [
@@ -1973,8 +1973,8 @@
           "counted::seeded_upload_and_probe_work_is_refused"
         ],
         "order": [
-          "complete_and_partial_chunks_preserve_the_exact_order",
           "prefixes_skip_repeated_records_across_chunks",
+          "complete_and_partial_chunks_preserve_the_exact_order",
           "seeded_full_chunk_search_is_refused"
         ],
         "pose_ends_readback": 2

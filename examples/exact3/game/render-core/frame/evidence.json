@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "1736eb591bb5fd19d6c8931120bd794d9f9f5d14334549acbcd6ae4a130460dd",
@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -311,8 +311,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arena": [
-          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_an_unreserved_arena_is_refused",
+          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -362,11 +362,11 @@
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
         "round2_mesh": [
-          "round2_mesh::model_one_draws_all_256_parts",
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
+          "round2_mesh::model_one_draws_all_256_parts",
           "round2_mesh::seeded_last_part_bound_is_refused",
-          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
-          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
+          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
+          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
         ],
         "suite": [
           "draw_builder_example",
@@ -388,8 +388,8 @@
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
-          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup"
+          "tick_and_sync_sorts_allocate_nothing_after_warmup",
+          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
           "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
@@ -401,8 +401,8 @@
           "render-core/src/adding.rs - adding (line 31) - compile fail",
           "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
-          "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
+          "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",

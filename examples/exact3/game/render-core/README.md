@@ -15,6 +15,12 @@ borrow restricted views. A host owns Sim input and executes device commands.
 Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
+See [the stable imports](EXPORTS.md), [group instructions](LEAD-NOTES.md),
+[owner requests](NEEDS.md) and [ranked dependencies](SEAMS.tsv).
+The baseline line counts in SEAMS.tsv overlap. The completed
+time.rs row covers 53 lines. Admission, shader splicing, selection
+and uniform encoding now read the K registration state.
+
 ## Ownership by group
 
 | Group | Sources fully in K | Sources partially in K | Test files in scope |
@@ -26,7 +32,7 @@ slice may outlive the call. A rejected edit leaves the previous root live.
 | [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
 | [records](records/coverage.csv) | 0 | 4 | 6 |
-| [producer](producer/coverage.csv) | 0 | 6 | 6 |
+| [producer](producer/coverage.csv) | 1 | 5 | 6 |
 | [device](device/coverage.csv) | 0 | 7 | 6 |
 | [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
 | [sync](sync/coverage.csv) | 0 | 4 | 8 |

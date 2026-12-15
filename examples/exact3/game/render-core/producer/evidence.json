@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "6573c38232d447769f7bfd559ae9789bbc29d0c100be6c5a820853dd6071cbb9",
+  "source_sha256": "5c5da944ac3b5af046db69c064e63fd05c944c497ac102bc3e77ef9dc0e982bd",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -245,16 +245,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 32,
-        "lean_total_sites": 101,
-        "lean_approved_sites": 57,
-        "residual_sites": 44
+        "verified_fns": 40,
+        "lean_total_sites": 108,
+        "lean_approved_sites": 65,
+        "residual_sites": 43
       },
       "wasm32": {
-        "verified_fns": 32,
-        "lean_total_sites": 101,
-        "lean_approved_sites": 57,
-        "residual_sites": 44
+        "verified_fns": 40,
+        "lean_total_sites": 108,
+        "lean_approved_sites": 65,
+        "residual_sites": 43
       }
     },
     "2": {
@@ -272,8 +272,8 @@
         "check": 192
       },
       "native_arms": 3,
-      "tests": 22,
-      "wasm": 22,
+      "tests": 23,
+      "wasm": 23,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -307,7 +307,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -322,10 +322,10 @@
       "exact_game_post_selected": 1,
       "cases": {
         "changed_looks": [
-          "a_changed_look_in_its_place_is_one_record_write",
           "seeded_a_changed_look_searched_by_key_is_refused",
+          "seeded_an_entity_record_searched_by_key_is_refused",
           "seeded_an_unchanged_payload_counted_again_is_refused",
-          "seeded_an_entity_record_searched_by_key_is_refused"
+          "a_changed_look_in_its_place_is_one_record_write"
         ],
         "displayed_tick": [
           "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -334,8 +334,8 @@
           "the_initial_frame_never_reads_a_future_tick"
         ],
         "model_limit": [
-          "seeded_missing_model_limit_is_refused",
-          "the_last_model_draws_and_the_next_is_refused_before_mutation"
+          "the_last_model_draws_and_the_next_is_refused_before_mutation",
+          "seeded_missing_model_limit_is_refused"
         ],
         "pose_reads": [
           "cached_generation_does_not_read_replacement_pose",
@@ -379,8 +379,8 @@
           "a_producer_that_takes_part_in_no_pass_is_refused",
           "a_producer_with_no_name_is_refused",
           "a_record_with_a_clip_is_refused",
-          "a_report_of_a_simulation_that_presented_unread_is_refused",
           "a_rewrite_past_the_end_of_its_geometry_is_refused",
+          "a_report_of_a_simulation_that_presented_unread_is_refused",
           "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
           "a_view_of_no_size_is_refused",
           "a_view_that_ran_since_the_renderer_read_it_is_refused",
@@ -388,7 +388,37 @@
           "a_view_with_no_camera_is_refused"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "command": "./check.sh at render-core root",
+      "diagnostics": {
+        "rc_registration_set": "displayed tick and phase: None",
+        "rc_uniform_publish": "displayed tick and phase: None",
+        "rc_registration_has": "one time field per requester",
+        "rc_splice_time": "one time field per requester",
+        "rc_displayed_tick": "displayed tick and phase: Some([0, 0, 0, 0])"
+      },
+      "refused_bypasses": {
+        "rc_registration_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_uniform_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_registration_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_splice_time": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
+        "rc_displayed_tick": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
+      },
+      "shared": {
+        "sources": {
+          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
+        },
+        "commands": [
+          "$LASER test test.lsrk",
+          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/edges.js"
+        ],
+        "native": 3,
+        "wasm": 3,
+        "native_arms": 3
+      }
     }
   }
 }

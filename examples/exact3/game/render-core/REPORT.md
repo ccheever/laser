@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 10 are fully implemented in K and
-43 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 11 are fully implemented in K and
+42 still depend on Rust for some of their behavior. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -28,7 +28,7 @@ file compared with wc -l (41,288 physical lines). Keep the dispatch
 counts for comparison with the coordinator’s ledger. The separate
 code-only counts in the brief exclude comments and blank lines.
 
-## Final integrated run
+## Integrated run before Update 6
 
 The root check and the post-publication coverage audit passed.
 The complete join on Laser 2f0700f0 and Exact3 fa6a2bcc
@@ -552,7 +552,7 @@ The offline npm run check passed the budgets, 22 regression cases,
 issue format and 1,707 references across 271 LLP documents. There
 were no errors or unchecked references.
 
-## Update 6 in progress
+## Update 6 registration and displayed time
 
 Merged the local integration branch at b6a8643bd and checked the
 compiler pin 335a4d45. SEAMS.tsv reached the branch in 627dc909d.
@@ -574,4 +574,40 @@ The first Wasm join failed with “Wasm Arena, Pool and Handle values
 must stay inside a call”. Keeping the helper internal when flattening
 fixed it. The failed Rust adapter drafts, the unsuccessful arena
 loan and the widened guards are recorded in research.md and
-BLOCKERS.md. Full evidence publication awaits the combined run.
+BLOCKERS.md. The original runner stopped with an unexpected EOF
+while looking for a closing quote. The lead edited the bench arm
+of the script while Bash was reading it. The twelve group checks
+had passed and written joined.json. After comparing the unchanged
+tail, the lead resumed at the schedule check with that exact build
+and ran the rest including publication. The next runs use isolated
+copies so the active driver remains fixed.
+
+
+The complete time.rs row now covers 53 lines. The shared writer
+replaces time::Uniform across five consumers totaling 2,316 lines.
+Eleven source rows totaling 2,225 lines are complete. The 42 partial
+rows total 16,025 lines. Test credit is unchanged. Each remaining
+host dependency is recorded in SEAMS.tsv, NEEDS.md and BLOCKERS.md.
+The 241 group differentials, including schedule, exercised
+14,082 recorded input rows and refused 471 directed faults. The
+header counts and direct calls are in evidence.json. The supplemental
+readbacks and mesh mutation files still record the earlier run.
+The ordinary frame regression was 59.54% with a 95% interval of
+21.09% to 192.07%. The timed frame comparison is unresolved.
+See research.md for costs, samples and memory.
+
+### Repeated checks after each shared change
+
+All entries below use 335a4d45. The default runs each passed 500
+render-core and 236 2D cases plus the separate post case. Each run
+also included all eight ignored render-core cases. The supplemental
+2D checks are counted separately. No GPU readback in the combined
+checks was skipped. Counts for successful test witnesses and direct
+binding probes may overlap. Each row reports both targets. The
+shared tests are in addition to the per-group differential runs.
+The cumulative source mutation ledger retains prior samples for
+unchanged units.
+
+| Change | Functions | Lean sites | Residual | Sibling tests | Bypasses in original tests | Direct probes | Replacements | Mutations rejected / tried |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Registered and Uniform | 351 | 1,794 / 2,302 | 508 | 3 | 267 | 11 | 5 | 2,534 / 2,628 |

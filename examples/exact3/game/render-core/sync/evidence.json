@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "eef3dee0cb684602c242f54d1f66a2036f690274d570a0a8f4ac9dd7d35c062a",
@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "46a88aaec3a8ca395794a9b85fac4109c8de22b6fcd41f487671afe715c8e3e9",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -319,8 +319,8 @@
           "unrelated_movers_cost_zero_probes_and_visits"
         ],
         "pose_remove_order": [
-          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move",
-          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
+          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement",
+          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move"
         ],
         "notification_cost": [
           "key_ordered_movers_receive_no_notifications",
@@ -342,8 +342,8 @@
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "render_lens": [
-          "a_break_adds_only_its_pose_when_another_pose_changed",
           "one_unmarked_break_visits_one_row_at_two_sizes",
+          "a_break_adds_only_its_pose_when_another_pose_changed",
           "restored_overlays_settle_in_every_view_and_new_simulation",
           "rebuilding_after_removal_uploads_only_live_records_and_order",
           "same_tick_break_settles_the_previous_move",
@@ -353,16 +353,16 @@
           "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
         ],
         "told_pose": [
-          "first_subscribed_record_reads_its_pose",
           "equal_break_does_no_ordinary_sync_or_order_work",
+          "first_subscribed_record_reads_its_pose",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
+          "only_the_record_that_asks_is_told",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
           "seeded_producer_wide_notification_is_refused",
           "seeded_uninitialized_pose_cache_is_refused",
-          "unchanged_teleport_reaches_only_the_subscribed_owner",
-          "only_the_record_that_asks_is_told"
+          "unchanged_teleport_reaches_only_the_subscribed_owner"
         ]
       },
       "command": "./check.sh at render-core root"
