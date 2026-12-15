@@ -135,3 +135,50 @@ replace('facts.rs','impl FitContract {', '/// Bakes raw glTF/GLB',(here/'model_f
 replace('facts.rs','/// Deterministically scales', 'pub fn wav_facts','')
 replace('facts.rs','use exact_game_asset::animation::AnimatedModel;', '/// Geometric and structural', '#[cfg(test)]\nuse exact_game_asset::{animation::AnimatedModel,model::HEADER};')
 replace('disk.rs','fn walk(', '/// The memo:',(here/'walk.rs').read_text())
+replace('aseprite.rs','fn unsigned(',None,(here/'aseprite.rs').read_text())
+replace('aseprite.rs','use std::collections::{BTreeMap, BTreeSet};','mod timing;', 'use std::collections::BTreeMap;')
+replace('aseprite/timing.rs','impl Direction {','#[derive(PartialEq)]','')
+replace('aseprite/timing.rs','    fn order(', '        if let Some(hit)',(here/'timing.rs').read_text())
+replace('aseprite.rs','    pub(super) fn bind_cells(', '\n}\n',(here/'bind.rs').read_text())
+replace('aseprite.rs','use std::collections::BTreeMap;', 'mod timing;', '')
+replace('bake.rs','fn kind_of(', 'fn kind_name(', """
+fn kind_of(path:&str)->Option<Kind>{
+    match ab_bridge::ab_kind(path.as_bytes()).unwrap(){
+        1=>Some(Kind::Picture),2=>Some(Kind::Sound),5=>Some(Kind::Model),0=>None,_=>unreachable!()
+    }
+}
+fn fnv1a(bytes:&[u8])->u64{ab_bridge::gd_fnv1a(bytes).unwrap()}
+""")
+replace('bake.rs','use exact_game_core::data::{encode, fnv1a, Hasher};', 'use std::collections', 'use exact_game_core::data::encode;')
+replace('bake.rs','use exact_game_asset::record::{self, Cut, Rect, Sampling};','use exact_game_asset::{Fact', 'use exact_game_asset::record::{self,Rect,Sampling};')
+replace('bake.rs','fn hash(bytes:', '/// A name the bake checks:', 'fn hash(bytes:&[u8])->u64{ab_bridge::ga_hash(bytes).unwrap()}')
+replace('bake.rs','            let mut h = Hasher::new();','        };\n        work.hashed', """
+            ab_bridge::ab_asset_key(shape.as_bytes(),p.as_bytes(),bytes,kind as u32,inputs.hz,packed).unwrap()
+""")
+replace('bake.rs','        let whole = |m: &&Made|', '            Some(m) => m.clone(),',"""
+        let cached=memo.0.get(&key).filter(|m|{
+            let clips=m.clips.iter().flat_map(|c|[c.id().0,c.length() as u64]).collect::<Vec<_>>();
+            ab_bridge::ab_cached_asset(&m.record,m.digest,&clips,kind as u32,packed,
+                seeds.has(Seed::RecordTrusted),seeds.has(Seed::DecodeAll)).unwrap()
+        });
+        let made=match cached{
+""")
+replace('bake.rs','                // A sound\'s last byte', '                    clips: model_clips,',"""
+                let made=Made{
+                    digest:ab_bridge::ab_asset_digest(&mut record,root.as_bytes(),kind as u32,seeds.has(Seed::RootInRecord)).unwrap(),
+""")
+replace('bake.rs','            let mut key = Hasher::new();','            let made = match cached',"""
+            let key=ab_bridge::ab_texture_key(src_bytes,enc as u32,picture.srgb).unwrap();
+            work.hashed+=1;
+            let cached=memo.0.get(&key).filter(|m|ab_bridge::ab_cached_texture(&m.record,m.digest,enc as u32,picture.srgb,seeds.has(Seed::DecodeAll)).unwrap());
+""")
+replace('bake.rs','            let write = if s.pack_pcm.is_some()', '        }\n        Kind::Picture =>', '            Ok((write_sound(&w,s.pack_pcm.is_some()),[0,0]))')
+replace('bake.rs','            let cut = match laid.grid', '            Ok((record, source))','            let record=write_picture(&laid);')
+with (src/'bake.rs').open('a') as f:
+    f.write((here/'make.rs').read_text())
+replace('gltf.rs','fn materials(', 'const IDENTITY:', (here/'materials.rs').read_text())
+replace('gltf_accessor.rs','    d: [u32;14],','    pub count:', '    pub(crate) d: [u32;14],')
+replace('gltf_animation.rs','    if input.kind != 5126', 'fn named(', (here/'animation.rs').read_text())
+replace('gltf_animation.rs','    a.kind == 5126 ||', '\n}', '    ab_bridge::ab_output_kind(a.components as u32,a.kind as u32,a.normalized).unwrap()')
+replace('gltf_motion.rs','fn preflight(', 'fn rest(', (here/'motion.rs').read_text())
+replace('gltf.rs','pub(crate) fn nodes(', 'fn transform(', (here/'hierarchy.rs').read_text())

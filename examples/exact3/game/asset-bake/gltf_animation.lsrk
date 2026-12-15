@@ -1,0 +1,40 @@
+// Binary64 multiplication matches the authoring tool. Round keys to
+// nearest, and round the final duration up, with a one-tick minimum.
+@export_abi
+pub fn ab_quantize(bits,hz: u32) -> u32:
+	if (bits&0x7fffffff)>=0x7f800000: return 4294967295
+	let value=f32_to_f64(f32_from_bits(bits))*u32_to_f64(hz)
+	if value<0.0 or value>65535.0: return 4294967295
+	return as_u32(f64_to_i32_sat(value+0.5))
+
+@export_abi
+pub fn ab_output_kind(components,kind: u32, normalized: bool) -> bool:
+	return kind==5126 or (components==4 and normalized and kind>=5120 and kind<=5123)
+
+@export_abi
+pub fn ab_times(d: Slice[u32], bin: Slice[u8], hz: u32, cubic: bool, edit state: Slice[u32], edit ticks: Slice[u32]) -> u32:
+	if d.len<14 or state.len<2: return 255
+	if d[2]!=5126 or d[1]!=1: return 1
+	let n=d[0]
+	if cubic and n<2: return 2
+	if as_u64(n)>GA_MAX/56: return 3
+	state[0]=n
+	if n>ticks.len: return 254
+	var previous: f32= -1.0
+	var bits: FixedArray[u32,4]=fixed_new()
+	for i in 0..<n:
+		state[1]=i
+		let err=ab_components(d:, bin:, index:i, channel:0, vector:false, edit bits:bits.as_mut_slice())
+		if err!=0: return err
+		let value=f32_from_bits(bits[0])
+		let tick=ab_quantize(bits:bits[0], hz:)
+		if tick==4294967295: return 4
+		if value<=previous or (i>0 and ticks[i-1]>=tick): return 5
+		previous=value
+		ticks[i]=tick
+	let t=f32_to_f64(previous)*u32_to_f64(hz)
+	let length=f64_from_bits(base_ceil(f64_to_bits(t)))
+	if length>65535.0: return 6
+	state[0]=1
+	if length>1.0: state[0]=as_u32(f64_to_i32_sat(length))
+	return 0
