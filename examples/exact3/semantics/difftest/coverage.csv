@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/rng.rs,59,src,untouched,0,,Awaiting implementation
+semantics/difftest/src/census.rs,210,src,untouched,0,,Awaiting implementation
+semantics/difftest/src/state_path.rs,162,src,untouched,0,,Awaiting implementation
+semantics/difftest/src/mirror.rs,221,src,untouched,0,,Awaiting implementation
+semantics/difftest/src/refusal_tests.rs,102,test,untouched,0,,Awaiting implementation
