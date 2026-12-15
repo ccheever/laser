@@ -103,3 +103,24 @@ pub fn test_ss_tx_1() -> bool:
 	if as_u32(e)!=35 or not sw_eq(b: dst.as_slice(),p: 0,text: b"push channel 'a' is not initializedcall PushHub::attach_session before update_session"): return false
 	if not ss_push_reset(id: 85,seq: 43,edit ring: ring.as_mut_slice()): return false
 	return ring[2]==43 and ring[3]==85
+
+pub fn test_ss_builderguard_0() -> bool:
+	var cursor: FixedArray[u64,6]=fixed_new()
+	var t: FixedArray[u64,16]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	if ss_builder_new(pool: b"",id: 1,title: 0,digest: 42,edit cursor: cursor.as_mut_slice()): return false
+	if not ss_builder_new(pool: b"",id: 0,title: 0,digest: 42,edit cursor: cursor.as_mut_slice()): return false
+	if ss_builder_append(pool: b"",parent: 65535,kind: 129,first: 0,second: 0,fallback: 65535,edit cursor: cursor.as_mut_slice(),edit t: t.as_mut_slice(),edit deferred: pair.as_mut_slice())==0: return false
+	return cursor[5]==1 and cursor[3]==1 and cursor[2]==42
+
+pub fn test_ss_urlguard_0() -> bool:
+	return not ss_loop6(b"::0::1") and not ss_loop6(b":01") and not ss_loop6(b":") and ss_loop6(b"::1")
+
+pub fn test_ss_typeguard_0() -> bool:
+	var words: FixedArray[u64,7]=fixed_new()
+	words[2]=4
+	words[3]=7
+	var dst: FixedArray[u8,16]=fixed_new()
+	var c=sw_io()
+	let v=ss_type_name(s: b"",p: words.as_slice(),ty: 0,edit pool: dst.as_mut_slice(),edit c:)
+	return sw_len(v)==6 and sw_eq(b: dst.as_slice(),p: 0,text: b"number")
