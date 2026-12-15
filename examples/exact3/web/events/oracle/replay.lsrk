@@ -24,3 +24,157 @@ pub fn test_web_events_sticky_capacity() -> bool:
 	if pos!=-1: return false
 	if web_events_put(edit dst: buffer.as_mut_slice(), edit pos:, s: b""): return false
 	return pos==-1 and buffer[2]==0
+
+pub fn test_web_events_invalid_utf8() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 8]=fixed_new()
+	if web_events_runtime(kinds: b"", flags: 0, edge: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_replace(src: b"\xff", hook: b"", value: b"", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_replace(src: b"", hook: b"\xff", value: b"", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_replace(src: b"", hook: b"", value: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_wire(helper: b"\xff", src: b"", hook: b"", attached: b"", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_wire(helper: b"", src: b"\xff", hook: b"", attached: b"", edit dst: d.as_mut_slice())!=-2: return false
+	if web_events_retirement(step: 4, hover: 0, blur: 1, dialog: 1, edit dst: d.as_mut_slice())!=-3: return false
+	if web_events_wire(helper: b"w", src: b"x", hook: b"y", attached: b"", edit dst: d.as_mut_slice())!=-4: return false
+	if web_events_wire(helper: b"w", src: b"x", hook: b"x", attached: b"", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==119
+
+pub fn test_web_events_runtime_edges() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 1024]=fixed_new()
+	if web_events_runtime(kinds: b"\x23", flags: 0, edge: b"", edit dst: d.as_mut_slice())!=0: return false
+	if web_events_runtime(kinds: b"\x5c", flags: 0, edge: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_events_runtime(kinds: b"\x0a", flags: 0, edge: b"", edit dst: d.as_mut_slice())<0: return false
+	if base_find(s: d.as_slice(), needle: b"Gesture", start: 0)<0: return false
+	if web_events_click(kinds: b"", flags: 65536, anchor: b"", row: 1, edit dst: d.as_mut_slice())<0: return false
+	return base_find(s: d.as_slice(), needle: b"if(!row.nativeView)", start: 0)>=0
+
+pub fn test_web_events_site_ownership() -> bool:
+	facets fuel
+	if not web_events_menu(kind: 9, params: 2, args: 1) or web_events_menu(kind: 9, params: 2, args: 2): return false
+	if web_events_menu(kind: 8, params: 2, args: 1): return false
+	if not web_events_key(kind: 59, params: 3, args: 1) or web_events_key(kind: 58, params: 2, args: 1): return false
+	if web_events_key(kind: 9, params: 3, args: 1): return false
+	if not web_events_form(text_input: 1, kinds: b"\x06") or web_events_form(text_input: 0, kinds: b"\x06"): return false
+	if not web_events_pan(kinds: b"\x22", unmarked: b""): return false
+	if web_events_pan(kinds: b"\x27", unmarked: b"") or not web_events_pan(kinds: b"\x27", unmarked: b"\x27"): return false
+	if not web_events_declares(b"exact-gesture") or web_events_declares(b"exact-gestures"): return false
+	if not web_events_gesture(dataset: 1, declared: 1) or web_events_gesture(dataset: 0, declared: 1): return false
+	if not web_events_hover(b"\x02") or web_events_hover(b"\x01"): return false
+	var counts: FixedArray[u32, 2]=fixed_new()
+	counts[1]=1
+	if web_events_multiple(counts.as_slice()): return false
+	if web_events_extended_events(counts: counts.as_slice(), kinds: b"\x01"): return false
+	for i in 0..<92:
+		var v: FixedArray[u8, 1]=fixed_new()
+		v[0]=as_u8(i)
+		let ext=web_events_extended_events(counts: counts.as_slice(), kinds: v.as_slice())
+		if ext!=(i==6 or i==48 or i==50 or (i>=40 and i<=42)): return false
+	counts[1]=2
+	if not web_events_extended_events(counts: counts.as_slice(), kinds: b""): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_events_kinds(kinds: b"\x5c", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_kinds(kinds: b"\x5b", edit dst: dst.as_mut_slice())!=1 or dst[0]!=91: return false
+	if web_events_blur(multi: 1, edit dst: dst.as_mut_slice())<=0: return false
+	return web_events_blur(multi: 0, edit dst: dst.as_mut_slice())>0
+
+pub fn test_web_events_marker_ownership() -> bool:
+	facets fuel
+	if web_events_marker(tag: b"div", kinds: b"", local: 1, global: 1)!=0: return false
+	if web_events_marker(tag: b"div", kinds: b"\x00", local: 0, global: 2)!=3: return false
+	if web_events_marker(tag: b"div", kinds: b"\x00", local: 0, global: 1)!=2: return false
+	if web_events_marker(tag: b"div", kinds: b"\x00", local: 0, global: 0)!=0: return false
+	if web_events_marker(tag: b"button", kinds: b"", local: 0, global: 1)!=0: return false
+	if web_events_marker(tag: b"select", kinds: b"", local: 1, global: 0)!=1: return false
+	if web_events_marker(tag: b"input", kinds: b"", local: 1, global: 0)!=1: return false
+	if web_events_marker(tag: b"textarea", kinds: b"", local: 1, global: 0)!=1: return false
+	if web_events_marker(tag: b"summary", kinds: b"", local: 1, global: 0)!=1: return false
+	if web_events_marker(tag: b"a", kinds: b"", local: 1, global: 0)!=1: return false
+	if web_events_marker(tag: b"\xff", kinds: b"", local: 1, global: 0)!=4: return false
+	if web_events_cue(style: 0, id: 166, literal: b""): return false
+	if web_events_cue(style: 1, id: 165, literal: b""): return false
+	if web_events_cue(style: 1, id: 166, literal: b"none"): return false
+	if not web_events_cue(style: 1, id: 166, literal: b"nonex"): return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return web_events_install(args: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_mounts() -> bool:
+	facets fuel
+	var origin: FixedArray[u32, 3]=fixed_new()
+	origin[1]=2
+	origin[2]=3
+	var targets: FixedArray[u32, 8]=fixed_new()
+	targets[0]=3
+	targets[2]=2
+	targets[3]=3
+	if web_focus_validate(origin: origin.as_slice(), targets: targets.as_slice().take(4))!=0: return false
+	if web_focus_validate(origin: origin.as_slice().take(0), targets: targets.as_slice().take(4))!=1: return false
+	targets[4]=3
+	targets[6]=2
+	targets[7]=1
+	if web_focus_validate(origin: origin.as_slice(), targets: targets.as_slice())!=1: return false
+	targets[7]=0
+	if web_focus_validate(origin: origin.as_slice(), targets: targets.as_slice())!=0: return false
+	if web_focus_validate(origin: origin.as_slice(), targets: targets.as_slice().take(7))!=2: return false
+	if web_focus_range(number: 1, call_range: 1, terminal: 1, bits: 0x40f0000000000000)!=65536: return false
+	if web_focus_range(number: 1, call_range: 1, terminal: 1, bits: 0x40f0001000000000)!=0xffffffff: return false
+	if web_focus_range(number: 1, call_range: 1, terminal: 1, bits: 0x3ff8000000000000)!=0xffffffff: return false
+	if web_focus_range(number: 1, call_range: 1, terminal: 1, bits: 0)!=0: return false
+	var dst: FixedArray[u8, 40]=fixed_new()
+	if web_focus_emit(flags: 16, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_focus_row(enabled: 1, has_id: 1, repeated: 1, named: 1, alias: b"<", edit dst: dst.as_mut_slice())!=19: return false
+	return dst.as_slice().eq_at(0,b",focus:[\x22\\u003c\x22,k]")
+
+pub fn test_web_events_policy_types() -> bool:
+	facets fuel
+	if web_events_tooltip_read(field: 1, tag: 1, value: 1, text: b"")!=1: return false
+	if web_events_tooltip_read(field: 4, tag: 1, value: 2, text: b"")!=-4: return false
+	if web_events_tooltip_read(field: 8, tag: 0, value: 0, text: b"")!=-4: return false
+	if web_events_tooltip_read(field: 2, tag: 3, value: 0, text: b"below")!=1: return false
+	if web_events_tooltip_read(field: 2, tag: 3, value: 0, text: b"above")!=0: return false
+	if web_events_tooltip_read(field: 2, tag: 3, value: 0, text: b"left")!=-6: return false
+	if web_events_tooltip_read(field: 2, tag: 4, value: 0, text: b"")!=-5: return false
+	if web_events_tooltip_read(field: 3, tag: 2, value: 65535, text: b"")!=65535: return false
+	if web_events_tooltip_read(field: 7, tag: 2, value: 65536, text: b"")!=-7: return false
+	if web_events_tooltip_read(field: 5, tag: 0, value: 0, text: b"")!=180: return false
+	if web_events_tooltip_read(field: 6, tag: 0, value: 0, text: b"")!=380: return false
+	if web_events_tooltip_read(field: 9, tag: 0, value: 0, text: b"")!=-3: return false
+	if web_events_tooltip_read(field: 0, tag: 0, value: 0, text: b"")!=-3: return false
+	if web_events_tooltip_read(field: 1, tag: 0, value: 0, text: b"\xff")!=-2: return false
+	if web_events_shortcuts_read(field: 1, tag: 4, element: 0)!=0: return false
+	if web_events_shortcuts_read(field: 3, tag: 3, element: 1)!=2: return false
+	if web_events_shortcuts_read(field: 1, tag: 3, element: 0)!=-8: return false
+	if web_events_shortcuts_read(field: 1, tag: 4, element: 1)!=-9: return false
+	if web_events_shortcuts_read(field: 0, tag: 4, element: 0)!=-3: return false
+	if web_events_shortcuts_read(field: 4, tag: 4, element: 0)!=-3: return false
+	var ids: FixedArray[u32, 1]=fixed_new()
+	if web_events_shortcuts_used(ids.as_slice()): return false
+	ids[0]=48
+	if not web_events_shortcuts_used(ids.as_slice()): return false
+	return web_events_policy_field(tooltip: 0, name: b"\xff")==0xffffffff
+
+pub fn test_web_events_policy_fields() -> bool:
+	facets fuel
+	if web_events_policy_field(tooltip: 0, name: b"in_editors")!=1: return false
+	if web_events_policy_field(tooltip: 0, name: b"in_editors_")!=0: return false
+	if web_events_policy_field(tooltip: 0, name: b"repeat")!=2: return false
+	if web_events_policy_field(tooltip: 0, name: b"repeat_")!=0: return false
+	if web_events_policy_field(tooltip: 0, name: b"when_hidden")!=3: return false
+	if web_events_policy_field(tooltip: 0, name: b"when_hidden_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"dismiss_on_keydown")!=1: return false
+	if web_events_policy_field(tooltip: 1, name: b"dismiss_on_keydown_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"placement")!=2: return false
+	if web_events_policy_field(tooltip: 1, name: b"placement_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"viewport_inset")!=3: return false
+	if web_events_policy_field(tooltip: 1, name: b"viewport_inset_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"show_shortcuts")!=4: return false
+	if web_events_policy_field(tooltip: 1, name: b"show_shortcuts_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"focus_delay_ms")!=5: return false
+	if web_events_policy_field(tooltip: 1, name: b"focus_delay_ms_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"hover_delay_ms")!=6: return false
+	if web_events_policy_field(tooltip: 1, name: b"hover_delay_ms_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"pointer_center_max_width")!=7: return false
+	if web_events_policy_field(tooltip: 1, name: b"pointer_center_max_width_")!=0: return false
+	if web_events_policy_field(tooltip: 1, name: b"follow_on_resize")!=8: return false
+	if web_events_policy_field(tooltip: 1, name: b"follow_on_resize_")!=0: return false
+	return true

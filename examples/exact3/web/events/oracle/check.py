@@ -32,7 +32,11 @@ def harvest():
     library = (root/'web/src/lib.rs').read_text()+'\n#[cfg(test)] mod event_oracle;\n'
     for name,extra in [('lib.rs',library),('events.rs',(root/'web/src/events.rs').read_text()+'\n'+P('oracle/event_vectors.rs').read_text())]:
         if (src/name).read_text()!=extra: (src/name).write_text(extra)
-    shutil.copy2('oracle/harvest.rs',src/'event_oracle.rs')
+    for name,extra in [('commands','command_vectors'),('press_rows','press_vectors'),('regions',None),('event_oracle','policy_vectors')]:
+        code=(P('oracle/harvest.rs') if name=='event_oracle' else root/('web/src/'+name+'.rs')).read_text()
+        code+='\n'+(P('oracle/'+extra+'.rs').read_text() if extra else '#[cfg(test)] pub(crate) use press::press_vectors;\n')
+        path=src/(name+'.rs')
+        if not path.exists() or path.read_text()!=code: path.write_text(code)
     env['EVENT_VECTORS']=str(work/'actual.jsonl')
     run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
         '--exact','event_oracle::harvest_web_events',cwd=tree)
@@ -57,32 +61,43 @@ def cases(rows):
             _,kind,window,flags,text=row
             tests+=f'\treturn web_events_expect_lower(kind: {kind}, window: {window}, flags: {flags}, text: {literal(text)})\n'
             continue
-        _,args,expected=row
+        _,args,expected=row[:3]
         fn=op if op in declarations else 'events_'+op
         labels=declarations[fn]
         actual=[]
         for name,value in zip(labels,args):
-            if isinstance(value,list): val='b"'+''.join(f'\\x{x:02x}' for x in value)+'"'
+            if isinstance(value,dict):
+                words=value['words']
+                tests+=f'\tvar {name}: FixedArray[u32, {max(1,len(words))}]=fixed_new()\n'
+                for j,x in enumerate(words):tests+=f'\t{name}[{j}]={x}\n'
+                val=f'{name}.as_slice().take({len(words)})'
+            elif isinstance(value,list): val='b"'+''.join(f'\\x{x:02x}' for x in value)+'"'
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
+        if op=='press_rows':
+            tests+=f'\tvar sources: FixedArray[u32, {len(row[3])}]=fixed_new()\n'
+            actual.append('edit sources: sources.as_mut_slice()')
         call='web_'+fn+'('+', '.join(actual)
-        if len(args)==len(labels):
+        if len(actual)==len(labels):
             tests+='\treturn '+call+')=='+str(expected).lower()+'\n'
         else:
-            assert len(args)+1==len(labels) and labels[-1]=='dst', (fn,labels)
+            assert len(actual)+1==len(labels) and labels[-1]=='dst', (fn,labels)
             n=len(expected.encode()) if isinstance(expected,str) else 0
             tests+=f'\tvar dst: FixedArray[u8, {max(n,1)}]=fixed_new()\n'
             call+=(', ' if actual else '')+'edit dst: dst.as_mut_slice()'
             if n:
                 tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
             tests+=f'\tlet n={call})\n'
+            if op=='press_rows':
+                for j,x in enumerate(row[3]): tests+=f'\tif sources[{j}]!={x}: return false\n'
             if n: tests+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{literal(expected)})\n'
             else: tests+='\treturn n=='+str(expected or 0)+'\n'
     return tests
 
 def stage():
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shutil.copyfile("vendor/web_events_location.lsrk",work/"web_events_location.lsrk")
     for path in P('vendor/base').glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     lines='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk'))).splitlines()
@@ -90,6 +105,9 @@ def stage():
 
 def check():
     report['rustc']=run('rustc','--version').strip()
+    if mode in ('quick','integration'):
+        from integrate import integration
+        return integration(work,P(env['RUST_TREE']),run,report,clean,mode)
     vectors=P('oracle/vectors.jsonl')
     if mode=='check': run('python3','../../base/refresh.py','vendor/base')
     body=stage()
@@ -99,7 +117,7 @@ def check():
         src.write_text(body)
         run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebevents.a')
         return bench(work,P(env['RUST_TREE']),run)
-    rows=list(map(json.loads,vectors.read_text().splitlines()))
+    rows=list(map(json.loads,vectors.read_text().strip().split("\n")))
     tests=cases(rows)
     if mode=="prepare":
         (work/"mutations.tests").write_text(tests)

@@ -55,3 +55,26 @@ appends. A library writer would reduce repetition. No language change
 is needed. The initial metadata baseline omits the memory for the
 runtime output and the compiler's forced checks. It cannot predict
 end-to-end publication cost.
+
+## Expanded experiment
+
+[observed] The static templates, route list, policy readers and CLI
+adapters use a single current generation of plan inputs. The sibling
+census, active walk, regions, controls, window mode, module, world, idref,
+route split, sanitize, expression and publication providers are still
+Rust in the harness. The joined K library receives their values and
+borrows no Rust storage after return. The optional cookie prefix calls
+the Exact3 location port's unchanged store and URL modules. The sibling
+web_events_location.lsrk concatenates those copies and a private bridge.
+Base 006 supplies UTF-8 validation and JSON string quoting and decoding.
+
+[observed] The current adapter still traverses the source plan, maintains
+Rust result collections and caches, formats errors and dispatches edits.
+These remain partial rows. The initial full disposition loop is cheap
+compared with repeatedly extending UTF-8 output buffers. The baseline
+does not measure any of that work. Retain shipping Rust.
+
+[inferred] The nested route writer was easier to verify once split into
+a pattern scanner and an address lookup. Keep those helpers. Extend
+the existing verification diagnostics work in LLP 0037 rather than
+propose new language semantics on that evidence.

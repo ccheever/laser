@@ -1,0 +1,6 @@
+file	line	change	reason
+arguments.lsrk	7	index>=count to true	Only count zero passes the preceding guard.
+arguments.lsrk	109	index==0 to true	Only index zero can reach this branch after the arity and prefix checks.
+arguments.lsrk	123	index==1 to false	The following non-window scroll branch returns the same second field for index 1.
+edits.lsrk	16	>= to >	The second search starts at a positive end for every nonempty hook. The empty hook returned earlier.
+edits.lsrk	45	< to <=	The helper is nonempty here. A successful copy cannot return zero.

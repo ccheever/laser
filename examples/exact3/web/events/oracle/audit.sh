@@ -8,5 +8,6 @@ mkdir -p "$TMPDIR/k" oracle/kmutate
 cp ./*.lsrk "$TMPDIR/k/"
 if [[ $# == 0 ]]; then set -- *.lsrk; fi
 for file in "$@"; do
+    export EVENT_FILE="$file"
     kmutate "$TMPDIR/k/$file" --root "$TMPDIR/k" --run 'python3 -B "$EVENT_ROOT/oracle/mutate.py"' --out "oracle/kmutate/$file.tsv" || echo "review $file"
 done

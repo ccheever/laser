@@ -41,3 +41,86 @@ pub fn web_focus_emit(flags: u32, edit dst: Slice[u8]) -> i64:
 	if (flags&1)!=0:
 		let _=web_events_put(edit dst:, edit pos:, s: b"function warnFocus(id,reason){console.warn('Focus target '+id+' is '+reason+'. Use a visible, unique id inside the mount.');}\x0a")
 	return pos
+
+// Counts only distinguish zero, one and many. Two is absorbing except
+// when a later arm proves the whole product zero. Unknown is 0xffffffff.
+@export_abi
+pub fn web_focus_range(number, call_range, terminal: u32, bits: u64) -> u32:
+	if number==0 or call_range==0 or terminal==0: return 0xffffffff
+	let n=f64_from_bits(bits)
+	if not (n>=0.0 and n<=65536.0): return 0xffffffff
+	if n==0.0: return 0
+	if n<1.0: return 0xffffffff
+	let shift: u32=1075-as_u32(bits>>52)
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let rows=mantissa>>shift
+	if (rows<<shift)!=mantissa: return 0xffffffff
+	return as_u32(rows)
+
+// Triples carry region ID, kind and selected (when) or count (each).
+// When values are 0 unselected, 1 selected, 2 unknown.
+@export_abi
+pub fn web_focus_reachable(included: u32, arms: Slice[u32]) -> bool:
+	facets fuel
+	if included==0 or arms.len%3!=0: return false
+	for i in 0..<arms.len/3:
+		let kind=arms[i*3+1]
+		if (kind==0 or kind==2) and arms[i*3+2]==0: return false
+	return true
+
+@export_abi
+pub fn web_focus_validate(origin, targets: Slice[u32]) -> u32:
+	facets fuel
+	if origin.len%3!=0: return 2
+	var at: u32=0
+	var nearest: u32=0
+	var local: u32=0
+	var mounted: u32=0
+	while at<targets.len:
+		let length=targets[at]
+		at+=1
+		if length>targets.len-at or length%3!=0: return 2
+		let arms=targets.tail(at).take(length)
+		at+=length
+		if not web_focus_reachable(included: 1, arms:): continue
+		var depth: u32=0
+		var matched=true
+		var offset: u32=0
+		var total: u32=1
+		var within: u32=1
+		for i in 0..<length/3:
+			let kind=arms[i*3+1]
+			let value=arms[i*3+2]
+			if kind==2:
+				while offset<origin.len and origin[offset+1]!=2: offset+=3
+				if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+				if offset<origin.len: offset+=3
+				depth+=1
+				if value==0xffffffff: total=0
+				else if value>1 and total>0: total=2
+			else if kind!=0 or value!=1:
+				within=0
+				total=0
+		if matched and depth>0:
+			if depth>nearest:
+				nearest=depth
+				local=0
+			if depth==nearest and local<2: local+=within
+		if mounted<2: mounted+=total
+	if nearest>0:
+		if local>1: return 1
+	else if mounted>1: return 1
+	return 0
+
+@export_abi
+pub fn web_focus_row(enabled, has_id, repeated, named: u32, alias: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if enabled==0 or has_id==0 or repeated==0: return 0
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b",focus:[")
+	if named==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"null")
+	else:
+		let _=web_events_quote(s: alias, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b",k]")
+	return pos
