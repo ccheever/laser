@@ -50,6 +50,9 @@ fn main() {
     let old = [1; 256];
     let new = [2; 256];
     if mode == "control" {
+        assert_eq!(dev_slot(&mut [],0,true,0).unwrap(),-8);
+        assert!(dev_rebuild(&[1],&mut [0;8]).unwrap());
+        assert!(dev_order(&[1],&mut [0]).unwrap());
         assert!(dev_batch(1,b"[]",b"[]",b"null",b"",0,0,0,&mut []).unwrap()>0);
         assert_eq!(dev_held(true,true,4).unwrap(),2);
         assert_eq!(dev_sequence(1,1,true,true,true,true).unwrap(),1);
@@ -93,10 +96,32 @@ fn main() {
             compare(&v, b"a", b"bc", false, true);
         }
     } else {
+        let mut slots=Vec::new();
+        let mut map=std::collections::BTreeMap::new();
+        let mut keys=Vec::new();
         let mut seed = 17u64;
         let mut count = 0;
         for i in 0..1_000_000 {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let key=(seed>>32)%16381;
+            let insert=i%5!=0;
+            let expected=map.get(&key).copied();
+            loop {
+                let hit=dev_slot(&mut slots,key,insert,keys.len() as u32).unwrap();
+                if hit<0{
+                    slots=vec![0;(-hit) as usize];
+                    assert!(dev_rebuild(&keys,&mut slots).unwrap());
+                    continue;
+                }
+                if insert && expected.is_none(){
+                    assert_eq!(hit,keys.len() as i64+1);
+                    map.insert(key,hit);
+                    keys.push(key);
+                }else{
+                    assert_eq!(hit,expected.unwrap_or(0),"ticket {key}, step {i}");
+                }
+                break;
+            }
             let data = seed.to_le_bytes();
             let mut b = table(1 + (i % 2) as u8, &data, &old[..(seed % 257) as usize]);
             let at = (seed as usize >> 8) % b.len();
@@ -114,6 +139,11 @@ fn main() {
                 seed & 2 != 0,
                 false,
             );
+            let mut arg=*b"app-calls-scan-history";
+            if i%3!=0 {arg[i%22]=data[1];}
+            let flag=i%2==0;
+            let candidate=&arg[..if i%4==0 {i%23}else{22}];
+            assert_eq!(dev_seed(flag,candidate).unwrap(),flag && candidate==b"app-calls-scan-history","{candidate:?}");
             let sep=char::from(data[0]);
             let text=format!("{sep}{}{}{}{}",if i%2==0 {"DIALOG"} else {"alertDialog"},sep,if i%3==0{" "}else{"a"},sep);
             for (role,id) in [("dialog",64),("alertdialog",128)] {
@@ -122,6 +152,9 @@ fn main() {
             }
             count += 1;
         }
-        println!("bind and role inputs each {count}");
+        let mut order=vec![0;keys.len()];
+        assert!(dev_order(&keys,&mut order).unwrap());
+        assert!(order.iter().map(|&i|keys[i as usize]).eq(map.keys().copied()));
+        println!("seed, ticket, bind and role inputs each {count}");
     }
 }
