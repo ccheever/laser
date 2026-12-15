@@ -123,7 +123,7 @@ pub fn test_ca_row_failure_consumes_frame() -> bool:
 	var words: FixedArray[u64, 32]=fixed_new()
 	let h=words.as_mut_slice()
 	let v=ca_wire_read(kind: 6, s: b"\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x00\x00\x00\x55", edit h:)
-	return v==0 and h[1]==CA_TRAILING and h[2]==17
+	return v==0 and h[1]==as_u64(CA_TRAILING) and h[2]==17
 
 pub fn test_ca_sequence_budget() -> bool:
 	if ca_sequence(op: 0, count: 4294967295, remaining: 0, size: 0)!=1: return false
@@ -140,7 +140,7 @@ pub fn test_ca_borrowed_text_extent() -> bool:
 	let v=ca_wire_read(kind: 142, s: b"\x00\x00\x00\x03abc!", edit h:)
 	if v!=8 or h[1]!=0 or h[2]!=7 or h[8]!=3 or h[9]!=4: return false
 	let bad=ca_wire_read(kind: 142, s: b"\x00\x00\x00\x01\xff", edit h:)
-	return bad==0 and h[1]==CA_TEXT and h[2]==5
+	return bad==0 and h[1]==as_u64(CA_TEXT) and h[2]==5
 
 pub fn test_ca_paged_minimum() -> bool:
 	var words: FixedArray[u64, 32]=fixed_new()
