@@ -56,5 +56,5 @@ bench for nine paired jobs_for timings and peak RSS. The lead's order
 file and the local join both include the unchanged snapshot 006 modules
 once. stream.lsrk uses the joined digest compressor directly.
 
-Scaffolding comprises 1,066 lines of oracle code and 314 lines of adapter
+Scaffolding comprises 1,129 lines of oracle code and 314 lines of adapter
 Rust. Counts exclude data, generated bindings, docs and check.sh.

@@ -7,12 +7,12 @@ copy=work/"exact3"
 tool=copy/"apple/tool"
 src=tool/"src/build"
 def prepare():
+    if tree==copy.resolve() or tree in copy.resolve().parents or copy.resolve() in tree.parents:
+        raise RuntimeError("scratch overlaps the Rust reference")
     if copy.exists():
         if not (work/"owned-copy").exists():
             raise RuntimeError("unexpected directory at scratch destination")
         shutil.rmtree(copy)
-    if tree==copy or tree in copy.parents:
-        raise RuntimeError("scratch inside Rust reference")
     (work/"owned-copy").touch()
     if sys.platform=="darwin" and not (tree/".git").exists() and not (tree/"target").exists():
         subprocess.run(["cp","-cR",tree,copy],check=True)

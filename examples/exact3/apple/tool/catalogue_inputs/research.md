@@ -99,3 +99,32 @@ Median process times within the loop were 5,114,833 ns for K and
 respectively. The second Rust arm's median ratio was 0.979. The earlier
 series is in the history of oracle/pairs.json. Failure allocation still
 differs and these measurements do not establish integrated parity.
+
+## Mutation and integration controls
+
+[observed] The seeded sweep now spans 11 implementation files. Of 44
+faults, 41 were rejected and three were equivalent boundary changes.
+Another 17 targeted faults were rejected by a named failing test. These
+include lost cancellation, a wrong worker share, a missing dev-dependency
+filter, a bypassed release check and a wrong SHA-256 padding threshold.
+The targeted script requires a failing test name. A failed compilation
+alone earns no refusal. The first script tried an ambiguous replacement
+for the test-file suffix and stopped. Matching the complete expression
+avoids editing a test vector. Both samples leave other sites untested.
+
+[observed] The scope adapter and the reference both failed the assertion
+at catalogue_metadata_tests.rs line 240 with an executable outside the
+workspace target tree. The code in loader_paths requires that parent to
+lie under the dispatcher target. Changing the build location in the
+disposable checkout preserves the original environment checks. The
+other eleven opt-in metadata fixtures passed. The complete earlier
+library and its Rust control failed the same Swift ratchet. The first
+dependent and the scope dependent each passed 13 enabled library tests.
+
+[observed] The repository gate exceeded 60 seconds. All four constituent
+checks subsequently passed. The first attempt to run the expanded lead
+build lacked the parent scratch directory. Creating it allowed 213
+sources to join and certify with 7,998 approvals and 4,734 residual
+checks. The bridge dry build found 29 runtime calls and 30 uses of the K
+framer in catalogue_inputs.rs. The unmodified outer crate retains its
+original frame signature.
