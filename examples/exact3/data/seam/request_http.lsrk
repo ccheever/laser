@@ -83,3 +83,10 @@ pub fn seam_request_http_error(cache: bool,s: Slice[u8],edit dst: Slice[u8]) -> 
 pub fn seam_request_http_equal(cache,other: u32,prefetch,prefetched: bool,name,preload: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return cache==other and prefetch==prefetched and gr_eq(a: name,b: preload)
+
+// Rust's static references are bound to these two spellings by the shim.
+@export_abi
+pub fn seam_request_http_reason(preload: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if preload: return gr_put(edit dst:,p: 0,s: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+	return gr_put(edit dst:,p: 0,s: b"exactPrefetch requires a plain HTTP read")
