@@ -197,3 +197,28 @@ pub fn dt_gen_shape_set(edit rows: Arena[DtGenShape], id: u32, value: DtGenShape
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// gen::ActionSig. Resolve names to ordered typed argument lists.
+pub record DtGenAction:
+	name: u32
+	params: u32
+
+pub fn dt_gen_action_find(rows: Arena[DtGenAction], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_action_add(edit rows: Arena[DtGenAction], value: DtGenAction, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_action_set(edit rows: Arena[DtGenAction], id: u32, value: DtGenAction) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
