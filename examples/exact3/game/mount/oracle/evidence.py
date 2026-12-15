@@ -1,7 +1,7 @@
 """Only summarize completed checks. A missing log, callback or seed is fatal."""
 import hashlib,json,os,platform,re,subprocess as sp
 from pathlib import Path
-import build,native,suite,seeds
+import build,native,suite,seeds,inventory
 
 def pin(name):
     ref=os.environ["EXACT3_PIN"] if name=="exact3" else (os.environ.get("K_PIN") or os.environ["LASER_PIN"])
@@ -38,7 +38,7 @@ def record(api,tests,mutations,integration,oracle,tools):
         observed=(oracle/(name+'.txt')).read_bytes()
         assert observed==Path('oracle',name+'.txt').read_bytes()
         probes[name]=len(observed.splitlines())
-    result=dict(**tools,
+    result=dict(**tools,coverage=inventory.check(),
         rung1=dict(command="laser build api.lsrk --release --lean --emit-abi abi --static-lib libmount.a",
                    approved=approved,total=total,residual=residual,
                    source_sha256=hashlib.sha256(build.api().encode()).hexdigest()),

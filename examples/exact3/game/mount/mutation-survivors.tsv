@@ -3,3 +3,5 @@ forecast.lsrk	26	>	>=	if minimum>period: period=minimum	At equality the assignme
 forecast.lsrk	28	<	<=	if bound<delay: delay=bound	At equality the assignment writes the unchanged delay.
 forecast.lsrk	36	<	<=	if timed and deadline<due: due=deadline	At equality the assignment writes the unchanged deadline.
 host.lsrk	234	<	<=	if id<first: first=id	At equality the submission id stays the same.
+ledger.lsrk	72	<=	<	if s[j-1]<=t: break	Equal stamps are identical u64 values. Moving one through equal neighbors leaves the same sorted slice.
+mount.lsrk	145	>	>=	if s[GM_ACCEPT]>s[GM_REMAIN_F]: consumed=s[GM_ACCEPT]-s[GM_REMAIN_F]	When counts are equal the difference is zero, the initial value of consumed.
