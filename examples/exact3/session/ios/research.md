@@ -368,3 +368,25 @@ the earlier expiry equivalence. These sampled 58 refusals and two
 equivalences are separate from the 41 named witness checks in the driver.
 Earlier development samples predate the final linked corpus and include
 misses. They confer no additional row credit.
+
+## Apple provider at 549c1a092f
+
+The coordinator now supplies apple/tool/devices. I copied all 14 device
+files and the frozen Apple type file unchanged. Three files supply the
+reachable lease command, request, completion and byte routines. The rest
+are retained as providers. This supersedes the earlier account of the
+local stand-in. The updated job calls at_leases_command and at_leases.
+iOS K retains the error formatter and private JSON writer, since the
+directory job requests a read and expects the caller to consume the bytes.
+A single live path slot is enough. K resumes the read request only after
+the host has supplied the bytes and K has staged a complete JSON value.
+A failed read or staging refusal propagates as an error completion with
+no new lease in the completed count. The driver lends 18 initialized u64
+words and holds the OS and buffer resources. The updated session host and
+carrier vendor files changed no reachable declaration.
+
+I stopped the first update 6 run (exit 143) after its stock control and
+before integrated tests so that the shared command could replace the
+stand-in in the tested archive. Its original, unmodified navigation test
+failed with exactly the seed anchor diagnostic above, 0 passed, 1 failed
+and 9 filtered. That control runs again on the final revision.
