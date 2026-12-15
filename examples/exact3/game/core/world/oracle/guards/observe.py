@@ -10,7 +10,7 @@ for old, after in [
      'record(1, entities[0], held.0, 0);'),
     ('held.0 = 9;', 'record(2, entities[0], held.0, 0);'),
     ('assert!(why.contains("`Anchor` is written by the borrow"), "{why}");',
-     'record(6, entities[0], 0, 2);'),
+     'record(6, entities[0], 0, 2); std::fs::write("page.txt", why.replace(file!(), "miri.rs")).unwrap();'),
     ('held.0 = 10;', 'record(2, entities[0], held.0, 0);'),
     ('drop(held);\n        // A query', None),
     ('"two mutable terms over one column iterated"\n            );',

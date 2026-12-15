@@ -29,7 +29,11 @@ pub(super) fn inspect(
             break;
         }
         next = binding + 1;
-        let b = p.binding(BindingsId(binding));
+        let b = p.binding(BindingsId(if id == 0 {
+            n.bindings.start + binding
+        } else {
+            binding
+        }));
         let fixed = (request[1] != NONE).then_some(request[1]);
         let mut feed = |s: Option<&str>| {
             let w = s.map_or(NONE, word);

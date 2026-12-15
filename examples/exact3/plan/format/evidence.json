@@ -197,11 +197,255 @@
         "cwd": "$WORK",
         "exit": 0,
         "passed": 3
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test format --test query --test list_maxima",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 39
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/format_inputs.py format",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fixtures.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 30,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test fixtures_count.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "return n<=PLAN_MAX_COUNT and n<=remaining",
+          "return n<PLAN_MAX_COUNT and n<=remaining"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_jump.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "let target=labels.at(patch.label)-1",
+          "let target=labels.at(patch.label)"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_utf8.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "return base_validate(tail.take(len))==as_u64(len)",
+          "return true"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_finite.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_values_finite(bits):",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_tag.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "x: as_u64(tag), y: 0)\n\treturn plan_values_bad()",
+          "x: 0, y: 0)\n\treturn plan_values_bad()"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_depth.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if frames.len>PLAN_MAX_VALUE_DEPTH:",
+          "if frames.len>PLAN_MAX_VALUE_DEPTH*2:"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_record.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if kind.wire==6 and range.len!=span.len: return 3",
+          "if false: return 3"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_limit.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 29,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if limit>0 and span.len>limit: return 2",
+          "if limit>0 and span.len>limit+1: return 2"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_maximum.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 27,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "\treturn r.maximum\n",
+          "\treturn r.maximum+1\n"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_digest.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 9,
+        "failed": 21,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "const PLAN_FORMAT_DIGEST: u64=11213387992989169662",
+          "const PLAN_FORMAT_DIGEST: u64=11213387992989169663"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_sha.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 26,
+        "failed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "(w15 >> 3)",
+          "(w15 >> 4)"
+        ]
+      },
+      {
+        "command": "$LASER test fixtures_range.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 27,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_code_fit(span: c, limit: data.len):",
+          "if false:"
+        ]
       }
     ]
   },
   "files": {
-    "plan/tests/support/collection_symbols.rs": 2
+    "plan/tests/support/collection_symbols.rs": 2,
+    "plan/tests/format.rs": 2,
+    "plan/tests/query.rs": 2,
+    "plan/tests/list_maxima.rs": 2
   },
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
@@ -210,11 +454,11 @@
   "symbols": {
     "list_maxima": {
       "bytes": 1048992,
-      "sha256": "912aadea434370c19404bd81a98be90cba6d48eb0bfa47cf6f58245595a0281a"
+      "sha256": "212045c4e036403eff8c20277d5d14b6de52bbfd09e1e80d0c939a67670bc5d5"
     },
     "collection": {
       "bytes": 1583406,
-      "sha256": "b7f4723920ad6b412dd4b627075fc326df1d01a358cc9eb299c2150e7f0815da"
+      "sha256": "e12a48066077d9a8e0981c276469e8526acc4d3215a94240e00e7bc40a5e6e97"
     }
   },
   "generated": {
@@ -224,5 +468,176 @@
     "utf8": 151648
   },
   "sample_sha256": "c796997e1649aadb7b09b126843246bf97c5f68c4d12be615d9775253e18001a",
+  "fixtures": {
+    "counts": {
+      "count": 3,
+      "value": 199,
+      "jump": 1,
+      "digest": 1,
+      "read_value": 3073,
+      "conforms": 5,
+      "check_code": 3,
+      "maximum": 3,
+      "shape": 3,
+      "arity": 3,
+      "sha": 4,
+      "query_clear": 2,
+      "query_invalid": 1
+    },
+    "ledger": {
+      "format::a_bool_is_zero_or_one_and_nothing_else": {
+        "builder": 2,
+        "codec": 1
+      },
+      "format::a_callback_body_is_entered_and_left_only_at_its_ends": {
+        "builder": 1,
+        "codec": 5
+      },
+      "format::a_count_is_bounded_by_max_count_and_the_bytes_left": {
+        "format": 3
+      },
+      "format::a_huge_announced_count_reserves_little_before_it_is_refused": {
+        "builder": 1,
+        "codec": 1
+      },
+      "format::a_placeholder_is_another_row_of_the_same_type_without_its_own": {
+        "builder": 2,
+        "codec": 4
+      },
+      "format::a_plan_round_trips_and_its_bytes_are_canonical": {
+        "builder": 2,
+        "codec": 1
+      },
+      "format::a_plan_without_compiled_values_keeps_every_other_data_range": {
+        "builder": 2,
+        "codec": 1,
+        "format": 1
+      },
+      "format::a_site_is_in_its_parents_arm": {
+        "builder": 3,
+        "codec": 2
+      },
+      "format::a_static_plan_lends_pools_and_rows_until_mutated": {
+        "builder": 3,
+        "codec": 8
+      },
+      "format::control_flow_is_forward_only_and_instruction_aligned": {
+        "builder": 1,
+        "codec": 3
+      },
+      "format::design_edits_cannot_replace_a_string_in_an_overlapping_body": {
+        "builder": 1,
+        "codec": 1
+      },
+      "format::design_edits_keep_the_live_programs_string_ids": {
+        "builder": 4,
+        "codec": 10
+      },
+      "format::each_decoder_takes_only_its_own_surface": {
+        "builder": 3,
+        "codec": 7
+      },
+      "format::font_sources_are_portable_local_relative_paths": {
+        "builder": 14
+      },
+      "format::font_tables_round_trip_and_validate_their_identity_graph": {
+        "builder": 1,
+        "codec": 7
+      },
+      "format::host_event_kinds_round_trip_through_the_enum_codec": {
+        "builder": 13,
+        "codec": 13
+      },
+      "format::invalid_timer_wait_rows_are_refused_by_the_decoder": {
+        "builder": 14,
+        "codec": 14
+      },
+      "format::loading_is_a_validation_pass": {
+        "builder": 1,
+        "codec": 13
+      },
+      "format::mutations_require_a_global_option_slot_of_their_result_type": {
+        "builder": 4,
+        "codec": 6
+      },
+      "format::paginated_resources_negotiate_and_validate_before_loading": {
+        "codec": 20,
+        "builder": 2
+      },
+      "format::region_topology_and_timer_progress_are_validated": {
+        "builder": 1,
+        "codec": 7
+      },
+      "format::resource_context_defaults_to_zero_and_decoding_refuses_an_oversized_tail": {
+        "builder": 3,
+        "codec": 2
+      },
+      "format::resumed_type_interning_keeps_the_first_equal_row_and_retyped_enums": {
+        "builder": 1
+      },
+      "format::router_format_round_trips_and_checks_semantic_links": {
+        "builder": 2,
+        "codec": 7,
+        "format": 1
+      },
+      "format::seeded_format7_unadmitted_tables_and_malformed_directory_fail_closed": {
+        "builder": 2,
+        "codec": 8
+      },
+      "format::sites_nest_at_most_max_site_depth_and_types_never_contain_themselves": {
+        "builder": 4,
+        "codec": 2
+      },
+      "format::static_decode_refuses_truncation_corrupt_rows_and_bad_references": {
+        "builder": 1,
+        "codec": 1841
+      },
+      "format::structure_remaps_table_and_bytecode_strings_independently_of_interning_order": {
+        "builder": 3,
+        "codec": 4
+      },
+      "format::the_assembler_resolves_forward_jumps": {
+        "format": 1
+      },
+      "format::the_format_digest_is_pinned": {
+        "format": 1
+      },
+      "format::value_text_validates_utf8_across_blocks_and_at_the_declared_end": {
+        "format": 3264
+      },
+      "format::values_round_trip_and_conform_to_shapes": {
+        "builder": 1,
+        "format": 14
+      },
+      "query::check_code_refuses_offset_overflow_and_out_of_bounds_ranges": {
+        "format": 3
+      },
+      "query::component_slot_cycles_and_deep_def_chains_fail_closed_without_hang_or_overflow": {
+        "codec": 3
+      },
+      "query::empty_query_table_has_no_wire_count_and_a_seeded_count_is_refused": {
+        "codec": 2
+      },
+      "query::query_table_round_trips_in_owned_and_lent_plans": {
+        "codec": 2,
+        "format": 2
+      },
+      "query::truncated_query_rows_and_invalid_names_are_refused": {
+        "codec": 2,
+        "format": 1
+      },
+      "list_maxima::bounded_and_plain_lists_have_distinct_ids_and_wire_compatibility": {
+        "codec": 6,
+        "format": 0
+      },
+      "list_maxima::format7_byte_pin_detects_a_changed_encoding": {
+        "codec": 2,
+        "format": 0
+      },
+      "list_maxima::*": {
+        "format": 10
+      }
+    }
+  },
   "ok": true
 }

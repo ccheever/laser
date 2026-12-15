@@ -1317,3 +1317,7 @@ defect OwesForever seed 0 step 31 (maintenance settles): work still owed after 1
 defect GrowsReclaimable seed 0 step 31 (maintenance reclaimable): expected true, found false
 defect IndependentMany seed 0 step 0 (interleaved get_many): expected [Some([11]), Some([12]), Some([11])], found [Some([11]), Some([42]), Some([41])]
 model 42 43 8 9
+defect invalid_0 seed 0 step 0 (reference batch): key has 0 bytes; use 1 to 1024 bytes
+defect invalid_1 seed 1 step 0 (reference batch): key has 1025 bytes; use 1 to 1024 bytes
+defect invalid_2 seed 2 step 0 (reference batch): key has the store metadata prefix; use another key
+defect invalid_3 seed 3 step 0 (reference batch): batch exceeds 4194304 bytes; reduce the batch

@@ -21,3 +21,22 @@ columns_watch	as_u32(CLI_WATCH_STYLE[row])	0
 columns_prop	as_u32(CLI_WATCH_PROP[row])	0
 compile_cancel	history[p+4]==5	history[p+4]==4
 compile_admit	request[5]=1	request[5]=0
+picker_if	kind==17 or kind==18	kind==17 or kind==0
+picker_arms	kind==25 or kind==26	kind==0 or kind==26
+compile_paths	name: b"app.json"	name: b"app.jsOn"
+watch_event	b"press|input|navigate"	b"Press|input|navigate"
+watch_hatch	name.eq_at(0,b"hatch")	name.eq_at(0,b"Hatch")
+watch_surface	if kind==32:	if kind==30:
+watch_property	if kind==33 and	if kind==29 and
+watch_row	if row:	if not row:
+watch_tag	s: CLI_WATCH_TAGS, key: tag)==PA_FULL	s: CLI_WATCH_TAGS, key: tag)!=PA_FULL
+watch_snapshot	if cli_pr_kind(s:, i:)==37:	if cli_pr_kind(s:, i:)==39:
+terminal_collection	if cli_pr_kind(s:, i: 0)==38:	if cli_pr_kind(s:, i: 0)==39:
+picker_case	dst[p+i]=cs_tree_lower(text[i])	dst[p+i]=text[i]
+compile_root	if cli_pr_is(s:, i:, key: component):	if not cli_pr_is(s:, i:, key: component):
+compile_stale	history[p+1]!=generation	history[p+1]==generation
+compile_op	if op==25:	if op==24:
+compile_length	required>4294967295	required>=4294967295
+compile_prefix	if source.len==0 or source[0]!=47:	if false:
+compile_flag	if op==25:	if true:
+watch_plain	let sep=cs_state_of(raw.tail(i))	let sep=CS_NONE

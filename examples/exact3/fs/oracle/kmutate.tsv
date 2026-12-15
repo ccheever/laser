@@ -357,8 +357,48 @@ lib.lsrk	108	family!=0 or status==1 or status==10 or status==11	true	refused	if 
 lib.lsrk	110	id==0	true	refused	if id==0:
 lib.lsrk	113	==	!=	refused	if status==11: id=6
 lib.lsrk	115	==	!=	refused	if status==12:
-lib.lsrk	134	denied	false	refused	if denied: return gr_NONE
+lib.lsrk	134	denied	false	refused	if denied: return efs_MAX
 lib.lsrk	146	not complete	false	refused	if not complete: return length
+wide.lsrk	13	first!=47	false	refused	if first!=47: return 8
+wide.lsrk	14	or	and	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	or	and	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	>	>=	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	<	<=	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	or	and	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	<	<=	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	14	>	>=	refused	if st.len<6 or st[0]<base or st[0]>st[1] or st[1]>total or st[3]>total: return 0
+wide.lsrk	15	st[0]-base!=as_u64(part.len)	false	refused	if st[0]-base!=as_u64(part.len): return 0
+wide.lsrk	15	st[0]-base!=as_u64(part.len)	true	refused	if st[0]-base!=as_u64(part.len): return 0
+wide.lsrk	17	>	>=	refused	while i>0:
+wide.lsrk	17	i>0	false	refused	while i>0:
+wide.lsrk	20	c!=47	true	refused	if c!=47:
+wide.lsrk	21	!=	==	refused	if c!=46: st[5]=1
+wide.lsrk	21	c!=46	false	refused	if c!=46: st[5]=1
+wide.lsrk	21	c!=46	true	refused	if c!=46: st[5]=1
+wide.lsrk	26	==	!=	refused	let dots=st[5]==0
+wide.lsrk	29	==	!=	refused	if n==0 or (dots and n==1): continue
+wide.lsrk	29	n==0 or (dots and n==1)	true	refused	if n==0 or (dots and n==1): continue
+wide.lsrk	29	and	or	refused	if n==0 or (dots and n==1): continue
+wide.lsrk	29	n==0 or (dots and n==1)	false	refused	if n==0 or (dots and n==1): continue
+wide.lsrk	29	or	and	refused	if n==0 or (dots and n==1): continue
+wide.lsrk	30	and	or	refused	if dots and n==2:
+wide.lsrk	30	==	!=	refused	if dots and n==2:
+wide.lsrk	30	dots and n==2	false	refused	if dots and n==2:
+wide.lsrk	31	st[2]>=total	true	refused	if st[2]>=total: return 0
+wide.lsrk	31	st[2]>=total	false	refused	if st[2]>=total: return 0
+wide.lsrk	34	st[2]!=0	true	refused	if st[2]!=0:
+wide.lsrk	34	!=	==	refused	if st[2]!=0:
+wide.lsrk	34	st[2]!=0	false	refused	if st[2]!=0:
+wide.lsrk	37	>	>=	refused	if end-at>st[3]: return 0
+wide.lsrk	37	end-at>st[3]	true	refused	if end-at>st[3]: return 0
+wide.lsrk	43	!=	==	refused	if base!=0:
+wide.lsrk	43	base!=0	true	refused	if base!=0:
+wide.lsrk	43	base!=0	false	refused	if base!=0:
+wide.lsrk	46	st[2]!=0	true	refused	if st[2]!=0: return 6
+wide.lsrk	46	!=	==	refused	if st[2]!=0: return 6
+wide.lsrk	47	st[3]==total	false	refused	if st[3]==total: return 4
+wide.lsrk	47	==	!=	refused	if st[3]==total: return 4
+wide.lsrk	47	st[3]==total	true	refused	if st[3]==total: return 4
 windows_path.lsrk	5	or	and	refused	if s.len==0 or not gr_utf8(s): return 1
 windows_path.lsrk	5	s.len==0 or not gr_utf8(s)	true	refused	if s.len==0 or not gr_utf8(s): return 1
 windows_path.lsrk	7	last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46)))	true	refused	if last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46))): return 1

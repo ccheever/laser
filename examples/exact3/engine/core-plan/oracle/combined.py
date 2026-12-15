@@ -146,8 +146,10 @@ def joined(landed):
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
     if "session" in landed:
-        from session.oracle.source import region_declarations
+        from session.oracle.source import region_declarations, data_declarations
         fragments.extend(region_declarations())
+        fragments.extend(data_declarations())
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -240,7 +242,7 @@ def mutation_totals(faults):
         if count != 1 or "tried" in row or "seeded" in row:
             if type(result) is not int:
                 raise ValueError("expected mutation refusal count")
-            batch = {k: row[k] for k in ("mutation", "survivors", "all_survivors_explained") if k in row}
+            batch = {k: row[k] for k in ("mutation", "file", "equivalent", "survivors", "all_survivors_explained") if k in row}
             batches.append(dict(batch, tried=count, refused=result))
         tried += count
         refused += int(result)
@@ -295,7 +297,7 @@ def execute(log, label, command, cwd, **details):
                 item["vectors"] = data["vectors"]
             item.update(
                 verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
-                replays=[t for t in positive if any(k in t for k in ("passed", "vectors", "seed"))],
+                replays=[t for t in positive if any(k in t for k in ("passed", "vectors", "seed", "refused_entries", "compared", "iterations_per_key_reader", "mismatches"))],
                 integration=rungs.get("3", []),
             )
             try:

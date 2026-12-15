@@ -12,30 +12,29 @@
     "$LASER test $TMPDIR/broken.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
     "rustc --version",
+    "rustc --edition=2021 $TMPDIR/abi/catalog.rs -L $TMPDIR -lstatic=records -o $TMPDIR/abi/catalog",
+    "$TMPDIR/abi/catalog",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
-    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
-    "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/records.lsrk --json",
-    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
-    "node oracle/wasm.js $TMPDIR/records.wasm",
-    "$LASER test $TMPDIR/broken.lsrk --json",
-    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
-    "rustc --version",
     "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
     "$TMPDIR/negative",
+    "$TMPDIR/negative web_records_build_fields",
     "$TMPDIR/negative web_records_build_refusal",
     "$TMPDIR/negative web_records_sidecar",
     "$TMPDIR/negative web_build_record_why",
     "$TMPDIR/negative web_records_io",
+    "$TMPDIR/negative web_records_write_error",
+    "$TMPDIR/negative web_records_leaves",
     "$TMPDIR/negative web_records_catalog",
     "$TMPDIR/negative web_records_refusal",
     "$TMPDIR/negative web_records_diagnostic",
     "$TMPDIR/negative web_usage",
     "$TMPDIR/negative web_records_compiler_file",
     "$TMPDIR/negative web_records_compiler_refusal",
+    "$TMPDIR/negative web_records_step",
     "$TMPDIR/negative web_records_input_error",
     "$TMPDIR/negative web_records_inputs",
     "$TMPDIR/negative web_records_path",
@@ -51,15 +50,58 @@
     "$TMPDIR/negative web_records_site_css",
     "$TMPDIR/negative web_records_origin",
     "$TMPDIR/negative web_records_sites",
+    "$TMPDIR/negative web_records_source",
+    "$TMPDIR/negative web_records_source_message",
+    "$TMPDIR/negative web_records_stage",
+    "python3 ../../base/refresh.py vendor/base",
+    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
+    "node oracle/wasm.js $TMPDIR/records.wasm",
+    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
+    "$TMPDIR/negative",
+    "$TMPDIR/negative web_records_build_fields",
+    "$TMPDIR/negative web_records_build_refusal",
+    "$TMPDIR/negative web_records_sidecar",
+    "$TMPDIR/negative web_build_record_why",
+    "$TMPDIR/negative web_records_io",
+    "$TMPDIR/negative web_records_write_error",
+    "$TMPDIR/negative web_records_leaves",
+    "$TMPDIR/negative web_records_catalog",
+    "$TMPDIR/negative web_records_refusal",
+    "$TMPDIR/negative web_records_diagnostic",
+    "$TMPDIR/negative web_usage",
+    "$TMPDIR/negative web_records_compiler_file",
+    "$TMPDIR/negative web_records_compiler_refusal",
+    "$TMPDIR/negative web_records_step",
+    "$TMPDIR/negative web_records_input_error",
+    "$TMPDIR/negative web_records_inputs",
+    "$TMPDIR/negative web_records_path",
+    "$TMPDIR/negative web_records_consulted",
+    "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_why",
+    "$TMPDIR/negative web_records_location",
+    "$TMPDIR/negative web_records_lines",
+    "$TMPDIR/negative web_records_indexed",
+    "$TMPDIR/negative web_records_binding",
+    "$TMPDIR/negative web_records_write_key",
+    "$TMPDIR/negative web_records_expression",
+    "$TMPDIR/negative web_records_site_css",
+    "$TMPDIR/negative web_records_origin",
+    "$TMPDIR/negative web_records_sites",
+    "$TMPDIR/negative web_records_source",
+    "$TMPDIR/negative web_records_source_message",
     "$TMPDIR/negative web_records_stage"
   ],
   "native": {
-    "ir_hash": "1561bdfe43ed0a705138a267bdd4a3d0ae72ae69eab63ac077983f3437f6bde3",
+    "ir_hash": "36c7d5a96aa3accc1337bba4586c0c2aea3055a98f2bb8da433fb99f3b0e1b1c",
     "verification_mode": "lean4",
-    "lean_approved": 639,
-    "lean_total": 1198,
+    "lean_approved": 754,
+    "lean_total": 1479,
     "ok": true,
-    "residual": 559
+    "residual": 725
   },
   "wasm": {
     "ok": true,
@@ -67,17 +109,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 757,
-    "checks_emitted": 336,
-    "wasm_bytes": 231856,
-    "elapsed_ms": 5120.983,
-    "lean_approved": 1407,
-    "lean_total": 1979,
-    "passed": 206
+    "checks_elided": 1627,
+    "checks_emitted": 468,
+    "wasm_bytes": 317113,
+    "elapsed_ms": 7843.094,
+    "lean_approved": 2520,
+    "lean_total": 3282,
+    "passed": 273
   },
   "replay": {
     "ok": true,
-    "passed": 206,
+    "passed": 273,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -87,7 +129,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8041.395
+    "elapsed_ms": 10550.764
   },
   "faults": [
     "c=47",
@@ -112,11 +154,167 @@
     "component_default",
     "if session:",
     "is outside the app directory",
-    "if timed:"
+    "if timed:",
+    "c.serial!=r.serial",
+    "as_u32(unit_info)-1,at: j",
+    "index+=1\n\treturn -1\n\n@export_abi\npub fn web_records_source_message",
+    "if diff<0: break",
+    "Choose a fresh output in a writable directory"
   ],
-  "rejected_tests": 102,
-  "vectors": 192,
+  "rejected_tests": 131,
+  "vectors": 200,
   "integration": {
+    "carriers": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1,
+      "matched": 125,
+      "stage_trace": [
+        "The output has no build record",
+        "The output has no build record",
+        {
+          "actual": null,
+          "class": "environment",
+          "consequences": [],
+          "doc": "web/README.md#refusals",
+          "expected": null,
+          "fixes": [
+            {
+              "action": {
+                "argv": [
+                  "exact",
+                  "--static-web",
+                  "build",
+                  "APP",
+                  "--out",
+                  "DIRECTORY"
+                ],
+                "kind": "command"
+              },
+              "applicability": "none",
+              "title": "Choose a fresh output in a writable directory"
+            }
+          ],
+          "host_fact": {
+            "fact": "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.",
+            "host": "web"
+          },
+          "id": "web.environment",
+          "lost": "No site is published.",
+          "message": "Cannot write the build record: missing output name",
+          "range": null,
+          "related": [],
+          "severity": "error"
+        },
+        {
+          "app": "app",
+          "build": {
+            "key": "one",
+            "previous_key": null,
+            "steps": [
+              {
+                "elapsed_ms": 0,
+                "inputs": [],
+                "name": "publication",
+                "status": "rebuilt"
+              }
+            ],
+            "target": "out"
+          },
+          "directory": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "inputs": {
+            "a": {
+              "text": "old"
+            },
+            "z": {
+              "binary": "a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89"
+            }
+          },
+          "toolchain": "tool"
+        },
+        "The build record belongs to a different toolchain revision",
+        "Cannot resolve the app directory",
+        "The build record belongs to a different app",
+        {
+          "key": "one",
+          "previous_key": null,
+          "steps": [
+            {
+              "elapsed_ms": 0,
+              "inputs": [],
+              "name": "publication",
+              "status": "rebuilt"
+            }
+          ],
+          "target": "out"
+        },
+        {
+          "actual": null,
+          "class": "environment",
+          "consequences": [],
+          "doc": "web/README.md#refusals",
+          "expected": null,
+          "fixes": [
+            {
+              "action": {
+                "argv": [
+                  "exact",
+                  "--static-web",
+                  "build",
+                  "APP",
+                  "--out",
+                  "DIRECTORY"
+                ],
+                "kind": "command"
+              },
+              "applicability": "none",
+              "title": "Choose a fresh output in a writable directory"
+            }
+          ],
+          "host_fact": {
+            "fact": "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.",
+            "host": "web"
+          },
+          "id": "web.environment",
+          "lost": "No site is published.",
+          "message": "Cannot write the build record: failed to persist temporary file: File exists (os error 17)",
+          "range": null,
+          "related": [],
+          "severity": "error"
+        },
+        {
+          "key": "two",
+          "previous_key": "one",
+          "steps": [
+            {
+              "elapsed_ms": 0,
+              "inputs": [
+                {
+                  "file": "a",
+                  "range": [
+                    1,
+                    1,
+                    1,
+                    4
+                  ]
+                }
+              ],
+              "name": "publication",
+              "status": "rebuilt"
+            }
+          ],
+          "target": "out"
+        },
+        "The output has no build record"
+      ]
+    },
     "provenance": {
       "passed": 9,
       "failed": 0,
@@ -126,11 +324,12 @@
       "calls": {
         "web_records_indexed": 2632,
         "web_records_key": 1904,
-        "web_records_lines": 24,
+        "web_records_lines": 41,
         "web_records_origin": 636,
         "web_records_path": 1884,
         "web_records_site_css": 2890,
-        "web_records_sites": 626
+        "web_records_sites": 626,
+        "web_records_source": 1792
       },
       "observed": [
         "provenance::tests::a_declaration_covers_its_last_token_on_one_line_and_several",
@@ -153,23 +352,17 @@
       "matched": {
         "key": 1000000,
         "why": 1000000,
-        "build_record_why": 1000000
+        "build_record_why": 1000000,
+        "compiler_refusal": 1000000
       }
     },
     "exact-static-web": {
-      "passed": 1033,
+      "passed": 1034,
       "failed": 50,
       "ignored": 250,
       "exit": 101,
-      "targets": 87,
+      "targets": 88,
       "output": "oracle/failures/exact-static-web.txt"
-    },
-    "exact-static-web-doc-retry": {
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0,
-      "targets": 1
     },
     "exact-sdui-server": {
       "passed": 39,
@@ -181,18 +374,22 @@
     }
   },
   "negative_controls": {
-    "passed": 26,
+    "passed": 32,
     "rejected": [
+      "web_records_build_fields",
       "web_records_build_refusal",
       "web_records_sidecar",
       "web_build_record_why",
       "web_records_io",
+      "web_records_write_error",
+      "web_records_leaves",
       "web_records_catalog",
       "web_records_refusal",
       "web_records_diagnostic",
       "web_usage",
       "web_records_compiler_file",
       "web_records_compiler_refusal",
+      "web_records_step",
       "web_records_input_error",
       "web_records_inputs",
       "web_records_path",
@@ -208,6 +405,8 @@
       "web_records_site_css",
       "web_records_origin",
       "web_records_sites",
+      "web_records_source",
+      "web_records_source_message",
       "web_records_stage"
     ]
   }
