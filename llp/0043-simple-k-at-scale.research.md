@@ -987,3 +987,102 @@ declarations were diagnosed. For request 06 all engines returned
 The original probe returns each count as the test status,
 so the CLI reports five nonzero failures. A scratch copy
 asserting equality with the requested count passed 5/5.
+
+## Checked calls between real K files
+
+[observed] At compiler 97e9c9cc0 the port's
+[request 10](https://github.com/ccheever/laser/blob/74a884c05/examples/exact3/feedback/COMPILER-REQUESTS.md#cases-that-narrow-the-status-rows)
+still has three signature controls rejected with LSR0203.
+They combine a shared record with an editable slice, a
+precondition with a record result, and an editable u32 arena
+with a scalar result. Among the 123 directories counted by
+the request list the number needing each form is unknown.
+
+[observed] In [game/store](https://github.com/ccheever/laser/tree/74a884c05/examples/exact3/game/store),
+query/dense.lsrk contains two public functions returning GsSpan
+with length and arithmetic preconditions. The oracle's gs_run_hash
+uses both. store/allocator.lsrk edits a six-field GsAllocator
+under preconditions on three fields. Dash pattern.lsrk uses a
+u32 arena alongside editable scalars. Its cursor stores
+gp_Verb records containing four gp_P values. Removing declarations
+from a join does not move any of these function bodies.
+
+[observed] The K checker already requires explicit edit labels.
+The C emitter checks requires at public entry and again at
+many call sites. Imported contract expressions currently retain
+provider-local IDs. Pilot retags shared values on entry and
+return, but copies edited arguments back without translation.
+The witness builder treats imported calls as opaque and forgets
+the output and edited variables it tracks. Sunfish keys a record
+by origin in public signatures, but treats an arena type as a
+debug representation with the provider's record number.
+
+[inferred] Extend the ordinary K call rule across files instead
+of introducing a new calling convention. Can we support all
+three reported controls and move the real providers, including
+field-dependent preconditions and edited nested values, without
+implicitly transferring ownership or accepting an unproved
+contract at a call site? Measure against a joined build and
+an independent Rust caller. Keep foreign constructors and
+script imports separate.
+
+### Recommendations for calls
+
+[observed] [Astra](reviews/0043-sig250.astra.md),
+[Fable](reviews/0043-sig250.fable.md) and
+[Neon](reviews/0043-sig250.neon.md) independently emphasized
+the type of each field, enforcement before mutation, edit
+writeback, proof invalidation and reuse of compiled artifacts.
+In laser-ir/src/elaborate.rs public functions set export_abi
+even without the annotation. ImportedFnMeta copies facets and
+certify. That resolves two questions about missing information.
+It does not establish that an emitted check runs. The port's
+Rust store-vectors binary reproduced oracle/base/vectors.csv
+byte for byte, including 316 allocator and 245 query observations.
+
+[inferred] Organize the trial by independently useful source
+programs. Apply proof and cache tests to each affected surface.
+Try [edits](0043.019-cross-file-edits.rfc.md),
+[entry conditions](0043.020-imported-preconditions.rfc.md)
+and [borrowed arenas](0043.021-borrowed-arenas.rfc.md).
+Require all three request controls and real bodies. Do not make
+a portability claim from the presence of one CLI test. Leave
+unchecked entries, stronger alias promises, postcondition
+summaries and new field reasoning for separate measured work.
+A separate checked caller plus a checked provider can cost
+more. Compare the same replay joined and split, and time a
+matched Rust algorithm separately from shipping Rust observations.
+
+[observed] [Astra](reviews/0043-sig251.astra.md),
+[Fable](reviews/0043-sig251.fable.md) and
+[Neon](reviews/0043-sig251.neon.md) requested revisions on all
+three. The amendments separate record arenas, make formal
+position explicit and require writeback tests against backing
+storage. A proof of faster execution is still outstanding.
+
+### Second review of calls
+
+[observed] [Astra](reviews/0043-sig252.astra.md),
+[Fable](reviews/0043-sig252.fable.md) and
+[Neon](reviews/0043-sig252.neon.md) raised capture, trap and
+runtime concerns. In laser-emit-c/src/emit_stmt.rs imported
+ByVal arguments already go through one _ca_ temporary before
+checks. In laser-ir/src/elaborate_stmt.rs mismatched labels get
+LSR0109. In laser-pilot/src/lib.rs run_frame uses private copies
+at public entry. Sunfish includes the compiler fingerprint in
+addition to the public interface.
+
+[inferred] Resolve these before admitting the forms. Refuse
+an unlowered edit in both engines. Require the parent write
+and the live element after failed growth. The new signatures
+cannot propagate Fail. Shared dispatcher handling of that
+outcome keeps existing calls working. Compare body traps by
+status, never rely on rollback or inspect edits after a trap.
+Native host callers must discard affected state. On precondition
+refusal, check unchanged storage directly. Only literal u32
+and bool values (including folded constants) enter the new
+predicate fragment, keyed by value. dash_append stays private
+in pattern.lsrk. A single K source graph builds the units
+with the same runtime. Do not link external arena descriptors.
+Assess nested elements separately only after all the stronger
+checks in 0043.021. Retain the scalar trial if that fails.
