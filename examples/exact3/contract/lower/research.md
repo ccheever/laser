@@ -954,3 +954,16 @@ for the static borrow in shorthands. A source scan found 138 distinct
 K calls in the resulting Rust modules, all present in the 277-file
 binding output. The driver requires a separate values trace for the
 lower and origin tests. Standalone group test counts remain separate.
+
+## Shared role and class adapter
+
+The 277-file library at 4c62020ef approved 14,815 of 23,973 sites.
+The adapter passed 205 lower and 177 origin cases, three width tests,
+two sessions with seed 1245 and all nine separate probes. Both sides
+paths ran. The class probe reached projection, pairing, merging,
+covering and the four-sided predicate. The stock run reached keyframe
+substitution and the limit probe checked function lookup, folding and
+the diagnostic. These two source rows remain partial at rung 3.
+They depend on Rust expression storage and style services. The
+root evidence now points to this run and the 91ed8193 foundation
+and record import checks. The group run remains separate.

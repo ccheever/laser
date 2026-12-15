@@ -1137,3 +1137,10 @@ The standalone shared role snapshot passed 2,314 native cases and
 2,314 in Wasm. Its portable build approved 41,773 of 45,451 sites.
 This snapshot includes the 11 Rust family vectors. The following
 one keeps the explicit family order regression in addition.
+
+The separate run with the direct regression passed 2,315 cases on
+each target. The portable suite approved 41,784 of 45,462 sites.
+A fresh capture using the Rust four_sided function for projection
+reproduced the 35,593 answers byte for byte. The shared role snapshot
+refused all 27 selected mutations, including the direct family
+comparison and the mutations moved into the values implementation.
