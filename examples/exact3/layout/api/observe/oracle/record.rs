@@ -1,0 +1,10 @@
+let before=super::obs_wire::row(self.state.caches.observation(&node));
+let event=super::obs_wire::event(self,caller,node,solver,kind,answer,node_run,force_ineligible);
+let undo=self.state.txn.undo.len();
+(|| { BODY })();
+let after=super::obs_wire::row(self.state.caches.observation(&node));
+let mut data=before.to_vec();
+data.extend(event);
+data.extend(after);
+data.extend([self.state.pass_serial,(self.state.txn.undo.len()-undo) as u64]);
+super::obs_wire::trace(1,&data);

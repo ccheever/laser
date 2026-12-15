@@ -109,5 +109,25 @@ fn main() {
         assert_eq!(r.entry(&bad), k.entry(&bad));
         assert_eq!(r.back_top_visit(&bad), k.back_top_visit(&bad));
     }
+    let (mut r, mut k) = (r, k);
+    for table in [&mut r.table, &mut k.table] {
+        table.routes[item.0 as usize].pattern = "/renamed/:id".into();
+    }
+    for raw in ["/renamed/42", "/item/42", "/before/42"] {
+        assert_eq!(r.canonical_url(raw), k.canonical_url(raw));
+        assert_eq!(r.launch(raw), k.launch(raw));
+        assert_eq!(r.resolve_redirect(raw), k.resolve_redirect(raw));
+    }
+    assert_eq!(r.router(&v), k.router(&v));
+    r.table.routes.pop();
+    k.table.routes.pop();
+    assert_eq!(r.launch("/products"), k.launch("/products"));
+    for table in [&mut r.table, &mut k.table] {
+        table.routes[0].pattern = "invalid".into();
+    }
+    assert_eq!(
+        r.resolve_redirect("/before/42"),
+        k.resolve_redirect("/before/42")
+    );
     println!("{cases}");
 }

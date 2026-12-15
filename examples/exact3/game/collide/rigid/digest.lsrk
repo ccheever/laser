@@ -1,0 +1,290 @@
+// Fixed-script digest. FNV-1a consumes every integer as eight LE bytes.
+fn rg_word(d,v: u64) -> u64:
+	facets fuel
+	var bytes: FixedArray[u8,8]=fixed_new()
+	for i in 0..<8: bytes[i]=as_u8(v>>(i*8))
+	return base_fnv64(prior: d,s: bytes.as_slice())
+
+fn rg_words(d: u64,a: Slice[u64],n: u32) -> u64:
+	facets fuel
+	var h=d
+	for i in 0..<n: h=rg_word(d: h,v: a[i])
+	return h
+
+fn rg_hash_part(d: u64,g: Slice[u64]) -> u64:
+	facets fuel
+	var h=rg_word(d:,v: g[1])
+	var b: FixedArray[u64,18]=fixed_new()
+	let _=rg_part(g:,op: 0,piece: 0,n: 0,edit dst: b.as_mut_slice())
+	let count=as_u32(b[0])
+	h=rg_word(d: h,v: (b[0]<<8)|b[1])
+	for i in 0..<count:
+		for j in 0..<8:
+			if rg_part(g:,op: 1,piece: i,n: j,edit dst: b.as_mut_slice())!=0:
+				h=rg_words(d: h,a: b.as_slice(),n: 3)
+		for k in 0..<3:
+			var limit: u32=8
+			if k==1: limit=12
+			if k==2: limit=6
+			let n=limit
+			for j in 0..<n:
+				if rg_part(g:,op: 2+k,piece: i,n: j,edit dst: b.as_mut_slice())!=0:
+					h=rg_word(d: h,v: (b[0]<<1)|b[1])
+		for j in 0..<6:
+			if rg_part(g:,op: 5,piece: i,n: j,edit dst: b.as_mut_slice())!=0:
+				h=rg_words(d: h,a: b.as_slice(),n: 2)
+		for j in 0..<3:
+			if rg_part(g:,op: 6,piece: i,n: j,edit dst: b.as_mut_slice())!=0:
+				h=rg_word(d: h,v: b[0])
+				h=rg_word(d: h,v: (b[1]<<8)|b[2])
+				h=rg_words(d: h,a: b.as_slice().tail(3),n: 5)
+	for i in 0..<4:
+		if rg_part(g:,op: 7,piece: 0,n: i,edit dst: b.as_mut_slice())==0: continue
+		h=rg_word(d: h,v: (b[1]<<8)|b[0])
+		h=rg_word(d: h,v: (b[6]<<1)|b[7])
+		h=rg_word(d: h,v: (b[13]<<1)|b[14])
+		h=rg_words(d: h,a: b.as_slice().tail(2),n: 2)
+		for j in 0..<4:
+			var at=4+7*(j%2)
+			if j>=2:
+				if b[at+4]==0: continue
+				at=at+5
+			h=rg_words(d: h,a: b.as_slice().tail(at),n: 2)
+			h=rg_word(d: h,v: 0)
+		h=rg_word(d: h,v: (b[8]<<1)|b[15])
+	let _=rg_part(g:,op: 8,piece: 0,n: 0,edit dst: b.as_mut_slice())
+	h=rg_words(d: h,a: b.as_slice(),n: 6)
+	let top=rg_f(b[4])
+	for i in 0..<3:
+		var bottom=top-0.003
+		var descent: f64=0.0
+		if i==1:
+			bottom=top+0.25
+			descent= -0.5
+		if i==2: bottom=top-0.5
+		var mask: u64=0
+		for j in 0..<6:
+			let ok=rg_supports(g:,face: j,bottom:,descent:,held: i==0,slop: rg_f(rg_bits(0.005)),flags: 0)
+			mask=(mask<<1)|rg_bit(ok)
+		h=rg_word(d: h,v: mask)
+	return h
+
+fn rg_hash_cells(d: u64,r: Slice[u64]) -> u64:
+	facets fuel
+	var h=d
+	for i in 0..<r.len:
+		let xy=co_part_as_cell(r[i])
+		h=rg_word(d: h,v: xy>>32)
+		h=rg_word(d: h,v: xy&0xffffffff)
+	return h
+
+fn rg_script_tile(p: u64,data: Slice[u64],after: bool) -> u64:
+	let x=rg_x(p)
+	let y=rg_y(p)
+	var k: u64=0
+	if x>= -5 and x<5 and y>= -5 and y<5: k=data[as_u32((x+5)*10+y+5)]
+	if ((x==16777214 or x==16777213) and y==5) or (x== -16777215 and y== -3): k=1
+	if after and ((x==0 and y==0) or (x== -2 and y==3) or (x==4 and y== -4) or (x==16777214 and y==5)): return rg_bit(k==0)
+	return k
+
+fn rg_script_height(x,z: i32,after: bool) -> u64:
+	let h=i32_to_f64(((x*37+z*17)%11)/4)*0.125
+	if after and x==2 and z==2: return rg_bits(h+rg_f(rg_bits(0.7)))
+	return rg_bits(h)
+
+fn rg_script_geometry(p: u64,grid,data: Slice[u64],after: bool,edit g: Slice[u64]) -> bool:
+	facets fuel
+	var h: FixedArray[u64,16]=fixed_new()
+	var addr: FixedArray[u64,1]=fixed_new()
+	let field=grid.len!=0
+	if field and not rg_inside(grid:,p:): return false
+	for i in 0..<16:
+		if not field and i>=9: break
+		let _=rg_neighbour(p:,field:,i:,edit dst: addr.as_mut_slice())
+		let q=addr[0]
+		if field: h[i]=rg_script_height(x: rg_x(q),z: rg_y(q),after:)
+		else: h[i]=rg_script_tile(p: q,data:,after:)
+	if field: return rg_cell(p:,flags: 0,grid:,h: h.as_slice(),edit g:)
+	return rg_tile(p:,flags: 0,listed: 0,block: h.as_slice(),edit g:)
+
+fn rg_script_listing(d: u64,grid,data,r: Slice[u64]) -> u64:
+	facets fuel
+	var h=rg_hash_cells(d:,r:)
+	var cursor: FixedArray[u64,8]=fixed_new()
+	let n=r.len/2
+	for i in 0..<n: cursor[i*2]=r[i*2]
+	var keys: FixedArray[u64,256]=fixed_new()
+	let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: keys.as_mut_slice())
+	for j in 0..<count:
+		var g: FixedArray[u64,44]=fixed_new()
+		if rg_script_geometry(p: keys[j],grid:,data:,after: grid.len!=0,edit g: g.as_mut_slice()):
+			h=rg_hash_part(d: h,g: g.as_slice())
+	return h
+
+fn rg_script_change(d: u64,grid,data,writes: Slice[u64]) -> u64:
+	facets fuel
+	var h=d
+	var keys: FixedArray[u64,64]=fixed_new()
+	var n: u32=0
+	for i in 0..<writes.len:
+		let added=rg_dirty(p: writes[i],flags: 0,field: grid.len!=0,edit dst: keys.as_mut_slice().tail_mut(n))
+		n=n+added
+	let count=rg_unique(edit a: keys.as_mut_slice().take_mut(n))
+	for j in 0..<count:
+		let p=keys[j]
+		var a: FixedArray[u64,44]=fixed_new()
+		var b: FixedArray[u64,44]=fixed_new()
+		let was=rg_script_geometry(p:,grid:,data:,after: false,edit g: a.as_mut_slice())
+		let now=rg_script_geometry(p:,grid:,data:,after: true,edit g: b.as_mut_slice())
+		if was==now and not rg_changed(old: a.as_slice(),now: b.as_slice(),flags: 0,field: grid.len!=0): continue
+		h=rg_word(d: h,v: p)
+		h=rg_word(d: h,v: rg_bit(was))
+		if was: h=rg_hash_part(d: h,g: a.as_slice())
+		h=rg_word(d: h,v: rg_bit(now))
+		if now: h=rg_hash_part(d: h,g: b.as_slice())
+	return h
+
+fn rg_script_extent(d: u64,grid,data: Slice[u64],after: bool) -> u64:
+	facets fuel
+	var b: FixedArray[u64,14]=fixed_new()
+	var w: FixedArray[u64,6]=fixed_new()
+	if grid.len==0:
+		b[8]=RG_MAX
+		for i in 0..<100:
+			let p=rg_pair(x: as_i32(i/10)-5,y: as_i32(i%10)-5)
+			if rg_script_tile(p:,data:,after: false)!=0 or (after and rg_script_tile(p:,data:,after:)!=0):
+				let _=rg_grow(edit b: b.as_mut_slice(),p:)
+		let _=rg_grow(edit b: b.as_mut_slice(),p: rg_pair(x: 16777214,y: 5))
+		let _=rg_grow(edit b: b.as_mut_slice(),p: rg_pair(x: -16777215,y: -3))
+	else:
+		b[8]=0x7f800000
+		b[9]=0xff800000
+		var p: FixedArray[u64,1]=fixed_new()
+		for i in 0..<42:
+			if not rg_sample(grid:,index: as_u64(i),edit dst: p.as_mut_slice()): break
+			let q=p[0]
+			let v=rg_script_height(x: rg_x(q),z: rg_y(q),after:)
+			let _=rg_accept(grid:,flags: 0,p: q,old: 0,now: v,edit b: b.as_mut_slice())
+	let present=rg_extent(grid:,a: b[8],b: b[9],edit dst: w.as_mut_slice())
+	return rg_words(d: rg_word(d:,v: rg_bit(present)),a: w.as_slice(),n: 6)
+
+fn rg_script_range(grid: Slice[u64],x,y,z,u,v,w: f64,edit dst: Slice[u64]) -> u64:
+	facets fuel
+	var box: FixedArray[u64,6]=fixed_new()
+	box[0]=rg_bits(x)
+	box[1]=rg_bits(y)
+	box[2]=rg_bits(z)
+	box[3]=rg_bits(u)
+	box[4]=rg_bits(v)
+	box[5]=rg_bits(w)
+	return rg_window(grid:,w: box.as_slice(),flags: 0,edit dst:)
+
+fn rg_script_tiles() -> u64:
+	facets fuel
+	var state: u64=0x9e3779b97f4a7c15
+	var data: FixedArray[u64,100]=fixed_new()
+	for i in 0..<100:
+		state=state^(state<<13)
+		state=state^(state>>7)
+		state=state^(state<<17)
+		if state%7<3: data[i]=1
+		if state%7==3: data[i]=2
+	let empty=data.as_slice().take(0)
+	var h=rg_script_extent(d: 0xcbf29ce484222325,grid: empty,data: data.as_slice(),after: false)
+	var r: FixedArray[u64,8]=fixed_new()
+	let _=rg_script_range(grid: empty,x: -5.5,y: -5.5,z: 0.0,u: 5.5,v: 5.5,w: 0.0,edit dst: r.as_mut_slice())
+	let _=rg_script_range(grid: empty,x: 1.0,y: -2.0,z: -3.0,u: 2.0,v: 0.25,w: 3.0,edit dst: r.as_mut_slice().tail_mut(2))
+	let _=rg_script_range(grid: empty,x: 16777212.5,y: 4.5,z: 0.0,u: 16777216.0,v: 6.0,w: 0.0,edit dst: r.as_mut_slice().tail_mut(4))
+	let _=rg_script_range(grid: empty,x: -16777216.0,y: -4.0,z: 0.0,u: -16777214.0,v: -2.5,w: 0.0,edit dst: r.as_mut_slice().tail_mut(6))
+	h=rg_script_listing(d: h,grid: empty,data: data.as_slice(),r: r.as_slice())
+	var edits: FixedArray[u64,4]=fixed_new()
+	edits[0]=rg_pair(x: 0,y: 0)
+	edits[1]=rg_pair(x: -2,y: 3)
+	edits[2]=rg_pair(x: 4,y: -4)
+	edits[3]=rg_pair(x: 16777214,y: 5)
+	h=rg_script_change(d: h,grid: empty,data: data.as_slice(),writes: edits.as_slice())
+	return rg_script_extent(d: h,grid: empty,data: data.as_slice(),after: true)
+
+fn rg_script_field(d: u64,second: bool) -> u64:
+	facets fuel
+	var g: FixedArray[u64,6]=fixed_new()
+	g[0]=rg_bits(0.3)
+	g[2]=rg_bits(-0.2)
+	g[3]=rg_bits(0.1)
+	g[4]=rg_pair(x: 0,y: 0)
+	g[5]=rg_pair(x: 6,y: 5)
+	if second:
+		g[0]=rg_bits(1000000.25)
+		g[2]=rg_bits(-65536.5)
+		g[3]=rg_bits(0.25)
+		g[5]=rg_pair(x: 3,y: 3)
+	let x=rg_f(g[0])
+	let z=rg_f(g[2])
+	let s=rg_f(g[3])
+	let grid=g.as_slice()
+	var h=rg_script_extent(d:,grid:,data: grid,after: false)
+	var writes: FixedArray[u64,1]=fixed_new()
+	writes[0]=rg_pair(x: 2,y: 2)
+	h=rg_script_change(d: h,grid:,data: grid,writes: writes.as_slice())
+	h=rg_script_extent(d: h,grid:,data: grid,after: true)
+	var r: FixedArray[u64,4]=fixed_new()
+	let width=rg_f(rg_bits(s*7.0))
+	let _=rg_script_range(grid:,x:,y: -9.0,z:,u: x+width,v: 9.0,w: z+width,edit dst: r.as_mut_slice())
+	let _=rg_script_range(grid:,x: x+s*2.0,y: 0.0,z: z+s,u: x+s*2.0,v: 0.0,w: z+rg_f(rg_bits(s*3.0)),edit dst: r.as_mut_slice().tail_mut(2))
+	return rg_script_listing(d: h,grid:,data: grid,r: r.as_slice())
+
+fn rg_script_motion(d: u64) -> u64:
+	facets fuel
+	var a: FixedArray[u64,27]=fixed_new()
+	a[1]=rg_bits(1.5)
+	a[2]=rg_bits(-2.25)
+	a[3]=rg_bits(0.5)
+	a[6]=rg_bits(0.38268343)
+	a[7]=rg_bits(0.9238795)
+	a[11]=rg_bits(-3.1)
+	a[12]=rg_bits(4.7)
+	a[13]=rg_bits(0.5)
+	for i in 0..<4: a[14+i]=rg_bits(0.5)
+	for i in 0..<3:
+		a[8+i]=rg_bits(1.0)
+		a[18+i]=rg_bits(1.0)
+	var h=d
+	for i in 0..<4:
+		a[0]=as_u64(i)
+		a[21]=rg_bits(10.1)
+		a[22]=rg_bits(-0.3)
+		a[23]=rg_bits(0.7)
+		a[24]=rg_bits(10.9)
+		a[25]=rg_bits(0.45)
+		a[26]=rg_bits(1.3)
+		var b: FixedArray[u64,12]=fixed_new()
+		let n=rg_motion(op: 5,flags: 0,a: a.as_slice(),edit dst: b.as_mut_slice())
+		h=rg_words(d: h,a: b.as_slice(),n: 6)
+		if n==12: h=rg_words(d: h,a: b.as_slice().tail(6),n: 6)
+		a[21]=f64_to_bits(10.5)
+		a[22]=f64_to_bits(0.2)
+		a[23]=f64_to_bits(1.0)
+		a[24]=f64_to_bits(10.25)
+		a[25]=f64_to_bits(-0.1)
+		a[26]=f64_to_bits(1.0)
+		let _=rg_motion(op: 4,flags: 0,a: a.as_slice(),edit dst: b.as_mut_slice())
+		h=rg_words(d: h,a: b.as_slice(),n: 2)
+	return h
+
+@export_abi
+pub fn rg_digest() -> u64:
+	facets fuel
+	let tiles=rg_script_tiles()
+	let small=rg_script_field(d: tiles,second: false)
+	let large=rg_script_field(d: small,second: true)
+	return rg_script_motion(large)
+
+@export_abi
+pub fn rg_digest_line(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<19: return 0
+	dst[0]=48
+	dst[1]=120
+	let _=base_padded(x: rg_digest(),hex: true,upper: false,width: 16,at: 2,edit dst:)
+	dst[18]=10
+	return 19

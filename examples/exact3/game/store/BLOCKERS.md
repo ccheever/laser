@@ -4,7 +4,31 @@
 
 * Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.
 * One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
-* The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The driver uses the installed llvm-ar through a scratch symlink. No compiler edit.
+* The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The first driver used the installed llvm-ar through a scratch symlink. On 378c10b8 the joined native library builds with the system archiver.
+
+### Slice header in a precondition
+
+For work.rs diagnostics the bounded queue stores its occupied count in word zero. On dc92ac9b this program failed with a populated header.
+
+```
+fn gs_take(words: Slice[u32], i: u32) -> u32:
+	requires i<words[0]
+	return words[i+1]
+
+pub fn test_gs_slice() -> bool:
+	var words: FixedArray[u32, 2]=fixed_new()
+	words[0]=1
+	words[1]=9
+	return gs_take(words: words.as_slice(), i: 0)==9
+```
+
+`"$LASER" test precondition.lsrk` reported the following.
+
+```
+FAIL test_gs_slice: pilot=Err("Trap(ContractViolation { kind: \"requires\", detail: \"precondition failed on `gs_take`\" })") arm1=`test_gs_slice 4 0` arm2=`test_gs_slice 4 0`
+```
+
+I want to express the logical length condition directly. Passing the header as a scalar to gs_note_index and checking `requires i<n` preserves the condition and passes all three arms and Wasm. The earlier version of test_gs_queue failed on gs_tie_header with status 4 on Wasm too. On 378c10b8 this example instead produces `[LSR0107] contract expression cannot discard a call or checked read`. The scalar version still passes.
 
 ### Generic row lifecycle and callbacks
 
@@ -141,7 +165,7 @@ pub fn gs_use() -> u32:
 	return gs_make().count
 ```
 
-`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
 
 ### Targets with imports
 
@@ -278,6 +302,8 @@ pub fn test_gs_limit() -> bool:
 
 The first page suite passed five of six tests and printed `FAIL test_gs_reserve: pilot=Ok(1) arm1=test_gs_reserve 0 0 arm2=test_gs_reserve 0 0`. The generated native arena starts with inline capacity and checks its budget on growth. I wanted a byte budget consistent for every push. K now checks an explicit logical limit before growing. Keep the original one-slot refusal and reuse assertion and exercise actual growth refusal at 1024 bytes separately.
 
+Update 2 fixed the native budget. At the transition the capacity mutation unexpectedly passed, `"ok":true,"passed":7,"failed":0`. The eight-byte arena already denied a second push, so it could mask a bad logical limit. An extra growable-arena test with a logical limit of one now kills this mutation independently. Both original refusal tests remain.
+
 ## Further friction
 
 On dc92ac9b the parameter list `edit pool, spare, pooled: u32` in a slab operation makes only pool mutable. Assigning spare or pooled caused LSR0103/LSR0107 errors. I wanted the modifier to cover the group. K now uses `edit pool: u32, edit spare: u32, edit pooled: u32`.
@@ -348,7 +374,7 @@ These limits concern faithful replacement of the open Rust interface and its sta
 
 | Files relative to game/store | Missing part |
 |---|---|
-| src/component.rs, src/column_stats.rs, src/work.rs, src/reduce.rs | Type registration, static names and debug locations live in the host. Aliased counter and tie storage still uses Rc, Cell and native strings. User-defined key extractors, comparisons, Debug and the lifetime of the winning row need typed dispatch. |
+| src/component.rs, src/column_stats.rs, src/work.rs, src/reduce.rs | Type registration, static names and debug locations live in the host. Rust retains the Rc work handle and static source locations. GsWork owns counter storage, settings, queued entities and UTF-8 keys. User-defined key extractors, comparisons, Debug and the lifetime of the winning row need typed dispatch. |
 | src/page.rs, src/column.rs, src/lib.rs, src/capture.rs, src/staged.rs | Aligned initialized slots, heterogeneous row construction, Clone, Drop and Bundle callbacks. Restore and staged publication must retain real rows during unwinding and poison the store on a failed cleanup. A slot index alone cannot replace a live Rust value. |
 | src/column/codec.rs, src/column/derive.rs, src/watch.rs, src/column/marks.rs, src/marks.rs | A typed row codec or user-supplied picker may invoke arbitrary code. Stamp storage, fallback iterator loans, encoding before and after a write and the exact caller during unwinding depend on that column lifetime. The game/data snapshot has fixed codecs and hashing, with no general Data or Shape::render implementation for user types. |
 | src/guard.rs, src/holds.rs, src/pages.rs, src/lending.rs, src/query.rs, src/dense.rs | References, other-row readers and possibly mutable slices under live column holds. A safe host callback must neither outlive its hold nor alias a reader over the same row, including an early exit. K has the conflict state but lacks those typed loans. |

@@ -7,7 +7,7 @@ fn gd_equal(a, b: Slice[u8], n: u32) -> bool:
 
 fn gd_replay_one(edit w: Slice[u32], edit buf: Slice[u8], k: u32, src, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if k==3 or k==6: return gd_replay_table(edit w: w, edit buf: buf, src: src, want: want, reuse: k==6)
+	if k==3 or k==6 or k==7: return gd_replay_table(edit w: w, edit buf: buf, src: src, want: want, reuse: k==6, native: k==7)
 	if k<3:
 		w[0]=0
 		let err=gd_decode(edit w: w, src: src, mode: k, web: false)
@@ -37,7 +37,6 @@ pub fn gd_replay(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u3
 	var p: u32=0
 	var count: u32=0
 	while p<data.len:
-		invariant p<=data.len
 		let k=data.read_u32_le(p)
 		let n=data.read_u32_le(p+4)
 		let m=data.read_u32_le(p+8)
@@ -49,4 +48,5 @@ pub fn gd_replay(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u3
 		if not gd_replay_one(edit w: w, edit buf: buf, k: k, src: src, want: want): return count+1
 		p+=n+m
 		count+=1
+		if p>data.len: return count
 	return 0

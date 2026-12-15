@@ -1,0 +1,61 @@
+// Optional scalar fields use a presence byte followed by the value.
+fn pt_optional(s,fmt: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if not w.ok: return false
+	if pt_byte_value(s:,edit w:)==0: return pt_fields(s:,fmt: b"null",edit w:,edit dst:)
+	return pt_fields(s:,fmt:,edit w:,edit dst:)
+
+fn pt_reply(kind: u32, s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	if kind==5: return pt_fields(s:,fmt: b"{\"accepted\":true}",edit w:,edit dst:)
+	if kind==6: return pt_fields(s:,fmt: b"{\"checkpoint\":#,\"saved_at\":\"$\"}",edit w:,edit dst:)
+	if kind==7: return pt_fields(s:,fmt: b"{\"checkpoint\":#,\"restored_at\":\"$\"}",edit w:,edit dst:)
+	if kind==8: return pt_fields(s:,fmt: b"{\"drive_hex\":\"&\",\"bytes\":$}",edit w:,edit dst:)
+	if kind==9: return pt_fields(s:,fmt: b"{\"save_b64\":#,\"bytes\":$,\"world_hash\":\"0x@\"}",edit w:,edit dst:)
+	if kind==10: return pt_fields(s:,fmt: b"{\"capsule_b64\":#,\"bytes\":$}",edit w:,edit dst:)
+	if kind==11:
+		if not pt_fields(s:,fmt: b"{\"matched\":?,\"end_tick\":\"$\",\"final_hash\":\"0x@\"",edit w:,edit dst:): return false
+		if pt_byte_value(s:,edit w:)!=0:
+			let _=pt_fields(s:,fmt: b",\"baseline_hash\":\"0x@\"",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"first_divergence_tick\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"\"$\"",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"detail\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"#",edit w:,edit dst:)
+	if kind==12:
+		let _=pt_fields(s:,fmt: b"{\"outcome\":#,\"refusal\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"#",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"end_tick\":\"$\",\"world_hash\":\"0x@\",\"identity_changed\":?,\"world_hash_matched\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"?",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"first_difference\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"#",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"candidate_save_b64\":#",edit w:,edit dst:)
+	if kind==13:
+		let _=pt_fields(s:,fmt: b"{\"x\":$,\"y\":$,\"id\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"$",edit w:,edit dst:)
+		if not pt_fields(s:,fmt: b",\"owner\":",edit w:,edit dst:): return false
+		if pt_byte_value(s:,edit w:)!=0:
+			let _=pt_label(s:,entity_field: false,edit w:,edit dst:)
+		else:
+			let _=pt_fields(s:,fmt: b"null",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"producer\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"#",edit w:,edit dst:)
+		let _=pt_fields(s:,fmt: b",\"opaque\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"?",edit w:,edit dst:)
+	if kind==14: return pt_fields(s:,fmt: b"{\"released\":$}",edit w:,edit dst:)
+	if kind==15:
+		let _=pt_fields(s:,fmt: b"{\"canceled_pointers\":$,\"released_actions\":$,\"retired_gesture\":",edit w:,edit dst:)
+		let _=pt_optional(s:,fmt: b"#",edit w:,edit dst:)
+	if kind==16: return pt_fields(s:,fmt: b"{\"accepted\":true,\"steps\":$,\"to\":[%,%]}",edit w:,edit dst:)
+	if kind==17: return pt_fields(s:,fmt: b"{\"at\":[%,%]}",edit w:,edit dst:)
+	if kind==18: return pt_fields(s:,fmt: b"{\"clicked\":[%,%]}",edit w:,edit dst:)
+	if kind==19: return pt_fields(s:,fmt: b"{\"ok\":true,\"data\":^}",edit w:,edit dst:)
+	if kind==20: return pt_fields(s:,fmt: b"{\"ok\":false,\"refused\":#,\"phase\":#,\"may_have_applied\":?,\"message\":#}",edit w:,edit dst:)
+	if kind==21:
+		if not pt_fields(s:,fmt: b"{\"results\":[",edit w:,edit dst:): return false
+		let count=pt_count(s:,edit w:)
+		for i in 0..<count:
+			if i!=0:
+				let _=pt_fields(s:,fmt: b",",edit w:,edit dst:)
+			if not pt_fields(s:,fmt: b"^",edit w:,edit dst:): return false
+		if not pt_fields(s:,fmt: b"]",edit w:,edit dst:): return false
+		if pt_byte_value(s:,edit w:)!=0:
+			let _=pt_fields(s:,fmt: b",\"observation\":^",edit w:,edit dst:)
+	return pt_fields(s:,fmt: b"}",edit w:,edit dst:)

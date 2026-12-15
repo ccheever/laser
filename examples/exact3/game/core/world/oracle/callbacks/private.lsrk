@@ -1,0 +1,21 @@
+pub fn test_gc_resize_partition_and_retry() -> bool:
+	facets no_gc
+	var meta: FixedArray[u64, 16]=fixed_new()
+	var raw: FixedArray[u64, 6]=fixed_new()
+	let slots=meta.as_mut_slice()
+	let data=raw.as_mut_slice()
+	if not gc_scratch_init(edit slots:): return false
+	let a=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+	let b=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if not gc_scratch_resize(edit slots:, edit data:, loan: a, size: 3, fill: 6): return false
+	if not gc_scratch_resize(edit slots:, edit data:, loan: b, size: 3, fill: 9): return false
+	if not gc_scratch_resize(edit slots:, edit data:, loan: b, size: 1, fill: 2): return false
+	if slots[13]!=1 or slots[14]!=3 or slots[15]!=3: return false
+	if gc_scratch_resize(edit slots:, edit data:, loan: b, size: 4, fill: 2): return false
+	if slots[13]!=1 or slots[14]!=3: return false
+	if not gc_scratch_resize(edit slots:, edit data:, loan: b, size: 2, fill: 7): return false
+	if slots[13]!=2 or slots[14]!=3: return false
+	if not gc_scratch_return(edit slots:, slot: b.slot, ticket: b.ticket, success: true): return false
+	if gc_scratch_resize(edit slots:, edit data:, loan: b, size: 0, fill: 0): return false
+	if not gc_scratch_return(edit slots:, slot: a.slot, ticket: a.ticket, success: true): return false
+	return data[0]==6 and data[2]==6 and data[3]==9 and data[4]==7 and data[5]==9 and slots[13]==2

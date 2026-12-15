@@ -86,3 +86,41 @@ fn ply_packets(cap: u64, count: u32, dropped: u64, applied, last: u32, empty: bo
 fn ply_packet_size(n: u64, status: u32, actual, limit: u64) -> bool:
 	let r=ply_envelope(bytes: n, status: 0)
 	return r.status==status and r.bytes==actual and r.maximum==limit
+
+fn ply_push_vector(opened, plain, valid: bool, code: u32, sample: Slice[u8], commands: u32) -> bool:
+	let bank=ply_bank(plain:, seeded: false, failed: false)
+	if (bank==2)!=plain: return false
+	let request=ply_batch(phase: 0, ready: opened, refused: false, drop_seed: false, first: 0, arrived: 1, history: false)
+	if request==6: return code==1
+	if request!=1: return false
+	if ply_decode_words(sample)!=commands*32: return false
+	let second=ply_batch(phase: 1, ready: true, refused: not valid, drop_seed: false, first: 0, arrived: 1, history: false)
+	if second==7: return code==1
+	let last=ply_batch(phase: 2, ready: true, refused: false, drop_seed: false, first: 0, arrived: 1, history: true)
+	return second==2 and last==4 and code==0
+
+fn ply_pause_case(old, bit: u32, paused: bool) -> u32:
+	let op=ply_pause(bit:, paused:)
+	if op.first==1: return old|op.second
+	return old&op.second
+
+fn ply_control_case(previous, rate: u32, ok: bool, generation, active: u32) -> bool:
+	let open=ply_control(phase: 0, previous: 0, rate:, bank: 42, failed: false)
+	if not ok: return open.action==0 and previous==generation
+	let reserve=ply_control(phase: open.action, previous: 0, rate:, bank: 42, failed: false)
+	let acquire=ply_control(phase: reserve.action, previous: 0, rate:, bank: 42, failed: false)
+	let publish=ply_control(phase: acquire.action, previous:, rate:, bank: 42, failed: false)
+	let pair=ply_unpack(publish.stream)
+	return open.action==1 and reserve.action==3 and acquire.action==4 and publish.action==5 and pair.first==generation and pair.second==active
+
+fn ply_slots(n, status: u32, dropped: u64) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 1058]=fixed_new()
+	var meta: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<4:
+		data[28+i]=as_u8((n>>(i*8))&255)
+	let post=ply_post(q: ply_queue(2), edit meta: meta.as_mut_slice(), arrived: 18446744073709551615, src: data.as_slice())
+	if post.queue.status!=status or post.queue.dropped!=dropped: return false
+	if status!=0: return post.queue.count==0 and post.action==0
+	let take=ply_consume(q: post.queue, meta: meta.as_slice(), queued: 0, room: 65536, applied: 0, completion: 0)
+	return take.action==1 and take.queue.count==0 and take.arrived==18446744073709551615 and take.bytes==1058

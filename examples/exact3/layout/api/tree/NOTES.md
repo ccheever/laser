@@ -15,3 +15,45 @@ consuming crossed and m[7] to zero after draining removed. The caller
 must preserve both prefixes until consumed. Pass local=true for the
 Rust _local forms. Size the crossed loan for the old prefix plus twice
 the current slot count. Prepare and freeze side tables in h first.
+
+## Session protocol
+
+Fields in job_tree.lsrk specify the exact header and row layout.
+Caller loans preserve their contents when grown. The heap counts u64
+words, starts at two words, and never moves a live immutable object.
+Allocate grid forests in preorder, including both MinMax subtrees. Side
+tables must stay immutable while installed or snapshotted. A call to
+la_tree_share_style returns one hold. Pass it by borrow to insert_shared
+or set_shared_style and release the original once with la_tree_drop.
+The tree stores 205 words of style and eight words of dependencies.
+A full heap returns absence, false or style change code 3. Retry after
+growing the loan. The caller must discard an unpublished job after a trap.
+
+Build expressions with la_calc_table_insert or the lengths program
+builder on the same seven-word rows. Freeze the descriptor via
+la_tree_import_calc before acquiring the first style. Retain the
+original rows for la_calc_table_resolve. Querying the tree returns
+the LaCalcTable descriptor. Heap dependency reads use a packed copy.
+
+Check la_layout_tree_contains before borrowing a node. Read projections
+expire at the next edit. A text span gives a heap word index and byte
+length. Use la_tree_copy_text for a bounded copy. The session identity
+must outlive outstanding scan checkpoints and cannot be recycled.
+
+A successful snapshot owns the payloads until restore or discard.
+For measured slots the transaction must also save the leaf table entry
+before editing. Retry a leaf capacity request before changing tree state.
+On rollback restore the table entry, then the fields and advance the
+returned walk until idle. Undo reparent status 1 asks for a completed
+detach walk before the second call. Status 2 refuses. Captured removal
+orphans up to 64 children per call. Restore each batch before returning
+the removed node. See the executable handoff in oracle/rollback.lsrk.
+
+During retirement poll la_layout_tree_retire_request. Remove a source
+when requested and consume the slot with la_layout_tree_retire_slot.
+Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
+Return drained=true at that point. All loans can then be released.
+
+The combined build already receives base 002 text from the text group.
+Keep that source ahead of tree and include it once. No new shared
+records are requested.

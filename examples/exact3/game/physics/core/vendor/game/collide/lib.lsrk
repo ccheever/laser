@@ -1,0 +1,34 @@
+// Decide the work of a revision before asking the host for typed columns.
+// 0 cached, 1 incremental, 2 full.
+@export_abi
+pub fn co_refresh(known,same: bool,seeds: u32) -> u32:
+	if same: return 0
+	if not known or (seeds&4)!=0: return 2
+	return 1
+
+// Bit 0 tracks this owner, 1 clears a previously published row, 2 places
+// the collider, 3 refuses shear, 4 adds the derived marker.
+@export_abi
+pub fn co_derive(collider,pose,marked,previous,matrix: bool,seeds: u32) -> u32:
+	var ours=marked
+	if (seeds&0x8000)!=0: ours=previous
+	var result: u32=0
+	if collider: result=1
+	if not collider or not pose:
+		if (seeds&1024)==0 and (ours or (seeds&0x4000)!=0): result=result|2
+		return result
+	if matrix: return 9
+	if not ours: return 21
+	return 5
+
+@export_abi
+pub fn co_publish(on: u32,extent_equal,layers_present: bool,prior: u32,offset: bool,seeds: u32) -> u32:
+	let every=(seeds&4)!=0
+	var result: u32=0
+	if every or not extent_equal: result=1
+	let layers=on!=0 or (seeds&0x20000)==0
+	if every or layers!=layers_present or (layers and on!=prior):
+		if layers: result=result|2
+		else: result=result|4
+	if offset and (seeds&0x40000)==0: result=result|8
+	return result

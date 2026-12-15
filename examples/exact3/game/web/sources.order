@@ -1,3 +1,4 @@
+vendor/gpu/schema.lsrk
 vendor/base/text.lsrk
 vendor/base/radix.lsrk
 vendor/host/placement.lsrk
@@ -9,3 +10,9 @@ bytes.lsrk
 session.lsrk
 bridge.lsrk
 panic.lsrk
+devices.lsrk
+reload.lsrk
+schema.lsrk
+names.lsrk
+canvas.lsrk
+diagnostics.lsrk

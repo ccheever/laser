@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	6	1	base_validate(s)!=as_u64(s.len)	true	refused	12	if base_validate(s)!=as_u64(s.len): return false
+sites.lsrk	10	1	==	!=	refused	7	if s[i]==47:
+sites.lsrk	13	1	not	(removed)	refused	9	return start<s.len and (s.len-start!=2 or not s.eq_at(start,b".."))
+sites.lsrk	40	1	data.len<68 or not data.eq_at(0,b"XST\x01")	true	refused	9	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
+sites.lsrk	41	1	not	(removed)	refused	8	if not ce_fields_digest(data:plan,expected:data.tail(4)): return 3
+sites.lsrk	45	1	==	!=	refused	7	if index.len==0: return 1
+sites.lsrk	54	1	size==0	false	refused	9	if size==0: return 2
+sites.lsrk	72	1	or	and	refused	11	if index.len==0 or index[0]>=index.len or files[0]>=files.len: return 2
+sites.lsrk	74	1	<	<=	refused	1	for i in 0..<count:
+sites.lsrk	78	1	<	<=	refused	9	if row.len<70: return 2
+sites.lsrk	79	1	or	and	refused	8	if row[0]!=0 or row.read_u64_le(1)!=as_u64(decl): continue
+sites.lsrk	81	1	n>row.len-37	true	refused	9	if n>row.len-37: return 2

@@ -1,4 +1,4 @@
-"""Conservative checks for silently accepted K on dc92ac9b."""
+"""Conservative checks for silently accepted K in a joined module."""
 from collections import Counter
 import re
 

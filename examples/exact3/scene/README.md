@@ -1,7 +1,9 @@
 # Scene in Laser K
 
 This is the interface plan for the pinned exact-scene package, including
-the image catalogue. Check [coverage.csv](coverage.csv) for implemented
+the image catalogue. Of 46 reference files, 14 have complete counterparts,
+five test files are replayed, nine are partial and 18 are untouched.
+No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
 
@@ -60,14 +62,29 @@ entry points where the prototype uses a different representation.
 | Operation | Implemented interface and ownership |
 |---|---|
 | Apply a core change | `scene_apply` consumes a packet, an immutable held node array and a text arena. K checks and stages the next arrays. Publish both on status zero, discard both otherwise. A short loan returns 25. An unsupported side removal returns 26. |
-| Read a target | `scene_item` and `scene_resolve` read only published slots. Refusals identify cause, without Rust message formatting. |
+| Read a target | `scene_item` and `scene_resolve` read published slots. `scene_resolve_entries` additionally consumes navigation coverage and modal effects. Refusals identify cause, without Rust message formatting. |
 | Tier and affected nodes | `scene_tier` reads kind, flags, host and paint, clip and order facts. `scene_raising` emits IDs in table order, upserts before removals. |
-| Pair list rows | `scene_collect_from_revision` and scene_collect_pairs handle core and image catalogues. Indexed lookup suspends with -2 and a requested node. Resume with the ordered completion prefix or discard it to cancel. A mismatched response returns -3. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
+| Pair list rows | `scene_collect_from_revision` and `scene_collect_pairs` handle core and image catalogues. Indexed lookup suspends with -2 and a requested node. Resume with the ordered completion prefix or discard it to cancel. A mismatched response returns -3. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
 | Authored roles | `scene_authored` distinguishes absence, unknown role and invalid UTF-8. `scene_role_error` emits the diagnostic for an unknown role. |
 | EXGL | `scene_encode_exgl`, `scene_decode_exgl`, `scene_decode_exgl64` and vendored `base_encode64` handle versions 1 to 3. A zero document version carries diagnostic text. |
 | Shadow and motion | `scene_encode_shadow`, `scene_decode_shadow`, `scene_motion` and `scene_effect_wire` convert between flat documents, binary and Base64. A negative length of -1 means short storage. Other negative values encode an error string length as `-2 - result`. |
-| Text measurement | `scene_measure_request` owns the no_std request ticket. Hosted requests use scene_measure_rich and the vendored ScMeasure records. The two paths share cancellation and completion. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
+| Text measurement | `scene_measure_request` owns the no_std request ticket. Hosted requests use `scene_measure_rich` and the vendored ScMeasure records. The two paths share cancellation and completion. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
 | Schema projection | `scene_layout` computes field placement, extent, stride and padding. `scene_layout_record` and `scene_layout_field` check spans. `scene_vector_select` selects row handles, versions and typography suffixes. `scene_native_trait` reads the pinned command and field vocabularies. |
+
+The K generators take typed projections of parsed schema values. The
+general build script, JSON ingestion, complete side catalogue and Android
+reader generation still depend on Rust. The following functions write
+a caller-owned byte buffer. Retry with more space on -1 and discard the
+output on other negative status codes.
+
+| Source function | K entry point and output |
+|---|---|
+| codegen_layout.rs records, Layout::rust, rust_catalogue | `scene_emit_layout` places one declaration against prior extents. Metadata includes the boundary between the declaration and its catalogue entry. On -3 the last metadata word gives the byte length of the field diagnostic. |
+| codegen_exgl.rs generate | `scene_generate_exgl` validates the typed spec and emits Rust, Swift or Kotlin. |
+| codegen_motion.rs generate | `scene_generate_motion` emits Rust and Swift, including the computed field masks. |
+| codegen_shadow.rs generate | `scene_generate_shadow` emits Rust, Swift or Kotlin. |
+| native_build.rs generate | `scene_generate_native` orders events, validates wire uniqueness, splits aliases and emits Rust and Swift for the schema's identifier vocabulary. |
+| vector_build.rs select and headers | `scene_vector_select` returns the projection described below. `scene_feature_tables` handles the table-index fixtures. |
 
 The snapshot input has a 56-byte header followed by 20-byte node updates,
 12-byte removals, child IDs, 12-byte Text rows and UTF-8. Header order is
@@ -84,8 +101,10 @@ bits. Text has a byte count and raw bytes. The field orders in
 oracle/exgl.rs and oracle/wire.rs document the flat formats. K validates
 input and owns the output prefix. The caller retains capacity, discards
 unpublished work after a trap and releases buffers after their last loan.
-Only the producer protocol operates on opaque content identities. The
-Rust producer still owns diffing real table sets and projected installation.
+The producer protocol uses nonzero table identities. It tracks transfers of
+the acknowledged base, projected retries, acknowledgements and effects.
+The Rust producer still owns real table diffs and projected installation.
+A caller of the protocol cannot infer that the walked snapshot was applied.
 
 ## Replay
 
@@ -104,7 +123,7 @@ The check regenerates fixtures under `$CARGO_TARGET_DIR/scene-check`, builds the
 stock Rust rlibs offline, joins the K sources in oracle/join.py order,
 runs the three-arm replay, verifies both targets with Lean and runs the
 native comparison, Wasm and mutations. Finally it installs forwarding
-bodies in a scratch copy of the Rust tree and runs exact-scene and
+bodies in a scratch copy of the Rust tree and runs exact-scene, exact-scene-images and
 exact-painted tests. A failing integration target makes the command exit
 nonzero. The evidence file is updated before that exit. Logs are named
 in [evidence.json](evidence.json) and live in scratch. The separate
@@ -113,17 +132,25 @@ evidence alone.
 
 The adapter redirects the reorder parser, image styles, roles, Node key,
 runtime table masks, core tier reads, sparse pixel grid, native stack
-selection and all three row-pair paths. The original test bodies stay
+selection, native inert queries and all three row-pair paths. In the scratch build both scene
+packages use K layout, vector, native and wire generators. The adapter
+retains generated Rust type declarations, replaces generated codec
+implementations with ABI calls and converts results back to Rust types.
+It maps K diagnostics to static strings from the same K literals.
+The host still supplies parsed JSON, platform measurements and storage.
+The remaining applied snapshot, producer, generated trait methods and
+full reader have no complete integrated bypass. The original test bodies stay
 in place. The join avoids hash collisions by comparing shapes directly.
 The indexed path replays earlier decisions on each completion and can
 cost more than Rust. It never issues the same request twice on resume.
 The harness checks visit counts for the two sorted-window fixtures.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 1,881 lines directly
+The scaffold is excluded from coverage. There are 3,066 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-113 under oracle/adapter/ and seven in check.sh. The vendored base files
-are unchanged from the revision recorded in vendor/base/SNAPSHOT.
+701 under oracle/adapter/ and 14 in check.sh. The vendored base files
+are unchanged from snapshot 003, recorded in vendor/base/SNAPSHOT. The exact-schema
+payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
 Rust fixtures now feed the three-arm replay via oracle/placements.rs.
 

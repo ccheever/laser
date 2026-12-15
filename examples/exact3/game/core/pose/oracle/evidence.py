@@ -1,6 +1,7 @@
 """Publish a receipt only for a complete, matching run at the pinned sources."""
 from pathlib import Path
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -50,7 +51,7 @@ def findings(log):
 
 
 def count(paths):
-    return sum(len(read(p).splitlines()) for p in paths if p.suffix in ('.rs','.py','.sh','.mjs','.lsrk'))
+    return sum(p.read_bytes().count(b'\n') for p in paths if p.suffix in ('.rs','.py','.sh','.mjs','.lsrk'))
 
 
 inputs = {}
@@ -61,9 +62,13 @@ for line in read(here/'source.sha256').splitlines():
 ledger = list(csv.DictReader((root/'coverage.csv').open()))
 assert {row['rust_path'] for row in ledger} == inputs.keys() and len(ledger) == 5
 for row in ledger:
+    assert int(row['rust_lines']) == (rust/row['rust_path']).read_bytes().count(b'\n')
+    assert row['status'] == ('complete' if row['kind']=='src' else 'replayed')
     assert all((root/f).is_file() for f in row['k_paths'].split())
 
 vectors = {name: Path(name+'.bin').read_bytes() for name in ['roots','packets','data']}
+for name, data in vectors.items():
+    assert gzip.decompress((here/(name+'.bin.gz')).read_bytes()) == data, name
 for line in read(here/'samples.hex').splitlines():
     name, i, hexdata = line.split()
     sample = bytes.fromhex(hexdata)
@@ -80,7 +85,7 @@ assert wasm == ['data_vectors 1', f"roots {replay['roots']}", f"packets {replay[
 world = load('world.json')
 assert world['ok'] and world['passed']==1 and world['failed']==0
 mutations = load('mutations.json')
-assert len(mutations) == len(read('mutations.log').splitlines()) >= 50
+assert len(mutations) == len(read('mutations.log').splitlines()) >= 54
 complete = {line.split()[0].split('/')[-1]: int(line.split()[1])
             for line in read('complete.log').splitlines()}
 total = complete.pop('total')
@@ -117,7 +122,8 @@ assert [t['passed'] for t in tests.values()] == [4,15,20]
 receipt = dict(
     crate='exact-game-core', group='pose', host=platform.platform(),
     compiler=read('compiler-pin').strip(),
-    exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+    exact3=read('exact3-pin').strip(), rustc=read('rustc-version').strip(),
+    compiler_sha256=digest(os.environ['LASER']),
     rust_sources=inputs, source_sha256=digest('pose.lsrk'),
     replay_sha256=digest('replay.lsrk'),
     scaffold_lines=dict(harness=count(here.iterdir()), adapter=count((here/'adapter').iterdir())),
@@ -151,5 +157,5 @@ receipt = dict(
         ignored_probes=dict(release_timing=timing, refusal_message='passed on both',
             mid_tick='failed on both with identical observation', matched_output=failure)),
     baseline='oracle/bench.csv')
-(root/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+Path('evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
 print(json.dumps(dict(old_step=total, blocks=replay['blocks'], mutations=len(mutations), core=core, drift=dependent)))

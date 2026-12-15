@@ -132,8 +132,9 @@ def apply(src):
     from adapter.walk import install
     install(gated,True)
     template.write_text(template.read_text()+"\n"+snippet("child"))
-    replace(gated,"                            for (slot, body) in initializers", "                            Ok(init.initializing)",
-        "                            let bodies=initializers;\n"+snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing"))
+    gated.write_text(gated.read_text().replace("        frame: Enclosing,", "        mut frame: Enclosing,"))
+    replace(gated,"        self.outer(prefix.len()", "    /// The children of `group`",
+        snippet("arm").replace("INITIALIZE",snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing")))
     replace(gated,"        match self.initializing.get(&id.0) {","    fn derive(", """
         let value=self.initializing.get(&id.0);
         match regions_k::ffi::cr_slot(value.is_some(),false,false).unwrap(){
@@ -147,3 +148,24 @@ def apply(src):
         "                    let bodies=&self.initializers[next];\n"+snippet("init").replace("FRAME","frame").replace("INIT","frame.initializing"))
     from adapter.forest import wire
     wire(template,replace)
+    template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")
+        .replace("fn push_decimal(", "#[cfg(test)]\nfn push_decimal(")+"\n#[cfg(test)]\nuse exact_plan::Opcode;\n")
+    # Resume the suspended read owner even when evaluation trapped.
+    lib.write_text(lib.read_text().replace("cache: Vec<Option<(Value, BTreeSet<usize>)>>",
+        "cache: Vec<Option<(Value, Vec<u64>)>>").replace("cells.extend(reads)","replay_reads(cells,reads)")
+        + "\n" + snippet("reads"))
+    replace(lib, "                let reads = match (prior, self.outer.reads())", "                Ok(Some(value))", """
+                let (reads,publish)=finish_reads(prior,self.outer.reads(),value.is_ok());
+                if !publish {return Err(value.unwrap_err())}
+                let value=value.unwrap();
+                cache[index]=Some((value.clone(),cell_ids(&reads)));
+""")
+    for path in (gated,template):
+        replace(path,"let reads = match (scope.reads(), earlier)", "result.map_err(|e| e.at(ReadSite::Region(region)))?",
+            "let (reads,_) = crate::finish_reads(earlier,scope.reads(),result.is_ok());\n        ")
+    replace(template,"        let link = core::iter::successors(self.call", "/// Restores a caller", snippet("enclosing"))
+    replace(template,"        let same = *reads == self.reads;", "        same && value.is_ok_and", """
+        let latest = core::mem::replace(reads, earlier);
+        let same = regions_k::ffi::cr_check_style(&crate::cell_ids(&self.reads),
+            &crate::cell_ids(&latest),value.is_ok()).unwrap();
+""")

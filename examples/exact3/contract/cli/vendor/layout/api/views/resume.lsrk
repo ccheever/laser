@@ -1,0 +1,32 @@
+// Initial reply is [sticky, has_root, id, viewport w/h, origin x/y].
+// Further replies carry only data for the outstanding action. Refusals
+// clear the visible list, even if a sibling's draft was already appended.
+@export_abi
+fn la_views_step(edit a: Slice[u32], revision: u64, action: u32, s: Slice[u32]) -> u32:
+	facets fuel
+	if action==0:
+		if s.len!=7: return LA_V_INVALID
+		let root=LaOptionalId(present: s[1]!=0, id: s[2])
+		if s[0]==0: return la_layout_job_paint_order(edit a:, revision:, root:)
+		let viewport=LaLayoutSize(width: as_i32(s[3]), height: as_i32(s[4]))
+		let origin=LaLayoutPoint(x: as_i32(s[5]), y: as_i32(s[6]))
+		return la_layout_job_sticky_constraints(edit a:, revision:, root:, viewport:, origin:)
+	if a.len<308: return LA_V_INVALID
+	var result=LA_V_INVALID
+	if action!=a[1] or a[0]>a.len: result=LA_V_INVALID
+	else if revision!=la_views_pair(lo: a[4], hi: a[5]): result=LA_V_SPACE
+	else if action==LA_V_FRAGMENT: result=la_paint_fragment(edit a:, s:)
+	else if action==LA_V_ROOT: result=la_paint_root(edit a:, s:)
+	else if action==LA_V_NODE: result=la_paint_node(edit a:, s:)
+	else if action==LA_V_PAINT: result=la_paint_style(edit a:, s:)
+	else if action==LA_V_ACCEPTED: result=la_sticky_accepted(edit a:, s:)
+	else if action==LA_V_STICKY: result=la_sticky_fragment(edit a:, s:)
+	else if action==LA_V_INSETS or action==LA_V_MARGINS: result=la_sticky_lengths(edit a:, s:)
+	else if action==LA_V_PUBLISHED_CHILDREN: result=la_sticky_children(edit a:, s:)
+	if result==LA_V_GROW: return result
+	if result>=LA_V_SPACE:
+		a[8]=0
+		a[9]=0
+		a[10]=0
+	a[1]=result
+	return result

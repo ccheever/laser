@@ -1,0 +1,9 @@
+// An enclosing frame needs to keep its caller live across a callback.
+// The program and parent are already indices. The edit view is foreign.
+record Frame:
+	program: u32
+	parent: u32
+	caller: Slice[u32]
+
+fn capture(frame: Frame) -> u32:
+	return frame.parent

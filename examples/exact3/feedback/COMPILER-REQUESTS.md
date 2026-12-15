@@ -1,9 +1,46 @@
 # Laser K compiler requests from the Exact3 port
 
 Lanes porting Exact3 from Rust to Laser K record the compiler limits they meet.
-This report merges those records into 43 items, each reproduced with a
+This report merges those records into 43 items (two more are in the status section below), each reproduced with a
 standalone file in `repro/`, classified and ranked. The matching workarounds
 are in `workarounds.md`.
+
+## Status on compiler 378c10b8
+
+Reproducers 01 to 13 and 19 were rerun on 378c10b8 (`compiler/k-checked-windows`), which every lane has used
+since 2026-12-15 01:25 Pacific. The items below keep the text written against dc92ac9b.
+
+| # | On 378c10b8 |
+|---|---|
+| 01 `eq_at` with a needle that is not a literal | **Fixed.** Any `Slice[u8]` needle compares bytes; a malformed call is LSR0105 or LSR0106; a window that does not fit traps on all three arms |
+| 02 call to an undeclared name | **Fixed.** LSR0102 `unknown K function`, LSR0107 `unknown method` |
+| 03 `f32` arithmetic with a literal runs in double natively | **Unchanged, and now the first soundness request.** 20 sites in six port crates change a value. `sdui/wire` lays out 5,335 of 180,300 formulas one unit in the last place away from Rust because of it (`g[a]+gap*0.35`), and native and Pilot disagree |
+| 04 frame larger than the wasm stack | Unchanged |
+| 05 `Slice[i64]` and an exported `edit Arena[T]` | `Slice[i64]` **fixed**; the `Arena` binding is unchanged |
+| 06 `arena_new(n)` budget differs between Pilot and native | **Fixed** |
+| 07 duplicate constant | Unchanged: the later value wins with no diagnostic |
+| 08 record field named with a Beam keyword | Unchanged: the compiler grows without bound (killed at 3,000 MB after 2.8 s) |
+| 09, 10, 12, 13, 19 | Unchanged |
+| 11 Lean gate and loop bounds | A `for` ending at a record field now certifies; call, cast and the other forms still fail |
+| 41 `--static-lib` with the system `ar` | **Fixed** |
+
+Two findings are new.
+
+**44. An `invariant` under a `while` whose condition reads an index or calls a function** (class a on dc92ac9b,
+class c on 378c10b8). The loop lowers to `while true { if !(cond) { break } invariant(...) ... }`, which turns the
+clause into a call. dc92ac9b dropped that call with no message, so the invariant was never evaluated and a false
+one passed all three arms. 378c10b8 refuses the program with ``[LSR0102] unknown K function `invariant` ``, which
+names no cause. 26 port files hold the form. Wanted: lower the clause as a clause. Until then lanes write
+
+```
+while true:
+	invariant depth<=128
+	if h[5]!=0: break
+```
+
+**45. Two compiler tests share one temporary file.** `row_tests::initialized_rows_keep_stride_and_writes` and
+`tests::natural_rows_widen_stored_and_literal_floats` in `laser-emit-c` race under `cargo test`: three runs failed
+one, neither, then the other, and all 91 pass serially.
 
 ## What was tested
 
@@ -362,11 +399,11 @@ $ laser test 07-duplicate-function.lsrk
 - **Class** (c). **Lanes** scene (field `out`, stopped above 54 GiB). Both
   commits.
 - **Rust** field names `out`, `var`, `fail`, `project`, `with`, `give`, `in`.
-- **Repro** `repro/08-keyword-field-hang.lsrk.txt` (`record` with `out: u32`).
+- **Repro** `repro/08-keyword-field-hang.lsrk` (`record` with `out: u32`).
   Run it only under a memory or time bound.
 
 ```
-$ laser check 08-keyword-field-hang.lsrk.txt
+$ laser check 08-keyword-field-hang.lsrk
 KILLED: resident memory passed 2000 MB after 1050 ms
 ```
 

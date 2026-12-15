@@ -61,20 +61,29 @@ The Rust adapter passes key and value lengths in windows, translates
 status codes and projects K state onto fields that callers still access.
 Only Rust constants come from a build-time query. All methods and the
 service initializer call K at run time. These operations require no heap
-or host effect. The store, handle orchestration, disk and platform code
-outside pacing still run in Rust. The crate targets Unix.
+or host effect. The crate targets Unix.
 
-The 309 lines of pacing K use the frozen 349-line shared schema.
+K now selects numbered fault positions and refusals, computes the
+torn prefix, classifies names and accounts for observed work. It advances
+seeded identity words, latches the first failure and issues the ordered
+publication requests in [core/NOTES.md](core/NOTES.md). K also derives
+the staging name from Unix bytes and handles interrupted, short and
+zero-length positioned writes. Rust still owns
+the trace vectors, file model callbacks, temporary path storage, raw
+host calls, error text and the surrounding
+store and disk. The native names and fault files are partial.
+
+The 641 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 529 |
-| Rust adapter and constant exporter | 223 |
-| K replay decoder and tests | 88 |
-| Python capture, replay, integration, measurement and runner | 370 |
+| Rust observer, oracle and benchmark | 996 |
+| Rust adapter and constant exporter | 570 |
+| K replay decoder and tests | 344 |
+| Python capture, replay, integration, measurement and runner | 721 |
 | Darwin compiler driver | 8 |
-| Shell entry point | 15 |
+| Shell entry points | 23 |
 
 ## Joined check
 
@@ -94,19 +103,38 @@ In this lane source the lane environment and run these commands here.
 In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
 LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
 RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
-revision. Cargo needs the registry packages in oracle/Cargo.lock cached
+revision when the coordinator’s compiler-pin file is unavailable. The
+driver records the binary digest and checks rustc against rust-toolchain.toml.
+Cargo needs the registry packages in oracle/Cargo.lock cached
 under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
-toolchain. On macOS it also uses xcrun and llvm-ar.
+toolchain. On macOS it also uses xcrun for the system linker.
 
 * `./check.sh build` verifies and builds K without using the Rust tree.
 * `./check.sh` rebuilds, checks the captured answers, runs all three K
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
-  hourly service case. See [evidence.json](evidence.json).
+  hourly service and error exploration cases. See [evidence.json](evidence.json).
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).
 
 Each run uses a disposable store workspace with a projected lockfile.
 The source tree stays unchanged. The observer, answer oracle and
-integration adapter use separate copies. The pacing adapter bypasses debt.rs and pool.rs. See [research.md](research.md) for limitations and failed trials.
+integration adapter use separate copies. The adapter bypasses debt.rs,
+pool.rs and selected methods of fault.rs and native/names.rs. See
+[research.md](research.md) for limitations and failed trials.
+
+
+## Additional mutation audit
+
+Run the following once for each file in core/join.txt from this directory.
+The mutation command replays the committed Rust fixtures and boundary
+vectors and the private-state checks on all three arms in an isolated copy.
+
+```
+kmutate core/fault.lsrk --root . --run 'python3 -B oracle/mutate.py'
+```
+
+The default gate also seeds specific changes listed in oracle/mutations.tsv
+and core/oracle/mutations.tsv. It checks that each mutated program builds
+and fails at least one test.

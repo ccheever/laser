@@ -17,7 +17,11 @@ pub fn aliased(
                 left.0 = h[11] as usize;
                 return Ok(commands::path(&h, h[85] as usize));
             }
-            1000 => h.resize(h.len() * 2, 0),
+            1000 => {
+                crate::translate::grow(&mut h)?;
+                cp_new(&mut h, w, y, false).unwrap();
+                h[11] = left.0 as u64;
+            }
             _ => return Err(Exhausted),
         }
     }

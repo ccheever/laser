@@ -1,0 +1,65 @@
+// Plan::package_extensions stand-in. The three ordered inputs are modules,
+// views and module_events. Last occurrence of an extension wins.
+fn ms_next_extension(s: Slice[u8], groups, prev: u32) -> u32:
+	facets no_gc, fuel
+	var best=MS_NONE
+	var list=groups+5
+	let end=ms_next(s:, p: groups)
+	while list<end:
+		var p=list+5
+		let stop=ms_next(s:, p: list)
+		while p<stop:
+			if prev==MS_NONE or ms_cmp(s:, a: p+5, b: prev+5)>0:
+				if best==MS_NONE or ms_cmp(s:, a: p+5, b: best+5)<=0: best=p
+			p=ms_next(s:, p:)
+		list=stop
+	return best
+
+fn ms_inspect_next(s: Slice[u8], groups, prev: u32) -> u32:
+	facets no_gc, fuel
+	var best=MS_NONE
+	var row=ms_next_extension(s:, groups:, prev: MS_NONE)
+	while row!=MS_NONE:
+		let pkg=ms_next(s:, p: row+5)
+		if s.read_u32_le(pkg)>=7 and s.eq_at(pkg+5,b"local/"):
+			if prev==MS_NONE or ms_cmp(s:, a: pkg, b: prev)>0:
+				if best==MS_NONE or ms_cmp(s:, a: pkg, b: best)<0: best=pkg
+		row=ms_next_extension(s:, groups:, prev: row)
+	return best
+
+fn ms_inspect_app(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var id=ms_get(s:, obj: ms_get(s:, obj: root, key: b"app"), key: b"id")
+	if not ms_tag(s:, p: id, k: 1): id=ms_get(s:, obj: root, key: b"id")
+	if not ms_tag(s:, p: id, k: 1): return ms_parse_fail(msg: b"local modules need an app.id for a release", edit dst:)
+	var n: u32=0
+	if not ms_value(s:, p: id, edit dst:, edit n:): return -1
+	var pkg=ms_inspect_next(s:, groups: 5, prev: MS_NONE)
+	while pkg!=MS_NONE:
+		if not ms_value(s:, p: pkg, edit dst:, edit n:): return -1
+		pkg=ms_inspect_next(s:, groups: 5, prev: pkg)
+	return as_i64(n)
+
+@export_abi
+pub fn ms_inspect(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let raw=ms_next(s:, p: 5)
+	if s[raw+4]==0: return ms_parse_fail(msg: b"read:app.json", edit dst:)
+	let length=ms_document(s:, raw:, edit work:)
+	if length==-2: return ms_bad_doc(s:, raw: raw, prefix: b"", edit dst:)
+	if length<0: return length
+	return ms_inspect_app(s: work.take(as_u32(length)), root: s.len, edit dst:)
+
+@export_abi
+pub fn ms_release(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	if ms_inspect_next(s:, groups: 5, prev: MS_NONE)==MS_NONE: return 0
+	return ms_inspect(s:, edit work:, edit dst:)
+
+@export_abi
+pub fn ms_release_json(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s): return -2
+	return ms_pretty(s:, newline: false, edit dst:)

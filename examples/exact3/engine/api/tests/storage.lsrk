@@ -1,0 +1,79 @@
+pub fn test_ea_storage_limits() -> bool:
+	facets no_gc, fuel
+	var arena: FixedArray[u32,384]=fixed_new()
+	var buf: FixedArray[u8,160]=fixed_new()
+	if ea_location_of(raw: b"\xff", edit arena: arena.as_mut_slice(), edit dst: buf.as_mut_slice())!=-2: return false
+	if ea_location_of(raw: b"/", edit arena: arena.as_mut_slice().take_mut(31), edit dst: buf.as_mut_slice())!=-1: return false
+	if ea_location_of(raw: b"/", edit arena: arena.as_mut_slice().take_mut(32), edit dst: buf.as_mut_slice())!=-1 or arena[1]!=1: return false
+	if ea_location_of(raw: b"/", edit arena: arena.as_mut_slice().take_mut(34), edit dst: buf.as_mut_slice())!=-1: return false
+	if ea_location_of(raw: b"/", edit arena: arena.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	if ea_location_of(raw: b"/", edit arena: arena.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(1))!=1: return false
+	if arena[32]!=1 or arena[33]!=47: return false
+	let size=ea_store_text(code: 15, edit dst: buf.as_mut_slice())
+	if size<=0 or ea_store_text(code: 15, edit dst: buf.as_mut_slice().take_mut(as_u32(size)))!=size: return false
+	if ea_store_why(code: 10, edit dst: buf.as_mut_slice())!=-2: return false
+	let chars=ea_copy(src: b"xxxxxxxx", edit dst: buf.as_mut_slice())
+	return chars==8
+
+fn ea_loc_width(raw: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	var arena: FixedArray[u32,16]=fixed_new()
+	arena[0]=5
+	let s=loc_lit(edit a: arena.as_mut_slice(), b: raw)
+	return loc_utf(a: arena.as_slice(), s:, i: 0)
+
+pub fn test_ea_location_encoding() -> bool:
+	facets no_gc, fuel
+	if ea_loc_width(b"\x80\x80")!=-1 or ea_loc_width(b"\xc0\x80")!=-1: return false
+	if ea_loc_width(b"\xf5\x80\x80\x80")!=-1 or ea_loc_width(b"\xc2\x80")!=2: return false
+	if ea_loc_width(b"\xc3\x7f")!=-1 or ea_loc_width(b"\xc3\xc0")!=-1: return false
+	if ea_loc_width(b"\xe0\x9f\xbf")!=-1 or ea_loc_width(b"\xe0\xa0\xbf")!=3: return false
+	if ea_loc_width(b"\xed\xa0\x80")!=-1 or ea_loc_width(b"\xed\x9f\xbf")!=3: return false
+	if ea_loc_width(b"\xe4\x80\x7f")!=-2 or ea_loc_width(b"\xe4\x80\xc0")!=-2: return false
+	if ea_loc_width(b"\xf0\x90\x80\xbf")!=4 or ea_loc_width(b"\xf0\x8f\x80\x80")!=-1: return false
+	if ea_loc_width(b"\xf4\x90\x80\x80")!=-1 or ea_loc_width(b"\xf4\x8f\xbf\xbf")!=4: return false
+	if loc_hex(70)!=15 or loc_hex(71)!=16 or loc_lower(90)!=122: return false
+	if loc_escape_byte(c: 97, mode: 0) or not loc_escape_byte(c: 33, mode: 0): return false
+	if loc_escape_byte(c: 45, mode: 0) or loc_escape_byte(c: 46, mode: 0) or loc_escape_byte(c: 95, mode: 0): return false
+	if loc_escape_byte(c: 33, mode: 1) or loc_escape_byte(c: 42, mode: 1) or loc_escape_byte(c: 39, mode: 1) or loc_escape_byte(c: 40, mode: 1) or loc_escape_byte(c: 41, mode: 1): return false
+	if not loc_escape_byte(c: 32, mode: 2) or not loc_escape_byte(c: 127, mode: 2): return false
+	if not loc_escape_byte(c: 34, mode: 3) or not loc_escape_byte(c: 60, mode: 3) or not loc_escape_byte(c: 62, mode: 3): return false
+	if not loc_escape_byte(c: 39, mode: 4) or loc_escape_byte(c: 39, mode: 3): return false
+	return not loc_escape_byte(c: 33, mode: 3)
+
+pub fn test_ea_location_tables() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,512]=fixed_new()
+	a[0]=32
+	let s=loc_lit(edit a: a.as_mut_slice(), b: b"Z")
+	let t=loc_lit(edit a: a.as_mut_slice(), b: b"ZA")
+	if loc_is(a: a.as_slice(), s:, b: b"z") or loc_less(a: a.as_slice(), s:, t: s) or loc_less(a: a.as_slice(), s: t, t: s): return false
+	if loc_at(a: a.as_slice(), s:, i: 2, b: b"", fold: true): return false
+	let raw=loc_lit(edit a: a.as_mut_slice(), b: b"%ff")
+	let fixed=loc_decode(edit a: a.as_mut_slice(), s: raw, plus: false, mode: 2)
+	if not loc_is(a: a.as_slice(), s: fixed, b: b"\xef\xbf\xbd"): return false
+	let good=loc_lit(edit a: a.as_mut_slice(), b: b"!~")
+	if loc_decode(edit a: a.as_mut_slice(), s: good, plus: false, mode: 0)==0: return false
+	let bad=loc_lit(edit a: a.as_mut_slice(), b: b"%gf%fg")
+	let keep=loc_decode(edit a: a.as_mut_slice(), s: bad, plus: false, mode: 2)
+	if not loc_eq(a: a.as_slice(), s: keep, t: bad): return false
+	let query=loc_lit(edit a: a.as_mut_slice(), b: b"?Z=1&ZA=2#3")
+	let first=loc_search(edit a: a.as_mut_slice(), s: query, name: s)
+	let last=loc_search(edit a: a.as_mut_slice(), s: query, name: t)
+	if not loc_is(a: a.as_slice(), s: first, b: b"1") or not loc_is(a: a.as_slice(), s: last, b: b"2"): return false
+	let space=loc_lit(edit a: a.as_mut_slice(), b: b" a ")
+	let clean=loc_clean(edit a: a.as_mut_slice(), s: space, left: false)
+	if not loc_is(a: a.as_slice(), s: clean, b: b" a"): return false
+	let url=loc_lit(edit a: a.as_mut_slice(), b: b"z:/p")
+	let temp=loc_lit(edit a: a.as_mut_slice(), b: b"/?q=%s")
+	if loc_protocol(edit a: a.as_mut_slice(), s: url, name: s, t: temp)==0: return false
+	let scheme=loc_lit(edit a: a.as_mut_slice(), b: b"a+.-x:hi")
+	if loc_scheme(a: a.as_slice(), s: scheme)!=5: return false
+	let absolute=loc_absolute(edit a: a.as_mut_slice(), s:)
+	if not loc_is(a: a.as_slice(), s: absolute, b: b"/Z"): return false
+	let rejected=loc_decode(edit a: a.as_mut_slice(), s: raw, plus: false, mode: 0)
+	if rejected!=0 or a[2]!=4: return false
+	let skip=loc_set(edit a: a.as_mut_slice(), p: 0, i: 0, v: 0)
+	if a[0]==0 or loc_get(a: a.as_slice(), p: 0, i: 0)!=0: return false
+	let full=loc_alloc(edit a: a.as_mut_slice(), n: 512)
+	return full==0 and a[1]==1

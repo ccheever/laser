@@ -1,6 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -12,20 +14,20 @@
       "modules": {
         "stdlib": {
           "native64": {
-            "approved": 552,
-            "residual": 182
+            "approved": 1323,
+            "residual": 183
           },
           "wasm32": {
-            "approved": 552,
-            "residual": 182
+            "approved": 1323,
+            "residual": 183
           },
-          "tests": 23,
+          "tests": 28,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 23
+          "wasm_tests": 28
         }
       }
     },
@@ -37,9 +39,9 @@
         "bash $driver/compare.sh stdlib",
         "python3 $driver/mutate.py stdlib"
       ],
-      "vectors": 166,
-      "sha256": "d753a856f8b743bf5232a8842db893c9e7db567fb8e1b746fa774ee715fefdd4",
-      "mutations": 18,
+      "vectors": 755,
+      "sha256": "2ea254f8be3456e1d3e3f646394578aba701e5e113aeef505a7839894660eb87",
+      "mutations": 33,
       "native": [
         "1112064 scalar space checks and both full case maps matched",
         "20000 seeded rows of 13 numeric, text and calendar comparisons matched"
@@ -52,15 +54,15 @@
       "passed": 87,
       "ignored": 0,
       "suites": [
-        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/contract_types-61225218abe59c7f)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/contract-types/c5cef1db42c3c5a2/out/contract_types-c5cef1db42c3c5a2)",
         "test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/origin_collections.rs ($LANE_ROOT/scratch/target/release/deps/origin_collections-6e645c0e8896f432)",
+        "Running tests/origin_collections.rs ($CARGO_TARGET_DIR/release/build/contract-types/059b0e7a990fdd4c/out/origin_collections-059b0e7a990fdd4c)",
         "test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/origin_row_fields.rs ($LANE_ROOT/scratch/target/release/deps/origin_row_fields-11aa6fb5e7884ccc)",
+        "Running tests/origin_row_fields.rs ($CARGO_TARGET_DIR/release/build/contract-types/446bdc769f12b10e/out/origin_row_fields-446bdc769f12b10e)",
         "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/pages.rs ($LANE_ROOT/scratch/target/release/deps/pages-dbb6c71fc03d2fca)",
+        "Running tests/pages.rs ($CARGO_TARGET_DIR/release/build/contract-types/60d6e4128cdf48f1/out/pages-60d6e4128cdf48f1)",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_stdlib-1fde37774bb95975)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-stdlib/88d917b6cde6725e/out/exact_stdlib-88d917b6cde6725e)",
         "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
         "Doc-tests contract_types",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",

@@ -40,7 +40,7 @@ fn main() {
         let name = FIELDS[(bits as usize) % FIELDS.len()];
         for (q, n) in [(0, name), (0, "bogus"), (1, ""), (2, ""), (3, "")] {
             data.push(q);
-            data.push(n.len() as u8);
+            data.push(u8::try_from(n.len()).unwrap());
             data.extend(n.as_bytes());
             let v = match q {
                 0 => p.field(n),
@@ -52,7 +52,7 @@ fn main() {
                 None => u32::MAX,
                 Some(Value::Bool(b)) => 16 + *b as u32,
                 Some(Value::Number(n)) => 32 + *n as u32,
-                Some(v) => v.text_len() as u32,
+                Some(v) => u32::try_from(v.text_len()).unwrap(),
             };
             data.extend(code.to_le_bytes());
             if let Some(v) = v {
@@ -67,7 +67,7 @@ fn main() {
         if table.len() != 1 {
             bytes.push('\0');
         }
-        names.extend((bytes.len() as u32).to_le_bytes());
+        names.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
         names.extend(bytes.as_bytes());
     }
     write("names.bin", names).unwrap();

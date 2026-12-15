@@ -23,10 +23,10 @@ game/render-core/src/lib.rs,140,src,untouched,0,,frame pending
 game/render-core/src/lit.rs,81,src,untouched,0,,passes pending
 game/render-core/src/looks.rs,16,src,untouched,0,,values pending
 game/render-core/src/mirror.rs,195,src,complete,3,storage/mirror.lsrk storage/dirty.lsrk,K controls checked backing requests and dirty cursor. Host loans up to u32::MAX bytes
-game/render-core/src/order.rs,374,src,partial,1,storage/query.lsrk,K plans spans and prefixes. Rust retains mutations and chunk allocation
+game/render-core/src/order.rs,374,src,partial,3,storage/query.lsrk storage/directory.lsrk storage/edits.lsrk,K probes and edits. Rust lends entry vectors and accesses adjacent entries
 game/render-core/src/phases.rs,793,src,untouched,0,,passes pending
 game/render-core/src/pixel.rs,641,src,untouched,0,,passes pending
-game/render-core/src/poses.rs,839,src,untouched,0,,storage pending
+game/render-core/src/poses.rs,839,src,partial,3,storage/pages.lsrk storage/runs.lsrk storage/generations.lsrk storage/endpoints.lsrk,K pages and slots and generation decisions. Rust retains key maps and caller loans
 game/render-core/src/post.rs,228,src,untouched,0,,passes pending
 game/render-core/src/producer.rs,514,src,untouched,0,,producer pending
 game/render-core/src/producer/registrar.rs,420,src,untouched,0,,producer pending
@@ -60,7 +60,7 @@ game/render-core/tests/common/device.rs,216,test,untouched,0,,device pending
 game/render-core/tests/common/mod.rs,419,test,untouched,0,,frame pending
 game/render-core/tests/common/motion.rs,47,test,untouched,0,,frame pending
 game/render-core/tests/common/yard.rs,387,test,untouched,0,,frame pending
-game/render-core/tests/consumer_laws.rs,154,test,untouched,0,,storage pending
+game/render-core/tests/consumer_laws.rs,154,test,replayed,3,storage/pages.lsrk storage/runs.lsrk,Four sparse and predecessor laws including both seeds
 game/render-core/tests/counted.rs,318,test,untouched,0,,records pending
 game/render-core/tests/defects.rs,775,test,untouched,0,,frame pending
 game/render-core/tests/displayed_tick.rs,132,test,untouched,0,,producer pending
@@ -84,12 +84,12 @@ game/render-core/tests/notification_cost.rs,71,test,untouched,0,,sync pending
 game/render-core/tests/order_pose.rs,292,test,untouched,0,,records pending
 game/render-core/tests/passes.rs,1498,test,untouched,0,,passes pending
 game/render-core/tests/passes/attachments.rs,792,test,untouched,0,,passes pending
-game/render-core/tests/pose_ends.rs,209,test,untouched,0,,storage pending
+game/render-core/tests/pose_ends.rs,209,test,replayed,3,storage/endpoints.lsrk storage/generations.lsrk,Two Metal readback cases and all three fixture pairs
 game/render-core/tests/pose_filter.rs,177,test,untouched,0,,sync pending
-game/render-core/tests/pose_partial.rs,259,test,untouched,0,,storage pending
+game/render-core/tests/pose_partial.rs,259,test,replayed,3,storage/pages.lsrk storage/generations.lsrk,Three original page and row cases
 game/render-core/tests/pose_reads.rs,310,test,untouched,0,,producer pending
 game/render-core/tests/pose_remove_order.rs,144,test,untouched,0,,sync pending
-game/render-core/tests/pose_runs.rs,890,test,untouched,0,,storage pending
+game/render-core/tests/pose_runs.rs,890,test,replayed,3,storage/pages.lsrk storage/runs.lsrk storage/generations.lsrk,Thirteen original pose tests including counted faults
 game/render-core/tests/post_baseline.rs,73,test,replayed,3,oracle/adapter/overlay.py,All three original cases including Metal readback through the schedule overlay
 game/render-core/tests/producer_time.rs,200,test,untouched,0,,producer pending
 game/render-core/tests/refusal_wire.rs,52,test,untouched,0,,values pending
@@ -123,7 +123,7 @@ game/render-core/tests/unit/cull_edits.rs,290,test,untouched,0,,spatial pending
 game/render-core/tests/unit/cull_frame.rs,180,test,untouched,0,,spatial pending
 game/render-core/tests/unit/cull_geometry.rs,192,test,untouched,0,,spatial pending
 game/render-core/tests/unit/cull_work.rs,71,test,untouched,0,,spatial pending
-game/render-core/tests/unit/payload_runs.rs,266,test,untouched,0,,storage pending
+game/render-core/tests/unit/payload_runs.rs,266,test,replayed,3,storage/runs.lsrk,Eight original run and activation tests
 game/render-core/tests/unit/reaches.rs,235,test,untouched,0,,records pending
-game/render-core/tests/unit/span_bounds.rs,119,test,untouched,0,,storage pending
+game/render-core/tests/unit/span_bounds.rs,119,test,replayed,3,storage/oracle/adapter/query.rs,All three original cases with K probes and work counts
 game/render-core/tests/zero_base.rs,105,test,untouched,0,,device pending

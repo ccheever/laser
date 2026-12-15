@@ -11,10 +11,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 50 | 73 | 123 | 40,371 |
+| 0 | 48 | 67 | 115 | 37,261 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 | 3 | 2 | 5 | 1,045 |
+| 3 | 5 | 8 | 13 | 4,155 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -27,18 +27,26 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-At integration base a4758abd the native64 and Wasm builds passed
-175/175 sites each for schedule and mirror. The shared declaration
-probe passed 98/98 native imports and three-arm tests using all 484
-fields. Schedule passed nine replay tests and refused 54 mutations.
-Mirror passed five tests and refused 33 mutations across 118 Rust
-cases. The joined overlay passed 500 render-core tests and 236
-exact-game-2d tests with ten ignored. One selected post test passed.
-The first order query slice is under test. Group results live in the
-group directory. The root evidence records the last successful join.
+The successful pose integration on e1c90be60 used compiler 378c10b8
+and Rust 1.100.1. Both native64 and Wasm passed 629/629 Lean sites.
+The original suites passed 500 render-core and 236 exact-game-2d
+tests with eight and two ignored respectively. One selected post
+test also passed. Visible Metal readback was confirmed for all three
+baseline and both pose endpoint cases. The exact 33 storage cases
+are recorded in oracle/adapter/pose-integration.json, including the
+span, pose, payload and consumer fixtures. Both order and poses are
+partial. Rust still retains the owner maps, directory storage and
+parts of the callback protocol. The rest of the crate awaits the
+eleven coordinator assignments.
 
-The first mirror comparison is in storage/research.md. The K boundary
-regresses versus stock. Continue implementing storage with Rust retained.
+The integrated list beats shipping Rust by 14.40% but trails batched
+Rust by 65.46%. The first integrated pose run costs 275.11% more than
+shipping. After removing division per byte from sparse fill, the
+gap is 203.55%. Keep shipping Rust. See storage/research.md.
+
+The next complete combined run will include the new fill and
+expanded mutation tests. The root evidence records the last full
+successful combined run, separate from the interim overlay above.
 
 ## Schedule handoff checks
 
@@ -115,6 +123,7 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   include the work directory in the binding identity. The full reruns
   passed without changing the test cases.
 
+
 ## Storage attempts
 
 * The initial K sorter used elif and failed with
@@ -128,3 +137,45 @@ rerun after fixes. Absolute scratch prefixes are omitted.
 * An adjacency mutation survived the initial check with 5/5 passing.
   Added touching intervals to both ends in the stock Rust oracle.
   The expanded trace refuses that change and all 32 others.
+
+* Selecting the first available rlib for an order fixture produced
+  error[E0463], can't find crate for exact_game_core. Use Cargo's
+  artifact paths from the same offline build.
+* The span upper-bound mutation survived 67 queries. The expanded
+  83-query suite catches it. A rewrite after the final chunk was
+  rejected by the initial edit checker. Allow the directory end.
+* The first profile with the complete join failed with
+  FileNotFoundError for imports.json. Run the import probe first.
+* The first allocation comparison raised AssertionError, native
+  storage trace mismatch. First run search count was six instead of
+  two. Start the run counter at activation and retain previous
+  single-slot statistics separately. The rerun matched all 8,192
+  decisions. A targeted mutation script saw page_insert twice across
+  production and oracle. The selector now includes the branch ending.
+
+## Pose and allocator attempts
+
+* The 510-site joined build and 16 storage tests passed, including
+  96 deliberate mutations, but the first integrated suite had
+  414 passed, 1 failed and 5 ignored in its main binary. The error
+  was `lifetimes::seeded_unchecked_allocations_are_refused ... FAILED`
+  and `refusal has no fix` followed by `assertion failed:
+  k::rc_runs_give(&mut s, &mut self.free, index, len, many, self.scan).unwrap()`.
+  The fault bypasses the producer check. The strict allocator must
+  still reject a double release. A separate status reports that
+  the tail was already returned, leaving the prefix unchanged.
+  The seeded and normal cases passed in the next full integration.
+* The failed check also printed `unexpected EOF while looking for
+  matching double quote` after the launcher changed during execution.
+  bash -n passed. Use a staged copy of the adapter and preserve the
+  launcher through each run.
+* The compiler flagged unknown K functions rc_replay_endpoints,
+  rc_replay_codec and rc_replay_generation in intermediate oracle
+  builds. Added their actual vector replays. The local names out
+  and fail each produced LSR0002 expected binding name. The tests
+  use output and rejected.
+* Slice copy in the first fill and hole shift optimization gave
+  565/572 sites. The unresolved cutpoints included
+  `cannot prove -data.len + __k1115_b + __k1115_r <= -1`.
+  Explicit bounded loops passed. The 31-test rerun and both
+  benchmarks completed with matching results.

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+unfinished.lsrk	10	32	33	Commit bit is necessarily zero after the first return.

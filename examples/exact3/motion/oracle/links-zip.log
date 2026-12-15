@@ -1,0 +1,7 @@
+{'approved': 2734, 'residual': 1202, 'functions': 527, 'fully_verified': 366}
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/pre-link.py", line 15, in <module>
+    integrate()
+  File "<string>", line 333, in integrate
+  File "<string>", line 17, in link_adapter
+TypeError: zip() takes no keyword arguments
