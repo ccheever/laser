@@ -1,0 +1,17 @@
+# Store operation port
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Language, Compiler, Exact3, Interop
+**Author:** Codex
+**Date:** 2026-12-14
+
+[observed] Hex slice. A separate digit pass keeps failed writes invisible.
+The macOS system archive tool rejected the static library flag with
+`ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
+Link the emitted C object directly. The pinned ABI includes safe Rust slice wrappers.
+
+[inferred] Measure integrated decode and receipt generation for the rename fixture
+against release Rust, alternating paired timings and a Rust repeat as noise control.
+Use median paired changes and report the spread with memory. No adoption on a noisy tie.
+No language change proposed for hex. Review seats remain open under the lane fence.

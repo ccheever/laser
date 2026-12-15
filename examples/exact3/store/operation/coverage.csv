@@ -1,11 +1,11 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 store/operation/build.rs,217,untouched,,,Rust reference only
-store/operation/src/agent.rs,640,untouched,,,Rust reference only
+store/operation/src/agent.rs,640,partial,receipt.lsrk,oracle/hex.rs,Rust still owns footprints and policies and dry runs
 store/operation/src/form.rs,528,untouched,,,Rust reference only
 store/operation/src/form/wire.rs,127,untouched,,,Rust reference only
 store/operation/src/lib.rs,594,untouched,,,Rust reference only
 store/operation/src/sha256.rs,184,untouched,,,Rust reference only
-store/operation/tests/checks/agent.rs,828,untouched,,,Rust reference only
+store/operation/tests/checks/agent.rs,828,partial,tests/receipt.lsrk,test_op_receipt_hex,Rust owns remaining agent checks
 store/operation/tests/checks/fault.rs,32,untouched,,,Rust reference only
 store/operation/tests/checks/form.rs,467,untouched,,,Rust reference only
 store/operation/tests/checks/generated.rs,229,untouched,,,Rust reference only
