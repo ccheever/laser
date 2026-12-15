@@ -77,3 +77,26 @@ pub fn sites(p: &Plan) -> Vec<u32> {
     }
     out
 }
+
+// exact-core-link's display projection. The pool contains UTF-8 strings
+// followed by the original instructions. Keep all binding rows and their
+// byte ranges, including rows hidden by later writes.
+pub fn display(p: &Plan) -> (Vec<u32>, Vec<u8>) {
+    let mut rows = vec![p.strings.len() as u32, p.nodes.len() as u32, 0];
+    let mut pool = Vec::new();
+    for word in p.strings.iter() {
+        pool.extend_from_slice(word.as_bytes());
+        rows.push(pool.len().try_into().unwrap());
+    }
+    let pc: u32 = pool.len().try_into().unwrap();
+    pool.extend_from_slice(&p.code);
+    for node in p.nodes.iter() {
+        rows.extend([node.node_type as u32, 0, node.bindings.len]);
+        for id in node.bindings.iter() {
+            let b = p.binding(id);
+            let start = pc.checked_add(b.expr.offset).unwrap();
+            rows.extend([b.kind as u32, b.id as u32, start, start.checked_add(b.expr.len).unwrap()]);
+        }
+    }
+    (rows, pool)
+}

@@ -3,6 +3,7 @@
 use exact_apple_tool::selection::{self, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
+use exact_apple_tool::Result;
 include!("at_property.in");
 use exact_plan::{BindingKind, EventKind, Plan};
 use exact_schema::{NodeType, PropId};
@@ -32,7 +33,14 @@ fn record(name: &str, p: &Plan) {
         let named = kinds.into_iter().map(|kind| (kind, native(p, kind))).collect::<Vec<_>>();
         let controls = p.nodes.iter().enumerate().filter(|(_, n)| n.node_type == NodeType::Control as u8)
             .map(|(i,n)| (i, control_kind(p,&n).unwrap() as u32)).collect::<Vec<_>>();
-        json!({"names":named, "controls":controls, "hit":image_control_hit(p), "sites":views::sites(p)})
+        let (display, pool) = views::display(p);
+        let widgets = [(false,false), (false,true), (true,false), (true,true)].map(|(canvas, all)| {
+            json!({"canvas":canvas, "all":all, "checks":{
+                "select_control":select_control(p, canvas, all), "slider":slider(p, canvas, all),
+                "switch_control":switch_control(p, canvas, all), "date_picker":date_picker(p, canvas, all)
+            }})
+        });
+        json!({"display":display, "pool":hex(&pool), "widgets":widgets, "names":named, "controls":controls, "hit":image_control_hit(p), "sites":views::sites(p)})
     });
     let roots = (name == "bound").then(|| {
         let original = include!("at_symbols.in");
@@ -43,8 +51,23 @@ fn record(name: &str, p: &Plan) {
             "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"]);
         cases.into_iter().map(|s| (hex(s.as_bytes()), selection::image_roots(s))).collect::<Vec<_>>()
     });
+    let canvas = (name.starts_with("canvas-") || name == "stride-32").then(|| {
+        let hello = exact_apple_tool::root().join("apps/hello");
+        let missing = hello.join("data");
+        assert!(hello.join("data/Cargo.toml").is_file());
+        assert!(!missing.join("data/Cargo.toml").is_file());
+        let requested = [&hello, &missing].map(|app|
+            [false, true].map(|compile| app_drawers_requested(p, app, compile)));
+        let colours = p.nodes.iter().enumerate()
+            .filter(|(_, n)| n.node_type == NodeType::Canvas as u8)
+            .flat_map(|(i, n)| [(i, "rectangle"), (31, "é\nβ"), (u32::MAX as usize, ""), (usize::MAX, "wide")]
+                .map(|(site, label)| (i, site, hex(label.as_bytes()),
+                    check_canvas_colour(p, n, site, label).err().map(|e| hex(e.to_string().as_bytes())))))
+            .collect::<Vec<_>>();
+        json!({"requested":requested, "colours":colours})
+    });
     println!("{}", json!({
-        "roots":roots, "scene":scene,
+        "canvas":canvas, "roots":roots, "scene":scene,
         "router":p.router.is_some(), "generic":generic,
         "features":{"heading":selection::heading(p),
                     "test_identifiers":selection::test_identifiers(p),
@@ -84,6 +107,10 @@ fn main() {
     property_cases(&bound);
     include!("at_scene.in");
     scene_cases(&bound);
+    record("scene-switch-original", &include!("at_switch.in"));
+    let hello = exact_apple_tool::root().join("apps/hello/app.contract");
+    record("scene-switch-hello", &contract::compile_path(&hello).unwrap());
+    canvas_cases();
     let mut sample = bound.clone();
     let node = sample.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let mut field = node;
@@ -306,6 +333,19 @@ fn scene_cases(bound: &Plan) {
         record(&format!("scene-switch-{word}"), &p);
         p.bindings.to_mut()[2] = empty;
         record(&format!("scene-type-{word}"), &p);
+        if word == "select" {
+            p.bindings.to_mut()[2] = exact_plan::BindingsRow { expr:dynamic, ..ty };
+            record("scene-select-overwritten", &p);
+            let index = p.derives.len() as u32;
+            p.derives.push(exact_plan::DerivesRow { name:exact_plan::StrId(0), ty:exact_plan::TypesId(0),
+                                                    body:expr, owner:None, unsettled:true });
+            let alias = Code { offset:p.code.len() as u32, len:6 };
+            p.code.to_mut().push(Opcode::LoadDerive as u8);
+            p.code.to_mut().extend(index.to_le_bytes());
+            p.code.to_mut().push(Opcode::Return as u8);
+            *p.bindings.to_mut() = vec![empty, exact_plan::BindingsRow { expr:alias, ..ty }, empty];
+            record("scene-select-indirect", &p);
+        }
         if word == "progress" {
             for id in [17, 274, 273] {
                 p.bindings.to_mut()[2].id = id;
@@ -330,4 +370,45 @@ fn scene_cases(bound: &Plan) {
     node.bindings.len = 0;
     *p.nodes.to_mut() = vec![node; 32];
     record("scene-empty-strings-32", &p);
+}
+
+fn canvas_cases() {
+    let [mut bad, dynamic, good] = include!("at_canvas.in");
+    record("canvas-p3", &bad);
+    record("canvas-computed", &dynamic);
+    record("canvas-srgb", &good);
+    let mut node = bad.nodes.get(0).unwrap();
+    let prop = bad.bindings.iter().find(|b| b.kind==BindingKind::Prop && b.id==250).unwrap();
+    let colour = good.bindings.iter().find(|b| b.kind==BindingKind::Prop && b.id==250).unwrap();
+    let mut absent = node;
+    absent.node_type = NodeType::Text as u8;
+    absent.bindings.len = 0;
+    node.bindings = exact_plan::BindingsRange { start:1, len:2 };
+    *bad.nodes.to_mut() = vec![absent, node];
+    let other = exact_plan::BindingsRow { id:249, ..prop };
+    *bad.bindings.to_mut() = vec![prop, other, prop];
+    record("canvas-late", &bad);
+    bad.bindings.to_mut()[2].kind = BindingKind::Style;
+    record("canvas-style", &bad);
+    bad.bindings.to_mut()[2].kind = BindingKind::Prop;
+    bad.bindings.to_mut()[2].id = 251;
+    record("canvas-without", &bad);
+    bad.nodes.to_mut()[1].bindings.len = 0;
+    record("canvas-empty-span", &bad);
+    let mut two = good;
+    *two.nodes.to_mut() = vec![node];
+    let expr = exact_plan::Code { offset:0, len:0 };
+    let unknown = exact_plan::BindingsRow { expr, ..colour };
+    *two.bindings.to_mut() = vec![unknown, colour, unknown];
+    record("canvas-first-srgb", &two);
+    two.bindings.to_mut().swap(1, 2);
+    record("canvas-first-dynamic", &two);
+    let id = two.strings.len() as u32;
+    two.strings.push("SRGB");
+    let expr = exact_plan::Code { offset:two.code.len() as u32, len:6 };
+    two.code.to_mut().push(exact_plan::Opcode::Str as u8);
+    two.code.to_mut().extend(id.to_le_bytes());
+    two.code.to_mut().push(exact_plan::Opcode::Return as u8);
+    two.bindings.to_mut()[1].expr = expr;
+    record("canvas-case", &two);
 }

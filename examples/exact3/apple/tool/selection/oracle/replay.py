@@ -33,6 +33,9 @@ def source():
     text = (vendor / "base/text.lsrk").read_text()
     parts.append(text[:text.index("// Exclusive field ends")])
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
+    parts.extend([(vendor / "base/fields.lsrk").read_text(),
+                  (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
+                  (vendor / "base/radix.lsrk").read_text()])
     parts.extend(declarations(Path(p), Path(p).read_text()) for p in Path("order").read_text().splitlines()
                  if p and not p.startswith(("../vendor/plan/", "../vendor/base/")))
     return "\n".join(parts)
@@ -64,6 +67,23 @@ pub fn test_at_selection_roots_short() -> bool:
 	dest[0]=88
 	let n=at_selection_image_roots(symbols: b"ImageLoader", edit dest: dest.as_mut_slice())
 	return n==PLAN_NONE and dest[0]==88
+
+pub fn test_at_selection_stat_request() -> bool:
+	facets fuel
+	var path: FixedArray[u8, 16]=fixed_new()
+	var short: FixedArray[u8, 14]=fixed_new()
+	var exact: FixedArray[u8, 15]=fixed_new()
+	short[0]=33
+	path[0]=55
+	path[15]=88
+	if at_selection_app_drawers_requested(nodes: b"", compile_only: true, completion: 0, edit path: path.as_mut_slice())!=0: return false
+	if path[0]!=55: return false
+	if at_selection_app_drawers_requested(nodes: b"", compile_only: false, completion: 0, edit path: short.as_mut_slice())!=-15: return false
+	if path[0]!=55: return false
+	if at_selection_app_drawers_requested(nodes: b"", compile_only: false, completion: 0, edit path: exact.as_mut_slice())!=15: return false
+	if not exact.as_slice().eq_at(0,b"data/Cargo.toml") or short[0]!=33: return false
+	if at_selection_app_drawers_requested(nodes: b"", compile_only: false, completion: 0, edit path: path.as_mut_slice())!=15: return false
+	return path.as_slice().eq_at(0,b"data/Cargo.toml") and path[15]==88
 
 fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	facets no_gc, fuel
@@ -107,6 +127,28 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if canvas := row["canvas"]:
+            lines.append("\tvar path: FixedArray[u8, 15]=fixed_new()")
+            for mode, answers in enumerate(canvas["requested"]):
+                for compile_only, answer in enumerate(answers):
+                    args = f"nodes:, compile_only: {str(bool(compile_only)).lower()}, completion: {mode+1}, edit path: path.as_mut_slice()"
+                    check("app_drawers_requested", args, int(answer))
+            for j, (index, site, name, error) in enumerate(canvas["colours"]):
+                n = len(error or "") // 2
+                lines += [f"\tvar dst{j}: FixedArray[u8, {n+1}]=fixed_new()", f"\tdst{j}[{n}]=88"]
+                args = (f"node: nodes.tail({index*33}).take(33), bindings:, derives:, pool: code, spans:, text:, "
+                        f"site: {hex(site)}, name: {byte_literal(name)}, edit dst: dst{j}.as_mut_slice()")
+                if error:
+                    lines += [f"\tvar short{j}: FixedArray[u8, {n-1}]=fixed_new()",
+                              f"\tshort{j}[0]=55", f"\tvar exact{j}: FixedArray[u8, {n}]=fixed_new()"]
+                    check("check_canvas_colour", args.replace(f"dst{j}.", f"short{j}."), -n)
+                    lines.append(f"\tif short{j}[0]!=55: return false")
+                    check("check_canvas_colour", args.replace(f"dst{j}.", f"exact{j}."), n)
+                    lines.append(f"\tif not exact{j}.as_slice().eq_at(0,{byte_literal(error)}): return false")
+                check("check_canvas_colour", args, n)
+                if error:
+                    lines.append(f"\tif not dst{j}.as_slice().eq_at(0,{byte_literal(error)}): return false")
+                lines.append(f"\tif dst{j}[{n}]!=88: return false")
         if row["roots"]:
             lines.append("\tvar ids: FixedArray[u8, 7]=fixed_new()")
             for value, matches in row["roots"]:
@@ -119,6 +161,16 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 check("native", args + ", name: " + byte_literal(name.encode().hex()), answer)
             for index, result in scene["controls"]:
                 check("control_kind", args.replace("nodes:,", f"nodes:, index: {index},"), result)
+            display = scene["display"]
+            layout = b"".join(v.to_bytes(4, "little") for v in display)
+            lines += [f"\tvar display: FixedArray[u32, {len(display)}]=fixed_new()",
+                      f"\tif not at_test_words(raw: {byte_literal(layout.hex())}, edit words: display.as_mut_slice()): return false",
+                      f"\tlet combined={byte_literal(scene['pool'])}"]
+            for variant in scene["widgets"]:
+                flags = f", canvas: {str(variant['canvas']).lower()}, all_controls: {str(variant['all']).lower()}"
+                for name, expected in variant["checks"].items():
+                    inputs = "rows: display.as_slice(), pool: combined" if name=="select_control" else args
+                    check(name, inputs + flags, expected)
             sites = scene["sites"]
             raw = b"".join(v.to_bytes(4, "little") for v in sites)
             lines += [f"\tvar sites: FixedArray[u32, {len(sites)}]=fixed_new()",
@@ -148,7 +200,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+3:
+    if passed != total or total != len(data)+4:
         raise SystemExit(1)
     return passed
 

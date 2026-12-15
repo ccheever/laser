@@ -23,10 +23,17 @@ def harvest(work, root):
     selection = (app / "src/selection.rs").read_text()
     excerpts = []
     for name in ["pub(crate) fn native_property(", "fn ancestor_nodes(",
-                 "pub(crate) fn image_control_hit(", "fn control_kind("]:
+                 "pub(crate) fn image_control_hit(", "fn control_kind(",
+                 "pub(crate) fn select_control(", "pub(crate) fn slider(",
+                 "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
+    canvas = (app / "src/selection/canvas.rs").read_text()
+    for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
+        start = canvas.index(name)
+        end = canvas.index("\n}", start) + 2
+        excerpts.append(canvas[start:end])
     (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
     scene_inputs(app, examples)
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")

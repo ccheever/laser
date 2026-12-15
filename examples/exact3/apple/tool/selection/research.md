@@ -108,3 +108,33 @@ matching ordinal once in the original order. The generator composes
 one million strings from full, truncated and folded names and separators.
 All results matched Rust. A first declaration used the reserved word
 out as a parameter and got LSR0002. Renaming it to dest compiled.
+
+## Canvas completion and control gates
+
+The Rust example includes the unmodified app_drawers_requested and
+check_canvas_colour bodies. It compiles the three original colour
+fixtures, tests both states of the real App data manifest and varies
+binding kinds, order and start. Named cases include uppercase SRGB,
+a computed colour before a literal, multibyte and empty names and the
+maximum site value. Destination probes check capacity before publication
+and preserve a canary on both short and surplus loans. The first replay
+used take on a mutable slice, which yielded a read-only prefix with
+LSR0105. The replay now supplies a separate loan of each tested size.
+
+The generator retains valid plan ranges and exercises both manifest
+results and compile-only mode. Across one million plans Rust reported
+82,237 colour refusals and 33,363 positive drawer decisions. Every
+answer, request spelling and diagnostic matched. A temporary file was
+removed during one development sweep. That copy operation failed.
+The repeated sweeps use fixed inputs. The first canvas sweep missed
+a 19-byte decimal temporary. The maximum site case requires all 20
+digits on the tested target. The recorded equivalent changes affect
+only an unused word, an unused digit, uppercase in decimal mode and
+minimum width one for a formatter that always writes at least one digit.
+
+The four control gates were checked for all flag pairs, including
+simultaneous canvas and all-controls requests. The existing core-link
+select predicate and the display helpers are vendored verbatim. The
+original switch and hello cases pass. A direct select binding followed
+by a dynamic type still enables Select. An alias resolving to select
+does not count as the direct literal. All 18 widget mutations failed.

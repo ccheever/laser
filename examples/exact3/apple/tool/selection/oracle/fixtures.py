@@ -17,3 +17,11 @@ def scene_inputs(app, examples):
     start = tests.index("    let symbols =", tests.index("fn a_non_image_product_refuses"))
     end = tests.index("    assert_eq!", start)
     (examples / "at_symbols.in").write_text("{\n" + tests[start:end] + "    symbols\n}\n")
+    start = tests.index("    let source =", tests.index("fn canvas_colour_admission_names"))
+    end = tests.index("    let fixture_root", start)
+    (examples / "at_canvas.in").write_text("{\n" + tests[start:end] +
+        '    [source("\\"display-p3\\""), source("shade"), source("\\"srgb\\"")]\n}\n')
+    tier = (app / "src/tier2_selection_tests.rs").read_text()
+    start = tier.index("    let plan = contract::compile(", tier.index("fn only_a_plan_with_a_switch_links"))
+    end = tier.index("    assert!", start)
+    (examples / "at_switch.in").write_text("{\n" + tier[start:end] + "    plan\n}\n")

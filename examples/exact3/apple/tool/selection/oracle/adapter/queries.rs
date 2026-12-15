@@ -115,3 +115,26 @@ pub fn image_roots(symbols: &str) -> Vec<&'static str> {
     let n = crate::at_bridge::at_selection_image_roots(symbols.as_bytes(), &mut ids).expect("K image roots");
     ids[..n as usize].iter().map(|&i| names[i as usize]).collect()
 }
+
+pub(crate) fn select_control(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let (rows, pool) = at_views::display(plan);
+    crate::at_bridge::at_selection_select_control(&rows, &pool, canvas, all_controls).expect("K Select")
+}
+
+pub(crate) fn slider(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_slider(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K slider")
+}
+
+pub(crate) fn switch_control(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_switch_control(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K switch")
+}
+
+pub(crate) fn date_picker(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_date_picker(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K date picker")
+}

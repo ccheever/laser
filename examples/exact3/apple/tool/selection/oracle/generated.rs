@@ -1,7 +1,7 @@
 // Generate typed plans. Keep all ranges addressable even for expressions
 // whose contents cannot denote a literal. The public reader sees the same
 // bytes as K. No result from either reader is used to construct a case.
-use exact_apple_tool::selection::{self, literal_string};
+use exact_apple_tool::selection::{self, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
 #[path = "at_views.in"]
@@ -12,6 +12,7 @@ mod k {
 
 use exact_plan::{BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
 use exact_schema::{NodeType, PropId};
+use exact_apple_tool::Result;
 include!("at_property.in");
 
 struct Random(u64);
@@ -37,7 +38,7 @@ fn main() {
     let binding = p.bindings.get(0).unwrap();
     let handler = p.handlers[0].clone();
     let first_string = p.strings.len();
-    let words = ["", "password", "Password", "password\0", "passworD", "TEXTAREA",
+    let words = ["", "password", "Password", "srgb", "SRGB", "display-p3", "password\0", "passworD", "TEXTAREA",
                  "textarea", "content", "Content", "x\n", "æ", "😃", "teXtArea",
                  "button", "progress", "file", "select", "range", "date", "time", "datetime-local",
                  "radio", "switch", "checkbox", "progress\0"];
@@ -45,7 +46,7 @@ fn main() {
         p.strings.push(word);
     }
     let names = exact_scene_images::Kind::SPELLINGS.split_whitespace().collect::<Vec<_>>();
-    let binding_ids = [0, 15, 21, 274, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
+    let binding_ids = [0, 250, 250, 249, 251, 15, 21, 274, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
     let types = [NodeType::TextInput, NodeType::Text, NodeType::TextInput,
                  NodeType::List, NodeType::ScrollView, NodeType::Canvas, NodeType::View, NodeType::Image,
                  NodeType::Control, NodeType::Pressable];
@@ -59,6 +60,10 @@ fn main() {
                  "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"];
     let mut tokens = String::new();
     let mut symbols = Random(0x726f_6f74_735f_3031);
+    let hello = exact_apple_tool::root().join("apps/hello");
+    let missing = hello.join("data");
+    let mut canvas_errors = 0;
+    let mut drawer_matches = 0;
     let mut literals = 0;
     for turn in 0..1_000_000 {
         let seed = random.0;
@@ -182,6 +187,39 @@ fn main() {
         compare!(selection::native(&p, &spelling), k::at_selection_native(nodes, bindings, d, code, s, t, spelling.as_bytes()));
         compare!(control_kind(&p, &control).unwrap() as u32,
             k::at_selection_control_kind(&control_row, 0, bindings, d, code, s, t));
+        let canvas = seed & 32 != 0;
+        let all = seed & 1024 != 0;
+        let (rows, pool) = views::display(&p);
+        compare!(select_control(&p, canvas, all), k::at_selection_select_control(&rows, &pool, canvas, all));
+        compare!(slider(&p, canvas, all), k::at_selection_slider(nodes, bindings, d, code, s, t, canvas, all));
+        compare!(switch_control(&p, canvas, all), k::at_selection_switch_control(nodes, bindings, d, code, s, t, canvas, all));
+        compare!(date_picker(&p, canvas, all), k::at_selection_date_picker(nodes, bindings, d, code, s, t, canvas, all));
+        let compile_only = seed & 16 != 0;
+        let app = if seed & 4096 == 0 { &hello } else { &missing };
+        let wanted = app_drawers_requested(&p, app, compile_only);
+        let mut request = [0; 16];
+        let start = k::at_selection_app_drawers_requested(nodes, compile_only, 0, &mut request).unwrap();
+        let answer = if compile_only {
+            assert_eq!(start, 0, "turn {turn}: compile-only requested an effect");
+            start
+        } else {
+            assert_eq!(start, 15, "turn {turn}: missing stat request");
+            assert_eq!(&request[..15], b"data/Cargo.toml");
+            let path = std::str::from_utf8(&request[..15]).unwrap();
+            let completion = if app.join(path).is_file() { 1 } else { 2 };
+            k::at_selection_app_drawers_requested(nodes, false, completion, &mut request).unwrap()
+        };
+        assert_eq!(i64::from(wanted), answer, "turn={turn} seed={seed:#x} nodes={nodes:?}");
+        drawer_matches += usize::from(wanted);
+        let site = seed as usize;
+        let surface = words[(seed as usize >> 4) % words.len()];
+        let error = check_canvas_colour(&p, control, site, surface).err().map(|e| e.to_string()).unwrap_or_default();
+        let mut dst = [0; 256];
+        let end = k::at_selection_check_canvas_colour(&control_row, bindings, d, code, s, t,
+                                                       seed, surface.as_bytes(), &mut dst).unwrap();
+        assert_eq!(error.len() as i64, end, "turn={turn} site={site} surface={surface:?} bindings={bindings:?}");
+        assert_eq!(error.as_bytes(), &dst[..end as usize], "turn={turn} site={site} surface={surface:?} bindings={bindings:?}");
+        canvas_errors += usize::from(!error.is_empty());
         let sites = views::sites(&p);
         let mut scratch = vec![0; sites.len()];
         compare!(u32::from(image_control_hit(&p)), k::at_selection_image_control_hit(&sites, &mut scratch));
@@ -195,5 +233,5 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"plans": 1_000_000, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"plans": 1_000_000, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
 }

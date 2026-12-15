@@ -8,34 +8,37 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 12 | 4,069 |
+| 0 | 11 | 3,815 |
 | 1 | 0 | 0 |
-| 2 | 5 | 1,706 |
+| 2 | 6 | 1,960 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
 Three source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs and selection/fields.rs. Selection.rs is partial at
-rung 2. Counting the full file length does not imply all its code has
+gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
+are partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 269 paths at rung 0 and five
+ready to start. The crate-wide totals are 268 paths at rung 0 and six
 at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
 
 ## Checks
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 31-file joined archive had 1,385
-  approved and 313 residual Lean sites. In one scratch overlay, 125
+  on three native arms and Wasm. The 38-file joined archive had 1,455
+  approved and 351 residual Lean sites. In one scratch overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 254 differential vectors and two private rejections
-  on each native arm and Wasm. Lean approved 179 with 156 residual in the
-  library and 14,442 with 412 residual in the Wasm tests. Individual
-  sweeps rejected 587 seeded faults across seven files. All 27 adapter
+* Selection passed 268 differential vectors and four private rejections
+  on each native arm and Wasm. Lean approved 288 with 218 residual in the
+  library and 17,251 with 673 residual in the Wasm tests. Individual
+  sweeps rejected 753 of 757 seeded faults across ten files. The four
+  equivalent changes affect unused capacity or decimal formatting
+  options, as recorded in selection/mutation-survivors.tsv. All 34 adapter
   bypasses were rejected. The generated comparison passed one million
-  typed plans. The full combined refresh is pending after correcting
-  a shadowed property list in the generator.
+  typed plans. The combined refresh is still in progress. The corrected
+  generator also checked one million symbol lists and one million
+  Canvas manifest and colour queries.
 * The 240 oracle vectors passed all three native arms and Wasm. A further
   127 plan cases passed on all native arms with both borrowed and
   materialized storage. One million generated individual events and one
@@ -71,7 +74,7 @@ at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
 * Wasm clang reports "unknown type name 'LaserArena'" for the native
   plan storage graph. The public slice variant runs on both targets.
   The lane-root BLOCKERS.md contains the reproducer and authoring notes.
-* Next are image symbol selection and drawer admission. The scene
+* Roster parsing, worker setup and composite selection remain. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.

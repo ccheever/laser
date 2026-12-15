@@ -73,3 +73,30 @@ The image_roots query borrows the symbol text and seven output bytes.
 K publishes the matching name ordinals in catalogue order and returns
 the count. The caller interns those names as static strings. A shorter
 loan returns 0xffffffff without writing, even for an empty symbol table.
+
+## Canvas request and refusal
+
+The initial drawer probe starts at completion 0. A compile-only job
+returns false without a request. Otherwise K writes the relative path
+of the manifest, or returns its required capacity as a negative length.
+The caller checks the exact path for a regular file once and resumes
+with completion 1 for a file and 2 for every other outcome. K scans
+the node column only on a file result. Final values are 0 and 1.
+
+The colour query borrows one node and the usual expression columns.
+The first colour-space property decides. A missing property and the
+literal srgb succeed. A computed or unsupported colour returns the
+complete UTF-8 refusal with its site, surface and colour. An undersized
+loan receives no writes and the negative required size. Roster
+compilation and parsing, arity checks, GPU fallback and grouped
+diagnostics remain in the reference.
+
+## Control gates
+
+Slider, Switch and DatePicker consume the same columns as native view
+selection plus the canvas and all-controls flags. Select consumes the
+exact-core-link display projection. The first two words count strings
+and nodes, followed by the string boundaries in the combined UTF-8 and
+code pool. Each node has three words for type, skip and binding count
+and four words per binding for kind, ID, start and end. Skip is unused
+here. The projection retains duplicate and overlapping binding spans.

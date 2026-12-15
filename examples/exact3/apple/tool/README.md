@@ -46,9 +46,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 999 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 532 Rust lines, 248 Rust adapter
-lines and 525 Python lines including adapter tools. Counts cover both
+lines and 1,010 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 651 Rust lines, 333 Rust adapter
+lines and 644 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)

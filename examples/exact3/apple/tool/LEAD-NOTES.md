@@ -31,7 +31,10 @@ Use at_selection_image_roots for ordered image constructor and loader IDs.
 The K scanner exports at_selection_field_handles, at_selection_field_submit
 and at_selection_secure_field_text. Start against the validated node,
 binding and event columns described in selection/README.md. Keep the
-Swift registry request separate. The current native catalogue includes
+Swift registry request separate. The drawer probe at_selection_app_drawers_requested returns the
+manifest path on demand. The at_selection_check_canvas_colour writer
+returns the complete refusal or a negative capacity requirement.
+The current native catalogue includes
 Canvas and the other 23 kinds, with exact spelling.
 
 ## sources
@@ -47,5 +50,8 @@ need a separate provider.
 The initial editor API includes at_selection_field_completion,
 at_selection_field_handles, at_selection_field_policy and
 at_selection_secure_field_text. The controls emitters are available.
+The four control flags at_selection_select_control, at_selection_slider,
+at_selection_switch_control and at_selection_date_picker accept the
+canvas and all-controls bits. See selection/README.md for their inputs.
 The second case of pan_tests.rs still needs the selection group's
 style refusal implementation.

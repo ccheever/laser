@@ -18,6 +18,12 @@ def checker():
         (LaserSliceU8){(const uint8_t*)"\x07\x00\x00\x00\x00\x28",6},&id) || id!=UINT32_MAX) return 1;
     """)
     lines.append("""
+    int64_t end;
+    uint8_t path[16]={55}; path[15]=88;
+    LaserSliceU8 empty={(const uint8_t*)"",0};
+    if(laser_at_selection_app_drawers_requested(empty,true,0,(LaserMutSliceU8){path,15},&end) || end!=0 || path[0]!=55)return 1;
+    if(laser_at_selection_app_drawers_requested(empty,false,0,(LaserMutSliceU8){path,14},&end) || end!=-15 || path[0]!=55)return 1;
+    if(laser_at_selection_app_drawers_requested(empty,false,0,(LaserMutSliceU8){path,15},&end) || end!=15 || path[15]!=88 || memcmp(path,"data/Cargo.toml",15))return 1;
     uint8_t refs[7]={88};
     if(laser_at_selection_image_roots((LaserSliceU8){(const uint8_t*)"ImageLoader",11},
         (LaserMutSliceU8){refs,6}, &id) || id!=UINT32_MAX || refs[0]!=88) return 1;
@@ -56,6 +62,23 @@ def checker():
         check("growing_textarea","bindings,"+inputs,r["growing"])
         check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
         check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        if canvas := r["canvas"]:
+            for mode, answers in enumerate(canvas["requested"]):
+                for compile_only, answer in enumerate(answers):
+                    lines.append(f"if(laser_at_selection_app_drawers_requested(nodes,{compile_only},{mode+1},"
+                                 f"(LaserMutSliceU8){{path,15}},&end) || end!={int(answer)})return 1;")
+            for j, (index, site, name, error) in enumerate(canvas["colours"]):
+                def string(hexadecimal):
+                    return '"' + "".join("\\x"+hexadecimal[a:a+2] for a in range(0,len(hexadecimal),2)) + '"'
+                n = len(error or "") // 2
+                args = (f"(LaserSliceU8){{nodes.ptr+{index*33},33}},bindings,der,code,spans,text,{site}ull,"
+                        f"(LaserSliceU8){{(const uint8_t*){string(name)},{len(name)//2}}}")
+                lines.append(f"{{uint8_t dst[{n+1}]; memset(dst,88,sizeof dst);")
+                if error:
+                    lines.append(f"if(laser_at_selection_check_canvas_colour({args},(LaserMutSliceU8){{dst,{n-1}}},&end) "
+                                 f"|| end!=-{n} || dst[0]!=88)return 1;")
+                lines.append(f"if(laser_at_selection_check_canvas_colour({args},(LaserMutSliceU8){{dst,{n}}},&end) "
+                             f"|| end!={n} || dst[{n}]!=88 || memcmp(dst,{string(error or '')},{n}))return 1;}}")
         for value, matches in r["roots"] or []:
             word = "".join("\\x"+value[i:i+2] for i in range(0,len(value),2))
             lines.append(f'if(laser_at_selection_image_roots((LaserSliceU8){{(const uint8_t*)"{word}",{len(value)//2}}},'
@@ -69,6 +92,16 @@ def checker():
                 check("native","nodes,bindings,der,code,spans,text," + text_arg,expected)
             for i, expected in scene["controls"]:
                 lines.append(f"if(laser_at_selection_control_kind(nodes,{i},bindings,der,code,spans,text,&id) || id!={expected}) return 1;")
+            words = ",".join(str(v)+"u" for v in scene["display"])
+            src = scene["pool"]
+            literal = "".join("\\x"+src[i:i+2] for i in range(0,len(src),2))
+            lines.append(f'static const uint32_t display[]={{{words}}}; LaserSliceU8 combined={{(const uint8_t*)"{literal}",{len(src)//2}}};')
+            for variant in scene["widgets"]:
+                flags = f",{int(variant['canvas'])},{int(variant['all'])}"
+                for name, expected in variant["checks"].items():
+                    args = (f"(LaserSliceU32){{display,{len(scene['display'])}}},combined" if name=="select_control"
+                            else "nodes,bindings,der,code,spans,text")
+                    check(name,args+flags,expected)
             words = ",".join(str(v)+"u" for v in scene["sites"])
             n = len(scene["sites"])
             lines += [f"static const uint32_t sites[]={{{words}}}; uint32_t scratch[{n*2}];",
@@ -110,13 +143,18 @@ def sweep():
     compile_checker()
     if once():
         raise RuntimeError("unmutated K archive failed native comparison")
+    def key(r):
+        return tuple(r[k] for k in ("file", "line", "was", "became"))
+    documented = csv.DictReader(Path("mutation-survivors.tsv").read_text().splitlines(),
+                                delimiter="\t", quoting=csv.QUOTE_NONE)
+    expected = {key(r) for r in documented if r["reason"]}
     result = {}
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
             continue
         out = work / (name + ".tsv")
         out.unlink(missing_ok=True)
-        cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","1","--max","1000",
+        cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","2","--max","1000",
                "--seed","1","--out",out,"--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
         status = subprocess.call(cmd,cwd="..")
@@ -125,10 +163,18 @@ def sweep():
         entries = list(csv.DictReader(out.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
         if not entries or len(entries)>=1000:
             raise RuntimeError(name)
-        result[name] = dict(attempted=len(entries), refused=sum(r["result"]=="refused" for r in entries))
+        refused = 0
+        for row in entries:
+            if row["result"] == "refused":
+                refused += 1
+            elif row["result"] == "SURVIVED" and key(row) in expected:
+                expected.remove(key(row))
+            else:
+                raise RuntimeError(row)
+        result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)
     print(result, flush=True)
-    if any(v["attempted"]!=v["refused"] for v in result.values()):
-        raise RuntimeError("see the mutation TSV for surviving or timed-out changes")
+    if expected:
+        raise RuntimeError("stale equivalent mutation entries: " + repr(expected))
     return result
 
 if __name__=="__main__":

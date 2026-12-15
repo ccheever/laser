@@ -20,3 +20,11 @@ properties.lsrk
 native.lsrk
 hit.lsrk
 roots.lsrk
+../vendor/base/fields.lsrk
+../vendor/base/cursor.lsrk
+canvas.lsrk
+../vendor/engine/core_plan/display/common.lsrk
+../vendor/engine/core_plan/display/promotions.lsrk
+../vendor/engine/core_link/predicates.lsrk
+../vendor/engine/core_link/fonts.lsrk
+widgets.lsrk

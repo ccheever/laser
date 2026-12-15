@@ -32,7 +32,7 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
-    if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"]) == 0:
+    if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"], counts["canvas_errors"], counts["drawers"]) == 0:
         raise RuntimeError(counts)
     print("Generated selection differential", counts, flush=True)
     return dict(command=command, **counts)

@@ -13,16 +13,19 @@ from adapter import overlay
 
 def install_selection(tool):
     adapter = Path("selection/oracle/adapter")
-    target = tool / "src/selection.rs"
-    source = target.read_text()
-    # Replace only the ported top-level functions. The original private test
+    # Replace only the ported functions. The original private test
     # modules and inline assertions remain in their source locations.
-    for body in (adapter / "queries.rs").read_text().strip().split("\n\n"):
-        signature = re.match(r"(?:pub(?:\(crate\))? )?fn \w+\(", body)[0]
-        start = source.index(signature)
-        end = source.index("\n}", start) + 2
-        source = source[:start] + body + source[end:]
-    target.write_text(source + "\nmod at_views;\n")
+    for shim, rust in [("queries.rs", "selection.rs"), ("canvas.rs", "selection/canvas.rs")]:
+        target = tool / "src" / rust
+        source = target.read_text()
+        for body in (adapter / shim).read_text().strip().split("\n\n"):
+            signature = re.match(r"(?:pub(?:\(crate\))? )?fn \w+\(", body)[0]
+            start = source.index(signature)
+            end = source.index("\n}", start) + 2
+            source = source[:start] + body + source[end:]
+        if shim == "queries.rs":
+            source += "\nmod at_views;\n"
+        target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)
 
