@@ -41,7 +41,7 @@ def inventory(tree,site):
     for row in rows:
         path=tree/row['rust_path']
         source=path.read_bytes()
-        assert int(row['rust_lines'])==len(source.splitlines()),path
+        assert int(row['rust_lines'])==source.count(b'\n'),path
         assert all(Path(p).is_file() for p in row['k_paths'].split())
         copy=(site/path.relative_to(crate)).read_bytes()
         if row['kind']=='test':
@@ -51,7 +51,7 @@ def inventory(tree,site):
             assert source[source.index(marker):]==copy[copy.index(marker):],path
         entry=totals.setdefault(row['rung'],dict(files=0,lines=0,status={}))
         entry['files']+=1
-        entry['lines']+=len(source.splitlines())
+        entry['lines']+=source.count(b'\n')
         by_status=entry['status']
         by_status[row['status']]=by_status.get(row['status'],0)+1
     return totals

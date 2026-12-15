@@ -18,7 +18,7 @@ for file in "$@"; do
     *) exit 2 ;;
   esac
   rm -f "$TMPDIR/$file.tsv"
-  kmutate "$file" --root . --max "$limit" --jobs 1 --timeout 45 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh "$AIM_MODE"' || status=$?
+  kmutate "$file" --root . --max "$limit" --jobs "${KMUTATE_JOBS:-1}" --timeout 90 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; ./check.sh "$AIM_MODE"' || status=$?
   if [ "$status" != 0 ]; then
     [ "$status" = 1 ] || exit "$status"
     python3 - "$file" "$TMPDIR" <<'PYTHON'

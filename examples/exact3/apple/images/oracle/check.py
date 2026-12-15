@@ -7,6 +7,8 @@ env = os.environ
 laser = env['LASER']
 scratch = tempfile.TemporaryDirectory(dir=env['TMPDIR'])
 work = Path(scratch.name).resolve()
+output = work.parent / 'results'
+output.mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 stage = '1'
 commands = {}
@@ -106,7 +108,11 @@ lean['owner_smoke']=sum(c=='$BUILD/owner_test' for c in commands[stage])
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
 env['AIM_ABI']=str(work/'abi/images.rs')
+if mode=='k':
+    print(lean,replay())
+    sys.exit()
 tree=Path(env['RUST_TREE']).resolve()
+env['RUST_TREE']=str(tree)
 def integrate():
     site=integration.stage(tree,work)
     install(site)
@@ -131,7 +137,7 @@ if mode=='probe':
     site=integration.stage(tree,work)
     install(site)
     report=native_probe.probe(run,tree,work,site,commands[stage])
-    Path('oracle/compatibility.txt').write_text(report+'\n')
+    (output/'compatibility.txt').write_text(report+'\n')
     sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
@@ -162,7 +168,7 @@ if mode=='bench':
 vectors=run(exe,'vectors')+'\n'
 saved=Path('oracle/exports.tsv')
 if mode=='harvest':
-    saved.write_text(vectors)
+    (output/saved.name).write_text(vectors)
     sys.exit()
 assert vectors==saved.read_text()
 results={}
@@ -170,7 +176,7 @@ results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')
 if mode=='runtime':
-    samples.write_text(data)
+    (output/samples.name).write_text(data)
     sys.exit()
 assert samples.read_text()==data
 results['native_scene']=runtime.native_scene(run,work,tree,data)
@@ -198,4 +204,5 @@ mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),
               host=platform.platform(),commands=commands,counts={'1':lean,'2':results,'3':mixed})
 print(evidence['counts'])
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('Results in',output)
+(output/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
