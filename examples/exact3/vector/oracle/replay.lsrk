@@ -388,3 +388,52 @@ fn test_vector_private_bake_errors() -> bool:
 	for i in 0..<n:
 		if vector_bake(records: r.as_slice(),refusals: b"",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))!=23: return false
 	return vector_bake(records: r.as_slice(),refusals: b"",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(n))==result
+
+@export_abi
+fn test_vector_private_geometry_truncation() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32,17]=fixed_new()
+	var dst: FixedArray[u32,45]=fixed_new()
+	g[0]=1
+	g[1]=4
+	// Move, line, cubic, close. Both the last payload and the
+	// final close must be consumed before publishing any result.
+	g[3]=0x3f800000
+	g[5]=1
+	g[6]=0x40000000
+	g[8]=2
+	g[9]=0x40400000
+	g[11]=0x40800000
+	g[13]=0x40a00000
+	g[15]=3
+	for i in 0..<16:
+		if vector_geometry_segments(g: g.as_slice().take(i),edit dst: dst.as_mut_slice())!=0: return false
+		if vector_estimate_path_length(g.as_slice().take(i))!=SVG_ZERO: return false
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let length: f32=8.0
+	if vector_estimate_path_length(g.as_slice().take(16))!=length: return false
+	if vector_geometry_segments(g: g.as_slice().take(16),edit dst: dst.as_mut_slice().take_mut(14))!=0: return false
+	if vector_geometry_segments(g: g.as_slice().take(16),edit dst: dst.as_mut_slice().take_mut(15))!=15: return false
+	g[15]=4
+	return vector_geometry_segments(g: g.as_slice().take(16),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_vector_private_geometry_capacity() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u32,45]=fixed_new()
+	g[0]=2
+	g[3]=0x3f800000
+	g[4]=0x40000000
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if vector_geometry_segments(g: g.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(32))!=0: return false
+	if vector_geometry_segments(g: g.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(33))!=33: return false
+	g[0]=3
+	if vector_geometry_segments(g: g.as_slice().take(6),edit dst: dst.as_mut_slice())!=0: return false
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice().take_mut(13))!=0: return false
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice().take_mut(14))!=14: return false
+	g[5]=0x3f000000
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())!=14: return false
+	g[6]=0x3f000000
+	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice().take_mut(44))!=0: return false
+	return vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())==45
