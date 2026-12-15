@@ -6,8 +6,9 @@ pub struct SelectionTable(
     pub(super) Tape,
 );
 pub(super) struct Tape {
-    buf: Vec<u8>,
-    t: Vec<u32>,
+    pub(super) buf: Vec<u8>,
+    pub(super) t: Vec<u32>,
+    records: Vec<u32>,
     index: Vec<u64>,
     count: u32,
     rows: Vec<OnceLock<Json>>,
@@ -27,6 +28,36 @@ impl Tape {
         let p = at as usize;
         serde_json::from_slice(&self.buf[self.t[p] as usize..self.t[p + 1] as usize]).unwrap()
     }
+    pub(super) fn string(&self, a: u32) -> String {
+        let mut dst = vec![0; (self.t[a as usize + 1] - self.t[a as usize]) as usize];
+        let n = ffi::es_string(&self.buf, &self.t, a, &mut dst).unwrap();
+        assert_ne!(n, u32::MAX);
+        dst.truncate(n as _);
+        String::from_utf8(dst).unwrap()
+    }
+    fn range(&self, c: &[u32]) -> StyleRange {
+        StyleRange {
+            file: self.string(c[0]),
+            start: c[1],
+            end: c[2],
+            line: c[3],
+            col: c[4],
+            end_line: c[5],
+            end_col: c[6],
+        }
+    }
+    pub(super) fn ranges(&self, a: u32) -> Result<Vec<StyleRange>, String> {
+        let mut cells = vec![0; self.t.len() / 4];
+        let n = ffi::es_ranges(&self.buf, &self.t, a, &mut cells).unwrap();
+        if n == u32::MAX {
+            return Err("invalid style ranges".into());
+        }
+        Ok(cells
+            .chunks_exact(7)
+            .take(n as usize)
+            .map(|v| self.range(v))
+            .collect())
+    }
     fn parse(s: &[u8]) -> Result<Self, String> {
         let mut buf = vec![0; s.len()];
         let mut t = vec![0; 4 * s.len() + 4];
@@ -36,12 +67,14 @@ impl Tape {
         }
         t.truncate(n as usize);
         let mut index = vec![0; n as usize / 2];
-        let r = ffi::es_decode(&buf, &t, &mut index).unwrap();
+        let mut records = vec![0; n as usize / 4];
+        let r = ffi::es_decode(&buf, &t, &mut index, &mut records).unwrap();
         match r as u32 {
             0 => Ok(Self {
                 buf,
                 t,
                 index,
+                records,
                 count: (r >> 32) as u32,
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
@@ -106,17 +139,26 @@ impl SelectionTable {
         let a = (r >> 32) as u32;
         match r as u32 {
             0 if r == 0 => Ok(None),
-            0 => serde_json::from_value(t.json(a))
-                .map(Some)
-                .map_err(|e| e.to_string()),
-            1 => Err(t.json(a).as_str().unwrap().to_owned()),
+            0 => {
+                let c = &t.records[a as usize - 1..];
+                Ok(Some(OmittedReader {
+                    token: t.string(c[0]),
+                    dial: t.string(c[1]),
+                    kind: t.string(c[2]),
+                    value: t.string(c[3]),
+                    applying: t.range(&c[4..]),
+                    alias: t.range(&c[11..]),
+                    declaration: t.range(&c[18..]),
+                }))
+            }
+            1 => Err(t.string(a)),
             2 => Err("invalid omitted chain; rebuild development sites".into()),
             3 => Err(
                 "invalid omitted chain: missing field `alias`; rebuild development sites".into(),
             ),
             k => Err(format!(
                 "invalid omitted chain: unknown field `{}`; rebuild development sites",
-                t.json(k).as_str().unwrap()
+                t.string(k)
             )),
         }
     }
@@ -125,25 +167,26 @@ impl SelectionTable {
         let mut stack = vec![0; seen.len() + 1];
         let mut names = Vec::new();
         let mut ends = vec![0];
+        let mut cursor = [0; 2];
         loop {
-            for item in exact_plan::bytecode::instructions(plan.read_code(plan.code(code)).0) {
-                let i = item.map_err(|e| format!("{e:?}"))?;
-                let n = i.args[0] as usize;
-                let name = match ffi::es_reads(i.op as _, n as _, &mut seen, &mut stack).unwrap() {
-                    1 => plan.slots.get(n).map(|s| s.name),
-                    2 => plan.resources.get(n).map(|s| s.name),
-                    3 => plan.mutations.get(n).map(|s| s.name),
-                    _ => None,
-                };
-                if let Some(name) = name {
-                    names.extend_from_slice(plan.str(name).as_bytes());
-                    ends.push(names.len() as u32);
+            let data = plan.read_code(plan.code(code)).0;
+            let action = ffi::es_walk(data, &mut cursor, &mut seen, &mut stack).unwrap();
+            let n = cursor[1] as usize;
+            let name = match action {
+                0 => break,
+                1 => plan.slots.get(n).map(|s| s.name),
+                2 => plan.resources.get(n).map(|s| s.name),
+                3 => plan.mutations.get(n).map(|s| s.name),
+                4 => {
+                    code = plan.derives[n].body;
+                    continue;
                 }
+                _ => return Err(format!("DecodeError {{ pc: {} }}", cursor[0])),
+            };
+            if let Some(name) = name {
+                names.extend_from_slice(plan.str(name).as_bytes());
+                ends.push(names.len() as u32);
             }
-            if ffi::es_reads(256, 0, &mut seen, &mut stack).unwrap() == 0 {
-                break;
-            }
-            code = plan.derives[stack[stack[0] as usize + 1] as usize].body;
         }
         let mut order = vec![0; ends.len()];
         let n = ffi::es_order(&names, &ends, &mut order).unwrap();

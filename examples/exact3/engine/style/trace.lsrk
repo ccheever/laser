@@ -47,3 +47,68 @@ fn es_trace_start(supplied: bool, stage: u32, ok: bool) -> u32:
 		return 5
 	if stage==0 and supplied: return 2
 	return stage+1
+
+@export_abi
+fn es_value(raw: Slice[u8], row: u32, points: bool, edit t: Slice[u32], edit b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if raw.len>0 and raw[0]==34:
+		if style_parse(s: raw, edit buf: b, edit t: t)==0: return STYLE_BAD
+		n=es_string(b:, t:, a: 4, edit dst:)
+	else:
+		let len=base_json(s: raw, edit tape: t, edit dst:)
+		if len<0: return STYLE_BAD
+		n=as_u32(len)
+	if n==STYLE_BAD: return n
+	let suffix=es_suffix(row:, points:, value: dst.take(n))
+	if suffix==1: return style_write(edit dst:, p: n, s: b"px")
+	if suffix==2: return style_write(edit dst:, p: n, s: b"ff")
+	return n
+
+// Request 1 omitted, 2 next ancestor, 3 token binding. A missing
+// selection cannot turn an inherited value into an authored one.
+@export_abi
+fn es_origin(source, node, sites: u32, known, mapped, platform, winner, condition, applying: bool, edit request: Slice[u32]) -> u32:
+	let id=es_trace(source:, node:, sites:, known:, mapped:, platform:)
+	if not known:
+		request[0]=1
+		return id
+	if source!=node:
+		request[0]=2
+		request[1]=source
+		return id
+	request[0]=3
+	return es_overlay(origin: id, winner:, condition:, applying:)
+
+@export_abi
+fn es_theme(names: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u32:
+	var start: u32=0
+	for i in 0..<ends.len:
+		if style_eq(s: names, lo: start, hi: ends[i], key: name): return i
+		start=ends[i]
+	return STYLE_BAD
+
+// Request 4 unselected link, 5 selected link set. 0 finishes a link walk.
+@export_abi
+fn es_links(b: Slice[u8], t: Slice[u32], token: u32, tuple: u64, dark, modes: bool, edit fields: Slice[u32]) -> u32:
+	if not es_token(b:, t:, key: as_u64(token), tuple:, dark:, edit fields:): return 4
+	let candidates=fields[0]
+	let links=fields[2]
+	let winner=es_uint(b:, t:, a: fields[1])
+	if winner>4294967295: return 6
+	fields[1]=as_u32(winner)
+	let left=style_nth(t:, a: candidates, i: fields[1])
+	let right=style_nth(t:, a: links, i: 0)
+	var equal=left==right
+	if left!=0 and right!=0:
+		var a: FixedArray[u32, 7]=fixed_new()
+		var c: FixedArray[u32, 7]=fixed_new()
+		if not es_project(b:, t:, a: left, edit cells: a.as_mut_slice()): return 6
+		if not es_project(b:, t:, a: right, edit cells: c.as_mut_slice()): return 6
+		equal=style_eq(s: b, lo: t[a[0]], hi: t[a[0]+1], key: b.tail(t[c[0]]).take(t[c[0]+1]-t[c[0]]))
+		for i in 1..<7:
+			if a[i]!=c[i]: equal=false
+	var match_id: u64=0
+	if equal: match_id=1
+	let failure=es_binding(chosen: match_id, first: 1, modes:, selected: true, links: right!=0)
+	if failure!=0: return failure
+	return 5

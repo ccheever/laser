@@ -86,3 +86,64 @@ fn es_program(b: Slice[u8], t: Slice[u32], edit bytes: Slice[u8]) -> u32:
 		n+=1
 		j=t[j+2]
 	return n
+
+// Decode a string directly from the canonical tape. The returned
+// length excludes quotes and counts bytes after unescaping.
+@export_abi
+fn es_string(b: Slice[u8], t: Slice[u32], a: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a==0 or b[t[a]]!=34: return STYLE_BAD
+	var i=t[a]+1
+	var p: u32=0
+	while i<t[a+1]-1:
+		let step=base_unit(s: b, at: i)
+		if step==0: return STYLE_BAD
+		let next=base_emit(edit dst:, at: p, x: as_u32(step)-1)
+		if next==p: return STYLE_BAD
+		p=next
+		i=as_u32(step>>32)
+	return p
+
+fn es_column(b: Slice[u8], t: Slice[u32], a, column: u32, name: Slice[u8]) -> u32:
+	if a==0: return 0
+	if b[t[a]]==91: return style_nth(t:, a:, i: column)
+	return es_field(b:, t:, a:, key: name)
+
+// A projected range has one string reference and six checked coordinates.
+fn es_project(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> bool:
+	if cells.len<7 or a==0: return false
+	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+	cells[0]=es_column(b:, t:, a:, column: 0, name: b"file")
+	if cells[0]==0 or b[t[cells[0]]]!=34: return false
+	cells[1]=es_column(b:, t:, a:, column: 1, name: b"start")
+	cells[2]=es_column(b:, t:, a:, column: 2, name: b"end")
+	cells[3]=es_column(b:, t:, a:, column: 3, name: b"line")
+	cells[4]=es_column(b:, t:, a:, column: 4, name: b"col")
+	cells[5]=es_column(b:, t:, a:, column: 5, name: b"end_line")
+	cells[6]=es_column(b:, t:, a:, column: 6, name: b"end_col")
+	for i in 1..<7:
+		let n=es_uint(b:, t:, a: cells[i])
+		if n>4294967295: return false
+		cells[i]=as_u32(n)
+	return true
+
+fn es_length(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	if a==0 or b[t[a]]!=91: return STYLE_BAD
+	let end=t[a+2]
+	var j=a+4
+	var n: u32=0
+	for k in a..<end:
+		if j>=end: break
+		n+=1
+		j=t[j+2]
+	return n
+
+@export_abi
+fn es_ranges(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
+	let n=es_length(b:, t:, a:)
+	if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD
+	var j=a+4
+	for i in 0..<n:
+		if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+		j=t[j+2]
+	return n
