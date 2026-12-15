@@ -27,6 +27,34 @@ def overlay(game,build):
                 assert f.read_bytes()==(game.parent/f.relative_to(work)).read_bytes()
     return work/"game"
 
+
+def summarize(text,commands):
+    """Keep target names in the digest. Different targets repeat test names."""
+    tests=[]
+    rotation=[]
+    for line in text.splitlines():
+        header=re.match(r"^\s*(?:Running (?:unittests )?|Doc-tests )([^ ]+)",line)
+        if header:
+            target=header[1]
+        test=re.match(r"^test (.+?) \.\.\. (ok|ignored|FAILED)\b",line)
+        if test:
+            entry=(target,test[1],test[2])
+            tests.append(entry)
+            if target=="tests/tumble.rs" or test[1].startswith(("tumble::","spatial_math::")):
+                rotation.append(entry)
+    totals=[sum(map(int,re.findall(r"test result: .*? (\d+) "+label,text)))
+            for label in ("passed","failed","ignored")]
+    failures=[]
+    for name,block in re.findall(r"---- (.*?) stdout ----\n(.*?)(?=\n---- |\nfailures:|\ntest result:)",text,re.S):
+        block=re.sub(r"thread '([^']+)' \(\d+\)",r"thread '\1'",block.strip())
+        failures.append((name,block))
+    counted=[sum(test[2]==result for test in tests) for result in ("ok","FAILED","ignored")]
+    if not totals[0] or counted!=totals or len(failures)!=totals[1] or "could not compile" in text:
+        raise RuntimeError((totals,counted,text[-1500:]))
+    return dict(commands=commands,exit=max(c["exit"] for c in commands),totals=totals,
+                tests_sha256=hashlib.sha256(json.dumps(sorted(tests)).encode()).hexdigest(),
+                rotation=sorted(rotation),failures=sorted(failures))
+
 def run_suite(game,build,patched):
     env=os.environ.copy()
     side="adapted" if patched else "stock"
@@ -43,19 +71,8 @@ def run_suite(game,build,patched):
         log=build/(side+"-"+pkg+".log")
         with log.open("w") as stream:
             proc=subprocess.run(command,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
-        text=log.read_text()
-        tests=sorted(re.findall(r"^test (.+?) \.\.\. (ok|ignored|FAILED)\b",text,re.M))
-        totals=[sum(map(int,re.findall(r"test result: .*? (\d+) "+label,text))) for label in ("passed","failed","ignored")]
-        failures=[]
-        for name,block in re.findall(r"---- (.*?) stdout ----\n(.*?)(?=\n---- |\nfailures:|\ntest result:)",text,re.S):
-            block=re.sub(r"thread '([^']+)' \(\d+\)",r"thread '\1'",block.strip())
-            failures.append((name,block))
-        print(side,pkg,proc.returncode,totals,flush=True)
-        if not totals[0] or len(failures)!=totals[1] or "could not compile" in text:
-            print(text[-3500:])
-            raise RuntimeError(str(log))
-        results[pkg]=dict(command=command,exit=proc.returncode,totals=totals,
-            tests_sha256=hashlib.sha256(json.dumps(tests).encode()).hexdigest(),failures=sorted(failures))
+        results[pkg]=summarize(log.read_text(),[dict(command=command,exit=proc.returncode)])
+        print(side,pkg,proc.returncode,results[pkg]["totals"],flush=True)
     (build/(side+".json")).write_text(json.dumps(results,indent=2)+"\n")
     return results
 

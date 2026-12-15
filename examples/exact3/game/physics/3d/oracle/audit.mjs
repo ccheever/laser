@@ -13,3 +13,6 @@ for (const [n,line] of rows.entries()) {
     assert.equal(mem[2],0,`vector ${n+1} ${name}`);
 }
 console.log(rows.length,"vectors");
+mem.set([base+16,0,0xffffffff,0]);
+assert.equal(w.laser_p3_audit(names.length,base,base+8),0);
+assert.equal(mem[2],0,"private rotation checks");

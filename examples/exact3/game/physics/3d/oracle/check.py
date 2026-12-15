@@ -49,7 +49,7 @@ def wasm_linker():
         link.symlink_to(lld)
         os.environ["PATH"] = str(build) + os.pathsep + os.environ["PATH"]
 
-def rust():
+def rust(for_cases=False):
     names = ["exact-game-physics-3d","exact-game-math","exact-game-physics-core"]
     args = [a for n in names for a in ("-p",n)]
     output = run("cargo","build","--offline","--locked","--release","--message-format=json",*args,cwd=game)
@@ -63,6 +63,9 @@ def rust():
     cmd = ["rustc","--edition=2021","-O","-Coverflow-checks=yes"]
     for path in sorted(set(p.parent for p in libs.values())):
         cmd += ["-L","dependency="+str(path)]
+    if for_cases:
+        names = [*names[1:],"exact-game-core","exact-game-collide","exact-game-data",
+                 "exact-game-spatial","exact-game-physics-sources"]
     for name in names:
         dep = name.replace("-","_")
         cmd += ["--extern",f"{dep}={libs[dep]}"]
@@ -83,8 +86,9 @@ def harvest(cmd):
     return rows
 
 def suite(body,rows):
-    cases=[]
+    cases=["test_p3_private"]
     code = [body, Path("oracle/replay.lsrk").read_text()]
+    code.append("pub fn test_p3_private() -> bool:\n\treturn p3_internal_checks()")
     for op in sorted({r.split()[0] for r in rows}):
         data = [r.split()[1:] for r in rows if r.split()[0]==op]
         for start in range(0,len(data),16):
@@ -130,6 +134,7 @@ def main():
         ops=sorted({x.split()[0] for x in recorded.read_text().splitlines()})
         code=test_body+Path("oracle/replay.lsrk").read_text()
         code+="\n@export_abi\npub fn p3_audit(op: u32, v: Slice[u8]) -> u32:\n\tfacets fuel\n"
+        code+=f"\tif op=={len(ops)} and p3_internal_checks(): return 0\n"
         for i,op in enumerate(ops):
             code+=f"\tif op=={i} and p3_replay_{op}(v): return 0\n"
         (build/"audit.lsrk").write_text(code+"\treturn 1\n")
@@ -153,6 +158,8 @@ def main():
     run("ar","rcs","libp3.a","p3.o")
     run("rustc","--edition=2021","--crate-type=rlib","--crate-name=p3_bridge","abi/p3.rs",
         "-L.","-lstatic=p3","-o","libp3_bridge.rlib")
+    evidence["bridge_files"]={p:hashlib.sha256((build/p).read_bytes()).hexdigest()
+                              for p in ("p3.o","abi/p3.rs","abi/p3.h")}
     if sys.argv[1:]==["bench"]:
         from bench import bench
         bench(build,cmd,run,evidence)
@@ -169,9 +176,14 @@ def main():
     evidence["vectors"]=Counter(r.split()[0] for r in rows)
     print("Rust vectors",evidence["vectors"],flush=True)
     evidence["three_arm_tests"]=parity(test_body,rows)["passed"]
+    evidence["private_tests"]=1
     run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
     run("node",root/"oracle/wasm.mjs")
     evidence["wasm_vectors"]=len(rows)
+    from forward import challenge
+    evidence["adapter"]=challenge(build,cmd,run,rows)
+    print("Adapter",evidence["adapter"]["vectors"],"vectors,",
+          len(evidence["adapter"]["early_returns"]),"early returns refused", flush=True)
     evidence["rejected"]=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         op,old,new=line.split("\t")

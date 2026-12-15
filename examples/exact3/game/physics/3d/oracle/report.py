@@ -24,19 +24,23 @@ def compare(evidence,stock,adapted):
 
 def audit(build):
     reference=list(csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t"))
+    def key(r):
+        return r["file"],r["line"],r["was"],r["became"]
     actual=[]
     results=[]
     for file in Path("rotation/join").read_text().split():
         path=Path("rotation")/file
         dest=build/(path.stem+".tsv")
-        cmd=["kmutate",str(path),"--root",".","--run","./check.sh audit","--out",str(dest)]
+        cmd=["kmutate",str(path),"--root",".","--run","./check.sh audit","--max","150","--out",str(dest)]
         proc=subprocess.run(cmd)
         assert proc.returncode in (0,1)
         rows=list(csv.DictReader(dest.open(),delimiter="\t"))
         assert rows and all(row["result"] in ("refused","SURVIVED") for row in rows)
         survivors=[r for r in rows if r["result"]=="SURVIVED"]
-        actual.extend((r["file"],r["line"]) for r in survivors)
-        results.append(dict(command=cmd[:-2],tried=len(rows),survived=len(survivors),
+        actual.extend(map(key,survivors))
+        results.append(dict(command=cmd[:-2],exit=proc.returncode,tried=len(rows),
+                            refused=len(rows)-len(survivors),survived=len(survivors),
                             source_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
-    assert sorted(actual)==sorted((r["file"],r["line"]) for r in reference)
+    (build/"audit.json").write_text(json.dumps(results,indent=2)+"\n")
+    assert sorted(actual)==sorted(map(key,reference)),actual
     return results

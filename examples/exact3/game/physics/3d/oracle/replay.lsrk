@@ -80,3 +80,21 @@ fn p3_replay_turn(v: Slice[u8]) -> bool:
 	if f64_to_bits(after.momentum.x)!=v.read_u64_le(144): return false
 	if f64_to_bits(after.momentum.y)!=v.read_u64_le(152): return false
 	return f64_to_bits(after.momentum.z)==v.read_u64_le(160)
+
+// The Rust Option has no observable payload when absent. A K loan can
+// still have bytes there from the preceding turn. The guard must reject a
+// stale payload even if that payload reconstructs the same f32 spin.
+fn p3_internal_checks() -> bool:
+	let x=PcPoint(x: 1.0, y: 0.0, z: 0.0)
+	let y=PcPoint(x: 0.0, y: 1.0, z: 0.0)
+	if not pc_point_eq(a: p3_longer(a: x, b: y), b: y): return false
+	if not pc_point_eq(a: p3_longer(a: y, b: pc_point_zero()), b: y): return false
+	if not p3_converged(error2: 1.0e-26, norm2: 1.0): return false
+	if p3_converged(error2: 1.01e-26, norm2: 1.0): return false
+	let q=GMQuat(x: 0.0, y: 0.0, z: 0.0, w: 1.0)
+	let i=P3Sym(xx: 2.0, yy: 3.0, zz: 5.0, xy: 0.0, xz: 0.0, yz: 0.0)
+	let stale=PcPoint(x: 1.0, y: 1.0, z: 1.40000001)
+	let rate=GMV3(x: 2.0, y: 3.0, z: 7.0)
+	let body=P3Spin(rot: q, inverse: i, axes: P3Axes.Free, spin: rate, held: false, momentum: stale)
+	let free=p3_free_spin(body)
+	return free.active and free.momentum.z==1.4

@@ -154,4 +154,16 @@ fn main() {
         V::X,
         h,
     );
+
+    // Keep the rank-two axis even when the last cofactor vanishes.
+    let yz = start([0., 2., 3., 0., 0., 0.], Quat::IDENTITY, V::Y);
+    sample(yz, V::new(0., 1., 1.), h);
+    // A sphere takes the short binary32 projection before any frame change.
+    let ball = start([1., 1., 1., 0., 0., 0.], q, rate);
+    sample(ball, V::new(0.13, -0.7, 1.3), h);
+    // Straddle the cutoff at the fifth midpoint. The larger step would
+    // resolve in a sixth pass, beyond the fixed budget.
+    let box_spin = start([2., 3., 5., 0., 0., 0.], Quat::IDENTITY, rate);
+    sample(box_spin, V::Z, 0.68);
+    sample(box_spin, V::Z, 0.70);
 }

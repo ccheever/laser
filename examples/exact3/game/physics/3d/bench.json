@@ -45,123 +45,128 @@
       "exit": 0
     }
   ],
-  "sha256": "ebd977d0dfca9dacfce86e00d23c80ce9b2b5f01a1fdea885c738b6c7d615bbe",
+  "sha256": "3fcac40e784ac4ad2f330ab30e32c598be978a2b48ef3902f8de4d2c8beb43dc",
   "native64": {
     "approved": 240,
-    "residual": 0
+    "residual": 1
   },
   "wasm32": {
     "approved": 240,
-    "residual": 0
+    "residual": 1
+  },
+  "bridge_files": {
+    "p3.o": "62b154d2dd3155c673df61180081a9f7b57d2b044f45352b2d91d7df2cfb2d98",
+    "abi/p3.rs": "c5ffd61f227396200950b2b093f0cf2157923537c0cbbec59362d9399312a167",
+    "abi/p3.h": "c42703d08f801be966bbea728d435d29bd2b79ec936fce81cb8133965f7b6b35"
   },
   "workload": "friction",
   "calls": 1000012,
   "samples": [
     {
       "rust": {
-        "ns": 11940131,
-        "process_peak_bytes": 20508672,
+        "ns": 18155352,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 28303773,
-        "process_peak_bytes": 20508672,
+        "ns": 11109979,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 16614574,
-        "process_peak_bytes": 20508672,
+        "ns": 12229074,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 12934171,
-        "process_peak_bytes": 20508672,
+        "ns": 45915513,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 7659068,
-        "process_peak_bytes": 20508672,
+        "ns": 12966983,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 16081361,
-        "process_peak_bytes": 20508672,
+        "ns": 6362489,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 23252892,
-        "process_peak_bytes": 20508672,
+        "ns": 8435609,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 25810803,
-        "process_peak_bytes": 20508672,
+        "ns": 23876565,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 7199894,
-        "process_peak_bytes": 20508672,
+        "ns": 9662456,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 21146870,
-        "process_peak_bytes": 20508672,
+        "ns": 8970245,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 22071590,
-        "process_peak_bytes": 20508672,
+        "ns": 41167842,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 14567473,
-        "process_peak_bytes": 20508672,
+        "ns": 46753138,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 6767611,
-        "process_peak_bytes": 20508672,
+        "ns": 23267319,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 13641792,
-        "process_peak_bytes": 20508672,
+        "ns": 25403247,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 14712176,
-        "process_peak_bytes": 20508672,
+        "ns": 8049332,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 14334865,
-        "process_peak_bytes": 20508672,
+        "ns": 17948143,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 12846746,
-        "process_peak_bytes": 20508672,
+        "ns": 21995035,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 14498303,
-        "process_peak_bytes": 20508672,
+        "ns": 21535150,
+        "process_peak_bytes": 20496384,
         "checksum": 9023018492475661485
       }
     }

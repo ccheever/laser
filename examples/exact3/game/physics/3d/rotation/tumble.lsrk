@@ -153,7 +153,7 @@ fn p3_turn_new(body: P3Spin, h: f32) -> P3Turn:
 	for iter in 0..<5:
 		let mid=p3_product(t: a, v: u)
 		let residual=pc_point_add(a: pc_point_sub(a: m, b: u), b: pc_point_mul(a: pc_point_cross(a: u, b: mid), k: half))
-		if pc_point_length_squared(residual)<=1.0e-26*pc_point_length_squared(m):
+		if p3_converged(error2: pc_point_length_squared(residual), norm2: pc_point_length_squared(m)):
 			rate=mid
 			break
 		let x=p3_jac(axis: gm_v3_x(), mid:, u:, row: a.x, half:)
@@ -196,3 +196,8 @@ pub fn p3_begin(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn, h: f32) -> P3Turn:
 pub fn p3_finish(q: GMQuat, i: P3Sym, tag: u32, state, turn: P3Turn) -> P3Turn:
 	let body=p3_turn_finish(turn:, body: p3_angular(q:, i:, tag:, state:))
 	return P3Turn(rate: body.spin, held: body.held, momentum: body.momentum)
+
+// Keep equality at the acceptance boundary. Even one extra iteration
+// can replace the fallback rate on the last pass.
+fn p3_converged(error2, norm2: f64) -> bool:
+	return error2<=1.0e-26*norm2

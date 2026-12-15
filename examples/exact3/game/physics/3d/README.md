@@ -54,14 +54,17 @@ Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
 
-The oracle contains 307 Rust lines in vectors.rs and turn.rs, with
-35 more in the timing driver. The two forwarding adapters contain 160
+The oracle contains 319 Rust lines in vectors.rs and turn.rs, with
+111 more in forward.rs and 35 in the timing driver. The two forwarding adapters contain 160
 lines. Generated bindings and the copied tests are excluded.
 
 * `./check.sh differential` checks the partition and header import, verifies
   the library on native64 and Wasm32, harvests and compares the committed
   Rust vectors, runs the three-arm and Wasm replays, and rejects the
-  specific edits in oracle/mutations.tsv.
+  specific edits in oracle/mutations.tsv. A separate probe replays every
+  adapter operation with the same vectors and demands a mismatch on an
+  early return from each of the 11 entries. The remaining six inputs
+  target two physics-core functions directly in K.
 * `./check.sh audit` runs just the committed vectors on a fresh Wasm build.
   `./check.sh mutations` uses that command to evaluate kmutate edits.
 * `./check.sh` runs the full sequence including the original and adapted

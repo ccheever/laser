@@ -73,6 +73,66 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern p3_bridge=libp3_bridge.rlib forward.rs -o forward",
+      "exit": 0
+    },
+    {
+      "command": "./forward",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern p3_bridge=libp3_bridge.rlib forward.rs -o forward",
+      "exit": 0
+    },
+    {
+      "command": "./forward",
+      "exit": 0
+    },
+    {
+      "command": "./forward integrate_quat",
+      "exit": 7
+    },
+    {
+      "command": "./forward tangent_basis_3d",
+      "exit": 7
+    },
+    {
+      "command": "./forward mul_vec",
+      "exit": 7
+    },
+    {
+      "command": "./forward world_inv_inertia",
+      "exit": 7
+    },
+    {
+      "command": "./forward solve_2x2_friction",
+      "exit": 7
+    },
+    {
+      "command": "./forward of",
+      "exit": 7
+    },
+    {
+      "command": "./forward normal_spin",
+      "exit": 7
+    },
+    {
+      "command": "./forward speed_bound",
+      "exit": 7
+    },
+    {
+      "command": "./forward straight",
+      "exit": 7
+    },
+    {
+      "command": "./forward new",
+      "exit": 7
+    },
+    {
+      "command": "./forward finish",
+      "exit": 7
+    },
+    {
       "command": "$LASER test mutant.lsrk --json",
       "exit": 1
     },
@@ -113,14 +173,19 @@
       "exit": 1
     }
   ],
-  "sha256": "ebd977d0dfca9dacfce86e00d23c80ce9b2b5f01a1fdea885c738b6c7d615bbe",
+  "sha256": "3fcac40e784ac4ad2f330ab30e32c598be978a2b48ef3902f8de4d2c8beb43dc",
   "native64": {
     "approved": 240,
-    "residual": 0
+    "residual": 1
   },
   "wasm32": {
     "approved": 240,
-    "residual": 0
+    "residual": 1
+  },
+  "bridge_files": {
+    "p3.o": "62b154d2dd3155c673df61180081a9f7b57d2b044f45352b2d91d7df2cfb2d98",
+    "abi/p3.rs": "c5ffd61f227396200950b2b093f0cf2157923537c0cbbec59362d9399312a167",
+    "abi/p3.h": "c42703d08f801be966bbea728d435d29bd2b79ec936fce81cb8133965f7b6b35"
   },
   "assignment": {
     "groups": 14,
@@ -139,10 +204,27 @@
     "tangent": 2,
     "friction": 122,
     "canonical": 4,
-    "turn": 241
+    "turn": 245
   },
-  "three_arm_tests": 42,
-  "wasm_vectors": 598,
+  "three_arm_tests": 43,
+  "private_tests": 1,
+  "wasm_vectors": 602,
+  "adapter": {
+    "vectors": 596,
+    "early_returns": {
+      "integrate_quat": "mismatch integrate at 11",
+      "tangent_basis_3d": "mismatch basis at 2",
+      "mul_vec": "mismatch multiply at 19",
+      "world_inv_inertia": "mismatch inertia at 17",
+      "solve_2x2_friction": "mismatch friction at 215",
+      "of": "mismatch turn at 379",
+      "normal_spin": "mismatch turn at 352",
+      "speed_bound": "mismatch turn at 352",
+      "straight": "mismatch turn at 500",
+      "new": "mismatch turn at 352",
+      "finish": "mismatch turn at 402"
+    }
+  },
   "rejected": [
     {
       "op": "friction",
@@ -190,19 +272,19 @@
       "op": "turn",
       "before": "if not kept:",
       "after": "if kept:",
-      "failed": 11
+      "failed": 13
     },
     {
       "op": "turn",
       "before": "0..<5:",
       "after": "0..<1:",
-      "failed": 11
+      "failed": 12
     },
     {
       "op": "turn",
       "before": "result.held=turn.held",
       "after": "result.held=false",
-      "failed": 11
+      "failed": 12
     }
   ]
 }
