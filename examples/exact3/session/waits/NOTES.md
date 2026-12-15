@@ -1,6 +1,31 @@
+# Session integration
+
 ## For the lead
 
-Shared types unchanged. Use sources.order for the scratch join, dependencies
-once. Normalize two-space indentation to tabs and strip resolved imports.
-SesRevisions is borrowed by ses_presented. The state observation borrows
-UTF-8 and Plan columns per step. See README for the lifetime.
+No change to the shared types. Use the existing SesRevisions declaration
+for ses_presented. The scalar projection is ses_wait_revisions. The group
+build uses types once, then sources.order with private imports resolved
+and vendor ABI markers removed. Only join one instance of each base,
+num, syntax, Plan and observation dependency. The evaluator and redirect
+callback have separate archives. See oracle/check.py and oracle/evaluator.py.
+
+A wait borrows one snapshot. Do not retain source offsets after editing.
+Return bytes and name offsets from ses_compile_wait are one candidate.
+On success copy the names, compile the augmented source, check its type,
+derive schema and paths, then retain the plan, schema, paths, names and
+expression as one SesObservation in the resident. In the adapter this
+last owner is Until::State. Discard the candidate on error or trap.
+No group call writes a revision, advances a checkpoint or holds a lease.
+
+The status in the high half of a u64 is 0 for success, 1 for space, 2
+for invalid input, 5 for refusal. The low half is a length, count, ID
+or required capacity. Ignore scratch on failure except for a complete
+refusal message. A space result without a size requires new workspace.
+ses_wait_derive and ses_wait_scope use u32 sentinels. ses_wait_next uses
+its own synchronous operation codes, documented in README.md.
+No session, epoch or serial crosses a suspension here.
+
+The stock suite fails outside waits. Compare failure names against
+oracle/stock.json and do not filter the unmodified tests. This host has
+a local cache of the exact playwright-core version in package.json.
+The two ignored hourly web wait tests can run against that copy.

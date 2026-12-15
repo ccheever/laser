@@ -49,10 +49,10 @@ def browser(w):
     import json
     version=json.loads((w/'package.json').read_text())['devDependencies']['playwright-core']
     local=w/'node_modules/playwright-core'
-    if local.is_dir():return 'workspace'
+    if local.is_dir():return ('cached ' if local.is_symlink() else 'workspace ')+version
     cached=Path.home()/'.bun/install/cache'/('playwright-core@'+version+'@@@1')
     if (cached/'package.json').is_file() and json.loads((cached/'package.json').read_text())['version']==version:
         local.parent.mkdir(exist_ok=True)
         local.symlink_to(cached,target_is_directory=True)
-        return 'existing bun cache '+version
+        return 'cached '+version
     return 'unavailable'

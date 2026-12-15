@@ -16,7 +16,7 @@ def run(*args, cwd=root, allow=False):
     for var in ['LASER','OUT_DIR','RUST_TREE','CARGO_TARGET_DIR']:
         if var in env:
             cmd = cmd.replace(env[var], '$'+var)
-    if 'SKIP_WAIT' in env: cmd='SKIP_WAIT='+env['SKIP_WAIT']+' '+cmd
+    if 'SKIP_WAIT' in env: cmd=cmd.replace('&& ', '&& SKIP_WAIT='+env['SKIP_WAIT']+' ')
     commands.append(cmd)
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -130,6 +130,7 @@ def save():
                             'EXACT_SESSION_TEST_PREBUILT':'1 after building CLI'})
     def stage(key):
         return json.loads((d/(key+'.json')).read_text())
+    facts['tool_commands']=commands.copy()
     facts['rung1']=stage('portable')
     facts['rung2']=dict(portable=stage('triple'),native=stage('native'),mutations=stage('mutants'))
     result=stage('integrated')
@@ -137,9 +138,13 @@ def save():
     baseline=json.loads(Path('oracle/stock.json').read_text())
     def failures(r):
         return sorted(t['target']+' '+name for t in r['targets'] for name in t['failures'])
+    result['stock_control']='oracle/stock.json'
     result['new_failures']=sorted(set(failures(result))-set(failures(baseline)))
     result['missing_stock_failures']=sorted(set(failures(baseline))-set(failures(result)))
-    result['passed_gate']=not (result['exit'] or result['web']['exit'] or result['failed'])
+    result['passed_gate']=bool(result['wait_units'] and result['web']['passed']
+        and any(t['target']=='tests/wait_conditions.rs' and t['passed'] for t in result['targets'])
+        and any(t['target']=='exact_session_host_engine' and t['passed'] for t in result['targets'])
+        and not (result['exit'] or result['web']['exit'] or result['failed']))
     Path('evidence.json').write_text(json.dumps(facts,indent=2)+'\n')
     print('Rust suite:',result['passed'],'passed',result['failed'],'failed',result['ignored'],'ignored')
     for failure in failures(result): print('FAILED',failure)
