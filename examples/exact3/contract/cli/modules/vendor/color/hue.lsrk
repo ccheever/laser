@@ -1,0 +1,31 @@
+// A converted half-turn tolerates rounding noise. A written one is exact.
+const COLOR_SHORTER: u32=0
+const COLOR_LONGER: u32=1
+const COLOR_INCREASING: u32=2
+const COLOR_DECREASING: u32=3
+
+@export_abi
+fn color_hue(h1,h2: f64,method: u32,written: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	requires method<=3
+	return color_adjust_hue(h1:,h2:,method:,written:)
+
+fn color_adjust_hue(h1,h2: f64,method: u32,written: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var d=h2-h1
+	if not written:
+		let delta=f64_from_bits(f64_to_bits(d)&0x7fffffffffffffff)-180.0
+		if delta> -0.000001 and delta<0.000001:
+			if d<0.0: d= -180.0
+			else: d=180.0
+	if method==COLOR_SHORTER:
+		if d>180.0: return h2-360.0
+		if d< -180.0: return h2+360.0
+	if method==COLOR_LONGER:
+		if d>0.0 and d<180.0: return h2-360.0
+		if d> -180.0 and d<=0.0: return h2+360.0
+	if method==COLOR_INCREASING and d<0.0: return h2+360.0
+	if method==COLOR_DECREASING and d>0.0: return h2-360.0
+	return h2

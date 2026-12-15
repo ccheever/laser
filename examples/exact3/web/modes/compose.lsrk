@@ -1,0 +1,125 @@
+// One template per pin. The finite expression printer supplies ordered JS
+// pieces with NUL + eight hex digits for each callback. The callback table
+// contains byte offsets into the value store. Only templates have markers.
+record WebModesFrame:
+	level: u32
+	base: u32
+	pos: u32
+	phase: u32
+
+fn web_modes_frame(level, base: u32) -> WebModesFrame:
+	return WebModesFrame(level:, base:, pos:0, phase:0)
+
+@export_abi
+pub fn web_modes_invalid(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b"mode pin needs a declared axis and value in every arm")
+	return p
+
+// A finite visitor either substitutes a pin or records theme names.
+// The ink visitor never contributes bytes to the sibling expression.
+sum WebModesVisitor:
+	Pin
+	Ink
+
+fn web_modes_apply(op: WebModesVisitor, index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	match op:
+		WebModesVisitor.Ink: return 0
+		WebModesVisitor.Pin:
+			if dst.len<9: return -1
+			dst[0]=0
+			let hex=b"0123456789abcdef"
+			for i in 0..<8:
+				dst[8-i]=hex[(index>>(i*4))&15]
+			return 9
+
+@export_abi
+pub fn web_modes_callback(kind, index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==0: return web_modes_apply(op:WebModesVisitor.Pin,index:,edit dst:)
+	if kind==1: return web_modes_apply(op:WebModesVisitor.Ink,index:,edit dst:)
+	return -3
+
+// The first kh_tuples bytes are a membership map. The JS follows.
+// A missing or invalid arm returns -4, with no published prefix.
+@export_abi
+pub fn web_modes_compose(plan: Slice[u8], enabled: u32, frames: Slice[u32], pool: Slice[u8], values: Slice[u32], edit digits: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if frames.len%3!=0 or values.len%2!=0: return -3
+	let levels=frames.len/3
+	let total=kh_tuples(plan)
+	if dst.len<total: return -1
+	for i in 0..<total:
+		dst[i]=0
+	var p=as_i64(total)
+	let indexed=web_modes_varies(enabled:,axes:kh_count(p:plan,t:14),pins:levels)
+	var count: u32=1
+	if indexed:
+		count=total
+		web_modes_put(edit dst:, edit p:, s:b"[")
+	var stack: Arena[WebModesFrame]=arena_new(0)
+	for root in 0..<count:
+		if root!=0: web_modes_put(edit dst:, edit p:, s:b",")
+		if not stack.push(web_modes_frame(level:0,base:root)): return -1
+		while stack.len!=0:
+			if p<0: return -1
+			let top=stack.len-1
+			var f=stack.at(top)
+			if f.level==levels:
+				dst[f.base]=1
+				if indexed:
+					web_modes_number(edit dst:, edit p:, value:f.base)
+				else:
+					web_modes_tuple(edit dst:, edit p:, plan:, tuple:f.base, quoted:true)
+				stack.pop()
+				continue
+			let row=f.level*3
+			// A deferred row asks the expression owner for this level. A
+			// rejected row replays callbacks made before its first error.
+			let kind=frames[row+2]
+			if kind==2: return -5
+			if kind>3: return -3
+			let traps=kind==1
+			if frames[row]>pool.len or frames[row+1]>pool.len-frames[row]: return -3
+			if f.phase==2:
+				web_modes_put(edit dst:, edit p:, s:b"}})()")
+				stack.pop()
+				continue
+			if f.phase==0:
+				if traps: web_modes_put(edit dst:, edit p:, s:b"(()=>{try{return ")
+				f.phase=1
+			let js=pool.tail(frames[row]).take(frames[row+1])
+			let rest=js.tail(f.pos)
+			let width=gr_find(s:rest,c:0)
+			web_modes_put(edit dst:, edit p:, s:rest.take(width))
+			if width==rest.len:
+				if kind==3: return -6
+				if not traps:
+					stack.pop()
+					continue
+				web_modes_put(edit dst:, edit p:, s:b"}catch{return ")
+				f.phase=2
+				stack[top]=f
+				if not stack.push(web_modes_frame(level:f.level+1,base:f.base)): return -1
+				continue
+			let marker=rest.tail(width+1)
+			if marker.len<8: return -3
+			var idx: u32=0
+			for k in 0..<8:
+				let nibble=gr_hex(marker[k])
+				if nibble==16: return -3
+				idx=(idx<<4)|nibble
+			if idx>=values.len/2: return -3
+			let len=values[idx*2+1]
+			if len==KH_NO: return -4
+			if values[idx*2]>pool.len or len>pool.len-values[idx*2]: return -3
+			let pin=pool.tail(values[idx*2]).take(len)
+			let next=kh_window_with(p:plan,base:f.base,pins:pin,pairs:false,edit digits:)
+			if next==0: return -4
+			f.pos+=width+9
+			stack[top]=f
+			if not stack.push(web_modes_frame(level:f.level+1,base:as_u32(next))): return -1
+	if indexed: web_modes_put(edit dst:, edit p:, s:b"]")
+	return p

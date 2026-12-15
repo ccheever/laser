@@ -173,8 +173,6 @@ fn labi_sequence(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slic
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
 		if kind==1:
 			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
-		if kind==2:
-			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
 	return w.error==0
 
 // Each callback supplies flags independently. The precedence of the

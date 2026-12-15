@@ -1,0 +1,9 @@
+// U+00DF folds to ss. The same two prefixes conflict after ICU folding.
+// Supplying the raw second name loses the collision.
+pub fn test_repro_resources() -> bool:
+	facets fuel
+	var records: FixedArray[u8,40]=fixed_new()
+	let sharp=b"\xc3\x9f"
+	if mac_reserve(key:b"ss",path:b"ss",leaf:true,used:0,edit records:records.as_mut_slice())!=13: return false
+	if mac_reserve(key:b"ss",path:sharp,leaf:true,used:13,edit records:records.as_mut_slice())!= -1: return false
+	return mac_reserve(key:sharp,path:sharp,leaf:true,used:13,edit records:records.as_mut_slice())==26

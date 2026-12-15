@@ -1,0 +1,83 @@
+pub fn test_web_windows_lazy() -> bool:
+	facets fuel
+	var parents: FixedArray[u32, 2]=fixed_new()
+	parents[1]=1
+	var owner: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u32, 2]=fixed_new()
+	nodes[1]=6
+	if web_window_classify(root: 1, parents: parents.as_slice(), owners: owner.as_slice(), nodes: nodes.as_slice(), flags: 32)!=7: return false
+	owner[0]=2
+	if web_window_classify(root: 1, parents: parents.as_slice(), owners: owner.as_slice(), nodes: nodes.as_slice(), flags: 32)!=4: return false
+	parents[1]=2
+	if web_window_classify(root: 1, parents: parents.as_slice(), owners: owner.as_slice(), nodes: nodes.as_slice(), flags: 32)!=-1: return false
+	return web_window_lazy_parent(present: true, outlet: false, shell: true, lazy: true)
+
+pub fn test_web_windows_pitch() -> bool:
+	facets fuel
+	var topology: FixedArray[u32, 11]=fixed_new()
+	topology[0]=4
+	topology[3]=1
+	topology[4]=2
+	topology[5]=1
+	topology[6]=1
+	topology[7]=1
+	var list: FixedArray[u64, 6]=fixed_new()
+	list[0]=37
+	list[1]=3
+	list[3]=65537
+	list[4]=1
+	list[5]=f64_to_bits(120.0)
+	var row: FixedArray[u64, 3]=fixed_new()
+	row[0]=65537
+	row[1]=1
+	row[2]=f64_to_bits(20.0)
+	var dst: FixedArray[u64, 3]=fixed_new()
+	if web_window_pitch(topology: topology.as_slice(), list: list.as_slice(), row: row.as_slice(), edit result: dst.as_mut_slice())!=1: return false
+	if dst[0]!=row[2] or dst[1]!=list[5] or dst[2]!=0: return false
+	row[2]=0
+	if web_window_pitch(topology: topology.as_slice(), list: list.as_slice(), row: row.as_slice(), edit result: dst.as_mut_slice())!=1: return false
+	return dst[0]==f64_to_bits(32.0) and dst[2]==8
+
+pub fn test_web_windows_height() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 12]=fixed_new()
+	nodes[1]=3
+	nodes[3]=17
+	nodes[6]=1
+	nodes[8]=3
+	nodes[9]=5
+	var table: FixedArray[u32, 4]=fixed_new()
+	if web_height_drag_read(nodes: nodes.as_slice(), snapshot: false, edit table: table.as_mut_slice())!=1: return false
+	if table[0]!=1 or table[3]!=1: return false
+	if web_height_drag_read(nodes: nodes.as_slice(), snapshot: true, edit table: table.as_mut_slice())!=12: return false
+	nodes[3]=1
+	if web_height_drag_read(nodes: nodes.as_slice(), snapshot: false, edit table: table.as_mut_slice())!=9: return false
+	nodes[8]=0
+	return web_height_drag_read(nodes: nodes.as_slice(), snapshot: false, edit table: table.as_mut_slice())==4294967298
+
+pub fn test_web_windows_symbols() -> bool:
+	facets fuel
+	if web_grouped_symbol_mark(source: b"symbol:sf/sf/checkmark",marked: true,sized: true)!=2: return false
+	if web_grouped_symbol_mark(source: b"symbol:sf/person",marked: true,sized: false)!=1: return false
+	if web_grouped_symbol_mark(source: b"symbol:",marked: false,sized: false)!=0: return false
+	if web_grouped_symbol_mark(source: b"symbol:",marked: true,sized: false)!=1: return false
+	if web_grouped_symbol_mark(source: b"symbol",marked: true,sized: false)!=0: return false
+	return web_grouped_symbol_mark(source: b"\xff",marked: true,sized: false)==-2
+
+pub fn test_web_windows_failed_cursor() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if web_windows_index(edit dst: dst.as_mut_slice(), p: -1, site: 0)!= -1: return false
+	if web_windows_number(edit dst: dst.as_mut_slice(), p: -2, bits: 0)!= -2: return false
+	return web_windows_put(edit dst: dst.as_mut_slice(), p: -3, s: b"x")== -3
+
+pub fn test_web_windows_group_program() -> bool:
+	facets fuel
+	var program: FixedArray[u32, 6]=fixed_new()
+	program[0]=1
+	if web_grouped_runs(program.as_slice())!= -2: return false
+	program[1]=6
+	if web_grouped_runs(program.as_slice())!= -1: return false
+	program[2]=2
+	program[3]=4
+	return web_grouped_runs(program.as_slice())== -1

@@ -1,0 +1,115 @@
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+env = os.environ
+work = Path(env['TMPDIR'])
+laser = env['LASER']
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'])
+stage = report['rung1'] = dict(commands=[])
+
+def run(*args, reject=False, **kw):
+    cmd = list(map(str,args))
+    stage['commands'].append(' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$TMPDIR'))
+    print(stage['commands'][-1], flush=True)
+    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
+    if bool(result.returncode) != reject:
+        raise RuntimeError(result.stdout[-3500:])
+    return result.stdout
+
+def literal(data):
+    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else '\\x%02x'%b for b in data)+'"'
+
+def prepare():
+    src = work/'webnodes.lsrk'
+    shutil.copy('../types.lsrk',work)
+    for f in Path('vendor/base/006').glob('*.lsrk'):
+        assert f.read_bytes() == (Path('../../base/snapshot/006')/f.name).read_bytes()
+        shutil.copy(f,work)
+    src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
+    report['source_sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
+    for target, flags in [('native',['--emit-abi',work,'--static-lib',work/'libnodes.a']),
+                          ('wasm32',['--target=wasm32','-o',work/'nodes.wasm'])]:
+        result=run(laser,'build',src,'--release','--lean',*flags)
+        a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',result).groups())
+        stage[target]=dict(approved=a,residual=t-a)
+    return src.read_text()
+
+def links():
+    rust=Path(env['RUST_TREE'])
+    report['rustc']=run('rustc','--version').strip()
+    assert report['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    props=(rust/'web/src/props.rs').read_text()
+    harness=work/'links.rs'
+    harness.write_text(props[props.index('pub(crate) fn exact_link_window'):props.index('pub(crate) fn has_prop')]+Path('oracle/links.rs').read_text())
+    exe=work/'links'
+    run('rustc','--edition=2021','-O',harness,'-L',work,'-lstatic=nodes','-o',exe,
+        env=dict(env,WINDOW_TEST=str(rust/'web/tests/multi_window_1212.rs')))
+    if mode=='bench':
+        pairs=[]
+        for i in range(5):
+            sample={}
+            for arm in (['rust','k'] if i%2==0 else ['k','rust']):
+                code='import resource,subprocess,sys;subprocess.run(sys.argv[1:],check=True);print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
+                ns,checksum,count,rss=map(int,run(sys.executable,'-c',code,exe,arm).split())
+                sample[arm]=dict(ns=ns,checksum=checksum,calls=count,ru_maxrss=rss)
+            assert sample['rust']['checksum']==sample['k']['checksum']
+            pairs.append(sample)
+            print(sample,flush=True)
+        Path('baseline.json').write_text(json.dumps(dict(workload='merge_noopener',host=report['host'],pairs=pairs),indent=2)+'\n')
+        return
+    data=run(exe,'vectors')
+    vectors=Path('oracle/links.tsv')
+    if mode=='capture': vectors.write_text(data)
+    assert data==vectors.read_text()
+    stage['links']=len(data.splitlines())
+    tests=[]
+    for kind in ['window','noopener']:
+        lines=[f'pub fn test_web_nodes_{kind}() -> u32:', '\tvar dst: FixedArray[u8,256]=fixed_new()']
+        for i,line in enumerate(data.splitlines(),1):
+            op,raw,ans=line.split('\t')
+            if op!=kind: continue
+            value=literal(bytes.fromhex(raw))
+            expected=bytes.fromhex(ans)
+            call=f'web_nodes_{kind}(s: {value}, edit dst: dst.as_mut_slice()'
+            lines.append(f'\tif {call})!={len(expected)}: return {i}')
+            if expected:
+                lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(expected)}): return {i}')
+                lines.append(f'\tif {call}.take_mut({len(expected)-1}))!=-1: return {i}')
+        lines.append(f'\tif web_nodes_{kind}(s: b"\\xff", edit dst: dst.as_mut_slice())!=-2: return 999')
+        tests.append('\n'.join(lines+['\treturn 0\n']))
+    return '\n'.join(tests)
+
+def replay(src, cases):
+    path=work/'replay.lsrk'
+    path.write_text(src+'\n'+cases)
+    cmd=[laser,'test',path,'--pilot-fuel','50000000','--json']
+    result=json.loads(run(*cmd))
+    assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stage['replay']=result
+    stage['refused']=[]
+    for name,a,b in [('token','need=false','need=true'),('window','s.tail(7)','s.tail(6)')]:
+        assert src.count(a)==1
+        path.write_text(src.replace(a,b)+'\n'+cases)
+        bad=json.loads(run(*cmd,reject=True))
+        assert not bad['ok'] and bad['failed']>0
+        stage['refused'].append(name)
+
+try:
+    source=prepare()
+    stage=report['rung2']=dict(commands=[])
+    cases=links()
+    if mode!='bench': replay(source,cases)
+except Exception as error:
+    report['failure']=str(error).replace(str(work),'$TMPDIR')
+    raise
+finally:
+    if mode!='bench': Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+edits.lsrk	8	1	or	and	refused	1	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+edits.lsrk	8	1	!=	==	refused	1	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+edits.lsrk	8	1	or	and	refused	1	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+edits.lsrk	8	1	base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len)	true	refused	1	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+edits.lsrk	9	1	hook.len==0	false	refused	1	if hook.len==0:
+edits.lsrk	9	1	==	!=	refused	1	if hook.len==0:
+edits.lsrk	10	1	!=	==	refused	1	if src.len!=0: return -4
+edits.lsrk	10	1	src.len!=0	false	refused	1	if src.len!=0: return -4
+edits.lsrk	10	1	src.len!=0	true	refused	1	if src.len!=0: return -4
+edits.lsrk	13	1	<	<=	refused	1	if found<0: return -4
+edits.lsrk	13	1	found<0	true	refused	1	if found<0: return -4
+edits.lsrk	16	1	>=	>	SURVIVED	1	if base_find(s: src, needle: hook, start: end)>=0: return -4
+edits.lsrk	16	1	base_find(s: src, needle: hook, start: end)>=0	true	refused	1	if base_find(s: src, needle: hook, start: end)>=0: return -4
+edits.lsrk	16	1	base_find(s: src, needle: hook, start: end)>=0	false	refused	1	if base_find(s: src, needle: hook, start: end)>=0: return -4
+edits.lsrk	26	1	>	>=	refused	1	if step>3: return -3
+edits.lsrk	26	1	step>3	true	refused	1	if step>3: return -3
+edits.lsrk	26	1	step>3	false	refused	1	if step>3: return -3
+edits.lsrk	28	1	==	!=	refused	1	if step==0 or step==3:
+edits.lsrk	28	1	step==0 or step==3	false	refused	3	if step==0 or step==3:
+edits.lsrk	28	1	or	and	refused	1	if step==0 or step==3:
+edits.lsrk	29	1	!=	==	refused	1	if blur!=0:
+edits.lsrk	29	1	blur!=0	false	refused	2	if blur!=0:
+edits.lsrk	29	1	blur!=0	true	refused	2	if blur!=0:
+edits.lsrk	31	1	!=	==	refused	1	if hover!=0:
+edits.lsrk	31	1	hover!=0	false	refused	1	if hover!=0:
+edits.lsrk	34	1	and	or	refused	1	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	34	1	==	!=	refused	1	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	34	1	blur!=0 and ((step==2)==(dialog!=0))	true	refused	1	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	34	1	!=	==	refused	1	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	36	1	==	!=	refused	1	if step==1 and hover!=0:
+edits.lsrk	36	1	!=	==	refused	1	if step==1 and hover!=0:
+edits.lsrk	36	1	step==1 and hover!=0	true	refused	1	if step==1 and hover!=0:
+edits.lsrk	43	1	base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len)	false	refused	1	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
+edits.lsrk	43	1	!=	==	refused	1	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
+edits.lsrk	44	1	helper.len==0	true	refused	1	if helper.len==0: return web_events_copy(s: src, edit dst:)
+edits.lsrk	45	1	web_events_copy(s: helper, edit dst:)<0	true	refused	1	if web_events_copy(s: helper, edit dst:)<0: return -1
+edits.lsrk	45	1	<	<=	SURVIVED	1	if web_events_copy(s: helper, edit dst:)<0: return -1
+edits.lsrk	47	1	n<0	false	refused	1	if n<0: return n
+edits.lsrk	47	1	n<0	true	refused	1	if n<0: return n
+edits.lsrk	47	1	<	<=	refused	2	if n<0: return n

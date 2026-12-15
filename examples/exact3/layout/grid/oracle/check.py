@@ -140,14 +140,16 @@ def targets(rows):
     count=int(run("node","oracle/wasm.js",wasm).strip())
     assert count==sum(r.startswith("valid\t") for r in rows)
     src=work/"table.lsrk"
-    src.write_text(source()+Path("oracle/private.lsrk").read_text())
+    tables=source()+Path("oracle/private.lsrk").read_text()+"\n".join(replay(rows))
+    src.write_text(tables.replace("@export_abi\n","").replace("pub fn test_gd_","@export_abi\npub fn test_gd_"))
     proof=json.loads(run(laser,"verify",src,"--target=wasm32","--lean","--json"))
     assert proof["lean_certify_ok"]
-    blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
-    assert "LaserArena" in blocked
+    run(laser,"build",src,"--target=wasm32","--lean","--release","--wasm-ld-arg=-zstack-size=1048576","-o",work/"table.wasm")
+    checked=int(run("node","oracle/table.js",work/"table.wasm"))
+    assert checked==tables.count("pub fn test_gd_")
     arena=json.loads(run(laser,"test","oracle/arena-limit.lsrk","--json"))
     assert arena["ok"] and arena["passed"]==1
-    return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
+    return dict(wasm_identifiers=count,wasm_table_tests=checked,
                 arena_limit_passed=arena["passed"],arena_limit_arms=arena["arms"])
 
 def integration(abi):
@@ -157,7 +159,14 @@ def integration(abi):
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
         assert 'gd_item_bits' in (abi/'geo.rs').read_text()
-        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch"]}
+        assert 'gd_geometry_call' in (abi/'geo.rs').read_text()
+        full = Path('geometry/oracle/full/adapter')
+        assert (dst/'layout/grid/src/geometry.rs').read_bytes()==(full/'geometry.rs').read_bytes()
+        wire = (full/'wire.rs').read_text().replace('gd_native::gd_geometry_call','gd_native::geo::gd_geometry_call')
+        assert (dst/'layout/grid/src/wire.rs').read_text()==wire
+        assert 'mod wire;' in (dst/'layout/grid/src/lib.rs').read_text()
+        info["bypassed"].append("layout/grid/src/geometry.rs")
+        info["partial"]={}
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
@@ -188,6 +197,21 @@ def integration(abi):
         assert (dst/'layout/grid/src/position.rs').read_text()==run_path('position/oracle/install.py')['source']()
         assert 'gd_position_offer' in (abi/'position.rs').read_text()
         info['bypassed'].append('layout/grid/src/position.rs')
+    if (abi/'simple.rs').exists():
+        expected=Path('simple/oracle/adapter/simple.rs').read_text().replace('guard.as_mut()?.ids[i].is_some()', 'guard.as_mut()?.has(i)')
+        assert (dst/'layout/grid/src/simple_inline.rs').read_text()==expected
+        assert 'gd_simple_step' in (abi/'simple.rs').read_text()
+        info['bypassed'].append('layout/grid/src/simple_inline.rs')
+    if (abi/'frame.rs').exists():
+        from runpy import run_path
+        assert (dst/'layout/grid/src/oof.rs').read_text()==run_path('frame/oracle/install.py')['oof']()
+        assert 'gd_frame_flow' in (abi/'frame.rs').read_text()
+        info['bypassed'].append('layout/grid/src/oof.rs')
+        assert (dst/'layout/grid/src/lib.rs').read_text()==run_path('frame/oracle/install.py')['driver']()
+        assert 'gd_frame_charge' in (abi/'frame.rs').read_text()
+        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_store','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
+            assert fn in (abi/'frame.rs').read_text() and fn in (dst/'layout/grid/src/lib.rs').read_text(),fn
+        info['bypassed'].append('layout/grid/src/lib.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -240,8 +264,8 @@ def main():
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
-    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["handoffs"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|handoffs|stress|providers|audit]")
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|profile|matrix|handoffs|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
@@ -253,18 +277,18 @@ def main():
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
-    if sys.argv[1:] in (["joined-bench"],["handoffs"]):
+    if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"]):
         import groups
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","lanes","support","lane_updates","patch","position"):
+        for group in ("geometry","place","lanes","support","lane_updates","patch","position","simple","frame"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs
             evidence['rung3']=integration(abi)
             return handoffs.additional_checks(run,rust,work,evidence)
-        joined_benchmark(run,root,rust,abi,work)
+        joined_benchmark(run,root,rust,abi,work,mode=sys.argv[1])
         return
     if sys.argv[1:]==["bench"]:
         from bench import benchmark

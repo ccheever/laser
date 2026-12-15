@@ -3,3 +3,15 @@
 The ten physical line counts at the pin sum to 3,916. The initial group
 table counted each trailing newline as an extra empty line. No change
 to shared.lsrk requested.
+
+The join currently exports 15 pure writers. The small per-group build
+imports base_validate and base_scalar from a staged text.lsrk and
+selects declarations from unchanged copies. Reuse shared plan-analysis,
+plan-value and layout-unit declarations once when joining groups.
+The interfaces in README.md for session publication and layout remain
+targets. Please keep the current Rust driver for those operations.
+The check uses the lead's stock scratch-copy helper and compiler.py.
+
+The pin fails 116 contract tests on the stock local run, including
+six runner cases in this group. No changes were made to Rust tests
+or the lead's aggregate ledger.

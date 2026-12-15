@@ -165,7 +165,10 @@ four-word expression log with its own length in x.logs.
 | 5 extent | owner token | first token | last token inclusive | names |
 | 6 margin | owner token | first token | last token inclusive | margin_ranges |
 
-In expr, tags 0, 1 and 3 have the same meaning as above. Expression
+In expr, tags 0 and 1 have the same meaning as above. For tag 3
+read the else token and the diagnostic and replacement text range
+IDs. Consume both ranges before writing the cursor record with
+the same token and two zero payload words. Expression
 tag 2 identifies a method token. Tag 4 gives a free call token, an
 argument list ID and the end position. Tag 5 gives an owner token,
 a binder token and zero. Resolve it as a cursor name insertion with
@@ -435,12 +438,12 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
 
-## Landed parser interfaces at 3b5476346
+## Landed parser interfaces at 49a000de2
 
 Follow the production manifests for lex, tree, members, walk, cursor,
 expr, decl and view, with cursor/assembly.lsrk last. The normalized
-inventory covers 93 paths. Walk, decl and view have delivered all their
-assigned rows. The expression group remains open for its three
+inventory covers 93 paths. Walk, decl, view and expr have delivered all
+their assigned rows. The expression audit replay restored all three
 reclassified parser files. Its sources stay in the join and its
 adapter runs alongside all other landed groups.
 
@@ -459,3 +462,16 @@ initialize word 10 to CS_NONE and resume at the child's first unread
 token. Drop failed frames. Keep the closing brace progress guard
 when requesting indented literal lines. Refer to the three group
 READMEs for the complete layouts and operation numbers.
+
+Use cs_p_decl_loan before cs_p_typed_header if the original lexer
+tokens have no text for number literals. Loan the source and raw
+stream too. Keep this text buffer with its own token rows until
+the type child returns. It uses different text offsets from the
+original expression token stream.
+
+For each successful expression child, pass only its new side records
+to cs_p_expr_effects. The caller owns separate map, call and repair
+buffers. Commit their lengths together, retaining the expression
+builder until all call argument lists and repair text handles have
+been resolved. Discard the unpublished suffixes on failure. See
+[cursor/README.md](cursor/README.md) for tag translations.

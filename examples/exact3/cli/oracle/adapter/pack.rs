@@ -111,6 +111,10 @@ impl Loan {
     }
 
     pub fn table(ops: &[OpSpec]) -> (Self, Vec<u32>) {
+        Self::grammar(ops, HOSTS, GLOBAL_FLAGS)
+    }
+
+    pub fn grammar(ops: &[OpSpec], hosts: &[&str], globals: &[FlagSpec]) -> (Self, Vec<u32>) {
         let mut data = Self(vec![0; 24]);
         let rows: Vec<_> = ops
             .iter()
@@ -118,8 +122,8 @@ impl Loan {
             .map(|(i, op)| data.row(op, i as u32))
             .collect();
         let ops = data.list(&rows);
-        let hosts = data.strings(HOSTS.iter().copied());
-        let globals = data.flags(GLOBAL_FLAGS);
+        let hosts = data.strings(hosts.iter().copied());
+        let globals = data.flags(globals);
         let refusals = data.strings(GLOBAL_REFUSALS.iter().map(|id| id.name));
         let budget = data.words(&[BUDGET.verbs.try_into().unwrap()]);
         data.0.extend((BUDGET.help_bytes as u64).to_le_bytes());

@@ -145,63 +145,65 @@ impl Loan {
                 .sum();
             capacity(p.tokens.len(), bytes, 0, 0, 0, p.tokens[0].span)?;
         }
-        let (tokens, text) = p
-            .view_tokens
-            .get_or_init(|| {
-                let mut tokens = Vec::with_capacity(11 * p.tokens.len());
-                let mut text = Vec::new();
-                for t in &p.tokens {
-                    let at = t.span;
-                    let start = view_index(text.len());
-                    let mut bits = 0;
-                    let mut unit = NONE;
-                    match &t.kind {
-                        TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Template(s) => {
-                            text.extend(s.as_bytes())
-                        }
-                        TokenKind::Punct(s) => text.extend(s.as_bytes()),
-                        TokenKind::Number(n) => bits = n.to_bits(),
-                        TokenKind::Unit(n, u) => {
-                            bits = n.to_bits();
-                            unit = view_index(
-                                crate::grammar_table::KNOWN_UNITS
-                                    .iter()
-                                    .position(|v| v == u)
-                                    .unwrap(),
-                            );
-                        }
-                        _ => {}
+        let (tokens, text, _) = p.view_tokens.get_or_init(|| {
+            let mut tokens = Vec::with_capacity(11 * p.tokens.len());
+            let mut text = Vec::new();
+            for t in &p.tokens {
+                let at = t.span;
+                let start = view_index(text.len());
+                let mut bits = 0;
+                let mut unit = NONE;
+                match &t.kind {
+                    TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Template(s) => {
+                        text.extend(s.as_bytes())
                     }
-                    tokens.extend([
-                        kind(&t.kind),
-                        at.line,
-                        at.col,
-                        at.end_col,
-                        at.source_id,
-                        t.raw_idx.unwrap_or(NONE),
-                        start,
-                        view_index(text.len()),
-                        bits as u32,
-                        (bits >> 32) as u32,
-                        unit,
-                    ]);
+                    TokenKind::Punct(s) => text.extend(s.as_bytes()),
+                    TokenKind::Number(n) => bits = n.to_bits(),
+                    TokenKind::Unit(n, u) => {
+                        bits = n.to_bits();
+                        unit = view_index(
+                            crate::grammar_table::KNOWN_UNITS
+                                .iter()
+                                .position(|v| v == u)
+                                .unwrap(),
+                        );
+                    }
+                    _ => {}
                 }
-                (std::rc::Rc::new(tokens), std::rc::Rc::new(text))
-            })
-            .clone();
-        let len = p.tokens.len();
+                tokens.extend([
+                    kind(&t.kind),
+                    at.line,
+                    at.col,
+                    at.end_col,
+                    at.source_id,
+                    t.raw_idx.unwrap_or(NONE),
+                    start,
+                    view_index(text.len()),
+                    bits as u32,
+                    (bits >> 32) as u32,
+                    unit,
+                ]);
+            }
+            (
+                std::rc::Rc::new(tokens),
+                std::rc::Rc::new(text),
+                std::cell::Cell::new(false),
+            )
+        });
         let mut f = [0; 32];
         f[10] = NONE;
         Ok(Box::new(Self {
-            tokens,
-            text,
+            tokens: tokens.clone(),
+            text: text.clone(),
             f,
-            rows: vec![0; len * 6 + 8],
+            // Scratch starts empty and grows only when K asks, so every
+            // differential input that needs scratch also replays a step.
+            rows: vec![],
             keys: vec![],
             names: vec![],
             context: String::new(),
             dst: vec![],
-            events: vec![0; (len + 8) * 4],
+            events: vec![],
         }))
     }
     fn key(&mut self, s: &str) {
@@ -235,46 +237,69 @@ impl Loan {
             p.tokens[p.pos].span,
         )?;
         self.f[6] = if p.cst.is_some() { 0 } else { NONE };
-        self.dst.resize(size, 0);
-        let trace = Trace::begin(
-            op,
-            view_index(p.pos),
-            &self.tokens,
-            &self.text,
-            &self.f,
-            &self.rows,
-            &self.keys,
-            &self.names,
-            self.context.as_bytes(),
-        );
-        let r = view_ffi::cs_view_step(
-            op,
-            p.pos.try_into().unwrap(),
-            &self.tokens,
-            &self.text,
-            &mut self.f,
-            &mut self.rows,
-            &self.keys,
-            &self.names,
-            self.context.as_bytes(),
-            &mut self.dst,
-            &mut self.events,
-        )
-        .unwrap();
-        #[cfg(cs_view_audit)]
-        hit_view(op);
-        if r.status != 0 && r.status < 100 {
-            return Err(refused(r.status, p.tokens[p.pos].span));
+        if size == 0 {
+            return Err(refused(0, p.tokens[p.pos].span));
         }
-        if let Some(t) = trace {
-            t.finish(
-                r.status,
-                r.value,
-                &self.f,
-                &self.rows,
-                &self.dst,
-                &self.events,
+        let checked = &p.view_tokens.get().unwrap().2;
+        let checkpoint = self.f;
+        let initial_rows = std::env::var_os("CS_VIEW_TRACE").map(|_| self.rows.clone());
+        let r = loop {
+            let r = view_ffi::cs_view_packed_step(
+                checked.get(),
+                op,
+                p.pos.try_into().unwrap(),
+                &self.tokens,
+                &self.text,
+                &mut self.f,
+                &mut self.rows,
+                &self.keys,
+                &self.names,
+                self.context.as_bytes(),
+                &mut self.dst,
+                &mut self.events,
             )
+            .unwrap();
+            #[cfg(cs_view_audit)]
+            hit_view(op);
+            if r.status != 0 && r.status < 100 {
+                // No child, cursor, or CST commits until a complete step.
+                // K returns the next size only for retryable scratch failures.
+                let n = r.value as usize;
+                match r.status {
+                    3 if n > self.events.len() => self.events.resize(n, 0),
+                    4 if n > self.rows.len() => self.rows.resize(n, 0),
+                    6 if n > self.dst.len() => self.dst.resize(n, 0),
+                    _ => return Err(refused(r.status, p.tokens[p.pos].span)),
+                }
+                checked.set(true);
+                self.f = checkpoint;
+                continue;
+            }
+            checked.set(true);
+            break r;
+        };
+        if let Some(mut pre_rows) = initial_rows {
+            pre_rows.resize(self.rows.len(), 0);
+            if let Some(t) = Trace::begin(
+                op,
+                view_index(p.pos),
+                &self.tokens,
+                &self.text,
+                &checkpoint,
+                &pre_rows,
+                &self.keys,
+                &self.names,
+                self.context.as_bytes(),
+            ) {
+                t.finish(
+                    r.status,
+                    r.value,
+                    &self.f,
+                    &self.rows,
+                    &self.dst,
+                    &self.events,
+                )
+            }
         }
         p.pos = self.f[2] as usize;
         if let Some(s) = &mut p.cst {
@@ -409,6 +434,7 @@ impl Parser<'_> {
         let attrs = self.literal_line(&l.context)?;
         l.attrs(&attrs);
         l.f[7] = view_index(file.color_profiles.len());
+        l.rows.resize(file.color_profiles.len() * 2, 0);
         for (i, c) in file.color_profiles.iter().enumerate() {
             l.key(&c.name);
             l.rows[2 * i] = c.span.line;

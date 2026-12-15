@@ -308,7 +308,8 @@ pub(super) fn heading_tag(word: String, span: Span, attrs: &mut Vec<Attr>) -> R<
         names.extend(a.name.as_bytes());
         keys.push(view_index(names.len()));
     }
-    let mut dst = vec![0; size];
+    // Output is a fixed tag expansion or a diagnostic naming one of two keys.
+    let mut dst = vec![0; size.min(256)];
     let mut f = [0; 32];
     let mut ts = [0; 11];
     ts[0] = 9;

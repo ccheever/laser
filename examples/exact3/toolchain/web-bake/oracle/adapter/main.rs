@@ -24,50 +24,82 @@ fn usage(code: u32) -> RustBakeRefusal {
     let n = k::wb_usage(code, &mut buf).unwrap();
     protocol(std::str::from_utf8(&buf[..n as usize]).unwrap())
 }
+// BTreeSet is required by the original private callback signature.
+// K returns the ordered unique indices. The host reboxes those names.
+fn ordered_names(items: Vec<String>) -> BTreeSet<String> {
+    let mut text = Vec::new();
+    let mut ends = vec![0];
+    for item in &items {
+        text.extend(item.as_bytes());
+        ends.push(text.len().try_into().unwrap());
+    }
+    let mut ids = vec![0; items.len()];
+    let n = k::wb_sources(&text, &ends, &mut ids).unwrap();
+    ids[..n as usize]
+        .iter()
+        .map(|&i| items[i as usize].clone())
+        .collect()
+}
 fn source_names(entry: &RustBakeEntry<'_>) -> BTreeSet<String> {
-    entry.names().iter().map(|s| s.to_string()).collect()
+    ordered_names(entry.names().iter().map(|s| s.to_string()).collect())
 }
 fn build_app(
-    mut args: impl Iterator<Item = String>,
+    args: impl Iterator<Item = String>,
     mut compile: impl FnMut(&Path, bool) -> Result<Plan, RustBakeRefusal>,
     mut build: impl FnMut(&Path, &str, &BTreeSet<String>) -> Result<(), RustBakeRefusal>,
 ) -> Result<(), RustBakeRefusal> {
-    let mut args = args.by_ref().collect::<Vec<_>>().into_iter();
-    let action = k::wb_build_args(args.len() as u32).unwrap();
-    let path = args.next().ok_or_else(|| usage(action))?;
-    let app = Path::new(&path).canonicalize().map_err(protocol)?;
-    match action {
-        1 => {}
-        2 => return build(&app, &args.next().unwrap(), &args.collect()),
-        code => return Err(usage(code)),
-    }
-    let json = fs::read(app.join("app.json")).map_err(protocol)?;
-    let mut dst = vec![0; json.len()];
-    let n = k::wb_package(&json, &mut dst).unwrap();
-    if n == 0 {
-        return Ok(());
-    }
-    if n == u32::MAX {
-        return Err(protocol("invalid app.json"));
-    }
-    let package = std::str::from_utf8(&dst[..n as usize - 1]).unwrap();
-    let mut mode = 0;
-    while mode < 2 {
-        let plan = compile(&app.join("app.contract"), mode == 1)?;
-        match RustBakeEntry::new(&plan) {
-            Ok(entry) => {
-                build(&app, package, &source_names(&entry))?;
-                mode = k::wb_mode(mode, b"", false).unwrap();
-            }
-            Err(e) => {
-                mode = k::wb_mode(mode, e.id.as_bytes(), e.source.is_some()).unwrap();
-                if mode == 3 {
-                    return Err(e);
+    let args: Vec<_> = args.collect();
+    let argc = args.len() as u32;
+    let mut app = std::path::PathBuf::new();
+    let mut names = BTreeSet::new();
+    let mut json = Vec::new();
+    let mut package = Vec::new();
+    let mut size = 0;
+    let mut step = k::wb_prepare(0, argc, 0, false, b"", false).unwrap();
+    loop {
+        let mut entry_error = None;
+        let result = match step {
+            1 => Path::new(&args[0])
+                .canonicalize()
+                .map(|p| app = p)
+                .map_err(protocol),
+            2 => build(&app, &args[1], &ordered_names(args[2..].to_vec())),
+            3 => fs::read(app.join("app.json"))
+                .map(|data| {
+                    json = data;
+                    package.resize(json.len(), 0);
+                    size = k::wb_package(&json, &mut package).unwrap();
+                })
+                .map_err(protocol),
+            4 | 6 => compile(&app.join("app.contract"), step == 6).map(|plan| {
+                match RustBakeEntry::new(&plan) {
+                    Ok(entry) => names = source_names(&entry),
+                    Err(e) => entry_error = Some(e),
                 }
+            }),
+            5 | 7 => build(
+                &app,
+                std::str::from_utf8(&package[..size as usize - 1]).unwrap(),
+                &names,
+            ),
+            8 => return Ok(()),
+            10 => return Err(usage(5)),
+            11 => {
+                let mut error = [0; 128];
+                let n = k::wb_json_error(&json, &mut error).unwrap();
+                return Err(protocol(std::str::from_utf8(&error[..n as usize]).unwrap()));
             }
+            _ => unreachable!(),
+        };
+        let (id, source) = entry_error
+            .as_ref()
+            .map(|e| (e.id.as_bytes(), e.source.is_some()))
+            .unwrap_or((&[], false));
+        step = k::wb_prepare(step, argc, size, result.is_err(), id, source).unwrap();
+        if step == 9 {
+            return entry_error.map_or(result, Err);
         }
     }
-    Ok(())
 }
 fn trace_buf(buf: &[u8], n: u32) {
     eprintln!("{}", std::str::from_utf8(&buf[..n as usize]).unwrap());

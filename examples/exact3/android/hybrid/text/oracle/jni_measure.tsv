@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+text/jni_measure.lsrk	6	1	op==1	false	refused	1	if op==1:
+text/jni_measure.lsrk	7	1	yes	true	refused	1	if yes: return 3
+text/jni_measure.lsrk	9	1	==	!=	refused	1	if op==2 or op==8:
+text/jni_measure.lsrk	9	1	or	and	refused	1	if op==2 or op==8:
+text/jni_measure.lsrk	11	1	op==8	true	refused	1	if op==8: return 21
+text/jni_measure.lsrk	13	1	==	!=	refused	1	if op==3 or op==5:
+text/jni_measure.lsrk	13	1	or	and	refused	1	if op==3 or op==5:
+text/jni_measure.lsrk	13	1	==	!=	refused	1	if op==3 or op==5:
+text/jni_measure.lsrk	13	1	op==3 or op==5	false	refused	1	if op==3 or op==5:
+text/jni_measure.lsrk	14	1	yes	true	refused	1	if yes: return 9
+text/jni_measure.lsrk	15	1	op==3	true	refused	1	if op==3: return 4
+text/jni_measure.lsrk	15	1	op==3	false	refused	1	if op==3: return 4
+text/jni_measure.lsrk	17	1	==	!=	refused	1	if op==4: return 5
+text/jni_measure.lsrk	18	1	op==6	false	refused	1	if op==6: return 7
+text/jni_measure.lsrk	19	1	==	!=	refused	1	if op==7: return 8
+text/jni_measure.lsrk	20	1	==	!=	refused	1	if op==9: return 11
+text/jni_measure.lsrk	21	1	==	!=	refused	1	if op==10 or op==11: return 20
+text/jni_measure.lsrk	21	1	op==10 or op==11	true	refused	1	if op==10 or op==11: return 20
+text/jni_measure.lsrk	23	1	op==13	true	refused	1	if op==13:
+text/jni_measure.lsrk	24	1	yes	true	refused	1	if yes: return 14
+text/jni_measure.lsrk	27	1	==	!=	refused	1	if op==15:
+text/jni_measure.lsrk	28	1	yes	true	refused	1	if yes: return 17
+text/jni_measure.lsrk	28	1	yes	false	refused	1	if yes: return 17
+text/jni_measure.lsrk	30	1	op==16	true	refused	1	if op==16:
+text/jni_measure.lsrk	33	1	==	!=	refused	1	if op==17 or op==19: return 22
+text/jni_measure.lsrk	33	1	==	!=	refused	1	if op==17 or op==19: return 22
+text/jni_measure.lsrk	33	1	op==17 or op==19	false	refused	1	if op==17 or op==19: return 22
+text/jni_measure.lsrk	33	1	or	and	refused	1	if op==17 or op==19: return 22
+text/jni_measure.lsrk	33	1	op==17 or op==19	true	refused	1	if op==17 or op==19: return 22
+text/jni_measure.lsrk	34	1	op==18	false	refused	1	if op==18: return 19
+text/jni_measure.lsrk	39	1	metrics.len<3	true	refused	1	if metrics.len<3: return false
+text/jni_measure.lsrk	39	1	<	<=	refused	1	if metrics.len<3: return false

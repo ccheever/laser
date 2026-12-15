@@ -45,7 +45,7 @@ also needs the unchanged base text implementation in its module because
 its no_alloc proof fails across the base_validate import.
 
 Each group keeps its own README, oracle, check, evidence and coverage rows.
-The lead table covers only its own files. GROUPS is the inventory for
+The lead table covers embed. Facts has a separate group ledger. GROUPS is the inventory for
 unstarted lanes. A ready production group can start on its own vectors
 with frozen inputs now. Needs orders the integrated implementation and
 indicates whose outputs to consume. A test-only group waits for the build

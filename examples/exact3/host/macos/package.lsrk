@@ -17,3 +17,29 @@ pub fn mac_disk_job(reply: u32, elapsed, timeout: u64) -> u32:
 	if reply!=0: return 0
 	if elapsed<timeout: return 3
 	return 4
+
+// Optional zip, submit, inspect response, staple, validate and verify.
+// Reply false stops the job before any subsequent command is requested.
+@export_abi
+pub fn mac_ticket(previous: u32, app, ok: bool) -> u32:
+	facets no_gc
+	if not ok or previous>6: return 0
+	if previous==0 and not app: return 2
+	return previous+1
+
+// Called after staging. Atomic rename is the last request. Any failed
+// request cancels the remainder without publishing a partial artifact.
+@export_abi
+pub fn mac_image_job(previous: u32, signed, hardened, identity, notary, ok: bool) -> u32:
+	facets no_gc
+	if not ok or previous>12: return 0
+	if previous==0 and (signed or hardened): return 1
+	if previous<=1:
+		if identity and not hardened: return 2
+		return 4
+	if previous>=2 and previous<7: return previous+1
+	if previous==7 and identity: return 8
+	if previous==8: return 9
+	if previous<=9 and notary: return 10
+	if previous<=10: return 11
+	return previous+1

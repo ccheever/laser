@@ -1,1 +1,4 @@
 file	line	was	became	reason
+assert_scenarios.lsrk	66	>	>=	Phase 3 has already returned the old slot on the preceding line. Both guards reject every reachable phase above 3.
+snapshots.lsrk	5	<	<=	Four remaining bytes can carry only the length. A nonempty name fails the next guard and an empty name leaves no value tag for ce_end. Both give CE_BAD.
+snapshots.lsrk	7	>	>=	A name consuming all remaining bytes leaves no value tag. ce_end at the end of the loan already returns CE_BAD.
