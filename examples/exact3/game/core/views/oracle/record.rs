@@ -34,6 +34,8 @@ fn pixels(width: f32, height: f32, scale: f32) {
 }
 
 fn main() {
+    chase::ids();
+    chase::follow();
     around::record();
     taped::record();
     untaped::record();
@@ -59,4 +61,9 @@ fn main() {
     for _ in 0..32 {
         pixels(f32::from_bits(next()), (next() % 1000000) as f32 / 10., 1.5);
     }
+}
+
+mod chase {
+    use exact_game_core::*;
+    include!(concat!(env!("TMPDIR"), "/chase.rs"));
 }

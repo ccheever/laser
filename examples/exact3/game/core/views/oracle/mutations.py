@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 faults = [
+    ('gc_view_id', 'return view.id', 'return GcViewId(value: 0)', 'ids_0'),
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or first>bytes.len', 'false', 'channel_utf8'),
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or', 'not gd_utf8(channel) and', 'channel_utf8'),
     ('gc_views_same_key', 'a.at.size.height!=b.at.size.height: return false', 'a.at.size.height!=b.at.size.height: return true', 'key_fields'),

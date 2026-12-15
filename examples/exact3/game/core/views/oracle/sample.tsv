@@ -129,26 +129,6 @@ pixels.lsrk	8	1	rounded>0.0	false	refused
 pixels.lsrk	8	1	rounded>0.0	true	refused
 pixels.lsrk	8	1	>	>=	SURVIVED
 pixels.lsrk	9	3	0	1	refused
-overlay.lsrk	13	1	not gd_utf8(channel) or first>bytes.len	false	SURVIVED
-overlay.lsrk	13	1	or	and	SURVIVED
-overlay.lsrk	15	1	<	<=	refused
-overlay.lsrk	52	1	not	(removed)	refused
-overlay.lsrk	54	1	true	false	refused
-overlay.lsrk	62	1	not	(removed)	refused
-overlay.lsrk	67	1	true	false	refused
-overlay.lsrk	75	1	kind==0	false	refused
-overlay.lsrk	76	1	kind==1	true	refused
-overlay.lsrk	81	1	not ok	true	refused
-policy.lsrk	5	1	not same_history	true	refused
-policy.lsrk	6	1	not current_generation or not configured	true	refused
-policy.lsrk	13	1	or	and	refused
-policy.lsrk	13	1	>	>=	refused
-policy.lsrk	28	1	collapsed	true	refused
-policy.lsrk	28	1	collapsed	false	SURVIVED
-policy.lsrk	29	1	and	or	refused
-policy.lsrk	29	1	not same_key and cached	false	refused
-policy.lsrk	59	1	installed	false	refused
-policy.lsrk	64	1	not	(removed)	refused
 presentation.lsrk	30	1	prove	true	refused
 presentation.lsrk	32	1	==	!=	refused
 presentation.lsrk	33	1	and	or	refused
@@ -159,6 +139,16 @@ presentation.lsrk	38	1	and	or	refused
 presentation.lsrk	38	1	phase==GC_VIEWS_COMPARE and prove	false	refused
 presentation.lsrk	44	1	true	false	refused
 presentation.lsrk	51	1	not prepare	false	refused
+policy.lsrk	5	1	not same_history	true	refused
+policy.lsrk	6	1	not current_generation or not configured	true	refused
+policy.lsrk	13	1	or	and	refused
+policy.lsrk	13	1	>	>=	refused
+policy.lsrk	28	1	collapsed	true	refused
+policy.lsrk	28	1	collapsed	false	refused
+policy.lsrk	29	1	and	or	refused
+policy.lsrk	29	1	not same_key and cached	false	refused
+policy.lsrk	59	1	installed	false	refused
+policy.lsrk	64	1	not	(removed)	refused
 rig.lsrk	51	1	reason!=0	true	refused
 rig.lsrk	52	1	saved.len!=other.len or not saved.eq_at(0,other)	true	refused
 rig.lsrk	64	1	reason!=0	false	refused
@@ -166,16 +156,26 @@ rig.lsrk	75	1	reset.kind!=kept.rig.kind	true	refused
 rig.lsrk	81	1	false	true	refused
 rig.lsrk	110	1	==	!=	refused
 rig.lsrk	133	1	or	and	refused
-rig.lsrk	134	1	false	true	SURVIVED
-rig.lsrk	137	1	or	and	SURVIVED
+rig.lsrk	134	1	false	true	refused
+rig.lsrk	137	1	or	and	refused
 rig.lsrk	144	1	or	and	refused
-view.lsrk	71	1	false	true	SURVIVED
-view.lsrk	94	1	false	true	SURVIVED
+overlay.lsrk	13	1	not gd_utf8(channel) or first>bytes.len	false	refused
+overlay.lsrk	13	1	or	and	refused
+overlay.lsrk	15	1	<	<=	refused
+overlay.lsrk	52	1	not	(removed)	refused
+overlay.lsrk	54	1	true	false	refused
+overlay.lsrk	62	1	not	(removed)	refused
+overlay.lsrk	67	1	true	false	refused
+overlay.lsrk	75	1	kind==0	false	refused
+overlay.lsrk	76	1	kind==1	true	refused
+overlay.lsrk	81	1	not ok	true	refused
+view.lsrk	71	1	false	true	refused
+view.lsrk	94	1	false	true	refused
 view.lsrk	96	1	false	true	refused
-view.lsrk	114	1	true	false	SURVIVED
+view.lsrk	114	1	true	false	refused
 view.lsrk	171	1	>	>=	refused
 view.lsrk	173	1	<	<=	refused
 view.lsrk	195	1	true	false	refused
-view.lsrk	196	1	true	false	SURVIVED
+view.lsrk	196	1	true	false	refused
 view.lsrk	200	1	reason!=0	false	refused
 view.lsrk	200	1	!=	==	refused

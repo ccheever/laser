@@ -3,6 +3,7 @@
 Retain the assertions. The integrated adapter reads the untouched tests instead.
 """
 from pathlib import Path
+import os
 src = Path("core/tests/rig/rig_fixes.rs").read_text()
 
 
@@ -48,3 +49,22 @@ observe("restoring_an_edit_of_an_abandoned_line_cuts",
     s.view(&mut v, &Settings::default());
     snapshot(&s,&v); println!();
 """)
+
+# These two render cases need only Chase and exact-game-core.
+src = Path("core/tests/render.rs").read_text()
+start = src.index("fn at(x: f32)")
+with open(Path(os.environ["TMPDIR"]) / "chase.rs", "w") as out:
+    print(src[start:src.index("\n}",start)+2], file=out)
+    print(src[src.index("struct Chase;"):src.index("#[test]",src.index("struct Chase;"))],file=out)
+    start=src.index("fn a_reader_runs_a_view_after_each_present")
+    body=src[start:src.index("\n}",start)+2]
+    print(body.replace("fn a_reader_runs_a_view_after_each_present_and_its_camera_follows_a_moving_entity", "pub fn follow")
+          .replace("    assert_eq!(seen,", """    print!("chase {}",seen.len());
+    for x in &seen { print!(" {}",x.unwrap().to_bits()); }
+    println!();
+    assert_eq!(seen,"""), file=out)
+    start=src.index("fn a_view_keeps_the_id_its_host_gave_it()")
+    body=src[start:src.index("\n}",start)+2]
+    print(body.replace("fn a_view_keeps_the_id_its_host_gave_it","pub fn ids")
+          .replace("    assert_eq!(seen.id()", """    println!("ids {} {} {} {}",one.id().0,other.id().0,View::default().id().0,seen.id().0);
+    assert_eq!(seen.id()"""),file=out)
