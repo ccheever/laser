@@ -34,3 +34,6 @@ The oracle and compatibility adapter are scaffolding.
 The named baseline is parsing mixed canonical and invalid clock text.
 Compare checksums on alternating optimized Rust and K runs, reporting
 raw elapsed ns and memory. No shipping decision follows from this sample.
+
+Set RUST_TREE to the Exact3 checkout in the port environment and run
+`./check.sh`. Use `./check.sh bench` for the clock baseline.
