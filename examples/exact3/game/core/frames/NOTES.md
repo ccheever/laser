@@ -54,6 +54,13 @@ candidate. The sorted word path transfers only new claims. Still needed
 are a shared owner-key directory for variable-length instance keys,
 PreparedMap settlement and the linked projection and deadline hooks.
 
+For scope_turns.rs the five indexed declaration rounds now use the
+shared records after coalescing local repeats. The shared store handles
+each interned Shown key and rejects a competing scope. The checkpoint,
+allocator and revision of the live dependency pages still belong to the
+host. A retained read loan and a scope checkpoint covering those pages
+are needed for the complete path.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
