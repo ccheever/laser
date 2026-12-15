@@ -3,6 +3,7 @@ import json,hashlib,os,subprocess,sys,shutil,traceback
 from pathlib import Path
 from source import plan,groups
 from records import probe
+from preflight import validate
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -37,6 +38,13 @@ def invoke(label,argv,cwd,entry):
 
 def main():
     check_base()
+    try:
+        counts=validate(root)
+        print('Unambiguous mutation targets',sum(counts.values()),flush=True)
+    except (OSError,AssertionError,ValueError) as exc:
+        # Keep running each independent check so all failures are visible.
+        print('Mutation preflight failed',exc,flush=True)
+        out['failures'].append('mutation preflight')
     # On Darwin invoking the system python can supply a default SDKROOT
     # that the bundled linker cannot read. Use the same CLT stubs in each
     # child as in the direct check.

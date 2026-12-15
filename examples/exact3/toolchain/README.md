@@ -83,6 +83,9 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
+Run `python3 -B oracle/preflight.py` to check that every mutation
+selects exactly one site and that pinned comparison cases still exist.
+The combined check also runs this before replaying the groups.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
@@ -136,7 +139,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,065 | 522 |
+| oracle | 2,120 | 522 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,624 | 1,317 |
 | signing/oracle | 1,003 | 155 |
