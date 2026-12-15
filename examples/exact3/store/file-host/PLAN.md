@@ -33,6 +33,11 @@ at its head. For a standalone replay or target requiring one file prepend
 types.lsrk once instead. Never redeclare imported types. Use unchanged
 vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
+At ff3c572c6 the API provider is vendor/api/store.lsrk, including all
+Sa records. For native file actions use vendor/files/types.lsrk,
+vendor/files/utf8.lsrk and vendor/files/files.lsrk in that order. The
+records are SflRequest, SflReply and SflAction. The function prefix is
+sfl_. The core only uses constants from the API and web providers.
 For web use its PLAN order, with the same api and files providers. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
 K needs that provider too. Separate test programs may use stand-ins for
@@ -117,7 +122,7 @@ result bits, errno, mode, size, device, inode). Resume the identical
 operation with that history, never reissue a recorded effect. K decides
 short transfers, retries, refusal, ordering and cleanup. Cancellation
 still drains required releases. A cut drops transient state without
-cleanup. File-layer commands use vendor SfRequest/SfReply. The core group owns
+cleanup. File-layer commands use vendor SflRequest/SflReply. The core group owns
 the effect op table, including callbacks, locks, sync variants, clocks,
 draws and allocation. The OS holds kernel objects only.
 

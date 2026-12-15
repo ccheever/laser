@@ -319,3 +319,11 @@ windows. A one-byte sentinel detects a short output loan. An exact loan
 and a sentinel after a parent component distinguish both remaining path
 mutations. The regression set includes these targeted changes. This
 sample covers a subset of the mutations available to the generator.
+
+The ff3c572c6 merge replaced five API modules with store.lsrk and
+renamed the files provider to Sfl. The join uses the API constants from
+the new source. All 63 vendor copies match. After the change the
+admission run had medians of 1,846,375 ns for Rust and 2,832,250 ns
+for K. Peak process sizes were 2,277,376 and 2,260,992 bytes. These are
+eleven paired samples on the shared machine. The observed spread precludes
+a stable speed comparison.
