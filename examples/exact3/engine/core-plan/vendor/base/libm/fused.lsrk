@@ -1,0 +1,121 @@
+// Adapted from libm generic/fma.rs (MIT, see libm-LICENSE.txt).
+// Maintain a two-word significand, align with sticky, add or subtract,
+// then round once. Both widths share the same 128-bit accumulator.
+record BaseMathWide:
+	hi: u64
+	lo: u64
+
+record BaseMathNorm:
+	m: u64
+	e: i32
+
+fn base_m_norm(a: u64,p: u32,bias: i32) -> BaseMathNorm:
+	let e=as_i32(a>>p)
+	let hidden=as_u64(1)<<p
+	if e==0:
+		let d=clz64(a)-%1
+		return BaseMathNorm(m: a<<d,e: 63-%as_i32(p)-%bias-%as_i32(d))
+	let m=(a&(hidden-%1))|hidden
+	return BaseMathNorm(m: m<<(as_u32(62)-%p),e: e-%bias)
+
+fn base_m_mul(a,b: u64) -> BaseMathWide:
+	let x=a>>32
+	let y=b>>32
+	let l=a&0xffffffff
+	let r=b&0xffffffff
+	let low=l*%r
+	// x and y have at most 31 bits, so this sum fits in 64.
+	let mid=(x*%r)+%(y*%l)+%(low>>32)
+	return BaseMathWide(hi: (x*%y)+%(mid>>32),lo: (mid<<32)|(low&0xffffffff))
+
+fn base_m_sticky(a: BaseMathWide,d: u32) -> BaseMathWide:
+	if d==0: return a
+	if d>=128: return BaseMathWide(hi: 0,lo: 1)
+	if d>=64:
+		var v=a.hi>>(d-%64)
+		if a.lo!=0 or (v<<(d-%64))!=a.hi: v=v|1
+		return BaseMathWide(hi: 0,lo: v)
+	let t=64-%d
+	var v=(a.hi<<t)|(a.lo>>d)
+	if (a.lo<<t)!=0: v=v|1
+	return BaseMathWide(hi: a.hi>>d,lo: v)
+
+fn base_m_pack(a: BaseMathWide,e: i32,sign,inf: u64,p: u32,bias: i32) -> u64:
+	var top=127-%clz64(a.hi)
+	if a.hi==0: top=63-%clz64(a.lo)
+	var be=e+%as_i32(top)-%124+%bias
+	if be>=bias+%bias+%1: return sign|inf
+	var shift=as_i32(top)-%as_i32(p)
+	if be<1:
+		shift=shift+%1-%be
+		be=1
+	var m: u64=0
+	if shift<=0:
+		m=a.lo<<as_u32(0-%shift)
+	else if shift==1:
+		m=a.lo>>1
+		if (a.lo&3)==3: m=m+%1
+	else:
+		let r=base_m_sticky(a:,d: as_u32(shift-%2))
+		m=r.lo>>2
+		if (r.lo&3)==3 or (r.lo&7)==6: m=m+%1
+	return sign|((as_u64(be-%1)<<p)+%m)
+
+fn base_m_fused(x,y,z: u64,p: u32,bias: i32,mask,inf: u64) -> u64:
+	let a=x&(mask-%1)
+	let b=y&(mask-%1)
+	let c=z&(mask-%1)
+	let quiet=as_u64(1)<<(p-%1)
+	var sign=(x^y)&mask
+	let zs=z&mask
+	// ARM FMADD examines signaling NaNs first, addend before product.
+	if c>inf and c<inf+%quiet: return z|quiet
+	if a>inf and a<inf+%quiet: return x|quiet
+	if b>inf and b<inf+%quiet: return y|quiet
+	if (a==0 and b==inf) or (b==0 and a==inf): return inf|quiet
+	if c>inf: return z
+	if a>inf: return x
+	if b>inf: return y
+	if a==inf or b==inf:
+		if c==inf and sign!=zs: return inf|quiet
+		return sign|inf
+	if c==inf: return z
+	if a==0 or b==0:
+		if c==0: return sign&zs
+		return z
+	let nx=base_m_norm(a:,p:,bias:)
+	let ny=base_m_norm(a: b,p:,bias:)
+	var r=base_m_mul(a: nx.m,b: ny.m)
+	var e=nx.e+%ny.e
+	if c!=0:
+		let nz=base_m_norm(a: c,p:,bias:)
+		var q=BaseMathWide(hi: nz.m>>2,lo: 0)
+		if nz.e>e:
+			r=base_m_sticky(a: r,d: as_u32(nz.e-%e))
+			e=nz.e
+		else:
+			q=base_m_sticky(a: q,d: as_u32(e-%nz.e))
+		if sign==zs:
+			let lo=r.lo+%q.lo
+			var hi=r.hi+%q.hi
+			if lo<r.lo: hi=hi+%1
+			r=BaseMathWide(hi:,lo:)
+		else:
+			if r.hi<q.hi or (r.hi==q.hi and r.lo<q.lo):
+				let old=r
+				r=q
+				q=old
+				sign=zs
+			var hi=r.hi-%q.hi
+			if r.lo<q.lo: hi=hi-%1
+			r=BaseMathWide(hi:,lo: r.lo-%q.lo)
+			if r.hi==0 and r.lo==0: return 0
+	return base_m_pack(a: r,e:,sign:,inf:,p:,bias:)
+
+@export_abi
+pub fn base_fma(x,y,z: u64) -> u64:
+	return base_m_fused(x:,y:,z:,p: 52,bias: 1023,mask: 0x8000000000000000,inf: 0x7ff0000000000000)
+
+@export_abi
+pub fn base_fmaf(x,y,z: u32) -> u32:
+	return as_u32(base_m_fused(x: as_u64(x),y: as_u64(y),z: as_u64(z),p: 23,bias: 127,mask: 0x80000000,inf: 0x7f800000))
