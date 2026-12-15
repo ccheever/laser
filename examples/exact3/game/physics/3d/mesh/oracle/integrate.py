@@ -32,6 +32,8 @@ def execute(game,build):
     crate=work/"game/physics/3d"
     src=crate/"src/geometry/mesh.rs"
     text=src.read_text()
+    text=text[:text.index("impl Data for TriMesh3D")]+text[text.index("/// TwoSum"):]
+    text=text.replace("pub struct TriMesh3D {","pub struct TriMesh3D {\n    pub(super) store: Vec<u32>,")
     start=text.index("impl TriMesh3D {\n    /// Front faces")
     end=text.index("    // The shared endpoints",start)
     bridge=Path("mesh/oracle/adapter/seal.rs").read_text()

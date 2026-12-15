@@ -177,3 +177,10 @@ generated streams and all 127 negative builds succeeded. The earlier
 whole-crate run started under update 3 and stays separate. All check
 entry points disable release LTO so bare rustc can link Cargo artifacts
 on both supported hosts. The five public declarations stay frozen.
+
+The joined five-group update 4 build approved 1,903 sites on each
+target and retained 764 runtime checks, unchanged from the previous
+five-group residual count. All five published records passed their
+relay tests. The individual visibility experiment now also accepts
+P3Sym when promoted in scratch. The nested geometry records and sums
+still need the join. No change was made to the frozen shared types.
