@@ -1,0 +1,68 @@
+// Private cutpoints for the focused receipt fault sweep.
+pub fn test_la_scene_pending_slot() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=1
+	rows[26]=1
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var pending: FixedArray[u64, 4]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	var j=la_receipt_diff_job_new(base: 0, root: 1)
+	if la_scene_page_words(rows.as_slice())<=257: return false
+	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(0), old: true)
+	if j.refused or j.live!=1 or j.heap!=1 or j.used!=1: return false
+	// An older priority for the same key cannot consume the live visit.
+	let _=la_scene_push(edit heap: heap.as_mut_slice(), size: j.heap, id: 1)
+	j.heap=2
+	let _=la_scene_advance(edit j:, rows: rows.as_slice(), edges: rows.as_slice().take(0), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
+	return j.live==1 and j.heap==1 and j.count==0
+
+pub fn test_la_scene_skip_end() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 78]=fixed_new()
+	rows[0]=1
+	rows[26]=1
+	rows[52]=2
+	rows[4]=256
+	rows[30]=3298534883584
+	var edges: FixedArray[u64, 1539]=fixed_new()
+	for i in 0..<513:
+		edges[i*3]=2
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 8]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	for k in 0..<2:
+		var j=la_receipt_diff_job_new(base: 0, root: 1)
+		var budget=la_budget_new(1)
+		let done=la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
+		if done!=(k==0) or j.depth!=k or j.count!=0: return false
+		rows[30]=3298534883585
+	return true
+
+pub fn test_la_scene_direct_limit() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 8]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<3:
+		var j=la_receipt_diff_job_new(base: LA_SCENE_NONE, root: 0)
+		var budget=la_budget_new(64)
+		if i==0: j.base=0
+		if i==1: budget.remaining=63
+		if i==2: j.chunks=1
+		if not la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: rows.as_slice().take(0), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+		if j.direct: return false
+	return true

@@ -24,6 +24,7 @@ impl fold::Names for Lookup<'_>{
     fn named(&mut self,w:&str)->Result<fold::Named,FoldError>{
         use fold::Named as N;
         let val=match w {
+            "baseface"=>N::Type(Type{style:None,weight:None,size:Length::Base(Residual::base("space.md")),leading:None,family:None}),
             "title"=>N::Type(Type{style:Some("italic".into()),weight:Some(900),size:Length::Rem(2.),leading:Some("normal".into()),family:Some("Georgia".into())}),
             "family.text"=>N::Family("System, serif".into()),"factor"=>N::Number(1.4),"neg"=>N::Number(-1.),
             "small"=>N::Length(Length::Px(10.)), "rel"=>N::Length(Length::Em(0.8)),"root"=>N::Length(Length::Rem(1.2)),

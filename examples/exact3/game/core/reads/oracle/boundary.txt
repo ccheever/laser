@@ -1,0 +1,21 @@
+bit 0 true 1
+bit 63 true 1
+bit 64 true 2
+bit 191 true 3
+bit 4095 true 64
+cleared false 0
+Row(18446744073709551615, 4294967295) 0 Some(18446744073709551615) Less
+Column(18446744073709551615) 1 Some(18446744073709551615) Less
+Resource(18446744073709551615) 2 None Less
+Look(0, 18446744073709551615) 2 None Less
+Life(0) 3 None Less
+Lives 4 None Equal
+Epoch(0) 5 None Greater
+Tick 6 None Greater
+Revision 7 None Greater
+Reset 8 None Greater
+Before((4294967295, 1)) 6 None Greater
+WorldInstance true
+require 0
+refused entity 0v0 has no `exact_game_core::read::route_tests::Value`
+refused entity 1v1 is not alive, so it has no `exact_game_core::read::route_tests::Value`

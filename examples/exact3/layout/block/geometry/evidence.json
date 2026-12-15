@@ -1,18 +1,27 @@
 {
   "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     "laser build $TMPDIR/geometry/geo.lsrk --release --lean --emit-abi $TMPDIR/geometry --static-lib $TMPDIR/geometry/libgeo.a --json",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "rustc --version",
     "laser build $TMPDIR/geometry/geo.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/release.wasm --json",
     "node geometry/oracle/wasm.mjs $TMPDIR/geometry/release.wasm $TMPDIR/geometry.bin",
     "laser build $TMPDIR/geometry/geo.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/forced.wasm --json",
     "node geometry/oracle/wasm.mjs $TMPDIR/geometry/forced.wasm $TMPDIR/geometry.bin",
     "laser test $TMPDIR/geometry/points.lsrk --json",
     "laser test $TMPDIR/geometry/rest.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
     "laser test $TMPDIR/geometry/changed.lsrk --json",
     "laser test $TMPDIR/geometry/changed.lsrk --json",
     "laser test $TMPDIR/geometry/changed.lsrk --json",
@@ -48,6 +57,7 @@
     "node geometry/oracle/metrics.mjs $TMPDIR/geometry/sizes_release.wasm $TMPDIR/metrics.bin",
     "laser build $TMPDIR/geometry/measure.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/sizes_forced.wasm --json",
     "node geometry/oracle/metrics.mjs $TMPDIR/geometry/sizes_forced.wasm $TMPDIR/metrics.bin",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
     "laser test $TMPDIR/geometry/sizechange.lsrk --json",
@@ -193,11 +203,20 @@
     "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_release.wasm $TMPDIR/frame.bin frame",
     "laser build $TMPDIR/geometry/frameops.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/frameops_forced.wasm --json",
     "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_forced.wasm $TMPDIR/frame.bin frame",
+    "laser test $TMPDIR/geometry/calc_bound.lsrk --json",
     "laser test $TMPDIR/geometry/frameprivate.lsrk --json",
     "laser test $TMPDIR/geometry/frameops0.lsrk --json",
     "laser test $TMPDIR/geometry/frameops5000.lsrk --json",
     "laser test $TMPDIR/geometry/frameops10000.lsrk --json",
     "laser test $TMPDIR/geometry/frameops15000.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
     "laser test $TMPDIR/geometry/framechange.lsrk --json",
     "laser test $TMPDIR/geometry/framechange.lsrk --json",
     "laser test $TMPDIR/geometry/framechange.lsrk --json",
@@ -268,22 +287,22 @@
   },
   "sha256": "36634bb9340b00494cab08dce1c0bf6e8b47e9e205d7275dff4a590812149ce6",
   "native": {
-    "lean_approved": 216,
-    "lean_total": 270,
-    "checks_emitted": 53
+    "lean_approved": 301,
+    "lean_total": 384,
+    "checks_emitted": 82
   },
   "wasm": {
     "release": {
-      "lean_approved": 216,
-      "lean_total": 270,
-      "wasm_bytes": 20852,
-      "checks_emitted": 53
+      "lean_approved": 301,
+      "lean_total": 384,
+      "wasm_bytes": 30683,
+      "checks_emitted": 82
     },
     "forced": {
-      "lean_approved": 216,
-      "lean_total": 270,
-      "wasm_bytes": 21131,
-      "checks_emitted": 76
+      "lean_approved": 301,
+      "lean_total": 384,
+      "wasm_bytes": 31061,
+      "checks_emitted": 108
     }
   },
   "tests": {
@@ -362,6 +381,41 @@
       "after": "first: basis.first,second: basis.second",
       "failed": 1
     },
+    "child clearance": {
+      "before": "let missing=LaOptionalUnit(present: false",
+      "after": "let missing=LaOptionalUnit(present: true",
+      "failed": 1
+    },
+    "child ids": {
+      "before": "let absent=LaOptionalId(present: false",
+      "after": "let absent=LaOptionalId(present: true",
+      "failed": 1
+    },
+    "child fixed": {
+      "before": "let unlocked=LaFixed(present: false",
+      "after": "let unlocked=LaFixed(present: true",
+      "failed": 1
+    },
+    "child definite": {
+      "before": "let unlocked=LaFixed(present: false,raw: 0,definite: false",
+      "after": "let unlocked=LaFixed(present: false,raw: 0,definite: true",
+      "failed": 1
+    },
+    "child root": {
+      "before": "neither,layout_root: false",
+      "after": "neither,layout_root: true",
+      "failed": 1
+    },
+    "child offset": {
+      "before": "has_bfc_offset: false,bfc_offset: LaLayoutPoint",
+      "after": "has_bfc_offset: true,bfc_offset: LaLayoutPoint",
+      "failed": 1
+    },
+    "child fragmentainer": {
+      "before": "exclusions: absent,has_fragmentainer: false",
+      "after": "exclusions: absent,has_fragmentainer: true",
+      "failed": 1
+    },
     "child context": {
       "before": "result.new_formatting_context=true",
       "after": "result.new_formatting_context=false",
@@ -403,8 +457,8 @@
       "failed": 1
     },
     "scroll": {
-      "before": "overflow==LA_OVERFLOW_HIDDEN",
-      "after": "overflow==LA_OVERFLOW_CLIP",
+      "before": "axis==LA_OVERFLOW_HIDDEN",
+      "after": "axis==LA_OVERFLOW_CLIP",
       "failed": 3
     },
     "solver": {
@@ -439,12 +493,12 @@
     }
   },
   "metrics": {
-    "distinct": 10289,
-    "sha256": "ba25ca267809b0598ed6753e7f26800364098e0cf5c05b7fa4a878bb01db2e29",
+    "distinct": 10301,
+    "sha256": "62c9ae66d1974046b8a8c8fdf912759cf20546c05d0f4b64fcdb8f15cabd2dc5",
     "diagnostics": {
-      "0": 10280,
+      "0": 10286,
       "2": 3,
-      "1": 5,
+      "1": 11,
       "7": 1
     },
     "tests": {
@@ -457,24 +511,24 @@
       ]
     },
     "native64": {
-      "approved": 676,
-      "total": 900
+      "approved": 813,
+      "total": 1064
     },
     "wasm32": {
-      "approved": 676,
-      "total": 900
+      "approved": 813,
+      "total": 1064
     },
     "release": {
-      "lean_approved": 676,
-      "lean_total": 900,
-      "wasm_bytes": 77760,
-      "checks_emitted": 221
+      "lean_approved": 813,
+      "lean_total": 1064,
+      "wasm_bytes": 103302,
+      "checks_emitted": 249
     },
     "forced": {
-      "lean_approved": 676,
-      "lean_total": 900,
-      "wasm_bytes": 76561,
-      "checks_emitted": 322
+      "lean_approved": 813,
+      "lean_total": 1064,
+      "wasm_bytes": 102186,
+      "checks_emitted": 359
     },
     "mutations": {
       "fixed priority": {
@@ -490,17 +544,22 @@
       "skip bounds": {
         "before": "if not skip_bounds:",
         "after": "if skip_bounds:",
-        "failed": 3
+        "failed": 4
       },
       "zero minimum": {
         "before": "and not lb_zero_px(low)",
         "after": "and lb_zero_px(low)",
-        "failed": 3
+        "failed": 4
       },
       "minimum": {
         "before": "a.minimum=min_res.value.raw",
         "after": "a.minimum=0",
         "failed": 3
+      },
+      "size error": {
+        "before": "if not r.ok:\n\t\ta.diagnostic=r.diagnostic",
+        "after": "if false:\n\t\ta.diagnostic=r.diagnostic",
+        "failed": 1
       },
       "maximum": {
         "before": "a.maximum=max_res.value.raw",
@@ -518,8 +577,8 @@
         "failed": 2
       },
       "gutter": {
-        "before": "b: g.top)",
-        "after": "b: 0)",
+        "before": "edge: b.top, gutter: g.top)",
+        "after": "edge: b.top, gutter: 0)",
         "failed": 2
       },
       "padding": {
@@ -538,9 +597,9 @@
         "failed": 2
       },
       "grows": {
-        "before": "and not lb_scrollable(s.overflow.first)",
-        "after": "and lb_scrollable(s.overflow.first)",
-        "failed": 1
+        "before": "and not la_overflow_is_scrollable(s.overflow.first)",
+        "after": "and la_overflow_is_scrollable(s.overflow.first)",
+        "failed": 2
       },
       "ratio error": {
         "before": "return lb_diagnostic(preferred.diagnostic)",
@@ -555,7 +614,7 @@
       "prefix offset": {
         "before": "let pos=8+(value.word+i)*32",
         "after": "let pos=8+i*32",
-        "failed": 9
+        "failed": 10
       },
       "prefix tail": {
         "before": "if n>LA_CALC_NODES: n=LA_CALC_NODES",
@@ -605,7 +664,7 @@
       "difference": {
         "before": "if tag==5: return a-b",
         "after": "if tag==5: return a+b",
-        "failed": 2
+        "failed": 3
       },
       "product": {
         "before": "if tag==6: return a*b",
@@ -615,7 +674,7 @@
       "quotient": {
         "before": "return a/b\n",
         "after": "return a*b\n",
-        "failed": 4
+        "failed": 3
       },
       "length keyword error": {
         "before": "diagnostic: LU_NEEDS_INTRINSIC, present: false",
@@ -642,25 +701,25 @@
       "5": 3
     },
     "native64": {
-      "approved": 782,
-      "total": 990
+      "approved": 919,
+      "total": 1154
     },
     "wasm32": {
-      "approved": 782,
-      "total": 990
+      "approved": 919,
+      "total": 1154
     },
     "release": {
-      "lean_approved": 782,
-      "lean_total": 990,
-      "wasm_bytes": 78824,
-      "checks_emitted": 206,
+      "lean_approved": 919,
+      "lean_total": 1154,
+      "wasm_bytes": 104366,
+      "checks_emitted": 234,
       "midwalk_retries": 230
     },
     "forced": {
-      "lean_approved": 782,
-      "lean_total": 990,
-      "wasm_bytes": 79404,
-      "checks_emitted": 382,
+      "lean_approved": 919,
+      "lean_total": 1154,
+      "wasm_bytes": 105029,
+      "checks_emitted": 419,
       "midwalk_retries": 230
     },
     "tests": {
@@ -843,24 +902,24 @@
       "13": 6285
     },
     "native64": {
-      "approved": 734,
-      "total": 983
+      "approved": 871,
+      "total": 1147
     },
     "wasm32": {
-      "approved": 734,
-      "total": 983
+      "approved": 871,
+      "total": 1147
     },
     "release": {
-      "lean_approved": 734,
-      "lean_total": 983,
-      "wasm_bytes": 80888,
-      "checks_emitted": 246
+      "lean_approved": 871,
+      "lean_total": 1147,
+      "wasm_bytes": 106430,
+      "checks_emitted": 274
     },
     "forced": {
-      "lean_approved": 734,
-      "lean_total": 983,
-      "wasm_bytes": 79854,
-      "checks_emitted": 382
+      "lean_approved": 871,
+      "lean_total": 1147,
+      "wasm_bytes": 105479,
+      "checks_emitted": 419
     },
     "tests": [
       {
@@ -1065,24 +1124,24 @@
       "2": 504
     },
     "native64": {
-      "approved": 945,
-      "total": 1298
+      "approved": 1012,
+      "total": 1370
     },
     "wasm32": {
-      "approved": 945,
-      "total": 1298
+      "approved": 1012,
+      "total": 1370
     },
     "release": {
-      "lean_approved": 945,
-      "lean_total": 1298,
-      "wasm_bytes": 94863,
-      "checks_emitted": 351
+      "lean_approved": 1012,
+      "lean_total": 1370,
+      "wasm_bytes": 112270,
+      "checks_emitted": 357
     },
     "forced": {
-      "lean_approved": 945,
-      "lean_total": 1298,
-      "wasm_bytes": 95714,
-      "checks_emitted": 582
+      "lean_approved": 1012,
+      "lean_total": 1370,
+      "wasm_bytes": 113204,
+      "checks_emitted": 597
     },
     "tests": {
       "passed": 18,
@@ -1197,38 +1256,47 @@
     }
   },
   "frame": {
-    "distinct": 15113,
-    "sha256": "2460b77ad1f06734bc4df09aa3d0608bf179e3e30cd7dda8d630fd28ff619bee",
+    "distinct": 15120,
+    "sha256": "3d774dc5963600be2a4b0d7e0357009c8d1c299907a1d6d092b12c3ff5a2caf7",
     "diagnostics": {
-      "0": 14567,
+      "0": 14574,
       "1": 546
     },
     "by_tag": {
       "0": 1548,
       "1": 1186,
-      "2": 1436,
+      "2": 1442,
       "3": 937,
-      "4": 10006
+      "4": 10007
     },
     "native64": {
-      "approved": 1188,
-      "total": 1672
+      "approved": 1255,
+      "total": 1744
     },
     "wasm32": {
-      "approved": 1188,
-      "total": 1672
+      "approved": 1255,
+      "total": 1744
     },
     "release": {
-      "lean_approved": 1188,
-      "lean_total": 1672,
-      "wasm_bytes": 114466,
-      "checks_emitted": 481
+      "lean_approved": 1255,
+      "lean_total": 1744,
+      "wasm_bytes": 131861,
+      "checks_emitted": 487
     },
     "forced": {
-      "lean_approved": 1188,
-      "lean_total": 1672,
-      "wasm_bytes": 113802,
-      "checks_emitted": 788
+      "lean_approved": 1255,
+      "lean_total": 1744,
+      "wasm_bytes": 131280,
+      "checks_emitted": 803
+    },
+    "length_boundaries": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     },
     "publication": {
       "passed": 1,
@@ -1348,6 +1416,46 @@
         "after": "let basis=lb_absent()",
         "failed": 22
       },
+      "column offer": {
+        "before": "if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:",
+        "after": "if sp.has_fragmentainer or sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:",
+        "failed": 1
+      },
+      "ignore column": {
+        "before": "if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:",
+        "after": "if false:",
+        "failed": 1
+      },
+      "column kind": {
+        "before": "if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:",
+        "after": "if sp.has_fragmentainer and sp.fragmentainer.break_rules!=LA_BREAK_RULES_COLUMN_CONTENT:",
+        "failed": 1
+      },
+      "always column": {
+        "before": "if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:",
+        "after": "if true:",
+        "failed": 1
+      },
+      "block absent": {
+        "before": "else if m.definite_block!=0:",
+        "after": "else if false:",
+        "failed": 1
+      },
+      "block inverted": {
+        "before": "else if m.definite_block!=0:",
+        "after": "else if m.definite_block==0:",
+        "failed": 1
+      },
+      "block present": {
+        "before": "else if m.definite_block!=0:",
+        "after": "else if true:",
+        "failed": 1
+      },
+      "indefinite offer": {
+        "before": "m.has_size_block!=0 and m.size_block==height",
+        "after": "m.has_size_block!=0 or m.size_block==height",
+        "failed": 1
+      },
       "replaced": {
         "before": "if replaced or orthogonal",
         "after": "if orthogonal",
@@ -1366,7 +1474,7 @@
       "margin error": {
         "before": "if resolved.diagnostic!=0:",
         "after": "if resolved.diagnostic==0:",
-        "failed": 22
+        "failed": 23
       },
       "size error": {
         "before": "diagnostic: r.diagnostic)",
@@ -1414,7 +1522,7 @@
         "failed": 2
       },
       "scroll": {
-        "before": " or lb_scrollable(s.overflow.second)",
+        "before": " or la_overflow_is_scrollable(s.overflow.second)",
         "after": "",
         "failed": 1
       },

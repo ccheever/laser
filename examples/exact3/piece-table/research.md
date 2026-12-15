@@ -26,7 +26,7 @@ more than retaining a Rust map.
 
 ## Evidence
 
-With compiler 378c10b8 and Rust 1.100.1 both target verifications
+With both 378c10b8 and 2f0700f0, Rust 1.100.1 and both targets, Lean
 approved 793 of 1,467 sites with 674 residual. The Wasm replay approved
 1,045 of 1,721. All 141 Rust vectors and 18 K tests passed on optimized
 native, ASan/UBSan, Pilot and Wasm. All 19 named mutations caused an
@@ -46,7 +46,8 @@ seven were equivalent. The non-advancing scanner mutation still timed
 out. Timeouts earn no refusal credit. For entries with multiple instances
 of one operator on a line, the recheck tried each matching position.
 
-The clean archive check ran on arm64 macOS. Reharvesting all six Rust
+Both clean archive checks ran on arm64 macOS. The evidence summaries
+differ only in the compiler pin. Reharvesting all six Rust
 tests and extra cases reproduced the committed vectors byte for byte. The
 new cases exercise opposite old/new failure precedence for transitions and
 revisions, duplicate rows with invalid growth, and sums on either side of the

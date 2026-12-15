@@ -16,11 +16,17 @@ def groups():
             assert deps<=names, (name,deps-names)
             assert row["ready"] in ("yes","no") and row["state"] in ("done","lead","open")
             names.add(name)
-            paths.extend(row["paths"].split(","))
+            assigned=row["paths"].split(",")
+            paths.extend(assigned)
+            owner=Path(".") if name=="storage" else Path(name)
+            ledger=owner/"coverage.csv"
+            if ledger.is_file():
+                with ledger.open() as table:
+                    assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+            elif row["state"]!="open":
+                raise ValueError(f"missing coverage for {name}")
             yield name
-    with open("coverage.csv") as stream:
-        assert sorted(paths)==sorted(r["rust_path"] for r in csv.DictReader(stream))
-        assert len(set(paths))==len(paths)==80
+    assert len(set(paths))==len(paths)==80
 
 
 def group_paths(g):
@@ -60,6 +66,8 @@ def prepare(work, report, full):
             group = root/name
             log = work/(name+".log")
             env = os.environ.copy()
+            env["KS_JOINED_CHECK"]="1"
+            env["GIT_DIR"]=subprocess.check_output(["git","rev-parse","--absolute-git-dir"],text=True).strip()
             env["CARGO_TARGET_DIR"]=str(work/"targets"/name)
             env["LASER_CACHE_DIR"]=str(work/"cache"/name)
             for k in ("CARGO_TARGET_DIR","LASER_CACHE_DIR"):
@@ -73,6 +81,9 @@ def prepare(work, report, full):
             if status:
                 entry["output"]=log.read_text(errors="replace")[-3000:]
                 print(name,entry["output"],flush=True)
+            elif (group/"joined.json").is_file():
+                import json
+                entry["focused"]=json.loads((group/"joined.json").read_text())
             elif evidence.is_file():
                 entry["evidence_sha256"]=hashlib.sha256(evidence.read_bytes()).hexdigest()
     return modules

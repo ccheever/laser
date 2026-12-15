@@ -23,7 +23,7 @@ fn settings(w: &mut impl Write) {
             writeln!(
                 w,
                 "volume {bus} {level} {}",
-                result.map_or(u32::MAX, |_| source.volumes().len() as u32)
+                result.map_or(u32::MAX, |_| u32::try_from(source.volumes().len()).unwrap())
             )
             .unwrap();
             bytes.push(source.encode());
@@ -54,6 +54,45 @@ fn settings(w: &mut impl Write) {
         v.insert(14, b);
         bytes.push(v);
     }
+    // Independently observe the provider response, then let the real
+    // decoder decide whether it or the following volume fault wins.
+    for text in ["?", ""] {
+        let parse = Bindings::parse(text);
+        let mut prefix = sample[..14].to_vec();
+        prefix[9] = 1;
+        prefix[10..14].copy_from_slice(&u32::try_from(text.len()).unwrap().to_le_bytes());
+        prefix.extend_from_slice(text.as_bytes());
+        for tail in [vec![], vec![1, 0, 0, 0], vec![0, 0, 0, 0, 1]] {
+            let mut wire = prefix.clone();
+            wire.extend(tail);
+            let message = PlayerSettings::decode(&wire).unwrap_err().to_string();
+            let code = if message.contains("the bytes end early") {
+                2
+            } else if message.contains("the volume count exceeds") {
+                6
+            } else if message.contains("bytes follow") {
+                7
+            } else {
+                assert!(message.contains(&parse.as_ref().unwrap_err().to_string()));
+                10
+            };
+            writeln!(
+                w,
+                "binding_failure {} {} {code}",
+                hex(&wire),
+                parse.is_err()
+            )
+            .unwrap();
+        }
+    }
+    let mut late = sample.clone();
+    late[26..28].copy_from_slice(&1001u16.to_le_bytes());
+    late.push(0);
+    bytes.push(late.clone());
+    late[14] = 2;
+    bytes.push(late);
+    bytes.push([&sample[..10], &u32::MAX.to_le_bytes()].concat());
+    bytes.push([&sample[..14], &u32::MAX.to_le_bytes()].concat());
     for b in bytes {
         let answer = match PlayerSettings::decode(&b) {
             Ok(s) => format!("0 {}", hex(&s.encode())),

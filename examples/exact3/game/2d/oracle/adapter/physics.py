@@ -17,7 +17,7 @@ def patch(src):
         crate::g2::g2_generation(&words(&self.look),&words(look)).unwrap()''')
     replace('particles','self.history\n','    }','''
         crate::g2::g2_entries(self.history.is_some() as u32,
-            self.history.as_ref().map_or(0,|r|r.capacity() as u32),self.blocked as u32).unwrap()''')
+            self.history.as_ref().map_or(0,|r|u32::try_from(r.capacity()).expect("ring capacity exceeds u32")),self.blocked as u32).unwrap()''')
     replace('particles','let (mut remaining, mut rings','for held in &mut scope.rows {','let mut credit=[self.budget,self.ring_budget,1];')
     replace('particles','fits &= slots','for held in &mut scope.rows[at..end]','let fits=crate::g2::g2_admit(&mut credit,slots,entries).unwrap();')
     replace('particle_report','let time = Time','out.each_many','''
@@ -59,7 +59,7 @@ def patch(src):
     replace('numbers','let part = PART_NUMBER_BASE','state.put_glyph','''
         let mut info=[0;7];
         assert_eq!(crate::g2::g2_digit(number.size.to_bits(),glyph.advance.to_bits(),glyph_idx.into(),
-            col,glyphs.len() as u32,state.fault(Fault2d::GlyphsFromLeft) as u32,metrics as u32,&mut info).unwrap(),0);
+            col,u32::try_from(glyphs.len()).expect("glyph count exceeds u32"),state.fault(Fault2d::GlyphsFromLeft) as u32,metrics as u32,&mut info).unwrap(),0);
         let part=info[0];
         let [_,gw,gh,u0,u1,x,y]=info.map(f32::from_bits);
         let at=Vec2::new(x,y);''')
@@ -113,6 +113,28 @@ def patch(src):
     replace('late','if !self.shelf.ready() {','    #[cfg(debug_assertions)]\n    fn seed_scan',Path(__file__).with_name('drain.rs').read_text())
     late=src/'late.rs'
     late.write_text(late.read_text().replace('data::OrderedMap, ','').replace('OrderedMap<Scope, OrderedMap<PayloadId, PicturePayload>>','Vec<(Scope,Vec<(PayloadId, PicturePayload)>)>'))
+    replace('late','self.layers\n            .as_ref()', '    }',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        match crate::g2::g2_picture_service(p.is_some(),1).unwrap() {
+            2=>p.unwrap().seed_scan(),
+            4=>{p.unwrap(); unreachable!()},
+            _=>unreachable!(),
+        }
+    """)
+    replace('late','if let Some(layers) = &self.layers', '    /// Counts pending',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        if crate::g2::g2_picture_service(p.is_some(),0).unwrap()==1 {
+            p.unwrap().sync(self.layers.as_ref().unwrap().as_ref(),out);
+        }
+    }
+    """)
+    replace('late','self.layers\n            .as_ref()', '    }',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        match crate::g2::g2_picture_service(p.is_some(),2).unwrap() {
+            3=>p.unwrap().work(),
+            _=>panic!("install pictures before counting pending work"),
+        }
+    """)
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')
@@ -137,6 +159,16 @@ def patch(src):
         }
         let pivot=[f32::from_bits(style[0]),f32::from_bits(style[1])];
         particle.colour=style[2].to_le_bytes();''')
+    replace('particle_report','held.payload.is_none() && held.part == PART',' {',
+            'crate::g2::g2_report_reject(held.payload.is_some(),held.part).unwrap()')
+    replace('particle_report','if posed.record.words[1] & 15 != KIND','pixel::place_one',"""
+            let action=crate::g2::g2_report_route(posed.record.words[1],self.other.pixel_art(),scope.is_some()).unwrap();
+            if action==0 {return;}
+            if action!=3 {
+                let place=if action==2 {
+            """)
+    replace('particle_report','let at = scope.rows.partition_point','let effect = particle_effect',
+            Path(__file__).with_name('report_seek.rs').read_text())
     report=src/'particle_report.rs'
     body=report.read_text().replace('use exact_game_core::math::{atan2, sin_cos};','')
     report.write_text(body[:body.index('    let speed = (particle.velocity')] + '''

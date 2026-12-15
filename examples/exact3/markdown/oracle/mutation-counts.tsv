@@ -5,6 +5,7 @@ block	40	34	6
 dest	40	36	4
 edit	40	37	3
 entry	40	37	3
+inline	40	38	2
 json	40	35	5
 newline	40	36	4
 offsets	1	1	0
@@ -13,6 +14,7 @@ reply	40	35	5
 segment	40	36	4
 selection	40	36	4
 style	40	35	5
+text	40	37	3
 unicode	0	0	0
 url	40	33	7
 values	40	35	5

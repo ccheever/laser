@@ -1,10 +1,9 @@
 use crate::{
-    sites_abi::{facts::Facts, k, key, row, word, NONE},
+    sites_abi::{diagnostic, facts::Facts, k, key, row, word, NONE},
     vocab::PropId,
 };
 use exact_core::layout_seam::LayoutKind;
 use exact_plan::{ArmsId, BindingsId, BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
-use std::collections::BTreeSet;
 
 pub fn clock_minutes(value: &str) -> Option<u16> {
     u16::try_from(k::cp_clock_minutes(value.as_bytes()).unwrap()).ok()
@@ -18,7 +17,7 @@ pub(super) fn enclosing_row(p: &Plan, n: &NodesRow) -> Option<NodesId> {
 }
 
 pub fn ancestor_nodes(p: &Plan, start: Option<NodesId>, arm: Option<ArmsId>) -> Vec<NodesId> {
-    let f = Facts::new(p, None, &[], &[], None, false);
+    let f = Facts::new(p, None, &[], None, false);
     let dst = f.run(
         7,
         start.map_or(NONE, |x| x.0),
@@ -32,31 +31,31 @@ pub fn ancestor_nodes(p: &Plan, start: Option<NodesId>, arm: Option<ArmsId>) -> 
         .map(NodesId)
         .collect()
 }
-pub(super) fn native_paragraph(
-    p: &Plan,
-    id: NodesId,
-    glyph_sites: &mut Option<BTreeSet<u32>>,
-) -> bool {
-    let promotions = glyph_sites.get_or_insert_with(|| {
-        crate::tier2_text_promotions(p, &Default::default())
-            .into_iter()
-            .map(|r| r.node)
-            .collect()
-    });
-    let f = Facts::new(
-        p,
-        None,
-        &[],
-        &promotions.iter().copied().collect::<Vec<_>>(),
-        None,
-        false,
-    );
-    f.run(32, id.0, 0, 0, 3 + 2 * p.nodes.len() + p.arms.len())[0] != 0
+pub(super) fn native_paragraph(p: &Plan, id: NodesId, glyph_sites: &mut Option<Vec<u32>>) -> bool {
+    let f = Facts {
+        data: glyph_sites.take().unwrap_or_else(|| {
+            let ids: Vec<_> = crate::tier2_text_promotions(p, &Default::default())
+                .into_iter()
+                .map(|r| r.node)
+                .collect();
+            let mut view = Facts::new(p, None, &[], None, false);
+            assert_eq!(
+                k::cp_sites_promote(&ids, view.code.len().try_into().unwrap(), &mut view.data)
+                    .unwrap(),
+                0
+            );
+            view.data
+        }),
+        code: &p.code,
+    };
+    let answer = f.run(32, id.0, 0, 0, 3 + 2 * p.nodes.len() + p.arms.len())[0] != 0;
+    *glyph_sites = Some(f.data);
+    answer
 }
 pub(super) fn foreground_text(p: &Plan, id: NodesId) -> bool {
-    Facts::new(p, None, &[], &[], Some(p.node(id)), false).scalar(24, id.0, 0, 0) != 0
+    Facts::new(p, None, &[], Some(p.node(id)), false).scalar(24, id.0, 0, 0) != 0
 }
-#[derive(Copy, Clone, Default)]
+#[derive(Copy, Clone)]
 pub struct Site {
     pub declaration: u32,
     pub node_type: u8,
@@ -67,6 +66,13 @@ pub struct Site {
     pub press: bool,
     #[cfg(exact_native)]
     pub content_sizing: bool,
+}
+impl Default for Site {
+    fn default() -> Self {
+        let mut v = [0; 8];
+        assert_eq!(k::cp_sites_default(&mut v).unwrap(), 0);
+        Self::decode(&v, NodesId(0), None)
+    }
 }
 impl Site {
     pub fn section_header(p: &Plan, id: NodesId) -> bool {
@@ -79,28 +85,26 @@ impl Site {
         clips: Option<&'static crate::ClipUnit>,
     ) -> Self {
         let [x, y] = axes(clips, p, &p.node(id));
-        let f = Facts::new(p, None, &[], &[], None, false);
-        let binding = f.scalar(25, id.0, 0, 0);
+        let node = p.node(id);
+        let f = Facts::local(p, &node);
+        let binding = f.scalar(25, 0, 0, 0);
         let pair = styles.and_then(|link| {
             if binding == NONE {
                 return None;
             }
-            let b = p.binding(BindingsId(binding));
+            let b = p.binding(BindingsId(node.bindings.start + binding));
             let s = crate::direct(p.code(b.expr), Opcode::Str)?;
             match link(p, &b, &exact_plan::Value::str(p.str(StrId(s))))? {
                 crate::Declaration::PlaceholderColour(pair) => Some(pair),
                 _ => None,
             }
         });
-        let v = f.run(
-            33,
-            id.0,
-            x as u32 + 2 * y as u32,
-            pair.map_or(NONE, |_| 0),
-            8,
-        );
+        let v = f.run(33, 0, x as u32 + 2 * y as u32, pair.map_or(NONE, |_| 0), 8);
+        Self::decode(&v, id, pair)
+    }
+    fn decode(v: &[u32], id: NodesId, pair: Option<[u32; 2]>) -> Self {
         Self {
-            declaration: v[0],
+            declaration: [id.0][v[0] as usize],
             node_type: v[1] as u8,
             control: (v[2] != NONE).then_some(StrId(v[2])),
             root: v[3] != 0,
@@ -150,13 +154,13 @@ pub(super) fn progress(p: &Plan, n: &NodesRow) -> Option<LayoutKind> {
     layout(row(p, n, 19, 0, 0))
 }
 pub(super) fn timed_progress(p: &Plan, n: &NodesRow, missing: &mut impl FnMut(String, usize)) {
-    let f = Facts::new(p, Some(*n), &[], &[], None, false);
-    let dst = f.run(34, p.nodes.len() as u32, 0, 0, 1 + n.bindings.len as usize);
+    let f = Facts::local(p, n);
+    let dst = f.run(34, 0, 0, 0, 1 + n.bindings.len as usize);
     for id in &dst[1..1 + dst[0] as usize] {
         missing(
-            format!(
-                "value.prop.{}",
-                crate::catalog::name(crate::catalog::PROPS, *id as u16).unwrap()
+            diagnostic(
+                1,
+                crate::catalog::name(crate::catalog::PROPS, *id as u16).unwrap(),
             ),
             1,
         )
@@ -166,7 +170,7 @@ pub fn needs_clips(p: &Plan, n: &NodesRow) -> bool {
     row(p, n, 20, 0, 0) != 0
 }
 pub fn bound_overflows(p: &Plan) -> (Vec<bool>, bool) {
-    let dst = Facts::new(p, None, &[], &[], None, false).run(8, 0, 0, 0, 2 + p.bindings.len());
+    let dst = Facts::new(p, None, &[], None, false).run(8, 0, 0, 0, 2 + p.bindings.len());
     (
         dst[2..2 + dst[0] as usize]
             .iter()
@@ -192,7 +196,7 @@ pub(super) fn axes(clips: Option<&'static crate::ClipUnit>, p: &Plan, n: &NodesR
     axes_pair(k::cp_sites_axes(clips.is_some(), x as u32 + 2 * y as u32).unwrap())
 }
 pub(super) fn horizontal_ports<const LISTS: bool>(p: &Plan, children: &[usize]) -> Vec<bool> {
-    Facts::new(p, None, children, &[], None, true)
+    Facts::new(p, None, children, None, true)
         .run(9, 0, LISTS as u32, 0, p.nodes.len())
         .into_iter()
         .take(p.nodes.len())

@@ -1,0 +1,170 @@
+// Compare every requested byte range to the trace from the Rust file layer.
+fn sw_test_open_run(image, trace: Slice[u8], length: u64, expected: u32, newer: u64, newest, oldest: bool, lifted: u32, code: u32, fields: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,10]=fixed_new()
+	var pos: u32=0
+	var n: u32=0
+	var read: u32=0
+	for i in 0..<4:
+		if pos>image.len or n>image.len-pos: return false
+		let status=sw_run_open(edit s: s.as_mut_slice(), b: image.tail(pos).take(n), length:, measured: as_u64(image.len), expected:, newer:, newest:, oldest:, lifted:, unordered: false, unchecked: false)
+		if status!=1:
+			if read!=trace.len or status!=code: return false
+			if status!=0: return true
+			if s[0]!=4 or fields.len!=56: return false
+			for j in 0..<7:
+				if s[j+3]!=sw_u64_at(b: fields, pos: j*8): return false
+			return true
+		if read>trace.len or trace.len-read<12: return false
+		if s[1]!=sw_u64_at(b: trace, pos: read) or s[2]!=as_u64(trace.read_u32_le(read+8)): return false
+		pos=as_u32(s[1])
+		n=as_u32(s[2])
+		read+=12
+	return false
+
+fn sw_test_points(page, keys, reads: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,6]=fixed_new()
+	var f: FixedArray[u64,7]=fixed_new()
+	var g: FixedArray[u64,7]=fixed_new()
+	var found=false
+	var more=false
+	var hit=false
+	var key_at: u32=0
+	var seen: u32=0
+	for i in 0..<256:
+		if key_at>=keys.len and keys.len!=0: return false
+		let a=as_u32(f[5])
+		let b=as_u32(g[5])
+		let op=sw_run_points(edit c: c.as_mut_slice(), count: keys.len, key: keys.tail(key_at).take(1), first: page.tail(a).take(as_u32(f[6])-a), next: page.tail(b).take(as_u32(g[6])-b), size: as_u32(f[1]), has_next: more, found:, hit:, no_filter: false, long_holds: false)
+		if op==0: return seen==reads.len
+		if op==1:
+			key_at=c[0]
+			let at=sw_run_find(page:, level: 1, mode: 2, at: 0, key: keys.tail(key_at).take(1))
+			found=sw_run_entry(page:, at:, level: 1, edit f: f.as_mut_slice())
+			if found: more=sw_run_entry(page:, at: as_u32(f[6]), level: 1, edit f: g.as_mut_slice())
+		else if op==2:
+			key_at=c[2]
+		else if op==3:
+			let hash=sw_checksum(prior: 0, bytes: keys.tail(c[4]).take(1))
+			hit=sw_run_admits(filter: page.tail(as_u32(f[3])).take(16), hash:)
+		else if op==5:
+			if seen>reads.len or reads.len-seen<10: return false
+			if sw_u64_at(b: reads, pos: seen)!=f[0] or as_u32(reads[seen+8])!=c[0] or as_u32(reads[seen+9])!=c[3]: return false
+			seen+=10
+		else if op!=6: return false
+	return false
+
+fn sw_test_cache(events, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[u64,24]=fixed_new()
+	var capacity: u32=0
+	var pos: u32=0
+	let n=events.len/3
+	for i in 0..<n:
+		let at=i*3
+		let op=events[at]
+		let off=as_u64(events[at+1])
+		let len=as_u32(events[at+2])
+		var hit: u32=SW_NONE
+		if op==1:
+			hit=sw_cache_get(s: s.as_slice(), edit rows: rows.as_mut_slice().take_mut(capacity), offset: off)
+		else:
+			if op==0 and not sw_cache_limit(edit s: s.as_mut_slice(), limit: as_u64(len)): return false
+			var finished=false
+			for step in 0..<12:
+				let action=sw_cache_offer(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(capacity), offset: off, length: len, insert: op==2, unlimited: false, scan: false)
+				if action==3:
+					capacity=as_u32(s[6])*3
+					if capacity>24: return false
+				if action==0 or action==2:
+					finished=true
+					break
+			if not finished: return false
+		if pos>want.len or want.len-pos<4: return false
+		if as_u8(hit)!=want[pos] or s[0]!=as_u64(want[pos+1]) or s[1]!=as_u64(want[pos+2]) or s[3]!=as_u64(want[pos+3]): return false
+		pos+=4
+		let used=as_u32(s[3])*3
+		if used>want.len-pos or used>capacity: return false
+		for j in 0..<used:
+			if rows[j]!=as_u64(want[pos+j]): return false
+		pos+=used
+	return pos==want.len
+
+// A split fixture has at most two leaves and one root. Capture the
+// descriptor after each seal, then replay the same level transfers
+// as the host and compare both the page bytes and the complete footer.
+fn sw_test_seal(edit s: Slice[u64], edit data: Slice[u8], edit desc: Slice[u8], pos, end: u32, leaf: bool, offset: u64) -> u32:
+	facets no_gc, fuel
+	if pos>end or end>data.len or data.len-end<4: return 0
+	let sum=sw_checksum(prior: 0, bytes: data.tail(pos).take(end-pos))
+	let n=sw_build_seal(edit s:, page: data.tail(pos).take(end-pos), sum:, leaf:, offset:, edit dst: desc)
+	if not sw_build_sum(edit dst: data.take_mut(end+4), sum:): return 0
+	return n
+
+fn sw_test_leaves(edit s: Slice[u64], edit data: Slice[u8], edit above: Slice[u8], key, filter: Slice[u8], count: u32, edit sizes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if sizes.len!=2: return false
+	var used: u32=0
+	var n: u32=0
+	for i in 0..<count:
+		let ask=sw_build_room(s: s, used:, key: key.len, named: filter.len)
+		if ask==0:
+			let pos=as_u32(s[0])
+			n=sw_test_seal(edit s: s, edit data: data, edit desc: above, pos:, end: used, leaf: true, offset: 0)
+			if n==0: return false
+			used+=4
+		let bytes=sw_build_put(edit dst: data.tail_mut(used), first: key, named: filter, offset: 16+as_u64(i)*12, size: 12)
+		if bytes==0: return false
+		used+=bytes
+	sizes[0]=used
+	sizes[1]=n
+	return true
+
+fn sw_test_index(key, filter, leaves, root, footer: Slice[u8], count, lift: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,8]=fixed_new()
+	s[7]=as_u64(lift)
+	var data: FixedArray[u8,8192]=fixed_new()
+	var above: FixedArray[u8,2200]=fixed_new()
+	var below: FixedArray[u8,1100]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	if not sw_test_leaves(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), edit above: above.as_mut_slice(), key:, filter:, count:, edit sizes: sizes.as_mut_slice()): return false
+	var used=sizes[0]
+	var n=sizes[1]
+	if sw_build_level(edit s: s.as_mut_slice(), offset: 700, leaves: used, below: 0, sealed: false)!=1: return false
+	let open=as_u32(s[0])
+	let last=sw_test_seal(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), edit desc: above.as_mut_slice().tail_mut(n), pos: open, end: used, leaf: true, offset: 0)
+	if last==0: return false
+	n+=last
+	used+=4
+	if sw_build_level(edit s: s.as_mut_slice(), offset: 700, leaves: used, below: 0, sealed: true)!=2: return false
+	if sa_compare(a: data.as_slice().take(used), b: leaves)!=0: return false
+	var offset=700+as_u64(used)
+	var m: u32=0
+	if root.len!=0:
+		if sw_build_level(edit s: s.as_mut_slice(), offset:, leaves: 0, below: n, sealed: false)!=4: return false
+		let bytes=sw_build_page(edit s: s.as_mut_slice(), below: above.as_slice().take(n), edit page: data.as_mut_slice())
+		if bytes==0: return false
+		m=sw_test_seal(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), edit desc: below.as_mut_slice(), pos: 0, end: bytes, leaf: false, offset:)
+		if m==0 or sa_compare(a: data.as_slice().take(bytes+4), b: root)!=0: return false
+		offset+=as_u64(bytes)+4
+		if sw_build_level(edit s: s.as_mut_slice(), offset:, leaves: 0, below: n, sealed: false)!=3: return false
+	else:
+		m=sa_copy(edit dst: below.as_mut_slice(), pos: 0, src: above.as_slice().take(n))
+	if sw_build_level(edit s: s.as_mut_slice(), offset:, leaves: 0, below: m, sealed: false)!=0: return false
+	if not sw_build_footer(s: s.as_slice(), below: below.as_slice().take(m), end: offset, rows: as_u64(count), deletes: 0, max_key: as_u64(key.len), last: 11, edit dst: data.as_mut_slice().take_mut(40)): return false
+	if sw_build_root(length: offset+40, payload: as_u32(below.as_slice().read_u16_le(10))-4)!=s[2]+sw_u64_at(b: below.as_slice(), pos: 2): return false
+	return sa_compare(a: data.as_slice().take(40), b: footer)==0
+
+fn sw_test_interval(keys: Slice[u8], lower, upper: u32, lo, hi: Slice[u8], reverse: bool, n, at, done: u32) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,8]=fixed_new()
+	var pos: u32=0
+	for i in 0..<32:
+		if pos>=keys.len: return false
+		let op=sw_run_interval(edit c: c.as_mut_slice(), count: keys.len, lower:, upper:, lo:, hi:, key: keys.tail(pos).take(1), reverse:, done: false)
+		if op==0: return c[5]-c[4]==n and c[6]==at and c[7]==done
+		pos=c[3]
+	return false

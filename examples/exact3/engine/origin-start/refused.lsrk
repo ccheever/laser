@@ -18,13 +18,18 @@ pub fn ost_decode(product: bool) -> u32:
 	if product: return 305
 	return 1
 
+@export_abi
+pub fn ost_capacity(name, detail, app: u32) -> u32:
+	return ost_width(as_u64(name)+as_u64(detail)+as_u64(app)+160)
+
 // A failure returns zero before writing anything. 160 bytes bounds
 // all literal fragments together, including delimiters.
 @export_abi
 pub fn ost_message(kind, family, code: u32, name, detail, app: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if kind==0 or kind>12: return 0
-	if as_u64(dst.len)<as_u64(name.len)+as_u64(detail.len)+as_u64(app.len)+160: return 0
+	let capacity=ost_capacity(name: name.len, detail: detail.len, app: app.len)
+	if capacity==2 or dst.len<capacity: return 0
 	if not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app): return 0
 	if kind==1:
 		let start=sapi_copy(edit dst:, pos: 0, src: b"the app's collection envelope does not open: ")

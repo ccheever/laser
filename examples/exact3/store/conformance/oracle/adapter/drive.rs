@@ -10,46 +10,84 @@ fn drive_with_batch(
     let mut check = Check { seed, step: 0 };
     let mut progress = [0; 4];
     let mut action = sc_k::sc_drive(&mut progress, steps as u64, scripted, 0, 0).unwrap();
-    let mut expected = check.accept("reference open", reference.open(dir, progress[1]))?;
-    let mut found = check.accept("open", factory.open(dir, progress[1]))?;
+    let mut model = None;
+    let mut live = None;
+    for op in Requests::new(0) {
+        match op {
+            1 => model = Some(check.accept("reference open", reference.open(dir, progress[1]))?),
+            2 => live = Some(check.accept("open", factory.open(dir, progress[1]))?),
+            _ => unreachable!(),
+        }
+    }
+    let mut expected = model.unwrap();
+    let mut found = live.unwrap();
     let mut generator = Generator::new(seed);
     while action == 1 {
         check.step = progress[0] as usize;
         let mut visited = 0;
         let tag = match generator.next(check.step) {
             Step::Commit(ops, durability) => {
-                let have = check.accept("batch", build(ops.clone()))?;
-                check.accept("reference commit", expected.submit(&ops))?;
-                check.accept("commit", found.commit(&have, durability))?;
+                let mut batch = None;
+                for op in Requests::new(1) {
+                    match op {
+                        3 => batch = Some(check.accept("batch", build(ops.clone()))?),
+                        4 => check.accept("reference commit", expected.submit(&ops))?,
+                        5 => check
+                            .accept("commit", found.commit(batch.as_ref().unwrap(), durability))?,
+                        _ => unreachable!(),
+                    }
+                }
                 1
             }
             Step::Get(key) => {
-                check.answers("get", expected.get(key), found.get(key))?;
+                check.pair(2, "get", || expected.get(key), || found.get(key))?;
                 2
             }
             Step::Many(keys) => {
-                check.answers("get_many", expected.get_many(&keys), found.get_many(&keys))?;
+                check.pair(
+                    3,
+                    "get_many",
+                    || expected.get_many(&keys),
+                    || found.get_many(&keys),
+                )?;
                 3
             }
             Step::Range(range, limit) => {
-                let want = range_read(&expected, range, limit);
-                visited = want.as_ref().map_or(0, |v| v.len() as u32);
-                check.answers("range with reads", want, range_read(&found, range, limit))?;
+                check.pair(
+                    4,
+                    "range with reads",
+                    || {
+                        let v = range_read(&expected, range, limit);
+                        visited = v.as_ref().map_or(0, |v| v.len() as u32);
+                        v
+                    },
+                    || range_read(&found, range, limit),
+                )?;
                 4
             }
             Step::Space => {
-                check.space(&expected)?;
-                check.space(&found)?;
+                for op in Requests::new(5) {
+                    match op {
+                        12 => check.space(&expected)?,
+                        13 => check.space(&found)?,
+                        _ => unreachable!(),
+                    }
+                }
                 5
             }
             Step::Maintain => {
-                check.maintain(&mut expected)?;
-                check.maintain(&mut found)?;
+                for op in Requests::new(6) {
+                    match op {
+                        14 => check.maintain(&mut expected)?,
+                        15 => check.maintain(&mut found)?,
+                        _ => unreachable!(),
+                    }
+                }
                 6
             }
             Step::Takeover(ops) => {
                 let requested = progress[1];
-                let recorded = requested + 1;
+                let recorded = sc_k::sc_target(requested, 1).unwrap();
                 let refusal = Refusal::Superseded {
                     requested,
                     recorded,
@@ -122,7 +160,7 @@ fn drive_with_batch(
         2 => {
             return check.equal(
                 "accepted writer takeovers",
-                steps / 64,
+                sc_k::sc_takeovers(steps as u64).unwrap() as usize,
                 progress[3] as usize,
             )
         }
@@ -132,40 +170,51 @@ fn drive_with_batch(
         _ => unreachable!(),
     }
     let epoch = progress[1];
-    let mut step = [0];
+    let mut state = [0; 3];
     let mut live = Some(found);
     let mut model = Some(expected);
-    for index in 0.. {
-        let op = sc_k::sc_script(&mut step, steps as u64, index).unwrap();
-        check.step = step[0] as usize;
+    let mut current = None;
+    let mut entries = Vec::new();
+    let mut probes = KeyLoans::default();
+    let mut op = 0;
+    loop {
+        op = sc_k::sc_finish(&mut state, steps as u64, entries.len() as u64, op).unwrap();
+        check.step = state[0] as usize;
+        let named = |cmd| sc_k::sc_target(epoch, cmd).unwrap();
         let invalid = Refusal::KeyOutOfBounds { bytes: 0 };
         match op {
             0 => return Ok(()),
             1..=4 => {
-                let (request, why) = match op {
-                    1 => (Operation::Delete(vec![]), invalid),
-                    2 => (
-                        Operation::Delete(vec![0; MAX_KEY_BYTES + 1]),
-                        Refusal::KeyOutOfBounds {
-                            bytes: MAX_KEY_BYTES + 1,
-                        },
-                    ),
-                    3 => (
-                        Operation::Delete(RESERVED_PREFIX.to_vec()),
-                        Refusal::ReservedKey,
-                    ),
-                    _ => (
-                        Operation::Put(vec![0], vec![0; MAX_BATCH_BYTES - 6]),
-                        Refusal::BatchOutOfBounds,
-                    ),
+                let mut prefix = [0; 13];
+                let mut p = [0; 4];
+                assert!(sc_k::sc_invalid(op, &mut p, &mut prefix).unwrap());
+                let key = if p[2] == 2 {
+                    prefix.to_vec()
+                } else {
+                    vec![0; p[0] as usize]
                 };
-                check.equal("invalid batch", Err(why), build(vec![request]))?;
+                let request = if p[1] == u32::MAX {
+                    Operation::Delete(key)
+                } else {
+                    Operation::Put(key, vec![0; p[1] as usize])
+                };
+                let reason = match p[2] {
+                    1 => Refusal::KeyOutOfBounds {
+                        bytes: p[3] as usize,
+                    },
+                    2 => Refusal::ReservedKey,
+                    3 => Refusal::BatchOutOfBounds,
+                    _ => unreachable!(),
+                };
+                check.equal("invalid batch", Err(reason), build(vec![request]))?;
             }
             5 => check.equal("invalid get", Err(invalid), live.as_ref().unwrap().get(&[]))?,
             6 => check.equal(
                 "invalid get_many",
                 Err(invalid),
-                live.as_ref().unwrap().get_many(&[&[0], &[]]),
+                live.as_ref()
+                    .unwrap()
+                    .get_many(&[&[sc_k::sc_probe(op).unwrap() as u8], &[]]),
             )?,
             7 => check.equal(
                 "invalid range",
@@ -179,63 +228,85 @@ fn drive_with_batch(
                     usize::MAX,
                 ),
             )?,
-            8 => {
-                check.answers(
-                    "before close",
+            8 => check.answers(
+                "before close",
+                rows(model.as_ref().unwrap(), ALL, usize::MAX),
+                rows(live.as_ref().unwrap(), ALL, usize::MAX),
+            )?,
+            9 => check.accept("close", factory.close(live.take().unwrap()))?,
+            10 => check.accept("reference close", reference.close(model.take().unwrap()))?,
+            11 => live = Some(check.accept("reopen", factory.open(dir, named(0)))?),
+            12 => model = Some(check.accept("reference reopen", reference.open(dir, named(0)))?),
+            13 => {
+                entries = check.accept(
+                    "reference after reopen",
                     rows(model.as_ref().unwrap(), ALL, usize::MAX),
+                )?
+            }
+            14 => check.equal(
+                "after reopen",
+                &entries,
+                &check.accept(
+                    "range after reopen",
                     rows(live.as_ref().unwrap(), ALL, usize::MAX),
+                )?,
+            )?,
+            15 => {
+                let extra = [sc_k::sc_probe(op).unwrap() as u8];
+                let key = entries
+                    .get(state[2] as usize)
+                    .map_or(&extra[..], |r| r.0.as_slice());
+                probes.append(key);
+                check.answers(
+                    "get after reopen",
+                    model.as_ref().unwrap().get(key),
+                    live.as_ref().unwrap().get(key),
                 )?;
-                check.accept("close", factory.close(live.take().unwrap()))?;
-                check.accept("reference close", reference.close(model.take().unwrap()))?;
-                let found = check.accept("reopen", factory.open(dir, epoch))?;
-                let expected = check.accept("reference reopen", reference.open(dir, epoch))?;
-                let entries =
-                    check.accept("reference after reopen", rows(&expected, ALL, usize::MAX))?;
-                check.equal(
-                    "after reopen",
-                    &entries,
-                    &check.accept("range after reopen", rows(&found, ALL, usize::MAX))?,
-                )?;
-                let mut probes: Vec<_> = entries.iter().rev().map(|(k, _)| k.as_slice()).collect();
-                probes.push(&[11]);
-                for key in &probes {
-                    check.answers("get after reopen", expected.get(key), found.get(key))?;
-                }
+            }
+            16 => {
+                let keys = probes.keys();
                 check.answers(
                     "get_many after reopen",
-                    expected.get_many(&probes),
-                    found.get_many(&probes),
+                    model.as_ref().unwrap().get_many(&keys),
+                    live.as_ref().unwrap().get_many(&keys),
                 )?;
-                check.space(&expected)?;
-                check.space(&found)?;
-                live = Some(found);
-                model = Some(expected);
             }
-            9 => {
-                let current = check.accept("open maximal epoch", factory.open(dir, Epoch::MAX))?;
-                let requested = epoch - 1;
-                check.equal(
-                    "lower epoch open",
-                    Some(Refusal::Superseded {
-                        requested,
-                        recorded: Epoch::MAX,
-                    }),
-                    factory.open(dir, requested).err(),
-                )?;
-                check.accept("close previous writer", factory.close(live.take().unwrap()))?;
-                check.accept("close current writer", factory.close(current))?;
-            }
-            10 => {
-                check.accept("destroy", factory.destroy(dir))?;
-                let empty = check.accept("open after destroy", factory.open(dir, 0))?;
-                let entries = check.accept("read after destroy", rows(&empty, ALL, usize::MAX))?;
-                check.equal("destroy empties store", Vec::new(), entries)?;
-                check.equal("get after destroy", Ok(None), empty.get(&[0]))?;
-                check.space(&empty)?;
-                check.accept("close after destroy", factory.close(empty))?;
-            }
+            17 => check.space(model.as_ref().unwrap())?,
+            18 => check.space(live.as_ref().unwrap())?,
+            19 => current = Some(check.accept("open maximal epoch", factory.open(dir, named(2)))?),
+            20 => check.equal(
+                "lower epoch open",
+                Some(Refusal::Superseded {
+                    requested: named(3),
+                    recorded: named(2),
+                }),
+                factory.open(dir, named(3)).err(),
+            )?,
+            21 => check.accept("close previous writer", factory.close(live.take().unwrap()))?,
+            22 => check.accept(
+                "close current writer",
+                factory.close(current.take().unwrap()),
+            )?,
+            23 => check.accept("destroy", factory.destroy(dir))?,
+            24 => live = Some(check.accept("open after destroy", factory.open(dir, named(4)))?),
+            25 => check.equal(
+                "destroy empties store",
+                Vec::new(),
+                check.accept(
+                    "read after destroy",
+                    rows(live.as_ref().unwrap(), ALL, usize::MAX),
+                )?,
+            )?,
+            26 => check.equal(
+                "get after destroy",
+                Ok(None),
+                live.as_ref()
+                    .unwrap()
+                    .get(&[sc_k::sc_probe(op).unwrap() as u8]),
+            )?,
+            27 => check.space(live.as_ref().unwrap())?,
+            28 => check.accept("close after destroy", factory.close(live.take().unwrap()))?,
             _ => unreachable!(),
         }
     }
-    unreachable!()
 }

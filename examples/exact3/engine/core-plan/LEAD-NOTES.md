@@ -193,3 +193,44 @@ All test groups should keep their cases and replay under their own
 directory. Leave production fragments in the implementing group.
 Report partial progress in research, and mark a file replayed only
 when every case's inputs execute against K.
+
+## Integration at 9a723f226
+
+The new compiler 2f0700f0 passes all 90 record types as arguments and
+results between modules on native and wasm32. See PLAN.md for the new
+recipe. The layout is unchanged. Keep mutable arena operations and
+native owners in standalone sources.
+
+### display and links
+
+The lead now provides PLAN_CODE_LAYOUT, base_hex_digit, base_padded,
+the decimal records and base_read_decimal. Keep base_float in links.
+Bytecode supplies base_compare and the plan reader. The previous
+duplicate providers are gone.
+
+Keep all assigned rows in your own CSV. The lead CSV is generated from
+the group CSVs with one row per path in the crate, as required by
+PORTING.md and the lead assignment. The coordinator takes the strongest
+claim per path. The aggregate never adds those rows to your counts.
+Report a discrepancy if the generated copy differs in status or rung.
+
+### native and sites
+
+Both projections contain identical SC_NONE and sc_flag. The lead join
+keeps one after checking both bodies. Keep the two projections for the
+standalone groups. The lead uses physical counts for all four sites
+paths and will rerun the corrected native executable on this revision.
+
+### clocks
+
+Keep the seven-word timer rows and separate candidate storage. The
+session writer will publish the staged effects only on acceptance.
+The earlier missing base functions are accounted for in the updated
+standalone recipe. No shared layout change is needed.
+
+### catalogue, bytecode and paint
+
+Keep your current join.txt ordering. Catalogue can use the bytecode
+and clock providers in the combined library. Paint receives base_compare
+from bytecode and the other text helpers from the lead. The aggregate
+counts code.rs at 1,000 physical lines and queries.rs at 209.

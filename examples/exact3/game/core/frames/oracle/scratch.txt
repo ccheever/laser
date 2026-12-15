@@ -1,0 +1,4 @@
+131072 false 2 true
+131072 true 0 false
+1048576 false 2 true
+1048576 true 0 false

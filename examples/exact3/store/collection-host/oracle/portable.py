@@ -87,7 +87,7 @@ pub fn test_ch_applies() -> bool:
 	if ch_apply(command: 2, outcome: 0, commit: 0)!=16: return false
 	return ch_source(op: 2, data: b"", text: false, light: false, edit h: h.as_mut_slice().take_mut(4))==63
 """
-    fields,absent,found,hole,loaded,committed=bare
+    fields,absent,found,hole,loaded,committed,resume=bare
     tests+="""
 pub fn test_ch_bare() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
@@ -97,6 +97,8 @@ pub fn test_ch_bare() -> bool:
     for cmd,present,data,reply in [(1,False,[],absent),(1,True,fields,found),(4,False,[],hole),(4,True,[],loaded)]:
         tests+=f"\tif ch_bare(command: {cmd}, present: {str(present).lower()}, shape: 1, version: 1, fields: {literal(data)}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(reply)<<32}: return false\n"
         tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(reply)}): return false\n"
+    tests+=f"\tif ch_record_reply(tag: 9, text: false, body: {literal(resume[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(resume)<<32}: return false\n"
+    tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(resume)}): return false\n"
     tests+=f"\tif ch_lifetime(op: 27, phase: 2, success: true, commit: 0)!={int(committed)}: return false\n"
     tests+="""	if ch_batch_result(over: true, a: 1048577, b: 1048576, edit commit: c.as_mut_slice())!=3: return false
 	if c[0]!=2 or c[1]!=1048577 or c[2]!=1048576: return false

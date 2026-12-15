@@ -362,3 +362,171 @@ fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
     }
     record(trace, 28, key, &[], &[op, 1], 0, &result);
 }
+
+fn direct_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "direct";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let token = |value: &Value| match value {
+        Value::Bool(v) => u64::MAX - u64::from(*v),
+        Value::Number(v) => v.to_bits(),
+        _ => unreachable!(),
+    };
+    let read = |s: &Session, graph: &[Value]| {
+        for (i, fallback) in graph.iter().enumerate() {
+            let value = token(s.slot(SlotsId(i as u32)).unwrap());
+            let prior = token(fallback);
+            // Every pending value here is distinct from its committed value.
+            record(
+                trace,
+                31,
+                "",
+                &[],
+                &[i as u64, prior],
+                0,
+                &[u64::from(value != prior), value],
+            );
+        }
+    };
+    let graph = [Value::Number(1.), Value::Bool(true), Value::Number(2.)];
+    read(&s, &graph);
+    for batch in [
+        vec![
+            (SlotsId(2), Value::Number(-0.)),
+            (SlotsId(1), Value::Bool(false)),
+        ],
+        vec![
+            (SlotsId(0), Value::Number(8.)),
+            (SlotsId(2), Value::Number(4.)),
+            (SlotsId(0), Value::Number(9.)),
+        ],
+    ] {
+        s.set_slots_direct(&batch);
+        for (id, value) in batch {
+            record(trace, 30, "", &[], &[id.0 as u64, token(&value)], 0, &[]);
+        }
+        read(&s, &graph);
+    }
+    let cap = s.limits().outcome_records;
+    s.limits().outcome_records = s.core().outcomes().len();
+    assert!(matches!(
+        s.write_slots(Vec::new(), Vec::new()),
+        Err(ActionError::Core(
+            exact_core::CoreVerdict::ResourceExhausted
+        ))
+    ));
+    s.limits().outcome_records = cap;
+    read(&s, &graph);
+    // Overwrite all pending values so a stale direct fact is observable.
+    let next = [Value::Number(3.), Value::Bool(true), Value::Number(6.)];
+    let writes = next
+        .iter()
+        .enumerate()
+        .map(|(i, v)| (SlotsId(i as u32), v.clone()))
+        .collect();
+    s.write_slots(writes, Vec::new()).unwrap();
+    record(trace, 32, "", &[], &[], 0, &[]);
+    read(&s, &next);
+}
+
+fn named_root_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "root_names";
+    let s = launch(trace, &p, 0., true).unwrap();
+    for query in ["a", "b", "q", "aa", "", "Q", "é", "a\0"] {
+        for derives in [false, true] {
+            let mut text = String::from(query);
+            let mut ends = Vec::new();
+            let mut add = |name: &str, owned: bool| {
+                text.push_str(name);
+                ends.push(text.len() as u64 | (u64::from(owned) << 32));
+            };
+            let answer = if derives {
+                for row in p.derives.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.derive_by_name(query).map(|value| {
+                    (0..p.derives.len())
+                        .find(|&i| {
+                            s.derive(exact_plan::DerivesId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            } else {
+                for row in p.slots.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.slot_by_name(query).map(|value| {
+                    (0..p.slots.len())
+                        .find(|&i| {
+                            s.slot(SlotsId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            };
+            record(
+                trace,
+                33,
+                &text,
+                &ends,
+                &[query.len() as u64],
+                0,
+                &[answer.map_or(u32::MAX as u64, |i| i as u64)],
+            );
+        }
+    }
+}
+
+fn timer_views() {
+    for active in [false, true] {
+        let source = r#"component App
+  state ticks = 0
+  state active = ENABLE
+  action tick
+    ticks = ticks + 1
+  task pulse mount
+    every(100, tick)
+  task delayed mount
+    after(30, tick)
+  task gated when active
+    every(250, tick)
+  task slow mount
+    every(500, tick)
+  task redraw mount
+    every(frame, tick)
+  task repeat mount
+    every(100, tick)
+  view
+    text `${ticks.toString()}`
+"#
+        .replace("ENABLE", if active { "true" } else { "false" });
+        let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
+        let trace = if active { "timer_on" } else { "timer_off" };
+        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let facts: Vec<_> = p
+            .timers
+            .iter()
+            .map(|row| {
+                assert!(!row.keyed);
+                u64::from(row.frame)
+                    | u64::from(row.once) << 1
+                    | u64::from(row.change) << 2
+                    | u64::from(row.gated) << 3
+                    | u64::from(active && row.gated) << 8
+                    | (row.interval_ms as u64) << 32
+            })
+            .collect();
+        let armed = s.armed_timers();
+        assert_eq!(armed.len(), 5 + usize::from(active));
+        for skip in [0, 4, armed.len(), armed.len() + 1] {
+            let mut answer = vec![armed.len() as u64];
+            for &(i, deadline) in armed.iter().skip(skip).take(4) {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
+        }
+    }
+}

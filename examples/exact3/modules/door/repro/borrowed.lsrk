@@ -1,0 +1,5 @@
+owner DoorSnapshots:
+	x: u32=0
+	fn read() -> Slice[u8]:
+		facets no_gc
+		return b"value"

@@ -99,3 +99,42 @@ fn jc_context(b: Slice[u8], ctx: JcSpan, offset: u32, chars: Slice[u32], start, 
 			at=jc_branch(b:, ctx:, pos: at, node:, unit:)
 	if prefix: return best&4294967295
 	return best
+
+// A skipped mark blocks later marks of its own combining class. Try each
+// higher class at the end of the matched suffix. A successful rotation
+// leaves skipped marks in canonical order for the next element.
+fn jc_suffix(b: Slice[u8], d: JcData, ctx: JcSpan, v: u32, edit chars: Slice[u32], start, count: u32) -> u64:
+	facets no_gc, fuel
+	var best=jc_context(b:, ctx:, offset: v>>13, chars:, start:, count:, prefix: false)
+	if (v&1024)==0: return best
+	var next=start+as_u32(best>>32)
+	while next<count:
+		let low=jc_ccc(b:, t: d.nfd, cp: chars[next])
+		if low==0: break
+		var blocked=low
+		var j=next+1
+		var matched=false
+		while j<count:
+			let candidate=chars[j]
+			let rank=jc_ccc(b:, t: d.nfd, cp: candidate)
+			if rank==0: break
+			if rank>blocked:
+				var k=j
+				while k>next:
+					chars[k]=chars[k-1]
+					k-=1
+				chars[next]=candidate
+				let test=jc_context(b:, ctx:, offset: v>>13, chars:, start:, count:, prefix: false)
+				if (test>>32)>(best>>32):
+					best=test
+					next=start+as_u32(test>>32)
+					matched=true
+					break
+				while k<j:
+					chars[k]=chars[k+1]
+					k+=1
+				chars[j]=candidate
+				blocked=rank
+			j+=1
+		if not matched: break
+	return best
