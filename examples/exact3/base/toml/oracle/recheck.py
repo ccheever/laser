@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from bounded import bounded
+from linker import prepare_linker
 import sys
 import tempfile
 
@@ -15,10 +17,11 @@ else:
     parts += ["vendor/base/number.lsrk", "reader.lsrk",
               "oracle/replay.lsrk", "oracle/contracts.lsrk"]
 with tempfile.TemporaryDirectory() as tmp:
+    prepare_linker(Path(tmp))
     path = Path(tmp) / "replay.lsrk"
     path.write_text("\n".join(re.sub(r"(?m)^from .*\n", "", Path(p).read_text())
                               for p in parts) + "\n" + vectors)
-    result = subprocess.run([os.environ["LASER"], "test", path, "--json"],
+    result = bounded([os.environ["LASER"], "test", path, "--json"],
                             text=True, stdout=subprocess.PIPE, timeout=90)
     print(result.stdout)
     result.check_returncode()
