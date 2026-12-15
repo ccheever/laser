@@ -5,6 +5,13 @@ def replay(data,lit):
         first=lit(bytes.fromhex(s))
         second=lit(bytes.fromhex(a))
         expected=b'' if want=='-' else bytes.fromhex(want)
+        if kind=='0':
+            tests+=f'''
+pub fn test_cli_profiles_0_{idx}() -> bool:
+\tfacets no_gc, fuel
+\treturn cli_watch_plain({first})=={int.from_bytes(expected,'little')}
+'''
+            continue
         setup=''
         if kind in ('2','7','8'):
             setup=f'''\tvar names: FixedArray[u8, 1024]=fixed_new()
@@ -12,7 +19,8 @@ def replay(data,lit):
 \tlet used=cli_handled(m: {second}, edit dst: names.as_mut_slice())
 \tif used<0: return false
 '''
-        call={'6':f'cli_compile_loaded_watch(s: {first}, component: {second}, source: b"watch.contract"',
+        call={'9':f'cli_watch_paths(app: {first}, source: {second}',
+              '6':f'cli_compile_loaded_watch(s: {first}, component: {second}, source: b"watch.contract"',
               '2':f'cli_picker_check_manifest(s: {first}, m: {second}, names: names.as_slice().take(as_u32(used)), edit scratch: scratch.as_mut_slice()',
               '5':f'cli_handled(m: {second}',
               '1':f'cli_check_manifest(s: {first}, allowed: {second}',

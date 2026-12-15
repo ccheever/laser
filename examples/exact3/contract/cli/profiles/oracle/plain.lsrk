@@ -1,0 +1,3 @@
+pub fn test_cli_profiles_invalid_name() -> bool:
+	facets no_gc, fuel
+	return cli_watch_plain(b"\xff")==0xffffffff

@@ -161,10 +161,10 @@ def main():
     prepare(rust,oracle,work,[1,3,4])
     compile_rs('harvest')
     data=run(2,'harvest',['./harvest'])
-    assert {line[0] for line in data.splitlines()}==set('12345678')
-    for kind in '12345678':
+    assert {line[0] for line in data.splitlines()}==set('0123456789')
+    for kind in '0123456789':
         record('vectors' if kind=='1' else 'vectors'+kind,''.join(l for l in data.splitlines(True) if l.startswith(kind)))
-    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()
+    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()+(oracle/'plain.lsrk').read_text()
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')

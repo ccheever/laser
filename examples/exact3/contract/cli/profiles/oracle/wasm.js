@@ -37,9 +37,14 @@ for (const [i,row] of rows.entries()) {
   const a=slice(Buffer.from(s,'hex'))
   const arg=slice(Buffer.from(m,'hex'))
   const dst=slice(Buffer.alloc(32768,0xab))
+  if(kind==='0') {
+    assert.equal(scalar('watch_plain',a),expected.readUInt32LE())
+    continue
+  }
   let n
   if(kind==='1') n=invoke('check_manifest',a,arg,dst)
   if(kind==='6') n=invoke('compile_loaded_watch',a,arg,slice(Buffer.from('watch.contract')),dst)
+  if(kind==='9') n=invoke('watch_paths',a,arg,dst)
   if(['2','7','8'].includes(kind)) {
     const list=slice(Buffer.alloc(2048))
     const count=invoke('handled',arg,list)

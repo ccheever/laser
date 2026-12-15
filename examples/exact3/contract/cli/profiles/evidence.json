@@ -9,16 +9,16 @@
         "command": "$LASER build profiles.lsrk --release --lean --emit-abi abi --static-lib libprofiles.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 970,
-        "residual": 481
+        "approved": 989,
+        "residual": 500
       },
       {
         "name": "wasm_build",
-        "command": "$LASER build profiles.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_admission --wasm-export laser_cli_watch_admits --wasm-export laser_cli_watch_admits_prop --wasm-export laser_cli_check_manifest --wasm-export laser_cli_terminal_check --wasm-export laser_cli_handled --wasm-export laser_cli_picker_check_manifest --wasm-export laser_cli_watch_check --wasm-export laser_cli_compile_watch_with_sites --wasm-export laser_cli_compile_watch --wasm-export laser_cli_compile_loaded_watch -o profiles.wasm",
+        "command": "$LASER build profiles.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_admission --wasm-export laser_cli_watch_admits --wasm-export laser_cli_watch_admits_prop --wasm-export laser_cli_check_manifest --wasm-export laser_cli_terminal_check --wasm-export laser_cli_handled --wasm-export laser_cli_picker_check_manifest --wasm-export laser_cli_watch_check --wasm-export laser_cli_watch_plain --wasm-export laser_cli_compile_watch_with_sites --wasm-export laser_cli_compile_watch --wasm-export laser_cli_compile_loaded_watch --wasm-export laser_cli_watch_paths -o profiles.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 970,
-        "residual": 481
+        "approved": 989,
+        "residual": 500
       }
     ],
     "2": [
@@ -63,8 +63,8 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 317,
-        "tests": 317
+        "passed": 390,
+        "tests": 390
       },
       {
         "name": "wasm",
@@ -243,8 +243,8 @@
         "name": "targeted",
         "command": "python3 oracle/negative.py",
         "cwd": "$PROFILES",
-        "seeded": 23,
-        "refused": 23,
+        "seeded": 42,
+        "refused": 42,
         "cases": [
           {
             "name": "orientation_box",
@@ -277,34 +277,54 @@
             "witness": "test_cli_terminal_attr_3_2"
           },
           {
+            "name": "terminal_collection",
+            "refused": true,
+            "witness": "test_cli_terminal_collection_3_3"
+          },
+          {
             "name": "picker_dynamic",
             "refused": true,
-            "witness": "test_cli_picker_dynamic_2_5"
+            "witness": "test_cli_picker_dynamic_2_6"
           },
           {
             "name": "picker_mime",
             "refused": true,
-            "witness": "test_cli_picker_mime_2_1"
+            "witness": "test_cli_picker_mime_2_2"
           },
           {
             "name": "picker_accept",
             "refused": true,
-            "witness": "test_cli_picker_accept_2_1"
+            "witness": "test_cli_picker_accept_2_2"
+          },
+          {
+            "name": "picker_if",
+            "refused": true,
+            "witness": "test_cli_picker_if_2_1"
+          },
+          {
+            "name": "picker_arms",
+            "refused": true,
+            "witness": "test_cli_picker_arms_2_0"
+          },
+          {
+            "name": "picker_case",
+            "refused": true,
+            "witness": "test_cli_picker_case_2_2"
           },
           {
             "name": "picker_route",
             "refused": true,
-            "witness": "test_cli_picker_route_2_19"
+            "witness": "test_cli_picker_route_2_20"
           },
           {
             "name": "picker_hint",
             "refused": true,
-            "witness": "test_cli_picker_hint_2_13"
+            "witness": "test_cli_picker_hint_2_14"
           },
           {
             "name": "watch_image",
             "refused": true,
-            "witness": "test_cli_watch_image_4_65"
+            "witness": "test_cli_watch_image_4_66"
           },
           {
             "name": "watch_class",
@@ -314,7 +334,7 @@
           {
             "name": "watch_scroll",
             "refused": true,
-            "witness": "test_cli_watch_scroll_4_47"
+            "witness": "test_cli_watch_scroll_4_48"
           },
           {
             "name": "watch_tabs",
@@ -335,6 +355,46 @@
             "name": "watch_duplicates",
             "refused": true,
             "witness": "test_cli_watch_duplicates_4_5"
+          },
+          {
+            "name": "watch_event",
+            "refused": true,
+            "witness": "test_cli_watch_event_4_0"
+          },
+          {
+            "name": "watch_hatch",
+            "refused": true,
+            "witness": "test_cli_watch_hatch_4_42"
+          },
+          {
+            "name": "watch_surface",
+            "refused": true,
+            "witness": "test_cli_watch_surface_4_0"
+          },
+          {
+            "name": "watch_property",
+            "refused": true,
+            "witness": "test_cli_watch_property_4_53"
+          },
+          {
+            "name": "watch_row",
+            "refused": true,
+            "witness": "test_cli_watch_row_4_0"
+          },
+          {
+            "name": "watch_tag",
+            "refused": true,
+            "witness": "test_cli_watch_tag_4_0"
+          },
+          {
+            "name": "watch_snapshot",
+            "refused": true,
+            "witness": "test_cli_watch_snapshot_4_6"
+          },
+          {
+            "name": "watch_plain",
+            "refused": true,
+            "witness": "test_cli_watch_plain_0_3"
           },
           {
             "name": "columns_terminal",
@@ -360,6 +420,41 @@
             "name": "compile_admit",
             "refused": true,
             "witness": "test_cli_compile_admit_protocol"
+          },
+          {
+            "name": "compile_paths",
+            "refused": true,
+            "witness": "test_cli_compile_paths_9_0"
+          },
+          {
+            "name": "compile_root",
+            "refused": true,
+            "witness": "test_cli_compile_root_6_0"
+          },
+          {
+            "name": "compile_stale",
+            "refused": true,
+            "witness": "test_cli_compile_stale_protocol"
+          },
+          {
+            "name": "compile_op",
+            "refused": true,
+            "witness": "test_cli_compile_op_protocol"
+          },
+          {
+            "name": "compile_length",
+            "refused": true,
+            "witness": "test_cli_compile_length_path_capacity"
+          },
+          {
+            "name": "compile_prefix",
+            "refused": true,
+            "witness": "test_cli_compile_prefix_path_capacity"
+          },
+          {
+            "name": "compile_flag",
+            "refused": true,
+            "witness": "test_cli_compile_flag_protocol"
           }
         ]
       },
@@ -512,22 +607,10 @@
           "--out",
           "$WORK/picker-mutations.tsv"
         ],
-        "exit": 1,
+        "exit": 0,
         "seeded": 5,
-        "refused": 4,
-        "survivors": [
-          {
-            "file": "picker.lsrk",
-            "line": "148",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "5",
-            "source": "if i<list.len: i+=1",
-            "reason": "The extra increment at end of text is discarded by the outer loop guard. The payload is shorter than u32::MAX because the containing row has a 13-byte header."
-          }
-        ],
+        "refused": 5,
+        "survivors": [],
         "name": "kmutate_picker",
         "cwd": "$WORK/audit_picker"
       },
@@ -583,7 +666,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "11",
             "source": "return cli_pr_result(cli_pr_finish(edit dst:, p: 0, end: q, unique: false))",
             "reason": "Deduplication searches the preceding diagnostic prefix. This root error is written at offset zero, so that prefix is empty."
           }
@@ -601,18 +684,20 @@
   ],
   "base_snapshot": "006",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors0": 32,
   "vectors": 143,
-  "vectors2": 33,
+  "vectors2": 34,
   "vectors3": 26,
-  "vectors4": 69,
+  "vectors4": 70,
   "vectors5": 3,
   "vectors6": 2,
   "vectors7": 28,
   "vectors8": 6,
+  "vectors9": 36,
   "columns": 582,
   "wasm": {
     "columns": 582,
-    "vectors": 310
+    "vectors": 380
   },
   "native_sweep": {
     "seed": 1133029,

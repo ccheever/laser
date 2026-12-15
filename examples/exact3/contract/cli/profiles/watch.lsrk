@@ -208,3 +208,16 @@ pub fn cli_watch_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT: p=cli_watch_element(s:, i:, edit dst:, p:)
 		i=cli_pr_first(s:, i:)
 	return cli_pr_result(p)
+
+// Foreign lowering expects the unqualified name. Admission still examines
+// each state on the original spelling to locate the first unsupported one.
+@export_abi
+pub fn cli_watch_plain(raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(raw)!=as_u64(raw.len): return CLI_PR_FULL
+	var i: u32=0
+	while i<raw.len:
+		let sep=cs_state_of(raw.tail(i))
+		if sep==CS_NONE: break
+		i+=sep+1
+	return i

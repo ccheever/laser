@@ -39,7 +39,7 @@ provide the parsed file and optional string. The plan analysis port supplies
 pa_orientation from unchanged vendored modules. Source selection takes
 whole declarations and normalizes indentation during the join.
 
-The 142 captures include the inputs of the four orientation cases and
+The 143 captures include the inputs of the four orientation cases and
 121 pairs with seeded nesting. A dropped box and an inverted intersection
 both changed the replay. Initial harvesting failed because the terminal
 source's relative schema include resolved in scratch. The harness now uses
@@ -52,7 +52,7 @@ attribute and uses the vendored style cell parser and number conversion.
 The base scale names come from the pinned schema. The terminal port
 borrows completed collection and attribute classification from lowering.
 Its hot diagnostic path formats a nonzero number through base_display.
-The 25 terminal replays include the three inline source fixtures and
+The 26 terminal replays include the three inline source fixtures and
 refusals for all six tags. Changing tag, cell, number or row decisions
 failed the replay.
 
@@ -72,7 +72,7 @@ The watch borrows completed lowering rows and snapshot diagnostics. K
 owns state admission, the recursive expression cases as iterative walks,
 class precedence, deduplication and callback sequencing. Image locality
 is local until the snapshot group lands. The Rust view still projects
-the syntax, flattens action bodies and obtains dependency results. The
+the syntax, retaining action blocks and obtaining dependency results. The
 driver and graph supply source loads, resolution and plans. Distinct
 diagnostics are compared as complete bytes, linear per existing error.
 The view is extra work at every compile. Measuring it in the schema
@@ -80,3 +80,95 @@ microbenchmark would misrepresent its cost.
 
 The first Wasm build missed wasm-ld-21. A scratch symlink to the pinned
 toolchain's wasm-ld permitted the build. No installation was needed.
+
+## Integration boundary
+
+The syntax, plan-analysis, style, number, route and location dependencies
+are frozen as K modules. The base dependency is snapshot 006. A scratch
+join selects whole declarations and normalizes indentation. It shares
+the lead schema once. The native record importer does not remove the
+join of private helpers and Wasm exports. For watch paths the same
+declaration selector brings in cli_path_join and cli_policy_copy from
+the paths group. Paths are opaque Unix bytes. The manifest and source
+paths share a single length-checked K result. The adapter converts them
+back to borrowed OS strings. The syntax parser, target classification,
+style expansion, snapshot paint checks, graph, plan construction and
+location resolution are foreign results. They still come from Rust.
+
+The repeated search for a matching file input is linear per literal
+command. A file with many commands can therefore take quadratic time.
+The final input projection preserves blocks, conditional arms, matches
+and calls, allowing K to skip entire views and command arguments during
+target search. A second K query returns the offset of the unqualified
+watch target, independently compared with the Rust syntax helper.
+The adapter needs no Rust state-prefix loop.
+
+The original stock and adapted suites have the same test source.
+Only the four implementation modules are replaced in a disposable
+checkout. The two inline test modules are appended byte for byte.
+A separate Rust binary probes each of eleven Rust entries with a
+known differentiating observation, then bypasses it and requires
+the named mismatch with exit 7. These probes do not establish suite
+parity. The first build of the probe failed because host and target
+serde artifacts differed and I used the 2024 edition for the 2021
+workspace. Selecting the target features and Cargo edition fixed it.
+
+## Test reach
+
+The profile observations compare byte order, complete text, diagnostic
+IDs, and span IDs interned against the Rust file. Compilation fixtures
+for missing watch roots additionally check the source path. Wrapper
+metadata such as diagnostic pass and related spans gets its separate
+coverage from the Rust suite. Successful plan internals and the runner
+are outside these vectors. The four orientation tests supplied their
+sources and manifest limits. The twelve control tests supplied 28 view
+and host projections, omitting the design sheets. The first two
+wakelock tests supplied six compilation sources. Their picker replays
+do not test role warnings, wake property lowering or wake holder
+semantics. The third case calls the test parser and JSON projector
+without calling any profile. Keep both test files partial.
+
+The native sweep uses seed 0x1133029 with one million iterations.
+It mixes a fixed vocabulary and generated strings in typed syntax
+objects. Six entries check complete results, including loaded-watch
+admission with an already matching root. Another 132,118 checks per
+entry corrupt a text byte. These are generated trials.
+The count includes repeated programs. This sweep uses native K only.
+The three-arm corpus and Wasm replay are counted separately.
+
+## Mutation work
+
+The isolated audit initially pulled picker token parsing into a watch
+build and got LSR0102 for an unknown picker function. Selecting only
+cli_pr_trim repaired that harness. Initial survivors led to inputs for
+adjacent dialogs, collection refusals, independent payload widths,
+a wrong picker ID, a child named class, a neighboring style named hatch
+and a missing component.
+The watch protocol now checks request flags before compile, exact
+capacity, short backing, malformed paths and the last representable
+u32 result with no huge allocation. The automatic sample is five
+mutations per implementation file with seed one. Surviving equivalent
+changes and their arguments are in mutation-survivors.tsv. The separate
+targeted faults exercise positive and negative branches. Each requires
+a concrete witness with all three arms returning false. Neither sample
+is an exhaustive proof.
+
+## Final differential counts
+
+Both builds approved 989 of 1,489 CheckIr sites under Lean. The other
+500 sites keep their checks. The path and state additions brought the
+residual count up from 481. All 390 three-arm tests passed. The 380
+data cases cover 143 orientation, 34 picker, 26 terminal, 70 watch,
+three handler lists, two loaded entries, 28 control, six wake, 36 path
+and 32 state-prefix observations. Three tests check 582 schema rows and
+additional IDs. Seven private tests check loans, widths, callback order,
+capacity, missing components and malformed text. The Wasm replay matched
+all 380 data cases and 582 schema rows.
+
+The 42 targeted faults all produced witnesses. Of 40 sampled mutations
+38 were refused. A previous sample also accepted the increment after
+the last picker token. The payload is shorter than u32::MAX by at least
+its enclosing header, so the extra increment cannot overflow and no
+further iteration can occur. The current sample and the two remaining
+equivalence arguments are recorded with the commands. All eleven
+adapter-probe pairs matched the expected control and bypass outcomes.
