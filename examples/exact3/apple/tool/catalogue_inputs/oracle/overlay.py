@@ -1,6 +1,6 @@
 from workspace import tree, copy, tool, src, test, work
 from pathlib import Path
-import re, shutil, json
+import re, shutil, json, sys
 
 adapter=Path("oracle/adapter")
 
@@ -65,6 +65,7 @@ def integrate():
     results=[]
     for package,name,filters in [
         ('exact-apple-tool','group',['recipe_runner_tests::','metadata_tests::','device_inputs::','both_sdk_catalogues_declare_fifty_archives']),
+        *([('exact-apple-tool','sdk',['--ignored','build::catalogue::inputs::metadata_tests::'])] if sys.platform=='darwin' else []),
         ('exact-macos','dependent',[]),
         ('exact-apple-tool','library',[])]:
         row=test(package,name,filters)

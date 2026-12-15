@@ -64,7 +64,7 @@ def main():
         subprocess.run([sys.executable,"-B","oracle/bench.py"],check=True)
         return
     if mode!=['check']: raise ValueError(mode)
-    import workspace, overlay
+    import workspace, overlay, probe
     report=standalone()
     save(report)
     report['mutations']=sweep()
@@ -74,6 +74,11 @@ def main():
     save(report)
     report['integration']=overlay.integrate()
     save(report)
+    overlay.install()
+    report['adapter']=probe.run()
+    save(report)
+    if report['adapter']['refused']!=len(report['adapter']['bypasses']):
+        raise SystemExit(1)
     if not all(r['exit']==0 and r.get('passed',0)>0 for r in report['integration']):
         raise SystemExit(1)
 
