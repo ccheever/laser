@@ -5,13 +5,36 @@ partial K replacement. No complete source or standalone test file
 is claimed. The lead's newline-split count is 3,726. See coverage.csv
 for the five source rows and README.md for the interface and ownership.
 
+## Coverage by highest rung
+
+| Rung | Files | Rust lines in partial files | Credited evidence |
+|---|---:|---:|---|
+| 3 | 2 | 2,056 | params.rs identities and tokens, var_tokens.rs fallback warning |
+| 2 | 3 | 1,665 | motion.rs, params/rewrite.rs and scale.rs projections |
+| 0, 1 and 4 | 0 | 0 | None |
+
+Line totals describe the files containing replacements. They do not
+measure how much code was replaced. The lower suite reached all five
+files. Only the two rows reached by the passing dependent receive rung 3.
+
+## Final base 005 check
+
+The required suites and all differential checks passed. The overall
+`./check.sh` exited 1 because the additional CLI returned 101.
+Both the pinned Rust CLI and the final adapter reported 1,793 passes,
+83 failures and 1 ignored case. Both aborted the integration target
+on stack overflow. All reported outcomes and the six failing targets
+matched. See oracle/cli-current.json. The Notes check measured
+34,292,681 instructions, 428,279 above the control and 529,823 above
+its ceiling. The separate preflight lock error did not recur.
+
 ## Checks
 
 * The production module builds with the pinned compiler and Lean.
   Of 1,805 sites 1,088 were certified. The 717 residual checks remain.
 * All 534 reference vectors agree across 84 tests on native optimized,
   ASan/UBSan and Pilot. All 84 pass in Wasm. Its joined test module has
-  1,753 certified and 788 residual sites. The 37 behavior mutations
+  1,769 certified and 800 residual sites. The 37 behavior mutations
   failed the tests. The separate kmutate sample rejected 51 of 52
   changes. See mutation-survivors.tsv for the redundant private guard.
 * The generated ABI adapter ran 205 contract-lower tests successfully
@@ -103,7 +126,8 @@ omits that phrase. Both failed the motion_feel preference test with
 with ``reduced: the app chose `none` ``. The two comparison JSON files
 in oracle list exact names and results. The lane retains the original
 stdout and stderr under scratch/reference-cli, scratch/reference-focus,
-scratch/target/cl_params/contract.log and scratch/target/cl_params/focus.log.
+scratch/cli7 and scratch/target/cl_params/focus.log. The refreshed CLI
+log is scratch/target/cl_params/contract.log.
 
 The complete preflight target passed all 77 tests on an immediate rerun
 using the same overlay, two test threads and unchanged assertions. The
@@ -115,3 +139,16 @@ failures. They concern a missing viewport mapping and fixture parsing.
 The doc target also failed to find exact_core_engine during an overlapping
 build. See oracle/supplement.json, scratch/ref-census and
 scratch/target/cl_params/explore.log. No rung is based on this suite.
+
+The separate exploration documentation retry passed its one compile-fail
+test after the rebuild finished. The census failures remain.
+
+## Compiler refresh and repository checks
+
+The full evidence uses 378c10b8. The deployed binary changed to 2f0700f0
+after the run. The new pin verified the same 1,088 sites, passed all 84
+three-engine tests and all 84 Wasm tests, and produced a byte-identical
+native archive and Rust binding. See oracle/pin-check.json. The 37
+mutation tests and Cargo tests were run on the original pin. The final
+repository check passed all seven budget categories, all 22 regression
+tests, issue format and reference validation.

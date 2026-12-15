@@ -279,3 +279,27 @@ census match byte for byte. The additional doc target also exited with
 base rebuild. oracle/supplement.json reports observed test names and
 counts. A doc compilation failure does not appear as a failed test name.
 This dependent earns no coverage credit.
+
+The base 005 standalone run certified 1,088 of 1,805 sites and retained
+717 runtime checks. Its Wasm test module certified 1,769 of 2,569 sites.
+All 84 three-arm and Wasm tests agreed and all 37 targeted mutations
+failed tests. The unmodified lower and evaluator suites passed again.
+The final extra CLI returned 101. All observed outcomes matched the
+control, including the six failing targets and stack abort. There was
+no additional preflight failure. oracle/cli-current.json gives the
+paired names. The Notes result was 34,292,681 instructions, about 1.26%
+above the 33,864,402 control. The threshold remains 33,762,858.
+
+After other Cargo invocations finished, the separate documentation retry
+on the base 005 overlay passed its one compile-fail test. This does not
+remove the earlier build failure. The remaining census failures are
+reproduced in the control.
+
+The deployed compiler changed at 03:19:55 Pacific, after the last Wasm
+run at 03:18:48. This explains the differing compiler hash during final
+inspection. The full evidence records 378c10b8. I reran verify, release
+library build, three-arm parity, Wasm build and Node tests against the
+same joined sources with 2f0700f0. All passed with identical approved
+site counts. The static library and generated Rust ABI compared equal
+byte for byte. Wasm size changed from 247,754 to 247,936 bytes. Both
+passed all 84 tests. See oracle/pin-check.json.
